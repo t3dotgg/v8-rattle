@@ -1161,7 +1161,7 @@ impl Deoptimizer {
                 (*this).deopt_exit_index_,
                 (*this).fp_to_sp_delta_,
                 (*this).caller_frame_top_,
-                PointerAuthentication::StripPAC((*this).from_)
+                (*this).from_
             ),
         );
         if Self::verbose_tracing_enabled(this) && (*this).deopt_kind_ != deoptimize_kind::kLazy {
@@ -1841,7 +1841,7 @@ impl Deoptimizer {
                 PrintF__IO_FILE_ptr(file, c"[bailout (kind: %s, reason: %s, type: Wasm): begin. deoptimizing %s, function index %d, bytecode offset %d, deopt exit %d, FP to SP delta %d, pc 0x%012lx]\n".as_ptr(), rt::va!(Self::MessageFor((*this).deopt_kind_), DeoptimizeReasonToString(deoptimize_reason::kWrongCallTarget), string::c_str({
                     WasmCode::DebugName(t_1.p(), code);
                     t_1.live()
-                }), WasmCode::index(code), deopt_entry.bytecode_offset.ToInt(), deopt_entry.translation_index, (*this).fp_to_sp_delta_, PointerAuthentication::StripPAC((*this).from_)));
+                }), WasmCode::index(code), deopt_entry.bytecode_offset.ToInt(), deopt_entry.translation_index, (*this).fp_to_sp_delta_, (*this).from_));
             }
         }
         let off_heap_translations = WasmDeoptView::GetTranslationsArray(&raw const deopt_view);
@@ -2503,8 +2503,7 @@ impl Deoptimizer {
             && TranslatedFrame::kind(SmallVector_TranslatedFrame_3::op_index(
                 TranslatedState::frames(&raw mut (*this).translated_state_),
                 frame_index.wrapping_sub(1) as usize,
-            )) as i32
-                != TranslatedFrame::kInlinedExtraArguments as i32;
+            )) != TranslatedFrame::kInlinedExtraArguments;
         let locals_count = TranslatedFrame::height(translated_frame) as i32;
         let frame_info =
             UnoptimizedFrameInfo::Precise(parameters_count, locals_count, is_topmost, should_pad_arguments);
@@ -2655,7 +2654,7 @@ impl Deoptimizer {
                 TranslatedState::frames(&raw mut (*this).translated_state_),
                 frame_index.wrapping_sub(1) as usize,
             ));
-            argc = if previous_frame_kind as i32 == TranslatedFrame::kInlinedExtraArguments as i32 {
+            argc = if previous_frame_kind == TranslatedFrame::kInlinedExtraArguments {
                 FrameDescription::parameter_count(*(*this).output_.offset(frame_index.wrapping_sub(1) as isize))
             } else {
                 parameters_count
@@ -3340,7 +3339,7 @@ impl Deoptimizer {
     ) {
         let result_iterator = TranslatedFrame::end(translated_frame);
         let is_js_to_wasm_builtin_continuation: bool =
-            TranslatedFrame::kind(translated_frame) as i32 == TranslatedFrame::kJSToWasmBuiltinContinuation as i32;
+            TranslatedFrame::kind(translated_frame) == TranslatedFrame::kJSToWasmBuiltinContinuation;
         if is_js_to_wasm_builtin_continuation {
             // For JSToWasmBuiltinContinuations, add a TranslatedValue with the result
             // of the Wasm call, extracted from the input FrameDescription.

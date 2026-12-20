@@ -91,78 +91,6 @@ use crate::src::copies::lib::__iterator::wrap_iter::{
     __wrap_iter_const_ValueType_ptr, __wrap_iter_const_i32_ptr, __wrap_iter_const_string_view_ptr,
     __wrap_iter_const_u8_ptr, __wrap_iter_u8_ptr,
 };
-use crate::src::copies::lib::__memory::pointer_traits::{
-    __Cr_to_address_CatchCase_CatchCase_ptr_183_6be12, __Cr_to_address_CatchCase_CatchCase_ptr_183_ed6ca,
-    __Cr_to_address_Entry_Entry_ptr_183_06c20, __Cr_to_address_Entry_Entry_ptr_183_0e4b1,
-    __Cr_to_address_Entry_Entry_ptr_183_0f839, __Cr_to_address_Entry_Entry_ptr_183_19696,
-    __Cr_to_address_Entry_Entry_ptr_183_1c053, __Cr_to_address_Entry_Entry_ptr_183_3066a,
-    __Cr_to_address_Entry_Entry_ptr_183_35bc6, __Cr_to_address_Entry_Entry_ptr_183_50ece,
-    __Cr_to_address_Entry_Entry_ptr_183_53399, __Cr_to_address_Entry_Entry_ptr_183_6cb2f,
-    __Cr_to_address_Entry_Entry_ptr_183_7d6e2, __Cr_to_address_Entry_Entry_ptr_183_8d321,
-    __Cr_to_address_Entry_Entry_ptr_183_d4835, __Cr_to_address_Entry_Entry_ptr_183_d6b68,
-    __Cr_to_address_Entry_Entry_ptr_183_d7c4f, __Cr_to_address_Entry_Entry_ptr_183_dbbd9,
-    __Cr_to_address_Entry_Entry_ptr_183_dbe26, __Cr_to_address_Entry_Entry_ptr_183_e12e4,
-    __Cr_to_address_Entry_Entry_ptr_183_ed610, __Cr_to_address_Entry_Entry_ptr_183_ed7b9,
-    __Cr_to_address_Entry_Entry_ptr_183_fb4ac, __Cr_to_address_Entry_Entry_ptr_183_fbf29,
-    __Cr_to_address_LastInputIndex_LastInputIndex_ptr_183_c0ec3,
-    __Cr_to_address_LastInputIndex_LastInputIndex_ptr_183_eb6b2, __Cr_to_address_LogEntry_LogEntry_ptr_183_0133e,
-    __Cr_to_address_LogEntry_LogEntry_ptr_183_08e7f, __Cr_to_address_LogEntry_LogEntry_ptr_183_3c8c5,
-    __Cr_to_address_LogEntry_LogEntry_ptr_183_53583, __Cr_to_address_LogEntry_LogEntry_ptr_183_5efa0,
-    __Cr_to_address_LogEntry_LogEntry_ptr_183_8304b, __Cr_to_address_LogEntry_LogEntry_ptr_183_b053e,
-    __Cr_to_address_LogEntry_LogEntry_ptr_183_c4736, __Cr_to_address_LogEntry_LogEntry_ptr_183_c806e,
-    __Cr_to_address_LogEntry_LogEntry_ptr_183_cb236, __Cr_to_address_LogEntry_LogEntry_ptr_183_e9de3,
-    __Cr_to_address_Snapshot_Snapshot_ptr_183_07158, __Cr_to_address_Snapshot_Snapshot_ptr_183_1278b,
-    __Cr_to_address_Snapshot_Snapshot_ptr_183_14c0c, __Cr_to_address_Snapshot_Snapshot_ptr_183_25c0d,
-    __Cr_to_address_Snapshot_Snapshot_ptr_183_55a13, __Cr_to_address_Snapshot_Snapshot_ptr_183_6acb8,
-    __Cr_to_address_Snapshot_Snapshot_ptr_183_7b176, __Cr_to_address_Snapshot_Snapshot_ptr_183_b592a,
-    __Cr_to_address_Snapshot_Snapshot_ptr_183_e786c, __Cr_to_address_Snapshot_Snapshot_ptr_183_f0c2d,
-    __Cr_to_address_Snapshot_Snapshot_ptr_183_f9423, __Cr_to_address_Value_Value_ptr_183_00bb2,
-    __Cr_to_address_Value_Value_ptr_183_1ba11, __Cr_to_address_Value_Value_ptr_183_69ab0,
-    __Cr_to_address_Value_Value_ptr_183_f8cf0, __Cr_to_address_const_AstRawString_ptr_AstRawString_ptr_ptr_183_56ad3,
-    __Cr_to_address_const_AstRawString_ptr_AstRawString_ptr_ptr_183_e25f2,
-    __Cr_to_address_const_Snapshot_Snapshot_ptr_183_14610, __Cr_to_address_const_Snapshot_Snapshot_ptr_183_26eba,
-    __Cr_to_address_const_Snapshot_Snapshot_ptr_183_27f3e, __Cr_to_address_const_Snapshot_Snapshot_ptr_183_3d052,
-    __Cr_to_address_const_Snapshot_Snapshot_ptr_183_4697a, __Cr_to_address_const_Snapshot_Snapshot_ptr_183_62b81,
-    __Cr_to_address_const_Snapshot_Snapshot_ptr_183_72798, __Cr_to_address_const_Snapshot_Snapshot_ptr_183_734ee,
-    __Cr_to_address_const_Snapshot_Snapshot_ptr_183_87bbf, __Cr_to_address_const_Snapshot_Snapshot_ptr_183_d8a92,
-    __Cr_to_address_const_Snapshot_Snapshot_ptr_183_e43d5, __Cr_to_address_const_Value_Value_ptr_183_195eb,
-    __Cr_to_address_const_Value_Value_ptr_183_870e4, to_address_0ee5, to_address_11ff, to_address_3bde,
-    to_address_478a, to_address_8012, to_address_Block, to_address_BlockState, to_address_Block_ptr,
-    to_address_CallSiteFeedback, to_address_CanonicalType, to_address_Case, to_address_CharacterRange,
-    to_address_ContextScopeInfo, to_address_DirectHandle_InternalizedString, to_address_DirectHandle_Map,
-    to_address_DirectHandle_Object, to_address_DirectHandle_String_, to_address_EffectHandler, to_address_Flag,
-    to_address_HAMT_ValueNode_ptr_Range, to_address_Handle_Map, to_address_HandlerCase, to_address_InliningTree_ptr,
-    to_address_Instr, to_address_Instruction, to_address_Label_ptr, to_address_LiftoffVarState, to_address_Local_Value,
-    to_address_LoopInfo, to_address_MachineType, to_address_MapRef, to_address_MaybeRegisterRepresentation,
-    to_address_Node_ptr, to_address_ObjectData_ptr, to_address_OpIndex, to_address_PreparseDataBuilder_ptr,
-    to_address_RegisterRepresentation, to_address_ScriptData, to_address_ScriptIdAndContext,
-    to_address_TrappingInstructionData, to_address_Tree_ptr, to_address_Type, to_address_UnpublishedWasmCode,
-    to_address_UseCounterFeature, to_address_UsePosition_ptr, to_address_V_Any, to_address_V_BigInt,
-    to_address_V_Boolean, to_address_V_Float64, to_address_V_HeapObject, to_address_V_InternalizedString,
-    to_address_V_Map, to_address_V_Number, to_address_V_Object, to_address_V_Smi, to_address_V_String_,
-    to_address_V_Union_HeapNumber_Undefined, to_address_V_Union_Smi_HeapNumber_Undefined, to_address_V_WasmFuncRef,
-    to_address_V_Word32, to_address_V_Word64, to_address_ValueBase_FullValidationTag,
-    to_address_ValueBase_NoValidationTag, to_address_ValueNode_ptr, to_address_ValueType,
-    to_address_Vector_InliningTree_ptr, to_address_VirtualMemory, to_address_WasmCode_ptr,
-    to_address_WasmCompilationResult, to_address_WasmCompilationUnit, to_address_WasmDeoptEntry,
-    to_address_WasmInliningPosition, to_address_WasmValue, to_address_WellKnownImport, to_address_b02c,
-    to_address_bool, to_address_c1dd, to_address_cf52, to_address_const_CFunction, to_address_const_CanonicalType,
-    to_address_const_CanonicalValueType, to_address_const_CharacterRange, to_address_const_DirectHandle_AccessorInfo,
-    to_address_const_DirectHandle_Map, to_address_const_DirectHandle_Object, to_address_const_DirectHandle_Script,
-    to_address_const_DirectHandle_String_, to_address_const_Expression_ptr, to_address_const_Handle_Map,
-    to_address_const_Instr, to_address_const_Instruction, to_address_const_Label_ptr, to_address_const_LiftoffVarState,
-    to_address_const_LoopInfo, to_address_const_MachineType, to_address_const_MapMaskAndOr, to_address_const_MapRef,
-    to_address_const_ObjectLiteralProperty_ptr, to_address_const_OpIndex, to_address_const_PreparseDataBuilder_ptr,
-    to_address_const_RegisterRepresentation, to_address_const_Statement_ptr, to_address_const_StoreObservability,
-    to_address_const_TrappingInstructionData, to_address_const_Tree_ptr, to_address_const_Type,
-    to_address_const_UseCounterFeature, to_address_const_UseInterval, to_address_const_V_Any,
-    to_address_const_ValueBase_NoValidationTag, to_address_const_ValueKind, to_address_const_ValueNode_ptr,
-    to_address_const_ValueType, to_address_const_WasmCodeRange, to_address_const_WasmCode_ptr,
-    to_address_const_WellKnownImport, to_address_const_bool, to_address_const_f32, to_address_const_f64,
-    to_address_const_i32, to_address_const_i8, to_address_const_member, to_address_const_u16, to_address_const_u32,
-    to_address_const_u8, to_address_const_usize, to_address_e198, to_address_i32, to_address_i8,
-    to_address_pair_ValueNode_ptr_InputLocation, to_address_u16, to_address_u32, to_address_u8, to_address_usize,
-};
 use crate::src::copies::lib::__optional::optional::optional_Value;
 use crate::src::copies::lib::__utility::pair::pair_ValueNode_ptr_InputLocation;
 use crate::src::copies::lib::__vector::vector::{__Cr_vector_u16_afb8d, vector_u8};
@@ -2202,8 +2130,8 @@ impl span_WasmCompilationUnit {
 impl span_bool {
     #[inline]
     pub unsafe fn new_bool_ptr(__first: *mut bool, __count: usize) -> Self {
-        let this = Self { __data_: to_address_bool(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_bool(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2211,8 +2139,8 @@ impl span_bool {
 impl span_i8 {
     #[inline]
     pub unsafe fn new_i8_ptr(__first: *mut i8, __count: usize) -> Self {
-        let this = Self { __data_: to_address_i8(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_i8(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2220,8 +2148,8 @@ impl span_i8 {
 impl span_const_bool {
     #[inline]
     pub unsafe fn new_const_bool_ptr(__first: *const bool, __count: usize) -> Self {
-        let this = Self { __data_: to_address_const_bool(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_const_bool(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2229,8 +2157,8 @@ impl span_const_bool {
 impl span_const_i8 {
     #[inline]
     pub unsafe fn new_const_i8_ptr(__first: *const i8, __count: usize) -> Self {
-        let this = Self { __data_: to_address_const_i8(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_const_i8(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2238,8 +2166,8 @@ impl span_const_i8 {
 impl span_const_f64 {
     #[inline]
     pub unsafe fn new_const_f64_ptr(__first: *const f64, __count: usize) -> Self {
-        let this = Self { __data_: to_address_const_f64(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_const_f64(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2247,8 +2175,8 @@ impl span_const_f64 {
 impl span_const_f32 {
     #[inline]
     pub unsafe fn new_const_f32_ptr(__first: *const f32, __count: usize) -> Self {
-        let this = Self { __data_: to_address_const_f32(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_const_f32(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2256,8 +2184,8 @@ impl span_const_f32 {
 impl span_const_i32 {
     #[inline]
     pub unsafe fn new_const_i32_ptr(__first: *const i32, __count: usize) -> Self {
-        let this = Self { __data_: to_address_const_i32(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_const_i32(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2265,15 +2193,15 @@ impl span_const_i32 {
 impl span_const_u8 {
     #[inline]
     pub unsafe fn new_const_u8_ptr(__first: *const u8, __count: usize) -> Self {
-        let this = Self { __data_: to_address_const_u8(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_const_u8(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 
     #[inline]
     pub unsafe fn new_u8_ptr(__first: *mut u8, __count: usize) -> Self {
-        let this = Self { __data_: to_address_u8(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_u8(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2281,8 +2209,8 @@ impl span_const_u8 {
 impl span_const_u32 {
     #[inline]
     pub unsafe fn new_const_u32_ptr(__first: *const u32, __count: usize) -> Self {
-        let this = Self { __data_: to_address_const_u32(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_const_u32(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2290,8 +2218,8 @@ impl span_const_u32 {
 impl span_const_usize {
     #[inline]
     pub unsafe fn new_const_usize_ptr(__first: *const usize, __count: usize) -> Self {
-        let this = Self { __data_: to_address_const_usize(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_const_usize(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2299,8 +2227,8 @@ impl span_const_usize {
 impl span_const_u16 {
     #[inline]
     pub unsafe fn new_const_u16_ptr(__first: *const u16, __count: usize) -> Self {
-        let this = Self { __data_: to_address_const_u16(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_const_u16(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2308,8 +2236,8 @@ impl span_const_u16 {
 impl span_const_CFunction {
     #[inline]
     pub unsafe fn new_const_CFunction_ptr(__first: *const CFunction, __count: usize) -> Self {
-        let this = Self { __data_: to_address_const_CFunction(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_const_CFunction(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2317,8 +2245,8 @@ impl span_const_CFunction {
 impl span_const_UseCounterFeature {
     #[inline]
     pub unsafe fn new_const_UseCounterFeature_ptr(__first: *const Isolate_UseCounterFeature, __count: usize) -> Self {
-        let this = Self { __data_: to_address_const_UseCounterFeature(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_const_UseCounterFeature(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2326,8 +2254,8 @@ impl span_const_UseCounterFeature {
 impl span_887b {
     #[inline]
     pub unsafe fn new_6760(__first: *const DiscriminatedUnion_f0d8, __count: usize) -> Self {
-        let this = Self { __data_: to_address_0ee5(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_0ee5(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2335,11 +2263,8 @@ impl span_887b {
 impl __Cr_span_const_AstRawString_ptr_c2b93 {
     #[inline]
     pub unsafe fn new_AstRawString_ptr_ptr(__first: *mut *const AstRawString, __count: usize) -> Self {
-        let this = Self {
-            __data_: __Cr_to_address_const_AstRawString_ptr_AstRawString_ptr_ptr_183_56ad3(__first),
-            __size_: __count,
-        };
-        rt::check!(__count == 0 || !__Cr_to_address_const_AstRawString_ptr_AstRawString_ptr_ptr_183_56ad3(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2347,11 +2272,8 @@ impl __Cr_span_const_AstRawString_ptr_c2b93 {
 impl __Cr_span_const_AstRawString_ptr_c6b1c {
     #[inline]
     pub unsafe fn new_const_AstRawString_ptr_ptr(__first: *const *const AstRawString, __count: usize) -> Self {
-        let this = Self {
-            __data_: __Cr_to_address_const_AstRawString_ptr_AstRawString_ptr_ptr_183_e25f2(__first),
-            __size_: __count,
-        };
-        rt::check!(__count == 0 || !__Cr_to_address_const_AstRawString_ptr_AstRawString_ptr_ptr_183_e25f2(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2359,8 +2281,8 @@ impl __Cr_span_const_AstRawString_ptr_c6b1c {
 impl span_const_DirectHandle_AccessorInfo {
     #[inline]
     pub unsafe fn new_ae6f(__first: *const DirectHandle_AccessorInfo, __count: usize) -> Self {
-        let this = Self { __data_: to_address_const_DirectHandle_AccessorInfo(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_const_DirectHandle_AccessorInfo(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2368,8 +2290,8 @@ impl span_const_DirectHandle_AccessorInfo {
 impl span_ab9c {
     #[inline]
     pub unsafe fn new_20df(__first: *const DirectHandle_ExposedTrustedObject, __count: usize) -> Self {
-        let this = Self { __data_: to_address_11ff(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_11ff(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2377,8 +2299,8 @@ impl span_ab9c {
 impl span_c866 {
     #[inline]
     pub unsafe fn new_80fa(__first: *const DirectHandle_FunctionTemplateInfo, __count: usize) -> Self {
-        let this = Self { __data_: to_address_478a(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_478a(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2386,8 +2308,8 @@ impl span_c866 {
 impl span_2ee4 {
     #[inline]
     pub unsafe fn new_b108(__first: *const DirectHandle_InstructionStream, __count: usize) -> Self {
-        let this = Self { __data_: to_address_b02c(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_b02c(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2395,8 +2317,8 @@ impl span_2ee4 {
 impl span_5f51 {
     #[inline]
     pub unsafe fn new_9621(__first: *const DirectHandle_InterceptorInfo, __count: usize) -> Self {
-        let this = Self { __data_: to_address_cf52(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_cf52(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2404,8 +2326,8 @@ impl span_5f51 {
 impl span_const_DirectHandle_Map {
     #[inline]
     pub unsafe fn new_const_DirectHandle_Map_ptr(__first: *const DirectHandle_Map, __count: usize) -> Self {
-        let this = Self { __data_: to_address_const_DirectHandle_Map(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_const_DirectHandle_Map(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2413,8 +2335,8 @@ impl span_const_DirectHandle_Map {
 impl span_const_DirectHandle_Object {
     #[inline]
     pub unsafe fn new_const_DirectHandle_Object_ptr(__first: *const DirectHandle_Object, __count: usize) -> Self {
-        let this = Self { __data_: to_address_const_DirectHandle_Object(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_const_DirectHandle_Object(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2422,8 +2344,8 @@ impl span_const_DirectHandle_Object {
 impl span_const_DirectHandle_Script {
     #[inline]
     pub unsafe fn new_const_DirectHandle_Script_ptr(__first: *const DirectHandle_Script, __count: usize) -> Self {
-        let this = Self { __data_: to_address_const_DirectHandle_Script(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_const_DirectHandle_Script(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2431,8 +2353,8 @@ impl span_const_DirectHandle_Script {
 impl span_const_DirectHandle_String_ {
     #[inline]
     pub unsafe fn new_const_DirectHandle_String__ptr(__first: *const DirectHandle_String_, __count: usize) -> Self {
-        let this = Self { __data_: to_address_const_DirectHandle_String_(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_const_DirectHandle_String_(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2440,8 +2362,8 @@ impl span_const_DirectHandle_String_ {
 impl span_const_Handle_Map {
     #[inline]
     pub unsafe fn new_const_Handle_Map_ptr(__first: *const Handle_Map, __count: usize) -> Self {
-        let this = Self { __data_: to_address_const_Handle_Map(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_const_Handle_Map(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2449,8 +2371,8 @@ impl span_const_Handle_Map {
 impl span_const_MachineType {
     #[inline]
     pub unsafe fn new_const_MachineType_ptr(__first: *const MachineType, __count: usize) -> Self {
-        let this = Self { __data_: to_address_const_MachineType(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_const_MachineType(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2458,8 +2380,8 @@ impl span_const_MachineType {
 impl span_const_LoopInfo {
     #[inline]
     pub unsafe fn new_const_LoopInfo_ptr(__first: *const LoopInfo, __count: usize) -> Self {
-        let this = Self { __data_: to_address_const_LoopInfo(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_const_LoopInfo(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2467,8 +2389,8 @@ impl span_const_LoopInfo {
 impl span_const_MapRef {
     #[inline]
     pub unsafe fn new_const_MapRef_ptr(__first: *const MapRef, __count: usize) -> Self {
-        let this = Self { __data_: to_address_const_MapRef(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_const_MapRef(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2476,8 +2398,8 @@ impl span_const_MapRef {
 impl span_const_UseInterval {
     #[inline]
     pub unsafe fn new_const_UseInterval_ptr(__first: *const UseInterval, __count: usize) -> Self {
-        let this = Self { __data_: to_address_const_UseInterval(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_const_UseInterval(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2485,8 +2407,8 @@ impl span_const_UseInterval {
 impl span_const_Instr {
     #[inline]
     pub unsafe fn new_const_Instr_ptr(__first: *const FrameStateData_Instr, __count: usize) -> Self {
-        let this = Self { __data_: to_address_const_Instr(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_const_Instr(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2494,8 +2416,8 @@ impl span_const_Instr {
 impl span_const_MapMaskAndOr {
     #[inline]
     pub unsafe fn new_const_MapMaskAndOr_ptr(__first: *const MapMaskAndOr, __count: usize) -> Self {
-        let this = Self { __data_: to_address_const_MapMaskAndOr(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_const_MapMaskAndOr(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2503,8 +2425,8 @@ impl span_const_MapMaskAndOr {
 impl span_a8a6 {
     #[inline]
     pub unsafe fn new_cee6(__first: *const MaybeRegisterRepresentation, __count: usize) -> Self {
-        let this = Self { __data_: to_address_e198(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_e198(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2512,8 +2434,8 @@ impl span_a8a6 {
 impl span_const_OpIndex {
     #[inline]
     pub unsafe fn new_const_OpIndex_ptr(__first: *const OpIndex, __count: usize) -> Self {
-        let this = Self { __data_: to_address_const_OpIndex(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_const_OpIndex(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2521,8 +2443,8 @@ impl span_const_OpIndex {
 impl span_const_RegisterRepresentation {
     #[inline]
     pub unsafe fn new_const_RegisterRepresentation_ptr(__first: *const RegisterRepresentation, __count: usize) -> Self {
-        let this = Self { __data_: to_address_const_RegisterRepresentation(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_const_RegisterRepresentation(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2530,8 +2452,8 @@ impl span_const_RegisterRepresentation {
 impl __Cr_span_const_Snapshot_6377f {
     #[inline]
     pub unsafe fn new_const_Snapshot_ptr(__first: *const SnapshotTable_bool_Snapshot, __count: usize) -> Self {
-        let this = Self { __data_: __Cr_to_address_const_Snapshot_Snapshot_ptr_183_4697a(__first), __size_: __count };
-        rt::check!(__count == 0 || !__Cr_to_address_const_Snapshot_Snapshot_ptr_183_4697a(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2542,8 +2464,8 @@ impl __Cr_span_const_Snapshot_e7664 {
         __first: *const SnapshotTable_const_ValueNode_ptr_Snapshot,
         __count: usize,
     ) -> Self {
-        let this = Self { __data_: __Cr_to_address_const_Snapshot_Snapshot_ptr_183_734ee(__first), __size_: __count };
-        rt::check!(__count == 0 || !__Cr_to_address_const_Snapshot_Snapshot_ptr_183_734ee(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2551,8 +2473,8 @@ impl __Cr_span_const_Snapshot_e7664 {
 impl __Cr_span_const_Snapshot_bdf5d {
     #[inline]
     pub unsafe fn new_const_Snapshot_ptr(__first: *const SnapshotTable_MapMaskAndOr_Snapshot, __count: usize) -> Self {
-        let this = Self { __data_: __Cr_to_address_const_Snapshot_Snapshot_ptr_183_62b81(__first), __size_: __count };
-        rt::check!(__count == 0 || !__Cr_to_address_const_Snapshot_Snapshot_ptr_183_62b81(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2563,8 +2485,8 @@ impl __Cr_span_const_Snapshot_bb8c1 {
         __first: *const turboshaft_SnapshotTable_OpIndex_KeyData_Snapshot_dc086,
         __count: usize,
     ) -> Self {
-        let this = Self { __data_: __Cr_to_address_const_Snapshot_Snapshot_ptr_183_14610(__first), __size_: __count };
-        rt::check!(__count == 0 || !__Cr_to_address_const_Snapshot_Snapshot_ptr_183_14610(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2575,8 +2497,8 @@ impl __Cr_span_const_Snapshot_f18bf {
         __first: *const SnapshotTable_OpIndex_VariableData_Snapshot,
         __count: usize,
     ) -> Self {
-        let this = Self { __data_: __Cr_to_address_const_Snapshot_Snapshot_ptr_183_27f3e(__first), __size_: __count };
-        rt::check!(__count == 0 || !__Cr_to_address_const_Snapshot_Snapshot_ptr_183_27f3e(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2587,8 +2509,8 @@ impl __Cr_span_const_Snapshot_f416d {
         __first: *const turboshaft_SnapshotTable_OpIndex_KeyData_Snapshot_f5172,
         __count: usize,
     ) -> Self {
-        let this = Self { __data_: __Cr_to_address_const_Snapshot_Snapshot_ptr_183_d8a92(__first), __size_: __count };
-        rt::check!(__count == 0 || !__Cr_to_address_const_Snapshot_Snapshot_ptr_183_d8a92(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2596,8 +2518,8 @@ impl __Cr_span_const_Snapshot_f416d {
 impl __Cr_span_const_Snapshot_caab5 {
     #[inline]
     pub unsafe fn new_const_Snapshot_ptr(__first: *const SnapshotTable_8e6a_Snapshot, __count: usize) -> Self {
-        let this = Self { __data_: __Cr_to_address_const_Snapshot_Snapshot_ptr_183_3d052(__first), __size_: __count };
-        rt::check!(__count == 0 || !__Cr_to_address_const_Snapshot_Snapshot_ptr_183_3d052(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2605,8 +2527,8 @@ impl __Cr_span_const_Snapshot_caab5 {
 impl __Cr_span_const_Snapshot_9bb75 {
     #[inline]
     pub unsafe fn new_const_Snapshot_ptr(__first: *const SnapshotTable_Type_Snapshot, __count: usize) -> Self {
-        let this = Self { __data_: __Cr_to_address_const_Snapshot_Snapshot_ptr_183_e43d5(__first), __size_: __count };
-        rt::check!(__count == 0 || !__Cr_to_address_const_Snapshot_Snapshot_ptr_183_e43d5(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2614,8 +2536,8 @@ impl __Cr_span_const_Snapshot_9bb75 {
 impl __Cr_span_const_Snapshot_73a51 {
     #[inline]
     pub unsafe fn new_const_Snapshot_ptr(__first: *const SnapshotTable_ValueNode_ptr_Snapshot, __count: usize) -> Self {
-        let this = Self { __data_: __Cr_to_address_const_Snapshot_Snapshot_ptr_183_26eba(__first), __size_: __count };
-        rt::check!(__count == 0 || !__Cr_to_address_const_Snapshot_Snapshot_ptr_183_26eba(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2623,8 +2545,8 @@ impl __Cr_span_const_Snapshot_73a51 {
 impl __Cr_span_const_Snapshot_2ee18 {
     #[inline]
     pub unsafe fn new_const_Snapshot_ptr(__first: *const FieldValuesTable_Snapshot, __count: usize) -> Self {
-        let this = Self { __data_: __Cr_to_address_const_Snapshot_Snapshot_ptr_183_87bbf(__first), __size_: __count };
-        rt::check!(__count == 0 || !__Cr_to_address_const_Snapshot_Snapshot_ptr_183_87bbf(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2632,8 +2554,8 @@ impl __Cr_span_const_Snapshot_2ee18 {
 impl __Cr_span_const_Snapshot_a8ff6 {
     #[inline]
     pub unsafe fn new_const_Snapshot_ptr(__first: *const SnapshotTable_ValueType_Snapshot, __count: usize) -> Self {
-        let this = Self { __data_: __Cr_to_address_const_Snapshot_Snapshot_ptr_183_72798(__first), __size_: __count };
-        rt::check!(__count == 0 || !__Cr_to_address_const_Snapshot_Snapshot_ptr_183_72798(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2641,8 +2563,8 @@ impl __Cr_span_const_Snapshot_a8ff6 {
 impl span_const_StoreObservability {
     #[inline]
     pub unsafe fn new_const_StoreObservability_ptr(__first: *const StoreObservability, __count: usize) -> Self {
-        let this = Self { __data_: to_address_const_StoreObservability(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_const_StoreObservability(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2653,8 +2575,8 @@ impl __Cr_span_const_Type_c2d33 {
         __first: *const crate::src::compiler::turboshaft::types::Type,
         __count: usize,
     ) -> Self {
-        let this = Self { __data_: to_address_const_Type(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_const_Type(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2662,8 +2584,8 @@ impl __Cr_span_const_Type_c2d33 {
 impl span_const_V_Any {
     #[inline]
     pub unsafe fn new_const_V_Any_ptr(__first: *const V_Any, __count: usize) -> Self {
-        let this = Self { __data_: to_address_const_V_Any(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_const_V_Any(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2671,8 +2593,8 @@ impl span_const_V_Any {
 impl __Cr_span_const_Value_b04b2 {
     #[inline]
     pub unsafe fn new_const_Value_ptr(__first: *const Value, __count: usize) -> Self {
-        let this = Self { __data_: __Cr_to_address_const_Value_Value_ptr_183_195eb(__first), __size_: __count };
-        rt::check!(__count == 0 || !__Cr_to_address_const_Value_Value_ptr_183_195eb(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2680,8 +2602,8 @@ impl __Cr_span_const_Value_b04b2 {
 impl span_const_CharacterRange {
     #[inline]
     pub unsafe fn new_const_CharacterRange_ptr(__first: *const CharacterRange, __count: usize) -> Self {
-        let this = Self { __data_: to_address_const_CharacterRange(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_const_CharacterRange(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2689,8 +2611,8 @@ impl span_const_CharacterRange {
 impl span_const_Instruction {
     #[inline]
     pub unsafe fn new_const_Instruction_ptr(__first: *const Instruction, __count: usize) -> Self {
-        let this = Self { __data_: to_address_const_Instruction(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_const_Instruction(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2698,8 +2620,8 @@ impl span_const_Instruction {
 impl span_const_TrappingInstructionData {
     #[inline]
     pub unsafe fn new_ab3c(__first: *const TrappingInstructionData, __count: usize) -> Self {
-        let this = Self { __data_: to_address_const_TrappingInstructionData(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_const_TrappingInstructionData(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2710,8 +2632,8 @@ impl __Cr_span_const_Value_0da5d {
         __first: *const crate::src::wasm::turboshaft_graph_interface::Value,
         __count: usize,
     ) -> Self {
-        let this = Self { __data_: __Cr_to_address_const_Value_Value_ptr_183_870e4(__first), __size_: __count };
-        rt::check!(__count == 0 || !__Cr_to_address_const_Value_Value_ptr_183_870e4(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2719,8 +2641,8 @@ impl __Cr_span_const_Value_0da5d {
 impl span_const_CanonicalValueType {
     #[inline]
     pub unsafe fn new_const_CanonicalValueType_ptr(__first: *const CanonicalValueType, __count: usize) -> Self {
-        let this = Self { __data_: to_address_const_CanonicalValueType(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_const_CanonicalValueType(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2728,8 +2650,8 @@ impl span_const_CanonicalValueType {
 impl span_const_LiftoffVarState {
     #[inline]
     pub unsafe fn new_const_LiftoffVarState_ptr(__first: *const LiftoffVarState, __count: usize) -> Self {
-        let this = Self { __data_: to_address_const_LiftoffVarState(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_const_LiftoffVarState(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2737,8 +2659,8 @@ impl span_const_LiftoffVarState {
 impl span_const_CanonicalType {
     #[inline]
     pub unsafe fn new_const_CanonicalType_ptr(__first: *const TypeCanonicalizer_CanonicalType, __count: usize) -> Self {
-        let this = Self { __data_: to_address_const_CanonicalType(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_const_CanonicalType(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2746,8 +2668,8 @@ impl span_const_CanonicalType {
 impl span_48f6 {
     #[inline]
     pub unsafe fn new_4494(__first: *const ValueBase_FullValidationTag, __count: usize) -> Self {
-        let this = Self { __data_: to_address_c1dd(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_c1dd(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2755,8 +2677,8 @@ impl span_48f6 {
 impl span_const_ValueBase_NoValidationTag {
     #[inline]
     pub unsafe fn new_6f32(__first: *const ValueBase_NoValidationTag, __count: usize) -> Self {
-        let this = Self { __data_: to_address_const_ValueBase_NoValidationTag(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_const_ValueBase_NoValidationTag(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2764,8 +2686,8 @@ impl span_const_ValueBase_NoValidationTag {
 impl span_const_ValueKind {
     #[inline]
     pub unsafe fn new_const_ValueKind_ptr(__first: *const ValueKind, __count: usize) -> Self {
-        let this = Self { __data_: to_address_const_ValueKind(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_const_ValueKind(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2773,8 +2695,8 @@ impl span_const_ValueKind {
 impl span_const_ValueType {
     #[inline]
     pub unsafe fn new_const_ValueType_ptr(__first: *const ValueType, __count: usize) -> Self {
-        let this = Self { __data_: to_address_const_ValueType(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_const_ValueType(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2782,8 +2704,8 @@ impl span_const_ValueType {
 impl span_const_WasmCodeRange {
     #[inline]
     pub unsafe fn new_const_WasmCodeRange_ptr(__first: *const WasmCodeRange, __count: usize) -> Self {
-        let this = Self { __data_: to_address_const_WasmCodeRange(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_const_WasmCodeRange(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2791,8 +2713,8 @@ impl span_const_WasmCodeRange {
 impl span_const_WellKnownImport {
     #[inline]
     pub unsafe fn new_const_WellKnownImport_ptr(__first: *const WellKnownImport, __count: usize) -> Self {
-        let this = Self { __data_: to_address_const_WellKnownImport(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_const_WellKnownImport(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2800,8 +2722,8 @@ impl span_const_WellKnownImport {
 impl span_i32 {
     #[inline]
     pub unsafe fn new_i32_ptr(__first: *mut i32, __count: usize) -> Self {
-        let this = Self { __data_: to_address_i32(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_i32(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2809,8 +2731,8 @@ impl span_i32 {
 impl span_pair_ValueNode_ptr_InputLocation {
     #[inline]
     pub unsafe fn new_ab05(__first: *mut pair_ValueNode_ptr_InputLocation, __count: usize) -> Self {
-        let this = Self { __data_: to_address_pair_ValueNode_ptr_InputLocation(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_pair_ValueNode_ptr_InputLocation(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2818,8 +2740,8 @@ impl span_pair_ValueNode_ptr_InputLocation {
 impl span_u8 {
     #[inline]
     pub unsafe fn new_u8_ptr(__first: *mut u8, __count: usize) -> Self {
-        let this = Self { __data_: to_address_u8(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_u8(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2827,8 +2749,8 @@ impl span_u8 {
 impl span_u32 {
     #[inline]
     pub unsafe fn new_u32_ptr(__first: *mut u32, __count: usize) -> Self {
-        let this = Self { __data_: to_address_u32(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_u32(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2836,8 +2758,8 @@ impl span_u32 {
 impl span_usize {
     #[inline]
     pub unsafe fn new_usize_ptr(__first: *mut usize, __count: usize) -> Self {
-        let this = Self { __data_: to_address_usize(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_usize(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2845,8 +2767,8 @@ impl span_usize {
 impl span_u16 {
     #[inline]
     pub unsafe fn new_u16_ptr(__first: *mut u16, __count: usize) -> Self {
-        let this = Self { __data_: to_address_u16(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_u16(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2854,8 +2776,8 @@ impl span_u16 {
 impl span_UseCounterFeature {
     #[inline]
     pub unsafe fn new_UseCounterFeature_ptr(__first: *mut Isolate_UseCounterFeature, __count: usize) -> Self {
-        let this = Self { __data_: to_address_UseCounterFeature(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_UseCounterFeature(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2863,8 +2785,8 @@ impl span_UseCounterFeature {
 impl span_Local_Value {
     #[inline]
     pub unsafe fn new_Local_Value_ptr(__first: *mut Local_Value, __count: usize) -> Self {
-        let this = Self { __data_: to_address_Local_Value(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_Local_Value(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2872,8 +2794,8 @@ impl span_Local_Value {
 impl span_ScriptData {
     #[inline]
     pub unsafe fn new_ScriptData_ptr(__first: *mut StackTrace_ScriptData, __count: usize) -> Self {
-        let this = Self { __data_: to_address_ScriptData(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_ScriptData(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2881,8 +2803,8 @@ impl span_ScriptData {
 impl span_ScriptIdAndContext {
     #[inline]
     pub unsafe fn new_ScriptIdAndContext_ptr(__first: *mut StackTrace_ScriptIdAndContext, __count: usize) -> Self {
-        let this = Self { __data_: to_address_ScriptIdAndContext(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_ScriptIdAndContext(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2890,8 +2812,8 @@ impl span_ScriptIdAndContext {
 impl span_467b {
     #[inline]
     pub unsafe fn new_df2a(__first: *mut ThreadedListBase_LessEqualConstraint_EmptyBase, __count: usize) -> Self {
-        let this = Self { __data_: to_address_8012(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_8012(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2899,8 +2821,8 @@ impl span_467b {
 impl span_Vector_InliningTree_ptr {
     #[inline]
     pub unsafe fn new_Vector_InliningTree_ptr_ptr(__first: *mut Vector_InliningTree_ptr, __count: usize) -> Self {
-        let this = Self { __data_: to_address_Vector_InliningTree_ptr(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_Vector_InliningTree_ptr(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2908,8 +2830,8 @@ impl span_Vector_InliningTree_ptr {
 impl span_DirectHandle_InternalizedString {
     #[inline]
     pub unsafe fn new_a974(__first: *mut DirectHandle_InternalizedString, __count: usize) -> Self {
-        let this = Self { __data_: to_address_DirectHandle_InternalizedString(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_DirectHandle_InternalizedString(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2917,8 +2839,8 @@ impl span_DirectHandle_InternalizedString {
 impl span_DirectHandle_Map {
     #[inline]
     pub unsafe fn new_DirectHandle_Map_ptr(__first: *mut DirectHandle_Map, __count: usize) -> Self {
-        let this = Self { __data_: to_address_DirectHandle_Map(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_DirectHandle_Map(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2926,8 +2848,8 @@ impl span_DirectHandle_Map {
 impl span_DirectHandle_Object {
     #[inline]
     pub unsafe fn new_DirectHandle_Object_ptr(__first: *mut DirectHandle_Object, __count: usize) -> Self {
-        let this = Self { __data_: to_address_DirectHandle_Object(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_DirectHandle_Object(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2935,8 +2857,8 @@ impl span_DirectHandle_Object {
 impl span_DirectHandle_String_ {
     #[inline]
     pub unsafe fn new_DirectHandle_String__ptr(__first: *mut DirectHandle_String_, __count: usize) -> Self {
-        let this = Self { __data_: to_address_DirectHandle_String_(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_DirectHandle_String_(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2944,8 +2866,8 @@ impl span_DirectHandle_String_ {
 impl span_const_Expression_ptr {
     #[inline]
     pub unsafe fn new_const_Expression_ptr_ptr(__first: *const *mut Expression, __count: usize) -> Self {
-        let this = Self { __data_: to_address_const_Expression_ptr(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_const_Expression_ptr(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2953,8 +2875,8 @@ impl span_const_Expression_ptr {
 impl span_Flag {
     #[inline]
     pub unsafe fn new_Flag_ptr(__first: *mut Flag, __count: usize) -> Self {
-        let this = Self { __data_: to_address_Flag(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_Flag(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2962,8 +2884,8 @@ impl span_Flag {
 impl span_Handle_Map {
     #[inline]
     pub unsafe fn new_Handle_Map_ptr(__first: *mut Handle_Map, __count: usize) -> Self {
-        let this = Self { __data_: to_address_Handle_Map(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_Handle_Map(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2971,8 +2893,8 @@ impl span_Handle_Map {
 impl span_Label_ptr {
     #[inline]
     pub unsafe fn new_Label_ptr_ptr(__first: *mut *mut Label, __count: usize) -> Self {
-        let this = Self { __data_: to_address_Label_ptr(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_Label_ptr(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2980,8 +2902,8 @@ impl span_Label_ptr {
 impl span_const_Label_ptr {
     #[inline]
     pub unsafe fn new_const_Label_ptr_ptr(__first: *const *mut Label, __count: usize) -> Self {
-        let this = Self { __data_: to_address_const_Label_ptr(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_const_Label_ptr(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2989,8 +2911,8 @@ impl span_const_Label_ptr {
 impl span_MachineType {
     #[inline]
     pub unsafe fn new_MachineType_ptr(__first: *mut MachineType, __count: usize) -> Self {
-        let this = Self { __data_: to_address_MachineType(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_MachineType(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -2998,8 +2920,8 @@ impl span_MachineType {
 impl span_const_ObjectLiteralProperty_ptr {
     #[inline]
     pub unsafe fn new_e438(__first: *const *mut ObjectLiteralProperty, __count: usize) -> Self {
-        let this = Self { __data_: to_address_const_ObjectLiteralProperty_ptr(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_const_ObjectLiteralProperty_ptr(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3007,8 +2929,8 @@ impl span_const_ObjectLiteralProperty_ptr {
 impl span_PreparseDataBuilder_ptr {
     #[inline]
     pub unsafe fn new_PreparseDataBuilder_ptr_ptr(__first: *mut *mut PreparseDataBuilder, __count: usize) -> Self {
-        let this = Self { __data_: to_address_PreparseDataBuilder_ptr(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_PreparseDataBuilder_ptr(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3016,8 +2938,8 @@ impl span_PreparseDataBuilder_ptr {
 impl span_const_PreparseDataBuilder_ptr {
     #[inline]
     pub unsafe fn new_59ff(__first: *const *mut PreparseDataBuilder, __count: usize) -> Self {
-        let this = Self { __data_: to_address_const_PreparseDataBuilder_ptr(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_const_PreparseDataBuilder_ptr(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3025,8 +2947,8 @@ impl span_const_PreparseDataBuilder_ptr {
 impl span_const_Statement_ptr {
     #[inline]
     pub unsafe fn new_const_Statement_ptr_ptr(__first: *const *mut Statement, __count: usize) -> Self {
-        let this = Self { __data_: to_address_const_Statement_ptr(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_const_Statement_ptr(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3034,8 +2956,8 @@ impl span_const_Statement_ptr {
 impl span_VirtualMemory {
     #[inline]
     pub unsafe fn new_VirtualMemory_ptr(__first: *mut VirtualMemory, __count: usize) -> Self {
-        let this = Self { __data_: to_address_VirtualMemory(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_VirtualMemory(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3043,8 +2965,8 @@ impl span_VirtualMemory {
 impl span_WasmInliningPosition {
     #[inline]
     pub unsafe fn new_WasmInliningPosition_ptr(__first: *mut WasmInliningPosition, __count: usize) -> Self {
-        let this = Self { __data_: to_address_WasmInliningPosition(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_WasmInliningPosition(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3052,8 +2974,8 @@ impl span_WasmInliningPosition {
 impl span_LoopInfo {
     #[inline]
     pub unsafe fn new_LoopInfo_ptr(__first: *mut LoopInfo, __count: usize) -> Self {
-        let this = Self { __data_: to_address_LoopInfo(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_LoopInfo(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3061,8 +2983,8 @@ impl span_LoopInfo {
 impl span_MapRef {
     #[inline]
     pub unsafe fn new_MapRef_ptr(__first: *mut MapRef, __count: usize) -> Self {
-        let this = Self { __data_: to_address_MapRef(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_MapRef(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3070,8 +2992,8 @@ impl span_MapRef {
 impl span_Node_ptr {
     #[inline]
     pub unsafe fn new_Node_ptr_ptr(__first: *mut *mut Node, __count: usize) -> Self {
-        let this = Self { __data_: to_address_Node_ptr(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_Node_ptr(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3079,8 +3001,8 @@ impl span_Node_ptr {
 impl span_ObjectData_ptr {
     #[inline]
     pub unsafe fn new_ObjectData_ptr_ptr(__first: *mut *mut ObjectData, __count: usize) -> Self {
-        let this = Self { __data_: to_address_ObjectData_ptr(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_ObjectData_ptr(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3088,8 +3010,8 @@ impl span_ObjectData_ptr {
 impl span_UsePosition_ptr {
     #[inline]
     pub unsafe fn new_UsePosition_ptr_ptr(__first: *mut *mut UsePosition, __count: usize) -> Self {
-        let this = Self { __data_: to_address_UsePosition_ptr(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_UsePosition_ptr(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3097,8 +3019,8 @@ impl span_UsePosition_ptr {
 impl span_Block_ptr {
     #[inline]
     pub unsafe fn new_Block_ptr_ptr(__first: *mut *mut Block, __count: usize) -> Self {
-        let this = Self { __data_: to_address_Block_ptr(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_Block_ptr(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3106,8 +3028,8 @@ impl span_Block_ptr {
 impl span_Block {
     #[inline]
     pub unsafe fn new_Block_ptr(__first: *mut Block, __count: usize) -> Self {
-        let this = Self { __data_: to_address_Block(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_Block(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3115,8 +3037,8 @@ impl span_Block {
 impl span_EffectHandler {
     #[inline]
     pub unsafe fn new_EffectHandler_ptr(__first: *mut EffectHandler, __count: usize) -> Self {
-        let this = Self { __data_: to_address_EffectHandler(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_EffectHandler(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3124,8 +3046,8 @@ impl span_EffectHandler {
 impl span_Instr {
     #[inline]
     pub unsafe fn new_Instr_ptr(__first: *mut FrameStateData_Instr, __count: usize) -> Self {
-        let this = Self { __data_: to_address_Instr(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_Instr(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3136,8 +3058,8 @@ impl __Cr_span_Entry_a674f {
         __first: *mut turboshaft_LayeredHashMap_V_Word32_KnownCondition_Entry_08cc7,
         __count: usize,
     ) -> Self {
-        let this = Self { __data_: __Cr_to_address_Entry_Entry_ptr_183_1c053(__first), __size_: __count };
-        rt::check!(__count == 0 || !__Cr_to_address_Entry_Entry_ptr_183_1c053(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3148,8 +3070,8 @@ impl __Cr_span_Entry_611b6 {
         __first: *mut turboshaft_LayeredHashMap_V_Word32_KnownCondition_Entry_995a1,
         __count: usize,
     ) -> Self {
-        let this = Self { __data_: __Cr_to_address_Entry_Entry_ptr_183_35bc6(__first), __size_: __count };
-        rt::check!(__count == 0 || !__Cr_to_address_Entry_Entry_ptr_183_35bc6(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3160,8 +3082,8 @@ impl __Cr_span_Entry_4d23f {
         __first: *mut turboshaft_LayeredHashMap_V_Word32_KnownCondition_Entry_ee924,
         __count: usize,
     ) -> Self {
-        let this = Self { __data_: __Cr_to_address_Entry_Entry_ptr_183_d4835(__first), __size_: __count };
-        rt::check!(__count == 0 || !__Cr_to_address_Entry_Entry_ptr_183_d4835(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3172,8 +3094,8 @@ impl span_MaybeRegisterRepresentation {
         __first: *mut MaybeRegisterRepresentation,
         __count: usize,
     ) -> Self {
-        let this = Self { __data_: to_address_MaybeRegisterRepresentation(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_MaybeRegisterRepresentation(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3181,8 +3103,8 @@ impl span_MaybeRegisterRepresentation {
 impl span_OpIndex {
     #[inline]
     pub unsafe fn new_OpIndex_ptr(__first: *mut OpIndex, __count: usize) -> Self {
-        let this = Self { __data_: to_address_OpIndex(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_OpIndex(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3190,8 +3112,8 @@ impl span_OpIndex {
 impl span_RegisterRepresentation {
     #[inline]
     pub unsafe fn new_RegisterRepresentation_ptr(__first: *mut RegisterRepresentation, __count: usize) -> Self {
-        let this = Self { __data_: to_address_RegisterRepresentation(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_RegisterRepresentation(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3199,8 +3121,8 @@ impl span_RegisterRepresentation {
 impl __Cr_span_LogEntry_cbac6 {
     #[inline]
     pub unsafe fn new_LogEntry_ptr(__first: *mut SnapshotTable_bool_LogEntry, __count: usize) -> Self {
-        let this = Self { __data_: __Cr_to_address_LogEntry_LogEntry_ptr_183_8304b(__first), __size_: __count };
-        rt::check!(__count == 0 || !__Cr_to_address_LogEntry_LogEntry_ptr_183_8304b(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3208,8 +3130,8 @@ impl __Cr_span_LogEntry_cbac6 {
 impl __Cr_span_Snapshot_2e24b {
     #[inline]
     pub unsafe fn new_Snapshot_ptr(__first: *mut SnapshotTable_bool_Snapshot, __count: usize) -> Self {
-        let this = Self { __data_: __Cr_to_address_Snapshot_Snapshot_ptr_183_f0c2d(__first), __size_: __count };
-        rt::check!(__count == 0 || !__Cr_to_address_Snapshot_Snapshot_ptr_183_f0c2d(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3217,8 +3139,8 @@ impl __Cr_span_Snapshot_2e24b {
 impl __Cr_span_LogEntry_92a96 {
     #[inline]
     pub unsafe fn new_LogEntry_ptr(__first: *mut SnapshotTable_const_ValueNode_ptr_LogEntry, __count: usize) -> Self {
-        let this = Self { __data_: __Cr_to_address_LogEntry_LogEntry_ptr_183_3c8c5(__first), __size_: __count };
-        rt::check!(__count == 0 || !__Cr_to_address_LogEntry_LogEntry_ptr_183_3c8c5(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3226,8 +3148,8 @@ impl __Cr_span_LogEntry_92a96 {
 impl __Cr_span_Snapshot_e3dd7 {
     #[inline]
     pub unsafe fn new_Snapshot_ptr(__first: *mut SnapshotTable_const_ValueNode_ptr_Snapshot, __count: usize) -> Self {
-        let this = Self { __data_: __Cr_to_address_Snapshot_Snapshot_ptr_183_1278b(__first), __size_: __count };
-        rt::check!(__count == 0 || !__Cr_to_address_Snapshot_Snapshot_ptr_183_1278b(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3235,8 +3157,8 @@ impl __Cr_span_Snapshot_e3dd7 {
 impl __Cr_span_LogEntry_524cf {
     #[inline]
     pub unsafe fn new_LogEntry_ptr(__first: *mut SnapshotTable_MapMaskAndOr_LogEntry, __count: usize) -> Self {
-        let this = Self { __data_: __Cr_to_address_LogEntry_LogEntry_ptr_183_b053e(__first), __size_: __count };
-        rt::check!(__count == 0 || !__Cr_to_address_LogEntry_LogEntry_ptr_183_b053e(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3244,8 +3166,8 @@ impl __Cr_span_LogEntry_524cf {
 impl __Cr_span_Snapshot_09cc1 {
     #[inline]
     pub unsafe fn new_Snapshot_ptr(__first: *mut SnapshotTable_MapMaskAndOr_Snapshot, __count: usize) -> Self {
-        let this = Self { __data_: __Cr_to_address_Snapshot_Snapshot_ptr_183_25c0d(__first), __size_: __count };
-        rt::check!(__count == 0 || !__Cr_to_address_Snapshot_Snapshot_ptr_183_25c0d(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3256,8 +3178,8 @@ impl __Cr_span_LogEntry_bf4df {
         __first: *mut turboshaft_SnapshotTable_OpIndex_KeyData_LogEntry_a86e3,
         __count: usize,
     ) -> Self {
-        let this = Self { __data_: __Cr_to_address_LogEntry_LogEntry_ptr_183_c4736(__first), __size_: __count };
-        rt::check!(__count == 0 || !__Cr_to_address_LogEntry_LogEntry_ptr_183_c4736(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3268,8 +3190,8 @@ impl __Cr_span_Snapshot_25613 {
         __first: *mut turboshaft_SnapshotTable_OpIndex_KeyData_Snapshot_dc086,
         __count: usize,
     ) -> Self {
-        let this = Self { __data_: __Cr_to_address_Snapshot_Snapshot_ptr_183_14c0c(__first), __size_: __count };
-        rt::check!(__count == 0 || !__Cr_to_address_Snapshot_Snapshot_ptr_183_14c0c(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3277,8 +3199,8 @@ impl __Cr_span_Snapshot_25613 {
 impl __Cr_span_LogEntry_8bfde {
     #[inline]
     pub unsafe fn new_LogEntry_ptr(__first: *mut SnapshotTable_OpIndex_VariableData_LogEntry, __count: usize) -> Self {
-        let this = Self { __data_: __Cr_to_address_LogEntry_LogEntry_ptr_183_0133e(__first), __size_: __count };
-        rt::check!(__count == 0 || !__Cr_to_address_LogEntry_LogEntry_ptr_183_0133e(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3286,8 +3208,8 @@ impl __Cr_span_LogEntry_8bfde {
 impl __Cr_span_Snapshot_ed584 {
     #[inline]
     pub unsafe fn new_Snapshot_ptr(__first: *mut SnapshotTable_OpIndex_VariableData_Snapshot, __count: usize) -> Self {
-        let this = Self { __data_: __Cr_to_address_Snapshot_Snapshot_ptr_183_b592a(__first), __size_: __count };
-        rt::check!(__count == 0 || !__Cr_to_address_Snapshot_Snapshot_ptr_183_b592a(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3298,8 +3220,8 @@ impl __Cr_span_LogEntry_65127 {
         __first: *mut turboshaft_SnapshotTable_OpIndex_KeyData_LogEntry_4b86c,
         __count: usize,
     ) -> Self {
-        let this = Self { __data_: __Cr_to_address_LogEntry_LogEntry_ptr_183_c806e(__first), __size_: __count };
-        rt::check!(__count == 0 || !__Cr_to_address_LogEntry_LogEntry_ptr_183_c806e(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3310,8 +3232,8 @@ impl __Cr_span_Snapshot_30603 {
         __first: *mut turboshaft_SnapshotTable_OpIndex_KeyData_Snapshot_f5172,
         __count: usize,
     ) -> Self {
-        let this = Self { __data_: __Cr_to_address_Snapshot_Snapshot_ptr_183_6acb8(__first), __size_: __count };
-        rt::check!(__count == 0 || !__Cr_to_address_Snapshot_Snapshot_ptr_183_6acb8(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3319,8 +3241,8 @@ impl __Cr_span_Snapshot_30603 {
 impl __Cr_span_LogEntry_4e3fc {
     #[inline]
     pub unsafe fn new_LogEntry_ptr(__first: *mut SnapshotTable_8e6a_LogEntry, __count: usize) -> Self {
-        let this = Self { __data_: __Cr_to_address_LogEntry_LogEntry_ptr_183_cb236(__first), __size_: __count };
-        rt::check!(__count == 0 || !__Cr_to_address_LogEntry_LogEntry_ptr_183_cb236(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3328,8 +3250,8 @@ impl __Cr_span_LogEntry_4e3fc {
 impl __Cr_span_Snapshot_a76ea {
     #[inline]
     pub unsafe fn new_Snapshot_ptr(__first: *mut SnapshotTable_8e6a_Snapshot, __count: usize) -> Self {
-        let this = Self { __data_: __Cr_to_address_Snapshot_Snapshot_ptr_183_7b176(__first), __size_: __count };
-        rt::check!(__count == 0 || !__Cr_to_address_Snapshot_Snapshot_ptr_183_7b176(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3337,8 +3259,8 @@ impl __Cr_span_Snapshot_a76ea {
 impl __Cr_span_LogEntry_04333 {
     #[inline]
     pub unsafe fn new_LogEntry_ptr(__first: *mut SnapshotTable_Type_LogEntry, __count: usize) -> Self {
-        let this = Self { __data_: __Cr_to_address_LogEntry_LogEntry_ptr_183_08e7f(__first), __size_: __count };
-        rt::check!(__count == 0 || !__Cr_to_address_LogEntry_LogEntry_ptr_183_08e7f(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3346,8 +3268,8 @@ impl __Cr_span_LogEntry_04333 {
 impl __Cr_span_Snapshot_81775 {
     #[inline]
     pub unsafe fn new_Snapshot_ptr(__first: *mut SnapshotTable_Type_Snapshot, __count: usize) -> Self {
-        let this = Self { __data_: __Cr_to_address_Snapshot_Snapshot_ptr_183_55a13(__first), __size_: __count };
-        rt::check!(__count == 0 || !__Cr_to_address_Snapshot_Snapshot_ptr_183_55a13(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3355,8 +3277,8 @@ impl __Cr_span_Snapshot_81775 {
 impl __Cr_span_LogEntry_d1b1c {
     #[inline]
     pub unsafe fn new_LogEntry_ptr(__first: *mut SnapshotTable_ValueNode_ptr_LogEntry, __count: usize) -> Self {
-        let this = Self { __data_: __Cr_to_address_LogEntry_LogEntry_ptr_183_5efa0(__first), __size_: __count };
-        rt::check!(__count == 0 || !__Cr_to_address_LogEntry_LogEntry_ptr_183_5efa0(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3364,8 +3286,8 @@ impl __Cr_span_LogEntry_d1b1c {
 impl __Cr_span_Snapshot_4d395 {
     #[inline]
     pub unsafe fn new_Snapshot_ptr(__first: *mut SnapshotTable_ValueNode_ptr_Snapshot, __count: usize) -> Self {
-        let this = Self { __data_: __Cr_to_address_Snapshot_Snapshot_ptr_183_e786c(__first), __size_: __count };
-        rt::check!(__count == 0 || !__Cr_to_address_Snapshot_Snapshot_ptr_183_e786c(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3373,8 +3295,8 @@ impl __Cr_span_Snapshot_4d395 {
 impl __Cr_span_LogEntry_06de9 {
     #[inline]
     pub unsafe fn new_LogEntry_ptr(__first: *mut FieldValuesTable_LogEntry, __count: usize) -> Self {
-        let this = Self { __data_: __Cr_to_address_LogEntry_LogEntry_ptr_183_e9de3(__first), __size_: __count };
-        rt::check!(__count == 0 || !__Cr_to_address_LogEntry_LogEntry_ptr_183_e9de3(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3382,8 +3304,8 @@ impl __Cr_span_LogEntry_06de9 {
 impl __Cr_span_Snapshot_5da88 {
     #[inline]
     pub unsafe fn new_Snapshot_ptr(__first: *mut FieldValuesTable_Snapshot, __count: usize) -> Self {
-        let this = Self { __data_: __Cr_to_address_Snapshot_Snapshot_ptr_183_f9423(__first), __size_: __count };
-        rt::check!(__count == 0 || !__Cr_to_address_Snapshot_Snapshot_ptr_183_f9423(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3391,8 +3313,8 @@ impl __Cr_span_Snapshot_5da88 {
 impl __Cr_span_LogEntry_a28c0 {
     #[inline]
     pub unsafe fn new_LogEntry_ptr(__first: *mut SnapshotTable_ValueType_LogEntry, __count: usize) -> Self {
-        let this = Self { __data_: __Cr_to_address_LogEntry_LogEntry_ptr_183_53583(__first), __size_: __count };
-        rt::check!(__count == 0 || !__Cr_to_address_LogEntry_LogEntry_ptr_183_53583(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3400,8 +3322,8 @@ impl __Cr_span_LogEntry_a28c0 {
 impl __Cr_span_Snapshot_2565c {
     #[inline]
     pub unsafe fn new_Snapshot_ptr(__first: *mut SnapshotTable_ValueType_Snapshot, __count: usize) -> Self {
-        let this = Self { __data_: __Cr_to_address_Snapshot_Snapshot_ptr_183_07158(__first), __size_: __count };
-        rt::check!(__count == 0 || !__Cr_to_address_Snapshot_Snapshot_ptr_183_07158(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3409,8 +3331,8 @@ impl __Cr_span_Snapshot_2565c {
 impl span_Case {
     #[inline]
     pub unsafe fn new_Case_ptr(__first: *mut SwitchOp_Case, __count: usize) -> Self {
-        let this = Self { __data_: to_address_Case(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_Case(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3418,8 +3340,8 @@ impl span_Case {
 impl span_Type {
     #[inline]
     pub unsafe fn new_Type_ptr(__first: *mut crate::src::compiler::turboshaft::types::Type, __count: usize) -> Self {
-        let this = Self { __data_: to_address_Type(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_Type(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3427,8 +3349,8 @@ impl span_Type {
 impl span_V_BigInt {
     #[inline]
     pub unsafe fn new_V_BigInt_ptr(__first: *mut V_BigInt, __count: usize) -> Self {
-        let this = Self { __data_: to_address_V_BigInt(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_V_BigInt(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3436,8 +3358,8 @@ impl span_V_BigInt {
 impl span_V_Boolean {
     #[inline]
     pub unsafe fn new_V_Boolean_ptr(__first: *mut V_Boolean, __count: usize) -> Self {
-        let this = Self { __data_: to_address_V_Boolean(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_V_Boolean(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3445,8 +3367,8 @@ impl span_V_Boolean {
 impl span_V_HeapObject {
     #[inline]
     pub unsafe fn new_V_HeapObject_ptr(__first: *mut V_HeapObject, __count: usize) -> Self {
-        let this = Self { __data_: to_address_V_HeapObject(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_V_HeapObject(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3454,8 +3376,8 @@ impl span_V_HeapObject {
 impl span_V_InternalizedString {
     #[inline]
     pub unsafe fn new_V_InternalizedString_ptr(__first: *mut V_InternalizedString, __count: usize) -> Self {
-        let this = Self { __data_: to_address_V_InternalizedString(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_V_InternalizedString(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3463,8 +3385,8 @@ impl span_V_InternalizedString {
 impl span_V_Map {
     #[inline]
     pub unsafe fn new_V_Map_ptr(__first: *mut V_Map, __count: usize) -> Self {
-        let this = Self { __data_: to_address_V_Map(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_V_Map(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3472,8 +3394,8 @@ impl span_V_Map {
 impl span_V_Object {
     #[inline]
     pub unsafe fn new_V_Object_ptr(__first: *mut V_Object, __count: usize) -> Self {
-        let this = Self { __data_: to_address_V_Object(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_V_Object(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3481,8 +3403,8 @@ impl span_V_Object {
 impl span_V_Smi {
     #[inline]
     pub unsafe fn new_V_Smi_ptr(__first: *mut V_Smi, __count: usize) -> Self {
-        let this = Self { __data_: to_address_V_Smi(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_V_Smi(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3490,8 +3412,8 @@ impl span_V_Smi {
 impl span_V_String_ {
     #[inline]
     pub unsafe fn new_V_String__ptr(__first: *mut V_String_, __count: usize) -> Self {
-        let this = Self { __data_: to_address_V_String_(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_V_String_(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3499,8 +3421,8 @@ impl span_V_String_ {
 impl span_b3a8 {
     #[inline]
     pub unsafe fn new_8b03(__first: *mut V_4d42, __count: usize) -> Self {
-        let this = Self { __data_: to_address_3bde(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_3bde(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3511,8 +3433,8 @@ impl span_V_Union_HeapNumber_Undefined {
         __first: *mut V_Union_HeapNumber_Undefined,
         __count: usize,
     ) -> Self {
-        let this = Self { __data_: to_address_V_Union_HeapNumber_Undefined(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_V_Union_HeapNumber_Undefined(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3520,8 +3442,8 @@ impl span_V_Union_HeapNumber_Undefined {
 impl span_V_Union_Smi_HeapNumber_Undefined {
     #[inline]
     pub unsafe fn new_3de8(__first: *mut V_Union_Smi_HeapNumber_Undefined, __count: usize) -> Self {
-        let this = Self { __data_: to_address_V_Union_Smi_HeapNumber_Undefined(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_V_Union_Smi_HeapNumber_Undefined(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3529,8 +3451,8 @@ impl span_V_Union_Smi_HeapNumber_Undefined {
 impl span_V_Number {
     #[inline]
     pub unsafe fn new_V_Number_ptr(__first: *mut V_Number, __count: usize) -> Self {
-        let this = Self { __data_: to_address_V_Number(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_V_Number(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3538,8 +3460,8 @@ impl span_V_Number {
 impl span_V_WasmFuncRef {
     #[inline]
     pub unsafe fn new_V_WasmFuncRef_ptr(__first: *mut V_WasmFuncRef, __count: usize) -> Self {
-        let this = Self { __data_: to_address_V_WasmFuncRef(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_V_WasmFuncRef(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3547,8 +3469,8 @@ impl span_V_WasmFuncRef {
 impl span_V_Any {
     #[inline]
     pub unsafe fn new_V_Any_ptr(__first: *mut V_Any, __count: usize) -> Self {
-        let this = Self { __data_: to_address_V_Any(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_V_Any(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3556,8 +3478,8 @@ impl span_V_Any {
 impl span_V_Float64 {
     #[inline]
     pub unsafe fn new_V_Float64_ptr(__first: *mut V_Float64, __count: usize) -> Self {
-        let this = Self { __data_: to_address_V_Float64(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_V_Float64(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3565,8 +3487,8 @@ impl span_V_Float64 {
 impl span_V_Word32 {
     #[inline]
     pub unsafe fn new_V_Word32_ptr(__first: *mut V_Word32, __count: usize) -> Self {
-        let this = Self { __data_: to_address_V_Word32(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_V_Word32(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3574,8 +3496,8 @@ impl span_V_Word32 {
 impl span_V_Word64 {
     #[inline]
     pub unsafe fn new_V_Word64_ptr(__first: *mut V_Word64, __count: usize) -> Self {
-        let this = Self { __data_: to_address_V_Word64(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_V_Word64(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3583,8 +3505,8 @@ impl span_V_Word64 {
 impl __Cr_span_Entry_6c445 {
     #[inline]
     pub unsafe fn new_Entry_ptr(__first: *mut ValueNumberingReducer_ee82_Entry, __count: usize) -> Self {
-        let this = Self { __data_: __Cr_to_address_Entry_Entry_ptr_183_8d321(__first), __size_: __count };
-        rt::check!(__count == 0 || !__Cr_to_address_Entry_Entry_ptr_183_8d321(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3592,8 +3514,8 @@ impl __Cr_span_Entry_6c445 {
 impl __Cr_span_Entry_6e1ff {
     #[inline]
     pub unsafe fn new_Entry_ptr(__first: *mut ValueNumberingReducer_ed69_Entry, __count: usize) -> Self {
-        let this = Self { __data_: __Cr_to_address_Entry_Entry_ptr_183_3066a(__first), __size_: __count };
-        rt::check!(__count == 0 || !__Cr_to_address_Entry_Entry_ptr_183_3066a(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3601,8 +3523,8 @@ impl __Cr_span_Entry_6e1ff {
 impl __Cr_span_Entry_20f95 {
     #[inline]
     pub unsafe fn new_Entry_ptr(__first: *mut ValueNumberingReducer_d617_Entry, __count: usize) -> Self {
-        let this = Self { __data_: __Cr_to_address_Entry_Entry_ptr_183_53399(__first), __size_: __count };
-        rt::check!(__count == 0 || !__Cr_to_address_Entry_Entry_ptr_183_53399(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3610,8 +3532,8 @@ impl __Cr_span_Entry_20f95 {
 impl __Cr_span_Entry_99cde {
     #[inline]
     pub unsafe fn new_Entry_ptr(__first: *mut ValueNumberingReducer_584f_Entry, __count: usize) -> Self {
-        let this = Self { __data_: __Cr_to_address_Entry_Entry_ptr_183_0f839(__first), __size_: __count };
-        rt::check!(__count == 0 || !__Cr_to_address_Entry_Entry_ptr_183_0f839(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3619,8 +3541,8 @@ impl __Cr_span_Entry_99cde {
 impl __Cr_span_Entry_292b3 {
     #[inline]
     pub unsafe fn new_Entry_ptr(__first: *mut ValueNumberingReducer_490a_Entry, __count: usize) -> Self {
-        let this = Self { __data_: __Cr_to_address_Entry_Entry_ptr_183_fb4ac(__first), __size_: __count };
-        rt::check!(__count == 0 || !__Cr_to_address_Entry_Entry_ptr_183_fb4ac(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3628,8 +3550,8 @@ impl __Cr_span_Entry_292b3 {
 impl __Cr_span_Entry_8538d {
     #[inline]
     pub unsafe fn new_Entry_ptr(__first: *mut ValueNumberingReducer_60ea_Entry, __count: usize) -> Self {
-        let this = Self { __data_: __Cr_to_address_Entry_Entry_ptr_183_dbbd9(__first), __size_: __count };
-        rt::check!(__count == 0 || !__Cr_to_address_Entry_Entry_ptr_183_dbbd9(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3637,8 +3559,8 @@ impl __Cr_span_Entry_8538d {
 impl __Cr_span_Entry_c304d {
     #[inline]
     pub unsafe fn new_Entry_ptr(__first: *mut ValueNumberingReducer_22df_Entry, __count: usize) -> Self {
-        let this = Self { __data_: __Cr_to_address_Entry_Entry_ptr_183_ed610(__first), __size_: __count };
-        rt::check!(__count == 0 || !__Cr_to_address_Entry_Entry_ptr_183_ed610(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3646,8 +3568,8 @@ impl __Cr_span_Entry_c304d {
 impl __Cr_span_Entry_40701 {
     #[inline]
     pub unsafe fn new_Entry_ptr(__first: *mut ValueNumberingReducer_5969_Entry, __count: usize) -> Self {
-        let this = Self { __data_: __Cr_to_address_Entry_Entry_ptr_183_d6b68(__first), __size_: __count };
-        rt::check!(__count == 0 || !__Cr_to_address_Entry_Entry_ptr_183_d6b68(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3655,8 +3577,8 @@ impl __Cr_span_Entry_40701 {
 impl __Cr_span_Entry_2690a {
     #[inline]
     pub unsafe fn new_Entry_ptr(__first: *mut ValueNumberingReducer_d082_Entry, __count: usize) -> Self {
-        let this = Self { __data_: __Cr_to_address_Entry_Entry_ptr_183_6cb2f(__first), __size_: __count };
-        rt::check!(__count == 0 || !__Cr_to_address_Entry_Entry_ptr_183_6cb2f(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3664,8 +3586,8 @@ impl __Cr_span_Entry_2690a {
 impl __Cr_span_Entry_3412b {
     #[inline]
     pub unsafe fn new_Entry_ptr(__first: *mut ValueNumberingReducer_6aca_Entry, __count: usize) -> Self {
-        let this = Self { __data_: __Cr_to_address_Entry_Entry_ptr_183_06c20(__first), __size_: __count };
-        rt::check!(__count == 0 || !__Cr_to_address_Entry_Entry_ptr_183_06c20(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3673,8 +3595,8 @@ impl __Cr_span_Entry_3412b {
 impl __Cr_span_Entry_d6a6e {
     #[inline]
     pub unsafe fn new_Entry_ptr(__first: *mut ValueNumberingReducer_dc90_Entry, __count: usize) -> Self {
-        let this = Self { __data_: __Cr_to_address_Entry_Entry_ptr_183_dbe26(__first), __size_: __count };
-        rt::check!(__count == 0 || !__Cr_to_address_Entry_Entry_ptr_183_dbe26(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3682,8 +3604,8 @@ impl __Cr_span_Entry_d6a6e {
 impl __Cr_span_Entry_c25dd {
     #[inline]
     pub unsafe fn new_Entry_ptr(__first: *mut ValueNumberingReducer_6f0a_Entry, __count: usize) -> Self {
-        let this = Self { __data_: __Cr_to_address_Entry_Entry_ptr_183_0e4b1(__first), __size_: __count };
-        rt::check!(__count == 0 || !__Cr_to_address_Entry_Entry_ptr_183_0e4b1(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3691,8 +3613,8 @@ impl __Cr_span_Entry_c25dd {
 impl __Cr_span_Entry_2bb64 {
     #[inline]
     pub unsafe fn new_Entry_ptr(__first: *mut ValueNumberingReducer_eec5_Entry, __count: usize) -> Self {
-        let this = Self { __data_: __Cr_to_address_Entry_Entry_ptr_183_19696(__first), __size_: __count };
-        rt::check!(__count == 0 || !__Cr_to_address_Entry_Entry_ptr_183_19696(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3700,8 +3622,8 @@ impl __Cr_span_Entry_2bb64 {
 impl __Cr_span_Entry_7ec11 {
     #[inline]
     pub unsafe fn new_Entry_ptr(__first: *mut ValueNumberingReducer_8925_Entry, __count: usize) -> Self {
-        let this = Self { __data_: __Cr_to_address_Entry_Entry_ptr_183_7d6e2(__first), __size_: __count };
-        rt::check!(__count == 0 || !__Cr_to_address_Entry_Entry_ptr_183_7d6e2(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3709,8 +3631,8 @@ impl __Cr_span_Entry_7ec11 {
 impl __Cr_span_Entry_01e6b {
     #[inline]
     pub unsafe fn new_Entry_ptr(__first: *mut ValueNumberingReducer_5545_Entry, __count: usize) -> Self {
-        let this = Self { __data_: __Cr_to_address_Entry_Entry_ptr_183_d7c4f(__first), __size_: __count };
-        rt::check!(__count == 0 || !__Cr_to_address_Entry_Entry_ptr_183_d7c4f(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3718,8 +3640,8 @@ impl __Cr_span_Entry_01e6b {
 impl __Cr_span_Entry_36977 {
     #[inline]
     pub unsafe fn new_Entry_ptr(__first: *mut ValueNumberingReducer_5f26_Entry, __count: usize) -> Self {
-        let this = Self { __data_: __Cr_to_address_Entry_Entry_ptr_183_50ece(__first), __size_: __count };
-        rt::check!(__count == 0 || !__Cr_to_address_Entry_Entry_ptr_183_50ece(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3727,8 +3649,8 @@ impl __Cr_span_Entry_36977 {
 impl __Cr_span_Entry_13f87 {
     #[inline]
     pub unsafe fn new_Entry_ptr(__first: *mut ValueNumberingReducer_0d5c_Entry, __count: usize) -> Self {
-        let this = Self { __data_: __Cr_to_address_Entry_Entry_ptr_183_ed7b9(__first), __size_: __count };
-        rt::check!(__count == 0 || !__Cr_to_address_Entry_Entry_ptr_183_ed7b9(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3736,8 +3658,8 @@ impl __Cr_span_Entry_13f87 {
 impl __Cr_span_Entry_c88a3 {
     #[inline]
     pub unsafe fn new_Entry_ptr(__first: *mut ValueNumberingReducer_0cb1_Entry, __count: usize) -> Self {
-        let this = Self { __data_: __Cr_to_address_Entry_Entry_ptr_183_e12e4(__first), __size_: __count };
-        rt::check!(__count == 0 || !__Cr_to_address_Entry_Entry_ptr_183_e12e4(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3745,8 +3667,8 @@ impl __Cr_span_Entry_c88a3 {
 impl __Cr_span_Entry_ace6a {
     #[inline]
     pub unsafe fn new_Entry_ptr(__first: *mut ValueNumberingReducer_40e2_Entry, __count: usize) -> Self {
-        let this = Self { __data_: __Cr_to_address_Entry_Entry_ptr_183_fbf29(__first), __size_: __count };
-        rt::check!(__count == 0 || !__Cr_to_address_Entry_Entry_ptr_183_fbf29(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3754,8 +3676,8 @@ impl __Cr_span_Entry_ace6a {
 impl __Cr_span_Value_3240a {
     #[inline]
     pub unsafe fn new_Value_ptr(__first: *mut Value, __count: usize) -> Self {
-        let this = Self { __data_: __Cr_to_address_Value_Value_ptr_183_1ba11(__first), __size_: __count };
-        rt::check!(__count == 0 || !__Cr_to_address_Value_Value_ptr_183_1ba11(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3763,8 +3685,8 @@ impl __Cr_span_Value_3240a {
 impl span_ContextScopeInfo {
     #[inline]
     pub unsafe fn new_ContextScopeInfo_ptr(__first: *mut ContextScopeInfo, __count: usize) -> Self {
-        let this = Self { __data_: to_address_ContextScopeInfo(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_ContextScopeInfo(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3772,8 +3694,8 @@ impl span_ContextScopeInfo {
 impl span_HAMT_ValueNode_ptr_Range {
     #[inline]
     pub unsafe fn new_HAMT_ValueNode_ptr_Range_ptr(__first: *mut HAMT_ValueNode_ptr_Range, __count: usize) -> Self {
-        let this = Self { __data_: to_address_HAMT_ValueNode_ptr_Range(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_HAMT_ValueNode_ptr_Range(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3781,8 +3703,8 @@ impl span_HAMT_ValueNode_ptr_Range {
 impl span_BlockState {
     #[inline]
     pub unsafe fn new_BlockState_ptr(__first: *mut NodeRanges_BlockState, __count: usize) -> Self {
-        let this = Self { __data_: to_address_BlockState(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_BlockState(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3790,8 +3712,8 @@ impl span_BlockState {
 impl span_ValueNode_ptr {
     #[inline]
     pub unsafe fn new_ValueNode_ptr_ptr(__first: *mut *mut ValueNode, __count: usize) -> Self {
-        let this = Self { __data_: to_address_ValueNode_ptr(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_ValueNode_ptr(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3799,8 +3721,8 @@ impl span_ValueNode_ptr {
 impl span_const_ValueNode_ptr {
     #[inline]
     pub unsafe fn new_const_ValueNode_ptr_ptr(__first: *const *mut ValueNode, __count: usize) -> Self {
-        let this = Self { __data_: to_address_const_ValueNode_ptr(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_const_ValueNode_ptr(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3808,9 +3730,8 @@ impl span_const_ValueNode_ptr {
 impl __Cr_span_LastInputIndex_c837c {
     #[inline]
     pub unsafe fn new_LastInputIndex_ptr(__first: *mut NfaInterpreter_u8_LastInputIndex, __count: usize) -> Self {
-        let this =
-            Self { __data_: __Cr_to_address_LastInputIndex_LastInputIndex_ptr_183_eb6b2(__first), __size_: __count };
-        rt::check!(__count == 0 || !__Cr_to_address_LastInputIndex_LastInputIndex_ptr_183_eb6b2(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3818,9 +3739,8 @@ impl __Cr_span_LastInputIndex_c837c {
 impl __Cr_span_LastInputIndex_22c5e {
     #[inline]
     pub unsafe fn new_LastInputIndex_ptr(__first: *mut NfaInterpreter_u16_LastInputIndex, __count: usize) -> Self {
-        let this =
-            Self { __data_: __Cr_to_address_LastInputIndex_LastInputIndex_ptr_183_c0ec3(__first), __size_: __count };
-        rt::check!(__count == 0 || !__Cr_to_address_LastInputIndex_LastInputIndex_ptr_183_c0ec3(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3828,8 +3748,8 @@ impl __Cr_span_LastInputIndex_22c5e {
 impl span_CharacterRange {
     #[inline]
     pub unsafe fn new_CharacterRange_ptr(__first: *mut CharacterRange, __count: usize) -> Self {
-        let this = Self { __data_: to_address_CharacterRange(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_CharacterRange(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3837,8 +3757,8 @@ impl span_CharacterRange {
 impl span_Instruction {
     #[inline]
     pub unsafe fn new_Instruction_ptr(__first: *mut Instruction, __count: usize) -> Self {
-        let this = Self { __data_: to_address_Instruction(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_Instruction(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3846,8 +3766,8 @@ impl span_Instruction {
 impl span_Tree_ptr {
     #[inline]
     pub unsafe fn new_Tree_ptr_ptr(__first: *mut *mut Tree, __count: usize) -> Self {
-        let this = Self { __data_: to_address_Tree_ptr(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_Tree_ptr(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3855,8 +3775,8 @@ impl span_Tree_ptr {
 impl span_const_Tree_ptr {
     #[inline]
     pub unsafe fn new_const_Tree_ptr_ptr(__first: *const *mut Tree, __count: usize) -> Self {
-        let this = Self { __data_: to_address_const_Tree_ptr(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_const_Tree_ptr(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3864,8 +3784,8 @@ impl span_const_Tree_ptr {
 impl span_TrappingInstructionData {
     #[inline]
     pub unsafe fn new_TrappingInstructionData_ptr(__first: *mut TrappingInstructionData, __count: usize) -> Self {
-        let this = Self { __data_: to_address_TrappingInstructionData(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_TrappingInstructionData(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3876,8 +3796,8 @@ impl __Cr_span_Value_e75bb {
         __first: *mut crate::src::wasm::turboshaft_graph_interface::Value,
         __count: usize,
     ) -> Self {
-        let this = Self { __data_: __Cr_to_address_Value_Value_ptr_183_f8cf0(__first), __size_: __count };
-        rt::check!(__count == 0 || !__Cr_to_address_Value_Value_ptr_183_f8cf0(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3885,8 +3805,8 @@ impl __Cr_span_Value_e75bb {
 impl span_CallSiteFeedback {
     #[inline]
     pub unsafe fn new_CallSiteFeedback_ptr(__first: *mut CallSiteFeedback, __count: usize) -> Self {
-        let this = Self { __data_: to_address_CallSiteFeedback(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_CallSiteFeedback(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3894,8 +3814,8 @@ impl span_CallSiteFeedback {
 impl __Cr_span_CatchCase_c9cf0 {
     #[inline]
     pub unsafe fn new_CatchCase_ptr(__first: *mut CatchCase, __count: usize) -> Self {
-        let this = Self { __data_: __Cr_to_address_CatchCase_CatchCase_ptr_183_ed6ca(__first), __size_: __count };
-        rt::check!(__count == 0 || !__Cr_to_address_CatchCase_CatchCase_ptr_183_ed6ca(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3903,8 +3823,8 @@ impl __Cr_span_CatchCase_c9cf0 {
 impl __Cr_span_Value_a8f94 {
     #[inline]
     pub unsafe fn new_Value_ptr(__first: *mut ConstantExpressionInterface_Value, __count: usize) -> Self {
-        let this = Self { __data_: __Cr_to_address_Value_Value_ptr_183_69ab0(__first), __size_: __count };
-        rt::check!(__count == 0 || !__Cr_to_address_Value_Value_ptr_183_69ab0(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3912,8 +3832,8 @@ impl __Cr_span_Value_a8f94 {
 impl __Cr_span_Value_96650 {
     #[inline]
     pub unsafe fn new_Value_ptr(__first: *mut DebugSideTable_Entry_Value, __count: usize) -> Self {
-        let this = Self { __data_: __Cr_to_address_Value_Value_ptr_183_00bb2(__first), __size_: __count };
-        rt::check!(__count == 0 || !__Cr_to_address_Value_Value_ptr_183_00bb2(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3921,8 +3841,8 @@ impl __Cr_span_Value_96650 {
 impl span_HandlerCase {
     #[inline]
     pub unsafe fn new_HandlerCase_ptr(__first: *mut HandlerCase, __count: usize) -> Self {
-        let this = Self { __data_: to_address_HandlerCase(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_HandlerCase(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3930,8 +3850,8 @@ impl span_HandlerCase {
 impl span_InliningTree_ptr {
     #[inline]
     pub unsafe fn new_InliningTree_ptr_ptr(__first: *mut *mut InliningTree, __count: usize) -> Self {
-        let this = Self { __data_: to_address_InliningTree_ptr(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_InliningTree_ptr(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3939,8 +3859,8 @@ impl span_InliningTree_ptr {
 impl span_LiftoffVarState {
     #[inline]
     pub unsafe fn new_LiftoffVarState_ptr(__first: *mut LiftoffVarState, __count: usize) -> Self {
-        let this = Self { __data_: to_address_LiftoffVarState(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_LiftoffVarState(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3948,8 +3868,8 @@ impl span_LiftoffVarState {
 impl span_CanonicalType {
     #[inline]
     pub unsafe fn new_CanonicalType_ptr(__first: *mut TypeCanonicalizer_CanonicalType, __count: usize) -> Self {
-        let this = Self { __data_: to_address_CanonicalType(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_CanonicalType(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3957,8 +3877,8 @@ impl span_CanonicalType {
 impl span_UnpublishedWasmCode {
     #[inline]
     pub unsafe fn new_UnpublishedWasmCode_ptr(__first: *mut UnpublishedWasmCode, __count: usize) -> Self {
-        let this = Self { __data_: to_address_UnpublishedWasmCode(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_UnpublishedWasmCode(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3969,8 +3889,8 @@ impl span_ValueBase_FullValidationTag {
         __first: *mut ValueBase_FullValidationTag,
         __count: usize,
     ) -> Self {
-        let this = Self { __data_: to_address_ValueBase_FullValidationTag(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_ValueBase_FullValidationTag(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3978,8 +3898,8 @@ impl span_ValueBase_FullValidationTag {
 impl span_ValueBase_NoValidationTag {
     #[inline]
     pub unsafe fn new_ValueBase_NoValidationTag_ptr(__first: *mut ValueBase_NoValidationTag, __count: usize) -> Self {
-        let this = Self { __data_: to_address_ValueBase_NoValidationTag(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_ValueBase_NoValidationTag(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3987,8 +3907,8 @@ impl span_ValueBase_NoValidationTag {
 impl span_ValueType {
     #[inline]
     pub unsafe fn new_ValueType_ptr(__first: *mut ValueType, __count: usize) -> Self {
-        let this = Self { __data_: to_address_ValueType(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_ValueType(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -3996,8 +3916,8 @@ impl span_ValueType {
 impl span_WasmCode_ptr {
     #[inline]
     pub unsafe fn new_WasmCode_ptr_ptr(__first: *mut *mut WasmCode, __count: usize) -> Self {
-        let this = Self { __data_: to_address_WasmCode_ptr(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_WasmCode_ptr(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -4005,8 +3925,8 @@ impl span_WasmCode_ptr {
 impl span_const_WasmCode_ptr {
     #[inline]
     pub unsafe fn new_const_WasmCode_ptr_ptr(__first: *const *mut WasmCode, __count: usize) -> Self {
-        let this = Self { __data_: to_address_const_WasmCode_ptr(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_const_WasmCode_ptr(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -4014,8 +3934,8 @@ impl span_const_WasmCode_ptr {
 impl span_WasmCompilationResult {
     #[inline]
     pub unsafe fn new_WasmCompilationResult_ptr(__first: *mut WasmCompilationResult, __count: usize) -> Self {
-        let this = Self { __data_: to_address_WasmCompilationResult(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_WasmCompilationResult(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -4023,8 +3943,8 @@ impl span_WasmCompilationResult {
 impl span_WasmCompilationUnit {
     #[inline]
     pub unsafe fn new_WasmCompilationUnit_ptr(__first: *mut WasmCompilationUnit, __count: usize) -> Self {
-        let this = Self { __data_: to_address_WasmCompilationUnit(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_WasmCompilationUnit(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -4032,8 +3952,8 @@ impl span_WasmCompilationUnit {
 impl span_WasmDeoptEntry {
     #[inline]
     pub unsafe fn new_WasmDeoptEntry_ptr(__first: *mut WasmDeoptEntry, __count: usize) -> Self {
-        let this = Self { __data_: to_address_WasmDeoptEntry(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_WasmDeoptEntry(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -4041,8 +3961,8 @@ impl span_WasmDeoptEntry {
 impl span_WasmValue {
     #[inline]
     pub unsafe fn new_WasmValue_ptr(__first: *mut WasmValue, __count: usize) -> Self {
-        let this = Self { __data_: to_address_WasmValue(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_WasmValue(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -4050,8 +3970,8 @@ impl span_WasmValue {
 impl span_WellKnownImport {
     #[inline]
     pub unsafe fn new_WellKnownImport_ptr(__first: *mut WellKnownImport, __count: usize) -> Self {
-        let this = Self { __data_: to_address_WellKnownImport(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_WellKnownImport(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -4059,8 +3979,8 @@ impl span_WellKnownImport {
 impl __Cr_span_CatchCase_9162d {
     #[inline]
     pub unsafe fn new_CatchCase_ptr(__first: *mut BodyGen_CatchCase, __count: usize) -> Self {
-        let this = Self { __data_: __Cr_to_address_CatchCase_CatchCase_ptr_183_6be12(__first), __size_: __count };
-        rt::check!(__count == 0 || !__Cr_to_address_CatchCase_CatchCase_ptr_183_6be12(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }
@@ -4068,8 +3988,8 @@ impl __Cr_span_CatchCase_9162d {
 impl span_const_member {
     #[inline]
     pub unsafe fn new_const_member_ptr(__first: *const rt::MemberFn, __count: usize) -> Self {
-        let this = Self { __data_: to_address_const_member(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_const_member(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }

@@ -105,26 +105,9 @@ use crate::tools::debug_helper::copies::lib::__vector::vector::{
 use crate::tools::debug_helper::copies::lib::tuple::{get_1_usize_isize_isize, get_2_usize_isize_isize};
 use crate::tools::debug_helper::debug_helper::{MemoryAccessResult, memory_access_result, property_kind};
 use crate::tools::debug_helper::debug_helper_internal::{
-    CheckTypeName_AddressType, CheckTypeName_BailoutReason, CheckTypeName_CachedTieringDecision,
-    CheckTypeName_CompilationKind, CheckTypeName_CompilationState, CheckTypeName_DateTimeStyle, CheckTypeName_Display,
-    CheckTypeName_DisposableStackState, CheckTypeName_ElementsKind, CheckTypeName_ExtendedMapKind,
-    CheckTypeName_Fallback, CheckTypeName_FastIterableState, CheckTypeName_FieldStyle, CheckTypeName_FunctionKind,
-    CheckTypeName_FunctionSyntaxKind, CheckTypeName_Granularity, CheckTypeName_HashFieldType, CheckTypeName_HourCycle,
-    CheckTypeName_InstanceType, CheckTypeName_LanguageDisplay, CheckTypeName_LanguageMode,
-    CheckTypeName_ModuleImportPhase, CheckTypeName_Numeric, CheckTypeName_PrivateSymbolKind,
-    CheckTypeName_PromiseState, CheckTypeName_PropertyAttributes, CheckTypeName_ScopeType, CheckTypeName_Separator,
-    CheckTypeName_SideEffectType, CheckTypeName_VariableAllocationInfo, CheckTypeName_bool,
-    CheckTypeName_const_CanonicalSig_ptr, CheckTypeName_f64, CheckTypeName_i16, CheckTypeName_i32, CheckTypeName_i8,
-    CheckTypeName_u32, CheckTypeName_u8, CheckTypeName_usize, EnsureDecompressed, GetArrayKind, TqObject,
-    TqObject_TYPE_INFO, TqObject_vtable, Value_AddressType, Value_InstanceType, Value_const_CanonicalSig_ptr,
-    Value_f64, Value_i16, Value_i32, Value_i8, Value_u32, Value_u8, Value_usize,
-    debug_helper_internal_CheckTypeName_Style_i8_ptr_222_0f558,
-    debug_helper_internal_CheckTypeName_Style_i8_ptr_222_1c73c,
-    debug_helper_internal_CheckTypeName_Style_i8_ptr_222_318b5,
-    debug_helper_internal_CheckTypeName_Type_i8_ptr_222_42612,
-    debug_helper_internal_CheckTypeName_Type_i8_ptr_222_a4c66,
-    debug_helper_internal_CheckTypeName_u16_i8_ptr_222_2e250, debug_helper_internal_CheckTypeName_u16_i8_ptr_222_5ca48,
-    debug_helper_internal_Value_u16_76bb2, debug_helper_internal_Value_u16_f457f,
+    EnsureDecompressed, GetArrayKind, TqObject, TqObject_TYPE_INFO, TqObject_vtable, Value_AddressType,
+    Value_InstanceType, Value_const_CanonicalSig_ptr, Value_f64, Value_i16, Value_i32, Value_i8, Value_u32, Value_u8,
+    Value_usize, debug_helper_internal_Value_u16_76bb2, debug_helper_internal_Value_u16_f457f,
 };
 
 impl TqHeapObject {
@@ -230,7 +213,7 @@ impl TqFixedArrayBase {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_b72a(
                 c"length".as_ptr() as *const [i8; 7],
-                &mut CheckTypeName_u32(c"uint32_t".as_ptr()),
+                &mut c"uint32_t".as_ptr(),
                 &mut Self::GetLengthAddress(this),
                 &mut 1,
                 &mut 4,
@@ -387,7 +370,7 @@ impl TqHeapNumber {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_0f25(
                 c"value".as_ptr() as *const [i8; 6],
-                &mut CheckTypeName_f64(c"double".as_ptr()),
+                &mut c"double".as_ptr(),
                 &mut Self::GetValueAddress(this),
                 &mut 1,
                 &mut 8,
@@ -446,7 +429,7 @@ impl TqName {
             &raw mut raw_hash_field_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_23b4(
                 c"hash_field_type".as_ptr() as *const [i8; 16],
-                &mut CheckTypeName_HashFieldType(c"Name::HashFieldType".as_ptr()),
+                &mut c"Name::HashFieldType".as_ptr(),
                 &mut 0,
                 &mut 2,
                 &mut 0,
@@ -457,7 +440,7 @@ impl TqName {
             &raw mut raw_hash_field_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_08e7(
                 c"hash".as_ptr() as *const [i8; 5],
-                &mut CheckTypeName_u32(c"uint32_t".as_ptr()),
+                &mut c"uint32_t".as_ptr(),
                 &mut 0,
                 &mut 30,
                 &mut 2,
@@ -468,7 +451,7 @@ impl TqName {
             &raw mut raw_hash_field_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_100d(
                 c"array_index_value".as_ptr() as *const [i8; 18],
-                &mut CheckTypeName_u32(c"uint32_t".as_ptr()),
+                &mut c"uint32_t".as_ptr(),
                 &mut 0,
                 &mut 24,
                 &mut 2,
@@ -479,7 +462,7 @@ impl TqName {
             &raw mut raw_hash_field_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_27c6(
                 c"array_index_length".as_ptr() as *const [i8; 19],
-                &mut CheckTypeName_u32(c"uint32_t".as_ptr()),
+                &mut c"uint32_t".as_ptr(),
                 &mut 0,
                 &mut 6,
                 &mut 26,
@@ -490,7 +473,7 @@ impl TqName {
             &raw mut raw_hash_field_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_c289(
                 c"is_internalized_forwarding_index".as_ptr() as *const [i8; 33],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 2,
@@ -501,7 +484,7 @@ impl TqName {
             &raw mut raw_hash_field_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_003e(
                 c"is_external_forwarding_index".as_ptr() as *const [i8; 29],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 3,
@@ -512,7 +495,7 @@ impl TqName {
             &raw mut raw_hash_field_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_cbef(
                 c"forwarding_index_value".as_ptr() as *const [i8; 23],
-                &mut CheckTypeName_u32(c"uint32_t".as_ptr()),
+                &mut c"uint32_t".as_ptr(),
                 &mut 0,
                 &mut 28,
                 &mut 4,
@@ -523,7 +506,7 @@ impl TqName {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_9021(
                 c"raw_hash_field".as_ptr() as *const [i8; 15],
-                &mut CheckTypeName_u32(c"uint32_t".as_ptr()),
+                &mut c"uint32_t".as_ptr(),
                 &mut Self::GetRawHashFieldAddress(this),
                 &mut 1,
                 &mut 4,
@@ -581,7 +564,7 @@ impl TqString {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_b72a(
                 c"length".as_ptr() as *const [i8; 7],
-                &mut CheckTypeName_i32(c"int32_t".as_ptr()),
+                &mut c"int32_t".as_ptr(),
                 &mut Self::GetLengthAddress(this),
                 &mut 1,
                 &mut 4,
@@ -652,7 +635,7 @@ impl TqSymbol {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_fb69(
                 c"private_symbol_kind".as_ptr() as *const [i8; 20],
-                &mut CheckTypeName_PrivateSymbolKind(c"PrivateSymbolKind".as_ptr()),
+                &mut c"PrivateSymbolKind".as_ptr(),
                 &mut 0,
                 &mut 2,
                 &mut 0,
@@ -663,7 +646,7 @@ impl TqSymbol {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_202f(
                 c"is_well_known_symbol".as_ptr() as *const [i8; 21],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 2,
@@ -674,7 +657,7 @@ impl TqSymbol {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_529f(
                 c"is_in_public_symbol_table".as_ptr() as *const [i8; 26],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 3,
@@ -685,7 +668,7 @@ impl TqSymbol {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_2c8a(
                 c"is_interesting_symbol".as_ptr() as *const [i8; 22],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 4,
@@ -696,7 +679,7 @@ impl TqSymbol {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_0f25(
                 c"flags".as_ptr() as *const [i8; 6],
-                &mut CheckTypeName_u32(c"uint32_t".as_ptr()),
+                &mut c"uint32_t".as_ptr(),
                 &mut Self::GetFlagsAddress(this),
                 &mut 1,
                 &mut 4,
@@ -825,7 +808,7 @@ impl TqOddball {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_c908(
                 c"to_number_raw".as_ptr() as *const [i8; 14],
-                &mut CheckTypeName_f64(c"double".as_ptr()),
+                &mut c"double".as_ptr(),
                 &mut Self::GetToNumberRawAddress(this),
                 &mut 1,
                 &mut 8,
@@ -1303,7 +1286,7 @@ impl TqJSPromise {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_0604(
                 c"status".as_ptr() as *const [i8; 7],
-                &mut CheckTypeName_PromiseState(c"Promise::PromiseState".as_ptr()),
+                &mut c"Promise::PromiseState".as_ptr(),
                 &mut 0,
                 &mut 2,
                 &mut 1,
@@ -1314,7 +1297,7 @@ impl TqJSPromise {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_6c47(
                 c"is_native_resolver_invoked".as_ptr() as *const [i8; 27],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 3,
@@ -1325,7 +1308,7 @@ impl TqJSPromise {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_c4cf(
                 c"has_handler".as_ptr() as *const [i8; 12],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 4,
@@ -1336,7 +1319,7 @@ impl TqJSPromise {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_4ccb(
                 c"is_silent".as_ptr() as *const [i8; 10],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 5,
@@ -1347,7 +1330,7 @@ impl TqJSPromise {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_4f24(
                 c"async_task_id".as_ptr() as *const [i8; 14],
-                &mut CheckTypeName_u32(c"uint32_t".as_ptr()),
+                &mut c"uint32_t".as_ptr(),
                 &mut 0,
                 &mut 26,
                 &mut 6,
@@ -1502,7 +1485,7 @@ impl TqJSFunction {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_1df3(
                 c"dispatch_handle".as_ptr() as *const [i8; 16],
-                &mut CheckTypeName_i32(c"int32_t".as_ptr()),
+                &mut c"int32_t".as_ptr(),
                 &mut Self::GetDispatchHandleAddress(this),
                 &mut 1,
                 &mut 4,
@@ -1707,7 +1690,7 @@ impl TqForeign {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_1df3(
                 c"foreign_address".as_ptr() as *const [i8; 16],
-                &mut CheckTypeName_u32(c"ExternalPointer_t".as_ptr()),
+                &mut c"ExternalPointer_t".as_ptr(),
                 &mut Self::GetForeignAddressAddress(this),
                 &mut 1,
                 &mut 4,
@@ -1822,7 +1805,7 @@ impl TqJSProxy {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_0f25(
                 c"flags".as_ptr() as *const [i8; 6],
-                &mut CheckTypeName_i32(c"int32_t".as_ptr()),
+                &mut c"int32_t".as_ptr(),
                 &mut Self::GetFlagsAddress(this),
                 &mut 1,
                 &mut 4,
@@ -2101,7 +2084,7 @@ impl TqJSAPIObjectWithEmbedderSlots {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_3ce6(
                 c"cpp_heap_wrappable".as_ptr() as *const [i8; 19],
-                &mut CheckTypeName_u32(c"CppHeapPointer_t".as_ptr()),
+                &mut c"CppHeapPointer_t".as_ptr(),
                 &mut Self::GetCppHeapWrappableAddress(this),
                 &mut 1,
                 &mut 4,
@@ -2191,7 +2174,7 @@ impl TqJSSpecialObject {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_3ce6(
                 c"cpp_heap_wrappable".as_ptr() as *const [i8; 19],
-                &mut CheckTypeName_u32(c"CppHeapPointer_t".as_ptr()),
+                &mut c"CppHeapPointer_t".as_ptr(),
                 &mut Self::GetCppHeapWrappableAddress(this),
                 &mut 1,
                 &mut 4,
@@ -2456,7 +2439,7 @@ impl TqMap {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_9bf7(
                 c"instance_size_in_words".as_ptr() as *const [i8; 23],
-                &mut CheckTypeName_u8(c"uint8_t".as_ptr()),
+                &mut c"uint8_t".as_ptr(),
                 &mut Self::GetInstanceSizeInWordsAddress(this),
                 &mut 1,
                 &mut 1,
@@ -2473,7 +2456,7 @@ impl TqMap {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_7e1b(
                 c"inobject_properties_start_or_constructor_function_index".as_ptr() as *const [i8; 56],
-                &mut CheckTypeName_u8(c"uint8_t".as_ptr()),
+                &mut c"uint8_t".as_ptr(),
                 &mut Self::GetInobjectPropertiesStartOrConstructorFunctionIndexAddress(this),
                 &mut 1,
                 &mut 1,
@@ -2489,7 +2472,7 @@ impl TqMap {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_c16e(
                 c"used_or_unused_instance_size_in_words".as_ptr() as *const [i8; 38],
-                &mut CheckTypeName_u8(c"uint8_t".as_ptr()),
+                &mut c"uint8_t".as_ptr(),
                 &mut Self::GetUsedOrUnusedInstanceSizeInWordsAddress(this),
                 &mut 1,
                 &mut 1,
@@ -2504,7 +2487,7 @@ impl TqMap {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_d7a1(
                 c"visitor_id".as_ptr() as *const [i8; 11],
-                &mut CheckTypeName_u8(c"uint8_t".as_ptr()),
+                &mut c"uint8_t".as_ptr(),
                 &mut Self::GetVisitorIdAddress(this),
                 &mut 1,
                 &mut 1,
@@ -2519,7 +2502,7 @@ impl TqMap {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_c908(
                 c"instance_type".as_ptr() as *const [i8; 14],
-                &mut CheckTypeName_InstanceType(c"InstanceType".as_ptr()),
+                &mut c"InstanceType".as_ptr(),
                 &mut Self::GetInstanceTypeAddress(this),
                 &mut 1,
                 &mut 2,
@@ -2534,7 +2517,7 @@ impl TqMap {
             &raw mut bit_field_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_c4cf(
                 c"is_callable".as_ptr() as *const [i8; 12],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 0,
@@ -2545,7 +2528,7 @@ impl TqMap {
             &raw mut bit_field_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_23b4(
                 c"is_undetectable".as_ptr() as *const [i8; 16],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 1,
@@ -2556,7 +2539,7 @@ impl TqMap {
             &raw mut bit_field_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_2c8a(
                 c"has_named_interceptor".as_ptr() as *const [i8; 22],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 2,
@@ -2567,7 +2550,7 @@ impl TqMap {
             &raw mut bit_field_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_cbef(
                 c"is_access_check_needed".as_ptr() as *const [i8; 23],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 3,
@@ -2578,7 +2561,7 @@ impl TqMap {
             &raw mut bit_field_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_807c(
                 c"has_indexed_interceptor".as_ptr() as *const [i8; 24],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 4,
@@ -2589,7 +2572,7 @@ impl TqMap {
             &raw mut bit_field_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_a928(
                 c"is_constructor".as_ptr() as *const [i8; 15],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 5,
@@ -2600,7 +2583,7 @@ impl TqMap {
             &raw mut bit_field_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_23b4(
                 c"is_extended_map".as_ptr() as *const [i8; 16],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 6,
@@ -2611,7 +2594,7 @@ impl TqMap {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_c3eb(
                 c"bit_field".as_ptr() as *const [i8; 10],
-                &mut CheckTypeName_u8(c"uint8_t".as_ptr()),
+                &mut c"uint8_t".as_ptr(),
                 &mut Self::GetBitFieldAddress(this),
                 &mut 1,
                 &mut 1,
@@ -2626,7 +2609,7 @@ impl TqMap {
             &raw mut bit_field2_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_27c6(
                 c"new_target_is_base".as_ptr() as *const [i8; 19],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 0,
@@ -2637,7 +2620,7 @@ impl TqMap {
             &raw mut bit_field2_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_cbef(
                 c"is_immutable_prototype".as_ptr() as *const [i8; 23],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 1,
@@ -2648,7 +2631,7 @@ impl TqMap {
             &raw mut bit_field2_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_4f24(
                 c"elements_kind".as_ptr() as *const [i8; 14],
-                &mut CheckTypeName_ElementsKind(c"ElementsKind".as_ptr()),
+                &mut c"ElementsKind".as_ptr(),
                 &mut 0,
                 &mut 6,
                 &mut 2,
@@ -2659,7 +2642,7 @@ impl TqMap {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_d7a1(
                 c"bit_field2".as_ptr() as *const [i8; 11],
-                &mut CheckTypeName_u8(c"uint8_t".as_ptr()),
+                &mut c"uint8_t".as_ptr(),
                 &mut Self::GetBitField2Address(this),
                 &mut 1,
                 &mut 1,
@@ -2674,7 +2657,7 @@ impl TqMap {
             &raw mut bit_field3_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_c4cf(
                 c"enum_length".as_ptr() as *const [i8; 12],
-                &mut CheckTypeName_i32(c"int32_t".as_ptr()),
+                &mut c"int32_t".as_ptr(),
                 &mut 0,
                 &mut 10,
                 &mut 0,
@@ -2685,7 +2668,7 @@ impl TqMap {
             &raw mut bit_field3_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_529f(
                 c"number_of_own_descriptors".as_ptr() as *const [i8; 26],
-                &mut CheckTypeName_i32(c"int32_t".as_ptr()),
+                &mut c"int32_t".as_ptr(),
                 &mut 0,
                 &mut 10,
                 &mut 10,
@@ -2696,7 +2679,7 @@ impl TqMap {
             &raw mut bit_field3_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_c566(
                 c"is_prototype_map".as_ptr() as *const [i8; 17],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 20,
@@ -2707,7 +2690,7 @@ impl TqMap {
             &raw mut bit_field3_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_100d(
                 c"is_dictionary_map".as_ptr() as *const [i8; 18],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 21,
@@ -2718,7 +2701,7 @@ impl TqMap {
             &raw mut bit_field3_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_c566(
                 c"owns_descriptors".as_ptr() as *const [i8; 17],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 22,
@@ -2729,7 +2712,7 @@ impl TqMap {
             &raw mut bit_field3_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_807c(
                 c"is_in_retained_map_list".as_ptr() as *const [i8; 24],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 23,
@@ -2740,7 +2723,7 @@ impl TqMap {
             &raw mut bit_field3_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_4f24(
                 c"is_deprecated".as_ptr() as *const [i8; 14],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 24,
@@ -2751,7 +2734,7 @@ impl TqMap {
             &raw mut bit_field3_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_c4cf(
                 c"is_unstable".as_ptr() as *const [i8; 12],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 25,
@@ -2762,7 +2745,7 @@ impl TqMap {
             &raw mut bit_field3_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_fb69(
                 c"is_migration_target".as_ptr() as *const [i8; 20],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 26,
@@ -2773,7 +2756,7 @@ impl TqMap {
             &raw mut bit_field3_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_4f24(
                 c"is_extensible".as_ptr() as *const [i8; 14],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 27,
@@ -2784,7 +2767,7 @@ impl TqMap {
             &raw mut bit_field3_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_d4d4(
                 c"may_have_interesting_properties".as_ptr() as *const [i8; 32],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 28,
@@ -2795,7 +2778,7 @@ impl TqMap {
             &raw mut bit_field3_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_202f(
                 c"construction_counter".as_ptr() as *const [i8; 21],
-                &mut CheckTypeName_i32(c"int32_t".as_ptr()),
+                &mut c"int32_t".as_ptr(),
                 &mut 0,
                 &mut 3,
                 &mut 29,
@@ -2806,7 +2789,7 @@ impl TqMap {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_d7a1(
                 c"bit_field3".as_ptr() as *const [i8; 11],
-                &mut CheckTypeName_u32(c"uint32_t".as_ptr()),
+                &mut c"uint32_t".as_ptr(),
                 &mut Self::GetBitField3Address(this),
                 &mut 1,
                 &mut 4,
@@ -3226,7 +3209,7 @@ impl TqTemplateInfo {
             &raw mut template_info_flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_3ef6(
                 c"is_cacheable".as_ptr() as *const [i8; 13],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 1,
@@ -3237,7 +3220,7 @@ impl TqTemplateInfo {
             &raw mut template_info_flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_e460(
                 c"should_promote_to_read_only".as_ptr() as *const [i8; 28],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 2,
@@ -3248,7 +3231,7 @@ impl TqTemplateInfo {
             &raw mut template_info_flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_4f24(
                 c"serial_number".as_ptr() as *const [i8; 14],
-                &mut CheckTypeName_u32(c"uint32_t".as_ptr()),
+                &mut c"uint32_t".as_ptr(),
                 &mut 0,
                 &mut 29,
                 &mut 3,
@@ -3718,7 +3701,7 @@ impl TqFunctionTemplateInfo {
             &raw mut flag_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_d4d4(
                 c"is_object_template_call_handler".as_ptr() as *const [i8; 32],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 0,
@@ -3729,7 +3712,7 @@ impl TqFunctionTemplateInfo {
             &raw mut flag_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_c566(
                 c"has_side_effects".as_ptr() as *const [i8; 17],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 1,
@@ -3740,7 +3723,7 @@ impl TqFunctionTemplateInfo {
             &raw mut flag_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_3ef6(
                 c"undetectable".as_ptr() as *const [i8; 13],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 2,
@@ -3751,7 +3734,7 @@ impl TqFunctionTemplateInfo {
             &raw mut flag_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_27c6(
                 c"needs_access_check".as_ptr() as *const [i8; 19],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 3,
@@ -3762,7 +3745,7 @@ impl TqFunctionTemplateInfo {
             &raw mut flag_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_fb69(
                 c"read_only_prototype".as_ptr() as *const [i8; 20],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 4,
@@ -3773,7 +3756,7 @@ impl TqFunctionTemplateInfo {
             &raw mut flag_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_c566(
                 c"remove_prototype".as_ptr() as *const [i8; 17],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 5,
@@ -3784,7 +3767,7 @@ impl TqFunctionTemplateInfo {
             &raw mut flag_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_fb69(
                 c"accept_any_receiver".as_ptr() as *const [i8; 20],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 6,
@@ -3795,7 +3778,7 @@ impl TqFunctionTemplateInfo {
             &raw mut flag_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_4ccb(
                 c"published".as_ptr() as *const [i8; 10],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 7,
@@ -3806,7 +3789,7 @@ impl TqFunctionTemplateInfo {
             &raw mut flag_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_de45(
                 c"allowed_receiver_instance_type_range_start".as_ptr() as *const [i8; 43],
-                &mut CheckTypeName_InstanceType(c"InstanceType".as_ptr()),
+                &mut c"InstanceType".as_ptr(),
                 &mut 0,
                 &mut 12,
                 &mut 8,
@@ -3817,7 +3800,7 @@ impl TqFunctionTemplateInfo {
             &raw mut flag_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_556d(
                 c"allowed_receiver_instance_type_range_end".as_ptr() as *const [i8; 41],
-                &mut CheckTypeName_InstanceType(c"InstanceType".as_ptr()),
+                &mut c"InstanceType".as_ptr(),
                 &mut 0,
                 &mut 12,
                 &mut 20,
@@ -3828,7 +3811,7 @@ impl TqFunctionTemplateInfo {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_f409(
                 c"flag".as_ptr() as *const [i8; 5],
-                &mut CheckTypeName_u32(c"uint32_t".as_ptr()),
+                &mut c"uint32_t".as_ptr(),
                 &mut Self::GetFlagAddress(this),
                 &mut 1,
                 &mut 4,
@@ -3843,7 +3826,7 @@ impl TqFunctionTemplateInfo {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_b72a(
                 c"length".as_ptr() as *const [i8; 7],
-                &mut CheckTypeName_i16(c"int16_t".as_ptr()),
+                &mut c"int16_t".as_ptr(),
                 &mut Self::GetLengthAddress(this),
                 &mut 1,
                 &mut 2,
@@ -3858,7 +3841,7 @@ impl TqFunctionTemplateInfo {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_c908(
                 c"instance_type".as_ptr() as *const [i8; 14],
-                &mut CheckTypeName_InstanceType(c"InstanceType".as_ptr()),
+                &mut c"InstanceType".as_ptr(),
                 &mut Self::GetInstanceTypeAddress(this),
                 &mut 1,
                 &mut 2,
@@ -3873,7 +3856,7 @@ impl TqFunctionTemplateInfo {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_97f9(
                 c"exception_context".as_ptr() as *const [i8; 18],
-                &mut CheckTypeName_u32(c"uint32_t".as_ptr()),
+                &mut c"uint32_t".as_ptr(),
                 &mut Self::GetExceptionContextAddress(this),
                 &mut 1,
                 &mut 4,
@@ -3888,7 +3871,7 @@ impl TqFunctionTemplateInfo {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_895c(
                 c"callback".as_ptr() as *const [i8; 9],
-                &mut CheckTypeName_u32(c"ExternalPointer_t".as_ptr()),
+                &mut c"ExternalPointer_t".as_ptr(),
                 &mut Self::GetCallbackAddress(this),
                 &mut 1,
                 &mut 4,
@@ -3948,7 +3931,7 @@ impl TqWasmFuncRef {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_381b(
                 c"trusted_internal".as_ptr() as *const [i8; 17],
-                &mut CheckTypeName_u32(c"TrustedPointer_t".as_ptr()),
+                &mut c"TrustedPointer_t".as_ptr(),
                 &mut Self::GetTrustedInternalAddress(this),
                 &mut 1,
                 &mut 4,
@@ -4355,7 +4338,7 @@ impl TqJSArrayBufferView {
             &raw mut bit_field_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_27c6(
                 c"is_length_tracking".as_ptr() as *const [i8; 19],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 0,
@@ -4366,7 +4349,7 @@ impl TqJSArrayBufferView {
             &raw mut bit_field_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_c566(
                 c"is_backed_by_rab".as_ptr() as *const [i8; 17],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 1,
@@ -4377,7 +4360,7 @@ impl TqJSArrayBufferView {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_c3eb(
                 c"bit_field".as_ptr() as *const [i8; 10],
-                &mut CheckTypeName_u32(c"uint32_t".as_ptr()),
+                &mut c"uint32_t".as_ptr(),
                 &mut Self::GetBitFieldAddress(this),
                 &mut 1,
                 &mut 4,
@@ -4392,7 +4375,7 @@ impl TqJSArrayBufferView {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_1df3(
                 c"raw_byte_offset".as_ptr() as *const [i8; 16],
-                &mut CheckTypeName_usize(c"uintptr_t".as_ptr()),
+                &mut c"uintptr_t".as_ptr(),
                 &mut Self::GetRawByteOffsetAddress(this),
                 &mut 1,
                 &mut 8,
@@ -4407,7 +4390,7 @@ impl TqJSArrayBufferView {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_1df3(
                 c"raw_byte_length".as_ptr() as *const [i8; 16],
-                &mut CheckTypeName_usize(c"uintptr_t".as_ptr()),
+                &mut c"uintptr_t".as_ptr(),
                 &mut Self::GetRawByteLengthAddress(this),
                 &mut 1,
                 &mut 8,
@@ -4499,7 +4482,7 @@ impl TqJSTypedArray {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_d7a1(
                 c"raw_length".as_ptr() as *const [i8; 11],
-                &mut CheckTypeName_usize(c"uintptr_t".as_ptr()),
+                &mut c"uintptr_t".as_ptr(),
                 &mut Self::GetRawLengthAddress(this),
                 &mut 1,
                 &mut 8,
@@ -4514,7 +4497,7 @@ impl TqJSTypedArray {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_381b(
                 c"external_pointer".as_ptr() as *const [i8; 17],
-                &mut CheckTypeName_usize(c"Address".as_ptr()),
+                &mut c"Address".as_ptr(),
                 &mut Self::GetExternalPointerAddress(this),
                 &mut 1,
                 &mut 8,
@@ -4833,7 +4816,7 @@ impl TqInterceptorInfo {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_2c8a(
                 c"can_intercept_symbols".as_ptr() as *const [i8; 22],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 0,
@@ -4844,7 +4827,7 @@ impl TqInterceptorInfo {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_c4cf(
                 c"non_masking".as_ptr() as *const [i8; 12],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 1,
@@ -4855,7 +4838,7 @@ impl TqInterceptorInfo {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_08da(
                 c"named".as_ptr() as *const [i8; 6],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 2,
@@ -4866,7 +4849,7 @@ impl TqInterceptorInfo {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_27c6(
                 c"has_no_side_effect".as_ptr() as *const [i8; 19],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 3,
@@ -4877,7 +4860,7 @@ impl TqInterceptorInfo {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_e460(
                 c"has_new_callbacks_signature".as_ptr() as *const [i8; 28],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 4,
@@ -4888,7 +4871,7 @@ impl TqInterceptorInfo {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_f3c5(
                 c"has_dont_delete_property".as_ptr() as *const [i8; 25],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 5,
@@ -4899,7 +4882,7 @@ impl TqInterceptorInfo {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_0f25(
                 c"flags".as_ptr() as *const [i8; 6],
-                &mut CheckTypeName_u32(c"uint32_t".as_ptr()),
+                &mut c"uint32_t".as_ptr(),
                 &mut Self::GetFlagsAddress(this),
                 &mut 1,
                 &mut 4,
@@ -4914,7 +4897,7 @@ impl TqInterceptorInfo {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_b72a(
                 c"getter".as_ptr() as *const [i8; 7],
-                &mut CheckTypeName_u32(c"ExternalPointer_t".as_ptr()),
+                &mut c"ExternalPointer_t".as_ptr(),
                 &mut Self::GetGetterAddress(this),
                 &mut 1,
                 &mut 4,
@@ -4929,7 +4912,7 @@ impl TqInterceptorInfo {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_b72a(
                 c"setter".as_ptr() as *const [i8; 7],
-                &mut CheckTypeName_u32(c"ExternalPointer_t".as_ptr()),
+                &mut c"ExternalPointer_t".as_ptr(),
                 &mut Self::GetSetterAddress(this),
                 &mut 1,
                 &mut 4,
@@ -4944,7 +4927,7 @@ impl TqInterceptorInfo {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_0f25(
                 c"query".as_ptr() as *const [i8; 6],
-                &mut CheckTypeName_u32(c"ExternalPointer_t".as_ptr()),
+                &mut c"ExternalPointer_t".as_ptr(),
                 &mut Self::GetQueryAddress(this),
                 &mut 1,
                 &mut 4,
@@ -4959,7 +4942,7 @@ impl TqInterceptorInfo {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_d7a1(
                 c"descriptor".as_ptr() as *const [i8; 11],
-                &mut CheckTypeName_u32(c"ExternalPointer_t".as_ptr()),
+                &mut c"ExternalPointer_t".as_ptr(),
                 &mut Self::GetDescriptorAddress(this),
                 &mut 1,
                 &mut 4,
@@ -4974,7 +4957,7 @@ impl TqInterceptorInfo {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_1bce(
                 c"deleter".as_ptr() as *const [i8; 8],
-                &mut CheckTypeName_u32(c"ExternalPointer_t".as_ptr()),
+                &mut c"ExternalPointer_t".as_ptr(),
                 &mut Self::GetDeleterAddress(this),
                 &mut 1,
                 &mut 4,
@@ -4989,7 +4972,7 @@ impl TqInterceptorInfo {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_d7a1(
                 c"enumerator".as_ptr() as *const [i8; 11],
-                &mut CheckTypeName_u32(c"ExternalPointer_t".as_ptr()),
+                &mut c"ExternalPointer_t".as_ptr(),
                 &mut Self::GetEnumeratorAddress(this),
                 &mut 1,
                 &mut 4,
@@ -5004,7 +4987,7 @@ impl TqInterceptorInfo {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_1bce(
                 c"definer".as_ptr() as *const [i8; 8],
-                &mut CheckTypeName_u32(c"ExternalPointer_t".as_ptr()),
+                &mut c"ExternalPointer_t".as_ptr(),
                 &mut Self::GetDefinerAddress(this),
                 &mut 1,
                 &mut 4,
@@ -5019,7 +5002,7 @@ impl TqInterceptorInfo {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_895c(
                 c"index_of".as_ptr() as *const [i8; 9],
-                &mut CheckTypeName_u32(c"ExternalPointer_t".as_ptr()),
+                &mut c"ExternalPointer_t".as_ptr(),
                 &mut Self::GetIndexOfAddress(this),
                 &mut 1,
                 &mut 4,
@@ -5034,7 +5017,7 @@ impl TqInterceptorInfo {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_381b(
                 c"iterable_to_list".as_ptr() as *const [i8; 17],
-                &mut CheckTypeName_u32(c"ExternalPointer_t".as_ptr()),
+                &mut c"ExternalPointer_t".as_ptr(),
                 &mut Self::GetIterableToListAddress(this),
                 &mut 1,
                 &mut 4,
@@ -5327,7 +5310,7 @@ impl TqAccessorInfo {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_b72a(
                 c"getter".as_ptr() as *const [i8; 7],
-                &mut CheckTypeName_u32(c"ExternalPointer_t".as_ptr()),
+                &mut c"ExternalPointer_t".as_ptr(),
                 &mut Self::GetGetterAddress(this),
                 &mut 1,
                 &mut 4,
@@ -5342,7 +5325,7 @@ impl TqAccessorInfo {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_b72a(
                 c"setter".as_ptr() as *const [i8; 7],
-                &mut CheckTypeName_u32(c"ExternalPointer_t".as_ptr()),
+                &mut c"ExternalPointer_t".as_ptr(),
                 &mut Self::GetSetterAddress(this),
                 &mut 1,
                 &mut 4,
@@ -5357,7 +5340,7 @@ impl TqAccessorInfo {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_4ccb(
                 c"is_sloppy".as_ptr() as *const [i8; 10],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 0,
@@ -5368,7 +5351,7 @@ impl TqAccessorInfo {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_100d(
                 c"replace_on_access".as_ptr() as *const [i8; 18],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 1,
@@ -5379,7 +5362,7 @@ impl TqAccessorInfo {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_807c(
                 c"getter_side_effect_type".as_ptr() as *const [i8; 24],
-                &mut CheckTypeName_SideEffectType(c"SideEffectType".as_ptr()),
+                &mut c"SideEffectType".as_ptr(),
                 &mut 0,
                 &mut 2,
                 &mut 2,
@@ -5390,7 +5373,7 @@ impl TqAccessorInfo {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_807c(
                 c"setter_side_effect_type".as_ptr() as *const [i8; 24],
-                &mut CheckTypeName_SideEffectType(c"SideEffectType".as_ptr()),
+                &mut c"SideEffectType".as_ptr(),
                 &mut 0,
                 &mut 2,
                 &mut 4,
@@ -5401,7 +5384,7 @@ impl TqAccessorInfo {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_27c6(
                 c"initial_attributes".as_ptr() as *const [i8; 19],
-                &mut CheckTypeName_PropertyAttributes(c"PropertyAttributes".as_ptr()),
+                &mut c"PropertyAttributes".as_ptr(),
                 &mut 0,
                 &mut 3,
                 &mut 6,
@@ -5412,7 +5395,7 @@ impl TqAccessorInfo {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_0f25(
                 c"flags".as_ptr() as *const [i8; 6],
-                &mut CheckTypeName_u32(c"uint32_t".as_ptr()),
+                &mut c"uint32_t".as_ptr(),
                 &mut Self::GetFlagsAddress(this),
                 &mut 1,
                 &mut 4,
@@ -5892,7 +5875,7 @@ impl TqCallSiteInfo {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_3302(
                 c"code_object".as_ptr() as *const [i8; 12],
-                &mut CheckTypeName_u32(c"TrustedPointer_t".as_ptr()),
+                &mut c"TrustedPointer_t".as_ptr(),
                 &mut Self::GetCodeObjectAddress(this),
                 &mut 1,
                 &mut 4,
@@ -5953,7 +5936,7 @@ impl TqCallSiteInfo {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_9c75(
                 c"is_wasm".as_ptr() as *const [i8; 8],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 1,
@@ -5964,7 +5947,7 @@ impl TqCallSiteInfo {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_4ccb(
                 c"is_strict".as_ptr() as *const [i8; 10],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 2,
@@ -5975,7 +5958,7 @@ impl TqCallSiteInfo {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_a928(
                 c"is_constructor".as_ptr() as *const [i8; 15],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 3,
@@ -5986,7 +5969,7 @@ impl TqCallSiteInfo {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_f3ca(
                 c"is_async".as_ptr() as *const [i8; 9],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 4,
@@ -5997,7 +5980,7 @@ impl TqCallSiteInfo {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_ecd1(
                 c"is_builtin".as_ptr() as *const [i8; 11],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 5,
@@ -6008,7 +5991,7 @@ impl TqCallSiteInfo {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_e460(
                 c"is_source_position_computed".as_ptr() as *const [i8; 28],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 6,
@@ -6019,7 +6002,7 @@ impl TqCallSiteInfo {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_6c47(
                 c"is_deferred_baseline_frame".as_ptr() as *const [i8; 27],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 7,
@@ -6174,7 +6157,7 @@ impl TqWeakArrayList {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_895c(
                 c"capacity".as_ptr() as *const [i8; 9],
-                &mut CheckTypeName_u32(c"uint32_t".as_ptr()),
+                &mut c"uint32_t".as_ptr(),
                 &mut Self::GetCapacityAddress(this),
                 &mut 1,
                 &mut 4,
@@ -6189,7 +6172,7 @@ impl TqWeakArrayList {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_b72a(
                 c"length".as_ptr() as *const [i8; 7],
-                &mut CheckTypeName_u32(c"uint32_t".as_ptr()),
+                &mut c"uint32_t".as_ptr(),
                 &mut Self::GetLengthAddress(this),
                 &mut 1,
                 &mut 4,
@@ -6274,7 +6257,7 @@ impl TqExposedTrustedObject {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_6f90(
                 c"self_trusted_pointer".as_ptr() as *const [i8; 21],
-                &mut CheckTypeName_u32(c"TrustedPointer_t".as_ptr()),
+                &mut c"TrustedPointer_t".as_ptr(),
                 &mut Self::GetSelfTrustedPointerAddress(this),
                 &mut 1,
                 &mut 4,
@@ -6554,7 +6537,7 @@ impl TqBytecodeArray {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_d7a1(
                 c"frame_size".as_ptr() as *const [i8; 11],
-                &mut CheckTypeName_i32(c"int32_t".as_ptr()),
+                &mut c"int32_t".as_ptr(),
                 &mut Self::GetFrameSizeAddress(this),
                 &mut 1,
                 &mut 4,
@@ -6569,7 +6552,7 @@ impl TqBytecodeArray {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_9021(
                 c"parameter_size".as_ptr() as *const [i8; 15],
-                &mut debug_helper_internal_CheckTypeName_u16_i8_ptr_222_2e250(c"uint16_t".as_ptr()),
+                &mut c"uint16_t".as_ptr(),
                 &mut Self::GetParameterSizeAddress(this),
                 &mut 1,
                 &mut 2,
@@ -6584,7 +6567,7 @@ impl TqBytecodeArray {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_c908(
                 c"max_arguments".as_ptr() as *const [i8; 14],
-                &mut debug_helper_internal_CheckTypeName_u16_i8_ptr_222_2e250(c"uint16_t".as_ptr()),
+                &mut c"uint16_t".as_ptr(),
                 &mut Self::GetMaxArgumentsAddress(this),
                 &mut 1,
                 &mut 2,
@@ -6600,7 +6583,7 @@ impl TqBytecodeArray {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_f7af(
                 c"incoming_new_target_or_generator_register".as_ptr() as *const [i8; 42],
-                &mut CheckTypeName_i32(c"int32_t".as_ptr()),
+                &mut c"int32_t".as_ptr(),
                 &mut Self::GetIncomingNewTargetOrGeneratorRegisterAddress(this),
                 &mut 1,
                 &mut 4,
@@ -6618,7 +6601,7 @@ impl TqBytecodeArray {
                 ret,
                 &mut rt::scoped(make_unique_ObjectProperty_c0a3(
                     c"bytes".as_ptr() as *const [i8; 6],
-                    &mut CheckTypeName_u8(c"uint8_t".as_ptr()),
+                    &mut c"uint8_t".as_ptr(),
                     &mut (*this)
                         .base
                         .base
@@ -6683,7 +6666,7 @@ impl TqBytecodeWrapper {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_895c(
                 c"bytecode".as_ptr() as *const [i8; 9],
-                &mut CheckTypeName_u32(c"TrustedPointer_t".as_ptr()),
+                &mut c"TrustedPointer_t".as_ptr(),
                 &mut Self::GetBytecodeAddress(this),
                 &mut 1,
                 &mut 4,
@@ -6789,7 +6772,7 @@ impl TqScriptContextTable {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_895c(
                 c"capacity".as_ptr() as *const [i8; 9],
-                &mut CheckTypeName_u32(c"uint32_t".as_ptr()),
+                &mut c"uint32_t".as_ptr(),
                 &mut Self::GetCapacityAddress(this),
                 &mut 1,
                 &mut 4,
@@ -6804,7 +6787,7 @@ impl TqScriptContextTable {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_b72a(
                 c"length".as_ptr() as *const [i8; 7],
-                &mut CheckTypeName_u32(c"uint32_t".as_ptr()),
+                &mut c"uint32_t".as_ptr(),
                 &mut Self::GetLengthAddress(this),
                 &mut 1,
                 &mut 4,
@@ -6975,7 +6958,7 @@ impl TqContextCell {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_0f25(
                 c"state".as_ptr() as *const [i8; 6],
-                &mut CheckTypeName_i32(c"int32_t".as_ptr()),
+                &mut c"int32_t".as_ptr(),
                 &mut Self::GetStateAddress(this),
                 &mut 1,
                 &mut 4,
@@ -6990,7 +6973,7 @@ impl TqContextCell {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_c63e(
                 c"double_value".as_ptr() as *const [i8; 13],
-                &mut CheckTypeName_f64(c"double".as_ptr()),
+                &mut c"double".as_ptr(),
                 &mut Self::GetDoubleValueAddress(this),
                 &mut 1,
                 &mut 8,
@@ -7085,7 +7068,7 @@ impl TqScopeInfo {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_ecd1(
                 c"scope_type".as_ptr() as *const [i8; 11],
-                &mut CheckTypeName_ScopeType(c"ScopeType".as_ptr()),
+                &mut c"ScopeType".as_ptr(),
                 &mut 0,
                 &mut 4,
                 &mut 0,
@@ -7096,7 +7079,7 @@ impl TqScopeInfo {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_e460(
                 c"sloppy_eval_can_extend_vars".as_ptr() as *const [i8; 28],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 4,
@@ -7107,7 +7090,7 @@ impl TqScopeInfo {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_4f24(
                 c"language_mode".as_ptr() as *const [i8; 14],
-                &mut CheckTypeName_LanguageMode(c"LanguageMode".as_ptr()),
+                &mut c"LanguageMode".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 5,
@@ -7118,7 +7101,7 @@ impl TqScopeInfo {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_100d(
                 c"declaration_scope".as_ptr() as *const [i8; 18],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 6,
@@ -7129,7 +7112,7 @@ impl TqScopeInfo {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_100d(
                 c"receiver_variable".as_ptr() as *const [i8; 18],
-                &mut CheckTypeName_VariableAllocationInfo(c"VariableAllocationInfo".as_ptr()),
+                &mut c"VariableAllocationInfo".as_ptr(),
                 &mut 0,
                 &mut 2,
                 &mut 7,
@@ -7140,7 +7123,7 @@ impl TqScopeInfo {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_6775(
                 c"class_scope_has_private_brand".as_ptr() as *const [i8; 30],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 9,
@@ -7151,7 +7134,7 @@ impl TqScopeInfo {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_f3c5(
                 c"has_saved_class_variable".as_ptr() as *const [i8; 25],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 10,
@@ -7162,7 +7145,7 @@ impl TqScopeInfo {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_fb69(
                 c"allocates_arguments".as_ptr() as *const [i8; 20],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 11,
@@ -7173,7 +7156,7 @@ impl TqScopeInfo {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_100d(
                 c"function_variable".as_ptr() as *const [i8; 18],
-                &mut CheckTypeName_VariableAllocationInfo(c"VariableAllocationInfo".as_ptr()),
+                &mut c"VariableAllocationInfo".as_ptr(),
                 &mut 0,
                 &mut 2,
                 &mut 12,
@@ -7184,7 +7167,7 @@ impl TqScopeInfo {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_6c47(
                 c"has_inferred_function_name".as_ptr() as *const [i8; 27],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 14,
@@ -7195,7 +7178,7 @@ impl TqScopeInfo {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_2c8a(
                 c"has_simple_parameters".as_ptr() as *const [i8; 22],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 15,
@@ -7206,7 +7189,7 @@ impl TqScopeInfo {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_4f24(
                 c"function_kind".as_ptr() as *const [i8; 14],
-                &mut CheckTypeName_FunctionKind(c"FunctionKind".as_ptr()),
+                &mut c"FunctionKind".as_ptr(),
                 &mut 0,
                 &mut 5,
                 &mut 16,
@@ -7217,7 +7200,7 @@ impl TqScopeInfo {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_202f(
                 c"has_outer_scope_info".as_ptr() as *const [i8; 21],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 21,
@@ -7228,7 +7211,7 @@ impl TqScopeInfo {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_807c(
                 c"is_debug_evaluate_scope".as_ptr() as *const [i8; 24],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 22,
@@ -7239,7 +7222,7 @@ impl TqScopeInfo {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_f3c5(
                 c"force_context_allocation".as_ptr() as *const [i8; 25],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 23,
@@ -7250,7 +7233,7 @@ impl TqScopeInfo {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_1978(
                 c"private_name_lookup_skips_outer_class".as_ptr() as *const [i8; 38],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 24,
@@ -7261,7 +7244,7 @@ impl TqScopeInfo {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_6c47(
                 c"has_context_extension_slot".as_ptr() as *const [i8; 27],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 25,
@@ -7272,7 +7255,7 @@ impl TqScopeInfo {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_6c47(
                 c"some_context_has_extension".as_ptr() as *const [i8; 27],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 26,
@@ -7283,7 +7266,7 @@ impl TqScopeInfo {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_4ccb(
                 c"is_hidden".as_ptr() as *const [i8; 10],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 27,
@@ -7294,7 +7277,7 @@ impl TqScopeInfo {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_fb69(
                 c"is_wrapped_function".as_ptr() as *const [i8; 20],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 28,
@@ -7305,7 +7288,7 @@ impl TqScopeInfo {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_100d(
                 c"has_context_cells".as_ptr() as *const [i8; 18],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 29,
@@ -7316,7 +7299,7 @@ impl TqScopeInfo {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_2c8a(
                 c"is_hoisted_in_context".as_ptr() as *const [i8; 22],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 30,
@@ -7327,7 +7310,7 @@ impl TqScopeInfo {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_0f25(
                 c"flags".as_ptr() as *const [i8; 6],
-                &mut CheckTypeName_u32(c"uint32_t".as_ptr()),
+                &mut c"uint32_t".as_ptr(),
                 &mut Self::GetFlagsAddress(this),
                 &mut 1,
                 &mut 4,
@@ -7515,7 +7498,7 @@ impl TqByteArray {
                 ret,
                 &mut rt::scoped(make_unique_ObjectProperty_f750(
                     c"values".as_ptr() as *const [i8; 7],
-                    &mut CheckTypeName_u8(c"uint8_t".as_ptr()),
+                    &mut c"uint8_t".as_ptr(),
                     &mut (*this)
                         .base
                         .base
@@ -7744,7 +7727,7 @@ impl TqCppHeapExternalObject {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_3ce6(
                 c"cpp_heap_wrappable".as_ptr() as *const [i8; 19],
-                &mut CheckTypeName_u32(c"CppHeapPointer_t".as_ptr()),
+                &mut c"CppHeapPointer_t".as_ptr(),
                 &mut Self::GetCppHeapWrappableAddress(this),
                 &mut 1,
                 &mut 4,
@@ -8087,7 +8070,7 @@ impl TqDebugInfo {
             &raw mut debugger_hints_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_100d(
                 c"side_effect_state".as_ptr() as *const [i8; 18],
-                &mut CheckTypeName_i32(c"int32_t".as_ptr()),
+                &mut c"int32_t".as_ptr(),
                 &mut 0,
                 &mut 2,
                 &mut 1,
@@ -8098,7 +8081,7 @@ impl TqDebugInfo {
             &raw mut debugger_hints_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_fb69(
                 c"debug_is_blackboxed".as_ptr() as *const [i8; 20],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 3,
@@ -8109,7 +8092,7 @@ impl TqDebugInfo {
             &raw mut debugger_hints_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_003e(
                 c"computed_debug_is_blackboxed".as_ptr() as *const [i8; 29],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 4,
@@ -8120,7 +8103,7 @@ impl TqDebugInfo {
             &raw mut debugger_hints_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_3ef6(
                 c"debugging_id".as_ptr() as *const [i8; 13],
-                &mut CheckTypeName_i32(c"int32_t".as_ptr()),
+                &mut c"int32_t".as_ptr(),
                 &mut 0,
                 &mut 20,
                 &mut 5,
@@ -8161,7 +8144,7 @@ impl TqDebugInfo {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_a928(
                 c"has_break_info".as_ptr() as *const [i8; 15],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 1,
@@ -8172,7 +8155,7 @@ impl TqDebugInfo {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_003e(
                 c"prepared_for_debug_execution".as_ptr() as *const [i8; 29],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 2,
@@ -8183,7 +8166,7 @@ impl TqDebugInfo {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_100d(
                 c"has_coverage_info".as_ptr() as *const [i8; 18],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 3,
@@ -8194,7 +8177,7 @@ impl TqDebugInfo {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_a928(
                 c"break_at_entry".as_ptr() as *const [i8; 15],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 4,
@@ -8205,7 +8188,7 @@ impl TqDebugInfo {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_27c6(
                 c"can_break_at_entry".as_ptr() as *const [i8; 19],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 5,
@@ -8216,7 +8199,7 @@ impl TqDebugInfo {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_202f(
                 c"debug_execution_mode".as_ptr() as *const [i8; 21],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 6,
@@ -8227,7 +8210,7 @@ impl TqDebugInfo {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_6c47(
                 c"deoptimized_for_break_info".as_ptr() as *const [i8; 27],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 7,
@@ -8344,7 +8327,7 @@ impl TqCoverageInfo {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_d7a1(
                 c"slot_count".as_ptr() as *const [i8; 11],
-                &mut CheckTypeName_i32(c"int32_t".as_ptr()),
+                &mut c"int32_t".as_ptr(),
                 &mut Self::GetSlotCountAddress(this),
                 &mut 1,
                 &mut 4,
@@ -8359,7 +8342,7 @@ impl TqCoverageInfo {
             &raw mut slots_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_2c8a(
                 c"start_source_position".as_ptr() as *const [i8; 22],
-                &mut CheckTypeName_i32(c"int32_t".as_ptr()),
+                &mut c"int32_t".as_ptr(),
                 &mut 0,
                 &mut 0,
                 &mut 0,
@@ -8370,7 +8353,7 @@ impl TqCoverageInfo {
             &raw mut slots_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_fb69(
                 c"end_source_position".as_ptr() as *const [i8; 20],
-                &mut CheckTypeName_i32(c"int32_t".as_ptr()),
+                &mut c"int32_t".as_ptr(),
                 &mut 4,
                 &mut 0,
                 &mut 0,
@@ -8381,7 +8364,7 @@ impl TqCoverageInfo {
             &raw mut slots_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_c4cf(
                 c"block_count".as_ptr() as *const [i8; 12],
-                &mut CheckTypeName_i32(c"int32_t".as_ptr()),
+                &mut c"int32_t".as_ptr(),
                 &mut 8,
                 &mut 0,
                 &mut 0,
@@ -8392,7 +8375,7 @@ impl TqCoverageInfo {
             &raw mut slots_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_9c75(
                 c"padding".as_ptr() as *const [i8; 8],
-                &mut CheckTypeName_i32(c"int32_t".as_ptr()),
+                &mut c"int32_t".as_ptr(),
                 &mut 12,
                 &mut 0,
                 &mut 0,
@@ -8549,7 +8532,7 @@ impl TqStackFrameInfo {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_a928(
                 c"is_constructor".as_ptr() as *const [i8; 15],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 1,
@@ -9035,7 +9018,7 @@ impl TqDescriptorArray {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_2a20(
                 c"number_of_all_descriptors".as_ptr() as *const [i8; 26],
-                &mut debug_helper_internal_CheckTypeName_u16_i8_ptr_222_2e250(c"uint16_t".as_ptr()),
+                &mut c"uint16_t".as_ptr(),
                 &mut Self::GetNumberOfAllDescriptorsAddress(this),
                 &mut 1,
                 &mut 2,
@@ -9050,7 +9033,7 @@ impl TqDescriptorArray {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_8d3e(
                 c"number_of_descriptors".as_ptr() as *const [i8; 22],
-                &mut debug_helper_internal_CheckTypeName_u16_i8_ptr_222_2e250(c"uint16_t".as_ptr()),
+                &mut c"uint16_t".as_ptr(),
                 &mut Self::GetNumberOfDescriptorsAddress(this),
                 &mut 1,
                 &mut 2,
@@ -9065,7 +9048,7 @@ impl TqDescriptorArray {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_4f24(
                 c"fast_iterable".as_ptr() as *const [i8; 14],
-                &mut CheckTypeName_FastIterableState(c"DescriptorArray::FastIterableState".as_ptr()),
+                &mut c"DescriptorArray::FastIterableState".as_ptr(),
                 &mut 0,
                 &mut 2,
                 &mut 0,
@@ -9076,7 +9059,7 @@ impl TqDescriptorArray {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_0f25(
                 c"flags".as_ptr() as *const [i8; 6],
-                &mut CheckTypeName_u32(c"uint32_t".as_ptr()),
+                &mut c"uint32_t".as_ptr(),
                 &mut Self::GetFlagsAddress(this),
                 &mut 1,
                 &mut 4,
@@ -9311,7 +9294,7 @@ impl TqFeedbackCell {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_1df3(
                 c"dispatch_handle".as_ptr() as *const [i8; 16],
-                &mut CheckTypeName_i32(c"int32_t".as_ptr()),
+                &mut c"int32_t".as_ptr(),
                 &mut Self::GetDispatchHandleAddress(this),
                 &mut 1,
                 &mut 4,
@@ -9326,7 +9309,7 @@ impl TqFeedbackCell {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_381b(
                 c"interrupt_budget".as_ptr() as *const [i8; 17],
-                &mut CheckTypeName_i32(c"int32_t".as_ptr()),
+                &mut c"int32_t".as_ptr(),
                 &mut Self::GetInterruptBudgetAddress(this),
                 &mut 1,
                 &mut 4,
@@ -9585,7 +9568,7 @@ impl TqFeedbackVector {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_b72a(
                 c"length".as_ptr() as *const [i8; 7],
-                &mut CheckTypeName_i32(c"int32_t".as_ptr()),
+                &mut c"int32_t".as_ptr(),
                 &mut Self::GetLengthAddress(this),
                 &mut 1,
                 &mut 4,
@@ -9600,7 +9583,7 @@ impl TqFeedbackVector {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_381b(
                 c"invocation_count".as_ptr() as *const [i8; 17],
-                &mut CheckTypeName_i32(c"int32_t".as_ptr()),
+                &mut c"int32_t".as_ptr(),
                 &mut Self::GetInvocationCountAddress(this),
                 &mut 1,
                 &mut 4,
@@ -9616,7 +9599,7 @@ impl TqFeedbackVector {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_3043(
                 c"invocation_count_before_stable".as_ptr() as *const [i8; 31],
-                &mut CheckTypeName_u8(c"uint8_t".as_ptr()),
+                &mut c"uint8_t".as_ptr(),
                 &mut Self::GetInvocationCountBeforeStableAddress(this),
                 &mut 1,
                 &mut 1,
@@ -9631,7 +9614,7 @@ impl TqFeedbackVector {
             &raw mut osr_state_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_c4cf(
                 c"osr_urgency".as_ptr() as *const [i8; 12],
-                &mut CheckTypeName_u32(c"uint32_t".as_ptr()),
+                &mut c"uint32_t".as_ptr(),
                 &mut 0,
                 &mut 3,
                 &mut 0,
@@ -9642,7 +9625,7 @@ impl TqFeedbackVector {
             &raw mut osr_state_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_e460(
                 c"maybe_has_turbofan_osr_code".as_ptr() as *const [i8; 28],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 3,
@@ -9653,7 +9636,7 @@ impl TqFeedbackVector {
             &raw mut osr_state_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_529f(
                 c"maybe_has_maglev_osr_code".as_ptr() as *const [i8; 26],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 4,
@@ -9664,7 +9647,7 @@ impl TqFeedbackVector {
             &raw mut osr_state_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_1978(
                 c"dont_use_these_bits_unless_beneficial".as_ptr() as *const [i8; 38],
-                &mut CheckTypeName_u32(c"uint32_t".as_ptr()),
+                &mut c"uint32_t".as_ptr(),
                 &mut 0,
                 &mut 3,
                 &mut 5,
@@ -9675,7 +9658,7 @@ impl TqFeedbackVector {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_c3eb(
                 c"osr_state".as_ptr() as *const [i8; 10],
-                &mut CheckTypeName_u8(c"uint8_t".as_ptr()),
+                &mut c"uint8_t".as_ptr(),
                 &mut Self::GetOsrStateAddress(this),
                 &mut 1,
                 &mut 1,
@@ -9690,7 +9673,7 @@ impl TqFeedbackVector {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_fb69(
                 c"tiering_in_progress".as_ptr() as *const [i8; 20],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 0,
@@ -9701,7 +9684,7 @@ impl TqFeedbackVector {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_807c(
                 c"osr_tiering_in_progress".as_ptr() as *const [i8; 24],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 1,
@@ -9712,7 +9695,7 @@ impl TqFeedbackVector {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_c1a5(
                 c"interrupt_budget_reset_by_ic_change".as_ptr() as *const [i8; 36],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 2,
@@ -9723,7 +9706,7 @@ impl TqFeedbackVector {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_c1a5(
                 c"all_your_bits_are_belong_to_jgruber".as_ptr() as *const [i8; 36],
-                &mut CheckTypeName_u32(c"uint32_t".as_ptr()),
+                &mut c"uint32_t".as_ptr(),
                 &mut 0,
                 &mut 13,
                 &mut 3,
@@ -9734,7 +9717,7 @@ impl TqFeedbackVector {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_0f25(
                 c"flags".as_ptr() as *const [i8; 6],
-                &mut debug_helper_internal_CheckTypeName_u16_i8_ptr_222_2e250(c"uint16_t".as_ptr()),
+                &mut c"uint16_t".as_ptr(),
                 &mut Self::GetFlagsAddress(this),
                 &mut 1,
                 &mut 2,
@@ -9875,7 +9858,7 @@ impl TqFeedbackMetadata {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_d7a1(
                 c"slot_count".as_ptr() as *const [i8; 11],
-                &mut CheckTypeName_i32(c"int32_t".as_ptr()),
+                &mut c"int32_t".as_ptr(),
                 &mut Self::GetSlotCountAddress(this),
                 &mut 1,
                 &mut 4,
@@ -9891,7 +9874,7 @@ impl TqFeedbackMetadata {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_2a20(
                 c"create_closure_slot_count".as_ptr() as *const [i8; 26],
-                &mut CheckTypeName_i32(c"int32_t".as_ptr()),
+                &mut c"int32_t".as_ptr(),
                 &mut Self::GetCreateClosureSlotCountAddress(this),
                 &mut 1,
                 &mut 4,
@@ -9949,7 +9932,7 @@ impl TqTrustedFixedArrayBase {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_b72a(
                 c"length".as_ptr() as *const [i8; 7],
-                &mut CheckTypeName_u32(c"uint32_t".as_ptr()),
+                &mut c"uint32_t".as_ptr(),
                 &mut Self::GetLengthAddress(this),
                 &mut 1,
                 &mut 4,
@@ -10397,7 +10380,7 @@ impl TqArrayList {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_895c(
                 c"capacity".as_ptr() as *const [i8; 9],
-                &mut CheckTypeName_u32(c"uint32_t".as_ptr()),
+                &mut c"uint32_t".as_ptr(),
                 &mut Self::GetCapacityAddress(this),
                 &mut 1,
                 &mut 4,
@@ -10412,7 +10395,7 @@ impl TqArrayList {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_b72a(
                 c"length".as_ptr() as *const [i8; 7],
-                &mut CheckTypeName_u32(c"uint32_t".as_ptr()),
+                &mut c"uint32_t".as_ptr(),
                 &mut Self::GetLengthAddress(this),
                 &mut 1,
                 &mut 4,
@@ -10499,7 +10482,7 @@ impl TqTrustedByteArray {
                 ret,
                 &mut rt::scoped(make_unique_ObjectProperty_f750(
                     c"values".as_ptr() as *const [i8; 7],
-                    &mut CheckTypeName_u8(c"uint8_t".as_ptr()),
+                    &mut c"uint8_t".as_ptr(),
                     &mut (*this)
                         .base
                         .base
@@ -10567,7 +10550,7 @@ impl TqTrustedForeign {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_1df3(
                 c"foreign_address".as_ptr() as *const [i8; 16],
-                &mut CheckTypeName_usize(c"Address".as_ptr()),
+                &mut c"Address".as_ptr(),
                 &mut Self::GetForeignAddressAddress(this),
                 &mut 1,
                 &mut 8,
@@ -10624,7 +10607,7 @@ impl TqUninitializedHeapNumber {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_0f25(
                 c"value".as_ptr() as *const [i8; 6],
-                &mut CheckTypeName_f64(c"double".as_ptr()),
+                &mut c"double".as_ptr(),
                 &mut Self::GetValueAddress(this),
                 &mut 1,
                 &mut 8,
@@ -10778,7 +10761,7 @@ impl TqJSArrayBuffer {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_1df3(
                 c"raw_byte_length".as_ptr() as *const [i8; 16],
-                &mut CheckTypeName_usize(c"uintptr_t".as_ptr()),
+                &mut c"uintptr_t".as_ptr(),
                 &mut Self::GetRawByteLengthAddress(this),
                 &mut 1,
                 &mut 8,
@@ -10793,7 +10776,7 @@ impl TqJSArrayBuffer {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_35b3(
                 c"raw_max_byte_length".as_ptr() as *const [i8; 20],
-                &mut CheckTypeName_usize(c"uintptr_t".as_ptr()),
+                &mut c"uintptr_t".as_ptr(),
                 &mut Self::GetRawMaxByteLengthAddress(this),
                 &mut 1,
                 &mut 8,
@@ -10808,7 +10791,7 @@ impl TqJSArrayBuffer {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_c908(
                 c"backing_store".as_ptr() as *const [i8; 14],
-                &mut CheckTypeName_usize(c"Address".as_ptr()),
+                &mut c"Address".as_ptr(),
                 &mut Self::GetBackingStoreAddress(this),
                 &mut 1,
                 &mut 8,
@@ -10823,7 +10806,7 @@ impl TqJSArrayBuffer {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_c3eb(
                 c"extension".as_ptr() as *const [i8; 10],
-                &mut CheckTypeName_u32(c"ExternalPointer_t".as_ptr()),
+                &mut c"ExternalPointer_t".as_ptr(),
                 &mut Self::GetExtensionAddress(this),
                 &mut 1,
                 &mut 4,
@@ -10838,7 +10821,7 @@ impl TqJSArrayBuffer {
             &raw mut bit_field_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_c4cf(
                 c"is_external".as_ptr() as *const [i8; 12],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 0,
@@ -10849,7 +10832,7 @@ impl TqJSArrayBuffer {
             &raw mut bit_field_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_4f24(
                 c"is_detachable".as_ptr() as *const [i8; 14],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 1,
@@ -10860,7 +10843,7 @@ impl TqJSArrayBuffer {
             &raw mut bit_field_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_3ef6(
                 c"was_detached".as_ptr() as *const [i8; 13],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 2,
@@ -10871,7 +10854,7 @@ impl TqJSArrayBuffer {
             &raw mut bit_field_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_4ccb(
                 c"is_shared".as_ptr() as *const [i8; 10],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 3,
@@ -10882,7 +10865,7 @@ impl TqJSArrayBuffer {
             &raw mut bit_field_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_27c6(
                 c"is_resizable_by_js".as_ptr() as *const [i8; 19],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 4,
@@ -10893,7 +10876,7 @@ impl TqJSArrayBuffer {
             &raw mut bit_field_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_3ef6(
                 c"is_immutable".as_ptr() as *const [i8; 13],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 5,
@@ -10904,7 +10887,7 @@ impl TqJSArrayBuffer {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_c3eb(
                 c"bit_field".as_ptr() as *const [i8; 10],
-                &mut CheckTypeName_u32(c"uint32_t".as_ptr()),
+                &mut c"uint32_t".as_ptr(),
                 &mut Self::GetBitFieldAddress(this),
                 &mut 1,
                 &mut 4,
@@ -10993,7 +10976,7 @@ impl TqJSDataViewOrRabGsabDataView {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_c63e(
                 c"data_pointer".as_ptr() as *const [i8; 13],
-                &mut CheckTypeName_usize(c"Address".as_ptr()),
+                &mut c"Address".as_ptr(),
                 &mut Self::GetDataPointerAddress(this),
                 &mut 1,
                 &mut 8,
@@ -11782,7 +11765,7 @@ impl TqJSDisposableStackBase {
             &raw mut status_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_08da(
                 c"state".as_ptr() as *const [i8; 6],
-                &mut CheckTypeName_DisposableStackState(c"DisposableStackState".as_ptr()),
+                &mut c"DisposableStackState".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 1,
@@ -11793,7 +11776,7 @@ impl TqJSDisposableStackBase {
             &raw mut status_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_c4cf(
                 c"needs_await".as_ptr() as *const [i8; 12],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 2,
@@ -11804,7 +11787,7 @@ impl TqJSDisposableStackBase {
             &raw mut status_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_c4cf(
                 c"has_awaited".as_ptr() as *const [i8; 12],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 3,
@@ -11815,7 +11798,7 @@ impl TqJSDisposableStackBase {
             &raw mut status_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_f3c5(
                 c"suppressed_error_created".as_ptr() as *const [i8; 25],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 4,
@@ -11826,7 +11809,7 @@ impl TqJSDisposableStackBase {
             &raw mut status_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_0604(
                 c"length".as_ptr() as *const [i8; 7],
-                &mut CheckTypeName_i32(c"int32_t".as_ptr()),
+                &mut c"int32_t".as_ptr(),
                 &mut 0,
                 &mut 27,
                 &mut 5,
@@ -12602,7 +12585,7 @@ impl TqExtendedMap {
             &raw mut bit_field_ex_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_f3ca(
                 c"map_kind".as_ptr() as *const [i8; 9],
-                &mut CheckTypeName_ExtendedMapKind(c"ExtendedMapKind".as_ptr()),
+                &mut c"ExtendedMapKind".as_ptr(),
                 &mut 0,
                 &mut 3,
                 &mut 0,
@@ -12613,7 +12596,7 @@ impl TqExtendedMap {
             &raw mut bit_field_ex_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_100d(
                 c"map_size_in_words".as_ptr() as *const [i8; 18],
-                &mut CheckTypeName_u8(c"uint8_t".as_ptr()),
+                &mut c"uint8_t".as_ptr(),
                 &mut 0,
                 &mut 5,
                 &mut 3,
@@ -12624,7 +12607,7 @@ impl TqExtendedMap {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_c63e(
                 c"bit_field_ex".as_ptr() as *const [i8; 13],
-                &mut CheckTypeName_u8(c"uint8_t".as_ptr()),
+                &mut c"uint8_t".as_ptr(),
                 &mut Self::GetBitFieldExAddress(this),
                 &mut 1,
                 &mut 1,
@@ -12750,7 +12733,7 @@ impl TqJSInterceptorMap {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_0f25(
                 c"flags".as_ptr() as *const [i8; 6],
-                &mut CheckTypeName_u8(c"uint8_t".as_ptr()),
+                &mut c"uint8_t".as_ptr(),
                 &mut Self::GetFlagsAddress(this),
                 &mut 1,
                 &mut 1,
@@ -12768,7 +12751,7 @@ impl TqJSInterceptorMap {
                 ret,
                 &mut rt::scoped(make_unique_ObjectProperty_1834(
                     c"extended_padding".as_ptr() as *const [i8; 17],
-                    &mut CheckTypeName_u8(c"uint8_t".as_ptr()),
+                    &mut c"uint8_t".as_ptr(),
                     &mut (*this).base.base.base.base.address_.wrapping_sub(kHeapObjectTag as usize).wrapping_add(
                         *get_1_usize_isize_isize(&raw mut indexed_field_slice_extended_padding.value) as usize,
                     ),
@@ -13738,7 +13721,7 @@ impl TqJSExternalObject {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_0f25(
                 c"value".as_ptr() as *const [i8; 6],
-                &mut CheckTypeName_u32(c"ExternalPointer_t".as_ptr()),
+                &mut c"ExternalPointer_t".as_ptr(),
                 &mut Self::GetValueAddress(this),
                 &mut 1,
                 &mut 4,
@@ -14382,7 +14365,7 @@ impl TqJSDate {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_0f25(
                 c"value".as_ptr() as *const [i8; 6],
-                &mut CheckTypeName_f64(c"double".as_ptr()),
+                &mut c"double".as_ptr(),
                 &mut Self::GetValueAddress(this),
                 &mut 1,
                 &mut 8,
@@ -14981,7 +14964,7 @@ impl TqJSRegExpStringIterator {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_08e7(
                 c"done".as_ptr() as *const [i8; 5],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 1,
@@ -14992,7 +14975,7 @@ impl TqJSRegExpStringIterator {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_0604(
                 c"global".as_ptr() as *const [i8; 7],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 2,
@@ -15003,7 +14986,7 @@ impl TqJSRegExpStringIterator {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_9c75(
                 c"unicode".as_ptr() as *const [i8; 8],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 3,
@@ -15278,7 +15261,7 @@ impl TqRegExpData {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_381b(
                 c"quick_check_mask".as_ptr() as *const [i8; 17],
-                &mut CheckTypeName_u32(c"uint32_t".as_ptr()),
+                &mut c"uint32_t".as_ptr(),
                 &mut Self::GetQuickCheckMaskAddress(this),
                 &mut 1,
                 &mut 4,
@@ -15293,7 +15276,7 @@ impl TqRegExpData {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_97f9(
                 c"quick_check_value".as_ptr() as *const [i8; 18],
-                &mut CheckTypeName_u32(c"uint32_t".as_ptr()),
+                &mut c"uint32_t".as_ptr(),
                 &mut Self::GetQuickCheckValueAddress(this),
                 &mut 1,
                 &mut 4,
@@ -15312,7 +15295,7 @@ impl TqRegExpData {
                 ret,
                 &mut rt::scoped(make_unique_ObjectProperty_bc16(
                     c"quick_check_reject_bitset".as_ptr() as *const [i8; 26],
-                    &mut CheckTypeName_u32(c"uint32_t".as_ptr()),
+                    &mut c"uint32_t".as_ptr(),
                     &mut (*this).base.base.base.base.address_.wrapping_sub(kHeapObjectTag as usize).wrapping_add(
                         *get_1_usize_isize_isize(&raw mut indexed_field_slice_quick_check_reject_bitset.value) as usize,
                     ),
@@ -15330,7 +15313,7 @@ impl TqRegExpData {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_9021(
                 c"internal_flags".as_ptr() as *const [i8; 15],
-                &mut CheckTypeName_u32(c"uint32_t".as_ptr()),
+                &mut c"uint32_t".as_ptr(),
                 &mut Self::GetInternalFlagsAddress(this),
                 &mut 1,
                 &mut 4,
@@ -15636,7 +15619,7 @@ impl TqIrRegExpData {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_3302(
                 c"latin1_code".as_ptr() as *const [i8; 12],
-                &mut CheckTypeName_u32(c"TrustedPointer_t".as_ptr()),
+                &mut c"TrustedPointer_t".as_ptr(),
                 &mut Self::GetLatin1CodeAddress(this),
                 &mut 1,
                 &mut 4,
@@ -15651,7 +15634,7 @@ impl TqIrRegExpData {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_c3eb(
                 c"uc16_code".as_ptr() as *const [i8; 10],
-                &mut CheckTypeName_u32(c"TrustedPointer_t".as_ptr()),
+                &mut c"TrustedPointer_t".as_ptr(),
                 &mut Self::GetUc16CodeAddress(this),
                 &mut 1,
                 &mut 4,
@@ -15726,7 +15709,7 @@ impl TqIrRegExpData {
             &raw mut bit_field_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_27c6(
                 c"can_be_zero_length".as_ptr() as *const [i8; 19],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 1,
@@ -15737,7 +15720,7 @@ impl TqIrRegExpData {
             &raw mut bit_field_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_202f(
                 c"is_linear_executable".as_ptr() as *const [i8; 21],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 2,
@@ -15805,7 +15788,7 @@ impl TqRegExpDataWrapper {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_f409(
                 c"data".as_ptr() as *const [i8; 5],
-                &mut CheckTypeName_u32(c"TrustedPointer_t".as_ptr()),
+                &mut c"TrustedPointer_t".as_ptr(),
                 &mut Self::GetDataAddress(this),
                 &mut 1,
                 &mut 4,
@@ -15876,7 +15859,7 @@ impl TqJSRegExp {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_f409(
                 c"data".as_ptr() as *const [i8; 5],
-                &mut CheckTypeName_u32(c"TrustedPointer_t".as_ptr()),
+                &mut c"TrustedPointer_t".as_ptr(),
                 &mut Self::GetDataAddress(this),
                 &mut 1,
                 &mut 4,
@@ -16482,7 +16465,7 @@ impl TqJSFinalizationRegistry {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_2c8a(
                 c"scheduled_for_cleanup".as_ptr() as *const [i8; 22],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 1,
@@ -16842,7 +16825,7 @@ impl TqRegExpBoilerplateDescription {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_f409(
                 c"data".as_ptr() as *const [i8; 5],
-                &mut CheckTypeName_u32(c"TrustedPointer_t".as_ptr()),
+                &mut c"TrustedPointer_t".as_ptr(),
                 &mut Self::GetDataAddress(this),
                 &mut 1,
                 &mut 4,
@@ -16857,7 +16840,7 @@ impl TqRegExpBoilerplateDescription {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_0604(
                 c"global".as_ptr() as *const [i8; 7],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 1,
@@ -16868,7 +16851,7 @@ impl TqRegExpBoilerplateDescription {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_c4cf(
                 c"ignore_case".as_ptr() as *const [i8; 12],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 2,
@@ -16879,7 +16862,7 @@ impl TqRegExpBoilerplateDescription {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_4ccb(
                 c"multiline".as_ptr() as *const [i8; 10],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 3,
@@ -16890,7 +16873,7 @@ impl TqRegExpBoilerplateDescription {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_0604(
                 c"sticky".as_ptr() as *const [i8; 7],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 4,
@@ -16901,7 +16884,7 @@ impl TqRegExpBoilerplateDescription {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_9c75(
                 c"unicode".as_ptr() as *const [i8; 8],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 5,
@@ -16912,7 +16895,7 @@ impl TqRegExpBoilerplateDescription {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_9c75(
                 c"dot_all".as_ptr() as *const [i8; 8],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 6,
@@ -16923,7 +16906,7 @@ impl TqRegExpBoilerplateDescription {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_0604(
                 c"linear".as_ptr() as *const [i8; 7],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 7,
@@ -16934,7 +16917,7 @@ impl TqRegExpBoilerplateDescription {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_c4cf(
                 c"has_indices".as_ptr() as *const [i8; 12],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 8,
@@ -16945,7 +16928,7 @@ impl TqRegExpBoilerplateDescription {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_3ef6(
                 c"unicode_sets".as_ptr() as *const [i8; 13],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 9,
@@ -17396,7 +17379,7 @@ impl TqCppGCManagedBase {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_9021(
                 c"cpp_gc_wrapper".as_ptr() as *const [i8; 15],
-                &mut CheckTypeName_u32(c"CppHeapPointer_t".as_ptr()),
+                &mut c"CppHeapPointer_t".as_ptr(),
                 &mut Self::GetCppGcWrapperAddress(this),
                 &mut 1,
                 &mut 4,
@@ -18449,7 +18432,7 @@ impl TqSmallOrderedHashSet {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_3ce6(
                 c"number_of_elements".as_ptr() as *const [i8; 19],
-                &mut CheckTypeName_u8(c"uint8_t".as_ptr()),
+                &mut c"uint8_t".as_ptr(),
                 &mut Self::GetNumberOfElementsAddress(this),
                 &mut 1,
                 &mut 1,
@@ -18465,7 +18448,7 @@ impl TqSmallOrderedHashSet {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_8c33(
                 c"number_of_deleted_elements".as_ptr() as *const [i8; 27],
-                &mut CheckTypeName_u8(c"uint8_t".as_ptr()),
+                &mut c"uint8_t".as_ptr(),
                 &mut Self::GetNumberOfDeletedElementsAddress(this),
                 &mut 1,
                 &mut 1,
@@ -18480,7 +18463,7 @@ impl TqSmallOrderedHashSet {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_97f9(
                 c"number_of_buckets".as_ptr() as *const [i8; 18],
-                &mut CheckTypeName_u8(c"uint8_t".as_ptr()),
+                &mut c"uint8_t".as_ptr(),
                 &mut Self::GetNumberOfBucketsAddress(this),
                 &mut 1,
                 &mut 1,
@@ -18498,7 +18481,7 @@ impl TqSmallOrderedHashSet {
                 ret,
                 &mut rt::scoped(make_unique_ObjectProperty_837d(
                     c"padding".as_ptr() as *const [i8; 8],
-                    &mut CheckTypeName_u8(c"uint8_t".as_ptr()),
+                    &mut c"uint8_t".as_ptr(),
                     &mut (*this)
                         .base
                         .base
@@ -18617,7 +18600,7 @@ impl TqSmallOrderedHashMap {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_3ce6(
                 c"number_of_elements".as_ptr() as *const [i8; 19],
-                &mut CheckTypeName_u8(c"uint8_t".as_ptr()),
+                &mut c"uint8_t".as_ptr(),
                 &mut Self::GetNumberOfElementsAddress(this),
                 &mut 1,
                 &mut 1,
@@ -18633,7 +18616,7 @@ impl TqSmallOrderedHashMap {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_8c33(
                 c"number_of_deleted_elements".as_ptr() as *const [i8; 27],
-                &mut CheckTypeName_u8(c"uint8_t".as_ptr()),
+                &mut c"uint8_t".as_ptr(),
                 &mut Self::GetNumberOfDeletedElementsAddress(this),
                 &mut 1,
                 &mut 1,
@@ -18648,7 +18631,7 @@ impl TqSmallOrderedHashMap {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_97f9(
                 c"number_of_buckets".as_ptr() as *const [i8; 18],
-                &mut CheckTypeName_u8(c"uint8_t".as_ptr()),
+                &mut c"uint8_t".as_ptr(),
                 &mut Self::GetNumberOfBucketsAddress(this),
                 &mut 1,
                 &mut 1,
@@ -18666,7 +18649,7 @@ impl TqSmallOrderedHashMap {
                 ret,
                 &mut rt::scoped(make_unique_ObjectProperty_837d(
                     c"padding".as_ptr() as *const [i8; 8],
-                    &mut CheckTypeName_u8(c"uint8_t".as_ptr()),
+                    &mut c"uint8_t".as_ptr(),
                     &mut (*this)
                         .base
                         .base
@@ -18799,7 +18782,7 @@ impl TqSmallOrderedNameDictionary {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_f409(
                 c"hash".as_ptr() as *const [i8; 5],
-                &mut CheckTypeName_i32(c"int32_t".as_ptr()),
+                &mut c"int32_t".as_ptr(),
                 &mut Self::GetHashAddress(this),
                 &mut 1,
                 &mut 4,
@@ -18814,7 +18797,7 @@ impl TqSmallOrderedNameDictionary {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_3ce6(
                 c"number_of_elements".as_ptr() as *const [i8; 19],
-                &mut CheckTypeName_u8(c"uint8_t".as_ptr()),
+                &mut c"uint8_t".as_ptr(),
                 &mut Self::GetNumberOfElementsAddress(this),
                 &mut 1,
                 &mut 1,
@@ -18830,7 +18813,7 @@ impl TqSmallOrderedNameDictionary {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_8c33(
                 c"number_of_deleted_elements".as_ptr() as *const [i8; 27],
-                &mut CheckTypeName_u8(c"uint8_t".as_ptr()),
+                &mut c"uint8_t".as_ptr(),
                 &mut Self::GetNumberOfDeletedElementsAddress(this),
                 &mut 1,
                 &mut 1,
@@ -18845,7 +18828,7 @@ impl TqSmallOrderedNameDictionary {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_97f9(
                 c"number_of_buckets".as_ptr() as *const [i8; 18],
-                &mut CheckTypeName_u8(c"uint8_t".as_ptr()),
+                &mut c"uint8_t".as_ptr(),
                 &mut Self::GetNumberOfBucketsAddress(this),
                 &mut 1,
                 &mut 1,
@@ -18863,7 +18846,7 @@ impl TqSmallOrderedNameDictionary {
                 ret,
                 &mut rt::scoped(make_unique_ObjectProperty_eb93(
                     c"padding_1".as_ptr() as *const [i8; 10],
-                    &mut CheckTypeName_u8(c"uint8_t".as_ptr()),
+                    &mut c"uint8_t".as_ptr(),
                     &mut (*this)
                         .base
                         .base
@@ -19716,7 +19699,7 @@ impl TqPropertyDescriptorObject {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_4f24(
                 c"is_enumerable".as_ptr() as *const [i8; 14],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 1,
@@ -19727,7 +19710,7 @@ impl TqPropertyDescriptorObject {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_a928(
                 c"has_enumerable".as_ptr() as *const [i8; 15],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 2,
@@ -19738,7 +19721,7 @@ impl TqPropertyDescriptorObject {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_23b4(
                 c"is_configurable".as_ptr() as *const [i8; 16],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 3,
@@ -19749,7 +19732,7 @@ impl TqPropertyDescriptorObject {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_c566(
                 c"has_configurable".as_ptr() as *const [i8; 17],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 4,
@@ -19760,7 +19743,7 @@ impl TqPropertyDescriptorObject {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_c4cf(
                 c"is_writable".as_ptr() as *const [i8; 12],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 5,
@@ -19771,7 +19754,7 @@ impl TqPropertyDescriptorObject {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_3ef6(
                 c"has_writable".as_ptr() as *const [i8; 13],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 6,
@@ -19782,7 +19765,7 @@ impl TqPropertyDescriptorObject {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_4ccb(
                 c"has_value".as_ptr() as *const [i8; 10],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 7,
@@ -19793,7 +19776,7 @@ impl TqPropertyDescriptorObject {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_9c75(
                 c"has_get".as_ptr() as *const [i8; 8],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 8,
@@ -19804,7 +19787,7 @@ impl TqPropertyDescriptorObject {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_9c75(
                 c"has_set".as_ptr() as *const [i8; 8],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 9,
@@ -20095,7 +20078,7 @@ impl TqPrototypeInfo {
             &raw mut bit_field_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_a928(
                 c"should_be_fast".as_ptr() as *const [i8; 15],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 1,
@@ -20656,7 +20639,7 @@ impl TqScript {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_c566(
                 c"compilation_kind".as_ptr() as *const [i8; 17],
-                &mut CheckTypeName_CompilationKind(c"Script::CompilationKind".as_ptr()),
+                &mut c"Script::CompilationKind".as_ptr(),
                 &mut 0,
                 &mut 3,
                 &mut 1,
@@ -20667,7 +20650,7 @@ impl TqScript {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_100d(
                 c"compilation_state".as_ptr() as *const [i8; 18],
-                &mut CheckTypeName_CompilationState(c"Script::CompilationState".as_ptr()),
+                &mut c"Script::CompilationState".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 4,
@@ -20678,7 +20661,7 @@ impl TqScript {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_3ef6(
                 c"is_repl_mode".as_ptr() as *const [i8; 13],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 5,
@@ -20689,7 +20672,7 @@ impl TqScript {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_a928(
                 c"origin_options".as_ptr() as *const [i8; 15],
-                &mut CheckTypeName_i32(c"int32_t".as_ptr()),
+                &mut c"int32_t".as_ptr(),
                 &mut 0,
                 &mut 4,
                 &mut 6,
@@ -20700,7 +20683,7 @@ impl TqScript {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_a928(
                 c"break_on_entry".as_ptr() as *const [i8; 15],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 10,
@@ -20711,7 +20694,7 @@ impl TqScript {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_2c8a(
                 c"produce_compile_hints".as_ptr() as *const [i8; 22],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 11,
@@ -20722,7 +20705,7 @@ impl TqScript {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_3ef6(
                 c"deserialized".as_ptr() as *const [i8; 13],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 12,
@@ -20733,7 +20716,7 @@ impl TqScript {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_fb69(
                 c"outer_language_mode".as_ptr() as *const [i8; 20],
-                &mut CheckTypeName_LanguageMode(c"LanguageMode".as_ptr()),
+                &mut c"LanguageMode".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 13,
@@ -20744,7 +20727,7 @@ impl TqScript {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_c4cf(
                 c"is_embedded".as_ptr() as *const [i8; 12],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 14,
@@ -20904,7 +20887,7 @@ impl TqPreparseData {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_3302(
                 c"data_length".as_ptr() as *const [i8; 12],
-                &mut CheckTypeName_i32(c"int32_t".as_ptr()),
+                &mut c"int32_t".as_ptr(),
                 &mut Self::GetDataLengthAddress(this),
                 &mut 1,
                 &mut 4,
@@ -20919,7 +20902,7 @@ impl TqPreparseData {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_1df3(
                 c"children_length".as_ptr() as *const [i8; 16],
-                &mut CheckTypeName_i32(c"int32_t".as_ptr()),
+                &mut c"int32_t".as_ptr(),
                 &mut Self::GetChildrenLengthAddress(this),
                 &mut 1,
                 &mut 4,
@@ -21291,7 +21274,7 @@ impl TqSharedFunctionInfo {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_8d3e(
                 c"trusted_function_data".as_ptr() as *const [i8; 22],
-                &mut CheckTypeName_u32(c"TrustedPointer_t".as_ptr()),
+                &mut c"TrustedPointer_t".as_ptr(),
                 &mut Self::GetTrustedFunctionDataAddress(this),
                 &mut 1,
                 &mut 4,
@@ -21367,7 +21350,7 @@ impl TqSharedFunctionInfo {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_b72a(
                 c"length".as_ptr() as *const [i8; 7],
-                &mut debug_helper_internal_CheckTypeName_u16_i8_ptr_222_2e250(c"uint16_t".as_ptr()),
+                &mut c"uint16_t".as_ptr(),
                 &mut Self::GetLengthAddress(this),
                 &mut 1,
                 &mut 2,
@@ -21382,7 +21365,7 @@ impl TqSharedFunctionInfo {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_9bf7(
                 c"formal_parameter_count".as_ptr() as *const [i8; 23],
-                &mut debug_helper_internal_CheckTypeName_u16_i8_ptr_222_2e250(c"uint16_t".as_ptr()),
+                &mut c"uint16_t".as_ptr(),
                 &mut Self::GetFormalParameterCountAddress(this),
                 &mut 1,
                 &mut 2,
@@ -21397,7 +21380,7 @@ impl TqSharedFunctionInfo {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_8d3e(
                 c"function_token_offset".as_ptr() as *const [i8; 22],
-                &mut debug_helper_internal_CheckTypeName_u16_i8_ptr_222_2e250(c"uint16_t".as_ptr()),
+                &mut c"uint16_t".as_ptr(),
                 &mut Self::GetFunctionTokenOffsetAddress(this),
                 &mut 1,
                 &mut 2,
@@ -21412,7 +21395,7 @@ impl TqSharedFunctionInfo {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_3c0f(
                 c"expected_nof_properties".as_ptr() as *const [i8; 24],
-                &mut CheckTypeName_u8(c"uint8_t".as_ptr()),
+                &mut c"uint8_t".as_ptr(),
                 &mut Self::GetExpectedNofPropertiesAddress(this),
                 &mut 1,
                 &mut 1,
@@ -21427,7 +21410,7 @@ impl TqSharedFunctionInfo {
             &raw mut flags2_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_6775(
                 c"class_scope_has_private_brand".as_ptr() as *const [i8; 30],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 0,
@@ -21438,7 +21421,7 @@ impl TqSharedFunctionInfo {
             &raw mut flags2_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_8f1a(
                 c"has_static_private_methods_or_accessors".as_ptr() as *const [i8; 40],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 1,
@@ -21449,7 +21432,7 @@ impl TqSharedFunctionInfo {
             &raw mut flags2_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_cbef(
                 c"is_sparkplug_compiling".as_ptr() as *const [i8; 23],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 2,
@@ -21460,7 +21443,7 @@ impl TqSharedFunctionInfo {
             &raw mut flags2_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_529f(
                 c"maglev_compilation_failed".as_ptr() as *const [i8; 26],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 3,
@@ -21471,7 +21454,7 @@ impl TqSharedFunctionInfo {
             &raw mut flags2_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_807c(
                 c"cached_tiering_decision".as_ptr() as *const [i8; 24],
-                &mut CheckTypeName_CachedTieringDecision(c"CachedTieringDecision".as_ptr()),
+                &mut c"CachedTieringDecision".as_ptr(),
                 &mut 0,
                 &mut 3,
                 &mut 4,
@@ -21482,7 +21465,7 @@ impl TqSharedFunctionInfo {
             &raw mut flags2_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_1978(
                 c"function_context_independent_compiled".as_ptr() as *const [i8; 38],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 7,
@@ -21493,7 +21476,7 @@ impl TqSharedFunctionInfo {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_b72a(
                 c"flags2".as_ptr() as *const [i8; 7],
-                &mut CheckTypeName_u8(c"uint8_t".as_ptr()),
+                &mut c"uint8_t".as_ptr(),
                 &mut Self::GetFlags2Address(this),
                 &mut 1,
                 &mut 1,
@@ -21508,7 +21491,7 @@ impl TqSharedFunctionInfo {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_4f24(
                 c"function_kind".as_ptr() as *const [i8; 14],
-                &mut CheckTypeName_FunctionKind(c"FunctionKind".as_ptr()),
+                &mut c"FunctionKind".as_ptr(),
                 &mut 0,
                 &mut 5,
                 &mut 0,
@@ -21519,7 +21502,7 @@ impl TqSharedFunctionInfo {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_4ccb(
                 c"is_native".as_ptr() as *const [i8; 10],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 5,
@@ -21530,7 +21513,7 @@ impl TqSharedFunctionInfo {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_4ccb(
                 c"is_strict".as_ptr() as *const [i8; 10],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 6,
@@ -21541,7 +21524,7 @@ impl TqSharedFunctionInfo {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_202f(
                 c"function_syntax_kind".as_ptr() as *const [i8; 21],
-                &mut CheckTypeName_FunctionSyntaxKind(c"FunctionSyntaxKind".as_ptr()),
+                &mut c"FunctionSyntaxKind".as_ptr(),
                 &mut 0,
                 &mut 3,
                 &mut 7,
@@ -21552,7 +21535,7 @@ impl TqSharedFunctionInfo {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_202f(
                 c"is_class_constructor".as_ptr() as *const [i8; 21],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 10,
@@ -21563,7 +21546,7 @@ impl TqSharedFunctionInfo {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_f3c5(
                 c"has_duplicate_parameters".as_ptr() as *const [i8; 25],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 11,
@@ -21574,7 +21557,7 @@ impl TqSharedFunctionInfo {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_cbef(
                 c"allow_lazy_compilation".as_ptr() as *const [i8; 23],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 12,
@@ -21585,7 +21568,7 @@ impl TqSharedFunctionInfo {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_27c6(
                 c"function_map_index".as_ptr() as *const [i8; 19],
-                &mut CheckTypeName_u32(c"uint32_t".as_ptr()),
+                &mut c"uint32_t".as_ptr(),
                 &mut 0,
                 &mut 5,
                 &mut 13,
@@ -21596,7 +21579,7 @@ impl TqSharedFunctionInfo {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_003e(
                 c"disabled_optimization_reason".as_ptr() as *const [i8; 29],
-                &mut CheckTypeName_BailoutReason(c"BailoutReason".as_ptr()),
+                &mut c"BailoutReason".as_ptr(),
                 &mut 0,
                 &mut 4,
                 &mut 18,
@@ -21607,7 +21590,7 @@ impl TqSharedFunctionInfo {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_1978(
                 c"requires_instance_members_initializer".as_ptr() as *const [i8; 38],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 22,
@@ -21618,7 +21601,7 @@ impl TqSharedFunctionInfo {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_202f(
                 c"construct_as_builtin".as_ptr() as *const [i8; 21],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 23,
@@ -21629,7 +21612,7 @@ impl TqSharedFunctionInfo {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_9553(
                 c"name_should_print_as_anonymous".as_ptr() as *const [i8; 31],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 24,
@@ -21640,7 +21623,7 @@ impl TqSharedFunctionInfo {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_003e(
                 c"has_reported_binary_coverage".as_ptr() as *const [i8; 29],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 25,
@@ -21651,7 +21634,7 @@ impl TqSharedFunctionInfo {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_3ef6(
                 c"is_top_level".as_ptr() as *const [i8; 13],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 26,
@@ -21662,7 +21645,7 @@ impl TqSharedFunctionInfo {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_202f(
                 c"properties_are_final".as_ptr() as *const [i8; 21],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 27,
@@ -21673,7 +21656,7 @@ impl TqSharedFunctionInfo {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_1978(
                 c"private_name_lookup_skips_outer_class".as_ptr() as *const [i8; 38],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 28,
@@ -21684,7 +21667,7 @@ impl TqSharedFunctionInfo {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_2c8a(
                 c"is_hoisted_in_context".as_ptr() as *const [i8; 22],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 29,
@@ -21695,7 +21678,7 @@ impl TqSharedFunctionInfo {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_9553(
                 c"class_initializer_allows_await".as_ptr() as *const [i8; 31],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 30,
@@ -21706,7 +21689,7 @@ impl TqSharedFunctionInfo {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_0f25(
                 c"flags".as_ptr() as *const [i8; 6],
-                &mut CheckTypeName_u32(c"uint32_t".as_ptr()),
+                &mut c"uint32_t".as_ptr(),
                 &mut Self::GetFlagsAddress(this),
                 &mut 1,
                 &mut 4,
@@ -21721,7 +21704,7 @@ impl TqSharedFunctionInfo {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_35b3(
                 c"function_literal_id".as_ptr() as *const [i8; 20],
-                &mut CheckTypeName_i32(c"int32_t".as_ptr()),
+                &mut c"int32_t".as_ptr(),
                 &mut Self::GetFunctionLiteralIdAddress(this),
                 &mut 1,
                 &mut 4,
@@ -21736,7 +21719,7 @@ impl TqSharedFunctionInfo {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_c3eb(
                 c"unique_id".as_ptr() as *const [i8; 10],
-                &mut CheckTypeName_i32(c"int32_t".as_ptr()),
+                &mut c"int32_t".as_ptr(),
                 &mut Self::GetUniqueIdAddress(this),
                 &mut 1,
                 &mut 4,
@@ -21751,7 +21734,7 @@ impl TqSharedFunctionInfo {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_6204(
                 c"age".as_ptr() as *const [i8; 4],
-                &mut debug_helper_internal_CheckTypeName_u16_i8_ptr_222_2e250(c"uint16_t".as_ptr()),
+                &mut c"uint16_t".as_ptr(),
                 &mut Self::GetAgeAddress(this),
                 &mut 1,
                 &mut 2,
@@ -21766,7 +21749,7 @@ impl TqSharedFunctionInfo {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_c908(
                 c"feedback_slot".as_ptr() as *const [i8; 14],
-                &mut debug_helper_internal_CheckTypeName_u16_i8_ptr_222_2e250(c"uint16_t".as_ptr()),
+                &mut c"uint16_t".as_ptr(),
                 &mut Self::GetFeedbackSlotAddress(this),
                 &mut 1,
                 &mut 2,
@@ -21930,7 +21913,7 @@ impl TqUncompiledData {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_9021(
                 c"start_position".as_ptr() as *const [i8; 15],
-                &mut CheckTypeName_i32(c"int32_t".as_ptr()),
+                &mut c"int32_t".as_ptr(),
                 &mut Self::GetStartPositionAddress(this),
                 &mut 1,
                 &mut 4,
@@ -21945,7 +21928,7 @@ impl TqUncompiledData {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_c63e(
                 c"end_position".as_ptr() as *const [i8; 13],
-                &mut CheckTypeName_i32(c"int32_t".as_ptr()),
+                &mut c"int32_t".as_ptr(),
                 &mut Self::GetEndPositionAddress(this),
                 &mut 1,
                 &mut 4,
@@ -22100,7 +22083,7 @@ impl TqUncompiledDataWithoutPreparseDataWithJob {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_6204(
                 c"job".as_ptr() as *const [i8; 4],
-                &mut CheckTypeName_usize(c"Address".as_ptr()),
+                &mut c"Address".as_ptr(),
                 &mut Self::GetJobAddress(this),
                 &mut 1,
                 &mut 8,
@@ -22159,7 +22142,7 @@ impl TqUncompiledDataWithPreparseDataAndJob {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_6204(
                 c"job".as_ptr() as *const [i8; 4],
-                &mut CheckTypeName_usize(c"Address".as_ptr()),
+                &mut c"Address".as_ptr(),
                 &mut Self::GetJobAddress(this),
                 &mut 1,
                 &mut 8,
@@ -22756,7 +22739,7 @@ impl TqSourceTextModule {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_27c6(
                 c"has_toplevel_await".as_ptr() as *const [i8; 19],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 1,
@@ -22767,7 +22750,7 @@ impl TqSourceTextModule {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_f3c5(
                 c"async_evaluation_ordinal".as_ptr() as *const [i8; 25],
-                &mut CheckTypeName_u32(c"uint32_t".as_ptr()),
+                &mut c"uint32_t".as_ptr(),
                 &mut 0,
                 &mut 30,
                 &mut 2,
@@ -22896,7 +22879,7 @@ impl TqModuleRequest {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_08da(
                 c"phase".as_ptr() as *const [i8; 6],
-                &mut CheckTypeName_ModuleImportPhase(c"ModuleImportPhase".as_ptr()),
+                &mut c"ModuleImportPhase".as_ptr(),
                 &mut 0,
                 &mut 2,
                 &mut 1,
@@ -22907,7 +22890,7 @@ impl TqModuleRequest {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_f3ca(
                 c"position".as_ptr() as *const [i8; 9],
-                &mut CheckTypeName_u32(c"uint32_t".as_ptr()),
+                &mut c"uint32_t".as_ptr(),
                 &mut 0,
                 &mut 29,
                 &mut 3,
@@ -23313,7 +23296,7 @@ impl TqExternalString {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_895c(
                 c"resource".as_ptr() as *const [i8; 9],
-                &mut CheckTypeName_u32(c"CppHeapPointer_t".as_ptr()),
+                &mut c"CppHeapPointer_t".as_ptr(),
                 &mut Self::GetResourceAddress(this),
                 &mut 1,
                 &mut 4,
@@ -23328,7 +23311,7 @@ impl TqExternalString {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_c908(
                 c"resource_data".as_ptr() as *const [i8; 14],
-                &mut CheckTypeName_u32(c"ExternalPointer_t".as_ptr()),
+                &mut c"ExternalPointer_t".as_ptr(),
                 &mut Self::GetResourceDataAddress(this),
                 &mut 1,
                 &mut 4,
@@ -23505,7 +23488,7 @@ impl TqSeqOneByteString {
                 ret,
                 &mut rt::scoped(make_unique_ObjectProperty_c0a3(
                     c"chars".as_ptr() as *const [i8; 6],
-                    &mut CheckTypeName_i8(c"char".as_ptr()),
+                    &mut c"char".as_ptr(),
                     &mut (*this)
                         .base
                         .base
@@ -23579,7 +23562,7 @@ impl TqSeqTwoByteString {
                 ret,
                 &mut rt::scoped(make_unique_ObjectProperty_c0a3(
                     c"chars".as_ptr() as *const [i8; 6],
-                    &mut debug_helper_internal_CheckTypeName_u16_i8_ptr_222_5ca48(c"char16_t".as_ptr()),
+                    &mut c"char16_t".as_ptr(),
                     &mut (*this)
                         .base
                         .base
@@ -23967,7 +23950,7 @@ impl TqSwissNameDictionary {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_f409(
                 c"hash".as_ptr() as *const [i8; 5],
-                &mut CheckTypeName_u32(c"uint32_t".as_ptr()),
+                &mut c"uint32_t".as_ptr(),
                 &mut Self::GetHashAddress(this),
                 &mut 1,
                 &mut 4,
@@ -23982,7 +23965,7 @@ impl TqSwissNameDictionary {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_895c(
                 c"capacity".as_ptr() as *const [i8; 9],
-                &mut CheckTypeName_u32(c"uint32_t".as_ptr()),
+                &mut c"uint32_t".as_ptr(),
                 &mut Self::GetCapacityAddress(this),
                 &mut 1,
                 &mut 4,
@@ -24640,7 +24623,7 @@ impl TqObjectTemplateInfo {
             &raw mut data_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_cbef(
                 c"is_immutable_prototype".as_ptr() as *const [i8; 23],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 1,
@@ -24651,7 +24634,7 @@ impl TqObjectTemplateInfo {
             &raw mut data_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_3ef6(
                 c"is_code_kind".as_ptr() as *const [i8; 13],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 2,
@@ -24662,7 +24645,7 @@ impl TqObjectTemplateInfo {
             &raw mut data_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_202f(
                 c"embedder_field_count".as_ptr() as *const [i8; 21],
-                &mut CheckTypeName_i32(c"int32_t".as_ptr()),
+                &mut c"int32_t".as_ptr(),
                 &mut 0,
                 &mut 28,
                 &mut 3,
@@ -24833,7 +24816,7 @@ impl TqTurbofanBitsetType {
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_2c8a(
                 c"unused_padding_field1".as_ptr() as *const [i8; 22],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 0,
@@ -24844,7 +24827,7 @@ impl TqTurbofanBitsetType {
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_c566(
                 c"other_unsigned31".as_ptr() as *const [i8; 17],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 1,
@@ -24855,7 +24838,7 @@ impl TqTurbofanBitsetType {
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_c566(
                 c"other_unsigned32".as_ptr() as *const [i8; 17],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 2,
@@ -24866,7 +24849,7 @@ impl TqTurbofanBitsetType {
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_a928(
                 c"other_signed32".as_ptr() as *const [i8; 15],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 3,
@@ -24877,7 +24860,7 @@ impl TqTurbofanBitsetType {
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_3ef6(
                 c"other_number".as_ptr() as *const [i8; 13],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 4,
@@ -24888,7 +24871,7 @@ impl TqTurbofanBitsetType {
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_3ef6(
                 c"other_string".as_ptr() as *const [i8; 13],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 5,
@@ -24899,7 +24882,7 @@ impl TqTurbofanBitsetType {
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_ecd1(
                 c"negative31".as_ptr() as *const [i8; 11],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 6,
@@ -24910,7 +24893,7 @@ impl TqTurbofanBitsetType {
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_08e7(
                 c"null".as_ptr() as *const [i8; 5],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 7,
@@ -24921,7 +24904,7 @@ impl TqTurbofanBitsetType {
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_4ccb(
                 c"undefined".as_ptr() as *const [i8; 10],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 8,
@@ -24932,7 +24915,7 @@ impl TqTurbofanBitsetType {
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_9c75(
                 c"boolean".as_ptr() as *const [i8; 8],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 9,
@@ -24943,7 +24926,7 @@ impl TqTurbofanBitsetType {
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_ecd1(
                 c"unsigned30".as_ptr() as *const [i8; 11],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 10,
@@ -24954,7 +24937,7 @@ impl TqTurbofanBitsetType {
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_ecd1(
                 c"minus_zero".as_ptr() as *const [i8; 11],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 11,
@@ -24965,7 +24948,7 @@ impl TqTurbofanBitsetType {
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_4195(
                 c"nan".as_ptr() as *const [i8; 4],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 12,
@@ -24976,7 +24959,7 @@ impl TqTurbofanBitsetType {
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_0604(
                 c"symbol".as_ptr() as *const [i8; 7],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 13,
@@ -24987,7 +24970,7 @@ impl TqTurbofanBitsetType {
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_fb69(
                 c"internalized_string".as_ptr() as *const [i8; 20],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 14,
@@ -24998,7 +24981,7 @@ impl TqTurbofanBitsetType {
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_a928(
                 c"other_callable".as_ptr() as *const [i8; 15],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 15,
@@ -25009,7 +24992,7 @@ impl TqTurbofanBitsetType {
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_3ef6(
                 c"other_object".as_ptr() as *const [i8; 13],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 16,
@@ -25020,7 +25003,7 @@ impl TqTurbofanBitsetType {
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_27c6(
                 c"other_undetectable".as_ptr() as *const [i8; 19],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 17,
@@ -25031,7 +25014,7 @@ impl TqTurbofanBitsetType {
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_a928(
                 c"callable_proxy".as_ptr() as *const [i8; 15],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 18,
@@ -25042,7 +25025,7 @@ impl TqTurbofanBitsetType {
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_c4cf(
                 c"other_proxy".as_ptr() as *const [i8; 12],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 19,
@@ -25053,7 +25036,7 @@ impl TqTurbofanBitsetType {
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_100d(
                 c"callable_function".as_ptr() as *const [i8; 18],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 20,
@@ -25064,7 +25047,7 @@ impl TqTurbofanBitsetType {
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_100d(
                 c"class_constructor".as_ptr() as *const [i8; 18],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 21,
@@ -25075,7 +25058,7 @@ impl TqTurbofanBitsetType {
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_a928(
                 c"bound_function".as_ptr() as *const [i8; 15],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 22,
@@ -25086,7 +25069,7 @@ impl TqTurbofanBitsetType {
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_a928(
                 c"other_internal".as_ptr() as *const [i8; 15],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 23,
@@ -25097,7 +25080,7 @@ impl TqTurbofanBitsetType {
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_c566(
                 c"external_pointer".as_ptr() as *const [i8; 17],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 24,
@@ -25108,7 +25091,7 @@ impl TqTurbofanBitsetType {
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_08da(
                 c"array".as_ptr() as *const [i8; 6],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 25,
@@ -25119,7 +25102,7 @@ impl TqTurbofanBitsetType {
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_27c6(
                 c"unsigned_big_int63".as_ptr() as *const [i8; 19],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 26,
@@ -25130,7 +25113,7 @@ impl TqTurbofanBitsetType {
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_f3c5(
                 c"other_unsigned_big_int64".as_ptr() as *const [i8; 25],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 27,
@@ -25141,7 +25124,7 @@ impl TqTurbofanBitsetType {
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_27c6(
                 c"negative_big_int63".as_ptr() as *const [i8; 19],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 28,
@@ -25152,7 +25135,7 @@ impl TqTurbofanBitsetType {
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_4f24(
                 c"other_big_int".as_ptr() as *const [i8; 14],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 29,
@@ -25163,7 +25146,7 @@ impl TqTurbofanBitsetType {
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_c4cf(
                 c"wasm_object".as_ptr() as *const [i8; 12],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 30,
@@ -25174,7 +25157,7 @@ impl TqTurbofanBitsetType {
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_100d(
                 c"sandboxed_pointer".as_ptr() as *const [i8; 18],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 31,
@@ -25185,7 +25168,7 @@ impl TqTurbofanBitsetType {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_d7a1(
                 c"bitset_low".as_ptr() as *const [i8; 11],
-                &mut CheckTypeName_u32(c"uint32_t".as_ptr()),
+                &mut c"uint32_t".as_ptr(),
                 &mut Self::GetBitsetLowAddress(this),
                 &mut 1,
                 &mut 4,
@@ -25200,7 +25183,7 @@ impl TqTurbofanBitsetType {
             &raw mut bitset_high_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_9c75(
                 c"machine".as_ptr() as *const [i8; 8],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 0,
@@ -25211,7 +25194,7 @@ impl TqTurbofanBitsetType {
             &raw mut bitset_high_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_08e7(
                 c"hole".as_ptr() as *const [i8; 5],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 1,
@@ -25222,7 +25205,7 @@ impl TqTurbofanBitsetType {
             &raw mut bitset_high_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_a928(
                 c"string_wrapper".as_ptr() as *const [i8; 15],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 2,
@@ -25233,7 +25216,7 @@ impl TqTurbofanBitsetType {
             &raw mut bitset_high_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_c4cf(
                 c"typed_array".as_ptr() as *const [i8; 12],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 3,
@@ -25244,7 +25227,7 @@ impl TqTurbofanBitsetType {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_3302(
                 c"bitset_high".as_ptr() as *const [i8; 12],
-                &mut CheckTypeName_u32(c"uint32_t".as_ptr()),
+                &mut c"uint32_t".as_ptr(),
                 &mut Self::GetBitsetHighAddress(this),
                 &mut 1,
                 &mut 4,
@@ -25401,7 +25384,7 @@ impl TqTurbofanRangeType {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_6204(
                 c"min".as_ptr() as *const [i8; 4],
-                &mut CheckTypeName_f64(c"double".as_ptr()),
+                &mut c"double".as_ptr(),
                 &mut Self::GetMinAddress(this),
                 &mut 1,
                 &mut 8,
@@ -25416,7 +25399,7 @@ impl TqTurbofanRangeType {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_6204(
                 c"max".as_ptr() as *const [i8; 4],
-                &mut CheckTypeName_f64(c"double".as_ptr()),
+                &mut c"double".as_ptr(),
                 &mut Self::GetMaxAddress(this),
                 &mut 1,
                 &mut 8,
@@ -25530,7 +25513,7 @@ impl TqTurbofanOtherNumberConstantType {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_895c(
                 c"constant".as_ptr() as *const [i8; 9],
-                &mut CheckTypeName_f64(c"double".as_ptr()),
+                &mut c"double".as_ptr(),
                 &mut Self::GetConstantAddress(this),
                 &mut 1,
                 &mut 8,
@@ -25659,7 +25642,7 @@ impl TqTurboshaftWord32RangeType {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_f409(
                 c"from".as_ptr() as *const [i8; 5],
-                &mut CheckTypeName_u32(c"uint32_t".as_ptr()),
+                &mut c"uint32_t".as_ptr(),
                 &mut Self::GetFromAddress(this),
                 &mut 1,
                 &mut 4,
@@ -25674,7 +25657,7 @@ impl TqTurboshaftWord32RangeType {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_4400(
                 c"to".as_ptr() as *const [i8; 3],
-                &mut CheckTypeName_u32(c"uint32_t".as_ptr()),
+                &mut c"uint32_t".as_ptr(),
                 &mut Self::GetToAddress(this),
                 &mut 1,
                 &mut 4,
@@ -25749,7 +25732,7 @@ impl TqTurboshaftWord32SetType {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_895c(
                 c"set_size".as_ptr() as *const [i8; 9],
-                &mut CheckTypeName_u32(c"uint32_t".as_ptr()),
+                &mut c"uint32_t".as_ptr(),
                 &mut Self::GetSetSizeAddress(this),
                 &mut 1,
                 &mut 4,
@@ -25767,7 +25750,7 @@ impl TqTurboshaftWord32SetType {
                 ret,
                 &mut rt::scoped(make_unique_ObjectProperty_c97b(
                     c"elements".as_ptr() as *const [i8; 9],
-                    &mut CheckTypeName_u32(c"uint32_t".as_ptr()),
+                    &mut c"uint32_t".as_ptr(),
                     &mut (*this)
                         .base
                         .base
@@ -25903,7 +25886,7 @@ impl TqTurboshaftWord64RangeType {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_c3eb(
                 c"from_high".as_ptr() as *const [i8; 10],
-                &mut CheckTypeName_u32(c"uint32_t".as_ptr()),
+                &mut c"uint32_t".as_ptr(),
                 &mut Self::GetFromHighAddress(this),
                 &mut 1,
                 &mut 4,
@@ -25918,7 +25901,7 @@ impl TqTurboshaftWord64RangeType {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_895c(
                 c"from_low".as_ptr() as *const [i8; 9],
-                &mut CheckTypeName_u32(c"uint32_t".as_ptr()),
+                &mut c"uint32_t".as_ptr(),
                 &mut Self::GetFromLowAddress(this),
                 &mut 1,
                 &mut 4,
@@ -25933,7 +25916,7 @@ impl TqTurboshaftWord64RangeType {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_1bce(
                 c"to_high".as_ptr() as *const [i8; 8],
-                &mut CheckTypeName_u32(c"uint32_t".as_ptr()),
+                &mut c"uint32_t".as_ptr(),
                 &mut Self::GetToHighAddress(this),
                 &mut 1,
                 &mut 4,
@@ -25948,7 +25931,7 @@ impl TqTurboshaftWord64RangeType {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_b72a(
                 c"to_low".as_ptr() as *const [i8; 7],
-                &mut CheckTypeName_u32(c"uint32_t".as_ptr()),
+                &mut c"uint32_t".as_ptr(),
                 &mut Self::GetToLowAddress(this),
                 &mut 1,
                 &mut 4,
@@ -26023,7 +26006,7 @@ impl TqTurboshaftWord64SetType {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_895c(
                 c"set_size".as_ptr() as *const [i8; 9],
-                &mut CheckTypeName_u32(c"uint32_t".as_ptr()),
+                &mut c"uint32_t".as_ptr(),
                 &mut Self::GetSetSizeAddress(this),
                 &mut 1,
                 &mut 4,
@@ -26041,7 +26024,7 @@ impl TqTurboshaftWord64SetType {
                 ret,
                 &mut rt::scoped(make_unique_ObjectProperty_c97b(
                     c"elements".as_ptr() as *const [i8; 9],
-                    &mut CheckTypeName_u32(c"uint32_t".as_ptr()),
+                    &mut c"uint32_t".as_ptr(),
                     &mut (*this)
                         .base
                         .base
@@ -26110,7 +26093,7 @@ impl TqTurboshaftFloat64Type {
             &raw mut special_values_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_4195(
                 c"nan".as_ptr() as *const [i8; 4],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 0,
@@ -26121,7 +26104,7 @@ impl TqTurboshaftFloat64Type {
             &raw mut special_values_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_ecd1(
                 c"minus_zero".as_ptr() as *const [i8; 11],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 1,
@@ -26132,7 +26115,7 @@ impl TqTurboshaftFloat64Type {
             &raw mut special_values_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_0604(
                 c"unused".as_ptr() as *const [i8; 7],
-                &mut CheckTypeName_u32(c"uint32_t".as_ptr()),
+                &mut c"uint32_t".as_ptr(),
                 &mut 0,
                 &mut 30,
                 &mut 2,
@@ -26143,7 +26126,7 @@ impl TqTurboshaftFloat64Type {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_9021(
                 c"special_values".as_ptr() as *const [i8; 15],
-                &mut CheckTypeName_u32(c"uint32_t".as_ptr()),
+                &mut c"uint32_t".as_ptr(),
                 &mut Self::GetSpecialValuesAddress(this),
                 &mut 1,
                 &mut 4,
@@ -26228,7 +26211,7 @@ impl TqTurboshaftFloat64RangeType {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_895c(
                 c"_padding".as_ptr() as *const [i8; 9],
-                &mut CheckTypeName_u32(c"uint32_t".as_ptr()),
+                &mut c"uint32_t".as_ptr(),
                 &mut Self::GetPaddingAddress(this),
                 &mut 1,
                 &mut 4,
@@ -26243,7 +26226,7 @@ impl TqTurboshaftFloat64RangeType {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_6204(
                 c"min".as_ptr() as *const [i8; 4],
-                &mut CheckTypeName_f64(c"double".as_ptr()),
+                &mut c"double".as_ptr(),
                 &mut Self::GetMinAddress(this),
                 &mut 1,
                 &mut 8,
@@ -26258,7 +26241,7 @@ impl TqTurboshaftFloat64RangeType {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_6204(
                 c"max".as_ptr() as *const [i8; 4],
-                &mut CheckTypeName_f64(c"double".as_ptr()),
+                &mut c"double".as_ptr(),
                 &mut Self::GetMaxAddress(this),
                 &mut 1,
                 &mut 8,
@@ -26333,7 +26316,7 @@ impl TqTurboshaftFloat64SetType {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_895c(
                 c"set_size".as_ptr() as *const [i8; 9],
-                &mut CheckTypeName_u32(c"uint32_t".as_ptr()),
+                &mut c"uint32_t".as_ptr(),
                 &mut Self::GetSetSizeAddress(this),
                 &mut 1,
                 &mut 4,
@@ -26351,7 +26334,7 @@ impl TqTurboshaftFloat64SetType {
                 ret,
                 &mut rt::scoped(make_unique_ObjectProperty_c97b(
                     c"elements".as_ptr() as *const [i8; 9],
-                    &mut CheckTypeName_f64(c"double".as_ptr()),
+                    &mut c"double".as_ptr(),
                     &mut (*this)
                         .base
                         .base
@@ -27352,7 +27335,7 @@ impl TqJSDateTimeFormat {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_ecd1(
                 c"hour_cycle".as_ptr() as *const [i8; 11],
-                &mut CheckTypeName_HourCycle(c"JSDateTimeFormat::HourCycle".as_ptr()),
+                &mut c"JSDateTimeFormat::HourCycle".as_ptr(),
                 &mut 0,
                 &mut 3,
                 &mut 1,
@@ -27363,7 +27346,7 @@ impl TqJSDateTimeFormat {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_ecd1(
                 c"date_style".as_ptr() as *const [i8; 11],
-                &mut CheckTypeName_DateTimeStyle(c"JSDateTimeFormat::DateTimeStyle".as_ptr()),
+                &mut c"JSDateTimeFormat::DateTimeStyle".as_ptr(),
                 &mut 0,
                 &mut 3,
                 &mut 4,
@@ -27374,7 +27357,7 @@ impl TqJSDateTimeFormat {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_ecd1(
                 c"time_style".as_ptr() as *const [i8; 11],
-                &mut CheckTypeName_DateTimeStyle(c"JSDateTimeFormat::DateTimeStyle".as_ptr()),
+                &mut c"JSDateTimeFormat::DateTimeStyle".as_ptr(),
                 &mut 0,
                 &mut 3,
                 &mut 7,
@@ -27385,7 +27368,7 @@ impl TqJSDateTimeFormat {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_9553(
                 c"has_to_locale_string_time_zone".as_ptr() as *const [i8; 31],
-                &mut CheckTypeName_bool(c"bool".as_ptr()),
+                &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 10,
@@ -27396,7 +27379,7 @@ impl TqJSDateTimeFormat {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_9553(
                 c"explicit_components_in_options".as_ptr() as *const [i8; 31],
-                &mut CheckTypeName_i32(c"int32_t".as_ptr()),
+                &mut c"int32_t".as_ptr(),
                 &mut 0,
                 &mut 11,
                 &mut 11,
@@ -27493,7 +27476,7 @@ impl TqJSDisplayNames {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_08da(
                 c"style".as_ptr() as *const [i8; 6],
-                &mut debug_helper_internal_CheckTypeName_Style_i8_ptr_222_318b5(c"JSDisplayNames::Style".as_ptr()),
+                &mut c"JSDisplayNames::Style".as_ptr(),
                 &mut 0,
                 &mut 2,
                 &mut 1,
@@ -27504,7 +27487,7 @@ impl TqJSDisplayNames {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_f3ca(
                 c"fallback".as_ptr() as *const [i8; 9],
-                &mut CheckTypeName_Fallback(c"JSDisplayNames::Fallback".as_ptr()),
+                &mut c"JSDisplayNames::Fallback".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 3,
@@ -27515,7 +27498,7 @@ impl TqJSDisplayNames {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_c566(
                 c"language_display".as_ptr() as *const [i8; 17],
-                &mut CheckTypeName_LanguageDisplay(c"JSDisplayNames::LanguageDisplay".as_ptr()),
+                &mut c"JSDisplayNames::LanguageDisplay".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 4,
@@ -27631,7 +27614,7 @@ impl TqJSDurationFormat {
             &raw mut style_flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_08da(
                 c"style".as_ptr() as *const [i8; 6],
-                &mut debug_helper_internal_CheckTypeName_Style_i8_ptr_222_0f558(c"JSDurationFormat::Style".as_ptr()),
+                &mut c"JSDurationFormat::Style".as_ptr(),
                 &mut 0,
                 &mut 2,
                 &mut 1,
@@ -27642,7 +27625,7 @@ impl TqJSDurationFormat {
             &raw mut style_flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_c4cf(
                 c"years_style".as_ptr() as *const [i8; 12],
-                &mut CheckTypeName_FieldStyle(c"JSDurationFormat::FieldStyle".as_ptr()),
+                &mut c"JSDurationFormat::FieldStyle".as_ptr(),
                 &mut 0,
                 &mut 2,
                 &mut 3,
@@ -27653,7 +27636,7 @@ impl TqJSDurationFormat {
             &raw mut style_flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_3ef6(
                 c"months_style".as_ptr() as *const [i8; 13],
-                &mut CheckTypeName_FieldStyle(c"JSDurationFormat::FieldStyle".as_ptr()),
+                &mut c"JSDurationFormat::FieldStyle".as_ptr(),
                 &mut 0,
                 &mut 2,
                 &mut 5,
@@ -27664,7 +27647,7 @@ impl TqJSDurationFormat {
             &raw mut style_flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_c4cf(
                 c"weeks_style".as_ptr() as *const [i8; 12],
-                &mut CheckTypeName_FieldStyle(c"JSDurationFormat::FieldStyle".as_ptr()),
+                &mut c"JSDurationFormat::FieldStyle".as_ptr(),
                 &mut 0,
                 &mut 2,
                 &mut 7,
@@ -27675,7 +27658,7 @@ impl TqJSDurationFormat {
             &raw mut style_flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_ecd1(
                 c"days_style".as_ptr() as *const [i8; 11],
-                &mut CheckTypeName_FieldStyle(c"JSDurationFormat::FieldStyle".as_ptr()),
+                &mut c"JSDurationFormat::FieldStyle".as_ptr(),
                 &mut 0,
                 &mut 2,
                 &mut 9,
@@ -27686,7 +27669,7 @@ impl TqJSDurationFormat {
             &raw mut style_flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_c4cf(
                 c"hours_style".as_ptr() as *const [i8; 12],
-                &mut CheckTypeName_FieldStyle(c"JSDurationFormat::FieldStyle".as_ptr()),
+                &mut c"JSDurationFormat::FieldStyle".as_ptr(),
                 &mut 0,
                 &mut 3,
                 &mut 11,
@@ -27697,7 +27680,7 @@ impl TqJSDurationFormat {
             &raw mut style_flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_4f24(
                 c"minutes_style".as_ptr() as *const [i8; 14],
-                &mut CheckTypeName_FieldStyle(c"JSDurationFormat::FieldStyle".as_ptr()),
+                &mut c"JSDurationFormat::FieldStyle".as_ptr(),
                 &mut 0,
                 &mut 3,
                 &mut 14,
@@ -27708,7 +27691,7 @@ impl TqJSDurationFormat {
             &raw mut style_flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_4f24(
                 c"seconds_style".as_ptr() as *const [i8; 14],
-                &mut CheckTypeName_FieldStyle(c"JSDurationFormat::FieldStyle".as_ptr()),
+                &mut c"JSDurationFormat::FieldStyle".as_ptr(),
                 &mut 0,
                 &mut 3,
                 &mut 17,
@@ -27719,7 +27702,7 @@ impl TqJSDurationFormat {
             &raw mut style_flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_27c6(
                 c"milliseconds_style".as_ptr() as *const [i8; 19],
-                &mut CheckTypeName_FieldStyle(c"JSDurationFormat::FieldStyle".as_ptr()),
+                &mut c"JSDurationFormat::FieldStyle".as_ptr(),
                 &mut 0,
                 &mut 3,
                 &mut 20,
@@ -27730,7 +27713,7 @@ impl TqJSDurationFormat {
             &raw mut style_flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_27c6(
                 c"microseconds_style".as_ptr() as *const [i8; 19],
-                &mut CheckTypeName_FieldStyle(c"JSDurationFormat::FieldStyle".as_ptr()),
+                &mut c"JSDurationFormat::FieldStyle".as_ptr(),
                 &mut 0,
                 &mut 3,
                 &mut 23,
@@ -27741,7 +27724,7 @@ impl TqJSDurationFormat {
             &raw mut style_flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_100d(
                 c"nanoseconds_style".as_ptr() as *const [i8; 18],
-                &mut CheckTypeName_FieldStyle(c"JSDurationFormat::FieldStyle".as_ptr()),
+                &mut c"JSDurationFormat::FieldStyle".as_ptr(),
                 &mut 0,
                 &mut 3,
                 &mut 26,
@@ -27752,7 +27735,7 @@ impl TqJSDurationFormat {
             &raw mut style_flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_4ccb(
                 c"separator".as_ptr() as *const [i8; 10],
-                &mut CheckTypeName_Separator(c"JSDurationFormat::Separator".as_ptr()),
+                &mut c"JSDurationFormat::Separator".as_ptr(),
                 &mut 0,
                 &mut 2,
                 &mut 29,
@@ -27778,7 +27761,7 @@ impl TqJSDurationFormat {
             &raw mut display_flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_4f24(
                 c"years_display".as_ptr() as *const [i8; 14],
-                &mut CheckTypeName_Display(c"JSDurationFormat::Display".as_ptr()),
+                &mut c"JSDurationFormat::Display".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 1,
@@ -27789,7 +27772,7 @@ impl TqJSDurationFormat {
             &raw mut display_flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_a928(
                 c"months_display".as_ptr() as *const [i8; 15],
-                &mut CheckTypeName_Display(c"JSDurationFormat::Display".as_ptr()),
+                &mut c"JSDurationFormat::Display".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 2,
@@ -27800,7 +27783,7 @@ impl TqJSDurationFormat {
             &raw mut display_flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_4f24(
                 c"weeks_display".as_ptr() as *const [i8; 14],
-                &mut CheckTypeName_Display(c"JSDurationFormat::Display".as_ptr()),
+                &mut c"JSDurationFormat::Display".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 3,
@@ -27811,7 +27794,7 @@ impl TqJSDurationFormat {
             &raw mut display_flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_3ef6(
                 c"days_display".as_ptr() as *const [i8; 13],
-                &mut CheckTypeName_Display(c"JSDurationFormat::Display".as_ptr()),
+                &mut c"JSDurationFormat::Display".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 4,
@@ -27822,7 +27805,7 @@ impl TqJSDurationFormat {
             &raw mut display_flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_4f24(
                 c"hours_display".as_ptr() as *const [i8; 14],
-                &mut CheckTypeName_Display(c"JSDurationFormat::Display".as_ptr()),
+                &mut c"JSDurationFormat::Display".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 5,
@@ -27833,7 +27816,7 @@ impl TqJSDurationFormat {
             &raw mut display_flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_23b4(
                 c"minutes_display".as_ptr() as *const [i8; 16],
-                &mut CheckTypeName_Display(c"JSDurationFormat::Display".as_ptr()),
+                &mut c"JSDurationFormat::Display".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 6,
@@ -27844,7 +27827,7 @@ impl TqJSDurationFormat {
             &raw mut display_flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_23b4(
                 c"seconds_display".as_ptr() as *const [i8; 16],
-                &mut CheckTypeName_Display(c"JSDurationFormat::Display".as_ptr()),
+                &mut c"JSDurationFormat::Display".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 7,
@@ -27855,7 +27838,7 @@ impl TqJSDurationFormat {
             &raw mut display_flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_202f(
                 c"milliseconds_display".as_ptr() as *const [i8; 21],
-                &mut CheckTypeName_Display(c"JSDurationFormat::Display".as_ptr()),
+                &mut c"JSDurationFormat::Display".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 8,
@@ -27866,7 +27849,7 @@ impl TqJSDurationFormat {
             &raw mut display_flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_202f(
                 c"microseconds_display".as_ptr() as *const [i8; 21],
-                &mut CheckTypeName_Display(c"JSDurationFormat::Display".as_ptr()),
+                &mut c"JSDurationFormat::Display".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 9,
@@ -27877,7 +27860,7 @@ impl TqJSDurationFormat {
             &raw mut display_flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_fb69(
                 c"nanoseconds_display".as_ptr() as *const [i8; 20],
-                &mut CheckTypeName_Display(c"JSDurationFormat::Display".as_ptr()),
+                &mut c"JSDurationFormat::Display".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 10,
@@ -27888,7 +27871,7 @@ impl TqJSDurationFormat {
             &raw mut display_flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_100d(
                 c"fractional_digits".as_ptr() as *const [i8; 18],
-                &mut CheckTypeName_i32(c"int32_t".as_ptr()),
+                &mut c"int32_t".as_ptr(),
                 &mut 0,
                 &mut 4,
                 &mut 11,
@@ -28047,7 +28030,7 @@ impl TqJSListFormat {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_08da(
                 c"style".as_ptr() as *const [i8; 6],
-                &mut debug_helper_internal_CheckTypeName_Style_i8_ptr_222_1c73c(c"JSListFormat::Style".as_ptr()),
+                &mut c"JSListFormat::Style".as_ptr(),
                 &mut 0,
                 &mut 2,
                 &mut 1,
@@ -28058,7 +28041,7 @@ impl TqJSListFormat {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_08e7(
                 c"type".as_ptr() as *const [i8; 5],
-                &mut debug_helper_internal_CheckTypeName_Type_i8_ptr_222_42612(c"JSListFormat::Type".as_ptr()),
+                &mut c"JSListFormat::Type".as_ptr(),
                 &mut 0,
                 &mut 2,
                 &mut 3,
@@ -28344,7 +28327,7 @@ impl TqJSPluralRules {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_08e7(
                 c"type".as_ptr() as *const [i8; 5],
-                &mut debug_helper_internal_CheckTypeName_Type_i8_ptr_222_a4c66(c"JSPluralRules::Type".as_ptr()),
+                &mut c"JSPluralRules::Type".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 1,
@@ -28520,7 +28503,7 @@ impl TqJSRelativeTimeFormat {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_9c75(
                 c"numeric".as_ptr() as *const [i8; 8],
-                &mut CheckTypeName_Numeric(c"JSRelativeTimeFormat::Numeric".as_ptr()),
+                &mut c"JSRelativeTimeFormat::Numeric".as_ptr(),
                 &mut 0,
                 &mut 1,
                 &mut 1,
@@ -28649,7 +28632,7 @@ impl TqJSSegmentIterator {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_c4cf(
                 c"granularity".as_ptr() as *const [i8; 12],
-                &mut CheckTypeName_Granularity(c"JSSegmenter::Granularity".as_ptr()),
+                &mut c"JSSegmenter::Granularity".as_ptr(),
                 &mut 0,
                 &mut 2,
                 &mut 1,
@@ -28953,7 +28936,7 @@ impl TqJSSegmenter {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_c4cf(
                 c"granularity".as_ptr() as *const [i8; 12],
-                &mut CheckTypeName_Granularity(c"JSSegmenter::Granularity".as_ptr()),
+                &mut c"JSSegmenter::Granularity".as_ptr(),
                 &mut 0,
                 &mut 2,
                 &mut 1,
@@ -29082,7 +29065,7 @@ impl TqJSSegments {
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_StructProperty_c4cf(
                 c"granularity".as_ptr() as *const [i8; 12],
-                &mut CheckTypeName_Granularity(c"JSSegmenter::Granularity".as_ptr()),
+                &mut c"JSSegmenter::Granularity".as_ptr(),
                 &mut 0,
                 &mut 2,
                 &mut 1,
@@ -29752,7 +29735,7 @@ impl TqWasmImportData {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_6204(
                 c"sig".as_ptr() as *const [i8; 4],
-                &mut CheckTypeName_const_CanonicalSig_ptr(c"const wasm::CanonicalSig*".as_ptr()),
+                &mut c"const wasm::CanonicalSig*".as_ptr(),
                 &mut Self::GetSigAddress(this),
                 &mut 1,
                 &mut 8,
@@ -29767,7 +29750,7 @@ impl TqWasmImportData {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_c3eb(
                 c"bit_field".as_ptr() as *const [i8; 10],
-                &mut CheckTypeName_u32(c"uint32_t".as_ptr()),
+                &mut c"uint32_t".as_ptr(),
                 &mut Self::GetBitFieldAddress(this),
                 &mut 1,
                 &mut 4,
@@ -29858,7 +29841,7 @@ impl TqWasmInstanceObject {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_c63e(
                 c"trusted_data".as_ptr() as *const [i8; 13],
-                &mut CheckTypeName_u32(c"TrustedPointer_t".as_ptr()),
+                &mut c"TrustedPointer_t".as_ptr(),
                 &mut Self::GetTrustedDataAddress(this),
                 &mut 1,
                 &mut 4,
@@ -30173,7 +30156,7 @@ impl TqWasmInternalFunction {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_3302(
                 c"call_target".as_ptr() as *const [i8; 12],
-                &mut CheckTypeName_u32(c"uint32_t".as_ptr()),
+                &mut c"uint32_t".as_ptr(),
                 &mut Self::GetCallTargetAddress(this),
                 &mut 1,
                 &mut 4,
@@ -30188,7 +30171,7 @@ impl TqWasmInternalFunction {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_6204(
                 c"sig".as_ptr() as *const [i8; 4],
-                &mut CheckTypeName_const_CanonicalSig_ptr(c"const wasm::CanonicalSig*".as_ptr()),
+                &mut c"const wasm::CanonicalSig*".as_ptr(),
                 &mut Self::GetSigAddress(this),
                 &mut 1,
                 &mut 8,
@@ -30498,7 +30481,7 @@ impl TqWasmExportedFunctionData {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_9021(
                 c"c_wrapper_code".as_ptr() as *const [i8; 15],
-                &mut CheckTypeName_u32(c"TrustedPointer_t".as_ptr()),
+                &mut c"TrustedPointer_t".as_ptr(),
                 &mut Self::GetCWrapperCodeAddress(this),
                 &mut 1,
                 &mut 4,
@@ -30632,7 +30615,7 @@ impl TqWasmResumeData {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_97f9(
                 c"trusted_suspender".as_ptr() as *const [i8; 18],
-                &mut CheckTypeName_u32(c"TrustedPointer_t".as_ptr()),
+                &mut c"TrustedPointer_t".as_ptr(),
                 &mut Self::GetTrustedSuspenderAddress(this),
                 &mut 1,
                 &mut 4,
@@ -30760,7 +30743,7 @@ impl TqWasmSuspenderObject {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_0f25(
                 c"stack".as_ptr() as *const [i8; 6],
-                &mut CheckTypeName_usize(c"Address".as_ptr()),
+                &mut c"Address".as_ptr(),
                 &mut Self::GetStackAddress(this),
                 &mut 1,
                 &mut 8,
@@ -30934,7 +30917,7 @@ impl TqWasmStackObject {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_0f25(
                 c"stack".as_ptr() as *const [i8; 6],
-                &mut CheckTypeName_u32(c"ExternalPointer_t".as_ptr()),
+                &mut c"ExternalPointer_t".as_ptr(),
                 &mut Self::GetStackAddress(this),
                 &mut 1,
                 &mut 4,
@@ -31327,7 +31310,7 @@ impl TqWasmTableObject {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_9bf7(
                 c"trusted_dispatch_table".as_ptr() as *const [i8; 23],
-                &mut CheckTypeName_u32(c"TrustedPointer_t".as_ptr()),
+                &mut c"TrustedPointer_t".as_ptr(),
                 &mut Self::GetTrustedDispatchTableAddress(this),
                 &mut 1,
                 &mut 4,
@@ -31342,7 +31325,7 @@ impl TqWasmTableObject {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_c63e(
                 c"trusted_data".as_ptr() as *const [i8; 13],
-                &mut CheckTypeName_u32(c"TrustedPointer_t".as_ptr()),
+                &mut c"TrustedPointer_t".as_ptr(),
                 &mut Self::GetTrustedDataAddress(this),
                 &mut 1,
                 &mut 4,
@@ -31357,7 +31340,7 @@ impl TqWasmTableObject {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_c63e(
                 c"address_type".as_ptr() as *const [i8; 13],
-                &mut CheckTypeName_AddressType(c"wasm::AddressType".as_ptr()),
+                &mut c"wasm::AddressType".as_ptr(),
                 &mut Self::GetAddressTypeAddress(this),
                 &mut 1,
                 &mut 1,
@@ -31373,7 +31356,7 @@ impl TqWasmTableObject {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_8c33(
                 c"padding_for_address_type_0".as_ptr() as *const [i8; 27],
-                &mut CheckTypeName_u8(c"uint8_t".as_ptr()),
+                &mut c"uint8_t".as_ptr(),
                 &mut Self::GetPaddingForAddressType0Address(this),
                 &mut 1,
                 &mut 1,
@@ -31389,7 +31372,7 @@ impl TqWasmTableObject {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_8c33(
                 c"padding_for_address_type_1".as_ptr() as *const [i8; 27],
-                &mut debug_helper_internal_CheckTypeName_u16_i8_ptr_222_2e250(c"uint16_t".as_ptr()),
+                &mut c"uint16_t".as_ptr(),
                 &mut Self::GetPaddingForAddressType1Address(this),
                 &mut 1,
                 &mut 2,
@@ -31605,7 +31588,7 @@ impl TqWasmMemoryObject {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_c63e(
                 c"address_type".as_ptr() as *const [i8; 13],
-                &mut CheckTypeName_AddressType(c"wasm::AddressType".as_ptr()),
+                &mut c"wasm::AddressType".as_ptr(),
                 &mut Self::GetAddressTypeAddress(this),
                 &mut 1,
                 &mut 1,
@@ -31620,7 +31603,7 @@ impl TqWasmMemoryObject {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_35b3(
                 c"padding_for_flags_0".as_ptr() as *const [i8; 20],
-                &mut CheckTypeName_u8(c"uint8_t".as_ptr()),
+                &mut c"uint8_t".as_ptr(),
                 &mut Self::GetPaddingForFlags0Address(this),
                 &mut 1,
                 &mut 1,
@@ -31635,7 +31618,7 @@ impl TqWasmMemoryObject {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_35b3(
                 c"padding_for_flags_1".as_ptr() as *const [i8; 20],
-                &mut debug_helper_internal_CheckTypeName_u16_i8_ptr_222_2e250(c"uint16_t".as_ptr()),
+                &mut c"uint16_t".as_ptr(),
                 &mut Self::GetPaddingForFlags1Address(this),
                 &mut 1,
                 &mut 2,
@@ -31748,7 +31731,7 @@ impl TqWasmGlobalObject {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_c63e(
                 c"trusted_data".as_ptr() as *const [i8; 13],
-                &mut CheckTypeName_u32(c"TrustedPointer_t".as_ptr()),
+                &mut c"TrustedPointer_t".as_ptr(),
                 &mut Self::GetTrustedDataAddress(this),
                 &mut 1,
                 &mut 4,
@@ -31926,7 +31909,7 @@ impl TqWasmTagObject {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_c63e(
                 c"trusted_data".as_ptr() as *const [i8; 13],
-                &mut CheckTypeName_u32(c"TrustedPointer_t".as_ptr()),
+                &mut c"TrustedPointer_t".as_ptr(),
                 &mut Self::GetTrustedDataAddress(this),
                 &mut 1,
                 &mut 4,
@@ -32038,7 +32021,7 @@ impl TqWasmTypeInfo {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_9021(
                 c"canonical_type".as_ptr() as *const [i8; 15],
-                &mut CheckTypeName_u32(c"uint32_t".as_ptr()),
+                &mut c"uint32_t".as_ptr(),
                 &mut Self::GetCanonicalTypeAddress(this),
                 &mut 1,
                 &mut 4,
@@ -32053,7 +32036,7 @@ impl TqWasmTypeInfo {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_9bf7(
                 c"canonical_element_type".as_ptr() as *const [i8; 23],
-                &mut CheckTypeName_u32(c"uint32_t".as_ptr()),
+                &mut c"uint32_t".as_ptr(),
                 &mut Self::GetCanonicalElementTypeAddress(this),
                 &mut 1,
                 &mut 4,
@@ -32206,7 +32189,7 @@ impl TqWasmArray {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_b72a(
                 c"length".as_ptr() as *const [i8; 7],
-                &mut CheckTypeName_u32(c"uint32_t".as_ptr()),
+                &mut c"uint32_t".as_ptr(),
                 &mut Self::GetLengthAddress(this),
                 &mut 1,
                 &mut 4,
@@ -32439,7 +32422,7 @@ impl TqWasmStringViewIter {
             ret,
             &mut rt::scoped(make_unique_ObjectProperty_b72a(
                 c"offset".as_ptr() as *const [i8; 7],
-                &mut CheckTypeName_u32(c"uint32_t".as_ptr()),
+                &mut c"uint32_t".as_ptr(),
                 &mut Self::GetOffsetAddress(this),
                 &mut 1,
                 &mut 4,

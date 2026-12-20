@@ -1269,7 +1269,7 @@ pub unsafe fn find_wasmfx_handler_stack(
         let mut type_ = StackFrame::MarkerToType(*Memory_isize(
             (*target_fp).wrapping_add(CommonFrameConstants::kContextOrFrameTypeOffset as usize),
         ));
-        if type_ as i32 != StackFrame::WASM_STACK_EXIT as i32 {
+        if type_ != StackFrame::WASM_STACK_EXIT {
             let _cmp = CmpEQImpl_Type_Type(type_, StackFrame::WASM_JSPI);
             rt::check!(_cmp, V8_Fatal, c"type == StackFrame::WASM_JSPI");
             break;

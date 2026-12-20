@@ -13,13 +13,6 @@ use crate::lib::map::{
     __map_value_compare_string_2888, __map_value_compare_string_5332, __map_value_compare_string_a718,
     __map_value_compare_string_d2b3,
 };
-use crate::src::ast::modules::SourceTextModuleDescriptor_ModuleRequestComparer;
-use crate::src::base::address_region::AddressRegion_StartAddressLess;
-use crate::src::compiler::backend::register_allocator_verifier::OperandAsKeyLess;
-use crate::src::compiler::code_assembler::CodeAssemblerVariable_ImplComparator;
-use crate::src::compiler::js_inlining_heuristic::JSInliningHeuristic_CandidateCompare;
-use crate::src::compiler::turboshaft::loop_finder::LoopFinder_BlockCmp;
-use crate::src::compiler::turboshaft::wasm_revec_reducer::StoreInfoCompare;
 use crate::src::copies::lib::__functional::operations::{
     __Cr_less_BasicBlock_ptr_adf9e, __Cr_less_Segment_18351, __Cr_less_Segment_1d5d8, __Cr_less_Segment_8b330,
     __Cr_less_Segment_c03fa, less_Builtin, less_ElementsKind, less_HeapObjectHeader_ptr, less_InlinedAllocation_ptr,
@@ -30,71 +23,65 @@ use crate::src::copies::lib::__functional::operations::{
 use crate::src::copies::lib::map::{
     __map_value_compare_10ec, __map_value_compare_180b, __map_value_compare_1a96, __map_value_compare_2142,
     __map_value_compare_3043, __map_value_compare_4410, __map_value_compare_4dad, __map_value_compare_5165,
-    __map_value_compare_5302, __map_value_compare_594b, __map_value_compare_7bdf, __map_value_compare_8202,
-    __map_value_compare_99d8, __map_value_compare_BasicBlock_ptr_5259, __map_value_compare_BasicBlock_ptr_b605,
-    __map_value_compare_Capture_ptr_1b9d, __map_value_compare_Capture_ptr_ab2b, __map_value_compare_Capture_ptr_b678,
-    __map_value_compare_Capture_ptr_c936, __map_value_compare_HeapObjectRef_29c2,
+    __map_value_compare_8202, __map_value_compare_99d8, __map_value_compare_BasicBlock_ptr_5259,
+    __map_value_compare_BasicBlock_ptr_b605, __map_value_compare_HeapObjectRef_29c2,
     __map_value_compare_HeapObjectRef_5529, __map_value_compare_HeapObjectRef_6d76,
-    __map_value_compare_HeapObjectRef_d714, __map_value_compare_Impl_ptr_3c7b, __map_value_compare_Impl_ptr_dfb2,
-    __map_value_compare_Isolate_ptr_2429, __map_value_compare_Isolate_ptr_3ead, __map_value_compare_Isolate_ptr_6182,
-    __map_value_compare_Isolate_ptr_6a27, __map_value_compare_Isolate_ptr_9118, __map_value_compare_Isolate_ptr_ebe2,
-    __map_value_compare_Key_1ffc, __map_value_compare_Key_c004, __map_value_compare_Label_ptr_2af6,
-    __map_value_compare_Label_ptr_f92a, __map_value_compare_MapRef_5314, __map_value_compare_MapRef_69f3,
-    __map_value_compare_MoveKey_1410, __map_value_compare_MoveKey_4318, __map_value_compare_MoveKey_a93b,
-    __map_value_compare_MoveKey_ac94, __map_value_compare_Node_ptr_1fb5, __map_value_compare_Node_ptr_300a,
-    __map_value_compare_Node_ptr_4544, __map_value_compare_Node_ptr_5407, __map_value_compare_Node_ptr_68d1,
-    __map_value_compare_Node_ptr_6984, __map_value_compare_Node_ptr_79f7, __map_value_compare_Node_ptr_8d02,
-    __map_value_compare_Node_ptr_aeb9, __map_value_compare_Node_ptr_c2bd, __map_value_compare_Node_ptr_c868,
-    __map_value_compare_Node_ptr_fd35, __map_value_compare_OpIndex_166f, __map_value_compare_OpIndex_3734,
-    __map_value_compare_OpIndex_569c, __map_value_compare_OpIndex_756b, __map_value_compare_OpIndex_c9b7,
-    __map_value_compare_OpIndex_cade, __map_value_compare_RootIndex_32e9, __map_value_compare_RootIndex_b159,
-    __map_value_compare_RpoNumber_24e5, __map_value_compare_RpoNumber_9b9c, __map_value_compare_RpoNumber_ca10,
-    __map_value_compare_RpoNumber_f203, __map_value_compare_String16_1171, __map_value_compare_String16_25e0,
-    __map_value_compare_String16_b11b, __map_value_compare_String16_bcbc, __map_value_compare_String16_d1f7,
-    __map_value_compare_String16_d590, __map_value_compare_Tagged_Smi_21f5, __map_value_compare_Tagged_Smi_b8ab,
-    __map_value_compare_ValueNode_ptr_265f, __map_value_compare_ValueNode_ptr_6497,
-    __map_value_compare_ValueNode_ptr_83e5, __map_value_compare_ValueNode_ptr_88fe,
-    __map_value_compare_ValueNode_ptr_cfce, __map_value_compare_ValueNode_ptr_e8f6, __map_value_compare_Variable_76ac,
-    __map_value_compare_Variable_b6d2, __map_value_compare_Vector_const_u32_3f02,
+    __map_value_compare_HeapObjectRef_d714, __map_value_compare_Isolate_ptr_2429, __map_value_compare_Isolate_ptr_3ead,
+    __map_value_compare_Isolate_ptr_6182, __map_value_compare_Isolate_ptr_6a27, __map_value_compare_Isolate_ptr_9118,
+    __map_value_compare_Isolate_ptr_ebe2, __map_value_compare_Key_1ffc, __map_value_compare_Key_c004,
+    __map_value_compare_Label_ptr_2af6, __map_value_compare_Label_ptr_f92a, __map_value_compare_MapRef_5314,
+    __map_value_compare_MapRef_69f3, __map_value_compare_MoveKey_1410, __map_value_compare_MoveKey_4318,
+    __map_value_compare_MoveKey_a93b, __map_value_compare_MoveKey_ac94, __map_value_compare_Node_ptr_1fb5,
+    __map_value_compare_Node_ptr_300a, __map_value_compare_Node_ptr_4544, __map_value_compare_Node_ptr_5407,
+    __map_value_compare_Node_ptr_68d1, __map_value_compare_Node_ptr_6984, __map_value_compare_Node_ptr_79f7,
+    __map_value_compare_Node_ptr_8d02, __map_value_compare_Node_ptr_aeb9, __map_value_compare_Node_ptr_c2bd,
+    __map_value_compare_Node_ptr_c868, __map_value_compare_Node_ptr_fd35, __map_value_compare_OpIndex_166f,
+    __map_value_compare_OpIndex_3734, __map_value_compare_OpIndex_569c, __map_value_compare_OpIndex_756b,
+    __map_value_compare_OpIndex_c9b7, __map_value_compare_OpIndex_cade, __map_value_compare_RootIndex_32e9,
+    __map_value_compare_RootIndex_b159, __map_value_compare_RpoNumber_24e5, __map_value_compare_RpoNumber_9b9c,
+    __map_value_compare_RpoNumber_ca10, __map_value_compare_RpoNumber_f203, __map_value_compare_String16_1171,
+    __map_value_compare_String16_25e0, __map_value_compare_String16_b11b, __map_value_compare_String16_bcbc,
+    __map_value_compare_String16_d1f7, __map_value_compare_String16_d590, __map_value_compare_Tagged_Smi_21f5,
+    __map_value_compare_Tagged_Smi_b8ab, __map_value_compare_ValueNode_ptr_265f,
+    __map_value_compare_ValueNode_ptr_6497, __map_value_compare_ValueNode_ptr_83e5,
+    __map_value_compare_ValueNode_ptr_88fe, __map_value_compare_ValueNode_ptr_cfce,
+    __map_value_compare_ValueNode_ptr_e8f6, __map_value_compare_Variable_76ac, __map_value_compare_Variable_b6d2,
     __map_value_compare_ZoneObject_ptr_80f5, __map_value_compare_ZoneObject_ptr_b853,
     __map_value_compare_Zone_ptr_238a, __map_value_compare_Zone_ptr_a736, __map_value_compare_a8c2,
-    __map_value_compare_aca3, __map_value_compare_ae32, __map_value_compare_b63c, __map_value_compare_c40b,
-    __map_value_compare_c6e9, __map_value_compare_c8df, __map_value_compare_const_string_3438,
-    __map_value_compare_const_string_f21e, __map_value_compare_const_u8_ptr_d6f8,
-    __map_value_compare_const_u8_ptr_f21f, __map_value_compare_dbf7, __map_value_compare_ddad,
-    __map_value_compare_dde4, __map_value_compare_e873, __map_value_compare_eac0, __map_value_compare_efad,
-    __map_value_compare_f607, __map_value_compare_f64_pair_const_f64_u32_less,
-    __map_value_compare_f64_pair_const_f64_u32_less_f64, __map_value_compare_f779, __map_value_compare_fe28,
-    __map_value_compare_i32_0ead, __map_value_compare_i32_226a, __map_value_compare_i32_241a,
-    __map_value_compare_i32_2bbf, __map_value_compare_i32_2fa5, __map_value_compare_i32_44ca,
-    __map_value_compare_i32_5495, __map_value_compare_i32_55cb, __map_value_compare_i32_5747,
-    __map_value_compare_i32_580c, __map_value_compare_i32_5f2c, __map_value_compare_i32_658e,
-    __map_value_compare_i32_72c5, __map_value_compare_i32_749e, __map_value_compare_i32_74e2,
-    __map_value_compare_i32_7e34, __map_value_compare_i32_7ed2, __map_value_compare_i32_8e4f,
-    __map_value_compare_i32_9227, __map_value_compare_i32_9473, __map_value_compare_i32_984d,
-    __map_value_compare_i32_a15e, __map_value_compare_i32_b0e4, __map_value_compare_i32_b5cc,
-    __map_value_compare_i32_b6d2, __map_value_compare_i32_b74a, __map_value_compare_i32_b76b,
-    __map_value_compare_i32_c615, __map_value_compare_i32_d0bc, __map_value_compare_i32_d5c7,
-    __map_value_compare_i32_d844, __map_value_compare_i32_de4e, __map_value_compare_i32_edf9,
-    __map_value_compare_i32_ff67, __map_value_compare_i32_pair_const_i32_JumpInfo_less,
-    __map_value_compare_i32_pair_const_i32_Segment_less, __map_value_compare_i32_pair_const_i32_i32_less,
-    __map_value_compare_i32_pair_const_i32_i32_less_i32, __map_value_compare_isize_3fd1,
-    __map_value_compare_isize_5038, __map_value_compare_isize_84b0, __map_value_compare_isize_f214,
-    __map_value_compare_pair_isize_isize_a178, __map_value_compare_pair_isize_isize_db8e,
-    __map_value_compare_pair_usize_usize_0008, __map_value_compare_pair_usize_usize_002d,
-    __map_value_compare_pair_usize_usize_4e11, __map_value_compare_pair_usize_usize_9346,
-    __map_value_compare_string_1227, __map_value_compare_string_19b6, __map_value_compare_string_58b3,
-    __map_value_compare_string_627b, __map_value_compare_string_7a73, __map_value_compare_string_8e92,
-    __map_value_compare_string_9385, __map_value_compare_string_986c, __map_value_compare_string_b18e,
-    __map_value_compare_string_c961, __map_value_compare_string_d562, __map_value_compare_string_dfac,
-    __map_value_compare_u32_026d, __map_value_compare_u32_0f89, __map_value_compare_u32_1de1,
-    __map_value_compare_u32_2521, __map_value_compare_u32_3056, __map_value_compare_u32_40a2,
-    __map_value_compare_u32_450c, __map_value_compare_u32_47bc, __map_value_compare_u32_59e3,
-    __map_value_compare_u32_731c, __map_value_compare_u32_767e, __map_value_compare_u32_8433,
-    __map_value_compare_u32_8540, __map_value_compare_u32_88bb, __map_value_compare_u32_88e2,
-    __map_value_compare_u32_a98f, __map_value_compare_u32_aa33, __map_value_compare_u32_b15f,
-    __map_value_compare_u32_b776, __map_value_compare_u32_bf5c, __map_value_compare_u32_c43e,
-    __map_value_compare_u32_e5ba, __map_value_compare_u32_pair_const_u32_NameMap_less,
+    __map_value_compare_aca3, __map_value_compare_c40b, __map_value_compare_c8df,
+    __map_value_compare_const_u8_ptr_d6f8, __map_value_compare_const_u8_ptr_f21f, __map_value_compare_dbf7,
+    __map_value_compare_ddad, __map_value_compare_dde4, __map_value_compare_e873, __map_value_compare_eac0,
+    __map_value_compare_efad, __map_value_compare_f607, __map_value_compare_f64_pair_const_f64_u32_less,
+    __map_value_compare_f64_pair_const_f64_u32_less_f64, __map_value_compare_f779, __map_value_compare_i32_0ead,
+    __map_value_compare_i32_226a, __map_value_compare_i32_241a, __map_value_compare_i32_2bbf,
+    __map_value_compare_i32_2fa5, __map_value_compare_i32_44ca, __map_value_compare_i32_5495,
+    __map_value_compare_i32_55cb, __map_value_compare_i32_5747, __map_value_compare_i32_580c,
+    __map_value_compare_i32_5f2c, __map_value_compare_i32_658e, __map_value_compare_i32_72c5,
+    __map_value_compare_i32_749e, __map_value_compare_i32_74e2, __map_value_compare_i32_7e34,
+    __map_value_compare_i32_7ed2, __map_value_compare_i32_8e4f, __map_value_compare_i32_9227,
+    __map_value_compare_i32_9473, __map_value_compare_i32_984d, __map_value_compare_i32_a15e,
+    __map_value_compare_i32_b0e4, __map_value_compare_i32_b5cc, __map_value_compare_i32_b6d2,
+    __map_value_compare_i32_b74a, __map_value_compare_i32_b76b, __map_value_compare_i32_c615,
+    __map_value_compare_i32_d0bc, __map_value_compare_i32_d5c7, __map_value_compare_i32_d844,
+    __map_value_compare_i32_de4e, __map_value_compare_i32_edf9, __map_value_compare_i32_ff67,
+    __map_value_compare_i32_pair_const_i32_JumpInfo_less, __map_value_compare_i32_pair_const_i32_Segment_less,
+    __map_value_compare_i32_pair_const_i32_i32_less, __map_value_compare_i32_pair_const_i32_i32_less_i32,
+    __map_value_compare_isize_3fd1, __map_value_compare_isize_5038, __map_value_compare_isize_84b0,
+    __map_value_compare_isize_f214, __map_value_compare_pair_isize_isize_a178,
+    __map_value_compare_pair_isize_isize_db8e, __map_value_compare_pair_usize_usize_0008,
+    __map_value_compare_pair_usize_usize_002d, __map_value_compare_pair_usize_usize_4e11,
+    __map_value_compare_pair_usize_usize_9346, __map_value_compare_string_1227, __map_value_compare_string_19b6,
+    __map_value_compare_string_58b3, __map_value_compare_string_627b, __map_value_compare_string_7a73,
+    __map_value_compare_string_8e92, __map_value_compare_string_9385, __map_value_compare_string_986c,
+    __map_value_compare_string_b18e, __map_value_compare_string_c961, __map_value_compare_string_d562,
+    __map_value_compare_string_dfac, __map_value_compare_u32_026d, __map_value_compare_u32_0f89,
+    __map_value_compare_u32_1de1, __map_value_compare_u32_2521, __map_value_compare_u32_3056,
+    __map_value_compare_u32_40a2, __map_value_compare_u32_450c, __map_value_compare_u32_47bc,
+    __map_value_compare_u32_59e3, __map_value_compare_u32_731c, __map_value_compare_u32_767e,
+    __map_value_compare_u32_8433, __map_value_compare_u32_8540, __map_value_compare_u32_88bb,
+    __map_value_compare_u32_88e2, __map_value_compare_u32_a98f, __map_value_compare_u32_aa33,
+    __map_value_compare_u32_b15f, __map_value_compare_u32_b776, __map_value_compare_u32_bf5c,
+    __map_value_compare_u32_c43e, __map_value_compare_u32_e5ba, __map_value_compare_u32_pair_const_u32_NameMap_less,
     __map_value_compare_u32_pair_const_u32_bool_less, __map_value_compare_u32_pair_const_u32_bool_less_u32,
     __map_value_compare_u32_pair_const_u32_i32_less, __map_value_compare_u32_pair_const_u32_i32_less_u32,
     __map_value_compare_u32_pair_const_u32_string_less, __map_value_compare_u32_pair_const_u32_u32_less,
@@ -112,122 +99,6 @@ use crate::src::copies::lib::map::{
     __map_value_compare_void_ptr_5220, __map_value_compare_void_ptr_7be6, __map_value_compare_void_ptr_ptr_2ec4,
     __map_value_compare_void_ptr_ptr_7f4f,
 };
-use crate::src::heap::cppgc_internal::remembered_set::OldToNewRememberedSet_Struct;
-use crate::src::objects::source_text_module::SourceTextModule_AsyncEvaluationOrdinalCompare;
-
-pub unsafe fn __as_transparent_const_string_aea5(
-    __comp: *mut __map_value_compare_const_string_3438,
-) -> *mut __map_value_compare_const_string_3438 {
-    __comp
-}
-
-pub unsafe fn __as_transparent_const_string_9f99(
-    __comp: *mut __map_value_compare_const_string_f21e,
-) -> *mut __map_value_compare_const_string_f21e {
-    __comp
-}
-
-pub unsafe fn __as_transparent_35d4(__comp: *mut __map_value_compare_fe28) -> *mut __map_value_compare_fe28 { __comp }
-
-pub unsafe fn __as_transparent_a4b0(__comp: *mut __map_value_compare_5302) -> *mut __map_value_compare_5302 { __comp }
-
-pub unsafe fn __as_transparent_9741(__comp: *mut __map_value_compare_c6e9) -> *mut __map_value_compare_c6e9 { __comp }
-
-pub unsafe fn __as_transparent_43a1(
-    __comp: *mut SourceTextModuleDescriptor_ModuleRequestComparer,
-) -> *mut SourceTextModuleDescriptor_ModuleRequestComparer {
-    __comp
-}
-
-pub unsafe fn __as_transparent_const_Block_ptr_BlockCmp_0(
-    __comp: *mut LoopFinder_BlockCmp,
-) -> *mut LoopFinder_BlockCmp {
-    __comp
-}
-
-pub unsafe fn __as_transparent_WeakCallbackItem_const_Struct_0(
-    __comp: *const OldToNewRememberedSet_Struct,
-) -> *const OldToNewRememberedSet_Struct {
-    __comp
-}
-
-pub unsafe fn __as_transparent_7b1d(__comp: *mut __map_value_compare_7bdf) -> *mut __map_value_compare_7bdf { __comp }
-
-pub unsafe fn __as_transparent_AddressRegion_StartAddressLess_0(
-    __comp: *mut AddressRegion_StartAddressLess,
-) -> *mut AddressRegion_StartAddressLess {
-    __comp
-}
-
-pub unsafe fn __as_transparent_Vector_const_u32_0fa8(
-    __comp: *mut __map_value_compare_Vector_const_u32_3f02,
-) -> *mut __map_value_compare_Vector_const_u32_3f02 {
-    __comp
-}
-
-pub unsafe fn __as_transparent_6167(
-    __comp: *mut SourceTextModule_AsyncEvaluationOrdinalCompare,
-) -> *mut SourceTextModule_AsyncEvaluationOrdinalCompare {
-    __comp
-}
-
-pub unsafe fn __as_transparent_Impl_ptr_c811(
-    __comp: *mut __map_value_compare_Impl_ptr_dfb2,
-) -> *mut __map_value_compare_Impl_ptr_dfb2 {
-    __comp
-}
-
-pub unsafe fn __as_transparent_Impl_ptr_9e7f(
-    __comp: *mut __map_value_compare_Impl_ptr_3c7b,
-) -> *mut __map_value_compare_Impl_ptr_3c7b {
-    __comp
-}
-
-pub unsafe fn __as_transparent_Impl_ptr_ImplComparator_0(
-    __comp: *mut CodeAssemblerVariable_ImplComparator,
-) -> *mut CodeAssemblerVariable_ImplComparator {
-    __comp
-}
-
-pub unsafe fn __as_transparent_618a(__comp: *mut __map_value_compare_ae32) -> *mut __map_value_compare_ae32 { __comp }
-
-pub unsafe fn __as_transparent_a0e2(__comp: *mut __map_value_compare_594b) -> *mut __map_value_compare_594b { __comp }
-
-pub unsafe fn __as_transparent_474f(__comp: *mut OperandAsKeyLess) -> *mut OperandAsKeyLess { __comp }
-
-pub unsafe fn __as_transparent_Candidate_CandidateCompare_0(
-    __comp: *mut JSInliningHeuristic_CandidateCompare,
-) -> *mut JSInliningHeuristic_CandidateCompare {
-    __comp
-}
-
-pub unsafe fn __as_transparent_e305(__comp: *mut __map_value_compare_b63c) -> *mut __map_value_compare_b63c { __comp }
-
-pub unsafe fn __as_transparent_e304(__comp: *mut StoreInfoCompare) -> *mut StoreInfoCompare { __comp }
-
-pub unsafe fn __as_transparent_Capture_ptr_33de(
-    __comp: *mut __map_value_compare_Capture_ptr_ab2b,
-) -> *mut __map_value_compare_Capture_ptr_ab2b {
-    __comp
-}
-
-pub unsafe fn __as_transparent_Capture_ptr_646c(
-    __comp: *mut __map_value_compare_Capture_ptr_c936,
-) -> *mut __map_value_compare_Capture_ptr_c936 {
-    __comp
-}
-
-pub unsafe fn __as_transparent_Capture_ptr_b12e(
-    __comp: *mut __map_value_compare_Capture_ptr_b678,
-) -> *mut __map_value_compare_Capture_ptr_b678 {
-    __comp
-}
-
-pub unsafe fn __as_transparent_Capture_ptr_7ea0(
-    __comp: *mut __map_value_compare_Capture_ptr_1b9d,
-) -> *mut __map_value_compare_Capture_ptr_1b9d {
-    __comp
-}
 
 pub unsafe fn __as_transparent_u16_less_u16_0(p1: less_u16) -> less { rt::zeroed!(less) }
 

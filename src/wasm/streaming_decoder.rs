@@ -766,7 +766,7 @@ impl StreamingDecoder {
         // If {OnBytesReceived} is still called after {NotifyCompilationDiscarded},
         // this is probably just unfortunate timing (the user navigating away while
         // data came in).
-        if (*this).stream_state_ as i32 == Self::kDiscarded as i32 {
+        if (*this).stream_state_ == Self::kDiscarded {
             return;
         }
         let _cmp = CmpEQImpl_StreamState_StreamState(Self::kReceivingBytes, (*this).stream_state_);
@@ -882,7 +882,7 @@ impl StreamingDecoder {
         // If {Finish} is called after {NotifyCompilationDiscarded}, this is probably
         // just unfortunate timing (the user navigating away while the stream
         // finishes).
-        if (*this).stream_state_ as i32 == Self::kDiscarded as i32 {
+        if (*this).stream_state_ == Self::kDiscarded {
             return;
         }
         let _cmp = CmpEQImpl_StreamState_StreamState(Self::kReceivingBytes, (*this).stream_state_);
@@ -1583,22 +1583,16 @@ impl StreamingDecoder {
 
     pub unsafe fn CreateNewBuffer(
         this: *mut Self,
-        mut module_offset: u32,
-        mut section_id: u8,
-        mut length: usize,
-        mut length_bytes: Vector_const_u8,
+        module_offset: u32,
+        section_id: u8,
+        length: usize,
+        length_bytes: Vector_const_u8,
     ) -> *mut StreamingDecoder_SectionBuffer {
         // Section buffers are allocated in the same order they appear in the module,
         // they will be processed and later on concatenated in that same order.
         vector_shared_ptr_SectionBuffer::emplace_back_shared_ptr_SectionBuffer(
             &raw mut (*this).section_buffers_,
-            &mut rt::scoped(make_shared_SectionBuffer_2de4(
-                &raw mut module_offset,
-                &raw mut section_id,
-                &raw mut length,
-                &raw mut length_bytes,
-            ))
-            .0,
+            &mut rt::scoped(make_shared_SectionBuffer_2de4(module_offset, section_id, length, length_bytes)).0,
         );
         (*vector_shared_ptr_SectionBuffer::back(&raw mut (*this).section_buffers_)).get()
     }
@@ -1688,7 +1682,7 @@ impl StreamingDecoder {
         // This is safe to happen in pretty much any state.
         // Update `kReceivingBytes` to `kDiscarded`, but keep `kAborted` or
         // `kFinished`.
-        if (*this).stream_state_ as i32 == Self::kReceivingBytes as i32 {
+        if (*this).stream_state_ == Self::kReceivingBytes {
             (*this).stream_state_ = Self::kDiscarded;
         }
         let active_processor: *mut unique_ptr_StreamingProcessor =

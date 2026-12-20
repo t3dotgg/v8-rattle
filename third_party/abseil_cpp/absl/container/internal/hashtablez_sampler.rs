@@ -157,10 +157,10 @@ pub unsafe fn ShouldForceSampling() -> bool {
         ShouldForceSampling_global_state.p() as *const __atomic_base_ForceState_0,
         memory_order_relaxed,
     );
-    if state as i32 == kDontForce as i32 {
+    if state == kDontForce {
         return false;
     }
-    if state as i32 == kUninitialized as i32 {
+    if state == kUninitialized {
         state = if AbslContainerInternalSampleEverything() { kForce } else { kDontForce };
         __atomic_base_ForceState_0::store(
             ShouldForceSampling_global_state.p() as *mut __atomic_base_ForceState_0,
@@ -168,7 +168,7 @@ pub unsafe fn ShouldForceSampling() -> bool {
             memory_order_relaxed,
         );
     }
-    state as i32 == kForce as i32
+    state == kForce
 }
 
 pub type ShouldForceSampling_ForceState = u32;

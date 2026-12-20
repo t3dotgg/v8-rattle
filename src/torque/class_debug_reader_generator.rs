@@ -229,7 +229,7 @@ impl DebugFieldType {
         if rt::ok!(Self::IsTagged(this)) {
             string::ctor_0(
                 ret,
-                if storage as i32 == kAsStoredInHeap as i32 { c"i::Tagged_t".as_ptr() } else { c"uintptr_t".as_ptr() },
+                if storage == kAsStoredInHeap { c"i::Tagged_t".as_ptr() } else { c"uintptr_t".as_ptr() },
                 rt::zeroed!(allocator_i8),
             );
             return;
@@ -281,7 +281,7 @@ impl DebugFieldType {
                 });
             }
             let _result = rt::guard(ret);
-            if storage as i32 == kAsStoredInHeap as i32 {
+            if storage == kAsStoredInHeap {
                 {
                     rt::temp!(t_3, string);
                     rt::temp!(t_2, string);

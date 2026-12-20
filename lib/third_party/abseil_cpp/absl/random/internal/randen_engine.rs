@@ -17,7 +17,6 @@
 use crate::imports::random_internal_ctor;
 use crate::lib::__algorithm::fill::{fill_usize_ptr_i32, fill_usize_ptr_usize};
 use crate::lib::__utility::swap::swap_u32;
-use crate::lib::third_party::abseil_cpp::absl::base::internal::endian::ToHost;
 use crate::lib::third_party::abseil_cpp::absl::random::internal::nonsecure_base::RandenPoolSeedSeq;
 use crate::lib::third_party::abseil_cpp::absl::random::internal::randen::Randen;
 use crate::test_::unittests::copies::lib::__algorithm::fill::fill_u32_ptr_i32;
@@ -59,7 +58,7 @@ impl randen_engine_usize {
         }
         let v_1 = (*this).next_;
         (*this).next_ = v_1.wrapping_add(1);
-        ToHost(*begin.add(v_1))
+        *begin.add(v_1)
     }
 
     #[inline]

@@ -2313,7 +2313,7 @@ impl Scope {
         loop {
             let iteration = Scope_AnalyzePartially_Lambda::call(&raw const callback, scope);
             // Try to descend into inner scopes first.
-            if iteration as i32 == Self::kDescend as i32 && !(*scope).inner_scope_.is_null() {
+            if iteration == Self::kDescend && !(*scope).inner_scope_.is_null() {
                 scope = (*scope).inner_scope_;
             } else {
                 // Find the next outer scope with a sibling.
@@ -2337,7 +2337,7 @@ impl Scope {
         loop {
             let iteration = Scope_SavePreparseData_Lambda::call(&raw const callback, scope);
             // Try to descend into inner scopes first.
-            if iteration as i32 == Self::kDescend as i32 && !(*scope).inner_scope_.is_null() {
+            if iteration == Self::kDescend && !(*scope).inner_scope_.is_null() {
                 scope = (*scope).inner_scope_;
             } else {
                 // Find the next outer scope with a sibling.
@@ -2364,7 +2364,7 @@ impl Scope {
         loop {
             let iteration = Scope_AllocateVariablesRecursively_Lambda::call(&raw const callback, scope);
             // Try to descend into inner scopes first.
-            if iteration as i32 == Self::kDescend as i32 && !(*scope).inner_scope_.is_null() {
+            if iteration == Self::kDescend && !(*scope).inner_scope_.is_null() {
                 scope = (*scope).inner_scope_;
             } else {
                 // Find the next outer scope with a sibling.
@@ -2391,7 +2391,7 @@ impl Scope {
         loop {
             let iteration = DeclarationScope_RecalcPrivateNameContextChain_Lambda::call(&raw const callback, scope);
             // Try to descend into inner scopes first.
-            if iteration as i32 == Self::kDescend as i32 && !(*scope).inner_scope_.is_null() {
+            if iteration == Self::kDescend && !(*scope).inner_scope_.is_null() {
                 scope = (*scope).inner_scope_;
             } else {
                 // Find the next outer scope with a sibling.
@@ -2702,7 +2702,7 @@ impl Scope {
         // If we have already passed the cache scope in earlier recursions, we should
         // first quickly check if the current scope uses the cache scope before
         // continuing.
-        if 1 == Self::kDeserializedScope as i32 {
+        if 1 == Self::kDeserializedScope {
             let var = VariableMap::Lookup(&raw mut (*cache_scope).variables_, VariableProxy::raw_name(proxy));
             if !var.is_null() {
                 return var;
@@ -2756,14 +2756,14 @@ impl Scope {
             force_context_allocation |= Self::is_function_scope(scope);
             scope = (*scope).outer_scope_;
             // TODO(verwaest): Separate through AnalyzePartially.
-            if 1 == Self::kParsedScope as i32 && !(*scope).scope_info_.base.is_null() {
+            if 1 == Self::kParsedScope && !(*scope).scope_info_.base.is_null() {
                 return Self::Lookup_1(proxy, scope, outer_scope_end, access_position, scope, false);
             }
         }
         // We may just be trying to find all free variables. In that case, don't
         // declare them in the outer scope.
         // TODO(marja): Separate Lookup for preparsed scopes better.
-        if 1 == Self::kParsedScope as i32 && !Self::is_script_scope(scope) {
+        if 1 == Self::kParsedScope && !Self::is_script_scope(scope) {
             return std::ptr::null_mut::<Variable>();
         }
         // No binding has been found. Declare a variable on the global object.
@@ -2771,7 +2771,7 @@ impl Scope {
             Self::AsDeclarationScope(scope),
             VariableProxy::raw_name(proxy),
             NORMAL_VARIABLE,
-            if 1 == Self::kDeserializedScope as i32 { cache_scope } else { scope },
+            if 1 == Self::kDeserializedScope { cache_scope } else { scope },
         )
     }
 
@@ -2786,7 +2786,7 @@ impl Scope {
         // If we have already passed the cache scope in earlier recursions, we should
         // first quickly check if the current scope uses the cache scope before
         // continuing.
-        if 0 == Self::kDeserializedScope as i32 {
+        if 0 == Self::kDeserializedScope {
             let var = VariableMap::Lookup(&raw mut (*cache_scope).variables_, VariableProxy::raw_name(proxy));
             if !var.is_null() {
                 return var;
@@ -2843,14 +2843,14 @@ impl Scope {
             force_context_allocation |= Self::is_function_scope(scope);
             scope = (*scope).outer_scope_;
             // TODO(verwaest): Separate through AnalyzePartially.
-            if 0 == Self::kParsedScope as i32 && !(*scope).scope_info_.base.is_null() {
+            if 0 == Self::kParsedScope && !(*scope).scope_info_.base.is_null() {
                 return Self::Lookup_1(proxy, scope, outer_scope_end, access_position, scope, false);
             }
         }
         // We may just be trying to find all free variables. In that case, don't
         // declare them in the outer scope.
         // TODO(marja): Separate Lookup for preparsed scopes better.
-        if 0 == Self::kParsedScope as i32 && !Self::is_script_scope(scope) {
+        if 0 == Self::kParsedScope && !Self::is_script_scope(scope) {
             return std::ptr::null_mut::<Variable>();
         }
         // No binding has been found. Declare a variable on the global object.
@@ -2858,7 +2858,7 @@ impl Scope {
             Self::AsDeclarationScope(scope),
             VariableProxy::raw_name(proxy),
             NORMAL_VARIABLE,
-            if 0 == Self::kDeserializedScope as i32 { cache_scope } else { scope },
+            if 0 == Self::kDeserializedScope { cache_scope } else { scope },
         )
     }
 

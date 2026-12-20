@@ -19,7 +19,6 @@ use crate::lib::__memory::unique_ptr::__unique_ptr_array_bounds_stateless;
 use crate::src::compiler::code_assembler_compilation_job::{
     CodeAssemblerCompilationJob, CodeAssemblerCompilationJob_vtable,
 };
-use crate::src::copies::lib::__memory::pointer_traits::__Cr___to_address_u16_u16_ptr_141_82f08;
 use crate::src::copies::lib::__memory::unique_ptr::{
     __Cr_unique_ptr_BackingStore_0847e, __Cr_unique_ptr_Heap_f7447, __Cr_unique_ptr_Task_abff1,
     __Cr_unique_ptr_TracingController_f7ec3, __Cr_unique_ptr_u16_array_96984,
@@ -281,7 +280,7 @@ impl __unique_ptr_array_bounds_stateless {
 impl __Cr_unique_ptr_u16_array_96984 {
     #[inline]
     pub unsafe fn op_index(mut self, __i: usize) -> *mut u16 {
-        rt::check!((*(&raw mut self as *const __unique_ptr_array_bounds_stateless)).__Cr___in_bounds_default_delete_u16_array_u16_0_u16_ptr_usize_const_340_03dc5(__Cr___to_address_u16_u16_ptr_141_82f08(self.__ptr_), __i), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"unique_ptr.h:535: libc++ Hardening assertion __checker_.__in_bounds<deleter_type>(std::__to_address(__ptr_), __i) failed: unique_ptr<T[]>::operator[](index): index out of range\n".as_ptr()));
+        rt::check!((*(&raw mut self as *const __unique_ptr_array_bounds_stateless)).__Cr___in_bounds_default_delete_u16_array_u16_0_u16_ptr_usize_const_340_03dc5(self.__ptr_, __i), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"unique_ptr.h:535: libc++ Hardening assertion __checker_.__in_bounds<deleter_type>(std::__to_address(__ptr_), __i) failed: unique_ptr<T[]>::operator[](index): index out of range\n".as_ptr()));
         self.__ptr_.add(__i)
     }
 }

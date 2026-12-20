@@ -571,7 +571,7 @@ pub unsafe fn GetCPUCyclesPerSecond(scaling: CPUInfo_Scaling) -> f64 {
         rt::temp!(t_3, string);
         string::ctor_0(t_1.p(), c"/sys/devices/system/cpu/cpu0/tsc_freq_khz".as_ptr(), rt::zeroed!(allocator_i8));
         ReadFromFile_isize(t_1.live(), &raw mut freq)
-            || (scaling as i32 == CPUInfo::DISABLED as i32
+            || (scaling == CPUInfo::DISABLED
                 && ReadFromFile_isize(
                     {
                         string::ctor_0(

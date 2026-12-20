@@ -35,10 +35,6 @@ use crate::test_::benchmarks::cpp::copies::lib::__memory::destroy::{
     __allocator_destroy_0073, __allocator_destroy_0922, __allocator_destroy_326d, __allocator_destroy_6a68,
     __allocator_destroy_allocator_Run_Run_ptr_Run_ptr,
 };
-use crate::test_::benchmarks::cpp::copies::lib::__memory::pointer_traits::{
-    __to_address_BenchmarkInstance, __to_address_BenchmarkRunner, __to_address_CacheInfo, __to_address_Run,
-    __to_address_Statistics, __to_address_unique_ptr_Benchmark, __to_address_vector_isize,
-};
 use crate::test_::benchmarks::cpp::copies::lib::__memory::unique_ptr::unique_ptr_Benchmark;
 use crate::test_::benchmarks::cpp::copies::lib::__utility::exception_guard::{
     __exception_guard_noexceptions_243d, __exception_guard_noexceptions_29b3, __exception_guard_noexceptions_6923,
@@ -165,9 +161,7 @@ pub unsafe fn __uninitialized_allocator_copy_impl_allocator_Run_67c9(
     );
     while __first1 != __last1 {
         allocator_traits_allocator_Run::__Cr_construct_Run_Run_ref_0_allocator_Run_ref_Run_ptr_Run_ref_361_66bf0(
-            *__alloc,
-            __to_address_Run(__first2),
-            __first1,
+            *__alloc, __first2, __first1,
         );
         __first1 = __first1.add(1);
         __first2 = __first2.add(1);
@@ -279,7 +273,7 @@ pub unsafe fn __uninitialized_allocator_relocate_allocator_Run_Run_ptr(
         );
         let mut iter = __first;
         while iter != __last {
-            allocator_traits_allocator_Run::construct_Run_Run_0(*__alloc, __to_address_Run(__result), iter);
+            allocator_traits_allocator_Run::construct_Run_Run_0(*__alloc, __result, iter);
             iter = iter.add(1);
             __result = __result.add(1);
         }
@@ -304,11 +298,7 @@ pub unsafe fn __uninitialized_allocator_relocate_3bd2(
         );
         let mut iter = __first;
         while iter != __last {
-            allocator_traits_allocator_CacheInfo::construct_CacheInfo_CacheInfo_0(
-                *__alloc,
-                __to_address_CacheInfo(__result),
-                iter,
-            );
+            allocator_traits_allocator_CacheInfo::construct_CacheInfo_CacheInfo_0(*__alloc, __result, iter);
             iter = iter.add(1);
             __result = __result.add(1);
         }
@@ -333,11 +323,7 @@ pub unsafe fn __uninitialized_allocator_relocate_5c1d(
         );
         let mut iter = __first;
         while iter != __last {
-            allocator_traits_allocator_BenchmarkInstance::construct_8abe(
-                *__alloc,
-                __to_address_BenchmarkInstance(__result),
-                iter,
-            );
+            allocator_traits_allocator_BenchmarkInstance::construct_8abe(*__alloc, __result, iter);
             iter = iter.add(1);
             __result = __result.add(1);
         }
@@ -362,11 +348,7 @@ pub unsafe fn __uninitialized_allocator_relocate_a0e2(
         );
         let mut iter = __first;
         while iter != __last {
-            allocator_traits_allocator_BenchmarkRunner::construct_BenchmarkRunner_47bb(
-                *__alloc,
-                __to_address_BenchmarkRunner(__result),
-                iter,
-            );
+            allocator_traits_allocator_BenchmarkRunner::construct_BenchmarkRunner_47bb(*__alloc, __result, iter);
             iter = iter.add(1);
             __result = __result.add(1);
         }
@@ -391,11 +373,7 @@ pub unsafe fn __uninitialized_allocator_relocate_4d6a(
         );
         let mut iter = __first;
         while iter != __last {
-            allocator_traits_allocator_Statistics::construct_Statistics_Statistics_0(
-                *__alloc,
-                __to_address_Statistics(__result),
-                iter,
-            );
+            allocator_traits_allocator_Statistics::construct_Statistics_Statistics_0(*__alloc, __result, iter);
             iter = iter.add(1);
             __result = __result.add(1);
         }
@@ -413,8 +391,8 @@ pub unsafe fn __uninitialized_allocator_relocate_6d59(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_unique_ptr_Benchmark(__result) as *mut rt::c_void,
-        __to_address_unique_ptr_Benchmark(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<unique_ptr_Benchmark>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -428,8 +406,8 @@ pub unsafe fn __uninitialized_allocator_relocate_2808(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_vector_isize(__result) as *mut rt::c_void,
-        __to_address_vector_isize(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<vector_isize>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }

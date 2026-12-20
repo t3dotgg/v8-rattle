@@ -96,12 +96,12 @@ impl AccessorPair {
 
     #[inline]
     pub unsafe fn get(this: *mut Self, component: AccessorComponent) -> Tagged_Object {
-        if component as i32 == ACCESSOR_GETTER as i32 { Self::getter(this) } else { Self::setter(this) }
+        if component == ACCESSOR_GETTER { Self::getter(this) } else { Self::setter(this) }
     }
 
     #[inline]
     pub unsafe fn set(this: *mut Self, component: AccessorComponent, value: Tagged_Object, tag: ReleaseStoreTag) {
-        if component as i32 == ACCESSOR_GETTER as i32 {
+        if component == ACCESSOR_GETTER {
             Self::set_getter_ReleaseStoreTag(this, value, tag, UPDATE_WRITE_BARRIER);
         } else {
             Self::set_setter_ReleaseStoreTag(this, value, tag, UPDATE_WRITE_BARRIER);

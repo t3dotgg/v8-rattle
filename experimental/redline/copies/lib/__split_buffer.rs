@@ -117,31 +117,6 @@ use crate::experimental::redline::copies::lib::__memory::allocator_traits::{
     allocator_traits_allocator_vector_Expression_ptr, allocator_traits_allocator_vector_Statement_ptr,
     allocator_traits_allocator_vector_usize, allocator_traits_e592,
 };
-use crate::experimental::redline::copies::lib::__memory::pointer_traits::{
-    __Cr___to_address_Slot_Slot_ptr_141_c55a6, __Cr___to_address_Slot_Slot_ptr_141_ca306,
-    __Cr___to_address_const_Component_ptr_Component_ptr_ptr_141_1e8b9, __to_address_Accessor,
-    __to_address_AnnexBFunction, __to_address_Binding_ptr, __to_address_BuiltinFunction, __to_address_BuiltinGlobal,
-    __to_address_BuiltinType, __to_address_Candidate, __to_address_CaptureTrigger, __to_address_Destructor,
-    __to_address_DiscoveredApi, __to_address_DiscoveredMember, __to_address_DiscoveredSignatureEntry,
-    __to_address_Entry, __to_address_EnumList, __to_address_ExploreArg, __to_address_ExploreProbe,
-    __to_address_Expression_ptr, __to_address_FunctionState, __to_address_GenContext, __to_address_Generator_ptr,
-    __to_address_Global, __to_address_Hit, __to_address_HostObject, __to_address_Identifier_ptr, __to_address_JsType,
-    __to_address_JsonValue, __to_address_KnownKey, __to_address_Member, __to_address_MemberSlot,
-    __to_address_Mutator_ptr, __to_address_NodeSpan, __to_address_Node_ptr, __to_address_OptionsBag,
-    __to_address_Param, __to_address_PendingReference, __to_address_PrivateName, __to_address_ProgramPtr,
-    __to_address_Receiver, __to_address_Reducer_ptr, __to_address_Region, __to_address_Rule, __to_address_Scope_ptr,
-    __to_address_Segment, __to_address_Statement_ptr, __to_address_SwitchCase_ptr, __to_address_TargetFlagEntry,
-    __to_address_TemplateElement_ptr, __to_address_Tunable_ptr, __to_address_Variable,
-    __to_address_VariableDeclarator_ptr, __to_address_ViewInfo, __to_address_WasmSignature, __to_address_WasmType,
-    __to_address_WatchRun, __to_address_a7ba, __to_address_const_BuiltinGlobal_ptr, __to_address_const_KnownKey_ptr,
-    __to_address_const_PrivateName_ptr, __to_address_const_Program_ptr, __to_address_const_Variable_ptr,
-    __to_address_const_ViewInfo_ptr, __to_address_pair_Slot_Statement_ptr, __to_address_pair_string_JsonValue,
-    __to_address_pair_string_view_Expression_ptr, __to_address_pair_string_view_bool,
-    __to_address_pair_string_view_i32, __to_address_pair_u32_f64, __to_address_string_ptr,
-    __to_address_unique_ptr_Generator, __to_address_unique_ptr_Mutator, __to_address_unique_ptr_Reducer,
-    __to_address_unique_ptr_Worker, __to_address_vector_ArgSpec_ptr, __to_address_vector_Expression_ptr,
-    __to_address_vector_Statement_ptr, __to_address_vector_Statement_ptr_ptr, __to_address_vector_usize,
-};
 use crate::experimental::redline::copies::lib::__memory::shared_ptr::ProgramPtr;
 use crate::experimental::redline::copies::lib::__memory::uninitialized_algorithms::{
     __Cr___uninitialized_allocator_relocate_allocator_Slot_Slot_ptr_allocator_Slot_ref_Slot_ptr_Slot_ptr_Slot_ptr_4_707d7,
@@ -271,7 +246,6 @@ use crate::lib::__memory::allocator::{allocator_string_ptr, allocator_usize};
 use crate::lib::__memory::allocator_traits::{
     allocator_traits_allocator_string, allocator_traits_allocator_string_ptr, allocator_traits_allocator_usize,
 };
-use crate::lib::__memory::pointer_traits::__to_address_usize;
 use crate::lib::__memory::uninitialized_algorithms::__uninitialized_allocator_relocate_allocator_u32_u32_ptr;
 use crate::lib::__split_buffer::{
     __split_buffer_pointer_layout_1e63, __split_buffer_size_layout_9e88, __split_buffer_size_layout_fe78,
@@ -290,9 +264,6 @@ use crate::src::copies::lib::__memory::allocate_at_least::__allocate_at_least_al
 use crate::src::copies::lib::__memory::allocator::{allocator_thread, allocator_u32};
 use crate::src::copies::lib::__memory::allocator_traits::{
     __Cr_allocator_traits_allocator_u16_78224, allocator_traits_allocator_thread, allocator_traits_allocator_u32,
-};
-use crate::src::copies::lib::__memory::pointer_traits::{
-    __Cr___to_address_u16_u16_ptr_141_82f08, __to_address_string, __to_address_thread, __to_address_u32,
 };
 use crate::src::copies::lib::__split_buffer::{
     __split_buffer_size_layout_9521, __split_buffer_size_layout_f5d6, __split_buffer_u16_4e0e,
@@ -8032,9 +8003,9 @@ impl __split_buffer_size_layout_0531 {
         let last: *mut GenReturnOverride_Accessor = (*__first).add(*__n);
         __uninitialized_allocator_relocate_allocator_Accessor_Accessor_ptr(
             this as *mut allocator_Accessor,
-            __to_address_Accessor(*__first),
-            __to_address_Accessor(last),
-            __to_address_Accessor(new_begin),
+            *__first,
+            last,
+            new_begin,
         );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
@@ -8054,12 +8025,7 @@ impl __split_buffer_size_layout_d14b {
         let new_begin: *mut CodeGen_BooleanMethodCall_Candidate =
             (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last: *mut CodeGen_BooleanMethodCall_Candidate = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_1797(
-            this as *mut allocator_Candidate,
-            __to_address_Candidate(*__first),
-            __to_address_Candidate(last),
-            __to_address_Candidate(new_begin),
-        );
+        __uninitialized_allocator_relocate_1797(this as *mut allocator_Candidate, *__first, last, new_begin);
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -8079,9 +8045,9 @@ impl __split_buffer_size_layout_88dc {
         let last: *mut GenReturnOverride_Receiver = (*__first).add(*__n);
         __uninitialized_allocator_relocate_allocator_Receiver_Receiver_ptr(
             this as *mut allocator_Receiver,
-            __to_address_Receiver(*__first),
-            __to_address_Receiver(last),
-            __to_address_Receiver(new_begin),
+            *__first,
+            last,
+            new_begin,
         );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
@@ -8100,12 +8066,7 @@ impl __split_buffer_size_layout_cc84 {
     ) {
         let new_begin: *mut *const ViewInfo = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last: *mut *const ViewInfo = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_ef36(
-            this as *mut allocator_const_ViewInfo_ptr,
-            __to_address_const_ViewInfo_ptr(*__first),
-            __to_address_const_ViewInfo_ptr(last),
-            __to_address_const_ViewInfo_ptr(new_begin),
-        );
+        __uninitialized_allocator_relocate_ef36(this as *mut allocator_const_ViewInfo_ptr, *__first, last, new_begin);
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -8125,9 +8086,9 @@ impl __split_buffer_size_layout_010d {
         let last: *mut *const BuiltinGlobal = (*__first).add(*__n);
         __uninitialized_allocator_relocate_615f(
             this as *mut allocator_const_BuiltinGlobal_ptr,
-            __to_address_const_BuiltinGlobal_ptr(*__first),
-            __to_address_const_BuiltinGlobal_ptr(last),
-            __to_address_const_BuiltinGlobal_ptr(new_begin),
+            *__first,
+            last,
+            new_begin,
         );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
@@ -8146,12 +8107,7 @@ impl __split_buffer_size_layout_9627 {
     ) {
         let new_begin: *mut *const Component = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last: *mut *const Component = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_a895(
-            this as *mut allocator_const_Component_ptr,
-            __Cr___to_address_const_Component_ptr_Component_ptr_ptr_141_1e8b9(*__first),
-            __Cr___to_address_const_Component_ptr_Component_ptr_ptr_141_1e8b9(last),
-            __Cr___to_address_const_Component_ptr_Component_ptr_ptr_141_1e8b9(new_begin),
-        );
+        __uninitialized_allocator_relocate_a895(this as *mut allocator_const_Component_ptr, *__first, last, new_begin);
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -8169,12 +8125,7 @@ impl __split_buffer_size_layout_9da5 {
     ) {
         let new_begin: *mut *const KnownKey = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last: *mut *const KnownKey = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_d985(
-            this as *mut allocator_const_KnownKey_ptr,
-            __to_address_const_KnownKey_ptr(*__first),
-            __to_address_const_KnownKey_ptr(last),
-            __to_address_const_KnownKey_ptr(new_begin),
-        );
+        __uninitialized_allocator_relocate_d985(this as *mut allocator_const_KnownKey_ptr, *__first, last, new_begin);
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -8194,9 +8145,9 @@ impl __split_buffer_size_layout_1db3 {
         let last: *mut *const PrivateName = (*__first).add(*__n);
         __uninitialized_allocator_relocate_dead(
             this as *mut allocator_const_PrivateName_ptr,
-            __to_address_const_PrivateName_ptr(*__first),
-            __to_address_const_PrivateName_ptr(last),
-            __to_address_const_PrivateName_ptr(new_begin),
+            *__first,
+            last,
+            new_begin,
         );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
@@ -8215,12 +8166,7 @@ impl __split_buffer_size_layout_285a {
     ) {
         let new_begin: *mut *const Program = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last: *mut *const Program = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_aa67(
-            this as *mut allocator_const_Program_ptr,
-            __to_address_const_Program_ptr(*__first),
-            __to_address_const_Program_ptr(last),
-            __to_address_const_Program_ptr(new_begin),
-        );
+        __uninitialized_allocator_relocate_aa67(this as *mut allocator_const_Program_ptr, *__first, last, new_begin);
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -8238,12 +8184,7 @@ impl __split_buffer_size_layout_66ed {
     ) {
         let new_begin: *mut *const Variable = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last: *mut *const Variable = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_d71a(
-            this as *mut allocator_const_Variable_ptr,
-            __to_address_const_Variable_ptr(*__first),
-            __to_address_const_Variable_ptr(last),
-            __to_address_const_Variable_ptr(new_begin),
-        );
+        __uninitialized_allocator_relocate_d71a(this as *mut allocator_const_Variable_ptr, *__first, last, new_begin);
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -8261,7 +8202,7 @@ impl __split_buffer_size_layout_5c62 {
     ) {
         let new_begin: *mut ExpressionSimplifier_Slot = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last: *mut ExpressionSimplifier_Slot = (*__first).add(*__n);
-        __Cr___uninitialized_allocator_relocate_allocator_Slot_Slot_ptr_allocator_Slot_ref_Slot_ptr_Slot_ptr_Slot_ptr_4_707d7(this as *mut __Cr_allocator_Slot_906d2, __Cr___to_address_Slot_Slot_ptr_141_c55a6(*__first), __Cr___to_address_Slot_Slot_ptr_141_c55a6(last), __Cr___to_address_Slot_Slot_ptr_141_c55a6(new_begin));
+        __Cr___uninitialized_allocator_relocate_allocator_Slot_Slot_ptr_allocator_Slot_ref_Slot_ptr_Slot_ptr_Slot_ptr_4_707d7(this as *mut __Cr_allocator_Slot_906d2, *__first, last, new_begin);
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -8274,12 +8215,7 @@ impl __split_buffer_size_layout_54be {
     pub unsafe fn __relocate(this: *mut Self, __first: *mut *mut Hit, __n: *mut usize, __capacity: *mut usize) {
         let new_begin: *mut Hit = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last: *mut Hit = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_allocator_Hit_Hit_ptr(
-            this as *mut allocator_Hit,
-            __to_address_Hit(*__first),
-            __to_address_Hit(last),
-            __to_address_Hit(new_begin),
-        );
+        __uninitialized_allocator_relocate_allocator_Hit_Hit_ptr(this as *mut allocator_Hit, *__first, last, new_begin);
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -8292,12 +8228,7 @@ impl __split_buffer_size_layout_9cc0 {
     pub unsafe fn __relocate(this: *mut Self, __first: *mut *mut HostObject, __n: *mut usize, __capacity: *mut usize) {
         let new_begin: *mut HostObject = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last: *mut HostObject = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_1d68(
-            this as *mut allocator_HostObject,
-            __to_address_HostObject(*__first),
-            __to_address_HostObject(last),
-            __to_address_HostObject(new_begin),
-        );
+        __uninitialized_allocator_relocate_1d68(this as *mut allocator_HostObject, *__first, last, new_begin);
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -8312,9 +8243,9 @@ impl __split_buffer_size_layout_d8f2 {
         let last: *mut Param = (*__first).add(*__n);
         __uninitialized_allocator_relocate_allocator_Param_Param_ptr(
             this as *mut allocator_Param,
-            __to_address_Param(*__first),
-            __to_address_Param(last),
-            __to_address_Param(new_begin),
+            *__first,
+            last,
+            new_begin,
         );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
@@ -8335,9 +8266,9 @@ impl __split_buffer_size_layout_916b {
         let last: *mut RarityState_Entry = (*__first).add(*__n);
         __uninitialized_allocator_relocate_allocator_Entry_Entry_ptr(
             this as *mut allocator_Entry,
-            __to_address_Entry(*__first),
-            __to_address_Entry(last),
-            __to_address_Entry(new_begin),
+            *__first,
+            last,
+            new_begin,
         );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
@@ -8353,9 +8284,9 @@ impl __split_buffer_size_layout_adc0 {
         let last: *mut Rule = (*__first).add(*__n);
         __uninitialized_allocator_relocate_allocator_Rule_Rule_ptr(
             this as *mut allocator_Rule,
-            __to_address_Rule(*__first),
-            __to_address_Rule(last),
-            __to_address_Rule(new_begin),
+            *__first,
+            last,
+            new_begin,
         );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
@@ -8371,9 +8302,9 @@ impl __split_buffer_size_layout_a088 {
         let last: *mut ViewInfo = (*__first).add(*__n);
         __uninitialized_allocator_relocate_allocator_ViewInfo_ViewInfo_ptr(
             this as *mut allocator_ViewInfo,
-            __to_address_ViewInfo(*__first),
-            __to_address_ViewInfo(last),
-            __to_address_ViewInfo(new_begin),
+            *__first,
+            last,
+            new_begin,
         );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
@@ -8394,9 +8325,9 @@ impl __split_buffer_size_layout_c23a {
         let last: *mut WasmBuilder_Global = (*__first).add(*__n);
         __uninitialized_allocator_relocate_allocator_Global_Global_ptr(
             this as *mut allocator_Global,
-            __to_address_Global(*__first),
-            __to_address_Global(last),
-            __to_address_Global(new_begin),
+            *__first,
+            last,
+            new_begin,
         );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
@@ -8415,12 +8346,7 @@ impl __split_buffer_size_layout_74ff {
     ) {
         let new_begin: *mut Builder_MemberSlot = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last: *mut Builder_MemberSlot = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_16cc(
-            this as *mut allocator_MemberSlot,
-            __to_address_MemberSlot(*__first),
-            __to_address_MemberSlot(last),
-            __to_address_MemberSlot(new_begin),
-        );
+        __uninitialized_allocator_relocate_16cc(this as *mut allocator_MemberSlot, *__first, last, new_begin);
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -8438,7 +8364,7 @@ impl __split_buffer_size_layout_2d31 {
     ) {
         let new_begin: *mut Builder_Slot = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last: *mut Builder_Slot = (*__first).add(*__n);
-        __Cr___uninitialized_allocator_relocate_allocator_Slot_Slot_ptr_allocator_Slot_ref_Slot_ptr_Slot_ptr_Slot_ptr_4_b9ee6(this as *mut __Cr_allocator_Slot_d3b06, __Cr___to_address_Slot_Slot_ptr_141_ca306(*__first), __Cr___to_address_Slot_Slot_ptr_141_ca306(last), __Cr___to_address_Slot_Slot_ptr_141_ca306(new_begin));
+        __Cr___uninitialized_allocator_relocate_allocator_Slot_Slot_ptr_allocator_Slot_ref_Slot_ptr_Slot_ptr_Slot_ptr_4_b9ee6(this as *mut __Cr_allocator_Slot_d3b06, *__first, last, new_begin);
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -8456,12 +8382,7 @@ impl __split_buffer_size_layout_ece6 {
     ) {
         let new_begin: *mut BuiltinFunction = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last: *mut BuiltinFunction = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_c819(
-            this as *mut allocator_BuiltinFunction,
-            __to_address_BuiltinFunction(*__first),
-            __to_address_BuiltinFunction(last),
-            __to_address_BuiltinFunction(new_begin),
-        );
+        __uninitialized_allocator_relocate_c819(this as *mut allocator_BuiltinFunction, *__first, last, new_begin);
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -8479,12 +8400,7 @@ impl __split_buffer_size_layout_ac33 {
     ) {
         let new_begin: *mut BuiltinGlobal = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last: *mut BuiltinGlobal = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_6eef(
-            this as *mut allocator_BuiltinGlobal,
-            __to_address_BuiltinGlobal(*__first),
-            __to_address_BuiltinGlobal(last),
-            __to_address_BuiltinGlobal(new_begin),
-        );
+        __uninitialized_allocator_relocate_6eef(this as *mut allocator_BuiltinGlobal, *__first, last, new_begin);
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -8497,12 +8413,7 @@ impl __split_buffer_size_layout_7f9a {
     pub unsafe fn __relocate(this: *mut Self, __first: *mut *mut BuiltinType, __n: *mut usize, __capacity: *mut usize) {
         let new_begin: *mut BuiltinType = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last: *mut BuiltinType = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_8f2f(
-            this as *mut allocator_BuiltinType,
-            __to_address_BuiltinType(*__first),
-            __to_address_BuiltinType(last),
-            __to_address_BuiltinType(new_begin),
-        );
+        __uninitialized_allocator_relocate_8f2f(this as *mut allocator_BuiltinType, *__first, last, new_begin);
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -8520,12 +8431,7 @@ impl __split_buffer_size_layout_8342 {
     ) {
         let new_begin: *mut CaptureTrigger = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last: *mut CaptureTrigger = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_28d1(
-            this as *mut allocator_CaptureTrigger,
-            __to_address_CaptureTrigger(*__first),
-            __to_address_CaptureTrigger(last),
-            __to_address_CaptureTrigger(new_begin),
-        );
+        __uninitialized_allocator_relocate_28d1(this as *mut allocator_CaptureTrigger, *__first, last, new_begin);
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -8545,9 +8451,9 @@ impl __split_buffer_size_layout_e214 {
         let last: *mut ClassMemberPlan_Member = (*__first).add(*__n);
         __uninitialized_allocator_relocate_allocator_Member_Member_ptr(
             this as *mut allocator_Member,
-            __to_address_Member(*__first),
-            __to_address_Member(last),
-            __to_address_Member(new_begin),
+            *__first,
+            last,
+            new_begin,
         );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
@@ -8568,9 +8474,9 @@ impl __split_buffer_size_layout_8802 {
         let last: *mut CoverageMap_Region = (*__first).add(*__n);
         __uninitialized_allocator_relocate_allocator_Region_Region_ptr(
             this as *mut allocator_Region,
-            __to_address_Region(*__first),
-            __to_address_Region(last),
-            __to_address_Region(new_begin),
+            *__first,
+            last,
+            new_begin,
         );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
@@ -8591,9 +8497,9 @@ impl __split_buffer_size_layout_14d6 {
         let last: *mut CoverageMap_WatchRun = (*__first).add(*__n);
         __uninitialized_allocator_relocate_allocator_WatchRun_WatchRun_ptr(
             this as *mut allocator_WatchRun,
-            __to_address_WatchRun(*__first),
-            __to_address_WatchRun(last),
-            __to_address_WatchRun(new_begin),
+            *__first,
+            last,
+            new_begin,
         );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
@@ -8612,12 +8518,7 @@ impl __split_buffer_size_layout_5f45 {
     ) {
         let new_begin: *mut DiscoveredApi = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last: *mut DiscoveredApi = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_adb7(
-            this as *mut allocator_DiscoveredApi,
-            __to_address_DiscoveredApi(*__first),
-            __to_address_DiscoveredApi(last),
-            __to_address_DiscoveredApi(new_begin),
-        );
+        __uninitialized_allocator_relocate_adb7(this as *mut allocator_DiscoveredApi, *__first, last, new_begin);
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -8635,12 +8536,7 @@ impl __split_buffer_size_layout_eda0 {
     ) {
         let new_begin: *mut DiscoveredMember = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last: *mut DiscoveredMember = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_87b5(
-            this as *mut allocator_DiscoveredMember,
-            __to_address_DiscoveredMember(*__first),
-            __to_address_DiscoveredMember(last),
-            __to_address_DiscoveredMember(new_begin),
-        );
+        __uninitialized_allocator_relocate_87b5(this as *mut allocator_DiscoveredMember, *__first, last, new_begin);
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -8655,9 +8551,9 @@ impl __split_buffer_size_layout_fee3 {
         let last: *mut EnumList = (*__first).add(*__n);
         __uninitialized_allocator_relocate_allocator_EnumList_EnumList_ptr(
             this as *mut allocator_EnumList,
-            __to_address_EnumList(*__first),
-            __to_address_EnumList(last),
-            __to_address_EnumList(new_begin),
+            *__first,
+            last,
+            new_begin,
         );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
@@ -8679,9 +8575,9 @@ impl __split_buffer_size_layout_4d7e {
         let last: *mut Environment_DiscoveredSignatureEntry = (*__first).add(*__n);
         __uninitialized_allocator_relocate_d5f3(
             this as *mut allocator_DiscoveredSignatureEntry,
-            __to_address_DiscoveredSignatureEntry(*__first),
-            __to_address_DiscoveredSignatureEntry(last),
-            __to_address_DiscoveredSignatureEntry(new_begin),
+            *__first,
+            last,
+            new_begin,
         );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
@@ -8695,12 +8591,7 @@ impl __split_buffer_size_layout_6685 {
     pub unsafe fn __relocate(this: *mut Self, __first: *mut *mut ExploreArg, __n: *mut usize, __capacity: *mut usize) {
         let new_begin: *mut ExploreArg = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last: *mut ExploreArg = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_0d8d(
-            this as *mut allocator_ExploreArg,
-            __to_address_ExploreArg(*__first),
-            __to_address_ExploreArg(last),
-            __to_address_ExploreArg(new_begin),
-        );
+        __uninitialized_allocator_relocate_0d8d(this as *mut allocator_ExploreArg, *__first, last, new_begin);
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -8718,12 +8609,7 @@ impl __split_buffer_size_layout_42d0 {
     ) {
         let new_begin: *mut ExploreProbe = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last: *mut ExploreProbe = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_0b42(
-            this as *mut allocator_ExploreProbe,
-            __to_address_ExploreProbe(*__first),
-            __to_address_ExploreProbe(last),
-            __to_address_ExploreProbe(new_begin),
-        );
+        __uninitialized_allocator_relocate_0b42(this as *mut allocator_ExploreProbe, *__first, last, new_begin);
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -8741,12 +8627,7 @@ impl __split_buffer_size_layout_750e {
     ) {
         let new_begin: *mut Fuzzer_TargetFlagEntry = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last: *mut Fuzzer_TargetFlagEntry = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_4306(
-            this as *mut allocator_TargetFlagEntry,
-            __to_address_TargetFlagEntry(*__first),
-            __to_address_TargetFlagEntry(last),
-            __to_address_TargetFlagEntry(new_begin),
-        );
+        __uninitialized_allocator_relocate_4306(this as *mut allocator_TargetFlagEntry, *__first, last, new_begin);
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -8759,12 +8640,7 @@ impl __split_buffer_size_layout_4347 {
     pub unsafe fn __relocate(this: *mut Self, __first: *mut *mut GenContext, __n: *mut usize, __capacity: *mut usize) {
         let new_begin: *mut GenContext = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last: *mut GenContext = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_9f6f(
-            this as *mut allocator_GenContext,
-            __to_address_GenContext(*__first),
-            __to_address_GenContext(last),
-            __to_address_GenContext(new_begin),
-        );
+        __uninitialized_allocator_relocate_9f6f(this as *mut allocator_GenContext, *__first, last, new_begin);
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -8782,12 +8658,7 @@ impl __split_buffer_size_layout_0377 {
     ) {
         let new_begin: *mut *mut Generator = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last: *mut *mut Generator = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_3e34(
-            this as *mut allocator_Generator_ptr,
-            __to_address_Generator_ptr(*__first),
-            __to_address_Generator_ptr(last),
-            __to_address_Generator_ptr(new_begin),
-        );
+        __uninitialized_allocator_relocate_3e34(this as *mut allocator_Generator_ptr, *__first, last, new_begin);
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -8802,9 +8673,9 @@ impl __split_buffer_size_layout_344a {
         let last: *mut JsType = (*__first).add(*__n);
         __uninitialized_allocator_relocate_allocator_JsType_JsType_ptr(
             this as *mut allocator_JsType,
-            __to_address_JsType(*__first),
-            __to_address_JsType(last),
-            __to_address_JsType(new_begin),
+            *__first,
+            last,
+            new_begin,
         );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
@@ -8818,12 +8689,7 @@ impl __split_buffer_size_layout_9c88 {
     pub unsafe fn __relocate(this: *mut Self, __first: *mut *mut JsonValue, __n: *mut usize, __capacity: *mut usize) {
         let new_begin: *mut JsonValue = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last: *mut JsonValue = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_78e6(
-            this as *mut allocator_JsonValue,
-            __to_address_JsonValue(*__first),
-            __to_address_JsonValue(last),
-            __to_address_JsonValue(new_begin),
-        );
+        __uninitialized_allocator_relocate_78e6(this as *mut allocator_JsonValue, *__first, last, new_begin);
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -8838,9 +8704,9 @@ impl __split_buffer_size_layout_a836 {
         let last: *mut KnownKey = (*__first).add(*__n);
         __uninitialized_allocator_relocate_allocator_KnownKey_KnownKey_ptr(
             this as *mut allocator_KnownKey,
-            __to_address_KnownKey(*__first),
-            __to_address_KnownKey(last),
-            __to_address_KnownKey(new_begin),
+            *__first,
+            last,
+            new_begin,
         );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
@@ -8859,12 +8725,7 @@ impl __split_buffer_size_layout_f287 {
     ) {
         let new_begin: *mut *mut Mutator = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last: *mut *mut Mutator = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_b723(
-            this as *mut allocator_Mutator_ptr,
-            __to_address_Mutator_ptr(*__first),
-            __to_address_Mutator_ptr(last),
-            __to_address_Mutator_ptr(new_begin),
-        );
+        __uninitialized_allocator_relocate_b723(this as *mut allocator_Mutator_ptr, *__first, last, new_begin);
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -8877,12 +8738,7 @@ impl __split_buffer_size_layout_dd37 {
     pub unsafe fn __relocate(this: *mut Self, __first: *mut *mut OptionsBag, __n: *mut usize, __capacity: *mut usize) {
         let new_begin: *mut OptionsBag = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last: *mut OptionsBag = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_a757(
-            this as *mut allocator_OptionsBag,
-            __to_address_OptionsBag(*__first),
-            __to_address_OptionsBag(last),
-            __to_address_OptionsBag(new_begin),
-        );
+        __uninitialized_allocator_relocate_a757(this as *mut allocator_OptionsBag, *__first, last, new_begin);
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -8895,12 +8751,7 @@ impl __split_buffer_size_layout_d69d {
     pub unsafe fn __relocate(this: *mut Self, __first: *mut *mut PrivateName, __n: *mut usize, __capacity: *mut usize) {
         let new_begin: *mut PrivateName = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last: *mut PrivateName = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_4406(
-            this as *mut allocator_PrivateName,
-            __to_address_PrivateName(*__first),
-            __to_address_PrivateName(last),
-            __to_address_PrivateName(new_begin),
-        );
+        __uninitialized_allocator_relocate_4406(this as *mut allocator_PrivateName, *__first, last, new_begin);
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -8918,12 +8769,7 @@ impl __split_buffer_size_layout_f472 {
     ) {
         let new_begin: *mut *mut Reducer = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last: *mut *mut Reducer = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_83d2(
-            this as *mut allocator_Reducer_ptr,
-            __to_address_Reducer_ptr(*__first),
-            __to_address_Reducer_ptr(last),
-            __to_address_Reducer_ptr(new_begin),
-        );
+        __uninitialized_allocator_relocate_83d2(this as *mut allocator_Reducer_ptr, *__first, last, new_begin);
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -8941,12 +8787,7 @@ impl __split_buffer_size_layout_993c {
     ) {
         let new_begin: *mut *mut Tunable = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last: *mut *mut Tunable = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_708f(
-            this as *mut allocator_Tunable_ptr,
-            __to_address_Tunable_ptr(*__first),
-            __to_address_Tunable_ptr(last),
-            __to_address_Tunable_ptr(new_begin),
-        );
+        __uninitialized_allocator_relocate_708f(this as *mut allocator_Tunable_ptr, *__first, last, new_begin);
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -8961,9 +8802,9 @@ impl __split_buffer_size_layout_87be {
         let last: *mut Variable = (*__first).add(*__n);
         __uninitialized_allocator_relocate_allocator_Variable_Variable_ptr(
             this as *mut allocator_Variable,
-            __to_address_Variable(*__first),
-            __to_address_Variable(last),
-            __to_address_Variable(new_begin),
+            *__first,
+            last,
+            new_begin,
         );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
@@ -8982,12 +8823,7 @@ impl __split_buffer_size_layout_66af {
     ) {
         let new_begin: *mut WasmSignature = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last: *mut WasmSignature = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_30df(
-            this as *mut allocator_WasmSignature,
-            __to_address_WasmSignature(*__first),
-            __to_address_WasmSignature(last),
-            __to_address_WasmSignature(new_begin),
-        );
+        __uninitialized_allocator_relocate_30df(this as *mut allocator_WasmSignature, *__first, last, new_begin);
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -9002,9 +8838,9 @@ impl __split_buffer_size_layout_ae06 {
         let last: *mut WasmType = (*__first).add(*__n);
         __uninitialized_allocator_relocate_allocator_WasmType_WasmType_ptr(
             this as *mut allocator_WasmType,
-            __to_address_WasmType(*__first),
-            __to_address_WasmType(last),
-            __to_address_WasmType(new_begin),
+            *__first,
+            last,
+            new_begin,
         );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
@@ -9023,12 +8859,7 @@ impl __split_buffer_size_layout_8a17 {
     ) {
         let new_begin: *mut Arena_Destructor = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last: *mut Arena_Destructor = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_3185(
-            this as *mut allocator_Destructor,
-            __to_address_Destructor(*__first),
-            __to_address_Destructor(last),
-            __to_address_Destructor(new_begin),
-        );
+        __uninitialized_allocator_relocate_3185(this as *mut allocator_Destructor, *__first, last, new_begin);
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -9048,9 +8879,9 @@ impl __split_buffer_size_layout_c989 {
         let last: *mut Arena_Segment = (*__first).add(*__n);
         __uninitialized_allocator_relocate_allocator_Segment_Segment_ptr(
             this as *mut allocator_Segment,
-            __to_address_Segment(*__first),
-            __to_address_Segment(last),
-            __to_address_Segment(new_begin),
+            *__first,
+            last,
+            new_begin,
         );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
@@ -9069,12 +8900,7 @@ impl __split_buffer_size_layout_ad73 {
     ) {
         let new_begin: *mut *mut Binding = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last: *mut *mut Binding = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_e66c(
-            this as *mut allocator_Binding_ptr,
-            __to_address_Binding_ptr(*__first),
-            __to_address_Binding_ptr(last),
-            __to_address_Binding_ptr(new_begin),
-        );
+        __uninitialized_allocator_relocate_e66c(this as *mut allocator_Binding_ptr, *__first, last, new_begin);
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -9092,12 +8918,7 @@ impl __split_buffer_size_layout_5f25 {
     ) {
         let new_begin: *mut *mut Expression = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last: *mut *mut Expression = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_213b(
-            this as *mut allocator_Expression_ptr,
-            __to_address_Expression_ptr(*__first),
-            __to_address_Expression_ptr(last),
-            __to_address_Expression_ptr(new_begin),
-        );
+        __uninitialized_allocator_relocate_213b(this as *mut allocator_Expression_ptr, *__first, last, new_begin);
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -9115,12 +8936,7 @@ impl __split_buffer_size_layout_d97b {
     ) {
         let new_begin: *mut *mut Identifier = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last: *mut *mut Identifier = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_9d62(
-            this as *mut allocator_Identifier_ptr,
-            __to_address_Identifier_ptr(*__first),
-            __to_address_Identifier_ptr(last),
-            __to_address_Identifier_ptr(new_begin),
-        );
+        __uninitialized_allocator_relocate_9d62(this as *mut allocator_Identifier_ptr, *__first, last, new_begin);
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -9135,9 +8951,9 @@ impl __split_buffer_size_layout_bb28 {
         let last: *mut *mut Node = (*__first).add(*__n);
         __uninitialized_allocator_relocate_allocator_Node_ptr_Node_ptr_ptr(
             this as *mut allocator_Node_ptr,
-            __to_address_Node_ptr(*__first),
-            __to_address_Node_ptr(last),
-            __to_address_Node_ptr(new_begin),
+            *__first,
+            last,
+            new_begin,
         );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
@@ -9153,9 +8969,9 @@ impl __split_buffer_size_layout_82e6 {
         let last: *mut NodeSpan = (*__first).add(*__n);
         __uninitialized_allocator_relocate_allocator_NodeSpan_NodeSpan_ptr(
             this as *mut allocator_NodeSpan,
-            __to_address_NodeSpan(*__first),
-            __to_address_NodeSpan(last),
-            __to_address_NodeSpan(new_begin),
+            *__first,
+            last,
+            new_begin,
         );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
@@ -9174,12 +8990,7 @@ impl __split_buffer_size_layout_0d99 {
     ) {
         let new_begin: *mut Parser_FunctionState = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last: *mut Parser_FunctionState = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_cc84(
-            this as *mut allocator_FunctionState,
-            __to_address_FunctionState(*__first),
-            __to_address_FunctionState(last),
-            __to_address_FunctionState(new_begin),
-        );
+        __uninitialized_allocator_relocate_cc84(this as *mut allocator_FunctionState, *__first, last, new_begin);
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -9192,12 +9003,7 @@ impl __split_buffer_size_layout_4457 {
     pub unsafe fn __relocate(this: *mut Self, __first: *mut *mut *mut Scope, __n: *mut usize, __capacity: *mut usize) {
         let new_begin: *mut *mut Scope = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last: *mut *mut Scope = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_43d4(
-            this as *mut allocator_Scope_ptr,
-            __to_address_Scope_ptr(*__first),
-            __to_address_Scope_ptr(last),
-            __to_address_Scope_ptr(new_begin),
-        );
+        __uninitialized_allocator_relocate_43d4(this as *mut allocator_Scope_ptr, *__first, last, new_begin);
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -9215,12 +9021,7 @@ impl __split_buffer_size_layout_4b4a {
     ) {
         let new_begin: *mut ScopeBuilder_AnnexBFunction = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last: *mut ScopeBuilder_AnnexBFunction = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_ef60(
-            this as *mut allocator_AnnexBFunction,
-            __to_address_AnnexBFunction(*__first),
-            __to_address_AnnexBFunction(last),
-            __to_address_AnnexBFunction(new_begin),
-        );
+        __uninitialized_allocator_relocate_ef60(this as *mut allocator_AnnexBFunction, *__first, last, new_begin);
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -9238,12 +9039,7 @@ impl __split_buffer_size_layout_8968 {
     ) {
         let new_begin: *mut ScopeBuilder_PendingReference = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last: *mut ScopeBuilder_PendingReference = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_2de2(
-            this as *mut allocator_PendingReference,
-            __to_address_PendingReference(*__first),
-            __to_address_PendingReference(last),
-            __to_address_PendingReference(new_begin),
-        );
+        __uninitialized_allocator_relocate_2de2(this as *mut allocator_PendingReference, *__first, last, new_begin);
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -9261,12 +9057,7 @@ impl __split_buffer_size_layout_7e84 {
     ) {
         let new_begin: *mut *mut Statement = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last: *mut *mut Statement = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_a3ae(
-            this as *mut allocator_Statement_ptr,
-            __to_address_Statement_ptr(*__first),
-            __to_address_Statement_ptr(last),
-            __to_address_Statement_ptr(new_begin),
-        );
+        __uninitialized_allocator_relocate_a3ae(this as *mut allocator_Statement_ptr, *__first, last, new_begin);
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -9284,12 +9075,7 @@ impl __split_buffer_size_layout_cb09 {
     ) {
         let new_begin: *mut *mut SwitchCase = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last: *mut *mut SwitchCase = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_d8a6(
-            this as *mut allocator_SwitchCase_ptr,
-            __to_address_SwitchCase_ptr(*__first),
-            __to_address_SwitchCase_ptr(last),
-            __to_address_SwitchCase_ptr(new_begin),
-        );
+        __uninitialized_allocator_relocate_d8a6(this as *mut allocator_SwitchCase_ptr, *__first, last, new_begin);
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -9307,12 +9093,7 @@ impl __split_buffer_size_layout_ebe3 {
     ) {
         let new_begin: *mut *mut TemplateElement = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last: *mut *mut TemplateElement = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_7a01(
-            this as *mut allocator_TemplateElement_ptr,
-            __to_address_TemplateElement_ptr(*__first),
-            __to_address_TemplateElement_ptr(last),
-            __to_address_TemplateElement_ptr(new_begin),
-        );
+        __uninitialized_allocator_relocate_7a01(this as *mut allocator_TemplateElement_ptr, *__first, last, new_begin);
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -9332,9 +9113,9 @@ impl __split_buffer_size_layout_cfdf {
         let last: *mut *mut VariableDeclarator = (*__first).add(*__n);
         __uninitialized_allocator_relocate_3085(
             this as *mut allocator_VariableDeclarator_ptr,
-            __to_address_VariableDeclarator_ptr(*__first),
-            __to_address_VariableDeclarator_ptr(last),
-            __to_address_VariableDeclarator_ptr(new_begin),
+            *__first,
+            last,
+            new_begin,
         );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
@@ -9348,12 +9129,7 @@ impl __split_buffer_size_layout_331a {
     pub unsafe fn __relocate(this: *mut Self, __first: *mut *mut pair_d135, __n: *mut usize, __capacity: *mut usize) {
         let new_begin: *mut pair_d135 = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last: *mut pair_d135 = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_14c8(
-            this as *mut allocator_ab0e,
-            __to_address_a7ba(*__first),
-            __to_address_a7ba(last),
-            __to_address_a7ba(new_begin),
-        );
+        __uninitialized_allocator_relocate_14c8(this as *mut allocator_ab0e, *__first, last, new_begin);
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -9373,9 +9149,9 @@ impl __split_buffer_size_layout_7087 {
         let last: *mut pair_Slot_Statement_ptr = (*__first).add(*__n);
         __uninitialized_allocator_relocate_eceb(
             this as *mut allocator_pair_Slot_Statement_ptr,
-            __to_address_pair_Slot_Statement_ptr(*__first),
-            __to_address_pair_Slot_Statement_ptr(last),
-            __to_address_pair_Slot_Statement_ptr(new_begin),
+            *__first,
+            last,
+            new_begin,
         );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
@@ -9396,9 +9172,9 @@ impl __split_buffer_size_layout_b612 {
         let last: *mut pair_string_JsonValue = (*__first).add(*__n);
         __uninitialized_allocator_relocate_3c60(
             this as *mut allocator_pair_string_JsonValue,
-            __to_address_pair_string_JsonValue(*__first),
-            __to_address_pair_string_JsonValue(last),
-            __to_address_pair_string_JsonValue(new_begin),
+            *__first,
+            last,
+            new_begin,
         );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
@@ -9419,9 +9195,9 @@ impl __split_buffer_size_layout_982e {
         let last: *mut pair_string_view_bool = (*__first).add(*__n);
         __uninitialized_allocator_relocate_fdab(
             this as *mut allocator_pair_string_view_bool,
-            __to_address_pair_string_view_bool(*__first),
-            __to_address_pair_string_view_bool(last),
-            __to_address_pair_string_view_bool(new_begin),
+            *__first,
+            last,
+            new_begin,
         );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
@@ -9440,12 +9216,7 @@ impl __split_buffer_size_layout_5696 {
     ) {
         let new_begin: *mut pair_string_view_i32 = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last: *mut pair_string_view_i32 = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_7851(
-            this as *mut allocator_pair_string_view_i32,
-            __to_address_pair_string_view_i32(*__first),
-            __to_address_pair_string_view_i32(last),
-            __to_address_pair_string_view_i32(new_begin),
-        );
+        __uninitialized_allocator_relocate_7851(this as *mut allocator_pair_string_view_i32, *__first, last, new_begin);
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -9465,9 +9236,9 @@ impl __split_buffer_size_layout_7290 {
         let last: *mut pair_string_view_Expression_ptr = (*__first).add(*__n);
         __uninitialized_allocator_relocate_de40(
             this as *mut allocator_pair_string_view_Expression_ptr,
-            __to_address_pair_string_view_Expression_ptr(*__first),
-            __to_address_pair_string_view_Expression_ptr(last),
-            __to_address_pair_string_view_Expression_ptr(new_begin),
+            *__first,
+            last,
+            new_begin,
         );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
@@ -9486,12 +9257,7 @@ impl __split_buffer_size_layout_0165 {
     ) {
         let new_begin: *mut pair_u32_f64 = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last: *mut pair_u32_f64 = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_1cc0(
-            this as *mut allocator_pair_u32_f64,
-            __to_address_pair_u32_f64(*__first),
-            __to_address_pair_u32_f64(last),
-            __to_address_pair_u32_f64(new_begin),
-        );
+        __uninitialized_allocator_relocate_1cc0(this as *mut allocator_pair_u32_f64, *__first, last, new_begin);
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -9504,12 +9270,7 @@ impl __split_buffer_size_layout_8845 {
     pub unsafe fn __relocate(this: *mut Self, __first: *mut *mut ProgramPtr, __n: *mut usize, __capacity: *mut usize) {
         let new_begin: *mut ProgramPtr = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last: *mut ProgramPtr = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_954e(
-            this as *mut allocator_ProgramPtr,
-            __to_address_ProgramPtr(*__first),
-            __to_address_ProgramPtr(last),
-            __to_address_ProgramPtr(new_begin),
-        );
+        __uninitialized_allocator_relocate_954e(this as *mut allocator_ProgramPtr, *__first, last, new_begin);
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -9524,9 +9285,9 @@ impl __split_buffer_size_layout_b7b8 {
         let last: *mut thread = (*__first).add(*__n);
         __uninitialized_allocator_relocate_allocator_thread_thread_ptr(
             this as *mut allocator_thread,
-            __to_address_thread(*__first),
-            __to_address_thread(last),
-            __to_address_thread(new_begin),
+            *__first,
+            last,
+            new_begin,
         );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
@@ -9545,12 +9306,7 @@ impl __split_buffer_size_layout_29ac {
     ) {
         let new_begin: *mut unique_ptr_Generator = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last: *mut unique_ptr_Generator = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_1b2d(
-            this as *mut allocator_unique_ptr_Generator,
-            __to_address_unique_ptr_Generator(*__first),
-            __to_address_unique_ptr_Generator(last),
-            __to_address_unique_ptr_Generator(new_begin),
-        );
+        __uninitialized_allocator_relocate_1b2d(this as *mut allocator_unique_ptr_Generator, *__first, last, new_begin);
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -9568,12 +9324,7 @@ impl __split_buffer_size_layout_e771 {
     ) {
         let new_begin: *mut unique_ptr_Mutator = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last: *mut unique_ptr_Mutator = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_0648(
-            this as *mut allocator_unique_ptr_Mutator,
-            __to_address_unique_ptr_Mutator(*__first),
-            __to_address_unique_ptr_Mutator(last),
-            __to_address_unique_ptr_Mutator(new_begin),
-        );
+        __uninitialized_allocator_relocate_0648(this as *mut allocator_unique_ptr_Mutator, *__first, last, new_begin);
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -9591,12 +9342,7 @@ impl __split_buffer_size_layout_2a23 {
     ) {
         let new_begin: *mut unique_ptr_Reducer = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last: *mut unique_ptr_Reducer = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_9946(
-            this as *mut allocator_unique_ptr_Reducer,
-            __to_address_unique_ptr_Reducer(*__first),
-            __to_address_unique_ptr_Reducer(last),
-            __to_address_unique_ptr_Reducer(new_begin),
-        );
+        __uninitialized_allocator_relocate_9946(this as *mut allocator_unique_ptr_Reducer, *__first, last, new_begin);
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -9614,12 +9360,7 @@ impl __split_buffer_size_layout_c8be {
     ) {
         let new_begin: *mut unique_ptr_Worker = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last: *mut unique_ptr_Worker = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_e06e(
-            this as *mut allocator_unique_ptr_Worker,
-            __to_address_unique_ptr_Worker(*__first),
-            __to_address_unique_ptr_Worker(last),
-            __to_address_unique_ptr_Worker(new_begin),
-        );
+        __uninitialized_allocator_relocate_e06e(this as *mut allocator_unique_ptr_Worker, *__first, last, new_begin);
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -9639,9 +9380,9 @@ impl __split_buffer_size_layout_7b72 {
         let last: *mut vector_Expression_ptr = (*__first).add(*__n);
         __uninitialized_allocator_relocate_bbef(
             this as *mut allocator_vector_Expression_ptr,
-            __to_address_vector_Expression_ptr(*__first),
-            __to_address_vector_Expression_ptr(last),
-            __to_address_vector_Expression_ptr(new_begin),
+            *__first,
+            last,
+            new_begin,
         );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
@@ -9662,9 +9403,9 @@ impl __split_buffer_size_layout_114d {
         let last: *mut *mut vector_Statement_ptr = (*__first).add(*__n);
         __uninitialized_allocator_relocate_b83d(
             this as *mut allocator_vector_Statement_ptr_ptr,
-            __to_address_vector_Statement_ptr_ptr(*__first),
-            __to_address_vector_Statement_ptr_ptr(last),
-            __to_address_vector_Statement_ptr_ptr(new_begin),
+            *__first,
+            last,
+            new_begin,
         );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
@@ -9683,12 +9424,7 @@ impl __split_buffer_size_layout_5900 {
     ) {
         let new_begin: *mut vector_Statement_ptr = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last: *mut vector_Statement_ptr = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_8043(
-            this as *mut allocator_vector_Statement_ptr,
-            __to_address_vector_Statement_ptr(*__first),
-            __to_address_vector_Statement_ptr(last),
-            __to_address_vector_Statement_ptr(new_begin),
-        );
+        __uninitialized_allocator_relocate_8043(this as *mut allocator_vector_Statement_ptr, *__first, last, new_begin);
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -9706,12 +9442,7 @@ impl __split_buffer_size_layout_41bc {
     ) {
         let new_begin: *mut vector_usize = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last: *mut vector_usize = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_8c1d(
-            this as *mut allocator_vector_usize,
-            __to_address_vector_usize(*__first),
-            __to_address_vector_usize(last),
-            __to_address_vector_usize(new_begin),
-        );
+        __uninitialized_allocator_relocate_8c1d(this as *mut allocator_vector_usize, *__first, last, new_begin);
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -9734,9 +9465,9 @@ impl __split_buffer_size_layout_344a {
         // buffer in a valid state.
         __uninitialized_allocator_relocate_allocator_JsType_JsType_ptr(
             this as *mut allocator_JsType,
-            __to_address_JsType(__pivot),
-            __to_address_JsType(last),
-            __to_address_JsType(Self::end(this)),
+            __pivot,
+            last,
+            Self::end(this),
         );
         let relocated_so_far: isize = rt::ptr_diff(last, __pivot);
         (*this).__size_ = (*this).__size_.wrapping_add(relocated_so_far as usize);
@@ -9744,9 +9475,9 @@ impl __split_buffer_size_layout_344a {
         let new_begin: *mut JsType = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         __uninitialized_allocator_relocate_allocator_JsType_JsType_ptr(
             this as *mut allocator_JsType,
-            __to_address_JsType(*__first),
-            __to_address_JsType(__pivot),
-            __to_address_JsType(new_begin),
+            *__first,
+            __pivot,
+            new_begin,
         );
         (*this).__begin_ = new_begin;
         (*this).__size_ = (*this).__size_.wrapping_add(*__n);
@@ -9772,9 +9503,9 @@ impl __split_buffer_size_layout_87be {
         // buffer in a valid state.
         __uninitialized_allocator_relocate_allocator_Variable_Variable_ptr(
             this as *mut allocator_Variable,
-            __to_address_Variable(__pivot),
-            __to_address_Variable(last),
-            __to_address_Variable(Self::end(this)),
+            __pivot,
+            last,
+            Self::end(this),
         );
         let relocated_so_far: isize = rt::ptr_diff(last, __pivot);
         (*this).__size_ = (*this).__size_.wrapping_add(relocated_so_far as usize);
@@ -9782,9 +9513,9 @@ impl __split_buffer_size_layout_87be {
         let new_begin: *mut Variable = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         __uninitialized_allocator_relocate_allocator_Variable_Variable_ptr(
             this as *mut allocator_Variable,
-            __to_address_Variable(*__first),
-            __to_address_Variable(__pivot),
-            __to_address_Variable(new_begin),
+            *__first,
+            __pivot,
+            new_begin,
         );
         (*this).__begin_ = new_begin;
         (*this).__size_ = (*this).__size_.wrapping_add(*__n);
@@ -9810,9 +9541,9 @@ impl __split_buffer_size_layout_ae06 {
         // buffer in a valid state.
         __uninitialized_allocator_relocate_allocator_WasmType_WasmType_ptr(
             this as *mut allocator_WasmType,
-            __to_address_WasmType(__pivot),
-            __to_address_WasmType(last),
-            __to_address_WasmType(Self::end(this)),
+            __pivot,
+            last,
+            Self::end(this),
         );
         let relocated_so_far: isize = rt::ptr_diff(last, __pivot);
         (*this).__size_ = (*this).__size_.wrapping_add(relocated_so_far as usize);
@@ -9820,9 +9551,9 @@ impl __split_buffer_size_layout_ae06 {
         let new_begin: *mut WasmType = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         __uninitialized_allocator_relocate_allocator_WasmType_WasmType_ptr(
             this as *mut allocator_WasmType,
-            __to_address_WasmType(*__first),
-            __to_address_WasmType(__pivot),
-            __to_address_WasmType(new_begin),
+            *__first,
+            __pivot,
+            new_begin,
         );
         (*this).__begin_ = new_begin;
         (*this).__size_ = (*this).__size_.wrapping_add(*__n);
@@ -9846,22 +9577,12 @@ impl __split_buffer_size_layout_5f25 {
         let last: *mut *mut Expression = (*__first).add(*__n);
         // We relocate elements in reverse order to ensure that a throwing relocation operation leaves the
         // buffer in a valid state.
-        __uninitialized_allocator_relocate_213b(
-            this as *mut allocator_Expression_ptr,
-            __to_address_Expression_ptr(__pivot),
-            __to_address_Expression_ptr(last),
-            __to_address_Expression_ptr(Self::end(this)),
-        );
+        __uninitialized_allocator_relocate_213b(this as *mut allocator_Expression_ptr, __pivot, last, Self::end(this));
         let relocated_so_far: isize = rt::ptr_diff(last, __pivot);
         (*this).__size_ = (*this).__size_.wrapping_add(relocated_so_far as usize);
         *__n = (*__n).wrapping_sub(relocated_so_far as usize);
         let new_begin: *mut *mut Expression = (*this).__begin_.offset((*__n as isize).wrapping_neg());
-        __uninitialized_allocator_relocate_213b(
-            this as *mut allocator_Expression_ptr,
-            __to_address_Expression_ptr(*__first),
-            __to_address_Expression_ptr(__pivot),
-            __to_address_Expression_ptr(new_begin),
-        );
+        __uninitialized_allocator_relocate_213b(this as *mut allocator_Expression_ptr, *__first, __pivot, new_begin);
         (*this).__begin_ = new_begin;
         (*this).__size_ = (*this).__size_.wrapping_add(*__n);
         *__n = 0;
@@ -9886,9 +9607,9 @@ impl __split_buffer_size_layout_bb28 {
         // buffer in a valid state.
         __uninitialized_allocator_relocate_allocator_Node_ptr_Node_ptr_ptr(
             this as *mut allocator_Node_ptr,
-            __to_address_Node_ptr(__pivot),
-            __to_address_Node_ptr(last),
-            __to_address_Node_ptr(Self::end(this)),
+            __pivot,
+            last,
+            Self::end(this),
         );
         let relocated_so_far: isize = rt::ptr_diff(last, __pivot);
         (*this).__size_ = (*this).__size_.wrapping_add(relocated_so_far as usize);
@@ -9896,9 +9617,9 @@ impl __split_buffer_size_layout_bb28 {
         let new_begin: *mut *mut Node = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         __uninitialized_allocator_relocate_allocator_Node_ptr_Node_ptr_ptr(
             this as *mut allocator_Node_ptr,
-            __to_address_Node_ptr(*__first),
-            __to_address_Node_ptr(__pivot),
-            __to_address_Node_ptr(new_begin),
+            *__first,
+            __pivot,
+            new_begin,
         );
         (*this).__begin_ = new_begin;
         (*this).__size_ = (*this).__size_.wrapping_add(*__n);
@@ -9922,22 +9643,12 @@ impl __split_buffer_size_layout_7e84 {
         let last: *mut *mut Statement = (*__first).add(*__n);
         // We relocate elements in reverse order to ensure that a throwing relocation operation leaves the
         // buffer in a valid state.
-        __uninitialized_allocator_relocate_a3ae(
-            this as *mut allocator_Statement_ptr,
-            __to_address_Statement_ptr(__pivot),
-            __to_address_Statement_ptr(last),
-            __to_address_Statement_ptr(Self::end(this)),
-        );
+        __uninitialized_allocator_relocate_a3ae(this as *mut allocator_Statement_ptr, __pivot, last, Self::end(this));
         let relocated_so_far: isize = rt::ptr_diff(last, __pivot);
         (*this).__size_ = (*this).__size_.wrapping_add(relocated_so_far as usize);
         *__n = (*__n).wrapping_sub(relocated_so_far as usize);
         let new_begin: *mut *mut Statement = (*this).__begin_.offset((*__n as isize).wrapping_neg());
-        __uninitialized_allocator_relocate_a3ae(
-            this as *mut allocator_Statement_ptr,
-            __to_address_Statement_ptr(*__first),
-            __to_address_Statement_ptr(__pivot),
-            __to_address_Statement_ptr(new_begin),
-        );
+        __uninitialized_allocator_relocate_a3ae(this as *mut allocator_Statement_ptr, *__first, __pivot, new_begin);
         (*this).__begin_ = new_begin;
         (*this).__size_ = (*this).__size_.wrapping_add(*__n);
         *__n = 0;
@@ -9960,22 +9671,12 @@ impl __split_buffer_size_layout_cb09 {
         let last: *mut *mut SwitchCase = (*__first).add(*__n);
         // We relocate elements in reverse order to ensure that a throwing relocation operation leaves the
         // buffer in a valid state.
-        __uninitialized_allocator_relocate_d8a6(
-            this as *mut allocator_SwitchCase_ptr,
-            __to_address_SwitchCase_ptr(__pivot),
-            __to_address_SwitchCase_ptr(last),
-            __to_address_SwitchCase_ptr(Self::end(this)),
-        );
+        __uninitialized_allocator_relocate_d8a6(this as *mut allocator_SwitchCase_ptr, __pivot, last, Self::end(this));
         let relocated_so_far: isize = rt::ptr_diff(last, __pivot);
         (*this).__size_ = (*this).__size_.wrapping_add(relocated_so_far as usize);
         *__n = (*__n).wrapping_sub(relocated_so_far as usize);
         let new_begin: *mut *mut SwitchCase = (*this).__begin_.offset((*__n as isize).wrapping_neg());
-        __uninitialized_allocator_relocate_d8a6(
-            this as *mut allocator_SwitchCase_ptr,
-            __to_address_SwitchCase_ptr(*__first),
-            __to_address_SwitchCase_ptr(__pivot),
-            __to_address_SwitchCase_ptr(new_begin),
-        );
+        __uninitialized_allocator_relocate_d8a6(this as *mut allocator_SwitchCase_ptr, *__first, __pivot, new_begin);
         (*this).__begin_ = new_begin;
         (*this).__size_ = (*this).__size_.wrapping_add(*__n);
         *__n = 0;
@@ -10000,9 +9701,9 @@ impl __split_buffer_size_layout_cfdf {
         // buffer in a valid state.
         __uninitialized_allocator_relocate_3085(
             this as *mut allocator_VariableDeclarator_ptr,
-            __to_address_VariableDeclarator_ptr(__pivot),
-            __to_address_VariableDeclarator_ptr(last),
-            __to_address_VariableDeclarator_ptr(Self::end(this)),
+            __pivot,
+            last,
+            Self::end(this),
         );
         let relocated_so_far: isize = rt::ptr_diff(last, __pivot);
         (*this).__size_ = (*this).__size_.wrapping_add(relocated_so_far as usize);
@@ -10010,9 +9711,9 @@ impl __split_buffer_size_layout_cfdf {
         let new_begin: *mut *mut VariableDeclarator = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         __uninitialized_allocator_relocate_3085(
             this as *mut allocator_VariableDeclarator_ptr,
-            __to_address_VariableDeclarator_ptr(*__first),
-            __to_address_VariableDeclarator_ptr(__pivot),
-            __to_address_VariableDeclarator_ptr(new_begin),
+            *__first,
+            __pivot,
+            new_begin,
         );
         (*this).__begin_ = new_begin;
         (*this).__size_ = (*this).__size_.wrapping_add(*__n);
@@ -10038,9 +9739,9 @@ impl __split_buffer_size_layout_9521 {
         // buffer in a valid state.
         __uninitialized_allocator_relocate_allocator_u32_u32_ptr(
             this as *mut allocator_u32,
-            __to_address_u32(__pivot),
-            __to_address_u32(last),
-            __to_address_u32(Self::end(this)),
+            __pivot,
+            last,
+            Self::end(this),
         );
         let relocated_so_far: isize = rt::ptr_diff(last, __pivot);
         (*this).__size_ = (*this).__size_.wrapping_add(relocated_so_far as usize);
@@ -10048,9 +9749,9 @@ impl __split_buffer_size_layout_9521 {
         let new_begin: *mut u32 = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         __uninitialized_allocator_relocate_allocator_u32_u32_ptr(
             this as *mut allocator_u32,
-            __to_address_u32(*__first),
-            __to_address_u32(__pivot),
-            __to_address_u32(new_begin),
+            *__first,
+            __pivot,
+            new_begin,
         );
         (*this).__begin_ = new_begin;
         (*this).__size_ = (*this).__size_.wrapping_add(*__n);
@@ -10076,9 +9777,9 @@ impl __split_buffer_size_layout_9e88 {
         // buffer in a valid state.
         __uninitialized_allocator_relocate_allocator_usize_usize_ptr(
             this as *mut allocator_usize,
-            __to_address_usize(__pivot),
-            __to_address_usize(last),
-            __to_address_usize(Self::__Cr_end_33f47(this)),
+            __pivot,
+            last,
+            Self::__Cr_end_33f47(this),
         );
         let relocated_so_far: isize = rt::ptr_diff(last, __pivot);
         (*this).__size_ = (*this).__size_.wrapping_add(relocated_so_far as usize);
@@ -10086,9 +9787,9 @@ impl __split_buffer_size_layout_9e88 {
         let new_begin: *mut usize = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         __uninitialized_allocator_relocate_allocator_usize_usize_ptr(
             this as *mut allocator_usize,
-            __to_address_usize(*__first),
-            __to_address_usize(__pivot),
-            __to_address_usize(new_begin),
+            *__first,
+            __pivot,
+            new_begin,
         );
         (*this).__begin_ = new_begin;
         (*this).__size_ = (*this).__size_.wrapping_add(*__n);
@@ -13167,7 +12868,7 @@ impl __split_buffer_Statement_ptr_0980 {
         while tx.__pos_ != tx.__end_ {
             allocator_traits_allocator_Statement_ptr::construct_Statement_ptr_0(
                 *__split_buffer_size_layout_7e84::__get_allocator(this as *mut __split_buffer_size_layout_7e84),
-                __to_address_Statement_ptr(tx.__pos_),
+                tx.__pos_,
             );
             tx.__pos_ = tx.__pos_.add(1);
         }
@@ -13190,7 +12891,7 @@ impl __split_buffer_Binding_ptr_04d1 {
         );
         let ___tx = rt::guard(&raw mut tx);
         while tx.__pos_ != tx.__end_ {
-            allocator_traits_allocator_Binding_ptr::__Cr_construct_Binding_ptr_Binding_ptr_ref_0_allocator_Binding_ptr_ref_Binding_ptr_ptr_Bindi_e3398(*__split_buffer_size_layout_ad73::__get_allocator(this as *mut __split_buffer_size_layout_ad73), __to_address_Binding_ptr(tx.__pos_), *__x);
+            allocator_traits_allocator_Binding_ptr::__Cr_construct_Binding_ptr_Binding_ptr_ref_0_allocator_Binding_ptr_ref_Binding_ptr_ptr_Bindi_e3398(*__split_buffer_size_layout_ad73::__get_allocator(this as *mut __split_buffer_size_layout_ad73), tx.__pos_, *__x);
             tx.__pos_ = tx.__pos_.add(1);
         }
     }
@@ -13206,7 +12907,7 @@ impl __split_buffer_Node_ptr_19c8 {
         );
         let ___tx = rt::guard(&raw mut tx);
         while tx.__pos_ != tx.__end_ {
-            allocator_traits_allocator_Node_ptr::__Cr_construct_Node_ptr_Node_ptr_ref_0_allocator_Node_ptr_ref_Node_ptr_ptr_Node_ptr_re_15d3f(*__split_buffer_size_layout_bb28::__get_allocator(this as *mut __split_buffer_size_layout_bb28), __to_address_Node_ptr(tx.__pos_), *__x);
+            allocator_traits_allocator_Node_ptr::__Cr_construct_Node_ptr_Node_ptr_ref_0_allocator_Node_ptr_ref_Node_ptr_ptr_Node_ptr_re_15d3f(*__split_buffer_size_layout_bb28::__get_allocator(this as *mut __split_buffer_size_layout_bb28), tx.__pos_, *__x);
             tx.__pos_ = tx.__pos_.add(1);
         }
     }
@@ -13222,7 +12923,7 @@ impl __split_buffer_Scope_ptr_f980 {
         );
         let ___tx = rt::guard(&raw mut tx);
         while tx.__pos_ != tx.__end_ {
-            allocator_traits_allocator_Scope_ptr::__Cr_construct_Scope_ptr_Scope_ptr_ref_0_allocator_Scope_ptr_ref_Scope_ptr_ptr_Scope_ptr_3733d(*__split_buffer_size_layout_4457::__get_allocator(this as *mut __split_buffer_size_layout_4457), __to_address_Scope_ptr(tx.__pos_), *__x);
+            allocator_traits_allocator_Scope_ptr::__Cr_construct_Scope_ptr_Scope_ptr_ref_0_allocator_Scope_ptr_ref_Scope_ptr_ptr_Scope_ptr_3733d(*__split_buffer_size_layout_4457::__get_allocator(this as *mut __split_buffer_size_layout_4457), tx.__pos_, *__x);
             tx.__pos_ = tx.__pos_.add(1);
         }
     }
@@ -13240,7 +12941,7 @@ impl __split_buffer_u16_4e0e {
         while tx.__pos_ != tx.__end_ {
             __Cr_allocator_traits_allocator_u16_78224::construct_u16_u16_ref_0(
                 *__split_buffer_size_layout_f5d6::__get_allocator(this as *mut __split_buffer_size_layout_f5d6),
-                __Cr___to_address_u16_u16_ptr_141_82f08(tx.__pos_),
+                tx.__pos_,
                 *__x,
             );
             tx.__pos_ = tx.__pos_.add(1);
@@ -13404,7 +13105,7 @@ impl __split_buffer_JsType_b5a1 {
         );
         let ___tx = rt::guard(&raw mut tx);
         while tx.__pos_ != tx.__end_ {
-            allocator_traits_allocator_JsType::__Cr_construct_JsType_JsType_ref_0_allocator_JsType_ref_JsType_ptr_JsType_ref_361_d2419(*__split_buffer_size_layout_344a::__get_allocator(this as *mut __split_buffer_size_layout_344a), __to_address_JsType(tx.__pos_), *__first.op_deref());
+            allocator_traits_allocator_JsType::__Cr_construct_JsType_JsType_ref_0_allocator_JsType_ref_JsType_ptr_JsType_ref_361_d2419(*__split_buffer_size_layout_344a::__get_allocator(this as *mut __split_buffer_size_layout_344a), tx.__pos_, *__first.op_deref());
             tx.__pos_ = tx.__pos_.add(1);
             __wrap_iter_JsType_ptr::op_inc(&raw mut __first);
         }
@@ -13427,7 +13128,7 @@ impl __split_buffer_Variable_e2cb {
         while tx.__pos_ != tx.__end_ {
             allocator_traits_allocator_Variable::construct_Variable_Variable_0(
                 *__split_buffer_size_layout_87be::__get_allocator(this as *mut __split_buffer_size_layout_87be),
-                __to_address_Variable(tx.__pos_),
+                tx.__pos_,
                 move_iterator_Variable_ptr::op_deref(&raw const __first),
             );
             tx.__pos_ = tx.__pos_.add(1);
@@ -13450,7 +13151,7 @@ impl __split_buffer_WasmType_95fc {
         );
         let ___tx = rt::guard(&raw mut tx);
         while tx.__pos_ != tx.__end_ {
-            allocator_traits_allocator_WasmType::__Cr_construct_WasmType_WasmType_ref_0_allocator_WasmType_ref_WasmType_ptr_WasmType_re_04731(*__split_buffer_size_layout_ae06::__get_allocator(this as *mut __split_buffer_size_layout_ae06), __to_address_WasmType(tx.__pos_), *__first.op_deref());
+            allocator_traits_allocator_WasmType::__Cr_construct_WasmType_WasmType_ref_0_allocator_WasmType_ref_WasmType_ptr_WasmType_re_04731(*__split_buffer_size_layout_ae06::__get_allocator(this as *mut __split_buffer_size_layout_ae06), tx.__pos_, *__first.op_deref());
             tx.__pos_ = tx.__pos_.add(1);
             __wrap_iter_WasmType_ptr::op_inc(&raw mut __first);
         }
@@ -13473,7 +13174,7 @@ impl __split_buffer_Binding_ptr_da25 {
         while tx.__pos_ != tx.__end_ {
             allocator_traits_allocator_Binding_ptr::construct_Binding_ptr_Binding_ptr_0(
                 *__split_buffer_pointer_layout_7672::__get_allocator(this as *mut __split_buffer_pointer_layout_7672),
-                __to_address_Binding_ptr(tx.__pos_),
+                tx.__pos_,
                 *move_iterator_Binding_ptr_ptr::op_deref(&raw const __first),
             );
             tx.__pos_ = tx.__pos_.add(1);
@@ -13498,7 +13199,7 @@ impl __split_buffer_Expression_ptr_fe4e {
         while tx.__pos_ != tx.__end_ {
             allocator_traits_allocator_Expression_ptr::construct_Expression_ptr_a39e(
                 *__split_buffer_size_layout_5f25::__get_allocator(this as *mut __split_buffer_size_layout_5f25),
-                __to_address_Expression_ptr(tx.__pos_),
+                tx.__pos_,
                 *__first.op_deref(),
             );
             tx.__pos_ = tx.__pos_.add(1);
@@ -13521,7 +13222,7 @@ impl __split_buffer_Expression_ptr_fe4e {
         while tx.__pos_ != tx.__end_ {
             allocator_traits_allocator_Expression_ptr::construct_Expression_ptr_Expression_ptr_0(
                 *__split_buffer_size_layout_5f25::__get_allocator(this as *mut __split_buffer_size_layout_5f25),
-                __to_address_Expression_ptr(tx.__pos_),
+                tx.__pos_,
                 *move_iterator_Expression_ptr_ptr::op_deref(&raw const __first),
             );
             tx.__pos_ = tx.__pos_.add(1);
@@ -13544,7 +13245,7 @@ impl __split_buffer_Node_ptr_19c8 {
         );
         let ___tx = rt::guard(&raw mut tx);
         while tx.__pos_ != tx.__end_ {
-            allocator_traits_allocator_Node_ptr::__Cr_construct_Node_ptr_Node_ptr_ref_0_allocator_Node_ptr_ref_Node_ptr_ptr_Node_ptr_re_3cf13(*__split_buffer_size_layout_bb28::__get_allocator(this as *mut __split_buffer_size_layout_bb28), __to_address_Node_ptr(tx.__pos_), *__first.op_deref());
+            allocator_traits_allocator_Node_ptr::__Cr_construct_Node_ptr_Node_ptr_ref_0_allocator_Node_ptr_ref_Node_ptr_ptr_Node_ptr_re_3cf13(*__split_buffer_size_layout_bb28::__get_allocator(this as *mut __split_buffer_size_layout_bb28), tx.__pos_, *__first.op_deref());
             tx.__pos_ = tx.__pos_.add(1);
             __wrap_iter_Node_ptr_ptr::op_inc(&raw mut __first);
         }
@@ -13565,7 +13266,7 @@ impl __split_buffer_Node_ptr_19c8 {
         while tx.__pos_ != tx.__end_ {
             allocator_traits_allocator_Node_ptr::construct_Node_ptr_Node_ptr_0(
                 *__split_buffer_size_layout_bb28::__get_allocator(this as *mut __split_buffer_size_layout_bb28),
-                __to_address_Node_ptr(tx.__pos_),
+                tx.__pos_,
                 *move_iterator_Node_ptr_ptr::op_deref(&raw const __first),
             );
             tx.__pos_ = tx.__pos_.add(1);
@@ -13590,7 +13291,7 @@ impl __split_buffer_Scope_ptr_1b29 {
         while tx.__pos_ != tx.__end_ {
             allocator_traits_allocator_Scope_ptr::construct_Scope_ptr_Scope_ptr_0(
                 *__split_buffer_pointer_layout_2e45::__get_allocator(this as *mut __split_buffer_pointer_layout_2e45),
-                __to_address_Scope_ptr(tx.__pos_),
+                tx.__pos_,
                 *move_iterator_Scope_ptr_ptr::op_deref(&raw const __first),
             );
             tx.__pos_ = tx.__pos_.add(1);
@@ -13615,7 +13316,7 @@ impl __split_buffer_Statement_ptr_0980 {
         while tx.__pos_ != tx.__end_ {
             allocator_traits_allocator_Statement_ptr::construct_Statement_ptr_8845(
                 *__split_buffer_size_layout_7e84::__get_allocator(this as *mut __split_buffer_size_layout_7e84),
-                __to_address_Statement_ptr(tx.__pos_),
+                tx.__pos_,
                 *__first.op_deref(),
             );
             tx.__pos_ = tx.__pos_.add(1);
@@ -13638,7 +13339,7 @@ impl __split_buffer_Statement_ptr_0980 {
         while tx.__pos_ != tx.__end_ {
             allocator_traits_allocator_Statement_ptr::construct_Statement_ptr_abc2(
                 *__split_buffer_size_layout_7e84::__get_allocator(this as *mut __split_buffer_size_layout_7e84),
-                __to_address_Statement_ptr(tx.__pos_),
+                tx.__pos_,
                 *__first.op_deref(),
             );
             tx.__pos_ = tx.__pos_.add(1);
@@ -13661,7 +13362,7 @@ impl __split_buffer_Statement_ptr_0980 {
         while tx.__pos_ != tx.__end_ {
             allocator_traits_allocator_Statement_ptr::construct_Statement_ptr_Statement_ptr_0(
                 *__split_buffer_size_layout_7e84::__get_allocator(this as *mut __split_buffer_size_layout_7e84),
-                __to_address_Statement_ptr(tx.__pos_),
+                tx.__pos_,
                 *move_iterator_Statement_ptr_ptr::op_deref(&raw const __first),
             );
             tx.__pos_ = tx.__pos_.add(1);
@@ -13686,7 +13387,7 @@ impl __split_buffer_SwitchCase_ptr_0ac0 {
         while tx.__pos_ != tx.__end_ {
             allocator_traits_allocator_SwitchCase_ptr::construct_SwitchCase_ptr_235e(
                 *__split_buffer_size_layout_cb09::__get_allocator(this as *mut __split_buffer_size_layout_cb09),
-                __to_address_SwitchCase_ptr(tx.__pos_),
+                tx.__pos_,
                 *__first.op_deref(),
             );
             tx.__pos_ = tx.__pos_.add(1);
@@ -13709,7 +13410,7 @@ impl __split_buffer_SwitchCase_ptr_0ac0 {
         while tx.__pos_ != tx.__end_ {
             allocator_traits_allocator_SwitchCase_ptr::construct_SwitchCase_ptr_SwitchCase_ptr_0(
                 *__split_buffer_size_layout_cb09::__get_allocator(this as *mut __split_buffer_size_layout_cb09),
-                __to_address_SwitchCase_ptr(tx.__pos_),
+                tx.__pos_,
                 *move_iterator_SwitchCase_ptr_ptr::op_deref(&raw const __first),
             );
             tx.__pos_ = tx.__pos_.add(1);
@@ -13734,7 +13435,7 @@ impl __split_buffer_90fa {
         while tx.__pos_ != tx.__end_ {
             allocator_traits_allocator_VariableDeclarator_ptr::construct_c217(
                 *__split_buffer_size_layout_cfdf::__get_allocator(this as *mut __split_buffer_size_layout_cfdf),
-                __to_address_VariableDeclarator_ptr(tx.__pos_),
+                tx.__pos_,
                 *__first.op_deref(),
             );
             tx.__pos_ = tx.__pos_.add(1);
@@ -13753,7 +13454,7 @@ impl __split_buffer_string_ptr_3201 {
         let mut tx = __split_buffer_string_ptr_3201__ConstructTransaction::__Cr_new___split_buffer_string_ptr_3201_ptr_string_ptr_p_0d0f6(this, __split_buffer_pointer_layout_1e63::__Cr_end_b888b(this as *mut __split_buffer_pointer_layout_1e63), __n);
         let ___tx = rt::guard(&raw mut tx);
         while tx.__pos_ != tx.__end_ {
-            allocator_traits_allocator_string_ptr::__Cr_construct_string_ptr_string_ptr_0_allocator_string_ptr_ref_string_ptr_ptr_string__f0c32(*__split_buffer_pointer_layout_1e63::__Cr___get_allocator_0a5ac(this as *mut __split_buffer_pointer_layout_1e63), __to_address_string_ptr(tx.__pos_), *move_iterator_string_ptr_ptr::__Cr_op_deref_const_5c573(&raw const __first));
+            allocator_traits_allocator_string_ptr::__Cr_construct_string_ptr_string_ptr_0_allocator_string_ptr_ref_string_ptr_ptr_string__f0c32(*__split_buffer_pointer_layout_1e63::__Cr___get_allocator_0a5ac(this as *mut __split_buffer_pointer_layout_1e63), tx.__pos_, *move_iterator_string_ptr_ptr::__Cr_op_deref_const_5c573(&raw const __first));
             tx.__pos_ = tx.__pos_.add(1);
             move_iterator_string_ptr_ptr::__Cr_op_inc_ee0c2(&raw mut __first);
         }
@@ -13770,7 +13471,7 @@ impl __split_buffer_string_a8b6 {
         let mut tx = __split_buffer_string_a8b6__ConstructTransaction::__Cr_new___split_buffer_string_a8b6_ptr_string_ptr_usize_d106b(this, __split_buffer_size_layout_fe78::__Cr_end_73f61(this as *mut __split_buffer_size_layout_fe78), __n);
         let ___tx = rt::guard(&raw mut tx);
         while tx.__pos_ != tx.__end_ {
-            allocator_traits_allocator_string::__Cr_construct_string_string_ref_0_allocator_string_ref_string_ptr_string_ref_361_14228(*__split_buffer_size_layout_fe78::__Cr___get_allocator_350d1(this as *mut __split_buffer_size_layout_fe78), __to_address_string(tx.__pos_), __first.__Cr_op_deref_const_9c544());
+            allocator_traits_allocator_string::__Cr_construct_string_string_ref_0_allocator_string_ref_string_ptr_string_ref_361_14228(*__split_buffer_size_layout_fe78::__Cr___get_allocator_350d1(this as *mut __split_buffer_size_layout_fe78), tx.__pos_, __first.__Cr_op_deref_const_9c544());
             tx.__pos_ = tx.__pos_.add(1);
             __wrap_iter_const_string_ptr::op_inc(&raw mut __first);
         }
@@ -13785,7 +13486,7 @@ impl __split_buffer_string_a8b6 {
         let mut tx = __split_buffer_string_a8b6__ConstructTransaction::__Cr_new___split_buffer_string_a8b6_ptr_string_ptr_usize_d106b(this, __split_buffer_size_layout_fe78::__Cr_end_73f61(this as *mut __split_buffer_size_layout_fe78), __n);
         let ___tx = rt::guard(&raw mut tx);
         while tx.__pos_ != tx.__end_ {
-            allocator_traits_allocator_string::__Cr_construct_string_string_ref_0_allocator_string_ref_string_ptr_string_ref_361_19ab0(*__split_buffer_size_layout_fe78::__Cr___get_allocator_350d1(this as *mut __split_buffer_size_layout_fe78), __to_address_string(tx.__pos_), __first.__Cr_op_deref_const_52dff());
+            allocator_traits_allocator_string::__Cr_construct_string_string_ref_0_allocator_string_ref_string_ptr_string_ref_361_19ab0(*__split_buffer_size_layout_fe78::__Cr___get_allocator_350d1(this as *mut __split_buffer_size_layout_fe78), tx.__pos_, __first.__Cr_op_deref_const_52dff());
             tx.__pos_ = tx.__pos_.add(1);
             __wrap_iter_string_ptr::__Cr_op_inc_949d8(&raw mut __first);
         }
@@ -13808,7 +13509,7 @@ impl __split_buffer_055f {
         while tx.__pos_ != tx.__end_ {
             allocator_traits_allocator_vector_ArgSpec_ptr::construct_0e5a(
                 *__split_buffer_pointer_layout_6586::__get_allocator(this as *mut __split_buffer_pointer_layout_6586),
-                __to_address_vector_ArgSpec_ptr(tx.__pos_),
+                tx.__pos_,
                 *move_iterator_vector_ArgSpec_ptr_ptr::op_deref(&raw const __first),
             );
             tx.__pos_ = tx.__pos_.add(1);
@@ -13833,7 +13534,7 @@ impl __split_buffer_u32_a8d9 {
         while tx.__pos_ != tx.__end_ {
             allocator_traits_allocator_u32::__Cr_construct_u32_u32_ref_0_allocator_u32_ref_u32_ptr_u32_ref_361_28b4d(
                 *__split_buffer_size_layout_9521::__get_allocator(this as *mut __split_buffer_size_layout_9521),
-                __to_address_u32(tx.__pos_),
+                tx.__pos_,
                 *__first.op_deref(),
             );
             tx.__pos_ = tx.__pos_.add(1);
@@ -13860,7 +13561,7 @@ impl __split_buffer_usize_3b9e {
                 *__split_buffer_size_layout_9e88::__Cr___get_allocator_6bdbd(
                     this as *mut __split_buffer_size_layout_9e88,
                 ),
-                __to_address_usize(tx.__pos_),
+                tx.__pos_,
                 *move_iterator_usize_ptr::op_deref(&raw const __first),
             );
             tx.__pos_ = tx.__pos_.add(1);
@@ -14052,7 +13753,7 @@ impl __split_buffer_Hit_883f {
             end = end.sub(1);
             allocator_traits_allocator_Hit::destroy_Hit_0(
                 *__split_buffer_size_layout_54be::__get_allocator(this as *mut __split_buffer_size_layout_54be),
-                __to_address_Hit(end),
+                end,
             );
         }
         __split_buffer_size_layout_54be::__set_sentinel(this as *mut __split_buffer_size_layout_54be, end);
@@ -14098,7 +13799,7 @@ impl __split_buffer_Rule_a08e {
             end = end.sub(1);
             allocator_traits_allocator_Rule::destroy_Rule_0(
                 *__split_buffer_size_layout_adc0::__get_allocator(this as *mut __split_buffer_size_layout_adc0),
-                __to_address_Rule(end),
+                end,
             );
         }
         __split_buffer_size_layout_adc0::__set_sentinel(this as *mut __split_buffer_size_layout_adc0, end);
@@ -14164,7 +13865,7 @@ impl __split_buffer_BuiltinGlobal_40b5 {
             end = end.sub(1);
             allocator_traits_allocator_BuiltinGlobal::destroy_BuiltinGlobal_0(
                 *__split_buffer_size_layout_ac33::__get_allocator(this as *mut __split_buffer_size_layout_ac33),
-                __to_address_BuiltinGlobal(end),
+                end,
             );
         }
         __split_buffer_size_layout_ac33::__set_sentinel(this as *mut __split_buffer_size_layout_ac33, end);
@@ -14180,7 +13881,7 @@ impl __split_buffer_BuiltinType_b7db {
             end = end.sub(1);
             allocator_traits_allocator_BuiltinType::destroy_BuiltinType_0(
                 *__split_buffer_size_layout_7f9a::__get_allocator(this as *mut __split_buffer_size_layout_7f9a),
-                __to_address_BuiltinType(end),
+                end,
             );
         }
         __split_buffer_size_layout_7f9a::__set_sentinel(this as *mut __split_buffer_size_layout_7f9a, end);
@@ -14240,7 +13941,7 @@ impl __split_buffer_DiscoveredApi_90db {
             end = end.sub(1);
             allocator_traits_allocator_DiscoveredApi::destroy_DiscoveredApi_0(
                 *__split_buffer_size_layout_5f45::__get_allocator(this as *mut __split_buffer_size_layout_5f45),
-                __to_address_DiscoveredApi(end),
+                end,
             );
         }
         __split_buffer_size_layout_5f45::__set_sentinel(this as *mut __split_buffer_size_layout_5f45, end);
@@ -14266,7 +13967,7 @@ impl __split_buffer_EnumList_8202 {
             end = end.sub(1);
             allocator_traits_allocator_EnumList::destroy_EnumList_0(
                 *__split_buffer_size_layout_fee3::__get_allocator(this as *mut __split_buffer_size_layout_fee3),
-                __to_address_EnumList(end),
+                end,
             );
         }
         __split_buffer_size_layout_fee3::__set_sentinel(this as *mut __split_buffer_size_layout_fee3, end);
@@ -14296,7 +13997,7 @@ impl __split_buffer_ExploreArg_21f7 {
             end = end.sub(1);
             allocator_traits_allocator_ExploreArg::destroy_ExploreArg_0(
                 *__split_buffer_size_layout_6685::__get_allocator(this as *mut __split_buffer_size_layout_6685),
-                __to_address_ExploreArg(end),
+                end,
             );
         }
         __split_buffer_size_layout_6685::__set_sentinel(this as *mut __split_buffer_size_layout_6685, end);
@@ -14312,7 +14013,7 @@ impl __split_buffer_ExploreProbe_039b {
             end = end.sub(1);
             allocator_traits_allocator_ExploreProbe::destroy_ExploreProbe_0(
                 *__split_buffer_size_layout_42d0::__get_allocator(this as *mut __split_buffer_size_layout_42d0),
-                __to_address_ExploreProbe(end),
+                end,
             );
         }
         __split_buffer_size_layout_42d0::__set_sentinel(this as *mut __split_buffer_size_layout_42d0, end);
@@ -14332,7 +14033,7 @@ impl __split_buffer_TargetFlagEntry_6e3e {
             end = end.sub(1);
             allocator_traits_allocator_TargetFlagEntry::destroy_TargetFlagEntry_0(
                 *__split_buffer_size_layout_750e::__get_allocator(this as *mut __split_buffer_size_layout_750e),
-                __to_address_TargetFlagEntry(end),
+                end,
             );
         }
         __split_buffer_size_layout_750e::__set_sentinel(this as *mut __split_buffer_size_layout_750e, end);
@@ -14348,7 +14049,7 @@ impl __split_buffer_GenContext_90cf {
             end = end.sub(1);
             allocator_traits_allocator_GenContext::destroy_GenContext_0(
                 *__split_buffer_size_layout_4347::__get_allocator(this as *mut __split_buffer_size_layout_4347),
-                __to_address_GenContext(end),
+                end,
             );
         }
         __split_buffer_size_layout_4347::__set_sentinel(this as *mut __split_buffer_size_layout_4347, end);
@@ -14384,7 +14085,7 @@ impl __split_buffer_JsonValue_8b83 {
             end = end.sub(1);
             allocator_traits_allocator_JsonValue::destroy_JsonValue_0(
                 *__split_buffer_size_layout_9c88::__get_allocator(this as *mut __split_buffer_size_layout_9c88),
-                __to_address_JsonValue(end),
+                end,
             );
         }
         __split_buffer_size_layout_9c88::__set_sentinel(this as *mut __split_buffer_size_layout_9c88, end);
@@ -14420,7 +14121,7 @@ impl __split_buffer_OptionsBag_a354 {
             end = end.sub(1);
             allocator_traits_allocator_OptionsBag::destroy_OptionsBag_0(
                 *__split_buffer_size_layout_dd37::__get_allocator(this as *mut __split_buffer_size_layout_dd37),
-                __to_address_OptionsBag(end),
+                end,
             );
         }
         __split_buffer_size_layout_dd37::__set_sentinel(this as *mut __split_buffer_size_layout_dd37, end);
@@ -14476,7 +14177,7 @@ impl __split_buffer_WasmSignature_24fb {
             end = end.sub(1);
             allocator_traits_allocator_WasmSignature::destroy_WasmSignature_0(
                 *__split_buffer_size_layout_66af::__get_allocator(this as *mut __split_buffer_size_layout_66af),
-                __to_address_WasmSignature(end),
+                end,
             );
         }
         __split_buffer_size_layout_66af::__set_sentinel(this as *mut __split_buffer_size_layout_66af, end);
@@ -14712,7 +14413,7 @@ impl __split_buffer_c3e2 {
             end = end.sub(1);
             allocator_traits_allocator_pair_string_JsonValue::destroy_pair_string_JsonValue_0(
                 *__split_buffer_size_layout_b612::__get_allocator(this as *mut __split_buffer_size_layout_b612),
-                __to_address_pair_string_JsonValue(end),
+                end,
             );
         }
         __split_buffer_size_layout_b612::__set_sentinel(this as *mut __split_buffer_size_layout_b612, end);
@@ -14776,7 +14477,7 @@ impl __split_buffer_ProgramPtr_bd7f {
             end = end.sub(1);
             allocator_traits_allocator_ProgramPtr::destroy_ProgramPtr_0(
                 *__split_buffer_size_layout_8845::__get_allocator(this as *mut __split_buffer_size_layout_8845),
-                __to_address_ProgramPtr(end),
+                end,
             );
         }
         __split_buffer_size_layout_8845::__set_sentinel(this as *mut __split_buffer_size_layout_8845, end);
@@ -14810,7 +14511,7 @@ impl __split_buffer_thread_2c8b {
             end = end.sub(1);
             allocator_traits_allocator_thread::destroy_thread_0(
                 *__split_buffer_size_layout_b7b8::__get_allocator(this as *mut __split_buffer_size_layout_b7b8),
-                __to_address_thread(end),
+                end,
             );
         }
         __split_buffer_size_layout_b7b8::__set_sentinel(this as *mut __split_buffer_size_layout_b7b8, end);
@@ -14826,7 +14527,7 @@ impl __split_buffer_7e43 {
             end = end.sub(1);
             allocator_traits_allocator_unique_ptr_Generator::destroy_unique_ptr_Generator_0(
                 *__split_buffer_size_layout_29ac::__get_allocator(this as *mut __split_buffer_size_layout_29ac),
-                __to_address_unique_ptr_Generator(end),
+                end,
             );
         }
         __split_buffer_size_layout_29ac::__set_sentinel(this as *mut __split_buffer_size_layout_29ac, end);
@@ -14842,7 +14543,7 @@ impl __split_buffer_26b7 {
             end = end.sub(1);
             allocator_traits_allocator_unique_ptr_Mutator::destroy_unique_ptr_Mutator_0(
                 *__split_buffer_size_layout_e771::__get_allocator(this as *mut __split_buffer_size_layout_e771),
-                __to_address_unique_ptr_Mutator(end),
+                end,
             );
         }
         __split_buffer_size_layout_e771::__set_sentinel(this as *mut __split_buffer_size_layout_e771, end);
@@ -14858,7 +14559,7 @@ impl __split_buffer_65bc {
             end = end.sub(1);
             allocator_traits_allocator_unique_ptr_Reducer::destroy_unique_ptr_Reducer_0(
                 *__split_buffer_size_layout_2a23::__get_allocator(this as *mut __split_buffer_size_layout_2a23),
-                __to_address_unique_ptr_Reducer(end),
+                end,
             );
         }
         __split_buffer_size_layout_2a23::__set_sentinel(this as *mut __split_buffer_size_layout_2a23, end);
@@ -14874,7 +14575,7 @@ impl __split_buffer_d768 {
             end = end.sub(1);
             allocator_traits_allocator_unique_ptr_Worker::destroy_unique_ptr_Worker_0(
                 *__split_buffer_size_layout_c8be::__get_allocator(this as *mut __split_buffer_size_layout_c8be),
-                __to_address_unique_ptr_Worker(end),
+                end,
             );
         }
         __split_buffer_size_layout_c8be::__set_sentinel(this as *mut __split_buffer_size_layout_c8be, end);
@@ -14904,7 +14605,7 @@ impl __split_buffer_44aa {
             end = end.sub(1);
             allocator_traits_allocator_vector_Expression_ptr::destroy_vector_Expression_ptr_0(
                 *__split_buffer_size_layout_7b72::__get_allocator(this as *mut __split_buffer_size_layout_7b72),
-                __to_address_vector_Expression_ptr(end),
+                end,
             );
         }
         __split_buffer_size_layout_7b72::__set_sentinel(this as *mut __split_buffer_size_layout_7b72, end);
@@ -14934,7 +14635,7 @@ impl __split_buffer_00c4 {
             end = end.sub(1);
             allocator_traits_allocator_vector_Statement_ptr::destroy_vector_Statement_ptr_0(
                 *__split_buffer_size_layout_5900::__get_allocator(this as *mut __split_buffer_size_layout_5900),
-                __to_address_vector_Statement_ptr(end),
+                end,
             );
         }
         __split_buffer_size_layout_5900::__set_sentinel(this as *mut __split_buffer_size_layout_5900, end);
@@ -14950,7 +14651,7 @@ impl __split_buffer_vector_usize_3f75 {
             end = end.sub(1);
             allocator_traits_allocator_vector_usize::destroy_vector_usize_0(
                 *__split_buffer_size_layout_41bc::__get_allocator(this as *mut __split_buffer_size_layout_41bc),
-                __to_address_vector_usize(end),
+                end,
             );
         }
         __split_buffer_size_layout_41bc::__set_sentinel(this as *mut __split_buffer_size_layout_41bc, end);
@@ -17806,7 +17507,7 @@ impl __split_buffer_Binding_ptr_da25 {
                 );
             }
         }
-        allocator_traits_allocator_Binding_ptr::__Cr_construct_Binding_ptr_Binding_ptr_ref_0_allocator_Binding_ptr_ref_Binding_ptr_ptr_Bindi_d6dbc(*__split_buffer_pointer_layout_7672::__get_allocator(this as *mut __split_buffer_pointer_layout_7672), __to_address_Binding_ptr(__split_buffer_pointer_layout_7672::begin(this as *mut __split_buffer_pointer_layout_7672).sub(1)), *__args);
+        allocator_traits_allocator_Binding_ptr::__Cr_construct_Binding_ptr_Binding_ptr_ref_0_allocator_Binding_ptr_ref_Binding_ptr_ptr_Bindi_d6dbc(*__split_buffer_pointer_layout_7672::__get_allocator(this as *mut __split_buffer_pointer_layout_7672), __split_buffer_pointer_layout_7672::begin(this as *mut __split_buffer_pointer_layout_7672).sub(1), *__args);
         __split_buffer_pointer_layout_7672::__set_valid_range(
             this as *mut __split_buffer_pointer_layout_7672,
             __split_buffer_pointer_layout_7672::begin(this as *mut __split_buffer_pointer_layout_7672).sub(1),
@@ -17866,9 +17567,7 @@ impl __split_buffer_Binding_ptr_da25 {
         }
         allocator_traits_allocator_Binding_ptr::construct_Binding_ptr_Binding_ptr_0(
             *__split_buffer_pointer_layout_7672::__get_allocator(this as *mut __split_buffer_pointer_layout_7672),
-            __to_address_Binding_ptr(
-                __split_buffer_pointer_layout_7672::begin(this as *mut __split_buffer_pointer_layout_7672).sub(1),
-            ),
+            __split_buffer_pointer_layout_7672::begin(this as *mut __split_buffer_pointer_layout_7672).sub(1),
             *__args,
         );
         __split_buffer_pointer_layout_7672::__set_valid_range(
@@ -17930,7 +17629,7 @@ impl __split_buffer_Scope_ptr_1b29 {
                 );
             }
         }
-        allocator_traits_allocator_Scope_ptr::__Cr_construct_Scope_ptr_Scope_ptr_ref_0_allocator_Scope_ptr_ref_Scope_ptr_ptr_Scope_ptr_5187f(*__split_buffer_pointer_layout_2e45::__get_allocator(this as *mut __split_buffer_pointer_layout_2e45), __to_address_Scope_ptr(__split_buffer_pointer_layout_2e45::begin(this as *mut __split_buffer_pointer_layout_2e45).sub(1)), *__args);
+        allocator_traits_allocator_Scope_ptr::__Cr_construct_Scope_ptr_Scope_ptr_ref_0_allocator_Scope_ptr_ref_Scope_ptr_ptr_Scope_ptr_5187f(*__split_buffer_pointer_layout_2e45::__get_allocator(this as *mut __split_buffer_pointer_layout_2e45), __split_buffer_pointer_layout_2e45::begin(this as *mut __split_buffer_pointer_layout_2e45).sub(1), *__args);
         __split_buffer_pointer_layout_2e45::__set_valid_range(
             this as *mut __split_buffer_pointer_layout_2e45,
             __split_buffer_pointer_layout_2e45::begin(this as *mut __split_buffer_pointer_layout_2e45).sub(1),
@@ -17990,9 +17689,7 @@ impl __split_buffer_Scope_ptr_1b29 {
         }
         allocator_traits_allocator_Scope_ptr::construct_Scope_ptr_Scope_ptr_0(
             *__split_buffer_pointer_layout_2e45::__get_allocator(this as *mut __split_buffer_pointer_layout_2e45),
-            __to_address_Scope_ptr(
-                __split_buffer_pointer_layout_2e45::begin(this as *mut __split_buffer_pointer_layout_2e45).sub(1),
-            ),
+            __split_buffer_pointer_layout_2e45::begin(this as *mut __split_buffer_pointer_layout_2e45).sub(1),
             *__args,
         );
         __split_buffer_pointer_layout_2e45::__set_valid_range(
@@ -18057,7 +17754,7 @@ impl __split_buffer_string_ptr_3201 {
                 __split_buffer_pointer_layout_1e63::__Cr___swap_without_allocator___split_buffer_pointer_layout_1e63_ref_75ea2(this as *mut __split_buffer_pointer_layout_1e63, &raw mut t.base);
             }
         }
-        allocator_traits_allocator_string_ptr::__Cr_construct_string_ptr_string_ptr_ref_0_allocator_string_ptr_ref_string_ptr_ptr_string__07110(*__split_buffer_pointer_layout_1e63::__Cr___get_allocator_0a5ac(this as *mut __split_buffer_pointer_layout_1e63), __to_address_string_ptr(__split_buffer_pointer_layout_1e63::__Cr_begin_14301(this as *mut __split_buffer_pointer_layout_1e63).sub(1)), *__args);
+        allocator_traits_allocator_string_ptr::__Cr_construct_string_ptr_string_ptr_ref_0_allocator_string_ptr_ref_string_ptr_ptr_string__07110(*__split_buffer_pointer_layout_1e63::__Cr___get_allocator_0a5ac(this as *mut __split_buffer_pointer_layout_1e63), __split_buffer_pointer_layout_1e63::__Cr_begin_14301(this as *mut __split_buffer_pointer_layout_1e63).sub(1), *__args);
         __split_buffer_pointer_layout_1e63::__Cr___set_valid_range_string_ptr_ptr_usize_bf3af(
             this as *mut __split_buffer_pointer_layout_1e63,
             __split_buffer_pointer_layout_1e63::__Cr_begin_14301(this as *mut __split_buffer_pointer_layout_1e63)
@@ -18119,7 +17816,7 @@ impl __split_buffer_string_ptr_3201 {
                 __split_buffer_pointer_layout_1e63::__Cr___swap_without_allocator___split_buffer_pointer_layout_1e63_ref_75ea2(this as *mut __split_buffer_pointer_layout_1e63, &raw mut t.base);
             }
         }
-        allocator_traits_allocator_string_ptr::__Cr_construct_string_ptr_string_ptr_0_allocator_string_ptr_ref_string_ptr_ptr_string__f0c32(*__split_buffer_pointer_layout_1e63::__Cr___get_allocator_0a5ac(this as *mut __split_buffer_pointer_layout_1e63), __to_address_string_ptr(__split_buffer_pointer_layout_1e63::__Cr_begin_14301(this as *mut __split_buffer_pointer_layout_1e63).sub(1)), *__args);
+        allocator_traits_allocator_string_ptr::__Cr_construct_string_ptr_string_ptr_0_allocator_string_ptr_ref_string_ptr_ptr_string__f0c32(*__split_buffer_pointer_layout_1e63::__Cr___get_allocator_0a5ac(this as *mut __split_buffer_pointer_layout_1e63), __split_buffer_pointer_layout_1e63::__Cr_begin_14301(this as *mut __split_buffer_pointer_layout_1e63).sub(1), *__args);
         __split_buffer_pointer_layout_1e63::__Cr___set_valid_range_string_ptr_ptr_usize_bf3af(
             this as *mut __split_buffer_pointer_layout_1e63,
             __split_buffer_pointer_layout_1e63::__Cr_begin_14301(this as *mut __split_buffer_pointer_layout_1e63)
@@ -18185,9 +17882,7 @@ impl __split_buffer_055f {
         }
         allocator_traits_allocator_vector_ArgSpec_ptr::construct_0696(
             *__split_buffer_pointer_layout_6586::__get_allocator(this as *mut __split_buffer_pointer_layout_6586),
-            __to_address_vector_ArgSpec_ptr(
-                __split_buffer_pointer_layout_6586::begin(this as *mut __split_buffer_pointer_layout_6586).sub(1),
-            ),
+            __split_buffer_pointer_layout_6586::begin(this as *mut __split_buffer_pointer_layout_6586).sub(1),
             *__args,
         );
         __split_buffer_pointer_layout_6586::__set_valid_range(
@@ -18249,9 +17944,7 @@ impl __split_buffer_055f {
         }
         allocator_traits_allocator_vector_ArgSpec_ptr::construct_0e5a(
             *__split_buffer_pointer_layout_6586::__get_allocator(this as *mut __split_buffer_pointer_layout_6586),
-            __to_address_vector_ArgSpec_ptr(
-                __split_buffer_pointer_layout_6586::begin(this as *mut __split_buffer_pointer_layout_6586).sub(1),
-            ),
+            __split_buffer_pointer_layout_6586::begin(this as *mut __split_buffer_pointer_layout_6586).sub(1),
             *__args,
         );
         __split_buffer_pointer_layout_6586::__set_valid_range(
@@ -18313,7 +18006,7 @@ impl __split_buffer_Variable_e2cb {
         }
         allocator_traits_allocator_Variable::construct_Variable_Variable_0(
             *__split_buffer_size_layout_87be::__get_allocator(this as *mut __split_buffer_size_layout_87be),
-            __to_address_Variable(end),
+            end,
             __args,
         );
         end = end.add(1);
@@ -18373,7 +18066,7 @@ impl __split_buffer_Binding_ptr_da25 {
                 );
             }
         }
-        allocator_traits_allocator_Binding_ptr::__Cr_construct_Binding_ptr_Binding_ptr_ref_0_allocator_Binding_ptr_ref_Binding_ptr_ptr_Bindi_d6dbc(*__split_buffer_pointer_layout_7672::__get_allocator(this as *mut __split_buffer_pointer_layout_7672), __to_address_Binding_ptr(end), *__args);
+        allocator_traits_allocator_Binding_ptr::__Cr_construct_Binding_ptr_Binding_ptr_ref_0_allocator_Binding_ptr_ref_Binding_ptr_ptr_Bindi_d6dbc(*__split_buffer_pointer_layout_7672::__get_allocator(this as *mut __split_buffer_pointer_layout_7672), end, *__args);
         end = end.add(1);
         __split_buffer_pointer_layout_7672::__set_sentinel(this as *mut __split_buffer_pointer_layout_7672, end);
     }
@@ -18431,7 +18124,7 @@ impl __split_buffer_Binding_ptr_da25 {
         }
         allocator_traits_allocator_Binding_ptr::construct_Binding_ptr_Binding_ptr_0(
             *__split_buffer_pointer_layout_7672::__get_allocator(this as *mut __split_buffer_pointer_layout_7672),
-            __to_address_Binding_ptr(end),
+            end,
             *__args,
         );
         end = end.add(1);
@@ -18490,7 +18183,7 @@ impl __split_buffer_Expression_ptr_fe4e {
         }
         allocator_traits_allocator_Expression_ptr::construct_Expression_ptr_Expression_ptr_0(
             *__split_buffer_size_layout_5f25::__get_allocator(this as *mut __split_buffer_size_layout_5f25),
-            __to_address_Expression_ptr(end),
+            end,
             *__args,
         );
         end = end.add(1);
@@ -18547,7 +18240,7 @@ impl __split_buffer_Expression_ptr_fe4e {
         }
         allocator_traits_allocator_Expression_ptr::construct_Expression_ptr_3bd0(
             *__split_buffer_size_layout_5f25::__get_allocator(this as *mut __split_buffer_size_layout_5f25),
-            __to_address_Expression_ptr(end),
+            end,
             *__args,
         );
         end = end.add(1);
@@ -18604,7 +18297,7 @@ impl __split_buffer_Node_ptr_19c8 {
                 );
             }
         }
-        allocator_traits_allocator_Node_ptr::__Cr_construct_Node_ptr_Node_ptr_ref_0_allocator_Node_ptr_ref_Node_ptr_ptr_Node_ptr_re_15d3f(*__split_buffer_size_layout_bb28::__get_allocator(this as *mut __split_buffer_size_layout_bb28), __to_address_Node_ptr(end), *__args);
+        allocator_traits_allocator_Node_ptr::__Cr_construct_Node_ptr_Node_ptr_ref_0_allocator_Node_ptr_ref_Node_ptr_ptr_Node_ptr_re_15d3f(*__split_buffer_size_layout_bb28::__get_allocator(this as *mut __split_buffer_size_layout_bb28), end, *__args);
         end = end.add(1);
         __split_buffer_size_layout_bb28::__set_sentinel(this as *mut __split_buffer_size_layout_bb28, end);
     }
@@ -18662,7 +18355,7 @@ impl __split_buffer_Scope_ptr_1b29 {
                 );
             }
         }
-        allocator_traits_allocator_Scope_ptr::__Cr_construct_Scope_ptr_Scope_ptr_ref_0_allocator_Scope_ptr_ref_Scope_ptr_ptr_Scope_ptr_5187f(*__split_buffer_pointer_layout_2e45::__get_allocator(this as *mut __split_buffer_pointer_layout_2e45), __to_address_Scope_ptr(end), *__args);
+        allocator_traits_allocator_Scope_ptr::__Cr_construct_Scope_ptr_Scope_ptr_ref_0_allocator_Scope_ptr_ref_Scope_ptr_ptr_Scope_ptr_5187f(*__split_buffer_pointer_layout_2e45::__get_allocator(this as *mut __split_buffer_pointer_layout_2e45), end, *__args);
         end = end.add(1);
         __split_buffer_pointer_layout_2e45::__set_sentinel(this as *mut __split_buffer_pointer_layout_2e45, end);
     }
@@ -18720,7 +18413,7 @@ impl __split_buffer_Scope_ptr_1b29 {
         }
         allocator_traits_allocator_Scope_ptr::construct_Scope_ptr_Scope_ptr_0(
             *__split_buffer_pointer_layout_2e45::__get_allocator(this as *mut __split_buffer_pointer_layout_2e45),
-            __to_address_Scope_ptr(end),
+            end,
             *__args,
         );
         end = end.add(1);
@@ -18779,7 +18472,7 @@ impl __split_buffer_Statement_ptr_0980 {
         }
         allocator_traits_allocator_Statement_ptr::construct_Statement_ptr_Statement_ptr_0(
             *__split_buffer_size_layout_7e84::__get_allocator(this as *mut __split_buffer_size_layout_7e84),
-            __to_address_Statement_ptr(end),
+            end,
             *__args,
         );
         end = end.add(1);
@@ -18836,7 +18529,7 @@ impl __split_buffer_Statement_ptr_0980 {
         }
         allocator_traits_allocator_Statement_ptr::construct_Statement_ptr_abc2(
             *__split_buffer_size_layout_7e84::__get_allocator(this as *mut __split_buffer_size_layout_7e84),
-            __to_address_Statement_ptr(end),
+            end,
             *__args,
         );
         end = end.add(1);
@@ -18895,7 +18588,7 @@ impl __split_buffer_SwitchCase_ptr_0ac0 {
         }
         allocator_traits_allocator_SwitchCase_ptr::construct_SwitchCase_ptr_SwitchCase_ptr_0(
             *__split_buffer_size_layout_cb09::__get_allocator(this as *mut __split_buffer_size_layout_cb09),
-            __to_address_SwitchCase_ptr(end),
+            end,
             *__args,
         );
         end = end.add(1);
@@ -18958,7 +18651,7 @@ impl __split_buffer_string_ptr_3201 {
                 __split_buffer_pointer_layout_1e63::__Cr___swap_without_allocator___split_buffer_pointer_layout_1e63_ref_75ea2(this as *mut __split_buffer_pointer_layout_1e63, &raw mut t.base);
             }
         }
-        allocator_traits_allocator_string_ptr::__Cr_construct_string_ptr_string_ptr_ref_0_allocator_string_ptr_ref_string_ptr_ptr_string__07110(*__split_buffer_pointer_layout_1e63::__Cr___get_allocator_0a5ac(this as *mut __split_buffer_pointer_layout_1e63), __to_address_string_ptr(end), *__args);
+        allocator_traits_allocator_string_ptr::__Cr_construct_string_ptr_string_ptr_ref_0_allocator_string_ptr_ref_string_ptr_ptr_string__07110(*__split_buffer_pointer_layout_1e63::__Cr___get_allocator_0a5ac(this as *mut __split_buffer_pointer_layout_1e63), end, *__args);
         end = end.add(1);
         __split_buffer_pointer_layout_1e63::__Cr___set_sentinel_string_ptr_ptr_effcc(
             this as *mut __split_buffer_pointer_layout_1e63,
@@ -19020,7 +18713,7 @@ impl __split_buffer_string_ptr_3201 {
                 __split_buffer_pointer_layout_1e63::__Cr___swap_without_allocator___split_buffer_pointer_layout_1e63_ref_75ea2(this as *mut __split_buffer_pointer_layout_1e63, &raw mut t.base);
             }
         }
-        allocator_traits_allocator_string_ptr::__Cr_construct_string_ptr_string_ptr_0_allocator_string_ptr_ref_string_ptr_ptr_string__f0c32(*__split_buffer_pointer_layout_1e63::__Cr___get_allocator_0a5ac(this as *mut __split_buffer_pointer_layout_1e63), __to_address_string_ptr(end), *__args);
+        allocator_traits_allocator_string_ptr::__Cr_construct_string_ptr_string_ptr_0_allocator_string_ptr_ref_string_ptr_ptr_string__f0c32(*__split_buffer_pointer_layout_1e63::__Cr___get_allocator_0a5ac(this as *mut __split_buffer_pointer_layout_1e63), end, *__args);
         end = end.add(1);
         __split_buffer_pointer_layout_1e63::__Cr___set_sentinel_string_ptr_ptr_effcc(
             this as *mut __split_buffer_pointer_layout_1e63,
@@ -19083,7 +18776,7 @@ impl __split_buffer_055f {
         }
         allocator_traits_allocator_vector_ArgSpec_ptr::construct_0696(
             *__split_buffer_pointer_layout_6586::__get_allocator(this as *mut __split_buffer_pointer_layout_6586),
-            __to_address_vector_ArgSpec_ptr(end),
+            end,
             *__args,
         );
         end = end.add(1);
@@ -19143,7 +18836,7 @@ impl __split_buffer_055f {
         }
         allocator_traits_allocator_vector_ArgSpec_ptr::construct_0e5a(
             *__split_buffer_pointer_layout_6586::__get_allocator(this as *mut __split_buffer_pointer_layout_6586),
-            __to_address_vector_ArgSpec_ptr(end),
+            end,
             *__args,
         );
         end = end.add(1);
@@ -19202,7 +18895,7 @@ impl __split_buffer_usize_3b9e {
                 );
             }
         }
-        allocator_traits_allocator_usize::__Cr_construct_usize_usize_ref_0_allocator_usize_ref_usize_ptr_usize_ref_361_d73a9(*__split_buffer_size_layout_9e88::__Cr___get_allocator_6bdbd(this as *mut __split_buffer_size_layout_9e88), __to_address_usize(end), *__args);
+        allocator_traits_allocator_usize::__Cr_construct_usize_usize_ref_0_allocator_usize_ref_usize_ptr_usize_ref_361_d73a9(*__split_buffer_size_layout_9e88::__Cr___get_allocator_6bdbd(this as *mut __split_buffer_size_layout_9e88), end, *__args);
         end = end.add(1);
         __split_buffer_size_layout_9e88::__Cr___set_sentinel_usize_ptr_9525f(
             this as *mut __split_buffer_size_layout_9e88,

@@ -1089,7 +1089,7 @@ impl IC {
             map,
             &raw mut holder_lookup,
         );
-        if holder_lookup as i32 != CallOptimization::kHolderIsReceiver as i32 {
+        if holder_lookup != CallOptimization::kHolderIsReceiver {
             return false;
         }
         let accessor_context = GetAccessorContext(&raw const call_optimization, map.op_deref(), Self::isolate(this));
@@ -1612,7 +1612,7 @@ impl IC {
 impl LoadIC {
     pub unsafe fn UpdateCaches(this: *mut Self, lookup: *mut LookupIterator) {
         let mut handler = MaybeObjectHandle::new();
-        if LookupIterator::state(lookup) as i32 == LookupIterator::ACCESS_CHECK as i32 {
+        if LookupIterator::state(lookup) == LookupIterator::ACCESS_CHECK {
             handler = MaybeObjectHandle::new_Handle_Object(Handle_Object::new_Smi(LoadHandler::LoadSlow(IC::isolate(
                 this as *const IC,
             ))));
@@ -1627,21 +1627,19 @@ impl LoadIC {
                     DirectHandle_Map::new_Map(IC::lookup_start_object_map(this as *mut IC)),
                 ));
             }
-        } else if IC::IsLoadGlobalIC(this as *const IC)
-            && LookupIterator::state(lookup) as i32 == LookupIterator::JSPROXY as i32
-        {
+        } else if IC::IsLoadGlobalIC(this as *const IC) && LookupIterator::state(lookup) == LookupIterator::JSPROXY {
             // If there is proxy just install the slow stub since we need to call the
             // HasProperty trap for global loads. The ProxyGetProperty builtin doesn't
             // handle this case.
             handler = MaybeObjectHandle::new_Handle_Object(Handle_Object::new_Smi(LoadHandler::LoadSlow(IC::isolate(
                 this as *const IC,
             ))));
-        } else if LookupIterator::state(lookup) as i32 == LookupIterator::MODULE_NAMESPACE as i32 {
+        } else if LookupIterator::state(lookup) == LookupIterator::MODULE_NAMESPACE {
             return;
         } else {
             if IC::IsLoadGlobalIC(this as *const IC) {
                 if LookupIterator::TryLookupCachedProperty(lookup) {}
-                if LookupIterator::state(lookup) as i32 == LookupIterator::DATA as i32
+                if LookupIterator::state(lookup) == LookupIterator::DATA
                     && LookupIterator::GetReceiver(lookup)
                         .is_identical_to_Object(LookupIterator::GetHolder_Object(lookup))
                 {
@@ -1685,7 +1683,7 @@ impl LoadIC {
                 }
             }
             handler = Self::ComputeHandler(this, lookup);
-            rt::check!(LookupIterator::state(lookup) as i32 == LookupIterator::STRING_LOOKUP_START_OBJECT as i32 || LookupIterator::GetHolder_Object(lookup).op_deref().base.op_eq_1_usize(LookupIterator::lookup_start_object(lookup).op_deref().base.base) || LoadHandler::CanHandleHolderNotLookupStart(handler.object().op_deref()), V8_Fatal, c"lookup->state() == LookupIterator::STRING_LOOKUP_START_OBJECT || *lookup->GetHolder<Object>() == *(lookup->lookup_start_object()) || LoadHandler::CanHandleHolderNotLookupStart(*handler.object())");
+            rt::check!(LookupIterator::state(lookup) == LookupIterator::STRING_LOOKUP_START_OBJECT || LookupIterator::GetHolder_Object(lookup).op_deref().base.op_eq_1_usize(LookupIterator::lookup_start_object(lookup).op_deref().base.base) || LoadHandler::CanHandleHolderNotLookupStart(handler.object().op_deref()), V8_Fatal, c"lookup->state() == LookupIterator::STRING_LOOKUP_START_OBJECT || *lookup->GetHolder<Object>() == *(lookup->lookup_start_object()) || LoadHandler::CanHandleHolderNotLookupStart(*handler.object())");
         }
         // Can't use {lookup->name()} because the LookupIterator might be in
         // "elements" mode for keys that are strings representing integers above
@@ -1995,7 +1993,7 @@ impl LoadIC {
                     smi_handler = LoadHandler::LoadNormal(
                         IC::isolate(this as *const IC),
                         LookupIterator::dictionary_entry(lookup),
-                        LookupIterator::state(lookup) as i32 == LookupIterator::DATA as i32,
+                        LookupIterator::state(lookup) == LookupIterator::DATA,
                     );
                     if holder_is_lookup_start_object {
                         return MaybeObjectHandle::new_Handle_Object(Handle_Object::new_Smi(smi_handler));
@@ -2077,7 +2075,7 @@ impl LoadIC {
                     smi_handler = LoadHandler::LoadNormal(
                         IC::isolate(this as *const IC),
                         LookupIterator::dictionary_entry(lookup),
-                        LookupIterator::state(lookup) as i32 == LookupIterator::DATA as i32,
+                        LookupIterator::state(lookup) == LookupIterator::DATA,
                     );
                     if holder_is_lookup_start_object {
                         return MaybeObjectHandle::new_Handle_Object(Handle_Object::new_Smi(smi_handler));
@@ -2249,7 +2247,7 @@ impl LoadIC {
                             DirectHandle_JSAny::new_JSReceiver_DirectHandle_JSReceiver(js_proxy_handler),
                             LookupIterator::OWN_SKIP_INTERCEPTOR,
                         );
-                        if LookupIterator::state(&raw const it) as i32 == LookupIterator::DATA as i32
+                        if LookupIterator::state(&raw const it) == LookupIterator::DATA
                             && LookupIterator::HolderIsReceiver(&raw const it)
                             && JSReceiver::HasFastProperties(js_proxy_handler.op_arrow().op_arrow().op_arrow())
                             && LookupIterator::property_details(&raw const it).location() == property_location::kField
@@ -2955,7 +2953,7 @@ impl KeyedLoadIC {
         let mut maybe_index: isize = 0;
         let mut maybe_name = Handle_Name::new();
         let key_type = TryConvertKey(key, IC::isolate(this as *const IC), &raw mut maybe_index, &raw mut maybe_name);
-        if key_type as i32 == kName as i32 {
+        if key_type == kName {
             return Self::LoadName(this, object, DirectHandle_Object::new_Object(key), maybe_name);
         }
         let mut is_found: bool = false;
@@ -2966,7 +2964,7 @@ impl KeyedLoadIC {
             &raw mut is_found,
         );
         let mut index: usize = 0;
-        if key_type as i32 == kIntPtr as i32
+        if key_type == kIntPtr
             && CanCache(DirectHandle_Object::new_JSAny(object), IC::state(this as *const IC))
             && IntPtrKeyToSize(
                 maybe_index,
@@ -3054,9 +3052,7 @@ impl StoreIC {
                         if LookupIterator::IsReadOnly(it) {
                             return false;
                         }
-                        if IC::IsAnyDefineOwn(this as *const IC)
-                            && LookupIterator::property_attributes(it) as i32 != NONE as i32
-                        {
+                        if IC::IsAnyDefineOwn(this as *const IC) && LookupIterator::property_attributes(it) != NONE {
                             // IC doesn't support reconfiguration of property attributes,
                             // so just bail out to the slow handler.
                             return false;
@@ -3105,8 +3101,7 @@ impl StoreIC {
                         // TODO(ishell): make store global ic kind reliable, currently it is
                         // not if the feedback vector is not available.
                         if IC::IsStoreGlobalIC(this as *const IC)
-                            && GetShouldThrow(LookupIterator::isolate(it), Nothing_ShouldThrow()) as i32
-                                == kThrowOnError as i32
+                            && GetShouldThrow(LookupIterator::isolate(it), Nothing_ShouldThrow()) == kThrowOnError
                         {
                             // ICs typically does the store in two steps: prepare receiver for the
                             // transition followed by the actual store. For global objects we
@@ -3267,7 +3262,7 @@ pub unsafe fn DefineOwnDataProperty(
             );
         }
         LookupIterator::WASM_OBJECT => {
-            if kThrowOnError as i32 == kDontThrow as i32 {
+            if kThrowOnError == kDontThrow {
                 return Just_bool_148(false);
             } else {
                 Isolate::Throw(
@@ -3543,7 +3538,7 @@ impl StoreIC {
             ));
         } else if Self::LookupForWrite(this, lookup, value, store_origin) {
             if IC::IsStoreGlobalIC(this as *const IC) {
-                if LookupIterator::state(lookup) as i32 == LookupIterator::DATA as i32
+                if LookupIterator::state(lookup) == LookupIterator::DATA
                     && LookupIterator::GetReceiver(lookup)
                         .is_identical_to_Object(LookupIterator::GetHolder_Object(lookup))
                 {
@@ -3652,8 +3647,7 @@ impl StoreIC {
                     // TODO(ishell): make store global ic kind reliable, currently it is
                     // not if the feedback vector is not available.
                     if IC::IsStoreGlobalIC(this as *const IC)
-                        && GetShouldThrow(IC::isolate(this as *const IC), Nothing_ShouldThrow()) as i32
-                            == kThrowOnError as i32
+                        && GetShouldThrow(IC::isolate(this as *const IC), Nothing_ShouldThrow()) == kThrowOnError
                     {
                         // This is a contextual store to an interceptor object. Use slow
                         // handler because before calling the setter callback we need to
@@ -4459,7 +4453,7 @@ impl KeyedStoreIC {
         let mut maybe_index: isize = 0;
         let mut maybe_name = Handle_Name::new();
         let key_type = TryConvertKey(key, IC::isolate(this as *const IC), &raw mut maybe_index, &raw mut maybe_name);
-        if key_type as i32 == kName as i32 {
+        if key_type == kName {
             if !StoreIC::Store(this as *mut StoreIC, object, maybe_name, value, store_origin::kMaybeKeyed)
                 .To_Object(&raw mut store_handle)
             {
@@ -4506,7 +4500,7 @@ impl KeyedStoreIC {
         }
         let mut old_receiver_map = Handle_Map::new();
         let mut is_arguments: bool = false;
-        let mut key_is_valid_index: bool = key_type as i32 == kIntPtr as i32;
+        let mut key_is_valid_index: bool = key_type == kIntPtr;
         let mut store_mode: KeyedAccessStoreMode = keyed_access_store_mode::kInBounds;
         if use_ic && IsJSReceiver(object.op_deref().base) && key_is_valid_index {
             let receiver = DirectHandle_JSReceiver::new_JSReceiver(Cast_JSReceiver_JSAny_Handle(
@@ -6456,7 +6450,7 @@ pub unsafe fn __RT_impl_Runtime_StoreCallbackProperty(args: RuntimeArguments, is
             ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
         );
     }
-    if !result && GetShouldThrow(isolate, should_throw) as i32 == kThrowOnError as i32 {
+    if !result && GetShouldThrow(isolate, should_throw) == kThrowOnError {
         let isolate___2 = isolate;
         return Isolate::Throw(
             isolate___2,
@@ -6744,7 +6738,7 @@ pub unsafe fn __RT_impl_Runtime_LoadPropertyPastInterceptor(
             LookupIterator::DEFAULT,
         );
         // Skip any lookup work until we hit the interceptor.
-        while LookupIterator::state(&raw const it) as i32 != LookupIterator::INTERCEPTOR as i32 {
+        while LookupIterator::state(&raw const it) != LookupIterator::INTERCEPTOR {
             rt::check!(LookupIterator::IsFound(&raw const it), V8_Fatal, c"it.IsFound()");
             LookupIterator::Next(&raw mut it);
         }
@@ -6832,7 +6826,7 @@ pub unsafe fn __RT_impl_Runtime_StorePropertyPastInterceptor(
     );
     // Skip past any access check on the receiver - they were already done
     // by the IC dispatcher.
-    while LookupIterator::state(&raw const it) as i32 == LookupIterator::ACCESS_CHECK as i32 {
+    while LookupIterator::state(&raw const it) == LookupIterator::ACCESS_CHECK {
         LookupIterator::Next(&raw mut it);
     }
     if !non_masking {

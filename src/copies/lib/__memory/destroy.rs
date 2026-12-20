@@ -262,12 +262,12 @@ pub unsafe fn __allocator_destroy_6a66(
 
 #[inline]
 pub unsafe fn __allocator_destroy_ae90(
-    __alloc: *mut allocator_pair_u32_CallTargetVector,
+    __alloc: allocator_pair_u32_CallTargetVector,
     mut __first: *mut pair_u32_CallTargetVector,
     __last: *mut pair_u32_CallTargetVector,
 ) {
     while __first != __last {
-        allocator_traits_df62::destroy_pair_u32_CallTargetVector_0(*__alloc, __first);
+        allocator_traits_df62::destroy_pair_u32_CallTargetVector_0(__alloc, __first);
         __first = __first.add(1);
     }
 }
@@ -562,12 +562,12 @@ pub unsafe fn __allocator_destroy_6f18(
 
 #[inline]
 pub unsafe fn __allocator_destroy_1dcd(
-    __alloc: *mut allocator_PerClientSafepointData,
+    __alloc: allocator_PerClientSafepointData,
     mut __first: *mut PerClientSafepointData,
     __last: *mut PerClientSafepointData,
 ) {
     while __first != __last {
-        allocator_traits_allocator_PerClientSafepointData::destroy_PerClientSafepointData_0(*__alloc, __first);
+        allocator_traits_allocator_PerClientSafepointData::destroy_PerClientSafepointData_0(__alloc, __first);
         __first = __first.add(1);
     }
 }

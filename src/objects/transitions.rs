@@ -129,7 +129,7 @@ impl TransitionArray {
 impl TransitionsAccessor {
     #[inline]
     pub unsafe fn HasSideStepTransitions(this: *mut Self) -> bool {
-        if Self::encoding(this) as i32 != Self::kFullTransitionArray as i32 {
+        if Self::encoding(this) != Self::kFullTransitionArray {
             return false;
         }
         TransitionArray::HasSideStepTransitions(Self::transitions(this).op_arrow())
@@ -657,7 +657,7 @@ impl TransitionArray {
         if kind1 != kind2 {
             return if kind1 < kind2 { -1 } else { 1 };
         }
-        if attributes1 as i32 != attributes2 as i32 {
+        if attributes1 != attributes2 {
             return if (attributes1 as i32) < attributes2 as i32 { -1 } else { 1 };
         }
         0
@@ -715,7 +715,7 @@ impl TransitionsAccessor {
         if details.location() != property_location::kField {
             return false;
         }
-        if details.attributes() as i32 != NONE as i32 {
+        if details.attributes() != NONE {
             return false;
         }
         if !IsString_Tagged_HeapObject(transition_name.base) {
@@ -744,7 +744,7 @@ impl TransitionsAccessor {
         if details.location() != property_location::kField {
             return false;
         }
-        if details.attributes() as i32 != NONE as i32 {
+        if details.attributes() != NONE {
             return false;
         }
         if !IsString_Tagged_HeapObject(transition_name.base) {
@@ -1056,8 +1056,8 @@ impl TransitionsAccessor {
         let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
         Map::SetBackPointer(target.op_deref().op_arrow(), map.op_deref().base, UPDATE_WRITE_BARRIER);
         // If the map doesn't have any transitions at all yet, install the new one.
-        if encoding as i32 == Self::kUninitialized as i32 || encoding as i32 == Self::kMigrationTarget as i32 {
-            if flag as i32 == SIMPLE_PROPERTY_TRANSITION as i32 {
+        if encoding == Self::kUninitialized || encoding == Self::kMigrationTarget {
+            if flag == SIMPLE_PROPERTY_TRANSITION {
                 Self::ReplaceTransitions(isolate, map, Tagged_a6bc::new_Weak_Map(MakeWeak_Map(target.op_deref())));
                 return;
             }
@@ -1072,15 +1072,15 @@ impl TransitionsAccessor {
             Self::ReplaceTransitions_DirectHandle_TransitionArray(isolate, map, result);
             return;
         }
-        if encoding as i32 == Self::kWeakRef as i32 {
+        if encoding == Self::kWeakRef {
             let mut simple_transition = Self::GetSimpleTransition(isolate, map);
-            if flag as i32 == SIMPLE_PROPERTY_TRANSITION as i32 {
+            if flag == SIMPLE_PROPERTY_TRANSITION {
                 let key = Self::GetSimpleTransitionKey(simple_transition);
                 let old_details = Map::GetLastDescriptorDetails(simple_transition.op_arrow());
                 let new_details = Self::GetTargetDetails(name.op_deref(), target.op_deref());
                 if Name::Equals(key.op_arrow(), name.op_deref())
                     && old_details.kind() == new_details.kind()
-                    && old_details.attributes() as i32 == new_details.attributes() as i32
+                    && old_details.attributes() == new_details.attributes()
                 {
                     Self::ReplaceTransitions(isolate, map, Tagged_a6bc::new_Weak_Map(MakeWeak_Map(target.op_deref())));
                     return;
@@ -1111,7 +1111,7 @@ impl TransitionsAccessor {
             // Search for the correct index to insert the new transition.
             let mut insertion_index: i32 = 0;
             let mut index: i32 = 0;
-            if flag as i32 == SPECIAL_TRANSITION as i32 {
+            if flag == SPECIAL_TRANSITION {
                 index = TransitionArray::SearchSpecial(
                     result.op_arrow().op_arrow().op_arrow(),
                     Cast_Symbol_Name_Tagged(name.op_deref(), SourceLocation::CurrentIfDebug()),
@@ -1149,7 +1149,7 @@ impl TransitionsAccessor {
             return;
         }
         let mut insertion_index: i32 = kNotFound;
-        let is_special_transition: bool = flag as i32 == SPECIAL_TRANSITION as i32;
+        let is_special_transition: bool = flag == SPECIAL_TRANSITION;
         let details: PropertyDetails = if is_special_transition {
             PropertyDetails::Empty(property_cell_type::kNoCell)
         } else {
@@ -1328,7 +1328,7 @@ impl TransitionsAccessor {
     }
 
     pub unsafe fn SearchSpecial(this: *mut Self, name: Tagged_Symbol) -> Tagged_Map {
-        if Self::encoding(this) as i32 != Self::kFullTransitionArray as i32 {
+        if Self::encoding(this) != Self::kFullTransitionArray {
             return Tagged_Map::new();
         }
         let mut guard = rt::room!(MutexGuardIf);
@@ -1420,7 +1420,7 @@ impl TransitionsAccessor {
             map.op_arrow().op_arrow().op_arrow(),
             kAcquireLoad,
         ));
-        if Self::GetEncoding_Tagged_MaybeObject(isolate, raw_transitions) as i32 == Self::kFullTransitionArray as i32 {
+        if Self::GetEncoding_Tagged_MaybeObject(isolate, raw_transitions) == Self::kFullTransitionArray {
             return TransitionArray::number_of_transitions(
                 Self::GetTransitionArray_Tagged_MaybeObject(isolate, raw_transitions).op_arrow(),
             ) < Self::kMaxNumberOfTransitions;
@@ -1587,7 +1587,7 @@ impl TransitionsAccessor {
     }
 
     pub unsafe fn GetPrototypeTransition(this: *mut Self, prototype: Tagged_Object) -> optional_Tagged_Map {
-        if Self::encoding(this) as i32 != Self::kFullTransitionArray as i32 {
+        if Self::encoding(this) != Self::kFullTransitionArray {
             return optional_Tagged_Map::new();
         }
         let mut guard = rt::room!(MutexGuardIf);
@@ -1671,7 +1671,7 @@ impl TransitionsAccessor {
     pub unsafe fn SetMigrationTarget(isolate: *mut Isolate, map: DirectHandle_Map, migration_target: Tagged_Map) {
         // We only cache the migration target for maps with empty transitions for GC's
         // sake.
-        if Self::GetEncoding(isolate, map) as i32 != Self::kUninitialized as i32 {
+        if Self::GetEncoding(isolate, map) != Self::kUninitialized {
             return;
         }
         Map::set_raw_transitions_ReleaseStoreTag(
@@ -1683,7 +1683,7 @@ impl TransitionsAccessor {
     }
 
     pub unsafe fn GetMigrationTarget(this: *mut Self) -> Tagged_Map {
-        if Self::encoding(this) as i32 == Self::kMigrationTarget as i32 {
+        if Self::encoding(this) == Self::kMigrationTarget {
             return Cast_Map_a853(
                 Map::raw_transitions_AcquireLoadTag((*this).map_.op_arrow(), kAcquireLoad),
                 SourceLocation::CurrentIfDebug(),
@@ -1742,15 +1742,11 @@ impl TransitionsAccessor {
                 kAcquireLoad,
             )),
         );
-        if encoding as i32 == Self::kFullTransitionArray as i32 {
+        if encoding == Self::kFullTransitionArray {
             return;
         }
-        let nof = if encoding as i32 == Self::kUninitialized as i32 || encoding as i32 == Self::kMigrationTarget as i32
-        {
-            0i32
-        } else {
-            1i32
-        } as u32;
+        let nof =
+            if encoding == Self::kUninitialized || encoding == Self::kMigrationTarget { 0i32 } else { 1i32 } as u32;
         let result = Factory::NewTransitionArray(Isolate::factory(isolate), nof, 0);
         // Reload encoding after possible GC.
         encoding = Self::GetEncoding_Tagged_MaybeObject(
@@ -1761,7 +1757,7 @@ impl TransitionsAccessor {
             )),
         );
         if nof == 1 {
-            if encoding as i32 == Self::kUninitialized as i32 {
+            if encoding == Self::kUninitialized {
                 // If allocation caused GC and cleared the target, trim the new array.
                 TransitionArray::SetNumberOfTransitions(result.op_arrow().op_arrow().op_arrow(), 0);
             } else {

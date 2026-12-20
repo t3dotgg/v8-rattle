@@ -9867,7 +9867,7 @@ impl BaselineCompiler {
             );
             Self::CallRuntime_Operand(
                 this,
-                if stack_check_behavior as i32 == Self::kEnableStackCheck as i32 {
+                if stack_check_behavior == Self::kEnableStackCheck {
                     Runtime::kBytecodeBudgetInterruptWithStackCheck_Sparkplug
                 } else {
                     Runtime::kBytecodeBudgetInterrupt_Sparkplug
@@ -14757,9 +14757,7 @@ impl BaselineCompiler {
         lhs: Register,
         rhs: Tagged_Smi,
     ) -> bool {
-        if !(*v8_flags.p()).sparkplug_inline_smi.to_bool()
-            || feedback_type as i32 != BinaryOperationFeedback::kSignedSmall as i32
-        {
+        if !(*v8_flags.p()).sparkplug_inline_smi.to_bool() || feedback_type != BinaryOperationFeedback::kSignedSmall {
             return false;
         }
         let mut slow = Label::new();
@@ -14792,9 +14790,7 @@ impl BaselineCompiler {
         lhs: Register,
         rhs: Tagged_Smi,
     ) -> bool {
-        if !(*v8_flags.p()).sparkplug_inline_smi.to_bool()
-            || feedback_type as i32 != BinaryOperationFeedback::kSignedSmall as i32
-        {
+        if !(*v8_flags.p()).sparkplug_inline_smi.to_bool() || feedback_type != BinaryOperationFeedback::kSignedSmall {
             return false;
         }
         let mut slow = Label::new();
@@ -14819,9 +14815,7 @@ impl BaselineCompiler {
         lhs: Register,
         rhs: Tagged_Smi,
     ) -> bool {
-        if !(*v8_flags.p()).sparkplug_inline_smi.to_bool()
-            || feedback_type as i32 != BinaryOperationFeedback::kSignedSmall as i32
-        {
+        if !(*v8_flags.p()).sparkplug_inline_smi.to_bool() || feedback_type != BinaryOperationFeedback::kSignedSmall {
             return false;
         }
         let mut slow = Label::new();
@@ -14846,9 +14840,7 @@ impl BaselineCompiler {
         lhs: Register,
         rhs: Tagged_Smi,
     ) -> bool {
-        if !(*v8_flags.p()).sparkplug_inline_smi.to_bool()
-            || feedback_type as i32 != BinaryOperationFeedback::kSignedSmall as i32
-        {
+        if !(*v8_flags.p()).sparkplug_inline_smi.to_bool() || feedback_type != BinaryOperationFeedback::kSignedSmall {
             return false;
         }
         let mut slow = Label::new();
@@ -14873,9 +14865,7 @@ impl BaselineCompiler {
         lhs: Register,
         rhs: Tagged_Smi,
     ) -> bool {
-        if !(*v8_flags.p()).sparkplug_inline_smi.to_bool()
-            || feedback_type as i32 != BinaryOperationFeedback::kSignedSmall as i32
-        {
+        if !(*v8_flags.p()).sparkplug_inline_smi.to_bool() || feedback_type != BinaryOperationFeedback::kSignedSmall {
             return false;
         }
         let mut slow = Label::new();
@@ -14900,9 +14890,7 @@ impl BaselineCompiler {
         lhs: Register,
         rhs: Tagged_Smi,
     ) -> bool {
-        if !(*v8_flags.p()).sparkplug_inline_smi.to_bool()
-            || feedback_type as i32 != BinaryOperationFeedback::kSignedSmall as i32
-        {
+        if !(*v8_flags.p()).sparkplug_inline_smi.to_bool() || feedback_type != BinaryOperationFeedback::kSignedSmall {
             return false;
         }
         let mut slow = Label::new();
@@ -14936,7 +14924,7 @@ impl BaselineCompiler {
         if !(*v8_flags.p()).sparkplug_inline_smi.to_bool() {
             return false;
         }
-        if feedback_type as i32 != BinaryOperationFeedback::kSignedSmall as i32 {
+        if feedback_type != BinaryOperationFeedback::kSignedSmall {
             return false;
         }
         let kDelta: i32 = if 15 == operation::kIncrement { 1 } else { -1 };
@@ -14974,7 +14962,7 @@ impl BaselineCompiler {
         if !(*v8_flags.p()).sparkplug_inline_smi.to_bool() {
             return false;
         }
-        if feedback_type as i32 != BinaryOperationFeedback::kSignedSmall as i32 {
+        if feedback_type != BinaryOperationFeedback::kSignedSmall {
             return false;
         }
         let kDelta: i32 = if 14 == operation::kIncrement { 1 } else { -1 };
@@ -15815,7 +15803,7 @@ impl BaselineCompiler {
         if !(*v8_flags.p()).sparkplug_inline_smi.to_bool() {
             return false;
         }
-        if feedback_type as i32 != CompareOperationFeedback::kSignedSmall as i32 {
+        if feedback_type != CompareOperationFeedback::kSignedSmall {
             return false;
         }
         let mut slow = Label::new();
@@ -15908,7 +15896,7 @@ impl BaselineCompiler {
         if !(*v8_flags.p()).sparkplug_inline_smi.to_bool() {
             return false;
         }
-        if feedback_type as i32 != CompareOperationFeedback::kSignedSmall as i32 {
+        if feedback_type != CompareOperationFeedback::kSignedSmall {
             return false;
         }
         let mut slow = Label::new();
@@ -16004,7 +15992,7 @@ impl BaselineCompiler {
         if !(*v8_flags.p()).sparkplug_inline_smi.to_bool() {
             return false;
         }
-        if feedback_type as i32 != CompareOperationFeedback::kSignedSmall as i32 {
+        if feedback_type != CompareOperationFeedback::kSignedSmall {
             return false;
         }
         let mut slow = Label::new();
@@ -16100,7 +16088,7 @@ impl BaselineCompiler {
         if !(*v8_flags.p()).sparkplug_inline_smi.to_bool() {
             return false;
         }
-        if feedback_type as i32 != CompareOperationFeedback::kSignedSmall as i32 {
+        if feedback_type != CompareOperationFeedback::kSignedSmall {
             return false;
         }
         let mut slow = Label::new();
@@ -16196,7 +16184,7 @@ impl BaselineCompiler {
         if !(*v8_flags.p()).sparkplug_inline_smi.to_bool() {
             return false;
         }
-        if feedback_type as i32 != CompareOperationFeedback::kSignedSmall as i32 {
+        if feedback_type != CompareOperationFeedback::kSignedSmall {
             return false;
         }
         let mut slow = Label::new();
@@ -16292,7 +16280,7 @@ impl BaselineCompiler {
         if !(*v8_flags.p()).sparkplug_inline_smi.to_bool() {
             return false;
         }
-        if feedback_type as i32 != CompareOperationFeedback::kSignedSmall as i32 {
+        if feedback_type != CompareOperationFeedback::kSignedSmall {
             return false;
         }
         let mut slow = Label::new();

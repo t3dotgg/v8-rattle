@@ -22,7 +22,7 @@ pub unsafe fn __any_of_a3a4(
     __first: __wrap_iter_const_i8_ptr,
     __last: __wrap_iter_const_i8_ptr,
     __pred: *mut IsGlobPattern_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> bool {
     !op_eq___wrap_iter_const_i8_ptr_ref(__find_if_2a8d(__first, __last, __pred, __proj), __last)
 }
@@ -32,7 +32,7 @@ pub unsafe fn __any_of_0388(
     __first: __wrap_iter_const_string_ptr,
     __last: __wrap_iter_const_string_ptr,
     __pred: *mut UnitTestFilter_MatchesName_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> bool {
     !op_eq___wrap_iter_const_string_ptr_ref(__find_if_2774(__first, __last, __pred, __proj), __last)
 }
@@ -43,8 +43,8 @@ pub unsafe fn any_of___wrap_iter_const_i8_ptr_Lambda(
     __last: __wrap_iter_const_i8_ptr,
     mut __pred: IsGlobPattern_Lambda,
 ) -> bool {
-    let mut proj = rt::room!(__identity);
-    __any_of_a3a4(__first, __last, &raw mut __pred, &raw mut proj)
+    let proj = rt::room!(__identity);
+    __any_of_a3a4(__first, __last, &raw mut __pred, proj)
 }
 
 #[inline]
@@ -53,6 +53,6 @@ pub unsafe fn any_of_058e(
     __last: __wrap_iter_const_string_ptr,
     mut __pred: UnitTestFilter_MatchesName_Lambda,
 ) -> bool {
-    let mut proj = rt::room!(__identity);
-    __any_of_0388(__first, __last, &raw mut __pred, &raw mut proj)
+    let proj = rt::room!(__identity);
+    __any_of_0388(__first, __last, &raw mut __pred, proj)
 }

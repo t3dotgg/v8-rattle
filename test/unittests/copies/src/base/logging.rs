@@ -675,7 +675,7 @@ pub unsafe fn CmpEQImpl_StringType_StringType(
     lhs: InterpreterTest_InterpreterMixedComparisons_Test_TestBody_StringType,
     rhs: InterpreterTest_InterpreterMixedComparisons_Test_TestBody_StringType,
 ) -> bool {
-    lhs as i32 == rhs as i32
+    lhs == rhs
 }
 
 #[inline(always)]
@@ -683,7 +683,7 @@ pub unsafe fn CmpEQImpl_WhichSideString_WhichSideString(
     lhs: InterpreterTest_InterpreterMixedComparisons_Test_TestBody_WhichSideString,
     rhs: InterpreterTest_InterpreterMixedComparisons_Test_TestBody_WhichSideString,
 ) -> bool {
-    lhs as i32 == rhs as i32
+    lhs == rhs
 }
 
 #[inline(always)]
@@ -1331,7 +1331,7 @@ pub unsafe fn CmpEQImpl_c4d2(
     lhs: ScriptCompiler_CachedData_CompatibilityCheckResult,
     rhs: ScriptCompiler_CachedData_CompatibilityCheckResult,
 ) -> bool {
-    lhs as i32 == rhs as i32
+    lhs == rhs
 }
 
 #[inline(always)]
@@ -1348,7 +1348,7 @@ pub unsafe fn CmpEQImpl_f549(lhs: *const *mut ThreadedListTestNode, rhs: *mut *m
 }
 
 #[inline(always)]
-pub unsafe fn CmpEQImpl_TestEnum1_TestEnum1(lhs: TestEnum1, rhs: TestEnum1) -> bool { lhs as i32 == rhs as i32 }
+pub unsafe fn CmpEQImpl_TestEnum1_TestEnum1(lhs: TestEnum1, rhs: TestEnum1) -> bool { lhs == rhs }
 
 #[inline(always)]
 pub unsafe fn CmpEQImpl_TestEnum3_TestEnum3(lhs: TestEnum3, rhs: TestEnum3) -> bool { lhs == rhs }
@@ -1357,14 +1357,14 @@ pub unsafe fn CmpEQImpl_TestEnum3_TestEnum3(lhs: TestEnum3, rhs: TestEnum3) -> b
 pub unsafe fn CmpEQImpl_TestEnum4_TestEnum4(lhs: TestEnum4, rhs: TestEnum4) -> bool { lhs == rhs }
 
 #[inline(always)]
-pub unsafe fn CmpEQImpl_TestEnum5_TestEnum5(lhs: TestEnum5, rhs: TestEnum5) -> bool { lhs as i32 == rhs as i32 }
+pub unsafe fn CmpEQImpl_TestEnum5_TestEnum5(lhs: TestEnum5, rhs: TestEnum5) -> bool { lhs == rhs }
 
 #[inline(always)]
 pub unsafe fn CmpEQImpl_TestEnum7_TestEnum7(lhs: TestEnum7, rhs: TestEnum7) -> bool { lhs == rhs }
 
 #[inline(always)]
 pub unsafe fn CmpEQImpl_ScopeType_ScopeType(lhs: ScopeIterator_ScopeType, rhs: ScopeIterator_ScopeType) -> bool {
-    lhs as i32 == rhs as i32
+    lhs == rhs
 }
 
 #[inline(always)]
@@ -1380,7 +1380,7 @@ pub unsafe fn base_CmpEQImpl_Type_Type_Type_Type_424_e106d(
     lhs: BinaryOperationFeedback_Type,
     rhs: BinaryOperationFeedback_Type,
 ) -> bool {
-    lhs as i32 == rhs as i32
+    lhs == rhs
 }
 
 #[inline(always)]
@@ -1402,7 +1402,7 @@ pub unsafe fn base_CmpEQImpl_Type_Type_Type_Type_424_518f4(
     lhs: CompareOperationFeedback_Type,
     rhs: CompareOperationFeedback_Type,
 ) -> bool {
-    lhs as i32 == rhs as i32
+    lhs == rhs
 }
 
 #[inline(always)]
@@ -1438,7 +1438,7 @@ pub unsafe fn CmpEQImpl_PreParseResult_PreParseResult(
     lhs: PreParser_PreParseResult,
     rhs: PreParser_PreParseResult,
 ) -> bool {
-    lhs as i32 == rhs as i32
+    lhs == rhs
 }
 
 #[inline(always)]
@@ -1485,7 +1485,7 @@ pub unsafe fn CmpEQImpl_TrustedSpace_ptr_PagedSpace_ptr(lhs: *mut TrustedSpace, 
 pub unsafe fn CmpEQImpl_VariableLocation_c56f(lhs: VariableLocation, rhs: VariableLocation) -> bool { lhs == rhs }
 
 #[inline(always)]
-pub unsafe fn CmpEQImpl_ArchOpcode_ArchOpcode(lhs: ArchOpcode, rhs: ArchOpcode) -> bool { lhs as i32 == rhs as i32 }
+pub unsafe fn CmpEQImpl_ArchOpcode_ArchOpcode(lhs: ArchOpcode, rhs: ArchOpcode) -> bool { lhs == rhs }
 
 #[inline(always)]
 pub unsafe fn CmpEQImpl_5a22(lhs: CheckForMinusZeroMode, rhs: CheckForMinusZeroMode) -> bool { lhs == rhs }
@@ -1745,19 +1745,19 @@ pub unsafe fn CmpNEImpl_u32_usize(lhs: u32, rhs: usize) -> bool { lhs as usize !
 pub unsafe fn CmpNEImpl_usize_ptr_usize_ptr(lhs: *mut usize, rhs: *mut usize) -> bool { lhs != rhs }
 
 #[inline(always)]
-pub unsafe fn CmpNEImpl_Status_Status(lhs: Module_Status, rhs: Module_Status) -> bool { lhs as i32 != rhs as i32 }
+pub unsafe fn CmpNEImpl_Status_Status(lhs: Module_Status, rhs: Module_Status) -> bool { lhs != rhs }
 
 #[inline(always)]
 pub unsafe fn CmpNEImpl_2778(
     lhs: ScriptCompiler_CachedData_CompatibilityCheckResult,
     rhs: ScriptCompiler_CachedData_CompatibilityCheckResult,
 ) -> bool {
-    lhs as i32 != rhs as i32
+    lhs != rhs
 }
 
 #[inline(always)]
 pub unsafe fn CmpNEImpl_AllocationSpace_AllocationSpace(lhs: AllocationSpace, rhs: AllocationSpace) -> bool {
-    lhs as i32 != rhs as i32
+    lhs != rhs
 }
 
 #[inline(always)]

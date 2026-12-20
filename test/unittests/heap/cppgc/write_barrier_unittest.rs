@@ -264,8 +264,7 @@ impl ExpectWriteBarrierFires {
                     vector_void_ptr::end(&raw mut (*this).objects_),
                     &raw const item.base_object_payload,
                 );
-                let a_2 = vector_void_ptr::end(&raw mut (*this).objects_);
-                if !op_eq___wrap_iter_void_ptr_ptr_ref(pos, a_2) {
+                if !op_eq___wrap_iter_void_ptr_ptr_ref(pos, vector_void_ptr::end(&raw mut (*this).objects_)) {
                     vector_void_ptr::erase(
                         &raw mut (*this).objects_,
                         __Cr___wrap_iter_const_void_ptr_ptr_c9163::new_void_ptr_ptr_0(pos),
@@ -280,8 +279,7 @@ impl ExpectWriteBarrierFires {
                 vector_void_ptr::end(&raw mut (*this).objects_),
                 &HeapObjectHeader::ObjectStart(item),
             );
-            let a_4 = vector_void_ptr::end(&raw mut (*this).objects_);
-            if !op_eq___wrap_iter_void_ptr_ptr_ref(pos, a_4) {
+            if !op_eq___wrap_iter_void_ptr_ptr_ref(pos, vector_void_ptr::end(&raw mut (*this).objects_)) {
                 vector_void_ptr::erase(
                     &raw mut (*this).objects_,
                     __Cr___wrap_iter_const_void_ptr_ptr_c9163::new_void_ptr_ptr_0(pos),
@@ -295,8 +293,7 @@ impl ExpectWriteBarrierFires {
                 vector_void_ptr::end(&raw mut (*this).objects_),
                 &HeapObjectHeader::ObjectStart(item),
             );
-            let a_6 = vector_void_ptr::end(&raw mut (*this).objects_);
-            if !op_eq___wrap_iter_void_ptr_ptr_ref(pos, a_6) {
+            if !op_eq___wrap_iter_void_ptr_ptr_ref(pos, vector_void_ptr::end(&raw mut (*this).objects_)) {
                 vector_void_ptr::erase(
                     &raw mut (*this).objects_,
                     __Cr___wrap_iter_const_void_ptr_ptr_c9163::new_void_ptr_ptr_0(pos),
@@ -311,13 +308,13 @@ impl ExpectWriteBarrierFires {
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_10, string);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
+                    rt::temp!(t_1, Message);
+                    rt::temp!(t_4, string);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::ctor(t_1.p());
+                    let a_2 = t_1.live() as *const Message;
                     AssertHelper::ctor_string_view(
-                        t_9.p(),
+                        t_3.p(),
                         TestPartResult::kNonFatalFailure,
                         string_view {
                             __data_: c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(),
@@ -326,16 +323,16 @@ impl ExpectWriteBarrierFires {
                         91,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
-                                t_10.p(),
+                                t_4.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"objects_.empty()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_10.live()
+                            t_4.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_9.live(), a_8);
+                    AssertHelper::op_assign(t_3.live(), a_2);
                 }
             }
         }
@@ -351,13 +348,13 @@ impl ExpectWriteBarrierFires {
                 let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
-                        rt::temp!(t_11, Message);
-                        rt::temp!(t_14, string);
-                        rt::temp!(t_13, AssertHelper);
-                        Message::ctor(t_11.p());
-                        let a_12 = t_11.live() as *const Message;
+                        rt::temp!(t_5, Message);
+                        rt::temp!(t_8, string);
+                        rt::temp!(t_7, AssertHelper);
+                        Message::ctor(t_5.p());
+                        let a_6 = t_5.live() as *const Message;
                         AssertHelper::ctor_string_view(
-                            t_13.p(),
+                            t_7.p(),
                             TestPartResult::kNonFatalFailure,
                             string_view {
                                 __data_: c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(),
@@ -366,16 +363,16 @@ impl ExpectWriteBarrierFires {
                             93,
                             string::to_string_view({
                                 GetBoolAssertionFailureMessage(
-                                    t_14.p(),
+                                    t_8.p(),
                                     &raw const gtest_are_.assertion_result,
                                     c"header->IsMarked()".as_ptr(),
                                     c"false".as_ptr(),
                                     c"true".as_ptr(),
                                 );
-                                t_14.live()
+                                t_8.live()
                             }),
                         );
-                        AssertHelper::op_assign(t_13.live(), a_12);
+                        AssertHelper::op_assign(t_7.live(), a_6);
                     }
                 }
             }
@@ -391,13 +388,13 @@ impl ExpectWriteBarrierFires {
             let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_15, Message);
-                    rt::temp!(t_18, string);
-                    rt::temp!(t_17, AssertHelper);
-                    Message::ctor(t_15.p());
-                    let a_16 = t_15.live() as *const Message;
+                    rt::temp!(t_9, Message);
+                    rt::temp!(t_12, string);
+                    rt::temp!(t_11, AssertHelper);
+                    Message::ctor(t_9.p());
+                    let a_10 = t_9.live() as *const Message;
                     AssertHelper::ctor_string_view(
-                        t_17.p(),
+                        t_11.p(),
                         TestPartResult::kNonFatalFailure,
                         string_view {
                             __data_: c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(),
@@ -406,16 +403,16 @@ impl ExpectWriteBarrierFires {
                         96,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
-                                t_18.p(),
+                                t_12.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"marking_worklist_.IsGlobalEmpty()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_18.live()
+                            t_12.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_17.live(), a_16);
+                    AssertHelper::op_assign(t_11.live(), a_10);
                 }
             }
         }
@@ -429,13 +426,13 @@ impl ExpectWriteBarrierFires {
             let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_19, Message);
-                    rt::temp!(t_22, string);
-                    rt::temp!(t_21, AssertHelper);
-                    Message::ctor(t_19.p());
-                    let a_20 = t_19.live() as *const Message;
+                    rt::temp!(t_13, Message);
+                    rt::temp!(t_16, string);
+                    rt::temp!(t_15, AssertHelper);
+                    Message::ctor(t_13.p());
+                    let a_14 = t_13.live() as *const Message;
                     AssertHelper::ctor_string_view(
-                        t_21.p(),
+                        t_15.p(),
                         TestPartResult::kNonFatalFailure,
                         string_view {
                             __data_: c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(),
@@ -444,16 +441,16 @@ impl ExpectWriteBarrierFires {
                         97,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
-                                t_22.p(),
+                                t_16.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"write_barrier_worklist_.IsGlobalEmpty()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_22.live()
+                            t_16.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_21.live(), a_20);
+                    AssertHelper::op_assign(t_15.live(), a_14);
                 }
             }
         }

@@ -19,7 +19,7 @@ use crate::test_::shared::copies::lib::__memory::allocator::{allocator_9b4c, all
 use crate::test_::shared::copies::lib::__memory::allocator_traits::{
     allocator_traits_6395, allocator_traits_allocator_TestPlatform,
 };
-use crate::test_::shared::copies::lib::__memory::pointer_traits::{__to_address_fee9, pointer_traits_ae17};
+use crate::test_::shared::copies::lib::__memory::pointer_traits::pointer_traits_ae17;
 use crate::test_::shared::copies::lib::__utility::swap::swap_TestPlatform_ptr;
 use crate::test_::unittests::heap::cppgc::test_platform::TestPlatform;
 
@@ -192,22 +192,22 @@ impl shared_ptr_TestPlatform {
     }
 }
 
-pub unsafe fn __allocate_shared_impl_ebb8(__alloc: *const allocator_TestPlatform) -> shared_ptr_TestPlatform {
+pub unsafe fn __allocate_shared_impl_ebb8(__alloc: allocator_TestPlatform) -> shared_ptr_TestPlatform {
     let mut guard = rt::room!(__allocation_guard_f11e);
-    __allocation_guard_f11e::ctor_allocator_TestPlatform(&raw mut guard, *__alloc, 1);
+    __allocation_guard_f11e::ctor_allocator_TestPlatform(&raw mut guard, __alloc, 1);
     let ___guard = rt::guard(&raw mut guard);
     let p_1 = __allocation_guard_f11e::__get(&raw const guard);
-    __shared_ptr_emplace_TestPlatform_38ed::ctor(p_1, *__alloc);
+    __shared_ptr_emplace_TestPlatform_38ed::ctor(p_1, __alloc);
     p_1;
     let control_block = __allocation_guard_f11e::__release_ptr(&raw mut guard);
     shared_ptr_TestPlatform::__create_with_control_block_TestPlatform_896b(
         __shared_ptr_emplace_TestPlatform_38ed::__get_elem(control_block),
-        __to_address_fee9(control_block),
+        control_block,
     )
 }
 
 pub unsafe fn allocate_shared_TestPlatform_474d(__a: allocator_TestPlatform) -> shared_ptr_TestPlatform {
-    __allocate_shared_impl_ebb8(&{ __a })
+    __allocate_shared_impl_ebb8(__a)
 }
 
 pub unsafe fn make_shared_TestPlatform_0() -> shared_ptr_TestPlatform {

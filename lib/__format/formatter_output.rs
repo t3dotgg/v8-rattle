@@ -20,7 +20,6 @@ use crate::lib::__iterator::wrap_iter::{__wrap_iter_const_i8_ptr, __wrap_iter_i8
 use crate::lib::__utility::unreachable::__libcpp_unreachable;
 use crate::lib::string_view::string_view;
 use crate::src::copies::lib::__iterator::wrap_iter::{op_cmp_const_i8_ptr, op_sub_const_i8_ptr, op_sub_i8_ptr};
-use crate::src::copies::lib::__memory::pointer_traits::to_address_i8;
 use crate::test_::shared::copies::lib::__bit::countl::countl_one_u8;
 use crate::test_::shared::copies::lib::__iterator::back_insert_iterator::back_insert_iterator___output_buffer_i8;
 use crate::test_::shared::copies::lib::__iterator::wrap_iter::op_cmp_i8_ptr;
@@ -97,7 +96,7 @@ pub unsafe fn __copy_i8_ptr_i8_i8_51d3(
     __n: usize,
     __out_it: back_insert_iterator___output_buffer_i8,
 ) -> back_insert_iterator___output_buffer_i8 {
-    __copy_i8_i8_e29f(string_view::new_i8_ptr_usize(to_address_i8(__first), __n), __out_it)
+    __copy_i8_i8_e29f(string_view::new_i8_ptr_usize(__first, __n), __out_it)
 }
 
 pub unsafe fn __copy_3594(

@@ -208,8 +208,8 @@ impl ContextDeserializer {
         embedder_fields_deserializer: DeserializeEmbedderFieldsCallback,
     ) {
         if !SnapshotByteSource::HasMore(Deserializer_Isolate::source(this as *mut Deserializer_Isolate))
-            || SnapshotByteSource::Peek(Deserializer_Isolate::source(this as *mut Deserializer_Isolate)) as i32
-                != SerializerDeserializer::kEmbedderFieldsData as i32
+            || SnapshotByteSource::Peek(Deserializer_Isolate::source(this as *mut Deserializer_Isolate))
+                != SerializerDeserializer::kEmbedderFieldsData
         {
             return;
         }
@@ -280,8 +280,8 @@ impl ContextDeserializer {
         api_wrapper_callback: *const DeserializeAPIWrapperCallback,
     ) {
         if !SnapshotByteSource::HasMore(Deserializer_Isolate::source(this as *mut Deserializer_Isolate))
-            || SnapshotByteSource::Peek(Deserializer_Isolate::source(this as *mut Deserializer_Isolate)) as i32
-                != SerializerDeserializer::kApiWrapperFieldsData as i32
+            || SnapshotByteSource::Peek(Deserializer_Isolate::source(this as *mut Deserializer_Isolate))
+                != SerializerDeserializer::kApiWrapperFieldsData
         {
             return;
         }

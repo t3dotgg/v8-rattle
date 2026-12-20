@@ -2622,7 +2622,7 @@ impl LiftoffCompiler {
         opcode: WasmOpcode,
     ) {
         LiftoffAssembler::AssertOSREmpty(&raw mut (*this).asm_);
-        if (*v8_flags.p()).wasm_code_coverage.to_bool() && opcode as i32 != kExprLoop as i32 {
+        if (*v8_flags.p()).wasm_code_coverage.to_bool() && opcode != kExprLoop {
             // Coverage instrumention for 'loop' instructions is emitted in Loop().
             Self::EmitCoverageInstrumentationIfReachable(this, decoder, opcode);
         }
@@ -6523,7 +6523,7 @@ impl LiftoffCompiler {
         );
         LiftoffAssembler::emit_i32_set_cond(
             &raw mut (*this).asm_,
-            if opcode as i32 == kExprRefIsNull as i32 { kEqual } else { kNotEqual },
+            if opcode == kExprRefIsNull { kEqual } else { kNotEqual },
             dst.gp(),
             ref_.gp(),
             null.gp(),
@@ -12124,7 +12124,7 @@ impl LiftoffCompiler {
                     }
                     kRegister | kStack => 'switch: {
                         if on_1 == kRegister {
-                            if assume_spilling as i32 == DebugSideTableBuilder::kAllowRegisters as i32 {
+                            if assume_spilling == DebugSideTableBuilder::kAllowRegisters {
                                 (*value).storage = DebugSideTable_Entry::kRegister;
                                 *(*value).reg_code() = (*slot).reg().liftoff_code();
                                 break 'switch;
@@ -18532,7 +18532,7 @@ impl LiftoffCompiler {
                 *implicit_check,
                 pinned,
             );
-            let new_value: LiftoffRegister = if opcode as i32 == kExprStructAtomicExchange as i32 {
+            let new_value: LiftoffRegister = if opcode == kExprStructAtomicExchange {
                 value
             } else {
                 LiftoffRegList::set_LiftoffRegister(
@@ -19185,7 +19185,7 @@ impl LiftoffCompiler {
                 false,
                 pinned,
             );
-            let new_value: LiftoffRegister = if opcode as i32 == kExprArrayAtomicExchange as i32 {
+            let new_value: LiftoffRegister = if opcode == kExprArrayAtomicExchange {
                 value
             } else {
                 LiftoffRegList::set_LiftoffRegister(
@@ -22771,7 +22771,7 @@ impl LiftoffCompiler {
         type_: ValueType,
     ) {
         let mut pinned = LiftoffRegList::new();
-        if pop_or_peek as i32 == Self::kPop as i32 {
+        if pop_or_peek == Self::kPop {
             (*check).obj_reg = LiftoffRegList::set_LiftoffRegister(
                 &raw mut pinned,
                 LiftoffAssembler::PopToRegister(&raw mut (*this).asm_, pinned),
@@ -26781,13 +26781,11 @@ impl LiftoffCompiler {
     }
 
     #[inline]
-    pub unsafe fn has_outstanding_op(this: *const Self) -> bool {
-        (*this).outstanding_op_ as i32 != Self::kNoOutstandingOp as i32
-    }
+    pub unsafe fn has_outstanding_op(this: *const Self) -> bool { (*this).outstanding_op_ != Self::kNoOutstandingOp }
 
     #[inline]
     pub unsafe fn test_and_reset_outstanding_op(this: *mut Self, opcode: WasmOpcode) -> bool {
-        if (*this).outstanding_op_ as i32 != opcode as i32 {
+        if (*this).outstanding_op_ != opcode {
             return false;
         }
         (*this).outstanding_op_ = Self::kNoOutstandingOp;

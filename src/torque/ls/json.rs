@@ -213,7 +213,7 @@ impl JsonValue {
     }
 
     #[inline]
-    pub unsafe fn IsNumber(this: *const Self) -> bool { (*this).tag as i32 == Self::NUMBER as i32 }
+    pub unsafe fn IsNumber(this: *const Self) -> bool { (*this).tag == Self::NUMBER }
 
     #[inline]
     pub unsafe fn ToNumber(this: *const Self) -> f64 {
@@ -222,7 +222,7 @@ impl JsonValue {
     }
 
     #[inline]
-    pub unsafe fn IsBool(this: *const Self) -> bool { (*this).tag as i32 == Self::BOOL as i32 }
+    pub unsafe fn IsBool(this: *const Self) -> bool { (*this).tag == Self::BOOL }
 
     #[inline]
     pub unsafe fn ToBool(this: *const Self) -> bool {
@@ -231,7 +231,7 @@ impl JsonValue {
     }
 
     #[inline]
-    pub unsafe fn IsString(this: *const Self) -> bool { (*this).tag as i32 == Self::STRING as i32 }
+    pub unsafe fn IsString(this: *const Self) -> bool { (*this).tag == Self::STRING }
 
     #[inline]
     pub unsafe fn ToString(this: *const Self) -> *const string {
@@ -240,9 +240,7 @@ impl JsonValue {
     }
 
     #[inline]
-    pub unsafe fn IsObject(this: *const Self) -> bool {
-        (*this).object_.to_bool() && (*this).tag as i32 == Self::OBJECT as i32
-    }
+    pub unsafe fn IsObject(this: *const Self) -> bool { (*this).object_.to_bool() && (*this).tag == Self::OBJECT }
 
     #[inline]
     pub unsafe fn ToObject_const(this: *const Self) -> *const JsonObject {
@@ -257,9 +255,7 @@ impl JsonValue {
     }
 
     #[inline]
-    pub unsafe fn IsArray(this: *const Self) -> bool {
-        (*this).array_.to_bool() && (*this).tag as i32 == Self::ARRAY as i32
-    }
+    pub unsafe fn IsArray(this: *const Self) -> bool { (*this).array_.to_bool() && (*this).tag == Self::ARRAY }
 
     #[inline]
     pub unsafe fn ToArray_const(this: *const Self) -> *const JsonArray {

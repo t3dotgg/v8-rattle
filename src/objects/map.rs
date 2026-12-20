@@ -3014,7 +3014,7 @@ impl Map {
         mode: PropertyNormalizationMode,
     ) -> Handle_Map {
         let mut new_instance_size = Self::instance_size(map.op_arrow().op_arrow().op_arrow());
-        if mode as i32 == CLEAR_INOBJECT_PROPERTIES as i32 {
+        if mode == CLEAR_INOBJECT_PROPERTIES {
             new_instance_size = new_instance_size.wrapping_sub(
                 Self::GetInObjectProperties(map.op_arrow().op_arrow().op_arrow()).wrapping_mul(kTaggedSize),
             );
@@ -3023,7 +3023,7 @@ impl Map {
             isolate,
             map,
             new_instance_size,
-            if mode as i32 == CLEAR_INOBJECT_PROPERTIES as i32 {
+            if mode == CLEAR_INOBJECT_PROPERTIES {
                 0
             } else {
                 Self::GetInObjectProperties(map.op_arrow().op_arrow().op_arrow())
@@ -3201,7 +3201,7 @@ impl Map {
         reason: *const i8,
         transition_kind: TransitionKindFlag,
     ) -> Handle_Map {
-        rt::check!(flag as i32 != INSERT_TRANSITION as i32 || (transition_kind as i32 == PROPERTY_TRANSITION as i32 || transition_kind as i32 == SIMPLE_PROPERTY_TRANSITION as i32), V8_Fatal, c"flag == INSERT_TRANSITION implies transition_kind == PROPERTY_TRANSITION || transition_kind == SIMPLE_PROPERTY_TRANSITION");
+        rt::check!(flag != INSERT_TRANSITION || (transition_kind == PROPERTY_TRANSITION || transition_kind == SIMPLE_PROPERTY_TRANSITION), V8_Fatal, c"flag == INSERT_TRANSITION implies transition_kind == PROPERTY_TRANSITION || transition_kind == SIMPLE_PROPERTY_TRANSITION");
         Self::internal_CopyReplaceDescriptors_Lambda_Isolate_ptr_DirectHandle_Map_DirectHandle_Descr_3add9(
             isolate,
             map,
@@ -3244,13 +3244,11 @@ impl Map {
         let mut insert_transition: bool = false;
         if Self::is_prototype_map(map.op_arrow().op_arrow().op_arrow()) {
             Self::InitializeDescriptors(result.op_arrow().op_arrow(), descriptors.op_deref());
-        } else if flag as i32 == INSERT_TRANSITION as i32 && TransitionsAccessor::CanHaveMoreTransitions(isolate, map) {
+        } else if flag == INSERT_TRANSITION && TransitionsAccessor::CanHaveMoreTransitions(isolate, map) {
             insert_transition = true;
             Self::InitializeDescriptors(result.op_arrow().op_arrow(), descriptors.op_deref());
             is_connected = true;
-        } else if transition_kind as i32 == PROTOTYPE_TRANSITION as i32
-            || Bootstrapper::IsActive(Isolate::bootstrapper(isolate))
-        {
+        } else if transition_kind == PROTOTYPE_TRANSITION || Bootstrapper::IsActive(Isolate::bootstrapper(isolate)) {
             Self::InitializeDescriptors(result.op_arrow().op_arrow(), descriptors.op_deref());
         } else {
             DescriptorArray::GeneralizeAllFields(descriptors.op_arrow().op_arrow().op_arrow());
@@ -3300,13 +3298,11 @@ impl Map {
         let mut insert_transition: bool = false;
         if Self::is_prototype_map(map.op_arrow().op_arrow().op_arrow()) {
             Self::InitializeDescriptors(result.op_arrow().op_arrow(), descriptors.op_deref());
-        } else if flag as i32 == INSERT_TRANSITION as i32 && TransitionsAccessor::CanHaveMoreTransitions(isolate, map) {
+        } else if flag == INSERT_TRANSITION && TransitionsAccessor::CanHaveMoreTransitions(isolate, map) {
             insert_transition = true;
             Self::InitializeDescriptors(result.op_arrow().op_arrow(), descriptors.op_deref());
             is_connected = true;
-        } else if transition_kind as i32 == PROTOTYPE_TRANSITION as i32
-            || Bootstrapper::IsActive(Isolate::bootstrapper(isolate))
-        {
+        } else if transition_kind == PROTOTYPE_TRANSITION || Bootstrapper::IsActive(Isolate::bootstrapper(isolate)) {
             Self::InitializeDescriptors(result.op_arrow().op_arrow(), descriptors.op_deref());
         } else {
             DescriptorArray::GeneralizeAllFields(descriptors.op_arrow().op_arrow().op_arrow());
@@ -3357,13 +3353,11 @@ impl Map {
         let mut insert_transition: bool = false;
         if Self::is_prototype_map(map.op_arrow().op_arrow().op_arrow()) {
             Self::InitializeDescriptors(result.op_arrow().op_arrow(), descriptors.op_deref());
-        } else if flag as i32 == INSERT_TRANSITION as i32 && TransitionsAccessor::CanHaveMoreTransitions(isolate, map) {
+        } else if flag == INSERT_TRANSITION && TransitionsAccessor::CanHaveMoreTransitions(isolate, map) {
             insert_transition = true;
             Self::InitializeDescriptors(result.op_arrow().op_arrow(), descriptors.op_deref());
             is_connected = true;
-        } else if transition_kind as i32 == PROTOTYPE_TRANSITION as i32
-            || Bootstrapper::IsActive(Isolate::bootstrapper(isolate))
-        {
+        } else if transition_kind == PROTOTYPE_TRANSITION || Bootstrapper::IsActive(Isolate::bootstrapper(isolate)) {
             Self::InitializeDescriptors(result.op_arrow().op_arrow(), descriptors.op_deref());
         } else {
             DescriptorArray::GeneralizeAllFields(descriptors.op_arrow().op_arrow().op_arrow());
@@ -3521,14 +3515,14 @@ impl Map {
         flag: TransitionFlag,
     ) -> Handle_Map {
         let mut maybe_elements_transition_map = Tagged_Map::new();
-        if flag as i32 == INSERT_TRANSITION as i32 {
+        if flag == INSERT_TRANSITION {
             maybe_elements_transition_map = Self::ElementsTransitionMap(
                 map.op_arrow().op_arrow().op_arrow(),
                 isolate,
                 concurrency_mode::kSynchronous,
             );
         }
-        let insert_transition: bool = flag as i32 == INSERT_TRANSITION as i32
+        let insert_transition: bool = flag == INSERT_TRANSITION
             && TransitionsAccessor::CanHaveMoreTransitions(isolate, map)
             && maybe_elements_transition_map.base.is_null();
         if insert_transition {
@@ -3695,44 +3689,44 @@ impl Map_CopyForPreventExtensions_Lambda {
             if !*(*this).old_map_is_dictionary_elements_kind {
                 match Map::elements_kind((*(*this).map).op_arrow().op_arrow().op_arrow()) as i32 {
                     2 /* PACKED_ELEMENTS */ => {
-                        if *(*this).attrs_to_add as i32 == SEALED as i32 {
+                        if *(*this).attrs_to_add == SEALED {
                             new_kind = PACKED_SEALED_ELEMENTS;
-                        } else if *(*this).attrs_to_add as i32 == FROZEN as i32 {
+                        } else if *(*this).attrs_to_add == FROZEN {
                             new_kind = PACKED_FROZEN_ELEMENTS;
                         } else {
                             new_kind = PACKED_NONEXTENSIBLE_ELEMENTS;
                         }
                     }
                     6 /* PACKED_NONEXTENSIBLE_ELEMENTS */ => {
-                        if *(*this).attrs_to_add as i32 == SEALED as i32 {
+                        if *(*this).attrs_to_add == SEALED {
                             new_kind = PACKED_SEALED_ELEMENTS;
-                        } else if *(*this).attrs_to_add as i32 == FROZEN as i32 {
+                        } else if *(*this).attrs_to_add == FROZEN {
                             new_kind = PACKED_FROZEN_ELEMENTS;
                         }
                     }
                     8 /* PACKED_SEALED_ELEMENTS */ => {
-                        if *(*this).attrs_to_add as i32 == FROZEN as i32 {
+                        if *(*this).attrs_to_add == FROZEN {
                             new_kind = PACKED_FROZEN_ELEMENTS;
                         }
                     }
                     3 /* HOLEY_ELEMENTS */ => {
-                        if *(*this).attrs_to_add as i32 == SEALED as i32 {
+                        if *(*this).attrs_to_add == SEALED {
                             new_kind = HOLEY_SEALED_ELEMENTS;
-                        } else if *(*this).attrs_to_add as i32 == FROZEN as i32 {
+                        } else if *(*this).attrs_to_add == FROZEN {
                             new_kind = HOLEY_FROZEN_ELEMENTS;
                         } else {
                             new_kind = HOLEY_NONEXTENSIBLE_ELEMENTS;
                         }
                     }
                     7 /* HOLEY_NONEXTENSIBLE_ELEMENTS */ => {
-                        if *(*this).attrs_to_add as i32 == SEALED as i32 {
+                        if *(*this).attrs_to_add == SEALED {
                             new_kind = HOLEY_SEALED_ELEMENTS;
-                        } else if *(*this).attrs_to_add as i32 == FROZEN as i32 {
+                        } else if *(*this).attrs_to_add == FROZEN {
                             new_kind = HOLEY_FROZEN_ELEMENTS;
                         }
                     }
                     9 /* HOLEY_SEALED_ELEMENTS */ => {
-                        if *(*this).attrs_to_add as i32 == FROZEN as i32 {
+                        if *(*this).attrs_to_add == FROZEN {
                             new_kind = HOLEY_FROZEN_ELEMENTS;
                         }
                     }
@@ -3944,7 +3938,7 @@ impl Map {
                     c"AccessorsOverwritingNonAccessors".as_ptr(),
                 ));
             }
-            if old_details.attributes() as i32 != attributes as i32 {
+            if old_details.attributes() != attributes {
                 return DirectHandle_Map::new_Map(Self::Normalize(
                     isolate,
                     map,
@@ -4035,7 +4029,7 @@ impl Map {
         // Share descriptors only if map owns descriptors and is not an initial map
         // or a special transition (such as an elements kind transition or integrity
         // level transition).
-        if flag as i32 == INSERT_TRANSITION as i32
+        if flag == INSERT_TRANSITION
             && Self::owns_descriptors(map.op_arrow().op_arrow().op_arrow())
             && !IsUndefined_Tagged_HeapObject(Self::GetBackPointer(map.op_arrow().op_arrow().op_arrow()))
             && Self::NumberOfOwnDescriptors(
@@ -4223,11 +4217,8 @@ impl Map {
         other_prototype: Tagged_HeapObject,
         mode: PropertyNormalizationMode,
     ) -> bool {
-        let properties: i32 = if mode as i32 == CLEAR_INOBJECT_PROPERTIES as i32 {
-            0
-        } else {
-            Self::GetInObjectProperties(other.op_arrow())
-        };
+        let properties: i32 =
+            if mode == CLEAR_INOBJECT_PROPERTIES { 0 } else { Self::GetInObjectProperties(other.op_arrow()) };
         let adjusted_other_bit_field2: Map_Bits2 = Self::bit_field2(other.op_arrow()).with_elements_kind(elements_kind);
         CheckEquivalentModuloProto(Tagged_Map::new_Map_ptr(this), other)
             && Self::prototype(this).base.base.op_eq_1_usize(other_prototype.base)

@@ -595,7 +595,7 @@ pub unsafe fn CreateFunctionForBuiltinWithPrototype(
 ) -> DirectHandle_JSFunction {
     let factory = Isolate::factory(isolate);
     let context = DirectHandle_NativeContext::new_NativeContext(Isolate::native_context(isolate));
-    let map = DirectHandle_Map::new_Map(if prototype_mutability as i32 == MUTABLE as i32 {
+    let map = DirectHandle_Map::new_Map(if prototype_mutability == MUTABLE {
         Isolate::function_map(isolate)
     } else {
         Isolate::function_with_readonly_prototype_map(isolate)
@@ -15499,13 +15499,13 @@ impl Genesis {
         extension_states: *mut Genesis_ExtensionStates,
     ) -> bool {
         let _scope = rt::scoped(HandleScope::new(isolate));
-        if Genesis_ExtensionStates::get_state(extension_states, current) as i32 == Self::INSTALLED as i32 {
+        if Genesis_ExtensionStates::get_state(extension_states, current) == Self::INSTALLED {
             return true;
         }
         // The current node has already been visited so there must be a
         // cycle in the dependency graph; fail.
         if !Utils::ApiCheck(
-            Genesis_ExtensionStates::get_state(extension_states, current) as i32 != Self::VISITED as i32,
+            Genesis_ExtensionStates::get_state(extension_states, current) != Self::VISITED,
             c"v8::Context::New()".as_ptr(),
             c"Circular extension dependency".as_ptr(),
         ) {

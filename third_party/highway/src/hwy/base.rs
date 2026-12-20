@@ -46,19 +46,8 @@ pub struct SizeTag_4 {
     pub _empty: u8,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BitCastScalarSrcCastHelper_u16 {
-    pub _empty: u8,
-}
-
-impl BitCastScalarSrcCastHelper_u16 {
-    #[inline(always)]
-    pub unsafe fn CastSrcValRef(val: *const u16) -> *const u16 { val }
-}
-
 #[inline(always)]
-pub unsafe fn BitCastScalar_u16_u16(val: *const u16) -> u16 { *BitCastScalarSrcCastHelper_u16::CastSrcValRef(val) }
+pub unsafe fn BitCastScalar_u16_u16(val: *const u16) -> u16 { *val }
 
 #[inline]
 pub unsafe fn TypeTag_i16_Relations_i16() -> SignedTag { rt::zeroed!(SignedTag) }

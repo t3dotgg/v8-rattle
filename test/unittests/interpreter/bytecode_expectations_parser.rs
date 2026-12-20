@@ -31,11 +31,11 @@ pub unsafe fn ParseBoolean(string: *const i8) -> bool {
 }
 
 pub unsafe fn GetHeaderParam(line: string_view, key: *const i8) -> *const i8 {
-    if !string_view::__Cr_starts_with_i8_ptr_const_e23b3(&raw const line, key) {
+    if !line.__Cr_starts_with_i8_ptr_const_e23b3(key) {
         return std::ptr::null::<i8>();
     }
     let post_key: string_view = line.__Cr_substr_usize_usize_const_620df(rt::strlen(key), usize::MAX);
-    if !string_view::__Cr_starts_with_i8_ptr_const_e23b3(&raw const post_key, c": ".as_ptr()) {
+    if !post_key.__Cr_starts_with_i8_ptr_const_e23b3(c": ".as_ptr()) {
         return std::ptr::null::<i8>();
     }
     post_key.__Cr_substr_usize_usize_const_620df(2, usize::MAX).__Cr_data_const_6cc5d()
@@ -199,7 +199,7 @@ impl BytecodeExpectationsParser {
 
 pub unsafe fn CollectGoldenFiles(ret: *mut vector_path, raw_directory_path: *const i8) {
     let mut directory_path = rt::room!(path);
-    path::ctor_const_i8_ptr_void(&raw mut directory_path, &raw const raw_directory_path, path::auto_format);
+    path::ctor_const_i8_ptr_void(&raw mut directory_path, raw_directory_path, path::auto_format);
     let _directory_path = rt::guard(&raw mut directory_path);
     if !exists(&raw const directory_path) {
         if path::is_relative(&raw const directory_path) {

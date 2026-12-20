@@ -6422,8 +6422,8 @@ impl StringBuiltinsAssembler {
     ) {
         // from_string could be either a String or a RawPtrT in the case we pass in
         // faked sequential strings when handling external subject strings.
-        let from_one_byte: bool = from_encoding as i32 == String_::ONE_BYTE_ENCODING as i32;
-        let to_one_byte: bool = to_encoding as i32 == String_::ONE_BYTE_ENCODING as i32;
+        let from_one_byte: bool = from_encoding == String_::ONE_BYTE_ENCODING;
+        let to_one_byte: bool = to_encoding == String_::ONE_BYTE_ENCODING;
         CodeAssembler::Comment_i8_array_ref_c23a(
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssembler_MessageWithSourceLocation::new(
@@ -6489,7 +6489,7 @@ impl StringBuiltinsAssembler {
         );
         let mut to_index_constant: i32 = 0;
         let mut from_index_constant: i32 = 0;
-        let mut index_same: bool = from_encoding as i32 == to_encoding as i32
+        let mut index_same: bool = from_encoding == to_encoding
             && (from_index.to_Node_ptr() == to_index.to_Node_ptr()
                 || (CodeAssembler::TryToInt32Constant(
                     &raw mut (*this).base.base_CodeAssembler,
@@ -6540,8 +6540,8 @@ impl StringBuiltinsAssembler {
     ) {
         // from_string could be either a String or a RawPtrT in the case we pass in
         // faked sequential strings when handling external subject strings.
-        let from_one_byte: bool = from_encoding as i32 == String_::ONE_BYTE_ENCODING as i32;
-        let to_one_byte: bool = to_encoding as i32 == String_::ONE_BYTE_ENCODING as i32;
+        let from_one_byte: bool = from_encoding == String_::ONE_BYTE_ENCODING;
+        let to_one_byte: bool = to_encoding == String_::ONE_BYTE_ENCODING;
         CodeAssembler::Comment_i8_array_ref_c23a(
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssembler_MessageWithSourceLocation::new(
@@ -6607,7 +6607,7 @@ impl StringBuiltinsAssembler {
         );
         let mut to_index_constant: i32 = 0;
         let mut from_index_constant: i32 = 0;
-        let mut index_same: bool = from_encoding as i32 == to_encoding as i32
+        let mut index_same: bool = from_encoding == to_encoding
             && (from_index.to_Node_ptr() == to_index.to_Node_ptr()
                 || (CodeAssembler::TryToInt32Constant(
                     &raw mut (*this).base.base_CodeAssembler,

@@ -315,8 +315,7 @@ impl RegExpMacroAssemblerX64 {
             Assembler::addl_Register_Register(&raw mut (*this).masm_ as *mut Assembler, rax, rcx);
             Self::BranchOrBacktrack(this, greater, on_no_match);
         }
-        if RegExpMacroAssembler::mode(this as *const RegExpMacroAssembler) as i32 == RegExpMacroAssembler::LATIN1 as i32
-        {
+        if RegExpMacroAssembler::mode(this as *const RegExpMacroAssembler) == RegExpMacroAssembler::LATIN1 {
             let mut loop_increment = Label::new();
             if on_no_match.is_null() {
                 on_no_match = &raw mut (*this).backtrack_label_;
@@ -507,8 +506,7 @@ impl RegExpMacroAssemblerX64 {
         });
         let mut loop_ = Label::new();
         Assembler::bind(&raw mut (*this).masm_ as *mut Assembler, &raw mut loop_);
-        if RegExpMacroAssembler::mode(this as *const RegExpMacroAssembler) as i32 == RegExpMacroAssembler::LATIN1 as i32
-        {
+        if RegExpMacroAssembler::mode(this as *const RegExpMacroAssembler) == RegExpMacroAssembler::LATIN1 {
             Assembler::movzxbl_Register_Operand(&raw mut (*this).masm_ as *mut Assembler, rax, {
                 rt::large!(v_4, Operand);
                 Operand::ctor_Register_i32(v_4, rdx, 0);
@@ -713,7 +711,7 @@ impl RegExpMacroAssemblerX64 {
             RelocInfo::FULL_EMBEDDED_OBJECT,
         );
         let mut index = Self::current_character();
-        if RegExpMacroAssembler::mode(this as *const RegExpMacroAssembler) as i32 != RegExpMacroAssembler::LATIN1 as i32
+        if RegExpMacroAssembler::mode(this as *const RegExpMacroAssembler) != RegExpMacroAssembler::LATIN1
             || RegExpMacroAssembler::kTableMask != String_::kMaxOneByteCharCode
         {
             Assembler::movq_Register_Register(&raw mut (*this).masm_ as *mut Assembler, rcx, Self::current_character());
@@ -872,7 +870,7 @@ impl RegExpMacroAssemblerX64 {
         Assembler::j_Label_ptr(&raw mut (*this).masm_ as *mut Assembler, zero, &raw mut advance_vector, Label::kFar);
         Assembler::bind(&raw mut (*this).masm_ as *mut Assembler, &raw mut process_next_bit);
         Assembler::bsfl_Register(&raw mut (*this).masm_ as *mut Assembler, rax, r11);
-        if RegExpMacroAssembler::mode(this as *const RegExpMacroAssembler) as i32 == RegExpMacroAssembler::UC16 as i32 {
+        if RegExpMacroAssembler::mode(this as *const RegExpMacroAssembler) == RegExpMacroAssembler::UC16 {
             Assembler::andl_Register_Immediate(&raw mut (*this).masm_ as *mut Assembler, rax, Immediate::new(0xfffe));
         }
         // We've found a match and loaded the bit position into rax. r11 MUST be
@@ -994,8 +992,7 @@ impl RegExpMacroAssemblerX64_SkipUntilBitInTable_Lambda_730 {
         RegExpMacroAssemblerX64::CheckPosition((*this).this_, *(*this).bounds_check_offset, *(*this).on_no_match);
         RegExpMacroAssemblerX64::LoadCurrentCharacterUnchecked((*this).this_, *(*this).cp_offset, 1);
         let mut index = RegExpMacroAssemblerX64::current_character();
-        if RegExpMacroAssembler::mode((*this).this_ as *const RegExpMacroAssembler) as i32
-            != RegExpMacroAssembler::LATIN1 as i32
+        if RegExpMacroAssembler::mode((*this).this_ as *const RegExpMacroAssembler) != RegExpMacroAssembler::LATIN1
             || RegExpMacroAssembler::kTableMask != String_::kMaxOneByteCharCode
         {
             index = rcx;
@@ -2219,9 +2216,7 @@ impl RegExpMacroAssemblerX64 {
                     Immediate::new(0x0C - 0x0B),
                 );
                 Self::BranchOrBacktrack(this, below_equal, on_no_match);
-                if RegExpMacroAssembler::mode(this as *const RegExpMacroAssembler) as i32
-                    == RegExpMacroAssembler::UC16 as i32
-                {
+                if RegExpMacroAssembler::mode(this as *const RegExpMacroAssembler) == RegExpMacroAssembler::UC16 {
                     Assembler::subl_Register_Immediate(
                         &raw mut (*this).masm_ as *mut Assembler,
                         rax,
@@ -2248,9 +2243,7 @@ impl RegExpMacroAssemblerX64 {
                     rax,
                     Immediate::new(0x0C - 0x0B),
                 );
-                if RegExpMacroAssembler::mode(this as *const RegExpMacroAssembler) as i32
-                    == RegExpMacroAssembler::LATIN1 as i32
-                {
+                if RegExpMacroAssembler::mode(this as *const RegExpMacroAssembler) == RegExpMacroAssembler::LATIN1 {
                     Self::BranchOrBacktrack(this, above, on_no_match);
                 } else {
                     let mut done = Label::new();
@@ -2270,9 +2263,7 @@ impl RegExpMacroAssemblerX64 {
                 }
             }
             standard_character_set::kWord => {
-                if RegExpMacroAssembler::mode(this as *const RegExpMacroAssembler) as i32
-                    != RegExpMacroAssembler::LATIN1 as i32
-                {
+                if RegExpMacroAssembler::mode(this as *const RegExpMacroAssembler) != RegExpMacroAssembler::LATIN1 {
                     Assembler::cmpl_Register_Immediate(
                         &raw mut (*this).masm_ as *mut Assembler,
                         Self::current_character(),
@@ -2304,9 +2295,7 @@ impl RegExpMacroAssemblerX64 {
             }
             standard_character_set::kNotWord => {
                 let mut done = Label::new();
-                if RegExpMacroAssembler::mode(this as *const RegExpMacroAssembler) as i32
-                    != RegExpMacroAssembler::LATIN1 as i32
-                {
+                if RegExpMacroAssembler::mode(this as *const RegExpMacroAssembler) != RegExpMacroAssembler::LATIN1 {
                     Assembler::cmpl_Register_Immediate(
                         &raw mut (*this).masm_ as *mut Assembler,
                         Self::current_character(),
@@ -2340,9 +2329,7 @@ impl RegExpMacroAssemblerX64 {
                     Self::current_character(),
                 );
                 Self::BranchOrBacktrack(this, not_zero, on_no_match);
-                if RegExpMacroAssembler::mode(this as *const RegExpMacroAssembler) as i32
-                    != RegExpMacroAssembler::LATIN1 as i32
-                {
+                if RegExpMacroAssembler::mode(this as *const RegExpMacroAssembler) != RegExpMacroAssembler::LATIN1 {
                     Assembler::bind(&raw mut (*this).masm_ as *mut Assembler, &raw mut done);
                 }
             }
@@ -2772,9 +2759,7 @@ impl RegExpMacroAssemblerX64 {
                     Operand::ctor_Register_i32(v_15, rbp, Self::kInputStartOffset);
                     *v_15
                 });
-                if RegExpMacroAssembler::mode(this as *const RegExpMacroAssembler) as i32
-                    == RegExpMacroAssembler::UC16 as i32
-                {
+                if RegExpMacroAssembler::mode(this as *const RegExpMacroAssembler) == RegExpMacroAssembler::UC16 {
                     Assembler::leaq_Register_Operand(&raw mut (*this).masm_ as *mut Assembler, rcx, {
                         rt::large!(v_16, Operand);
                         Operand::ctor_Register_Register_ScaleFactor_i32(
@@ -2801,9 +2786,7 @@ impl RegExpMacroAssemblerX64 {
                         Assembler::movq_Register_Register(&raw mut (*this).masm_ as *mut Assembler, rdx, rax);
                     }
                     Assembler::addq_Register_Register(&raw mut (*this).masm_ as *mut Assembler, rax, rcx);
-                    if RegExpMacroAssembler::mode(this as *const RegExpMacroAssembler) as i32
-                        == RegExpMacroAssembler::UC16 as i32
-                    {
+                    if RegExpMacroAssembler::mode(this as *const RegExpMacroAssembler) == RegExpMacroAssembler::UC16 {
                         Assembler::sarq_Register(&raw mut (*this).masm_ as *mut Assembler, rax, Immediate::new(1));
                     }
                     Assembler::movl_Operand_Register(
@@ -2886,9 +2869,7 @@ impl RegExpMacroAssemblerX64 {
                     // Advance current position after a zero-length match.
                     let mut advance = Label::new();
                     Assembler::bind(&raw mut (*this).masm_ as *mut Assembler, &raw mut advance);
-                    if RegExpMacroAssembler::mode(this as *const RegExpMacroAssembler) as i32
-                        == RegExpMacroAssembler::UC16 as i32
-                    {
+                    if RegExpMacroAssembler::mode(this as *const RegExpMacroAssembler) == RegExpMacroAssembler::UC16 {
                         Assembler::addq_Register_Immediate(
                             &raw mut (*this).masm_ as *mut Assembler,
                             rdi,
@@ -3596,8 +3577,7 @@ impl RegExpMacroAssemblerX64 {
     }
 
     pub unsafe fn LoadCurrentCharacterUnchecked(this: *mut Self, cp_offset: i32, characters: i32) {
-        if RegExpMacroAssembler::mode(this as *const RegExpMacroAssembler) as i32 == RegExpMacroAssembler::LATIN1 as i32
-        {
+        if RegExpMacroAssembler::mode(this as *const RegExpMacroAssembler) == RegExpMacroAssembler::LATIN1 {
             if characters == 4 {
                 Assembler::movl_Register_Operand(
                     &raw mut (*this).masm_ as *mut Assembler,

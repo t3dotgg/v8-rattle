@@ -1711,7 +1711,7 @@ pub unsafe fn local_CollapseCppOnlyBases_Lambda_JsonObject_ref_string_ref_map_st
                 name
             ))
         };
-        if (*base).tag as i32 == JsonValue::IS_NULL as i32 {
+        if (*base).tag == JsonValue::IS_NULL {
             break;
         }
         if !JsonValue::IsString(base) {
@@ -1806,7 +1806,7 @@ pub unsafe fn local_CollapseCppOnlyBases_Lambda_JsonObject_ref_string_ref_map_st
                 name
             ))
         };
-        if (*base).tag as i32 == JsonValue::IS_NULL as i32 {
+        if (*base).tag == JsonValue::IS_NULL {
             break;
         }
         if !JsonValue::IsString(base) {
@@ -2050,7 +2050,7 @@ impl LayoutVerifier {
                 name
             ))
         };
-        if (*base).tag as i32 == JsonValue::IS_NULL as i32 {
+        if (*base).tag == JsonValue::IS_NULL {
             if !super_.is_null() {
                 {
                     rt::temp!(t_2, MessageBuilder);

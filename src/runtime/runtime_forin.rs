@@ -238,7 +238,7 @@ pub unsafe fn HasEnumerableProperty(
                     if result.IsNothing() {
                         return MaybeDirectHandle_Object::new();
                     }
-                    if Maybe_PropertyAttributes::FromJust(&raw const result) as i32 == ABSENT as i32 {
+                    if Maybe_PropertyAttributes::FromJust(&raw const result) == ABSENT {
                         // Continue lookup on the proxy's prototype.
                         let proxy = LookupIterator::GetHolder_JSProxy(&raw const it);
                         let mut prototype = DirectHandle_Object::new();
@@ -288,7 +288,7 @@ pub unsafe fn HasEnumerableProperty(
                     if result.IsNothing() {
                         return MaybeDirectHandle_Object::new();
                     }
-                    if Maybe_PropertyAttributes::FromJust(&raw const result) as i32 != ABSENT as i32 {
+                    if Maybe_PropertyAttributes::FromJust(&raw const result) != ABSENT {
                         return MaybeDirectHandle_Object::new_Name_DirectHandle_Name(LookupIterator::GetName(
                             &raw mut it,
                         ));
@@ -303,7 +303,7 @@ pub unsafe fn HasEnumerableProperty(
                     if result.IsNothing() {
                         return MaybeDirectHandle_Object::new();
                     }
-                    if Maybe_PropertyAttributes::FromJust(&raw const result) as i32 != ABSENT as i32 {
+                    if Maybe_PropertyAttributes::FromJust(&raw const result) != ABSENT {
                         return MaybeDirectHandle_Object::new_Name_DirectHandle_Name(LookupIterator::GetName(
                             &raw mut it,
                         ));

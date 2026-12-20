@@ -1868,7 +1868,7 @@ impl ModuleDecoderImpl {
                 c"kind or compact flag".as_ptr(),
                 (*this).tracer_,
             );
-            if kind as i32 == kCompactImportByModule as i32 && field_name.length() == 0 {
+            if kind == kCompactImportByModule && field_name.length() == 0 {
                 if !(*this).enabled_features_.has_compact_imports() {
                     Decoder::errorf_u8_u8_ptr(
                         this as *mut Decoder,
@@ -1895,7 +1895,7 @@ impl ModuleDecoderImpl {
                     Self::DecodeSingleOrGroupImport(this, module_name, field_name_compact, kind_compact, false);
                     ic = ic.wrapping_add(1);
                 }
-            } else if kind as i32 == kCompactImportByModuleAndType as i32 && field_name.length() == 0 {
+            } else if kind == kCompactImportByModuleAndType && field_name.length() == 0 {
                 if !(*this).enabled_features_.has_compact_imports() {
                     Decoder::errorf_u8_u8_ptr(
                         this as *mut Decoder,
@@ -2486,10 +2486,10 @@ impl ModuleDecoderImpl {
             }
             Self::DecodeFunctionBody(this, function_index as u32, size, offset);
             // Now that the function has been decoded, we can compute module offsets.
-            while !{
-                let a_2 = vector_tuple_u32_u32_u32::end(&raw mut (*this).inst_traces_);
-                op_eq___wrap_iter_tuple_u32_u32_u32_ptr_ref(inst_traces_it, a_2)
-            } && *get_0_u32_u32_u32(inst_traces_it.op_deref()) == i
+            while !op_eq___wrap_iter_tuple_u32_u32_u32_ptr_ref(
+                inst_traces_it,
+                vector_tuple_u32_u32_u32::end(&raw mut (*this).inst_traces_),
+            ) && *get_0_u32_u32_u32(inst_traces_it.op_deref()) == i
             {
                 let trace_offset: u32 = offset.wrapping_add(*get_1_u32_u32_u32(inst_traces_it.op_deref()));
                 let mark_id = *get_2_u32_u32_u32(inst_traces_it.op_deref());
@@ -2502,10 +2502,12 @@ impl ModuleDecoderImpl {
         // If we have actually decoded traces and they were all decoded without
         // error, then we can move them to the module. If any errors are found, it
         // is safe to throw away all traces.
-        if !vector_pair_u32_u32::empty(&raw const inst_traces) && {
-            let a_4 = vector_tuple_u32_u32_u32::end(&raw mut (*this).inst_traces_);
-            op_eq___wrap_iter_tuple_u32_u32_u32_ptr_ref(inst_traces_it, a_4)
-        } {
+        if !vector_pair_u32_u32::empty(&raw const inst_traces)
+            && op_eq___wrap_iter_tuple_u32_u32_u32_ptr_ref(
+                inst_traces_it,
+                vector_tuple_u32_u32_u32::end(&raw mut (*this).inst_traces_),
+            )
+        {
             // This adds an invalid entry at the end of the traces. An invalid entry
             // is defined as having an module offset of 0 and a markid of 0.
             vector_pair_u32_u32::__Cr_push_back_pair_u32_u32_ref_fd830(
@@ -2695,7 +2697,7 @@ impl ModuleDecoderImpl {
                 }
                 // Decode module name, ignore the rest.
                 // Function and local names will be decoded when needed.
-                if name_type as i32 == kModuleCode as i32 {
+                if name_type == kModuleCode {
                     let name = consume_string_ITracer_ptr(
                         &raw mut inner,
                         utf8_variant::kLossyUtf8,
@@ -2735,8 +2737,8 @@ impl ModuleDecoderImpl {
                 &raw mut (*(*this).module_.op_arrow()).debug_symbols,
                 WasmDebugSymbols::SourceMap as usize,
             ))
-            .type_ as i32
-                == WasmDebugSymbols::None_ as i32
+            .type_
+                == WasmDebugSymbols::None_
         {
             *array_WasmDebugSymbols_3::op_index(
                 &raw mut (*(*this).module_.op_arrow()).debug_symbols,
@@ -3670,7 +3672,7 @@ impl ModuleDecoderImpl {
         module: *mut WasmModule,
         segment: *const WasmElemSegment,
     ) -> ConstantExpression {
-        if (*segment).element_type as i32 == WasmElemSegment::kExpressionElements as i32 {
+        if (*segment).element_type == WasmElemSegment::kExpressionElements {
             Self::consume_init_expr(this, module, (*segment).type_, std::ptr::null_mut::<bool>())
         } else {
             ConstantExpression::RefFunc(Self::consume_element_func_index(this, module, (*segment).type_))
@@ -4000,11 +4002,7 @@ impl ModuleDecoderImpl {
         let limits = ModuleDecoderImpl_LimitsByte {
             flags: Decoder::consume_u8(
                 this as *mut Decoder,
-                if 0 == Self::kMemory as i32 {
-                    c"memory limits flags".as_ptr()
-                } else {
-                    c"table limits flags".as_ptr()
-                },
+                if 0 == Self::kMemory { c"memory limits flags".as_ptr() } else { c"table limits flags".as_ptr() },
             ),
         };
         if !limits.is_valid() {
@@ -4012,7 +4010,7 @@ impl ModuleDecoderImpl {
                 this as *mut Decoder,
                 Decoder::pc(this as *const Decoder).sub(1),
                 c"invalid %s limits flags 0x%x".as_ptr(),
-                if 0 == Self::kMemory as i32 { c"memory".as_ptr() } else { c"table".as_ptr() },
+                if 0 == Self::kMemory { c"memory".as_ptr() } else { c"table".as_ptr() },
                 limits.flags,
             );
         }
@@ -4036,7 +4034,7 @@ impl ModuleDecoderImpl {
             if limits.is_64bit() {
                 ((**((*this).tracer_ as *const *const ITracer_vtable)).Description)(
                     (*this).tracer_,
-                    if 0 == Self::kMemory as i32 { c" mem64".as_ptr() } else { c" table64".as_ptr() },
+                    if 0 == Self::kMemory { c" mem64".as_ptr() } else { c" table64".as_ptr() },
                 );
             }
             ((**((*this).tracer_ as *const *const ITracer_vtable)).Description)(
@@ -4056,11 +4054,7 @@ impl ModuleDecoderImpl {
         let limits = ModuleDecoderImpl_LimitsByte {
             flags: Decoder::consume_u8(
                 this as *mut Decoder,
-                if 1 == Self::kMemory as i32 {
-                    c"memory limits flags".as_ptr()
-                } else {
-                    c"table limits flags".as_ptr()
-                },
+                if 1 == Self::kMemory { c"memory limits flags".as_ptr() } else { c"table limits flags".as_ptr() },
             ),
         };
         if !limits.is_valid() {
@@ -4068,7 +4062,7 @@ impl ModuleDecoderImpl {
                 this as *mut Decoder,
                 Decoder::pc(this as *const Decoder).sub(1),
                 c"invalid %s limits flags 0x%x".as_ptr(),
-                if 1 == Self::kMemory as i32 { c"memory".as_ptr() } else { c"table".as_ptr() },
+                if 1 == Self::kMemory { c"memory".as_ptr() } else { c"table".as_ptr() },
                 limits.flags,
             );
         }
@@ -4098,7 +4092,7 @@ impl ModuleDecoderImpl {
             if limits.is_64bit() {
                 ((**((*this).tracer_ as *const *const ITracer_vtable)).Description)(
                     (*this).tracer_,
-                    if 1 == Self::kMemory as i32 { c" mem64".as_ptr() } else { c" table64".as_ptr() },
+                    if 1 == Self::kMemory { c" mem64".as_ptr() } else { c" table64".as_ptr() },
                 );
             }
             ((**((*this).tracer_ as *const *const ITracer_vtable)).Description)(
@@ -4843,14 +4837,14 @@ impl ModuleDecoderImpl {
         } else {
             WasmElemSegment::kStatusActive
         };
-        let is_active: bool = status as i32 == WasmElemSegment::kStatusActive as i32;
+        let is_active: bool = status == WasmElemSegment::kStatusActive;
         if !(*this).tracer_.is_null() {
             ((**((*this).tracer_ as *const *const ITracer_vtable)).Description)((*this).tracer_, c": ".as_ptr());
             ((**((*this).tracer_ as *const *const ITracer_vtable)).Description)(
                 (*this).tracer_,
-                if status as i32 == WasmElemSegment::kStatusActive as i32 {
+                if status == WasmElemSegment::kStatusActive {
                     c"active".as_ptr()
-                } else if status as i32 == WasmElemSegment::kStatusPassive as i32 {
+                } else if status == WasmElemSegment::kStatusPassive {
                     c"passive,".as_ptr()
                 } else {
                     c"declarative,".as_ptr()
@@ -4920,7 +4914,7 @@ impl ModuleDecoderImpl {
         // Denotes an active segment without table index, type, or element kind.
         let backwards_compatible_mode: bool = is_active && (flag & kHasTableIndexOrIsDeclarativeMask as u32) == 0;
         let mut type_ = ValueType::new();
-        if element_type as i32 == WasmElemSegment::kExpressionElements as i32 {
+        if element_type == WasmElemSegment::kExpressionElements {
             if backwards_compatible_mode {
                 type_ = kWasmFuncRef.base.to_ValueType();
             } else {

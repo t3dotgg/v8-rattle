@@ -247,11 +247,11 @@ pub unsafe fn KytheSourceFilePath(ret: *mut string, file: SourceId) {
     let _abs_path = rt::guard(&raw mut abs_path);
     let mut path = string::to_string_view(&raw const abs_path);
     loop {
-        if string_view::__Cr_starts_with_i8_ptr_const_2fdc0(&raw const path, c"../".as_ptr()) {
+        if path.__Cr_starts_with_i8_ptr_const_2fdc0(c"../".as_ptr()) {
             string_view::__Cr_remove_prefix_usize_c66cb(&raw mut path, 3);
-        } else if string_view::__Cr_starts_with_i8_ptr_const_2fdc0(&raw const path, c"./".as_ptr()) {
+        } else if path.__Cr_starts_with_i8_ptr_const_2fdc0(c"./".as_ptr()) {
             string_view::__Cr_remove_prefix_usize_c66cb(&raw mut path, 2);
-        } else if string_view::__Cr_starts_with_i8_ptr_const_2fdc0(&raw const path, c"/".as_ptr()) {
+        } else if path.__Cr_starts_with_i8_ptr_const_2fdc0(c"/".as_ptr()) {
             string_view::__Cr_remove_prefix_usize_c66cb(&raw mut path, 1);
         } else {
             break;
@@ -3571,7 +3571,7 @@ impl ImplementationVisitor {
     }
 
     pub unsafe fn GetBuiltinCode(ret: *mut VisitResult, this: *mut Self, builtin: *mut Builtin) {
-        if Callable::IsExternal(builtin as *const Callable) || Builtin::kind(builtin) as i32 != Builtin::kStub as i32 {
+        if Callable::IsExternal(builtin as *const Callable) || Builtin::kind(builtin) != Builtin::kStub {
             {
                 torque_ReportError_i8_array_ref_i8_array_ref_95_eef64(
                     c"creating function pointers is only allowed for internal builtins with stub linkage".as_ptr()
@@ -12441,8 +12441,10 @@ pub unsafe fn IsCompatibleSignature(
     for current in
         rt::values(vector_const_Type_ptr::begin_const(types).__i_, vector_const_Type_ptr::end_const(types).__i_)
     {
-        let a_2 = vector_const_Type_ptr::end_const(&raw const (*sig).parameter_types.types);
-        if op_eq___wrap_iter_const_Type_ptr_ptr_ref(i, a_2) {
+        if op_eq___wrap_iter_const_Type_ptr_ptr_ref(
+            i,
+            vector_const_Type_ptr::end_const(&raw const (*sig).parameter_types.types),
+        ) {
             if !(*sig).parameter_types.var_args {
                 return false;
             }

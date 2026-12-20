@@ -5783,7 +5783,7 @@ pub unsafe fn CheckToI32(old_input: *mut Node, new_input: *mut Node, is_signed: 
     if Type::Is(&raw const old_type, expected_type) {
         let _cmp = CmpEQImpl_Node_ptr_Node_ptr(old_input, new_input);
         rt::check!(_cmp, V8_Fatal, c"old_input == new_input");
-    } else if Node::opcode(new_input) as i32 == IrOpcode::kNumberConstant as i32 {
+    } else if Node::opcode(new_input) == IrOpcode::kNumberConstant {
         let v = *OpParameter_f64(Node::op(new_input));
         let e = if is_signed { FastD2I(v) as u32 } else { FastD2UI(v) } as f64;
         let _cmp = CmpEQImpl_f64_f64(e, v);
@@ -7216,10 +7216,10 @@ pub unsafe fn CheckIsConvertedToNumber(val: *mut Node, converted: *mut Node) {
         let _cmp = CmpEQImpl_Node_ptr_Node_ptr(val, converted);
         rt::check!(_cmp, V8_Fatal, c"val == converted");
     } else {
-        if Node::opcode(converted) as i32 == IrOpcode::kNumberConstant as i32 {
+        if Node::opcode(converted) == IrOpcode::kNumberConstant {
             return;
         }
-        rt::check!(IrOpcode::kJSToNumber as i32 == Node::opcode(converted) as i32 || IrOpcode::kJSToNumberConvertBigInt as i32 == Node::opcode(converted) as i32, V8_Fatal, c"IrOpcode::kJSToNumber == converted->opcode() || IrOpcode::kJSToNumberConvertBigInt == converted->opcode()");
+        rt::check!(IrOpcode::kJSToNumber == Node::opcode(converted) || IrOpcode::kJSToNumberConvertBigInt == Node::opcode(converted), V8_Fatal, c"IrOpcode::kJSToNumber == converted->opcode() || IrOpcode::kJSToNumberConvertBigInt == converted->opcode()");
         let _cmp = CmpEQImpl_Node_ptr_Node_ptr(val, Node::InputAt(converted, 0));
         rt::check!(_cmp, V8_Fatal, c"val == converted->InputAt(0)");
     }

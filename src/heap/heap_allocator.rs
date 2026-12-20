@@ -1564,7 +1564,7 @@ impl HeapAllocator {
             hint,
             this_: this,
         };
-        if retry_mode as i32 == Self::kLightRetry as i32 {
+        if retry_mode == Self::kLightRetry {
             Self::RetryCustomAllocateLight(
                 this,
                 base_FunctionRef_fn_1cb19::base_new_Lambda_Lambda_ref_102_9506c(&raw const allocate),

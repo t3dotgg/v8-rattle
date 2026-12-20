@@ -310,7 +310,7 @@ pub unsafe fn find_first_non_full_from_h1(cap: usize, ctrl: *const ctrl_t, h1: u
 // NOTE: this function must work with tables having both empty and deleted
 // slots in the same group. Such tables appear during `erase()`.
 pub unsafe fn find_first_non_full(cap: usize, ctrl: *const ctrl_t, hash: usize) -> FindInfo {
-    find_first_non_full_from_h1(cap, ctrl, H1(hash))
+    find_first_non_full_from_h1(cap, ctrl, hash)
 }
 
 // Same as `find_first_non_full`, but returns the mask corresponding to the
@@ -1389,7 +1389,7 @@ impl FindNewPositionsAndTransferSlots_Lambda {
             return 0;
         }
         let hash: usize = rt::known((*(*this).policy).hash_slot)(*(*this).hash_fn, slot, *(*this).seed);
-        TransferSlotToNewPosition((*this).common, (*this).policy, *(*this).new_ctrl, slot, H1(hash), H2(hash))
+        TransferSlotToNewPosition((*this).common, (*this).policy, *(*this).new_ctrl, slot, hash, H2(hash))
     }
 }
 
@@ -1862,7 +1862,7 @@ pub unsafe fn ProcessProbedMarkedElements(
             policy,
             (*c).control(),
             src_slot,
-            H1(hash),
+            hash,
             H2(hash),
         ));
     }
@@ -2073,7 +2073,7 @@ impl ProbedItemEncoder_ProbedItem4Bytes {
     // into the best available location.
     #[inline]
     pub unsafe fn EncodeProbedElement(this: *mut Self, hash: usize, source_offset: usize) {
-        let h1 = H1(hash);
+        let h1 = hash;
         let new_capacity = (*this).new_capacity_;
         let old_capacity = PreviousCapacity(new_capacity);
         // Try to insert element into the first probe group.
@@ -2104,7 +2104,7 @@ impl ProbedItemEncoder_ProbedItem4Bytes {
 impl ProbedItemEncoder_ProbedItem4Bytes_1 {
     #[inline]
     pub unsafe fn EncodeProbedElement(this: *mut Self, hash: usize, source_offset: usize) {
-        let h1 = H1(hash);
+        let h1 = hash;
         let new_capacity = (*this).new_capacity_;
         let old_capacity = PreviousCapacity(new_capacity);
         // Try to insert element into the first probe group.
@@ -2135,7 +2135,7 @@ impl ProbedItemEncoder_ProbedItem4Bytes_1 {
 impl ProbedItemEncoder_ProbedItem16Bytes {
     #[inline]
     pub unsafe fn EncodeProbedElement(this: *mut Self, hash: usize, source_offset: usize) {
-        let h1 = H1(hash);
+        let h1 = hash;
         let new_capacity = (*this).new_capacity_;
         let old_capacity = PreviousCapacity(new_capacity);
         // Try to insert element into the first probe group.
@@ -2166,7 +2166,7 @@ impl ProbedItemEncoder_ProbedItem16Bytes {
 impl ProbedItemEncoder_ProbedItem8Bytes {
     #[inline]
     pub unsafe fn EncodeProbedElement(this: *mut Self, hash: usize, source_offset: usize) {
-        let h1 = H1(hash);
+        let h1 = hash;
         let new_capacity = (*this).new_capacity_;
         let old_capacity = PreviousCapacity(new_capacity);
         // Try to insert element into the first probe group.
@@ -3949,14 +3949,14 @@ impl HashtableCapacity {
     pub unsafe fn IsValid(self) -> bool { self.capacity_data_ as i32 <= Self::kAboveMaxValidCapacity as i32 }
 
     #[inline]
-    pub unsafe fn IsDestroyed(self) -> bool { self.capacity_data_ as i32 == Self::kDestroyed as i32 }
+    pub unsafe fn IsDestroyed(self) -> bool { self.capacity_data_ == Self::kDestroyed }
 
     // Returns true if the table is moved-from including self moved-from.
     #[inline]
     pub unsafe fn IsMovedFrom(self) -> bool { self.capacity_data_ as i32 >= Self::kMovedFrom as i32 }
 
     #[inline]
-    pub unsafe fn IsSelfMovedFrom(self) -> bool { self.capacity_data_ as i32 == Self::kSelfMovedFrom as i32 }
+    pub unsafe fn IsSelfMovedFrom(self) -> bool { self.capacity_data_ == Self::kSelfMovedFrom }
 
     #[inline]
     pub unsafe fn capacity(self) -> usize { 1usize.wrapping_shl(self.capacity_data_ as u32).wrapping_sub(1) }
@@ -4298,10 +4298,6 @@ impl HashtableInlineData {
 // For large tables, we limit the number of blocked elements to maintain O(1)
 // average case lookup complexity.
 pub const kMaxBlockedElementsForLargeTables: usize = 5;
-
-// H1 is just the low bits of the hash.
-#[inline]
-pub unsafe fn H1(hash: usize) -> usize { hash }
 
 // Extracts the H2 portion of a hash: the 7 most significant bits.
 //
@@ -5120,7 +5116,7 @@ impl probe_seq_16 {
 pub unsafe fn probe_h1(capacity: ProbeCapacity, h1: usize) -> probe_seq_16 { probe_seq_16::new(capacity, h1) }
 
 #[inline]
-pub unsafe fn probe(capacity: ProbeCapacity, hash: usize) -> probe_seq_16 { probe_h1(capacity, H1(hash)) }
+pub unsafe fn probe(capacity: ProbeCapacity, hash: usize) -> probe_seq_16 { probe_h1(capacity, hash) }
 
 #[inline]
 pub unsafe fn probe_CommonFields_ref(common: CommonFields, hash: usize) -> probe_seq_16 {
@@ -5144,7 +5140,7 @@ pub unsafe fn TryFindNewIndexWithoutProbing_void(
     old_capacity: usize,
     new_capacity: usize,
 ) -> usize {
-    let h1 = H1(hash);
+    let h1 = hash;
     // The first probe group starts with h1 & capacity.
     // All following groups start at (h1 + Group::kWidth * K) & capacity.
     // If old_index is in the first probe group, (old_index - h1) & old_capacity

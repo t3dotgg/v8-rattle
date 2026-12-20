@@ -4631,7 +4631,7 @@ impl Parser {
             &raw mut (*this).use_counts_ as *mut i32,
             produced_preparse_data,
         );
-        if result as i32 == PreParser::kPreParseStackOverflow as i32 {
+        if result == PreParser::kPreParseStackOverflow {
             // Propagate stack overflow.
             ParserBase_Parser::set_stack_overflow(this as *mut ParserBase_Parser);
         } else if PendingCompilationErrorHandler::has_error_unidentifiable_by_preparser(
@@ -5991,7 +5991,7 @@ impl Parser {
     }
 
     #[inline]
-    pub unsafe fn parse_lazily(this: *const Self) -> bool { (*this).mode_ as i32 == Self::PARSE_LAZILY as i32 }
+    pub unsafe fn parse_lazily(this: *const Self) -> bool { (*this).mode_ == Self::PARSE_LAZILY }
 }
 
 pub type Parser_Mode = u32;

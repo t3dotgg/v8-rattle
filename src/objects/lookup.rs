@@ -1743,7 +1743,7 @@ impl LookupIterator {
         mut attributes: PropertyAttributes,
         store_origin: StoreOrigin,
     ) {
-        if (*this).state_ as i32 == Self::TRANSITION as i32 {
+        if (*this).state_ == Self::TRANSITION {
             return;
         }
         if !Self::IsElement(this)
@@ -1861,7 +1861,7 @@ impl LookupIterator {
         let simple_transition: bool = Map::GetBackPointer(transition.op_arrow().op_arrow().op_arrow())
             .base
             .op_eq_1_usize(HeapObject::map(receiver.op_arrow().op_arrow().base.op_arrow()).base.base);
-        if (*this).configuration_ as i32 == Self::DEFAULT as i32
+        if (*this).configuration_ == Self::DEFAULT
             && !Map::is_dictionary_map(transition.op_arrow().op_arrow().op_arrow())
             && !Map::is_prototype_map(transition.op_arrow().op_arrow().op_arrow())
             && !Map::IsPrototypeValidityCellValid(transition.op_arrow().op_arrow().op_arrow())
@@ -2012,7 +2012,7 @@ impl LookupIterator {
             if !(*this).holder_.is_identical_to_JSObject_DirectHandle_JSObject(receiver) {
                 (*this).holder_ = DirectHandle_JSReceiver::new_JSObject_DirectHandle_JSObject(receiver);
                 (*this).state_ = Self::NOT_FOUND;
-            } else if (*this).state_ as i32 == Self::INTERCEPTOR as i32 {
+            } else if (*this).state_ == Self::INTERCEPTOR {
                 Self::LookupInRegularHolder_0(this, old_map.op_deref(), (*this).holder_.op_deref());
             }
             let new_map = Map::TransitionToAccessorProperty(
@@ -2041,12 +2041,12 @@ impl LookupIterator {
             }
         }
         let mut pair = DirectHandle_AccessorPair::new();
-        if Self::state(this) as i32 == Self::ACCESSOR as i32
+        if Self::state(this) == Self::ACCESSOR
             && TryCast_AccessorPair_Object_DirectHandle(Self::GetAccessors(this), &raw mut pair)
         {
             // If the component and attributes are identical, nothing has to be done.
             if AccessorPair::Equals(pair.op_arrow().op_arrow().op_arrow(), getter.op_deref(), setter.op_deref()) {
-                if Self::property_details(this).attributes() as i32 == attributes as i32 {
+                if Self::property_details(this).attributes() == attributes {
                     if !Self::IsElement_Tagged_JSReceiver(this, Tagged_JSReceiver::new_JSObject(receiver.op_deref())) {
                         JSObject::ReoptimizeIfPrototype(receiver);
                     }
@@ -2799,7 +2799,7 @@ impl LookupIterator {
     }
 
     pub unsafe fn TryLookupCachedProperty(this: *mut Self) -> bool {
-        if Self::state(this) as i32 != Self::ACCESSOR as i32 {
+        if Self::state(this) != Self::ACCESSOR {
             return false;
         }
         let accessor_pair = Self::GetAccessors(this);
@@ -2836,7 +2836,7 @@ impl LookupIterator {
                 direct_handle_Name(*optional_Tagged_Name::value(&raw mut maybe_name), (*this).isolate_),
                 Self::DEFAULT,
             );
-            if Self::state(&raw const it) as i32 != Self::DATA as i32 {
+            if Self::state(&raw const it) != Self::DATA {
                 return false;
             }
             (*this).name_ = Self::name(&raw const it);
@@ -3163,7 +3163,7 @@ impl LookupIterator {
     pub unsafe fn IsElement(this: *const Self) -> bool { (*this).index_ != Self::kInvalidIndex }
 
     #[inline]
-    pub unsafe fn IsFound(this: *const Self) -> bool { (*this).state_ as i32 != Self::NOT_FOUND as i32 }
+    pub unsafe fn IsFound(this: *const Self) -> bool { (*this).state_ != Self::NOT_FOUND }
 
     #[inline]
     pub unsafe fn NotFound(this: *mut Self) {

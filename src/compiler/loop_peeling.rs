@@ -103,7 +103,7 @@ impl LoopPeeler {
             // Merge values from the multiple output edges of the peeled iteration.
             let range_2 = LoopTree::HeaderNodes((*this).loop_tree_, loop_);
             for node in rt::values(range_2.begin(), range_2.end()) {
-                if Node::opcode(node) as i32 == IrOpcode::kLoop as i32 {
+                if Node::opcode(node) == IrOpcode::kLoop {
                     continue;
                 }
                 internal_ZoneVector_Node_ptr_45226::clear(&raw mut inputs);
@@ -222,7 +222,7 @@ impl LoopPeeler {
             let edge: Edge = begin_1.op_deref();
             if NodeProperties::IsControlEdge(edge) {
                 let marker: *mut Node = edge.from();
-                if Node::opcode(marker) as i32 == IrOpcode::kLoopExitValue as i32 {
+                if Node::opcode(marker) == IrOpcode::kLoopExitValue {
                     NodeProperties::ReplaceUses(
                         marker,
                         Node::InputAt(marker, 0),
@@ -231,7 +231,7 @@ impl LoopPeeler {
                         std::ptr::null_mut::<Node>(),
                     );
                     Node::Kill(marker);
-                } else if Node::opcode(marker) as i32 == IrOpcode::kLoopExitEffect as i32 {
+                } else if Node::opcode(marker) == IrOpcode::kLoopExitEffect {
                     NodeProperties::ReplaceUses(
                         marker,
                         std::ptr::null_mut::<Node>(),
@@ -272,7 +272,7 @@ impl LoopPeeler {
         while !queue_Node_ptr_ZoneDeque_Node_ptr::empty(&raw const queue.base) {
             let node = *queue_Node_ptr_ZoneDeque_Node_ptr::front(&raw mut queue.base);
             queue_Node_ptr_ZoneDeque_Node_ptr::pop(&raw mut queue.base);
-            if Node::opcode(node) as i32 == IrOpcode::kLoopExit as i32 {
+            if Node::opcode(node) == IrOpcode::kLoopExit {
                 let control = NodeProperties::GetControlInput(node, 0);
                 Self::EliminateLoopExit(node);
                 if !BitVector::Contains(&raw const visited, Node::id(control) as i32) {

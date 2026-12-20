@@ -543,7 +543,7 @@ impl JSONEncoder_string {
             chars.end(),
             JSONEncoder_string_HandleString8_Lambda { _empty: 0 },
         ) {
-            Self::Emit_span_const_u8_ref(this, &raw const chars);
+            Self::Emit_span_const_u8_ref(this, chars);
             Self::Emit(this, b'"' as i8);
             return;
         }
@@ -666,7 +666,7 @@ impl JSONEncoder_vector_u8 {
             chars.end(),
             JSONEncoder_vector_u8_HandleString8_Lambda { _empty: 0 },
         ) {
-            Self::Emit_span_const_u8_ref(this, &raw const chars);
+            Self::Emit_span_const_u8_ref(this, chars);
             Self::Emit(this, b'"' as i8);
             return;
         }
@@ -1139,24 +1139,24 @@ impl JSONEncoder_vector_u8 {
 
 impl JSONEncoder_string {
     #[inline]
-    pub unsafe fn Emit_span_const_u8_ref(this: *mut Self, bytes: *const span_const_u8) {
+    pub unsafe fn Emit_span_const_u8_ref(this: *mut Self, bytes: span_const_u8) {
         string::insert___wrap_iter_const_u8_ptr_0(
             (*this).out_,
             __wrap_iter_const_i8_ptr::new_i8_ptr_0(string::end((*this).out_)),
-            (*bytes).begin(),
-            (*bytes).end(),
+            bytes.begin(),
+            bytes.end(),
         );
     }
 }
 
 impl JSONEncoder_vector_u8 {
     #[inline]
-    pub unsafe fn Emit_span_const_u8_ref(this: *mut Self, bytes: *const span_const_u8) {
+    pub unsafe fn Emit_span_const_u8_ref(this: *mut Self, bytes: span_const_u8) {
         vector_u8::insert___wrap_iter_const_u8_ptr_0(
             (*this).out_,
             __wrap_iter_const_u8_ptr::new_u8_ptr_0(vector_u8::end((*this).out_)),
-            (*bytes).begin(),
-            (*bytes).end(),
+            bytes.begin(),
+            bytes.end(),
         );
     }
 }
@@ -2264,7 +2264,7 @@ impl JsonParser_u8 {
                 ((**((*this).handler_ as *const *const ParserHandler_vtable)).HandleArrayBegin)((*this).handler_);
                 start = token_end;
                 token = Self::ParseToken(start, end, &raw mut token_start, &raw mut token_end);
-                while token as i32 != ArrayEnd as i32 {
+                while token != ArrayEnd {
                     Self::ParseValue(this, start, end, &raw mut token_end, depth.wrapping_add(1));
                     if (*this).error_ {
                         return;
@@ -2272,14 +2272,14 @@ impl JsonParser_u8 {
                     // After a list value, we expect a comma or the end of the list.
                     start = token_end;
                     token = Self::ParseToken(start, end, &raw mut token_start, &raw mut token_end);
-                    if token as i32 == ListSeparator as i32 {
+                    if token == ListSeparator {
                         start = token_end;
                         token = Self::ParseToken(start, end, &raw mut token_start, &raw mut token_end);
-                        if token as i32 == ArrayEnd as i32 {
+                        if token == ArrayEnd {
                             Self::HandleError(this, error::JSON_PARSER_UNEXPECTED_ARRAY_END, token_start);
                             return;
                         }
-                    } else if token as i32 != ArrayEnd as i32 {
+                    } else if token != ArrayEnd {
                         // Unexpected value after list value. Bail out.
                         Self::HandleError(this, error::JSON_PARSER_COMMA_OR_ARRAY_END_EXPECTED, token_start);
                         return;
@@ -2291,8 +2291,8 @@ impl JsonParser_u8 {
                 ((**((*this).handler_ as *const *const ParserHandler_vtable)).HandleMapBegin)((*this).handler_);
                 start = token_end;
                 token = Self::ParseToken(start, end, &raw mut token_start, &raw mut token_end);
-                while token as i32 != ObjectEnd as i32 {
-                    if token as i32 != StringLiteral as i32 {
+                while token != ObjectEnd {
+                    if token != StringLiteral {
                         Self::HandleError(this, error::JSON_PARSER_STRING_LITERAL_EXPECTED, token_start);
                         return;
                     }
@@ -2308,7 +2308,7 @@ impl JsonParser_u8 {
                     );
                     start = token_end;
                     token = Self::ParseToken(start, end, &raw mut token_start, &raw mut token_end);
-                    if token as i32 != ObjectPairSeparator as i32 {
+                    if token != ObjectPairSeparator {
                         Self::HandleError(this, error::JSON_PARSER_COLON_EXPECTED, token_start);
                         return;
                     }
@@ -2321,14 +2321,14 @@ impl JsonParser_u8 {
                     // After a key/value pair, we expect a comma or the end of the
                     // object.
                     token = Self::ParseToken(start, end, &raw mut token_start, &raw mut token_end);
-                    if token as i32 == ListSeparator as i32 {
+                    if token == ListSeparator {
                         start = token_end;
                         token = Self::ParseToken(start, end, &raw mut token_start, &raw mut token_end);
-                        if token as i32 == ObjectEnd as i32 {
+                        if token == ObjectEnd {
                             Self::HandleError(this, error::JSON_PARSER_UNEXPECTED_MAP_END, token_start);
                             return;
                         }
-                    } else if token as i32 != ObjectEnd as i32 {
+                    } else if token != ObjectEnd {
                         // Unexpected value after last object value. Bail out.
                         Self::HandleError(this, error::JSON_PARSER_COMMA_OR_MAP_END_EXPECTED, token_start);
                         return;
@@ -2420,7 +2420,7 @@ impl JsonParser_u16 {
                 ((**((*this).handler_ as *const *const ParserHandler_vtable)).HandleArrayBegin)((*this).handler_);
                 start = token_end;
                 token = Self::ParseToken(start, end, &raw mut token_start, &raw mut token_end);
-                while token as i32 != ArrayEnd as i32 {
+                while token != ArrayEnd {
                     Self::ParseValue(this, start, end, &raw mut token_end, depth.wrapping_add(1));
                     if (*this).error_ {
                         return;
@@ -2428,14 +2428,14 @@ impl JsonParser_u16 {
                     // After a list value, we expect a comma or the end of the list.
                     start = token_end;
                     token = Self::ParseToken(start, end, &raw mut token_start, &raw mut token_end);
-                    if token as i32 == ListSeparator as i32 {
+                    if token == ListSeparator {
                         start = token_end;
                         token = Self::ParseToken(start, end, &raw mut token_start, &raw mut token_end);
-                        if token as i32 == ArrayEnd as i32 {
+                        if token == ArrayEnd {
                             Self::HandleError(this, error::JSON_PARSER_UNEXPECTED_ARRAY_END, token_start);
                             return;
                         }
-                    } else if token as i32 != ArrayEnd as i32 {
+                    } else if token != ArrayEnd {
                         // Unexpected value after list value. Bail out.
                         Self::HandleError(this, error::JSON_PARSER_COMMA_OR_ARRAY_END_EXPECTED, token_start);
                         return;
@@ -2447,8 +2447,8 @@ impl JsonParser_u16 {
                 ((**((*this).handler_ as *const *const ParserHandler_vtable)).HandleMapBegin)((*this).handler_);
                 start = token_end;
                 token = Self::ParseToken(start, end, &raw mut token_start, &raw mut token_end);
-                while token as i32 != ObjectEnd as i32 {
-                    if token as i32 != StringLiteral as i32 {
+                while token != ObjectEnd {
+                    if token != StringLiteral {
                         Self::HandleError(this, error::JSON_PARSER_STRING_LITERAL_EXPECTED, token_start);
                         return;
                     }
@@ -2464,7 +2464,7 @@ impl JsonParser_u16 {
                     );
                     start = token_end;
                     token = Self::ParseToken(start, end, &raw mut token_start, &raw mut token_end);
-                    if token as i32 != ObjectPairSeparator as i32 {
+                    if token != ObjectPairSeparator {
                         Self::HandleError(this, error::JSON_PARSER_COLON_EXPECTED, token_start);
                         return;
                     }
@@ -2477,14 +2477,14 @@ impl JsonParser_u16 {
                     // After a key/value pair, we expect a comma or the end of the
                     // object.
                     token = Self::ParseToken(start, end, &raw mut token_start, &raw mut token_end);
-                    if token as i32 == ListSeparator as i32 {
+                    if token == ListSeparator {
                         start = token_end;
                         token = Self::ParseToken(start, end, &raw mut token_start, &raw mut token_end);
-                        if token as i32 == ObjectEnd as i32 {
+                        if token == ObjectEnd {
                             Self::HandleError(this, error::JSON_PARSER_UNEXPECTED_MAP_END, token_start);
                             return;
                         }
-                    } else if token as i32 != ObjectEnd as i32 {
+                    } else if token != ObjectEnd {
                         // Unexpected value after last object value. Bail out.
                         Self::HandleError(this, error::JSON_PARSER_COMMA_OR_MAP_END_EXPECTED, token_start);
                         return;

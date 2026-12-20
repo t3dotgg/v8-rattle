@@ -192,7 +192,7 @@ pub unsafe fn ComputeMinTime(b: *const BenchmarkInstance, iters_or_time: *const 
     }
     // If the flag was used to specify number of iters, then return the default
     // min_time.
-    if (*iters_or_time).tag as i32 == BenchTimeType::ITERS as i32 {
+    if (*iters_or_time).tag == BenchTimeType::ITERS {
         return *kDefaultMinTime.p();
     }
     *(*iters_or_time).time()
@@ -383,8 +383,8 @@ impl BenchmarkRunner {
         } else {
             *FLAGS_benchmark_repetitions.p()
         };
-        (*this).has_explicit_iteration_count = BenchmarkInstance::iterations((*this).b) != 0
-            || (*this).parsed_benchtime_flag.tag as i32 == BenchTimeType::ITERS as i32;
+        (*this).has_explicit_iteration_count =
+            BenchmarkInstance::iterations((*this).b) != 0 || (*this).parsed_benchtime_flag.tag == BenchTimeType::ITERS;
         (*this).num_repetitions_done = 0;
         (*this).thread_runner = GetThreadRunner(
             BenchmarkInstance::GetUserThreadRunnerFactory((*this).b),

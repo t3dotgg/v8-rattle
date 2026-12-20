@@ -318,7 +318,7 @@ pub unsafe fn ExtractMeta(ret: *mut TestMeta, source: *const string, path: *cons
             continue;
         }
         line = line.__Cr_substr_usize_usize_const_620df(first, usize::MAX);
-        if string_view::__Cr_starts_with_i8_ptr_const_e23b3(&raw const line, c"// Flags:".as_ptr()) {
+        if line.__Cr_starts_with_i8_ptr_const_e23b3(c"// Flags:".as_ptr()) {
             {
                 let mut range_1 = rt::room!(vector_string);
                 SplitWhitespace(&raw mut range_1, line.__Cr_substr_usize_usize_const_620df(9, usize::MAX));
@@ -330,7 +330,7 @@ pub unsafe fn ExtractMeta(ret: *mut TestMeta, source: *const string, path: *cons
                     vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*ret).flags, flag);
                 }
             }
-        } else if string_view::__Cr_starts_with_i8_ptr_const_e23b3(&raw const line, c"// Files:".as_ptr()) {
+        } else if line.__Cr_starts_with_i8_ptr_const_e23b3(c"// Files:".as_ptr()) {
             {
                 let mut range_2 = rt::room!(vector_string);
                 SplitWhitespace(&raw mut range_2, line.__Cr_substr_usize_usize_const_620df(9, usize::MAX));
@@ -342,7 +342,7 @@ pub unsafe fn ExtractMeta(ret: *mut TestMeta, source: *const string, path: *cons
                     vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*ret).files, file);
                 }
             }
-        } else if string_view::__Cr_starts_with_i8_ptr_const_e23b3(&raw const line, c"// MODULE".as_ptr()) {
+        } else if line.__Cr_starts_with_i8_ptr_const_e23b3(c"// MODULE".as_ptr()) {
             (*ret).is_module = true;
         }
     }
@@ -465,7 +465,7 @@ pub unsafe fn DropSourceEchoLines(ret: *mut string, text: *const string) {
         }
         string::append_string_view_0(ret, line);
         string::push_back(ret, b'\n' as i8);
-        if string_view::__Cr_starts_with_i8_ptr_const_e23b3(&raw const line, c"<script>:L: ".as_ptr())
+        if line.__Cr_starts_with_i8_ptr_const_e23b3(c"<script>:L: ".as_ptr())
             && line.__Cr_find_i8_ptr_usize_const_47807(c"Error".as_ptr(), 0) != usize::MAX
         {
             skip = 2;
@@ -513,7 +513,7 @@ pub unsafe fn NormalizeStderr(ret: *mut string, text: *mut string, path_a: *cons
         }
         let line = string_view::new_i8_ptr_usize(string::data(text).add(pos), end.wrapping_sub(pos));
         pos = end.wrapping_add(1);
-        if string_view::__Cr_starts_with_i8_ptr_const_e23b3(&raw const line, c"    at ".as_ptr()) {
+        if line.__Cr_starts_with_i8_ptr_const_e23b3(c"    at ".as_ptr()) {
             continue;
         }
         let error_like: bool = line.__Cr_find_i8_ptr_usize_const_47807(c"Error".as_ptr(), 0) != usize::MAX

@@ -21,10 +21,6 @@ use crate::src::builtins::copies::lib::__memory::allocator_traits::{
     allocator_traits_8cad, allocator_traits_allocator_CodeAssemblerLabel_ptr,
     allocator_traits_allocator_unique_ptr_Block, allocator_traits_allocator_unique_ptr_Handler,
 };
-use crate::src::builtins::copies::lib::__memory::pointer_traits::{
-    __to_address_CodeAssemblerLabel_ptr, __to_address_unique_ptr_Block, __to_address_unique_ptr_CodeAssemblerLabel,
-    __to_address_unique_ptr_Handler,
-};
 use crate::src::builtins::copies::lib::__memory::uninitialized_algorithms::__uninitialized_allocator_copy_3ade;
 use crate::src::builtins::copies::lib::__memory::unique_ptr::{
     unique_ptr_Block, unique_ptr_CodeAssemblerLabel, unique_ptr_Handler,
@@ -46,9 +42,6 @@ use crate::src::compiler::node::Node;
 use crate::src::copies::lib::__memory::allocate_at_least::__allocate_at_least_d5c2_allocator_pair_const_i8_ptr_i32_ref;
 use crate::src::copies::lib::__memory::allocator_traits::{
     allocator_traits_allocator_MachineRepresentation, allocator_traits_allocator_pair_const_i8_ptr_i32,
-};
-use crate::src::copies::lib::__memory::pointer_traits::{
-    __to_address_MachineRepresentation, __to_address_pair_const_i8_ptr_i32,
 };
 use crate::src::copies::lib::__split_buffer::{__split_buffer_7e35, __split_buffer_size_layout_e455};
 use crate::src::copies::lib::__utility::exception_guard::{
@@ -631,7 +624,7 @@ impl vector_pair_const_i8_ptr_i32 {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_pair_const_i8_ptr_i32::construct_d988(
             *__vector_layout_f3cc::__alloc(&raw mut (*this).__layout_),
-            __to_address_pair_const_i8_ptr_i32(tx.__pos_),
+            tx.__pos_,
             *__args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -648,7 +641,7 @@ impl vector_unique_ptr_CodeAssemblerLabel {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_8cad::construct_b5e6(
             *__vector_layout_6c8f::__alloc(&raw mut (*this).__layout_),
-            __to_address_unique_ptr_CodeAssemblerLabel(tx.__pos_),
+            tx.__pos_,
             __args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -662,7 +655,7 @@ impl vector_unique_ptr_Block {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_unique_ptr_Block::construct_unique_ptr_Block_3aa2(
             *__vector_layout_unique_ptr_Block_90da::__alloc(&raw mut (*this).__layout_),
-            __to_address_unique_ptr_Block(tx.__pos_),
+            tx.__pos_,
             __args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -676,7 +669,7 @@ impl vector_unique_ptr_Handler {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_unique_ptr_Handler::construct_5aa4(
             *__vector_layout_0ac3::__alloc(&raw mut (*this).__layout_),
-            __to_address_unique_ptr_Handler(tx.__pos_),
+            tx.__pos_,
             __args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -693,7 +686,7 @@ impl vector_MachineRepresentation {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_MachineRepresentation::construct_d082(
             *__vector_layout_b8d7::__alloc(&raw mut (*this).__layout_),
-            __to_address_MachineRepresentation(tx.__pos_),
+            tx.__pos_,
             *__args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -710,7 +703,7 @@ impl vector_CodeAssemblerLabel_ptr {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_CodeAssemblerLabel_ptr::construct_96f3(
             *__vector_layout_1819::__alloc(&raw mut (*this).__layout_),
-            __to_address_CodeAssemblerLabel_ptr(tx.__pos_),
+            tx.__pos_,
             *__args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -1007,7 +1000,7 @@ impl vector_unique_ptr_CodeAssemblerLabel {
             soon_to_be_end = soon_to_be_end.sub(1);
             allocator_traits_8cad::destroy_unique_ptr_CodeAssemblerLabel_0(
                 *__vector_layout_6c8f::__alloc(&raw mut (*this).__layout_),
-                __to_address_unique_ptr_CodeAssemblerLabel(soon_to_be_end),
+                soon_to_be_end,
             );
         }
         __vector_layout_6c8f::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
@@ -1022,7 +1015,7 @@ impl vector_unique_ptr_Block {
             soon_to_be_end = soon_to_be_end.sub(1);
             allocator_traits_allocator_unique_ptr_Block::destroy_unique_ptr_Block_0(
                 *__vector_layout_unique_ptr_Block_90da::__alloc(&raw mut (*this).__layout_),
-                __to_address_unique_ptr_Block(soon_to_be_end),
+                soon_to_be_end,
             );
         }
         __vector_layout_unique_ptr_Block_90da::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
@@ -1037,7 +1030,7 @@ impl vector_unique_ptr_Handler {
             soon_to_be_end = soon_to_be_end.sub(1);
             allocator_traits_allocator_unique_ptr_Handler::destroy_unique_ptr_Handler_0(
                 *__vector_layout_0ac3::__alloc(&raw mut (*this).__layout_),
-                __to_address_unique_ptr_Handler(soon_to_be_end),
+                soon_to_be_end,
             );
         }
         __vector_layout_0ac3::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
@@ -1231,7 +1224,7 @@ impl vector_pair_const_i8_ptr_i32 {
     #[inline]
     pub unsafe fn __emplace_back_slow_path_pair_const_i8_ptr_i32(
         this: *mut Self,
-        __args: *mut pair_const_i8_ptr_i32,
+        __args: pair_const_i8_ptr_i32,
     ) -> *mut pair_const_i8_ptr_i32 {
         let mut v = rt::room!(__split_buffer_7e35);
         __split_buffer_7e35::ctor(
@@ -1245,8 +1238,8 @@ impl vector_pair_const_i8_ptr_i32 {
         let mut end = __split_buffer_size_layout_e455::end(&raw mut v.base);
         allocator_traits_allocator_pair_const_i8_ptr_i32::construct_d988(
             *__vector_layout_f3cc::__alloc(&raw mut (*this).__layout_),
-            __to_address_pair_const_i8_ptr_i32(end),
-            *__args,
+            end,
+            __args,
         );
         end = end.add(1);
         __split_buffer_size_layout_e455::__set_sentinel(&raw mut v.base, end);
@@ -1271,11 +1264,7 @@ impl vector_unique_ptr_CodeAssemblerLabel {
         let ___v = rt::guard(&raw mut v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_dc73::end(&raw mut v.base);
-        allocator_traits_8cad::construct_b5e6(
-            *__vector_layout_6c8f::__alloc(&raw mut (*this).__layout_),
-            __to_address_unique_ptr_CodeAssemblerLabel(end),
-            __args,
-        );
+        allocator_traits_8cad::construct_b5e6(*__vector_layout_6c8f::__alloc(&raw mut (*this).__layout_), end, __args);
         end = end.add(1);
         __split_buffer_size_layout_dc73::__set_sentinel(&raw mut v.base, end);
         __vector_layout_6c8f::__relocate(&raw mut (*this).__layout_, &raw mut v);
@@ -1301,7 +1290,7 @@ impl vector_unique_ptr_Block {
         let mut end = __split_buffer_size_layout_83ff::end(&raw mut v.base);
         allocator_traits_allocator_unique_ptr_Block::construct_unique_ptr_Block_3aa2(
             *__vector_layout_unique_ptr_Block_90da::__alloc(&raw mut (*this).__layout_),
-            __to_address_unique_ptr_Block(end),
+            end,
             __args,
         );
         end = end.add(1);
@@ -1329,7 +1318,7 @@ impl vector_unique_ptr_Handler {
         let mut end = __split_buffer_size_layout_8604::end(&raw mut v.base);
         allocator_traits_allocator_unique_ptr_Handler::construct_5aa4(
             *__vector_layout_0ac3::__alloc(&raw mut (*this).__layout_),
-            __to_address_unique_ptr_Handler(end),
+            end,
             __args,
         );
         end = end.add(1);
@@ -1343,7 +1332,7 @@ impl vector_MachineRepresentation {
     #[inline]
     pub unsafe fn __emplace_back_slow_path_MachineRepresentation(
         this: *mut Self,
-        __args: *mut MachineRepresentation,
+        __args: MachineRepresentation,
     ) -> *mut MachineRepresentation {
         let mut v = rt::room!(__split_buffer_c302);
         __split_buffer_c302::ctor(
@@ -1357,8 +1346,8 @@ impl vector_MachineRepresentation {
         let mut end = __split_buffer_size_layout_651d::end(&raw mut v.base);
         allocator_traits_allocator_MachineRepresentation::construct_d082(
             *__vector_layout_b8d7::__alloc(&raw mut (*this).__layout_),
-            __to_address_MachineRepresentation(end),
-            *__args,
+            end,
+            __args,
         );
         end = end.add(1);
         __split_buffer_size_layout_651d::__set_sentinel(&raw mut v.base, end);
@@ -1371,7 +1360,7 @@ impl vector_CodeAssemblerLabel_ptr {
     #[inline]
     pub unsafe fn __emplace_back_slow_path_CodeAssemblerLabel_ptr(
         this: *mut Self,
-        __args: *mut *mut CodeAssemblerLabel,
+        __args: *mut CodeAssemblerLabel,
     ) -> *mut *mut CodeAssemblerLabel {
         let mut v = rt::room!(__split_buffer_0a88);
         __split_buffer_0a88::ctor(
@@ -1385,8 +1374,8 @@ impl vector_CodeAssemblerLabel_ptr {
         let mut end = __split_buffer_size_layout_e0ff::end(&raw mut v.base);
         allocator_traits_allocator_CodeAssemblerLabel_ptr::construct_96f3(
             *__vector_layout_1819::__alloc(&raw mut (*this).__layout_),
-            __to_address_CodeAssemblerLabel_ptr(end),
-            *__args,
+            end,
+            __args,
         );
         end = end.add(1);
         __split_buffer_size_layout_e0ff::__set_sentinel(&raw mut v.base, end);
@@ -1789,8 +1778,10 @@ pub struct vector_CodeAssemblerLabel_ptr_emplace_back_CodeAssemblerLabel_ptr_Lam
 impl vector_pair_const_i8_ptr_i32_emplace_back_pair_const_i8_ptr_i32_Lambda_1092 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        *(*this).__end =
-            vector_pair_const_i8_ptr_i32::__emplace_back_slow_path_pair_const_i8_ptr_i32((*this).this_, (*this).__args);
+        *(*this).__end = vector_pair_const_i8_ptr_i32::__emplace_back_slow_path_pair_const_i8_ptr_i32(
+            (*this).this_,
+            *(*this).__args,
+        );
     }
 }
 
@@ -1823,8 +1814,10 @@ impl vector_unique_ptr_Handler_emplace_back_unique_ptr_Handler_Lambda_1092 {
 impl vector_MachineRepresentation_emplace_back_MachineRepresentation_Lambda_1092 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        *(*this).__end =
-            vector_MachineRepresentation::__emplace_back_slow_path_MachineRepresentation((*this).this_, (*this).__args);
+        *(*this).__end = vector_MachineRepresentation::__emplace_back_slow_path_MachineRepresentation(
+            (*this).this_,
+            *(*this).__args,
+        );
     }
 }
 
@@ -1833,7 +1826,7 @@ impl vector_CodeAssemblerLabel_ptr_emplace_back_CodeAssemblerLabel_ptr_Lambda_10
     pub unsafe fn call(this: *const Self) {
         *(*this).__end = vector_CodeAssemblerLabel_ptr::__emplace_back_slow_path_CodeAssemblerLabel_ptr(
             (*this).this_,
-            (*this).__args,
+            *(*this).__args,
         );
     }
 }

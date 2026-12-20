@@ -33,7 +33,6 @@ use crate::include::v8_snapshot::StartupData;
 use crate::include::v8_unwinder::MemoryRange;
 use crate::include::v8_wasm::CompiledWasmModule;
 use crate::lib::__memory::allocator::{allocator_i8, allocator_pair_string_string, allocator_string};
-use crate::lib::__memory::pointer_traits::__to_address_usize;
 use crate::lib::__memory::shared_ptr::{
     __Cr_shared_ptr_BackingStore_908c5, __Cr_shared_ptr_BackingStore_e6e27, shared_ptr_AsyncStackTrace,
     shared_ptr_Global_Value, shared_ptr_NativeModule, shared_ptr_SectionBuffer, shared_ptr_StackFrame,
@@ -213,22 +212,6 @@ use crate::src::copies::lib::__memory::allocator::{
     allocator_unique_ptr_WorkerThread, allocator_unique_ptr_i8_array, allocator_usize_ptr, allocator_vector_Node_ptr,
     allocator_vector_Part, allocator_vector_ValueType, allocator_vector_u16, allocator_vector_u8, allocator_void_ptr,
     allocator_weak_ptr_NativeModule,
-};
-use crate::src::copies::lib::__memory::pointer_traits::{
-    __Cr___to_address_Node_ptr_Node_ptr_ptr_141_7512d, __Cr___to_address_const_i8_ptr_i8_ptr_ptr_141_c8a3c,
-    __Cr___to_address_i8_i8_ptr_141_45058, __Cr___to_address_u16_u16_ptr_141_82f08,
-    __Cr___to_address_u16_u16_ptr_141_9f086, __to_address_36ee, __to_address_4168, __to_address_4a55,
-    __to_address_713c, __to_address_8927, __to_address_BuiltinLookupEntry, __to_address_DeoptimizationLiteral,
-    __to_address_DirectHandleUnchecked_Map, __to_address_DirectHandleUnchecked_Object,
-    __to_address_DirectHandleUnchecked_Script, __to_address_ElementsKind, __to_address_LayoutDescription,
-    __to_address_LocalUnchecked_Context, __to_address_LocalUnchecked_Name, __to_address_LocalUnchecked_Value,
-    __to_address_MachineType, __to_address_MeasureUnit, __to_address_TaggedImpl_1_usize, __to_address_UnicodeString,
-    __to_address_UnpublishedWasmCode, __to_address_ValueType, __to_address_VirtualMemory, __to_address_WasmCode_ptr,
-    __to_address_WasmCompilationResult, __to_address_WasmCompilationUnit, __to_address_WasmDataSegment,
-    __to_address_WasmFunction, __to_address_WasmMemory, __to_address_WasmTable, __to_address_WellKnownImport,
-    __to_address_a4a9, __to_address_e059, __to_address_f32, __to_address_f64, __to_address_i32, __to_address_i8_ptr,
-    __to_address_line_info_t, __to_address_pair_VariableProxy_ptr_i32, __to_address_pair_i32_Label_ptr,
-    __to_address_u32, __to_address_u8, __to_address_void_ptr,
 };
 use crate::src::copies::lib::__memory::unique_ptr::{
     __Cr_unique_ptr_CallFrame_2b440, __Cr_unique_ptr_CallFrame_bd9ae, __Cr_unique_ptr_Domain_886c1,
@@ -16285,326 +16268,272 @@ impl __vector_layout_fn_allocator_fn {
 impl __vector_layout_i8_ptr_allocator_i8_ptr {
     // Returns a built-in pointer to the beginning of the buffer.
     #[inline]
-    pub unsafe fn __data(this: *mut Self) -> *mut *mut i8 { __to_address_i8_ptr((*this).__begin_) }
+    pub unsafe fn __data(this: *mut Self) -> *mut *mut i8 { (*this).__begin_ }
 }
 
 impl __vector_layout_i8_allocator_i8 {
     #[inline]
-    pub unsafe fn __data(this: *mut Self) -> *mut i8 { __Cr___to_address_i8_i8_ptr_141_45058((*this).__begin_) }
+    pub unsafe fn __data(this: *mut Self) -> *mut i8 { (*this).__begin_ }
 }
 
 impl __Cr___vector_layout_u16_allocator_u16_351e3 {
     #[inline]
-    pub unsafe fn __data(this: *mut Self) -> *mut u16 { __Cr___to_address_u16_u16_ptr_141_9f086((*this).__begin_) }
+    pub unsafe fn __data(this: *mut Self) -> *mut u16 { (*this).__begin_ }
 }
 
 impl __vector_layout_const_i8_ptr_6c5a {
     #[inline]
-    pub unsafe fn __data(this: *mut Self) -> *mut *const i8 {
-        __Cr___to_address_const_i8_ptr_i8_ptr_ptr_141_c8a3c((*this).__begin_)
-    }
+    pub unsafe fn __data(this: *mut Self) -> *mut *const i8 { (*this).__begin_ }
 }
 
 impl __vector_layout_MeasureUnit_399a {
     #[inline]
-    pub unsafe fn __data(this: *mut Self) -> *mut MeasureUnit { __to_address_MeasureUnit((*this).__begin_) }
+    pub unsafe fn __data(this: *mut Self) -> *mut MeasureUnit { (*this).__begin_ }
 }
 
 impl __vector_layout_UnicodeString_02e3 {
     #[inline]
-    pub unsafe fn __data(this: *mut Self) -> *mut UnicodeString { __to_address_UnicodeString((*this).__begin_) }
+    pub unsafe fn __data(this: *mut Self) -> *mut UnicodeString { (*this).__begin_ }
 }
 
 impl __vector_layout_i32_allocator_i32 {
     #[inline]
-    pub unsafe fn __data(this: *mut Self) -> *mut i32 { __to_address_i32((*this).__begin_) }
+    pub unsafe fn __data(this: *mut Self) -> *mut i32 { (*this).__begin_ }
 }
 
 impl __vector_layout_6a25 {
     #[inline]
-    pub unsafe fn __data(this: *mut Self) -> *mut pair_i32_Label_ptr {
-        __to_address_pair_i32_Label_ptr((*this).__begin_)
-    }
+    pub unsafe fn __data(this: *mut Self) -> *mut pair_i32_Label_ptr { (*this).__begin_ }
 }
 
 impl __vector_layout_afb2 {
     #[inline]
-    pub unsafe fn __data(this: *mut Self) -> *mut pair_VariableProxy_ptr_i32 {
-        __to_address_pair_VariableProxy_ptr_i32((*this).__begin_)
-    }
+    pub unsafe fn __data(this: *mut Self) -> *mut pair_VariableProxy_ptr_i32 { (*this).__begin_ }
 }
 
 impl __vector_layout_u8_allocator_u8 {
     #[inline]
-    pub unsafe fn __data(this: *mut Self) -> *mut u8 { __to_address_u8((*this).__begin_) }
+    pub unsafe fn __data(this: *mut Self) -> *mut u8 { (*this).__begin_ }
 }
 
 impl __vector_layout_usize_allocator_usize {
     #[inline]
-    pub unsafe fn __data(this: *mut Self) -> *mut usize { __to_address_usize((*this).__begin_) }
+    pub unsafe fn __data(this: *mut Self) -> *mut usize { (*this).__begin_ }
 }
 
 impl __Cr___vector_layout_u16_allocator_u16_7021b {
     #[inline]
-    pub unsafe fn __data(this: *mut Self) -> *mut u16 { __Cr___to_address_u16_u16_ptr_141_82f08((*this).__begin_) }
+    pub unsafe fn __data(this: *mut Self) -> *mut u16 { (*this).__begin_ }
 }
 
 impl __vector_layout_line_info_t_6217 {
     #[inline]
-    pub unsafe fn __data(this: *mut Self) -> *mut JitCodeEvent_line_info_t {
-        __to_address_line_info_t((*this).__begin_)
-    }
+    pub unsafe fn __data(this: *mut Self) -> *mut JitCodeEvent_line_info_t { (*this).__begin_ }
 }
 
 impl __vector_layout_8292 {
     #[inline]
-    pub unsafe fn __data(this: *mut Self) -> *mut DiscriminatedUnion_f0d8 { __to_address_4a55((*this).__begin_) }
+    pub unsafe fn __data(this: *mut Self) -> *mut DiscriminatedUnion_f0d8 { (*this).__begin_ }
 }
 
 impl __vector_layout_4b24 {
     #[inline]
-    pub unsafe fn __data(this: *mut Self) -> *mut DeoptimizationLiteral {
-        __to_address_DeoptimizationLiteral((*this).__begin_)
-    }
+    pub unsafe fn __data(this: *mut Self) -> *mut DeoptimizationLiteral { (*this).__begin_ }
 }
 
 impl __vector_layout_f444 {
     #[inline]
-    pub unsafe fn __data(this: *mut Self) -> *mut DirectHandleUnchecked_InternalizedString {
-        __to_address_e059((*this).__begin_)
-    }
+    pub unsafe fn __data(this: *mut Self) -> *mut DirectHandleUnchecked_InternalizedString { (*this).__begin_ }
 }
 
 impl __vector_layout_ce68 {
     #[inline]
-    pub unsafe fn __data(this: *mut Self) -> *mut DirectHandleUnchecked_Map {
-        __to_address_DirectHandleUnchecked_Map((*this).__begin_)
-    }
+    pub unsafe fn __data(this: *mut Self) -> *mut DirectHandleUnchecked_Map { (*this).__begin_ }
 }
 
 impl __vector_layout_c692 {
     #[inline]
-    pub unsafe fn __data(this: *mut Self) -> *mut DirectHandleUnchecked_Object {
-        __to_address_DirectHandleUnchecked_Object((*this).__begin_)
-    }
+    pub unsafe fn __data(this: *mut Self) -> *mut DirectHandleUnchecked_Object { (*this).__begin_ }
 }
 
 impl __vector_layout_ElementsKind_507d {
     #[inline]
-    pub unsafe fn __data(this: *mut Self) -> *mut ElementsKind { __to_address_ElementsKind((*this).__begin_) }
+    pub unsafe fn __data(this: *mut Self) -> *mut ElementsKind { (*this).__begin_ }
 }
 
 impl __vector_layout_6711 {
     #[inline]
-    pub unsafe fn __data(this: *mut Self) -> *mut EmbeddedData_BuiltinLookupEntry {
-        __to_address_BuiltinLookupEntry((*this).__begin_)
-    }
+    pub unsafe fn __data(this: *mut Self) -> *mut EmbeddedData_BuiltinLookupEntry { (*this).__begin_ }
 }
 
 impl __vector_layout_e7c6 {
     #[inline]
-    pub unsafe fn __data(this: *mut Self) -> *mut EmbeddedData_LayoutDescription {
-        __to_address_LayoutDescription((*this).__begin_)
-    }
+    pub unsafe fn __data(this: *mut Self) -> *mut EmbeddedData_LayoutDescription { (*this).__begin_ }
 }
 
 impl __vector_layout_b2b2 {
     #[inline]
-    pub unsafe fn __data(this: *mut Self) -> *mut LocalUnchecked_Context {
-        __to_address_LocalUnchecked_Context((*this).__begin_)
-    }
+    pub unsafe fn __data(this: *mut Self) -> *mut LocalUnchecked_Context { (*this).__begin_ }
 }
 
 impl __vector_layout_8e62 {
     #[inline]
-    pub unsafe fn __data(this: *mut Self) -> *mut LocalUnchecked_Name {
-        __to_address_LocalUnchecked_Name((*this).__begin_)
-    }
+    pub unsafe fn __data(this: *mut Self) -> *mut LocalUnchecked_Name { (*this).__begin_ }
 }
 
 impl __vector_layout_855b {
     #[inline]
-    pub unsafe fn __data(this: *mut Self) -> *mut LocalUnchecked_Value {
-        __to_address_LocalUnchecked_Value((*this).__begin_)
-    }
+    pub unsafe fn __data(this: *mut Self) -> *mut LocalUnchecked_Value { (*this).__begin_ }
 }
 
 impl __vector_layout_MachineType_c7ed {
     #[inline]
-    pub unsafe fn __data(this: *mut Self) -> *mut MachineType { __to_address_MachineType((*this).__begin_) }
+    pub unsafe fn __data(this: *mut Self) -> *mut MachineType { (*this).__begin_ }
 }
 
 impl __vector_layout_bd08 {
     #[inline]
-    pub unsafe fn __data(this: *mut Self) -> *mut TaggedImpl_1_usize {
-        __to_address_TaggedImpl_1_usize((*this).__begin_)
-    }
+    pub unsafe fn __data(this: *mut Self) -> *mut TaggedImpl_1_usize { (*this).__begin_ }
 }
 
 impl __vector_layout_VirtualMemory_62da {
     #[inline]
-    pub unsafe fn __data(this: *mut Self) -> *mut VirtualMemory { __to_address_VirtualMemory((*this).__begin_) }
+    pub unsafe fn __data(this: *mut Self) -> *mut VirtualMemory { (*this).__begin_ }
 }
 
 impl __Cr___vector_layout_Node_ptr_allocator_Node_ptr_d5dc8 {
     #[inline]
-    pub unsafe fn __data(this: *mut Self) -> *mut *mut Node {
-        __Cr___to_address_Node_ptr_Node_ptr_ptr_141_7512d((*this).__begin_)
-    }
+    pub unsafe fn __data(this: *mut Self) -> *mut *mut Node { (*this).__begin_ }
 }
 
 impl __vector_layout_0e0f {
     #[inline]
-    pub unsafe fn __data(this: *mut Self) -> *mut UnpublishedWasmCode {
-        __to_address_UnpublishedWasmCode((*this).__begin_)
-    }
+    pub unsafe fn __data(this: *mut Self) -> *mut UnpublishedWasmCode { (*this).__begin_ }
 }
 
 impl __vector_layout_ValueType_allocator_ValueType {
     #[inline]
-    pub unsafe fn __data(this: *mut Self) -> *mut ValueType { __to_address_ValueType((*this).__begin_) }
+    pub unsafe fn __data(this: *mut Self) -> *mut ValueType { (*this).__begin_ }
 }
 
 impl __vector_layout_WasmCode_ptr_aa85 {
     #[inline]
-    pub unsafe fn __data(this: *mut Self) -> *mut *mut WasmCode { __to_address_WasmCode_ptr((*this).__begin_) }
+    pub unsafe fn __data(this: *mut Self) -> *mut *mut WasmCode { (*this).__begin_ }
 }
 
 impl __vector_layout_a394 {
     #[inline]
-    pub unsafe fn __data(this: *mut Self) -> *mut WasmCompilationResult {
-        __to_address_WasmCompilationResult((*this).__begin_)
-    }
+    pub unsafe fn __data(this: *mut Self) -> *mut WasmCompilationResult { (*this).__begin_ }
 }
 
 impl __vector_layout_a1e8 {
     #[inline]
-    pub unsafe fn __data(this: *mut Self) -> *mut WasmCompilationUnit {
-        __to_address_WasmCompilationUnit((*this).__begin_)
-    }
+    pub unsafe fn __data(this: *mut Self) -> *mut WasmCompilationUnit { (*this).__begin_ }
 }
 
 impl __vector_layout_WasmMemory_allocator_WasmMemory {
     #[inline]
-    pub unsafe fn __data(this: *mut Self) -> *mut WasmMemory { __to_address_WasmMemory((*this).__begin_) }
+    pub unsafe fn __data(this: *mut Self) -> *mut WasmMemory { (*this).__begin_ }
 }
 
 impl __vector_layout_WellKnownImport_cccb {
     #[inline]
-    pub unsafe fn __data(this: *mut Self) -> *mut WellKnownImport { __to_address_WellKnownImport((*this).__begin_) }
+    pub unsafe fn __data(this: *mut Self) -> *mut WellKnownImport { (*this).__begin_ }
 }
 
 impl __vector_layout_void_ptr_allocator_void_ptr {
     #[inline]
-    pub unsafe fn __data(this: *mut Self) -> *mut *mut rt::c_void { __to_address_void_ptr((*this).__begin_) }
+    pub unsafe fn __data(this: *mut Self) -> *mut *mut rt::c_void { (*this).__begin_ }
 }
 
 impl __vector_layout_f64_allocator_f64 {
     #[inline]
-    pub unsafe fn __data_const(this: *const Self) -> *const f64 { __to_address_f64((*this).__begin_) }
+    pub unsafe fn __data_const(this: *const Self) -> *const f64 { (*this).__begin_ }
 }
 
 impl __vector_layout_f32_allocator_f32 {
     #[inline]
-    pub unsafe fn __data(this: *const Self) -> *const f32 { __to_address_f32((*this).__begin_) }
+    pub unsafe fn __data(this: *const Self) -> *const f32 { (*this).__begin_ }
 }
 
 impl __vector_layout_u8_allocator_u8 {
     #[inline]
-    pub unsafe fn __data_const(this: *const Self) -> *const u8 { __to_address_u8((*this).__begin_) }
+    pub unsafe fn __data_const(this: *const Self) -> *const u8 { (*this).__begin_ }
 }
 
 impl __vector_layout_u32_allocator_u32 {
     #[inline]
-    pub unsafe fn __data(this: *const Self) -> *const u32 { __to_address_u32((*this).__begin_) }
+    pub unsafe fn __data(this: *const Self) -> *const u32 { (*this).__begin_ }
 }
 
 impl __vector_layout_usize_allocator_usize {
     #[inline]
-    pub unsafe fn __data_const(this: *const Self) -> *const usize { __to_address_usize((*this).__begin_) }
+    pub unsafe fn __data_const(this: *const Self) -> *const usize { (*this).__begin_ }
 }
 
 impl __vector_layout_b504 {
     #[inline]
-    pub unsafe fn __data(this: *const Self) -> *const DirectHandleUnchecked_AccessorInfo {
-        __to_address_8927((*this).__begin_)
-    }
+    pub unsafe fn __data(this: *const Self) -> *const DirectHandleUnchecked_AccessorInfo { (*this).__begin_ }
 }
 
 impl __vector_layout_6c2b {
     #[inline]
-    pub unsafe fn __data(this: *const Self) -> *const DirectHandleUnchecked_ExposedTrustedObject {
-        __to_address_36ee((*this).__begin_)
-    }
+    pub unsafe fn __data(this: *const Self) -> *const DirectHandleUnchecked_ExposedTrustedObject { (*this).__begin_ }
 }
 
 impl __vector_layout_a550 {
     #[inline]
-    pub unsafe fn __data(this: *const Self) -> *const DirectHandleUnchecked_FunctionTemplateInfo {
-        __to_address_a4a9((*this).__begin_)
-    }
+    pub unsafe fn __data(this: *const Self) -> *const DirectHandleUnchecked_FunctionTemplateInfo { (*this).__begin_ }
 }
 
 impl __vector_layout_e025 {
     #[inline]
-    pub unsafe fn __data(this: *const Self) -> *const DirectHandleUnchecked_InstructionStream {
-        __to_address_713c((*this).__begin_)
-    }
+    pub unsafe fn __data(this: *const Self) -> *const DirectHandleUnchecked_InstructionStream { (*this).__begin_ }
 }
 
 impl __vector_layout_77fc {
     #[inline]
-    pub unsafe fn __data(this: *const Self) -> *const DirectHandleUnchecked_InterceptorInfo {
-        __to_address_4168((*this).__begin_)
-    }
+    pub unsafe fn __data(this: *const Self) -> *const DirectHandleUnchecked_InterceptorInfo { (*this).__begin_ }
 }
 
 impl __vector_layout_ce68 {
     #[inline]
-    pub unsafe fn __data_const(this: *const Self) -> *const DirectHandleUnchecked_Map {
-        __to_address_DirectHandleUnchecked_Map((*this).__begin_)
-    }
+    pub unsafe fn __data_const(this: *const Self) -> *const DirectHandleUnchecked_Map { (*this).__begin_ }
 }
 
 impl __vector_layout_e7e8 {
     #[inline]
-    pub unsafe fn __data(this: *const Self) -> *const DirectHandleUnchecked_Script {
-        __to_address_DirectHandleUnchecked_Script((*this).__begin_)
-    }
+    pub unsafe fn __data(this: *const Self) -> *const DirectHandleUnchecked_Script { (*this).__begin_ }
 }
 
 impl __vector_layout_WasmCode_ptr_aa85 {
     #[inline]
-    pub unsafe fn __data_const(this: *const Self) -> *const *mut WasmCode {
-        __to_address_WasmCode_ptr((*this).__begin_)
-    }
+    pub unsafe fn __data_const(this: *const Self) -> *const *mut WasmCode { (*this).__begin_ }
 }
 
 impl __vector_layout_WasmDataSegment_3388 {
     #[inline]
-    pub unsafe fn __data(this: *const Self) -> *const WasmDataSegment { __to_address_WasmDataSegment((*this).__begin_) }
+    pub unsafe fn __data(this: *const Self) -> *const WasmDataSegment { (*this).__begin_ }
 }
 
 impl __vector_layout_WasmFunction_c549 {
     #[inline]
-    pub unsafe fn __data(this: *const Self) -> *const WasmFunction { __to_address_WasmFunction((*this).__begin_) }
+    pub unsafe fn __data(this: *const Self) -> *const WasmFunction { (*this).__begin_ }
 }
 
 impl __vector_layout_WasmMemory_allocator_WasmMemory {
     #[inline]
-    pub unsafe fn __data_const(this: *const Self) -> *const WasmMemory { __to_address_WasmMemory((*this).__begin_) }
+    pub unsafe fn __data_const(this: *const Self) -> *const WasmMemory { (*this).__begin_ }
 }
 
 impl __vector_layout_WasmTable_allocator_WasmTable {
     #[inline]
-    pub unsafe fn __data(this: *const Self) -> *const WasmTable { __to_address_WasmTable((*this).__begin_) }
+    pub unsafe fn __data(this: *const Self) -> *const WasmTable { (*this).__begin_ }
 }
 
 impl __vector_layout_WellKnownImport_cccb {
     #[inline]
-    pub unsafe fn __data_const(this: *const Self) -> *const WellKnownImport {
-        __to_address_WellKnownImport((*this).__begin_)
-    }
+    pub unsafe fn __data_const(this: *const Self) -> *const WellKnownImport { (*this).__begin_ }
 }
 
 impl __vector_layout_i8_allocator_i8 {

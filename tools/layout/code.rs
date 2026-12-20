@@ -189,6 +189,87 @@ pub fn length(code: &[u8], at: usize) -> usize {
     instruction(code, at).unwrap().len
 }
 
+/// Whether an instruction names r14 or r15. Of one that has them for vectors or numbers, it may say so of xmm14 and xmm15 as well.
+pub fn names_kept(code: &[u8]) -> bool {
+    let byte = |i: usize| code.get(i).copied().unwrap_or(0);
+    let (mut i, mut repeats) = (0, false);
+    while matches!(byte(i), 0x66 | 0xF2 | 0xF3 | 0xF0 | 0x2E | 0x3E | 0x64 | 0x65) {
+        repeats |= byte(i) == 0xF3;
+        i += 1;
+    }
+    // The fourth bit of the registers: 4 for the first, 2 for an index, 1 for the second or a base.
+    let mut rex = 0;
+    if byte(i) & 0xF0 == 0x40 {
+        rex = byte(i);
+        i += 1;
+    }
+    let op = byte(i);
+    i += 1;
+    // Whether the first and the second register are for numbers.
+    let (first, second);
+    if op == 0xC5 || op == 0xC4 {
+        // The bits are the other way round here.
+        let (table, high) = if op == 0xC5 { (1, !byte(i) >> 5 & 4) } else { (byte(i) & 31, !byte(i) >> 5 & 7) };
+        i += if op == 0xC5 { 0 } else { 1 };
+        let more = byte(i);
+        let op = byte(i + 1);
+        i += 2;
+        rex = high;
+        repeats = more & 3 == 2;
+        if (table == 2 && op >= 0xF0) || (table == 3 && op == 0xF0) {
+            // `andn`, `shlx` and such have a third one.
+            if !more >> 3 & 15 >= 14 {
+                return true;
+            }
+            (first, second) = (true, true);
+        } else {
+            first = table == 1 && matches!(op, 0x2C | 0x2D | 0x50 | 0xC5 | 0xD7);
+            second = (table == 1 && matches!(op, 0x2A | 0x6E | 0xC4)) || (table == 1 && op == 0x7E && !repeats) || (table == 3 && matches!(op, 0x14..=0x17 | 0x20 | 0x22));
+            if table == 1 && op == 0x77 {
+                return false;
+            }
+        }
+    } else if op == 0x0F {
+        let op = byte(i);
+        i += 1;
+        match op {
+            0x05 | 0x0B | 0x31 | 0x77 | 0x80..=0x8F | 0xA2 => return false,
+            0xC8..=0xCF => return rex & 1 != 0 && op & 7 >= 6,
+            0x38 => {
+                (first, second) = (byte(i) >= 0xF0, byte(i) >= 0xF0);
+                i += 1;
+            }
+            0x3A => {
+                (first, second) = (false, matches!(byte(i), 0x14..=0x17 | 0x20 | 0x22));
+                i += 1;
+            }
+            0x2C | 0x2D | 0x50 | 0xC5 | 0xD7 => (first, second) = (true, false),
+            0x2A | 0x6E | 0xC4 => (first, second) = (false, true),
+            0x7E => (first, second) = (false, !repeats),
+            0x10..=0x17 | 0x28..=0x2F | 0x51..=0x7F | 0xC2 | 0xC6 | 0xD0..=0xFE => (first, second) = (false, false),
+            _ => (first, second) = (true, true),
+        }
+    } else {
+        match op {
+            0x50..=0x5F | 0x90..=0x97 | 0xB0..=0xBF => return rex & 1 != 0 && op & 7 >= 6,
+            0x00..=0x3F if op & 7 >= 4 => return false,
+            0x68 | 0x6A | 0x70..=0x7F | 0x98 | 0x99 | 0xA4..=0xAF | 0xC3 | 0xCC | 0xE8 | 0xE9 | 0xEB | 0xF4 => return false,
+            _ => (first, second) = (true, true),
+        }
+    }
+    let form = byte(i);
+    let is_kept = |register: u8, bit: u8| register & 7 >= 6 && rex & bit != 0;
+    if first && is_kept(form >> 3, 4) {
+        return true;
+    }
+    match (form >> 6, form & 7) {
+        (3, _) => second && is_kept(form, 1),
+        (0, 5) => false,
+        (kind, 4) => is_kept(byte(i + 1) >> 3, 2) || (is_kept(byte(i + 1), 1) && (kind != 0 || byte(i + 1) & 7 != 5)),
+        _ => is_kept(form, 1),
+    }
+}
+
 pub struct Function<'a> {
     pub code: Vec<u8>,
     pub relocations: Vec<Relocation>,
@@ -210,7 +291,7 @@ pub const FILL: u8 = 0xCC;
 /// (`STACK_GUARD_BYTES` in its `limits`), and Linux's gap below the first thread's. A call writes the return address, so
 /// `rsp` is above the guard wherever a function starts, and too deep a stack ends in a fault there, never beyond.
 /// native/kernel.c gives that fault the text of the trap to which the test goes.
-const UNTESTED: u32 = 64 << 10;
+pub const UNTESTED: u32 = 64 << 10;
 
 /// Whether the instruction at `at` loads a row of the table whose address the one before it, `lea`, has put into a register:
 /// `movsxd to, [base + 4 * index]`.
@@ -221,6 +302,15 @@ fn loads_row(code: &[u8], lea: usize, at: usize) -> bool {
     let has_no_offset = byte(at + 2) >> 6 == 0 || (byte(at + 2) >> 6 == 1 && byte(at + 4) == 0);
     byte(lea + 1) == 0x8D && prefix & 0xF8 == 0x48 && byte(at + 1) == 0x63 && byte(at + 2) & 7 == 4 && has_no_offset && sib >> 6 == 2
         && sib & 7 | (prefix & 1) << 3 == base
+}
+
+/// Whether the jump at `at` goes to what the instruction before it has loaded into its register, `mov to, [..]` and `jmp to`. So it calls a function by a pointer
+/// as the last thing. One by a table adds the table's address in between.
+fn is_last_call(code: &[u8], at: usize) -> bool {
+    let (load, jump) = code.split_at(at);
+    let (high, form) = if jump[0] == 0x41 { (1, jump.get(2)) } else { (0, jump.get(1)) };
+    let is_load = load.len() > 2 && load[0] & 0xF8 == 0x48 && load[1] == 0x8B && load[2] >> 6 != 3;
+    is_load && form.is_some_and(|it| it >> 6 == 3 && (it & 7 | high << 3) == (load[2] >> 3 & 7 | (load[0] & 4) << 1))
 }
 
 /// Cuts the code into blocks, or gives `None` if it has something that this doesn't know.
@@ -236,6 +326,7 @@ pub fn study<'a>(code: &'a [u8], relocations: &'a [Relocation]) -> Option<Functi
     let (mut limit, mut at, mut row) = (code.len(), 0, 0);
     let mut leaders = vec![0u32];
     let (mut tables, mut pool) = (Vec::new(), code.len());
+    let mut before = 0;
     while at < limit {
         if at + 16 > pool && code[at..pool].iter().all(|it| *it == FILL) {
             limit = at;
@@ -300,14 +391,14 @@ pub fn study<'a>(code: &'a [u8], relocations: &'a [Relocation]) -> Option<Functi
                 ends.push((end as u32, at as u32, Next::Jump(to)));
             }
             Flow::Jump | Flow::Stop | Flow::Away => {
-                if it.flow == Flow::Away {
+                if it.flow == Flow::Away && !is_last_call(&code[before..end], at - before) {
                     away.push(end as u32);
                 }
                 leaders.push(end as u32);
                 ends.push((end as u32, end as u32, Next::Stops));
             }
         }
-        at = end;
+        (before, at) = (at, end);
     }
     if at != limit || row != relocations.len() {
         return None;
@@ -381,7 +472,8 @@ pub fn study<'a>(code: &'a [u8], relocations: &'a [Relocation]) -> Option<Functi
         }
     }
     // If there is data after the code, a jump through a register may go by a table that this doesn't know as one.
-    let is_unknown = |it: &Block| it.table == 0 && away.binary_search(&it.end).is_ok();
+    // One without anything before its own jump may start where such a jump ended.
+    let is_unknown = |it: &Block| it.table == 0 && it.end > it.start && away.binary_search(&it.end).is_ok();
     if end != ends.len() || (limit < code.len() && blocks.iter().any(is_unknown)) {
         return None;
     }
@@ -569,8 +661,9 @@ impl<'a> Function<'a> {
         (self.code, self.relocations, self.references) = (code, relocations, references);
     }
 
-    /// Drops the tests of the stack's limit, except those for more than `UNTESTED` bytes. Returns how many.
-    pub fn drop_tests(&mut self) -> usize {
+    /// Drops the tests of the stack's limit, except those for more than `untested` bytes. Returns how many. Generic code computes the size of what it puts there, so
+    /// its tests go only with all others.
+    pub fn drop_tests(&mut self, untested: u32) -> usize {
         let mut tests: Vec<(u32, u32)> = Vec::new();
         for it in &self.blocks {
             let mut at = it.start;
@@ -585,7 +678,8 @@ impl<'a> Function<'a> {
                     _ => (0, 0),
                 };
                 let left = if compare > 0 { 0xC7 } else { 0xE7 };
-                if bytes <= UNTESTED && code[compare..].starts_with(&[0x49, 0x3B, left, 0x0F, 0x8C]) {
+                let is_any = untested == u32::MAX && matches!(code, [0x49 | 0x4D, 0x3B, form, 0x0F, 0x8C, ..] if form & 0xC7 == 0xC7);
+                if is_any || (bytes <= untested && code[compare..].starts_with(&[0x49, 0x3B, left, 0x0F, 0x8C])) {
                     at = (start + compare) as u32 + 9;
                     tests.push((start as u32, at));
                 }
@@ -617,8 +711,8 @@ impl<'a> Function<'a> {
     }
 
     /// Writes the function with its blocks in this order, for each part. The first part with blocks starts with the entry. The tables
-    /// and the constants get a part of their own, or stay behind the code if it counts.
-    pub fn arrange(&self, orders: [&[u32]; PARTS], counters: Option<Counters>) -> Parts {
+    /// and the constants go into the part `data`, which is `DATA`, or `HOT` if they stay behind the code.
+    pub fn arrange(&self, orders: [&[u32]; PARTS], data: usize, counters: Option<Counters>) -> Parts {
         // Where each block is: its part, its position in it, and its offset.
         let mut places = vec![(PARTS, 0u32); self.blocks.len()];
         for part in 0..PARTS {
@@ -665,7 +759,6 @@ impl<'a> Function<'a> {
                 }
             }
         }
-        let data = if counters.is_none() { DATA } else { HOT };
         let mut tables = Vec::new();
         for (_, rows) in &self.tables {
             tables.push(lengths[data]);

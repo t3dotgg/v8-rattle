@@ -14,9 +14,6 @@
 // From third_party/llvm-libc/src/src/__support/math/pow.h
 use crate::third_party::llvm_libc::src::src::__support::CPP::bit::countl_zero_usize;
 use crate::third_party::llvm_libc::src::src::__support::CPP::optional::optional_f64;
-use crate::third_party::llvm_libc::src::src::__support::FPUtil::FEnvImpl::{
-    raise_underflow_except_if_required_f64, set_errno_if_required,
-};
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::{
     FPBits_f64, FPLayout_2, FPRepSem_2_FPBits_f64, FPStorage_2,
 };
@@ -30,7 +27,6 @@ use crate::third_party::llvm_libc::src::src::__support::FPUtil::multiply_add::mu
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::triple_double::TripleDouble;
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::x86_64::nearest_integer::nearest_integer;
 use crate::third_party::llvm_libc::src::src::__support::big_int::BigInt_128_0;
-use crate::third_party::llvm_libc::src::src::__support::macros::optimization::expects_bool_condition_bool;
 use crate::third_party::llvm_libc::src::src::__support::math::common_constants::RD;
 use crate::third_party::llvm_libc::src::src::__support::math::exp_constants::EXP2_MID1;
 use crate::third_party::llvm_libc::src::src::__support::math::pow_accurate_128::pow_accurate;
@@ -48,9 +44,9 @@ pub unsafe fn pow(mut x: f64, mut y: f64) -> f64 {
     let x_u: usize = xbits.base.uintval();
     let y_u: usize = ybits.base.uintval();
     let y_a: usize = ybits.base.abs().base.uintval();
-    if expects_bool_condition_bool((x_u & 0x0003_FFFF_FFFF_FFFF) == 0 || (y_u & 0x000F_FFFF_FFFF_FFFF) == 0) {
+    if (x_u & 0x0003_FFFF_FFFF_FFFF) == 0 || (y_u & 0x000F_FFFF_FFFF_FFFF) == 0 {
         let mut r = check_special_inputs(x, y);
-        if expects_bool_condition_bool(r.has_value()) {
+        if r.has_value() {
             return *optional_f64::value(&raw mut r);
         }
     }
@@ -58,12 +54,11 @@ pub unsafe fn pow(mut x: f64, mut y: f64) -> f64 {
     let mut x_mant: usize = xbits.base.get_mantissa();
     let mut is_neg: bool = false;
     let mut sign_d: f64 = 1.0;
-    if expects_bool_condition_bool(
-        y_a <= Y_LOWER_BOUND
-            || y_a >= Y_UPPER_BOUND
-            || x_u >= FPRepSem_2_FPBits_f64::inf(Sign::POS).base.uintval()
-            || x_u < FPRepSem_2_FPBits_f64::min_normal(Sign::POS).base.uintval(),
-    ) {
+    if y_a <= Y_LOWER_BOUND
+        || y_a >= Y_UPPER_BOUND
+        || x_u >= FPRepSem_2_FPBits_f64::inf(Sign::POS).base.uintval()
+        || x_u < FPRepSem_2_FPBits_f64::min_normal(Sign::POS).base.uintval()
+    {
         let mut r = check_exceptional_cases(
             &raw mut x,
             &raw mut y,
@@ -72,7 +67,7 @@ pub unsafe fn pow(mut x: f64, mut y: f64) -> f64 {
             &raw mut is_neg,
             &raw mut sign_d,
         );
-        if expects_bool_condition_bool(r.has_value()) {
+        if r.has_value() {
             return *optional_f64::value(&raw mut r);
         }
     }
@@ -140,9 +135,7 @@ pub unsafe fn pow(mut x: f64, mut y: f64) -> f64 {
     let mut scale: f64 = 1.0;
     let mut is_denorm: bool = false;
     let UPPER_EXP_BOUND: f64 = 32704.0;
-    if expects_bool_condition_bool(
-        FPBits_f64::get_val(&FPBits_f64::new_f64_0(y6_log2_x.hi).base.abs()) >= UPPER_EXP_BOUND,
-    ) {
+    if FPBits_f64::get_val(&FPBits_f64::new_f64_0(y6_log2_x.hi).base.abs()) >= UPPER_EXP_BOUND {
         if op_eq(FPBits_f64::new_f64_0(y6_log2_x.hi).base.base.base.sign(), Sign::POS) {
             if y6_log2_x.hi > 1025.0 * SCALE {
                 return set_overflow_f64(if is_neg { Sign::NEG } else { Sign::POS });
@@ -167,7 +160,7 @@ pub unsafe fn pow(mut x: f64, mut y: f64) -> f64 {
     // 2^hi
     let hi: i32 = hm_i >> 6;
     let mut exp2_hi: f64 = 1.0;
-    if expects_bool_condition_bool(!is_denorm) {
+    if !is_denorm {
         let exp2_hi_i =
             (hi.wrapping_add(FPStorage_2::EXP_BIAS) as usize).wrapping_shl(FPLayout_2::FRACTION_LEN as u32) as isize;
         exp2_hi = FPBits_f64::get_val(&FPBits_f64::new_usize_0(exp2_hi_i as usize));
@@ -209,14 +202,14 @@ pub unsafe fn pow(mut x: f64, mut y: f64) -> f64 {
         1.5881867761018131e-22,
         5.421010862427522e-20,
     );
-    if expects_bool_condition_bool(is_denorm) {
+    if is_denorm {
         let mut r_denorm = ziv_test_denorm_0(hi, r.hi, r.lo, err_r, is_neg);
-        if expects_bool_condition_bool(r_denorm.has_value()) {
+        if r_denorm.has_value() {
             let res = *optional_f64::value(&raw mut r_denorm);
             // Since is_denorm is triggered when y * log2(x) <= -1021 * 2^6, the
             // rounded result can still be a normal number (>= 2^-1022). In that
             // case, no underflow has occurred, so return directly.
-            if expects_bool_condition_bool(FPBits_f64::new_f64_0(res).base.base.is_normal()) {
+            if FPBits_f64::new_f64_0(res).base.base.is_normal() {
                 return res;
             }
             // When the rounded result is denormal or zero, underflow and ERANGE
@@ -225,12 +218,12 @@ pub unsafe fn pow(mut x: f64, mut y: f64) -> f64 {
             // 1. If x = 2^e_x (x_mant == 0), then x^y = 2^(e_x * y) is an exact
             //    power of 2 iff e_x * y is an integer and >= -1074.0 (the smallest
             //    representable power of 2 in double precision).
-            if expects_bool_condition_bool(x_mant == 0) {
+            if x_mant == 0 {
                 let ex_y: f64 = e_x * y;
                 if ex_y >= -1074.0 && is_integer_f64(ex_y) {
                     return res;
                 }
-            } else if expects_bool_condition_bool(y > 0.0 && y <= 35.0) {
+            } else if y > 0.0 && y <= 35.0 {
                 // 2. If x is not a power of 2, exact results in double precision can
                 //    only occur for 0 < y <= 35 (Lauter and Lefevre). If it falls on
                 //    an exact boundary, convert via DyadicFloat to ensure that
@@ -259,15 +252,13 @@ pub unsafe fn pow(mut x: f64, mut y: f64) -> f64 {
             }
             // Otherwise, the denormal or zero result is inexact, so we signal the
             // underflow exception and set ERANGE if required.
-            set_errno_if_required(34);
-            raise_underflow_except_if_required_f64();
             return res;
         }
         return pow_accurate(x, y, is_neg, rt::f64_to_i32(e_x), idx_x, dx);
     }
     let upper: f64 = r.hi + (r.lo + err_r);
     let lower: f64 = r.hi + (r.lo - err_r);
-    if expects_bool_condition_bool(upper == lower) {
+    if upper == lower {
         let tmp1: f64 = upper * exp2_hi;
         return tmp1 * scale;
     }

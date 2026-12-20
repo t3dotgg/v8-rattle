@@ -638,7 +638,7 @@ impl ExtendedFunctionDis {
                 immediates,
             );
             Self::PrintHexBytes(this, out as *mut StringBuilder, opcode_length, (*(this as *mut Decoder)).pc_, 4);
-            if opcode as i32 == kExprEnd as i32 {
+            if opcode == kExprEnd {
                 op_shl_i8_ptr(out as *mut StringBuilder, c" // end".as_ptr());
                 if vector_LabelInfo::size(&raw const (*this).base.label_stack_) > 0 {
                     let label: *const LabelInfo = vector_LabelInfo::back(&raw mut (*this).base.label_stack_);
@@ -659,11 +659,7 @@ impl ExtendedFunctionDis {
                 StringBuilder::start(immediates),
                 StringBuilder::length(immediates),
             );
-            if opcode as i32 == kExprBlock as i32
-                || opcode as i32 == kExprIf as i32
-                || opcode as i32 == kExprLoop as i32
-                || opcode as i32 == kExprTry as i32
-            {
+            if opcode == kExprBlock || opcode == kExprIf || opcode == kExprLoop || opcode == kExprTry {
                 vector_LabelInfo::emplace_back_usize_usize_u32(
                     &raw mut (*this).base.label_stack_,
                     &mut MultiLineStringBuilder::line_number(out),
@@ -758,7 +754,7 @@ impl ExtendedFunctionDis {
         Decoder::consume_bytes(this as *mut Decoder, locals_length, c"skip".as_ptr());
         while (*(this as *mut Decoder)).pc_ < (*(this as *mut Decoder)).end_ && Decoder::ok(this as *const Decoder) {
             let opcode = FunctionBodyDisassembler::GetOpcode(this as *mut FunctionBodyDisassembler);
-            if opcode as i32 == kExprI32Const as i32 {
+            if opcode == kExprI32Const {
                 let mut imm = rt::room!(ImmI32Immediate);
                 ImmI32Immediate::ctor_NoValidationTag(
                     &raw mut imm,
@@ -767,7 +763,7 @@ impl ExtendedFunctionDis {
                     Decoder::kNoValidation,
                 );
                 InstructionStatistics::RecordImmediate(stats, opcode, imm.value);
-            } else if opcode as i32 == kExprLocalGet as i32 || opcode as i32 == kExprGlobalGet as i32 {
+            } else if opcode == kExprLocalGet || opcode == kExprGlobalGet {
                 let mut imm = rt::room!(IndexImmediate);
                 IndexImmediate::ctor_NoValidationTag(
                     &raw mut imm,
@@ -2399,18 +2395,18 @@ impl FormatConverter_Output {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        if (*this).mode_ as i32 == Self::kFile as i32 {
+        if (*this).mode_ == Self::kFile {
             ofstream::close(optional_ofstream::op_arrow(&raw mut (*this).filestream_));
         }
         optional_ofstream::dtor(&raw mut (*this).filestream_);
     }
 
     #[inline]
-    pub unsafe fn ok(this: *mut Self) -> bool { (*this).mode_ as i32 != Self::kError as i32 }
+    pub unsafe fn ok(this: *mut Self) -> bool { (*this).mode_ != Self::kError }
 
     #[inline]
     pub unsafe fn get(this: *mut Self) -> *mut ostream {
-        if (*this).mode_ as i32 == Self::kFile as i32 {
+        if (*this).mode_ == Self::kFile {
             optional_ofstream::value(&raw mut (*this).filestream_) as *mut ostream
         } else {
             cout.p()
@@ -2545,7 +2541,7 @@ impl FormatConverter {
                 }
                 continue;
             }
-            if state as i32 == kBeforeValue as i32 {
+            if state == kBeforeValue {
                 if c == b'0' as i32 && (istream::peek(input) == b'x' as i32 || istream::peek(input) == b'X' as i32) {
                     istream::get(input);
                     state = kHex;
@@ -2581,7 +2577,7 @@ impl FormatConverter {
                     format_converter_parse_literal_result::kTryNext
                 };
             }
-            if state as i32 == kAfterValue as i32 {
+            if state == kAfterValue {
                 return if c == -1 {
                     format_converter_parse_literal_result::kEOF
                 } else {
@@ -2595,7 +2591,7 @@ impl FormatConverter {
             let mut v: i32 = 0;
             if c >= b'0' as i32 && c <= b'9' as i32 {
                 v = c.wrapping_sub(b'0' as i32);
-            } else if state as i32 == kHex as i32 && (c | 0x20) >= b'a' as i32 && (c | 0x20) <= b'f' as i32 {
+            } else if state == kHex && (c | 0x20) >= b'a' as i32 && (c | 0x20) <= b'f' as i32 {
                 // Setting the "0x20" bit maps uppercase onto lowercase letters.
                 v = (c | 0x20).wrapping_sub(b'a' as i32).wrapping_add(10);
             } else {
@@ -2869,13 +2865,11 @@ pub unsafe fn main_(argc: i32, argv: *mut *mut i8) -> i32 {
     rt::large!(fc, FormatConverter);
     FormatConverter::ctor(fc, options.input, options.output, options.offsets);
     let _fc = rt::guard(fc);
-    if FormatConverter::status(fc) as i32 == FormatConverter::kNotReady as i32 {
+    if FormatConverter::status(fc) == FormatConverter::kNotReady {
         return 1;
     }
     // Allow hex dumping invalid modules.
-    if FormatConverter::status(fc) as i32 != FormatConverter::kModuleReady as i32
-        && options.action != action::kFullHexdump
-    {
+    if FormatConverter::status(fc) != FormatConverter::kModuleReady && options.action != action::kFullHexdump {
         op_shl_char_traits_i8_i8_ptr(cerr.p(), c"Consider using --full-hexdump to learn more.\n".as_ptr());
         return 1;
     }

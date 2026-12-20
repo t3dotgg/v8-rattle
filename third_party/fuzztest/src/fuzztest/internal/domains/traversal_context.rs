@@ -19,8 +19,7 @@ use crate::lib::__memory::allocator::allocator_i8;
 use crate::lib::__vector::vector::vector_string;
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
-use crate::lib::third_party::abseil_cpp::absl::base::casts::implicit_cast_const_i8_ptr;
-use crate::lib::third_party::abseil_cpp::absl::log::internal::check_op::{Check_GTImpl, GetReferenceableValue};
+use crate::lib::third_party::abseil_cpp::absl::log::internal::check_op::Check_GTImpl;
 use crate::lib::third_party::abseil_cpp::absl::log::internal::log_message::{LogMessage, LogMessageFatal};
 use crate::lib::third_party::abseil_cpp::absl::log::internal::voidify::Voidify;
 use crate::lib::third_party::abseil_cpp::absl::types::source_location::{SourceLocation, SourceLocation_PrivateTag};
@@ -6890,8 +6889,8 @@ impl TraversalContext_Domain_Value {
         (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
         loop {
             let absl_log_internal_check_op_result = Check_GTImpl(
-                GetReferenceableValue((*(*this).state_).depth_budget),
-                GetReferenceableValue(i32::MIN),
+                (*(*this).state_).depth_budget,
+                i32::MIN,
                 c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
             );
             if absl_log_internal_check_op_result.is_null() {
@@ -6903,7 +6902,7 @@ impl TraversalContext_Domain_Value {
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
                     79,
-                    implicit_cast_const_i8_ptr(absl_log_internal_check_op_result),
+                    absl_log_internal_check_op_result,
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
             }
@@ -6919,8 +6918,8 @@ impl TraversalContext_Domain_vector_u8 {
         (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
         loop {
             let absl_log_internal_check_op_result = Check_GTImpl(
-                GetReferenceableValue((*(*this).state_).depth_budget),
-                GetReferenceableValue(i32::MIN),
+                (*(*this).state_).depth_budget,
+                i32::MIN,
                 c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
             );
             if absl_log_internal_check_op_result.is_null() {
@@ -6932,7 +6931,7 @@ impl TraversalContext_Domain_vector_u8 {
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
                     79,
-                    implicit_cast_const_i8_ptr(absl_log_internal_check_op_result),
+                    absl_log_internal_check_op_result,
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
             }
@@ -6948,8 +6947,8 @@ impl TraversalContext_Domain_vector_u16 {
         (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
         loop {
             let absl_log_internal_check_op_result = Check_GTImpl(
-                GetReferenceableValue((*(*this).state_).depth_budget),
-                GetReferenceableValue(i32::MIN),
+                (*(*this).state_).depth_budget,
+                i32::MIN,
                 c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
             );
             if absl_log_internal_check_op_result.is_null() {
@@ -6961,7 +6960,7 @@ impl TraversalContext_Domain_vector_u16 {
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
                     79,
-                    implicit_cast_const_i8_ptr(absl_log_internal_check_op_result),
+                    absl_log_internal_check_op_result,
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
             }
@@ -6977,8 +6976,8 @@ impl TraversalContext_Domain_vector_FuzzBinopOp {
         (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
         loop {
             let absl_log_internal_check_op_result = Check_GTImpl(
-                GetReferenceableValue((*(*this).state_).depth_budget),
-                GetReferenceableValue(i32::MIN),
+                (*(*this).state_).depth_budget,
+                i32::MIN,
                 c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
             );
             if absl_log_internal_check_op_result.is_null() {
@@ -6990,7 +6989,7 @@ impl TraversalContext_Domain_vector_FuzzBinopOp {
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
                     79,
-                    implicit_cast_const_i8_ptr(absl_log_internal_check_op_result),
+                    absl_log_internal_check_op_result,
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
             }
@@ -7006,8 +7005,8 @@ impl TraversalContext_Domain_Flags {
         (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
         loop {
             let absl_log_internal_check_op_result = Check_GTImpl(
-                GetReferenceableValue((*(*this).state_).depth_budget),
-                GetReferenceableValue(i32::MIN),
+                (*(*this).state_).depth_budget,
+                i32::MIN,
                 c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
             );
             if absl_log_internal_check_op_result.is_null() {
@@ -7019,7 +7018,7 @@ impl TraversalContext_Domain_Flags {
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
                     79,
-                    implicit_cast_const_i8_ptr(absl_log_internal_check_op_result),
+                    absl_log_internal_check_op_result,
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
             }
@@ -7035,8 +7034,8 @@ impl TraversalContext_Domain_Float32 {
         (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
         loop {
             let absl_log_internal_check_op_result = Check_GTImpl(
-                GetReferenceableValue((*(*this).state_).depth_budget),
-                GetReferenceableValue(i32::MIN),
+                (*(*this).state_).depth_budget,
+                i32::MIN,
                 c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
             );
             if absl_log_internal_check_op_result.is_null() {
@@ -7048,7 +7047,7 @@ impl TraversalContext_Domain_Float32 {
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
                     79,
-                    implicit_cast_const_i8_ptr(absl_log_internal_check_op_result),
+                    absl_log_internal_check_op_result,
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
             }
@@ -7064,8 +7063,8 @@ impl TraversalContext_Domain_Simd128 {
         (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
         loop {
             let absl_log_internal_check_op_result = Check_GTImpl(
-                GetReferenceableValue((*(*this).state_).depth_budget),
-                GetReferenceableValue(i32::MIN),
+                (*(*this).state_).depth_budget,
+                i32::MIN,
                 c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
             );
             if absl_log_internal_check_op_result.is_null() {
@@ -7077,7 +7076,7 @@ impl TraversalContext_Domain_Simd128 {
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
                     79,
-                    implicit_cast_const_i8_ptr(absl_log_internal_check_op_result),
+                    absl_log_internal_check_op_result,
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
             }
@@ -7093,8 +7092,8 @@ impl TraversalContext_Domain_FuzzBinopOp {
         (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
         loop {
             let absl_log_internal_check_op_result = Check_GTImpl(
-                GetReferenceableValue((*(*this).state_).depth_budget),
-                GetReferenceableValue(i32::MIN),
+                (*(*this).state_).depth_budget,
+                i32::MIN,
                 c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
             );
             if absl_log_internal_check_op_result.is_null() {
@@ -7106,7 +7105,7 @@ impl TraversalContext_Domain_FuzzBinopOp {
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
                     79,
-                    implicit_cast_const_i8_ptr(absl_log_internal_check_op_result),
+                    absl_log_internal_check_op_result,
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
             }
@@ -7122,8 +7121,8 @@ impl TraversalContext_Domain_FuzzExtMulPairwiseTree {
         (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
         loop {
             let absl_log_internal_check_op_result = Check_GTImpl(
-                GetReferenceableValue((*(*this).state_).depth_budget),
-                GetReferenceableValue(i32::MIN),
+                (*(*this).state_).depth_budget,
+                i32::MIN,
                 c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
             );
             if absl_log_internal_check_op_result.is_null() {
@@ -7135,7 +7134,7 @@ impl TraversalContext_Domain_FuzzExtMulPairwiseTree {
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
                     79,
-                    implicit_cast_const_i8_ptr(absl_log_internal_check_op_result),
+                    absl_log_internal_check_op_result,
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
             }
@@ -7151,8 +7150,8 @@ impl TraversalContext_Domain_Module {
         (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
         loop {
             let absl_log_internal_check_op_result = Check_GTImpl(
-                GetReferenceableValue((*(*this).state_).depth_budget),
-                GetReferenceableValue(i32::MIN),
+                (*(*this).state_).depth_budget,
+                i32::MIN,
                 c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
             );
             if absl_log_internal_check_op_result.is_null() {
@@ -7164,7 +7163,7 @@ impl TraversalContext_Domain_Module {
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
                     79,
-                    implicit_cast_const_i8_ptr(absl_log_internal_check_op_result),
+                    absl_log_internal_check_op_result,
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
             }
@@ -7180,8 +7179,8 @@ impl TraversalContext_bdef {
         (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
         loop {
             let absl_log_internal_check_op_result = Check_GTImpl(
-                GetReferenceableValue((*(*this).state_).depth_budget),
-                GetReferenceableValue(i32::MIN),
+                (*(*this).state_).depth_budget,
+                i32::MIN,
                 c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
             );
             if absl_log_internal_check_op_result.is_null() {
@@ -7193,7 +7192,7 @@ impl TraversalContext_bdef {
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
                     79,
-                    implicit_cast_const_i8_ptr(absl_log_internal_check_op_result),
+                    absl_log_internal_check_op_result,
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
             }
@@ -7209,8 +7208,8 @@ impl TraversalContext_5e9d {
         (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
         loop {
             let absl_log_internal_check_op_result = Check_GTImpl(
-                GetReferenceableValue((*(*this).state_).depth_budget),
-                GetReferenceableValue(i32::MIN),
+                (*(*this).state_).depth_budget,
+                i32::MIN,
                 c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
             );
             if absl_log_internal_check_op_result.is_null() {
@@ -7222,7 +7221,7 @@ impl TraversalContext_5e9d {
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
                     79,
-                    implicit_cast_const_i8_ptr(absl_log_internal_check_op_result),
+                    absl_log_internal_check_op_result,
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
             }
@@ -7238,8 +7237,8 @@ impl TraversalContext_8052 {
         (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
         loop {
             let absl_log_internal_check_op_result = Check_GTImpl(
-                GetReferenceableValue((*(*this).state_).depth_budget),
-                GetReferenceableValue(i32::MIN),
+                (*(*this).state_).depth_budget,
+                i32::MIN,
                 c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
             );
             if absl_log_internal_check_op_result.is_null() {
@@ -7251,7 +7250,7 @@ impl TraversalContext_8052 {
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
                     79,
-                    implicit_cast_const_i8_ptr(absl_log_internal_check_op_result),
+                    absl_log_internal_check_op_result,
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
             }
@@ -7267,8 +7266,8 @@ impl TraversalContext_86ee {
         (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
         loop {
             let absl_log_internal_check_op_result = Check_GTImpl(
-                GetReferenceableValue((*(*this).state_).depth_budget),
-                GetReferenceableValue(i32::MIN),
+                (*(*this).state_).depth_budget,
+                i32::MIN,
                 c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
             );
             if absl_log_internal_check_op_result.is_null() {
@@ -7280,7 +7279,7 @@ impl TraversalContext_86ee {
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
                     79,
-                    implicit_cast_const_i8_ptr(absl_log_internal_check_op_result),
+                    absl_log_internal_check_op_result,
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
             }
@@ -7296,8 +7295,8 @@ impl TraversalContext_0c96 {
         (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
         loop {
             let absl_log_internal_check_op_result = Check_GTImpl(
-                GetReferenceableValue((*(*this).state_).depth_budget),
-                GetReferenceableValue(i32::MIN),
+                (*(*this).state_).depth_budget,
+                i32::MIN,
                 c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
             );
             if absl_log_internal_check_op_result.is_null() {
@@ -7309,7 +7308,7 @@ impl TraversalContext_0c96 {
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
                     79,
-                    implicit_cast_const_i8_ptr(absl_log_internal_check_op_result),
+                    absl_log_internal_check_op_result,
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
             }
@@ -7325,8 +7324,8 @@ impl TraversalContext_6e6a {
         (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
         loop {
             let absl_log_internal_check_op_result = Check_GTImpl(
-                GetReferenceableValue((*(*this).state_).depth_budget),
-                GetReferenceableValue(i32::MIN),
+                (*(*this).state_).depth_budget,
+                i32::MIN,
                 c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
             );
             if absl_log_internal_check_op_result.is_null() {
@@ -7338,7 +7337,7 @@ impl TraversalContext_6e6a {
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
                     79,
-                    implicit_cast_const_i8_ptr(absl_log_internal_check_op_result),
+                    absl_log_internal_check_op_result,
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
             }
@@ -7354,8 +7353,8 @@ impl TraversalContext_93f8 {
         (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
         loop {
             let absl_log_internal_check_op_result = Check_GTImpl(
-                GetReferenceableValue((*(*this).state_).depth_budget),
-                GetReferenceableValue(i32::MIN),
+                (*(*this).state_).depth_budget,
+                i32::MIN,
                 c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
             );
             if absl_log_internal_check_op_result.is_null() {
@@ -7367,7 +7366,7 @@ impl TraversalContext_93f8 {
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
                     79,
-                    implicit_cast_const_i8_ptr(absl_log_internal_check_op_result),
+                    absl_log_internal_check_op_result,
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
             }
@@ -7383,8 +7382,8 @@ impl TraversalContext_12ea {
         (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
         loop {
             let absl_log_internal_check_op_result = Check_GTImpl(
-                GetReferenceableValue((*(*this).state_).depth_budget),
-                GetReferenceableValue(i32::MIN),
+                (*(*this).state_).depth_budget,
+                i32::MIN,
                 c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
             );
             if absl_log_internal_check_op_result.is_null() {
@@ -7396,7 +7395,7 @@ impl TraversalContext_12ea {
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
                     79,
-                    implicit_cast_const_i8_ptr(absl_log_internal_check_op_result),
+                    absl_log_internal_check_op_result,
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
             }
@@ -7412,8 +7411,8 @@ impl TraversalContext_57ce {
         (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
         loop {
             let absl_log_internal_check_op_result = Check_GTImpl(
-                GetReferenceableValue((*(*this).state_).depth_budget),
-                GetReferenceableValue(i32::MIN),
+                (*(*this).state_).depth_budget,
+                i32::MIN,
                 c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
             );
             if absl_log_internal_check_op_result.is_null() {
@@ -7425,7 +7424,7 @@ impl TraversalContext_57ce {
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
                     79,
-                    implicit_cast_const_i8_ptr(absl_log_internal_check_op_result),
+                    absl_log_internal_check_op_result,
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
             }
@@ -7441,8 +7440,8 @@ impl TraversalContext_906d {
         (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
         loop {
             let absl_log_internal_check_op_result = Check_GTImpl(
-                GetReferenceableValue((*(*this).state_).depth_budget),
-                GetReferenceableValue(i32::MIN),
+                (*(*this).state_).depth_budget,
+                i32::MIN,
                 c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
             );
             if absl_log_internal_check_op_result.is_null() {
@@ -7454,7 +7453,7 @@ impl TraversalContext_906d {
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
                     79,
-                    implicit_cast_const_i8_ptr(absl_log_internal_check_op_result),
+                    absl_log_internal_check_op_result,
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
             }
@@ -7470,8 +7469,8 @@ impl TraversalContext_59d3 {
         (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
         loop {
             let absl_log_internal_check_op_result = Check_GTImpl(
-                GetReferenceableValue((*(*this).state_).depth_budget),
-                GetReferenceableValue(i32::MIN),
+                (*(*this).state_).depth_budget,
+                i32::MIN,
                 c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
             );
             if absl_log_internal_check_op_result.is_null() {
@@ -7483,7 +7482,7 @@ impl TraversalContext_59d3 {
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
                     79,
-                    implicit_cast_const_i8_ptr(absl_log_internal_check_op_result),
+                    absl_log_internal_check_op_result,
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
             }
@@ -7499,8 +7498,8 @@ impl TraversalContext_ArbitraryImpl_bool {
         (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
         loop {
             let absl_log_internal_check_op_result = Check_GTImpl(
-                GetReferenceableValue((*(*this).state_).depth_budget),
-                GetReferenceableValue(i32::MIN),
+                (*(*this).state_).depth_budget,
+                i32::MIN,
                 c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
             );
             if absl_log_internal_check_op_result.is_null() {
@@ -7512,7 +7511,7 @@ impl TraversalContext_ArbitraryImpl_bool {
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
                     79,
-                    implicit_cast_const_i8_ptr(absl_log_internal_check_op_result),
+                    absl_log_internal_check_op_result,
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
             }
@@ -7528,8 +7527,8 @@ impl TraversalContext_ArbitraryImpl_i8 {
         (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
         loop {
             let absl_log_internal_check_op_result = Check_GTImpl(
-                GetReferenceableValue((*(*this).state_).depth_budget),
-                GetReferenceableValue(i32::MIN),
+                (*(*this).state_).depth_budget,
+                i32::MIN,
                 c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
             );
             if absl_log_internal_check_op_result.is_null() {
@@ -7541,7 +7540,7 @@ impl TraversalContext_ArbitraryImpl_i8 {
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
                     79,
-                    implicit_cast_const_i8_ptr(absl_log_internal_check_op_result),
+                    absl_log_internal_check_op_result,
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
             }
@@ -7557,8 +7556,8 @@ impl TraversalContext_ArbitraryImpl_i32 {
         (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
         loop {
             let absl_log_internal_check_op_result = Check_GTImpl(
-                GetReferenceableValue((*(*this).state_).depth_budget),
-                GetReferenceableValue(i32::MIN),
+                (*(*this).state_).depth_budget,
+                i32::MIN,
                 c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
             );
             if absl_log_internal_check_op_result.is_null() {
@@ -7570,7 +7569,7 @@ impl TraversalContext_ArbitraryImpl_i32 {
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
                     79,
-                    implicit_cast_const_i8_ptr(absl_log_internal_check_op_result),
+                    absl_log_internal_check_op_result,
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
             }
@@ -7586,8 +7585,8 @@ impl TraversalContext_ArbitraryImpl_u8 {
         (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
         loop {
             let absl_log_internal_check_op_result = Check_GTImpl(
-                GetReferenceableValue((*(*this).state_).depth_budget),
-                GetReferenceableValue(i32::MIN),
+                (*(*this).state_).depth_budget,
+                i32::MIN,
                 c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
             );
             if absl_log_internal_check_op_result.is_null() {
@@ -7599,7 +7598,7 @@ impl TraversalContext_ArbitraryImpl_u8 {
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
                     79,
-                    implicit_cast_const_i8_ptr(absl_log_internal_check_op_result),
+                    absl_log_internal_check_op_result,
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
             }
@@ -7615,8 +7614,8 @@ impl TraversalContext_ArbitraryImpl_u16 {
         (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
         loop {
             let absl_log_internal_check_op_result = Check_GTImpl(
-                GetReferenceableValue((*(*this).state_).depth_budget),
-                GetReferenceableValue(i32::MIN),
+                (*(*this).state_).depth_budget,
+                i32::MIN,
                 c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
             );
             if absl_log_internal_check_op_result.is_null() {
@@ -7628,7 +7627,7 @@ impl TraversalContext_ArbitraryImpl_u16 {
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
                     79,
-                    implicit_cast_const_i8_ptr(absl_log_internal_check_op_result),
+                    absl_log_internal_check_op_result,
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
             }
@@ -7644,8 +7643,8 @@ impl TraversalContext_ea2c {
         (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
         loop {
             let absl_log_internal_check_op_result = Check_GTImpl(
-                GetReferenceableValue((*(*this).state_).depth_budget),
-                GetReferenceableValue(i32::MIN),
+                (*(*this).state_).depth_budget,
+                i32::MIN,
                 c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
             );
             if absl_log_internal_check_op_result.is_null() {
@@ -7657,7 +7656,7 @@ impl TraversalContext_ea2c {
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
                     79,
-                    implicit_cast_const_i8_ptr(absl_log_internal_check_op_result),
+                    absl_log_internal_check_op_result,
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
             }
@@ -7673,8 +7672,8 @@ impl TraversalContext_ElementOfImpl_bool {
         (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
         loop {
             let absl_log_internal_check_op_result = Check_GTImpl(
-                GetReferenceableValue((*(*this).state_).depth_budget),
-                GetReferenceableValue(i32::MIN),
+                (*(*this).state_).depth_budget,
+                i32::MIN,
                 c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
             );
             if absl_log_internal_check_op_result.is_null() {
@@ -7686,7 +7685,7 @@ impl TraversalContext_ElementOfImpl_bool {
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
                     79,
-                    implicit_cast_const_i8_ptr(absl_log_internal_check_op_result),
+                    absl_log_internal_check_op_result,
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
             }
@@ -7702,8 +7701,8 @@ impl TraversalContext_ElementOfImpl_DefaultExportKind {
         (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
         loop {
             let absl_log_internal_check_op_result = Check_GTImpl(
-                GetReferenceableValue((*(*this).state_).depth_budget),
-                GetReferenceableValue(i32::MIN),
+                (*(*this).state_).depth_budget,
+                i32::MIN,
                 c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
             );
             if absl_log_internal_check_op_result.is_null() {
@@ -7715,7 +7714,7 @@ impl TraversalContext_ElementOfImpl_DefaultExportKind {
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
                     79,
-                    implicit_cast_const_i8_ptr(absl_log_internal_check_op_result),
+                    absl_log_internal_check_op_result,
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
             }
@@ -7731,8 +7730,8 @@ impl TraversalContext_ElementOfImpl_DriverActionKind {
         (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
         loop {
             let absl_log_internal_check_op_result = Check_GTImpl(
-                GetReferenceableValue((*(*this).state_).depth_budget),
-                GetReferenceableValue(i32::MIN),
+                (*(*this).state_).depth_budget,
+                i32::MIN,
                 c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
             );
             if absl_log_internal_check_op_result.is_null() {
@@ -7744,7 +7743,7 @@ impl TraversalContext_ElementOfImpl_DriverActionKind {
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
                     79,
-                    implicit_cast_const_i8_ptr(absl_log_internal_check_op_result),
+                    absl_log_internal_check_op_result,
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
             }
@@ -7760,8 +7759,8 @@ impl TraversalContext_ElementOfImpl_EdgeKind {
         (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
         loop {
             let absl_log_internal_check_op_result = Check_GTImpl(
-                GetReferenceableValue((*(*this).state_).depth_budget),
-                GetReferenceableValue(i32::MIN),
+                (*(*this).state_).depth_budget,
+                i32::MIN,
                 c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
             );
             if absl_log_internal_check_op_result.is_null() {
@@ -7773,7 +7772,7 @@ impl TraversalContext_ElementOfImpl_EdgeKind {
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
                     79,
-                    implicit_cast_const_i8_ptr(absl_log_internal_check_op_result),
+                    absl_log_internal_check_op_result,
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
             }
@@ -7789,8 +7788,8 @@ impl TraversalContext_ElementOfImpl_OpKind {
         (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
         loop {
             let absl_log_internal_check_op_result = Check_GTImpl(
-                GetReferenceableValue((*(*this).state_).depth_budget),
-                GetReferenceableValue(i32::MIN),
+                (*(*this).state_).depth_budget,
+                i32::MIN,
                 c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
             );
             if absl_log_internal_check_op_result.is_null() {
@@ -7802,7 +7801,7 @@ impl TraversalContext_ElementOfImpl_OpKind {
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
                     79,
-                    implicit_cast_const_i8_ptr(absl_log_internal_check_op_result),
+                    absl_log_internal_check_op_result,
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
             }
@@ -7818,8 +7817,8 @@ impl TraversalContext_2876 {
         (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
         loop {
             let absl_log_internal_check_op_result = Check_GTImpl(
-                GetReferenceableValue((*(*this).state_).depth_budget),
-                GetReferenceableValue(i32::MIN),
+                (*(*this).state_).depth_budget,
+                i32::MIN,
                 c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
             );
             if absl_log_internal_check_op_result.is_null() {
@@ -7831,7 +7830,7 @@ impl TraversalContext_2876 {
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
                     79,
-                    implicit_cast_const_i8_ptr(absl_log_internal_check_op_result),
+                    absl_log_internal_check_op_result,
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
             }
@@ -7847,8 +7846,8 @@ impl TraversalContext_ElementOfImpl_ThenSettleKind {
         (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
         loop {
             let absl_log_internal_check_op_result = Check_GTImpl(
-                GetReferenceableValue((*(*this).state_).depth_budget),
-                GetReferenceableValue(i32::MIN),
+                (*(*this).state_).depth_budget,
+                i32::MIN,
                 c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
             );
             if absl_log_internal_check_op_result.is_null() {
@@ -7860,7 +7859,7 @@ impl TraversalContext_ElementOfImpl_ThenSettleKind {
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
                     79,
-                    implicit_cast_const_i8_ptr(absl_log_internal_check_op_result),
+                    absl_log_internal_check_op_result,
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
             }
@@ -7876,8 +7875,8 @@ impl TraversalContext_ElementOfImpl_WrapperKind {
         (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
         loop {
             let absl_log_internal_check_op_result = Check_GTImpl(
-                GetReferenceableValue((*(*this).state_).depth_budget),
-                GetReferenceableValue(i32::MIN),
+                (*(*this).state_).depth_budget,
+                i32::MIN,
                 c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
             );
             if absl_log_internal_check_op_result.is_null() {
@@ -7889,7 +7888,7 @@ impl TraversalContext_ElementOfImpl_WrapperKind {
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
                     79,
-                    implicit_cast_const_i8_ptr(absl_log_internal_check_op_result),
+                    absl_log_internal_check_op_result,
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
             }
@@ -7905,8 +7904,8 @@ impl TraversalContext_ElementOfImpl_ValueType {
         (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
         loop {
             let absl_log_internal_check_op_result = Check_GTImpl(
-                GetReferenceableValue((*(*this).state_).depth_budget),
-                GetReferenceableValue(i32::MIN),
+                (*(*this).state_).depth_budget,
+                i32::MIN,
                 c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
             );
             if absl_log_internal_check_op_result.is_null() {
@@ -7918,7 +7917,7 @@ impl TraversalContext_ElementOfImpl_ValueType {
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
                     79,
-                    implicit_cast_const_i8_ptr(absl_log_internal_check_op_result),
+                    absl_log_internal_check_op_result,
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
             }
@@ -7934,8 +7933,8 @@ impl TraversalContext_ElementOfImpl_WasmOpcode {
         (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
         loop {
             let absl_log_internal_check_op_result = Check_GTImpl(
-                GetReferenceableValue((*(*this).state_).depth_budget),
-                GetReferenceableValue(i32::MIN),
+                (*(*this).state_).depth_budget,
+                i32::MIN,
                 c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
             );
             if absl_log_internal_check_op_result.is_null() {
@@ -7947,7 +7946,7 @@ impl TraversalContext_ElementOfImpl_WasmOpcode {
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
                     79,
-                    implicit_cast_const_i8_ptr(absl_log_internal_check_op_result),
+                    absl_log_internal_check_op_result,
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
             }
@@ -7963,8 +7962,8 @@ impl TraversalContext_FilterImpl_vector_FuzzBinopOp {
         (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
         loop {
             let absl_log_internal_check_op_result = Check_GTImpl(
-                GetReferenceableValue((*(*this).state_).depth_budget),
-                GetReferenceableValue(i32::MIN),
+                (*(*this).state_).depth_budget,
+                i32::MIN,
                 c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
             );
             if absl_log_internal_check_op_result.is_null() {
@@ -7976,7 +7975,7 @@ impl TraversalContext_FilterImpl_vector_FuzzBinopOp {
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
                     79,
-                    implicit_cast_const_i8_ptr(absl_log_internal_check_op_result),
+                    absl_log_internal_check_op_result,
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
             }
@@ -7992,8 +7991,8 @@ impl TraversalContext_InRangeImpl_i8 {
         (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
         loop {
             let absl_log_internal_check_op_result = Check_GTImpl(
-                GetReferenceableValue((*(*this).state_).depth_budget),
-                GetReferenceableValue(i32::MIN),
+                (*(*this).state_).depth_budget,
+                i32::MIN,
                 c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
             );
             if absl_log_internal_check_op_result.is_null() {
@@ -8005,7 +8004,7 @@ impl TraversalContext_InRangeImpl_i8 {
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
                     79,
-                    implicit_cast_const_i8_ptr(absl_log_internal_check_op_result),
+                    absl_log_internal_check_op_result,
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
             }
@@ -8021,8 +8020,8 @@ impl TraversalContext_InRangeImpl_i32 {
         (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
         loop {
             let absl_log_internal_check_op_result = Check_GTImpl(
-                GetReferenceableValue((*(*this).state_).depth_budget),
-                GetReferenceableValue(i32::MIN),
+                (*(*this).state_).depth_budget,
+                i32::MIN,
                 c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
             );
             if absl_log_internal_check_op_result.is_null() {
@@ -8034,7 +8033,7 @@ impl TraversalContext_InRangeImpl_i32 {
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
                     79,
-                    implicit_cast_const_i8_ptr(absl_log_internal_check_op_result),
+                    absl_log_internal_check_op_result,
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
             }
@@ -8050,8 +8049,8 @@ impl TraversalContext_InRangeImpl_u8 {
         (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
         loop {
             let absl_log_internal_check_op_result = Check_GTImpl(
-                GetReferenceableValue((*(*this).state_).depth_budget),
-                GetReferenceableValue(i32::MIN),
+                (*(*this).state_).depth_budget,
+                i32::MIN,
                 c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
             );
             if absl_log_internal_check_op_result.is_null() {
@@ -8063,7 +8062,7 @@ impl TraversalContext_InRangeImpl_u8 {
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
                     79,
-                    implicit_cast_const_i8_ptr(absl_log_internal_check_op_result),
+                    absl_log_internal_check_op_result,
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
             }
@@ -8079,8 +8078,8 @@ impl domain_implementor_TraversalContext_MapImpl_Lambda_InRangeImpl_i8_bf92c {
         (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
         loop {
             let absl_log_internal_check_op_result = Check_GTImpl(
-                GetReferenceableValue((*(*this).state_).depth_budget),
-                GetReferenceableValue(i32::MIN),
+                (*(*this).state_).depth_budget,
+                i32::MIN,
                 c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
             );
             if absl_log_internal_check_op_result.is_null() {
@@ -8092,7 +8091,7 @@ impl domain_implementor_TraversalContext_MapImpl_Lambda_InRangeImpl_i8_bf92c {
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
                     79,
-                    implicit_cast_const_i8_ptr(absl_log_internal_check_op_result),
+                    absl_log_internal_check_op_result,
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
             }
@@ -8108,8 +8107,8 @@ impl domain_implementor_TraversalContext_MapImpl_Lambda_InRangeImpl_i8_87583 {
         (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
         loop {
             let absl_log_internal_check_op_result = Check_GTImpl(
-                GetReferenceableValue((*(*this).state_).depth_budget),
-                GetReferenceableValue(i32::MIN),
+                (*(*this).state_).depth_budget,
+                i32::MIN,
                 c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
             );
             if absl_log_internal_check_op_result.is_null() {
@@ -8121,7 +8120,7 @@ impl domain_implementor_TraversalContext_MapImpl_Lambda_InRangeImpl_i8_87583 {
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
                     79,
-                    implicit_cast_const_i8_ptr(absl_log_internal_check_op_result),
+                    absl_log_internal_check_op_result,
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
             }
@@ -8137,8 +8136,8 @@ impl TraversalContext_33cf {
         (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
         loop {
             let absl_log_internal_check_op_result = Check_GTImpl(
-                GetReferenceableValue((*(*this).state_).depth_budget),
-                GetReferenceableValue(i32::MIN),
+                (*(*this).state_).depth_budget,
+                i32::MIN,
                 c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
             );
             if absl_log_internal_check_op_result.is_null() {
@@ -8150,7 +8149,7 @@ impl TraversalContext_33cf {
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
                     79,
-                    implicit_cast_const_i8_ptr(absl_log_internal_check_op_result),
+                    absl_log_internal_check_op_result,
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
             }
@@ -8166,8 +8165,8 @@ impl TraversalContext_fe8b {
         (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
         loop {
             let absl_log_internal_check_op_result = Check_GTImpl(
-                GetReferenceableValue((*(*this).state_).depth_budget),
-                GetReferenceableValue(i32::MIN),
+                (*(*this).state_).depth_budget,
+                i32::MIN,
                 c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
             );
             if absl_log_internal_check_op_result.is_null() {
@@ -8179,7 +8178,7 @@ impl TraversalContext_fe8b {
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
                     79,
-                    implicit_cast_const_i8_ptr(absl_log_internal_check_op_result),
+                    absl_log_internal_check_op_result,
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
             }
@@ -8195,8 +8194,8 @@ impl TraversalContext_0ba0 {
         (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
         loop {
             let absl_log_internal_check_op_result = Check_GTImpl(
-                GetReferenceableValue((*(*this).state_).depth_budget),
-                GetReferenceableValue(i32::MIN),
+                (*(*this).state_).depth_budget,
+                i32::MIN,
                 c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
             );
             if absl_log_internal_check_op_result.is_null() {
@@ -8208,7 +8207,7 @@ impl TraversalContext_0ba0 {
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
                     79,
-                    implicit_cast_const_i8_ptr(absl_log_internal_check_op_result),
+                    absl_log_internal_check_op_result,
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
             }
@@ -8224,8 +8223,8 @@ impl TraversalContext_4fb1 {
         (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
         loop {
             let absl_log_internal_check_op_result = Check_GTImpl(
-                GetReferenceableValue((*(*this).state_).depth_budget),
-                GetReferenceableValue(i32::MIN),
+                (*(*this).state_).depth_budget,
+                i32::MIN,
                 c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
             );
             if absl_log_internal_check_op_result.is_null() {
@@ -8237,7 +8236,7 @@ impl TraversalContext_4fb1 {
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
                     79,
-                    implicit_cast_const_i8_ptr(absl_log_internal_check_op_result),
+                    absl_log_internal_check_op_result,
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
             }
@@ -8253,8 +8252,8 @@ impl TraversalContext_MapImpl_fn_Domain_Value {
         (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
         loop {
             let absl_log_internal_check_op_result = Check_GTImpl(
-                GetReferenceableValue((*(*this).state_).depth_budget),
-                GetReferenceableValue(i32::MIN),
+                (*(*this).state_).depth_budget,
+                i32::MIN,
                 c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
             );
             if absl_log_internal_check_op_result.is_null() {
@@ -8266,7 +8265,7 @@ impl TraversalContext_MapImpl_fn_Domain_Value {
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
                     79,
-                    implicit_cast_const_i8_ptr(absl_log_internal_check_op_result),
+                    absl_log_internal_check_op_result,
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
             }
@@ -8282,8 +8281,8 @@ impl TraversalContext_896f {
         (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
         loop {
             let absl_log_internal_check_op_result = Check_GTImpl(
-                GetReferenceableValue((*(*this).state_).depth_budget),
-                GetReferenceableValue(i32::MIN),
+                (*(*this).state_).depth_budget,
+                i32::MIN,
                 c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
             );
             if absl_log_internal_check_op_result.is_null() {
@@ -8295,7 +8294,7 @@ impl TraversalContext_896f {
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
                     79,
-                    implicit_cast_const_i8_ptr(absl_log_internal_check_op_result),
+                    absl_log_internal_check_op_result,
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
             }
@@ -8311,8 +8310,8 @@ impl TraversalContext_5509 {
         (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
         loop {
             let absl_log_internal_check_op_result = Check_GTImpl(
-                GetReferenceableValue((*(*this).state_).depth_budget),
-                GetReferenceableValue(i32::MIN),
+                (*(*this).state_).depth_budget,
+                i32::MIN,
                 c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
             );
             if absl_log_internal_check_op_result.is_null() {
@@ -8324,7 +8323,7 @@ impl TraversalContext_5509 {
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
                     79,
-                    implicit_cast_const_i8_ptr(absl_log_internal_check_op_result),
+                    absl_log_internal_check_op_result,
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
             }
@@ -8340,8 +8339,8 @@ impl TraversalContext_aba5 {
         (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
         loop {
             let absl_log_internal_check_op_result = Check_GTImpl(
-                GetReferenceableValue((*(*this).state_).depth_budget),
-                GetReferenceableValue(i32::MIN),
+                (*(*this).state_).depth_budget,
+                i32::MIN,
                 c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
             );
             if absl_log_internal_check_op_result.is_null() {
@@ -8353,7 +8352,7 @@ impl TraversalContext_aba5 {
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
                     79,
-                    implicit_cast_const_i8_ptr(absl_log_internal_check_op_result),
+                    absl_log_internal_check_op_result,
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
             }
@@ -8369,8 +8368,8 @@ impl domain_implementor_TraversalContext_306f_1306f {
         (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
         loop {
             let absl_log_internal_check_op_result = Check_GTImpl(
-                GetReferenceableValue((*(*this).state_).depth_budget),
-                GetReferenceableValue(i32::MIN),
+                (*(*this).state_).depth_budget,
+                i32::MIN,
                 c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
             );
             if absl_log_internal_check_op_result.is_null() {
@@ -8382,7 +8381,7 @@ impl domain_implementor_TraversalContext_306f_1306f {
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
                     79,
-                    implicit_cast_const_i8_ptr(absl_log_internal_check_op_result),
+                    absl_log_internal_check_op_result,
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
             }
@@ -8398,8 +8397,8 @@ impl TraversalContext_db76 {
         (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
         loop {
             let absl_log_internal_check_op_result = Check_GTImpl(
-                GetReferenceableValue((*(*this).state_).depth_budget),
-                GetReferenceableValue(i32::MIN),
+                (*(*this).state_).depth_budget,
+                i32::MIN,
                 c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
             );
             if absl_log_internal_check_op_result.is_null() {
@@ -8411,7 +8410,7 @@ impl TraversalContext_db76 {
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
                     79,
-                    implicit_cast_const_i8_ptr(absl_log_internal_check_op_result),
+                    absl_log_internal_check_op_result,
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
             }
@@ -8427,8 +8426,8 @@ impl TraversalContext_20ec {
         (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
         loop {
             let absl_log_internal_check_op_result = Check_GTImpl(
-                GetReferenceableValue((*(*this).state_).depth_budget),
-                GetReferenceableValue(i32::MIN),
+                (*(*this).state_).depth_budget,
+                i32::MIN,
                 c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
             );
             if absl_log_internal_check_op_result.is_null() {
@@ -8440,7 +8439,7 @@ impl TraversalContext_20ec {
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
                     79,
-                    implicit_cast_const_i8_ptr(absl_log_internal_check_op_result),
+                    absl_log_internal_check_op_result,
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
             }
@@ -8456,8 +8455,8 @@ impl TraversalContext_04e5 {
         (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
         loop {
             let absl_log_internal_check_op_result = Check_GTImpl(
-                GetReferenceableValue((*(*this).state_).depth_budget),
-                GetReferenceableValue(i32::MIN),
+                (*(*this).state_).depth_budget,
+                i32::MIN,
                 c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
             );
             if absl_log_internal_check_op_result.is_null() {
@@ -8469,7 +8468,7 @@ impl TraversalContext_04e5 {
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
                     79,
-                    implicit_cast_const_i8_ptr(absl_log_internal_check_op_result),
+                    absl_log_internal_check_op_result,
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
             }
@@ -8485,8 +8484,8 @@ impl TraversalContext_4863 {
         (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
         loop {
             let absl_log_internal_check_op_result = Check_GTImpl(
-                GetReferenceableValue((*(*this).state_).depth_budget),
-                GetReferenceableValue(i32::MIN),
+                (*(*this).state_).depth_budget,
+                i32::MIN,
                 c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
             );
             if absl_log_internal_check_op_result.is_null() {
@@ -8498,7 +8497,7 @@ impl TraversalContext_4863 {
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
                     79,
-                    implicit_cast_const_i8_ptr(absl_log_internal_check_op_result),
+                    absl_log_internal_check_op_result,
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
             }
@@ -8514,8 +8513,8 @@ impl TraversalContext_c2ad {
         (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
         loop {
             let absl_log_internal_check_op_result = Check_GTImpl(
-                GetReferenceableValue((*(*this).state_).depth_budget),
-                GetReferenceableValue(i32::MIN),
+                (*(*this).state_).depth_budget,
+                i32::MIN,
                 c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
             );
             if absl_log_internal_check_op_result.is_null() {
@@ -8527,7 +8526,7 @@ impl TraversalContext_c2ad {
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
                     79,
-                    implicit_cast_const_i8_ptr(absl_log_internal_check_op_result),
+                    absl_log_internal_check_op_result,
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
             }
@@ -8543,8 +8542,8 @@ impl TraversalContext_92ca {
         (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
         loop {
             let absl_log_internal_check_op_result = Check_GTImpl(
-                GetReferenceableValue((*(*this).state_).depth_budget),
-                GetReferenceableValue(i32::MIN),
+                (*(*this).state_).depth_budget,
+                i32::MIN,
                 c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
             );
             if absl_log_internal_check_op_result.is_null() {
@@ -8556,7 +8555,7 @@ impl TraversalContext_92ca {
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
                     79,
-                    implicit_cast_const_i8_ptr(absl_log_internal_check_op_result),
+                    absl_log_internal_check_op_result,
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
             }
@@ -8572,8 +8571,8 @@ impl TraversalContext_02b1 {
         (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
         loop {
             let absl_log_internal_check_op_result = Check_GTImpl(
-                GetReferenceableValue((*(*this).state_).depth_budget),
-                GetReferenceableValue(i32::MIN),
+                (*(*this).state_).depth_budget,
+                i32::MIN,
                 c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
             );
             if absl_log_internal_check_op_result.is_null() {
@@ -8585,7 +8584,7 @@ impl TraversalContext_02b1 {
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
                     79,
-                    implicit_cast_const_i8_ptr(absl_log_internal_check_op_result),
+                    absl_log_internal_check_op_result,
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
             }
@@ -8601,8 +8600,8 @@ impl TraversalContext_fc75 {
         (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
         loop {
             let absl_log_internal_check_op_result = Check_GTImpl(
-                GetReferenceableValue((*(*this).state_).depth_budget),
-                GetReferenceableValue(i32::MIN),
+                (*(*this).state_).depth_budget,
+                i32::MIN,
                 c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
             );
             if absl_log_internal_check_op_result.is_null() {
@@ -8614,7 +8613,7 @@ impl TraversalContext_fc75 {
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
                     79,
-                    implicit_cast_const_i8_ptr(absl_log_internal_check_op_result),
+                    absl_log_internal_check_op_result,
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
             }
@@ -8630,8 +8629,8 @@ impl TraversalContext_74b9 {
         (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
         loop {
             let absl_log_internal_check_op_result = Check_GTImpl(
-                GetReferenceableValue((*(*this).state_).depth_budget),
-                GetReferenceableValue(i32::MIN),
+                (*(*this).state_).depth_budget,
+                i32::MIN,
                 c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
             );
             if absl_log_internal_check_op_result.is_null() {
@@ -8643,7 +8642,7 @@ impl TraversalContext_74b9 {
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
                     79,
-                    implicit_cast_const_i8_ptr(absl_log_internal_check_op_result),
+                    absl_log_internal_check_op_result,
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
             }
@@ -8659,8 +8658,8 @@ impl TraversalContext_621a {
         (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
         loop {
             let absl_log_internal_check_op_result = Check_GTImpl(
-                GetReferenceableValue((*(*this).state_).depth_budget),
-                GetReferenceableValue(i32::MIN),
+                (*(*this).state_).depth_budget,
+                i32::MIN,
                 c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
             );
             if absl_log_internal_check_op_result.is_null() {
@@ -8672,7 +8671,7 @@ impl TraversalContext_621a {
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
                     79,
-                    implicit_cast_const_i8_ptr(absl_log_internal_check_op_result),
+                    absl_log_internal_check_op_result,
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
             }
@@ -8688,8 +8687,8 @@ impl TraversalContext_a930 {
         (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
         loop {
             let absl_log_internal_check_op_result = Check_GTImpl(
-                GetReferenceableValue((*(*this).state_).depth_budget),
-                GetReferenceableValue(i32::MIN),
+                (*(*this).state_).depth_budget,
+                i32::MIN,
                 c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
             );
             if absl_log_internal_check_op_result.is_null() {
@@ -8701,7 +8700,7 @@ impl TraversalContext_a930 {
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
                     79,
-                    implicit_cast_const_i8_ptr(absl_log_internal_check_op_result),
+                    absl_log_internal_check_op_result,
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
             }
@@ -8717,8 +8716,8 @@ impl TraversalContext_964e {
         (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
         loop {
             let absl_log_internal_check_op_result = Check_GTImpl(
-                GetReferenceableValue((*(*this).state_).depth_budget),
-                GetReferenceableValue(i32::MIN),
+                (*(*this).state_).depth_budget,
+                i32::MIN,
                 c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
             );
             if absl_log_internal_check_op_result.is_null() {
@@ -8730,7 +8729,7 @@ impl TraversalContext_964e {
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
                     79,
-                    implicit_cast_const_i8_ptr(absl_log_internal_check_op_result),
+                    absl_log_internal_check_op_result,
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
             }
@@ -8746,8 +8745,8 @@ impl TraversalContext_9154 {
         (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
         loop {
             let absl_log_internal_check_op_result = Check_GTImpl(
-                GetReferenceableValue((*(*this).state_).depth_budget),
-                GetReferenceableValue(i32::MIN),
+                (*(*this).state_).depth_budget,
+                i32::MIN,
                 c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
             );
             if absl_log_internal_check_op_result.is_null() {
@@ -8759,7 +8758,7 @@ impl TraversalContext_9154 {
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
                     79,
-                    implicit_cast_const_i8_ptr(absl_log_internal_check_op_result),
+                    absl_log_internal_check_op_result,
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
             }
@@ -8775,8 +8774,8 @@ impl TraversalContext_InGrammarImpl_PatternNode {
         (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
         loop {
             let absl_log_internal_check_op_result = Check_GTImpl(
-                GetReferenceableValue((*(*this).state_).depth_budget),
-                GetReferenceableValue(i32::MIN),
+                (*(*this).state_).depth_budget,
+                i32::MIN,
                 c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
             );
             if absl_log_internal_check_op_result.is_null() {
@@ -8788,7 +8787,7 @@ impl TraversalContext_InGrammarImpl_PatternNode {
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
                     79,
-                    implicit_cast_const_i8_ptr(absl_log_internal_check_op_result),
+                    absl_log_internal_check_op_result,
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
             }

@@ -150,7 +150,7 @@ impl regex {
         __first: __wrap_iter_const_i8_ptr,
         __last: __wrap_iter_const_i8_ptr,
     ) {
-        if __get_grammar((*this).__flags_) as i32 == 0 {
+        if __get_grammar((*this).__flags_) == 0 {
             op_or_assign_syntax_option_type_ref(&raw mut (*this).__flags_, ECMAScript);
         }
         let temp = Self::__parse___wrap_iter_const_i8_ptr(this, __first, __last);
@@ -604,7 +604,7 @@ impl regex {
                             __first = *__wrap_iter_const_i8_ptr::__Cr_op_inc_3af31(&raw mut temp);
                         }
                         _ => {
-                            if __get_grammar((*this).__flags_) as i32 == 64 {
+                            if __get_grammar((*this).__flags_) == 64 {
                                 __first = Self::__parse_awk_escape___wrap_iter_const_i8_ptr(
                                     this,
                                     *__wrap_iter_const_i8_ptr::__Cr_op_inc_3af31(&raw mut __first),
@@ -886,7 +886,7 @@ impl regex {
             if op_eq___wrap_iter_const_i8_ptr_ref(__first, __last) {
                 __throw_regex_error_5();
             }
-            if __get_grammar((*this).__flags_) as i32 != 512 && *__first.__Cr_op_deref_const_ec9da() as u8 == b']' {
+            if __get_grammar((*this).__flags_) != 512 && *__first.__Cr_op_deref_const_ec9da() as u8 == b']' {
                 __bracket_expression_i8_regex_traits_i8::__add_char(ml, b']' as i8);
                 __wrap_iter_const_i8_ptr::__Cr_op_inc_3af31(&raw mut __first);
             }

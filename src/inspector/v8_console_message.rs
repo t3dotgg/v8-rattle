@@ -951,7 +951,7 @@ impl V8ConsoleMessage {
         mut stackTrace: unique_ptr_V8StackTraceImpl,
     ) -> unique_ptr_V8ConsoleMessage {
         let _stackTrace = rt::guard(&raw mut stackTrace);
-        let mut isolate = Isolate::GetCurrent();
+        let isolate = Isolate::GetCurrent();
         let mut message: unique_ptr_V8ConsoleMessage = {
             rt::temp!(t_2, String16);
             let p_1 = rt::operator_new(size_of::<Self>()) as *mut Self;
@@ -992,8 +992,8 @@ impl V8ConsoleMessage {
         );
         (*message.op_arrow()).m_type = type_;
         (*message.op_arrow()).m_contextId = contextId;
-        for mut arg in rt::values(arguments.begin().__i_, arguments.end().__i_) {
-            let mut argument = make_shared_Global_Value_5f29(&raw mut isolate, &raw mut arg);
+        for arg in rt::values(arguments.begin().__i_, arguments.end().__i_) {
+            let mut argument = make_shared_Global_Value_5f29(isolate, arg);
             let _argument = rt::guard(&raw mut argument);
             PersistentBase_Value::AnnotateStrongRetainer(
                 argument.op_arrow() as *mut PersistentBase_Value,
@@ -1069,10 +1069,10 @@ impl V8ConsoleMessage {
         columnNumber: u32,
         mut stackTrace: unique_ptr_V8StackTraceImpl,
         scriptId: i32,
-        mut isolate: *mut Isolate,
+        isolate: *mut Isolate,
         message: *const String16,
         contextId: i32,
-        mut exception: Local_Value,
+        exception: Local_Value,
         exceptionId: u32,
     ) -> unique_ptr_V8ConsoleMessage {
         let _stackTrace = rt::guard(&raw mut stackTrace);
@@ -1097,7 +1097,7 @@ impl V8ConsoleMessage {
             (*consoleMessage.op_arrow()).m_contextId = contextId;
             vector_shared_ptr_Global_Value::__Cr_push_back_shared_ptr_Global_Value_ref_0460f(
                 &raw mut (*consoleMessage.op_arrow()).m_arguments,
-                &mut rt::scoped(make_shared_Global_Value_5f29(&raw mut isolate, &raw mut exception)).0,
+                &mut rt::scoped(make_shared_Global_Value_5f29(isolate, exception)).0,
             );
             let v_2 = EstimatedValueSize(isolate, exception);
             let p_3 = &raw mut (*consoleMessage.op_arrow()).m_v8Size;
@@ -1206,27 +1206,24 @@ impl V8ConsoleMessageStorage {
             V8ConsoleMessage::contextDestroyed(message.op_arrow(), contextId);
         }
         if deque_unique_ptr_V8ConsoleMessage::size(&raw const (*this).m_messages) == maxConsoleMessageCount as usize {
-            let v_2 = V8ConsoleMessage::estimatedSize(
+            (*this).m_estimatedSize = (*this).m_estimatedSize.wrapping_sub(V8ConsoleMessage::estimatedSize(
                 (*deque_unique_ptr_V8ConsoleMessage::front(&raw mut (*this).m_messages)).op_arrow(),
-            );
-            (*this).m_estimatedSize = (*this).m_estimatedSize.wrapping_sub(v_2);
+            ));
             deque_unique_ptr_V8ConsoleMessage::pop_front(&raw mut (*this).m_messages);
         }
         while (*this).m_estimatedSize.wrapping_add(V8ConsoleMessage::estimatedSize(message.op_arrow()))
             > maxConsoleMessageV8Size
             && !deque_unique_ptr_V8ConsoleMessage::empty(&raw const (*this).m_messages)
         {
-            let v_3 = V8ConsoleMessage::estimatedSize(
+            (*this).m_estimatedSize = (*this).m_estimatedSize.wrapping_sub(V8ConsoleMessage::estimatedSize(
                 (*deque_unique_ptr_V8ConsoleMessage::front(&raw mut (*this).m_messages)).op_arrow(),
-            );
-            (*this).m_estimatedSize = (*this).m_estimatedSize.wrapping_sub(v_3);
+            ));
             deque_unique_ptr_V8ConsoleMessage::pop_front(&raw mut (*this).m_messages);
         }
         deque_unique_ptr_V8ConsoleMessage::push_back(&raw mut (*this).m_messages, &raw mut message);
-        let v_4 = V8ConsoleMessage::estimatedSize(
+        (*this).m_estimatedSize = (*this).m_estimatedSize.wrapping_add(V8ConsoleMessage::estimatedSize(
             (*deque_unique_ptr_V8ConsoleMessage::back(&raw mut (*this).m_messages)).op_arrow(),
-        );
-        (*this).m_estimatedSize = (*this).m_estimatedSize.wrapping_add(v_4);
+        ));
     }
 }
 
@@ -1399,10 +1396,9 @@ impl V8ConsoleMessageStorage {
                 (*deque_unique_ptr_V8ConsoleMessage::op_index(&raw mut (*this).m_messages, i)).op_arrow(),
                 contextId,
             );
-            let v_1 = V8ConsoleMessage::estimatedSize(
+            (*this).m_estimatedSize = (*this).m_estimatedSize.wrapping_add(V8ConsoleMessage::estimatedSize(
                 (*deque_unique_ptr_V8ConsoleMessage::op_index(&raw mut (*this).m_messages, i)).op_arrow(),
-            );
-            (*this).m_estimatedSize = (*this).m_estimatedSize.wrapping_add(v_1);
+            ));
             i = i.wrapping_add(1);
         }
         let it = map_i32_PerContextData::find(&raw mut (*this).m_data, &raw const contextId);

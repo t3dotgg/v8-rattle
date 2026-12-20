@@ -17,35 +17,6 @@ use crate::lib::string_view::string_view;
 use crate::lib::third_party::abseil_cpp::absl::strings::cord::Cord;
 use crate::third_party::abseil_cpp::absl::container::internal::hashtablez_sampler::HashtablezInfo;
 
-#[inline]
-pub unsafe fn __clear_padding_if_needed_HashtablezInfo_ptr_0(
-    __obj: *mut *mut HashtablezInfo,
-) -> *mut *mut HashtablezInfo {
-    __obj
-}
-
-#[inline]
-pub unsafe fn __clear_padding_if_needed_bool_0(__obj: *mut bool) -> *mut bool { __obj }
-
-#[inline]
-pub unsafe fn __clear_padding_if_needed_i32_0(__obj: *mut i32) -> *mut i32 { __obj }
-
-#[inline]
-pub unsafe fn __clear_padding_if_needed_isize_0(__obj: *mut isize) -> *mut isize { __obj }
-
-#[inline]
-pub unsafe fn __clear_padding_if_needed_u32_0(__obj: *mut u32) -> *mut u32 { __obj }
-
-#[inline]
-pub unsafe fn __clear_padding_if_needed_usize_0(__obj: *mut usize) -> *mut usize { __obj }
-
-#[inline]
-pub unsafe fn __clear_padding_if_needed_fn_0(
-    __obj: *mut Option<unsafe fn(*const HashtablezInfo)>,
-) -> *mut Option<unsafe fn(*const HashtablezInfo)> {
-    __obj
-}
-
 // clang fails to inline the function when the memory order is a constant
 #[inline(always)]
 pub unsafe fn __atomic_cas_with_clear_padding_b353(

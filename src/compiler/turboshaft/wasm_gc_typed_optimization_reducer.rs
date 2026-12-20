@@ -1333,7 +1333,7 @@ impl WasmGCTypedOptimizationReducer_50fe {
         if (*type_).base.is_uninhabited() {
             AssemblerOpInterface_09ac::CallWasmBuiltin_WasmTypeAssertionFailed(
                 &raw mut (*Self::Asm(this)).base_GraphVisitor_2eb8.base.base.base.base.base.base.base.base,
-                &CallDescriptorBuilder_NoArguments { _empty: 0 },
+                CallDescriptorBuilder_NoArguments { _empty: 0 },
             );
             // Don't mark it as __ Unreachable() as that would require the caller to
             // handle the special case of reducing into unreachable code.
@@ -1410,7 +1410,7 @@ impl WasmGCTypedOptimizationReducer_50fe {
                     {
                         AssemblerOpInterface_09ac::CallWasmBuiltin_WasmTypeAssertionFailed(
                             &raw mut (*Self::Asm(this)).base_GraphVisitor_2eb8.base.base.base.base.base.base.base.base,
-                            &CallDescriptorBuilder_NoArguments { _empty: 0 },
+                            CallDescriptorBuilder_NoArguments { _empty: 0 },
                         );
                         AssemblerOpInterface_09ac::Unreachable(
                             &raw mut (*Self::Asm(this)).base_GraphVisitor_2eb8.base.base.base.base.base.base.base.base,
@@ -1457,7 +1457,7 @@ impl WasmGCTypedOptimizationReducer_50fe {
                     {
                         AssemblerOpInterface_09ac::CallWasmBuiltin_WasmTypeAssertionFailed(
                             &raw mut (*Self::Asm(this)).base_GraphVisitor_2eb8.base.base.base.base.base.base.base.base,
-                            &CallDescriptorBuilder_NoArguments { _empty: 0 },
+                            CallDescriptorBuilder_NoArguments { _empty: 0 },
                         );
                         AssemblerOpInterface_09ac::Unreachable(
                             &raw mut (*Self::Asm(this)).base_GraphVisitor_2eb8.base.base.base.base.base.base.base.base,

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""build.py [PROGRAM]... [OPTION]...: V8's programs from the source in this folder. Without a PROGRAM: d8 and those that V8's tests run.
+"""build.py [PROGRAM]... [OPTION]...: V8's programs from the source in this folder. Without a PROGRAM: d8 and those that V8's tests run. `all`: every one.
 
   --dev             a quick build: no optimization, and debug assertions
   --profile FILE    how often each part of the code ran in a training (default: tools/profile/profile.txt; `no`: optimize without). The compiler optimizes by it,
@@ -19,8 +19,8 @@ What it does, each step only if something that it reads has changed:
               These are compiled as with --dev, since each runs only for seconds
   programs    all of them are the crate v8.rs with other features. build.json says which, and has the arguments of the generators
 
-out/release or out/dev has the programs with what they read: snapshot_blob.bin, icudtl.dat and, for the test runner, v8_build_config.json. All else is in out/work,
-most of it for both kinds of build.
+out/release or out/dev has the programs with what they read: snapshot_blob.bin, icudtl.dat and, for the test runner, v8_build_config.json. `v8-rattle` is d8, by its
+own name. All else is in out/work, most of it for both kinds of build.
 """
 import argparse, concurrent.futures, fcntl, hashlib, json, os, re, shlex, shutil, subprocess, sys, time
 
@@ -40,6 +40,25 @@ def files_below(path):
     if not os.path.isdir(path):
         return [path]
     return [f'{at}/{it}' for at, _, files in os.walk(path) for it in files]
+
+
+def thread_register(image):
+    """Where the thread local `rt_r14` (rt/native/machine_code.S) is, counted from the thread pointer: from the image's segment and its list of symbols."""
+    with open(image, 'rb') as f:
+        data = f.read()
+
+    def word(at, size=8):
+        return int.from_bytes(data[at:at + size], 'little')
+
+    [(room, align)] = [(word(it + 40), word(it + 48)) for it in range(word(32), word(32) + 56 * word(56, 2), 56) if word(it, 4) == 7]
+    sections = [word(40) + 64 * i for i in range(word(60, 2))]
+    for it in sections:
+        if word(it + 4, 4) == 2:
+            names = word(sections[word(it + 40, 4)] + 24)
+            for at in range(word(it + 24), word(it + 24) + word(it + 32), 24):
+                if data.startswith(b'rt_r14\0', names + word(at, 4)):
+                    return word(at + 8) - (room + align - 1) // align * align
+    raise Failed(f'{image} has no rt_r14')
 
 
 def write(path, text):
@@ -281,7 +300,9 @@ class Build:
                       '-Wl,--start-lib', *self.objects, '-Wl,--end-lib', runtime, '-ldl', '-lpthread', '-lrt', '-lm', '-o', f'{at}/image'])
 
         def order():
-            return self.run([self.layout, 'apply', *(['--no-fold'] if name in self.plan['not folded'] else []), objects[0], self.order, laid]).strip().replace('\n', '; ')
+            # With `--thread` no function needs r14 or r15 any more, and V8's machine code calls ours without a stub.
+            how = [f'--thread={thread_register(f"{at}/image")}', *(['--no-fold'] if name in self.plan['not folded'] else [])]
+            return self.run([self.layout, 'apply', *how, objects[0], self.order, laid]).strip().replace('\n', '; ')
 
         def link():
             command = [f'{self.rattle}/build/rattle', 'link', '--crate-name', 'v8', '--library-crates', ','.join(library), '--threads', str(self.threads), '--unproved',
@@ -299,13 +320,18 @@ class Build:
         self.step(f'{how}/{name}/machine code', [f'{at}/v8.rtb', f'{rt}.rtb', *([self.counts] if by_profile else [])], machine_code, [objects[0]])
         self.step(f'{how}/{name}/image', [*objects, *self.objects, builtins, f'{source}/rt/native', f'{source}/natives.c', f'by {self.clang}'], image, [f'{at}/image'])
         if by_profile:
-            self.step(f'{how}/{name}/order', [objects[0], self.order, self.layout], order, [laid])
+            self.step(f'{how}/{name}/order', [objects[0], self.order, self.layout, f'{at}/image'], order, [laid])
         self.step(f'{how}/{name}/link', [laid if by_profile else objects[0], *objects[1:], f'{at}/image'], link, [f'{at}/{name}'])
-        if not os.path.exists(f'{to}/{name}') or not os.path.samefile(f'{to}/{name}', f'{at}/{name}'):
-            if os.path.lexists(f'{to}/{name}'):
-                os.remove(f'{to}/{name}')
-            os.link(f'{at}/{name}', f'{to}/{name}')
+        self.link(f'{at}/{name}', f'{to}/{name}')
         return f'{to}/{name}'
+
+    @staticmethod
+    def link(path, name):
+        """Gives a file one more name."""
+        if not os.path.exists(name) or not os.path.samefile(name, path):
+            if os.path.lexists(name):
+                os.remove(name)
+            os.link(path, name)
 
     # ------------------------------------------------------------------------------------------------------- generators
 
@@ -362,6 +388,8 @@ class Build:
             self.of_profile()
         for it in programs:
             self.program(it, self.how, self.together)
+        if 'd8' in programs:
+            self.link(f'{self.together}/d8', f'{self.together}/v8-rattle')
 
 
 def arguments(words=None):
@@ -385,9 +413,10 @@ def main():
     start = time.time()
     try:
         build = Build(options)
-        if unknown := [it for it in options.programs if it not in build.plan['programs']]:
-            raise Failed(f"no program {', '.join(unknown)}. There are: {', '.join(build.plan['programs'])}")
-        build.all(options.programs or build.plan['tested'])
+        every = build.plan['programs']
+        if unknown := [it for it in options.programs if it not in every and it != 'all']:
+            raise Failed(f"no program {', '.join(unknown)}. There are: {', '.join(every)}")
+        build.all(list(every) if 'all' in options.programs else options.programs or build.plan['tested'])
     except Failed as failure:
         sys.exit(f'build.py: {failure}')
     print(f'{time.time() - start:7.1f} s in all; {build.together}')

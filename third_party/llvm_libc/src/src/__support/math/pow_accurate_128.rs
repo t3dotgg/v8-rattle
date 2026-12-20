@@ -24,7 +24,6 @@ use crate::third_party::llvm_libc::src::src::__support::big_int::{BigInt_128_0, 
 use crate::third_party::llvm_libc::src::src::__support::frac128::Frac128;
 use crate::third_party::llvm_libc::src::src::__support::frac256::Frac256;
 use crate::third_party::llvm_libc::src::src::__support::frac64::Frac64;
-use crate::third_party::llvm_libc::src::src::__support::macros::optimization::expects_bool_condition_bool;
 use crate::third_party::llvm_libc::src::src::__support::math::pow_accurate_256::{
     EXP2_MID_FRAC256, LOG2_RD_FRAC256, pow_accurate_256,
 };
@@ -171,7 +170,7 @@ pub unsafe fn exp2_f128(z: *const DyadicFloat_128) -> DyadicFloat_128 {
     DyadicFloat_128::ctor_f64_0(&raw mut kd_f128, kd * 0.015625);
     let lo = quick_add_128(*z, DyadicFloat_128::op_neg(&raw const kd_f128));
     let m = Frac256::to_frac128((EXP2_MID_FRAC256.p() as *const Frac256).offset(idx as isize));
-    if expects_bool_condition_bool(BigInt_128_0::is_zero(&raw const lo.mantissa)) {
+    if BigInt_128_0::is_zero(&raw const lo.mantissa) {
         return {
             let mut v_1 = rt::room!(DyadicFloat_128);
             DyadicFloat_128::ctor_Sign(&raw mut v_1, Sign::POS, hi.wrapping_sub(127), m.base);
@@ -261,16 +260,15 @@ pub unsafe fn pow_accurate(x: f64, y: f64, is_neg: bool, x_e: i32, idx_x: u32, d
     let z = quick_mul_128(&raw const y_f128, &raw const log2_x);
     // 2^1025 > max normal double.
     let z_d = DyadicFloat_128::to_f64_f64_void(&raw const z);
-    if expects_bool_condition_bool(z_d >= 1025.0) {
+    if z_d >= 1025.0 {
         return set_overflow_f64(out_sign);
     }
     // 2^-1076 < min subnormal double.
-    if expects_bool_condition_bool(z_d <= -1076.0) {
+    if z_d <= -1076.0 {
         return set_underflow_f64(out_sign);
     }
     // For 0 < |z| <= 2^-55, x^y is between 1 - 2^-54 and 1 + 2^-53.
-    if expects_bool_condition_bool(!BigInt_128_0::is_zero(&raw const z.mantissa) && z.exponent.wrapping_add(127) <= -55)
-    {
+    if !BigInt_128_0::is_zero(&raw const z.mantissa) && z.exponent.wrapping_add(127) <= -55 {
         let mut one: f64 = 0.0;
         rt::store_volatile(&raw mut one, 1.0f64);
         let mut eps: f64 = 0.0;
@@ -284,7 +282,7 @@ pub unsafe fn pow_accurate(x: f64, y: f64, is_neg: bool, x_e: i32, idx_x: u32, d
     let mut r = exp2_f128(&raw const z);
     r.sign = out_sign;
     let unbiased_exp: i32 = r.exponent.wrapping_add(127);
-    if expects_bool_condition_bool(unbiased_exp >= 1024) {
+    if unbiased_exp >= 1024 {
         return set_overflow_f64(out_sign);
     }
     // Check if r is close to a 54-bit rounding boundary (either an exact 53-bit
@@ -293,7 +291,7 @@ pub unsafe fn pow_accurate(x: f64, y: f64, is_neg: bool, x_e: i32, idx_x: u32, d
     // leaving shift = 128 - 54 = 74 fractional bits below the boundary.
     // For subnormal numbers (unbiased_exp < -1022), the boundary shifts right.
     let mut shift: i32 = 74;
-    if expects_bool_condition_bool(unbiased_exp < -1022) {
+    if unbiased_exp < -1022 {
         shift = 74i32.wrapping_sub((-1022i32).wrapping_sub(unbiased_exp));
     }
     let mut is_boundary_candidate: bool = false;
@@ -344,7 +342,7 @@ pub unsafe fn pow_accurate(x: f64, y: f64, is_neg: bool, x_e: i32, idx_x: u32, d
             BigInt_128_0::ctor_i32_void(&raw mut t_5, 1);
             t_5.op_shl(13)
         };
-        if expects_bool_condition_bool(abs_y < 5.764607523034235e17) {
+        if abs_y < 5.764607523034235e17 {
             {
                 let mut t_6 = rt::room!(BigInt_128_0);
                 BigInt_128_0::ctor_usize_void(&raw mut t_6, rt::f64_to_usize(abs_y));
@@ -361,7 +359,7 @@ pub unsafe fn pow_accurate(x: f64, y: f64, is_neg: bool, x_e: i32, idx_x: u32, d
     } else {
         is_boundary_candidate = true;
     }
-    if expects_bool_condition_bool(is_boundary_candidate) {
+    if is_boundary_candidate {
         let mut exact_m: usize = 0;
         let mut exact_exp: i32 = 0;
         if is_exact_rounding_boundary(x, y, &raw mut exact_m, &raw mut exact_exp) {
@@ -386,7 +384,7 @@ pub unsafe fn pow_accurate(x: f64, y: f64, is_neg: bool, x_e: i32, idx_x: u32, d
         return pow_accurate_256(y, is_neg, x_e, idx_x, dx);
     }
     let res = DyadicFloat_128::to_f64_f64_void(&raw const r);
-    if expects_bool_condition_bool(FPBits_f64::new_f64_0(res).base.base.is_inf()) {
+    if FPBits_f64::new_f64_0(res).base.base.is_inf() {
         return set_overflow_f64(out_sign);
     }
     res

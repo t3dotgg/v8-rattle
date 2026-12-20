@@ -248,7 +248,7 @@ impl InterpreterState {
     pub unsafe fn ClearTemps(this: *mut Self) {
         let mut it = map_Key_Key::begin(&raw mut (*this).values_);
         while op_ne(it, map_Key_Key::end(&raw mut (*this).values_)) {
-            if (*__map_iterator_08e4::op_arrow(&raw const it)).first.kind as i32 == LocationOperand::STACK_SLOT as i32
+            if (*__map_iterator_08e4::op_arrow(&raw const it)).first.kind == LocationOperand::STACK_SLOT
                 && (*__map_iterator_08e4::op_arrow(&raw const it)).first.index >= kLastFrameSlotId
             {
                 it = map_Key_Key::erase___map_iterator_08e4(&raw mut (*this).values_, it);
@@ -283,7 +283,7 @@ impl InterpreterState_Key {
         if self.rep != other.rep {
             return self.rep < other.rep;
         }
-        if self.kind as i32 != other.kind as i32 {
+        if self.kind != other.kind {
             return (self.kind as i32) < other.kind as i32;
         }
         self.index < other.index
@@ -293,7 +293,7 @@ impl InterpreterState_Key {
     pub unsafe fn op_eq(self, other: Self) -> bool {
         self.is_constant == other.is_constant
             && self.rep == other.rep
-            && self.kind as i32 == other.kind as i32
+            && self.kind == other.kind
             && self.index == other.index
     }
 }

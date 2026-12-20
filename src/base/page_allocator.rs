@@ -39,7 +39,7 @@ impl PageAllocator {
         // kNoAccessWillJitLater is only used on Apple Silicon. Map it to regular
         // kNoAccess on other platforms, so code doesn't have to handle both enum
         // values.
-        if access as i32 == crate::include::v8_platform::PageAllocator::kNoAccessWillJitLater as i32 {
+        if access == crate::include::v8_platform::PageAllocator::kNoAccessWillJitLater {
             access = crate::include::v8_platform::PageAllocator::kNoAccess;
         }
         OS::Allocate(hint, size, alignment, access as OS_MemoryPermission, PlatformSharedMemoryHandle::new(nullopt))

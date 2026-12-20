@@ -1760,7 +1760,7 @@ pub struct FlatHashMapPolicyBase {
 impl FlatHashMapPolicyBase {
     #[inline]
     pub unsafe fn apply_1879(
-        f: *mut EqualElement_const_i8_ptr_StringEq,
+        f: EqualElement_const_i8_ptr_StringEq,
         args: *mut pair_const_string_HeapEntry_ptr,
     ) -> bool {
         DecomposePair_088f(f, args)
@@ -1883,10 +1883,7 @@ impl FlatHashMapPolicyBase {
     }
 
     #[inline]
-    pub unsafe fn apply_a9da(
-        f: *mut EqualElement_string_view_StringEq,
-        args: *mut pair_const_string_HeapEntry_ptr,
-    ) -> bool {
+    pub unsafe fn apply_a9da(f: EqualElement_string_view_StringEq, args: *mut pair_const_string_HeapEntry_ptr) -> bool {
         DecomposePair_e238(f, args)
     }
 

@@ -17,7 +17,7 @@ use crate::src::torque::copies::lib::__memory::allocator::{allocator_LocationRef
 use crate::src::torque::copies::lib::__memory::allocator_traits::{
     allocator_traits_133e, allocator_traits_allocator_LocationReference,
 };
-use crate::src::torque::copies::lib::__memory::pointer_traits::{__to_address_8d33, pointer_traits_67ed};
+use crate::src::torque::copies::lib::__memory::pointer_traits::pointer_traits_67ed;
 use crate::src::torque::copies::lib::__utility::swap::{swap___shared_weak_count_ptr, swap_const_LocationReference_ptr};
 use crate::src::torque::implementation_visitor::LocationReference;
 
@@ -246,19 +246,19 @@ impl shared_ptr_LocationReference {
 }
 
 pub unsafe fn __allocate_shared_impl_d86c(
-    __alloc: *const allocator_LocationReference,
+    __alloc: allocator_LocationReference,
     __args: *const LocationReference,
 ) -> shared_ptr_LocationReference {
     let mut guard = rt::room!(__allocation_guard_7845);
-    __allocation_guard_7845::ctor_allocator_LocationReference(&raw mut guard, *__alloc, 1);
+    __allocation_guard_7845::ctor_allocator_LocationReference(&raw mut guard, __alloc, 1);
     let ___guard = rt::guard(&raw mut guard);
     let p_1 = __allocation_guard_7845::__get(&raw const guard);
-    __shared_ptr_emplace_ca6a::ctor_LocationReference_ref(p_1, *__alloc, __args);
+    __shared_ptr_emplace_ca6a::ctor_LocationReference_ref(p_1, __alloc, __args);
     p_1;
     let control_block = __allocation_guard_7845::__release_ptr(&raw mut guard);
     shared_ptr_LocationReference::__create_with_control_block_4432(
         __shared_ptr_emplace_ca6a::__get_elem(control_block),
-        __to_address_8d33(control_block),
+        control_block,
     )
 }
 
@@ -266,7 +266,7 @@ pub unsafe fn allocate_shared_5871(
     __a: allocator_LocationReference,
     __args: *const LocationReference,
 ) -> shared_ptr_LocationReference {
-    __allocate_shared_impl_d86c(&{ __a }, __args)
+    __allocate_shared_impl_d86c(__a, __args)
 }
 
 pub unsafe fn make_shared_acff(__args: *const LocationReference) -> shared_ptr_LocationReference {

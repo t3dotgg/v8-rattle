@@ -38,8 +38,8 @@ use crate::lib::third_party::abseil_cpp::absl::flags::internal::flag::{
     HelpArg_73b2, HelpArg_7999, HelpArg_9298, HelpArg_9b71, HelpArg_9ecc, HelpArg_AbslFlagHelpGenForfuzz_713,
     HelpArg_AbslFlagHelpGenForfuzz_for_530, HelpArg_AbslFlagHelpGenForjobs_237, HelpArg_AbslFlagHelpGenForunguided_153,
     HelpArg_accc, HelpArg_afce, HelpArg_b30a, HelpArg_b761, HelpArg_b9f7, HelpArg_beaf, HelpArg_ceed, HelpArg_cfb9,
-    InitDefaultValue_Duration, InitDefaultValue_TimeBudgetType, InitDefaultValue_optional_bool,
-    InitDefaultValue_optional_string, InitDefaultValue_optional_usize, InitDefaultValue_string,
+    InitDefaultValue_Duration, InitDefaultValue_optional_bool, InitDefaultValue_optional_string,
+    InitDefaultValue_optional_usize, InitDefaultValue_string,
 };
 use crate::lib::third_party::abseil_cpp::absl::log::internal::log_message::{LogMessage, LogMessageFatal};
 use crate::lib::third_party::abseil_cpp::absl::log::internal::voidify::Voidify;
@@ -449,10 +449,7 @@ pub struct AbslFlagDefaultGenFortime_budget_type {
 impl AbslFlagDefaultGenFortime_budget_type {
     #[inline]
     pub unsafe fn Gen(absl_flag_default_loc: *mut rt::c_void) {
-        rt::new_at(
-            absl_flag_default_loc as *mut TimeBudgetType,
-            Self { value: InitDefaultValue_TimeBudgetType(time_budget_type::kPerTest) }.value,
-        );
+        rt::new_at(absl_flag_default_loc as *mut TimeBudgetType, Self { value: time_budget_type::kPerTest }.value);
     }
 }
 

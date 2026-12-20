@@ -16,10 +16,6 @@ use crate::lib::third_party::abseil_cpp::absl::flags::internal::flag::MaskedPoin
 use crate::src::copies::lib::__atomic::support::c11::{
     __cxx_atomic_base_impl_PersistentNode_ptr, __cxx_atomic_base_impl_const_void_ptr,
 };
-use crate::test_::unittests::copies::lib::__atomic::clear_padding::{
-    __clear_padding_if_needed_MaskedPointer_0, __clear_padding_if_needed_MemoryRange_ptr_0,
-    __clear_padding_if_needed_State_ptr_0,
-};
 use crate::third_party::re2::src::re2::dfa::DFA_State;
 use crate::third_party::re2::src::re2::re2::{DFASearchFailure, DFAStateCacheReset};
 
@@ -73,23 +69,17 @@ pub struct __Cr___cxx_atomic_base_impl_fn_7ba8d {
 
 impl __cxx_atomic_base_impl_MaskedPointer {
     #[inline]
-    pub unsafe fn new(mut __value: MaskedPointer) -> Self {
-        Self { __a_value: *__clear_padding_if_needed_MaskedPointer_0(&raw mut __value) }
-    }
+    pub unsafe fn new(__value: MaskedPointer) -> Self { Self { __a_value: __value } }
 }
 
 impl __cxx_atomic_base_impl_State_ptr {
     #[inline]
-    pub unsafe fn new(mut __value: *mut DFA_State) -> Self {
-        Self { __a_value: *__clear_padding_if_needed_State_ptr_0(&raw mut __value) }
-    }
+    pub unsafe fn new(__value: *mut DFA_State) -> Self { Self { __a_value: __value } }
 }
 
 impl __cxx_atomic_base_impl_MemoryRange_ptr {
     #[inline]
-    pub unsafe fn new(mut __value: *mut MemoryRange) -> Self {
-        Self { __a_value: *__clear_padding_if_needed_MemoryRange_ptr_0(&raw mut __value) }
-    }
+    pub unsafe fn new(__value: *mut MemoryRange) -> Self { Self { __a_value: __value } }
 }
 
 pub unsafe fn __cxx_atomic_store_const_void_ptr(

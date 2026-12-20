@@ -41,7 +41,7 @@ use crate::lib::string_view::{string_view, wstring_view};
 use crate::src::copies::lib::string_view::u16string_view;
 use crate::test_::common::copies::lib::string_view::{u32string_view, u8string_view};
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_port::{
-    ImplicitCast__const_void_ptr, IsXDigit, IsXDigit_i32, IsXDigit_u16, IsXDigit_u32, IsXDigit_u8,
+    IsXDigit, IsXDigit_i32, IsXDigit_u16, IsXDigit_u32, IsXDigit_u8,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_string::String_;
 use crate::third_party::googletest::src::googletest::src::gtest::FLAGS_gtest_print_utf8;
@@ -492,7 +492,7 @@ pub unsafe fn PrintCharAndCodeTo_u16(c: u16, os: *mut ostream) {
     // For more convenience, we print c's code again in hexadecimal,
     // unless c was already printed in the form '\x##' or the code is in
     // [1, 9].
-    if !(format as i32 == kHexEscape as i32 || (1 <= c && c <= 9)) {
+    if !(format == kHexEscape || (1 <= c && c <= 9)) {
         {
             rt::temp!(t_1, string);
             op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(os, c", 0x".as_ptr()), {
@@ -522,7 +522,7 @@ pub unsafe fn internal_PrintCharAndCodeTo_u8_u8_ostream_ptr_253_4f39e(c: u8, os:
     // For more convenience, we print c's code again in hexadecimal,
     // unless c was already printed in the form '\x##' or the code is in
     // [1, 9].
-    if !(format as i32 == kHexEscape as i32 || (1 <= c && c <= 9)) {
+    if !(format == kHexEscape || (1 <= c && c <= 9)) {
         {
             rt::temp!(t_1, string);
             op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(os, c", 0x".as_ptr()), {
@@ -552,7 +552,7 @@ pub unsafe fn PrintCharAndCodeTo_i8(c: i8, os: *mut ostream) {
     // For more convenience, we print c's code again in hexadecimal,
     // unless c was already printed in the form '\x##' or the code is in
     // [1, 9].
-    if !(format as i32 == kHexEscape as i32 || (1 <= c && c <= 9)) {
+    if !(format == kHexEscape || (1 <= c && c <= 9)) {
         {
             rt::temp!(t_1, string);
             op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(os, c", 0x".as_ptr()), {
@@ -582,7 +582,7 @@ pub unsafe fn internal_PrintCharAndCodeTo_u8_u8_ostream_ptr_253_9229c(c: u8, os:
     // For more convenience, we print c's code again in hexadecimal,
     // unless c was already printed in the form '\x##' or the code is in
     // [1, 9].
-    if !(format as i32 == kHexEscape as i32 || (1 <= c && c <= 9)) {
+    if !(format == kHexEscape || (1 <= c && c <= 9)) {
         {
             rt::temp!(t_1, string);
             op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(os, c", 0x".as_ptr()), {
@@ -609,7 +609,7 @@ pub unsafe fn PrintCharAndCodeTo_i32(c: i32, os: *mut ostream) {
     // For more convenience, we print c's code again in hexadecimal,
     // unless c was already printed in the form '\x##' or the code is in
     // [1, 9].
-    if !(format as i32 == kHexEscape as i32 || (1 <= c && c <= 9)) {
+    if !(format == kHexEscape || (1 <= c && c <= 9)) {
         {
             rt::temp!(t_1, string);
             op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(os, c", 0x".as_ptr()), {
@@ -726,7 +726,7 @@ pub unsafe fn PrintCharsAsStringTo_u16(begin: *const u16, len: usize, os: *mut o
                 c"\"".as_ptr(),
             );
         }
-        is_previous_hex = PrintAsStringLiteralTo_u16(cur, os) as i32 == kHexEscape as i32;
+        is_previous_hex = PrintAsStringLiteralTo_u16(cur, os) == kHexEscape;
         // Remember if any characters required hex escaping.
         if is_previous_hex {
             print_format = kHexEscape;
@@ -752,7 +752,7 @@ pub unsafe fn PrintCharsAsStringTo_u32(begin: *const u32, len: usize, os: *mut o
                 c"\"".as_ptr(),
             );
         }
-        is_previous_hex = PrintAsStringLiteralTo_u32(cur, os) as i32 == kHexEscape as i32;
+        is_previous_hex = PrintAsStringLiteralTo_u32(cur, os) == kHexEscape;
         // Remember if any characters required hex escaping.
         if is_previous_hex {
             print_format = kHexEscape;
@@ -778,7 +778,7 @@ pub unsafe fn PrintCharsAsStringTo_u8(begin: *const u8, len: usize, os: *mut ost
                 c"\"".as_ptr(),
             );
         }
-        is_previous_hex = PrintAsStringLiteralTo_u8(cur, os) as i32 == kHexEscape as i32;
+        is_previous_hex = PrintAsStringLiteralTo_u8(cur, os) == kHexEscape;
         // Remember if any characters required hex escaping.
         if is_previous_hex {
             print_format = kHexEscape;
@@ -804,7 +804,7 @@ pub unsafe fn PrintCharsAsStringTo_i8(begin: *const i8, len: usize, os: *mut ost
                 c"\"".as_ptr(),
             );
         }
-        is_previous_hex = PrintAsStringLiteralTo(cur, os) as i32 == kHexEscape as i32;
+        is_previous_hex = PrintAsStringLiteralTo(cur, os) == kHexEscape;
         // Remember if any characters required hex escaping.
         if is_previous_hex {
             print_format = kHexEscape;
@@ -830,7 +830,7 @@ pub unsafe fn PrintCharsAsStringTo_i32(begin: *const i32, len: usize, os: *mut o
                 c"\"".as_ptr(),
             );
         }
-        is_previous_hex = PrintAsStringLiteralTo_i32(cur, os) as i32 == kHexEscape as i32;
+        is_previous_hex = PrintAsStringLiteralTo_i32(cur, os) == kHexEscape;
         // Remember if any characters required hex escaping.
         if is_previous_hex {
             print_format = kHexEscape;
@@ -986,10 +986,7 @@ pub unsafe fn PrintCStringTo_u16(s: *const u16, os: *mut ostream) {
     if s.is_null() {
         op_shl_char_traits_i8_i8_ptr(os, c"NULL".as_ptr());
     } else {
-        op_shl_char_traits_i8_i8_ptr(
-            ostream::op_shl_void_ptr(os, ImplicitCast__const_void_ptr(s as *const rt::c_void)),
-            c" pointing to ".as_ptr(),
-        );
+        op_shl_char_traits_i8_i8_ptr(ostream::op_shl_void_ptr(os, s as *const rt::c_void), c" pointing to ".as_ptr());
         PrintCharsAsStringTo_u16(s, GetLength_u16(s), os);
     }
 }
@@ -998,10 +995,7 @@ pub unsafe fn PrintCStringTo_u32(s: *const u32, os: *mut ostream) {
     if s.is_null() {
         op_shl_char_traits_i8_i8_ptr(os, c"NULL".as_ptr());
     } else {
-        op_shl_char_traits_i8_i8_ptr(
-            ostream::op_shl_void_ptr(os, ImplicitCast__const_void_ptr(s as *const rt::c_void)),
-            c" pointing to ".as_ptr(),
-        );
+        op_shl_char_traits_i8_i8_ptr(ostream::op_shl_void_ptr(os, s as *const rt::c_void), c" pointing to ".as_ptr());
         PrintCharsAsStringTo_u32(s, GetLength_u32(s), os);
     }
 }
@@ -1010,10 +1004,7 @@ pub unsafe fn PrintCStringTo_u8(s: *const u8, os: *mut ostream) {
     if s.is_null() {
         op_shl_char_traits_i8_i8_ptr(os, c"NULL".as_ptr());
     } else {
-        op_shl_char_traits_i8_i8_ptr(
-            ostream::op_shl_void_ptr(os, ImplicitCast__const_void_ptr(s as *const rt::c_void)),
-            c" pointing to ".as_ptr(),
-        );
+        op_shl_char_traits_i8_i8_ptr(ostream::op_shl_void_ptr(os, s as *const rt::c_void), c" pointing to ".as_ptr());
         PrintCharsAsStringTo_u8(s, GetLength_u8(s), os);
     }
 }
@@ -1022,10 +1013,7 @@ pub unsafe fn PrintCStringTo_i8(s: *const i8, os: *mut ostream) {
     if s.is_null() {
         op_shl_char_traits_i8_i8_ptr(os, c"NULL".as_ptr());
     } else {
-        op_shl_char_traits_i8_i8_ptr(
-            ostream::op_shl_void_ptr(os, ImplicitCast__const_void_ptr(s as *const rt::c_void)),
-            c" pointing to ".as_ptr(),
-        );
+        op_shl_char_traits_i8_i8_ptr(ostream::op_shl_void_ptr(os, s as *const rt::c_void), c" pointing to ".as_ptr());
         PrintCharsAsStringTo_i8(s, GetLength_i8(s), os);
     }
 }
@@ -1034,10 +1022,7 @@ pub unsafe fn PrintCStringTo_i32(s: *const i32, os: *mut ostream) {
     if s.is_null() {
         op_shl_char_traits_i8_i8_ptr(os, c"NULL".as_ptr());
     } else {
-        op_shl_char_traits_i8_i8_ptr(
-            ostream::op_shl_void_ptr(os, ImplicitCast__const_void_ptr(s as *const rt::c_void)),
-            c" pointing to ".as_ptr(),
-        );
+        op_shl_char_traits_i8_i8_ptr(ostream::op_shl_void_ptr(os, s as *const rt::c_void), c" pointing to ".as_ptr());
         PrintCharsAsStringTo_i32(s, GetLength_i32(s), os);
     }
 }
@@ -1121,7 +1106,7 @@ pub unsafe fn ConditionalPrintAsText(str_: *const i8, length: usize, os: *mut os
 }
 
 pub unsafe fn PrintStringTo(s: string_view, os: *mut ostream) {
-    if PrintCharsAsStringTo_i8(s.__Cr_data_const_6cc5d(), s.__Cr_size_const_ed89c(), os) as i32 == kHexEscape as i32 {
+    if PrintCharsAsStringTo_i8(s.__Cr_data_const_6cc5d(), s.__Cr_size_const_ed89c(), os) == kHexEscape {
         if *FLAGS_gtest_print_utf8.p() {
             ConditionalPrintAsText(s.__Cr_data_const_6cc5d(), s.__Cr_size_const_ed89c(), os);
         }

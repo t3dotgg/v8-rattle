@@ -163,9 +163,9 @@ pub unsafe fn __try_key_extraction_impl_i32_ba00(
     p1: __priority_tag_1,
     __with_key: __tree_7745___emplace_unique_b071_Lambda_1078,
     p3: __tree_7745___emplace_unique_b071_Lambda_1090,
-    __pc: *const piecewise_construct_t,
+    __pc: piecewise_construct_t,
     __tuple1: *mut __Cr_tuple_i32_ref_42602,
-    __tuple2: *mut tuple,
+    __tuple2: tuple,
 ) -> pair_00ad {
     __tree_7745___emplace_unique_b071_Lambda_1078::call(
         &raw const __with_key,
@@ -320,9 +320,9 @@ pub unsafe fn __try_key_extraction_i32_Lambda_3683(
 pub unsafe fn __try_key_extraction_i32_Lambda_71fa(
     __with_key: __tree_7745___emplace_unique_b071_Lambda_1078,
     __without_key: __tree_7745___emplace_unique_b071_Lambda_1090,
-    __args: *const piecewise_construct_t,
+    __args: piecewise_construct_t,
     __args_4: *mut __Cr_tuple_i32_ref_42602,
-    __args_5: *mut tuple,
+    __args_5: tuple,
 ) -> pair_00ad {
     __try_key_extraction_impl_i32_ba00(
         rt::zeroed!(__priority_tag_1),

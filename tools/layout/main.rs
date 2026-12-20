@@ -4,11 +4,13 @@
 //!
 //! layout count OBJECT PROFILE NEW      puts a counter into each block of the functions that ran, by the profile
 //! layout plan OBJECT PROFILE COUNTS    prints the best order, as lines of a profile, from the sums of those counters
-//! layout apply [--no-fold] [--no-polish[=NUMBER]] OBJECT PROFILE NEW      puts the code into that order
+//! layout apply [--no-fold] [--no-polish[=NUMBER]] [--thread=DISTANCE] OBJECT PROFILE NEW      puts the code into that order
 //! layout check NEW PROGRAM             fails unless each part of the code is where `apply` expected it to be
 //!
 //! Functions with the same code are one before all of this (fold.rs), unless `apply` gets `--no-fold`, and `apply` makes the code that runs
 //! shorter (polish.rs), unless it gets `--no-polish`; with a number the functions from there on stay as they are (tools/layout/find.py).
+//! With `--thread`, where the C library's thread local `rt_r14` is, no function needs r14 or r15 any more (free.rs), and `check` does the
+//! rest of that in the finished program.
 //!
 //! An order has a line for each function that runs, `o SYMBOL SHAPE HOT WARM`: the kind and the id of its symbol, a hash of its code by
 //! which a function is known that has changed since, and the numbers of the blocks that run often and of those that run now and then, in
@@ -16,11 +18,12 @@
 
 mod code;
 mod fold;
+mod free;
 mod object;
 mod plan;
 mod polish;
 
-use code::{COLD, Counters, DATA, Function, HOT, PARTS, WARM, study};
+use code::{COLD, Counters, DATA, Function, HOT, PARTS, UNTESTED, WARM, study};
 use object::{
     Definition, FUNCTION, NEAR, Object, RUNTIME, Relocation, STATIC, SYSTEM_CALL, Symbol, THUNK, block_of, definitions, write_code,
     write_zeros,
@@ -96,7 +99,7 @@ fn count(input: &str, profile: &str, output: &str) {
                 continue;
             };
             let order: Vec<u32> = (0..function.blocks.len() as u32).collect();
-            let parts = function.arrange([&order, &[], &[], &[]], Some(Counters { first, symbol: counter }));
+            let parts = function.arrange([&order, &[], &[], &[]], HOT, Some(Counters { first, symbol: counter }));
             assert!(parts.crossings.is_empty());
             first += function.counter_count() as u64;
             write_code(it.symbol, it.name, it.interface, &parts.code[0], &parts.relocations[0], new);
@@ -315,7 +318,23 @@ fn part_symbol(of: Symbol, part: usize) -> Symbol {
     Symbol { kind: STATIC, more: 0, id }
 }
 
-fn apply(input: &str, profile: &str, output: &str, is_folded: bool, polished: usize) {
+/// Functions that need r14 or r15.
+#[derive(Default)]
+struct Kept {
+    count: usize,
+    names: Vec<String>,
+}
+
+impl Kept {
+    fn add(&mut self, it: &Definition) {
+        self.count += 1;
+        if self.count <= 5 {
+            self.names.push(String::from_utf8_lossy(it.name).to_string());
+        }
+    }
+}
+
+fn apply(input: &str, profile: &str, output: &str, is_folded: bool, polished: usize, thread: Option<i32>) {
     let (file, profile) = (read(input), String::from_utf8(read(profile)).unwrap());
     let object = Object::read(&file);
     let mut wanted: HashMap<(u8, u64), usize> = HashMap::new();
@@ -370,6 +389,8 @@ fn apply(input: &str, profile: &str, output: &str, is_folded: bool, polished: us
     let mut crossings = Vec::new();
     let (mut stale, mut unknown, mut tests, mut functions) = (0, 0, 0, 0);
     let mut sums = polish::Sums::default();
+    let (mut kept, mut copies) = (Kept::default(), 0);
+    let untested = if thread.is_some() { u32::MAX } else { UNTESTED };
     // V8's `V8HeapCompressionSchemeImpl<MainCage>::base()` promises that the low half of this is 0.
     let base = blocks.iter().flatten().find(|it| it.symbol.kind == STATIC && it.name.ends_with(b"::MainCage_base_")).map(|it| it.symbol);
     let statics = blocks.iter().flatten().map(|it| (it.symbol, it.name)).chain(object.imported());
@@ -390,6 +411,7 @@ fn apply(input: &str, profile: &str, output: &str, is_folded: bool, polished: us
         let has_hot = !line.hot.is_empty();
         let Some(mut function) = study_definition(it) else {
             unknown += 1;
+            kept.add(it);
             let (symbol, name, interface) = (it.symbol, it.name.to_vec(), it.interface);
             let (region, rank) = if has_hot { (0, number) } else { (2, line.rank) };
             regions[region].push((rank, Placed { symbol, name, interface, code: code.to_vec(), relocations: relocations.clone(), before, place: 0 }));
@@ -407,14 +429,20 @@ fn apply(input: &str, profile: &str, output: &str, is_folded: bool, polished: us
             is_placed[*number as usize] = true;
         }
         let rest: Vec<u32> = all.iter().copied().filter(|it| !is_placed[*it as usize]).collect();
-        tests += function.drop_tests();
+        tests += function.drop_tests(untested);
         if number == polished && number > 0 {
             eprintln!("layout: number {number} is {}", String::from_utf8_lossy(it.name));
         }
         if number < polished {
             polish::polish(&mut function, base, &words, &mut sums);
         }
-        let parts = function.arrange([hot, &[], warm, &rest], None);
+        if let Some(thread) = thread {
+            match free::free(&mut function, thread) {
+                Some(count) => copies += count,
+                None => kept.add(it),
+            }
+        }
+        let parts = function.arrange([hot, &[], warm, &rest], DATA, None);
         let first = if has_hot { HOT } else { WARM };
         let mut places = [None; PARTS];
         for (part, (code, relocations)) in parts.code.into_iter().zip(parts.relocations).enumerate() {
@@ -484,20 +512,49 @@ fn apply(input: &str, profile: &str, output: &str, is_folded: bool, polished: us
             symbols.push(it.symbol);
         }
     }
+    let first_of_rest = out.len();
+    let mut flag = None;
     for (i, all) in blocks.iter().enumerate() {
-        if moved[i] == 0 {
+        let mut new: Vec<Option<Vec<u8>>> = vec![None; all.len()];
+        if let Some(thread) = thread {
+            for (k, it) in all.iter().enumerate().filter(|it| moved[i] >> it.0 & 1 == 0) {
+                if matches!(it.symbol.kind, FUNCTION | THUNK) && is_code(it) {
+                    match free::free_definition(it, thread) {
+                        Some(freed) => new[k] = freed,
+                        None => kept.add(it),
+                    }
+                } else if it.name.ends_with(free::FLAG) {
+                    flag = Some((i, k));
+                }
+            }
+        }
+        if moved[i] == 0 && new.iter().all(|it| it.is_none()) {
             out.push(sources_of_blocks[i].to_vec());
             continue;
         }
-        let rest: Vec<&[u8]> = all.iter().enumerate().filter(|it| moved[i] >> it.0 & 1 == 0).map(|it| it.1.whole).collect();
-        if !rest.is_empty() {
-            out.push(block_of(&rest));
-        }
+        let rest: Vec<&[u8]> = all.iter().zip(&new).enumerate().filter(|it| moved[i] >> it.0 & 1 == 0).map(|(_, (it, new))| new.as_deref().unwrap_or(it.whole)).collect();
+        out.push(if rest.is_empty() { Vec::new() } else { block_of(&rest) });
     }
+    if let (Some((i, k)), 0) = (flag, kept.count) {
+        assert!(blocks[i].len() == 1 && moved[i] == 0);
+        let mut new = blocks[i][k].whole.to_vec();
+        new[blocks[i][k].data_at] = 2;
+        out[first_of_rest + i] = block_of(&[&new]);
+    }
+    out.retain(|it| !it.is_empty());
     // Each place depends on all those before it, so all of them have to stay.
     out.push(keep_all(symbols.into_iter()));
     write(output, &object.write(&out));
     let [hot, hot_tables, warm, warm_tables, cold] = sizes;
+    if thread.is_some() {
+        eprintln!(
+            "layout: {}, {copies} uses of the thread's register in the code that runs",
+            match (kept.count, flag) {
+                (0, Some(_)) => "machine code calls our functions without stubs".to_string(),
+                (count, _) => format!("machine code calls our functions through stubs, since {count} of them need r14 or r15: {}", kept.names.join(", ")),
+            }
+        );
+    }
     eprintln!(
         "layout: {functions} functions: {hot} bytes hot, {warm} warm, {cold} cold, {} of tables; {stale} have changed since the profile; {unknown} have something that this doesn't know; {tests} tests of \
          the stack are gone; {folded} functions were the same as another ({size} bytes); {} addresses of statics, {} loads, {} masks and {} others went into other \
@@ -526,8 +583,8 @@ fn symbols(file: &[u8]) -> HashMap<&[u8], Vec<u64>> {
     found
 }
 
-fn check(input: &str, program: &str) {
-    let (file, program) = (read(input), read(program));
+fn check(input: &str, path: &str) {
+    let (file, program) = (read(input), read(path));
     let object = Object::read(&file);
     let symbols = symbols(&program);
     let (mut at, mut start, mut count) = (0, None, 0);
@@ -546,6 +603,39 @@ fn check(input: &str, program: &str) {
         count += 1;
     }
     eprintln!("layout: {count} parts of functions are where they should be");
+    let is_free = |it: &Definition| it.name.ends_with(free::FLAG) && it.data.first() == Some(&2);
+    if !blocks.iter().flatten().any(is_free) {
+        return;
+    }
+    // Machine code calls our functions, so r15 is anything in them and in what they call.
+    let mut new = free::Program::new(program.clone());
+    let (mut direct, mut shortened, mut turned) = (HashMap::new(), 0, 0);
+    for (name, addresses) in &symbols {
+        for address in addresses.iter().filter(|_| name.ends_with(b"::adapter")) {
+            if let Some(function) = new.shorten(*address) {
+                shortened += 1;
+                if let (Some(function), [_]) = (function, &addresses[..]) {
+                    direct.insert(*name, (*address, function));
+                }
+            }
+        }
+    }
+    let imported: HashMap<Symbol, (u64, u64)> = object.imported().into_iter().filter_map(|(symbol, name)| Some((symbol, *direct.get(name)?))).collect();
+    let mut at = start.unwrap_or(0);
+    for it in blocks[..last].iter().flatten() {
+        if let Some((code, relocations)) = it.code.as_ref().filter(|it| !it.0.is_empty()) {
+            for call in relocations.iter().filter(|it| it.field == NEAR) {
+                if let Some((adapter, function)) = imported.get(&call.target) {
+                    turned += usize::from(new.turn(at + call.offset as u64, *adapter, *function));
+                }
+            }
+            at += slot(code.len());
+        }
+    }
+    let overflow = symbols.get(&b"_overflow"[..]).expect("no function _overflow")[0];
+    let tests = new.drop_tests(overflow);
+    write(path, &new.bytes);
+    eprintln!("layout: of the linker's adapters for functions of C {shortened} do only what they have to, {turned} calls need none, and {tests} tests of the stack are gone");
 }
 
 fn main() {
@@ -553,14 +643,15 @@ fn main() {
     let words: Vec<&str> = arguments.iter().skip(1).map(|it| it.as_str()).collect();
     let is_there = |option: &str| words.contains(&option);
     let polished = words.iter().find_map(|it| it.strip_prefix("--no-polish")).map_or(usize::MAX, |it| it.strip_prefix('=').map_or(0, |it| it.parse().unwrap()));
-    let rest: Vec<&str> = words.iter().copied().filter(|it| !it.starts_with("--no-")).collect();
+    let thread = words.iter().find_map(|it| it.strip_prefix("--thread=")).map(|it| it.parse().unwrap());
+    let rest: Vec<&str> = words.iter().copied().filter(|it| !it.starts_with("--")).collect();
     match rest[..] {
         ["count", input, profile, output] => count(input, profile, output),
         ["plan", input, profile, counts] => plan(input, profile, counts),
-        ["apply", input, profile, output] => apply(input, profile, output, !is_there("--no-fold"), polished),
+        ["apply", input, profile, output] => apply(input, profile, output, !is_there("--no-fold"), polished, thread),
         ["check", input, program] => check(input, program),
         _ => {
-            eprintln!("usage: layout count|apply [--no-fold] [--no-polish[=NUMBER]] OBJECT PROFILE NEW, layout plan OBJECT PROFILE COUNTS, layout check NEW PROGRAM");
+            eprintln!("usage: layout count|apply [--no-fold] [--no-polish[=NUMBER]] [--thread=DISTANCE] OBJECT PROFILE NEW, layout plan OBJECT PROFILE COUNTS, layout check NEW PROGRAM");
             std::process::exit(2);
         }
     }

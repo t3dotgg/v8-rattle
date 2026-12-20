@@ -383,7 +383,7 @@ impl JsonStringifier {
 
     #[inline(always)]
     pub unsafe fn AppendCharacter(this: *mut Self, c: u8) {
-        if (*this).encoding_ as i32 == String_::ONE_BYTE_ENCODING as i32 {
+        if (*this).encoding_ == String_::ONE_BYTE_ENCODING {
             Self::Append_u8_u8(this, c);
         } else {
             Self::Append_u8_u16(this, c);
@@ -398,7 +398,7 @@ impl JsonStringifier {
             Self::AppendCharacter(this, (*literal)[0] as u8);
             return;
         }
-        if (*this).encoding_ as i32 == String_::ONE_BYTE_ENCODING as i32 && Self::CurrentPartCanFit(this, 3) {
+        if (*this).encoding_ == String_::ONE_BYTE_ENCODING && Self::CurrentPartCanFit(this, 3) {
             let chars = literal as *const u8;
             CopyChars_u8_u8((*this).one_byte_ptr_.add((*this).current_index_), chars, length);
             (*this).current_index_ = (*this).current_index_.wrapping_add(length);
@@ -418,7 +418,7 @@ impl JsonStringifier {
             Self::AppendCharacter(this, (*literal)[0] as u8);
             return;
         }
-        if (*this).encoding_ as i32 == String_::ONE_BYTE_ENCODING as i32 && Self::CurrentPartCanFit(this, 5) {
+        if (*this).encoding_ == String_::ONE_BYTE_ENCODING && Self::CurrentPartCanFit(this, 5) {
             let chars = literal as *const u8;
             CopyChars_u8_u8((*this).one_byte_ptr_.add((*this).current_index_), chars, length);
             (*this).current_index_ = (*this).current_index_.wrapping_add(length);
@@ -438,7 +438,7 @@ impl JsonStringifier {
             Self::AppendCharacter(this, (*literal)[0] as u8);
             return;
         }
-        if (*this).encoding_ as i32 == String_::ONE_BYTE_ENCODING as i32 && Self::CurrentPartCanFit(this, 6) {
+        if (*this).encoding_ == String_::ONE_BYTE_ENCODING && Self::CurrentPartCanFit(this, 6) {
             let chars = literal as *const u8;
             CopyChars_u8_u8((*this).one_byte_ptr_.add((*this).current_index_), chars, length);
             (*this).current_index_ = (*this).current_index_.wrapping_add(length);
@@ -452,7 +452,7 @@ impl JsonStringifier {
 
     #[inline(always)]
     pub unsafe fn AppendCString_i8(this: *mut Self, mut s: *const i8) {
-        if (*this).encoding_ as i32 == String_::ONE_BYTE_ENCODING as i32 {
+        if (*this).encoding_ == String_::ONE_BYTE_ENCODING {
             while *s != 0 {
                 Self::Append_i8_u8(this, *s);
                 s = s.add(1);
@@ -467,7 +467,7 @@ impl JsonStringifier {
 
     #[inline(always)]
     pub unsafe fn AppendCString_u16(this: *mut Self, mut s: *const u16) {
-        if (*this).encoding_ as i32 == String_::ONE_BYTE_ENCODING as i32 {
+        if (*this).encoding_ == String_::ONE_BYTE_ENCODING {
             while *s != 0 {
                 Self::Append_u16_u8(this, *s);
                 s = s.add(1);
@@ -482,7 +482,7 @@ impl JsonStringifier {
 
     #[inline(always)]
     pub unsafe fn AppendString_i8(this: *mut Self, s: string_view) {
-        if (*this).encoding_ as i32 == String_::ONE_BYTE_ENCODING as i32 {
+        if (*this).encoding_ == String_::ONE_BYTE_ENCODING {
             for c in rt::values(s.__Cr_begin_const_61e5c().__i_, s.__Cr_end_const_25be7().__i_) {
                 Self::Append_i8_u8(this, c);
             }
@@ -515,7 +515,7 @@ impl JsonStringifier {
         length: usize,
         no_gc: *const DisallowGarbageCollection,
     ) {
-        if (*this).encoding_ as i32 == String_::ONE_BYTE_ENCODING as i32 {
+        if (*this).encoding_ == String_::ONE_BYTE_ENCODING {
             if String_::IsOneByteRepresentationUnderneath(string) {
                 CopyChars_u8_u8(
                     (*this).one_byte_ptr_.add((*this).current_index_),
@@ -550,7 +550,7 @@ impl JsonStringifier {
     pub unsafe fn AppendString(this: *mut Self, string_handle: Handle_String_) {
         let no_gc = DisallowGarbageCollection::new();
         let string: Tagged_String_ = string_handle.op_deref();
-        let representation_ok: bool = (*this).encoding_ as i32 == String_::TWO_BYTE_ENCODING as i32
+        let representation_ok: bool = (*this).encoding_ == String_::TWO_BYTE_ENCODING
             || (String_::IsFlat(string.op_arrow()) && String_::IsOneByteRepresentationUnderneath(string));
         if representation_ok {
             let length = String_::length(string.op_arrow()) as usize;
@@ -568,7 +568,7 @@ impl JsonStringifier {
 
     #[inline]
     pub unsafe fn AppendSubstringByCopy_u8(this: *mut Self, src: *const u8, count: usize) {
-        if (*this).encoding_ as i32 == String_::ONE_BYTE_ENCODING as i32 {
+        if (*this).encoding_ == String_::ONE_BYTE_ENCODING {
             if size_of::<u8>() == 1 {
                 CopyChars_u8_u8((*this).one_byte_ptr_.add((*this).current_index_), src, count);
             } else {
@@ -591,7 +591,7 @@ impl JsonStringifier {
 
     #[inline]
     pub unsafe fn AppendSubstringByCopy_u16(this: *mut Self, src: *const u16, count: usize) {
-        if (*this).encoding_ as i32 == String_::ONE_BYTE_ENCODING as i32 {
+        if (*this).encoding_ == String_::ONE_BYTE_ENCODING {
             if size_of::<u16>() == 1 {
                 CopyChars_u16_u8((*this).one_byte_ptr_.add((*this).current_index_), src, count);
             } else {
@@ -1138,17 +1138,17 @@ impl JsonStringifier {
             return MaybeDirectHandle_Object::new();
         }
         let mut result = Self::SerializeObject(this, object);
-        if result as i32 == Self::NEED_STACK as i32 {
+        if result == Self::NEED_STACK {
             (*this).indent_ = 0;
             (*this).current_index_ = 0;
             result = Self::SerializeObject(this, object);
         }
-        if result as i32 == Self::UNCHANGED as i32 {
+        if result == Self::UNCHANGED {
             return MaybeDirectHandle_Object::new_Undefined(FactoryBase_Factory::undefined_value(
                 Self::factory(this) as *mut FactoryBase_Factory
             ));
         }
-        if result as i32 == Self::SUCCESS as i32 {
+        if result == Self::SUCCESS {
             if (*this).overflowed_ || (*this).current_index_ > String_::kMaxLength as usize {
                 let isolate__ = (*this).isolate_;
                 Isolate::Throw(
@@ -1159,7 +1159,7 @@ impl JsonStringifier {
                 );
                 return MaybeDirectHandle_Object::new_NullMaybeType(kNullMaybe);
             }
-            if (*this).encoding_ as i32 == String_::ONE_BYTE_ENCODING as i32 {
+            if (*this).encoding_ == String_::ONE_BYTE_ENCODING {
                 return MaybeDirectHandle_Object::new_String_(
                     FactoryBase_Factory::NewStringFromOneByte(
                         Isolate::factory((*this).isolate_) as *mut FactoryBase_Factory,
@@ -2187,7 +2187,7 @@ impl JsonStringifier {
             return Self::SUCCESS;
         }
         let stack_push = Self::StackPush(this, Handle_Object::new_JSArray(object), key);
-        if stack_push as i32 != Self::SUCCESS as i32 {
+        if stack_push != Self::SUCCESS {
             return stack_push;
         }
         Self::AppendCharacter(this, b'[');
@@ -2217,7 +2217,7 @@ impl JsonStringifier {
                 _ => {}
             }
         }
-        if result as i32 == Self::UNCHANGED as i32 {
+        if result == Self::UNCHANGED {
             // Slow path for non-fast elements and fall-back in edge cases.
             result = Self::SerializeArrayLikeSlow(
                 this,
@@ -2226,7 +2226,7 @@ impl JsonStringifier {
                 length,
             );
         }
-        if result as i32 != Self::SUCCESS as i32 {
+        if result != Self::SUCCESS {
             return result;
         }
         Self::Unindent(this);
@@ -2262,7 +2262,7 @@ impl JsonStringifier {
                     array.op_deref(),
                     bailout_on_hole,
                 );
-                if result as i32 != Self::SUCCESS as i32 {
+                if result != Self::SUCCESS {
                     *slow_path_index = i;
                     return result;
                 }
@@ -2309,7 +2309,7 @@ impl JsonStringifier {
                     array.op_deref(),
                     bailout_on_hole,
                 );
-                if result as i32 != Self::SUCCESS as i32 {
+                if result != Self::SUCCESS {
                     *slow_path_index = i;
                     return result;
                 }
@@ -2470,9 +2470,9 @@ impl JsonStringifier {
                     ),
                     i as i32,
                 );
-                if result as i32 == Self::UNCHANGED as i32 {
+                if result == Self::UNCHANGED {
                     Self::AppendCStringLiteral_5(this, c"null".as_ptr() as *const [i8; 5]);
-                } else if result as i32 != Self::SUCCESS as i32 {
+                } else if result != Self::SUCCESS {
                     return result;
                 }
                 should_check_treat_hole_as_undefined = true;
@@ -2535,9 +2535,9 @@ impl JsonStringifier {
                     ),
                     i as i32,
                 );
-                if result as i32 == Self::UNCHANGED as i32 {
+                if result == Self::UNCHANGED {
                     Self::AppendCStringLiteral_5(this, c"null".as_ptr() as *const [i8; 5]);
-                } else if result as i32 != Self::SUCCESS as i32 {
+                } else if result != Self::SUCCESS {
                     return result;
                 }
             }
@@ -2664,10 +2664,10 @@ impl JsonStringifier {
                 Cast_JSAny_Object_Handle(element, SourceLocation::CurrentIfDebug()),
                 i as i32,
             );
-            if result as i32 == Self::SUCCESS as i32 {
+            if result == Self::SUCCESS {
                 continue;
             }
-            if result as i32 == Self::UNCHANGED as i32 {
+            if result == Self::UNCHANGED {
                 // Detect overflow sooner for large sparse arrays.
                 if (*this).overflowed_ {
                     Isolate::Throw(
@@ -2704,11 +2704,11 @@ impl JsonStringifier {
                 return Self::NEED_STACK;
             }
             let stack_push = Self::StackPush(this, Handle_Object::new_JSObject(object), key);
-            if stack_push as i32 != Self::SUCCESS as i32 {
+            if stack_push != Self::SUCCESS {
                 return stack_push;
             }
             let result = Self::SerializeJSReceiverSlow(this, DirectHandle_JSReceiver::new_JSObject(object));
-            if result as i32 != Self::SUCCESS as i32 {
+            if result != Self::SUCCESS {
                 return result;
             }
             Self::StackPop(this);
@@ -2723,7 +2723,7 @@ impl JsonStringifier {
             return Self::SUCCESS;
         }
         let stack_push = Self::StackPush(this, Handle_Object::new_JSObject(object), key);
-        if stack_push as i32 != Self::SUCCESS as i32 {
+        if stack_push != Self::SUCCESS {
             return stack_push;
         }
         Self::AppendCharacter(this, b'{');
@@ -2832,10 +2832,10 @@ impl JsonStringifier {
                     }
                 }
                 let result = Self::SerializeProperty(this, property, comma, key_name);
-                if !comma && result as i32 == Self::SUCCESS as i32 {
+                if !comma && result == Self::SUCCESS {
                     comma = true;
                 }
-                if result as i32 == Self::EXCEPTION as i32 || result as i32 == Self::NEED_STACK as i32 {
+                if result == Self::EXCEPTION || result == Self::NEED_STACK {
                     return result;
                 }
             }
@@ -2900,10 +2900,10 @@ impl JsonStringifier {
                 comma,
                 key,
             );
-            if !comma && result as i32 == Self::SUCCESS as i32 {
+            if !comma && result == Self::SUCCESS {
                 comma = true;
             }
-            if result as i32 == Self::EXCEPTION as i32 || result as i32 == Self::NEED_STACK as i32 {
+            if result == Self::EXCEPTION || result == Self::NEED_STACK {
                 return result;
             }
         }
@@ -2922,7 +2922,7 @@ impl JsonStringifier {
     ) -> JsonStringifier_Result_ {
         let _scope = rt::scoped(HandleScope::new((*this).isolate_));
         let stack_push = Self::StackPush(this, Handle_Object::new_JSProxy(object), key);
-        if stack_push as i32 != Self::SUCCESS as i32 {
+        if stack_push != Self::SUCCESS {
             return stack_push;
         }
         let is_array = Object::IsArray(DirectHandle_Object::new_JSProxy(object));
@@ -2958,7 +2958,7 @@ impl JsonStringifier {
             Self::AppendCharacter(this, b'[');
             Self::Indent(this);
             let result = Self::SerializeArrayLikeSlow(this, DirectHandle_JSReceiver::new_JSProxy(object), 0, length);
-            if result as i32 != Self::SUCCESS as i32 {
+            if result != Self::SUCCESS {
                 return result;
             }
             Self::Unindent(this);
@@ -2968,7 +2968,7 @@ impl JsonStringifier {
             Self::AppendCharacter(this, b']');
         } else {
             let result = Self::SerializeJSReceiverSlow(this, DirectHandle_JSReceiver::new_JSProxy(object));
-            if result as i32 != Self::SUCCESS as i32 {
+            if result != Self::SUCCESS {
                 return result;
             }
         }
@@ -3691,7 +3691,7 @@ impl JsonStringifier {
         Self::Separator(this, !deferred_comma);
         let string_key = Cast_String__Object_Handle(deferred_key, SourceLocation::CurrentIfDebug());
         let no_gc = DisallowGarbageCollection::new();
-        let wrote_simple: bool = if (*this).encoding_ as i32 == String_::ONE_BYTE_ENCODING as i32 {
+        let wrote_simple: bool = if (*this).encoding_ == String_::ONE_BYTE_ENCODING {
             Self::TrySerializeSimplePropertyKey_u8(this, string_key.op_deref(), &raw const no_gc)
         } else {
             Self::TrySerializeSimplePropertyKey_u16(this, string_key.op_deref(), &raw const no_gc)
@@ -3712,7 +3712,7 @@ impl JsonStringifier {
         object = String_::Flatten_String__Handle((*this).isolate_, object, allocation_type::kYoung);
         let no_gc = DisallowGarbageCollection::new();
         let string: Tagged_String_ = object.op_deref();
-        if (*this).encoding_ as i32 == String_::ONE_BYTE_ENCODING as i32 {
+        if (*this).encoding_ == String_::ONE_BYTE_ENCODING {
             if String_::IsOneByteRepresentationUnderneath(string) {
                 return Self::SerializeString__u8_u8_0(this, string, &raw const no_gc);
             } else {
@@ -3730,7 +3730,7 @@ impl JsonStringifier {
         object = String_::Flatten_String__Handle((*this).isolate_, object, allocation_type::kYoung);
         let no_gc = DisallowGarbageCollection::new();
         let string: Tagged_String_ = object.op_deref();
-        if (*this).encoding_ as i32 == String_::ONE_BYTE_ENCODING as i32 {
+        if (*this).encoding_ == String_::ONE_BYTE_ENCODING {
             if String_::IsOneByteRepresentationUnderneath(string) {
                 return Self::SerializeString__u8_u8_1(this, string, &raw const no_gc);
             } else {
@@ -3753,7 +3753,7 @@ impl JsonStringifier {
             return;
         }
         (*this).part_length_ = (*this).part_length_.wrapping_mul(Self::kPartLengthGrowthFactor);
-        if (*this).encoding_ as i32 == String_::ONE_BYTE_ENCODING as i32 {
+        if (*this).encoding_ == String_::ONE_BYTE_ENCODING {
             let tmp_ptr = rt::operator_new(rt::array_size::<u8>((*this).part_length_, 0)) as *mut u8;
             rt::memcpy(tmp_ptr as *mut rt::c_void, (*this).one_byte_ptr_ as *const rt::c_void, (*this).current_index_);
             if (*this).one_byte_ptr_ != &raw mut (*this).one_byte_array_ as *mut u8 {
@@ -5769,7 +5769,7 @@ pub unsafe fn GetBuiltin(isolate: *mut Isolate, obj: Tagged_JSObject, name: Dire
     if !LookupIterator::IsFound(&raw const it) {
         return builtin::NoBuiltinId;
     }
-    if LookupIterator::state(&raw const it) as i32 != LookupIterator::DATA as i32 {
+    if LookupIterator::state(&raw const it) != LookupIterator::DATA {
         return builtin::NoBuiltinId;
     }
     let fun = DirectHandle_Object::new_Object(LookupIterator::GetDataValue(&raw const it, AllowAllocation::new(false)));
@@ -5850,7 +5850,7 @@ impl FastJsonStringifier_u8 {
                         FastJsonStringifier_u8_SerializeJSPrimitiveWrapper_Lambda_2764 { _empty: 0 },
                     ),
                 );
-                if result as i32 != UNDEFINED as i32 {
+                if result != UNDEFINED {
                     return result;
                 }
             }
@@ -5957,7 +5957,7 @@ impl FastJsonStringifier_u16 {
                         FastJsonStringifier_u16_SerializeJSPrimitiveWrapper_Lambda_2764 { _empty: 0 },
                     ),
                 );
-                if result as i32 != UNDEFINED as i32 {
+                if result != UNDEFINED {
                     return result;
                 }
             }
@@ -7189,7 +7189,7 @@ impl FastJsonStringifier_u8 {
                     i,
                     length,
                 );
-                if result as i32 != SUCCESS as i32 {
+                if result != SUCCESS {
                     return result;
                 }
                 i = i.wrapping_add(1);
@@ -7231,7 +7231,7 @@ impl FastJsonStringifier_u8 {
                     i,
                     length,
                 );
-                if result as i32 != SUCCESS as i32 {
+                if result != SUCCESS {
                     return result;
                 }
                 i = i.wrapping_add(1);
@@ -7273,7 +7273,7 @@ impl FastJsonStringifier_u8 {
                     i,
                     length,
                 );
-                if result as i32 != SUCCESS as i32 {
+                if result != SUCCESS {
                     return result;
                 }
                 i = i.wrapping_add(1);
@@ -7315,7 +7315,7 @@ impl FastJsonStringifier_u8 {
                     i,
                     length,
                 );
-                if result as i32 != SUCCESS as i32 {
+                if result != SUCCESS {
                     return result;
                 }
                 i = i.wrapping_add(1);
@@ -7357,7 +7357,7 @@ impl FastJsonStringifier_u8 {
                     i,
                     length,
                 );
-                if result as i32 != SUCCESS as i32 {
+                if result != SUCCESS {
                     return result;
                 }
                 i = i.wrapping_add(1);
@@ -7399,7 +7399,7 @@ impl FastJsonStringifier_u8 {
                     i,
                     length,
                 );
-                if result as i32 != SUCCESS as i32 {
+                if result != SUCCESS {
                     return result;
                 }
                 i = i.wrapping_add(1);
@@ -7443,7 +7443,7 @@ impl FastJsonStringifier_u16 {
                     i,
                     length,
                 );
-                if result as i32 != SUCCESS as i32 {
+                if result != SUCCESS {
                     return result;
                 }
                 i = i.wrapping_add(1);
@@ -7485,7 +7485,7 @@ impl FastJsonStringifier_u16 {
                     i,
                     length,
                 );
-                if result as i32 != SUCCESS as i32 {
+                if result != SUCCESS {
                     return result;
                 }
                 i = i.wrapping_add(1);
@@ -7527,7 +7527,7 @@ impl FastJsonStringifier_u16 {
                     i,
                     length,
                 );
-                if result as i32 != SUCCESS as i32 {
+                if result != SUCCESS {
                     return result;
                 }
                 i = i.wrapping_add(1);
@@ -7569,7 +7569,7 @@ impl FastJsonStringifier_u16 {
                     i,
                     length,
                 );
-                if result as i32 != SUCCESS as i32 {
+                if result != SUCCESS {
                     return result;
                 }
                 i = i.wrapping_add(1);
@@ -7611,7 +7611,7 @@ impl FastJsonStringifier_u16 {
                     i,
                     length,
                 );
-                if result as i32 != SUCCESS as i32 {
+                if result != SUCCESS {
                     return result;
                 }
                 i = i.wrapping_add(1);
@@ -7653,7 +7653,7 @@ impl FastJsonStringifier_u16 {
                     i,
                     length,
                 );
-                if result as i32 != SUCCESS as i32 {
+                if result != SUCCESS {
                     return result;
                 }
                 i = i.wrapping_add(1);
@@ -7693,7 +7693,7 @@ impl FastJsonStringifier_u8 {
                 i,
                 length,
             );
-            if result as i32 != SUCCESS as i32 {
+            if result != SUCCESS {
                 return result;
             }
         }
@@ -7715,7 +7715,7 @@ impl FastJsonStringifier_u8 {
                 i,
                 length,
             );
-            if result as i32 != SUCCESS as i32 {
+            if result != SUCCESS {
                 return result;
             }
         }
@@ -7737,7 +7737,7 @@ impl FastJsonStringifier_u8 {
                 i,
                 length,
             );
-            if result as i32 != SUCCESS as i32 {
+            if result != SUCCESS {
                 return result;
             }
         }
@@ -7759,7 +7759,7 @@ impl FastJsonStringifier_u8 {
                 i,
                 length,
             );
-            if result as i32 != SUCCESS as i32 {
+            if result != SUCCESS {
                 return result;
             }
         }
@@ -7781,7 +7781,7 @@ impl FastJsonStringifier_u8 {
                 i,
                 length,
             );
-            if result as i32 != SUCCESS as i32 {
+            if result != SUCCESS {
                 return result;
             }
         }
@@ -7803,7 +7803,7 @@ impl FastJsonStringifier_u8 {
                 i,
                 length,
             );
-            if result as i32 != SUCCESS as i32 {
+            if result != SUCCESS {
                 return result;
             }
         }
@@ -7827,7 +7827,7 @@ impl FastJsonStringifier_u16 {
                 i,
                 length,
             );
-            if result as i32 != SUCCESS as i32 {
+            if result != SUCCESS {
                 return result;
             }
         }
@@ -7849,7 +7849,7 @@ impl FastJsonStringifier_u16 {
                 i,
                 length,
             );
-            if result as i32 != SUCCESS as i32 {
+            if result != SUCCESS {
                 return result;
             }
         }
@@ -7871,7 +7871,7 @@ impl FastJsonStringifier_u16 {
                 i,
                 length,
             );
-            if result as i32 != SUCCESS as i32 {
+            if result != SUCCESS {
                 return result;
             }
         }
@@ -7893,7 +7893,7 @@ impl FastJsonStringifier_u16 {
                 i,
                 length,
             );
-            if result as i32 != SUCCESS as i32 {
+            if result != SUCCESS {
                 return result;
             }
         }
@@ -7915,7 +7915,7 @@ impl FastJsonStringifier_u16 {
                 i,
                 length,
             );
-            if result as i32 != SUCCESS as i32 {
+            if result != SUCCESS {
                 return result;
             }
         }
@@ -7937,7 +7937,7 @@ impl FastJsonStringifier_u16 {
                 i,
                 length,
             );
-            if result as i32 != SUCCESS as i32 {
+            if result != SUCCESS {
                 return result;
             }
         }
@@ -8039,14 +8039,14 @@ impl FastJsonStringifier_u8 {
                         length,
                     ),
                 );
-                if result as i32 == JS_OBJECT as i32 {
+                if result == JS_OBJECT {
                     let no_gc = DisallowGarbageCollection::new();
                     let obj_result = Self::SerializeJSObject(
                         this,
                         Cast_JSObject_JSAny_Tagged(obj, SourceLocation::CurrentIfDebug()),
                         &raw const no_gc,
                     );
-                    if obj_result as i32 == SUCCESS as i32 {
+                    if obj_result == SUCCESS {
                         SmallVector_ContinuationRecord_16::pop_back(&raw mut (*this).stack_, 1);
                     }
                     return obj_result;
@@ -8253,14 +8253,14 @@ impl FastJsonStringifier_u8 {
                         length,
                     ),
                 );
-                if result as i32 == JS_OBJECT as i32 {
+                if result == JS_OBJECT {
                     let no_gc = DisallowGarbageCollection::new();
                     let obj_result = Self::SerializeJSObject(
                         this,
                         Cast_JSObject_JSAny_Tagged(obj, SourceLocation::CurrentIfDebug()),
                         &raw const no_gc,
                     );
-                    if obj_result as i32 == SUCCESS as i32 {
+                    if obj_result == SUCCESS {
                         SmallVector_ContinuationRecord_16::pop_back(&raw mut (*this).stack_, 1);
                     }
                     return obj_result;
@@ -8457,14 +8457,14 @@ impl FastJsonStringifier_u16 {
                         length,
                     ),
                 );
-                if result as i32 == JS_OBJECT as i32 {
+                if result == JS_OBJECT {
                     let no_gc = DisallowGarbageCollection::new();
                     let obj_result = Self::SerializeJSObject(
                         this,
                         Cast_JSObject_JSAny_Tagged(obj, SourceLocation::CurrentIfDebug()),
                         &raw const no_gc,
                     );
-                    if obj_result as i32 == SUCCESS as i32 {
+                    if obj_result == SUCCESS {
                         SmallVector_ContinuationRecord_16::pop_back(&raw mut (*this).stack_, 1);
                     }
                     return obj_result;
@@ -8647,14 +8647,14 @@ impl FastJsonStringifier_u16 {
                         length,
                     ),
                 );
-                if result as i32 == JS_OBJECT as i32 {
+                if result == JS_OBJECT {
                     let no_gc = DisallowGarbageCollection::new();
                     let obj_result = Self::SerializeJSObject(
                         this,
                         Cast_JSObject_JSAny_Tagged(obj, SourceLocation::CurrentIfDebug()),
                         &raw const no_gc,
                     );
-                    if obj_result as i32 == SUCCESS as i32 {
+                    if obj_result == SUCCESS {
                         SmallVector_ContinuationRecord_16::pop_back(&raw mut (*this).stack_, 1);
                     }
                     return obj_result;
@@ -8768,7 +8768,7 @@ impl FastJsonStringifier_u16 {
         SmallVector_ContinuationRecord_16::op_assign(&raw mut (*this).stack_, &raw const (*old_stringifier).stack_);
         let mut cont = *SmallVector_ContinuationRecord_16::back(&raw mut (*this).stack_);
         SmallVector_ContinuationRecord_16::pop_back(&raw mut (*this).stack_, 1);
-        if ContinuationRecord::type_(&raw const cont) as i32 == ContinuationRecord::kObjectKey as i32 {
+        if ContinuationRecord::type_(&raw const cont) == ContinuationRecord::kObjectKey {
             // Serializing an object key caused an encoding change.
             let key_result = Self::SerializeObjectKey_0(
                 this,
@@ -8782,11 +8782,11 @@ impl FastJsonStringifier_u16 {
             cont = *SmallVector_ContinuationRecord_16::back(&raw mut (*this).stack_);
             SmallVector_ContinuationRecord_16::pop_back(&raw mut (*this).stack_, 1);
         }
-        if ContinuationRecord::type_(&raw const cont) as i32 == ContinuationRecord::kSimpleObject as i32 {
+        if ContinuationRecord::type_(&raw const cont) == ContinuationRecord::kSimpleObject {
             // TrySerializeSimpleObject won't trigger GCs. See DisableGCMole scopes in
             // SerializeJSPrimitiveWrapper for explanation.
             let result = Self::TrySerializeSimpleObject(this, ContinuationRecord::simple_object(&raw const cont));
-            if result as i32 != SUCCESS as i32 {
+            if result != SUCCESS {
                 return result;
             }
             // Early return if a top-level string triggered the encoding change.
@@ -8847,14 +8847,14 @@ impl FastJsonStringifier_u8 {
         // SerializeJSPrimitiveWrapper for explanation.
         // Serialize object.
         let result = Self::TrySerializeSimpleObject(this, object);
-        if result as i32 == CHANGE_ENCODING as i32 {
+        if result == CHANGE_ENCODING {
             SmallVector_ContinuationRecord_16::push_back(
                 &raw mut (*this).stack_,
                 ContinuationRecord::ForSimpleObject(object),
             );
             return result;
         }
-        if result as i32 != JS_OBJECT as i32 && result as i32 != JS_ARRAY as i32 {
+        if result != JS_OBJECT && result != JS_ARRAY {
             return result;
         }
         Self::SerializeObject_ContinuationRecord(this, ContinuationRecord::ForJSAny(object, result), no_gc)
@@ -8872,7 +8872,7 @@ impl FastJsonStringifier_u8 {
             interrupt_budget = interrupt_budget.wrapping_sub(1);
             if interrupt_budget == 0 {
                 result = Self::HandleInterruptAndCheckCycle(this);
-                if result as i32 != SUCCESS as i32 {
+                if result != SUCCESS {
                     return result;
                 }
                 interrupt_budget = Self::kGlobalInterruptBudget;
@@ -8984,7 +8984,7 @@ impl FastJsonStringifier_u16 {
             interrupt_budget = interrupt_budget.wrapping_sub(1);
             if interrupt_budget == 0 {
                 result = Self::HandleInterruptAndCheckCycle(this);
-                if result as i32 != SUCCESS as i32 {
+                if result != SUCCESS {
                     return result;
                 }
                 interrupt_budget = Self::kGlobalInterruptBudget;
@@ -9140,8 +9140,8 @@ impl FastJsonStringifier_u8 {
         while (i as usize) < SmallVector_ContinuationRecord_16::size(&raw const (*this).stack_) {
             'next: {
                 let rec = *SmallVector_ContinuationRecord_16::op_index(&raw mut (*this).stack_, i as usize);
-                if ContinuationRecord::type_(&raw const rec) as i32 == ContinuationRecord::kObjectKey as i32
-                    || ContinuationRecord::type_(&raw const rec) as i32 == ContinuationRecord::kSimpleObject as i32
+                if ContinuationRecord::type_(&raw const rec) == ContinuationRecord::kObjectKey
+                    || ContinuationRecord::type_(&raw const rec) == ContinuationRecord::kSimpleObject
                 {
                     break 'next;
                 }
@@ -9169,8 +9169,8 @@ impl FastJsonStringifier_u16 {
         while (i as usize) < SmallVector_ContinuationRecord_16::size(&raw const (*this).stack_) {
             'next: {
                 let rec = *SmallVector_ContinuationRecord_16::op_index(&raw mut (*this).stack_, i as usize);
-                if ContinuationRecord::type_(&raw const rec) as i32 == ContinuationRecord::kObjectKey as i32
-                    || ContinuationRecord::type_(&raw const rec) as i32 == ContinuationRecord::kSimpleObject as i32
+                if ContinuationRecord::type_(&raw const rec) == ContinuationRecord::kObjectKey
+                    || ContinuationRecord::type_(&raw const rec) == ContinuationRecord::kSimpleObject
                 {
                     break 'next;
                 }
@@ -9787,7 +9787,7 @@ pub unsafe fn FastJsonStringify(mut isolate: *mut Isolate, object: Handle_JSAny)
     let _two_byte_stringifier = rt::guard(two_byte_stringifier);
     let mut result = FastJsonStringifier_u8::SerializeObject(one_byte_stringifier, object.op_deref(), &raw const no_gc);
     let mut result_is_one_byte: bool = true;
-    if result as i32 == CHANGE_ENCODING as i32 {
+    if result == CHANGE_ENCODING {
         optional_FastJsonStringifier_u16::emplace_Isolate_ptr_ref_0(two_byte_stringifier, &raw mut isolate);
         result = FastJsonStringifier_u16::ResumeFrom_u8(
             optional_FastJsonStringifier_u16::op_arrow(two_byte_stringifier),
@@ -9796,7 +9796,7 @@ pub unsafe fn FastJsonStringify(mut isolate: *mut Isolate, object: Handle_JSAny)
         );
         result_is_one_byte = false;
     }
-    if result as i32 == SUCCESS as i32 {
+    if result == SUCCESS {
         if result_is_one_byte {
             let length = FastJsonStringifier_u8::ResultLength(one_byte_stringifier);
             let mut ret_ = DirectHandle_SeqOneByteString::new();
@@ -9861,11 +9861,11 @@ pub unsafe fn FastJsonStringify(mut isolate: *mut Isolate, object: Handle_JSAny)
             );
             return MaybeDirectHandle_Object::new_SeqTwoByteString(ret_);
         }
-    } else if result as i32 == UNDEFINED as i32 {
+    } else if result == UNDEFINED {
         return MaybeDirectHandle_Object::new_Undefined(FactoryBase_Factory::undefined_value(
             Isolate::factory(isolate) as *mut FactoryBase_Factory,
         ));
-    } else if result as i32 == SLOW_PATH as i32 {
+    } else if result == SLOW_PATH {
         // TODO(pthier): Resume instead of restarting.
         rt::large!(stringifier, JsonStringifier);
         JsonStringifier::ctor(stringifier, isolate);

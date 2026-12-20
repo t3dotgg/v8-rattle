@@ -33421,7 +33421,7 @@ impl LoadDoubleDataViewElement {
         let data_pointer = ToRegister(Self::DataPointerInput(this));
         let index = ToRegister(Self::IndexInput(this));
         let result_reg = ToDoubleRegister_ValueLocation_ref(Node::result(&raw mut (*this).base.base.base.base.base));
-        if Self::external_array_type(this) as i32 == kExternalFloat64Array as i32 {
+        if Self::external_array_type(this) == kExternalFloat64Array {
             if Self::IsIsLittleEndianInputConstant(this) {
                 if FromConstantToBool_MaglevAssembler_ptr(masm, Self::IsLittleEndianInput(this).node()) != false {
                     MaglevAssembler::LoadUnalignedFloat64(masm, result_reg, data_pointer, index);
@@ -33496,7 +33496,7 @@ impl StoreDoubleDataViewElement {
         let data_pointer = ToRegister(Self::DataPointerInput(this));
         let index = ToRegister(Self::IndexInput(this));
         let value = ToDoubleRegister(Self::ValueInput(this));
-        if Self::external_array_type(this) as i32 == kExternalFloat64Array as i32 {
+        if Self::external_array_type(this) == kExternalFloat64Array {
             if Self::IsIsLittleEndianInputConstant(this) {
                 if FromConstantToBool_MaglevAssembler_ptr(masm, Self::IsLittleEndianInput(this).node()) != false {
                     MaglevAssembler::StoreUnalignedFloat64(masm, data_pointer, index, value);
@@ -36618,7 +36618,7 @@ impl BuiltinStringPrototypeCharCodeOrCodePointAt {
         // input cannot alias with output. We can then remove the second scratch.
         NodeBase::set_temporaries_needed(
             &raw mut (*this).base.base.base.base.base.base,
-            if Self::mode(this) as i32 == Self::kCodePointAt as i32 { 2i32 } else { 1i32 } as u8,
+            if Self::mode(this) == Self::kCodePointAt { 2i32 } else { 1i32 } as u8,
         );
     }
 
@@ -36630,7 +36630,7 @@ impl BuiltinStringPrototypeCharCodeOrCodePointAt {
             &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
         );
         let mut scratch2 = RegisterBase_Register_16::no_reg();
-        if Self::mode(this) as i32 == Self::kCodePointAt as i32 {
+        if Self::mode(this) == Self::kCodePointAt {
             scratch2 = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Acquire(
                 &raw mut temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             );
@@ -37505,7 +37505,7 @@ impl ToString {
         MaglevAssembler::JumpIfSmi(masm, value, &raw mut call_builtin, Label::kNear);
         MaglevAssembler::JumpIfString(masm, value, &raw mut done, Label::kNear);
         Assembler::bind(masm as *mut Assembler, &raw mut call_builtin);
-        if Self::mode(this) as i32 == Self::kConvertSymbol as i32 {
+        if Self::mode(this) == Self::kConvertSymbol {
             MaglevAssembler::CallBuiltin_1052_Input_Input(
                 masm,
                 &mut Self::ContextInput(this),
@@ -148246,7 +148246,7 @@ impl PropertyKey {
     pub unsafe fn type_(self) -> PropertyKey_Type { (self.data_ & Self::kTypeMask as usize) as PropertyKey_Type }
 
     #[inline]
-    pub unsafe fn is_none(self) -> bool { self.type_() as i32 == Self::kNone as i32 }
+    pub unsafe fn is_none(self) -> bool { self.type_() == Self::kNone }
 
     #[inline]
     pub unsafe fn data(self) -> usize { self.data_ }
@@ -152728,9 +152728,7 @@ impl CallKnownApiFunction {
     }
 
     #[inline]
-    pub unsafe fn inline_builtin(this: *const Self) -> bool {
-        Self::mode(this) as i32 == Self::kNoProfilingInlined as i32
-    }
+    pub unsafe fn inline_builtin(this: *const Self) -> bool { Self::mode(this) == Self::kNoProfilingInlined }
 }
 
 impl ValueNode {

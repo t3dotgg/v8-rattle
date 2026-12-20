@@ -25,7 +25,7 @@ pub unsafe fn GetKind(move_: *const InstructionOperand) -> MoveOperandKind {
         return kConstant;
     }
     let loc_op = LocationOperand::cast_InstructionOperand_ref(move_);
-    if loc_op.location_kind() as i32 != LocationOperand::REGISTER as i32 {
+    if loc_op.location_kind() != LocationOperand::REGISTER {
         return kStack;
     }
     if IsFloatingPoint(loc_op.representation()) { kFpReg } else { kGpReg }

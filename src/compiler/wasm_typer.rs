@@ -89,8 +89,7 @@ impl WasmTyper {
             }
             IrOpcode::kPhi => 'switch: {
                 if !AllInputsTyped(node) {
-                    let is_loop_phi: bool =
-                        Node::opcode(NodeProperties::GetControlInput(node, 0)) as i32 == IrOpcode::kLoop as i32;
+                    let is_loop_phi: bool = Node::opcode(NodeProperties::GetControlInput(node, 0)) == IrOpcode::kLoop;
                     // For a merge phi, we need all inputs to be typed.
                     if !is_loop_phi {
                         return Reducer::NoChange();

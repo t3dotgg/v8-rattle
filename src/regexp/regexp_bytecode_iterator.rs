@@ -18,8 +18,7 @@ impl BytecodeIterator {
 
     #[inline]
     pub unsafe fn advance(this: *mut Self) {
-        let v_1 = Self::current_size(this) as i32;
-        (*this).cursor_ = (*this).cursor_.offset(v_1 as isize);
+        (*this).cursor_ = (*this).cursor_.offset(Self::current_size(this) as isize);
     }
 
     #[inline]

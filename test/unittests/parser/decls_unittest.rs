@@ -301,7 +301,7 @@ impl DeclarationContext {
             )),
             std::ptr::null_mut::<ScriptOrigin>(),
         );
-        if expectations as i32 == EXPECT_ERROR as i32 {
+        if expectations == EXPECT_ERROR {
             rt::check!(script.IsEmpty(), V8_Fatal, c"script.IsEmpty()");
             return;
         }
@@ -316,7 +316,7 @@ impl DeclarationContext {
         rt::check!(_cmp, V8_Fatal, c"set == set_count()");
         let _cmp = CmpEQImpl_i32_i32(query, Self::query_count(this));
         rt::check!(_cmp, V8_Fatal, c"query == query_count()");
-        if expectations as i32 == EXPECT_RESULT as i32 {
+        if expectations == EXPECT_RESULT {
             rt::check!(!TryCatch::HasCaught(&raw const catcher), V8_Fatal, c"!catcher.HasCaught()");
             if !value.base.base.IsEmpty() {
                 rt::check!(
@@ -330,7 +330,7 @@ impl DeclarationContext {
                 );
             }
         } else {
-            rt::check!(expectations as i32 == EXPECT_EXCEPTION as i32, V8_Fatal, c"expectations == EXPECT_EXCEPTION");
+            rt::check!(expectations == EXPECT_EXCEPTION, V8_Fatal, c"expectations == EXPECT_EXCEPTION");
             rt::check!(TryCatch::HasCaught(&raw const catcher), V8_Fatal, c"catcher.HasCaught()");
             if !value.base.base.IsEmpty() {
                 rt::check!(
@@ -853,7 +853,7 @@ impl AppearingPropertyContext {
                 return Integer::New(DeclarationContext::isolate(this as *const DeclarationContext), None_ as i32);
             }
             _ => {
-                rt::check!((*this).state_ as i32 == Self::UNKNOWN as i32, V8_Fatal, c"state_ == UNKNOWN");
+                rt::check!((*this).state_ == Self::UNKNOWN, V8_Fatal, c"state_ == UNKNOWN");
             }
         }
         // Do the lookup in the object.
@@ -1451,7 +1451,7 @@ impl SimpleContext {
             )),
             std::ptr::null_mut::<ScriptOrigin>(),
         );
-        if expectations as i32 == EXPECT_ERROR as i32 {
+        if expectations == EXPECT_ERROR {
             rt::check!(script.IsEmpty(), V8_Fatal, c"script.IsEmpty()");
             return;
         }
@@ -1460,7 +1460,7 @@ impl SimpleContext {
             v8_Local_Script_c65f6::op_arrow(&v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&raw mut script)),
             (*this).context_,
         );
-        if expectations as i32 == EXPECT_RESULT as i32 {
+        if expectations == EXPECT_RESULT {
             rt::check!(!TryCatch::HasCaught(&raw const catcher), V8_Fatal, c"!catcher.HasCaught()");
             if !value.base.base.IsEmpty() {
                 rt::check!(
@@ -1474,7 +1474,7 @@ impl SimpleContext {
                 );
             }
         } else {
-            rt::check!(expectations as i32 == EXPECT_EXCEPTION as i32, V8_Fatal, c"expectations == EXPECT_EXCEPTION");
+            rt::check!(expectations == EXPECT_EXCEPTION, V8_Fatal, c"expectations == EXPECT_EXCEPTION");
             rt::check!(TryCatch::HasCaught(&raw const catcher), V8_Fatal, c"catcher.HasCaught()");
             if !value.base.base.IsEmpty() {
                 rt::check!(

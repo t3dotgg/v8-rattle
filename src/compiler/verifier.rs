@@ -106,7 +106,7 @@ impl Verifier_Visitor {
 
     #[inline]
     pub unsafe fn CheckTypeIs(this: *mut Self, node: *mut Node, type_: Type) {
-        if (*this).typing as i32 == Verifier::TYPED as i32 && !Type::Is(&NodeProperties::GetType(node), type_) {
+        if (*this).typing == Verifier::TYPED && !Type::Is(&NodeProperties::GetType(node), type_) {
             rt::large!(str_, ostringstream);
             ostringstream::ctor(str_);
             let _str = rt::guard(str_);
@@ -151,7 +151,7 @@ impl Verifier_Visitor {
     #[inline]
     pub unsafe fn CheckValueInputIs(this: *mut Self, node: *mut Node, i: i32, type_: Type) {
         let input = NodeProperties::GetValueInput(node, i);
-        if (*this).typing as i32 == Verifier::TYPED as i32 && !Type::Is(&NodeProperties::GetType(input), type_) {
+        if (*this).typing == Verifier::TYPED && !Type::Is(&NodeProperties::GetType(input), type_) {
             rt::large!(str_, ostringstream);
             ostringstream::ctor(str_);
             let _str = rt::guard(str_);
@@ -314,7 +314,7 @@ impl Verifier_Visitor {
         let control_count = Operator::ControlInputCount(Node::op(node));
         // Verify number of inputs matches up.
         let mut input_count: i32 = value_count.wrapping_add(context_count).wrapping_add(frame_state_count);
-        if (*this).check_inputs as i32 == Verifier::kAll as i32 {
+        if (*this).check_inputs == Verifier::kAll {
             input_count = input_count.wrapping_add(effect_count.wrapping_add(control_count));
         }
         let _cmp = CmpEQImpl_i32_i32(input_count, Node::InputCount(node));
@@ -325,20 +325,20 @@ impl Verifier_Visitor {
         // Verify that frame state has been inserted for the nodes that need it.
         for _ in 0..frame_state_count {
             let frame_state = NodeProperties::GetFrameStateInput(node);
-            rt::check!(Node::opcode(frame_state) as i32 == IrOpcode::kFrameState as i32 || (Node::opcode(node) as i32 == IrOpcode::kFrameState as i32 && Node::opcode(frame_state) as i32 == IrOpcode::kStart as i32), V8_Fatal, c"frame_state->opcode() == IrOpcode::kFrameState || (node->opcode() == IrOpcode::kFrameState && frame_state->opcode() == IrOpcode::kStart)");
+            rt::check!(Node::opcode(frame_state) == IrOpcode::kFrameState || (Node::opcode(node) == IrOpcode::kFrameState && Node::opcode(frame_state) == IrOpcode::kStart), V8_Fatal, c"frame_state->opcode() == IrOpcode::kFrameState || (node->opcode() == IrOpcode::kFrameState && frame_state->opcode() == IrOpcode::kStart)");
         }
         // Verify all value inputs actually produce a value.
         for i in 0..value_count {
             let value = NodeProperties::GetValueInput(node, i);
             Self::CheckOutput(this, value, node, Operator::ValueOutputCount(Node::op(value)), c"value".as_ptr());
-            rt::check!(Node::opcode(node) as i32 == IrOpcode::kParameter as i32 || Node::opcode(node) as i32 == IrOpcode::kProjection as i32 || Operator::ValueOutputCount(Node::op(value)) <= 1, V8_Fatal, c"node->opcode() == IrOpcode::kParameter || node->opcode() == IrOpcode::kProjection || value->op()->ValueOutputCount() <= 1");
+            rt::check!(Node::opcode(node) == IrOpcode::kParameter || Node::opcode(node) == IrOpcode::kProjection || Operator::ValueOutputCount(Node::op(value)) <= 1, V8_Fatal, c"node->opcode() == IrOpcode::kParameter || node->opcode() == IrOpcode::kProjection || value->op()->ValueOutputCount() <= 1");
         }
         // Verify all context inputs are value nodes.
         for _ in 0..context_count {
             let context = NodeProperties::GetContextInput(node);
             Self::CheckOutput(this, context, node, Operator::ValueOutputCount(Node::op(context)), c"context".as_ptr());
         }
-        if (*this).check_inputs as i32 == Verifier::kAll as i32 {
+        if (*this).check_inputs == Verifier::kAll {
             // Verify all effect inputs actually have an effect.
             for _ in 0..effect_count {
                 let effect = NodeProperties::GetEffectInput(node, 0);
@@ -379,14 +379,14 @@ impl Verifier_Visitor {
                         }
                         total_number_of_control_uses = total_number_of_control_uses.wrapping_add(1);
                         let control_use: *mut Node = edge.from();
-                        if Node::opcode(control_use) as i32 == IrOpcode::kIfSuccess as i32 {
+                        if Node::opcode(control_use) == IrOpcode::kIfSuccess {
                             rt::check!(
                                 discovered_if_success.is_null(),
                                 V8_Fatal,
                                 c"(discovered_if_success) == nullptr"
                             );
                             discovered_if_success = control_use;
-                        } else if Node::opcode(control_use) as i32 == IrOpcode::kIfException as i32 {
+                        } else if Node::opcode(control_use) == IrOpcode::kIfException {
                             rt::check!(
                                 discovered_if_exception.is_null(),
                                 V8_Fatal,
@@ -448,7 +448,7 @@ impl Verifier_Visitor {
                 let end_2: Node_Uses_const_iterator = range_2.end();
                 while begin_2.op_ne(end_2) {
                     let use_: *mut Node = begin_2.op_deref();
-                    if AllNodes::IsLive(all, use_) && Node::opcode(use_) as i32 == IrOpcode::kParameter as i32 {
+                    if AllNodes::IsLive(all, use_) && Node::opcode(use_) == IrOpcode::kParameter {
                         let index = ParameterIndexOf(Node::op(use_));
                         let _cmp = CmpEQImpl_usize_i32(
                             unordered_set_i32::count(&raw const param_indices, &raw const index),
@@ -515,11 +515,11 @@ impl Verifier_Visitor {
                 let end_5: Node_Uses_const_iterator = range_5.end();
                 while begin_5.op_ne(end_5) {
                     let use_ = begin_5.op_deref() as *const Node;
-                    rt::check!(AllNodes::IsLive(all, use_) && (Node::opcode(use_) as i32 == IrOpcode::kIfTrue as i32 || Node::opcode(use_) as i32 == IrOpcode::kIfFalse as i32), V8_Fatal, c"all.IsLive(use) && (use->opcode() == IrOpcode::kIfTrue || use->opcode() == IrOpcode::kIfFalse)");
-                    if Node::opcode(use_) as i32 == IrOpcode::kIfTrue as i32 {
+                    rt::check!(AllNodes::IsLive(all, use_) && (Node::opcode(use_) == IrOpcode::kIfTrue || Node::opcode(use_) == IrOpcode::kIfFalse), V8_Fatal, c"all.IsLive(use) && (use->opcode() == IrOpcode::kIfTrue || use->opcode() == IrOpcode::kIfFalse)");
+                    if Node::opcode(use_) == IrOpcode::kIfTrue {
                         count_true = count_true.wrapping_add(1);
                     }
-                    if Node::opcode(use_) as i32 == IrOpcode::kIfFalse as i32 {
+                    if Node::opcode(use_) == IrOpcode::kIfFalse {
                         count_false = count_false.wrapping_add(1);
                     }
                     Node_Uses_const_iterator::op_inc(&raw mut begin_5);
@@ -587,7 +587,7 @@ impl Verifier_Visitor {
                 let end_6: Node_Uses_const_iterator = range_6.end();
                 while begin_6.op_ne(end_6) {
                     let use_ = begin_6.op_deref() as *const Node;
-                    if AllNodes::IsLive(all, use_) && Node::opcode(use_) as i32 == IrOpcode::kTerminate as i32 {
+                    if AllNodes::IsLive(all, use_) && Node::opcode(use_) == IrOpcode::kTerminate {
                         has_terminate = true;
                         break;
                     }
@@ -665,7 +665,7 @@ impl Verifier_Visitor {
                 // Wasm numeric constants have types. However, since wasm only gets
                 // verified in untyped mode, we do not need to check that the types match.
                 // TODO(manoskouk): Verify the type if wasm runs in typed mode.
-                if (*this).code_type as i32 != Verifier::kWasm as i32 {
+                if (*this).code_type != Verifier::kWasm {
                     Self::CheckTypeIs(this, node, Type::Machine());
                 }
             }
@@ -675,7 +675,7 @@ impl Verifier_Visitor {
                 // Wasm numeric constants have types. However, since wasm only gets
                 // verified in untyped mode, we do not need to check that the types match.
                 // TODO(manoskouk): Verify the type if wasm runs in typed mode.
-                if (*this).code_type as i32 != Verifier::kWasm as i32 {
+                if (*this).code_type != Verifier::kWasm {
                     Self::CheckNotTyped(this, node);
                 }
             }
@@ -767,7 +767,7 @@ impl Verifier_Visitor {
                 rt::check!(_cmp, V8_Fatal, c"input_count == 1 + effect_count");
                 // If the control input is a Merge, then make sure that at least one of
                 // its usages is non-phi.
-                if Node::opcode(control) as i32 == IrOpcode::kMerge as i32 {
+                if Node::opcode(control) == IrOpcode::kMerge {
                     let mut non_phi_use_found: bool = false;
                     let range_9 = Node::uses(control);
                     let mut begin_9: Node_Uses_const_iterator = range_9.begin();
@@ -775,8 +775,8 @@ impl Verifier_Visitor {
                     while begin_9.op_ne(end_9) {
                         let use_: *mut Node = begin_9.op_deref();
                         if AllNodes::IsLive(all, use_)
-                            && Node::opcode(use_) as i32 != IrOpcode::kEffectPhi as i32
-                            && Node::opcode(use_) as i32 != IrOpcode::kPhi as i32
+                            && Node::opcode(use_) != IrOpcode::kEffectPhi
+                            && Node::opcode(use_) != IrOpcode::kPhi
                         {
                             non_phi_use_found = true;
                         }
@@ -815,7 +815,7 @@ impl Verifier_Visitor {
             IrOpcode::kFinishRegion => {
                 // TODO(rossberg): what are the constraints on these?
                 // Type must be subsumed by input type.
-                if (*this).typing as i32 == Verifier::TYPED as i32 {
+                if (*this).typing == Verifier::TYPED {
                     let val = NodeProperties::GetValueInput(node, 0);
                     rt::check!(
                         Type::Is(&NodeProperties::GetType(val), NodeProperties::GetType(node)),
@@ -834,8 +834,8 @@ impl Verifier_Visitor {
                 let _cmp = CmpEQImpl_i32_i32(6, input_count);
                 rt::check!(_cmp, V8_Fatal, c"6 == input_count");
                 let state = FrameState::new(node);
-                rt::check!(Node::opcode(state.parameters()) as i32 == IrOpcode::kStateValues as i32 || Node::opcode(state.parameters()) as i32 == IrOpcode::kTypedStateValues as i32, V8_Fatal, c"state.parameters()->opcode() == IrOpcode::kStateValues || state.parameters()->opcode() == IrOpcode::kTypedStateValues");
-                rt::check!(Node::opcode(state.locals()) as i32 == IrOpcode::kStateValues as i32 || Node::opcode(state.locals()) as i32 == IrOpcode::kTypedStateValues as i32, V8_Fatal, c"state.locals()->opcode() == IrOpcode::kStateValues || state.locals()->opcode() == IrOpcode::kTypedStateValues");
+                rt::check!(Node::opcode(state.parameters()) == IrOpcode::kStateValues || Node::opcode(state.parameters()) == IrOpcode::kTypedStateValues, V8_Fatal, c"state.parameters()->opcode() == IrOpcode::kStateValues || state.parameters()->opcode() == IrOpcode::kTypedStateValues");
+                rt::check!(Node::opcode(state.locals()) == IrOpcode::kStateValues || Node::opcode(state.locals()) == IrOpcode::kTypedStateValues, V8_Fatal, c"state.locals()->opcode() == IrOpcode::kStateValues || state.locals()->opcode() == IrOpcode::kTypedStateValues");
                 // Checks that the state input is empty for all but kInterpretedFunction
                 // frames, where it should have size one.
                 let func_info = FrameStateInfo::function_info(state.frame_state_info());
@@ -857,13 +857,13 @@ impl Verifier_Visitor {
                 if FrameStateFunctionInfo::type_(func_info) == frame_state_type::kUnoptimizedFunction {
                     let _cmp = CmpNEImpl_Value_Value(Node::opcode(accumulator), IrOpcode::kStateValues);
                     rt::check!(_cmp, V8_Fatal, c"accumulator->opcode() != IrOpcode::kStateValues");
-                    if Node::opcode(accumulator) as i32 == IrOpcode::kTypedStateValues as i32 {
+                    if Node::opcode(accumulator) == IrOpcode::kTypedStateValues {
                         let _cmp =
                             CmpEQImpl_i32_usize(1, StateValuesAccess::size(&StateValuesAccess::new(accumulator)));
                         rt::check!(_cmp, V8_Fatal, c"1 == StateValuesAccess(accumulator).size()");
                     }
                 } else {
-                    rt::check!(Node::opcode(accumulator) as i32 == IrOpcode::kTypedStateValues as i32 || Node::opcode(accumulator) as i32 == IrOpcode::kStateValues as i32, V8_Fatal, c"accumulator->opcode() == IrOpcode::kTypedStateValues || accumulator->opcode() == IrOpcode::kStateValues");
+                    rt::check!(Node::opcode(accumulator) == IrOpcode::kTypedStateValues || Node::opcode(accumulator) == IrOpcode::kStateValues, V8_Fatal, c"accumulator->opcode() == IrOpcode::kTypedStateValues || accumulator->opcode() == IrOpcode::kStateValues");
                     let _cmp = CmpEQImpl_i32_usize(0, StateValuesAccess::size(&StateValuesAccess::new(accumulator)));
                     rt::check!(_cmp, V8_Fatal, c"0 == StateValuesAccess(accumulator).size()");
                 }
@@ -2637,7 +2637,7 @@ impl Verifier {
             internal_ZoneVector_Node_ptr_45226::begin(&raw mut all.reachable),
             internal_ZoneVector_Node_ptr_45226::end(&raw mut all.reachable),
         ) {
-            if Node::opcode(proj) as i32 != IrOpcode::kProjection as i32 {
+            if Node::opcode(proj) != IrOpcode::kProjection {
                 continue;
             }
             let node = Node::InputAt(proj, 0);
@@ -2648,7 +2648,7 @@ impl Verifier {
                 let other: *mut Node = begin_3.op_deref();
                 if AllNodes::IsLive(&raw const all, other)
                     && other != proj
-                    && Node::opcode(other) as i32 == IrOpcode::kProjection as i32
+                    && Node::opcode(other) == IrOpcode::kProjection
                     && Node::InputAt(other, 0) == node
                     && ProjectionIndexOf(Node::op(other)) == ProjectionIndexOf(Node::op(proj))
                 {
@@ -2706,7 +2706,7 @@ pub unsafe fn CheckInputsDominate(schedule: *mut Schedule, block: *mut BasicBloc
     let mut j: i32 = Operator::ValueInputCount(Node::op(node)).wrapping_sub(1);
     while j >= 0 {
         let mut use_block = block;
-        if Node::opcode(node) as i32 == IrOpcode::kPhi as i32 {
+        if Node::opcode(node) == IrOpcode::kPhi {
             use_block = BasicBlock::PredecessorAt(use_block, j as usize);
             use_pos = (BasicBlock::NodeCount(use_block) as i32).wrapping_sub(1);
         }
@@ -2729,7 +2729,7 @@ pub unsafe fn CheckInputsDominate(schedule: *mut Schedule, block: *mut BasicBloc
     // Ensure that nodes are dominated by their control inputs;
     // kEnd is an exception, as unreachable blocks resulting from kMerge
     // are not in the RPO.
-    if Operator::ControlInputCount(Node::op(node)) == 1 && Node::opcode(node) as i32 != IrOpcode::kEnd as i32 {
+    if Operator::ControlInputCount(Node::op(node)) == 1 && Node::opcode(node) != IrOpcode::kEnd {
         let ctl = NodeProperties::GetControlInput(node, 0);
         if !Dominates(schedule, ctl, node) {
             V8_Fatal(
@@ -2942,7 +2942,7 @@ impl ScheduleVerifier {
             while i != BasicBlock::end(*b) as *const *mut Node {
                 'next: {
                     let phi = *i;
-                    if Node::opcode(phi) as i32 != IrOpcode::kPhi as i32 {
+                    if Node::opcode(phi) != IrOpcode::kPhi {
                         break 'next;
                     }
                     // TODO(titzer): Nasty special case. Phis from RawMachineAssembler
@@ -2950,8 +2950,7 @@ impl ScheduleVerifier {
                     if Node::InputCount(phi) > Operator::ValueInputCount(Node::op(phi)) {
                         let control = NodeProperties::GetControlInput(phi, 0);
                         rt::check!(
-                            Node::opcode(control) as i32 == IrOpcode::kMerge as i32
-                                || Node::opcode(control) as i32 == IrOpcode::kLoop as i32,
+                            Node::opcode(control) == IrOpcode::kMerge || Node::opcode(control) == IrOpcode::kLoop,
                             V8_Fatal,
                             c"control->opcode() == IrOpcode::kMerge || control->opcode() == IrOpcode::kLoop"
                         );

@@ -18,7 +18,7 @@ use crate::lib::__ostream::put_character_sequence::{
     __Cr___put_character_sequence_i8_char_traits_i8_ostream_ref_i8_ptr_usize_30_d3f99,
 };
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__type_traits::make_unsigned::{__to_unsigned_like_i32, __to_unsigned_like_u32};
+use crate::lib::__type_traits::make_unsigned::__to_unsigned_like_i32;
 use crate::lib::ios::{ios, ios_base};
 use crate::lib::streambuf::streambuf;
 use crate::lib::string::string;
@@ -379,11 +379,7 @@ impl ostream {
                 ostreambuf_iterator_i8::__Cr_new_ostream_ref_ad9a7(this),
                 rt::virtual_base::<Self, ios_base>(this, -3),
                 ios::fill_const(rt::virtual_base::<Self, ios>(this, -3)),
-                if flags == ios_base::oct || flags == ios_base::hex {
-                    __to_unsigned_like_u32(__value) as usize
-                } else {
-                    __value as usize
-                },
+                if flags == ios_base::oct || flags == ios_base::hex { __value as usize } else { __value as usize },
             )
             .__Cr_failed_const_2c0d6()
             {

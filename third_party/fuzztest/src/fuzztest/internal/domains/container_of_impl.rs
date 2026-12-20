@@ -8141,7 +8141,7 @@ impl ContainerOfImplBase_eb73 {
             vector_SyntheticModuleKind::begin_const(value).__i_,
             vector_SyntheticModuleKind::end_const(value).__i_,
         ) {
-            let mut inner_value = ElementOfImpl_SyntheticModuleKind::FromValue(&raw const (*this).inner_, elem);
+            let mut inner_value = ElementOfImpl_SyntheticModuleKind::FromValue(&raw const (*this).inner_, *elem);
             if !inner_value.to_bool() {
                 *ret = optional_list_ElementOfImplCorpusType::new_nullopt_t(nullopt);
                 return;

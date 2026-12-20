@@ -141,15 +141,15 @@ impl TestPartResult {
 
     // Returns true if and only if the test part was skipped.
     #[inline]
-    pub unsafe fn skipped(this: *const Self) -> bool { (*this).type_ as i32 == Self::kSkip as i32 }
+    pub unsafe fn skipped(this: *const Self) -> bool { (*this).type_ == Self::kSkip }
 
     // Returns true if and only if the test part non-fatally failed.
     #[inline]
-    pub unsafe fn nonfatally_failed(this: *const Self) -> bool { (*this).type_ as i32 == Self::kNonFatalFailure as i32 }
+    pub unsafe fn nonfatally_failed(this: *const Self) -> bool { (*this).type_ == Self::kNonFatalFailure }
 
     // Returns true if and only if the test part fatally failed.
     #[inline]
-    pub unsafe fn fatally_failed(this: *const Self) -> bool { (*this).type_ as i32 == Self::kFatalFailure as i32 }
+    pub unsafe fn fatally_failed(this: *const Self) -> bool { (*this).type_ == Self::kFatalFailure }
 
     // Returns true if and only if the test part failed.
     #[inline]

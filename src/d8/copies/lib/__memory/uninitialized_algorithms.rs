@@ -13,7 +13,6 @@ use crate::include::v8_persistent_handle::{Global_SharedArrayBuffer, Global_Wasm
 use crate::lib::__memory::shared_ptr::__Cr_shared_ptr_BackingStore_e6e27;
 use crate::src::copies::lib::__memory::allocator::__Cr_allocator_shared_ptr_BackingStore_65a1d;
 use crate::src::copies::lib::__memory::allocator_traits::allocator_traits_3ff8;
-use crate::src::copies::lib::__memory::pointer_traits::__Cr___to_address_shared_ptr_BackingStore_shared_ptr_BackingStore_ptr_141_ac09b;
 use crate::src::d8::copies::lib::__algorithm::unwrap_iter::{
     __rewrap_iter_4848, __rewrap_iter_9d30, __unwrap_iter_4d9f, __unwrap_iter_f061,
 };
@@ -32,12 +31,6 @@ use crate::src::d8::copies::lib::__memory::destroy::{
     __allocator_destroy_22bb, __allocator_destroy_2d1c, __allocator_destroy_7e2d,
     __allocator_destroy_allocator_Realm_e938, __allocator_destroy_b942, __allocator_destroy_d1cb,
     __allocator_destroy_f8b8,
-};
-use crate::src::d8::copies::lib::__memory::pointer_traits::{
-    __to_address_2844, __to_address_49cd, __to_address_BundlePart, __to_address_ExecutionItem,
-    __to_address_Global_SharedArrayBuffer, __to_address_Global_WasmModuleObject, __to_address_Realm, __to_address_d4de,
-    __to_address_pair_string_Counter_ptr, __to_address_shared_ptr_AsyncHooksWrap,
-    __to_address_unique_ptr_SerializationData,
 };
 use crate::src::d8::copies::lib::__memory::shared_ptr::shared_ptr_AsyncHooksWrap;
 use crate::src::d8::copies::lib::__memory::unique_ptr::unique_ptr_SerializationData;
@@ -240,11 +233,7 @@ pub unsafe fn __uninitialized_allocator_copy_impl_6892(
         _AllocatorDestroyRangeReverse_a10d::new(__alloc, &raw mut destruct_first, &raw mut __first2),
     );
     while !op_eq(__first1, __last1) {
-        allocator_traits_f8da::construct_1b25(
-            *__alloc,
-            __to_address_pair_string_Counter_ptr(__first2),
-            __first1.op_deref(),
-        );
+        allocator_traits_f8da::construct_1b25(*__alloc, __first2, __first1.op_deref());
         __hash_map_iterator_a77a::op_inc(&raw mut __first1);
         __first2 = __first2.add(1);
     }
@@ -266,11 +255,7 @@ pub unsafe fn __uninitialized_allocator_copy_impl_c36d(
         _AllocatorDestroyRangeReverse_3e17::new(__alloc, &raw mut destruct_first, &raw mut __first2),
     );
     while __first1 != __last1 {
-        allocator_traits_3ff8::construct_b5c2(
-            *__alloc,
-            __Cr___to_address_shared_ptr_BackingStore_shared_ptr_BackingStore_ptr_141_ac09b(__first2),
-            *__first1,
-        );
+        allocator_traits_3ff8::construct_b5c2(*__alloc, __first2, *__first1);
         __first1 = __first1.add(1);
         __first2 = __first2.add(1);
     }
@@ -340,11 +325,7 @@ pub unsafe fn __uninitialized_allocator_relocate_5264(
         );
         let mut iter = __first;
         while iter != __last {
-            allocator_traits_allocator_ExecutionItem::construct_ExecutionItem_ExecutionItem_0(
-                *__alloc,
-                __to_address_ExecutionItem(__result),
-                iter,
-            );
+            allocator_traits_allocator_ExecutionItem::construct_ExecutionItem_ExecutionItem_0(*__alloc, __result, iter);
             iter = iter.add(1);
             __result = __result.add(1);
         }
@@ -362,8 +343,8 @@ pub unsafe fn __uninitialized_allocator_relocate_e5b3(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_2844(__result) as *mut rt::c_void,
-        __to_address_2844(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<__map_iterator_fbf0>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -384,7 +365,7 @@ pub unsafe fn __uninitialized_allocator_relocate_7cd9(
         );
         let mut iter = __first;
         while iter != __last {
-            allocator_traits_9496::construct_104f(*__alloc, __to_address_d4de(__result), iter);
+            allocator_traits_9496::construct_104f(*__alloc, __result, iter);
             iter = iter.add(1);
             __result = __result.add(1);
         }
@@ -402,8 +383,8 @@ pub unsafe fn __uninitialized_allocator_relocate_82ae(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_shared_ptr_AsyncHooksWrap(__result) as *mut rt::c_void,
-        __to_address_shared_ptr_AsyncHooksWrap(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<shared_ptr_AsyncHooksWrap>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -424,7 +405,7 @@ pub unsafe fn __uninitialized_allocator_relocate_3945(
         );
         let mut iter = __first;
         while iter != __last {
-            allocator_traits_706b::construct_3221(*__alloc, __to_address_49cd(__result), iter);
+            allocator_traits_706b::construct_3221(*__alloc, __result, iter);
             iter = iter.add(1);
             __result = __result.add(1);
         }
@@ -442,8 +423,8 @@ pub unsafe fn __uninitialized_allocator_relocate_712f(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_unique_ptr_SerializationData(__result) as *mut rt::c_void,
-        __to_address_unique_ptr_SerializationData(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<unique_ptr_SerializationData>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -464,11 +445,7 @@ pub unsafe fn __uninitialized_allocator_relocate_d7f3(
         );
         let mut iter = __first;
         while iter != __last {
-            allocator_traits_allocator_BundlePart::construct_BundlePart_BundlePart_0(
-                *__alloc,
-                __to_address_BundlePart(__result),
-                iter,
-            );
+            allocator_traits_allocator_BundlePart::construct_BundlePart_BundlePart_0(*__alloc, __result, iter);
             iter = iter.add(1);
             __result = __result.add(1);
         }
@@ -493,7 +470,7 @@ pub unsafe fn __uninitialized_allocator_relocate_2202(
         );
         let mut iter = __first;
         while iter != __last {
-            allocator_traits_5125::construct_a8d8(*__alloc, __to_address_Global_SharedArrayBuffer(__result), iter);
+            allocator_traits_5125::construct_a8d8(*__alloc, __result, iter);
             iter = iter.add(1);
             __result = __result.add(1);
         }
@@ -518,7 +495,7 @@ pub unsafe fn __uninitialized_allocator_relocate_211a(
         );
         let mut iter = __first;
         while iter != __last {
-            allocator_traits_be4d::construct_5faa(*__alloc, __to_address_Global_WasmModuleObject(__result), iter);
+            allocator_traits_be4d::construct_5faa(*__alloc, __result, iter);
             iter = iter.add(1);
             __result = __result.add(1);
         }
@@ -547,7 +524,7 @@ pub unsafe fn __uninitialized_allocator_relocate_allocator_Realm_Realm_ptr(
         );
         let mut iter = __first;
         while iter != __last {
-            allocator_traits_allocator_Realm::construct_Realm_Realm_0(*__alloc, __to_address_Realm(__result), iter);
+            allocator_traits_allocator_Realm::construct_Realm_Realm_0(*__alloc, __result, iter);
             iter = iter.add(1);
             __result = __result.add(1);
         }

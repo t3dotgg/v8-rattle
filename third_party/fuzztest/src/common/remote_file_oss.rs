@@ -35,10 +35,7 @@ use crate::lib::__vector::vector::vector_string;
 use crate::lib::glob::glob_t;
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
-use crate::lib::third_party::abseil_cpp::absl::base::casts::implicit_cast_const_i8_ptr;
-use crate::lib::third_party::abseil_cpp::absl::log::internal::check_op::{
-    Check_EQImpl_usize_i32, GetReferenceableValue, GetReferenceableValue_usize,
-};
+use crate::lib::third_party::abseil_cpp::absl::log::internal::check_op::Check_EQImpl_usize_i32;
 use crate::lib::third_party::abseil_cpp::absl::log::internal::log_message::{LogMessage, LogMessageFatal};
 use crate::lib::third_party::abseil_cpp::absl::log::internal::voidify::Voidify;
 use crate::lib::third_party::abseil_cpp::absl::strings::str_cat::AlphaNum;
@@ -373,8 +370,8 @@ impl LocalRemoteFile {
         }
         loop {
             let absl_log_internal_check_op_result = Check_EQImpl_usize_i32(
-                &GetReferenceableValue_usize(file_size as usize % LocalRemoteFile_Read_elt_size),
-                &GetReferenceableValue(0),
+                &(file_size as usize % LocalRemoteFile_Read_elt_size),
+                &0,
                 c"file_size % elt_size == 0".as_ptr(),
             );
             if absl_log_internal_check_op_result.is_null() {
@@ -386,7 +383,7 @@ impl LocalRemoteFile {
                     t_11.p(),
                     c"../../third_party/fuzztest/src/common/remote_file_oss.cc".as_ptr(),
                     131,
-                    implicit_cast_const_i8_ptr(absl_log_internal_check_op_result),
+                    absl_log_internal_check_op_result,
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_2(
                     op_shl(
@@ -586,7 +583,7 @@ pub unsafe fn RemoteMkdir(ret: *mut Status, path: string_view) {
     let mut error = error_code::new();
     {
         rt::temp!(t_1, path);
-        path::ctor_string_view_void(t_1.p(), &raw const path, path::auto_format);
+        path::ctor_string_view_void(t_1.p(), path, path::auto_format);
         create_directories_error_code_ref(t_1.live(), &raw mut error)
     };
     if error.to_bool() {
@@ -636,20 +633,20 @@ pub unsafe fn RemoteMkdir(ret: *mut Status, path: string_view) {
 
 pub unsafe fn RemotePathExists(path: string_view) -> bool {
     rt::temp!(t_1, path);
-    path::ctor_string_view_void(t_1.p(), &raw const path, path::auto_format);
+    path::ctor_string_view_void(t_1.p(), path, path::auto_format);
     exists(t_1.live())
 }
 
 pub unsafe fn RemotePathIsDirectory(path: string_view) -> bool {
     rt::temp!(t_1, path);
-    path::ctor_string_view_void(t_1.p(), &raw const path, path::auto_format);
+    path::ctor_string_view_void(t_1.p(), path, path::auto_format);
     is_directory(t_1.live())
 }
 
 pub unsafe fn RemoteListFiles(ret: *mut StatusOr_vector_string, path: string_view, recursively: bool) {
     if {
         rt::temp!(t_1, path);
-        path::ctor_string_view_void(t_1.p(), &raw const path, path::auto_format);
+        path::ctor_string_view_void(t_1.p(), path, path::auto_format);
         !exists(t_1.live())
     } {
         StatusOr_vector_string::ctor_vector_string_0(ret, &mut rt::scoped(vector_string::__Cr_new_5aa64()).0);
@@ -663,14 +660,14 @@ pub unsafe fn RemoteListFiles(ret: *mut StatusOr_vector_string, path: string_vie
         if recursively {
             RemoteListFiles_Lambda::call_recursive_directory_iterator(t_2.p(), &raw const list_files, {
                 let mut v_3 = rt::room!(recursive_directory_iterator);
-                path::ctor_string_view_void(t_4.p(), &raw const path, path::auto_format);
+                path::ctor_string_view_void(t_4.p(), path, path::auto_format);
                 recursive_directory_iterator::ctor(&raw mut v_3, t_4.live(), directory_options_::none);
                 v_3
             });
         } else {
             RemoteListFiles_Lambda::call_directory_iterator(t_2.p(), &raw const list_files, {
                 let mut v_5 = rt::room!(directory_iterator);
-                path::ctor_string_view_void(t_6.p(), &raw const path, path::auto_format);
+                path::ctor_string_view_void(t_6.p(), path, path::auto_format);
                 directory_iterator::ctor(&raw mut v_5, t_6.live());
                 v_5
             });
@@ -768,11 +765,11 @@ pub unsafe fn RemoteFileRename(ret: *mut Status, from: string_view, to: string_v
     {
         rt::temp!(t_1, path);
         rt::temp!(t_2, path);
-        path::ctor_string_view_void(t_1.p(), &raw const from, path::auto_format);
+        path::ctor_string_view_void(t_1.p(), from, path::auto_format);
         rename(
             t_1.live(),
             {
-                path::ctor_string_view_void(t_2.p(), &raw const to, path::auto_format);
+                path::ctor_string_view_void(t_2.p(), to, path::auto_format);
                 t_2.live()
             },
             &raw mut error,
@@ -838,11 +835,11 @@ pub unsafe fn RemoteFileCopy(ret: *mut Status, from: string_view, to: string_vie
     {
         rt::temp!(t_1, path);
         rt::temp!(t_2, path);
-        path::ctor_string_view_void(t_1.p(), &raw const from, path::auto_format);
+        path::ctor_string_view_void(t_1.p(), from, path::auto_format);
         copy(
             t_1.live(),
             {
-                path::ctor_string_view_void(t_2.p(), &raw const to, path::auto_format);
+                path::ctor_string_view_void(t_2.p(), to, path::auto_format);
                 t_2.live()
             },
             copy_options_::overwrite_existing,
@@ -991,13 +988,13 @@ pub unsafe fn RemotePathDelete(ret: *mut Status, path: string_view, recursively:
     if recursively {
         {
             rt::temp!(t_1, path);
-            path::ctor_string_view_void(t_1.p(), &raw const path, path::auto_format);
+            path::ctor_string_view_void(t_1.p(), path, path::auto_format);
             remove_all(t_1.live(), &raw mut error)
         };
     } else {
         {
             rt::temp!(t_2, path);
-            path::ctor_string_view_void(t_2.p(), &raw const path, path::auto_format);
+            path::ctor_string_view_void(t_2.p(), path, path::auto_format);
             remove(t_2.live(), &raw mut error)
         };
     }

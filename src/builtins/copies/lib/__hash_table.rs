@@ -443,8 +443,8 @@ impl __hash_table_c4d3___emplace_unique_usize_ref_usize_ref_Lambda_792 {
                 let mut h = __hash_table_c4d3::__construct_node_hash_usize_ref_usize_ref(
                     (*this).this_,
                     hash,
-                    __args2,
-                    __args2_3,
+                    *__args2,
+                    *__args2_3,
                 );
                 let ___h = rt::guard(&raw mut h);
                 if (*__hash_table_c4d3::__Cr_size_b3a1d((*this).this_)).wrapping_add(1) as f32
@@ -681,8 +681,8 @@ impl __hash_table_c4d3 {
     pub unsafe fn __construct_node_hash_usize_ref_usize_ref(
         this: *mut Self,
         __hash: usize,
-        __args: *mut usize,
-        __args_3: *mut usize,
+        __args: usize,
+        __args_3: usize,
     ) -> unique_ptr_ab0b {
         let na: *mut allocator_13de = Self::__Cr___node_alloc_5b41c(this);
         let mut h = unique_ptr_ab0b::new_78ce(
@@ -690,7 +690,7 @@ impl __hash_table_c4d3 {
             __hash_node_destructor_73da::__Cr_new_allocator_13de_ref_bool_a4681(na, false),
         );
         let ___h = rt::guard(&raw mut h);
-        __construct_at_4756(unique_ptr_ab0b::op_deref_2c22(&raw const h), __hash, *na, *__args, *__args_3);
+        __construct_at_4756(unique_ptr_ab0b::op_deref_2c22(&raw const h), __hash, *na, __args, __args_3);
         (*unique_ptr_ab0b::__Cr_get_deleter_7e84a(&raw mut h)).__value_constructed = true;
         ___h.forget();
         h

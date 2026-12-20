@@ -25,10 +25,6 @@ use crate::lib::__memory::allocator_traits::{
     allocator_traits_allocator_pair_string_string, allocator_traits_allocator_string,
     allocator_traits_allocator_string_ptr, allocator_traits_allocator_usize,
 };
-use crate::lib::__memory::pointer_traits::{
-    __to_address_MemoryRegion, __to_address_SharedLibraryAddress, __to_address_pair_string_string, __to_address_string,
-    __to_address_usize,
-};
 use crate::lib::__type_traits::integral_constant::false_type;
 use crate::lib::__utility::pair::pair_string_string;
 use crate::lib::__utility::swap::{swap_MemoryRegion_ptr, swap_SharedLibraryAddress_ptr, swap_usize, swap_usize_ptr};
@@ -457,9 +453,9 @@ impl __split_buffer_size_layout_9e88 {
         let last: *mut usize = (*__first).add(*__n);
         __uninitialized_allocator_relocate_allocator_usize_usize_ptr(
             this as *mut allocator_usize,
-            __to_address_usize(*__first),
-            __to_address_usize(last),
-            __to_address_usize(new_begin),
+            *__first,
+            last,
+            new_begin,
         );
         Self::__Cr___set_valid_range_usize_ptr_usize_ptr_b356a(this, new_begin, Self::__Cr_end_33f47(this));
         *__n = 0;
@@ -478,12 +474,7 @@ impl __split_buffer_size_layout_1e79 {
     ) {
         let new_begin: *mut MemoryRegion = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last: *mut MemoryRegion = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_9fb1(
-            this as *mut allocator_MemoryRegion,
-            __to_address_MemoryRegion(*__first),
-            __to_address_MemoryRegion(last),
-            __to_address_MemoryRegion(new_begin),
-        );
+        __uninitialized_allocator_relocate_9fb1(this as *mut allocator_MemoryRegion, *__first, last, new_begin);
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -501,12 +492,7 @@ impl __split_buffer_size_layout_4cbd {
     ) {
         let new_begin: *mut OS_SharedLibraryAddress = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last: *mut OS_SharedLibraryAddress = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_921f(
-            this as *mut allocator_SharedLibraryAddress,
-            __to_address_SharedLibraryAddress(*__first),
-            __to_address_SharedLibraryAddress(last),
-            __to_address_SharedLibraryAddress(new_begin),
-        );
+        __uninitialized_allocator_relocate_921f(this as *mut allocator_SharedLibraryAddress, *__first, last, new_begin);
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -824,7 +810,7 @@ impl __split_buffer_511f {
         // Updating begin at every iteration is unnecessary because destruction can't throw.
         while __new_last != end {
             end = end.sub(1);
-            allocator_traits_allocator_pair_string_string::__Cr_destroy_pair_string_string_0_allocator_pair_string_string_ref_pair_string_st_360b4(*__split_buffer_size_layout_a64d::__Cr___get_allocator_e1a21(this as *mut __split_buffer_size_layout_a64d), __to_address_pair_string_string(end));
+            allocator_traits_allocator_pair_string_string::__Cr_destroy_pair_string_string_0_allocator_pair_string_string_ref_pair_string_st_360b4(*__split_buffer_size_layout_a64d::__Cr___get_allocator_e1a21(this as *mut __split_buffer_size_layout_a64d), end);
         }
         __split_buffer_size_layout_a64d::__Cr___set_sentinel_pair_string_string_ptr_661e8(
             this as *mut __split_buffer_size_layout_a64d,
@@ -862,7 +848,7 @@ impl __split_buffer_string_a8b6 {
                 *__split_buffer_size_layout_fe78::__Cr___get_allocator_7a28c(
                     this as *mut __split_buffer_size_layout_fe78,
                 ),
-                __to_address_string(end),
+                end,
             );
         }
         __split_buffer_size_layout_fe78::__Cr___set_sentinel_string_ptr_773ac(
@@ -908,7 +894,7 @@ impl __split_buffer_42a4 {
             end = end.sub(1);
             allocator_traits_allocator_SharedLibraryAddress::destroy_SharedLibraryAddress_0(
                 *__split_buffer_size_layout_4cbd::__get_allocator(this as *mut __split_buffer_size_layout_4cbd),
-                __to_address_SharedLibraryAddress(end),
+                end,
             );
         }
         __split_buffer_size_layout_4cbd::__set_sentinel(this as *mut __split_buffer_size_layout_4cbd, end);

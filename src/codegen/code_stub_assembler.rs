@@ -17228,7 +17228,7 @@ impl CodeStubAssembler {
         let header_size: i32 =
             FixedArray::OffsetOfDataStart_FixedArray().wrapping_add(additional_offset).wrapping_sub(kHeapObjectTag);
         let offset = Self::ElementOffsetFromIndex_IntPtrT(this, index_node, HOLEY_ELEMENTS, header_size);
-        if barrier_mode as i32 == SKIP_WRITE_BARRIER as i32 {
+        if barrier_mode == SKIP_WRITE_BARRIER {
             CodeAssembler::StoreNoWriteBarrier_Node_ptr(
                 this as *mut CodeAssembler,
                 machine_representation::kTagged,
@@ -17236,7 +17236,7 @@ impl CodeStubAssembler {
                 offset.to_Node_ptr(),
                 value.to_Node_ptr(),
             );
-        } else if barrier_mode as i32 == UNSAFE_SKIP_WRITE_BARRIER as i32 {
+        } else if barrier_mode == UNSAFE_SKIP_WRITE_BARRIER {
             CodeAssembler::UnsafeStoreNoWriteBarrier_Node_ptr(
                 this as *mut CodeAssembler,
                 machine_representation::kTagged,
@@ -17244,7 +17244,7 @@ impl CodeStubAssembler {
                 offset.to_Node_ptr(),
                 value.to_Node_ptr(),
             );
-        } else if barrier_mode as i32 == UPDATE_EPHEMERON_KEY_WRITE_BARRIER as i32 {
+        } else if barrier_mode == UPDATE_EPHEMERON_KEY_WRITE_BARRIER {
             CodeAssembler::StoreEphemeronKey(
                 this as *mut CodeAssembler,
                 object.to_Node_ptr(),
@@ -17273,7 +17273,7 @@ impl CodeStubAssembler {
         let header_size: i32 =
             FixedArray::OffsetOfDataStart_FixedArray().wrapping_add(additional_offset).wrapping_sub(kHeapObjectTag);
         let offset = Self::ElementOffsetFromIndex_Smi(this, index_node, HOLEY_ELEMENTS, header_size);
-        if barrier_mode as i32 == SKIP_WRITE_BARRIER as i32 {
+        if barrier_mode == SKIP_WRITE_BARRIER {
             CodeAssembler::StoreNoWriteBarrier_Node_ptr(
                 this as *mut CodeAssembler,
                 machine_representation::kTagged,
@@ -17281,7 +17281,7 @@ impl CodeStubAssembler {
                 offset.to_Node_ptr(),
                 value.to_Node_ptr(),
             );
-        } else if barrier_mode as i32 == UNSAFE_SKIP_WRITE_BARRIER as i32 {
+        } else if barrier_mode == UNSAFE_SKIP_WRITE_BARRIER {
             CodeAssembler::UnsafeStoreNoWriteBarrier_Node_ptr(
                 this as *mut CodeAssembler,
                 machine_representation::kTagged,
@@ -17289,7 +17289,7 @@ impl CodeStubAssembler {
                 offset.to_Node_ptr(),
                 value.to_Node_ptr(),
             );
-        } else if barrier_mode as i32 == UPDATE_EPHEMERON_KEY_WRITE_BARRIER as i32 {
+        } else if barrier_mode == UPDATE_EPHEMERON_KEY_WRITE_BARRIER {
             CodeAssembler::StoreEphemeronKey(
                 this as *mut CodeAssembler,
                 object.to_Node_ptr(),
@@ -17318,7 +17318,7 @@ impl CodeStubAssembler {
         let header_size: i32 =
             FixedArray::OffsetOfDataStart_FixedArray().wrapping_add(additional_offset).wrapping_sub(kHeapObjectTag);
         let offset = Self::ElementOffsetFromIndex_UintPtrT(this, index_node, HOLEY_ELEMENTS, header_size);
-        if barrier_mode as i32 == SKIP_WRITE_BARRIER as i32 {
+        if barrier_mode == SKIP_WRITE_BARRIER {
             CodeAssembler::StoreNoWriteBarrier_Node_ptr(
                 this as *mut CodeAssembler,
                 machine_representation::kTagged,
@@ -17326,7 +17326,7 @@ impl CodeStubAssembler {
                 offset.to_Node_ptr(),
                 value.to_Node_ptr(),
             );
-        } else if barrier_mode as i32 == UNSAFE_SKIP_WRITE_BARRIER as i32 {
+        } else if barrier_mode == UNSAFE_SKIP_WRITE_BARRIER {
             CodeAssembler::UnsafeStoreNoWriteBarrier_Node_ptr(
                 this as *mut CodeAssembler,
                 machine_representation::kTagged,
@@ -17334,7 +17334,7 @@ impl CodeStubAssembler {
                 offset.to_Node_ptr(),
                 value.to_Node_ptr(),
             );
-        } else if barrier_mode as i32 == UPDATE_EPHEMERON_KEY_WRITE_BARRIER as i32 {
+        } else if barrier_mode == UPDATE_EPHEMERON_KEY_WRITE_BARRIER {
             CodeAssembler::StoreEphemeronKey(
                 this as *mut CodeAssembler,
                 object.to_Node_ptr(),
@@ -17435,7 +17435,7 @@ impl CodeStubAssembler {
             HOLEY_ELEMENTS,
             header_size,
         );
-        if barrier_mode as i32 == SKIP_WRITE_BARRIER as i32 {
+        if barrier_mode == SKIP_WRITE_BARRIER {
             CodeAssembler::StoreNoWriteBarrier_Node_ptr(
                 this as *mut CodeAssembler,
                 machine_representation::kTagged,
@@ -17443,7 +17443,7 @@ impl CodeStubAssembler {
                 offset.to_Node_ptr(),
                 value.to_Node_ptr(),
             );
-        } else if barrier_mode as i32 == UNSAFE_SKIP_WRITE_BARRIER as i32 {
+        } else if barrier_mode == UNSAFE_SKIP_WRITE_BARRIER {
             CodeAssembler::UnsafeStoreNoWriteBarrier_Node_ptr(
                 this as *mut CodeAssembler,
                 machine_representation::kTagged,
@@ -17470,7 +17470,7 @@ impl CodeStubAssembler {
     ) {
         let header_size: i32 = WeakFixedArray::OffsetOfDataStart_WeakFixedArray().wrapping_sub(kHeapObjectTag);
         let offset = Self::ElementOffsetFromIndex_IntPtrT(this, index, HOLEY_ELEMENTS, header_size);
-        if mode as i32 == SKIP_WRITE_BARRIER as i32 {
+        if mode == SKIP_WRITE_BARRIER {
             CodeAssembler::StoreNoWriteBarrier_Node_ptr(
                 this as *mut CodeAssembler,
                 machine_representation::kTagged,
@@ -17904,7 +17904,7 @@ impl CodeStubAssembler {
     }
 
     pub unsafe fn StoreCellValue(this: *mut Self, cell: TNode_Cell, value: TNode_Object, mode: WriteBarrierMode) {
-        if mode as i32 == UPDATE_WRITE_BARRIER as i32 {
+        if mode == UPDATE_WRITE_BARRIER {
             Self::StoreObjectField_TNode_Object(
                 this,
                 TNode_HeapObject::new_Cell(cell),
@@ -22801,7 +22801,7 @@ impl CodeStubAssembler_CopyElements_Lambda {
             offset,
             *(*this).delta,
         ));
-        if *(*this).write_barrier as i32 == SKIP_WRITE_BARRIER as i32 {
+        if *(*this).write_barrier == SKIP_WRITE_BARRIER {
             CodeAssembler::StoreNoWriteBarrier_Node_ptr(
                 (*this).this_ as *mut CodeAssembler,
                 machine_representation::kTagged,
@@ -22934,7 +22934,7 @@ impl CodeStubAssembler_CopyRange_Object_Lambda {
             CodeStubAssembler::TimesTaggedSize_TNode_IntPtrT((*this).this_, index),
             CodeAssembler::IntPtrConstant((*this).this_ as *mut CodeAssembler, (*this).dst_offset as isize),
         );
-        if (*this).barrier_mode as i32 == SKIP_WRITE_BARRIER as i32 {
+        if (*this).barrier_mode == SKIP_WRITE_BARRIER {
             CodeStubAssembler::StoreObjectFieldNoWriteBarrier_Object_TNode_IntPtrT(
                 (*this).this_,
                 (*this).dst_object,
@@ -22966,7 +22966,7 @@ impl CodeStubAssembler_CopyRange_Smi_Lambda {
             CodeStubAssembler::TimesTaggedSize_TNode_IntPtrT((*this).this_, index),
             CodeAssembler::IntPtrConstant((*this).this_ as *mut CodeAssembler, (*this).dst_offset as isize),
         );
-        if SKIP_WRITE_BARRIER as i32 == SKIP_WRITE_BARRIER as i32 {
+        if SKIP_WRITE_BARRIER == SKIP_WRITE_BARRIER {
             CodeStubAssembler::StoreObjectFieldNoWriteBarrier_Smi_TNode_IntPtrT(
                 (*this).this_,
                 (*this).dst_object,
@@ -23016,8 +23016,8 @@ impl CodeStubAssembler {
         let to_double_elements = Self::IsDoubleElementsKind(this, to_kind);
         let doubles_to_objects_conversion: bool =
             Self::IsDoubleElementsKind(this, from_kind) && IsObjectElementsKind(to_kind);
-        let needs_write_barrier: bool = doubles_to_objects_conversion
-            || (barrier_mode as i32 == UPDATE_WRITE_BARRIER as i32 && IsObjectElementsKind(to_kind));
+        let needs_write_barrier: bool =
+            doubles_to_objects_conversion || (barrier_mode == UPDATE_WRITE_BARRIER && IsObjectElementsKind(to_kind));
         let element_offset_matches: bool = !needs_write_barrier
             && (kTaggedSize == kDoubleSize
                 || Self::IsDoubleElementsKind(this, from_kind) == Self::IsDoubleElementsKind(this, to_kind));
@@ -23368,8 +23368,8 @@ impl CodeStubAssembler {
         let to_double_elements = Self::IsDoubleElementsKind(this, to_kind);
         let doubles_to_objects_conversion: bool =
             Self::IsDoubleElementsKind(this, from_kind) && IsObjectElementsKind(to_kind);
-        let needs_write_barrier: bool = doubles_to_objects_conversion
-            || (barrier_mode as i32 == UPDATE_WRITE_BARRIER as i32 && IsObjectElementsKind(to_kind));
+        let needs_write_barrier: bool =
+            doubles_to_objects_conversion || (barrier_mode == UPDATE_WRITE_BARRIER && IsObjectElementsKind(to_kind));
         let element_offset_matches: bool = !needs_write_barrier
             && (kTaggedSize == kDoubleSize
                 || Self::IsDoubleElementsKind(this, from_kind) == Self::IsDoubleElementsKind(this, to_kind));
@@ -23740,7 +23740,7 @@ impl CodeStubAssembler {
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_b4e96.p() }),
             ),
         );
-        let mut needs_write_barrier: bool = barrier_mode as i32 == UPDATE_WRITE_BARRIER as i32;
+        let mut needs_write_barrier: bool = barrier_mode == UPDATE_WRITE_BARRIER;
         if !*StrongAlias_DestroySourceTag_bool::to_bool_ref(&raw const destroy_source) {
             // PropertyArray may contain mutable HeapNumbers, which will be cloned on
             // the heap, requiring a write barrier.
@@ -30392,7 +30392,7 @@ impl ToDirectStringAssembler {
         if_bailout: *mut CodeAssemblerLabel,
     ) -> TNode_RawPtrT {
         rt::check!(
-            ptr_kind as i32 == Self::PTR_TO_DATA as i32 || ptr_kind as i32 == Self::PTR_TO_STRING as i32,
+            ptr_kind == Self::PTR_TO_DATA || ptr_kind == Self::PTR_TO_STRING,
             V8_Fatal,
             c"ptr_kind == PTR_TO_DATA || ptr_kind == PTR_TO_STRING"
         );
@@ -30428,7 +30428,7 @@ impl ToDirectStringAssembler {
             )
             .to_Node_ptr(),
         );
-        if ptr_kind as i32 == Self::PTR_TO_DATA as i32 {
+        if ptr_kind == Self::PTR_TO_DATA {
             result = CodeAssembler::RawPtrAdd(
                 this as *mut CodeAssembler,
                 result,
@@ -30457,7 +30457,7 @@ impl ToDirectStringAssembler {
                 &mut CodeAssembler::Cast_String_(this as *mut CodeAssembler, string, rt::EMPTY.as_ptr()),
             ),
         );
-        if ptr_kind as i32 == Self::PTR_TO_STRING as i32 {
+        if ptr_kind == Self::PTR_TO_STRING {
             result = CodeAssembler::RawPtrSub(
                 this as *mut CodeAssembler,
                 result,
@@ -36226,7 +36226,7 @@ impl CodeStubAssembler {
                 code_stub_assembler_index_advance_mode::kPost,
             );
         }
-        if mode as i32 == kEnumerationOrder as i32 {
+        if mode == kEnumerationOrder {
             let mut done = rt::room!(CodeAssemblerLabel);
             CodeAssemblerLabel::ctor(&raw mut done, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
             let _done = rt::guard(&raw mut done);
@@ -36299,7 +36299,7 @@ impl CodeStubAssembler_ForEachEnumerableOwnProperty_Lambda {
             CodeAssemblerLabel::kNonDeferred,
         );
         let _next_iteration = rt::guard(&raw mut next_iteration);
-        if *(*this).mode as i32 == kEnumerationOrder as i32 {
+        if *(*this).mode == kEnumerationOrder {
             // |next_key| is either a string or a symbol
             // Skip strings or symbols depending on
             // |var_is_symbol_processing_loop|.
@@ -37888,9 +37888,7 @@ impl CodeStubAssembler {
             goto_hint::kNone,
         );
         // AccessorPair case.
-        if mode as i32 == Self::kCallJSGetterUseCachedName as i32
-            || mode as i32 == Self::kCallJSGetterDontUseCachedName as i32
-        {
+        if mode == Self::kCallJSGetterUseCachedName || mode == Self::kCallJSGetterDontUseCachedName {
             let mut if_callable = rt::room!(CodeAssemblerLabel);
             CodeAssemblerLabel::ctor(
                 &raw mut if_callable,
@@ -37963,11 +37961,7 @@ impl CodeStubAssembler {
                     offset_of!(FunctionTemplateInfo, cached_property_name_) as i32,
                 );
                 let has_cached_property: *mut CodeAssemblerLabel =
-                    if mode as i32 == Self::kCallJSGetterUseCachedName as i32 {
-                        &raw mut use_cached_property
-                    } else {
-                        if_bailout
-                    };
+                    if mode == Self::kCallJSGetterUseCachedName { &raw mut use_cached_property } else { if_bailout };
                 CodeAssembler::GotoIfNot(
                     this as *mut CodeAssembler,
                     TNode_IntegralT::new_BoolT(Self::IsTheHole(
@@ -38012,7 +38006,7 @@ impl CodeStubAssembler {
                     ),
                 );
                 CodeAssembler::Goto(this as *mut CodeAssembler, &raw mut done);
-                if mode as i32 == Self::kCallJSGetterUseCachedName as i32 {
+                if mode == Self::kCallJSGetterUseCachedName {
                     Self::Bind(this, &raw mut use_cached_property);
                     TypedCodeAssemblerVariable_Object::op_assign(
                         &raw mut var_value,
@@ -53035,7 +53029,7 @@ impl CodeStubAssembler {
             },
         );
         let _lookup_element_in_holder = rt::guard(lookup_element_in_holder);
-        let kHandlePrivateNames: bool = mode as i32 == Self::kHasProperty as i32;
+        let kHandlePrivateNames: bool = mode == Self::kHasProperty;
         Self::TryPrototypeChainLookup(
             this,
             object,
@@ -58229,7 +58223,7 @@ impl CodeStubAssembler {
     }
 
     pub unsafe fn EmitBuiltinProlog(this: *mut Self, builtin_id: Builtin) {
-        if Builtins::KindOf(builtin_id) as i32 == Builtins::TFJ as i32 {
+        if Builtins::KindOf(builtin_id) == Builtins::TFJ {
             if Builtins::IsJSTrampoline(builtin_id) {
                 // JS trampolines (such as generic Wasm wrappers and DebugBreakTrampoline)
                 // can be installed on functions with different parameter counts and load
@@ -74979,21 +74973,21 @@ impl CodeStubAssembler {
         // StoreFixedArrayOrPropertyArrayElement. We can make it more robust and
         // generic if needed.
         let offset = TaggedArrayBase_RegExpMatchInfo_Smi::OffsetOfElementAt(index);
-        if barrier_mode as i32 == UNSAFE_SKIP_WRITE_BARRIER as i32 {
+        if barrier_mode == UNSAFE_SKIP_WRITE_BARRIER {
             Self::UnsafeStoreObjectFieldNoWriteBarrier(
                 this,
                 TNode_HeapObject::new_RegExpMatchInfo(object),
                 offset,
                 TNode_Object::new_Smi(value),
             );
-        } else if barrier_mode as i32 == SKIP_WRITE_BARRIER as i32 {
+        } else if barrier_mode == SKIP_WRITE_BARRIER {
             Self::StoreObjectFieldNoWriteBarrier_Smi(
                 this,
                 TNode_HeapObject::new_RegExpMatchInfo(object),
                 offset,
                 value,
             );
-        } else if barrier_mode as i32 == UPDATE_WRITE_BARRIER as i32 {
+        } else if barrier_mode == UPDATE_WRITE_BARRIER {
             Self::StoreObjectField(this, TNode_HeapObject::new_RegExpMatchInfo(object), offset, value);
         } else {
             rt::fatal!(V8_Fatal, c"unreachable code");
@@ -75017,14 +75011,14 @@ impl CodeStubAssembler {
             PACKED_ELEMENTS,
             ArrayList::OffsetOfDataStart_ArrayList(),
         );
-        if barrier_mode as i32 == SKIP_WRITE_BARRIER as i32 {
+        if barrier_mode == SKIP_WRITE_BARRIER {
             Self::StoreObjectFieldNoWriteBarrier_Object_TNode_IntPtrT(
                 this,
                 TNode_HeapObject::new_ArrayList(object),
                 offset,
                 value,
             );
-        } else if barrier_mode as i32 == UPDATE_WRITE_BARRIER as i32 {
+        } else if barrier_mode == UPDATE_WRITE_BARRIER {
             Self::StoreObjectField_TNode_HeapObject_TNode_IntPtrT_TNode_Object(
                 this,
                 TNode_HeapObject::new_ArrayList(object),

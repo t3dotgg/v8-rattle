@@ -1039,7 +1039,7 @@ impl __tree_5b03___emplace_unique_pair_i32_usize_Lambda_1078 {
         let mut r = __static_fancy_pointer_cast_1045(*child);
         let mut inserted: bool = false;
         if (*child).is_null() {
-            let mut h = __tree_5b03::__construct_node_pair_i32_usize((*this).this_, __args2);
+            let mut h = __tree_5b03::__construct_node_pair_i32_usize((*this).this_, *__args2);
             let ___h = rt::guard(&raw mut h);
             __tree_5b03::__insert_node_at(
                 (*this).this_,
@@ -1667,14 +1667,14 @@ impl __tree_4bb4 {
 }
 
 impl __tree_5b03 {
-    pub unsafe fn __construct_node_pair_i32_usize(this: *mut Self, __args: *mut pair_i32_usize) -> unique_ptr_9bdb {
+    pub unsafe fn __construct_node_pair_i32_usize(this: *mut Self, __args: pair_i32_usize) -> unique_ptr_9bdb {
         let na: *mut allocator_9c56 = Self::__node_alloc(this);
         let mut h = unique_ptr_9bdb::new_9138(
             allocator_traits_33f8::allocate(na, 1),
             __tree_node_destructor_ed2d::new(na, false),
         );
         let ___h = rt::guard(&raw mut h);
-        __construct_at_0981(unique_ptr_9bdb::op_deref_a963(&raw const h), *na, *__args);
+        __construct_at_0981(unique_ptr_9bdb::op_deref_a963(&raw const h), *na, __args);
         (*unique_ptr_9bdb::get_deleter(&raw mut h)).__value_constructed = true;
         ___h.forget();
         h

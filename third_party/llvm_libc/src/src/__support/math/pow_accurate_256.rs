@@ -23,7 +23,6 @@ use crate::third_party::llvm_libc::src::src::__support::big_int::BigInt_256_0;
 use crate::third_party::llvm_libc::src::src::__support::frac128::Frac128;
 use crate::third_party::llvm_libc::src::src::__support::frac256::Frac256;
 use crate::third_party::llvm_libc::src::src::__support::frac64::Frac64;
-use crate::third_party::llvm_libc::src::src::__support::macros::optimization::expects_bool_condition_bool;
 use crate::third_party::llvm_libc::src::src::__support::sign::{Sign, op_eq};
 
 pub static LOG2_POLY_256: rt::Const<[Frac256; 31]> = rt::Const::new([
@@ -1850,7 +1849,7 @@ pub unsafe fn exp2_f256(z: *const DyadicFloat_256) -> DyadicFloat_256 {
     DyadicFloat_256::ctor_f64_0(&raw mut kd_f256, kd * 0.015625);
     let lo = quick_add_256(*z, DyadicFloat_256::op_neg(&raw const kd_f256));
     let m = *(EXP2_MID_FRAC256.p() as *const Frac256).offset(idx as isize);
-    if expects_bool_condition_bool(BigInt_256_0::is_zero(&raw const lo.mantissa)) {
+    if BigInt_256_0::is_zero(&raw const lo.mantissa) {
         return {
             let mut v_1 = rt::room!(DyadicFloat_256);
             DyadicFloat_256::ctor_Sign(&raw mut v_1, Sign::POS, hi.wrapping_sub(255), &raw const m.base);
@@ -1975,8 +1974,7 @@ pub unsafe fn pow_accurate_256(y: f64, is_neg: bool, x_e: i32, idx_x: u32, dx: f
     DyadicFloat_256::ctor_f64_0(&raw mut y_f256, y);
     let z = quick_mul_256(&raw const y_f256, &raw const log2_x);
     // For 0 < |z| <= 2^-55, x^y is between 1 - 2^-54 and 1 + 2^-53.
-    if expects_bool_condition_bool(!BigInt_256_0::is_zero(&raw const z.mantissa) && z.exponent.wrapping_add(255) <= -55)
-    {
+    if !BigInt_256_0::is_zero(&raw const z.mantissa) && z.exponent.wrapping_add(255) <= -55 {
         let mut one: f64 = 0.0;
         rt::store_volatile(&raw mut one, 1.0f64);
         let mut eps: f64 = 0.0;
@@ -1992,11 +1990,11 @@ pub unsafe fn pow_accurate_256(y: f64, is_neg: bool, x_e: i32, idx_x: u32, dx: f
         r.sign = Sign::NEG;
     }
     let unbiased_exp: i32 = r.exponent.wrapping_add(255);
-    if expects_bool_condition_bool(unbiased_exp >= 1024) {
+    if unbiased_exp >= 1024 {
         return set_overflow_f64(r.sign);
     }
     let res = DyadicFloat_256::to_f64_f64_void(&raw const r);
-    if expects_bool_condition_bool(FPBits_f64::new_f64_0(res).base.base.is_inf()) {
+    if FPBits_f64::new_f64_0(res).base.base.is_inf() {
         return set_overflow_f64(r.sign);
     }
     res

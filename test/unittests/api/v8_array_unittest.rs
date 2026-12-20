@@ -1886,8 +1886,7 @@ impl ArrayTest_IterateWithGC_Test {
                     vector_string::__Cr_size_const_b1cb9(&raw const (*tc).expected_values),
                 );
                 rt::check!(_cmp, V8_Fatal, c"data.visited.size() == tc.expected_values.size()");
-                let mut i: usize = 0;
-                while i < vector_string::__Cr_size_const_b1cb9(&raw const (*tc).expected_values) {
+                for i in 0..vector_string::__Cr_size_const_b1cb9(&raw const (*tc).expected_values) {
                     let _cmp = CmpEQImpl_u32_u32(
                         (*vector_pair_u32_string::op_index(&raw mut data.visited, i)).first,
                         i as u32,
@@ -1898,7 +1897,6 @@ impl ArrayTest_IterateWithGC_Test {
                         vector_string::__Cr_op_index_usize_const_b1690(&raw const (*tc).expected_values, i),
                     );
                     rt::check!(_cmp, V8_Fatal, c"data.visited[i].second == tc.expected_values[i]");
-                    i = i.wrapping_add(1);
                 }
             }
         }

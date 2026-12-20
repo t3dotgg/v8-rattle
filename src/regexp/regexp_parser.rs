@@ -519,7 +519,7 @@ impl Builder_1 {
             if (*this).IsUnicodeMode() {
                 return false;
             }
-            if (*this).last_lookaround_type_ as i32 == Lookaround::LOOKBEHIND as i32 {
+            if (*this).last_lookaround_type_ == Lookaround::LOOKBEHIND {
                 return false;
             }
         }
@@ -760,7 +760,7 @@ impl ParserState_0 {
         let mut s = this;
         while !s.is_null() {
             'next: {
-                if Self::group_type(s) as i32 != CAPTURE as i32 {
+                if Self::group_type(s) != CAPTURE {
                     break 'next;
                 }
                 // Return true if we found the matching capture index.
@@ -784,7 +784,7 @@ impl ParserState_1 {
         let mut s = this;
         while !s.is_null() {
             'next: {
-                if Self::group_type(s) as i32 != CAPTURE as i32 {
+                if Self::group_type(s) != CAPTURE {
                     break 'next;
                 }
                 // Return true if we found the matching capture index.
@@ -2449,7 +2449,7 @@ impl ParserImpl_u8_0 {
                     let mut capture_index = ParserState_0::capture_index(state);
                     let group_type = ParserState_0::group_type(state);
                     // Build result of subexpression.
-                    if group_type as i32 == CAPTURE as i32 {
+                    if group_type == CAPTURE {
                         if ParserState_0::IsNamedCapture(state) {
                             Self::CreateNamedCaptureAtIndex(this, state, capture_index);
                             if (*this).failed_ {
@@ -2459,10 +2459,10 @@ impl ParserImpl_u8_0 {
                         let mut capture = Self::GetCapture(this, capture_index);
                         Capture::set_body(capture, body);
                         body = capture as *mut Tree;
-                    } else if group_type as i32 == __GROUPING as i32 {
+                    } else if group_type == __GROUPING {
                         body = Zone::New_Group_Tree_ptr_ref_Flags(Self::zone(this), &raw mut body, &mut Builder_0::flags(builder)) as *mut Tree;
                     } else {
-                        let mut is_positive: bool = group_type as i32 == POSITIVE_LOOKAROUND as i32;
+                        let mut is_positive: bool = group_type == POSITIVE_LOOKAROUND;
                         body = Zone::New_Lookaround_2bce(Self::zone(this), &raw mut body, &raw mut is_positive, &mut end_capture_index.wrapping_sub(capture_index), &raw mut capture_index, &mut ParserState_0::lookaround_type(state), &raw mut (*this).lookaround_count_) as *mut Tree;
                         (*this).lookaround_count_ = (*this).lookaround_count_.wrapping_add(1);
                     }
@@ -2790,14 +2790,14 @@ impl ParserImpl_u8_1 {
                     let capture_index = ParserState_1::capture_index(state);
                     let group_type = ParserState_1::group_type(state);
                     // Build result of subexpression.
-                    if group_type as i32 == CAPTURE as i32 {
+                    if group_type == CAPTURE {
                         if ParserState_1::IsNamedCapture(state) {
                             Self::CreateNamedCaptureAtIndex(this, state, capture_index);
                             if (*this).failed_ {
                                 return std::ptr::null_mut::<Tree>();
                             }
                         }
-                    } else if group_type as i32 != __GROUPING as i32 {
+                    } else if group_type != __GROUPING {
                         (*this).lookaround_count_ = (*this).lookaround_count_.wrapping_add(1);
                     }
                     // Restore previous state.
@@ -2808,7 +2808,7 @@ impl ParserImpl_u8_1 {
                     // Lookarounds need special treatment in VerifySyntax node to enforce
                     // quantifier restrictions on lookaround assertions (without having an
                     // AST). See Builder<ParseMode::kVerifySyntax>::AddQuantifierToAtom.
-                    if group_type as i32 == POSITIVE_LOOKAROUND as i32 || group_type as i32 == NEGATIVE_LOOKAROUND as i32 {
+                    if group_type == POSITIVE_LOOKAROUND || group_type == NEGATIVE_LOOKAROUND {
                         Builder_1::AddLookaround(builder, prev_lookaround_type);
                     } else {
                         Builder_1::AddAtom(builder, std::ptr::null_mut::<Tree>());
@@ -3117,7 +3117,7 @@ impl ParserImpl_u16_0 {
                     let mut capture_index = ParserState_0::capture_index(state);
                     let group_type = ParserState_0::group_type(state);
                     // Build result of subexpression.
-                    if group_type as i32 == CAPTURE as i32 {
+                    if group_type == CAPTURE {
                         if ParserState_0::IsNamedCapture(state) {
                             Self::CreateNamedCaptureAtIndex(this, state, capture_index);
                             if (*this).failed_ {
@@ -3127,10 +3127,10 @@ impl ParserImpl_u16_0 {
                         let mut capture = Self::GetCapture(this, capture_index);
                         Capture::set_body(capture, body);
                         body = capture as *mut Tree;
-                    } else if group_type as i32 == __GROUPING as i32 {
+                    } else if group_type == __GROUPING {
                         body = Zone::New_Group_Tree_ptr_ref_Flags(Self::zone(this), &raw mut body, &mut Builder_0::flags(builder)) as *mut Tree;
                     } else {
-                        let mut is_positive: bool = group_type as i32 == POSITIVE_LOOKAROUND as i32;
+                        let mut is_positive: bool = group_type == POSITIVE_LOOKAROUND;
                         body = Zone::New_Lookaround_2bce(Self::zone(this), &raw mut body, &raw mut is_positive, &mut end_capture_index.wrapping_sub(capture_index), &raw mut capture_index, &mut ParserState_0::lookaround_type(state), &raw mut (*this).lookaround_count_) as *mut Tree;
                         (*this).lookaround_count_ = (*this).lookaround_count_.wrapping_add(1);
                     }
@@ -3458,14 +3458,14 @@ impl ParserImpl_u16_1 {
                     let capture_index = ParserState_1::capture_index(state);
                     let group_type = ParserState_1::group_type(state);
                     // Build result of subexpression.
-                    if group_type as i32 == CAPTURE as i32 {
+                    if group_type == CAPTURE {
                         if ParserState_1::IsNamedCapture(state) {
                             Self::CreateNamedCaptureAtIndex(this, state, capture_index);
                             if (*this).failed_ {
                                 return std::ptr::null_mut::<Tree>();
                             }
                         }
-                    } else if group_type as i32 != __GROUPING as i32 {
+                    } else if group_type != __GROUPING {
                         (*this).lookaround_count_ = (*this).lookaround_count_.wrapping_add(1);
                     }
                     // Restore previous state.
@@ -3476,7 +3476,7 @@ impl ParserImpl_u16_1 {
                     // Lookarounds need special treatment in VerifySyntax node to enforce
                     // quantifier restrictions on lookaround assertions (without having an
                     // AST). See Builder<ParseMode::kVerifySyntax>::AddQuantifierToAtom.
-                    if group_type as i32 == POSITIVE_LOOKAROUND as i32 || group_type as i32 == NEGATIVE_LOOKAROUND as i32 {
+                    if group_type == POSITIVE_LOOKAROUND || group_type == NEGATIVE_LOOKAROUND {
                         Builder_1::AddLookaround(builder, prev_lookaround_type);
                     } else {
                         Builder_1::AddAtom(builder, std::ptr::null_mut::<Tree>());
@@ -3838,7 +3838,7 @@ impl ParserImpl_u8_0 {
                 return std::ptr::null_mut::<ParserState_0>();
             }
         }
-        if subexpr_type as i32 == CAPTURE as i32 {
+        if subexpr_type == CAPTURE {
             if (*this).captures_started_ >= RegExpMacroAssembler::kMaxCaptures {
                 Self::ReportError(this, error::kTooManyCaptures);
                 return std::ptr::null_mut::<ParserState_0>();
@@ -3961,7 +3961,7 @@ impl ParserImpl_u8_1 {
                 return std::ptr::null_mut::<ParserState_1>();
             }
         }
-        if subexpr_type as i32 == CAPTURE as i32 {
+        if subexpr_type == CAPTURE {
             if (*this).captures_started_ >= RegExpMacroAssembler::kMaxCaptures {
                 Self::ReportError(this, error::kTooManyCaptures);
                 return std::ptr::null_mut::<ParserState_1>();
@@ -4084,7 +4084,7 @@ impl ParserImpl_u16_0 {
                 return std::ptr::null_mut::<ParserState_0>();
             }
         }
-        if subexpr_type as i32 == CAPTURE as i32 {
+        if subexpr_type == CAPTURE {
             if (*this).captures_started_ >= RegExpMacroAssembler::kMaxCaptures {
                 Self::ReportError(this, error::kTooManyCaptures);
                 return std::ptr::null_mut::<ParserState_0>();
@@ -4207,7 +4207,7 @@ impl ParserImpl_u16_1 {
                 return std::ptr::null_mut::<ParserState_1>();
             }
         }
-        if subexpr_type as i32 == CAPTURE as i32 {
+        if subexpr_type == CAPTURE {
             if (*this).captures_started_ >= RegExpMacroAssembler::kMaxCaptures {
                 Self::ReportError(this, error::kTooManyCaptures);
                 return std::ptr::null_mut::<ParserState_1>();
@@ -10769,8 +10769,8 @@ impl Builder_0 {
                     return false;
                 }
                 // Lookbehinds are not quantifiable.
-                if Lookaround::type_(((**(atom as *const *const Tree_vtable)).AsLookaround)(atom)) as i32
-                    == Lookaround::LOOKBEHIND as i32
+                if Lookaround::type_(((**(atom as *const *const Tree_vtable)).AsLookaround)(atom))
+                    == Lookaround::LOOKBEHIND
                 {
                     return false;
                 }

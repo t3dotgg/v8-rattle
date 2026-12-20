@@ -3392,9 +3392,7 @@ impl Typer_Visitor {
         if NodeProperties::IsTyped(node) {
             // Widen the type of a previously typed node.
             let previous = NodeProperties::GetType(node);
-            if Node::opcode(node) as i32 == IrOpcode::kPhi as i32
-                || Node::opcode(node) as i32 == IrOpcode::kInductionVariablePhi as i32
-            {
+            if Node::opcode(node) == IrOpcode::kPhi || Node::opcode(node) == IrOpcode::kInductionVariablePhi {
                 // Speed up termination in the presence of range types:
                 current = Self::Weaken(this, node, current, previous);
             }
@@ -3476,8 +3474,7 @@ impl Typer {
             while op_ne___map_const_iterator_937a_ref(begin_2, end_2) {
                 let entry = *__map_const_iterator_937a::op_deref(&raw const begin_2);
                 let induction_var = entry.second;
-                if Node::opcode(InductionVariable::phi(induction_var)) as i32 == IrOpcode::kInductionVariablePhi as i32
-                {
+                if Node::opcode(InductionVariable::phi(induction_var)) == IrOpcode::kInductionVariablePhi {
                     rt::check!(
                         Typer_Visitor::InductionVariablePhiTypeIsPrefixedPoint(&raw mut visitor, induction_var),
                         V8_Fatal,
@@ -4223,7 +4220,7 @@ impl Typer_Visitor {
         let mut max: f64 = f64::INFINITY;
         let mut increment_min = 0.0f64;
         let mut increment_max = 0.0f64;
-        if arithmetic_type as i32 == InductionVariable::kAddition as i32 {
+        if arithmetic_type == InductionVariable::kAddition {
             increment_min = Type::Min(&raw const increment_type);
             increment_max = Type::Max(&raw const increment_type);
         } else {
@@ -4246,7 +4243,7 @@ impl Typer_Visitor {
                     break;
                 }
                 let mut bound_max = Type::Max(&raw const bound_type);
-                if bound.kind as i32 == InductionVariable::kStrict as i32 {
+                if bound.kind == InductionVariable::kStrict {
                     bound_max -= 1.0;
                 }
                 max = rt::min(max, bound_max + increment_max);
@@ -4269,7 +4266,7 @@ impl Typer_Visitor {
                     break;
                 }
                 let mut bound_min = Type::Min(&raw const bound_type);
-                if bound.kind as i32 == InductionVariable::kStrict as i32 {
+                if bound.kind == InductionVariable::kStrict {
                     bound_min += 1.0;
                 }
                 min = rt::max(min, bound_min + increment_min);
@@ -4287,7 +4284,7 @@ impl Typer_Visitor {
             {
                 rt::large_temp!(t_1, StdoutStream);
                 StdoutStream::ctor(t_1.p());
-                __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_f64_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_f64_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_b56d1(op_shl_StdoutStream_u32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_68a7a(op_shl_StdoutStream_const_i8_ptr_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_abc20(op_shl_StdoutStream_u32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_87c52(op_shl_StdoutStream___iom_t5_0(t_1.live(), __Cr_setprecision_i32_62ece(10)), c"Loop (".as_ptr() as *const [i8; 7]), Node::id(NodeProperties::GetControlInput(node, 0))), c") variable bounds in ".as_ptr() as *const [i8; 22]), if arithmetic_type as i32 == InductionVariable::kAddition as i32 { c"addition".as_ptr() } else { c"subtraction".as_ptr() }), c" for phi ".as_ptr() as *const [i8; 10]), Node::id(node)), c": (".as_ptr() as *const [i8; 4]), min), c", ".as_ptr() as *const [i8; 3]), max), c")\n".as_ptr() as *const [i8; 3])
+                __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_f64_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_f64_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_b56d1(op_shl_StdoutStream_u32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_68a7a(op_shl_StdoutStream_const_i8_ptr_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_abc20(op_shl_StdoutStream_u32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_87c52(op_shl_StdoutStream___iom_t5_0(t_1.live(), __Cr_setprecision_i32_62ece(10)), c"Loop (".as_ptr() as *const [i8; 7]), Node::id(NodeProperties::GetControlInput(node, 0))), c") variable bounds in ".as_ptr() as *const [i8; 22]), if arithmetic_type == InductionVariable::kAddition { c"addition".as_ptr() } else { c"subtraction".as_ptr() }), c" for phi ".as_ptr() as *const [i8; 10]), Node::id(node)), c": (".as_ptr() as *const [i8; 4]), min), c", ".as_ptr() as *const [i8; 3]), max), c")\n".as_ptr() as *const [i8; 3])
             };
         }
         Type::Range_f64(min, max, Typer::zone((*this).typer_))
@@ -4313,8 +4310,7 @@ impl Typer_Visitor {
             if !bound_type.IsNone() {
                 bound_type = Type::Range_f64(
                     -f64::INFINITY,
-                    Type::Max(&raw const bound_type)
-                        - (bound.kind as i32 == InductionVariable::kStrict as i32) as i32 as f64,
+                    Type::Max(&raw const bound_type) - (bound.kind == InductionVariable::kStrict) as i32 as f64,
                     Self::zone(this),
                 );
             }
@@ -4328,8 +4324,7 @@ impl Typer_Visitor {
             }
             if !bound_type.IsNone() {
                 bound_type = Type::Range_f64(
-                    Type::Min(&raw const bound_type)
-                        + (bound.kind as i32 == InductionVariable::kStrict as i32) as i32 as f64,
+                    Type::Min(&raw const bound_type) + (bound.kind == InductionVariable::kStrict) as i32 as f64,
                     f64::INFINITY,
                     Typer::zone((*this).typer_),
                 );

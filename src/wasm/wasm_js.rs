@@ -1859,7 +1859,7 @@ pub unsafe fn WebAssemblyCompileStreaming(info: *const FunctionCallbackInfo_Valu
     let i_isolate: *mut *mut Isolate = get_1_Isolate_ptr_48a1(&raw mut parts);
     let thrower: *mut ErrorThrower = get_2_Isolate_ptr_b21c(&raw mut parts);
     RecordCompilationMethod(*i_isolate, kStreamingCompilation);
-    let mut context = crate::include::v8_isolate::Isolate::GetCurrentContext(*isolate);
+    let context = crate::include::v8_isolate::Isolate::GetCurrentContext(*isolate);
     // Create and assign the return value of this function.
     let mut promise_resolver = Local_Resolver::new();
     if !MaybeLocal_Resolver::ToLocal_Resolver(&Promise_Resolver::New(context), &raw mut promise_resolver) {
@@ -1868,7 +1868,7 @@ pub unsafe fn WebAssemblyCompileStreaming(info: *const FunctionCallbackInfo_Valu
     let promise = Promise_Resolver::GetPromise(Local_Resolver::op_arrow(&raw const promise_resolver));
     ReturnValue_Value::Set_Promise(&mut FunctionCallbackInfo_Value::GetReturnValue(info), promise);
     // Prepare the CompilationResultResolver for the compilation.
-    let mut resolver = make_shared_c6fe(isolate, &raw mut context, &raw mut promise_resolver);
+    let mut resolver = make_shared_c6fe(*isolate, context, promise_resolver);
     let _resolver = rt::guard(&raw mut resolver);
     StartAsyncCompilationWithResolver(
         &raw mut js_api_scope,
@@ -2184,7 +2184,7 @@ pub unsafe fn WebAssemblyInstantiateStreaming(info: *const FunctionCallbackInfo_
     let thrower: *mut ErrorThrower = get_2_Isolate_ptr_b21c(&raw mut parts);
     RecordCompilationMethod(*i_isolate, kStreamingInstantiation);
     Isolate::CountUsage(*i_isolate, crate::include::v8_isolate::Isolate::kWebAssemblyInstantiation);
-    let mut context = crate::include::v8_isolate::Isolate::GetCurrentContext(*isolate);
+    let context = crate::include::v8_isolate::Isolate::GetCurrentContext(*isolate);
     // Create and assign the return value of this function.
     let mut result_resolver = Local_Resolver::new();
     if !MaybeLocal_Resolver::ToLocal_Resolver(&Promise_Resolver::New(context), &raw mut result_resolver) {
@@ -2207,12 +2207,8 @@ pub unsafe fn WebAssemblyInstantiateStreaming(info: *const FunctionCallbackInfo_
         );
         return;
     }
-    let mut compilation_resolver = make_shared_7b50(
-        isolate,
-        &raw mut context,
-        &raw mut result_resolver,
-        &mut FunctionCallbackInfo_Value::op_index(info, 1),
-    );
+    let mut compilation_resolver =
+        make_shared_7b50(*isolate, context, result_resolver, FunctionCallbackInfo_Value::op_index(info, 1));
     let _compilation_resolver = rt::guard(&raw mut compilation_resolver);
     StartAsyncCompilationWithResolver(
         &raw mut js_api_scope,
@@ -6054,13 +6050,18 @@ pub unsafe fn StartStreamingForTesting(
 ) -> unique_ptr_WasmStreaming {
     let _resolver = rt::guard(&raw mut resolver);
     {
-        rt::temp!(t_3, CompileTimeImports);
-        rt::temp!(t_6, unique_ptr_WasmStreamingImpl);
-        let a_2 = c"StartStreamingForTesting".as_ptr() as *const [i8; 25];
-        CompileTimeImports::ctor(t_3.p());
-        let a_4 = t_3.live();
-        *t_6.p() = make_unique_0679(isolate, a_2, a_4, &raw mut resolver);
-        make_unique_WasmStreaming_8004(t_6.live())
+        rt::temp!(t_1, CompileTimeImports);
+        rt::temp!(t_2, unique_ptr_WasmStreamingImpl);
+        *t_2.p() = make_unique_0679(
+            isolate,
+            c"StartStreamingForTesting".as_ptr() as *const [i8; 25],
+            {
+                CompileTimeImports::ctor(t_1.p());
+                t_1.live()
+            },
+            &raw mut resolver,
+        );
+        make_unique_WasmStreaming_8004(t_2.live())
     }
 }
 

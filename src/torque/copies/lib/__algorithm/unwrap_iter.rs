@@ -10,13 +10,11 @@
 
 use crate::lib::__algorithm::unwrap_iter::{
     __unwrap_iter_impl___wrap_iter_const_string_ptr_1, __unwrap_iter_impl___wrap_iter_string_ptr_1,
-    __unwrap_iter_impl_const_i8_ptr_ptr_1, __unwrap_iter_impl_const_pair_string_string_ptr_1,
-    __unwrap_iter_impl_const_string_ptr_1, __unwrap_iter_impl_pair_string_string_ptr_1,
-    __unwrap_iter_impl_string_ptr_1, __unwrap_iter_impl_string_ptr_ptr_1,
+    __unwrap_iter_impl_const_i8_ptr_ptr_1, __unwrap_iter_impl_const_string_ptr_1,
+    __unwrap_iter_impl_pair_string_string_ptr_1, __unwrap_iter_impl_string_ptr_1, __unwrap_iter_impl_string_ptr_ptr_1,
 };
 use crate::lib::__iterator::reverse_iterator::reverse_iterator___wrap_iter_string_ptr;
 use crate::lib::__iterator::wrap_iter::{__wrap_iter_const_string_ptr, __wrap_iter_string_ptr};
-use crate::lib::__memory::pointer_traits::{__to_address_pair_string_string, __to_address_string};
 use crate::lib::__utility::pair::pair_string_string;
 use crate::lib::string::string;
 use crate::src::torque::ast::{
@@ -33,28 +31,11 @@ use crate::src::torque::copies::lib::__iterator::wrap_iter::{
     __wrap_iter_const_Field_ptr, __wrap_iter_const_Type_ptr_ptr,
 };
 use crate::src::torque::copies::lib::__memory::pointer_traits::{
-    __Cr___to_address_const_JsonObject_ptr_JsonObject_ptr_ptr_141_1c37a,
-    __Cr___to_address_const_JsonObject_ptr_JsonObject_ptr_ptr_141_590e6,
-    __Cr___to_address_const_Type_ptr_Type_ptr_ptr_141_8d973, __Cr___to_address_const_Type_ptr_Type_ptr_ptr_141_dcb69,
-    __to_address_2869, __to_address_52c8, __to_address_8dfa, __to_address_Binding_LocalLabel_ptr,
-    __to_address_Block_ptr, __to_address_Block_ptr_ptr, __to_address_ClassFieldExpression,
-    __to_address_ConditionalAnnotation, __to_address_Declarable_ptr, __to_address_Declaration_ptr,
-    __to_address_DefinitionLocation, __to_address_Expression_ptr, __to_address_Field, __to_address_GenericParameter,
-    __to_address_Identifier_ptr, __to_address_Instruction, __to_address_LabelDeclaration, __to_address_SourceId,
-    __to_address_Statement_ptr, __to_address_Symbol_ptr, __to_address_TemplateParameter, __to_address_TypeChecker,
-    __to_address_TypeExpression_ptr, __to_address_VisitResult, __to_address___wrap_iter_Instruction_ptr_0,
+    __to_address_2869, __to_address_52c8, __to_address___wrap_iter_Instruction_ptr_0,
     __to_address___wrap_iter_ObjectSlotKind_ptr_0, __to_address___wrap_iter_TypeChecker_ptr_0,
     __to_address___wrap_iter_Type_ptr_ptr_0, __to_address___wrap_iter_VisitResult_ptr_0,
     __to_address___wrap_iter_const_Field_ptr_0, __to_address___wrap_iter_const_Type_ptr_ptr_0,
     __to_address___wrap_iter_const_string_ptr_0, __to_address___wrap_iter_string_ptr_0,
-    __to_address_const_Binding_LocalLabel_ptr, __to_address_const_Block_ptr, __to_address_const_ClassFieldExpression,
-    __to_address_const_ConditionalAnnotation, __to_address_const_Declarable_ptr, __to_address_const_Declaration_ptr,
-    __to_address_const_DefinitionLocation, __to_address_const_Expression_ptr, __to_address_const_ExternMacro_ptr,
-    __to_address_const_GenericParameter, __to_address_const_Identifier_ptr, __to_address_const_LabelDeclaration,
-    __to_address_const_SourceId, __to_address_const_Statement_ptr, __to_address_const_Symbol_ptr,
-    __to_address_const_TemplateParameter, __to_address_const_TypeChecker, __to_address_const_TypeExpression_ptr,
-    __to_address_const_VisitResult, __to_address_const_i8_ptr, __to_address_const_pair_string_string,
-    __to_address_const_string, __to_address_pair_GenericCallable_ptr_string, __to_address_string_ptr,
 };
 use crate::src::torque::copies::lib::__tree::__tree_const_iterator_const_Type_ptr_01d5;
 use crate::src::torque::copies::lib::__utility::pair::pair_GenericCallable_ptr_string;
@@ -167,12 +148,6 @@ pub struct __unwrap_iter_impl_const_JsonObject_ptr_ptr_1 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct __unwrap_iter_impl_5db8 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
 pub struct __unwrap_iter_impl_const_ClassFieldExpression_ptr_1 {
     pub _empty: u8,
 }
@@ -203,12 +178,6 @@ pub struct __unwrap_iter_impl_const_GenericParameter_ptr_1 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct __unwrap_iter_impl_const_LabelDeclaration_ptr_1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
 pub struct __unwrap_iter_impl_const_SourceId_ptr_1 {
     pub _empty: u8,
 }
@@ -222,24 +191,6 @@ pub struct __unwrap_iter_impl_Type_ptr_ptr_1 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __unwrap_iter_impl_const_Type_ptr_ptr_1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __unwrap_iter_impl_const_TypeChecker_ptr_1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __unwrap_iter_impl_const_VisitResult_ptr_1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __unwrap_iter_impl_const_TemplateParameter_ptr_1 {
     pub _empty: u8,
 }
 
@@ -489,7 +440,7 @@ impl __unwrap_iter_impl_const_i8_ptr_ptr_1 {
         __orig_iter: *const *const i8,
         __unwrapped_iter: *const *const i8,
     ) -> *const *const i8 {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_const_i8_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -499,10 +450,7 @@ impl __unwrap_iter_impl_JsonObject_ptr_ptr_1 {
         __orig_iter: *mut *const JsonObject,
         __unwrapped_iter: *mut *const JsonObject,
     ) -> *mut *const JsonObject {
-        __orig_iter.offset(rt::ptr_diff(
-            __unwrapped_iter,
-            __Cr___to_address_const_JsonObject_ptr_JsonObject_ptr_ptr_141_590e6(__orig_iter),
-        ))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -512,10 +460,7 @@ impl __unwrap_iter_impl_const_JsonObject_ptr_ptr_1 {
         __orig_iter: *const *const JsonObject,
         __unwrapped_iter: *const *const JsonObject,
     ) -> *const *const JsonObject {
-        __orig_iter.offset(rt::ptr_diff(
-            __unwrapped_iter,
-            __Cr___to_address_const_JsonObject_ptr_JsonObject_ptr_ptr_141_1c37a(__orig_iter),
-        ))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -525,7 +470,7 @@ impl __unwrap_iter_impl_const_string_ptr_1 {
         __orig_iter: *const string,
         __unwrapped_iter: *const string,
     ) -> *const string {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_const_string(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -535,7 +480,7 @@ impl __unwrap_iter_impl_const_ClassFieldExpression_ptr_1 {
         __orig_iter: *const ClassFieldExpression,
         __unwrapped_iter: *const ClassFieldExpression,
     ) -> *const ClassFieldExpression {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_const_ClassFieldExpression(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -545,7 +490,7 @@ impl __unwrap_iter_impl_8be4 {
         __orig_iter: *const ConditionalAnnotation,
         __unwrapped_iter: *const ConditionalAnnotation,
     ) -> *const ConditionalAnnotation {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_const_ConditionalAnnotation(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -555,7 +500,7 @@ impl __unwrap_iter_impl_const_DefinitionLocation_ptr_1 {
         __orig_iter: *const DefinitionLocation,
         __unwrapped_iter: *const DefinitionLocation,
     ) -> *const DefinitionLocation {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_const_DefinitionLocation(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -565,7 +510,7 @@ impl __unwrap_iter_impl_ExternMacro_ptr_ptr_1 {
         __orig_iter: *mut *const ExternMacro,
         __unwrapped_iter: *mut *const ExternMacro,
     ) -> *mut *const ExternMacro {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_const_ExternMacro_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -575,24 +520,21 @@ impl __unwrap_iter_impl_const_GenericParameter_ptr_1 {
         __orig_iter: *const GenericParameter,
         __unwrapped_iter: *const GenericParameter,
     ) -> *const GenericParameter {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_const_GenericParameter(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
 impl __unwrap_iter_impl_const_SourceId_ptr_1 {
     #[inline]
     pub unsafe fn __rewrap(__orig_iter: *const SourceId, __unwrapped_iter: *const SourceId) -> *const SourceId {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_const_SourceId(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
 impl __unwrap_iter_impl_Type_ptr_ptr_1 {
     #[inline]
     pub unsafe fn __rewrap(__orig_iter: *mut *const Type, __unwrapped_iter: *mut *const Type) -> *mut *const Type {
-        __orig_iter.offset(rt::ptr_diff(
-            __unwrapped_iter,
-            __Cr___to_address_const_Type_ptr_Type_ptr_ptr_141_dcb69(__orig_iter),
-        ))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -602,10 +544,7 @@ impl __unwrap_iter_impl_const_Type_ptr_ptr_1 {
         __orig_iter: *const *const Type,
         __unwrapped_iter: *const *const Type,
     ) -> *const *const Type {
-        __orig_iter.offset(rt::ptr_diff(
-            __unwrapped_iter,
-            __Cr___to_address_const_Type_ptr_Type_ptr_ptr_141_8d973(__orig_iter),
-        ))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -685,7 +624,7 @@ impl __unwrap_iter_impl_pair_string_string_ptr_1 {
         __orig_iter: *mut pair_string_string,
         __unwrapped_iter: *mut pair_string_string,
     ) -> *mut pair_string_string {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_pair_string_string(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -695,7 +634,7 @@ impl __unwrap_iter_impl_17c2 {
         __orig_iter: *mut pair_GenericCallable_ptr_string,
         __unwrapped_iter: *mut pair_GenericCallable_ptr_string,
     ) -> *mut pair_GenericCallable_ptr_string {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_pair_GenericCallable_ptr_string(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -705,7 +644,7 @@ impl __unwrap_iter_impl_string_ptr_ptr_1 {
         __orig_iter: *mut *mut string,
         __unwrapped_iter: *mut *mut string,
     ) -> *mut *mut string {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_string_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -715,7 +654,7 @@ impl __unwrap_iter_impl_string_ptr_1 {
         __orig_iter: *mut string,
         __unwrapped_iter: *mut string,
     ) -> *mut string {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_string(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -725,7 +664,7 @@ impl __unwrap_iter_impl_Binding_LocalLabel_ptr_ptr_1 {
         __orig_iter: *mut *mut Binding_LocalLabel,
         __unwrapped_iter: *mut *mut Binding_LocalLabel,
     ) -> *mut *mut Binding_LocalLabel {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_Binding_LocalLabel_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -735,7 +674,7 @@ impl __unwrap_iter_impl_170d {
         __orig_iter: *const *mut Binding_LocalLabel,
         __unwrapped_iter: *const *mut Binding_LocalLabel,
     ) -> *const *mut Binding_LocalLabel {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_const_Binding_LocalLabel_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -745,21 +684,21 @@ impl __unwrap_iter_impl_Block_ptr_ptr_ptr_1 {
         __orig_iter: *mut *mut *mut Block,
         __unwrapped_iter: *mut *mut *mut Block,
     ) -> *mut *mut *mut Block {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_Block_ptr_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
 impl __unwrap_iter_impl_Block_ptr_ptr_1 {
     #[inline]
     pub unsafe fn __rewrap(__orig_iter: *mut *mut Block, __unwrapped_iter: *mut *mut Block) -> *mut *mut Block {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_Block_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
 impl __unwrap_iter_impl_const_Block_ptr_ptr_1 {
     #[inline]
     pub unsafe fn __rewrap(__orig_iter: *const *mut Block, __unwrapped_iter: *const *mut Block) -> *const *mut Block {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_const_Block_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -769,7 +708,7 @@ impl __unwrap_iter_impl_ClassFieldExpression_ptr_1 {
         __orig_iter: *mut ClassFieldExpression,
         __unwrapped_iter: *mut ClassFieldExpression,
     ) -> *mut ClassFieldExpression {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_ClassFieldExpression(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -779,7 +718,7 @@ impl __unwrap_iter_impl_ConditionalAnnotation_ptr_1 {
         __orig_iter: *mut ConditionalAnnotation,
         __unwrapped_iter: *mut ConditionalAnnotation,
     ) -> *mut ConditionalAnnotation {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_ConditionalAnnotation(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -789,7 +728,7 @@ impl __unwrap_iter_impl_Declarable_ptr_ptr_1 {
         __orig_iter: *mut *mut Declarable,
         __unwrapped_iter: *mut *mut Declarable,
     ) -> *mut *mut Declarable {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_Declarable_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -799,7 +738,7 @@ impl __unwrap_iter_impl_const_Declarable_ptr_ptr_1 {
         __orig_iter: *const *mut Declarable,
         __unwrapped_iter: *const *mut Declarable,
     ) -> *const *mut Declarable {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_const_Declarable_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -809,7 +748,7 @@ impl __unwrap_iter_impl_Declaration_ptr_ptr_1 {
         __orig_iter: *mut *mut Declaration,
         __unwrapped_iter: *mut *mut Declaration,
     ) -> *mut *mut Declaration {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_Declaration_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -819,7 +758,7 @@ impl __unwrap_iter_impl_const_Declaration_ptr_ptr_1 {
         __orig_iter: *const *mut Declaration,
         __unwrapped_iter: *const *mut Declaration,
     ) -> *const *mut Declaration {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_const_Declaration_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -829,7 +768,7 @@ impl __unwrap_iter_impl_DefinitionLocation_ptr_1 {
         __orig_iter: *mut DefinitionLocation,
         __unwrapped_iter: *mut DefinitionLocation,
     ) -> *mut DefinitionLocation {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_DefinitionLocation(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -839,7 +778,7 @@ impl __unwrap_iter_impl_Expression_ptr_ptr_1 {
         __orig_iter: *mut *mut Expression,
         __unwrapped_iter: *mut *mut Expression,
     ) -> *mut *mut Expression {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_Expression_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -849,14 +788,14 @@ impl __unwrap_iter_impl_const_Expression_ptr_ptr_1 {
         __orig_iter: *const *mut Expression,
         __unwrapped_iter: *const *mut Expression,
     ) -> *const *mut Expression {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_const_Expression_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
 impl __unwrap_iter_impl_Field_ptr_1 {
     #[inline]
     pub unsafe fn __rewrap(__orig_iter: *mut Field, __unwrapped_iter: *mut Field) -> *mut Field {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_Field(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -866,7 +805,7 @@ impl __unwrap_iter_impl_GenericParameter_ptr_1 {
         __orig_iter: *mut GenericParameter,
         __unwrapped_iter: *mut GenericParameter,
     ) -> *mut GenericParameter {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_GenericParameter(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -876,7 +815,7 @@ impl __unwrap_iter_impl_Identifier_ptr_ptr_1 {
         __orig_iter: *mut *mut Identifier,
         __unwrapped_iter: *mut *mut Identifier,
     ) -> *mut *mut Identifier {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_Identifier_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -886,14 +825,14 @@ impl __unwrap_iter_impl_const_Identifier_ptr_ptr_1 {
         __orig_iter: *const *mut Identifier,
         __unwrapped_iter: *const *mut Identifier,
     ) -> *const *mut Identifier {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_const_Identifier_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
 impl __unwrap_iter_impl_Instruction_ptr_1 {
     #[inline]
     pub unsafe fn __rewrap(__orig_iter: *mut Instruction, __unwrapped_iter: *mut Instruction) -> *mut Instruction {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_Instruction(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -903,14 +842,14 @@ impl __unwrap_iter_impl_LabelDeclaration_ptr_1 {
         __orig_iter: *mut LabelDeclaration,
         __unwrapped_iter: *mut LabelDeclaration,
     ) -> *mut LabelDeclaration {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_LabelDeclaration(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
 impl __unwrap_iter_impl_SourceId_ptr_1 {
     #[inline]
     pub unsafe fn __rewrap(__orig_iter: *mut SourceId, __unwrapped_iter: *mut SourceId) -> *mut SourceId {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_SourceId(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -920,7 +859,7 @@ impl __unwrap_iter_impl_Statement_ptr_ptr_1 {
         __orig_iter: *mut *mut Statement,
         __unwrapped_iter: *mut *mut Statement,
     ) -> *mut *mut Statement {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_Statement_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -930,7 +869,7 @@ impl __unwrap_iter_impl_const_Statement_ptr_ptr_1 {
         __orig_iter: *const *mut Statement,
         __unwrapped_iter: *const *mut Statement,
     ) -> *const *mut Statement {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_const_Statement_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -940,7 +879,7 @@ impl __unwrap_iter_impl_Symbol_ptr_ptr_1 {
         __orig_iter: *mut *mut Symbol,
         __unwrapped_iter: *mut *mut Symbol,
     ) -> *mut *mut Symbol {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_Symbol_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -950,14 +889,14 @@ impl __unwrap_iter_impl_const_Symbol_ptr_ptr_1 {
         __orig_iter: *const *mut Symbol,
         __unwrapped_iter: *const *mut Symbol,
     ) -> *const *mut Symbol {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_const_Symbol_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
 impl __unwrap_iter_impl_TypeChecker_ptr_1 {
     #[inline]
     pub unsafe fn __rewrap(__orig_iter: *mut TypeChecker, __unwrapped_iter: *mut TypeChecker) -> *mut TypeChecker {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_TypeChecker(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -967,7 +906,7 @@ impl __unwrap_iter_impl_TypeExpression_ptr_ptr_1 {
         __orig_iter: *mut *mut TypeExpression,
         __unwrapped_iter: *mut *mut TypeExpression,
     ) -> *mut *mut TypeExpression {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_TypeExpression_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -977,14 +916,14 @@ impl __unwrap_iter_impl_const_TypeExpression_ptr_ptr_1 {
         __orig_iter: *const *mut TypeExpression,
         __unwrapped_iter: *const *mut TypeExpression,
     ) -> *const *mut TypeExpression {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_const_TypeExpression_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
 impl __unwrap_iter_impl_VisitResult_ptr_1 {
     #[inline]
     pub unsafe fn __rewrap(__orig_iter: *mut VisitResult, __unwrapped_iter: *mut VisitResult) -> *mut VisitResult {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_VisitResult(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -994,127 +933,7 @@ impl __unwrap_iter_impl_TemplateParameter_ptr_1 {
         __orig_iter: *mut TemplateParameter,
         __unwrapped_iter: *mut TemplateParameter,
     ) -> *mut TemplateParameter {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_TemplateParameter(__orig_iter)))
-    }
-}
-
-impl __unwrap_iter_impl_const_i8_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __Cr___unwrap_i8_ptr_ptr_2c7e0(__i: *const *const i8) -> *const *const i8 {
-        __to_address_const_i8_ptr(__i)
-    }
-}
-
-impl __unwrap_iter_impl_JsonObject_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *const JsonObject) -> *mut *const JsonObject {
-        __Cr___to_address_const_JsonObject_ptr_JsonObject_ptr_ptr_141_590e6(__i)
-    }
-}
-
-impl __unwrap_iter_impl_const_JsonObject_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const *const JsonObject) -> *const *const JsonObject {
-        __Cr___to_address_const_JsonObject_ptr_JsonObject_ptr_ptr_141_1c37a(__i)
-    }
-}
-
-impl __unwrap_iter_impl_const_pair_string_string_ptr_1 {
-    #[inline]
-    pub unsafe fn __Cr___unwrap_pair_string_string_ptr_8cf9b(
-        __i: *const pair_string_string,
-    ) -> *const pair_string_string {
-        __to_address_const_pair_string_string(__i)
-    }
-}
-
-impl __unwrap_iter_impl_5db8 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const pair_GenericCallable_ptr_string) -> *const pair_GenericCallable_ptr_string {
-        __to_address_8dfa(__i)
-    }
-}
-
-impl __unwrap_iter_impl_const_string_ptr_1 {
-    #[inline]
-    pub unsafe fn __Cr___unwrap_string_ptr_1bc23(__i: *const string) -> *const string { __to_address_const_string(__i) }
-}
-
-impl __unwrap_iter_impl_const_ClassFieldExpression_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const ClassFieldExpression) -> *const ClassFieldExpression {
-        __to_address_const_ClassFieldExpression(__i)
-    }
-}
-
-impl __unwrap_iter_impl_8be4 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const ConditionalAnnotation) -> *const ConditionalAnnotation {
-        __to_address_const_ConditionalAnnotation(__i)
-    }
-}
-
-impl __unwrap_iter_impl_const_DefinitionLocation_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const DefinitionLocation) -> *const DefinitionLocation {
-        __to_address_const_DefinitionLocation(__i)
-    }
-}
-
-impl __unwrap_iter_impl_ExternMacro_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *const ExternMacro) -> *mut *const ExternMacro {
-        __to_address_const_ExternMacro_ptr(__i)
-    }
-}
-
-impl __unwrap_iter_impl_const_GenericParameter_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const GenericParameter) -> *const GenericParameter {
-        __to_address_const_GenericParameter(__i)
-    }
-}
-
-impl __unwrap_iter_impl_const_LabelDeclaration_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const LabelDeclaration) -> *const LabelDeclaration {
-        __to_address_const_LabelDeclaration(__i)
-    }
-}
-
-impl __unwrap_iter_impl_const_SourceId_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const SourceId) -> *const SourceId { __to_address_const_SourceId(__i) }
-}
-
-impl __unwrap_iter_impl_Type_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *const Type) -> *mut *const Type {
-        __Cr___to_address_const_Type_ptr_Type_ptr_ptr_141_dcb69(__i)
-    }
-}
-
-impl __unwrap_iter_impl_const_Type_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const *const Type) -> *const *const Type {
-        __Cr___to_address_const_Type_ptr_Type_ptr_ptr_141_8d973(__i)
-    }
-}
-
-impl __unwrap_iter_impl_const_TypeChecker_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const TypeChecker) -> *const TypeChecker { __to_address_const_TypeChecker(__i) }
-}
-
-impl __unwrap_iter_impl_const_VisitResult_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const VisitResult) -> *const VisitResult { __to_address_const_VisitResult(__i) }
-}
-
-impl __unwrap_iter_impl_const_TemplateParameter_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const TemplateParameter) -> *const TemplateParameter {
-        __to_address_const_TemplateParameter(__i)
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -1191,303 +1010,63 @@ impl __unwrap_iter_impl___wrap_iter_VisitResult_ptr_1 {
     }
 }
 
-impl __unwrap_iter_impl_pair_string_string_ptr_1 {
-    #[inline]
-    pub unsafe fn __Cr___unwrap_pair_string_string_ptr_9544f(__i: *mut pair_string_string) -> *mut pair_string_string {
-        __to_address_pair_string_string(__i)
-    }
-}
-
-impl __unwrap_iter_impl_17c2 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut pair_GenericCallable_ptr_string) -> *mut pair_GenericCallable_ptr_string {
-        __to_address_pair_GenericCallable_ptr_string(__i)
-    }
-}
-
-impl __unwrap_iter_impl_string_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __Cr___unwrap_string_ptr_ptr_b534d(__i: *mut *mut string) -> *mut *mut string {
-        __to_address_string_ptr(__i)
-    }
-}
-
-impl __unwrap_iter_impl_string_ptr_1 {
-    #[inline]
-    pub unsafe fn __Cr___unwrap_string_ptr_39104(__i: *mut string) -> *mut string { __to_address_string(__i) }
-}
-
-impl __unwrap_iter_impl_Binding_LocalLabel_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *mut Binding_LocalLabel) -> *mut *mut Binding_LocalLabel {
-        __to_address_Binding_LocalLabel_ptr(__i)
-    }
-}
-
-impl __unwrap_iter_impl_170d {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const *mut Binding_LocalLabel) -> *const *mut Binding_LocalLabel {
-        __to_address_const_Binding_LocalLabel_ptr(__i)
-    }
-}
-
-impl __unwrap_iter_impl_Block_ptr_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *mut *mut Block) -> *mut *mut *mut Block { __to_address_Block_ptr_ptr(__i) }
-}
-
-impl __unwrap_iter_impl_Block_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *mut Block) -> *mut *mut Block { __to_address_Block_ptr(__i) }
-}
-
-impl __unwrap_iter_impl_const_Block_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const *mut Block) -> *const *mut Block { __to_address_const_Block_ptr(__i) }
-}
-
-impl __unwrap_iter_impl_ClassFieldExpression_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut ClassFieldExpression) -> *mut ClassFieldExpression {
-        __to_address_ClassFieldExpression(__i)
-    }
-}
-
-impl __unwrap_iter_impl_ConditionalAnnotation_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut ConditionalAnnotation) -> *mut ConditionalAnnotation {
-        __to_address_ConditionalAnnotation(__i)
-    }
-}
-
-impl __unwrap_iter_impl_Declarable_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *mut Declarable) -> *mut *mut Declarable { __to_address_Declarable_ptr(__i) }
-}
-
-impl __unwrap_iter_impl_const_Declarable_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const *mut Declarable) -> *const *mut Declarable {
-        __to_address_const_Declarable_ptr(__i)
-    }
-}
-
-impl __unwrap_iter_impl_Declaration_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *mut Declaration) -> *mut *mut Declaration { __to_address_Declaration_ptr(__i) }
-}
-
-impl __unwrap_iter_impl_const_Declaration_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const *mut Declaration) -> *const *mut Declaration {
-        __to_address_const_Declaration_ptr(__i)
-    }
-}
-
-impl __unwrap_iter_impl_DefinitionLocation_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut DefinitionLocation) -> *mut DefinitionLocation {
-        __to_address_DefinitionLocation(__i)
-    }
-}
-
-impl __unwrap_iter_impl_Expression_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *mut Expression) -> *mut *mut Expression { __to_address_Expression_ptr(__i) }
-}
-
-impl __unwrap_iter_impl_const_Expression_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const *mut Expression) -> *const *mut Expression {
-        __to_address_const_Expression_ptr(__i)
-    }
-}
-
-impl __unwrap_iter_impl_Field_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut Field) -> *mut Field { __to_address_Field(__i) }
-}
-
-impl __unwrap_iter_impl_GenericParameter_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut GenericParameter) -> *mut GenericParameter { __to_address_GenericParameter(__i) }
-}
-
-impl __unwrap_iter_impl_Identifier_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *mut Identifier) -> *mut *mut Identifier { __to_address_Identifier_ptr(__i) }
-}
-
-impl __unwrap_iter_impl_const_Identifier_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const *mut Identifier) -> *const *mut Identifier {
-        __to_address_const_Identifier_ptr(__i)
-    }
-}
-
-impl __unwrap_iter_impl_Instruction_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut Instruction) -> *mut Instruction { __to_address_Instruction(__i) }
-}
-
-impl __unwrap_iter_impl_LabelDeclaration_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut LabelDeclaration) -> *mut LabelDeclaration { __to_address_LabelDeclaration(__i) }
-}
-
-impl __unwrap_iter_impl_SourceId_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut SourceId) -> *mut SourceId { __to_address_SourceId(__i) }
-}
-
-impl __unwrap_iter_impl_Statement_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *mut Statement) -> *mut *mut Statement { __to_address_Statement_ptr(__i) }
-}
-
-impl __unwrap_iter_impl_const_Statement_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const *mut Statement) -> *const *mut Statement {
-        __to_address_const_Statement_ptr(__i)
-    }
-}
-
-impl __unwrap_iter_impl_Symbol_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __Cr___unwrap_Symbol_ptr_ptr_3f3cc(__i: *mut *mut Symbol) -> *mut *mut Symbol {
-        __to_address_Symbol_ptr(__i)
-    }
-}
-
-impl __unwrap_iter_impl_const_Symbol_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __Cr___unwrap_Symbol_ptr_ptr_a9234(__i: *const *mut Symbol) -> *const *mut Symbol {
-        __to_address_const_Symbol_ptr(__i)
-    }
-}
-
-impl __unwrap_iter_impl_TypeChecker_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut TypeChecker) -> *mut TypeChecker { __to_address_TypeChecker(__i) }
-}
-
-impl __unwrap_iter_impl_TypeExpression_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *mut TypeExpression) -> *mut *mut TypeExpression {
-        __to_address_TypeExpression_ptr(__i)
-    }
-}
-
-impl __unwrap_iter_impl_const_TypeExpression_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const *mut TypeExpression) -> *const *mut TypeExpression {
-        __to_address_const_TypeExpression_ptr(__i)
-    }
-}
-
-impl __unwrap_iter_impl_VisitResult_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut VisitResult) -> *mut VisitResult { __to_address_VisitResult(__i) }
-}
-
-impl __unwrap_iter_impl_TemplateParameter_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut TemplateParameter) -> *mut TemplateParameter {
-        __to_address_TemplateParameter(__i)
-    }
-}
+#[inline]
+pub unsafe fn __unwrap_iter_const_i8_ptr_ptr_5734(__i: *const *const i8) -> *const *const i8 { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_const_i8_ptr_ptr_5734(__i: *const *const i8) -> *const *const i8 {
-    __unwrap_iter_impl_const_i8_ptr_ptr_1::__Cr___unwrap_i8_ptr_ptr_2c7e0(__i)
-}
+pub unsafe fn __unwrap_iter_f1db(__i: *mut *const JsonObject) -> *mut *const JsonObject { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_f1db(__i: *mut *const JsonObject) -> *mut *const JsonObject {
-    __unwrap_iter_impl_JsonObject_ptr_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_2325(__i: *const *const JsonObject) -> *const *const JsonObject { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_2325(__i: *const *const JsonObject) -> *const *const JsonObject {
-    __unwrap_iter_impl_const_JsonObject_ptr_ptr_1::__unwrap(__i)
-}
-
-#[inline]
-pub unsafe fn __unwrap_iter_c302(__i: *const pair_string_string) -> *const pair_string_string {
-    __unwrap_iter_impl_const_pair_string_string_ptr_1::__Cr___unwrap_pair_string_string_ptr_8cf9b(__i)
-}
+pub unsafe fn __unwrap_iter_c302(__i: *const pair_string_string) -> *const pair_string_string { __i }
 
 #[inline]
 pub unsafe fn __unwrap_iter_7e5a(
     __i: *const pair_GenericCallable_ptr_string,
 ) -> *const pair_GenericCallable_ptr_string {
-    __unwrap_iter_impl_5db8::__unwrap(__i)
+    __i
 }
 
 #[inline]
-pub unsafe fn __unwrap_iter_const_string_ptr_da07(__i: *const string) -> *const string {
-    __unwrap_iter_impl_const_string_ptr_1::__Cr___unwrap_string_ptr_1bc23(__i)
-}
+pub unsafe fn __unwrap_iter_const_string_ptr_da07(__i: *const string) -> *const string { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_5ae2(__i: *const ClassFieldExpression) -> *const ClassFieldExpression {
-    __unwrap_iter_impl_const_ClassFieldExpression_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_5ae2(__i: *const ClassFieldExpression) -> *const ClassFieldExpression { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_21f0(__i: *const ConditionalAnnotation) -> *const ConditionalAnnotation {
-    __unwrap_iter_impl_8be4::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_21f0(__i: *const ConditionalAnnotation) -> *const ConditionalAnnotation { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_6fde(__i: *const DefinitionLocation) -> *const DefinitionLocation {
-    __unwrap_iter_impl_const_DefinitionLocation_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_6fde(__i: *const DefinitionLocation) -> *const DefinitionLocation { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_2338(__i: *mut *const ExternMacro) -> *mut *const ExternMacro {
-    __unwrap_iter_impl_ExternMacro_ptr_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_2338(__i: *mut *const ExternMacro) -> *mut *const ExternMacro { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_8a55(__i: *const GenericParameter) -> *const GenericParameter {
-    __unwrap_iter_impl_const_GenericParameter_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_8a55(__i: *const GenericParameter) -> *const GenericParameter { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_63e4(__i: *const LabelDeclaration) -> *const LabelDeclaration {
-    __unwrap_iter_impl_const_LabelDeclaration_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_63e4(__i: *const LabelDeclaration) -> *const LabelDeclaration { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_3cb0(__i: *const SourceId) -> *const SourceId {
-    __unwrap_iter_impl_const_SourceId_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_3cb0(__i: *const SourceId) -> *const SourceId { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_Type_ptr_ptr_396e(__i: *mut *const Type) -> *mut *const Type {
-    __unwrap_iter_impl_Type_ptr_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_Type_ptr_ptr_396e(__i: *mut *const Type) -> *mut *const Type { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_ec27(__i: *const *const Type) -> *const *const Type {
-    __unwrap_iter_impl_const_Type_ptr_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_ec27(__i: *const *const Type) -> *const *const Type { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_8e9f(__i: *const TypeChecker) -> *const TypeChecker {
-    __unwrap_iter_impl_const_TypeChecker_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_8e9f(__i: *const TypeChecker) -> *const TypeChecker { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_db18(__i: *const VisitResult) -> *const VisitResult {
-    __unwrap_iter_impl_const_VisitResult_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_db18(__i: *const VisitResult) -> *const VisitResult { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_0146(__i: *const TemplateParameter) -> *const TemplateParameter {
-    __unwrap_iter_impl_const_TemplateParameter_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_0146(__i: *const TemplateParameter) -> *const TemplateParameter { __i }
 
 #[inline]
 pub unsafe fn __unwrap_iter_afa1(
@@ -1552,13 +1131,11 @@ pub unsafe fn __unwrap_iter_9c93(__i: __wrap_iter_VisitResult_ptr) -> *mut Visit
 }
 
 #[inline]
-pub unsafe fn __unwrap_iter_50f1(__i: *mut pair_string_string) -> *mut pair_string_string {
-    __unwrap_iter_impl_pair_string_string_ptr_1::__Cr___unwrap_pair_string_string_ptr_9544f(__i)
-}
+pub unsafe fn __unwrap_iter_50f1(__i: *mut pair_string_string) -> *mut pair_string_string { __i }
 
 #[inline]
 pub unsafe fn __unwrap_iter_42fb(__i: *mut pair_GenericCallable_ptr_string) -> *mut pair_GenericCallable_ptr_string {
-    __unwrap_iter_impl_17c2::__unwrap(__i)
+    __i
 }
 
 #[inline]
@@ -1581,164 +1158,100 @@ pub unsafe fn __unwrap_iter_655d(
 }
 
 #[inline]
-pub unsafe fn __unwrap_iter_string_ptr_ptr_9ad2(__i: *mut *mut string) -> *mut *mut string {
-    __unwrap_iter_impl_string_ptr_ptr_1::__Cr___unwrap_string_ptr_ptr_b534d(__i)
-}
+pub unsafe fn __unwrap_iter_string_ptr_ptr_9ad2(__i: *mut *mut string) -> *mut *mut string { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_string_ptr_8fdb(__i: *mut string) -> *mut string {
-    __unwrap_iter_impl_string_ptr_1::__Cr___unwrap_string_ptr_39104(__i)
-}
+pub unsafe fn __unwrap_iter_string_ptr_8fdb(__i: *mut string) -> *mut string { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_39b1(__i: *mut *mut Binding_LocalLabel) -> *mut *mut Binding_LocalLabel {
-    __unwrap_iter_impl_Binding_LocalLabel_ptr_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_39b1(__i: *mut *mut Binding_LocalLabel) -> *mut *mut Binding_LocalLabel { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_42d1(__i: *const *mut Binding_LocalLabel) -> *const *mut Binding_LocalLabel {
-    __unwrap_iter_impl_170d::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_42d1(__i: *const *mut Binding_LocalLabel) -> *const *mut Binding_LocalLabel { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_4cc3(__i: *mut *mut *mut Block) -> *mut *mut *mut Block {
-    __unwrap_iter_impl_Block_ptr_ptr_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_4cc3(__i: *mut *mut *mut Block) -> *mut *mut *mut Block { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_Block_ptr_ptr_26c3(__i: *mut *mut Block) -> *mut *mut Block {
-    __unwrap_iter_impl_Block_ptr_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_Block_ptr_ptr_26c3(__i: *mut *mut Block) -> *mut *mut Block { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_fc41(__i: *const *mut Block) -> *const *mut Block {
-    __unwrap_iter_impl_const_Block_ptr_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_fc41(__i: *const *mut Block) -> *const *mut Block { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_7c48(__i: *mut ClassFieldExpression) -> *mut ClassFieldExpression {
-    __unwrap_iter_impl_ClassFieldExpression_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_7c48(__i: *mut ClassFieldExpression) -> *mut ClassFieldExpression { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_6ecf(__i: *mut ConditionalAnnotation) -> *mut ConditionalAnnotation {
-    __unwrap_iter_impl_ConditionalAnnotation_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_6ecf(__i: *mut ConditionalAnnotation) -> *mut ConditionalAnnotation { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_5a94(__i: *mut *mut Declarable) -> *mut *mut Declarable {
-    __unwrap_iter_impl_Declarable_ptr_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_5a94(__i: *mut *mut Declarable) -> *mut *mut Declarable { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_6b9d(__i: *const *mut Declarable) -> *const *mut Declarable {
-    __unwrap_iter_impl_const_Declarable_ptr_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_6b9d(__i: *const *mut Declarable) -> *const *mut Declarable { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_eac9(__i: *mut *mut Declaration) -> *mut *mut Declaration {
-    __unwrap_iter_impl_Declaration_ptr_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_eac9(__i: *mut *mut Declaration) -> *mut *mut Declaration { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_0bce(__i: *const *mut Declaration) -> *const *mut Declaration {
-    __unwrap_iter_impl_const_Declaration_ptr_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_0bce(__i: *const *mut Declaration) -> *const *mut Declaration { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_adcb(__i: *mut DefinitionLocation) -> *mut DefinitionLocation {
-    __unwrap_iter_impl_DefinitionLocation_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_adcb(__i: *mut DefinitionLocation) -> *mut DefinitionLocation { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_dae5(__i: *mut *mut Expression) -> *mut *mut Expression {
-    __unwrap_iter_impl_Expression_ptr_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_dae5(__i: *mut *mut Expression) -> *mut *mut Expression { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_5e6b(__i: *const *mut Expression) -> *const *mut Expression {
-    __unwrap_iter_impl_const_Expression_ptr_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_5e6b(__i: *const *mut Expression) -> *const *mut Expression { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_Field_ptr_44fe(__i: *mut Field) -> *mut Field {
-    __unwrap_iter_impl_Field_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_Field_ptr_44fe(__i: *mut Field) -> *mut Field { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_565a(__i: *mut GenericParameter) -> *mut GenericParameter {
-    __unwrap_iter_impl_GenericParameter_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_565a(__i: *mut GenericParameter) -> *mut GenericParameter { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_5050(__i: *mut *mut Identifier) -> *mut *mut Identifier {
-    __unwrap_iter_impl_Identifier_ptr_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_5050(__i: *mut *mut Identifier) -> *mut *mut Identifier { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_feb9(__i: *const *mut Identifier) -> *const *mut Identifier {
-    __unwrap_iter_impl_const_Identifier_ptr_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_feb9(__i: *const *mut Identifier) -> *const *mut Identifier { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_Instruction_ptr_c4c1(__i: *mut Instruction) -> *mut Instruction {
-    __unwrap_iter_impl_Instruction_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_Instruction_ptr_c4c1(__i: *mut Instruction) -> *mut Instruction { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_9561(__i: *mut LabelDeclaration) -> *mut LabelDeclaration {
-    __unwrap_iter_impl_LabelDeclaration_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_9561(__i: *mut LabelDeclaration) -> *mut LabelDeclaration { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_SourceId_ptr_b31f(__i: *mut SourceId) -> *mut SourceId {
-    __unwrap_iter_impl_SourceId_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_SourceId_ptr_b31f(__i: *mut SourceId) -> *mut SourceId { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_e61f(__i: *mut *mut Statement) -> *mut *mut Statement {
-    __unwrap_iter_impl_Statement_ptr_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_e61f(__i: *mut *mut Statement) -> *mut *mut Statement { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_ff39(__i: *const *mut Statement) -> *const *mut Statement {
-    __unwrap_iter_impl_const_Statement_ptr_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_ff39(__i: *const *mut Statement) -> *const *mut Statement { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_Symbol_ptr_ptr_4467(__i: *mut *mut Symbol) -> *mut *mut Symbol {
-    __unwrap_iter_impl_Symbol_ptr_ptr_1::__Cr___unwrap_Symbol_ptr_ptr_3f3cc(__i)
-}
+pub unsafe fn __unwrap_iter_Symbol_ptr_ptr_4467(__i: *mut *mut Symbol) -> *mut *mut Symbol { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_1c0a(__i: *const *mut Symbol) -> *const *mut Symbol {
-    __unwrap_iter_impl_const_Symbol_ptr_ptr_1::__Cr___unwrap_Symbol_ptr_ptr_a9234(__i)
-}
+pub unsafe fn __unwrap_iter_1c0a(__i: *const *mut Symbol) -> *const *mut Symbol { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_TypeChecker_ptr_e456(__i: *mut TypeChecker) -> *mut TypeChecker {
-    __unwrap_iter_impl_TypeChecker_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_TypeChecker_ptr_e456(__i: *mut TypeChecker) -> *mut TypeChecker { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_0684(__i: *mut *mut TypeExpression) -> *mut *mut TypeExpression {
-    __unwrap_iter_impl_TypeExpression_ptr_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_0684(__i: *mut *mut TypeExpression) -> *mut *mut TypeExpression { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_b6cf(__i: *const *mut TypeExpression) -> *const *mut TypeExpression {
-    __unwrap_iter_impl_const_TypeExpression_ptr_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_b6cf(__i: *const *mut TypeExpression) -> *const *mut TypeExpression { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_VisitResult_ptr_108b(__i: *mut VisitResult) -> *mut VisitResult {
-    __unwrap_iter_impl_VisitResult_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_VisitResult_ptr_108b(__i: *mut VisitResult) -> *mut VisitResult { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_1c3d(__i: *mut TemplateParameter) -> *mut TemplateParameter {
-    __unwrap_iter_impl_TemplateParameter_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_1c3d(__i: *mut TemplateParameter) -> *mut TemplateParameter { __i }
 
 #[inline]
 pub unsafe fn __rewrap_iter_const_i8_ptr_ptr_8184(

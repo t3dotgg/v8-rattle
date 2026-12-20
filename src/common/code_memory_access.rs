@@ -484,8 +484,7 @@ impl RwxMemoryWriteScope {
     pub unsafe fn memory_protection_key() -> i32 { ThreadIsolation::pkey() }
 
     pub unsafe fn IsPKUWritable() -> bool {
-        MemoryProtectionKey::GetKeyPermission(ThreadIsolation::pkey()) as i32
-            == MemoryProtectionKey::kNoRestrictions as i32
+        MemoryProtectionKey::GetKeyPermission(ThreadIsolation::pkey()) == MemoryProtectionKey::kNoRestrictions
     }
 }
 
@@ -1061,8 +1060,7 @@ impl ThreadIsolation_JitPageReference {
         let mut keep_iterator = vector_usize::begin_const(keep);
         let mut it = keep_before;
         while op_ne___map_iterator_ea85_ref(it, keep_after) {
-            let a_2 = vector_usize::end_const(keep);
-            if op_eq___wrap_iter_const_usize_ptr_ref(keep_iterator, a_2) {
+            if op_eq___wrap_iter_const_usize_ptr_ref(keep_iterator, vector_usize::end_const(keep)) {
                 break;
             }
             if (*__map_iterator_ea85::op_arrow(&raw const it)).first == *keep_iterator.op_deref() {
@@ -1076,8 +1074,7 @@ impl ThreadIsolation_JitPageReference {
             }
             __map_iterator_ea85::op_post_inc(&raw mut it, 0);
         }
-        let a_4 = vector_usize::end_const(keep);
-        let _cmp: bool = CmpEQImpl_3d85(keep_iterator, a_4);
+        let _cmp = CmpEQImpl_3d85(keep_iterator, vector_usize::end_const(keep));
         rt::check!(_cmp, V8_Fatal, c"keep_iterator == keep.end()");
         // keep all allocations after the region
         map_usize_eb65::insert_5b84(

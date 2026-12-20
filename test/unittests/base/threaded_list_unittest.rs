@@ -64,20 +64,6 @@ pub struct ThreadedListTestNode_OtherTraits {
 
 impl ThreadedListTestNode_OtherTraits {
     #[inline]
-    pub unsafe fn base_start_ThreadedListTestNode_ptr_ptr_d95c0(
-        h: *mut *mut ThreadedListTestNode,
-    ) -> *mut *mut ThreadedListTestNode {
-        h
-    }
-
-    #[inline]
-    pub unsafe fn base_start_ThreadedListTestNode_ptr_ptr_fdbac(
-        h: *const *mut ThreadedListTestNode,
-    ) -> *const *mut ThreadedListTestNode {
-        h
-    }
-
-    #[inline]
     pub unsafe fn next(t: *mut ThreadedListTestNode) -> *mut *mut ThreadedListTestNode {
         ThreadedListTestNode::other_next(t)
     }

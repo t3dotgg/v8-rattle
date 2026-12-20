@@ -43,7 +43,7 @@ pub unsafe fn __all_of_const_i32_ptr_e180(
     __first: *const i32,
     __last: *const i32,
     __pred: *mut AllResultsEqual_i32_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> bool {
     let mut negated_pred = __all_of_const_i32_ptr_e180_Lambda { __pred };
     !__any_of_const_i32_ptr_79d9(__first, __last, &raw mut negated_pred, __proj)
@@ -54,7 +54,7 @@ pub unsafe fn __all_of_9998(
     __first: *const Float32,
     __last: *const Float32,
     __pred: *mut AllResultsEqual_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> bool {
     let mut negated_pred = __all_of_9998_Lambda { __pred };
     !__any_of_ce96(__first, __last, &raw mut negated_pred, __proj)
@@ -65,7 +65,7 @@ pub unsafe fn __all_of_f1f7(
     __first: *const Simd128,
     __last: *const Simd128,
     __pred: *mut AllResultsEqual_Simd128_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> bool {
     let mut negated_pred = __all_of_f1f7_Lambda { __pred };
     !__any_of_d6e2(__first, __last, &raw mut negated_pred, __proj)
@@ -109,7 +109,7 @@ pub unsafe fn __all_of_5988(
     __first: __wrap_iter_WasmCode_ptr_ptr,
     __last: __wrap_iter_WasmCode_ptr_ptr,
     __pred: *mut GetValidCompiledModuleBytes_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> bool {
     let mut negated_pred = __all_of_5988_Lambda { __pred };
     !__any_of_93b4(__first, __last, &raw mut negated_pred, __proj)
@@ -212,8 +212,8 @@ pub unsafe fn all_of_const_i32_ptr_Lambda(
     __last: *const i32,
     mut __pred: AllResultsEqual_i32_Lambda,
 ) -> bool {
-    let mut proj = rt::room!(__identity);
-    __all_of_const_i32_ptr_e180(__first, __last, &raw mut __pred, &raw mut proj)
+    let proj = rt::room!(__identity);
+    __all_of_const_i32_ptr_e180(__first, __last, &raw mut __pred, proj)
 }
 
 #[inline]
@@ -222,8 +222,8 @@ pub unsafe fn all_of_const_Float32_ptr_Lambda(
     __last: *const Float32,
     mut __pred: AllResultsEqual_Lambda,
 ) -> bool {
-    let mut proj = rt::room!(__identity);
-    __all_of_9998(__first, __last, &raw mut __pred, &raw mut proj)
+    let proj = rt::room!(__identity);
+    __all_of_9998(__first, __last, &raw mut __pred, proj)
 }
 
 #[inline]
@@ -232,8 +232,8 @@ pub unsafe fn all_of_const_Simd128_ptr_Lambda(
     __last: *const Simd128,
     mut __pred: AllResultsEqual_Simd128_Lambda,
 ) -> bool {
-    let mut proj = rt::room!(__identity);
-    __all_of_f1f7(__first, __last, &raw mut __pred, &raw mut proj)
+    let proj = rt::room!(__identity);
+    __all_of_f1f7(__first, __last, &raw mut __pred, proj)
 }
 
 #[inline]
@@ -272,6 +272,6 @@ pub unsafe fn all_of_bbb5(
     __last: __wrap_iter_WasmCode_ptr_ptr,
     mut __pred: GetValidCompiledModuleBytes_Lambda,
 ) -> bool {
-    let mut proj = rt::room!(__identity);
-    __all_of_5988(__first, __last, &raw mut __pred, &raw mut proj)
+    let proj = rt::room!(__identity);
+    __all_of_5988(__first, __last, &raw mut __pred, proj)
 }

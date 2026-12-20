@@ -36,7 +36,7 @@ pub unsafe fn IsBuiltinCall(op: *const Operation, graph: *const Graph, called_bu
             return false;
         }
     }
-    if CallDescriptor::kind((*ts_descriptor).descriptor) as i32 != CallDescriptor::kCallCodeObject as i32 {
+    if CallDescriptor::kind((*ts_descriptor).descriptor) != CallDescriptor::kCallCodeObject {
         return false;
     }
     let matcher = OperationMatcher::new(graph);

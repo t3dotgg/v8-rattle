@@ -144,7 +144,7 @@ impl EmitResult {
     pub unsafe fn Error() -> Self { Self::new(Self::kError) }
 
     #[inline]
-    pub unsafe fn IsError(self) -> bool { self.result_ as i32 == Self::kError as i32 }
+    pub unsafe fn IsError(self) -> bool { self.result_ == Self::kError }
 }
 
 pub type EmitResult_Result_ = u32;
@@ -656,22 +656,22 @@ impl ActionNode {
 
     #[inline]
     pub unsafe fn IsSimpleAction(this: *const Self) -> bool {
-        Self::action_type(this) as i32 == Self::STORE_POSITION as i32
-            || Self::action_type(this) as i32 == Self::RESTORE_POSITION as i32
-            || Self::action_type(this) as i32 == Self::INCREMENT_REGISTER as i32
-            || Self::action_type(this) as i32 == Self::SET_REGISTER_FOR_LOOP as i32
-            || Self::action_type(this) as i32 == Self::CLEAR_CAPTURES as i32
+        Self::action_type(this) == Self::STORE_POSITION
+            || Self::action_type(this) == Self::RESTORE_POSITION
+            || Self::action_type(this) == Self::INCREMENT_REGISTER
+            || Self::action_type(this) == Self::SET_REGISTER_FOR_LOOP
+            || Self::action_type(this) == Self::CLEAR_CAPTURES
     }
 
     // Register/capture updates only: no input consumed, no repositioning, no
     // flag changes.
     #[inline]
     pub unsafe fn IsRegisterOnlyAction(this: *const Self) -> bool {
-        Self::action_type(this) as i32 == Self::EATS_AT_LEAST as i32
-            || Self::action_type(this) as i32 == Self::STORE_POSITION as i32
-            || Self::action_type(this) as i32 == Self::INCREMENT_REGISTER as i32
-            || Self::action_type(this) as i32 == Self::SET_REGISTER_FOR_LOOP as i32
-            || Self::action_type(this) as i32 == Self::CLEAR_CAPTURES as i32
+        Self::action_type(this) == Self::EATS_AT_LEAST
+            || Self::action_type(this) == Self::STORE_POSITION
+            || Self::action_type(this) == Self::INCREMENT_REGISTER
+            || Self::action_type(this) == Self::SET_REGISTER_FOR_LOOP
+            || Self::action_type(this) == Self::CLEAR_CAPTURES
     }
 
     #[inline]
@@ -1279,7 +1279,7 @@ impl EndNode {
         (*this).base.vptr = &raw const EndNode_VTABLE.0.0.slots as *const rt::Table;
         (*this).action_ = action;
         let large = EatsAtLeastInfo::new_u8(Node::kLargeEatsAtLeastValue as u8);
-        if action as i32 == Self::BACKTRACK as i32 {
+        if action == Self::BACKTRACK {
             Node::set_eats_at_least_info(this as *mut Node, large);
         }
     }
@@ -1302,7 +1302,7 @@ impl EndNode {
     pub unsafe fn action(this: *const Self) -> EndNode_Action { (*this).action_ }
 
     #[inline]
-    pub unsafe fn IsBacktrack(this: *const Self) -> bool { (*this).action_ as i32 == Self::BACKTRACK as i32 }
+    pub unsafe fn IsBacktrack(this: *const Self) -> bool { (*this).action_ == Self::BACKTRACK }
 }
 
 #[repr(C)]

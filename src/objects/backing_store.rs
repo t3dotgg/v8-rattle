@@ -1167,8 +1167,7 @@ impl GlobalBackingStoreRegistry {
                     vector_Isolate_ptr::end(isolates),
                     &raw const isolate,
                 );
-                let a_2 = vector_Isolate_ptr::end(isolates);
-                if !op_eq___wrap_iter_Isolate_ptr_ptr_ref(isolates_it, a_2) {
+                if !op_eq___wrap_iter_Isolate_ptr_ptr_ref(isolates_it, vector_Isolate_ptr::end(isolates)) {
                     *isolates_it.op_deref() = *vector_Isolate_ptr::back(isolates);
                     vector_Isolate_ptr::pop_back(isolates);
                 }

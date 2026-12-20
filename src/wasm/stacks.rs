@@ -410,7 +410,7 @@ impl StackMemory {
             // non-young-generation visitors. Only set contains_only_old_pointers_ to
             // true during an actual Major GC (Mark-Compact), after which the young
             // generation is guaranteed to be empty.
-            if Heap::gc_state(Isolate::heap(isolate)) as i32 == Heap::MARK_COMPACT as i32 {
+            if Heap::gc_state(Isolate::heap(isolate)) == Heap::MARK_COMPACT {
                 (*this).contains_only_old_pointers_ = true;
             }
         }
@@ -526,10 +526,9 @@ impl StackPool {
         while (*v8_flags.p()).wasm_stack_pool_capacity_mb.to_i32() >= 0
             && (*this).size_ > ((*v8_flags.p()).wasm_stack_pool_capacity_mb.to_i32() as usize).wrapping_mul(MB as usize)
         {
-            let v_1 = StackMemory::allocated_size(
+            (*this).size_ = (*this).size_.wrapping_sub(StackMemory::allocated_size(
                 (*vector_unique_ptr_StackMemory::back(&raw mut (*this).freelist_)).op_arrow(),
-            );
-            (*this).size_ = (*this).size_.wrapping_sub(v_1);
+            ));
             vector_unique_ptr_StackMemory::pop_back(&raw mut (*this).freelist_);
         }
         let mut stack = unique_ptr_StackMemory::new_default_delete_StackMemory_0();

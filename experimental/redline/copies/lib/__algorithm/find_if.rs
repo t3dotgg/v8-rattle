@@ -126,11 +126,11 @@ pub unsafe fn __find_if_const_i8_ptr_ptr_4c83(
     mut __first: *const *const i8,
     mut __last: *const *const i8,
     __pred: *mut RunD8FlagProfileChecks_Lambda_call_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *const *const i8 {
     __assume_valid_range_i8_ptr_ptr_ref_i8_ptr_ptr_ref(&raw mut __first, &raw mut __last);
     while __first != __last {
-        if __invoke_Lambda_ref_i8_ptr_ref(__pred, *__invoke___identity_ref_i8_ptr_ref(*__proj, __first)) {
+        if __invoke_Lambda_ref_i8_ptr_ref(__pred, *__invoke___identity_ref_i8_ptr_ref(__proj, __first)) {
             break;
         }
         __first = __first.add(1);
@@ -160,7 +160,7 @@ pub unsafe fn __find_if_const_string_ptr_9544(
     mut __first: *const string,
     mut __last: *const string,
     __pred: *mut __find_generic_const_string_ptr_7c73_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *const string {
     __Cr___assume_valid_range_string_ptr_ref_string_ptr_ref_string_ptr_ref_string_ptr_ref_56_406c9(
         &raw mut __first,
@@ -169,7 +169,7 @@ pub unsafe fn __find_if_const_string_ptr_9544(
     while __first != __last {
         if __Cr___invoke_Lambda_ref_string_ref_Lambda_ref_string_ref_88_c55db(
             __pred,
-            __Cr___invoke___identity_ref_string_ref___identity_ref_string_ref_88_08364(*__proj, __first),
+            __Cr___invoke___identity_ref_string_ref___identity_ref_string_ref_88_08364(__proj, __first),
         ) {
             break;
         }
@@ -183,13 +183,13 @@ pub unsafe fn __find_if_c006(
     mut __first: *const string_view,
     mut __last: *const string_view,
     __pred: *mut __find_generic_6c43_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *const string_view {
     __assume_valid_range_0845(&raw mut __first, &raw mut __last);
     while __first != __last {
         if __Cr___invoke_Lambda_ref_string_view_ref_Lambda_ref_string_view_ref_88_4c79f(
             __pred,
-            *__Cr___invoke___identity_ref_string_view_ref___identity_ref_string_view_ref_88_f24f6(*__proj, __first),
+            *__Cr___invoke___identity_ref_string_view_ref___identity_ref_string_view_ref_88_f24f6(__proj, __first),
         ) {
             break;
         }
@@ -203,13 +203,13 @@ pub unsafe fn __find_if_8350(
     mut __first: *const string_view,
     mut __last: *const string_view,
     __pred: *mut __find_generic_a23b_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *const string_view {
     __assume_valid_range_0845(&raw mut __first, &raw mut __last);
     while __first != __last {
         if __Cr___invoke_Lambda_ref_string_view_ref_Lambda_ref_string_view_ref_88_6ec0c(
             __pred,
-            *__Cr___invoke___identity_ref_string_view_ref___identity_ref_string_view_ref_88_f24f6(*__proj, __first),
+            *__Cr___invoke___identity_ref_string_view_ref___identity_ref_string_view_ref_88_f24f6(__proj, __first),
         ) {
             break;
         }
@@ -223,11 +223,11 @@ pub unsafe fn __find_if_bfab(
     mut __first: *mut *mut Generator,
     mut __last: *mut *mut Generator,
     __pred: *mut __find_generic_21e0_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut *mut Generator {
     __assume_valid_range_7202(&raw mut __first, &raw mut __last);
     while __first != __last {
-        if __invoke_Lambda_ref_Generator_ptr_ref(__pred, *__invoke___identity_ref_Generator_ptr_ref(*__proj, __first)) {
+        if __invoke_Lambda_ref_Generator_ptr_ref(__pred, *__invoke___identity_ref_Generator_ptr_ref(__proj, __first)) {
             break;
         }
         __first = __first.add(1);
@@ -240,11 +240,11 @@ pub unsafe fn __find_if_52bc(
     mut __first: *mut *mut Identifier,
     mut __last: *mut *mut Identifier,
     __pred: *mut __find_generic_24c4_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut *mut Identifier {
     __assume_valid_range_b330(&raw mut __first, &raw mut __last);
     while __first != __last {
-        if __invoke_Lambda_ref_Identifier_ptr_ref(__pred, *__invoke___identity_ref_cdde(*__proj, __first)) {
+        if __invoke_Lambda_ref_Identifier_ptr_ref(__pred, *__invoke___identity_ref_cdde(__proj, __first)) {
             break;
         }
         __first = __first.add(1);
@@ -257,14 +257,14 @@ pub unsafe fn __find_if_3720(
     mut __first: __wrap_iter_const_i8_ptr,
     mut __last: __wrap_iter_const_i8_ptr,
     __pred: *mut __all_of_4965_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> __wrap_iter_const_i8_ptr {
     __assume_valid_range_750e(&raw mut __first, &raw mut __last);
     while !op_eq___wrap_iter_const_i8_ptr_ref(__first, __last) {
         if __Cr___invoke_Lambda_ref_i8_ref_Lambda_ref_i8_ref_88_08ac6(
             __pred,
             *__Cr___invoke___identity_ref_i8_ref___identity_ref_i8_ref_88_11bf2(
-                *__proj,
+                __proj,
                 __first.__Cr_op_deref_const_ec9da(),
             ),
         ) {
@@ -280,13 +280,13 @@ pub unsafe fn __find_if_7dc8(
     mut __first: __wrap_iter_const_Member_ptr,
     mut __last: __wrap_iter_const_Member_ptr,
     __pred: *mut OwnPrivateField_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> __wrap_iter_const_Member_ptr {
     __assume_valid_range_adbc(&raw mut __first, &raw mut __last);
     while !op_eq___wrap_iter_const_Member_ptr_ref(__first, __last) {
         if __Cr___invoke_Lambda_ref_Member_ref_Lambda_ref_Member_ref_88_a9d76(
             __pred,
-            __invoke___identity_ref_Member_ref(*__proj, __first.op_deref()),
+            __invoke___identity_ref_Member_ref(__proj, __first.op_deref()),
         ) {
             break;
         }
@@ -300,13 +300,13 @@ pub unsafe fn __find_if_07b2(
     mut __first: __wrap_iter_const_Member_ptr,
     mut __last: __wrap_iter_const_Member_ptr,
     __pred: *mut ThisStore_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> __wrap_iter_const_Member_ptr {
     __assume_valid_range_adbc(&raw mut __first, &raw mut __last);
     while !op_eq___wrap_iter_const_Member_ptr_ref(__first, __last) {
         if __Cr___invoke_Lambda_ref_Member_ref_Lambda_ref_Member_ref_88_66957(
             __pred,
-            __invoke___identity_ref_Member_ref(*__proj, __first.op_deref()),
+            __invoke___identity_ref_Member_ref(__proj, __first.op_deref()),
         ) {
             break;
         }
@@ -320,11 +320,11 @@ pub unsafe fn __find_if_1dc0(
     mut __first: __wrap_iter_const_ParamSpec_ptr,
     mut __last: __wrap_iter_const_ParamSpec_ptr,
     __pred: *mut FlagsStrategy_Read_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> __wrap_iter_const_ParamSpec_ptr {
     __assume_valid_range_0445(&raw mut __first, &raw mut __last);
     while !op_eq___wrap_iter_const_ParamSpec_ptr_ref(__first, __last) {
-        if __invoke_Lambda_ref_ParamSpec_ref(__pred, __invoke___identity_ref_ParamSpec_ref(*__proj, __first.op_deref()))
+        if __invoke_Lambda_ref_ParamSpec_ref(__pred, __invoke___identity_ref_ParamSpec_ref(__proj, __first.op_deref()))
         {
             break;
         }
@@ -338,14 +338,14 @@ pub unsafe fn __find_if_e859(
     mut __first: __wrap_iter_const_PrivateName_ptr,
     mut __last: __wrap_iter_const_PrivateName_ptr,
     __pred: *mut FreePrivateName_6_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> __wrap_iter_const_PrivateName_ptr {
     __assume_valid_range_a694(&raw mut __first, &raw mut __last);
     while !op_eq___wrap_iter_const_PrivateName_ptr_ref(__first, __last) {
         if __Cr___invoke_Lambda_ref_PrivateName_ref_Lambda_ref_PrivateName_ref_88_dfed5(
             __pred,
             __Cr___invoke___identity_ref_PrivateName_ref___identity_ref_PrivateName_ref_88_336ca(
-                *__proj,
+                __proj,
                 __first.op_deref(),
             ),
         ) {
@@ -361,14 +361,14 @@ pub unsafe fn __find_if_d34f(
     mut __first: __wrap_iter_const_PrivateName_ptr,
     mut __last: __wrap_iter_const_PrivateName_ptr,
     __pred: *mut FreePrivateName_4_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> __wrap_iter_const_PrivateName_ptr {
     __assume_valid_range_a694(&raw mut __first, &raw mut __last);
     while !op_eq___wrap_iter_const_PrivateName_ptr_ref(__first, __last) {
         if __Cr___invoke_Lambda_ref_PrivateName_ref_Lambda_ref_PrivateName_ref_88_5a1fb(
             __pred,
             __Cr___invoke___identity_ref_PrivateName_ref___identity_ref_PrivateName_ref_88_336ca(
-                *__proj,
+                __proj,
                 __first.op_deref(),
             ),
         ) {
@@ -384,14 +384,14 @@ pub unsafe fn __find_if_5309(
     mut __first: __wrap_iter_const_PrivateName_ptr,
     mut __last: __wrap_iter_const_PrivateName_ptr,
     __pred: *mut ScopedPrivateNames_ctor_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> __wrap_iter_const_PrivateName_ptr {
     __assume_valid_range_a694(&raw mut __first, &raw mut __last);
     while !op_eq___wrap_iter_const_PrivateName_ptr_ref(__first, __last) {
         if __Cr___invoke_Lambda_ref_PrivateName_ref_Lambda_ref_PrivateName_ref_88_7a9d0(
             __pred,
             __Cr___invoke___identity_ref_PrivateName_ref___identity_ref_PrivateName_ref_88_336ca(
-                *__proj,
+                __proj,
                 __first.op_deref(),
             ),
         ) {
@@ -407,14 +407,14 @@ pub unsafe fn __find_if_7d4d(
     mut __first: __wrap_iter_const_string_ptr,
     mut __last: __wrap_iter_const_string_ptr,
     __pred: *mut ContainsFlag_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> __wrap_iter_const_string_ptr {
     __assume_valid_range_5d03(&raw mut __first, &raw mut __last);
     while !op_eq___wrap_iter_const_string_ptr_ref(__first, __last) {
         if __Cr___invoke_Lambda_ref_string_ref_Lambda_ref_string_ref_88_7c615(
             __pred,
             __Cr___invoke___identity_ref_string_ref___identity_ref_string_ref_88_08364(
-                *__proj,
+                __proj,
                 __first.__Cr_op_deref_const_9c544(),
             ),
         ) {
@@ -430,11 +430,11 @@ pub unsafe fn __find_if_7dbd(
     mut __first: __wrap_iter_BuiltinFunction_ptr,
     mut __last: __wrap_iter_BuiltinFunction_ptr,
     __pred: *mut Environment_AddTypedModel_Lambda_707,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> __wrap_iter_BuiltinFunction_ptr {
     __assume_valid_range_a508(&raw mut __first, &raw mut __last);
     while !op_eq___wrap_iter_BuiltinFunction_ptr_ref(__first, __last) {
-        if __invoke_Lambda_ref_BuiltinFunction_ref(__pred, __invoke___identity_ref_e0be(*__proj, __first.op_deref())) {
+        if __invoke_Lambda_ref_BuiltinFunction_ref(__pred, __invoke___identity_ref_e0be(__proj, __first.op_deref())) {
             break;
         }
         __wrap_iter_BuiltinFunction_ptr::op_inc(&raw mut __first);
@@ -447,11 +447,11 @@ pub unsafe fn __find_if_9351(
     mut __first: __wrap_iter_KnownKey_ptr,
     mut __last: __wrap_iter_KnownKey_ptr,
     __pred: *mut RecordClassKeys_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> __wrap_iter_KnownKey_ptr {
     __assume_valid_range_07d9(&raw mut __first, &raw mut __last);
     while !op_eq___wrap_iter_KnownKey_ptr_ref(__first, __last) {
-        if __invoke_Lambda_ref_KnownKey_ref(__pred, __invoke___identity_ref_KnownKey_ref(*__proj, __first.op_deref())) {
+        if __invoke_Lambda_ref_KnownKey_ref(__pred, __invoke___identity_ref_KnownKey_ref(__proj, __first.op_deref())) {
             break;
         }
         __wrap_iter_KnownKey_ptr::op_inc(&raw mut __first);
@@ -464,14 +464,14 @@ pub unsafe fn __find_if_97e7(
     mut __first: __wrap_iter_PrivateName_ptr,
     mut __last: __wrap_iter_PrivateName_ptr,
     __pred: *mut AddPrivateNames_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> __wrap_iter_PrivateName_ptr {
     __assume_valid_range_3544(&raw mut __first, &raw mut __last);
     while !op_eq___wrap_iter_PrivateName_ptr_ref(__first, __last) {
         if __Cr___invoke_Lambda_ref_PrivateName_ref_Lambda_ref_PrivateName_ref_88_d8e53(
             __pred,
             __Cr___invoke___identity_ref_PrivateName_ref___identity_ref_PrivateName_ref_88_967b3(
-                *__proj,
+                __proj,
                 __first.op_deref(),
             ),
         ) {
@@ -487,14 +487,14 @@ pub unsafe fn __find_if_8ba7(
     mut __first: __wrap_iter_PrivateName_ptr,
     mut __last: __wrap_iter_PrivateName_ptr,
     __pred: *mut GenClassMember_Lambda_1120,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> __wrap_iter_PrivateName_ptr {
     __assume_valid_range_3544(&raw mut __first, &raw mut __last);
     while !op_eq___wrap_iter_PrivateName_ptr_ref(__first, __last) {
         if __Cr___invoke_Lambda_ref_PrivateName_ref_Lambda_ref_PrivateName_ref_88_326c7(
             __pred,
             __Cr___invoke___identity_ref_PrivateName_ref___identity_ref_PrivateName_ref_88_967b3(
-                *__proj,
+                __proj,
                 __first.op_deref(),
             ),
         ) {
@@ -510,14 +510,14 @@ pub unsafe fn __find_if_d15b(
     mut __first: __wrap_iter_PrivateName_ptr,
     mut __last: __wrap_iter_PrivateName_ptr,
     __pred: *mut GenClassMember_Lambda_1125,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> __wrap_iter_PrivateName_ptr {
     __assume_valid_range_3544(&raw mut __first, &raw mut __last);
     while !op_eq___wrap_iter_PrivateName_ptr_ref(__first, __last) {
         if __Cr___invoke_Lambda_ref_PrivateName_ref_Lambda_ref_PrivateName_ref_88_ae41b(
             __pred,
             __Cr___invoke___identity_ref_PrivateName_ref___identity_ref_PrivateName_ref_88_967b3(
-                *__proj,
+                __proj,
                 __first.op_deref(),
             ),
         ) {
@@ -533,11 +533,11 @@ pub unsafe fn __find_if_3e27(
     mut __first: __wrap_iter_Variable_ptr,
     mut __last: __wrap_iter_Variable_ptr,
     __pred: *mut HideEnclosingFunctions_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> __wrap_iter_Variable_ptr {
     __assume_valid_range_cc10(&raw mut __first, &raw mut __last);
     while !op_eq___wrap_iter_Variable_ptr_ref(__first, __last) {
-        if __invoke_Lambda_ref_Variable_ref(__pred, __invoke___identity_ref_Variable_ref(*__proj, __first.op_deref())) {
+        if __invoke_Lambda_ref_Variable_ref(__pred, __invoke___identity_ref_Variable_ref(__proj, __first.op_deref())) {
             break;
         }
         __wrap_iter_Variable_ptr::op_inc(&raw mut __first);
@@ -550,13 +550,13 @@ pub unsafe fn __find_if_039d(
     mut __first: __wrap_iter_Binding_ptr_ptr,
     mut __last: __wrap_iter_Binding_ptr_ptr,
     __pred: *mut ScopeAnalysis_VisibleAt_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> __wrap_iter_Binding_ptr_ptr {
     __assume_valid_range_d48b(&raw mut __first, &raw mut __last);
     while !op_eq___wrap_iter_Binding_ptr_ptr_ref(__first, __last) {
         if __invoke_Lambda_ref_Binding_ptr_ref(
             __pred,
-            *__invoke___identity_ref_Binding_ptr_ref(*__proj, __first.op_deref()),
+            *__invoke___identity_ref_Binding_ptr_ref(__proj, __first.op_deref()),
         ) {
             break;
         }
@@ -570,13 +570,13 @@ pub unsafe fn __find_if_8e3b(
     mut __first: __wrap_iter_Statement_ptr_ptr,
     mut __last: __wrap_iter_Statement_ptr_ptr,
     __pred: *mut RemoveEmptyStatements_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> __wrap_iter_Statement_ptr_ptr {
     __assume_valid_range_3039(&raw mut __first, &raw mut __last);
     while !op_eq___wrap_iter_Statement_ptr_ptr_ref(__first, __last) {
         if __invoke_Lambda_ref_Statement_ptr_ref(
             __pred,
-            *__invoke___identity_ref_Statement_ptr_ref(*__proj, __first.op_deref()),
+            *__invoke___identity_ref_Statement_ptr_ref(__proj, __first.op_deref()),
         ) {
             break;
         }
@@ -613,14 +613,14 @@ pub unsafe fn __find_if_3e0b(
     mut __first: __wrap_iter_string_ptr,
     mut __last: __wrap_iter_string_ptr,
     __pred: *mut SanitizeD8Flags_Lambda_call_Lambda_495,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> __wrap_iter_string_ptr {
     __assume_valid_range_b136(&raw mut __first, &raw mut __last);
     while !op_eq___wrap_iter_string_ptr_ref(__first, __last) {
         if __Cr___invoke_Lambda_ref_string_ref_Lambda_ref_string_ref_88_328fc(
             __pred,
             __Cr___invoke___identity_ref_string_ref___identity_ref_string_ref_88_27335(
-                *__proj,
+                __proj,
                 __first.__Cr_op_deref_const_52dff(),
             ),
         ) {
@@ -705,13 +705,13 @@ pub unsafe fn __find_if_c717(
     mut __first: __wrap_iter_u32_ptr,
     mut __last: __wrap_iter_u32_ptr,
     __pred: *mut Fuzzer_KeepFocused_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> __wrap_iter_u32_ptr {
     __assume_valid_range_a8e1(&raw mut __first, &raw mut __last);
     while !op_eq___wrap_iter_u32_ptr_ref(__first, __last) {
         if __Cr___invoke_Lambda_ref_u32_ref_Lambda_ref_u32_ref_88_50969(
             __pred,
-            *__Cr___invoke___identity_ref_u32_ref___identity_ref_u32_ref_88_5c1ac(*__proj, __first.op_deref()),
+            *__Cr___invoke___identity_ref_u32_ref___identity_ref_u32_ref_88_5c1ac(__proj, __first.op_deref()),
         ) {
             break;
         }
@@ -725,14 +725,14 @@ pub unsafe fn __find_if_64c4(
     mut __first: __wrap_iter_usize_ptr,
     mut __last: __wrap_iter_usize_ptr,
     __pred: *mut RarityState_AddFavored_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> __wrap_iter_usize_ptr {
     __assume_valid_range_cbba(&raw mut __first, &raw mut __last);
     while !op_eq(__first, __last) {
         if __invoke_Lambda_ref_usize_ref(
             __pred,
             *__Cr___invoke___identity_ref_usize_ref___identity_ref_usize_ref_88_6c0b9(
-                *__proj,
+                __proj,
                 __first.__Cr_op_deref_const_74620(),
             ),
         ) {
@@ -748,7 +748,7 @@ pub unsafe fn __find_if_string_ptr_bffb(
     mut __first: *mut string,
     mut __last: *mut string,
     __pred: *mut __find_generic_string_ptr_85bc_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut string {
     __Cr___assume_valid_range_string_ptr_ref_string_ptr_ref_string_ptr_ref_string_ptr_ref_56_146e3(
         &raw mut __first,
@@ -757,7 +757,7 @@ pub unsafe fn __find_if_string_ptr_bffb(
     while __first != __last {
         if __Cr___invoke_Lambda_ref_string_ref_Lambda_ref_string_ref_88_a7204(
             __pred,
-            __Cr___invoke___identity_ref_string_ref___identity_ref_string_ref_88_27335(*__proj, __first),
+            __Cr___invoke___identity_ref_string_ref___identity_ref_string_ref_88_27335(__proj, __first),
         ) {
             break;
         }
@@ -771,7 +771,7 @@ pub unsafe fn __find_if_string_ptr_6c20(
     mut __first: *mut string,
     mut __last: *mut string,
     __pred: *mut __find_generic_string_ptr_c901_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut string {
     __Cr___assume_valid_range_string_ptr_ref_string_ptr_ref_string_ptr_ref_string_ptr_ref_56_146e3(
         &raw mut __first,
@@ -780,7 +780,7 @@ pub unsafe fn __find_if_string_ptr_6c20(
     while __first != __last {
         if __Cr___invoke_Lambda_ref_string_ref_Lambda_ref_string_ref_88_881fa(
             __pred,
-            __Cr___invoke___identity_ref_string_ref___identity_ref_string_ref_88_27335(*__proj, __first),
+            __Cr___invoke___identity_ref_string_ref___identity_ref_string_ref_88_27335(__proj, __first),
         ) {
             break;
         }
@@ -794,7 +794,7 @@ pub unsafe fn __find_if_string_ptr_64ec(
     mut __first: *mut string,
     mut __last: *mut string,
     __pred: *mut __find_generic_string_ptr_c46d_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut string {
     __Cr___assume_valid_range_string_ptr_ref_string_ptr_ref_string_ptr_ref_string_ptr_ref_56_146e3(
         &raw mut __first,
@@ -803,7 +803,7 @@ pub unsafe fn __find_if_string_ptr_64ec(
     while __first != __last {
         if __Cr___invoke_Lambda_ref_string_ref_Lambda_ref_string_ref_88_05826(
             __pred,
-            __Cr___invoke___identity_ref_string_ref___identity_ref_string_ref_88_27335(*__proj, __first),
+            __Cr___invoke___identity_ref_string_ref___identity_ref_string_ref_88_27335(__proj, __first),
         ) {
             break;
         }
@@ -817,7 +817,7 @@ pub unsafe fn __find_if_string_ptr_8cb6(
     mut __first: *mut string,
     mut __last: *mut string,
     __pred: *mut __find_generic_string_ptr_c788_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut string {
     __Cr___assume_valid_range_string_ptr_ref_string_ptr_ref_string_ptr_ref_string_ptr_ref_56_146e3(
         &raw mut __first,
@@ -826,7 +826,7 @@ pub unsafe fn __find_if_string_ptr_8cb6(
     while __first != __last {
         if __Cr___invoke_Lambda_ref_string_ref_Lambda_ref_string_ref_88_29583(
             __pred,
-            __Cr___invoke___identity_ref_string_ref___identity_ref_string_ref_88_27335(*__proj, __first),
+            __Cr___invoke___identity_ref_string_ref___identity_ref_string_ref_88_27335(__proj, __first),
         ) {
             break;
         }
@@ -840,7 +840,7 @@ pub unsafe fn __find_if_string_ptr_6a54(
     mut __first: *mut string,
     mut __last: *mut string,
     __pred: *mut __find_generic_string_ptr_d4dd_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut string {
     __Cr___assume_valid_range_string_ptr_ref_string_ptr_ref_string_ptr_ref_string_ptr_ref_56_146e3(
         &raw mut __first,
@@ -849,7 +849,7 @@ pub unsafe fn __find_if_string_ptr_6a54(
     while __first != __last {
         if __Cr___invoke_Lambda_ref_string_ref_Lambda_ref_string_ref_88_26182(
             __pred,
-            __Cr___invoke___identity_ref_string_ref___identity_ref_string_ref_88_27335(*__proj, __first),
+            __Cr___invoke___identity_ref_string_ref___identity_ref_string_ref_88_27335(__proj, __first),
         ) {
             break;
         }
@@ -863,7 +863,7 @@ pub unsafe fn __find_if_string_ptr_1950(
     mut __first: *mut string,
     mut __last: *mut string,
     __pred: *mut __find_generic_string_ptr_718b_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut string {
     __Cr___assume_valid_range_string_ptr_ref_string_ptr_ref_string_ptr_ref_string_ptr_ref_56_146e3(
         &raw mut __first,
@@ -872,7 +872,7 @@ pub unsafe fn __find_if_string_ptr_1950(
     while __first != __last {
         if __Cr___invoke_Lambda_ref_string_ref_Lambda_ref_string_ref_88_d60d2(
             __pred,
-            __Cr___invoke___identity_ref_string_ref___identity_ref_string_ref_88_27335(*__proj, __first),
+            __Cr___invoke___identity_ref_string_ref___identity_ref_string_ref_88_27335(__proj, __first),
         ) {
             break;
         }
@@ -886,7 +886,7 @@ pub unsafe fn __find_if_string_ptr_833f(
     mut __first: *mut string,
     mut __last: *mut string,
     __pred: *mut __find_generic_string_ptr_c8b6_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut string {
     __Cr___assume_valid_range_string_ptr_ref_string_ptr_ref_string_ptr_ref_string_ptr_ref_56_146e3(
         &raw mut __first,
@@ -895,7 +895,7 @@ pub unsafe fn __find_if_string_ptr_833f(
     while __first != __last {
         if __Cr___invoke_Lambda_ref_string_ref_Lambda_ref_string_ref_88_eed08(
             __pred,
-            __Cr___invoke___identity_ref_string_ref___identity_ref_string_ref_88_27335(*__proj, __first),
+            __Cr___invoke___identity_ref_string_ref___identity_ref_string_ref_88_27335(__proj, __first),
         ) {
             break;
         }
@@ -909,7 +909,7 @@ pub unsafe fn __find_if_string_ptr_395c(
     mut __first: *mut string,
     mut __last: *mut string,
     __pred: *mut __find_generic_string_ptr_d51e_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut string {
     __Cr___assume_valid_range_string_ptr_ref_string_ptr_ref_string_ptr_ref_string_ptr_ref_56_146e3(
         &raw mut __first,
@@ -918,7 +918,7 @@ pub unsafe fn __find_if_string_ptr_395c(
     while __first != __last {
         if __Cr___invoke_Lambda_ref_string_ref_Lambda_ref_string_ref_88_47201(
             __pred,
-            __Cr___invoke___identity_ref_string_ref___identity_ref_string_ref_88_27335(*__proj, __first),
+            __Cr___invoke___identity_ref_string_ref___identity_ref_string_ref_88_27335(__proj, __first),
         ) {
             break;
         }
@@ -932,13 +932,13 @@ pub unsafe fn __find_if_string_view_ptr_d956(
     mut __first: *mut string_view,
     mut __last: *mut string_view,
     __pred: *mut __find_generic_string_view_ptr_1e0d_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut string_view {
     __assume_valid_range_635d(&raw mut __first, &raw mut __last);
     while __first != __last {
         if __Cr___invoke_Lambda_ref_string_view_ref_Lambda_ref_string_view_ref_88_af1df(
             __pred,
-            *__Cr___invoke___identity_ref_string_view_ref___identity_ref_string_view_ref_88_1e90f(*__proj, __first),
+            *__Cr___invoke___identity_ref_string_view_ref___identity_ref_string_view_ref_88_1e90f(__proj, __first),
         ) {
             break;
         }
@@ -953,7 +953,7 @@ pub unsafe fn find_if_6722(
     __last: __wrap_iter_BuiltinFunction_ptr,
     __pred: *mut Environment_AddTypedModel_Lambda_707,
 ) -> __wrap_iter_BuiltinFunction_ptr {
-    __find_if_7dbd(__first, __last, __pred, &mut rt::zeroed!(__identity))
+    __find_if_7dbd(__first, __last, __pred, rt::zeroed!(__identity))
 }
 
 #[inline]
@@ -962,7 +962,7 @@ pub unsafe fn find_if_307e(
     __last: __wrap_iter_PrivateName_ptr,
     mut __pred: AddPrivateNames_Lambda,
 ) -> __wrap_iter_PrivateName_ptr {
-    __find_if_97e7(__first, __last, &raw mut __pred, &mut rt::zeroed!(__identity))
+    __find_if_97e7(__first, __last, &raw mut __pred, rt::zeroed!(__identity))
 }
 
 #[inline]
@@ -971,7 +971,7 @@ pub unsafe fn find_if_ec07(
     __last: __wrap_iter_PrivateName_ptr,
     __pred: *mut GenClassMember_Lambda_1125,
 ) -> __wrap_iter_PrivateName_ptr {
-    __find_if_d15b(__first, __last, __pred, &mut rt::zeroed!(__identity))
+    __find_if_d15b(__first, __last, __pred, rt::zeroed!(__identity))
 }
 
 #[inline]
@@ -980,7 +980,7 @@ pub unsafe fn find_if_13c1(
     __last: __wrap_iter_Variable_ptr,
     __pred: *mut HideEnclosingFunctions_Lambda,
 ) -> __wrap_iter_Variable_ptr {
-    __find_if_3e27(__first, __last, __pred, &mut rt::zeroed!(__identity))
+    __find_if_3e27(__first, __last, __pred, rt::zeroed!(__identity))
 }
 
 #[inline]
@@ -989,7 +989,7 @@ pub unsafe fn find_if_b44f(
     __last: __wrap_iter_Binding_ptr_ptr,
     __pred: *mut ScopeAnalysis_VisibleAt_Lambda,
 ) -> __wrap_iter_Binding_ptr_ptr {
-    __find_if_039d(__first, __last, __pred, &mut rt::zeroed!(__identity))
+    __find_if_039d(__first, __last, __pred, rt::zeroed!(__identity))
 }
 
 #[inline]
@@ -998,7 +998,7 @@ pub unsafe fn find_if_be8c(
     __last: __wrap_iter_Statement_ptr_ptr,
     __pred: *mut RemoveEmptyStatements_Lambda,
 ) -> __wrap_iter_Statement_ptr_ptr {
-    __find_if_8e3b(__first, __last, __pred, &mut rt::zeroed!(__identity))
+    __find_if_8e3b(__first, __last, __pred, rt::zeroed!(__identity))
 }
 
 #[inline]
@@ -1007,7 +1007,7 @@ pub unsafe fn find_if_bad4(
     __last: __wrap_iter_string_ptr,
     __pred: *mut SanitizeD8Flags_Lambda_call_Lambda_495,
 ) -> __wrap_iter_string_ptr {
-    __find_if_3e0b(__first, __last, __pred, &mut rt::zeroed!(__identity))
+    __find_if_3e0b(__first, __last, __pred, rt::zeroed!(__identity))
 }
 
 #[inline]
@@ -1043,7 +1043,7 @@ pub unsafe fn find_if___wrap_iter_u32_ptr_Lambda_ref(
     __last: __wrap_iter_u32_ptr,
     __pred: *mut Fuzzer_KeepFocused_Lambda,
 ) -> __wrap_iter_u32_ptr {
-    __find_if_c717(__first, __last, __pred, &mut rt::zeroed!(__identity))
+    __find_if_c717(__first, __last, __pred, rt::zeroed!(__identity))
 }
 
 #[inline]
@@ -1052,5 +1052,5 @@ pub unsafe fn find_if___wrap_iter_usize_ptr_Lambda(
     __last: __wrap_iter_usize_ptr,
     mut __pred: RarityState_AddFavored_Lambda,
 ) -> __wrap_iter_usize_ptr {
-    __find_if_64c4(__first, __last, &raw mut __pred, &mut rt::zeroed!(__identity))
+    __find_if_64c4(__first, __last, &raw mut __pred, rt::zeroed!(__identity))
 }

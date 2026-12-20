@@ -56,9 +56,9 @@ use crate::src::compiler::turboshaft::assembler::{
     CatchScopeImpl_10fa, ConditionWithHint, Label, LabelBase_0, LabelBase_0_HeapObject, LabelBase_0_Object,
     Label_HeapObject, Label_Object, ScopedVar_Float32_23b4, ScopedVar_Float32_5e7f, ScopedVar_Float64_1dd7,
     ScopedVar_Float64_c933, ScopedVar_Number_2c74, ScopedVar_Number_7162, ScopedVar_Object_151d, ScopedVar_Object_d565,
-    ScopedVar_Word32_bfb1, ScopedVar_Word32_e058, ScopedVar_Word64_6f5f, SuppressUnusedWarning, Var_Float32_76c0,
-    Var_Float32_c488, Var_Float64_2448, Var_Float64_d2c3, Var_Number_6525, Var_Number_abfe, Var_Object_84bb,
-    Var_Object_a6fe, Var_Word32_1714, Var_Word32_56bb, Var_Word64_4298,
+    ScopedVar_Word32_bfb1, ScopedVar_Word32_e058, ScopedVar_Word64_6f5f, Var_Float32_76c0, Var_Float32_c488,
+    Var_Float64_2448, Var_Float64_d2c3, Var_Number_6525, Var_Number_abfe, Var_Object_84bb, Var_Object_a6fe,
+    Var_Word32_1714, Var_Word32_56bb, Var_Word64_4298,
 };
 use crate::src::compiler::turboshaft::graph::Graph;
 use crate::src::compiler::turboshaft::index::{
@@ -10640,7 +10640,7 @@ impl WasmWrapperTSGraphBuilder_7f7d {
             SourceLocation::CurrentIfDebug(),
         );
         let is_bound_698: *mut bool = get_0_bool_1102(&raw mut parts);
-        if SuppressUnusedWarning(*is_bound_698) {
+        if *is_bound_698 {
             Self::CanonicalizeHeapNumber(this, V_HeapNumber::Cast_Object(input), done);
             if want_any {
                 AssemblerOpInterface_531a::ControlFlowHelper_Goto_Label_HeapObject(
@@ -10692,7 +10692,7 @@ impl WasmWrapperTSGraphBuilder_7f7d {
             SourceLocation::CurrentIfDebug(),
         );
         let is_bound_707: *mut bool = get_0_bool_1102(&raw mut parts_2);
-        if SuppressUnusedWarning(*is_bound_707) {
+        if *is_bound_707 {
             AssemblerOpInterface_531a::ControlFlowHelper_Goto_Label_HeapObject(
                 &raw mut (*WasmGraphBuilderBase_9559::Asm(this as *mut WasmGraphBuilderBase_9559))
                     .base_GraphVisitor_6ba4
@@ -10726,7 +10726,7 @@ impl WasmWrapperTSGraphBuilder_7f7d {
         );
         let is_bound_711: *mut bool = get_0_bool_V_HeapObject(&raw mut parts_3);
         let heap_obj: *mut V_HeapObject = get_1_bool_V_HeapObject(&raw mut parts_3);
-        if SuppressUnusedWarning(*is_bound_711) {
+        if *is_bound_711 {
             if want_any || want_extern {
                 if (*v8_flags.p()).wasm_shared.to_bool() && *SharedFlag::to_bool_ref(&type_.base.is_shared()) {
                     Self::EnsureObjectSharedness(this, *heap_obj, done, runtime);
@@ -10782,7 +10782,7 @@ impl WasmWrapperTSGraphBuilder_7f7d {
             SourceLocation::CurrentIfDebug(),
         );
         let is_bound_724: *mut bool = get_0_bool_1102(&raw mut parts_4);
-        if SuppressUnusedWarning(*is_bound_724) {
+        if *is_bound_724 {
             let mut t_5 = rt::room!([OpIndex; 2]);
             *(&raw mut t_5 as *mut OpIndex) = input.base;
             *(&raw mut t_5 as *mut OpIndex).add(1) = AssemblerOpInterface_531a::SmiConstant(
@@ -10852,7 +10852,7 @@ impl WasmWrapperTSGraphBuilder_7f7d {
             SourceLocation::CurrentIfDebug(),
         );
         let is_bound_733: *mut bool = get_0_bool_1102(&raw mut parts_5);
-        if SuppressUnusedWarning(*is_bound_733) {
+        if *is_bound_733 {
             AssemblerOpInterface_531a::WasmCallRuntime(
                 &raw mut (*WasmGraphBuilderBase_9559::Asm(this as *mut WasmGraphBuilderBase_9559))
                     .base_GraphVisitor_6ba4
@@ -11555,7 +11555,7 @@ impl WasmWrapperTSGraphBuilder_f352 {
             SourceLocation::CurrentIfDebug(),
         );
         let is_bound_698: *mut bool = get_0_bool_1102(&raw mut parts);
-        if SuppressUnusedWarning(*is_bound_698) {
+        if *is_bound_698 {
             Self::CanonicalizeHeapNumber(this, V_HeapNumber::Cast_Object(input), done);
             if want_any {
                 AssemblerOpInterface_5af8::ControlFlowHelper_Goto_Label_HeapObject(
@@ -11601,7 +11601,7 @@ impl WasmWrapperTSGraphBuilder_f352 {
             SourceLocation::CurrentIfDebug(),
         );
         let is_bound_707: *mut bool = get_0_bool_1102(&raw mut parts_2);
-        if SuppressUnusedWarning(*is_bound_707) {
+        if *is_bound_707 {
             AssemblerOpInterface_5af8::ControlFlowHelper_Goto_Label_HeapObject(
                 &raw mut (*WasmGraphBuilderBase_e0c4::Asm(this as *mut WasmGraphBuilderBase_e0c4))
                     .base_SelectLoweringReducer_a2e4
@@ -11631,7 +11631,7 @@ impl WasmWrapperTSGraphBuilder_f352 {
         );
         let is_bound_711: *mut bool = get_0_bool_V_HeapObject(&raw mut parts_3);
         let heap_obj: *mut V_HeapObject = get_1_bool_V_HeapObject(&raw mut parts_3);
-        if SuppressUnusedWarning(*is_bound_711) {
+        if *is_bound_711 {
             if want_any || want_extern {
                 if (*v8_flags.p()).wasm_shared.to_bool() && *SharedFlag::to_bool_ref(&type_.base.is_shared()) {
                     Self::EnsureObjectSharedness(this, *heap_obj, done, runtime);
@@ -11681,7 +11681,7 @@ impl WasmWrapperTSGraphBuilder_f352 {
             SourceLocation::CurrentIfDebug(),
         );
         let is_bound_724: *mut bool = get_0_bool_1102(&raw mut parts_4);
-        if SuppressUnusedWarning(*is_bound_724) {
+        if *is_bound_724 {
             let mut t_5 = rt::room!([OpIndex; 2]);
             *(&raw mut t_5 as *mut OpIndex) = input.base;
             *(&raw mut t_5 as *mut OpIndex).add(1) = AssemblerOpInterface_5af8::SmiConstant(
@@ -11741,7 +11741,7 @@ impl WasmWrapperTSGraphBuilder_f352 {
             SourceLocation::CurrentIfDebug(),
         );
         let is_bound_733: *mut bool = get_0_bool_1102(&raw mut parts_5);
-        if SuppressUnusedWarning(*is_bound_733) {
+        if *is_bound_733 {
             AssemblerOpInterface_5af8::WasmCallRuntime(
                 &raw mut (*WasmGraphBuilderBase_e0c4::Asm(this as *mut WasmGraphBuilderBase_e0c4))
                     .base_SelectLoweringReducer_a2e4

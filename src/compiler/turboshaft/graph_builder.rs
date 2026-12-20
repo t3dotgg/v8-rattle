@@ -455,7 +455,7 @@ impl GraphBuilder {
             internal_ZoneVector_Node_ptr_45226::begin(range_1),
             internal_ZoneVector_Node_ptr_45226::end(range_1),
         ) {
-            if Node::opcode(node) as i32 != IrOpcode::kPhi as i32 {
+            if Node::opcode(node) != IrOpcode::kPhi {
                 continue;
             }
             let phi_index = Self::Map(this, node);
@@ -481,9 +481,9 @@ impl GraphBuilder {
         input: *mut Node,
         type_: MachineType,
     ) {
-        if Node::opcode(input) as i32 == IrOpcode::kObjectId as i32 {
+        if Node::opcode(input) == IrOpcode::kObjectId {
             FrameStateData_Builder::AddDematerializedObjectReference(builder, ObjectIdOf(Node::op(input)));
-        } else if Node::opcode(input) as i32 == IrOpcode::kTypedObjectState as i32 {
+        } else if Node::opcode(input) == IrOpcode::kTypedObjectState {
             let info: *const TypedObjectStateInfo = OpParameter_TypedObjectStateInfo(Node::op(input));
             let field_count = Operator::ValueInputCount(Node::op(input));
             FrameStateData_Builder::AddDematerializedObject(builder, (*info).object_id(), field_count as u32);
@@ -495,9 +495,9 @@ impl GraphBuilder {
                     *ZoneVector_MachineType::op_index_const((*info).machine_types(), i as usize),
                 );
             }
-        } else if Node::opcode(input) as i32 == IrOpcode::kArgumentsElementsState as i32 {
+        } else if Node::opcode(input) == IrOpcode::kArgumentsElementsState {
             FrameStateData_Builder::AddArgumentsElements(builder, ArgumentsStateTypeOf(Node::op(input)));
-        } else if Node::opcode(input) as i32 == IrOpcode::kArgumentsLengthState as i32 {
+        } else if Node::opcode(input) == IrOpcode::kArgumentsLengthState {
             FrameStateData_Builder::AddArgumentsLength(builder);
         } else {
             FrameStateData_Builder::AddInput(builder, type_, Self::Map(this, input));
@@ -520,7 +520,7 @@ impl GraphBuilder {
 
     #[inline]
     pub unsafe fn BuildFrameStateData(this: *mut Self, builder: *mut FrameStateData_Builder, frame_state: FrameState) {
-        if Node::opcode(frame_state.outer_frame_state()) as i32 != IrOpcode::kStart as i32 {
+        if Node::opcode(frame_state.outer_frame_state()) != IrOpcode::kStart {
             FrameStateData_Builder::AddParentFrameState(
                 builder,
                 V_AnyFrameState::new_OpIndex(Self::Map(this, frame_state.outer_frame_state())),
@@ -565,7 +565,7 @@ impl GraphBuilder {
             if !Assembler_ee4f::Bind(Self::Asm(this), target_block, SourceLocation::CurrentIfDebug()) {
                 // If this used to be a backedge, we need to turn the loop header into a
                 // regular block.
-                if BasicBlock::control(block) as i32 == BasicBlock::kGoto as i32 {
+                if BasicBlock::control(block) == BasicBlock::kGoto {
                     let target = Self::Map_BasicBlock_ptr(this, BasicBlock::SuccessorAt(block, 0));
                     if Block::IsLoop(target) && Block::IsBound(target) {
                         Assembler_ee4f::FinalizeLoop(Self::Asm(this), target);
@@ -1141,7 +1141,7 @@ impl GraphBuilder {
                 }
                 let mut high = V_Word32::new();
                 let mut low = Self::Map_Word32(this, Node::InputAt(node, 1));
-                if Node::opcode(Node::InputAt(node, 0)) as i32 == IrOpcode::kFloat64InsertHighWord32 as i32 {
+                if Node::opcode(Node::InputAt(node, 0)) == IrOpcode::kFloat64InsertHighWord32 {
                     // We can turn this into a single operation.
                     high = Self::Map_Word32(this, Node::InputAt(Node::InputAt(node, 0), 1));
                 } else {
@@ -1153,7 +1153,7 @@ impl GraphBuilder {
             595 /* kFloat64InsertHighWord32 */ => {
                 let mut high = Self::Map_Word32(this, Node::InputAt(node, 1));
                 let mut low = V_Word32::new();
-                if Node::opcode(Node::InputAt(node, 0)) as i32 == IrOpcode::kFloat64InsertLowWord32 as i32 {
+                if Node::opcode(Node::InputAt(node, 0)) == IrOpcode::kFloat64InsertLowWord32 {
                     // We can turn this into a single operation.
                     low = Self::Map_Word32(this, Node::InputAt(Node::InputAt(node, 0), 1));
                 } else {
@@ -1479,14 +1479,14 @@ impl GraphBuilder {
                 if opcode as i32 == IrOpcode::kLoadImmutable as i32 {
                     kind = kind.Immutable();
                 }
-                if Node::opcode(index) as i32 == IrOpcode::kInt32Constant as i32 {
+                if Node::opcode(index) == IrOpcode::kInt32Constant {
                     let mut offset = *OpParameter_i32(Node::op(index));
                     if kind.tagged_base() {
                         offset = offset.wrapping_add(kHeapObjectTag);
                     }
                     return AssemblerOpInterface_9451::Load(&raw mut (*Self::Asm(this)).base_ExplicitTruncationReducer_14fc.base.base.base.base.base.base.base.base, Self::Map(this, base), kind, loaded_rep, offset);
                 }
-                if Node::opcode(index) as i32 == IrOpcode::kInt64Constant as i32 {
+                if Node::opcode(index) == IrOpcode::kInt64Constant {
                     let mut offset = *OpParameter_isize(Node::op(index));
                     if kind.tagged_base() {
                         offset = offset.wrapping_add(kHeapObjectTag as isize);
@@ -1522,12 +1522,12 @@ impl GraphBuilder {
                 let mut initializing_transitioning = (*this).inside_region;
                 let index = Node::InputAt(node, 1);
                 let mut value = Node::InputAt(node, 2);
-                if Node::opcode(index) as i32 == IrOpcode::kInt32Constant as i32 {
+                if Node::opcode(index) == IrOpcode::kInt32Constant {
                     let mut offset = *OpParameter_i32(Node::op(index));
                     AssemblerOpInterface_9451::Store(&raw mut (*Self::Asm(this)).base_ExplicitTruncationReducer_14fc.base.base.base.base.base.base.base.base, base, Self::Map(this, value), kind, MemoryRepresentation::FromMachineRepresentation(store_rep.representation()), store_rep.write_barrier_kind(), offset, initializing_transitioning, kTrustedPointerNullTag);
                     return OpIndex::Invalid();
                 }
-                if Node::opcode(index) as i32 == IrOpcode::kInt64Constant as i32 {
+                if Node::opcode(index) == IrOpcode::kInt64Constant {
                     let mut offset = *OpParameter_isize(Node::op(index));
                     if IsValueInRangeForNumericType_i32_isize(offset) {
                         AssemblerOpInterface_9451::Store(&raw mut (*Self::Asm(this)).base_ExplicitTruncationReducer_14fc.base.base.base.base.base.base.base.base, base, Self::Map(this, value), kind, MemoryRepresentation::FromMachineRepresentation(store_rep.representation()), store_rep.write_barrier_kind(), offset as i32, initializing_transitioning, kTrustedPointerNullTag);
@@ -1961,7 +1961,7 @@ impl GraphBuilder {
                 OpIndex::new()
             }
             118 /* kCheckedUint32Bounds */ | 121 /* kCheckedUint64Bounds */ => {
-                let mut rep: WordRepresentation = if Node::opcode(node) as i32 == IrOpcode::kCheckedUint32Bounds as i32 { WordRepresentation::Word32() } else { WordRepresentation::Word64() };
+                let mut rep: WordRepresentation = if Node::opcode(node) == IrOpcode::kCheckedUint32Bounds { WordRepresentation::Word32() } else { WordRepresentation::Word64() };
                 let params: *const CheckBoundsParameters = CheckBoundsParametersOf(Node::op(node));
                 let index = Self::Map(this, Node::InputAt(node, 0));
                 let limit = Self::Map(this, Node::InputAt(node, 1));
@@ -2182,7 +2182,7 @@ impl GraphBuilder {
                     // this using bitcasts, which is safe because atomic loads are not
                     // load-eliminated. We still should try to properly support tagged
                     // atomic loads eventually and remove this workaround.
-                    result_rep = if Node::opcode(node) as i32 == IrOpcode::kWord32AtomicLoad as i32 { RegisterRepresentation::Word32() } else { RegisterRepresentation::Word64() };
+                    result_rep = if Node::opcode(node) == IrOpcode::kWord32AtomicLoad { RegisterRepresentation::Word32() } else { RegisterRepresentation::Word64() };
                     return AssemblerOpInterface_9451::TaggedBitcast(&raw mut (*Self::Asm(this)).base_ExplicitTruncationReducer_14fc.base.base.base.base.base.base.base.base, AssemblerOpInterface_9451::turboshaft_Load_OpIndex_OptionalOpIndex_Kind_MemoryRepresentati_2a990(&raw mut (*Self::Asm(this)).base_ExplicitTruncationReducer_14fc.base.base.base.base.base.base.base.base, base, OptionalOpIndex::new_OpIndex(offset), kind, MemoryRepresentation::FromRegisterRepresentation(result_rep, true), result_rep, 0, 0), result_rep, RegisterRepresentation::Tagged(), tagged_bitcast_op_kind::kAny);
                 }
                 AssemblerOpInterface_9451::turboshaft_Load_OpIndex_OptionalOpIndex_Kind_MemoryRepresentati_2a990(&raw mut (*Self::Asm(this)).base_ExplicitTruncationReducer_14fc.base.base.base.base.base.base.base.base, base, OptionalOpIndex::new_OpIndex(offset), kind, MemoryRepresentation::FromMachineType(p.representation()), result_rep, 0, 0)
@@ -2215,7 +2215,7 @@ impl GraphBuilder {
                 let mut offset = Self::Map(this, Node::InputAt(node, input_index));
                 input_index = input_index.wrapping_add(1);
                 let mut expected = OpIndex::new();
-                if Node::opcode(node) as i32 == IrOpcode::kWord32AtomicCompareExchange as i32 || Node::opcode(node) as i32 == IrOpcode::kWord64AtomicCompareExchange as i32 {
+                if Node::opcode(node) == IrOpcode::kWord32AtomicCompareExchange || Node::opcode(node) == IrOpcode::kWord64AtomicCompareExchange {
                     expected = Self::Map(this, Node::InputAt(node, input_index));
                     input_index = input_index.wrapping_add(1);
                 }

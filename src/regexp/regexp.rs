@@ -2311,7 +2311,7 @@ impl ResultsCache {
         let value_array_len = *SafeHeapObjectSize::base_value_a903e(&mut FixedArrayBase::ulength(
             &raw const (*value_array.op_arrow().op_arrow().op_arrow()).base.base,
         ));
-        if type_ as i32 == Self::STRING_SPLIT_SUBSTRINGS as i32 && value_array_len < 100 {
+        if type_ == Self::STRING_SPLIT_SUBSTRINGS && value_array_len < 100 {
             for i in 0..value_array_len {
                 let str_ = DirectHandle_String_::new_Tagged_String__Isolate_ptr(
                     Cast_String__Object_Tagged(

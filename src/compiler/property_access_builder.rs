@@ -388,8 +388,8 @@ impl PropertyAccessBuilder {
         // If {access_info} has a holder, just use it.
         if !holder.has_value() {
             // Otherwise, try to match the {lookup_start_object} as a constant.
-            if Node::opcode(lookup_start_object) as i32 == IrOpcode::kCheckString as i32
-                || Node::opcode(lookup_start_object) as i32 == IrOpcode::kCheckStringOrStringWrapper as i32
+            if Node::opcode(lookup_start_object) == IrOpcode::kCheckString
+                || Node::opcode(lookup_start_object) == IrOpcode::kCheckStringOrStringWrapper
             {
                 // Bypassing Check inputs in order to allow constant folding.
                 lookup_start_object = Node::InputAt(lookup_start_object, 0);

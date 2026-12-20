@@ -569,7 +569,7 @@ pub unsafe fn RunBenchmarks(
         ) {
             let mut reports_for_family: *mut BenchmarkReporter_PerFamilyRunReports =
                 std::ptr::null_mut::<BenchmarkReporter_PerFamilyRunReports>();
-            if BenchmarkInstance::complexity(benchmark) as i32 != oNone as i32 {
+            if BenchmarkInstance::complexity(benchmark) != oNone {
                 reports_for_family = map_i32_PerFamilyRunReports::op_index(
                     &raw mut per_family_reports,
                     &mut BenchmarkInstance::family_index(benchmark),

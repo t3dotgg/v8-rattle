@@ -3464,7 +3464,7 @@ impl TranslatedState {
                     let _cmp = base_CmpEQImpl_Kind_Kind_Kind_Kind_424_4e293(TranslatedValue::kind(elements_slot), TranslatedValue::kTagged);
                     rt::check!(_cmp, V8_Fatal, c"elements_slot->kind() == TranslatedValue::kTagged");
                     TranslatedValue::GetValue(elements_slot);
-                    if (*this).purpose_ as i32 == Self::kFrameInspection as i32 {
+                    if (*this).purpose_ == Self::kFrameInspection {
                         // We are materializing a JSArray for the purpose of frame inspection.
                         // If we were to construct it with the above elements value then an
                         // actual deopt later on might create another JSArray instance with
@@ -3785,7 +3785,7 @@ impl TranslatedState {
                 );
                 continue;
             }
-            if marker as i32 == kStoreHeapObject as i32 {
+            if marker == kStoreHeapObject {
                 let field_value = DirectHandle_HeapObject::new_HeapObject(TranslatedValue::storage(slot));
                 TaggedField_Object::store(
                     object_storage.op_deref(),
@@ -3884,14 +3884,10 @@ impl TranslatedState {
             let offset: i32 = i.wrapping_mul(kTaggedSize);
             let marker = HeapObject::ReadField_u8(object_storage.op_arrow().op_arrow(), offset as usize);
             let mut field_value = DirectHandle_Object::new();
-            if i > 1 && marker as i32 == kStoreHeapObject as i32 {
+            if i > 1 && marker == kStoreHeapObject {
                 field_value = DirectHandle_Object::new_HeapObject(TranslatedValue::storage(slot));
             } else {
-                rt::check!(
-                    marker as i32 == kStoreTagged as i32 || i == 1,
-                    V8_Fatal,
-                    c"marker == kStoreTagged || i == 1"
-                );
+                rt::check!(marker == kStoreTagged || i == 1, V8_Fatal, c"marker == kStoreTagged || i == 1");
                 field_value = DirectHandle_Object::new_Object(TranslatedValue::GetValue(slot));
             }
             TaggedField_Object::store(object_storage.op_deref(), offset, field_value.op_deref());
@@ -3967,8 +3963,7 @@ impl TranslatedState {
                         && TranslatedFrame::kind(SmallVector_TranslatedFrame_3::op_index(
                             &raw mut (*this).frames_,
                             i.wrapping_sub(1),
-                        )) as i32
-                            == TranslatedFrame::kInlinedExtraArguments as i32
+                        )) == TranslatedFrame::kInlinedExtraArguments
                     {
                         *args_count = TranslatedFrame::height(SmallVector_TranslatedFrame_3::op_index(
                             &raw mut (*this).frames_,
@@ -4435,13 +4430,12 @@ impl TranslatedFrame {
 
     #[inline]
     pub unsafe fn IsJavaScriptFrame(kind: TranslatedFrame_Kind) -> bool {
-        kind as i32 == Self::kUnoptimizedFunction as i32 || Self::IsJavaScriptBuiltinContinuationFrame(kind)
+        kind == Self::kUnoptimizedFunction || Self::IsJavaScriptBuiltinContinuationFrame(kind)
     }
 
     #[inline]
     pub unsafe fn IsJavaScriptBuiltinContinuationFrame(kind: TranslatedFrame_Kind) -> bool {
-        kind as i32 == Self::kJavaScriptBuiltinContinuation as i32
-            || kind as i32 == Self::kJavaScriptBuiltinContinuationWithCatch as i32
+        kind == Self::kJavaScriptBuiltinContinuation || kind == Self::kJavaScriptBuiltinContinuationWithCatch
     }
 
     #[inline]

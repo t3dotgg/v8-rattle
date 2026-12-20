@@ -18,7 +18,6 @@ use crate::lib::__memory::allocator::{allocator_pair_string_string, allocator_st
 use crate::lib::__memory::allocator_traits::{
     allocator_traits_allocator_pair_string_string, allocator_traits_allocator_string,
 };
-use crate::lib::__memory::pointer_traits::{__to_address_pair_string_string, __to_address_string};
 use crate::lib::__utility::pair::pair_string_string;
 use crate::lib::__vector::vector::vector_string;
 use crate::lib::string::string;
@@ -121,33 +120,6 @@ use crate::src::torque::copies::lib::__memory::destroy::{
     __allocator_destroy_c915, __allocator_destroy_d879, __allocator_destroy_d8f0, __allocator_destroy_d98c,
     __allocator_destroy_dcc8, __allocator_destroy_e79e, __allocator_destroy_f595, __allocator_destroy_f789,
     __allocator_destroy_ffe9,
-};
-use crate::src::torque::copies::lib::__memory::pointer_traits::{
-    __Cr___to_address_const_JsonObject_ptr_JsonObject_ptr_ptr_141_590e6,
-    __Cr___to_address_const_Type_ptr_Type_ptr_ptr_141_dcb69, __to_address_19b4, __to_address_Annotation,
-    __to_address_Binding_LocalLabel_ptr, __to_address_BitField, __to_address_BitFieldDeclaration,
-    __to_address_Block_ptr, __to_address_Builtin_ptr, __to_address_ClassFieldExpression,
-    __to_address_ConditionalAnnotation, __to_address_Declarable_ptr, __to_address_Declaration_ptr,
-    __to_address_DefinitionLocation, __to_address_Entry, __to_address_EnumDescription, __to_address_EnumEntry,
-    __to_address_Expression_ptr, __to_address_Field, __to_address_GenericCallable_ptr, __to_address_GenericParameter,
-    __to_address_GenericType_ptr, __to_address_Identifier_ptr, __to_address_Instruction, __to_address_Item,
-    __to_address_JsonValue, __to_address_KytheInlineMetadata, __to_address_LabelAndTypes,
-    __to_address_LabelDeclaration, __to_address_Macro_ptr, __to_address_MatchedInput, __to_address_Method_ptr,
-    __to_address_NameAndExpression, __to_address_NameAndTypeExpression, __to_address_Namespace_ptr,
-    __to_address_ObjectSlotKind, __to_address_Parameter, __to_address_ParseResult, __to_address_RuntimeFunction_ptr,
-    __to_address_Signature, __to_address_SourceId, __to_address_SourcePosition, __to_address_Statement_ptr,
-    __to_address_StructFieldExpression, __to_address_Symbol_ptr, __to_address_TemplateParameter,
-    __to_address_TorqueMessage, __to_address_TryHandler_ptr, __to_address_TypeAlias_ptr, __to_address_TypeChecker,
-    __to_address_TypeConstraint, __to_address_TypeExpression_ptr, __to_address_TypeswitchCase, __to_address_Value_ptr,
-    __to_address_VisitResult, __to_address_const_AggregateType_ptr, __to_address_const_BuiltinPointerType_ptr,
-    __to_address_const_ClassType_ptr, __to_address_const_ExternMacro_ptr, __to_address_const_Item_ptr,
-    __to_address_optional_const_Type_ptr, __to_address_pair_GenericCallable_ptr_string,
-    __to_address_pair_TorqueMacro_ptr_SourceId, __to_address_pair_string_JsonValue,
-    __to_address_unique_ptr_AggregateType, __to_address_unique_ptr_AstNode, __to_address_unique_ptr_Binding_LocalLabel,
-    __to_address_unique_ptr_Binding_LocalValue, __to_address_unique_ptr_BitFieldStructType,
-    __to_address_unique_ptr_Declarable, __to_address_unique_ptr_InstanceTypeTree, __to_address_unique_ptr_Namespace,
-    __to_address_unique_ptr_Rule, __to_address_unique_ptr_Symbol, __to_address_unique_ptr_Type, __to_address_usize,
-    __to_address_vector_Declaration_ptr, __to_address_vector_string,
 };
 use crate::src::torque::copies::lib::__memory::unique_ptr::{
     unique_ptr_AggregateType, unique_ptr_AstNode, unique_ptr_Binding_LocalLabel, unique_ptr_Binding_LocalValue,
@@ -918,11 +890,7 @@ pub unsafe fn __uninitialized_allocator_copy_impl_5e39(
     );
     let ___guard = rt::guard(&raw mut guard);
     while __first1 != __last1 {
-        allocator_traits_allocator_pair_string_string::construct_3ddb(
-            *__alloc,
-            __to_address_pair_string_string(__first2),
-            __first1,
-        );
+        allocator_traits_allocator_pair_string_string::construct_3ddb(*__alloc, __first2, __first1);
         __first1 = __first1.add(1);
         __first2 = __first2.add(1);
     }
@@ -945,11 +913,7 @@ pub unsafe fn __uninitialized_allocator_copy_impl_0d2e(
     );
     let ___guard = rt::guard(&raw mut guard);
     while __first1 != __last1 {
-        allocator_traits_182f::construct_a5df(
-            *__alloc,
-            __to_address_pair_GenericCallable_ptr_string(__first2),
-            __first1,
-        );
+        allocator_traits_182f::construct_a5df(*__alloc, __first2, __first1);
         __first1 = __first1.add(1);
         __first2 = __first2.add(1);
     }
@@ -969,7 +933,7 @@ pub unsafe fn __uninitialized_allocator_copy_impl_allocator_string_7917(
     __make_exception_guard_92f3(&raw mut guard, _AllocatorDestroyRangeReverse_allocator_string_string_ptr::__Cr_new_allocator_string_ref_string_ptr_ref_string_ptr__69d39(__alloc, &raw mut destruct_first, &raw mut __first2));
     let ___guard = rt::guard(&raw mut guard);
     while __first1 != __last1 {
-        allocator_traits_allocator_string::__Cr_construct_string_string_ref_0_allocator_string_ref_string_ptr_string_ref_361_f786d(*__alloc, __to_address_string(__first2), __first1);
+        allocator_traits_allocator_string::__Cr_construct_string_string_ref_0_allocator_string_ref_string_ptr_string_ref_361_f786d(*__alloc, __first2, __first1);
         __first1 = __first1.add(1);
         __first2 = __first2.add(1);
     }
@@ -989,7 +953,7 @@ pub unsafe fn __uninitialized_allocator_copy_impl_allocator_string_0fe5(
     __make_exception_guard_92f3(&raw mut guard, _AllocatorDestroyRangeReverse_allocator_string_string_ptr::__Cr_new_allocator_string_ref_string_ptr_ref_string_ptr__69d39(__alloc, &raw mut destruct_first, &raw mut __first2));
     let ___guard = rt::guard(&raw mut guard);
     while op_ne_ce6a(__first1, __last1) {
-        allocator_traits_allocator_string::__Cr_construct_string_string_ref_0_allocator_string_ref_string_ptr_string_ref_361_8bd7b(*__alloc, __to_address_string(__first2), __first1.__Cr_op_deref_const_c21f4());
+        allocator_traits_allocator_string::__Cr_construct_string_string_ref_0_allocator_string_ref_string_ptr_string_ref_361_8bd7b(*__alloc, __first2, __first1.__Cr_op_deref_const_c21f4());
         reverse_iterator___wrap_iter_string_ptr::op_inc(&raw mut __first1);
         __first2 = __first2.add(1);
     }
@@ -1012,11 +976,7 @@ pub unsafe fn __uninitialized_allocator_copy_impl_5cb4(
     );
     let ___guard = rt::guard(&raw mut guard);
     while __first1 != __last1 {
-        allocator_traits_allocator_ClassFieldExpression::construct_9e27(
-            *__alloc,
-            __to_address_ClassFieldExpression(__first2),
-            __first1,
-        );
+        allocator_traits_allocator_ClassFieldExpression::construct_9e27(*__alloc, __first2, __first1);
         __first1 = __first1.add(1);
         __first2 = __first2.add(1);
     }
@@ -1039,11 +999,7 @@ pub unsafe fn __uninitialized_allocator_copy_impl_4217(
     );
     let ___guard = rt::guard(&raw mut guard);
     while __first1 != __last1 {
-        allocator_traits_allocator_ConditionalAnnotation::construct_021b(
-            *__alloc,
-            __to_address_ConditionalAnnotation(__first2),
-            __first1,
-        );
+        allocator_traits_allocator_ConditionalAnnotation::construct_021b(*__alloc, __first2, __first1);
         __first1 = __first1.add(1);
         __first2 = __first2.add(1);
     }
@@ -1070,7 +1026,7 @@ pub unsafe fn __uninitialized_allocator_copy_impl_allocator_Field_bfd6(
     );
     let ___guard = rt::guard(&raw mut guard);
     while __first1 != __last1 {
-        allocator_traits_allocator_Field::construct_Field_Field_ref_0(*__alloc, __to_address_Field(__first2), __first1);
+        allocator_traits_allocator_Field::construct_Field_Field_ref_0(*__alloc, __first2, __first1);
         __first1 = __first1.add(1);
         __first2 = __first2.add(1);
     }
@@ -1093,11 +1049,7 @@ pub unsafe fn __uninitialized_allocator_copy_impl_bbd0(
     );
     let ___guard = rt::guard(&raw mut guard);
     while __first1 != __last1 {
-        allocator_traits_allocator_Instruction::construct_Instruction_Instruction_ref_0(
-            *__alloc,
-            __to_address_Instruction(__first2),
-            __first1,
-        );
+        allocator_traits_allocator_Instruction::construct_Instruction_Instruction_ref_0(*__alloc, __first2, __first1);
         __first1 = __first1.add(1);
         __first2 = __first2.add(1);
     }
@@ -1120,11 +1072,7 @@ pub unsafe fn __uninitialized_allocator_copy_impl_355d(
     );
     let ___guard = rt::guard(&raw mut guard);
     while __first1 != __last1 {
-        allocator_traits_allocator_LabelDeclaration::construct_LabelDeclaration_109a(
-            *__alloc,
-            __to_address_LabelDeclaration(__first2),
-            __first1,
-        );
+        allocator_traits_allocator_LabelDeclaration::construct_LabelDeclaration_109a(*__alloc, __first2, __first1);
         __first1 = __first1.add(1);
         __first2 = __first2.add(1);
     }
@@ -1147,7 +1095,7 @@ pub unsafe fn __uninitialized_allocator_copy_impl_4320(
     );
     let ___guard = rt::guard(&raw mut guard);
     while __first1 != __last1 {
-        allocator_traits_allocator_TypeChecker::__Cr_construct_TypeChecker_TypeChecker_ref_0_allocator_TypeChecker_ref_TypeChecker_ptr_TypeC_4281d(*__alloc, __to_address_TypeChecker(__first2), __first1);
+        allocator_traits_allocator_TypeChecker::__Cr_construct_TypeChecker_TypeChecker_ref_0_allocator_TypeChecker_ref_TypeChecker_ptr_TypeC_4281d(*__alloc, __first2, __first1);
         __first1 = __first1.add(1);
         __first2 = __first2.add(1);
     }
@@ -1170,7 +1118,7 @@ pub unsafe fn __uninitialized_allocator_copy_impl_76ad(
     );
     let ___guard = rt::guard(&raw mut guard);
     while __first1 != __last1 {
-        allocator_traits_allocator_TypeChecker::__Cr_construct_TypeChecker_TypeChecker_ref_0_allocator_TypeChecker_ref_TypeChecker_ptr_TypeC_e0b3b(*__alloc, __to_address_TypeChecker(__first2), __first1);
+        allocator_traits_allocator_TypeChecker::__Cr_construct_TypeChecker_TypeChecker_ref_0_allocator_TypeChecker_ref_TypeChecker_ptr_TypeC_e0b3b(*__alloc, __first2, __first1);
         __first1 = __first1.add(1);
         __first2 = __first2.add(1);
     }
@@ -1193,7 +1141,7 @@ pub unsafe fn __uninitialized_allocator_copy_impl_42c8(
     );
     let ___guard = rt::guard(&raw mut guard);
     while __first1 != __last1 {
-        allocator_traits_allocator_VisitResult::__Cr_construct_VisitResult_VisitResult_ref_0_allocator_VisitResult_ref_VisitResult_ptr_Visit_afe9c(*__alloc, __to_address_VisitResult(__first2), __first1);
+        allocator_traits_allocator_VisitResult::__Cr_construct_VisitResult_VisitResult_ref_0_allocator_VisitResult_ref_VisitResult_ptr_Visit_afe9c(*__alloc, __first2, __first1);
         __first1 = __first1.add(1);
         __first2 = __first2.add(1);
     }
@@ -1216,7 +1164,7 @@ pub unsafe fn __uninitialized_allocator_copy_impl_1481(
     );
     let ___guard = rt::guard(&raw mut guard);
     while __first1 != __last1 {
-        allocator_traits_allocator_VisitResult::__Cr_construct_VisitResult_VisitResult_ref_0_allocator_VisitResult_ref_VisitResult_ptr_Visit_0fe2a(*__alloc, __to_address_VisitResult(__first2), __first1);
+        allocator_traits_allocator_VisitResult::__Cr_construct_VisitResult_VisitResult_ref_0_allocator_VisitResult_ref_VisitResult_ptr_Visit_0fe2a(*__alloc, __first2, __first1);
         __first1 = __first1.add(1);
         __first2 = __first2.add(1);
     }
@@ -1239,11 +1187,7 @@ pub unsafe fn __uninitialized_allocator_copy_impl_1c1f(
     );
     let ___guard = rt::guard(&raw mut guard);
     while __first1 != __last1 {
-        allocator_traits_allocator_TemplateParameter::construct_c2bd(
-            *__alloc,
-            __to_address_TemplateParameter(__first2),
-            __first1,
-        );
+        allocator_traits_allocator_TemplateParameter::construct_c2bd(*__alloc, __first2, __first1);
         __first1 = __first1.add(1);
         __first2 = __first2.add(1);
     }
@@ -1949,8 +1893,8 @@ pub unsafe fn __uninitialized_allocator_relocate_1458(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __Cr___to_address_const_JsonObject_ptr_JsonObject_ptr_ptr_141_590e6(__result) as *mut rt::c_void,
-        __Cr___to_address_const_JsonObject_ptr_JsonObject_ptr_ptr_141_590e6(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<*const JsonObject>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -1964,8 +1908,8 @@ pub unsafe fn __uninitialized_allocator_relocate_a052(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_const_AggregateType_ptr(__result) as *mut rt::c_void,
-        __to_address_const_AggregateType_ptr(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<*const AggregateType>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -1979,8 +1923,8 @@ pub unsafe fn __uninitialized_allocator_relocate_96de(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_const_BuiltinPointerType_ptr(__result) as *mut rt::c_void,
-        __to_address_const_BuiltinPointerType_ptr(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<*const BuiltinPointerType>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -1994,8 +1938,8 @@ pub unsafe fn __uninitialized_allocator_relocate_6424(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_const_ClassType_ptr(__result) as *mut rt::c_void,
-        __to_address_const_ClassType_ptr(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<*const ClassType>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -2009,8 +1953,8 @@ pub unsafe fn __uninitialized_allocator_relocate_c415(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_const_ExternMacro_ptr(__result) as *mut rt::c_void,
-        __to_address_const_ExternMacro_ptr(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<*const ExternMacro>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -2024,8 +1968,8 @@ pub unsafe fn __uninitialized_allocator_relocate_3f14(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_const_Item_ptr(__result) as *mut rt::c_void,
-        __to_address_const_Item_ptr(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<*const Item>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -2039,8 +1983,8 @@ pub unsafe fn __uninitialized_allocator_relocate_a5ef(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __Cr___to_address_const_Type_ptr_Type_ptr_ptr_141_dcb69(__result) as *mut rt::c_void,
-        __Cr___to_address_const_Type_ptr_Type_ptr_ptr_141_dcb69(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<*const Type>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -2054,8 +1998,8 @@ pub unsafe fn __uninitialized_allocator_relocate_ad41(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_optional_const_Type_ptr(__result) as *mut rt::c_void,
-        __to_address_optional_const_Type_ptr(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<optional_const_Type_ptr>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -2069,8 +2013,8 @@ pub unsafe fn __uninitialized_allocator_relocate_faa3(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_pair_string_string(__result) as *mut rt::c_void,
-        __to_address_pair_string_string(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<pair_string_string>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -2092,11 +2036,7 @@ pub unsafe fn __uninitialized_allocator_relocate_17a3(
         let ___guard = rt::guard(&raw mut guard);
         let mut iter = __first;
         while iter != __last {
-            allocator_traits_allocator_pair_string_JsonValue::construct_4988(
-                *__alloc,
-                __to_address_pair_string_JsonValue(__result),
-                iter,
-            );
+            allocator_traits_allocator_pair_string_JsonValue::construct_4988(*__alloc, __result, iter);
             iter = iter.add(1);
             __result = __result.add(1);
         }
@@ -2114,8 +2054,8 @@ pub unsafe fn __uninitialized_allocator_relocate_7db1(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_pair_GenericCallable_ptr_string(__result) as *mut rt::c_void,
-        __to_address_pair_GenericCallable_ptr_string(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<pair_GenericCallable_ptr_string>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -2129,8 +2069,8 @@ pub unsafe fn __uninitialized_allocator_relocate_739a(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_19b4(__result) as *mut rt::c_void,
-        __to_address_19b4(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<pair_SourcePosition_SourcePosition>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -2144,8 +2084,8 @@ pub unsafe fn __uninitialized_allocator_relocate_4e54(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_pair_TorqueMacro_ptr_SourceId(__result) as *mut rt::c_void,
-        __to_address_pair_TorqueMacro_ptr_SourceId(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<pair_TorqueMacro_ptr_SourceId>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -2159,8 +2099,8 @@ pub unsafe fn __uninitialized_allocator_relocate_allocator_string_string_ptr(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_string(__result) as *mut rt::c_void,
-        __to_address_string(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<string>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -2174,8 +2114,8 @@ pub unsafe fn __uninitialized_allocator_relocate_5db7(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_unique_ptr_InstanceTypeTree(__result) as *mut rt::c_void,
-        __to_address_unique_ptr_InstanceTypeTree(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<unique_ptr_InstanceTypeTree>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -2189,8 +2129,8 @@ pub unsafe fn __uninitialized_allocator_relocate_12f7(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_unique_ptr_AggregateType(__result) as *mut rt::c_void,
-        __to_address_unique_ptr_AggregateType(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<unique_ptr_AggregateType>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -2204,8 +2144,8 @@ pub unsafe fn __uninitialized_allocator_relocate_9b40(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_unique_ptr_AstNode(__result) as *mut rt::c_void,
-        __to_address_unique_ptr_AstNode(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<unique_ptr_AstNode>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -2219,8 +2159,8 @@ pub unsafe fn __uninitialized_allocator_relocate_65bd(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_unique_ptr_Binding_LocalLabel(__result) as *mut rt::c_void,
-        __to_address_unique_ptr_Binding_LocalLabel(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<unique_ptr_Binding_LocalLabel>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -2234,8 +2174,8 @@ pub unsafe fn __uninitialized_allocator_relocate_4f7d(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_unique_ptr_Binding_LocalValue(__result) as *mut rt::c_void,
-        __to_address_unique_ptr_Binding_LocalValue(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<unique_ptr_Binding_LocalValue>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -2249,8 +2189,8 @@ pub unsafe fn __uninitialized_allocator_relocate_a47d(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_unique_ptr_BitFieldStructType(__result) as *mut rt::c_void,
-        __to_address_unique_ptr_BitFieldStructType(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<unique_ptr_BitFieldStructType>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -2264,8 +2204,8 @@ pub unsafe fn __uninitialized_allocator_relocate_232d(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_unique_ptr_Declarable(__result) as *mut rt::c_void,
-        __to_address_unique_ptr_Declarable(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<unique_ptr_Declarable>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -2279,8 +2219,8 @@ pub unsafe fn __uninitialized_allocator_relocate_88a5(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_unique_ptr_Namespace(__result) as *mut rt::c_void,
-        __to_address_unique_ptr_Namespace(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<unique_ptr_Namespace>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -2294,8 +2234,8 @@ pub unsafe fn __uninitialized_allocator_relocate_98d3(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_unique_ptr_Rule(__result) as *mut rt::c_void,
-        __to_address_unique_ptr_Rule(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<unique_ptr_Rule>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -2309,8 +2249,8 @@ pub unsafe fn __uninitialized_allocator_relocate_c0ea(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_unique_ptr_Symbol(__result) as *mut rt::c_void,
-        __to_address_unique_ptr_Symbol(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<unique_ptr_Symbol>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -2324,8 +2264,8 @@ pub unsafe fn __uninitialized_allocator_relocate_fc5c(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_unique_ptr_Type(__result) as *mut rt::c_void,
-        __to_address_unique_ptr_Type(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<unique_ptr_Type>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -2339,8 +2279,8 @@ pub unsafe fn __uninitialized_allocator_relocate_9eab(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_vector_string(__result) as *mut rt::c_void,
-        __to_address_vector_string(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<vector_string>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -2354,8 +2294,8 @@ pub unsafe fn __uninitialized_allocator_relocate_0a2d(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_vector_Declaration_ptr(__result) as *mut rt::c_void,
-        __to_address_vector_Declaration_ptr(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<vector_Declaration_ptr>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -2369,8 +2309,8 @@ pub unsafe fn __uninitialized_allocator_relocate_allocator_usize_usize_ptr(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_usize(__result) as *mut rt::c_void,
-        __to_address_usize(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<usize>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -2392,11 +2332,7 @@ pub unsafe fn __uninitialized_allocator_relocate_ce07(
         let ___guard = rt::guard(&raw mut guard);
         let mut iter = __first;
         while iter != __last {
-            allocator_traits_allocator_Annotation::construct_Annotation_Annotation_0(
-                *__alloc,
-                __to_address_Annotation(__result),
-                iter,
-            );
+            allocator_traits_allocator_Annotation::construct_Annotation_Annotation_0(*__alloc, __result, iter);
             iter = iter.add(1);
             __result = __result.add(1);
         }
@@ -2414,8 +2350,8 @@ pub unsafe fn __uninitialized_allocator_relocate_dc0a(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_Binding_LocalLabel_ptr(__result) as *mut rt::c_void,
-        __to_address_Binding_LocalLabel_ptr(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<*mut Binding_LocalLabel>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -2441,11 +2377,7 @@ pub unsafe fn __uninitialized_allocator_relocate_allocator_BitField_BitField_ptr
         let ___guard = rt::guard(&raw mut guard);
         let mut iter = __first;
         while iter != __last {
-            allocator_traits_allocator_BitField::construct_BitField_BitField_0(
-                *__alloc,
-                __to_address_BitField(__result),
-                iter,
-            );
+            allocator_traits_allocator_BitField::construct_BitField_BitField_0(*__alloc, __result, iter);
             iter = iter.add(1);
             __result = __result.add(1);
         }
@@ -2463,8 +2395,8 @@ pub unsafe fn __uninitialized_allocator_relocate_5c8f(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_BitFieldDeclaration(__result) as *mut rt::c_void,
-        __to_address_BitFieldDeclaration(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<BitFieldDeclaration>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -2478,8 +2410,8 @@ pub unsafe fn __uninitialized_allocator_relocate_f3fb(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_Block_ptr(__result) as *mut rt::c_void,
-        __to_address_Block_ptr(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<*mut Block>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -2493,8 +2425,8 @@ pub unsafe fn __uninitialized_allocator_relocate_628a(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_Builtin_ptr(__result) as *mut rt::c_void,
-        __to_address_Builtin_ptr(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<*mut Builtin>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -2516,11 +2448,7 @@ pub unsafe fn __uninitialized_allocator_relocate_5caa(
         let ___guard = rt::guard(&raw mut guard);
         let mut iter = __first;
         while iter != __last {
-            allocator_traits_allocator_ClassFieldExpression::construct_cf45(
-                *__alloc,
-                __to_address_ClassFieldExpression(__result),
-                iter,
-            );
+            allocator_traits_allocator_ClassFieldExpression::construct_cf45(*__alloc, __result, iter);
             iter = iter.add(1);
             __result = __result.add(1);
         }
@@ -2546,11 +2474,7 @@ pub unsafe fn __uninitialized_allocator_relocate_4571(
         let ___guard = rt::guard(&raw mut guard);
         let mut iter = __first;
         while iter != __last {
-            allocator_traits_allocator_ConditionalAnnotation::construct_c359(
-                *__alloc,
-                __to_address_ConditionalAnnotation(__result),
-                iter,
-            );
+            allocator_traits_allocator_ConditionalAnnotation::construct_c359(*__alloc, __result, iter);
             iter = iter.add(1);
             __result = __result.add(1);
         }
@@ -2568,8 +2492,8 @@ pub unsafe fn __uninitialized_allocator_relocate_0618(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_Declarable_ptr(__result) as *mut rt::c_void,
-        __to_address_Declarable_ptr(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<*mut Declarable>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -2583,8 +2507,8 @@ pub unsafe fn __uninitialized_allocator_relocate_d587(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_Declaration_ptr(__result) as *mut rt::c_void,
-        __to_address_Declaration_ptr(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<*mut Declaration>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -2598,8 +2522,8 @@ pub unsafe fn __uninitialized_allocator_relocate_ba9b(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_DefinitionLocation(__result) as *mut rt::c_void,
-        __to_address_DefinitionLocation(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<DefinitionLocation>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -2625,7 +2549,7 @@ pub unsafe fn __uninitialized_allocator_relocate_allocator_Entry_Entry_ptr(
         let ___guard = rt::guard(&raw mut guard);
         let mut iter = __first;
         while iter != __last {
-            allocator_traits_allocator_Entry::construct_Entry_Entry_0(*__alloc, __to_address_Entry(__result), iter);
+            allocator_traits_allocator_Entry::construct_Entry_Entry_0(*__alloc, __result, iter);
             iter = iter.add(1);
             __result = __result.add(1);
         }
@@ -2651,11 +2575,7 @@ pub unsafe fn __uninitialized_allocator_relocate_2335(
         let ___guard = rt::guard(&raw mut guard);
         let mut iter = __first;
         while iter != __last {
-            allocator_traits_allocator_EnumDescription::construct_EnumDescription_94f3(
-                *__alloc,
-                __to_address_EnumDescription(__result),
-                iter,
-            );
+            allocator_traits_allocator_EnumDescription::construct_EnumDescription_94f3(*__alloc, __result, iter);
             iter = iter.add(1);
             __result = __result.add(1);
         }
@@ -2681,11 +2601,7 @@ pub unsafe fn __uninitialized_allocator_relocate_81f1(
         let ___guard = rt::guard(&raw mut guard);
         let mut iter = __first;
         while iter != __last {
-            allocator_traits_allocator_EnumEntry::construct_EnumEntry_EnumEntry_0(
-                *__alloc,
-                __to_address_EnumEntry(__result),
-                iter,
-            );
+            allocator_traits_allocator_EnumEntry::construct_EnumEntry_EnumEntry_0(*__alloc, __result, iter);
             iter = iter.add(1);
             __result = __result.add(1);
         }
@@ -2703,8 +2619,8 @@ pub unsafe fn __uninitialized_allocator_relocate_620c(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_Expression_ptr(__result) as *mut rt::c_void,
-        __to_address_Expression_ptr(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<*mut Expression>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -2730,7 +2646,7 @@ pub unsafe fn __uninitialized_allocator_relocate_allocator_Field_Field_ptr(
         let ___guard = rt::guard(&raw mut guard);
         let mut iter = __first;
         while iter != __last {
-            allocator_traits_allocator_Field::construct_Field_Field_0(*__alloc, __to_address_Field(__result), iter);
+            allocator_traits_allocator_Field::construct_Field_Field_0(*__alloc, __result, iter);
             iter = iter.add(1);
             __result = __result.add(1);
         }
@@ -2748,8 +2664,8 @@ pub unsafe fn __uninitialized_allocator_relocate_1325(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_GenericCallable_ptr(__result) as *mut rt::c_void,
-        __to_address_GenericCallable_ptr(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<*mut GenericCallable>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -2763,8 +2679,8 @@ pub unsafe fn __uninitialized_allocator_relocate_4ead(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_GenericParameter(__result) as *mut rt::c_void,
-        __to_address_GenericParameter(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<GenericParameter>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -2778,8 +2694,8 @@ pub unsafe fn __uninitialized_allocator_relocate_474f(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_GenericType_ptr(__result) as *mut rt::c_void,
-        __to_address_GenericType_ptr(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<*mut GenericType>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -2801,11 +2717,7 @@ pub unsafe fn __uninitialized_allocator_relocate_48f1(
         let ___guard = rt::guard(&raw mut guard);
         let mut iter = __first;
         while iter != __last {
-            allocator_traits_allocator_KytheInlineMetadata::construct_a497(
-                *__alloc,
-                __to_address_KytheInlineMetadata(__result),
-                iter,
-            );
+            allocator_traits_allocator_KytheInlineMetadata::construct_a497(*__alloc, __result, iter);
             iter = iter.add(1);
             __result = __result.add(1);
         }
@@ -2823,8 +2735,8 @@ pub unsafe fn __uninitialized_allocator_relocate_7101(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_Identifier_ptr(__result) as *mut rt::c_void,
-        __to_address_Identifier_ptr(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<*mut Identifier>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -2846,11 +2758,7 @@ pub unsafe fn __uninitialized_allocator_relocate_832b(
         let ___guard = rt::guard(&raw mut guard);
         let mut iter = __first;
         while iter != __last {
-            allocator_traits_allocator_Instruction::construct_Instruction_Instruction_0(
-                *__alloc,
-                __to_address_Instruction(__result),
-                iter,
-            );
+            allocator_traits_allocator_Instruction::construct_Instruction_Instruction_0(*__alloc, __result, iter);
             iter = iter.add(1);
             __result = __result.add(1);
         }
@@ -2868,8 +2776,8 @@ pub unsafe fn __uninitialized_allocator_relocate_allocator_Item_Item_ptr(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_Item(__result) as *mut rt::c_void,
-        __to_address_Item(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<Item>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -2891,11 +2799,7 @@ pub unsafe fn __uninitialized_allocator_relocate_cc8f(
         let ___guard = rt::guard(&raw mut guard);
         let mut iter = __first;
         while iter != __last {
-            allocator_traits_allocator_LabelAndTypes::construct_LabelAndTypes_LabelAndTypes_0(
-                *__alloc,
-                __to_address_LabelAndTypes(__result),
-                iter,
-            );
+            allocator_traits_allocator_LabelAndTypes::construct_LabelAndTypes_LabelAndTypes_0(*__alloc, __result, iter);
             iter = iter.add(1);
             __result = __result.add(1);
         }
@@ -2921,11 +2825,7 @@ pub unsafe fn __uninitialized_allocator_relocate_3d7d(
         let ___guard = rt::guard(&raw mut guard);
         let mut iter = __first;
         while iter != __last {
-            allocator_traits_allocator_LabelDeclaration::construct_LabelDeclaration_9a45(
-                *__alloc,
-                __to_address_LabelDeclaration(__result),
-                iter,
-            );
+            allocator_traits_allocator_LabelDeclaration::construct_LabelDeclaration_9a45(*__alloc, __result, iter);
             iter = iter.add(1);
             __result = __result.add(1);
         }
@@ -2943,8 +2843,8 @@ pub unsafe fn __uninitialized_allocator_relocate_3cce(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_Macro_ptr(__result) as *mut rt::c_void,
-        __to_address_Macro_ptr(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<*mut Macro>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -2958,8 +2858,8 @@ pub unsafe fn __uninitialized_allocator_relocate_940a(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_MatchedInput(__result) as *mut rt::c_void,
-        __to_address_MatchedInput(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<MatchedInput>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -2973,8 +2873,8 @@ pub unsafe fn __uninitialized_allocator_relocate_a777(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_Method_ptr(__result) as *mut rt::c_void,
-        __to_address_Method_ptr(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<*mut Method>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -2988,8 +2888,8 @@ pub unsafe fn __uninitialized_allocator_relocate_02b4(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_NameAndExpression(__result) as *mut rt::c_void,
-        __to_address_NameAndExpression(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<NameAndExpression>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -3003,8 +2903,8 @@ pub unsafe fn __uninitialized_allocator_relocate_ff95(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_NameAndTypeExpression(__result) as *mut rt::c_void,
-        __to_address_NameAndTypeExpression(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<NameAndTypeExpression>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -3018,8 +2918,8 @@ pub unsafe fn __uninitialized_allocator_relocate_e7d7(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_Namespace_ptr(__result) as *mut rt::c_void,
-        __to_address_Namespace_ptr(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<*mut Namespace>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -3033,8 +2933,8 @@ pub unsafe fn __uninitialized_allocator_relocate_445d(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_ObjectSlotKind(__result) as *mut rt::c_void,
-        __to_address_ObjectSlotKind(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<ObjectSlotKind>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -3056,11 +2956,7 @@ pub unsafe fn __uninitialized_allocator_relocate_0b1b(
         let ___guard = rt::guard(&raw mut guard);
         let mut iter = __first;
         while iter != __last {
-            allocator_traits_allocator_ParseResult::construct_ParseResult_ParseResult_0(
-                *__alloc,
-                __to_address_ParseResult(__result),
-                iter,
-            );
+            allocator_traits_allocator_ParseResult::construct_ParseResult_ParseResult_0(*__alloc, __result, iter);
             iter = iter.add(1);
             __result = __result.add(1);
         }
@@ -3078,8 +2974,8 @@ pub unsafe fn __uninitialized_allocator_relocate_ff92(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_RuntimeFunction_ptr(__result) as *mut rt::c_void,
-        __to_address_RuntimeFunction_ptr(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<*mut RuntimeFunction>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -3101,11 +2997,7 @@ pub unsafe fn __uninitialized_allocator_relocate_e4b7(
         let ___guard = rt::guard(&raw mut guard);
         let mut iter = __first;
         while iter != __last {
-            allocator_traits_allocator_Signature::construct_Signature_Signature_0(
-                *__alloc,
-                __to_address_Signature(__result),
-                iter,
-            );
+            allocator_traits_allocator_Signature::construct_Signature_Signature_0(*__alloc, __result, iter);
             iter = iter.add(1);
             __result = __result.add(1);
         }
@@ -3123,8 +3015,8 @@ pub unsafe fn __uninitialized_allocator_relocate_allocator_SourceId_SourceId_ptr
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_SourceId(__result) as *mut rt::c_void,
-        __to_address_SourceId(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<SourceId>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -3138,8 +3030,8 @@ pub unsafe fn __uninitialized_allocator_relocate_0b52(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_SourcePosition(__result) as *mut rt::c_void,
-        __to_address_SourcePosition(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<SourcePosition>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -3153,8 +3045,8 @@ pub unsafe fn __uninitialized_allocator_relocate_ebe4(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_Statement_ptr(__result) as *mut rt::c_void,
-        __to_address_Statement_ptr(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<*mut Statement>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -3168,8 +3060,8 @@ pub unsafe fn __uninitialized_allocator_relocate_a62a(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_StructFieldExpression(__result) as *mut rt::c_void,
-        __to_address_StructFieldExpression(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<StructFieldExpression>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -3183,8 +3075,8 @@ pub unsafe fn __uninitialized_allocator_relocate_5a7e(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_Symbol_ptr(__result) as *mut rt::c_void,
-        __to_address_Symbol_ptr(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<*mut Symbol>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -3206,11 +3098,7 @@ pub unsafe fn __uninitialized_allocator_relocate_882c(
         let ___guard = rt::guard(&raw mut guard);
         let mut iter = __first;
         while iter != __last {
-            allocator_traits_allocator_TorqueMessage::construct_TorqueMessage_TorqueMessage_0(
-                *__alloc,
-                __to_address_TorqueMessage(__result),
-                iter,
-            );
+            allocator_traits_allocator_TorqueMessage::construct_TorqueMessage_TorqueMessage_0(*__alloc, __result, iter);
             iter = iter.add(1);
             __result = __result.add(1);
         }
@@ -3228,8 +3116,8 @@ pub unsafe fn __uninitialized_allocator_relocate_98b8(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_TryHandler_ptr(__result) as *mut rt::c_void,
-        __to_address_TryHandler_ptr(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<*mut TryHandler>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -3243,8 +3131,8 @@ pub unsafe fn __uninitialized_allocator_relocate_e889(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_TypeAlias_ptr(__result) as *mut rt::c_void,
-        __to_address_TypeAlias_ptr(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<*mut TypeAlias>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -3266,11 +3154,7 @@ pub unsafe fn __uninitialized_allocator_relocate_f76b(
         let ___guard = rt::guard(&raw mut guard);
         let mut iter = __first;
         while iter != __last {
-            allocator_traits_allocator_TypeChecker::construct_TypeChecker_TypeChecker_0(
-                *__alloc,
-                __to_address_TypeChecker(__result),
-                iter,
-            );
+            allocator_traits_allocator_TypeChecker::construct_TypeChecker_TypeChecker_0(*__alloc, __result, iter);
             iter = iter.add(1);
             __result = __result.add(1);
         }
@@ -3288,8 +3172,8 @@ pub unsafe fn __uninitialized_allocator_relocate_95ee(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_TypeConstraint(__result) as *mut rt::c_void,
-        __to_address_TypeConstraint(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<TypeConstraint>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -3303,8 +3187,8 @@ pub unsafe fn __uninitialized_allocator_relocate_1c01(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_TypeExpression_ptr(__result) as *mut rt::c_void,
-        __to_address_TypeExpression_ptr(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<*mut TypeExpression>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -3318,8 +3202,8 @@ pub unsafe fn __uninitialized_allocator_relocate_5491(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_TypeswitchCase(__result) as *mut rt::c_void,
-        __to_address_TypeswitchCase(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<TypeswitchCase>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -3333,8 +3217,8 @@ pub unsafe fn __uninitialized_allocator_relocate_9af8(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_Value_ptr(__result) as *mut rt::c_void,
-        __to_address_Value_ptr(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<*mut Value>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -3356,11 +3240,7 @@ pub unsafe fn __uninitialized_allocator_relocate_8053(
         let ___guard = rt::guard(&raw mut guard);
         let mut iter = __first;
         while iter != __last {
-            allocator_traits_allocator_VisitResult::construct_VisitResult_VisitResult_0(
-                *__alloc,
-                __to_address_VisitResult(__result),
-                iter,
-            );
+            allocator_traits_allocator_VisitResult::construct_VisitResult_VisitResult_0(*__alloc, __result, iter);
             iter = iter.add(1);
             __result = __result.add(1);
         }
@@ -3386,11 +3266,7 @@ pub unsafe fn __uninitialized_allocator_relocate_35aa(
         let ___guard = rt::guard(&raw mut guard);
         let mut iter = __first;
         while iter != __last {
-            allocator_traits_allocator_Parameter::construct_Parameter_Parameter_0(
-                *__alloc,
-                __to_address_Parameter(__result),
-                iter,
-            );
+            allocator_traits_allocator_Parameter::construct_Parameter_Parameter_0(*__alloc, __result, iter);
             iter = iter.add(1);
             __result = __result.add(1);
         }
@@ -3416,11 +3292,7 @@ pub unsafe fn __uninitialized_allocator_relocate_a0b9(
         let ___guard = rt::guard(&raw mut guard);
         let mut iter = __first;
         while iter != __last {
-            allocator_traits_allocator_JsonValue::construct_JsonValue_JsonValue_0(
-                *__alloc,
-                __to_address_JsonValue(__result),
-                iter,
-            );
+            allocator_traits_allocator_JsonValue::construct_JsonValue_JsonValue_0(*__alloc, __result, iter);
             iter = iter.add(1);
             __result = __result.add(1);
         }

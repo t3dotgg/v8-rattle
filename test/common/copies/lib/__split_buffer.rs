@@ -23,7 +23,6 @@ use crate::lib::string::string;
 use crate::src::copies::lib::__algorithm::move_::move__string_ptr_string_ptr;
 use crate::src::copies::lib::__memory::allocator::allocator_V8URLBreakpoint;
 use crate::src::copies::lib::__memory::allocator_traits::allocator_traits_allocator_V8URLBreakpoint;
-use crate::src::copies::lib::__memory::pointer_traits::__to_address_string;
 use crate::src::copies::lib::__utility::swap::swap_string_ptr;
 use crate::test_::common::copies::lib::__algorithm::move_::move__e7b6;
 use crate::test_::common::copies::lib::__iterator::distance::{
@@ -52,13 +51,6 @@ use crate::test_::common::copies::lib::__memory::allocator_traits::{
     allocator_traits_allocator_TestPartResult, allocator_traits_allocator_TestProperty,
     allocator_traits_allocator_TestSuite_ptr, allocator_traits_allocator_TraceInfo, allocator_traits_allocator_path,
     allocator_traits_dcf4,
-};
-use crate::test_::common::copies::lib::__memory::pointer_traits::{
-    __to_address_EditType, __to_address_Entry, __to_address_Environment_ptr, __to_address_ExpectationBase_ptr,
-    __to_address_Global_Context, __to_address_TestEventListener_ptr, __to_address_TestInfo_ptr,
-    __to_address_TestPartResult, __to_address_TestProperty, __to_address_TestSuite_ptr, __to_address_TraceInfo,
-    __to_address_V8URLBreakpoint, __to_address_const_ExpectationBase_ptr, __to_address_pair_WasmValue_WasmValue,
-    __to_address_path, __to_address_unique_ptr_SetupGlobalTask, __to_address_variant_WasmValue_PrintSymbol,
 };
 use crate::test_::common::copies::lib::__memory::uninitialized_algorithms::{
     __uninitialized_allocator_relocate_1d11, __uninitialized_allocator_relocate_2230,
@@ -1692,9 +1684,9 @@ impl __split_buffer_size_layout_3311 {
         let last: *mut *const ExpectationBase = (*__first).add(*__n);
         __uninitialized_allocator_relocate_f719(
             this as *mut allocator_const_ExpectationBase_ptr,
-            __to_address_const_ExpectationBase_ptr(*__first),
-            __to_address_const_ExpectationBase_ptr(last),
-            __to_address_const_ExpectationBase_ptr(new_begin),
+            *__first,
+            last,
+            new_begin,
         );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
@@ -1710,9 +1702,9 @@ impl __split_buffer_size_layout_61b9 {
         let last: *mut path = (*__first).add(*__n);
         __uninitialized_allocator_relocate_allocator_path_path_ptr(
             this as *mut allocator_path,
-            __to_address_path(*__first),
-            __to_address_path(last),
-            __to_address_path(new_begin),
+            *__first,
+            last,
+            new_begin,
         );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
@@ -1733,9 +1725,9 @@ impl __split_buffer_size_layout_4e20 {
         let last: *mut pair_WasmValue_WasmValue = (*__first).add(*__n);
         __uninitialized_allocator_relocate_3582(
             this as *mut allocator_pair_WasmValue_WasmValue,
-            __to_address_pair_WasmValue_WasmValue(*__first),
-            __to_address_pair_WasmValue_WasmValue(last),
-            __to_address_pair_WasmValue_WasmValue(new_begin),
+            *__first,
+            last,
+            new_begin,
         );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
@@ -1756,9 +1748,9 @@ impl __split_buffer_size_layout_1cef {
         let last: *mut unique_ptr_SetupGlobalTask = (*__first).add(*__n);
         __uninitialized_allocator_relocate_88e2(
             this as *mut allocator_unique_ptr_SetupGlobalTask,
-            __to_address_unique_ptr_SetupGlobalTask(*__first),
-            __to_address_unique_ptr_SetupGlobalTask(last),
-            __to_address_unique_ptr_SetupGlobalTask(new_begin),
+            *__first,
+            last,
+            new_begin,
         );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
@@ -1779,9 +1771,9 @@ impl __split_buffer_size_layout_6d6d {
         let last: *mut variant_WasmValue_PrintSymbol = (*__first).add(*__n);
         __uninitialized_allocator_relocate_1d11(
             this as *mut allocator_variant_WasmValue_PrintSymbol,
-            __to_address_variant_WasmValue_PrintSymbol(*__first),
-            __to_address_variant_WasmValue_PrintSymbol(last),
-            __to_address_variant_WasmValue_PrintSymbol(new_begin),
+            *__first,
+            last,
+            new_begin,
         );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
@@ -1800,12 +1792,7 @@ impl __split_buffer_size_layout_7588 {
     ) {
         let new_begin: *mut *mut Environment = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last: *mut *mut Environment = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_a319(
-            this as *mut allocator_Environment_ptr,
-            __to_address_Environment_ptr(*__first),
-            __to_address_Environment_ptr(last),
-            __to_address_Environment_ptr(new_begin),
-        );
+        __uninitialized_allocator_relocate_a319(this as *mut allocator_Environment_ptr, *__first, last, new_begin);
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -1825,9 +1812,9 @@ impl __split_buffer_size_layout_8acc {
         let last: *mut *mut TestEventListener = (*__first).add(*__n);
         __uninitialized_allocator_relocate_2230(
             this as *mut allocator_TestEventListener_ptr,
-            __to_address_TestEventListener_ptr(*__first),
-            __to_address_TestEventListener_ptr(last),
-            __to_address_TestEventListener_ptr(new_begin),
+            *__first,
+            last,
+            new_begin,
         );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
@@ -1846,12 +1833,7 @@ impl __split_buffer_size_layout_7e8f {
     ) {
         let new_begin: *mut *mut TestInfo = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last: *mut *mut TestInfo = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_ffb0(
-            this as *mut allocator_TestInfo_ptr,
-            __to_address_TestInfo_ptr(*__first),
-            __to_address_TestInfo_ptr(last),
-            __to_address_TestInfo_ptr(new_begin),
-        );
+        __uninitialized_allocator_relocate_ffb0(this as *mut allocator_TestInfo_ptr, *__first, last, new_begin);
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -1869,12 +1851,7 @@ impl __split_buffer_size_layout_b65a {
     ) {
         let new_begin: *mut TestPartResult = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last: *mut TestPartResult = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_ab21(
-            this as *mut allocator_TestPartResult,
-            __to_address_TestPartResult(*__first),
-            __to_address_TestPartResult(last),
-            __to_address_TestPartResult(new_begin),
-        );
+        __uninitialized_allocator_relocate_ab21(this as *mut allocator_TestPartResult, *__first, last, new_begin);
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -1892,12 +1869,7 @@ impl __split_buffer_size_layout_8155 {
     ) {
         let new_begin: *mut TestProperty = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last: *mut TestProperty = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_3af3(
-            this as *mut allocator_TestProperty,
-            __to_address_TestProperty(*__first),
-            __to_address_TestProperty(last),
-            __to_address_TestProperty(new_begin),
-        );
+        __uninitialized_allocator_relocate_3af3(this as *mut allocator_TestProperty, *__first, last, new_begin);
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -1915,12 +1887,7 @@ impl __split_buffer_size_layout_21e4 {
     ) {
         let new_begin: *mut *mut TestSuite = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last: *mut *mut TestSuite = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_4923(
-            this as *mut allocator_TestSuite_ptr,
-            __to_address_TestSuite_ptr(*__first),
-            __to_address_TestSuite_ptr(last),
-            __to_address_TestSuite_ptr(new_begin),
-        );
+        __uninitialized_allocator_relocate_4923(this as *mut allocator_TestSuite_ptr, *__first, last, new_begin);
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -1938,12 +1905,7 @@ impl __split_buffer_size_layout_ac8c {
     ) {
         let new_begin: *mut *mut ExpectationBase = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last: *mut *mut ExpectationBase = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_2787(
-            this as *mut allocator_ExpectationBase_ptr,
-            __to_address_ExpectationBase_ptr(*__first),
-            __to_address_ExpectationBase_ptr(last),
-            __to_address_ExpectationBase_ptr(new_begin),
-        );
+        __uninitialized_allocator_relocate_2787(this as *mut allocator_ExpectationBase_ptr, *__first, last, new_begin);
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -1956,12 +1918,7 @@ impl __split_buffer_size_layout_d2d1 {
     pub unsafe fn __relocate(this: *mut Self, __first: *mut *mut TraceInfo, __n: *mut usize, __capacity: *mut usize) {
         let new_begin: *mut TraceInfo = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last: *mut TraceInfo = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_2d9d(
-            this as *mut allocator_TraceInfo,
-            __to_address_TraceInfo(*__first),
-            __to_address_TraceInfo(last),
-            __to_address_TraceInfo(new_begin),
-        );
+        __uninitialized_allocator_relocate_2d9d(this as *mut allocator_TraceInfo, *__first, last, new_begin);
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -1976,9 +1933,9 @@ impl __split_buffer_size_layout_fbce {
         let last: *mut EditType = (*__first).add(*__n);
         __uninitialized_allocator_relocate_allocator_EditType_EditType_ptr(
             this as *mut allocator_EditType,
-            __to_address_EditType(*__first),
-            __to_address_EditType(last),
-            __to_address_EditType(new_begin),
+            *__first,
+            last,
+            new_begin,
         );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
@@ -1997,12 +1954,7 @@ impl __split_buffer_size_layout_f5c7 {
     ) {
         let new_begin: *mut Global_Context = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last: *mut Global_Context = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_8e35(
-            this as *mut allocator_Global_Context,
-            __to_address_Global_Context(*__first),
-            __to_address_Global_Context(last),
-            __to_address_Global_Context(new_begin),
-        );
+        __uninitialized_allocator_relocate_8e35(this as *mut allocator_Global_Context, *__first, last, new_begin);
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -2022,9 +1974,9 @@ impl __split_buffer_size_layout_a9dd {
         let last: *mut InstructionStatistics_Entry = (*__first).add(*__n);
         __uninitialized_allocator_relocate_allocator_Entry_Entry_ptr(
             this as *mut allocator_Entry,
-            __to_address_Entry(*__first),
-            __to_address_Entry(last),
-            __to_address_Entry(new_begin),
+            *__first,
+            last,
+            new_begin,
         );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
@@ -2043,12 +1995,7 @@ impl __split_buffer_size_layout_123a {
     ) {
         let new_begin: *mut V8URLBreakpoint = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last: *mut V8URLBreakpoint = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_c633(
-            this as *mut allocator_V8URLBreakpoint,
-            __to_address_V8URLBreakpoint(*__first),
-            __to_address_V8URLBreakpoint(last),
-            __to_address_V8URLBreakpoint(new_begin),
-        );
+        __uninitialized_allocator_relocate_c633(this as *mut allocator_V8URLBreakpoint, *__first, last, new_begin);
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -2069,22 +2016,12 @@ impl __split_buffer_size_layout_21e4 {
         let last: *mut *mut TestSuite = (*__first).add(*__n);
         // We relocate elements in reverse order to ensure that a throwing relocation operation leaves the
         // buffer in a valid state.
-        __uninitialized_allocator_relocate_4923(
-            this as *mut allocator_TestSuite_ptr,
-            __to_address_TestSuite_ptr(__pivot),
-            __to_address_TestSuite_ptr(last),
-            __to_address_TestSuite_ptr(Self::end(this)),
-        );
+        __uninitialized_allocator_relocate_4923(this as *mut allocator_TestSuite_ptr, __pivot, last, Self::end(this));
         let relocated_so_far: isize = rt::ptr_diff(last, __pivot);
         (*this).__size_ = (*this).__size_.wrapping_add(relocated_so_far as usize);
         *__n = (*__n).wrapping_sub(relocated_so_far as usize);
         let new_begin: *mut *mut TestSuite = (*this).__begin_.offset((*__n as isize).wrapping_neg());
-        __uninitialized_allocator_relocate_4923(
-            this as *mut allocator_TestSuite_ptr,
-            __to_address_TestSuite_ptr(*__first),
-            __to_address_TestSuite_ptr(__pivot),
-            __to_address_TestSuite_ptr(new_begin),
-        );
+        __uninitialized_allocator_relocate_4923(this as *mut allocator_TestSuite_ptr, *__first, __pivot, new_begin);
         (*this).__begin_ = new_begin;
         (*this).__size_ = (*this).__size_.wrapping_add(*__n);
         *__n = 0;
@@ -2727,7 +2664,7 @@ impl __split_buffer_string_a8b6 {
         let mut tx = __split_buffer_string_a8b6__ConstructTransaction::__Cr_new___split_buffer_string_a8b6_ptr_string_ptr_usize_d106b(this, __split_buffer_size_layout_fe78::__Cr_end_73f61(this as *mut __split_buffer_size_layout_fe78), __n);
         let ___tx = rt::guard(&raw mut tx);
         while tx.__pos_ != tx.__end_ {
-            allocator_traits_allocator_string::__Cr_construct_string_string_0_allocator_string_ref_string_ptr_string_ref_361_ca027(*__split_buffer_size_layout_fe78::__Cr___get_allocator_350d1(this as *mut __split_buffer_size_layout_fe78), __to_address_string(tx.__pos_), move_iterator_string_ptr::__Cr_op_deref_const_56146(&raw const __first));
+            allocator_traits_allocator_string::__Cr_construct_string_string_0_allocator_string_ref_string_ptr_string_ref_361_ca027(*__split_buffer_size_layout_fe78::__Cr___get_allocator_350d1(this as *mut __split_buffer_size_layout_fe78), tx.__pos_, move_iterator_string_ptr::__Cr_op_deref_const_56146(&raw const __first));
             tx.__pos_ = tx.__pos_.add(1);
             move_iterator_string_ptr::__Cr_op_inc_35694(&raw mut __first);
         }
@@ -2750,7 +2687,7 @@ impl __split_buffer_TestSuite_ptr_357c {
         while tx.__pos_ != tx.__end_ {
             allocator_traits_allocator_TestSuite_ptr::construct_TestSuite_ptr_TestSuite_ptr_0(
                 *__split_buffer_size_layout_21e4::__get_allocator(this as *mut __split_buffer_size_layout_21e4),
-                __to_address_TestSuite_ptr(tx.__pos_),
+                tx.__pos_,
                 *move_iterator_TestSuite_ptr_ptr::op_deref(&raw const __first),
             );
             tx.__pos_ = tx.__pos_.add(1);
@@ -2782,7 +2719,7 @@ impl __split_buffer_path_62d1 {
             end = end.sub(1);
             allocator_traits_allocator_path::destroy_path_0(
                 *__split_buffer_size_layout_61b9::__get_allocator(this as *mut __split_buffer_size_layout_61b9),
-                __to_address_path(end),
+                end,
             );
         }
         __split_buffer_size_layout_61b9::__set_sentinel(this as *mut __split_buffer_size_layout_61b9, end);
@@ -2816,7 +2753,7 @@ impl __split_buffer_12d3 {
             end = end.sub(1);
             allocator_traits_5655::destroy_unique_ptr_SetupGlobalTask_0(
                 *__split_buffer_size_layout_1cef::__get_allocator(this as *mut __split_buffer_size_layout_1cef),
-                __to_address_unique_ptr_SetupGlobalTask(end),
+                end,
             );
         }
         __split_buffer_size_layout_1cef::__set_sentinel(this as *mut __split_buffer_size_layout_1cef, end);
@@ -2880,7 +2817,7 @@ impl __split_buffer_TestPartResult_3a62 {
             end = end.sub(1);
             allocator_traits_allocator_TestPartResult::destroy_TestPartResult_0(
                 *__split_buffer_size_layout_b65a::__get_allocator(this as *mut __split_buffer_size_layout_b65a),
-                __to_address_TestPartResult(end),
+                end,
             );
         }
         __split_buffer_size_layout_b65a::__set_sentinel(this as *mut __split_buffer_size_layout_b65a, end);
@@ -2896,7 +2833,7 @@ impl __split_buffer_TestProperty_77d8 {
             end = end.sub(1);
             allocator_traits_allocator_TestProperty::destroy_TestProperty_0(
                 *__split_buffer_size_layout_8155::__get_allocator(this as *mut __split_buffer_size_layout_8155),
-                __to_address_TestProperty(end),
+                end,
             );
         }
         __split_buffer_size_layout_8155::__set_sentinel(this as *mut __split_buffer_size_layout_8155, end);
@@ -2932,7 +2869,7 @@ impl __split_buffer_TraceInfo_ef8f {
             end = end.sub(1);
             allocator_traits_allocator_TraceInfo::destroy_TraceInfo_0(
                 *__split_buffer_size_layout_d2d1::__get_allocator(this as *mut __split_buffer_size_layout_d2d1),
-                __to_address_TraceInfo(end),
+                end,
             );
         }
         __split_buffer_size_layout_d2d1::__set_sentinel(this as *mut __split_buffer_size_layout_d2d1, end);
@@ -2958,7 +2895,7 @@ impl __split_buffer_Global_Context_4c27 {
             end = end.sub(1);
             allocator_traits_allocator_Global_Context::destroy_Global_Context_0(
                 *__split_buffer_size_layout_f5c7::__get_allocator(this as *mut __split_buffer_size_layout_f5c7),
-                __to_address_Global_Context(end),
+                end,
             );
         }
         __split_buffer_size_layout_f5c7::__set_sentinel(this as *mut __split_buffer_size_layout_f5c7, end);
@@ -3603,7 +3540,7 @@ impl __split_buffer_string_a8b6 {
                 __split_buffer_size_layout_fe78::__Cr___swap_without_allocator___split_buffer_size_layout_fe78_ref_b06df(this as *mut __split_buffer_size_layout_fe78, &raw mut t.base);
             }
         }
-        allocator_traits_allocator_string::__Cr_construct_string_string_0_allocator_string_ref_string_ptr_string_ref_361_ca027(*__split_buffer_size_layout_fe78::__Cr___get_allocator_350d1(this as *mut __split_buffer_size_layout_fe78), __to_address_string(end), __args);
+        allocator_traits_allocator_string::__Cr_construct_string_string_0_allocator_string_ref_string_ptr_string_ref_361_ca027(*__split_buffer_size_layout_fe78::__Cr___get_allocator_350d1(this as *mut __split_buffer_size_layout_fe78), end, __args);
         end = end.add(1);
         __split_buffer_size_layout_fe78::__Cr___set_sentinel_string_ptr_babc2(
             this as *mut __split_buffer_size_layout_fe78,
@@ -3663,7 +3600,7 @@ impl __split_buffer_TestSuite_ptr_357c {
         }
         allocator_traits_allocator_TestSuite_ptr::construct_TestSuite_ptr_7a11(
             *__split_buffer_size_layout_21e4::__get_allocator(this as *mut __split_buffer_size_layout_21e4),
-            __to_address_TestSuite_ptr(end),
+            end,
             *__args,
         );
         end = end.add(1);

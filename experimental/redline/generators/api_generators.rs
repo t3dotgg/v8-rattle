@@ -2283,7 +2283,7 @@ pub unsafe fn InitializerMethod(v: *const Variable) -> string_view {
 // calls d8.test.createAccessCheckedObject or
 // createAccessCheckedInterceptorObject, and no assignment changes it.
 pub unsafe fn IsAccessCheckedVariable(v: *const Variable) -> bool {
-    string_view::__Cr_starts_with_i8_ptr_const_e23b3(&InitializerMethod(v), c"createAccessChecked".as_ptr())
+    InitializerMethod(v).__Cr_starts_with_i8_ptr_const_e23b3(c"createAccessChecked".as_ptr())
 }
 
 // True if `v` holds an interceptor object of the program.

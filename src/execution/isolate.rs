@@ -2199,7 +2199,7 @@ impl StackTraceFailureMessage {
         (*this).end_marker_ = Self::kEndMarker;
         let ptrs_size: usize = size_of::<[i8; 64]>().min(ptrs_count);
         copy_const_usize_ptr_usize_ptr(ptrs, ptrs.add(ptrs_size), &raw mut (*this).ptrs_[0]);
-        if mode as i32 == Self::kIncludeStackTrace as i32 {
+        if mode == Self::kIncludeStackTrace {
             // Write a stracktrace into the {js_stack_trace_} buffer.
             let buffer_length: usize = size_of::<[i8; 32768]>();
             let mut fixed =
@@ -2357,7 +2357,7 @@ impl CallSiteBuilder {
         (*this).index_ = 0;
         (*this).limit_ = limit;
         (*this).caller_ = caller;
-        (*this).skip_next_frame_ = mode as i32 != SKIP_NONE as i32;
+        (*this).skip_next_frame_ = mode != SKIP_NONE;
         (*this).skipped_prev_frame_ = false;
         (*this).encountered_strict_function_ = false;
         (*this).elements_ = Handle_FixedArray::new();
@@ -2528,7 +2528,7 @@ impl CallSiteBuilder {
 
     #[inline]
     pub unsafe fn AppendWasmFrame(this: *mut Self, summary: *const FrameSummary_WasmFrameSummary) {
-        if WasmCode::kind(FrameSummary_WasmFrameSummary::code(summary)) as i32 != WasmCode::kWasmFunction as i32 {
+        if WasmCode::kind(FrameSummary_WasmFrameSummary::code(summary)) != WasmCode::kWasmFunction {
             return;
         }
         let instance = FrameSummary_WasmFrameSummary::wasm_instance(summary);
@@ -2816,7 +2816,7 @@ pub unsafe fn CaptureAsyncStackTrace_DirectHandle_JSPromise(
 ) {
     while !CallSiteBuilder::Full(builder) {
         // Check that the {promise} is not settled.
-        if JSPromise::status(promise.op_arrow().op_arrow().op_arrow()) as i32 != Promise::kPending as i32 {
+        if JSPromise::status(promise.op_arrow().op_arrow().op_arrow()) != Promise::kPending {
             return;
         }
         // Check that we have exactly one PromiseReaction on the {promise}.
@@ -4667,7 +4667,7 @@ impl Isolate {
             },
         );
         PrintFrames(this, accumulator, StackFrame::OVERVIEW, allow_allocation);
-        if mode as i32 == Self::kPrintStackVerbose as i32 {
+        if mode == Self::kPrintStackVerbose {
             StringStream::Add(
                 accumulator,
                 string_view {
@@ -5365,7 +5365,7 @@ impl Isolate {
         }
         if *Isolate_CreateMessageOrAbort_abort_on_uncaught_exception.p() {
             let prediction = Self::PredictExceptionCatcher(this);
-            if (prediction as i32 == Self::NOT_CAUGHT as i32 || prediction as i32 == Self::CAUGHT_BY_EXTERNAL as i32)
+            if (prediction == Self::NOT_CAUGHT || prediction == Self::CAUGHT_BY_EXTERNAL)
                 && (!(*this).abort_on_uncaught_exception_callback_.is_some()
                     || rt::known((*this).abort_on_uncaught_exception_callback_)(
                         this as *mut crate::include::v8_isolate::Isolate,
@@ -5593,9 +5593,7 @@ impl Isolate {
                     }
                     let visited_frames = StackFrame::iteration_depth(StackFrameIterator::frame(&raw const iter)) as i32;
                     let this_1 = StackFrameIterator::frame(&raw const iter) as *const StackFrame;
-                    if ((**(this_1 as *const *const StackFrame_vtable)).type_)(this_1) as i32
-                        == StackFrame::WASM_JSPI as i32
-                    {
+                    if ((**(this_1 as *const *const StackFrame_vtable)).type_)(this_1) == StackFrame::WASM_JSPI {
                         if catchable_by_js
                             && Code::builtin_id(
                                 StackFrame::LookupCode(StackFrameIterator::frame(&raw const iter)).op_arrow(),
@@ -6405,7 +6403,7 @@ impl Isolate {
             let _iter = rt::guard(iter);
             while !StackFrameSummaryIterator::done(iter) {
                 let prediction = PredictExceptionCatchAtFrame(iter);
-                if prediction as i32 != Self::NOT_CAUGHT as i32 {
+                if prediction != Self::NOT_CAUGHT {
                     return prediction;
                 }
                 StackFrameSummaryIterator::Advance(iter);
@@ -6856,7 +6854,7 @@ pub unsafe fn WalkPromiseTreeInternal(
     promise: DirectHandle_JSPromise,
     callback: *const __Cr_function_fn_e4756,
 ) -> bool {
-    if JSPromise::status(promise.op_arrow().op_arrow().op_arrow()) as i32 != Promise::kPending as i32 {
+    if JSPromise::status(promise.op_arrow().op_arrow().op_arrow()) != Promise::kPending {
         // If a rejection reaches an exception that isn't pending, it will be
         // treated as caught.
         return true;
@@ -6911,8 +6909,7 @@ pub unsafe fn WalkPromiseTreeInternal(
                 if TryGetAsyncGenerator(isolate, reaction)
                     .ToHandle_JSGeneratorObject_DirectHandle_JSGeneratorObject_ptr(&raw mut async_function)
                 {
-                    caught = caught
-                        || PredictExceptionFromGenerator(async_function, isolate) as i32 == HandlerTable::CAUGHT as i32;
+                    caught = caught || PredictExceptionFromGenerator(async_function, isolate) == HandlerTable::CAUGHT;
                     // Look at the async function, not the individual handlers
                     __Cr_function_fn_e4756::call(
                         callback,
@@ -7211,7 +7208,7 @@ pub unsafe fn CallsCatchMethod_Isolate_ptr(
             return false;
         }
         let method = GetPromiseMethod(isolate, &raw const iterator);
-        if method as i32 == kInvalid as i32 {
+        if method == kInvalid {
             return false;
         }
         BytecodeArrayIterator::Advance(&raw mut iterator);
@@ -7241,9 +7238,7 @@ pub unsafe fn CallsCatchMethod_Isolate_ptr(
                     && BytecodeArrayIterator::GetRegisterOperand(&raw const iterator, 1).index() == promise_register
                 {
                     // This is our method call, but does it catch?
-                    if method as i32 == kCatch as i32
-                        || (method as i32 == kThen as i32 && bytecode == bytecode::kCallProperty2)
-                    {
+                    if method == kCatch || (method == kThen && bytecode == bytecode::kCallProperty2) {
                         return true;
                     }
                     // Break out of the inner loop, continuing the outer loop. We
@@ -7312,7 +7307,7 @@ impl Isolate {
             // it has no reactions, assume promise is returned up the call stack and
             // trace accordingly. If the promise is not pending, it has no reactions
             // and is probably the result of a call to Promise.reject().
-            if JSPromise::status(promise.op_arrow().op_arrow().op_arrow()) as i32 != Promise::kPending as i32 {
+            if JSPromise::status(promise.op_arrow().op_arrow().op_arrow()) != Promise::kPending {
                 // Ignore this promise; set to null
                 rejected_promise = MaybeDirectHandle_JSPromise::new();
             } else if IsSmi_Tagged_Object(JSPromise::reactions(promise.op_arrow().op_arrow().op_arrow())) {
@@ -7945,10 +7940,9 @@ impl Isolate {
             unique_ptr_StackMemory::new(vector_unique_ptr_StackMemory::op_index(Self::wasm_stacks(this), index));
         let _stack_ptr = rt::guard(&raw mut stack_ptr);
         if index != vector_unique_ptr_StackMemory::size(Self::wasm_stacks(this)).wrapping_sub(1) {
-            let a_1 = vector_unique_ptr_StackMemory::back(Self::wasm_stacks(this));
             unique_ptr_StackMemory::op_assign(
                 vector_unique_ptr_StackMemory::op_index(Self::wasm_stacks(this), index),
-                a_1,
+                vector_unique_ptr_StackMemory::back(Self::wasm_stacks(this)),
             );
             StackMemory::set_index(
                 (*vector_unique_ptr_StackMemory::op_index(Self::wasm_stacks(this), index)).op_arrow(),
@@ -9027,7 +9021,7 @@ impl Isolate {
                     this,
                 );
                 let function_template_info = ApiCallbackExitFrame::GetFunctionTemplateInfo(frame);
-                let callback_kind: ExceptionContext = if frame_type as i32 == StackFrame::API_CONSTRUCT_EXIT as i32 {
+                let callback_kind: ExceptionContext = if frame_type == StackFrame::API_CONSTRUCT_EXIT {
                     exception_context::kConstructor
                 } else {
                     exception_context::kOperation
@@ -9207,7 +9201,7 @@ impl Isolate {
         }
         shared_ptr_Counters::op_assign(
             &raw mut (*this).async_counters_,
-            &mut rt::scoped(make_shared_Counters_Isolate_ptr_0(&mut { this })).0,
+            &mut rt::scoped(make_shared_Counters_Isolate_ptr_0(this)).0,
         );
         true
     }
@@ -14073,8 +14067,7 @@ impl Isolate {
             vector_fn::end(&raw mut (*this).before_call_entered_callbacks_),
             &raw const callback,
         );
-        let a_2 = vector_fn::end(&raw mut (*this).before_call_entered_callbacks_);
-        if !op_eq___wrap_iter_fn_ptr_ref(pos, a_2) {
+        if !op_eq___wrap_iter_fn_ptr_ref(pos, vector_fn::end(&raw mut (*this).before_call_entered_callbacks_)) {
             return;
         }
         vector_fn::push_back(&raw mut (*this).before_call_entered_callbacks_, &raw const callback);
@@ -14089,8 +14082,7 @@ impl Isolate {
             vector_fn::end(&raw mut (*this).before_call_entered_callbacks_),
             &raw const callback,
         );
-        let a_2 = vector_fn::end(&raw mut (*this).before_call_entered_callbacks_);
-        if op_eq___wrap_iter_fn_ptr_ref(pos, a_2) {
+        if op_eq___wrap_iter_fn_ptr_ref(pos, vector_fn::end(&raw mut (*this).before_call_entered_callbacks_)) {
             return;
         }
         vector_fn::erase(&raw mut (*this).before_call_entered_callbacks_, __wrap_iter_const_fn_ptr::new_fn_ptr_0(pos));
@@ -14105,8 +14097,7 @@ impl Isolate {
             vector_fn::end(&raw mut (*this).call_completed_callbacks_),
             &raw const callback,
         );
-        let a_2 = vector_fn::end(&raw mut (*this).call_completed_callbacks_);
-        if !op_eq___wrap_iter_fn_ptr_ref(pos, a_2) {
+        if !op_eq___wrap_iter_fn_ptr_ref(pos, vector_fn::end(&raw mut (*this).call_completed_callbacks_)) {
             return;
         }
         vector_fn::push_back(&raw mut (*this).call_completed_callbacks_, &raw const callback);
@@ -14121,8 +14112,7 @@ impl Isolate {
             vector_fn::end(&raw mut (*this).call_completed_callbacks_),
             &raw const callback,
         );
-        let a_2 = vector_fn::end(&raw mut (*this).call_completed_callbacks_);
-        if op_eq___wrap_iter_fn_ptr_ref(pos, a_2) {
+        if op_eq___wrap_iter_fn_ptr_ref(pos, vector_fn::end(&raw mut (*this).call_completed_callbacks_)) {
             return;
         }
         vector_fn::erase(&raw mut (*this).call_completed_callbacks_, __wrap_iter_const_fn_ptr::new_fn_ptr_0(pos));
@@ -15031,9 +15021,7 @@ impl Isolate {
         // - requires a current native context, which may not always exist.
         // TODO(jgruber): Consider either removing the native context requirement in
         // blink, or passing it to the callback explicitly.
-        if Heap::gc_state(&raw const (*this).heap_) as i32 == Heap::NOT_IN_GC as i32
-            && !Self::context(this).base.is_null()
-        {
+        if Heap::gc_state(&raw const (*this).heap_) == Heap::NOT_IN_GC && !Self::context(this).base.is_null() {
             if (*this).use_counter_callback_.is_some() {
                 let _handle_scope = rt::scoped(HandleScope::new(this));
                 for feature in rt::values(features.begin(), features.end()) {

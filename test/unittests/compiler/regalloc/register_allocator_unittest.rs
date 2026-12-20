@@ -97,8 +97,8 @@ pub unsafe fn AreOperandsOfSameType(
     op: *const AllocatedOperand,
     test_op: *const InstructionSequenceTest_TestOperand,
 ) -> bool {
-    let test_op_is_reg: bool = (*test_op).type_ as i32 == InstructionSequenceTest::kFixedRegister as i32
-        || (*test_op).type_ as i32 == InstructionSequenceTest::kRegister as i32;
+    let test_op_is_reg: bool = (*test_op).type_ == InstructionSequenceTest::kFixedRegister
+        || (*test_op).type_ == InstructionSequenceTest::kRegister;
     (InstructionOperand::IsRegister(&raw const (*op).base.base) && test_op_is_reg)
         || (InstructionOperand::IsStackSlot(&raw const (*op).base.base) && !test_op_is_reg)
 }

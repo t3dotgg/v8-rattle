@@ -16,7 +16,7 @@ use crate::src::compiler::turbofan_graph::TFGraph;
 
 impl SimplifyTFLoops {
     pub unsafe fn Reduce(this: *mut Self, node: *mut Node) -> Reduction {
-        if Node::opcode(node) as i32 != IrOpcode::kLoop as i32 {
+        if Node::opcode(node) != IrOpcode::kLoop {
             return Reducer::NoChange();
         }
         if Node::InputCount(node) <= 2 {
@@ -51,7 +51,7 @@ impl SimplifyTFLoops {
                 Node::RemoveInput(use_, 0);
                 NodeProperties::ChangeOp(
                     use_,
-                    if Node::opcode(use_) as i32 == IrOpcode::kPhi as i32 {
+                    if Node::opcode(use_) == IrOpcode::kPhi {
                         CommonOperatorBuilder::Phi(
                             MachineGraph::common((*this).mcgraph_),
                             PhiRepresentationOf(Node::op(use_)),
@@ -66,7 +66,7 @@ impl SimplifyTFLoops {
                 );
                 let new_phi = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
                     MachineGraph::graph((*this).mcgraph_),
-                    if Node::opcode(use_) as i32 == IrOpcode::kPhi as i32 {
+                    if Node::opcode(use_) == IrOpcode::kPhi {
                         CommonOperatorBuilder::Phi(
                             MachineGraph::common((*this).mcgraph_),
                             PhiRepresentationOf(Node::op(use_)),

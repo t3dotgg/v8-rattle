@@ -22,9 +22,8 @@ use crate::lib::__optional::optional::{__optional_storage_base_string, optional_
 use crate::lib::__vector::vector::vector_string;
 use crate::lib::string::string;
 use crate::lib::string_view::{op_eq_i8_char_traits_i8_1, string_view};
-use crate::lib::third_party::abseil_cpp::absl::base::casts::implicit_cast_const_i8_ptr;
 use crate::lib::third_party::abseil_cpp::absl::log::internal::check_op::{
-    Check_EQImpl_usize_usize, Check_GEImpl_usize_usize, GetReferenceableValue_usize,
+    Check_EQImpl_usize_usize, Check_GEImpl_usize_usize,
 };
 use crate::lib::third_party::abseil_cpp::absl::log::internal::log_message::{LogMessage, LogMessageFatal};
 use crate::lib::third_party::abseil_cpp::absl::log::internal::voidify::Voidify;
@@ -131,8 +130,8 @@ pub unsafe fn SpaceFor_vector_string(vec: *const vector_string) -> usize {
 pub unsafe fn WriteIntegral_bool_void(out: *mut string, mut offset: usize, mut val: bool) -> usize {
     loop {
         let absl_log_internal_check_op_result = Check_GEImpl_usize_usize(
-            &GetReferenceableValue_usize(string::size(out)),
-            &GetReferenceableValue_usize(offset.wrapping_add(SpaceFor_bool(&raw const val))),
+            &string::size(out),
+            &offset.wrapping_add(SpaceFor_bool(&raw const val)),
             c"out.size() >= offset + SpaceFor(val)".as_ptr(),
         );
         if absl_log_internal_check_op_result.is_null() {
@@ -144,7 +143,7 @@ pub unsafe fn WriteIntegral_bool_void(out: *mut string, mut offset: usize, mut v
                 t_1.p(),
                 c"../../third_party/fuzztest/src/fuzztest/internal/configuration.cc".as_ptr(),
                 102,
-                implicit_cast_const_i8_ptr(absl_log_internal_check_op_result),
+                absl_log_internal_check_op_result,
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
         }
@@ -161,8 +160,8 @@ pub unsafe fn WriteIntegral_bool_void(out: *mut string, mut offset: usize, mut v
 pub unsafe fn WriteIntegral_usize_void(out: *mut string, mut offset: usize, mut val: usize) -> usize {
     loop {
         let absl_log_internal_check_op_result = Check_GEImpl_usize_usize(
-            &GetReferenceableValue_usize(string::size(out)),
-            &GetReferenceableValue_usize(offset.wrapping_add(SpaceFor_usize(&raw const val))),
+            &string::size(out),
+            &offset.wrapping_add(SpaceFor_usize(&raw const val)),
             c"out.size() >= offset + SpaceFor(val)".as_ptr(),
         );
         if absl_log_internal_check_op_result.is_null() {
@@ -174,7 +173,7 @@ pub unsafe fn WriteIntegral_usize_void(out: *mut string, mut offset: usize, mut 
                 t_1.p(),
                 c"../../third_party/fuzztest/src/fuzztest/internal/configuration.cc".as_ptr(),
                 102,
-                implicit_cast_const_i8_ptr(absl_log_internal_check_op_result),
+                absl_log_internal_check_op_result,
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
         }
@@ -191,8 +190,8 @@ pub unsafe fn WriteIntegral_usize_void(out: *mut string, mut offset: usize, mut 
 pub unsafe fn WriteString(out: *mut string, mut offset: usize, str_: string_view) -> usize {
     loop {
         let absl_log_internal_check_op_result = Check_GEImpl_usize_usize(
-            &GetReferenceableValue_usize(string::size(out)),
-            &GetReferenceableValue_usize(offset.wrapping_add(SpaceFor_string_view(str_))),
+            &string::size(out),
+            &offset.wrapping_add(SpaceFor_string_view(str_)),
             c"out.size() >= offset + SpaceFor(str)".as_ptr(),
         );
         if absl_log_internal_check_op_result.is_null() {
@@ -204,7 +203,7 @@ pub unsafe fn WriteString(out: *mut string, mut offset: usize, str_: string_view
                 t_1.p(),
                 c"../../third_party/fuzztest/src/fuzztest/internal/configuration.cc".as_ptr(),
                 109,
-                implicit_cast_const_i8_ptr(absl_log_internal_check_op_result),
+                absl_log_internal_check_op_result,
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
         }
@@ -222,8 +221,8 @@ pub unsafe fn WriteString(out: *mut string, mut offset: usize, str_: string_view
 pub unsafe fn WriteOptionalString(out: *mut string, mut offset: usize, str_: *const optional_string) -> usize {
     loop {
         let absl_log_internal_check_op_result = Check_GEImpl_usize_usize(
-            &GetReferenceableValue_usize(string::size(out)),
-            &GetReferenceableValue_usize(offset.wrapping_add(SpaceFor_optional_string(str_))),
+            &string::size(out),
+            &offset.wrapping_add(SpaceFor_optional_string(str_)),
             c"out.size() >= offset + SpaceFor(str)".as_ptr(),
         );
         if absl_log_internal_check_op_result.is_null() {
@@ -235,7 +234,7 @@ pub unsafe fn WriteOptionalString(out: *mut string, mut offset: usize, str_: *co
                 t_1.p(),
                 c"../../third_party/fuzztest/src/fuzztest/internal/configuration.cc".as_ptr(),
                 118,
-                implicit_cast_const_i8_ptr(absl_log_internal_check_op_result),
+                absl_log_internal_check_op_result,
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
         }
@@ -254,8 +253,8 @@ pub unsafe fn WriteOptionalString(out: *mut string, mut offset: usize, str_: *co
 pub unsafe fn WriteVectorOfStrings(out: *mut string, mut offset: usize, vec: *const vector_string) -> usize {
     loop {
         let absl_log_internal_check_op_result = Check_GEImpl_usize_usize(
-            &GetReferenceableValue_usize(string::size(out)),
-            &GetReferenceableValue_usize(offset.wrapping_add(SpaceFor_vector_string(vec))),
+            &string::size(out),
+            &offset.wrapping_add(SpaceFor_vector_string(vec)),
             c"out.size() >= offset + SpaceFor(vec)".as_ptr(),
         );
         if absl_log_internal_check_op_result.is_null() {
@@ -267,7 +266,7 @@ pub unsafe fn WriteVectorOfStrings(out: *mut string, mut offset: usize, vec: *co
                 t_1.p(),
                 c"../../third_party/fuzztest/src/fuzztest/internal/configuration.cc".as_ptr(),
                 128,
-                implicit_cast_const_i8_ptr(absl_log_internal_check_op_result),
+                absl_log_internal_check_op_result,
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
         }
@@ -567,11 +566,8 @@ impl Configuration {
         offset = WriteIntegral_usize_void(ret, offset, (*this).replay_crash_attempts);
         offset = WriteOptionalString(ret, offset, &raw const (*this).reproduction_command_template);
         loop {
-            let absl_log_internal_check_op_result = Check_EQImpl_usize_usize(
-                &GetReferenceableValue_usize(offset),
-                &GetReferenceableValue_usize(string::size(ret)),
-                c"offset == out.size()".as_ptr(),
-            );
+            let absl_log_internal_check_op_result =
+                Check_EQImpl_usize_usize(&{ offset }, &string::size(ret), c"offset == out.size()".as_ptr());
             if absl_log_internal_check_op_result.is_null() {
                 break;
             }
@@ -581,7 +577,7 @@ impl Configuration {
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/configuration.cc".as_ptr(),
                     248,
-                    implicit_cast_const_i8_ptr(absl_log_internal_check_op_result),
+                    absl_log_internal_check_op_result,
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
             }

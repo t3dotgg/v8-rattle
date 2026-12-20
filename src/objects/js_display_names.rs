@@ -985,7 +985,7 @@ impl DateTimeFieldNames {
     #[inline]
     pub unsafe fn of(ret: *mut Maybe_UnicodeString, this: *const Self, isolate: *mut Isolate, code: *const i8) {
         let field = StringToUDateTimePatternField(code);
-        if field as i32 == UDATPG_FIELD_COUNT as i32 {
+        if field == UDATPG_FIELD_COUNT {
             let isolate__ = isolate;
             Isolate::Throw(
                 isolate__,

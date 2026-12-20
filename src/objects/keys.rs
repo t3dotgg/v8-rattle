@@ -243,7 +243,7 @@ impl KeyAccumulator {
         mut key: DirectHandle_Object,
         convert: AddKeyConversion,
     ) -> ExceptionStatus {
-        if (*this).filter_ as i32 == PRIVATE_NAMES_ONLY as i32 {
+        if (*this).filter_ == PRIVATE_NAMES_ONLY {
             if !IsSymbol(key.op_deref()) {
                 return exception_status::kSuccess;
             }
@@ -272,7 +272,7 @@ impl KeyAccumulator {
                 OrderedHashSet::Allocate_Isolate((*this).isolate_, 16, allocation_type::kYoung).ToHandleChecked();
         }
         let mut index: u32 = 0;
-        if convert as i32 == CONVERT_TO_ARRAY_INDEX as i32
+        if convert == CONVERT_TO_ARRAY_INDEX
             && IsString(key.op_deref())
             && String_::AsArrayIndex(
                 Cast_String__Object_DirectHandle(key, SourceLocation::CurrentIfDebug())
@@ -361,7 +361,7 @@ pub unsafe fn FilterProxyKeys(
     filter: PropertyFilter,
     skip_indices: bool,
 ) -> MaybeDirectHandle_FixedArray {
-    if filter as i32 == ALL_PROPERTIES as i32 {
+    if filter == ALL_PROPERTIES {
         // Nothing to do.
         return MaybeDirectHandle_FixedArray::new_FixedArray_DirectHandle_FixedArray(keys);
     }
@@ -811,7 +811,7 @@ impl FastKeyAccumulator {
         // filter to use fast path in cases where we tried to verify all properties
         // are enumerable. However these checks weren't correct and passing the wrong
         // filter led to wrong behaviour.
-        if (*this).filter_ as i32 == ENUMERABLE_STRINGS as i32 {
+        if (*this).filter_ == ENUMERABLE_STRINGS {
             let mut keys = Handle_FixedArray::new();
             if Self::GetKeysFast(this, keys_conversion, is_from_enum_cache).ToHandle_FixedArray(&raw mut keys) {
                 return MaybeHandle_FixedArray::new_FixedArray(keys);
@@ -819,7 +819,7 @@ impl FastKeyAccumulator {
             if Isolate::has_exception((*this).isolate_) {
                 return MaybeHandle_FixedArray::new();
             }
-        } else if (*this).filter_ as i32 == SKIP_STRINGS as i32 && !Self::MayHaveSymbols(this) {
+        } else if (*this).filter_ == SKIP_STRINGS && !Self::MayHaveSymbols(this) {
             return MaybeHandle_FixedArray::new_FixedArray(FactoryBase_Factory::empty_fixed_array(Isolate::factory(
                 (*this).isolate_,
             )
@@ -1242,7 +1242,7 @@ impl KeyAccumulator {
                         rt::same_bytes(entry),
                     ));
                 let mut attributes = DirectHandle_Object::new();
-                if type_ as i32 == Self::kIndexed as i32 {
+                if type_ == Self::kIndexed {
                     let mut number: u32 = 0;
                     rt::check!(
                         Object::ToUint32(element.op_deref(), &raw mut number),
@@ -1299,7 +1299,7 @@ impl KeyAccumulator {
         }
         let mut result = DirectHandle_JSArray::new();
         let mut maybe_result = DirectHandle_JSObjectOrUndefined::new();
-        if type_ as i32 == Self::kIndexed as i32 {
+        if type_ == Self::kIndexed {
             maybe_result = PropertyCallbackArguments::CallIndexedEnumerator(args, (*this).isolate_, interceptor);
         } else {
             maybe_result = PropertyCallbackArguments::CallNamedEnumerator(args, (*this).isolate_, interceptor);
@@ -1326,7 +1326,7 @@ impl KeyAccumulator {
         } else if op_lnot(Self::AddKeys(
             this,
             result,
-            if type_ as i32 == Self::kIndexed as i32 { CONVERT_TO_ARRAY_INDEX } else { DO_NOT_CONVERT },
+            if type_ == Self::kIndexed { CONVERT_TO_ARRAY_INDEX } else { DO_NOT_CONVERT },
         )) {
             return Nothing_bool();
         }
@@ -1338,7 +1338,7 @@ impl KeyAccumulator {
         object: DirectHandle_JSObject,
         type_: KeyAccumulator_IndexedOrNamed,
     ) -> Maybe_bool {
-        if type_ as i32 == Self::kIndexed as i32 {
+        if type_ == Self::kIndexed {
             if !JSObject::HasIndexedInterceptor(object.op_arrow().op_arrow().op_arrow()) {
                 return Just_bool_148(true);
             }
@@ -1346,7 +1346,7 @@ impl KeyAccumulator {
             return Just_bool_148(true);
         }
         let interceptor = DirectHandle_InterceptorInfo::new_Tagged_InterceptorInfo(
-            if type_ as i32 == Self::kIndexed as i32 {
+            if type_ == Self::kIndexed {
                 JSObject::GetIndexedInterceptor(object.op_arrow().op_arrow().op_arrow())
             } else {
                 JSObject::GetNamedInterceptor(object.op_arrow().op_arrow().op_arrow())
@@ -1977,7 +1977,7 @@ pub unsafe fn CollectKeysFromDictionary_NameDictionary(
 
 impl KeyAccumulator {
     pub unsafe fn CollectOwnPropertyNames(this: *mut Self, object: DirectHandle_JSObject) -> Maybe_bool {
-        if (*this).filter_ as i32 == ENUMERABLE_STRINGS as i32 {
+        if (*this).filter_ == ENUMERABLE_STRINGS {
             let mut enum_keys = DirectHandle_FixedArray::new();
             let mut is_from_enum_cache: bool = false;
             if JSReceiver::HasFastProperties(object.op_arrow().op_arrow().op_arrow() as *const JSReceiver) {
@@ -2342,7 +2342,7 @@ impl KeyAccumulator {
         {
             return Nothing_bool();
         }
-        if (*this).filter_ as i32 == PRIVATE_NAMES_ONLY as i32 {
+        if (*this).filter_ == PRIVATE_NAMES_ONLY {
             if op_lnot(CollectKeysFromDictionary_NameDictionary(
                 direct_handle_NameDictionary(
                     JSReceiver::property_dictionary(proxy.op_arrow().op_arrow().op_arrow() as *const JSReceiver),

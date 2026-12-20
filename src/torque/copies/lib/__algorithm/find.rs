@@ -28,7 +28,7 @@ pub unsafe fn __find_generic_const_i8_ptr_ptr_09ec(
     __first: *const *const i8,
     __last: *const *const i8,
     __value: *const string,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *const *const i8 {
     __find_if_const_i8_ptr_ptr_7357(
         __first,
@@ -43,7 +43,7 @@ pub unsafe fn __find_generic_const_i8_ptr_ptr_62c5(
     __first: *const *const i8,
     __last: *const *const i8,
     __value: *const string_view,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *const *const i8 {
     __find_if_const_i8_ptr_ptr_b40b(
         __first,
@@ -58,7 +58,7 @@ pub unsafe fn __find_generic_Type_ptr_ptr_740c(
     __first: *mut *const Type,
     __last: *mut *const Type,
     __value: *const *const Type,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut *const Type {
     __find_if_Type_ptr_ptr_3482(__first, __last, &mut __find_generic_Type_ptr_ptr_740c_Lambda { __value }, __proj)
 }
@@ -105,7 +105,7 @@ pub unsafe fn __find_const_i8_ptr_ptr_44de(
     __first: *const *const i8,
     __last: *const *const i8,
     __value: *const string,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *const *const i8 {
     __find_generic_const_i8_ptr_ptr_09ec(__first, __last, __value, __proj)
 }
@@ -115,7 +115,7 @@ pub unsafe fn __find_const_i8_ptr_ptr_7599(
     __first: *const *const i8,
     __last: *const *const i8,
     __value: *const string_view,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *const *const i8 {
     __find_generic_const_i8_ptr_ptr_62c5(__first, __last, __value, __proj)
 }
@@ -128,8 +128,8 @@ pub unsafe fn __find_const_Type_ptr_af47(
     __value: *const *const Type,
     p4: __identity,
 ) -> *mut *const Type {
-    let mut proj = rt::room!(__identity);
-    __find_generic_Type_ptr_ptr_740c(__first, __last, __value, &raw mut proj)
+    let proj = rt::room!(__identity);
+    __find_generic_Type_ptr_ptr_740c(__first, __last, __value, proj)
 }
 
 // public API
@@ -139,14 +139,14 @@ pub unsafe fn find_const_i8_ptr_ptr_string(
     __last: *const *const i8,
     __value: *const string,
 ) -> *const *const i8 {
-    let mut proj = rt::room!(__identity);
+    let proj = rt::room!(__identity);
     __rewrap_iter_const_i8_ptr_ptr_8184(
         __first,
         __find_const_i8_ptr_ptr_44de(
             __unwrap_iter_const_i8_ptr_ptr_5734(__first),
             __unwrap_iter_const_i8_ptr_ptr_5734(__last),
             __value,
-            &raw mut proj,
+            proj,
         ),
     )
 }
@@ -157,14 +157,14 @@ pub unsafe fn find_const_i8_ptr_ptr_string_view(
     __last: *const *const i8,
     __value: *const string_view,
 ) -> *const *const i8 {
-    let mut proj = rt::room!(__identity);
+    let proj = rt::room!(__identity);
     __rewrap_iter_const_i8_ptr_ptr_8184(
         __first,
         __find_const_i8_ptr_ptr_7599(
             __unwrap_iter_const_i8_ptr_ptr_5734(__first),
             __unwrap_iter_const_i8_ptr_ptr_5734(__last),
             __value,
-            &raw mut proj,
+            proj,
         ),
     )
 }

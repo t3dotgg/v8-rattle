@@ -374,7 +374,7 @@ impl ConcurrentSharedFunctionInfoTest_TestConcurrentSharedFunctionInfo_Test {
         // may have invalidated compilation dependencies (e.g. since the serialized
         // JSFunctionRef no longer matches the actual JSFunction state).
         let status = OptimizedCompilationJob::FinalizeJob(job.op_arrow() as *mut OptimizedCompilationJob, isolate);
-        if status as i32 == CompilationJob::SUCCEEDED as i32 {
+        if status == CompilationJob::SUCCEEDED {
             rt::check!(
                 OptimizedCompilationInfo::has_bytecode_array(TurbofanCompilationJob::compilation_info(job.op_arrow())),
                 V8_Fatal,

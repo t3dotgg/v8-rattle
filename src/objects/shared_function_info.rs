@@ -1055,7 +1055,7 @@ impl SharedFunctionInfo {
     pub unsafe fn DontAdaptArguments(this: *mut Self) {
         if Self::HasBuiltinId(this) {
             let builtin = Self::builtin_id(this);
-            if Builtins::KindOf(builtin) as i32 == Builtins::TFJ as i32 {
+            if Builtins::KindOf(builtin) == Builtins::TFJ {
                 let formal_parameter_count = Builtins::GetStackParameterCount(builtin);
                 // If we have `kDontAdaptArgumentsSentinel` or no arguments, then we are
                 // good. Otherwise this is a mismatch.

@@ -160,23 +160,18 @@ pub unsafe fn ToBinaryStringFullySpecified(
     stringify_exponent: bool,
 ) {
     let mut parts = rt::room!(pair_string_isize);
-    ToExponentAndMantissa(
-        &raw mut parts,
-        value,
-        precision,
-        if one_k as i32 == Counter::kIs1024 as i32 { 1024.0 } else { 1000.0 },
-    );
+    ToExponentAndMantissa(&raw mut parts, value, precision, if one_k == Counter::kIs1024 { 1024.0 } else { 1000.0 });
     let unused_ = rt::guard(&raw mut parts);
     let mantissa: *mut string = get_0_string_isize(&raw mut parts);
     let exponent: *mut isize = get_1_string_isize(&raw mut parts);
     if stringify_exponent {
-        let factor = if one_k as i32 == Counter::kIs1024 as i32 { 10i32 } else { 3i32 } as isize;
+        let factor = if one_k == Counter::kIs1024 { 10i32 } else { 3i32 } as isize;
         StrFormat(
             ret,
             c"%s%s%i".as_ptr(),
             rt::va!(
                 string::c_str(mantissa),
-                if one_k as i32 == Counter::kIs1024 as i32 { c"*2^".as_ptr() } else { c"e".as_ptr() },
+                if one_k == Counter::kIs1024 { c"*2^".as_ptr() } else { c"e".as_ptr() },
                 (*exponent).wrapping_mul(factor) as i32
             ),
         );
@@ -184,7 +179,7 @@ pub unsafe fn ToBinaryStringFullySpecified(
     }
     {
         rt::temp!(t_1, string);
-        ExponentToPrefix(t_1.p(), *exponent, one_k as i32 == Counter::kIs1024 as i32);
+        ExponentToPrefix(t_1.p(), *exponent, one_k == Counter::kIs1024);
         op_add_i8_char_traits_i8_allocator_i8_string_ref(ret, mantissa, t_1.live());
     }
 }
@@ -265,15 +260,12 @@ pub unsafe fn StrSplit(ret: *mut vector_string, str_: *const string, delim: i8) 
 }
 
 #[inline]
-pub unsafe fn StrCatImp(out: *mut ostream) -> *mut ostream { out }
-
-#[inline]
 pub unsafe fn benchmark_StrCatImp_i8_array_ref_ostream_ref_i8_array_ref_27_47c6a(
     out: *mut ostream,
     f: *const [i8; 15],
 ) -> *mut ostream {
     op_shl_char_traits_i8_i8_ptr(out, f as *const i8);
-    StrCatImp(out)
+    out
 }
 
 #[inline]
@@ -282,7 +274,7 @@ pub unsafe fn benchmark_StrCatImp_i8_array_ref_ostream_ref_i8_array_ref_27_56ac2
     f: *const [i8; 26],
 ) -> *mut ostream {
     op_shl_char_traits_i8_i8_ptr(out, f as *const i8);
-    StrCatImp(out)
+    out
 }
 
 #[inline]
@@ -302,7 +294,7 @@ pub unsafe fn benchmark_StrCatImp_i8_array_ref_ostream_ref_i8_array_ref_27_fdebb
     f: *const [i8; 2],
 ) -> *mut ostream {
     op_shl_char_traits_i8_i8_ptr(out, f as *const i8);
-    StrCatImp(out)
+    out
 }
 
 #[inline]
@@ -311,7 +303,7 @@ pub unsafe fn benchmark_StrCatImp_i8_array_ref_ostream_ref_i8_array_ref_27_ab5db
     f: *const [i8; 5],
 ) -> *mut ostream {
     op_shl_char_traits_i8_i8_ptr(out, f as *const i8);
-    StrCatImp(out)
+    out
 }
 
 #[inline]
@@ -331,7 +323,7 @@ pub unsafe fn benchmark_StrCatImp_i8_array_ref_ostream_ref_i8_array_ref_27_c2473
     f: *const [i8; 6],
 ) -> *mut ostream {
     op_shl_char_traits_i8_i8_ptr(out, f as *const i8);
-    StrCatImp(out)
+    out
 }
 
 #[inline]

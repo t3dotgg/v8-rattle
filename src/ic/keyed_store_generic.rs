@@ -655,7 +655,7 @@ impl KeyedStoreGenericAssembler {
         value: TNode_Object,
         update_length: KeyedStoreGenericAssembler_UpdateLength,
     ) {
-        if update_length as i32 != Self::kDontChangeLength as i32 {
+        if update_length != Self::kDontChangeLength {
             let new_length = CodeStubAssembler::SmiTag(
                 &raw mut (*this).base.base,
                 CodeAssembler::Signed(
@@ -689,7 +689,7 @@ impl KeyedStoreGenericAssembler {
         slow: *mut CodeAssemblerLabel,
         update_length: KeyedStoreGenericAssembler_UpdateLength,
     ) {
-        if update_length as i32 != Self::kDontChangeLength as i32 {
+        if update_length != Self::kDontChangeLength {
             // Check if the length property is writable. The fast check is only
             // supported for fast properties.
             CodeAssembler::GotoIf(
@@ -763,7 +763,7 @@ impl KeyedStoreGenericAssembler {
                     CodeAssemblerLabel::kNonDeferred,
                 );
                 let _hole_check_passed = rt::guard(&raw mut hole_check_passed);
-                if update_length as i32 == Self::kDontChangeLength as i32 {
+                if update_length == Self::kDontChangeLength {
                     let element = CodeAssembler_CheckedNode_Object_0::to_TNode_Object_Object(&mut CodeAssembler::Cast(
                         &raw mut (*this).base.base.base_CodeAssembler,
                         CodeAssembler::Load_Node_ptr(
@@ -811,7 +811,7 @@ impl KeyedStoreGenericAssembler {
                 goto_hint::kNone,
             );
             // If we're about to introduce holes, ensure holey elements.
-            if update_length as i32 == Self::kBumpLengthWithGap as i32 {
+            if update_length == Self::kBumpLengthWithGap {
                 Self::TryChangeToHoleyMapMulti(
                     this,
                     receiver,
@@ -855,7 +855,7 @@ impl KeyedStoreGenericAssembler {
                 &raw mut must_transition,
                 goto_hint::kNone,
             );
-            if update_length as i32 == Self::kBumpLengthWithGap as i32 {
+            if update_length == Self::kBumpLengthWithGap {
                 Self::TryChangeToHoleyMap(this, receiver, receiver_map, elements_kind, context, PACKED_ELEMENTS, slow);
             }
             CodeAssembler::Store_Node_ptr(
@@ -967,11 +967,8 @@ impl KeyedStoreGenericAssembler {
             CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut transition_to_double);
             // If we're adding holes at the end, always transition to a holey
             // elements kind, otherwise try to remain packed.
-            let target_kind: ElementsKind = if update_length as i32 == Self::kBumpLengthWithGap as i32 {
-                HOLEY_DOUBLE_ELEMENTS
-            } else {
-                PACKED_DOUBLE_ELEMENTS
-            };
+            let target_kind: ElementsKind =
+                if update_length == Self::kBumpLengthWithGap { HOLEY_DOUBLE_ELEMENTS } else { PACKED_DOUBLE_ELEMENTS };
             Self::TryRewriteElements(
                 this,
                 receiver,
@@ -1016,7 +1013,7 @@ impl KeyedStoreGenericAssembler {
             // If we're adding holes at the end, always transition to a holey
             // elements kind, otherwise try to remain packed.
             let target_kind: ElementsKind =
-                if update_length as i32 == Self::kBumpLengthWithGap as i32 { HOLEY_ELEMENTS } else { PACKED_ELEMENTS };
+                if update_length == Self::kBumpLengthWithGap { HOLEY_ELEMENTS } else { PACKED_ELEMENTS };
             Self::TryRewriteElements(
                 this,
                 receiver,
@@ -1066,7 +1063,7 @@ impl KeyedStoreGenericAssembler {
                 let _hole_check_passed_2 = rt::guard(&raw mut hole_check_passed);
                 // If we know that we're storing beyond the previous array length, we
                 // can skip the hole check (and always assume the hole).
-                if update_length as i32 == Self::kDontChangeLength as i32 {
+                if update_length == Self::kDontChangeLength {
                     let mut found_hole = rt::room!(CodeAssemblerLabel);
                     CodeAssemblerLabel::ctor(
                         &raw mut found_hole,
@@ -1115,7 +1112,7 @@ impl KeyedStoreGenericAssembler {
             double_value =
                 CodeAssembler::Float64SilenceNaN(&raw mut (*this).base.base.base_CodeAssembler, double_value);
             // If we're about to introduce holes, ensure holey elements.
-            if update_length as i32 == Self::kBumpLengthWithGap as i32 {
+            if update_length == Self::kBumpLengthWithGap {
                 Self::TryChangeToHoleyMap(
                     this,
                     receiver,
@@ -1186,7 +1183,7 @@ impl KeyedStoreGenericAssembler {
         // Transition to object elements.
         let native_context = CodeStubAssembler::LoadNativeContext(&raw mut (*this).base.base, context);
         let target_kind: ElementsKind =
-            if update_length as i32 == Self::kBumpLengthWithGap as i32 { HOLEY_ELEMENTS } else { PACKED_ELEMENTS };
+            if update_length == Self::kBumpLengthWithGap { HOLEY_ELEMENTS } else { PACKED_ELEMENTS };
         Self::TryRewriteElements(
             this,
             receiver,
@@ -2096,7 +2093,7 @@ impl KeyedStoreGenericAssembler {
             );
             CodeStubAssembler::CheckForAssociatedProtector(&raw mut (*this).base.base, name, slow);
             let if_not_found: *mut CodeAssemblerLabel =
-                if use_stub_cache as i32 == Self::kUseStubCache as i32 { &raw mut try_stub_cache } else { slow };
+                if use_stub_cache == Self::kUseStubCache { &raw mut try_stub_cache } else { slow };
             let transition_map = Self::FindCandidateStoreICTransitionMapHandler(this, receiver_map, name, if_not_found);
             // Validate the transition handler candidate and apply the transition.
             let mut flags: AccessorAssembler_StoreTransitionMapFlags = AccessorAssembler::kValidateTransitionHandler;
@@ -2503,7 +2500,7 @@ impl KeyedStoreGenericAssembler {
                 ExitPoint::Return(exit_point, AccessorAssembler_StoreICParameters::value(p));
             }
         }
-        if use_stub_cache as i32 == Self::kUseStubCache as i32 {
+        if use_stub_cache == Self::kUseStubCache {
             CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut try_stub_cache);
             // Do megamorphic cache lookup only for Api objects where it definitely
             // pays off.

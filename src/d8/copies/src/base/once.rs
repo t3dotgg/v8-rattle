@@ -16,7 +16,7 @@ pub unsafe fn CallOnce_FunctionCallbackInfo_Value_ptr(
     init_func: Option<unsafe fn(*mut FunctionCallbackInfo_Value)>,
     args: *mut FunctionCallbackInfo_Value,
 ) {
-    if __atomic_base_u8_0::load(&raw const (*once).base.base, memory_order_acquire) as i32 != ONCE_STATE_DONE as i32 {
+    if __atomic_base_u8_0::load(&raw const (*once).base.base, memory_order_acquire) != ONCE_STATE_DONE {
         {
             rt::large_temp!(t_1, __Cr_function_fn_d0930);
             __Cr_function_fn_d0930::__Cr_ctor_Lambda_void_Lambda_647_8bb1e(

@@ -71,7 +71,7 @@ impl SchedulingHelper {
     #[inline]
     pub unsafe fn new(mode: SchedulingMode) -> Self {
         let mut this = Self { mode_: mode, guard_result_: false };
-        if this.mode_ as i32 == SCHEDULE_KERNEL_ONLY as i32 {
+        if this.mode_ == SCHEDULE_KERNEL_ONLY {
             this.guard_result_ = SchedulingGuard::DisableRescheduling();
         }
         this
@@ -79,7 +79,7 @@ impl SchedulingHelper {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        if (*this).mode_ as i32 == SCHEDULE_KERNEL_ONLY as i32 {
+        if (*this).mode_ == SCHEDULE_KERNEL_ONLY {
             SchedulingGuard::EnableRescheduling((*this).guard_result_);
         }
     }

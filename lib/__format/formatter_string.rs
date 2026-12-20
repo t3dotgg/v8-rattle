@@ -80,7 +80,7 @@ impl formatter_const_i8_ptr {
 
     #[inline]
     pub unsafe fn format_format_context(
-        this: *const Self,
+        self,
         __str: *const i8,
         __ctx: *mut format_context,
     ) -> back_insert_iterator___output_buffer_i8 {
@@ -91,8 +91,7 @@ impl formatter_const_i8_ptr {
         // This sounds slower than writing the output directly. However internally
         // the output algorithms have optimizations for "bulk" operations, which
         // makes this faster than a single-pass character-by-character output.
-        let a_1 = string_view::__Cr_new_i8_ptr_1bb49(__str);
-        (*this).base.format_format_context(a_1, __ctx)
+        self.base.format_format_context(string_view::__Cr_new_i8_ptr_1bb49(__str), __ctx)
     }
 }
 

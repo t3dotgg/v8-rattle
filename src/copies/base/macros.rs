@@ -172,12 +172,6 @@ impl Use {
     pub unsafe fn new_void_ptr(p1: *mut *mut rt::c_void) -> Self { Self { _empty: 0 } }
 }
 
-// implicit_cast<A>(x) triggers an implicit cast from {x} to type {A}. This is
-// useful in situations where static_cast<A>(x) would do too much.
-// Only use this for cheap-to-copy types, or use move semantics explicitly.
-#[inline(always)]
-pub unsafe fn implicit_cast_const_i8_ptr(x: *const i8) -> *const i8 { x }
-
 // Return the largest multiple of m which is <= x.
 #[inline]
 pub unsafe fn RoundDown_i32(x: i32, m: isize) -> i32 { x & m.wrapping_neg() as i32 }

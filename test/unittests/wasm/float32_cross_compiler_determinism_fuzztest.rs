@@ -1270,9 +1270,8 @@ impl Float32CrossCompilerDeterminismTest {
         // including the signalling bit.
         // Those tests cannot run in the configurations that pass the input as
         // floating point numbers.
-        let preserve_signalling_nan: bool = Float32::is_nan(&raw const lhs)
-            && !Float32::is_quiet_nan(&raw const lhs)
-            && opcode as i32 == kExprF32CopySign as i32;
+        let preserve_signalling_nan: bool =
+            Float32::is_nan(&raw const lhs) && !Float32::is_quiet_nan(&raw const lhs) && opcode == kExprF32CopySign;
         let has_signalling_nan_and_nan_inputs: bool = Float32::is_nan(&raw const lhs)
             && Float32::is_nan(&raw const rhs)
             && (!Float32::is_quiet_nan(&raw const lhs) || !Float32::is_quiet_nan(&raw const rhs));
@@ -1453,7 +1452,7 @@ impl Float32CrossCompilerDeterminismTest {
         // floating point numbers.
         let preserve_signalling_nan: bool = Float32::is_nan(&raw const input)
             && !Float32::is_quiet_nan(&raw const input)
-            && (opcode as i32 == kExprF32Neg as i32 || opcode as i32 == kExprF32Abs as i32);
+            && (opcode == kExprF32Neg || opcode == kExprF32Abs);
         rt::large!(results, SmallVector_Float32_5);
         SmallVector_Float32_5::ctor(
             results,

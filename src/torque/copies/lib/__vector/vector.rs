@@ -18,7 +18,6 @@ use crate::lib::__iterator::wrap_iter::{
 use crate::lib::__memory::allocator_traits::{
     allocator_traits_allocator_pair_string_string, allocator_traits_allocator_string, allocator_traits_allocator_usize,
 };
-use crate::lib::__memory::pointer_traits::{__to_address_pair_string_string, __to_address_string};
 use crate::lib::__memory::temp_value::__temp_value_string_allocator_string;
 use crate::lib::__split_buffer::{
     __split_buffer_511f, __split_buffer_size_layout_9e88, __split_buffer_size_layout_a64d,
@@ -162,33 +161,6 @@ use crate::src::torque::copies::lib::__memory::allocator_traits::{
     allocator_traits_allocator_unique_ptr_Rule, allocator_traits_allocator_unique_ptr_Symbol,
     allocator_traits_allocator_unique_ptr_Type, allocator_traits_allocator_vector_Declaration_ptr,
     allocator_traits_allocator_vector_string, allocator_traits_d086, allocator_traits_d24b, allocator_traits_faab,
-};
-use crate::src::torque::copies::lib::__memory::pointer_traits::{
-    __Cr___to_address_const_JsonObject_ptr_JsonObject_ptr_ptr_141_590e6,
-    __Cr___to_address_const_Type_ptr_Type_ptr_ptr_141_dcb69, __to_address_19b4, __to_address_Annotation,
-    __to_address_Binding_LocalLabel_ptr, __to_address_BitField, __to_address_BitFieldDeclaration,
-    __to_address_Block_ptr, __to_address_Builtin_ptr, __to_address_ClassFieldExpression,
-    __to_address_ConditionalAnnotation, __to_address_Declarable_ptr, __to_address_Declaration_ptr,
-    __to_address_DefinitionLocation, __to_address_Entry, __to_address_EnumDescription, __to_address_EnumEntry,
-    __to_address_Expression_ptr, __to_address_Field, __to_address_GenericCallable_ptr, __to_address_GenericParameter,
-    __to_address_GenericType_ptr, __to_address_Identifier_ptr, __to_address_Instruction, __to_address_Item,
-    __to_address_JsonValue, __to_address_KytheInlineMetadata, __to_address_LabelAndTypes,
-    __to_address_LabelDeclaration, __to_address_Macro_ptr, __to_address_MatchedInput, __to_address_Method_ptr,
-    __to_address_NameAndExpression, __to_address_NameAndTypeExpression, __to_address_Namespace_ptr,
-    __to_address_ObjectSlotKind, __to_address_Parameter, __to_address_ParseResult, __to_address_RuntimeFunction_ptr,
-    __to_address_Signature, __to_address_SourceId, __to_address_SourcePosition, __to_address_Statement_ptr,
-    __to_address_StructFieldExpression, __to_address_Symbol_ptr, __to_address_TemplateParameter,
-    __to_address_TorqueMessage, __to_address_TryHandler_ptr, __to_address_TypeAlias_ptr, __to_address_TypeChecker,
-    __to_address_TypeConstraint, __to_address_TypeExpression_ptr, __to_address_TypeswitchCase, __to_address_Value_ptr,
-    __to_address_VisitResult, __to_address_const_AggregateType_ptr, __to_address_const_BuiltinPointerType_ptr,
-    __to_address_const_ClassType_ptr, __to_address_const_ExternMacro_ptr, __to_address_const_Item_ptr,
-    __to_address_optional_const_Type_ptr, __to_address_pair_GenericCallable_ptr_string,
-    __to_address_pair_TorqueMacro_ptr_SourceId, __to_address_pair_string_JsonValue,
-    __to_address_unique_ptr_AggregateType, __to_address_unique_ptr_AstNode, __to_address_unique_ptr_Binding_LocalLabel,
-    __to_address_unique_ptr_Binding_LocalValue, __to_address_unique_ptr_BitFieldStructType,
-    __to_address_unique_ptr_Declarable, __to_address_unique_ptr_InstanceTypeTree, __to_address_unique_ptr_Namespace,
-    __to_address_unique_ptr_Rule, __to_address_unique_ptr_Symbol, __to_address_unique_ptr_Type, __to_address_usize,
-    __to_address_vector_Declaration_ptr, __to_address_vector_string,
 };
 use crate::src::torque::copies::lib::__memory::temp_value::{
     __temp_value_8598, __temp_value_Identifier_ptr_f773, __temp_value_const_Type_ptr_db03,
@@ -12277,7 +12249,7 @@ impl vector_const_JsonObject_ptr {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_const_JsonObject_ptr::construct_12bb(
             *__vector_layout_251d::__alloc(&raw mut (*this).__layout_),
-            __Cr___to_address_const_JsonObject_ptr_JsonObject_ptr_ptr_141_590e6(tx.__pos_),
+            tx.__pos_,
             *__args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -12289,7 +12261,7 @@ impl vector_const_JsonObject_ptr {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_const_JsonObject_ptr::construct_c466(
             *__vector_layout_251d::__alloc(&raw mut (*this).__layout_),
-            __Cr___to_address_const_JsonObject_ptr_JsonObject_ptr_ptr_141_590e6(tx.__pos_),
+            tx.__pos_,
             *__args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -12306,7 +12278,7 @@ impl vector_const_AggregateType_ptr {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_3088::construct_77b8(
             *__vector_layout_952e::__alloc(&raw mut (*this).__layout_),
-            __to_address_const_AggregateType_ptr(tx.__pos_),
+            tx.__pos_,
             *__args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -12323,7 +12295,7 @@ impl vector_const_BuiltinPointerType_ptr {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_d086::construct_2f49(
             *__vector_layout_56dd::__alloc(&raw mut (*this).__layout_),
-            __to_address_const_BuiltinPointerType_ptr(tx.__pos_),
+            tx.__pos_,
             *__args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -12337,7 +12309,7 @@ impl vector_const_ClassType_ptr {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_const_ClassType_ptr::construct_afee(
             *__vector_layout_bd6f::__alloc(&raw mut (*this).__layout_),
-            __to_address_const_ClassType_ptr(tx.__pos_),
+            tx.__pos_,
             *__args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -12354,7 +12326,7 @@ impl vector_const_ExternMacro_ptr {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_const_ExternMacro_ptr::construct_d339(
             *__vector_layout_808d::__alloc(&raw mut (*this).__layout_),
-            __to_address_const_ExternMacro_ptr(tx.__pos_),
+            tx.__pos_,
             *__args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -12368,7 +12340,7 @@ impl vector_const_Item_ptr {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_const_Item_ptr::construct_const_Item_ptr_const_Item_ptr_0(
             *__vector_layout_const_Item_ptr_b7bd::__alloc(&raw mut (*this).__layout_),
-            __to_address_const_Item_ptr(tx.__pos_),
+            tx.__pos_,
             *__args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -12380,7 +12352,7 @@ impl vector_const_Item_ptr {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_const_Item_ptr::construct_const_Item_ptr_Item_ptr_ref_0(
             *__vector_layout_const_Item_ptr_b7bd::__alloc(&raw mut (*this).__layout_),
-            __to_address_const_Item_ptr(tx.__pos_),
+            tx.__pos_,
             *__args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -12394,7 +12366,7 @@ impl vector_const_Type_ptr {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_const_Type_ptr::construct_const_Type_ptr_const_Type_ptr_0(
             *__vector_layout_const_Type_ptr_081d::__alloc(&raw mut (*this).__layout_),
-            __Cr___to_address_const_Type_ptr_Type_ptr_ptr_141_dcb69(tx.__pos_),
+            tx.__pos_,
             *__args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -12406,7 +12378,7 @@ impl vector_const_Type_ptr {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_const_Type_ptr::construct_const_Type_ptr_Type_ptr_ref_0(
             *__vector_layout_const_Type_ptr_081d::__alloc(&raw mut (*this).__layout_),
-            __Cr___to_address_const_Type_ptr_Type_ptr_ptr_141_dcb69(tx.__pos_),
+            tx.__pos_,
             *__args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -12423,7 +12395,7 @@ impl vector_optional_const_Type_ptr {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_d24b::construct_b55d(
             *__vector_layout_af7d::__alloc(&raw mut (*this).__layout_),
-            __to_address_optional_const_Type_ptr(tx.__pos_),
+            tx.__pos_,
             *__args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -12443,7 +12415,7 @@ impl vector_pair_string_string {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_pair_string_string::construct_da4b(
             *__vector_layout_3c0c::__Cr___alloc_aef84(&raw mut (*this).__layout_),
-            __to_address_pair_string_string(tx.__pos_),
+            tx.__pos_,
             __args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -12460,7 +12432,7 @@ impl vector_pair_string_JsonValue {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_pair_string_JsonValue::construct_4988(
             *__vector_layout_e20e::__alloc(&raw mut (*this).__layout_),
-            __to_address_pair_string_JsonValue(tx.__pos_),
+            tx.__pos_,
             __args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -12477,7 +12449,7 @@ impl vector_pair_GenericCallable_ptr_string {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_182f::construct_98b0(
             *__vector_layout_9387::__alloc(&raw mut (*this).__layout_),
-            __to_address_pair_GenericCallable_ptr_string(tx.__pos_),
+            tx.__pos_,
             __args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -12495,7 +12467,7 @@ impl vector_c912 {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_2940::construct_6350(
             *__vector_layout_3114::__alloc(&raw mut (*this).__layout_),
-            __to_address_19b4(tx.__pos_),
+            tx.__pos_,
             __args,
             __args_2,
         );
@@ -12510,7 +12482,7 @@ impl vector_pair_TorqueMacro_ptr_SourceId {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_ac68::construct_7fa9(
             *__vector_layout_0be7::__alloc(&raw mut (*this).__layout_),
-            __to_address_pair_TorqueMacro_ptr_SourceId(tx.__pos_),
+            tx.__pos_,
             *__args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -12524,7 +12496,7 @@ impl vector_string {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_string::__Cr_construct_string_0_allocator_string_ref_string_ptr_361_6e5af(
             *__vector_layout_string_allocator_string::__Cr___alloc_a3d42(&raw mut (*this).__layout_),
-            __to_address_string(tx.__pos_),
+            tx.__pos_,
         );
         tx.__pos_ = tx.__pos_.add(1);
     }
@@ -12536,7 +12508,7 @@ impl vector_string {
     ) {
         let mut tx = vector_string__ConstructTransaction::__Cr_new_vector_string_ref_usize_c68d6(this, 1);
         let ___tx = rt::guard(&raw mut tx);
-        allocator_traits_allocator_string::__Cr_construct_string_string_ref_0_allocator_string_ref_string_ptr_string_ref_361_f786d(*__vector_layout_string_allocator_string::__Cr___alloc_a3d42(&raw mut (*this).__layout_), __to_address_string(tx.__pos_), __args);
+        allocator_traits_allocator_string::__Cr_construct_string_string_ref_0_allocator_string_ref_string_ptr_string_ref_361_f786d(*__vector_layout_string_allocator_string::__Cr___alloc_a3d42(&raw mut (*this).__layout_), tx.__pos_, __args);
         tx.__pos_ = tx.__pos_.add(1);
     }
 
@@ -12547,7 +12519,7 @@ impl vector_string {
     ) {
         let mut tx = vector_string__ConstructTransaction::__Cr_new_vector_string_ref_usize_c68d6(this, 1);
         let ___tx = rt::guard(&raw mut tx);
-        allocator_traits_allocator_string::__Cr_construct_string_string_0_allocator_string_ref_string_ptr_string_ref_361_fa6d3(*__vector_layout_string_allocator_string::__Cr___alloc_a3d42(&raw mut (*this).__layout_), __to_address_string(tx.__pos_), __args);
+        allocator_traits_allocator_string::__Cr_construct_string_string_0_allocator_string_ref_string_ptr_string_ref_361_fa6d3(*__vector_layout_string_allocator_string::__Cr___alloc_a3d42(&raw mut (*this).__layout_), tx.__pos_, __args);
         tx.__pos_ = tx.__pos_.add(1);
     }
 
@@ -12558,7 +12530,7 @@ impl vector_string {
     ) {
         let mut tx = vector_string__ConstructTransaction::__Cr_new_vector_string_ref_usize_c68d6(this, 1);
         let ___tx = rt::guard(&raw mut tx);
-        allocator_traits_allocator_string::__Cr_construct_string_string_view_0_allocator_string_ref_string_ptr_string_view_ref_e1184(*__vector_layout_string_allocator_string::__Cr___alloc_a3d42(&raw mut (*this).__layout_), __to_address_string(tx.__pos_), *__args);
+        allocator_traits_allocator_string::__Cr_construct_string_string_view_0_allocator_string_ref_string_ptr_string_view_ref_e1184(*__vector_layout_string_allocator_string::__Cr___alloc_a3d42(&raw mut (*this).__layout_), tx.__pos_, *__args);
         tx.__pos_ = tx.__pos_.add(1);
     }
 }
@@ -12573,7 +12545,7 @@ impl vector_unique_ptr_InstanceTypeTree {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_faab::construct_a640(
             *__vector_layout_cefe::__alloc(&raw mut (*this).__layout_),
-            __to_address_unique_ptr_InstanceTypeTree(tx.__pos_),
+            tx.__pos_,
             __args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -12590,7 +12562,7 @@ impl vector_unique_ptr_AggregateType {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_1fc9::construct_eed5(
             *__vector_layout_aea8::__alloc(&raw mut (*this).__layout_),
-            __to_address_unique_ptr_AggregateType(tx.__pos_),
+            tx.__pos_,
             __args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -12604,7 +12576,7 @@ impl vector_unique_ptr_AstNode {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_unique_ptr_AstNode::construct_4335(
             *__vector_layout_ff80::__alloc(&raw mut (*this).__layout_),
-            __to_address_unique_ptr_AstNode(tx.__pos_),
+            tx.__pos_,
             __args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -12621,7 +12593,7 @@ impl vector_unique_ptr_Binding_LocalLabel {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_65ad::construct_24b4(
             *__vector_layout_dc1c::__alloc(&raw mut (*this).__layout_),
-            __to_address_unique_ptr_Binding_LocalLabel(tx.__pos_),
+            tx.__pos_,
             __args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -12638,7 +12610,7 @@ impl vector_unique_ptr_Binding_LocalValue {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_7751::construct_e24f(
             *__vector_layout_abed::__alloc(&raw mut (*this).__layout_),
-            __to_address_unique_ptr_Binding_LocalValue(tx.__pos_),
+            tx.__pos_,
             __args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -12655,7 +12627,7 @@ impl vector_unique_ptr_BitFieldStructType {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_3b30::construct_ad11(
             *__vector_layout_a736::__alloc(&raw mut (*this).__layout_),
-            __to_address_unique_ptr_BitFieldStructType(tx.__pos_),
+            tx.__pos_,
             __args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -12672,7 +12644,7 @@ impl vector_unique_ptr_Declarable {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_unique_ptr_Declarable::construct_df08(
             *__vector_layout_7e5b::__alloc(&raw mut (*this).__layout_),
-            __to_address_unique_ptr_Declarable(tx.__pos_),
+            tx.__pos_,
             __args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -12689,7 +12661,7 @@ impl vector_unique_ptr_Namespace {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_unique_ptr_Namespace::construct_a16f(
             *__vector_layout_1780::__alloc(&raw mut (*this).__layout_),
-            __to_address_unique_ptr_Namespace(tx.__pos_),
+            tx.__pos_,
             __args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -12703,7 +12675,7 @@ impl vector_unique_ptr_Rule {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_unique_ptr_Rule::construct_unique_ptr_Rule_c4e0(
             *__vector_layout_unique_ptr_Rule_f1fb::__alloc(&raw mut (*this).__layout_),
-            __to_address_unique_ptr_Rule(tx.__pos_),
+            tx.__pos_,
             __args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -12717,7 +12689,7 @@ impl vector_unique_ptr_Symbol {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_unique_ptr_Symbol::construct_5761(
             *__vector_layout_5157::__alloc(&raw mut (*this).__layout_),
-            __to_address_unique_ptr_Symbol(tx.__pos_),
+            tx.__pos_,
             __args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -12731,7 +12703,7 @@ impl vector_unique_ptr_Type {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_unique_ptr_Type::construct_unique_ptr_Type_59b0(
             *__vector_layout_unique_ptr_Type_a47b::__alloc(&raw mut (*this).__layout_),
-            __to_address_unique_ptr_Type(tx.__pos_),
+            tx.__pos_,
             __args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -12745,7 +12717,7 @@ impl vector_vector_string {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_vector_string::construct_vector_string_vector_string_0(
             *__vector_layout_vector_string_789a::__Cr___alloc_68c3c(&raw mut (*this).__layout_),
-            __to_address_vector_string(tx.__pos_),
+            tx.__pos_,
             __args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -12762,7 +12734,7 @@ impl vector_vector_Declaration_ptr {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_vector_Declaration_ptr::construct_07e8(
             *__vector_layout_a7c9::__alloc(&raw mut (*this).__layout_),
-            __to_address_vector_Declaration_ptr(tx.__pos_),
+            tx.__pos_,
             __args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -12777,7 +12749,7 @@ impl vector_usize {
     ) {
         let mut tx = vector_usize__ConstructTransaction::__Cr_new_vector_usize_ref_usize_ba8e4(this, 1);
         let ___tx = rt::guard(&raw mut tx);
-        allocator_traits_allocator_usize::__Cr_construct_usize_usize_ref_0_allocator_usize_ref_usize_ptr_usize_ref_361_6f6eb(*__vector_layout_usize_allocator_usize::__Cr___alloc_2c8c1(&raw mut (*this).__layout_), __to_address_usize(tx.__pos_), *__args);
+        allocator_traits_allocator_usize::__Cr_construct_usize_usize_ref_0_allocator_usize_ref_usize_ptr_usize_ref_361_6f6eb(*__vector_layout_usize_allocator_usize::__Cr___alloc_2c8c1(&raw mut (*this).__layout_), tx.__pos_, *__args);
         tx.__pos_ = tx.__pos_.add(1);
     }
 }
@@ -12789,7 +12761,7 @@ impl vector_Annotation {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_Annotation::construct_Annotation_Annotation_0(
             *__vector_layout_Annotation_allocator_Annotation::__alloc(&raw mut (*this).__layout_),
-            __to_address_Annotation(tx.__pos_),
+            tx.__pos_,
             __args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -12806,7 +12778,7 @@ impl vector_Binding_LocalLabel_ptr {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_Binding_LocalLabel_ptr::construct_9399(
             *__vector_layout_c905::__alloc(&raw mut (*this).__layout_),
-            __to_address_Binding_LocalLabel_ptr(tx.__pos_),
+            tx.__pos_,
             *__args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -12820,7 +12792,7 @@ impl vector_BitField {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_BitField::construct_BitField_BitField_0(
             *__vector_layout_BitField_allocator_BitField::__alloc(&raw mut (*this).__layout_),
-            __to_address_BitField(tx.__pos_),
+            tx.__pos_,
             __args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -12837,7 +12809,7 @@ impl vector_BitFieldDeclaration {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_BitFieldDeclaration::construct_6f6f(
             *__vector_layout_a2f2::__alloc(&raw mut (*this).__layout_),
-            __to_address_BitFieldDeclaration(tx.__pos_),
+            tx.__pos_,
             __args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -12851,7 +12823,7 @@ impl vector_Block_ptr {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_Block_ptr::construct_Block_ptr_Block_ptr_0(
             *__vector_layout_Block_ptr_allocator_Block_ptr::__alloc(&raw mut (*this).__layout_),
-            __to_address_Block_ptr(tx.__pos_),
+            tx.__pos_,
             *__args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -12863,7 +12835,7 @@ impl vector_Block_ptr {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_Block_ptr::construct_Block_ptr_Block_ptr_ref_0(
             *__vector_layout_Block_ptr_allocator_Block_ptr::__alloc(&raw mut (*this).__layout_),
-            __to_address_Block_ptr(tx.__pos_),
+            tx.__pos_,
             *__args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -12877,7 +12849,7 @@ impl vector_Builtin_ptr {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_Builtin_ptr::construct_Builtin_ptr_Builtin_ptr_ref_0(
             *__vector_layout_Builtin_ptr_c74d::__alloc(&raw mut (*this).__layout_),
-            __to_address_Builtin_ptr(tx.__pos_),
+            tx.__pos_,
             *__args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -12894,7 +12866,7 @@ impl vector_ClassFieldExpression {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_ClassFieldExpression::construct_9e27(
             *__vector_layout_cee8::__alloc(&raw mut (*this).__layout_),
-            __to_address_ClassFieldExpression(tx.__pos_),
+            tx.__pos_,
             __args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -12909,7 +12881,7 @@ impl vector_ClassFieldExpression {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_ClassFieldExpression::construct_cf45(
             *__vector_layout_cee8::__alloc(&raw mut (*this).__layout_),
-            __to_address_ClassFieldExpression(tx.__pos_),
+            tx.__pos_,
             __args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -12926,7 +12898,7 @@ impl vector_ConditionalAnnotation {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_ConditionalAnnotation::construct_c359(
             *__vector_layout_f4ac::__alloc(&raw mut (*this).__layout_),
-            __to_address_ConditionalAnnotation(tx.__pos_),
+            tx.__pos_,
             __args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -12940,7 +12912,7 @@ impl vector_Declarable_ptr {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_Declarable_ptr::construct_Declarable_ptr_Declarable_ptr_0(
             *__vector_layout_Declarable_ptr_84af::__alloc(&raw mut (*this).__layout_),
-            __to_address_Declarable_ptr(tx.__pos_),
+            tx.__pos_,
             *__args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -12952,7 +12924,7 @@ impl vector_Declarable_ptr {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_Declarable_ptr::construct_Declarable_ptr_b16b(
             *__vector_layout_Declarable_ptr_84af::__alloc(&raw mut (*this).__layout_),
-            __to_address_Declarable_ptr(tx.__pos_),
+            tx.__pos_,
             *__args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -12966,7 +12938,7 @@ impl vector_Declaration_ptr {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_Declaration_ptr::construct_Declaration_ptr_811c(
             *__vector_layout_Declaration_ptr_888a::__alloc(&raw mut (*this).__layout_),
-            __to_address_Declaration_ptr(tx.__pos_),
+            tx.__pos_,
             *__args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -12978,7 +12950,7 @@ impl vector_Declaration_ptr {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_Declaration_ptr::construct_Declaration_ptr_0381(
             *__vector_layout_Declaration_ptr_888a::__alloc(&raw mut (*this).__layout_),
-            __to_address_Declaration_ptr(tx.__pos_),
+            tx.__pos_,
             *__args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -12992,7 +12964,7 @@ impl vector_DefinitionLocation {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_DefinitionLocation::construct_f6f0(
             *__vector_layout_3f6a::__alloc(&raw mut (*this).__layout_),
-            __to_address_DefinitionLocation(tx.__pos_),
+            tx.__pos_,
             __args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -13006,7 +12978,7 @@ impl vector_EnumDescription {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_EnumDescription::construct_EnumDescription_94f3(
             *__vector_layout_EnumDescription_4920::__alloc(&raw mut (*this).__layout_),
-            __to_address_EnumDescription(tx.__pos_),
+            tx.__pos_,
             __args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -13024,7 +12996,7 @@ impl vector_Entry {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_Entry::construct_Entry_string_string_ref_0(
             *__vector_layout_Entry_allocator_Entry::__alloc(&raw mut (*this).__layout_),
-            __to_address_Entry(tx.__pos_),
+            tx.__pos_,
             __args,
             __args_2,
         );
@@ -13039,7 +13011,7 @@ impl vector_EnumEntry {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_EnumEntry::construct_EnumEntry_EnumEntry_0(
             *__vector_layout_EnumEntry_allocator_EnumEntry::__alloc(&raw mut (*this).__layout_),
-            __to_address_EnumEntry(tx.__pos_),
+            tx.__pos_,
             __args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -13053,7 +13025,7 @@ impl vector_Expression_ptr {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_Expression_ptr::construct_Expression_ptr_Expression_ptr_0(
             *__vector_layout_Expression_ptr_4f0a::__alloc(&raw mut (*this).__layout_),
-            __to_address_Expression_ptr(tx.__pos_),
+            tx.__pos_,
             *__args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -13067,7 +13039,7 @@ impl vector_Field {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_Field::construct_Field_Field_ref_0(
             *__vector_layout_Field_allocator_Field::__alloc(&raw mut (*this).__layout_),
-            __to_address_Field(tx.__pos_),
+            tx.__pos_,
             __args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -13079,7 +13051,7 @@ impl vector_Field {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_Field::construct_Field_Field_0(
             *__vector_layout_Field_allocator_Field::__alloc(&raw mut (*this).__layout_),
-            __to_address_Field(tx.__pos_),
+            tx.__pos_,
             __args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -13096,7 +13068,7 @@ impl vector_GenericCallable_ptr {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_GenericCallable_ptr::construct_5697(
             *__vector_layout_bf04::__alloc(&raw mut (*this).__layout_),
-            __to_address_GenericCallable_ptr(tx.__pos_),
+            tx.__pos_,
             *__args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -13110,7 +13082,7 @@ impl GenericParameters {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_GenericParameter::construct_GenericParameter_be47(
             *__vector_layout_GenericParameter_d0dc::__alloc(&raw mut (*this).__layout_),
-            __to_address_GenericParameter(tx.__pos_),
+            tx.__pos_,
             __args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -13124,7 +13096,7 @@ impl vector_GenericType_ptr {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_GenericType_ptr::construct_GenericType_ptr_977c(
             *__vector_layout_GenericType_ptr_bca7::__alloc(&raw mut (*this).__layout_),
-            __to_address_GenericType_ptr(tx.__pos_),
+            tx.__pos_,
             *__args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -13141,7 +13113,7 @@ impl vector_KytheInlineMetadata {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_KytheInlineMetadata::construct_a497(
             *__vector_layout_52c1::__alloc(&raw mut (*this).__layout_),
-            __to_address_KytheInlineMetadata(tx.__pos_),
+            tx.__pos_,
             __args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -13155,7 +13127,7 @@ impl vector_Identifier_ptr {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_Identifier_ptr::construct_Identifier_ptr_Identifier_ptr_0(
             *__vector_layout_Identifier_ptr_0b73::__alloc(&raw mut (*this).__layout_),
-            __to_address_Identifier_ptr(tx.__pos_),
+            tx.__pos_,
             *__args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -13167,7 +13139,7 @@ impl vector_Identifier_ptr {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_Identifier_ptr::construct_Identifier_ptr_cedb(
             *__vector_layout_Identifier_ptr_0b73::__alloc(&raw mut (*this).__layout_),
-            __to_address_Identifier_ptr(tx.__pos_),
+            tx.__pos_,
             *__args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -13181,7 +13153,7 @@ impl vector_Instruction {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_Instruction::construct_Instruction_Instruction_0(
             *__vector_layout_Instruction_cd50::__alloc(&raw mut (*this).__layout_),
-            __to_address_Instruction(tx.__pos_),
+            tx.__pos_,
             __args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -13195,7 +13167,7 @@ impl vector_Item {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_Item::construct_Item_Item_0(
             *__vector_layout_Item_allocator_Item::__alloc(&raw mut (*this).__layout_),
-            __to_address_Item(tx.__pos_),
+            tx.__pos_,
             __args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -13209,7 +13181,7 @@ impl LabelAndTypesVector {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_LabelAndTypes::construct_LabelAndTypes_LabelAndTypes_0(
             *__vector_layout_LabelAndTypes_b7e7::__alloc(&raw mut (*this).__layout_),
-            __to_address_LabelAndTypes(tx.__pos_),
+            tx.__pos_,
             __args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -13226,7 +13198,7 @@ impl LabelDeclarationVector {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_LabelDeclaration::construct_LabelDeclaration_109a(
             *__vector_layout_LabelDeclaration_7336::__alloc(&raw mut (*this).__layout_),
-            __to_address_LabelDeclaration(tx.__pos_),
+            tx.__pos_,
             __args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -13240,7 +13212,7 @@ impl vector_Macro_ptr {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_Macro_ptr::construct_Macro_ptr_Macro_ptr_ref_0(
             *__vector_layout_Macro_ptr_allocator_Macro_ptr::__alloc(&raw mut (*this).__layout_),
-            __to_address_Macro_ptr(tx.__pos_),
+            tx.__pos_,
             *__args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -13254,7 +13226,7 @@ impl vector_MatchedInput {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_MatchedInput::construct_MatchedInput_MatchedInput_0(
             *__vector_layout_MatchedInput_8f2b::__alloc(&raw mut (*this).__layout_),
-            __to_address_MatchedInput(tx.__pos_),
+            tx.__pos_,
             __args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -13268,7 +13240,7 @@ impl vector_Method_ptr {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_Method_ptr::construct_Method_ptr_Method_ptr_ref_0(
             *__vector_layout_Method_ptr_allocator_Method_ptr::__alloc(&raw mut (*this).__layout_),
-            __to_address_Method_ptr(tx.__pos_),
+            tx.__pos_,
             *__args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -13282,7 +13254,7 @@ impl vector_NameAndExpression {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_NameAndExpression::construct_c260(
             *__vector_layout_496e::__alloc(&raw mut (*this).__layout_),
-            __to_address_NameAndExpression(tx.__pos_),
+            tx.__pos_,
             *__args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -13299,7 +13271,7 @@ impl vector_NameAndTypeExpression {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_NameAndTypeExpression::construct_e3b2(
             *__vector_layout_323d::__alloc(&raw mut (*this).__layout_),
-            __to_address_NameAndTypeExpression(tx.__pos_),
+            tx.__pos_,
             *__args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -13313,7 +13285,7 @@ impl vector_Namespace_ptr {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_Namespace_ptr::construct_Namespace_ptr_2003(
             *__vector_layout_Namespace_ptr_3cd9::__alloc(&raw mut (*this).__layout_),
-            __to_address_Namespace_ptr(tx.__pos_),
+            tx.__pos_,
             *__args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -13327,7 +13299,7 @@ impl vector_ObjectSlotKind {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_ObjectSlotKind::construct_ObjectSlotKind_ObjectSlotKind_0(
             *__vector_layout_ObjectSlotKind_9279::__alloc(&raw mut (*this).__layout_),
-            __to_address_ObjectSlotKind(tx.__pos_),
+            tx.__pos_,
             *__args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -13341,7 +13313,7 @@ impl vector_ParseResult {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_ParseResult::construct_ParseResult_ParseResult_0(
             *__vector_layout_ParseResult_6e89::__alloc(&raw mut (*this).__layout_),
-            __to_address_ParseResult(tx.__pos_),
+            tx.__pos_,
             __args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -13358,7 +13330,7 @@ impl vector_RuntimeFunction_ptr {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_RuntimeFunction_ptr::construct_b58f(
             *__vector_layout_ce57::__alloc(&raw mut (*this).__layout_),
-            __to_address_RuntimeFunction_ptr(tx.__pos_),
+            tx.__pos_,
             *__args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -13372,7 +13344,7 @@ impl vector_Signature {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_Signature::construct_Signature_Signature_ref_0(
             *__vector_layout_Signature_allocator_Signature::__alloc(&raw mut (*this).__layout_),
-            __to_address_Signature(tx.__pos_),
+            tx.__pos_,
             __args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -13384,7 +13356,7 @@ impl vector_Signature {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_Signature::construct_Signature_Signature_0(
             *__vector_layout_Signature_allocator_Signature::__alloc(&raw mut (*this).__layout_),
-            __to_address_Signature(tx.__pos_),
+            tx.__pos_,
             __args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -13398,7 +13370,7 @@ impl vector_SourceId {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_SourceId::construct_SourceId_SourceId_ref_0(
             *__vector_layout_SourceId_allocator_SourceId::__alloc(&raw mut (*this).__layout_),
-            __to_address_SourceId(tx.__pos_),
+            tx.__pos_,
             *__args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -13410,7 +13382,7 @@ impl vector_SourceId {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_SourceId::construct_SourceId_SourceId_0(
             *__vector_layout_SourceId_allocator_SourceId::__alloc(&raw mut (*this).__layout_),
-            __to_address_SourceId(tx.__pos_),
+            tx.__pos_,
             *__args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -13424,7 +13396,7 @@ impl vector_SourcePosition {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_SourcePosition::construct_SourcePosition_3380(
             *__vector_layout_SourcePosition_f78b::__alloc(&raw mut (*this).__layout_),
-            __to_address_SourcePosition(tx.__pos_),
+            tx.__pos_,
             __args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -13438,7 +13410,7 @@ impl vector_Statement_ptr {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_Statement_ptr::construct_Statement_ptr_Statement_ptr_0(
             *__vector_layout_Statement_ptr_6a9b::__alloc(&raw mut (*this).__layout_),
-            __to_address_Statement_ptr(tx.__pos_),
+            tx.__pos_,
             *__args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -13450,7 +13422,7 @@ impl vector_Statement_ptr {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_Statement_ptr::construct_Statement_ptr_e204(
             *__vector_layout_Statement_ptr_6a9b::__alloc(&raw mut (*this).__layout_),
-            __to_address_Statement_ptr(tx.__pos_),
+            tx.__pos_,
             *__args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -13467,7 +13439,7 @@ impl vector_StructFieldExpression {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_StructFieldExpression::construct_a774(
             *__vector_layout_d928::__alloc(&raw mut (*this).__layout_),
-            __to_address_StructFieldExpression(tx.__pos_),
+            tx.__pos_,
             __args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -13481,7 +13453,7 @@ impl vector_Symbol_ptr {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_Symbol_ptr::construct_Symbol_ptr_Symbol_ptr_ref_0(
             *__vector_layout_Symbol_ptr_allocator_Symbol_ptr::__Cr___alloc_4a274(&raw mut (*this).__layout_),
-            __to_address_Symbol_ptr(tx.__pos_),
+            tx.__pos_,
             *__args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -13495,7 +13467,7 @@ impl vector_TorqueMessage {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_TorqueMessage::construct_TorqueMessage_0814(
             *__vector_layout_TorqueMessage_b263::__Cr___alloc_ada66(&raw mut (*this).__layout_),
-            __to_address_TorqueMessage(tx.__pos_),
+            tx.__pos_,
             __args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -13507,7 +13479,7 @@ impl vector_TorqueMessage {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_TorqueMessage::construct_TorqueMessage_TorqueMessage_0(
             *__vector_layout_TorqueMessage_b263::__Cr___alloc_ada66(&raw mut (*this).__layout_),
-            __to_address_TorqueMessage(tx.__pos_),
+            tx.__pos_,
             __args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -13521,7 +13493,7 @@ impl vector_TryHandler_ptr {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_TryHandler_ptr::construct_TryHandler_ptr_TryHandler_ptr_0(
             *__vector_layout_TryHandler_ptr_c719::__alloc(&raw mut (*this).__layout_),
-            __to_address_TryHandler_ptr(tx.__pos_),
+            tx.__pos_,
             *__args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -13533,7 +13505,7 @@ impl vector_TryHandler_ptr {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_TryHandler_ptr::construct_TryHandler_ptr_dc7d(
             *__vector_layout_TryHandler_ptr_c719::__alloc(&raw mut (*this).__layout_),
-            __to_address_TryHandler_ptr(tx.__pos_),
+            tx.__pos_,
             *__args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -13547,7 +13519,7 @@ impl vector_TypeAlias_ptr {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_TypeAlias_ptr::construct_TypeAlias_ptr_9019(
             *__vector_layout_TypeAlias_ptr_5e10::__alloc(&raw mut (*this).__layout_),
-            __to_address_TypeAlias_ptr(tx.__pos_),
+            tx.__pos_,
             *__args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -13561,7 +13533,7 @@ impl vector_TypeChecker {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_TypeChecker::construct_TypeChecker_TypeChecker_0(
             *__vector_layout_TypeChecker_8518::__alloc(&raw mut (*this).__layout_),
-            __to_address_TypeChecker(tx.__pos_),
+            tx.__pos_,
             __args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -13575,7 +13547,7 @@ impl vector_TypeConstraint {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_TypeConstraint::construct_TypeConstraint_TypeConstraint_0(
             *__vector_layout_TypeConstraint_fb73::__alloc(&raw mut (*this).__layout_),
-            __to_address_TypeConstraint(tx.__pos_),
+            tx.__pos_,
             *__args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -13589,7 +13561,7 @@ impl vector_TypeExpression_ptr {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_TypeExpression_ptr::construct_58b3(
             *__vector_layout_619a::__alloc(&raw mut (*this).__layout_),
-            __to_address_TypeExpression_ptr(tx.__pos_),
+            tx.__pos_,
             *__args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -13604,7 +13576,7 @@ impl vector_TypeExpression_ptr {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_TypeExpression_ptr::construct_ae38(
             *__vector_layout_619a::__alloc(&raw mut (*this).__layout_),
-            __to_address_TypeExpression_ptr(tx.__pos_),
+            tx.__pos_,
             *__args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -13618,7 +13590,7 @@ impl vector_TypeswitchCase {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_TypeswitchCase::construct_TypeswitchCase_TypeswitchCase_0(
             *__vector_layout_TypeswitchCase_3a98::__alloc(&raw mut (*this).__layout_),
-            __to_address_TypeswitchCase(tx.__pos_),
+            tx.__pos_,
             __args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -13632,7 +13604,7 @@ impl vector_Value_ptr {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_Value_ptr::construct_Value_ptr_Value_ptr_ref_0(
             *__vector_layout_Value_ptr_allocator_Value_ptr::__alloc(&raw mut (*this).__layout_),
-            __to_address_Value_ptr(tx.__pos_),
+            tx.__pos_,
             *__args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -13644,7 +13616,7 @@ impl vector_VisitResult {
     pub unsafe fn __emplace_back_assume_capacity_VisitResult_ref(this: *mut Self, __args: *const VisitResult) {
         let mut tx = vector_VisitResult__ConstructTransaction::new(this, 1);
         let ___tx = rt::guard(&raw mut tx);
-        allocator_traits_allocator_VisitResult::__Cr_construct_VisitResult_VisitResult_ref_0_allocator_VisitResult_ref_VisitResult_ptr_Visit_afe9c(*__vector_layout_VisitResult_736a::__alloc(&raw mut (*this).__layout_), __to_address_VisitResult(tx.__pos_), __args);
+        allocator_traits_allocator_VisitResult::__Cr_construct_VisitResult_VisitResult_ref_0_allocator_VisitResult_ref_VisitResult_ptr_Visit_afe9c(*__vector_layout_VisitResult_736a::__alloc(&raw mut (*this).__layout_), tx.__pos_, __args);
         tx.__pos_ = tx.__pos_.add(1);
     }
 
@@ -13654,7 +13626,7 @@ impl vector_VisitResult {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_VisitResult::construct_VisitResult_VisitResult_0(
             *__vector_layout_VisitResult_736a::__alloc(&raw mut (*this).__layout_),
-            __to_address_VisitResult(tx.__pos_),
+            tx.__pos_,
             __args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -13673,7 +13645,7 @@ impl vector_Parameter {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_Parameter::construct_Parameter_string_string_string_0(
             *__vector_layout_Parameter_allocator_Parameter::__alloc(&raw mut (*this).__layout_),
-            __to_address_Parameter(tx.__pos_),
+            tx.__pos_,
             __args,
             __args_2,
             __args_3,
@@ -13689,7 +13661,7 @@ impl JsonArray {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_JsonValue::construct_JsonValue_JsonValue_0(
             *__vector_layout_JsonValue_allocator_JsonValue::__alloc(&raw mut (*this).__layout_),
-            __to_address_JsonValue(tx.__pos_),
+            tx.__pos_,
             __args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -19539,7 +19511,7 @@ impl vector_pair_string_JsonValue {
             soon_to_be_end = soon_to_be_end.sub(1);
             allocator_traits_allocator_pair_string_JsonValue::destroy_pair_string_JsonValue_0(
                 *__vector_layout_e20e::__alloc(&raw mut (*this).__layout_),
-                __to_address_pair_string_JsonValue(soon_to_be_end),
+                soon_to_be_end,
             );
         }
         __vector_layout_e20e::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
@@ -19554,7 +19526,7 @@ impl vector_pair_GenericCallable_ptr_string {
             soon_to_be_end = soon_to_be_end.sub(1);
             allocator_traits_182f::destroy_b410(
                 *__vector_layout_9387::__alloc(&raw mut (*this).__layout_),
-                __to_address_pair_GenericCallable_ptr_string(soon_to_be_end),
+                soon_to_be_end,
             );
         }
         __vector_layout_9387::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
@@ -19587,7 +19559,7 @@ impl vector_unique_ptr_InstanceTypeTree {
             soon_to_be_end = soon_to_be_end.sub(1);
             allocator_traits_faab::destroy_unique_ptr_InstanceTypeTree_0(
                 *__vector_layout_cefe::__alloc(&raw mut (*this).__layout_),
-                __to_address_unique_ptr_InstanceTypeTree(soon_to_be_end),
+                soon_to_be_end,
             );
         }
         __vector_layout_cefe::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
@@ -19602,7 +19574,7 @@ impl vector_unique_ptr_AggregateType {
             soon_to_be_end = soon_to_be_end.sub(1);
             allocator_traits_1fc9::destroy_unique_ptr_AggregateType_0(
                 *__vector_layout_aea8::__alloc(&raw mut (*this).__layout_),
-                __to_address_unique_ptr_AggregateType(soon_to_be_end),
+                soon_to_be_end,
             );
         }
         __vector_layout_aea8::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
@@ -19617,7 +19589,7 @@ impl vector_unique_ptr_AstNode {
             soon_to_be_end = soon_to_be_end.sub(1);
             allocator_traits_allocator_unique_ptr_AstNode::destroy_unique_ptr_AstNode_0(
                 *__vector_layout_ff80::__alloc(&raw mut (*this).__layout_),
-                __to_address_unique_ptr_AstNode(soon_to_be_end),
+                soon_to_be_end,
             );
         }
         __vector_layout_ff80::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
@@ -19632,7 +19604,7 @@ impl vector_unique_ptr_Binding_LocalLabel {
             soon_to_be_end = soon_to_be_end.sub(1);
             allocator_traits_65ad::destroy_unique_ptr_Binding_LocalLabel_0(
                 *__vector_layout_dc1c::__alloc(&raw mut (*this).__layout_),
-                __to_address_unique_ptr_Binding_LocalLabel(soon_to_be_end),
+                soon_to_be_end,
             );
         }
         __vector_layout_dc1c::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
@@ -19647,7 +19619,7 @@ impl vector_unique_ptr_Binding_LocalValue {
             soon_to_be_end = soon_to_be_end.sub(1);
             allocator_traits_7751::destroy_unique_ptr_Binding_LocalValue_0(
                 *__vector_layout_abed::__alloc(&raw mut (*this).__layout_),
-                __to_address_unique_ptr_Binding_LocalValue(soon_to_be_end),
+                soon_to_be_end,
             );
         }
         __vector_layout_abed::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
@@ -19662,7 +19634,7 @@ impl vector_unique_ptr_BitFieldStructType {
             soon_to_be_end = soon_to_be_end.sub(1);
             allocator_traits_3b30::destroy_unique_ptr_BitFieldStructType_0(
                 *__vector_layout_a736::__alloc(&raw mut (*this).__layout_),
-                __to_address_unique_ptr_BitFieldStructType(soon_to_be_end),
+                soon_to_be_end,
             );
         }
         __vector_layout_a736::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
@@ -19677,7 +19649,7 @@ impl vector_unique_ptr_Declarable {
             soon_to_be_end = soon_to_be_end.sub(1);
             allocator_traits_allocator_unique_ptr_Declarable::destroy_unique_ptr_Declarable_0(
                 *__vector_layout_7e5b::__alloc(&raw mut (*this).__layout_),
-                __to_address_unique_ptr_Declarable(soon_to_be_end),
+                soon_to_be_end,
             );
         }
         __vector_layout_7e5b::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
@@ -19692,7 +19664,7 @@ impl vector_unique_ptr_Namespace {
             soon_to_be_end = soon_to_be_end.sub(1);
             allocator_traits_allocator_unique_ptr_Namespace::destroy_unique_ptr_Namespace_0(
                 *__vector_layout_1780::__alloc(&raw mut (*this).__layout_),
-                __to_address_unique_ptr_Namespace(soon_to_be_end),
+                soon_to_be_end,
             );
         }
         __vector_layout_1780::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
@@ -19707,7 +19679,7 @@ impl vector_unique_ptr_Rule {
             soon_to_be_end = soon_to_be_end.sub(1);
             allocator_traits_allocator_unique_ptr_Rule::destroy_unique_ptr_Rule_0(
                 *__vector_layout_unique_ptr_Rule_f1fb::__alloc(&raw mut (*this).__layout_),
-                __to_address_unique_ptr_Rule(soon_to_be_end),
+                soon_to_be_end,
             );
         }
         __vector_layout_unique_ptr_Rule_f1fb::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
@@ -19722,7 +19694,7 @@ impl vector_unique_ptr_Symbol {
             soon_to_be_end = soon_to_be_end.sub(1);
             allocator_traits_allocator_unique_ptr_Symbol::destroy_unique_ptr_Symbol_0(
                 *__vector_layout_5157::__alloc(&raw mut (*this).__layout_),
-                __to_address_unique_ptr_Symbol(soon_to_be_end),
+                soon_to_be_end,
             );
         }
         __vector_layout_5157::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
@@ -19737,7 +19709,7 @@ impl vector_unique_ptr_Type {
             soon_to_be_end = soon_to_be_end.sub(1);
             allocator_traits_allocator_unique_ptr_Type::destroy_unique_ptr_Type_0(
                 *__vector_layout_unique_ptr_Type_a47b::__alloc(&raw mut (*this).__layout_),
-                __to_address_unique_ptr_Type(soon_to_be_end),
+                soon_to_be_end,
             );
         }
         __vector_layout_unique_ptr_Type_a47b::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
@@ -19752,7 +19724,7 @@ impl vector_vector_string {
             soon_to_be_end = soon_to_be_end.sub(1);
             allocator_traits_allocator_vector_string::destroy_vector_string_0(
                 *__vector_layout_vector_string_789a::__Cr___alloc_68c3c(&raw mut (*this).__layout_),
-                __to_address_vector_string(soon_to_be_end),
+                soon_to_be_end,
             );
         }
         __vector_layout_vector_string_789a::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
@@ -19767,7 +19739,7 @@ impl vector_vector_Declaration_ptr {
             soon_to_be_end = soon_to_be_end.sub(1);
             allocator_traits_allocator_vector_Declaration_ptr::destroy_vector_Declaration_ptr_0(
                 *__vector_layout_a7c9::__alloc(&raw mut (*this).__layout_),
-                __to_address_vector_Declaration_ptr(soon_to_be_end),
+                soon_to_be_end,
             );
         }
         __vector_layout_a7c9::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
@@ -19782,7 +19754,7 @@ impl vector_Annotation {
             soon_to_be_end = soon_to_be_end.sub(1);
             allocator_traits_allocator_Annotation::destroy_Annotation_0(
                 *__vector_layout_Annotation_allocator_Annotation::__alloc(&raw mut (*this).__layout_),
-                __to_address_Annotation(soon_to_be_end),
+                soon_to_be_end,
             );
         }
         __vector_layout_Annotation_allocator_Annotation::__set_bound_using_pointer(
@@ -19809,7 +19781,7 @@ impl vector_BitField {
             soon_to_be_end = soon_to_be_end.sub(1);
             allocator_traits_allocator_BitField::destroy_BitField_0(
                 *__vector_layout_BitField_allocator_BitField::__alloc(&raw mut (*this).__layout_),
-                __to_address_BitField(soon_to_be_end),
+                soon_to_be_end,
             );
         }
         __vector_layout_BitField_allocator_BitField::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
@@ -19854,7 +19826,7 @@ impl vector_ClassFieldExpression {
             soon_to_be_end = soon_to_be_end.sub(1);
             allocator_traits_allocator_ClassFieldExpression::destroy_ClassFieldExpression_0(
                 *__vector_layout_cee8::__alloc(&raw mut (*this).__layout_),
-                __to_address_ClassFieldExpression(soon_to_be_end),
+                soon_to_be_end,
             );
         }
         __vector_layout_cee8::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
@@ -19869,7 +19841,7 @@ impl vector_ConditionalAnnotation {
             soon_to_be_end = soon_to_be_end.sub(1);
             allocator_traits_allocator_ConditionalAnnotation::destroy_ConditionalAnnotation_0(
                 *__vector_layout_f4ac::__alloc(&raw mut (*this).__layout_),
-                __to_address_ConditionalAnnotation(soon_to_be_end),
+                soon_to_be_end,
             );
         }
         __vector_layout_f4ac::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
@@ -19911,7 +19883,7 @@ impl vector_EnumDescription {
             soon_to_be_end = soon_to_be_end.sub(1);
             allocator_traits_allocator_EnumDescription::destroy_EnumDescription_0(
                 *__vector_layout_EnumDescription_4920::__alloc(&raw mut (*this).__layout_),
-                __to_address_EnumDescription(soon_to_be_end),
+                soon_to_be_end,
             );
         }
         __vector_layout_EnumDescription_4920::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
@@ -19926,7 +19898,7 @@ impl vector_Entry {
             soon_to_be_end = soon_to_be_end.sub(1);
             allocator_traits_allocator_Entry::destroy_Entry_0(
                 *__vector_layout_Entry_allocator_Entry::__alloc(&raw mut (*this).__layout_),
-                __to_address_Entry(soon_to_be_end),
+                soon_to_be_end,
             );
         }
         __vector_layout_Entry_allocator_Entry::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
@@ -19941,7 +19913,7 @@ impl vector_EnumEntry {
             soon_to_be_end = soon_to_be_end.sub(1);
             allocator_traits_allocator_EnumEntry::destroy_EnumEntry_0(
                 *__vector_layout_EnumEntry_allocator_EnumEntry::__alloc(&raw mut (*this).__layout_),
-                __to_address_EnumEntry(soon_to_be_end),
+                soon_to_be_end,
             );
         }
         __vector_layout_EnumEntry_allocator_EnumEntry::__set_bound_using_pointer(
@@ -19968,7 +19940,7 @@ impl vector_Field {
             soon_to_be_end = soon_to_be_end.sub(1);
             allocator_traits_allocator_Field::destroy_Field_0(
                 *__vector_layout_Field_allocator_Field::__alloc(&raw mut (*this).__layout_),
-                __to_address_Field(soon_to_be_end),
+                soon_to_be_end,
             );
         }
         __vector_layout_Field_allocator_Field::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
@@ -20010,7 +19982,7 @@ impl vector_KytheInlineMetadata {
             soon_to_be_end = soon_to_be_end.sub(1);
             allocator_traits_allocator_KytheInlineMetadata::destroy_KytheInlineMetadata_0(
                 *__vector_layout_52c1::__alloc(&raw mut (*this).__layout_),
-                __to_address_KytheInlineMetadata(soon_to_be_end),
+                soon_to_be_end,
             );
         }
         __vector_layout_52c1::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
@@ -20034,7 +20006,7 @@ impl vector_Instruction {
             soon_to_be_end = soon_to_be_end.sub(1);
             allocator_traits_allocator_Instruction::destroy_Instruction_0(
                 *__vector_layout_Instruction_cd50::__alloc(&raw mut (*this).__layout_),
-                __to_address_Instruction(soon_to_be_end),
+                soon_to_be_end,
             );
         }
         __vector_layout_Instruction_cd50::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
@@ -20058,7 +20030,7 @@ impl LabelAndTypesVector {
             soon_to_be_end = soon_to_be_end.sub(1);
             allocator_traits_allocator_LabelAndTypes::destroy_LabelAndTypes_0(
                 *__vector_layout_LabelAndTypes_b7e7::__alloc(&raw mut (*this).__layout_),
-                __to_address_LabelAndTypes(soon_to_be_end),
+                soon_to_be_end,
             );
         }
         __vector_layout_LabelAndTypes_b7e7::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
@@ -20073,7 +20045,7 @@ impl LabelDeclarationVector {
             soon_to_be_end = soon_to_be_end.sub(1);
             allocator_traits_allocator_LabelDeclaration::destroy_LabelDeclaration_0(
                 *__vector_layout_LabelDeclaration_7336::__alloc(&raw mut (*this).__layout_),
-                __to_address_LabelDeclaration(soon_to_be_end),
+                soon_to_be_end,
             );
         }
         __vector_layout_LabelDeclaration_7336::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
@@ -20157,7 +20129,7 @@ impl vector_ParseResult {
             soon_to_be_end = soon_to_be_end.sub(1);
             allocator_traits_allocator_ParseResult::destroy_ParseResult_0(
                 *__vector_layout_ParseResult_6e89::__alloc(&raw mut (*this).__layout_),
-                __to_address_ParseResult(soon_to_be_end),
+                soon_to_be_end,
             );
         }
         __vector_layout_ParseResult_6e89::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
@@ -20181,7 +20153,7 @@ impl vector_Signature {
             soon_to_be_end = soon_to_be_end.sub(1);
             allocator_traits_allocator_Signature::destroy_Signature_0(
                 *__vector_layout_Signature_allocator_Signature::__alloc(&raw mut (*this).__layout_),
-                __to_address_Signature(soon_to_be_end),
+                soon_to_be_end,
             );
         }
         __vector_layout_Signature_allocator_Signature::__set_bound_using_pointer(
@@ -20246,7 +20218,7 @@ impl vector_TorqueMessage {
         let mut soon_to_be_end = __vector_layout_TorqueMessage_b263::__Cr___end_ptr_740b6(&raw mut (*this).__layout_);
         while __new_last != soon_to_be_end {
             soon_to_be_end = soon_to_be_end.sub(1);
-            allocator_traits_allocator_TorqueMessage::__Cr_destroy_TorqueMessage_0_allocator_TorqueMessage_ref_TorqueMessage_ptr_3_a48e4(*__vector_layout_TorqueMessage_b263::__Cr___alloc_ada66(&raw mut (*this).__layout_), __to_address_TorqueMessage(soon_to_be_end));
+            allocator_traits_allocator_TorqueMessage::__Cr_destroy_TorqueMessage_0_allocator_TorqueMessage_ref_TorqueMessage_ptr_3_a48e4(*__vector_layout_TorqueMessage_b263::__Cr___alloc_ada66(&raw mut (*this).__layout_), soon_to_be_end);
         }
         __vector_layout_TorqueMessage_b263::__Cr___set_bound_using_pointer_TorqueMessage_ptr_c11b7(
             &raw mut (*this).__layout_,
@@ -20281,7 +20253,7 @@ impl vector_TypeChecker {
             soon_to_be_end = soon_to_be_end.sub(1);
             allocator_traits_allocator_TypeChecker::destroy_TypeChecker_0(
                 *__vector_layout_TypeChecker_8518::__alloc(&raw mut (*this).__layout_),
-                __to_address_TypeChecker(soon_to_be_end),
+                soon_to_be_end,
             );
         }
         __vector_layout_TypeChecker_8518::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
@@ -20335,7 +20307,7 @@ impl vector_VisitResult {
             soon_to_be_end = soon_to_be_end.sub(1);
             allocator_traits_allocator_VisitResult::destroy_VisitResult_0(
                 *__vector_layout_VisitResult_736a::__alloc(&raw mut (*this).__layout_),
-                __to_address_VisitResult(soon_to_be_end),
+                soon_to_be_end,
             );
         }
         __vector_layout_VisitResult_736a::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
@@ -20350,7 +20322,7 @@ impl vector_Parameter {
             soon_to_be_end = soon_to_be_end.sub(1);
             allocator_traits_allocator_Parameter::destroy_Parameter_0(
                 *__vector_layout_Parameter_allocator_Parameter::__alloc(&raw mut (*this).__layout_),
-                __to_address_Parameter(soon_to_be_end),
+                soon_to_be_end,
             );
         }
         __vector_layout_Parameter_allocator_Parameter::__set_bound_using_pointer(
@@ -20368,7 +20340,7 @@ impl vector_TemplateParameter {
             soon_to_be_end = soon_to_be_end.sub(1);
             allocator_traits_allocator_TemplateParameter::destroy_TemplateParameter_0(
                 *__vector_layout_a871::__alloc(&raw mut (*this).__layout_),
-                __to_address_TemplateParameter(soon_to_be_end),
+                soon_to_be_end,
             );
         }
         __vector_layout_a871::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
@@ -20383,7 +20355,7 @@ impl JsonArray {
             soon_to_be_end = soon_to_be_end.sub(1);
             allocator_traits_allocator_JsonValue::destroy_JsonValue_0(
                 *__vector_layout_JsonValue_allocator_JsonValue::__alloc(&raw mut (*this).__layout_),
-                __to_address_JsonValue(soon_to_be_end),
+                soon_to_be_end,
             );
         }
         __vector_layout_JsonValue_allocator_JsonValue::__set_bound_using_pointer(
@@ -23716,7 +23688,7 @@ impl vector_const_Type_ptr {
         while pos as *const *const Type != new_end {
             allocator_traits_allocator_const_Type_ptr::construct_const_Type_ptr_0(
                 *__vector_layout_const_Type_ptr_081d::__alloc(&raw mut (*this).__layout_),
-                __Cr___to_address_const_Type_ptr_Type_ptr_ptr_141_dcb69(pos),
+                pos,
             );
             pos = pos.add(1);
             tx.__pos_ = pos;
@@ -23734,7 +23706,7 @@ impl vector_optional_const_Type_ptr {
         while pos as *const optional_const_Type_ptr != new_end {
             allocator_traits_d24b::construct_optional_const_Type_ptr_0(
                 *__vector_layout_af7d::__alloc(&raw mut (*this).__layout_),
-                __to_address_optional_const_Type_ptr(pos),
+                pos,
             );
             pos = pos.add(1);
             tx.__pos_ = pos;
@@ -23752,7 +23724,7 @@ impl vector_string {
         while pos as *const string != new_end {
             allocator_traits_allocator_string::__Cr_construct_string_0_allocator_string_ref_string_ptr_361_6e5af(
                 *__vector_layout_string_allocator_string::__Cr___alloc_a3d42(&raw mut (*this).__layout_),
-                __to_address_string(pos),
+                pos,
             );
             pos = pos.add(1);
             tx.__pos_ = pos;
@@ -23770,7 +23742,7 @@ impl vector_DefinitionLocation {
         while pos as *const DefinitionLocation != new_end {
             allocator_traits_allocator_DefinitionLocation::construct_DefinitionLocation_0(
                 *__vector_layout_3f6a::__alloc(&raw mut (*this).__layout_),
-                __to_address_DefinitionLocation(pos),
+                pos,
             );
             pos = pos.add(1);
             tx.__pos_ = pos;
@@ -23792,7 +23764,7 @@ impl vector_usize {
         let new_end = tx.__new_end_;
         let mut pos = tx.__pos_;
         while pos as *const usize != new_end {
-            allocator_traits_allocator_usize::__Cr_construct_usize_usize_ref_0_allocator_usize_ref_usize_ptr_usize_ref_361_6f6eb(*__vector_layout_usize_allocator_usize::__Cr___alloc_2c8c1(&raw mut (*this).__layout_), __to_address_usize(pos), *__x);
+            allocator_traits_allocator_usize::__Cr_construct_usize_usize_ref_0_allocator_usize_ref_usize_ptr_usize_ref_361_6f6eb(*__vector_layout_usize_allocator_usize::__Cr___alloc_2c8c1(&raw mut (*this).__layout_), pos, *__x);
             pos = pos.add(1);
             tx.__pos_ = pos;
         }
@@ -23809,7 +23781,7 @@ impl vector_SourcePosition {
         while pos as *const SourcePosition != new_end {
             allocator_traits_allocator_SourcePosition::construct_SourcePosition_3380(
                 *__vector_layout_SourcePosition_f78b::__alloc(&raw mut (*this).__layout_),
-                __to_address_SourcePosition(pos),
+                pos,
                 __x,
             );
             pos = pos.add(1);
@@ -25576,7 +25548,7 @@ impl vector_const_JsonObject_ptr {
     #[inline]
     pub unsafe fn __emplace_back_slow_path_const_JsonObject_ptr(
         this: *mut Self,
-        __args: *mut *const JsonObject,
+        __args: *const JsonObject,
     ) -> *mut *const JsonObject {
         let mut v = rt::room!(__split_buffer_d41d);
         __split_buffer_d41d::ctor(
@@ -25590,8 +25562,8 @@ impl vector_const_JsonObject_ptr {
         let mut end = __split_buffer_size_layout_465a::end(&raw mut v.base);
         allocator_traits_allocator_const_JsonObject_ptr::construct_12bb(
             *__vector_layout_251d::__alloc(&raw mut (*this).__layout_),
-            __Cr___to_address_const_JsonObject_ptr_JsonObject_ptr_ptr_141_590e6(end),
-            *__args,
+            end,
+            __args,
         );
         end = end.add(1);
         __split_buffer_size_layout_465a::__set_sentinel(&raw mut v.base, end);
@@ -25604,7 +25576,7 @@ impl vector_const_AggregateType_ptr {
     #[inline]
     pub unsafe fn __emplace_back_slow_path_AggregateType_ptr_ref(
         this: *mut Self,
-        __args: *const *const AggregateType,
+        __args: *const AggregateType,
     ) -> *mut *const AggregateType {
         let mut v = rt::room!(__split_buffer_27db);
         __split_buffer_27db::ctor(
@@ -25616,11 +25588,7 @@ impl vector_const_AggregateType_ptr {
         let ___v = rt::guard(&raw mut v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_3733::end(&raw mut v.base);
-        allocator_traits_3088::construct_77b8(
-            *__vector_layout_952e::__alloc(&raw mut (*this).__layout_),
-            __to_address_const_AggregateType_ptr(end),
-            *__args,
-        );
+        allocator_traits_3088::construct_77b8(*__vector_layout_952e::__alloc(&raw mut (*this).__layout_), end, __args);
         end = end.add(1);
         __split_buffer_size_layout_3733::__set_sentinel(&raw mut v.base, end);
         __vector_layout_952e::__relocate(&raw mut (*this).__layout_, &raw mut v);
@@ -25632,7 +25600,7 @@ impl vector_const_BuiltinPointerType_ptr {
     #[inline]
     pub unsafe fn __emplace_back_slow_path_BuiltinPointerType_ptr_ref(
         this: *mut Self,
-        __args: *const *const BuiltinPointerType,
+        __args: *const BuiltinPointerType,
     ) -> *mut *const BuiltinPointerType {
         let mut v = rt::room!(__split_buffer_b98a);
         __split_buffer_b98a::ctor(
@@ -25644,11 +25612,7 @@ impl vector_const_BuiltinPointerType_ptr {
         let ___v = rt::guard(&raw mut v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_81de::end(&raw mut v.base);
-        allocator_traits_d086::construct_2f49(
-            *__vector_layout_56dd::__alloc(&raw mut (*this).__layout_),
-            __to_address_const_BuiltinPointerType_ptr(end),
-            *__args,
-        );
+        allocator_traits_d086::construct_2f49(*__vector_layout_56dd::__alloc(&raw mut (*this).__layout_), end, __args);
         end = end.add(1);
         __split_buffer_size_layout_81de::__set_sentinel(&raw mut v.base, end);
         __vector_layout_56dd::__relocate(&raw mut (*this).__layout_, &raw mut v);
@@ -25660,7 +25624,7 @@ impl vector_const_ClassType_ptr {
     #[inline]
     pub unsafe fn __emplace_back_slow_path_ClassType_ptr_ref(
         this: *mut Self,
-        __args: *const *const ClassType,
+        __args: *const ClassType,
     ) -> *mut *const ClassType {
         let mut v = rt::room!(__split_buffer_f366);
         __split_buffer_f366::ctor(
@@ -25674,8 +25638,8 @@ impl vector_const_ClassType_ptr {
         let mut end = __split_buffer_size_layout_78c4::end(&raw mut v.base);
         allocator_traits_allocator_const_ClassType_ptr::construct_afee(
             *__vector_layout_bd6f::__alloc(&raw mut (*this).__layout_),
-            __to_address_const_ClassType_ptr(end),
-            *__args,
+            end,
+            __args,
         );
         end = end.add(1);
         __split_buffer_size_layout_78c4::__set_sentinel(&raw mut v.base, end);
@@ -25688,7 +25652,7 @@ impl vector_const_ExternMacro_ptr {
     #[inline]
     pub unsafe fn __emplace_back_slow_path_ExternMacro_ptr_ref(
         this: *mut Self,
-        __args: *const *const ExternMacro,
+        __args: *const ExternMacro,
     ) -> *mut *const ExternMacro {
         let mut v = rt::room!(__split_buffer_8d80);
         __split_buffer_8d80::ctor(
@@ -25702,8 +25666,8 @@ impl vector_const_ExternMacro_ptr {
         let mut end = __split_buffer_size_layout_269e::end(&raw mut v.base);
         allocator_traits_allocator_const_ExternMacro_ptr::construct_d339(
             *__vector_layout_808d::__alloc(&raw mut (*this).__layout_),
-            __to_address_const_ExternMacro_ptr(end),
-            *__args,
+            end,
+            __args,
         );
         end = end.add(1);
         __split_buffer_size_layout_269e::__set_sentinel(&raw mut v.base, end);
@@ -25714,10 +25678,7 @@ impl vector_const_ExternMacro_ptr {
 
 impl vector_const_Item_ptr {
     #[inline]
-    pub unsafe fn __emplace_back_slow_path_const_Item_ptr(
-        this: *mut Self,
-        __args: *mut *const Item,
-    ) -> *mut *const Item {
+    pub unsafe fn __emplace_back_slow_path_const_Item_ptr(this: *mut Self, __args: *const Item) -> *mut *const Item {
         let mut v = rt::room!(__split_buffer_const_Item_ptr_caea);
         __split_buffer_const_Item_ptr_caea::ctor(
             &raw mut v,
@@ -25730,8 +25691,8 @@ impl vector_const_Item_ptr {
         let mut end = __split_buffer_size_layout_84e5::end(&raw mut v.base);
         allocator_traits_allocator_const_Item_ptr::construct_const_Item_ptr_const_Item_ptr_0(
             *__vector_layout_const_Item_ptr_b7bd::__alloc(&raw mut (*this).__layout_),
-            __to_address_const_Item_ptr(end),
-            *__args,
+            end,
+            __args,
         );
         end = end.add(1);
         __split_buffer_size_layout_84e5::__set_sentinel(&raw mut v.base, end);
@@ -25740,10 +25701,7 @@ impl vector_const_Item_ptr {
     }
 
     #[inline]
-    pub unsafe fn __emplace_back_slow_path_Item_ptr_ref(
-        this: *mut Self,
-        __args: *const *const Item,
-    ) -> *mut *const Item {
+    pub unsafe fn __emplace_back_slow_path_Item_ptr_ref(this: *mut Self, __args: *const Item) -> *mut *const Item {
         let mut v = rt::room!(__split_buffer_const_Item_ptr_caea);
         __split_buffer_const_Item_ptr_caea::ctor(
             &raw mut v,
@@ -25756,8 +25714,8 @@ impl vector_const_Item_ptr {
         let mut end = __split_buffer_size_layout_84e5::end(&raw mut v.base);
         allocator_traits_allocator_const_Item_ptr::construct_const_Item_ptr_Item_ptr_ref_0(
             *__vector_layout_const_Item_ptr_b7bd::__alloc(&raw mut (*this).__layout_),
-            __to_address_const_Item_ptr(end),
-            *__args,
+            end,
+            __args,
         );
         end = end.add(1);
         __split_buffer_size_layout_84e5::__set_sentinel(&raw mut v.base, end);
@@ -25768,10 +25726,7 @@ impl vector_const_Item_ptr {
 
 impl vector_const_Type_ptr {
     #[inline]
-    pub unsafe fn __emplace_back_slow_path_const_Type_ptr(
-        this: *mut Self,
-        __args: *mut *const Type,
-    ) -> *mut *const Type {
+    pub unsafe fn __emplace_back_slow_path_const_Type_ptr(this: *mut Self, __args: *const Type) -> *mut *const Type {
         let mut v = rt::room!(__split_buffer_const_Type_ptr_ef15);
         __split_buffer_const_Type_ptr_ef15::ctor(
             &raw mut v,
@@ -25784,8 +25739,8 @@ impl vector_const_Type_ptr {
         let mut end = __split_buffer_size_layout_1c0f::end(&raw mut v.base);
         allocator_traits_allocator_const_Type_ptr::construct_const_Type_ptr_const_Type_ptr_0(
             *__vector_layout_const_Type_ptr_081d::__alloc(&raw mut (*this).__layout_),
-            __Cr___to_address_const_Type_ptr_Type_ptr_ptr_141_dcb69(end),
-            *__args,
+            end,
+            __args,
         );
         end = end.add(1);
         __split_buffer_size_layout_1c0f::__set_sentinel(&raw mut v.base, end);
@@ -25794,10 +25749,7 @@ impl vector_const_Type_ptr {
     }
 
     #[inline]
-    pub unsafe fn __emplace_back_slow_path_Type_ptr_ref(
-        this: *mut Self,
-        __args: *const *const Type,
-    ) -> *mut *const Type {
+    pub unsafe fn __emplace_back_slow_path_Type_ptr_ref(this: *mut Self, __args: *const Type) -> *mut *const Type {
         let mut v = rt::room!(__split_buffer_const_Type_ptr_ef15);
         __split_buffer_const_Type_ptr_ef15::ctor(
             &raw mut v,
@@ -25810,8 +25762,8 @@ impl vector_const_Type_ptr {
         let mut end = __split_buffer_size_layout_1c0f::end(&raw mut v.base);
         allocator_traits_allocator_const_Type_ptr::construct_const_Type_ptr_Type_ptr_ref_0(
             *__vector_layout_const_Type_ptr_081d::__alloc(&raw mut (*this).__layout_),
-            __Cr___to_address_const_Type_ptr_Type_ptr_ptr_141_dcb69(end),
-            *__args,
+            end,
+            __args,
         );
         end = end.add(1);
         __split_buffer_size_layout_1c0f::__set_sentinel(&raw mut v.base, end);
@@ -25824,7 +25776,7 @@ impl vector_optional_const_Type_ptr {
     #[inline]
     pub unsafe fn __emplace_back_slow_path_optional_const_Type_ptr(
         this: *mut Self,
-        __args: *mut optional_const_Type_ptr,
+        __args: optional_const_Type_ptr,
     ) -> *mut optional_const_Type_ptr {
         let mut v = rt::room!(__split_buffer_6307);
         __split_buffer_6307::ctor(
@@ -25836,11 +25788,7 @@ impl vector_optional_const_Type_ptr {
         let ___v = rt::guard(&raw mut v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_3066::end(&raw mut v.base);
-        allocator_traits_d24b::construct_b55d(
-            *__vector_layout_af7d::__alloc(&raw mut (*this).__layout_),
-            __to_address_optional_const_Type_ptr(end),
-            *__args,
-        );
+        allocator_traits_d24b::construct_b55d(*__vector_layout_af7d::__alloc(&raw mut (*this).__layout_), end, __args);
         end = end.add(1);
         __split_buffer_size_layout_3066::__set_sentinel(&raw mut v.base, end);
         __vector_layout_af7d::__relocate(&raw mut (*this).__layout_, &raw mut v);
@@ -25866,7 +25814,7 @@ impl vector_pair_string_string {
         let mut end = __split_buffer_size_layout_a64d::__Cr_end_17b4a(&raw mut v.base);
         allocator_traits_allocator_pair_string_string::construct_da4b(
             *__vector_layout_3c0c::__Cr___alloc_aef84(&raw mut (*this).__layout_),
-            __to_address_pair_string_string(end),
+            end,
             __args,
         );
         end = end.add(1);
@@ -25894,7 +25842,7 @@ impl vector_pair_string_JsonValue {
         let mut end = __split_buffer_size_layout_2232::end(&raw mut v.base);
         allocator_traits_allocator_pair_string_JsonValue::construct_4988(
             *__vector_layout_e20e::__alloc(&raw mut (*this).__layout_),
-            __to_address_pair_string_JsonValue(end),
+            end,
             __args,
         );
         end = end.add(1);
@@ -25920,11 +25868,7 @@ impl vector_pair_GenericCallable_ptr_string {
         let ___v = rt::guard(&raw mut v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_5661::end(&raw mut v.base);
-        allocator_traits_182f::construct_98b0(
-            *__vector_layout_9387::__alloc(&raw mut (*this).__layout_),
-            __to_address_pair_GenericCallable_ptr_string(end),
-            __args,
-        );
+        allocator_traits_182f::construct_98b0(*__vector_layout_9387::__alloc(&raw mut (*this).__layout_), end, __args);
         end = end.add(1);
         __split_buffer_size_layout_5661::__set_sentinel(&raw mut v.base, end);
         __vector_layout_9387::__relocate(&raw mut (*this).__layout_, &raw mut v);
@@ -25951,7 +25895,7 @@ impl vector_c912 {
         let mut end = __split_buffer_size_layout_47fb::end(&raw mut v.base);
         allocator_traits_2940::construct_6350(
             *__vector_layout_3114::__alloc(&raw mut (*this).__layout_),
-            __to_address_19b4(end),
+            end,
             __args,
             __args_2,
         );
@@ -25966,7 +25910,7 @@ impl vector_pair_TorqueMacro_ptr_SourceId {
     #[inline]
     pub unsafe fn __emplace_back_slow_path_53d2(
         this: *mut Self,
-        __args: *const pair_TorqueMacro_ptr_SourceId,
+        __args: pair_TorqueMacro_ptr_SourceId,
     ) -> *mut pair_TorqueMacro_ptr_SourceId {
         let mut v = rt::room!(__split_buffer_3112);
         __split_buffer_3112::ctor(
@@ -25978,11 +25922,7 @@ impl vector_pair_TorqueMacro_ptr_SourceId {
         let ___v = rt::guard(&raw mut v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_bb55::end(&raw mut v.base);
-        allocator_traits_ac68::construct_7fa9(
-            *__vector_layout_0be7::__alloc(&raw mut (*this).__layout_),
-            __to_address_pair_TorqueMacro_ptr_SourceId(end),
-            *__args,
-        );
+        allocator_traits_ac68::construct_7fa9(*__vector_layout_0be7::__alloc(&raw mut (*this).__layout_), end, __args);
         end = end.add(1);
         __split_buffer_size_layout_bb55::__set_sentinel(&raw mut v.base, end);
         __vector_layout_0be7::__relocate(&raw mut (*this).__layout_, &raw mut v);
@@ -26005,7 +25945,7 @@ impl vector_string {
         let mut end = __split_buffer_size_layout_fe78::__Cr_end_7bf85(&raw mut v.base);
         allocator_traits_allocator_string::__Cr_construct_string_0_allocator_string_ref_string_ptr_361_6e5af(
             *__vector_layout_string_allocator_string::__Cr___alloc_a3d42(&raw mut (*this).__layout_),
-            __to_address_string(end),
+            end,
         );
         end = end.add(1);
         __split_buffer_size_layout_fe78::__Cr___set_sentinel_string_ptr_773ac(&raw mut v.base, end);
@@ -26031,7 +25971,7 @@ impl vector_string {
         let ___v = rt::guard(&raw mut v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_fe78::__Cr_end_7bf85(&raw mut v.base);
-        allocator_traits_allocator_string::__Cr_construct_string_string_ref_0_allocator_string_ref_string_ptr_string_ref_361_f786d(*__vector_layout_string_allocator_string::__Cr___alloc_a3d42(&raw mut (*this).__layout_), __to_address_string(end), __args);
+        allocator_traits_allocator_string::__Cr_construct_string_string_ref_0_allocator_string_ref_string_ptr_string_ref_361_f786d(*__vector_layout_string_allocator_string::__Cr___alloc_a3d42(&raw mut (*this).__layout_), end, __args);
         end = end.add(1);
         __split_buffer_size_layout_fe78::__Cr___set_sentinel_string_ptr_773ac(&raw mut v.base, end);
         __vector_layout_string_allocator_string::__Cr___relocate___split_buffer_string_a8b6_ref_934f3(
@@ -26056,7 +25996,7 @@ impl vector_string {
         let ___v = rt::guard(&raw mut v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_fe78::__Cr_end_7bf85(&raw mut v.base);
-        allocator_traits_allocator_string::__Cr_construct_string_string_0_allocator_string_ref_string_ptr_string_ref_361_fa6d3(*__vector_layout_string_allocator_string::__Cr___alloc_a3d42(&raw mut (*this).__layout_), __to_address_string(end), __args);
+        allocator_traits_allocator_string::__Cr_construct_string_string_0_allocator_string_ref_string_ptr_string_ref_361_fa6d3(*__vector_layout_string_allocator_string::__Cr___alloc_a3d42(&raw mut (*this).__layout_), end, __args);
         end = end.add(1);
         __split_buffer_size_layout_fe78::__Cr___set_sentinel_string_ptr_773ac(&raw mut v.base, end);
         __vector_layout_string_allocator_string::__Cr___relocate___split_buffer_string_a8b6_ref_934f3(
@@ -26081,7 +26021,7 @@ impl vector_string {
         let ___v = rt::guard(&raw mut v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_fe78::__Cr_end_7bf85(&raw mut v.base);
-        allocator_traits_allocator_string::__Cr_construct_string_string_view_0_allocator_string_ref_string_ptr_string_view_ref_e1184(*__vector_layout_string_allocator_string::__Cr___alloc_a3d42(&raw mut (*this).__layout_), __to_address_string(end), *__args);
+        allocator_traits_allocator_string::__Cr_construct_string_string_view_0_allocator_string_ref_string_ptr_string_view_ref_e1184(*__vector_layout_string_allocator_string::__Cr___alloc_a3d42(&raw mut (*this).__layout_), end, *__args);
         end = end.add(1);
         __split_buffer_size_layout_fe78::__Cr___set_sentinel_string_ptr_773ac(&raw mut v.base, end);
         __vector_layout_string_allocator_string::__Cr___relocate___split_buffer_string_a8b6_ref_934f3(
@@ -26108,11 +26048,7 @@ impl vector_unique_ptr_InstanceTypeTree {
         let ___v = rt::guard(&raw mut v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_6b53::end(&raw mut v.base);
-        allocator_traits_faab::construct_a640(
-            *__vector_layout_cefe::__alloc(&raw mut (*this).__layout_),
-            __to_address_unique_ptr_InstanceTypeTree(end),
-            __args,
-        );
+        allocator_traits_faab::construct_a640(*__vector_layout_cefe::__alloc(&raw mut (*this).__layout_), end, __args);
         end = end.add(1);
         __split_buffer_size_layout_6b53::__set_sentinel(&raw mut v.base, end);
         __vector_layout_cefe::__relocate(&raw mut (*this).__layout_, &raw mut v);
@@ -26136,11 +26072,7 @@ impl vector_unique_ptr_AggregateType {
         let ___v = rt::guard(&raw mut v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_84d2::end(&raw mut v.base);
-        allocator_traits_1fc9::construct_eed5(
-            *__vector_layout_aea8::__alloc(&raw mut (*this).__layout_),
-            __to_address_unique_ptr_AggregateType(end),
-            __args,
-        );
+        allocator_traits_1fc9::construct_eed5(*__vector_layout_aea8::__alloc(&raw mut (*this).__layout_), end, __args);
         end = end.add(1);
         __split_buffer_size_layout_84d2::__set_sentinel(&raw mut v.base, end);
         __vector_layout_aea8::__relocate(&raw mut (*this).__layout_, &raw mut v);
@@ -26166,7 +26098,7 @@ impl vector_unique_ptr_AstNode {
         let mut end = __split_buffer_size_layout_d7f5::end(&raw mut v.base);
         allocator_traits_allocator_unique_ptr_AstNode::construct_4335(
             *__vector_layout_ff80::__alloc(&raw mut (*this).__layout_),
-            __to_address_unique_ptr_AstNode(end),
+            end,
             __args,
         );
         end = end.add(1);
@@ -26192,11 +26124,7 @@ impl vector_unique_ptr_Binding_LocalLabel {
         let ___v = rt::guard(&raw mut v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_0fa1::end(&raw mut v.base);
-        allocator_traits_65ad::construct_24b4(
-            *__vector_layout_dc1c::__alloc(&raw mut (*this).__layout_),
-            __to_address_unique_ptr_Binding_LocalLabel(end),
-            __args,
-        );
+        allocator_traits_65ad::construct_24b4(*__vector_layout_dc1c::__alloc(&raw mut (*this).__layout_), end, __args);
         end = end.add(1);
         __split_buffer_size_layout_0fa1::__set_sentinel(&raw mut v.base, end);
         __vector_layout_dc1c::__relocate(&raw mut (*this).__layout_, &raw mut v);
@@ -26220,11 +26148,7 @@ impl vector_unique_ptr_Binding_LocalValue {
         let ___v = rt::guard(&raw mut v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_e019::end(&raw mut v.base);
-        allocator_traits_7751::construct_e24f(
-            *__vector_layout_abed::__alloc(&raw mut (*this).__layout_),
-            __to_address_unique_ptr_Binding_LocalValue(end),
-            __args,
-        );
+        allocator_traits_7751::construct_e24f(*__vector_layout_abed::__alloc(&raw mut (*this).__layout_), end, __args);
         end = end.add(1);
         __split_buffer_size_layout_e019::__set_sentinel(&raw mut v.base, end);
         __vector_layout_abed::__relocate(&raw mut (*this).__layout_, &raw mut v);
@@ -26248,11 +26172,7 @@ impl vector_unique_ptr_BitFieldStructType {
         let ___v = rt::guard(&raw mut v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_a633::end(&raw mut v.base);
-        allocator_traits_3b30::construct_ad11(
-            *__vector_layout_a736::__alloc(&raw mut (*this).__layout_),
-            __to_address_unique_ptr_BitFieldStructType(end),
-            __args,
-        );
+        allocator_traits_3b30::construct_ad11(*__vector_layout_a736::__alloc(&raw mut (*this).__layout_), end, __args);
         end = end.add(1);
         __split_buffer_size_layout_a633::__set_sentinel(&raw mut v.base, end);
         __vector_layout_a736::__relocate(&raw mut (*this).__layout_, &raw mut v);
@@ -26278,7 +26198,7 @@ impl vector_unique_ptr_Declarable {
         let mut end = __split_buffer_size_layout_c04d::end(&raw mut v.base);
         allocator_traits_allocator_unique_ptr_Declarable::construct_df08(
             *__vector_layout_7e5b::__alloc(&raw mut (*this).__layout_),
-            __to_address_unique_ptr_Declarable(end),
+            end,
             __args,
         );
         end = end.add(1);
@@ -26306,7 +26226,7 @@ impl vector_unique_ptr_Namespace {
         let mut end = __split_buffer_size_layout_c008::end(&raw mut v.base);
         allocator_traits_allocator_unique_ptr_Namespace::construct_a16f(
             *__vector_layout_1780::__alloc(&raw mut (*this).__layout_),
-            __to_address_unique_ptr_Namespace(end),
+            end,
             __args,
         );
         end = end.add(1);
@@ -26334,7 +26254,7 @@ impl vector_unique_ptr_Rule {
         let mut end = __split_buffer_size_layout_ac24::end(&raw mut v.base);
         allocator_traits_allocator_unique_ptr_Rule::construct_unique_ptr_Rule_c4e0(
             *__vector_layout_unique_ptr_Rule_f1fb::__alloc(&raw mut (*this).__layout_),
-            __to_address_unique_ptr_Rule(end),
+            end,
             __args,
         );
         end = end.add(1);
@@ -26362,7 +26282,7 @@ impl vector_unique_ptr_Symbol {
         let mut end = __split_buffer_size_layout_0e43::end(&raw mut v.base);
         allocator_traits_allocator_unique_ptr_Symbol::construct_5761(
             *__vector_layout_5157::__alloc(&raw mut (*this).__layout_),
-            __to_address_unique_ptr_Symbol(end),
+            end,
             __args,
         );
         end = end.add(1);
@@ -26390,7 +26310,7 @@ impl vector_unique_ptr_Type {
         let mut end = __split_buffer_size_layout_cafb::end(&raw mut v.base);
         allocator_traits_allocator_unique_ptr_Type::construct_unique_ptr_Type_59b0(
             *__vector_layout_unique_ptr_Type_a47b::__alloc(&raw mut (*this).__layout_),
-            __to_address_unique_ptr_Type(end),
+            end,
             __args,
         );
         end = end.add(1);
@@ -26418,7 +26338,7 @@ impl vector_vector_string {
         let mut end = __split_buffer_size_layout_b95a::end(&raw mut v.base);
         allocator_traits_allocator_vector_string::construct_vector_string_vector_string_0(
             *__vector_layout_vector_string_789a::__Cr___alloc_68c3c(&raw mut (*this).__layout_),
-            __to_address_vector_string(end),
+            end,
             __args,
         );
         end = end.add(1);
@@ -26446,7 +26366,7 @@ impl vector_vector_Declaration_ptr {
         let mut end = __split_buffer_size_layout_93f9::end(&raw mut v.base);
         allocator_traits_allocator_vector_Declaration_ptr::construct_07e8(
             *__vector_layout_a7c9::__alloc(&raw mut (*this).__layout_),
-            __to_address_vector_Declaration_ptr(end),
+            end,
             __args,
         );
         end = end.add(1);
@@ -26460,7 +26380,7 @@ impl vector_usize {
     #[inline]
     pub unsafe fn __Cr___emplace_back_slow_path_usize_ref_usize_ref_1053_70a19(
         this: *mut Self,
-        __args: *const usize,
+        __args: usize,
     ) -> *mut usize {
         let mut v = rt::room!(__split_buffer_usize_3b9e);
         __split_buffer_usize_3b9e::__Cr_ctor_usize_usize_allocator_usize_ref_bbd46(
@@ -26472,7 +26392,7 @@ impl vector_usize {
         let ___v = rt::guard(&raw mut v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_9e88::__Cr_end_cda6b(&raw mut v.base);
-        allocator_traits_allocator_usize::__Cr_construct_usize_usize_ref_0_allocator_usize_ref_usize_ptr_usize_ref_361_6f6eb(*__vector_layout_usize_allocator_usize::__Cr___alloc_2c8c1(&raw mut (*this).__layout_), __to_address_usize(end), *__args);
+        allocator_traits_allocator_usize::__Cr_construct_usize_usize_ref_0_allocator_usize_ref_usize_ptr_usize_ref_361_6f6eb(*__vector_layout_usize_allocator_usize::__Cr___alloc_2c8c1(&raw mut (*this).__layout_), end, __args);
         end = end.add(1);
         __split_buffer_size_layout_9e88::__Cr___set_sentinel_usize_ptr_6479e(&raw mut v.base, end);
         __vector_layout_usize_allocator_usize::__Cr___relocate___split_buffer_usize_3b9e_ref_6c180(
@@ -26498,7 +26418,7 @@ impl vector_Annotation {
         let mut end = __split_buffer_size_layout_3f83::end(&raw mut v.base);
         allocator_traits_allocator_Annotation::construct_Annotation_Annotation_0(
             *__vector_layout_Annotation_allocator_Annotation::__alloc(&raw mut (*this).__layout_),
-            __to_address_Annotation(end),
+            end,
             __args,
         );
         end = end.add(1);
@@ -26512,7 +26432,7 @@ impl vector_Binding_LocalLabel_ptr {
     #[inline]
     pub unsafe fn __emplace_back_slow_path_Binding_LocalLabel_ptr_ref(
         this: *mut Self,
-        __args: *const *mut Binding_LocalLabel,
+        __args: *mut Binding_LocalLabel,
     ) -> *mut *mut Binding_LocalLabel {
         let mut v = rt::room!(__split_buffer_3559);
         __split_buffer_3559::ctor(
@@ -26526,8 +26446,8 @@ impl vector_Binding_LocalLabel_ptr {
         let mut end = __split_buffer_size_layout_eb8b::end(&raw mut v.base);
         allocator_traits_allocator_Binding_LocalLabel_ptr::construct_9399(
             *__vector_layout_c905::__alloc(&raw mut (*this).__layout_),
-            __to_address_Binding_LocalLabel_ptr(end),
-            *__args,
+            end,
+            __args,
         );
         end = end.add(1);
         __split_buffer_size_layout_eb8b::__set_sentinel(&raw mut v.base, end);
@@ -26551,7 +26471,7 @@ impl vector_BitField {
         let mut end = __split_buffer_size_layout_97b6::end(&raw mut v.base);
         allocator_traits_allocator_BitField::construct_BitField_BitField_0(
             *__vector_layout_BitField_allocator_BitField::__alloc(&raw mut (*this).__layout_),
-            __to_address_BitField(end),
+            end,
             __args,
         );
         end = end.add(1);
@@ -26579,7 +26499,7 @@ impl vector_BitFieldDeclaration {
         let mut end = __split_buffer_size_layout_de63::end(&raw mut v.base);
         allocator_traits_allocator_BitFieldDeclaration::construct_6f6f(
             *__vector_layout_a2f2::__alloc(&raw mut (*this).__layout_),
-            __to_address_BitFieldDeclaration(end),
+            end,
             __args,
         );
         end = end.add(1);
@@ -26591,7 +26511,7 @@ impl vector_BitFieldDeclaration {
 
 impl vector_Block_ptr {
     #[inline]
-    pub unsafe fn __emplace_back_slow_path_Block_ptr(this: *mut Self, __args: *mut *mut Block) -> *mut *mut Block {
+    pub unsafe fn __emplace_back_slow_path_Block_ptr(this: *mut Self, __args: *mut Block) -> *mut *mut Block {
         let mut v = rt::room!(__split_buffer_Block_ptr_8f05);
         __split_buffer_Block_ptr_8f05::ctor(
             &raw mut v,
@@ -26604,8 +26524,8 @@ impl vector_Block_ptr {
         let mut end = __split_buffer_size_layout_6196::end(&raw mut v.base);
         allocator_traits_allocator_Block_ptr::construct_Block_ptr_Block_ptr_0(
             *__vector_layout_Block_ptr_allocator_Block_ptr::__alloc(&raw mut (*this).__layout_),
-            __to_address_Block_ptr(end),
-            *__args,
+            end,
+            __args,
         );
         end = end.add(1);
         __split_buffer_size_layout_6196::__set_sentinel(&raw mut v.base, end);
@@ -26614,10 +26534,7 @@ impl vector_Block_ptr {
     }
 
     #[inline]
-    pub unsafe fn __emplace_back_slow_path_Block_ptr_ref(
-        this: *mut Self,
-        __args: *const *mut Block,
-    ) -> *mut *mut Block {
+    pub unsafe fn __emplace_back_slow_path_Block_ptr_ref(this: *mut Self, __args: *mut Block) -> *mut *mut Block {
         let mut v = rt::room!(__split_buffer_Block_ptr_8f05);
         __split_buffer_Block_ptr_8f05::ctor(
             &raw mut v,
@@ -26630,8 +26547,8 @@ impl vector_Block_ptr {
         let mut end = __split_buffer_size_layout_6196::end(&raw mut v.base);
         allocator_traits_allocator_Block_ptr::construct_Block_ptr_Block_ptr_ref_0(
             *__vector_layout_Block_ptr_allocator_Block_ptr::__alloc(&raw mut (*this).__layout_),
-            __to_address_Block_ptr(end),
-            *__args,
+            end,
+            __args,
         );
         end = end.add(1);
         __split_buffer_size_layout_6196::__set_sentinel(&raw mut v.base, end);
@@ -26642,10 +26559,7 @@ impl vector_Block_ptr {
 
 impl vector_Builtin_ptr {
     #[inline]
-    pub unsafe fn __emplace_back_slow_path_Builtin_ptr_ref(
-        this: *mut Self,
-        __args: *const *mut Builtin,
-    ) -> *mut *mut Builtin {
+    pub unsafe fn __emplace_back_slow_path_Builtin_ptr_ref(this: *mut Self, __args: *mut Builtin) -> *mut *mut Builtin {
         let mut v = rt::room!(__split_buffer_Builtin_ptr_f921);
         __split_buffer_Builtin_ptr_f921::ctor(
             &raw mut v,
@@ -26658,8 +26572,8 @@ impl vector_Builtin_ptr {
         let mut end = __split_buffer_size_layout_3a46::end(&raw mut v.base);
         allocator_traits_allocator_Builtin_ptr::construct_Builtin_ptr_Builtin_ptr_ref_0(
             *__vector_layout_Builtin_ptr_c74d::__alloc(&raw mut (*this).__layout_),
-            __to_address_Builtin_ptr(end),
-            *__args,
+            end,
+            __args,
         );
         end = end.add(1);
         __split_buffer_size_layout_3a46::__set_sentinel(&raw mut v.base, end);
@@ -26686,7 +26600,7 @@ impl vector_ClassFieldExpression {
         let mut end = __split_buffer_size_layout_1150::end(&raw mut v.base);
         allocator_traits_allocator_ClassFieldExpression::construct_9e27(
             *__vector_layout_cee8::__alloc(&raw mut (*this).__layout_),
-            __to_address_ClassFieldExpression(end),
+            end,
             __args,
         );
         end = end.add(1);
@@ -26712,7 +26626,7 @@ impl vector_ClassFieldExpression {
         let mut end = __split_buffer_size_layout_1150::end(&raw mut v.base);
         allocator_traits_allocator_ClassFieldExpression::construct_cf45(
             *__vector_layout_cee8::__alloc(&raw mut (*this).__layout_),
-            __to_address_ClassFieldExpression(end),
+            end,
             __args,
         );
         end = end.add(1);
@@ -26740,7 +26654,7 @@ impl vector_ConditionalAnnotation {
         let mut end = __split_buffer_size_layout_5929::end(&raw mut v.base);
         allocator_traits_allocator_ConditionalAnnotation::construct_c359(
             *__vector_layout_f4ac::__alloc(&raw mut (*this).__layout_),
-            __to_address_ConditionalAnnotation(end),
+            end,
             __args,
         );
         end = end.add(1);
@@ -26754,7 +26668,7 @@ impl vector_Declarable_ptr {
     #[inline]
     pub unsafe fn __emplace_back_slow_path_Declarable_ptr(
         this: *mut Self,
-        __args: *mut *mut Declarable,
+        __args: *mut Declarable,
     ) -> *mut *mut Declarable {
         let mut v = rt::room!(__split_buffer_Declarable_ptr_3431);
         __split_buffer_Declarable_ptr_3431::ctor(
@@ -26768,8 +26682,8 @@ impl vector_Declarable_ptr {
         let mut end = __split_buffer_size_layout_39ae::end(&raw mut v.base);
         allocator_traits_allocator_Declarable_ptr::construct_Declarable_ptr_Declarable_ptr_0(
             *__vector_layout_Declarable_ptr_84af::__alloc(&raw mut (*this).__layout_),
-            __to_address_Declarable_ptr(end),
-            *__args,
+            end,
+            __args,
         );
         end = end.add(1);
         __split_buffer_size_layout_39ae::__set_sentinel(&raw mut v.base, end);
@@ -26780,7 +26694,7 @@ impl vector_Declarable_ptr {
     #[inline]
     pub unsafe fn __emplace_back_slow_path_Declarable_ptr_ref(
         this: *mut Self,
-        __args: *const *mut Declarable,
+        __args: *mut Declarable,
     ) -> *mut *mut Declarable {
         let mut v = rt::room!(__split_buffer_Declarable_ptr_3431);
         __split_buffer_Declarable_ptr_3431::ctor(
@@ -26794,8 +26708,8 @@ impl vector_Declarable_ptr {
         let mut end = __split_buffer_size_layout_39ae::end(&raw mut v.base);
         allocator_traits_allocator_Declarable_ptr::construct_Declarable_ptr_b16b(
             *__vector_layout_Declarable_ptr_84af::__alloc(&raw mut (*this).__layout_),
-            __to_address_Declarable_ptr(end),
-            *__args,
+            end,
+            __args,
         );
         end = end.add(1);
         __split_buffer_size_layout_39ae::__set_sentinel(&raw mut v.base, end);
@@ -26808,7 +26722,7 @@ impl vector_Declaration_ptr {
     #[inline]
     pub unsafe fn __emplace_back_slow_path_Declaration_ptr(
         this: *mut Self,
-        __args: *mut *mut Declaration,
+        __args: *mut Declaration,
     ) -> *mut *mut Declaration {
         let mut v = rt::room!(__split_buffer_Declaration_ptr_b1fd);
         __split_buffer_Declaration_ptr_b1fd::ctor(
@@ -26822,8 +26736,8 @@ impl vector_Declaration_ptr {
         let mut end = __split_buffer_size_layout_caff::end(&raw mut v.base);
         allocator_traits_allocator_Declaration_ptr::construct_Declaration_ptr_811c(
             *__vector_layout_Declaration_ptr_888a::__alloc(&raw mut (*this).__layout_),
-            __to_address_Declaration_ptr(end),
-            *__args,
+            end,
+            __args,
         );
         end = end.add(1);
         __split_buffer_size_layout_caff::__set_sentinel(&raw mut v.base, end);
@@ -26834,7 +26748,7 @@ impl vector_Declaration_ptr {
     #[inline]
     pub unsafe fn __emplace_back_slow_path_Declaration_ptr_ref(
         this: *mut Self,
-        __args: *const *mut Declaration,
+        __args: *mut Declaration,
     ) -> *mut *mut Declaration {
         let mut v = rt::room!(__split_buffer_Declaration_ptr_b1fd);
         __split_buffer_Declaration_ptr_b1fd::ctor(
@@ -26848,8 +26762,8 @@ impl vector_Declaration_ptr {
         let mut end = __split_buffer_size_layout_caff::end(&raw mut v.base);
         allocator_traits_allocator_Declaration_ptr::construct_Declaration_ptr_0381(
             *__vector_layout_Declaration_ptr_888a::__alloc(&raw mut (*this).__layout_),
-            __to_address_Declaration_ptr(end),
-            *__args,
+            end,
+            __args,
         );
         end = end.add(1);
         __split_buffer_size_layout_caff::__set_sentinel(&raw mut v.base, end);
@@ -26876,7 +26790,7 @@ impl vector_DefinitionLocation {
         let mut end = __split_buffer_size_layout_1092::end(&raw mut v.base);
         allocator_traits_allocator_DefinitionLocation::construct_f6f0(
             *__vector_layout_3f6a::__alloc(&raw mut (*this).__layout_),
-            __to_address_DefinitionLocation(end),
+            end,
             __args,
         );
         end = end.add(1);
@@ -26904,7 +26818,7 @@ impl vector_EnumDescription {
         let mut end = __split_buffer_size_layout_05c1::end(&raw mut v.base);
         allocator_traits_allocator_EnumDescription::construct_EnumDescription_94f3(
             *__vector_layout_EnumDescription_4920::__alloc(&raw mut (*this).__layout_),
-            __to_address_EnumDescription(end),
+            end,
             __args,
         );
         end = end.add(1);
@@ -26933,7 +26847,7 @@ impl vector_Entry {
         let mut end = __split_buffer_size_layout_662f::end(&raw mut v.base);
         allocator_traits_allocator_Entry::construct_Entry_string_string_ref_0(
             *__vector_layout_Entry_allocator_Entry::__alloc(&raw mut (*this).__layout_),
-            __to_address_Entry(end),
+            end,
             __args,
             __args_2,
         );
@@ -26959,7 +26873,7 @@ impl vector_EnumEntry {
         let mut end = __split_buffer_size_layout_56bd::end(&raw mut v.base);
         allocator_traits_allocator_EnumEntry::construct_EnumEntry_EnumEntry_0(
             *__vector_layout_EnumEntry_allocator_EnumEntry::__alloc(&raw mut (*this).__layout_),
-            __to_address_EnumEntry(end),
+            end,
             __args,
         );
         end = end.add(1);
@@ -26973,7 +26887,7 @@ impl vector_Expression_ptr {
     #[inline]
     pub unsafe fn __emplace_back_slow_path_Expression_ptr(
         this: *mut Self,
-        __args: *mut *mut Expression,
+        __args: *mut Expression,
     ) -> *mut *mut Expression {
         let mut v = rt::room!(__split_buffer_Expression_ptr_a4b1);
         __split_buffer_Expression_ptr_a4b1::ctor(
@@ -26987,8 +26901,8 @@ impl vector_Expression_ptr {
         let mut end = __split_buffer_size_layout_f717::end(&raw mut v.base);
         allocator_traits_allocator_Expression_ptr::construct_Expression_ptr_Expression_ptr_0(
             *__vector_layout_Expression_ptr_4f0a::__alloc(&raw mut (*this).__layout_),
-            __to_address_Expression_ptr(end),
-            *__args,
+            end,
+            __args,
         );
         end = end.add(1);
         __split_buffer_size_layout_f717::__set_sentinel(&raw mut v.base, end);
@@ -27012,7 +26926,7 @@ impl vector_Field {
         let mut end = __split_buffer_size_layout_d14c::end(&raw mut v.base);
         allocator_traits_allocator_Field::construct_Field_Field_ref_0(
             *__vector_layout_Field_allocator_Field::__alloc(&raw mut (*this).__layout_),
-            __to_address_Field(end),
+            end,
             __args,
         );
         end = end.add(1);
@@ -27035,7 +26949,7 @@ impl vector_Field {
         let mut end = __split_buffer_size_layout_d14c::end(&raw mut v.base);
         allocator_traits_allocator_Field::construct_Field_Field_0(
             *__vector_layout_Field_allocator_Field::__alloc(&raw mut (*this).__layout_),
-            __to_address_Field(end),
+            end,
             __args,
         );
         end = end.add(1);
@@ -27049,7 +26963,7 @@ impl vector_GenericCallable_ptr {
     #[inline]
     pub unsafe fn __emplace_back_slow_path_GenericCallable_ptr_ref(
         this: *mut Self,
-        __args: *const *mut GenericCallable,
+        __args: *mut GenericCallable,
     ) -> *mut *mut GenericCallable {
         let mut v = rt::room!(__split_buffer_b0dd);
         __split_buffer_b0dd::ctor(
@@ -27063,8 +26977,8 @@ impl vector_GenericCallable_ptr {
         let mut end = __split_buffer_size_layout_5860::end(&raw mut v.base);
         allocator_traits_allocator_GenericCallable_ptr::construct_5697(
             *__vector_layout_bf04::__alloc(&raw mut (*this).__layout_),
-            __to_address_GenericCallable_ptr(end),
-            *__args,
+            end,
+            __args,
         );
         end = end.add(1);
         __split_buffer_size_layout_5860::__set_sentinel(&raw mut v.base, end);
@@ -27091,7 +27005,7 @@ impl GenericParameters {
         let mut end = __split_buffer_size_layout_726a::end(&raw mut v.base);
         allocator_traits_allocator_GenericParameter::construct_GenericParameter_be47(
             *__vector_layout_GenericParameter_d0dc::__alloc(&raw mut (*this).__layout_),
-            __to_address_GenericParameter(end),
+            end,
             __args,
         );
         end = end.add(1);
@@ -27105,7 +27019,7 @@ impl vector_GenericType_ptr {
     #[inline]
     pub unsafe fn __emplace_back_slow_path_GenericType_ptr_ref(
         this: *mut Self,
-        __args: *const *mut GenericType,
+        __args: *mut GenericType,
     ) -> *mut *mut GenericType {
         let mut v = rt::room!(__split_buffer_GenericType_ptr_136b);
         __split_buffer_GenericType_ptr_136b::ctor(
@@ -27119,8 +27033,8 @@ impl vector_GenericType_ptr {
         let mut end = __split_buffer_size_layout_0eff::end(&raw mut v.base);
         allocator_traits_allocator_GenericType_ptr::construct_GenericType_ptr_977c(
             *__vector_layout_GenericType_ptr_bca7::__alloc(&raw mut (*this).__layout_),
-            __to_address_GenericType_ptr(end),
-            *__args,
+            end,
+            __args,
         );
         end = end.add(1);
         __split_buffer_size_layout_0eff::__set_sentinel(&raw mut v.base, end);
@@ -27147,7 +27061,7 @@ impl vector_KytheInlineMetadata {
         let mut end = __split_buffer_size_layout_0254::end(&raw mut v.base);
         allocator_traits_allocator_KytheInlineMetadata::construct_a497(
             *__vector_layout_52c1::__alloc(&raw mut (*this).__layout_),
-            __to_address_KytheInlineMetadata(end),
+            end,
             __args,
         );
         end = end.add(1);
@@ -27161,7 +27075,7 @@ impl vector_Identifier_ptr {
     #[inline]
     pub unsafe fn __emplace_back_slow_path_Identifier_ptr(
         this: *mut Self,
-        __args: *mut *mut Identifier,
+        __args: *mut Identifier,
     ) -> *mut *mut Identifier {
         let mut v = rt::room!(__split_buffer_Identifier_ptr_2308);
         __split_buffer_Identifier_ptr_2308::ctor(
@@ -27175,8 +27089,8 @@ impl vector_Identifier_ptr {
         let mut end = __split_buffer_size_layout_e357::end(&raw mut v.base);
         allocator_traits_allocator_Identifier_ptr::construct_Identifier_ptr_Identifier_ptr_0(
             *__vector_layout_Identifier_ptr_0b73::__alloc(&raw mut (*this).__layout_),
-            __to_address_Identifier_ptr(end),
-            *__args,
+            end,
+            __args,
         );
         end = end.add(1);
         __split_buffer_size_layout_e357::__set_sentinel(&raw mut v.base, end);
@@ -27187,7 +27101,7 @@ impl vector_Identifier_ptr {
     #[inline]
     pub unsafe fn __emplace_back_slow_path_Identifier_ptr_ref(
         this: *mut Self,
-        __args: *const *mut Identifier,
+        __args: *mut Identifier,
     ) -> *mut *mut Identifier {
         let mut v = rt::room!(__split_buffer_Identifier_ptr_2308);
         __split_buffer_Identifier_ptr_2308::ctor(
@@ -27201,8 +27115,8 @@ impl vector_Identifier_ptr {
         let mut end = __split_buffer_size_layout_e357::end(&raw mut v.base);
         allocator_traits_allocator_Identifier_ptr::construct_Identifier_ptr_cedb(
             *__vector_layout_Identifier_ptr_0b73::__alloc(&raw mut (*this).__layout_),
-            __to_address_Identifier_ptr(end),
-            *__args,
+            end,
+            __args,
         );
         end = end.add(1);
         __split_buffer_size_layout_e357::__set_sentinel(&raw mut v.base, end);
@@ -27226,7 +27140,7 @@ impl vector_Instruction {
         let mut end = __split_buffer_size_layout_5ad0::end(&raw mut v.base);
         allocator_traits_allocator_Instruction::construct_Instruction_Instruction_0(
             *__vector_layout_Instruction_cd50::__alloc(&raw mut (*this).__layout_),
-            __to_address_Instruction(end),
+            end,
             __args,
         );
         end = end.add(1);
@@ -27251,7 +27165,7 @@ impl vector_Item {
         let mut end = __split_buffer_size_layout_76cd::end(&raw mut v.base);
         allocator_traits_allocator_Item::construct_Item_Item_0(
             *__vector_layout_Item_allocator_Item::__alloc(&raw mut (*this).__layout_),
-            __to_address_Item(end),
+            end,
             __args,
         );
         end = end.add(1);
@@ -27279,7 +27193,7 @@ impl LabelAndTypesVector {
         let mut end = __split_buffer_size_layout_7aaa::end(&raw mut v.base);
         allocator_traits_allocator_LabelAndTypes::construct_LabelAndTypes_LabelAndTypes_0(
             *__vector_layout_LabelAndTypes_b7e7::__alloc(&raw mut (*this).__layout_),
-            __to_address_LabelAndTypes(end),
+            end,
             __args,
         );
         end = end.add(1);
@@ -27307,7 +27221,7 @@ impl LabelDeclarationVector {
         let mut end = __split_buffer_size_layout_2ffe::end(&raw mut v.base);
         allocator_traits_allocator_LabelDeclaration::construct_LabelDeclaration_109a(
             *__vector_layout_LabelDeclaration_7336::__alloc(&raw mut (*this).__layout_),
-            __to_address_LabelDeclaration(end),
+            end,
             __args,
         );
         end = end.add(1);
@@ -27319,10 +27233,7 @@ impl LabelDeclarationVector {
 
 impl vector_Macro_ptr {
     #[inline]
-    pub unsafe fn __emplace_back_slow_path_Macro_ptr_ref(
-        this: *mut Self,
-        __args: *const *mut Macro,
-    ) -> *mut *mut Macro {
+    pub unsafe fn __emplace_back_slow_path_Macro_ptr_ref(this: *mut Self, __args: *mut Macro) -> *mut *mut Macro {
         let mut v = rt::room!(__split_buffer_Macro_ptr_5070);
         __split_buffer_Macro_ptr_5070::ctor(
             &raw mut v,
@@ -27335,8 +27246,8 @@ impl vector_Macro_ptr {
         let mut end = __split_buffer_size_layout_39a3::end(&raw mut v.base);
         allocator_traits_allocator_Macro_ptr::construct_Macro_ptr_Macro_ptr_ref_0(
             *__vector_layout_Macro_ptr_allocator_Macro_ptr::__alloc(&raw mut (*this).__layout_),
-            __to_address_Macro_ptr(end),
-            *__args,
+            end,
+            __args,
         );
         end = end.add(1);
         __split_buffer_size_layout_39a3::__set_sentinel(&raw mut v.base, end);
@@ -27363,7 +27274,7 @@ impl vector_MatchedInput {
         let mut end = __split_buffer_size_layout_794c::end(&raw mut v.base);
         allocator_traits_allocator_MatchedInput::construct_MatchedInput_MatchedInput_0(
             *__vector_layout_MatchedInput_8f2b::__alloc(&raw mut (*this).__layout_),
-            __to_address_MatchedInput(end),
+            end,
             __args,
         );
         end = end.add(1);
@@ -27375,10 +27286,7 @@ impl vector_MatchedInput {
 
 impl vector_Method_ptr {
     #[inline]
-    pub unsafe fn __emplace_back_slow_path_Method_ptr_ref(
-        this: *mut Self,
-        __args: *const *mut Method,
-    ) -> *mut *mut Method {
+    pub unsafe fn __emplace_back_slow_path_Method_ptr_ref(this: *mut Self, __args: *mut Method) -> *mut *mut Method {
         let mut v = rt::room!(__split_buffer_Method_ptr_7350);
         __split_buffer_Method_ptr_7350::ctor(
             &raw mut v,
@@ -27391,8 +27299,8 @@ impl vector_Method_ptr {
         let mut end = __split_buffer_size_layout_c292::end(&raw mut v.base);
         allocator_traits_allocator_Method_ptr::construct_Method_ptr_Method_ptr_ref_0(
             *__vector_layout_Method_ptr_allocator_Method_ptr::__alloc(&raw mut (*this).__layout_),
-            __to_address_Method_ptr(end),
-            *__args,
+            end,
+            __args,
         );
         end = end.add(1);
         __split_buffer_size_layout_c292::__set_sentinel(&raw mut v.base, end);
@@ -27405,7 +27313,7 @@ impl vector_NameAndExpression {
     #[inline]
     pub unsafe fn __emplace_back_slow_path_NameAndExpression(
         this: *mut Self,
-        __args: *mut NameAndExpression,
+        __args: NameAndExpression,
     ) -> *mut NameAndExpression {
         let mut v = rt::room!(__split_buffer_cc5b);
         __split_buffer_cc5b::ctor(
@@ -27419,8 +27327,8 @@ impl vector_NameAndExpression {
         let mut end = __split_buffer_size_layout_776f::end(&raw mut v.base);
         allocator_traits_allocator_NameAndExpression::construct_c260(
             *__vector_layout_496e::__alloc(&raw mut (*this).__layout_),
-            __to_address_NameAndExpression(end),
-            *__args,
+            end,
+            __args,
         );
         end = end.add(1);
         __split_buffer_size_layout_776f::__set_sentinel(&raw mut v.base, end);
@@ -27433,7 +27341,7 @@ impl vector_NameAndTypeExpression {
     #[inline]
     pub unsafe fn __emplace_back_slow_path_NameAndTypeExpression(
         this: *mut Self,
-        __args: *mut NameAndTypeExpression,
+        __args: NameAndTypeExpression,
     ) -> *mut NameAndTypeExpression {
         let mut v = rt::room!(__split_buffer_c51d);
         __split_buffer_c51d::ctor(
@@ -27447,8 +27355,8 @@ impl vector_NameAndTypeExpression {
         let mut end = __split_buffer_size_layout_5e94::end(&raw mut v.base);
         allocator_traits_allocator_NameAndTypeExpression::construct_e3b2(
             *__vector_layout_323d::__alloc(&raw mut (*this).__layout_),
-            __to_address_NameAndTypeExpression(end),
-            *__args,
+            end,
+            __args,
         );
         end = end.add(1);
         __split_buffer_size_layout_5e94::__set_sentinel(&raw mut v.base, end);
@@ -27461,7 +27369,7 @@ impl vector_Namespace_ptr {
     #[inline]
     pub unsafe fn __emplace_back_slow_path_Namespace_ptr_ref(
         this: *mut Self,
-        __args: *const *mut Namespace,
+        __args: *mut Namespace,
     ) -> *mut *mut Namespace {
         let mut v = rt::room!(__split_buffer_Namespace_ptr_85ed);
         __split_buffer_Namespace_ptr_85ed::ctor(
@@ -27475,8 +27383,8 @@ impl vector_Namespace_ptr {
         let mut end = __split_buffer_size_layout_8e14::end(&raw mut v.base);
         allocator_traits_allocator_Namespace_ptr::construct_Namespace_ptr_2003(
             *__vector_layout_Namespace_ptr_3cd9::__alloc(&raw mut (*this).__layout_),
-            __to_address_Namespace_ptr(end),
-            *__args,
+            end,
+            __args,
         );
         end = end.add(1);
         __split_buffer_size_layout_8e14::__set_sentinel(&raw mut v.base, end);
@@ -27489,7 +27397,7 @@ impl vector_ObjectSlotKind {
     #[inline]
     pub unsafe fn __emplace_back_slow_path_ObjectSlotKind(
         this: *mut Self,
-        __args: *mut ObjectSlotKind,
+        __args: ObjectSlotKind,
     ) -> *mut ObjectSlotKind {
         let mut v = rt::room!(__split_buffer_ObjectSlotKind_dde7);
         __split_buffer_ObjectSlotKind_dde7::ctor(
@@ -27503,8 +27411,8 @@ impl vector_ObjectSlotKind {
         let mut end = __split_buffer_size_layout_e353::end(&raw mut v.base);
         allocator_traits_allocator_ObjectSlotKind::construct_ObjectSlotKind_ObjectSlotKind_0(
             *__vector_layout_ObjectSlotKind_9279::__alloc(&raw mut (*this).__layout_),
-            __to_address_ObjectSlotKind(end),
-            *__args,
+            end,
+            __args,
         );
         end = end.add(1);
         __split_buffer_size_layout_e353::__set_sentinel(&raw mut v.base, end);
@@ -27528,7 +27436,7 @@ impl vector_ParseResult {
         let mut end = __split_buffer_size_layout_7fc1::end(&raw mut v.base);
         allocator_traits_allocator_ParseResult::construct_ParseResult_ParseResult_0(
             *__vector_layout_ParseResult_6e89::__alloc(&raw mut (*this).__layout_),
-            __to_address_ParseResult(end),
+            end,
             __args,
         );
         end = end.add(1);
@@ -27542,7 +27450,7 @@ impl vector_RuntimeFunction_ptr {
     #[inline]
     pub unsafe fn __emplace_back_slow_path_RuntimeFunction_ptr_ref(
         this: *mut Self,
-        __args: *const *mut RuntimeFunction,
+        __args: *mut RuntimeFunction,
     ) -> *mut *mut RuntimeFunction {
         let mut v = rt::room!(__split_buffer_9f83);
         __split_buffer_9f83::ctor(
@@ -27556,8 +27464,8 @@ impl vector_RuntimeFunction_ptr {
         let mut end = __split_buffer_size_layout_f30a::end(&raw mut v.base);
         allocator_traits_allocator_RuntimeFunction_ptr::construct_b58f(
             *__vector_layout_ce57::__alloc(&raw mut (*this).__layout_),
-            __to_address_RuntimeFunction_ptr(end),
-            *__args,
+            end,
+            __args,
         );
         end = end.add(1);
         __split_buffer_size_layout_f30a::__set_sentinel(&raw mut v.base, end);
@@ -27581,7 +27489,7 @@ impl vector_Signature {
         let mut end = __split_buffer_size_layout_5f2e::end(&raw mut v.base);
         allocator_traits_allocator_Signature::construct_Signature_Signature_ref_0(
             *__vector_layout_Signature_allocator_Signature::__alloc(&raw mut (*this).__layout_),
-            __to_address_Signature(end),
+            end,
             __args,
         );
         end = end.add(1);
@@ -27604,7 +27512,7 @@ impl vector_Signature {
         let mut end = __split_buffer_size_layout_5f2e::end(&raw mut v.base);
         allocator_traits_allocator_Signature::construct_Signature_Signature_0(
             *__vector_layout_Signature_allocator_Signature::__alloc(&raw mut (*this).__layout_),
-            __to_address_Signature(end),
+            end,
             __args,
         );
         end = end.add(1);
@@ -27616,7 +27524,7 @@ impl vector_Signature {
 
 impl vector_SourceId {
     #[inline]
-    pub unsafe fn __emplace_back_slow_path_SourceId_ref(this: *mut Self, __args: *const SourceId) -> *mut SourceId {
+    pub unsafe fn __emplace_back_slow_path_SourceId_ref(this: *mut Self, __args: SourceId) -> *mut SourceId {
         let mut v = rt::room!(__split_buffer_SourceId_3837);
         __split_buffer_SourceId_3837::ctor(
             &raw mut v,
@@ -27629,8 +27537,8 @@ impl vector_SourceId {
         let mut end = __split_buffer_size_layout_b18e::end(&raw mut v.base);
         allocator_traits_allocator_SourceId::construct_SourceId_SourceId_ref_0(
             *__vector_layout_SourceId_allocator_SourceId::__alloc(&raw mut (*this).__layout_),
-            __to_address_SourceId(end),
-            *__args,
+            end,
+            __args,
         );
         end = end.add(1);
         __split_buffer_size_layout_b18e::__set_sentinel(&raw mut v.base, end);
@@ -27639,7 +27547,7 @@ impl vector_SourceId {
     }
 
     #[inline]
-    pub unsafe fn __emplace_back_slow_path_SourceId(this: *mut Self, __args: *mut SourceId) -> *mut SourceId {
+    pub unsafe fn __emplace_back_slow_path_SourceId(this: *mut Self, __args: SourceId) -> *mut SourceId {
         let mut v = rt::room!(__split_buffer_SourceId_3837);
         __split_buffer_SourceId_3837::ctor(
             &raw mut v,
@@ -27652,8 +27560,8 @@ impl vector_SourceId {
         let mut end = __split_buffer_size_layout_b18e::end(&raw mut v.base);
         allocator_traits_allocator_SourceId::construct_SourceId_SourceId_0(
             *__vector_layout_SourceId_allocator_SourceId::__alloc(&raw mut (*this).__layout_),
-            __to_address_SourceId(end),
-            *__args,
+            end,
+            __args,
         );
         end = end.add(1);
         __split_buffer_size_layout_b18e::__set_sentinel(&raw mut v.base, end);
@@ -27680,7 +27588,7 @@ impl vector_SourcePosition {
         let mut end = __split_buffer_size_layout_7ae8::end(&raw mut v.base);
         allocator_traits_allocator_SourcePosition::construct_SourcePosition_3380(
             *__vector_layout_SourcePosition_f78b::__alloc(&raw mut (*this).__layout_),
-            __to_address_SourcePosition(end),
+            end,
             __args,
         );
         end = end.add(1);
@@ -27694,7 +27602,7 @@ impl vector_Statement_ptr {
     #[inline]
     pub unsafe fn __emplace_back_slow_path_Statement_ptr(
         this: *mut Self,
-        __args: *mut *mut Statement,
+        __args: *mut Statement,
     ) -> *mut *mut Statement {
         let mut v = rt::room!(__split_buffer_Statement_ptr_c2fa);
         __split_buffer_Statement_ptr_c2fa::ctor(
@@ -27708,8 +27616,8 @@ impl vector_Statement_ptr {
         let mut end = __split_buffer_size_layout_6971::end(&raw mut v.base);
         allocator_traits_allocator_Statement_ptr::construct_Statement_ptr_Statement_ptr_0(
             *__vector_layout_Statement_ptr_6a9b::__alloc(&raw mut (*this).__layout_),
-            __to_address_Statement_ptr(end),
-            *__args,
+            end,
+            __args,
         );
         end = end.add(1);
         __split_buffer_size_layout_6971::__set_sentinel(&raw mut v.base, end);
@@ -27720,7 +27628,7 @@ impl vector_Statement_ptr {
     #[inline]
     pub unsafe fn __emplace_back_slow_path_Statement_ptr_ref(
         this: *mut Self,
-        __args: *const *mut Statement,
+        __args: *mut Statement,
     ) -> *mut *mut Statement {
         let mut v = rt::room!(__split_buffer_Statement_ptr_c2fa);
         __split_buffer_Statement_ptr_c2fa::ctor(
@@ -27734,8 +27642,8 @@ impl vector_Statement_ptr {
         let mut end = __split_buffer_size_layout_6971::end(&raw mut v.base);
         allocator_traits_allocator_Statement_ptr::construct_Statement_ptr_e204(
             *__vector_layout_Statement_ptr_6a9b::__alloc(&raw mut (*this).__layout_),
-            __to_address_Statement_ptr(end),
-            *__args,
+            end,
+            __args,
         );
         end = end.add(1);
         __split_buffer_size_layout_6971::__set_sentinel(&raw mut v.base, end);
@@ -27762,7 +27670,7 @@ impl vector_StructFieldExpression {
         let mut end = __split_buffer_size_layout_ec21::end(&raw mut v.base);
         allocator_traits_allocator_StructFieldExpression::construct_a774(
             *__vector_layout_d928::__alloc(&raw mut (*this).__layout_),
-            __to_address_StructFieldExpression(end),
+            end,
             __args,
         );
         end = end.add(1);
@@ -27774,10 +27682,7 @@ impl vector_StructFieldExpression {
 
 impl vector_Symbol_ptr {
     #[inline]
-    pub unsafe fn __emplace_back_slow_path_Symbol_ptr_ref(
-        this: *mut Self,
-        __args: *const *mut Symbol,
-    ) -> *mut *mut Symbol {
+    pub unsafe fn __emplace_back_slow_path_Symbol_ptr_ref(this: *mut Self, __args: *mut Symbol) -> *mut *mut Symbol {
         let mut v = rt::room!(__split_buffer_Symbol_ptr_6ea3);
         __split_buffer_Symbol_ptr_6ea3::ctor(
             &raw mut v,
@@ -27790,8 +27695,8 @@ impl vector_Symbol_ptr {
         let mut end = __split_buffer_size_layout_b8d1::end(&raw mut v.base);
         allocator_traits_allocator_Symbol_ptr::construct_Symbol_ptr_Symbol_ptr_ref_0(
             *__vector_layout_Symbol_ptr_allocator_Symbol_ptr::__Cr___alloc_4a274(&raw mut (*this).__layout_),
-            __to_address_Symbol_ptr(end),
-            *__args,
+            end,
+            __args,
         );
         end = end.add(1);
         __split_buffer_size_layout_b8d1::__set_sentinel(&raw mut v.base, end);
@@ -27818,7 +27723,7 @@ impl vector_TorqueMessage {
         let mut end = __split_buffer_size_layout_b980::end(&raw mut v.base);
         allocator_traits_allocator_TorqueMessage::construct_TorqueMessage_0814(
             *__vector_layout_TorqueMessage_b263::__Cr___alloc_ada66(&raw mut (*this).__layout_),
-            __to_address_TorqueMessage(end),
+            end,
             __args,
         );
         end = end.add(1);
@@ -27844,7 +27749,7 @@ impl vector_TorqueMessage {
         let mut end = __split_buffer_size_layout_b980::end(&raw mut v.base);
         allocator_traits_allocator_TorqueMessage::construct_TorqueMessage_TorqueMessage_0(
             *__vector_layout_TorqueMessage_b263::__Cr___alloc_ada66(&raw mut (*this).__layout_),
-            __to_address_TorqueMessage(end),
+            end,
             __args,
         );
         end = end.add(1);
@@ -27858,7 +27763,7 @@ impl vector_TryHandler_ptr {
     #[inline]
     pub unsafe fn __emplace_back_slow_path_TryHandler_ptr(
         this: *mut Self,
-        __args: *mut *mut TryHandler,
+        __args: *mut TryHandler,
     ) -> *mut *mut TryHandler {
         let mut v = rt::room!(__split_buffer_TryHandler_ptr_aa26);
         __split_buffer_TryHandler_ptr_aa26::ctor(
@@ -27872,8 +27777,8 @@ impl vector_TryHandler_ptr {
         let mut end = __split_buffer_size_layout_7b2c::end(&raw mut v.base);
         allocator_traits_allocator_TryHandler_ptr::construct_TryHandler_ptr_TryHandler_ptr_0(
             *__vector_layout_TryHandler_ptr_c719::__alloc(&raw mut (*this).__layout_),
-            __to_address_TryHandler_ptr(end),
-            *__args,
+            end,
+            __args,
         );
         end = end.add(1);
         __split_buffer_size_layout_7b2c::__set_sentinel(&raw mut v.base, end);
@@ -27884,7 +27789,7 @@ impl vector_TryHandler_ptr {
     #[inline]
     pub unsafe fn __emplace_back_slow_path_TryHandler_ptr_ref(
         this: *mut Self,
-        __args: *const *mut TryHandler,
+        __args: *mut TryHandler,
     ) -> *mut *mut TryHandler {
         let mut v = rt::room!(__split_buffer_TryHandler_ptr_aa26);
         __split_buffer_TryHandler_ptr_aa26::ctor(
@@ -27898,8 +27803,8 @@ impl vector_TryHandler_ptr {
         let mut end = __split_buffer_size_layout_7b2c::end(&raw mut v.base);
         allocator_traits_allocator_TryHandler_ptr::construct_TryHandler_ptr_dc7d(
             *__vector_layout_TryHandler_ptr_c719::__alloc(&raw mut (*this).__layout_),
-            __to_address_TryHandler_ptr(end),
-            *__args,
+            end,
+            __args,
         );
         end = end.add(1);
         __split_buffer_size_layout_7b2c::__set_sentinel(&raw mut v.base, end);
@@ -27912,7 +27817,7 @@ impl vector_TypeAlias_ptr {
     #[inline]
     pub unsafe fn __emplace_back_slow_path_TypeAlias_ptr_ref(
         this: *mut Self,
-        __args: *const *mut TypeAlias,
+        __args: *mut TypeAlias,
     ) -> *mut *mut TypeAlias {
         let mut v = rt::room!(__split_buffer_TypeAlias_ptr_2a6e);
         __split_buffer_TypeAlias_ptr_2a6e::ctor(
@@ -27926,8 +27831,8 @@ impl vector_TypeAlias_ptr {
         let mut end = __split_buffer_size_layout_9b46::end(&raw mut v.base);
         allocator_traits_allocator_TypeAlias_ptr::construct_TypeAlias_ptr_9019(
             *__vector_layout_TypeAlias_ptr_5e10::__alloc(&raw mut (*this).__layout_),
-            __to_address_TypeAlias_ptr(end),
-            *__args,
+            end,
+            __args,
         );
         end = end.add(1);
         __split_buffer_size_layout_9b46::__set_sentinel(&raw mut v.base, end);
@@ -27951,7 +27856,7 @@ impl vector_TypeChecker {
         let mut end = __split_buffer_size_layout_6238::end(&raw mut v.base);
         allocator_traits_allocator_TypeChecker::construct_TypeChecker_TypeChecker_0(
             *__vector_layout_TypeChecker_8518::__alloc(&raw mut (*this).__layout_),
-            __to_address_TypeChecker(end),
+            end,
             __args,
         );
         end = end.add(1);
@@ -27965,7 +27870,7 @@ impl vector_TypeConstraint {
     #[inline]
     pub unsafe fn __emplace_back_slow_path_TypeConstraint(
         this: *mut Self,
-        __args: *mut TypeConstraint,
+        __args: TypeConstraint,
     ) -> *mut TypeConstraint {
         let mut v = rt::room!(__split_buffer_TypeConstraint_c88a);
         __split_buffer_TypeConstraint_c88a::ctor(
@@ -27979,8 +27884,8 @@ impl vector_TypeConstraint {
         let mut end = __split_buffer_size_layout_9fdb::end(&raw mut v.base);
         allocator_traits_allocator_TypeConstraint::construct_TypeConstraint_TypeConstraint_0(
             *__vector_layout_TypeConstraint_fb73::__alloc(&raw mut (*this).__layout_),
-            __to_address_TypeConstraint(end),
-            *__args,
+            end,
+            __args,
         );
         end = end.add(1);
         __split_buffer_size_layout_9fdb::__set_sentinel(&raw mut v.base, end);
@@ -27993,7 +27898,7 @@ impl vector_TypeExpression_ptr {
     #[inline]
     pub unsafe fn __emplace_back_slow_path_TypeExpression_ptr(
         this: *mut Self,
-        __args: *mut *mut TypeExpression,
+        __args: *mut TypeExpression,
     ) -> *mut *mut TypeExpression {
         let mut v = rt::room!(__split_buffer_90b6);
         __split_buffer_90b6::ctor(
@@ -28007,8 +27912,8 @@ impl vector_TypeExpression_ptr {
         let mut end = __split_buffer_size_layout_839c::end(&raw mut v.base);
         allocator_traits_allocator_TypeExpression_ptr::construct_58b3(
             *__vector_layout_619a::__alloc(&raw mut (*this).__layout_),
-            __to_address_TypeExpression_ptr(end),
-            *__args,
+            end,
+            __args,
         );
         end = end.add(1);
         __split_buffer_size_layout_839c::__set_sentinel(&raw mut v.base, end);
@@ -28019,7 +27924,7 @@ impl vector_TypeExpression_ptr {
     #[inline]
     pub unsafe fn __emplace_back_slow_path_TypeExpression_ptr_ref(
         this: *mut Self,
-        __args: *const *mut TypeExpression,
+        __args: *mut TypeExpression,
     ) -> *mut *mut TypeExpression {
         let mut v = rt::room!(__split_buffer_90b6);
         __split_buffer_90b6::ctor(
@@ -28033,8 +27938,8 @@ impl vector_TypeExpression_ptr {
         let mut end = __split_buffer_size_layout_839c::end(&raw mut v.base);
         allocator_traits_allocator_TypeExpression_ptr::construct_ae38(
             *__vector_layout_619a::__alloc(&raw mut (*this).__layout_),
-            __to_address_TypeExpression_ptr(end),
-            *__args,
+            end,
+            __args,
         );
         end = end.add(1);
         __split_buffer_size_layout_839c::__set_sentinel(&raw mut v.base, end);
@@ -28061,7 +27966,7 @@ impl vector_TypeswitchCase {
         let mut end = __split_buffer_size_layout_3087::end(&raw mut v.base);
         allocator_traits_allocator_TypeswitchCase::construct_TypeswitchCase_TypeswitchCase_0(
             *__vector_layout_TypeswitchCase_3a98::__alloc(&raw mut (*this).__layout_),
-            __to_address_TypeswitchCase(end),
+            end,
             __args,
         );
         end = end.add(1);
@@ -28073,10 +27978,7 @@ impl vector_TypeswitchCase {
 
 impl vector_Value_ptr {
     #[inline]
-    pub unsafe fn __emplace_back_slow_path_Value_ptr_ref(
-        this: *mut Self,
-        __args: *const *mut Value,
-    ) -> *mut *mut Value {
+    pub unsafe fn __emplace_back_slow_path_Value_ptr_ref(this: *mut Self, __args: *mut Value) -> *mut *mut Value {
         let mut v = rt::room!(__split_buffer_Value_ptr_3d50);
         __split_buffer_Value_ptr_3d50::ctor(
             &raw mut v,
@@ -28089,8 +27991,8 @@ impl vector_Value_ptr {
         let mut end = __split_buffer_size_layout_c901::end(&raw mut v.base);
         allocator_traits_allocator_Value_ptr::construct_Value_ptr_Value_ptr_ref_0(
             *__vector_layout_Value_ptr_allocator_Value_ptr::__alloc(&raw mut (*this).__layout_),
-            __to_address_Value_ptr(end),
-            *__args,
+            end,
+            __args,
         );
         end = end.add(1);
         __split_buffer_size_layout_c901::__set_sentinel(&raw mut v.base, end);
@@ -28115,7 +28017,7 @@ impl vector_VisitResult {
         let ___v = rt::guard(&raw mut v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_a00d::end(&raw mut v.base);
-        allocator_traits_allocator_VisitResult::__Cr_construct_VisitResult_VisitResult_ref_0_allocator_VisitResult_ref_VisitResult_ptr_Visit_afe9c(*__vector_layout_VisitResult_736a::__alloc(&raw mut (*this).__layout_), __to_address_VisitResult(end), __args);
+        allocator_traits_allocator_VisitResult::__Cr_construct_VisitResult_VisitResult_ref_0_allocator_VisitResult_ref_VisitResult_ptr_Visit_afe9c(*__vector_layout_VisitResult_736a::__alloc(&raw mut (*this).__layout_), end, __args);
         end = end.add(1);
         __split_buffer_size_layout_a00d::__set_sentinel(&raw mut v.base, end);
         __vector_layout_VisitResult_736a::__relocate(&raw mut (*this).__layout_, &raw mut v);
@@ -28136,7 +28038,7 @@ impl vector_VisitResult {
         let mut end = __split_buffer_size_layout_a00d::end(&raw mut v.base);
         allocator_traits_allocator_VisitResult::construct_VisitResult_VisitResult_0(
             *__vector_layout_VisitResult_736a::__alloc(&raw mut (*this).__layout_),
-            __to_address_VisitResult(end),
+            end,
             __args,
         );
         end = end.add(1);
@@ -28166,7 +28068,7 @@ impl vector_Parameter {
         let mut end = __split_buffer_size_layout_ce14::end(&raw mut v.base);
         allocator_traits_allocator_Parameter::construct_Parameter_string_string_string_0(
             *__vector_layout_Parameter_allocator_Parameter::__alloc(&raw mut (*this).__layout_),
-            __to_address_Parameter(end),
+            end,
             __args,
             __args_2,
             __args_3,
@@ -28193,7 +28095,7 @@ impl JsonArray {
         let mut end = __split_buffer_size_layout_f3d5::end(&raw mut v.base);
         allocator_traits_allocator_JsonValue::construct_JsonValue_JsonValue_0(
             *__vector_layout_JsonValue_allocator_JsonValue::__alloc(&raw mut (*this).__layout_),
-            __to_address_JsonValue(end),
+            end,
             __args,
         );
         end = end.add(1);
@@ -33822,7 +33724,7 @@ impl vector_const_JsonObject_ptr_emplace_back_const_JsonObject_ptr_Lambda_1092 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
         *(*this).__end =
-            vector_const_JsonObject_ptr::__emplace_back_slow_path_const_JsonObject_ptr((*this).this_, (*this).__args);
+            vector_const_JsonObject_ptr::__emplace_back_slow_path_const_JsonObject_ptr((*this).this_, *(*this).__args);
     }
 }
 
@@ -33831,7 +33733,7 @@ impl vector_const_AggregateType_ptr_emplace_back_AggregateType_ptr_ref_Lambda_10
     pub unsafe fn call(this: *const Self) {
         *(*this).__end = vector_const_AggregateType_ptr::__emplace_back_slow_path_AggregateType_ptr_ref(
             (*this).this_,
-            (*this).__args,
+            *(*this).__args,
         );
     }
 }
@@ -33841,7 +33743,7 @@ impl vector_const_BuiltinPointerType_ptr_emplace_back_BuiltinPointerType_ptr_ref
     pub unsafe fn call(this: *const Self) {
         *(*this).__end = vector_const_BuiltinPointerType_ptr::__emplace_back_slow_path_BuiltinPointerType_ptr_ref(
             (*this).this_,
-            (*this).__args,
+            *(*this).__args,
         );
     }
 }
@@ -33850,7 +33752,7 @@ impl vector_const_ClassType_ptr_emplace_back_ClassType_ptr_ref_Lambda_1092 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
         *(*this).__end =
-            vector_const_ClassType_ptr::__emplace_back_slow_path_ClassType_ptr_ref((*this).this_, (*this).__args);
+            vector_const_ClassType_ptr::__emplace_back_slow_path_ClassType_ptr_ref((*this).this_, *(*this).__args);
     }
 }
 
@@ -33858,35 +33760,35 @@ impl vector_const_ExternMacro_ptr_emplace_back_ExternMacro_ptr_ref_Lambda_1092 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
         *(*this).__end =
-            vector_const_ExternMacro_ptr::__emplace_back_slow_path_ExternMacro_ptr_ref((*this).this_, (*this).__args);
+            vector_const_ExternMacro_ptr::__emplace_back_slow_path_ExternMacro_ptr_ref((*this).this_, *(*this).__args);
     }
 }
 
 impl vector_const_Item_ptr_emplace_back_const_Item_ptr_Lambda_1092 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        *(*this).__end = vector_const_Item_ptr::__emplace_back_slow_path_const_Item_ptr((*this).this_, (*this).__args);
+        *(*this).__end = vector_const_Item_ptr::__emplace_back_slow_path_const_Item_ptr((*this).this_, *(*this).__args);
     }
 }
 
 impl vector_const_Item_ptr_emplace_back_Item_ptr_ref_Lambda_1092 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        *(*this).__end = vector_const_Item_ptr::__emplace_back_slow_path_Item_ptr_ref((*this).this_, (*this).__args);
+        *(*this).__end = vector_const_Item_ptr::__emplace_back_slow_path_Item_ptr_ref((*this).this_, *(*this).__args);
     }
 }
 
 impl vector_const_Type_ptr_emplace_back_const_Type_ptr_Lambda_1092 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        *(*this).__end = vector_const_Type_ptr::__emplace_back_slow_path_const_Type_ptr((*this).this_, (*this).__args);
+        *(*this).__end = vector_const_Type_ptr::__emplace_back_slow_path_const_Type_ptr((*this).this_, *(*this).__args);
     }
 }
 
 impl vector_const_Type_ptr_emplace_back_Type_ptr_ref_Lambda_1092 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        *(*this).__end = vector_const_Type_ptr::__emplace_back_slow_path_Type_ptr_ref((*this).this_, (*this).__args);
+        *(*this).__end = vector_const_Type_ptr::__emplace_back_slow_path_Type_ptr_ref((*this).this_, *(*this).__args);
     }
 }
 
@@ -33895,7 +33797,7 @@ impl vector_optional_const_Type_ptr_emplace_back_optional_const_Type_ptr_Lambda_
     pub unsafe fn call(this: *const Self) {
         *(*this).__end = vector_optional_const_Type_ptr::__emplace_back_slow_path_optional_const_Type_ptr(
             (*this).this_,
-            (*this).__args,
+            *(*this).__args,
         );
     }
 }
@@ -33937,7 +33839,7 @@ impl vector_pair_TorqueMacro_ptr_SourceId_emplace_back_15fe_Lambda_1092 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
         *(*this).__end =
-            vector_pair_TorqueMacro_ptr_SourceId::__emplace_back_slow_path_53d2((*this).this_, (*this).__args);
+            vector_pair_TorqueMacro_ptr_SourceId::__emplace_back_slow_path_53d2((*this).this_, *(*this).__args);
     }
 }
 
@@ -34095,7 +33997,7 @@ impl vector_usize_emplace_back_usize_ref_Lambda_1092 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
         *(*this).__end =
-            vector_usize::__Cr___emplace_back_slow_path_usize_ref_usize_ref_1053_70a19((*this).this_, (*this).__args);
+            vector_usize::__Cr___emplace_back_slow_path_usize_ref_usize_ref_1053_70a19((*this).this_, *(*this).__args);
     }
 }
 
@@ -34111,7 +34013,7 @@ impl vector_Binding_LocalLabel_ptr_emplace_back_Binding_LocalLabel_ptr_ref_Lambd
     pub unsafe fn call(this: *const Self) {
         *(*this).__end = vector_Binding_LocalLabel_ptr::__emplace_back_slow_path_Binding_LocalLabel_ptr_ref(
             (*this).this_,
-            (*this).__args,
+            *(*this).__args,
         );
     }
 }
@@ -34134,21 +34036,21 @@ impl vector_BitFieldDeclaration_emplace_back_BitFieldDeclaration_Lambda_1092 {
 impl vector_Block_ptr_emplace_back_Block_ptr_Lambda_1092 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        *(*this).__end = vector_Block_ptr::__emplace_back_slow_path_Block_ptr((*this).this_, (*this).__args);
+        *(*this).__end = vector_Block_ptr::__emplace_back_slow_path_Block_ptr((*this).this_, *(*this).__args);
     }
 }
 
 impl vector_Block_ptr_emplace_back_Block_ptr_ref_Lambda_1092 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        *(*this).__end = vector_Block_ptr::__emplace_back_slow_path_Block_ptr_ref((*this).this_, (*this).__args);
+        *(*this).__end = vector_Block_ptr::__emplace_back_slow_path_Block_ptr_ref((*this).this_, *(*this).__args);
     }
 }
 
 impl vector_Builtin_ptr_emplace_back_Builtin_ptr_ref_Lambda_1092 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        *(*this).__end = vector_Builtin_ptr::__emplace_back_slow_path_Builtin_ptr_ref((*this).this_, (*this).__args);
+        *(*this).__end = vector_Builtin_ptr::__emplace_back_slow_path_Builtin_ptr_ref((*this).this_, *(*this).__args);
     }
 }
 
@@ -34181,7 +34083,7 @@ impl vector_ConditionalAnnotation_emplace_back_ConditionalAnnotation_Lambda_1092
 impl vector_Declarable_ptr_emplace_back_Declarable_ptr_Lambda_1092 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        *(*this).__end = vector_Declarable_ptr::__emplace_back_slow_path_Declarable_ptr((*this).this_, (*this).__args);
+        *(*this).__end = vector_Declarable_ptr::__emplace_back_slow_path_Declarable_ptr((*this).this_, *(*this).__args);
     }
 }
 
@@ -34189,7 +34091,7 @@ impl vector_Declarable_ptr_emplace_back_Declarable_ptr_ref_Lambda_1092 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
         *(*this).__end =
-            vector_Declarable_ptr::__emplace_back_slow_path_Declarable_ptr_ref((*this).this_, (*this).__args);
+            vector_Declarable_ptr::__emplace_back_slow_path_Declarable_ptr_ref((*this).this_, *(*this).__args);
     }
 }
 
@@ -34197,7 +34099,7 @@ impl vector_Declaration_ptr_emplace_back_Declaration_ptr_Lambda_1092 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
         *(*this).__end =
-            vector_Declaration_ptr::__emplace_back_slow_path_Declaration_ptr((*this).this_, (*this).__args);
+            vector_Declaration_ptr::__emplace_back_slow_path_Declaration_ptr((*this).this_, *(*this).__args);
     }
 }
 
@@ -34205,7 +34107,7 @@ impl vector_Declaration_ptr_emplace_back_Declaration_ptr_ref_Lambda_1092 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
         *(*this).__end =
-            vector_Declaration_ptr::__emplace_back_slow_path_Declaration_ptr_ref((*this).this_, (*this).__args);
+            vector_Declaration_ptr::__emplace_back_slow_path_Declaration_ptr_ref((*this).this_, *(*this).__args);
     }
 }
 
@@ -34243,7 +34145,7 @@ impl vector_EnumEntry_emplace_back_EnumEntry_Lambda_1092 {
 impl vector_Expression_ptr_emplace_back_Expression_ptr_Lambda_1092 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        *(*this).__end = vector_Expression_ptr::__emplace_back_slow_path_Expression_ptr((*this).this_, (*this).__args);
+        *(*this).__end = vector_Expression_ptr::__emplace_back_slow_path_Expression_ptr((*this).this_, *(*this).__args);
     }
 }
 
@@ -34264,8 +34166,10 @@ impl vector_Field_emplace_back_Field_Lambda_1092 {
 impl vector_GenericCallable_ptr_emplace_back_GenericCallable_ptr_ref_Lambda_1092 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        *(*this).__end =
-            vector_GenericCallable_ptr::__emplace_back_slow_path_GenericCallable_ptr_ref((*this).this_, (*this).__args);
+        *(*this).__end = vector_GenericCallable_ptr::__emplace_back_slow_path_GenericCallable_ptr_ref(
+            (*this).this_,
+            *(*this).__args,
+        );
     }
 }
 
@@ -34280,7 +34184,7 @@ impl vector_GenericType_ptr_emplace_back_GenericType_ptr_ref_Lambda_1092 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
         *(*this).__end =
-            vector_GenericType_ptr::__emplace_back_slow_path_GenericType_ptr_ref((*this).this_, (*this).__args);
+            vector_GenericType_ptr::__emplace_back_slow_path_GenericType_ptr_ref((*this).this_, *(*this).__args);
     }
 }
 
@@ -34295,7 +34199,7 @@ impl vector_KytheInlineMetadata_emplace_back_KytheInlineMetadata_Lambda_1092 {
 impl vector_Identifier_ptr_emplace_back_Identifier_ptr_Lambda_1092 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        *(*this).__end = vector_Identifier_ptr::__emplace_back_slow_path_Identifier_ptr((*this).this_, (*this).__args);
+        *(*this).__end = vector_Identifier_ptr::__emplace_back_slow_path_Identifier_ptr((*this).this_, *(*this).__args);
     }
 }
 
@@ -34303,7 +34207,7 @@ impl vector_Identifier_ptr_emplace_back_Identifier_ptr_ref_Lambda_1092 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
         *(*this).__end =
-            vector_Identifier_ptr::__emplace_back_slow_path_Identifier_ptr_ref((*this).this_, (*this).__args);
+            vector_Identifier_ptr::__emplace_back_slow_path_Identifier_ptr_ref((*this).this_, *(*this).__args);
     }
 }
 
@@ -34339,7 +34243,7 @@ impl LabelDeclarationVector_emplace_back_LabelDeclaration_ref_Lambda_1092 {
 impl vector_Macro_ptr_emplace_back_Macro_ptr_ref_Lambda_1092 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        *(*this).__end = vector_Macro_ptr::__emplace_back_slow_path_Macro_ptr_ref((*this).this_, (*this).__args);
+        *(*this).__end = vector_Macro_ptr::__emplace_back_slow_path_Macro_ptr_ref((*this).this_, *(*this).__args);
     }
 }
 
@@ -34353,7 +34257,7 @@ impl vector_MatchedInput_emplace_back_MatchedInput_Lambda_1092 {
 impl vector_Method_ptr_emplace_back_Method_ptr_ref_Lambda_1092 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        *(*this).__end = vector_Method_ptr::__emplace_back_slow_path_Method_ptr_ref((*this).this_, (*this).__args);
+        *(*this).__end = vector_Method_ptr::__emplace_back_slow_path_Method_ptr_ref((*this).this_, *(*this).__args);
     }
 }
 
@@ -34361,15 +34265,17 @@ impl vector_NameAndExpression_emplace_back_NameAndExpression_Lambda_1092 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
         *(*this).__end =
-            vector_NameAndExpression::__emplace_back_slow_path_NameAndExpression((*this).this_, (*this).__args);
+            vector_NameAndExpression::__emplace_back_slow_path_NameAndExpression((*this).this_, *(*this).__args);
     }
 }
 
 impl vector_NameAndTypeExpression_emplace_back_NameAndTypeExpression_Lambda_1092 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        *(*this).__end =
-            vector_NameAndTypeExpression::__emplace_back_slow_path_NameAndTypeExpression((*this).this_, (*this).__args);
+        *(*this).__end = vector_NameAndTypeExpression::__emplace_back_slow_path_NameAndTypeExpression(
+            (*this).this_,
+            *(*this).__args,
+        );
     }
 }
 
@@ -34377,14 +34283,14 @@ impl vector_Namespace_ptr_emplace_back_Namespace_ptr_ref_Lambda_1092 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
         *(*this).__end =
-            vector_Namespace_ptr::__emplace_back_slow_path_Namespace_ptr_ref((*this).this_, (*this).__args);
+            vector_Namespace_ptr::__emplace_back_slow_path_Namespace_ptr_ref((*this).this_, *(*this).__args);
     }
 }
 
 impl vector_ObjectSlotKind_emplace_back_ObjectSlotKind_Lambda_1092 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        *(*this).__end = vector_ObjectSlotKind::__emplace_back_slow_path_ObjectSlotKind((*this).this_, (*this).__args);
+        *(*this).__end = vector_ObjectSlotKind::__emplace_back_slow_path_ObjectSlotKind((*this).this_, *(*this).__args);
     }
 }
 
@@ -34398,8 +34304,10 @@ impl vector_ParseResult_emplace_back_ParseResult_Lambda_1092 {
 impl vector_RuntimeFunction_ptr_emplace_back_RuntimeFunction_ptr_ref_Lambda_1092 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        *(*this).__end =
-            vector_RuntimeFunction_ptr::__emplace_back_slow_path_RuntimeFunction_ptr_ref((*this).this_, (*this).__args);
+        *(*this).__end = vector_RuntimeFunction_ptr::__emplace_back_slow_path_RuntimeFunction_ptr_ref(
+            (*this).this_,
+            *(*this).__args,
+        );
     }
 }
 
@@ -34420,14 +34328,14 @@ impl vector_Signature_emplace_back_Signature_Lambda_1092 {
 impl vector_SourceId_emplace_back_SourceId_ref_Lambda_1092 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        *(*this).__end = vector_SourceId::__emplace_back_slow_path_SourceId_ref((*this).this_, (*this).__args);
+        *(*this).__end = vector_SourceId::__emplace_back_slow_path_SourceId_ref((*this).this_, *(*this).__args);
     }
 }
 
 impl vector_SourceId_emplace_back_SourceId_Lambda_1092 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        *(*this).__end = vector_SourceId::__emplace_back_slow_path_SourceId((*this).this_, (*this).__args);
+        *(*this).__end = vector_SourceId::__emplace_back_slow_path_SourceId((*this).this_, *(*this).__args);
     }
 }
 
@@ -34442,7 +34350,7 @@ impl vector_SourcePosition_emplace_back_SourcePosition_ref_Lambda_1092 {
 impl vector_Statement_ptr_emplace_back_Statement_ptr_Lambda_1092 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        *(*this).__end = vector_Statement_ptr::__emplace_back_slow_path_Statement_ptr((*this).this_, (*this).__args);
+        *(*this).__end = vector_Statement_ptr::__emplace_back_slow_path_Statement_ptr((*this).this_, *(*this).__args);
     }
 }
 
@@ -34450,7 +34358,7 @@ impl vector_Statement_ptr_emplace_back_Statement_ptr_ref_Lambda_1092 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
         *(*this).__end =
-            vector_Statement_ptr::__emplace_back_slow_path_Statement_ptr_ref((*this).this_, (*this).__args);
+            vector_Statement_ptr::__emplace_back_slow_path_Statement_ptr_ref((*this).this_, *(*this).__args);
     }
 }
 
@@ -34465,7 +34373,7 @@ impl vector_StructFieldExpression_emplace_back_StructFieldExpression_Lambda_1092
 impl vector_Symbol_ptr_emplace_back_Symbol_ptr_ref_Lambda_1092 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        *(*this).__end = vector_Symbol_ptr::__emplace_back_slow_path_Symbol_ptr_ref((*this).this_, (*this).__args);
+        *(*this).__end = vector_Symbol_ptr::__emplace_back_slow_path_Symbol_ptr_ref((*this).this_, *(*this).__args);
     }
 }
 
@@ -34487,7 +34395,7 @@ impl vector_TorqueMessage_emplace_back_TorqueMessage_Lambda_1092 {
 impl vector_TryHandler_ptr_emplace_back_TryHandler_ptr_Lambda_1092 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        *(*this).__end = vector_TryHandler_ptr::__emplace_back_slow_path_TryHandler_ptr((*this).this_, (*this).__args);
+        *(*this).__end = vector_TryHandler_ptr::__emplace_back_slow_path_TryHandler_ptr((*this).this_, *(*this).__args);
     }
 }
 
@@ -34495,7 +34403,7 @@ impl vector_TryHandler_ptr_emplace_back_TryHandler_ptr_ref_Lambda_1092 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
         *(*this).__end =
-            vector_TryHandler_ptr::__emplace_back_slow_path_TryHandler_ptr_ref((*this).this_, (*this).__args);
+            vector_TryHandler_ptr::__emplace_back_slow_path_TryHandler_ptr_ref((*this).this_, *(*this).__args);
     }
 }
 
@@ -34503,7 +34411,7 @@ impl vector_TypeAlias_ptr_emplace_back_TypeAlias_ptr_ref_Lambda_1092 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
         *(*this).__end =
-            vector_TypeAlias_ptr::__emplace_back_slow_path_TypeAlias_ptr_ref((*this).this_, (*this).__args);
+            vector_TypeAlias_ptr::__emplace_back_slow_path_TypeAlias_ptr_ref((*this).this_, *(*this).__args);
     }
 }
 
@@ -34517,7 +34425,7 @@ impl vector_TypeChecker_emplace_back_TypeChecker_Lambda_1092 {
 impl vector_TypeConstraint_emplace_back_TypeConstraint_Lambda_1092 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        *(*this).__end = vector_TypeConstraint::__emplace_back_slow_path_TypeConstraint((*this).this_, (*this).__args);
+        *(*this).__end = vector_TypeConstraint::__emplace_back_slow_path_TypeConstraint((*this).this_, *(*this).__args);
     }
 }
 
@@ -34525,7 +34433,7 @@ impl vector_TypeExpression_ptr_emplace_back_TypeExpression_ptr_Lambda_1092 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
         *(*this).__end =
-            vector_TypeExpression_ptr::__emplace_back_slow_path_TypeExpression_ptr((*this).this_, (*this).__args);
+            vector_TypeExpression_ptr::__emplace_back_slow_path_TypeExpression_ptr((*this).this_, *(*this).__args);
     }
 }
 
@@ -34533,7 +34441,7 @@ impl vector_TypeExpression_ptr_emplace_back_TypeExpression_ptr_ref_Lambda_1092 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
         *(*this).__end =
-            vector_TypeExpression_ptr::__emplace_back_slow_path_TypeExpression_ptr_ref((*this).this_, (*this).__args);
+            vector_TypeExpression_ptr::__emplace_back_slow_path_TypeExpression_ptr_ref((*this).this_, *(*this).__args);
     }
 }
 
@@ -34547,7 +34455,7 @@ impl vector_TypeswitchCase_emplace_back_TypeswitchCase_Lambda_1092 {
 impl vector_Value_ptr_emplace_back_Value_ptr_ref_Lambda_1092 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        *(*this).__end = vector_Value_ptr::__emplace_back_slow_path_Value_ptr_ref((*this).this_, (*this).__args);
+        *(*this).__end = vector_Value_ptr::__emplace_back_slow_path_Value_ptr_ref((*this).this_, *(*this).__args);
     }
 }
 
@@ -34590,10 +34498,8 @@ impl vector_string {
         this: *mut Self,
         __position: __wrap_iter_const_string_ptr,
     ) -> __wrap_iter_string_ptr {
-        let a_2 = Self::__Cr_end_98c2f(this);
-        rt::check!(!op_eq_string_ptr(__position, a_2), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"vector.h:1104: libc++ Hardening assertion __position != end() failed: vector::erase(iterator) called with a non-dereferenceable iterator\n".as_ptr()));
-        let a_4 = Self::__Cr_cbegin_const_80604(this);
-        let ps: isize = op_sub_const_string_ptr(__position, a_4);
+        rt::check!(!op_eq_string_ptr(__position, Self::__Cr_end_98c2f(this)), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"vector.h:1104: libc++ Hardening assertion __position != end() failed: vector::erase(iterator) called with a non-dereferenceable iterator\n".as_ptr()));
+        let ps = op_sub_const_string_ptr(__position, Self::__Cr_cbegin_const_80604(this));
         let p: *mut string =
             __vector_layout_string_allocator_string::__Cr___begin_ptr_c23b3(&raw mut (*this).__layout_).offset(ps);
         Self::__Cr___destruct_at_end_string_ptr_2733f(
@@ -34617,10 +34523,7 @@ impl vector_Block_ptr {
     ) -> __wrap_iter_Block_ptr_ptr {
         rt::check!(__Cr_op_le_strong_ordering__CmpUnspecifiedParam_c58cf(op_cmp_const_Block_ptr_ptr(__first, __last), _CmpUnspecifiedParam { _empty: 0 }), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"vector.h:1114: libc++ Hardening assertion __first <= __last failed: vector::erase(first, last) called with invalid range\n".as_ptr()));
         let p: *mut *mut Block = __vector_layout_Block_ptr_allocator_Block_ptr::__begin_ptr(&raw mut (*this).__layout_)
-            .offset({
-                let a_2 = Self::begin(this);
-                op_sub_Block_ptr_ptr(__first, a_2)
-            });
+            .offset(op_sub_Block_ptr_ptr(__first, Self::begin(this)));
         if !op_eq___wrap_iter_const_Block_ptr_ptr_ref(__first, __last) {
             Self::__destruct_at_end(
                 this,
@@ -34654,7 +34557,7 @@ impl vector_const_JsonObject_ptr {
             while i < __from_e {
                 allocator_traits_allocator_const_JsonObject_ptr::construct_12bb(
                     *__vector_layout_251d::__alloc(&raw mut (*this).__layout_),
-                    __Cr___to_address_const_JsonObject_ptr_JsonObject_ptr_ptr_141_590e6(pos),
+                    pos,
                     *i,
                 );
                 i = i.add(1);
@@ -34684,7 +34587,7 @@ impl vector_const_Type_ptr {
             while i < __from_e {
                 allocator_traits_allocator_const_Type_ptr::construct_const_Type_ptr_const_Type_ptr_0(
                     *__vector_layout_const_Type_ptr_081d::__alloc(&raw mut (*this).__layout_),
-                    __Cr___to_address_const_Type_ptr_Type_ptr_ptr_141_dcb69(pos),
+                    pos,
                     *i,
                 );
                 i = i.add(1);
@@ -34715,7 +34618,7 @@ impl vector_string {
             let ___tx = rt::guard(&raw mut tx);
             let mut pos = tx.__pos_;
             while i < __from_e {
-                allocator_traits_allocator_string::__Cr_construct_string_string_0_allocator_string_ref_string_ptr_string_ref_361_fa6d3(*__vector_layout_string_allocator_string::__Cr___alloc_a3d42(&raw mut (*this).__layout_), __to_address_string(pos), i);
+                allocator_traits_allocator_string::__Cr_construct_string_string_0_allocator_string_ref_string_ptr_string_ref_361_fa6d3(*__vector_layout_string_allocator_string::__Cr___alloc_a3d42(&raw mut (*this).__layout_), pos, i);
                 i = i.add(1);
                 pos = pos.add(1);
                 tx.__pos_ = pos;
@@ -34743,7 +34646,7 @@ impl vector_Declaration_ptr {
             while i < __from_e {
                 allocator_traits_allocator_Declaration_ptr::construct_Declaration_ptr_811c(
                     *__vector_layout_Declaration_ptr_888a::__alloc(&raw mut (*this).__layout_),
-                    __to_address_Declaration_ptr(pos),
+                    pos,
                     *i,
                 );
                 i = i.add(1);
@@ -34768,7 +34671,7 @@ impl vector_Field {
             while i < __from_e {
                 allocator_traits_allocator_Field::construct_Field_Field_0(
                     *__vector_layout_Field_allocator_Field::__alloc(&raw mut (*this).__layout_),
-                    __to_address_Field(pos),
+                    pos,
                     i,
                 );
                 i = i.add(1);
@@ -34798,7 +34701,7 @@ impl vector_Identifier_ptr {
             while i < __from_e {
                 allocator_traits_allocator_Identifier_ptr::construct_Identifier_ptr_Identifier_ptr_0(
                     *__vector_layout_Identifier_ptr_0b73::__alloc(&raw mut (*this).__layout_),
-                    __to_address_Identifier_ptr(pos),
+                    pos,
                     *i,
                 );
                 i = i.add(1);
@@ -34828,7 +34731,7 @@ impl vector_Instruction {
             while i < __from_e {
                 allocator_traits_allocator_Instruction::construct_Instruction_Instruction_0(
                     *__vector_layout_Instruction_cd50::__alloc(&raw mut (*this).__layout_),
-                    __to_address_Instruction(pos),
+                    pos,
                     i,
                 );
                 i = i.add(1);
@@ -34858,7 +34761,7 @@ impl vector_TypeChecker {
             while i < __from_e {
                 allocator_traits_allocator_TypeChecker::construct_TypeChecker_TypeChecker_0(
                     *__vector_layout_TypeChecker_8518::__alloc(&raw mut (*this).__layout_),
-                    __to_address_TypeChecker(pos),
+                    pos,
                     i,
                 );
                 i = i.add(1);
@@ -34888,7 +34791,7 @@ impl vector_VisitResult {
             while i < __from_e {
                 allocator_traits_allocator_VisitResult::construct_VisitResult_VisitResult_0(
                     *__vector_layout_VisitResult_736a::__alloc(&raw mut (*this).__layout_),
-                    __to_address_VisitResult(pos),
+                    pos,
                     i,
                 );
                 i = i.add(1);
@@ -34907,10 +34810,8 @@ impl vector_const_JsonObject_ptr {
         __position: __wrap_iter_const_JsonObject_ptr_ptr,
         __args: *const *const JsonObject,
     ) -> __wrap_iter_JsonObject_ptr_ptr {
-        let mut p: *mut *const JsonObject = __vector_layout_251d::__begin_ptr(&raw mut (*this).__layout_).offset({
-            let a_2 = Self::begin(this);
-            op_sub_JsonObject_ptr_ptr(__position, a_2)
-        });
+        let mut p: *mut *const JsonObject = __vector_layout_251d::__begin_ptr(&raw mut (*this).__layout_)
+            .offset(op_sub_JsonObject_ptr_ptr(__position, Self::begin(this)));
         if Self::size(this) != Self::capacity(this) {
             let end = __vector_layout_251d::__end_ptr(&raw mut (*this).__layout_);
             if p == end {
@@ -34949,10 +34850,7 @@ impl vector_const_Type_ptr {
         __args: *mut *const Type,
     ) -> __wrap_iter_Type_ptr_ptr {
         let mut p: *mut *const Type = __vector_layout_const_Type_ptr_081d::__begin_ptr(&raw mut (*this).__layout_)
-            .offset({
-                let a_2 = Self::begin(this);
-                op_sub_Type_ptr_ptr(__position, a_2)
-            });
+            .offset(op_sub_Type_ptr_ptr(__position, Self::begin(this)));
         if Self::size(this) != Self::capacity(this) {
             let end = __vector_layout_const_Type_ptr_081d::__end_ptr(&raw mut (*this).__layout_);
             if p == end {
@@ -34991,10 +34889,8 @@ impl vector_string {
         __args: *mut string,
     ) -> __wrap_iter_string_ptr {
         let mut p: *mut string =
-            __vector_layout_string_allocator_string::__Cr___begin_ptr_c23b3(&raw mut (*this).__layout_).offset({
-                let a_2 = Self::__Cr_begin_723fd(this);
-                op_sub_string_ptr___wrap_iter_const_string_ptr_ref(__position, a_2)
-            });
+            __vector_layout_string_allocator_string::__Cr___begin_ptr_c23b3(&raw mut (*this).__layout_)
+                .offset(op_sub_string_ptr___wrap_iter_const_string_ptr_ref(__position, Self::__Cr_begin_723fd(this)));
         if Self::__Cr_size_const_63bba(this) != Self::__Cr_capacity_const_9c2f2(this) {
             let end = __vector_layout_string_allocator_string::__Cr___end_ptr_31700(&raw mut (*this).__layout_);
             if p == end {
@@ -35040,10 +34936,7 @@ impl vector_Identifier_ptr {
         __args: *mut *mut Identifier,
     ) -> __wrap_iter_Identifier_ptr_ptr {
         let mut p: *mut *mut Identifier = __vector_layout_Identifier_ptr_0b73::__begin_ptr(&raw mut (*this).__layout_)
-            .offset({
-                let a_2 = Self::begin(this);
-                op_sub_Identifier_ptr_ptr(__position, a_2)
-            });
+            .offset(op_sub_Identifier_ptr_ptr(__position, Self::begin(this)));
         if Self::size(this) != Self::capacity(this) {
             let end = __vector_layout_Identifier_ptr_0b73::__end_ptr(&raw mut (*this).__layout_);
             if p == end {
@@ -35084,10 +34977,8 @@ impl vector_string {
         __n: isize,
     ) -> __wrap_iter_string_ptr {
         let mut p: *mut string =
-            __vector_layout_string_allocator_string::__Cr___begin_ptr_c23b3(&raw mut (*this).__layout_).offset({
-                let a_2 = Self::__Cr_begin_723fd(this);
-                op_sub_string_ptr___wrap_iter_const_string_ptr_ref(__position, a_2)
-            });
+            __vector_layout_string_allocator_string::__Cr___begin_ptr_c23b3(&raw mut (*this).__layout_)
+                .offset(op_sub_string_ptr___wrap_iter_const_string_ptr_ref(__position, Self::__Cr_begin_723fd(this)));
         if __n > 0 {
             if __n
                 <= __vector_layout_string_allocator_string::__Cr___remaining_capacity_const_c280e(
@@ -35145,11 +35036,10 @@ impl vector_Declaration_ptr {
         __last: __wrap_iter_Declaration_ptr_ptr,
         __n: isize,
     ) -> __wrap_iter_Declaration_ptr_ptr {
-        let mut p: *mut *mut Declaration =
-            __vector_layout_Declaration_ptr_888a::__begin_ptr(&raw mut (*this).__layout_).offset({
-                let a_2 = Self::begin(this);
-                op_sub_Declaration_ptr_ptr___wrap_iter_const_Declaration_ptr_ptr_ref(__position, a_2)
-            });
+        let mut p: *mut *mut Declaration = __vector_layout_Declaration_ptr_888a::__begin_ptr(
+            &raw mut (*this).__layout_,
+        )
+        .offset(op_sub_Declaration_ptr_ptr___wrap_iter_const_Declaration_ptr_ptr_ref(__position, Self::begin(this)));
         if __n > 0 {
             if __n <= __vector_layout_Declaration_ptr_888a::__remaining_capacity(&raw const (*this).__layout_) as isize
             {
@@ -35202,11 +35092,8 @@ impl vector_Field {
         __last: __wrap_iter_const_Field_ptr,
         __n: isize,
     ) -> __wrap_iter_Field_ptr {
-        let mut p: *mut Field =
-            __vector_layout_Field_allocator_Field::__begin_ptr(&raw mut (*this).__layout_).offset({
-                let a_2 = Self::begin(this);
-                op_sub_Field_ptr(__position, a_2)
-            });
+        let mut p: *mut Field = __vector_layout_Field_allocator_Field::__begin_ptr(&raw mut (*this).__layout_)
+            .offset(op_sub_Field_ptr(__position, Self::begin(this)));
         if __n > 0 {
             if __n <= __vector_layout_Field_allocator_Field::__remaining_capacity(&raw const (*this).__layout_) as isize
             {
@@ -35259,11 +35146,8 @@ impl vector_Instruction {
         __last: __wrap_iter_Instruction_ptr,
         __n: isize,
     ) -> __wrap_iter_Instruction_ptr {
-        let mut p: *mut Instruction =
-            __vector_layout_Instruction_cd50::__begin_ptr(&raw mut (*this).__layout_).offset({
-                let a_2 = Self::begin(this);
-                op_sub_Instruction_ptr___wrap_iter_const_Instruction_ptr_ref(__position, a_2)
-            });
+        let mut p: *mut Instruction = __vector_layout_Instruction_cd50::__begin_ptr(&raw mut (*this).__layout_)
+            .offset(op_sub_Instruction_ptr___wrap_iter_const_Instruction_ptr_ref(__position, Self::begin(this)));
         if __n > 0 {
             if __n <= __vector_layout_Instruction_cd50::__remaining_capacity(&raw const (*this).__layout_) as isize {
                 let end = __vector_layout_Instruction_cd50::__end_ptr(&raw mut (*this).__layout_);
@@ -35310,11 +35194,8 @@ impl vector_TypeChecker {
         __last: __wrap_iter_TypeChecker_ptr,
         __n: isize,
     ) -> __wrap_iter_TypeChecker_ptr {
-        let mut p: *mut TypeChecker =
-            __vector_layout_TypeChecker_8518::__begin_ptr(&raw mut (*this).__layout_).offset({
-                let a_2 = Self::begin(this);
-                op_sub_TypeChecker_ptr___wrap_iter_const_TypeChecker_ptr_ref(__position, a_2)
-            });
+        let mut p: *mut TypeChecker = __vector_layout_TypeChecker_8518::__begin_ptr(&raw mut (*this).__layout_)
+            .offset(op_sub_TypeChecker_ptr___wrap_iter_const_TypeChecker_ptr_ref(__position, Self::begin(this)));
         if __n > 0 {
             if __n <= __vector_layout_TypeChecker_8518::__remaining_capacity(&raw const (*this).__layout_) as isize {
                 let end = __vector_layout_TypeChecker_8518::__end_ptr(&raw mut (*this).__layout_);
@@ -35361,11 +35242,8 @@ impl vector_VisitResult {
         __last: __wrap_iter_VisitResult_ptr,
         __n: isize,
     ) -> __wrap_iter_VisitResult_ptr {
-        let mut p: *mut VisitResult =
-            __vector_layout_VisitResult_736a::__begin_ptr(&raw mut (*this).__layout_).offset({
-                let a_2 = Self::begin(this);
-                op_sub_VisitResult_ptr___wrap_iter_const_VisitResult_ptr_ref(__position, a_2)
-            });
+        let mut p: *mut VisitResult = __vector_layout_VisitResult_736a::__begin_ptr(&raw mut (*this).__layout_)
+            .offset(op_sub_VisitResult_ptr___wrap_iter_const_VisitResult_ptr_ref(__position, Self::begin(this)));
         if __n > 0 {
             if __n <= __vector_layout_VisitResult_736a::__remaining_capacity(&raw const (*this).__layout_) as isize {
                 let end = __vector_layout_VisitResult_736a::__end_ptr(&raw mut (*this).__layout_);

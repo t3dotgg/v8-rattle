@@ -1640,9 +1640,7 @@ impl CodeGen {
                 );
                 continue;
             }
-            if !IsIdentifierName(name)
-                && !string_view::__Cr_starts_with_i8_ptr_const_e23b3(&raw const name, c"Symbol.".as_ptr())
-            {
+            if !IsIdentifierName(name) && !name.__Cr_starts_with_i8_ptr_const_e23b3(c"Symbol.".as_ptr()) {
                 // A string or numeric key such as "!" or 42. A well-known symbol
                 // keeps the plain key: a non-function value there makes coercions
                 // throw.
@@ -2449,7 +2447,7 @@ impl CodeGen {
         if IsIdentifierName(name) {
             return Member(Self::tree(this), object, name) as *mut Expression;
         }
-        if string_view::__Cr_starts_with_i8_ptr_const_e23b3(&raw const name, c"Symbol.".as_ptr()) {
+        if name.__Cr_starts_with_i8_ptr_const_e23b3(c"Symbol.".as_ptr()) {
             return Index(
                 Self::tree(this),
                 object,

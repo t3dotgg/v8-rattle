@@ -16271,7 +16271,7 @@ impl DomainBase_ElementOfImpl_i8_7875 {
             vector_ElementOfImplCorpusType::size(&raw const (*this).seeds_).wrapping_add(vector_i8::size(seeds)),
         );
         for seed in rt::each(vector_i8::begin_const(seeds).__i_, vector_i8::end_const(seeds).__i_) {
-            let mut corpus_value = ElementOfImpl_i8::FromValue(Self::derived(this), seed);
+            let mut corpus_value = ElementOfImpl_i8::FromValue(Self::derived(this), *seed);
             if !corpus_value.base.base.base.base.base.has_value() {
                 {
                     rt::temp!(t_1, Status);
@@ -16317,7 +16317,7 @@ impl DomainBase_529d {
             vector_ElementOfImplCorpusType::size(&raw const (*this).seeds_).wrapping_add(vector_i32::size(seeds)),
         );
         for seed in rt::each(vector_i32::begin_const(seeds).__i_, vector_i32::end_const(seeds).__i_) {
-            let mut corpus_value = ElementOfImpl_i32::FromValue(Self::derived(this), seed);
+            let mut corpus_value = ElementOfImpl_i32::FromValue(Self::derived(this), *seed);
             if !corpus_value.base.base.base.base.base.has_value() {
                 {
                     rt::temp!(t_1, Status);
@@ -16456,7 +16456,7 @@ impl DomainBase_603d {
             vector_ElementOfImplCorpusType::size(&raw const (*this).seeds_).wrapping_add(vector_u32::size(seeds)),
         );
         for seed in rt::each(vector_u32::begin_const(seeds).__i_, vector_u32::end_const(seeds).__i_) {
-            let mut corpus_value = ElementOfImpl_u32::FromValue(Self::derived(this), seed);
+            let mut corpus_value = ElementOfImpl_u32::FromValue(Self::derived(this), *seed);
             if !corpus_value.base.base.base.base.base.has_value() {
                 {
                     rt::temp!(t_1, Status);
@@ -16506,7 +16506,7 @@ impl DomainBase_51e0 {
                 .wrapping_add(vector_DefaultExportKind::size(seeds)),
         );
         for seed in rt::each(vector_DefaultExportKind::begin(seeds).__i_, vector_DefaultExportKind::end(seeds).__i_) {
-            let mut corpus_value = ElementOfImpl_DefaultExportKind::FromValue(Self::derived(this), seed);
+            let mut corpus_value = ElementOfImpl_DefaultExportKind::FromValue(Self::derived(this), *seed);
             if !corpus_value.base.base.base.base.base.has_value() {
                 {
                     rt::temp!(t_1, Status);
@@ -16556,7 +16556,7 @@ impl DomainBase_317a {
                 .wrapping_add(vector_DriverActionKind::size(seeds)),
         );
         for seed in rt::each(vector_DriverActionKind::begin(seeds).__i_, vector_DriverActionKind::end(seeds).__i_) {
-            let mut corpus_value = ElementOfImpl_DriverActionKind::FromValue(Self::derived(this), seed);
+            let mut corpus_value = ElementOfImpl_DriverActionKind::FromValue(Self::derived(this), *seed);
             if !corpus_value.base.base.base.base.base.has_value() {
                 {
                     rt::temp!(t_1, Status);
@@ -16602,7 +16602,7 @@ impl DomainBase_25d2 {
             vector_ElementOfImplCorpusType::size(&raw const (*this).seeds_).wrapping_add(vector_EdgeKind::size(seeds)),
         );
         for seed in rt::each(vector_EdgeKind::begin(seeds).__i_, vector_EdgeKind::end(seeds).__i_) {
-            let mut corpus_value = ElementOfImpl_EdgeKind::FromValue(Self::derived(this), seed);
+            let mut corpus_value = ElementOfImpl_EdgeKind::FromValue(Self::derived(this), *seed);
             if !corpus_value.base.base.base.base.base.has_value() {
                 {
                     rt::temp!(t_1, Status);
@@ -16648,7 +16648,7 @@ impl DomainBase_345e {
             vector_ElementOfImplCorpusType::size(&raw const (*this).seeds_).wrapping_add(vector_OpKind::size(seeds)),
         );
         for seed in rt::each(vector_OpKind::begin(seeds).__i_, vector_OpKind::end(seeds).__i_) {
-            let mut corpus_value = ElementOfImpl_OpKind::FromValue(Self::derived(this), seed);
+            let mut corpus_value = ElementOfImpl_OpKind::FromValue(Self::derived(this), *seed);
             if !corpus_value.base.base.base.base.base.has_value() {
                 {
                     rt::temp!(t_1, Status);
@@ -16701,7 +16701,7 @@ impl DomainBase_9756 {
             vector_SyntheticModuleKind::begin_const(seeds).__i_,
             vector_SyntheticModuleKind::end_const(seeds).__i_,
         ) {
-            let mut corpus_value = ElementOfImpl_SyntheticModuleKind::FromValue(Self::derived(this), seed);
+            let mut corpus_value = ElementOfImpl_SyntheticModuleKind::FromValue(Self::derived(this), *seed);
             if !corpus_value.base.base.base.base.base.has_value() {
                 {
                     rt::temp!(t_1, Status);
@@ -16748,7 +16748,7 @@ impl DomainBase_6bb3 {
                 .wrapping_add(vector_ThenSettleKind::size(seeds)),
         );
         for seed in rt::each(vector_ThenSettleKind::begin(seeds).__i_, vector_ThenSettleKind::end(seeds).__i_) {
-            let mut corpus_value = ElementOfImpl_ThenSettleKind::FromValue(Self::derived(this), seed);
+            let mut corpus_value = ElementOfImpl_ThenSettleKind::FromValue(Self::derived(this), *seed);
             if !corpus_value.base.base.base.base.base.has_value() {
                 {
                     rt::temp!(t_1, Status);
@@ -16795,7 +16795,7 @@ impl DomainBase_f5fa {
                 .wrapping_add(vector_WrapperKind::size(seeds)),
         );
         for seed in rt::each(vector_WrapperKind::begin(seeds).__i_, vector_WrapperKind::end(seeds).__i_) {
-            let mut corpus_value = ElementOfImpl_WrapperKind::FromValue(Self::derived(this), seed);
+            let mut corpus_value = ElementOfImpl_WrapperKind::FromValue(Self::derived(this), *seed);
             if !corpus_value.base.base.base.base.base.has_value() {
                 {
                     rt::temp!(t_1, Status);
@@ -16941,7 +16941,7 @@ impl DomainBase_8c46 {
                 .wrapping_add(vector_GenericKind::size(seeds)),
         );
         for seed in rt::each(vector_GenericKind::begin(seeds).__i_, vector_GenericKind::end(seeds).__i_) {
-            let mut corpus_value = ElementOfImpl_GenericKind::FromValue(Self::derived(this), seed);
+            let mut corpus_value = ElementOfImpl_GenericKind::FromValue(Self::derived(this), *seed);
             if !corpus_value.base.base.base.base.base.has_value() {
                 {
                     rt::temp!(t_1, Status);
@@ -16988,7 +16988,7 @@ impl DomainBase_86e0 {
                 .wrapping_add(vector_Nullability::size(seeds)),
         );
         for seed in rt::each(vector_Nullability::begin(seeds).__i_, vector_Nullability::end(seeds).__i_) {
-            let mut corpus_value = ElementOfImpl_Nullability::FromValue(Self::derived(this), seed);
+            let mut corpus_value = ElementOfImpl_Nullability::FromValue(Self::derived(this), *seed);
             if !corpus_value.base.base.base.base.base.has_value() {
                 {
                     rt::temp!(t_1, Status);
@@ -17081,7 +17081,7 @@ impl DomainBase_13ac {
                 .wrapping_add(vector_WasmOpcode::size(seeds)),
         );
         for seed in rt::each(vector_WasmOpcode::begin(seeds).__i_, vector_WasmOpcode::end(seeds).__i_) {
-            let mut corpus_value = ElementOfImpl_WasmOpcode::FromValue(Self::derived(this), seed);
+            let mut corpus_value = ElementOfImpl_WasmOpcode::FromValue(Self::derived(this), *seed);
             if !corpus_value.base.base.base.base.base.has_value() {
                 {
                     rt::temp!(t_1, Status);

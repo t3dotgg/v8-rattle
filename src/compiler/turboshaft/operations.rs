@@ -16483,9 +16483,7 @@ pub unsafe fn OptionEquals_CreateArgumentsType(a: CreateArgumentsType, b: Create
 
 pub unsafe fn OptionEquals_ElementsKind(a: ElementsKind, b: ElementsKind) -> bool { a == b }
 
-pub unsafe fn OptionEquals_ExternalArrayType(a: ExternalArrayType, b: ExternalArrayType) -> bool {
-    a as i32 == b as i32
-}
+pub unsafe fn OptionEquals_ExternalArrayType(a: ExternalArrayType, b: ExternalArrayType) -> bool { a == b }
 
 pub unsafe fn OptionEquals_RootIndex(a: RootIndex, b: RootIndex) -> bool { a == b }
 

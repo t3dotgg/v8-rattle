@@ -4870,7 +4870,7 @@ impl GraphAssembler {
                 }
             }
         }
-        if Node::opcode(node) as i32 == IrOpcode::kTerminate as i32 {
+        if Node::opcode(node) == IrOpcode::kTerminate {
             return node;
         }
         Self::UpdateEffectControlWith(this, node);

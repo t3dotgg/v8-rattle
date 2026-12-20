@@ -261,7 +261,7 @@ impl JumpThreading {
                             }
                             // can't skip instructions with non redundant moves, except when we
                             // can forward to a block with identical gap-moves.
-                            if Instruction::arch_opcode(instr) as i32 == kArchJmp as i32 {
+                            if Instruction::arch_opcode(instr) == kArchJmp {
                                 if FlagValues::trace_turbo_jt.to_bool() {
                                     PrintF(c" jmp".as_ptr(), rt::va!());
                                 }
@@ -292,7 +292,7 @@ impl JumpThreading {
                             if FlagValues::trace_turbo_jt.to_bool() {
                                 PrintF(c"\n".as_ptr(), rt::va!());
                             }
-                        } else if FlagsModeField::decode(Instruction::opcode(instr)) as i32 != kFlags_none as i32 {
+                        } else if FlagsModeField::decode(Instruction::opcode(instr)) != kFlags_none {
                             if FlagValues::trace_turbo_jt.to_bool() {
                                 PrintF(c"  flags\n".as_ptr(), rt::va!());
                             }
@@ -301,7 +301,7 @@ impl JumpThreading {
                                 PrintF(c"  nop\n".as_ptr(), rt::va!());
                             }
                             break 'next;
-                        } else if Instruction::arch_opcode(instr) as i32 == kArchJmp as i32 {
+                        } else if Instruction::arch_opcode(instr) == kArchJmp {
                             if FlagValues::trace_turbo_jt.to_bool() {
                                 PrintF(c"  jmp\n".as_ptr(), rt::va!());
                             }
@@ -415,9 +415,7 @@ impl JumpThreading {
                 let mut instr_idx = InstructionBlock::code_start(block);
                 while instr_idx < InstructionBlock::code_end(block) {
                     let instr = InstructionSequence::InstructionAt(code, instr_idx);
-                    if Instruction::arch_opcode(instr) as i32 == kArchJmp as i32
-                        || Instruction::arch_opcode(instr) as i32 == kArchRet as i32
-                    {
+                    if Instruction::arch_opcode(instr) == kArchJmp || Instruction::arch_opcode(instr) == kArchRet {
                         if FlagValues::trace_turbo_jt.to_bool() {
                             PrintF(c"jt-fw nop @%d\n".as_ptr(), rt::va!(instr_idx));
                         }

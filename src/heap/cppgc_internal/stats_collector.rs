@@ -1108,7 +1108,7 @@ impl StatsCollector_InternalScope_1_1 {
     pub unsafe fn IncreaseScopeTime(this: *mut Self) {
         // Only record top level scopes.
         if (*this).scope_id_ as i32
-            >= if 1 == StatsCollector::kMutatorThread as i32 {
+            >= if 1 == StatsCollector::kMutatorThread {
                 StatsCollector::kNumHistogramScopeIds as i32
             } else {
                 StatsCollector::kNumHistogramConcurrentScopeIds as i32
@@ -1117,7 +1117,7 @@ impl StatsCollector_InternalScope_1_1 {
             return;
         }
         let time: TimeDelta = TimeTicks::Now().base.op_sub_TimeTicks((*this).start_time_);
-        if 1 == StatsCollector::kMutatorThread as i32 {
+        if 1 == StatsCollector::kMutatorThread {
             TimeDelta::op_add_assign(
                 (&raw mut (*(*this).stats_collector_).current_.scope_data as *mut TimeDelta)
                     .offset((*this).scope_id_ as isize),
@@ -1141,7 +1141,7 @@ impl StatsCollector_InternalScope_1_0 {
     pub unsafe fn IncreaseScopeTime(this: *mut Self) {
         // Only record top level scopes.
         if (*this).scope_id_ as i32
-            >= if 0 == StatsCollector::kMutatorThread as i32 {
+            >= if 0 == StatsCollector::kMutatorThread {
                 StatsCollector::kNumHistogramScopeIds as i32
             } else {
                 StatsCollector::kNumHistogramConcurrentScopeIds as i32
@@ -1150,7 +1150,7 @@ impl StatsCollector_InternalScope_1_0 {
             return;
         }
         let time: TimeDelta = TimeTicks::Now().base.op_sub_TimeTicks((*this).start_time_);
-        if 0 == StatsCollector::kMutatorThread as i32 {
+        if 0 == StatsCollector::kMutatorThread {
             TimeDelta::op_add_assign(
                 (&raw mut (*(*this).stats_collector_).current_.scope_data as *mut TimeDelta)
                     .offset((*this).scope_id_ as isize),
@@ -1176,7 +1176,7 @@ impl StatsCollector_InternalScope_0_1 {
     pub unsafe fn IncreaseScopeTime(this: *mut Self) {
         // Only record top level scopes.
         if (*this).scope_id_ as i32
-            >= if 1 == StatsCollector::kMutatorThread as i32 {
+            >= if 1 == StatsCollector::kMutatorThread {
                 StatsCollector::kNumHistogramScopeIds as i32
             } else {
                 StatsCollector::kNumHistogramConcurrentScopeIds as i32
@@ -1185,7 +1185,7 @@ impl StatsCollector_InternalScope_0_1 {
             return;
         }
         let time: TimeDelta = TimeTicks::Now().base.op_sub_TimeTicks((*this).start_time_);
-        if 1 == StatsCollector::kMutatorThread as i32 {
+        if 1 == StatsCollector::kMutatorThread {
             TimeDelta::op_add_assign(
                 (&raw mut (*(*this).stats_collector_).current_.scope_data as *mut TimeDelta)
                     .offset((*this).scope_id_ as isize),
@@ -1209,7 +1209,7 @@ impl StatsCollector_InternalScope_0_0 {
     pub unsafe fn IncreaseScopeTime(this: *mut Self) {
         // Only record top level scopes.
         if (*this).scope_id_ as i32
-            >= if 0 == StatsCollector::kMutatorThread as i32 {
+            >= if 0 == StatsCollector::kMutatorThread {
                 StatsCollector::kNumHistogramScopeIds as i32
             } else {
                 StatsCollector::kNumHistogramConcurrentScopeIds as i32
@@ -1218,7 +1218,7 @@ impl StatsCollector_InternalScope_0_0 {
             return;
         }
         let time: TimeDelta = TimeTicks::Now().base.op_sub_TimeTicks((*this).start_time_);
-        if 0 == StatsCollector::kMutatorThread as i32 {
+        if 0 == StatsCollector::kMutatorThread {
             TimeDelta::op_add_assign(
                 (&raw mut (*(*this).stats_collector_).current_.scope_data as *mut TimeDelta)
                     .offset((*this).scope_id_ as isize),

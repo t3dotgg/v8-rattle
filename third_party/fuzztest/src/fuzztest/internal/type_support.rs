@@ -8064,9 +8064,7 @@ impl AggregatePrinter_166f_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -8080,9 +8078,7 @@ impl AggregatePrinter_166f_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -8096,9 +8092,7 @@ impl AggregatePrinter_166f_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -8112,9 +8106,7 @@ impl AggregatePrinter_166f_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 }
 
@@ -8130,9 +8122,7 @@ impl AggregatePrinter_fd57_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -8146,9 +8136,7 @@ impl AggregatePrinter_fd57_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -8162,9 +8150,7 @@ impl AggregatePrinter_fd57_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -8178,9 +8164,7 @@ impl AggregatePrinter_fd57_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -8194,9 +8178,7 @@ impl AggregatePrinter_fd57_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -8210,9 +8192,7 @@ impl AggregatePrinter_fd57_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -8226,9 +8206,7 @@ impl AggregatePrinter_fd57_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -8242,9 +8220,7 @@ impl AggregatePrinter_fd57_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -8258,9 +8234,7 @@ impl AggregatePrinter_fd57_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -8274,9 +8248,7 @@ impl AggregatePrinter_fd57_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -8290,9 +8262,7 @@ impl AggregatePrinter_fd57_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -8306,9 +8276,7 @@ impl AggregatePrinter_fd57_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -8322,9 +8290,7 @@ impl AggregatePrinter_fd57_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -8338,9 +8304,7 @@ impl AggregatePrinter_fd57_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -8354,9 +8318,7 @@ impl AggregatePrinter_fd57_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -8370,9 +8332,7 @@ impl AggregatePrinter_fd57_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 }
 
@@ -8388,9 +8348,7 @@ impl AggregatePrinter_22ca_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -8404,9 +8362,7 @@ impl AggregatePrinter_22ca_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 }
 
@@ -8422,9 +8378,7 @@ impl AggregatePrinter_a05a_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -8438,9 +8392,7 @@ impl AggregatePrinter_a05a_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -8454,9 +8406,7 @@ impl AggregatePrinter_a05a_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 }
 
@@ -8472,9 +8422,7 @@ impl AggregatePrinter_da80_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -8488,9 +8436,7 @@ impl AggregatePrinter_da80_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -8504,9 +8450,7 @@ impl AggregatePrinter_da80_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -8520,9 +8464,7 @@ impl AggregatePrinter_da80_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 }
 
@@ -8538,9 +8480,7 @@ impl AggregatePrinter_5e45_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -8554,9 +8494,7 @@ impl AggregatePrinter_5e45_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 }
 
@@ -8572,9 +8510,7 @@ impl AggregatePrinter_14a4_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -8588,9 +8524,7 @@ impl AggregatePrinter_14a4_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -8604,9 +8538,7 @@ impl AggregatePrinter_14a4_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -8620,9 +8552,7 @@ impl AggregatePrinter_14a4_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 }
 
@@ -8638,9 +8568,7 @@ impl AggregatePrinter_0f92_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -8654,9 +8582,7 @@ impl AggregatePrinter_0f92_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -8670,9 +8596,7 @@ impl AggregatePrinter_0f92_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 }
 
@@ -8688,9 +8612,7 @@ impl AggregatePrinter_d3af_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 }
 
@@ -8706,9 +8628,7 @@ impl AggregatePrinter_4fe4_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -8722,9 +8642,7 @@ impl AggregatePrinter_4fe4_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -8738,9 +8656,7 @@ impl AggregatePrinter_4fe4_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -8754,9 +8670,7 @@ impl AggregatePrinter_4fe4_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 }
 
@@ -8772,9 +8686,7 @@ impl AggregatePrinter_4957_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -8788,9 +8700,7 @@ impl AggregatePrinter_4957_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 }
 
@@ -8806,9 +8716,7 @@ impl AggregatePrinter_69c2_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -8822,9 +8730,7 @@ impl AggregatePrinter_69c2_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 }
 
@@ -8840,9 +8746,7 @@ impl AggregatePrinter_2f23_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -8856,9 +8760,7 @@ impl AggregatePrinter_2f23_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -8872,9 +8774,7 @@ impl AggregatePrinter_2f23_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 }
 
@@ -8890,9 +8790,7 @@ impl AggregatePrinter_3236_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -8906,9 +8804,7 @@ impl AggregatePrinter_3236_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -8922,9 +8818,7 @@ impl AggregatePrinter_3236_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 }
 
@@ -8940,9 +8834,7 @@ impl AggregatePrinter_41fb_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 }
 
@@ -8958,9 +8850,7 @@ impl AggregatePrinter_bb20_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 }
 
@@ -8976,9 +8866,7 @@ impl AggregatePrinter_70d8_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -8992,9 +8880,7 @@ impl AggregatePrinter_70d8_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 }
 
@@ -9010,9 +8896,7 @@ impl AggregatePrinter_3a62_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 }
 
@@ -9028,9 +8912,7 @@ impl AggregatePrinter_bcc3_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 }
 
@@ -9046,9 +8928,7 @@ impl AggregatePrinter_d1b5_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -9062,9 +8942,7 @@ impl AggregatePrinter_d1b5_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -9078,9 +8956,7 @@ impl AggregatePrinter_d1b5_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -9094,9 +8970,7 @@ impl AggregatePrinter_d1b5_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 }
 
@@ -9112,9 +8986,7 @@ impl AggregatePrinter_59c2_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -9128,9 +9000,7 @@ impl AggregatePrinter_59c2_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -9144,9 +9014,7 @@ impl AggregatePrinter_59c2_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 }
 
@@ -9162,9 +9030,7 @@ impl AggregatePrinter_0c9f_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -9178,9 +9044,7 @@ impl AggregatePrinter_0c9f_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 }
 
@@ -9196,9 +9060,7 @@ impl AggregatePrinter_9136_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -9212,9 +9074,7 @@ impl AggregatePrinter_9136_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -9228,9 +9088,7 @@ impl AggregatePrinter_9136_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -9244,9 +9102,7 @@ impl AggregatePrinter_9136_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 }
 
@@ -9262,9 +9118,7 @@ impl AggregatePrinter_4064_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -9278,9 +9132,7 @@ impl AggregatePrinter_4064_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -9294,9 +9146,7 @@ impl AggregatePrinter_4064_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -9310,9 +9160,7 @@ impl AggregatePrinter_4064_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -9326,9 +9174,7 @@ impl AggregatePrinter_4064_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -9342,9 +9188,7 @@ impl AggregatePrinter_4064_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -9358,9 +9202,7 @@ impl AggregatePrinter_4064_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -9374,9 +9216,7 @@ impl AggregatePrinter_4064_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -9390,9 +9230,7 @@ impl AggregatePrinter_4064_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -9406,9 +9244,7 @@ impl AggregatePrinter_4064_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -9422,9 +9258,7 @@ impl AggregatePrinter_4064_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -9438,9 +9272,7 @@ impl AggregatePrinter_4064_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 }
 
@@ -9456,9 +9288,7 @@ impl AggregatePrinter_9d32_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -9472,9 +9302,7 @@ impl AggregatePrinter_9d32_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -9488,9 +9316,7 @@ impl AggregatePrinter_9d32_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -9504,9 +9330,7 @@ impl AggregatePrinter_9d32_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -9520,9 +9344,7 @@ impl AggregatePrinter_9d32_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -9536,9 +9358,7 @@ impl AggregatePrinter_9d32_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -9552,9 +9372,7 @@ impl AggregatePrinter_9d32_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -9568,9 +9386,7 @@ impl AggregatePrinter_9d32_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -9584,9 +9400,7 @@ impl AggregatePrinter_9d32_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 }
 
@@ -9602,9 +9416,7 @@ impl AggregatePrinter_3863_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -9618,9 +9430,7 @@ impl AggregatePrinter_3863_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 }
 
@@ -9636,9 +9446,7 @@ impl AggregatePrinter_fe15_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -9652,9 +9460,7 @@ impl AggregatePrinter_fe15_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 }
 
@@ -9670,9 +9476,7 @@ impl AggregatePrinter_9fb8_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -9686,9 +9490,7 @@ impl AggregatePrinter_9fb8_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -9702,9 +9504,7 @@ impl AggregatePrinter_9fb8_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 }
 
@@ -9720,9 +9520,7 @@ impl AggregatePrinter_f425_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -9736,9 +9534,7 @@ impl AggregatePrinter_f425_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -9752,9 +9548,7 @@ impl AggregatePrinter_f425_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -9768,9 +9562,7 @@ impl AggregatePrinter_f425_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -9784,9 +9576,7 @@ impl AggregatePrinter_f425_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 }
 
@@ -9802,9 +9592,7 @@ impl AggregatePrinter_4cc5_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -9818,9 +9606,7 @@ impl AggregatePrinter_4cc5_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -9834,9 +9620,7 @@ impl AggregatePrinter_4cc5_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -9850,9 +9634,7 @@ impl AggregatePrinter_4cc5_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 }
 
@@ -9868,9 +9650,7 @@ impl AggregatePrinter_19d5_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -9884,9 +9664,7 @@ impl AggregatePrinter_19d5_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -9900,9 +9678,7 @@ impl AggregatePrinter_19d5_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 }
 
@@ -9918,9 +9694,7 @@ impl AggregatePrinter_4080_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 }
 
@@ -9936,9 +9710,7 @@ impl AggregatePrinter_2943_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -9952,9 +9724,7 @@ impl AggregatePrinter_2943_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 }
 
@@ -9970,9 +9740,7 @@ impl AggregatePrinter_6002_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -9986,9 +9754,7 @@ impl AggregatePrinter_6002_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 }
 
@@ -10004,9 +9770,7 @@ impl AggregatePrinter_9e05_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 }
 
@@ -10022,9 +9786,7 @@ impl AggregatePrinter_8164_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 }
 
@@ -10040,9 +9802,7 @@ impl AggregatePrinter_2f53_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 
     #[inline]
@@ -10056,9 +9816,7 @@ impl AggregatePrinter_2f53_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 }
 
@@ -10074,9 +9832,7 @@ impl AggregatePrinter_f465_PrintFormattedAggregateValue_Lambda_339 {
             FormatRawSink::new_string_void(&raw mut str_out),
             *(*this).mode,
         );
-        let a_1 = *(*this).out;
-        let a_2 = string::to_string_view(&raw const str_out);
-        (*(*this).element_formatter).call(a_1, I.to_usize(), a_2);
+        (*(*this).element_formatter).call(*(*this).out, I.to_usize(), string::to_string_view(&raw const str_out));
     }
 }
 

@@ -9,39 +9,31 @@
 //
 // From third_party/libc++/src/include/__memory/pointer_traits.h
 
-use crate::include::v8_persistent_handle::{Global_ArrayBuffer, Global_SharedArrayBuffer, Global_WasmModuleObject};
-use crate::lib::__hash_table::{__hash_node_459f, __hash_node_base_db03};
+use crate::include::v8_persistent_handle::Global_ArrayBuffer;
+use crate::lib::__hash_table::__hash_node_base_db03;
 use crate::lib::__memory::pointer_traits::{
     pointer_traits_264a, pointer_traits___tree_node_base_void_ptr_ptr, pointer_traits_ee1e,
 };
-use crate::lib::__memory::shared_ptr::__Cr_shared_ptr_BackingStore_e6e27;
 use crate::lib::__tree::{__tree_end_node___tree_node_base_void_ptr_ptr, __tree_node_base_void_ptr};
 use crate::src::copies::lib::__iterator::wrap_iter::__wrap_iter_Global_ArrayBuffer_ptr;
-use crate::src::copies::lib::__memory::pointer_traits::__to_address_Global_ArrayBuffer;
-use crate::src::d8::async_hooks_wrapper::AsyncContext;
 use crate::src::d8::copies::lib::__hash_table::{
-    __hash_node_53bb, __hash_node_590e, __hash_node_b4a9, __hash_node_base_0b61, __hash_node_base_256c,
-    __hash_node_base_327d, __hash_node_base_5a7b, __hash_node_base_683f, __hash_node_base_779f, __hash_node_base_aa4e,
-    __hash_node_e68e, __hash_node_shared_ptr_Worker_void_ptr,
+    __hash_node_base_0b61, __hash_node_base_256c, __hash_node_base_327d, __hash_node_base_5a7b, __hash_node_base_683f,
+    __hash_node_base_779f, __hash_node_base_aa4e,
 };
 use crate::src::d8::copies::lib::__iterator::wrap_iter::__wrap_iter_pair_string_Counter_ptr_ptr;
 use crate::src::d8::copies::lib::__memory::shared_ptr::{
     __shared_ptr_emplace_1142, __shared_ptr_emplace_53f5, __shared_ptr_emplace_9352,
-    __shared_ptr_emplace_AsyncHooksWrap_2d72, __shared_ptr_emplace_Worker_allocator_Worker, shared_ptr_AsyncHooksWrap,
+    __shared_ptr_emplace_AsyncHooksWrap_2d72, __shared_ptr_emplace_Worker_allocator_Worker,
 };
-use crate::src::d8::copies::lib::__memory::unique_ptr::unique_ptr_SerializationData;
 use crate::src::d8::copies::lib::__tree::{
     __tree_node_60e9, __tree_node_6a53, __tree_node_87d6, __tree_node_be16, __tree_node_c5ae, __tree_node_d746,
     __tree_node_shared_ptr_Worker_void_ptr,
 };
 use crate::src::d8::copies::lib::__utility::pair::{
-    pair_4c43, pair_54d3, pair_9589, pair_Global_String__Global_Module, pair_b085, pair_const_Global_Module_string,
-    pair_const_string_Counter_ptr, pair_const_string_TimeTicks, pair_const_string_f64, pair_const_void_ptr_void_ptr,
-    pair_ef31, pair_f574, pair_string_Counter_ptr,
+    pair_4c43, pair_54d3, pair_9589, pair_b085, pair_const_Global_Module_string, pair_const_string_Counter_ptr,
+    pair_const_string_TimeTicks, pair_const_string_f64, pair_const_void_ptr_void_ptr, pair_ef31, pair_f574,
+    pair_string_Counter_ptr,
 };
-use crate::src::d8::copies::lib::map::__map_iterator_fbf0;
-use crate::src::d8::copies::lib::tuple::tuple_Global_Promise_67ea;
-use crate::src::d8::d8::{BundlePart, Realm, TryExecuteBundle_ExecutionItem};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -395,148 +387,12 @@ impl pointer_traits_pair_const_void_ptr_void_ptr_ptr {
 }
 
 #[inline]
-pub unsafe fn __to_address_ExecutionItem(
-    __p: *mut TryExecuteBundle_ExecutionItem,
-) -> *mut TryExecuteBundle_ExecutionItem {
-    __p
-}
-
-#[inline]
-pub unsafe fn __to_address_const_shared_ptr_BackingStore(
-    __p: *const __Cr_shared_ptr_BackingStore_e6e27,
-) -> *const __Cr_shared_ptr_BackingStore_e6e27 {
-    __p
-}
-
-#[inline]
-pub unsafe fn __to_address_7e70(__p: *mut __hash_node_590e) -> *mut __hash_node_590e { __p }
-
-#[inline]
-pub unsafe fn __to_address_ab36(__p: *mut __hash_node_459f) -> *mut __hash_node_459f { __p }
-
-#[inline]
-pub unsafe fn __to_address_5bf4(__p: *mut __hash_node_53bb) -> *mut __hash_node_53bb { __p }
-
-#[inline]
-pub unsafe fn __to_address_3739(__p: *mut __hash_node_b4a9) -> *mut __hash_node_b4a9 { __p }
-
-#[inline]
-pub unsafe fn __to_address_3231(__p: *mut __hash_node_e68e) -> *mut __hash_node_e68e { __p }
-
-#[inline]
-pub unsafe fn __to_address_bf70(
-    __p: *mut __hash_node_shared_ptr_Worker_void_ptr,
-) -> *mut __hash_node_shared_ptr_Worker_void_ptr {
-    __p
-}
-
-#[inline]
-pub unsafe fn __to_address_19ff(__p: *mut *mut __hash_node_base_779f) -> *mut *mut __hash_node_base_779f { __p }
-
-#[inline]
-pub unsafe fn __to_address_0707(__p: *mut *mut __hash_node_base_db03) -> *mut *mut __hash_node_base_db03 { __p }
-
-#[inline]
-pub unsafe fn __to_address_f670(__p: *mut *mut __hash_node_base_aa4e) -> *mut *mut __hash_node_base_aa4e { __p }
-
-#[inline]
-pub unsafe fn __to_address_2a7b(__p: *mut *mut __hash_node_base_327d) -> *mut *mut __hash_node_base_327d { __p }
-
-#[inline]
-pub unsafe fn __to_address_7538(__p: *mut *mut __hash_node_base_683f) -> *mut *mut __hash_node_base_683f { __p }
-
-#[inline]
-pub unsafe fn __to_address_89af(__p: *mut *mut __hash_node_base_0b61) -> *mut *mut __hash_node_base_0b61 { __p }
-
-#[inline]
-pub unsafe fn __to_address_0464(__p: *mut *mut __hash_node_base_5a7b) -> *mut *mut __hash_node_base_5a7b { __p }
-
-#[inline]
-pub unsafe fn __to_address_8beb(__p: *mut *mut __hash_node_base_256c) -> *mut *mut __hash_node_base_256c { __p }
-
-#[inline]
-pub unsafe fn __to_address_2844(__p: *mut __map_iterator_fbf0) -> *mut __map_iterator_fbf0 { __p }
-
-#[inline]
-pub unsafe fn __to_address_ab25(__p: *mut __shared_ptr_emplace_53f5) -> *mut __shared_ptr_emplace_53f5 { __p }
-
-#[inline]
-pub unsafe fn __to_address_51f8(
-    __p: *mut __shared_ptr_emplace_AsyncHooksWrap_2d72,
-) -> *mut __shared_ptr_emplace_AsyncHooksWrap_2d72 {
-    __p
-}
-
-#[inline]
-pub unsafe fn __to_address_f652(__p: *mut __shared_ptr_emplace_9352) -> *mut __shared_ptr_emplace_9352 { __p }
-
-#[inline]
-pub unsafe fn __to_address_a492(__p: *mut __shared_ptr_emplace_1142) -> *mut __shared_ptr_emplace_1142 { __p }
-
-#[inline]
-pub unsafe fn __to_address_a5d1(
-    __p: *mut __shared_ptr_emplace_Worker_allocator_Worker,
-) -> *mut __shared_ptr_emplace_Worker_allocator_Worker {
-    __p
-}
-
-#[inline]
-pub unsafe fn __to_address_pair_string_Counter_ptr(__p: *mut pair_string_Counter_ptr) -> *mut pair_string_Counter_ptr {
-    __p
-}
-
-#[inline]
-pub unsafe fn __to_address_d4de(__p: *mut pair_Global_String__Global_Module) -> *mut pair_Global_String__Global_Module {
-    __p
-}
-
-#[inline]
-pub unsafe fn __to_address_shared_ptr_AsyncHooksWrap(
-    __p: *mut shared_ptr_AsyncHooksWrap,
-) -> *mut shared_ptr_AsyncHooksWrap {
-    __p
-}
-
-#[inline]
-pub unsafe fn __to_address_49cd(__p: *mut tuple_Global_Promise_67ea) -> *mut tuple_Global_Promise_67ea { __p }
-
-#[inline]
-pub unsafe fn __to_address_unique_ptr_SerializationData(
-    __p: *mut unique_ptr_SerializationData,
-) -> *mut unique_ptr_SerializationData {
-    __p
-}
-
-#[inline]
-pub unsafe fn __to_address_AsyncContext_ptr(__p: *mut *mut AsyncContext) -> *mut *mut AsyncContext { __p }
-
-#[inline]
-pub unsafe fn __to_address_BundlePart(__p: *mut BundlePart) -> *mut BundlePart { __p }
-
-#[inline]
-pub unsafe fn __to_address_Global_SharedArrayBuffer(
-    __p: *mut Global_SharedArrayBuffer,
-) -> *mut Global_SharedArrayBuffer {
-    __p
-}
-
-#[inline]
-pub unsafe fn __to_address_Global_WasmModuleObject(__p: *mut Global_WasmModuleObject) -> *mut Global_WasmModuleObject {
-    __p
-}
-
-#[inline]
-pub unsafe fn __to_address_Realm(__p: *mut Realm) -> *mut Realm { __p }
-
-#[inline]
 pub unsafe fn __to_address_f98f(__p: __wrap_iter_pair_string_Counter_ptr_ptr) -> *mut pair_string_Counter_ptr {
-    __to_address_pair_string_Counter_ptr(__p.op_arrow())
+    __p.op_arrow()
 }
 
 #[inline]
-pub unsafe fn __to_address_ef7d(__p: __wrap_iter_Global_ArrayBuffer_ptr) -> *mut Global_ArrayBuffer {
-    __to_address_Global_ArrayBuffer(__p.op_arrow())
-}
+pub unsafe fn __to_address_ef7d(__p: __wrap_iter_Global_ArrayBuffer_ptr) -> *mut Global_ArrayBuffer { __p.op_arrow() }
 
 // This function ensures safe conversions between fancy pointers at compile-time, where we avoid casts from/to
 // `__void_pointer` by obtaining the underlying raw pointer from the fancy pointer using `std::to_address`,

@@ -170,8 +170,10 @@ impl Logger {
             vector_LogEventListener_ptr::end(&raw mut (*this).listeners_),
             &raw const listener,
         );
-        let a_2 = vector_LogEventListener_ptr::end(&raw mut (*this).listeners_);
-        if !op_eq___wrap_iter_LogEventListener_ptr_ptr_ref(position, a_2) {
+        if !op_eq___wrap_iter_LogEventListener_ptr_ptr_ref(
+            position,
+            vector_LogEventListener_ptr::end(&raw mut (*this).listeners_),
+        ) {
             return false;
         }
         // Add the listener to the end and update the element
@@ -187,8 +189,10 @@ impl Logger {
             vector_LogEventListener_ptr::end(&raw mut (*this).listeners_),
             &raw const listener,
         );
-        let a_2 = vector_LogEventListener_ptr::end(&raw mut (*this).listeners_);
-        if op_eq___wrap_iter_LogEventListener_ptr_ptr_ref(position, a_2) {
+        if op_eq___wrap_iter_LogEventListener_ptr_ptr_ref(
+            position,
+            vector_LogEventListener_ptr::end(&raw mut (*this).listeners_),
+        ) {
             return false;
         }
         vector_LogEventListener_ptr::erase(

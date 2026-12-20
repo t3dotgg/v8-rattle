@@ -715,7 +715,7 @@ impl HeapEntry {
             c"%6zu @%6u %*c %s%s: ".as_ptr(),
             rt::va!(Self::self_size(this), Self::id(this), indent, b' ' as i32, prefix, edge_name),
         );
-        if Self::type_(this) as i32 != Self::kString as i32 {
+        if Self::type_(this) != Self::kString {
             OS::Print(c"%s %.40s\n".as_ptr(), rt::va!(Self::TypeAsString(this), (*this).name_));
         } else {
             OS::Print(c"\"".as_ptr(), rt::va!());
@@ -1322,7 +1322,7 @@ impl HeapObjectsMap {
                         vector_HeapStatsUpdate::front(&raw mut stats_buffer),
                         vector_HeapStatsUpdate::size(&raw const stats_buffer) as i32,
                     );
-                    if result as i32 == OutputStream::kAbort as i32 {
+                    if result == OutputStream::kAbort {
                         return Self::last_assigned_id(this);
                     }
                     vector_HeapStatsUpdate::clear(&raw mut stats_buffer);
@@ -1337,15 +1337,17 @@ impl HeapObjectsMap {
                 vector_HeapStatsUpdate::front(&raw mut stats_buffer),
                 vector_HeapStatsUpdate::size(&raw const stats_buffer) as i32,
             );
-            if result as i32 == OutputStream::kAbort as i32 {
+            if result == OutputStream::kAbort {
                 return Self::last_assigned_id(this);
             }
         }
         ((**(stream as *const *const OutputStream_vtable)).EndOfStream)(stream);
         if !timestamp_us.is_null() {
-            let this_1 = &raw const (*vector_TimeInterval::back(&raw mut (*this).time_intervals_)).timestamp.base;
             *timestamp_us = TimeDelta::InMicroseconds(
-                &(*this_1).op_sub_TimeTicks((*vector_TimeInterval::front(&raw mut (*this).time_intervals_)).timestamp),
+                &(*vector_TimeInterval::back(&raw mut (*this).time_intervals_))
+                    .timestamp
+                    .base
+                    .op_sub_TimeTicks((*vector_TimeInterval::front(&raw mut (*this).time_intervals_)).timestamp),
             );
         }
         Self::last_assigned_id(this)
@@ -8336,8 +8338,7 @@ impl HeapSnapshotGenerator {
                 (*this).control_,
                 (*this).progress_counter_,
                 (*this).progress_total_,
-            ) as i32
-                == ActivityControl::kContinue as i32;
+            ) == ActivityControl::kContinue;
         }
         true
     }
@@ -8502,8 +8503,8 @@ impl HeapSnapshotJSONSerializer {
     }
 
     pub unsafe fn SerializeEdge(this: *mut Self, edge: *mut HeapGraphEdge, first_edge: bool) {
-        let edge_name_or_index: i32 = if HeapGraphEdge::type_(edge) as i32 == HeapGraphEdge::kElement as i32
-            || HeapGraphEdge::type_(edge) as i32 == HeapGraphEdge::kHidden as i32
+        let edge_name_or_index: i32 = if HeapGraphEdge::type_(edge) == HeapGraphEdge::kElement
+            || HeapGraphEdge::type_(edge) == HeapGraphEdge::kHidden
         {
             HeapGraphEdge::index(edge)
         } else {

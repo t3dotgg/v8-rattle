@@ -273,7 +273,7 @@ pub unsafe fn ShouldAlignForJCCErratum(instr: *mut Instruction, first_kind: Firs
         return false;
     }
     let mode = FlagsModeField::decode(Instruction::opcode(instr));
-    if mode as i32 == kFlags_branch as i32 || mode as i32 == kFlags_deoptimize as i32 {
+    if mode == kFlags_branch || mode == kFlags_deoptimize {
         let condition = FlagsConditionField::decode(Instruction::opcode(instr));
         if IsMacroFused(first_kind, GetSecondMacroFusionInstKind(condition)) {
             return true;
@@ -313,7 +313,7 @@ impl X64OperandConverter {
     #[inline]
     pub unsafe fn ToImmediate(this: *mut Self, operand: *mut InstructionOperand) -> Immediate {
         let constant: Constant = (*this).base.ToConstant(operand);
-        if constant.type_() as i32 == Constant::kCompressedHeapObject as i32 {
+        if constant.type_() == Constant::kCompressedHeapObject {
             let mut root_index: RootIndex = 0;
             rt::check!(
                 RootsTable::IsRootHandle_HeapObject(
@@ -329,7 +329,7 @@ impl X64OperandConverter {
                 CodeGenerator::isolate((*this).base.gen_),
             ) as i32);
         }
-        if constant.type_() as i32 == Constant::kFloat64 as i32 {
+        if constant.type_() == Constant::kFloat64 {
             return Immediate::new(0);
         }
         Immediate::new_Mode(constant.ToInt32(), constant.rmode())
@@ -1430,7 +1430,7 @@ pub unsafe fn RecordTrapInfoIfNeeded(
     pc: i32,
 ) {
     let access_mode = Instruction::memory_access_mode(instr);
-    if access_mode as i32 == kMemoryAccessTrapping as i32 {
+    if access_mode == kMemoryAccessTrapping {
         CodeGenerator::RecordTrappingInstruction(codegen, pc as u32);
     }
 }
@@ -1759,7 +1759,7 @@ impl CodeGenerator {
 pub unsafe fn ShouldClearOutputRegisterBeforeInstruction(g: *mut CodeGenerator, instr: *mut Instruction) -> bool {
     let i = X64OperandConverter::new(g, instr);
     let mode = FlagsModeField::decode(Instruction::opcode(instr));
-    if mode as i32 == kFlags_set as i32 {
+    if mode == kFlags_set {
         let condition = FlagsConditionField::decode(Instruction::opcode(instr));
         if condition != kUnorderedEqual && condition != kUnorderedNotEqual {
             let reg: Register = i.base.OutputRegister(Instruction::OutputCount(instr).wrapping_sub(1));
@@ -1870,7 +1870,7 @@ impl CodeGenerator {
                 FrameAccessState::ClearSPDelta(Self::frame_access_state(this));
             }
             kArchCallWasmFunction | kArchCallWasmFunctionIndirect => {
-                if arch_opcode as i32 == kArchCallWasmFunction as i32 {
+                if arch_opcode == kArchCallWasmFunction {
                     let constant: Constant = i.base.ToConstant(Instruction::InputAt(instr, 0));
                     let wasm_code = constant.ToInt64() as usize;
                     if Self::DetermineStubCallMode(this) == stub_call_mode::kCallWasmRuntimeStub {
@@ -1894,7 +1894,7 @@ impl CodeGenerator {
                 FrameAccessState::ClearSPDelta(Self::frame_access_state(this));
             }
             kArchTailCallWasm | kArchTailCallWasmIndirect => {
-                if arch_opcode as i32 == kArchTailCallWasm as i32 {
+                if arch_opcode == kArchTailCallWasm {
                     let constant: Constant = i.base.ToConstant(Instruction::InputAt(instr, 0));
                     let wasm_code = constant.ToInt64() as usize;
                     if Self::DetermineStubCallMode(this) == stub_call_mode::kCallWasmRuntimeStub {
@@ -2320,7 +2320,7 @@ impl CodeGenerator {
                     &raw mut mode,
                     &mut Self::DetermineStubCallMode(this),
                 );
-                if arch_opcode as i32 == kArchStoreWithWriteBarrier as i32 {
+                if arch_opcode == kArchStoreWithWriteBarrier {
                     EmitTSANAwareStore(
                         Self::zone(this),
                         this,
@@ -2400,7 +2400,7 @@ impl CodeGenerator {
                     );
                     Assembler::bind(Self::masm(this) as *mut Assembler, OutOfLineCode::exit(ool as *mut OutOfLineCode));
                 }
-                if arch_opcode as i32 == kArchStoreSkippedWriteBarrier as i32 {
+                if arch_opcode == kArchStoreSkippedWriteBarrier {
                     EmitTSANAwareStore(
                         Self::zone(this),
                         this,
@@ -14673,10 +14673,9 @@ impl CodeGenerator {
             }
             kX64S8x8Reverse | kX64S8x4Reverse | kX64S8x2Reverse => {
                 let dst = InstructionOperandConverter::OutputSimd128Register(&raw mut i.base);
-                if arch_opcode as i32 != kX64S8x2Reverse as i32 {
+                if arch_opcode != kX64S8x2Reverse {
                     // First shuffle words into position.
-                    let shuffle_mask =
-                        if arch_opcode as i32 == kX64S8x4Reverse as i32 { 0xB1i32 } else { 0x1Bi32 } as u8;
+                    let shuffle_mask = if arch_opcode == kX64S8x4Reverse { 0xB1i32 } else { 0x1Bi32 } as u8;
                     SharedMacroAssemblerBase::Pshuflw_XMMRegister_XMMRegister_u8(
                         Self::masm(this) as *mut SharedMacroAssemblerBase,
                         dst,
@@ -17855,9 +17854,7 @@ impl CodeGenerator {
         if CallDescriptor::IsCFunctionCall(call_descriptor) {
             Assembler::pushq_Register(Self::masm(this) as *mut Assembler, rbp);
             Assembler::movq_Register_Register(Self::masm(this) as *mut Assembler, rbp, rsp);
-            if OptimizedCompilationInfo::GetOutputStackFrameType(Self::info(this)) as i32
-                == StackFrame::C_WASM_ENTRY as i32
-            {
+            if OptimizedCompilationInfo::GetOutputStackFrameType(Self::info(this)) == StackFrame::C_WASM_ENTRY {
                 MacroAssembler::Push_Immediate(
                     Self::masm(this),
                     Immediate::new(StackFrame::TypeToMarker(StackFrame::C_WASM_ENTRY)),
@@ -18417,16 +18414,16 @@ impl CodeGenerator {
     pub unsafe fn SetPendingMove(this: *mut Self, move_: *mut MoveOperands) {
         let move_type =
             CodeGenerator_MoveType::InferMove(MoveOperands::source(move_), MoveOperands::destination(move_));
-        if move_type as i32 == CodeGenerator_MoveType::kConstantToStack as i32 {
+        if move_type == CodeGenerator_MoveType::kConstantToStack {
             let g = X64OperandConverter::new(this, std::ptr::null_mut::<Instruction>());
             let src: Constant = g.base.ToConstant(MoveOperands::source(move_));
             if InstructionOperand::IsStackSlot(MoveOperands::destination(move_))
                 && (!RelocInfo::IsNoInfo(src.rmode())
-                    || (src.type_() as i32 != Constant::kInt32 as i32 && src.type_() as i32 != Constant::kInt64 as i32))
+                    || (src.type_() != Constant::kInt32 && src.type_() != Constant::kInt64))
             {
                 (*this).move_cycle_.pending_scratch_register_use = true;
             }
-        } else if move_type as i32 == CodeGenerator_MoveType::kStackToStack as i32 {
+        } else if move_type == CodeGenerator_MoveType::kStackToStack {
             if InstructionOperand::IsFPLocationOperand(MoveOperands::source(move_)) {
                 (*this).move_cycle_.pending_double_scratch_register_use = true;
             } else {
@@ -18666,7 +18663,7 @@ impl CodeGenerator {
                     );
                 } else {
                     let dst = InstructionOperandConverter::ToDoubleRegister(&raw mut g.base, destination);
-                    if src.type_() as i32 == Constant::kFloat32 as i32 {
+                    if src.type_() == Constant::kFloat32 {
                         MacroAssembler::Move_XMMRegister_u32(Self::masm(this), dst, bit_cast_u32_f32(&src.ToFloat32()));
                     } else {
                         MacroAssembler::Move_XMMRegister_usize(
@@ -18683,7 +18680,7 @@ impl CodeGenerator {
                 let dst = X64OperandConverter::ToOperand(&raw mut g, destination, 0);
                 if InstructionOperand::IsStackSlot(destination) {
                     CodeGenerator_AssembleMove_Lambda_9115::call(&raw const MoveConstantToSlot, dst, src);
-                } else if src.type_() as i32 == Constant::kFloat32 as i32 {
+                } else if src.type_() == Constant::kFloat32 {
                     Assembler::movl_Operand_Immediate(
                         Self::masm(this) as *mut Assembler,
                         dst,

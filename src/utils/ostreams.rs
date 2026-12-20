@@ -205,7 +205,7 @@ pub unsafe fn op_shl_AsHexBytes_ref(os: *mut ostream, hex: *const AsHexBytes) ->
         if b != 0 {
             op_shl_char_traits_i8_i8_ptr(os, c" ".as_ptr());
         }
-        let printed_byte = if (*hex).byte_order as i32 == AsHexBytes::kLittleEndian as i32 {
+        let printed_byte = if (*hex).byte_order == AsHexBytes::kLittleEndian {
             b as i32
         } else {
             (bytes as i32).wrapping_sub(b as i32).wrapping_sub(1)

@@ -22,7 +22,6 @@ use crate::lib::third_party::abseil_cpp::absl::base::internal::hardening::{
     HardeningAssert, HardeningAssertGE_i32_i32, HardeningAssertLT_i32_i32, HardeningAssertNonNull_6a61,
     HardeningAssertNonNull_8208,
 };
-use crate::lib::third_party::abseil_cpp::absl::types::compare::compare_result_as_less_than_bool_0;
 use crate::lib::tuple::tuple;
 use crate::src::copies::lib::__functional::operations::less_u32;
 use crate::src::copies::lib::__memory::allocator::allocator_pair_const_u32_SmallVector_u8_8;
@@ -125,11 +124,7 @@ impl upper_bound_adapter_checked_compare {
     #[inline]
     pub unsafe fn call_u32_u32(this: *const Self, a: u32, b: u32) -> bool {
         // Returns true when a is not greater than b.
-        !compare_result_as_less_than_bool_0(key_compare_adapter_less_u32_u32_checked_compare::call_u32_u32_0(
-            &raw const (*this).comp,
-            b,
-            a,
-        ))
+        !key_compare_adapter_less_u32_u32_checked_compare::call_u32_u32_0(&raw const (*this).comp, b, a)
     }
 }
 
@@ -1105,11 +1100,7 @@ impl btree_9e70 {
 
     #[inline]
     pub unsafe fn compare_keys_u32_u32(this: *const Self, a: u32, b: u32) -> bool {
-        compare_result_as_less_than_bool_0(key_compare_adapter_less_u32_u32_checked_compare::call_u32_u32_0(
-            Self::key_comp(this),
-            a,
-            b,
-        ))
+        key_compare_adapter_less_u32_u32_checked_compare::call_u32_u32_0(Self::key_comp(this), a, b)
     }
 
     // Size routines.

@@ -575,17 +575,13 @@ impl MemoryPool_LargePagePoolImpl {
         // |chunk_size|. In case the page is larger than necessary, the next full GC
         // will trim down its size.
         let mut it = vector_PooledPage::begin(&raw mut (*this).pages_);
-        while !{
-            let a_2 = vector_PooledPage::end(&raw mut (*this).pages_);
-            op_eq___wrap_iter_PooledPage_ptr_ref(it, a_2)
-        } {
+        while !op_eq___wrap_iter_PooledPage_ptr_ref(it, vector_PooledPage::end(&raw mut (*this).pages_)) {
             'next: {
                 let page_size = PooledPage::size(it.op_arrow());
                 if page_size < chunk_size {
                     break 'next;
                 }
-                let a_4 = vector_PooledPage::end(&raw mut (*this).pages_);
-                if op_eq___wrap_iter_PooledPage_ptr_ref(selected, a_4)
+                if op_eq___wrap_iter_PooledPage_ptr_ref(selected, vector_PooledPage::end(&raw mut (*this).pages_))
                     || page_size < PooledPage::size(selected.op_arrow())
                 {
                     selected = it;
@@ -593,8 +589,7 @@ impl MemoryPool_LargePagePoolImpl {
             }
             __wrap_iter_PooledPage_ptr::op_post_inc(&raw mut it, 0);
         }
-        let a_6 = vector_PooledPage::end(&raw mut (*this).pages_);
-        if op_eq___wrap_iter_PooledPage_ptr_ref(selected, a_6) {
+        if op_eq___wrap_iter_PooledPage_ptr_ref(selected, vector_PooledPage::end(&raw mut (*this).pages_)) {
             return optional_Result_::new_nullopt_t(nullopt);
         }
         let mut result = rt::room!(PooledPage);

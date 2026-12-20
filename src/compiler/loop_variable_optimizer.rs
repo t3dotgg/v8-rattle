@@ -56,7 +56,7 @@ impl LoopVariableOptimizer {
             queue_Node_ptr_ZoneDeque_Node_ptr::pop(&raw mut queue.base);
             NodeMarker_bool::Set(&raw mut queued, node, false);
             let mut all_inputs_visited: bool = true;
-            let inputs_end: i32 = if Node::opcode(node) as i32 == IrOpcode::kLoop as i32 {
+            let inputs_end: i32 = if Node::opcode(node) == IrOpcode::kLoop {
                 (*this).kFirstBackedge
             } else {
                 Operator::ControlInputCount(Node::op(node))
@@ -83,9 +83,7 @@ impl LoopVariableOptimizer {
                 let edge: Edge = begin_1.op_deref();
                 if NodeProperties::IsControlEdge(edge) && Operator::ControlOutputCount(Node::op(edge.from())) > 0 {
                     let use_: *mut Node = edge.from();
-                    if Node::opcode(use_) as i32 == IrOpcode::kLoop as i32
-                        && edge.index() != (*this).kAssumedLoopEntryIndex
-                    {
+                    if Node::opcode(use_) == IrOpcode::kLoop && edge.index() != (*this).kAssumedLoopEntryIndex {
                         Self::VisitBackedge(this, node, use_);
                     } else if !NodeMarker_bool::Get(&raw mut queued, use_) {
                         queue_Node_ptr_ZoneDeque_Node_ptr::__Cr_push_Node_ptr_ref_877c5(
@@ -176,7 +174,7 @@ impl LoopVariableOptimizer {
         let end_1: FunctionalList_Constraint_iterator = range_1.end();
         while begin_1.op_ne(end_1) {
             let constraint = *begin_1.op_deref();
-            if Node::opcode(constraint.left) as i32 == IrOpcode::kPhi as i32
+            if Node::opcode(constraint.left) == IrOpcode::kPhi
                 && NodeProperties::GetControlInput(constraint.left, 0) == loop_
             {
                 let var =
@@ -189,7 +187,7 @@ impl LoopVariableOptimizer {
                     );
                 }
             }
-            if Node::opcode(constraint.right) as i32 == IrOpcode::kPhi as i32
+            if Node::opcode(constraint.right) == IrOpcode::kPhi
                 && NodeProperties::GetControlInput(constraint.right, 0) == loop_
             {
                 let var =
@@ -294,7 +292,7 @@ impl LoopVariableOptimizer {
                     Self::zone(this),
                 );
             } else {
-                kind = if kind as i32 == InductionVariable::kStrict as i32 {
+                kind = if kind == InductionVariable::kStrict {
                     InductionVariable::kNonStrict
                 } else {
                     InductionVariable::kStrict
@@ -339,18 +337,18 @@ impl LoopVariableOptimizer {
         let mut initial = Node::InputAt(phi, 0);
         let mut arith = Node::InputAt(phi, 1);
         let mut arithmeticType: InductionVariable_ArithmeticType = 0;
-        if Node::opcode(arith) as i32 == IrOpcode::kJSAdd as i32
-            || Node::opcode(arith) as i32 == IrOpcode::kNumberAdd as i32
-            || Node::opcode(arith) as i32 == IrOpcode::kSpeculativeNumberAdd as i32
-            || Node::opcode(arith) as i32 == IrOpcode::kSpeculativeAdditiveSafeIntegerAdd as i32
-            || Node::opcode(arith) as i32 == IrOpcode::kSpeculativeSmallIntegerAdd as i32
+        if Node::opcode(arith) == IrOpcode::kJSAdd
+            || Node::opcode(arith) == IrOpcode::kNumberAdd
+            || Node::opcode(arith) == IrOpcode::kSpeculativeNumberAdd
+            || Node::opcode(arith) == IrOpcode::kSpeculativeAdditiveSafeIntegerAdd
+            || Node::opcode(arith) == IrOpcode::kSpeculativeSmallIntegerAdd
         {
             arithmeticType = InductionVariable::kAddition;
-        } else if Node::opcode(arith) as i32 == IrOpcode::kJSSubtract as i32
-            || Node::opcode(arith) as i32 == IrOpcode::kNumberSubtract as i32
-            || Node::opcode(arith) as i32 == IrOpcode::kSpeculativeNumberSubtract as i32
-            || Node::opcode(arith) as i32 == IrOpcode::kSpeculativeAdditiveSafeIntegerSubtract as i32
-            || Node::opcode(arith) as i32 == IrOpcode::kSpeculativeSmallIntegerSubtract as i32
+        } else if Node::opcode(arith) == IrOpcode::kJSSubtract
+            || Node::opcode(arith) == IrOpcode::kNumberSubtract
+            || Node::opcode(arith) == IrOpcode::kSpeculativeNumberSubtract
+            || Node::opcode(arith) == IrOpcode::kSpeculativeAdditiveSafeIntegerSubtract
+            || Node::opcode(arith) == IrOpcode::kSpeculativeSmallIntegerSubtract
         {
             arithmeticType = InductionVariable::kSubtraction;
         } else {
@@ -361,9 +359,9 @@ impl LoopVariableOptimizer {
         // {Typer::Visitor::InductionVariablePhiTypeIsPrefixedPoint}.
         // TODO(jarin) Support both sides.
         let mut input = Node::InputAt(arith, 0);
-        if Node::opcode(input) as i32 == IrOpcode::kSpeculativeToNumber as i32
-            || Node::opcode(input) as i32 == IrOpcode::kJSToNumber as i32
-            || Node::opcode(input) as i32 == IrOpcode::kJSToNumberConvertBigInt as i32
+        if Node::opcode(input) == IrOpcode::kSpeculativeToNumber
+            || Node::opcode(input) == IrOpcode::kJSToNumber
+            || Node::opcode(input) == IrOpcode::kJSToNumberConvertBigInt
         {
             input = Node::InputAt(input, 0);
         }
@@ -376,7 +374,7 @@ impl LoopVariableOptimizer {
         let end_1: Node_Uses_const_iterator = range_1.end();
         while begin_1.op_ne(end_1) {
             let use_: *mut Node = begin_1.op_deref();
-            if Node::opcode(use_) as i32 == IrOpcode::kEffectPhi as i32 {
+            if Node::opcode(use_) == IrOpcode::kEffectPhi {
                 effect_phi = use_;
             }
             Node_Uses_const_iterator::op_inc(&raw mut begin_1);
@@ -409,7 +407,7 @@ impl LoopVariableOptimizer {
         let end_1: Node_UseEdges_iterator = range_1.end();
         while begin_1.op_ne(end_1) {
             let edge: Edge = begin_1.op_deref();
-            if NodeProperties::IsControlEdge(edge) && Node::opcode(edge.from()) as i32 == IrOpcode::kPhi as i32 {
+            if NodeProperties::IsControlEdge(edge) && Node::opcode(edge.from()) == IrOpcode::kPhi {
                 let phi: *mut Node = edge.from();
                 let induction_var = Self::TryGetInductionVariable(this, phi);
                 if !induction_var.is_null() {
@@ -485,7 +483,7 @@ impl LoopVariableOptimizer {
         while op_ne___map_iterator_aa83_ref(begin_1, end_1) {
             let entry = *__map_iterator_aa83::op_deref(&raw const begin_1);
             let induction_var = entry.second;
-            if Node::opcode(InductionVariable::phi(induction_var)) as i32 == IrOpcode::kInductionVariablePhi as i32 {
+            if Node::opcode(InductionVariable::phi(induction_var)) == IrOpcode::kInductionVariablePhi {
                 // Turn the induction variable phi back to normal phi.
                 let value_count: i32 = 2;
                 let control = NodeProperties::GetControlInput(InductionVariable::phi(induction_var), 0);
@@ -641,7 +639,7 @@ pub struct LoopVariableOptimizer_Constraint {
 impl LoopVariableOptimizer_Constraint {
     #[inline]
     pub unsafe fn op_ne(this: *const Self, other: *const Self) -> bool {
-        (*this).left != (*other).left || (*this).kind as i32 != (*other).kind as i32 || (*this).right != (*other).right
+        (*this).left != (*other).left || (*this).kind != (*other).kind || (*this).right != (*other).right
     }
 }
 

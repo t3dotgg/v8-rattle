@@ -455,7 +455,7 @@ pub unsafe fn abbreviateString(ret: *mut String16, value: *const String16, mode:
         return;
     }
     let ellipsis: u16 = 0x2026;
-    if mode as i32 == kMiddle as i32 {
+    if mode == kMiddle {
         {
             rt::temp!(t_1, String16);
             rt::temp!(t_2, String16);
@@ -4146,8 +4146,8 @@ impl ValueMirror {
                                 &raw mut value,
                             ) {
                                 if Value::IsPromise(Local_Value::op_arrow(&raw const value))
-                                    && Promise::State(Local_Promise::op_arrow(&value.As_Promise())) as i32
-                                        == Promise::kRejected as i32
+                                    && Promise::State(Local_Promise::op_arrow(&value.As_Promise()))
+                                        == Promise::kRejected
                                 {
                                     Promise::MarkAsHandled(Local_Promise::op_arrow(&value.As_Promise()));
                                 } else {

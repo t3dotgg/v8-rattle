@@ -779,7 +779,7 @@ impl FutexEmulation {
                 rel_timeout_ns = rt::f64_to_isize(timeout_ns);
             }
         }
-        if mode as i32 == Self::kSync as i32 {
+        if mode == Self::kSync {
             return Self::WaitSync_i32(
                 isolate,
                 FutexWaitList::ToWaitLocation_Tagged_JSArrayBuffer(array_buffer.op_deref(), addr),
@@ -816,7 +816,7 @@ impl FutexEmulation {
                 rel_timeout_ns = rt::f64_to_isize(timeout_ns);
             }
         }
-        if mode as i32 == Self::kSync as i32 {
+        if mode == Self::kSync {
             return Self::WaitSync_isize(
                 isolate,
                 FutexWaitList::ToWaitLocation_Tagged_JSArrayBuffer(array_buffer.op_deref(), addr),

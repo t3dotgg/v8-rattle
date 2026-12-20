@@ -1401,9 +1401,6 @@ pub unsafe fn strict_cast_f64_f32_f32(value: f32) -> f64 { value as f64 }
 pub unsafe fn strict_cast_f64_u32_u32(value: u32) -> f64 { value as f64 }
 
 #[inline]
-pub unsafe fn strict_cast_i32_i32_i32(value: i32) -> i32 { value }
-
-#[inline]
 pub unsafe fn strict_cast_i32_i16_i16(value: i16) -> i32 { value as i32 }
 
 #[inline]
@@ -1414,9 +1411,6 @@ pub unsafe fn strict_cast_i32_u8_u8(value: u8) -> i32 { value as i32 }
 
 #[inline]
 pub unsafe fn strict_cast_i32_u16_u16(value: u16) -> i32 { value as i32 }
-
-#[inline]
-pub unsafe fn strict_cast_usize_usize_usize(value: usize) -> usize { value }
 
 // StrictNumeric implements compile time range checking between numeric types by
 // wrapping assignment operations in a strict_cast. This class is intended to be
@@ -1444,12 +1438,12 @@ impl StrictNumeric_i32 {
     // This is not an explicit constructor because we implicitly upgrade regular
     // numerics to StrictNumerics to make them easier to use.
     #[inline]
-    pub unsafe fn new_i32(value: i32) -> Self { Self { value_: strict_cast_i32_i32_i32(value) } }
+    pub unsafe fn new_i32(value: i32) -> Self { Self { value_: value } }
 }
 
 impl SizeT {
     #[inline]
-    pub unsafe fn new_usize(value: usize) -> Self { Self { value_: strict_cast_usize_usize_usize(value) } }
+    pub unsafe fn new_usize(value: usize) -> Self { Self { value_: value } }
 }
 
 impl StrictNumeric_i32 {

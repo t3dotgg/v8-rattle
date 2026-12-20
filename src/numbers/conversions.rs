@@ -2458,7 +2458,7 @@ pub unsafe fn InternalStringToDouble_u8(
     }
     // The non-decimal prefix has to be the first thing after any whitespace,
     // so check for this first.
-    if flag as i32 == ALLOW_NON_DECIMAL_PREFIX as i32 {
+    if flag == ALLOW_NON_DECIMAL_PREFIX {
         // Copy the current iterator, so that on a failure to find the prefix, we
         // rewind to the start.
         let mut prefixed = current;
@@ -2490,7 +2490,7 @@ pub unsafe fn InternalStringToDouble_u8(
     }
     // From here we are parsing a StrDecimalLiteral, as per
     // https://tc39.es/ecma262/#sec-tonumber-applied-to-the-string-type
-    let allow_trailing_junk: bool = flag as i32 == ALLOW_TRAILING_JUNK as i32;
+    let allow_trailing_junk: bool = flag == ALLOW_TRAILING_JUNK;
     let mut value = 0.0f64;
     // fast_float takes a char/char16_t instead of a uint8_t/uint16_t. Cast the
     // pointers to match.
@@ -2568,7 +2568,7 @@ pub unsafe fn InternalStringToDouble_u16(
     }
     // The non-decimal prefix has to be the first thing after any whitespace,
     // so check for this first.
-    if flag as i32 == ALLOW_NON_DECIMAL_PREFIX as i32 {
+    if flag == ALLOW_NON_DECIMAL_PREFIX {
         // Copy the current iterator, so that on a failure to find the prefix, we
         // rewind to the start.
         let mut prefixed = current;
@@ -2600,7 +2600,7 @@ pub unsafe fn InternalStringToDouble_u16(
     }
     // From here we are parsing a StrDecimalLiteral, as per
     // https://tc39.es/ecma262/#sec-tonumber-applied-to-the-string-type
-    let allow_trailing_junk: bool = flag as i32 == ALLOW_TRAILING_JUNK as i32;
+    let allow_trailing_junk: bool = flag == ALLOW_TRAILING_JUNK;
     let mut value = 0.0f64;
     // fast_float takes a char/char16_t instead of a uint8_t/uint16_t. Cast the
     // pointers to match.

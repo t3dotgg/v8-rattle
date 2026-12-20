@@ -58134,7 +58134,7 @@ impl ApiCallOptimizationChecker {
         ));
         let mut global_holder = Context::Global(Local_Context::op_arrow(&raw const context));
         let mut function_holder = function_receiver;
-        if signature_type as i32 == Self::kSignatureOnPrototype as i32 {
+        if signature_type == Self::kSignatureOnPrototype {
             function_holder =
                 Local_Object::Cast_Value(Object::GetPrototype(Local_Object::op_arrow(&raw const function_holder)));
             global_holder =
@@ -58182,7 +58182,7 @@ impl ApiCallOptimizationChecker {
         } else {
             // If not using a signature, add something else to the prototype chain
             // to test the case that holder != receiver
-            if signature_type as i32 == Self::kNoSignature as i32 {
+            if signature_type == Self::kNoSignature {
                 PersistentBase_Object::Reset_Object(ApiCallOptimizationChecker_receiver.p() as *mut PersistentBase_Object, isolate, &Local_Object::Cast_Value(CompileRun(c"var receiver_subclass = {};\nreceiver_subclass.__proto__ = function_receiver;\nreceiver_subclass".as_ptr())));
             } else {
                 PersistentBase_Object::Reset_Object(
@@ -79055,7 +79055,7 @@ impl AllocationChecker {
             crate::src::execution::isolate::Isolate::factory(isolate) as *mut FactoryBase_Factory,
             argument as f64,
         ));
-        if (*receiver_ptr).gc_location_ as i32 == Self::kFromC as i32 {
+        if (*receiver_ptr).gc_location_ == Self::kFromC {
             Heap::CollectGarbage(
                 crate::src::execution::isolate::Isolate::heap(isolate),
                 OLD_SPACE,
@@ -83748,7 +83748,7 @@ impl MetricsRecorder {
 
 pub unsafe fn TestTriggerMainThreadMetricsEvent() {
     // Set up isolate and context.
-    let mut iso = CcTest::isolate();
+    let iso = CcTest::isolate();
     let i_iso = iso as *mut crate::src::execution::isolate::Isolate;
     rt::check!(
         (*crate::src::execution::isolate::Isolate::metrics_recorder(i_iso)).to_bool(),
@@ -83764,7 +83764,7 @@ pub unsafe fn TestTriggerMainThreadMetricsEvent() {
         wall_clock_duration_in_us: -1,
     };
     let mut context_id = Recorder_ContextId::new();
-    let mut recorder = make_shared_MetricsRecorder_7164(&raw mut iso);
+    let mut recorder = make_shared_MetricsRecorder_7164(iso);
     let _recorder = rt::guard(&raw mut recorder);
     Isolate::SetMetricsRecorder(
         iso,
@@ -83838,7 +83838,7 @@ pub unsafe fn start_register_test_TriggerMainThreadMetricsEvent() {
 pub unsafe fn TestTriggerDelayedMainThreadMetricsEvent() {
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).stress_concurrent_allocation, false);
     // Set up isolate and context.
-    let mut iso = CcTest::isolate();
+    let iso = CcTest::isolate();
     let i_iso = iso as *mut crate::src::execution::isolate::Isolate;
     rt::check!(
         (*crate::src::execution::isolate::Isolate::metrics_recorder(i_iso)).to_bool(),
@@ -83854,7 +83854,7 @@ pub unsafe fn TestTriggerDelayedMainThreadMetricsEvent() {
         wall_clock_duration_in_us: -1,
     };
     let mut context_id = Recorder_ContextId::new();
-    let mut recorder = make_shared_MetricsRecorder_7164(&raw mut iso);
+    let mut recorder = make_shared_MetricsRecorder_7164(iso);
     let _recorder = rt::guard(&raw mut recorder);
     Isolate::SetMetricsRecorder(
         iso,
@@ -83935,7 +83935,7 @@ pub unsafe fn start_register_test_TriggerDelayedMainThreadMetricsEvent() {
 
 pub unsafe fn TestTriggerThreadSafeMetricsEvent() {
     // Set up isolate and context.
-    let mut iso = CcTest::isolate();
+    let iso = CcTest::isolate();
     let i_iso = iso as *mut crate::src::execution::isolate::Isolate;
     rt::check!(
         (*crate::src::execution::isolate::Isolate::metrics_recorder(i_iso)).to_bool(),
@@ -83943,7 +83943,7 @@ pub unsafe fn TestTriggerThreadSafeMetricsEvent() {
         c"i_iso->metrics_recorder()"
     );
     let event = WasmModulesPerIsolate { count: 42 };
-    let mut recorder = make_shared_MetricsRecorder_7164(&raw mut iso);
+    let mut recorder = make_shared_MetricsRecorder_7164(iso);
     let _recorder = rt::guard(&raw mut recorder);
     Isolate::SetMetricsRecorder(
         iso,
@@ -85641,8 +85641,6 @@ impl TestCodeLikeFunctionMixedParameterList_Lambda_31647 {
     }
 }
 
-pub unsafe fn GetRaw_MicrotaskQueue(ptr: *mut MicrotaskQueue) -> *mut MicrotaskQueue { ptr }
-
 pub unsafe fn TestMicrotaskQueueOfContext() {
     let microtask_queue = MicrotaskQueue::New(CcTest::isolate(), microtasks_policy::kAuto);
     let _scope = rt::scoped(HandleScope::new(CcTest::isolate()));
@@ -85652,14 +85650,11 @@ pub unsafe fn TestMicrotaskQueueOfContext() {
         MaybeLocal_ObjectTemplate::new(),
         MaybeLocal_Value::new(),
         DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-        GetRaw_MicrotaskQueue(microtask_queue),
+        microtask_queue,
         DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
     );
-    let _cmp = CmpEQImpl_218a(
-        Context::GetMicrotaskQueue(Local_Context::op_arrow(&raw const context)),
-        GetRaw_MicrotaskQueue(microtask_queue),
-    );
+    let _cmp = CmpEQImpl_218a(Context::GetMicrotaskQueue(Local_Context::op_arrow(&raw const context)), microtask_queue);
     rt::check!(_cmp, V8_Fatal, c"context->GetMicrotaskQueue() == GetRaw(microtask_queue)");
 }
 
@@ -85698,21 +85693,16 @@ pub unsafe fn TestSetMicrotaskQueueOfContext() {
         MaybeLocal_ObjectTemplate::new(),
         MaybeLocal_Value::new(),
         DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-        GetRaw_MicrotaskQueue(microtask_queue),
+        microtask_queue,
         DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
     );
-    let _cmp = CmpEQImpl_218a(
-        Context::GetMicrotaskQueue(Local_Context::op_arrow(&raw const context)),
-        GetRaw_MicrotaskQueue(microtask_queue),
-    );
+    let _cmp = CmpEQImpl_218a(Context::GetMicrotaskQueue(Local_Context::op_arrow(&raw const context)), microtask_queue);
     rt::check!(_cmp, V8_Fatal, c"context->GetMicrotaskQueue() == GetRaw(microtask_queue)");
     let new_microtask_queue = MicrotaskQueue::New(CcTest::isolate(), microtasks_policy::kAuto);
-    Context::SetMicrotaskQueue(Local_Context::op_arrow(&raw const context), GetRaw_MicrotaskQueue(new_microtask_queue));
-    let _cmp = CmpEQImpl_218a(
-        Context::GetMicrotaskQueue(Local_Context::op_arrow(&raw const context)),
-        GetRaw_MicrotaskQueue(new_microtask_queue),
-    );
+    Context::SetMicrotaskQueue(Local_Context::op_arrow(&raw const context), new_microtask_queue);
+    let _cmp =
+        CmpEQImpl_218a(Context::GetMicrotaskQueue(Local_Context::op_arrow(&raw const context)), new_microtask_queue);
     rt::check!(_cmp, V8_Fatal, c"context->GetMicrotaskQueue() == GetRaw(new_microtask_queue)");
 }
 

@@ -119,17 +119,14 @@ pub unsafe fn ValidateIntegerTypedArray(
             return MaybeDirectHandle_JSTypedArray::new(kNullMaybe);
         }
         if only_int32_and_big_int64 {
-            if JSTypedArray::type_(typed_array.op_arrow().op_arrow().op_arrow()) as i32 == kExternalInt32Array as i32
-                || JSTypedArray::type_(typed_array.op_arrow().op_arrow().op_arrow()) as i32
-                    == kExternalBigInt64Array as i32
+            if JSTypedArray::type_(typed_array.op_arrow().op_arrow().op_arrow()) == kExternalInt32Array
+                || JSTypedArray::type_(typed_array.op_arrow().op_arrow().op_arrow()) == kExternalBigInt64Array
             {
                 return MaybeDirectHandle_JSTypedArray::new_JSTypedArray(typed_array);
             }
-        } else if JSTypedArray::type_(typed_array.op_arrow().op_arrow().op_arrow()) as i32
-            != kExternalFloat32Array as i32
-            && JSTypedArray::type_(typed_array.op_arrow().op_arrow().op_arrow()) as i32 != kExternalFloat64Array as i32
-            && JSTypedArray::type_(typed_array.op_arrow().op_arrow().op_arrow()) as i32
-                != kExternalUint8ClampedArray as i32
+        } else if JSTypedArray::type_(typed_array.op_arrow().op_arrow().op_arrow()) != kExternalFloat32Array
+            && JSTypedArray::type_(typed_array.op_arrow().op_arrow().op_arrow()) != kExternalFloat64Array
+            && JSTypedArray::type_(typed_array.op_arrow().op_arrow().op_arrow()) != kExternalUint8ClampedArray
         {
             return MaybeDirectHandle_JSTypedArray::new_JSTypedArray(typed_array);
         }
@@ -259,7 +256,7 @@ pub unsafe fn Builtin_Impl_AtomicsNotify(args: BuiltinArguments, isolate: *mut I
     }
     // Steps 11-17 performed in FutexEmulation::Wake.
     let mut wake_addr: usize = 0;
-    if JSTypedArray::type_(sta.op_arrow().op_arrow().op_arrow()) as i32 == kExternalBigInt64Array as i32 {
+    if JSTypedArray::type_(sta.op_arrow().op_arrow().op_arrow()) == kExternalBigInt64Array {
         wake_addr = GetAddress64(
             i,
             JSArrayBufferView::byte_offset(sta.op_arrow().op_arrow().op_arrow() as *const JSArrayBufferView),
@@ -322,7 +319,7 @@ pub unsafe fn DoWait(
     // 4. Let arrayTypeName be typedArray.[[TypedArrayName]].
     // 5. If arrayTypeName is "BigInt64Array", let v be ? ToBigInt64(value).
     // 6. Otherwise, let v be ? ToInt32(value).
-    if JSTypedArray::type_(sta.op_arrow().op_arrow().op_arrow()) as i32 == kExternalBigInt64Array as i32 {
+    if JSTypedArray::type_(sta.op_arrow().op_arrow().op_arrow()) == kExternalBigInt64Array {
         let isolate___3 = isolate;
         if !BigInt::FromObject_Handle(isolate, value).To_Object(&raw mut value) {
             return Tagged_Object::new_TaggedImpl_1_usize(
@@ -363,7 +360,7 @@ pub unsafe fn DoWait(
     // 9. If mode is sync, then
     //   a. Let B be AgentCanSuspend().
     //   b. If B is false, throw a TypeError exception.
-    if mode as i32 == FutexEmulation::kSync as i32 && !Isolate::allow_atomics_wait(isolate) {
+    if mode == FutexEmulation::kSync && !Isolate::allow_atomics_wait(isolate) {
         let isolate___6 = isolate;
         return Isolate::Throw(
             isolate___6,
@@ -389,7 +386,7 @@ pub unsafe fn DoWait(
         sta.op_arrow().op_arrow().op_arrow(),
         isolate,
     ));
-    if JSTypedArray::type_(sta.op_arrow().op_arrow().op_arrow()) as i32 == kExternalBigInt64Array as i32 {
+    if JSTypedArray::type_(sta.op_arrow().op_arrow().op_arrow()) == kExternalBigInt64Array {
         FutexEmulation::WaitJs64(
             isolate,
             mode,

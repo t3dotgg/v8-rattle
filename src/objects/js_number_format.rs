@@ -392,24 +392,21 @@ pub unsafe fn CreateUnitMap(ret: *mut map_const_string_MeasureUnit_less) {
     Intl::SanctionedSimpleUnits(&raw mut sanctioned);
     let _sanctioned = rt::guard(&raw mut sanctioned);
     let mut it = vector_MeasureUnit::begin(&raw mut units);
-    while !{
-        let a_2 = vector_MeasureUnit::end(&raw mut units);
-        op_eq___wrap_iter_MeasureUnit_ptr_ref(it, a_2)
-    } {
+    while !op_eq___wrap_iter_MeasureUnit_ptr_ref(it, vector_MeasureUnit::end(&raw mut units)) {
         // Need to skip none/percent
         if {
-            rt::temp!(t_3, string);
-            string::ctor_0(t_3.p(), getSubtype(it.op_arrow()), rt::zeroed!(allocator_i8));
-            set_string::count(&raw const sanctioned, t_3.live()) > 0
+            rt::temp!(t_1, string);
+            string::ctor_0(t_1.p(), getSubtype(it.op_arrow()), rt::zeroed!(allocator_i8));
+            set_string::count(&raw const sanctioned, t_1.live()) > 0
                 && strcmp(c"none".as_ptr(), getType(it.op_arrow())) != 0
         } {
             {
-                rt::temp!(t_5, string);
-                let a_4 = it.op_deref() as *const MeasureUnit;
-                string::ctor_0(t_5.p(), getSubtype(it.op_arrow()), rt::zeroed!(allocator_i8));
+                rt::temp!(t_3, string);
+                let a_2 = it.op_deref() as *const MeasureUnit;
+                string::ctor_0(t_3.p(), getSubtype(it.op_arrow()), rt::zeroed!(allocator_i8));
                 icu_78_op_assign_MeasureUnit_ref_2ac2e(
-                    map_const_string_MeasureUnit_less::op_index(ret, t_5.live()),
-                    a_4,
+                    map_const_string_MeasureUnit_less::op_index(ret, t_3.live()),
+                    a_2,
                 )
             };
         }
@@ -3226,10 +3223,7 @@ pub unsafe fn ConstructParts(
     let _parts = rt::guard(&raw mut parts);
     let mut it = vector_NumberFormatSpan::begin(&raw mut parts);
     while __Cr_op_lt_strong_ordering__CmpUnspecifiedParam_a8185(
-        {
-            let a_2 = vector_NumberFormatSpan::end(&raw mut parts);
-            op_cmp_NumberFormatSpan_ptr(it, a_2)
-        },
+        op_cmp_NumberFormatSpan_ptr(it, vector_NumberFormatSpan::end(&raw mut parts)),
         _CmpUnspecifiedParam { _empty: 0 },
     ) {
         let part = *it.op_deref();

@@ -8,7 +8,6 @@
 //
 // From third_party/llvm-libc/src/src/__support/math/cbrt.h
 
-use crate::third_party::llvm_libc::src::src::__support::FPUtil::FEnvImpl::clear_except_if_required;
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::{
     FPBits_f64, FPLayout_2, FPRepSem_2_FPBits_f64, FPStorage_2,
 };
@@ -22,7 +21,6 @@ use crate::third_party::llvm_libc::src::src::__support::FPUtil::dyadic_float::{
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::multiply_add::multiply_add;
 use crate::third_party::llvm_libc::src::src::__support::big_int::{BigInt_128_0, op_and, op_and_assign, op_ge, op_lt};
 use crate::third_party::llvm_libc::src::src::__support::integer_literals::lit_u128;
-use crate::third_party::llvm_libc::src::src::__support::macros::optimization::expects_bool_condition_bool;
 use crate::third_party::llvm_libc::src::src::__support::number_pair::NumberPair_f64;
 use crate::third_party::llvm_libc::src::src::__support::sign::Sign;
 
@@ -59,10 +57,9 @@ pub unsafe fn get_error(x_3: NumberPair_f64, a_sq: NumberPair_f64) -> f64 {
 pub unsafe fn cbrt(mut x: f64) -> f64 {
     let x_abs: usize = FPBits_f64::new_f64_0(x).base.abs().base.uintval();
     let mut exp_bias_correction: u32 = 682;
-    if expects_bool_condition_bool(
-        x_abs < FPRepSem_2_FPBits_f64::min_normal(Sign::POS).base.uintval()
-            || x_abs >= FPRepSem_2_FPBits_f64::inf(Sign::POS).base.uintval(),
-    ) {
+    if x_abs < FPRepSem_2_FPBits_f64::min_normal(Sign::POS).base.uintval()
+        || x_abs >= FPRepSem_2_FPBits_f64::inf(Sign::POS).base.uintval()
+    {
         if x == 0.0 || x_abs >= FPRepSem_2_FPBits_f64::inf(Sign::POS).base.uintval() {
             // x is 0, Inf, or NaN.
             // Make sure it works for FTZ/DAZ modes.
@@ -124,14 +121,12 @@ pub unsafe fn cbrt(mut x: f64) -> f64 {
     let r1_lower: f64 = r1.hi + r1.lo;
     let r1_upper: f64 = r1.hi + multiply_add(x0_h0, 2.0 * REL_ERROR * a, r1.lo);
     // Ziv's accuracy test.
-    if expects_bool_condition_bool(r1_upper == r1_lower) {
+    if r1_upper == r1_lower {
         // Test for exact outputs.
         // Check if lower (52 - 17 = 35) bits are 0's.
-        if expects_bool_condition_bool((FPBits_f64::new_f64_0(r1_lower).base.uintval() & 0x0000_0007_FFFF_FFFF) == 0) {
+        if (FPBits_f64::new_f64_0(r1_lower).base.uintval() & 0x0000_0007_FFFF_FFFF) == 0 {
             let r1_err: f64 = r1_lower - r1.hi - r1.lo;
-            if FPBits_f64::get_val(&FPBits_f64::new_f64_0(r1_err).base.abs()) < 5.902958103587057e20 {
-                clear_except_if_required(0x20);
-            }
+            if FPBits_f64::get_val(&FPBits_f64::new_f64_0(r1_err).base.abs()) < 5.902958103587057e20 {}
         }
         return cbrt_Lambda::call(&raw const update_exponent, r1_lower);
     }
@@ -151,7 +146,7 @@ pub unsafe fn cbrt(mut x: f64) -> f64 {
     let r2_upper: f64 = r2.hi + multiply_add(a, 1.9721522630525295e-31, r2.lo);
     let r2_lower: f64 = r2.hi + multiply_add(a, -1.9721522630525295e-31, r2.lo);
     // Ziv's accuracy test.
-    if expects_bool_condition_bool(r2_upper == r2_lower) {
+    if r2_upper == r2_lower {
         return cbrt_Lambda::call(&raw const update_exponent, r2_upper);
     }
     // TODO: Investigate removing float128 and just list exceptional cases.
@@ -261,7 +256,6 @@ pub unsafe fn cbrt(mut x: f64) -> f64 {
         } else {
             result = DyadicFloat_128::to_f64_f64_void(&raw const r3);
         }
-        clear_except_if_required(0x20);
     }
     cbrt_Lambda::call(&raw const update_exponent, result)
 }

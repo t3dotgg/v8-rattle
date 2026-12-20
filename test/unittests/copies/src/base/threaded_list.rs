@@ -23,9 +23,6 @@ pub struct ThreadedListTraits_ThreadedListTestNode {
 impl ThreadedListTraits_ThreadedListTestNode {
     #[inline]
     pub unsafe fn next(t: *mut ThreadedListTestNode) -> *mut *mut ThreadedListTestNode { ThreadedListTestNode::next(t) }
-
-    #[inline]
-    pub unsafe fn start(t: *mut *mut ThreadedListTestNode) -> *mut *mut ThreadedListTestNode { t }
 }
 
 // Represents a linked list that threads through the nodes in the linked list.
@@ -276,18 +273,14 @@ impl ThreadedListBase_fd94_ConstIterator {
 impl ThreadedListBase_fd94 {
     #[inline]
     pub unsafe fn begin(this: *mut Self) -> ThreadedListBase_fd94_Iterator_ {
-        ThreadedListBase_fd94_Iterator_::new(
-            ThreadedListTestNode_OtherTraits::base_start_ThreadedListTestNode_ptr_ptr_d95c0(&raw mut (*this).head_),
-        )
+        ThreadedListBase_fd94_Iterator_::new(&raw mut (*this).head_)
     }
 }
 
 impl ThreadedListBase_ThreadedListTestNode_EmptyBase {
     #[inline]
     pub unsafe fn begin(this: *mut Self) -> ThreadedListBase_ThreadedListTestNode_EmptyBase_Iterator_ {
-        ThreadedListBase_ThreadedListTestNode_EmptyBase_Iterator_::new(ThreadedListTraits_ThreadedListTestNode::start(
-            &raw mut (*this).head_,
-        ))
+        ThreadedListBase_ThreadedListTestNode_EmptyBase_Iterator_::new(&raw mut (*this).head_)
     }
 }
 
@@ -310,9 +303,7 @@ impl ThreadedListBase_ThreadedListTestNode_EmptyBase {
 impl ThreadedListBase_fd94 {
     #[inline]
     pub unsafe fn begin_const(this: *const Self) -> ThreadedListBase_fd94_ConstIterator {
-        ThreadedListBase_fd94_ConstIterator::new(
-            ThreadedListTestNode_OtherTraits::base_start_ThreadedListTestNode_ptr_ptr_fdbac(&raw const (*this).head_),
-        )
+        ThreadedListBase_fd94_ConstIterator::new(&raw const (*this).head_)
     }
 
     #[inline]

@@ -117,7 +117,7 @@ impl JSCallAccessor {
 
     #[inline]
     pub unsafe fn argument_count(self) -> i32 {
-        if Node::opcode(self.call_) as i32 == IrOpcode::kJSCall as i32 {
+        if Node::opcode(self.call_) == IrOpcode::kJSCall {
             JSCallNode::ArgumentCount(&JSCallNode::new(self.call_))
         } else {
             JSConstructNode::ArgumentCount(&JSConstructNode::new(self.call_))
@@ -126,7 +126,7 @@ impl JSCallAccessor {
 
     #[inline]
     pub unsafe fn frequency(self) -> *const CallFrequency {
-        if Node::opcode(self.call_) as i32 == IrOpcode::kJSCall as i32 {
+        if Node::opcode(self.call_) == IrOpcode::kJSCall {
             CallParameters::frequency(JSCallNode::Parameters(&JSCallNode::new(self.call_)))
         } else {
             ConstructParameters::frequency(JSConstructNode::Parameters(&JSConstructNode::new(self.call_)))
@@ -886,7 +886,7 @@ impl JSInliner {
                 if (Node::id(subnode) as usize) < subgraph_min_node_id {
                     continue;
                 }
-                if Node::opcode(subnode) as i32 == IrOpcode::kCall as i32
+                if Node::opcode(subnode) == IrOpcode::kCall
                     && CallDescriptor::IsAnyWasmFunctionCall(CallDescriptorOf(Node::op(subnode)))
                 {
                     wasm_fct_call = subnode;
@@ -993,7 +993,7 @@ impl JSInliner {
                             // control. They should point to the graph's start.
                             Edge::UpdateTo(
                                 &raw mut edge,
-                                if Node::opcode(use_) as i32 == IrOpcode::kProjection as i32 {
+                                if Node::opcode(use_) == IrOpcode::kProjection {
                                     TFGraph::start(Self::graph(this))
                                 } else {
                                     control
@@ -1074,7 +1074,7 @@ impl JSInliner {
             code_kind::TURBOFAN_JS,
             Self::broker(this),
         );
-        if inlineability as i32 != SharedFunctionInfo::kIsInlineable as i32 {
+        if inlineability != SharedFunctionInfo::kIsInlineable {
             let _cmp = CmpEQImpl_Inlineability_d30f(
                 inlineability,
                 any_of_Inlineability_Inlineability::new(
@@ -1112,7 +1112,7 @@ impl JSInliner {
             return Reducer::NoChange();
         }
         // Constructor must be constructable.
-        if Node::opcode(node) as i32 == IrOpcode::kJSConstruct as i32
+        if Node::opcode(node) == IrOpcode::kJSConstruct
             && !IsConstructable(SharedFunctionInfoRef::kind(
                 OptionalSharedFunctionInfoRef_ArrowOperatorHelper::op_arrow(&mut shared_info.op_arrow()),
             ))
@@ -1146,7 +1146,7 @@ impl JSInliner {
         }
         // Class constructors are callable, but [[Call]] will raise an exception.
         // See ES6 section 9.2.1 [[Call]] ( thisArgument, argumentsList ).
-        if Node::opcode(node) as i32 == IrOpcode::kJSCall as i32
+        if Node::opcode(node) == IrOpcode::kJSCall
             && IsClassConstructor(SharedFunctionInfoRef::kind(
                 OptionalSharedFunctionInfoRef_ArrowOperatorHelper::op_arrow(&mut shared_info.op_arrow()),
             ))
@@ -1182,7 +1182,7 @@ impl JSInliner {
         // the nested calls.
         let mut nesting_level: i32 = 0;
         let mut frame_state: *mut Node = call.frame_state().base.base.to_Node_ptr();
-        while Node::opcode(frame_state) as i32 == IrOpcode::kFrameState as i32 {
+        while Node::opcode(frame_state) == IrOpcode::kFrameState {
             nesting_level = nesting_level.wrapping_add(1);
             if nesting_level > kMaxDepthForInlining {
                 if (*v8_flags.p()).trace_turbo_inlining.to_bool() {
@@ -1388,7 +1388,7 @@ impl JSInliner {
         let mut frame_state: FrameState = call.frame_state();
         let mut new_target: *mut Node = JSGraph::UndefinedConstant(Self::jsgraph(this)).to_Node_ptr();
         // Inline {JSConstruct} requires some additional magic.
-        if Node::opcode(node) as i32 == IrOpcode::kJSConstruct as i32 {
+        if Node::opcode(node) == IrOpcode::kJSConstruct {
             let n = JSConstructNode::new(node);
             new_target = JSConstructNode::new_target(&raw const n).to_Node_ptr();
             // Insert nodes around the call that model the behavior required for a
@@ -1556,7 +1556,7 @@ impl JSInliner {
         }
         // Insert a JSConvertReceiver node for sloppy callees. Note that the context
         // passed into this node has to be the callees context (loaded above).
-        if Node::opcode(node) as i32 == IrOpcode::kJSCall as i32
+        if Node::opcode(node) == IrOpcode::kJSCall
             && is_sloppy(SharedFunctionInfoRef::language_mode(
                 OptionalSharedFunctionInfoRef_ArrowOperatorHelper::op_arrow(&mut shared_info.op_arrow()),
             ))

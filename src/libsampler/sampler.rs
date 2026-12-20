@@ -131,8 +131,7 @@ impl SamplerManager {
             let mut samplers: *mut vector_Sampler_ptr = &raw mut (*it.op_arrow()).second;
             let sampler_it =
                 find_af0d(vector_Sampler_ptr::begin(samplers), vector_Sampler_ptr::end(samplers), &raw const sampler);
-            let a_2 = vector_Sampler_ptr::end(samplers);
-            if op_eq___wrap_iter_Sampler_ptr_ptr_ref(sampler_it, a_2) {
+            if op_eq___wrap_iter_Sampler_ptr_ptr_ref(sampler_it, vector_Sampler_ptr::end(samplers)) {
                 vector_Sampler_ptr::push_back(samplers, &raw const sampler);
             }
         }

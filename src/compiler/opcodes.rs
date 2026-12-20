@@ -3208,14 +3208,10 @@ impl IrOpcode {
     }
 
     #[inline]
-    pub unsafe fn IsPhiOpcode(value: IrOpcode_Value) -> bool {
-        value as i32 == Self::kPhi as i32 || value as i32 == Self::kEffectPhi as i32
-    }
+    pub unsafe fn IsPhiOpcode(value: IrOpcode_Value) -> bool { value == Self::kPhi || value == Self::kEffectPhi }
 
     #[inline]
-    pub unsafe fn IsMergeOpcode(value: IrOpcode_Value) -> bool {
-        value as i32 == Self::kMerge as i32 || value as i32 == Self::kLoop as i32
-    }
+    pub unsafe fn IsMergeOpcode(value: IrOpcode_Value) -> bool { value == Self::kMerge || value == Self::kLoop }
 
     #[inline]
     pub unsafe fn IsIfProjectionOpcode(value: IrOpcode_Value) -> bool {
@@ -3227,17 +3223,17 @@ impl IrOpcode {
     // node only).
     #[inline]
     pub unsafe fn IsGraphTerminator(value: IrOpcode_Value) -> bool {
-        value as i32 == Self::kDeoptimize as i32
-            || value as i32 == Self::kReturn as i32
-            || value as i32 == Self::kTailCall as i32
-            || value as i32 == Self::kTerminate as i32
-            || value as i32 == Self::kThrow as i32
+        value == Self::kDeoptimize
+            || value == Self::kReturn
+            || value == Self::kTailCall
+            || value == Self::kTerminate
+            || value == Self::kThrow
     }
 
     // Returns true if opcode can be inlined.
     #[inline]
     pub unsafe fn IsInlineeOpcode(value: IrOpcode_Value) -> bool {
-        value as i32 == Self::kJSConstruct as i32 || value as i32 == Self::kJSCall as i32
+        value == Self::kJSConstruct || value == Self::kJSCall
     }
 
     // Returns true if opcode for comparison operator.

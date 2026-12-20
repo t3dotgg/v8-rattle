@@ -9,39 +9,27 @@
 //
 // From third_party/libc++/src/include/__memory/pointer_traits.h
 
-use crate::lib::__hash_table::{
-    __hash_node_5ff8, __hash_node_base_5e66, __hash_node_base_9383, __hash_node_base___hash_node_string_void_ptr_ptr,
-    __hash_node_base_db03,
-};
+use crate::lib::__hash_table::__hash_node_base_5e66;
 use crate::lib::__iterator::wrap_iter::{__wrap_iter_const_i8_ptr, __wrap_iter_const_string_ptr, __wrap_iter_string_ptr};
 use crate::lib::__memory::pointer_traits::{
-    __Cr___to_address_const_i8_i8_ptr_141_4d832, __to_address_string, pointer_traits_1a38, pointer_traits_69d0,
-    pointer_traits_7a08, pointer_traits___tree_node_base_void_ptr_ptr, pointer_traits___tree_node_string_void_ptr_ptr,
-    pointer_traits_caf2, pointer_traits_ee1e, pointer_traits_pair_const_string_string_ptr,
-    pointer_traits_pair_const_string_usize_ptr, pointer_traits_pair_const_usize_usize_ptr,
+    pointer_traits_1a38, pointer_traits_69d0, pointer_traits_7a08, pointer_traits___tree_node_base_void_ptr_ptr,
+    pointer_traits___tree_node_string_void_ptr_ptr, pointer_traits_caf2, pointer_traits_ee1e,
+    pointer_traits_pair_const_string_string_ptr, pointer_traits_pair_const_string_usize_ptr,
+    pointer_traits_pair_const_usize_usize_ptr,
 };
 use crate::lib::__tree::{
     __tree_end_node___tree_node_base_void_ptr_ptr, __tree_node_2ade, __tree_node_7f6d, __tree_node_base_void_ptr,
     __tree_node_string_void_ptr,
 };
-use crate::lib::__utility::pair::{
-    pair_const_string_string, pair_const_string_usize, pair_const_usize_usize, pair_string_string,
-};
-use crate::lib::__vector::vector::vector_string;
+use crate::lib::__utility::pair::{pair_const_string_string, pair_const_string_usize, pair_const_usize_usize};
 use crate::lib::string::string;
-use crate::src::torque::ast::{
-    Annotation, BitFieldDeclaration, ClassFieldExpression, ConditionalAnnotation, Declaration, EnumDescription,
-    EnumDescription_Entry, Expression, GenericParameter, Identifier, LabelAndTypes, NameAndExpression,
-    NameAndTypeExpression, Statement, StructFieldExpression, TryHandler, TypeExpression, TypeswitchCase,
-};
+use crate::src::torque::ast::Declaration;
 use crate::src::torque::cfg::Block;
 use crate::src::torque::copies::lib::__hash_table::{
-    __hash_node_0906, __hash_node_0dda, __hash_node_57fd, __hash_node_8139, __hash_node_8859,
-    __hash_node_BuiltinPointerType_void_ptr, __hash_node_UnionType_void_ptr, __hash_node_base_0385,
-    __hash_node_base_1db0, __hash_node_base_3f9f, __hash_node_base_57c6, __hash_node_base_5ed9, __hash_node_base_6e6e,
-    __hash_node_base_889a, __hash_node_base_8b6f, __hash_node_base_92e5, __hash_node_base_9947, __hash_node_base_afdb,
-    __hash_node_base_b6af, __hash_node_base_c57a, __hash_node_base_d0b8, __hash_node_base_d60a, __hash_node_base_deba,
-    __hash_node_base_e817, __hash_node_base_f157, __hash_node_d4ca, __hash_node_ed6e,
+    __hash_node_base_0385, __hash_node_base_1db0, __hash_node_base_3f9f, __hash_node_base_57c6, __hash_node_base_5ed9,
+    __hash_node_base_6e6e, __hash_node_base_889a, __hash_node_base_8b6f, __hash_node_base_92e5, __hash_node_base_9947,
+    __hash_node_base_afdb, __hash_node_base_b6af, __hash_node_base_c57a, __hash_node_base_d0b8, __hash_node_base_d60a,
+    __hash_node_base_deba, __hash_node_base_e817, __hash_node_base_f157,
 };
 use crate::src::torque::copies::lib::__iterator::wrap_iter::{
     __wrap_iter_Block_ptr_ptr, __wrap_iter_Declaration_ptr_ptr, __wrap_iter_ExternMacro_ptr_ptr,
@@ -49,12 +37,6 @@ use crate::src::torque::copies::lib::__iterator::wrap_iter::{
     __wrap_iter_VisitResult_ptr, __wrap_iter_const_Field_ptr, __wrap_iter_const_Type_ptr_ptr,
 };
 use crate::src::torque::copies::lib::__memory::shared_ptr::__shared_ptr_emplace_ca6a;
-use crate::src::torque::copies::lib::__memory::unique_ptr::{
-    unique_ptr_AggregateType, unique_ptr_AstNode, unique_ptr_Binding_LocalLabel, unique_ptr_Binding_LocalValue,
-    unique_ptr_BitFieldStructType, unique_ptr_Declarable, unique_ptr_InstanceTypeTree, unique_ptr_Namespace,
-    unique_ptr_Rule, unique_ptr_Symbol, unique_ptr_Type,
-};
-use crate::src::torque::copies::lib::__optional::optional::optional_const_Type_ptr;
 use crate::src::torque::copies::lib::__tree::{
     __tree_node_0463, __tree_node_087f, __tree_node_0a9b, __tree_node_154f, __tree_node_327a, __tree_node_4225,
     __tree_node_5506, __tree_node_626b, __tree_node_6fc0, __tree_node_81d5, __tree_node_9539,
@@ -66,36 +48,19 @@ use crate::src::torque::copies::lib::__tree::{
 };
 use crate::src::torque::copies::lib::__utility::pair::{
     __Cr_pair_const_Declarable_ptr_usize_3b261, __Cr_pair_const_Field_ptr_usize_6cb85,
-    __Cr_pair_const_Value_ptr_usize_c6b82, pair_0c4a, pair_4759, pair_GenericCallable_ptr_string,
-    pair_SourcePosition_SourcePosition, pair_TorqueMacro_ptr_SourceId, pair_a1ab, pair_b889,
-    pair_const_Callable_ptr_usize, pair_const_DefinitionLocation_string, pair_const_ExternMacro_ptr_string,
-    pair_const_SourceId_0463, pair_const_SourceId_10c5, pair_const_SourceId_4ea1, pair_const_SourceId_PerFileStreams,
+    __Cr_pair_const_Value_ptr_usize_c6b82, pair_0c4a, pair_4759, pair_a1ab, pair_b889, pair_const_Callable_ptr_usize,
+    pair_const_DefinitionLocation_string, pair_const_ExternMacro_ptr_string, pair_const_SourceId_0463,
+    pair_const_SourceId_10c5, pair_const_SourceId_4ea1, pair_const_SourceId_PerFileStreams,
     pair_const_SourceId_set_SourceId, pair_const_fn_Symbol, pair_const_string_0af9, pair_const_string_2a2a,
     pair_const_string_3e97, pair_const_string_5287, pair_const_string_61c3, pair_const_string_7ce9,
     pair_const_string_8989, pair_const_string_JsonValue, pair_const_string_SourceId, pair_const_string_SourcePosition,
     pair_const_string_Symbol, pair_const_string_VisitResult, pair_const_string_ab2a, pair_const_string_b4f6,
-    pair_const_string_bool, pair_const_string_const_ClassType_ptr, pair_f69b, pair_string_JsonValue,
+    pair_const_string_bool, pair_const_string_const_ClassType_ptr, pair_f69b,
 };
-use crate::src::torque::copies::lib::__vector::vector::vector_Declaration_ptr;
 use crate::src::torque::copies::lib::list::{__list_node_Block_void_ptr, __list_node_base_Block_void_ptr};
-use crate::src::torque::copies::lib::map::JsonObject;
-use crate::src::torque::cpp_builder::{Function_Parameter, TemplateParameter};
-use crate::src::torque::declarable::{
-    Builtin, Declarable, ExternMacro, GenericCallable, GenericType, Macro, Method, Namespace, RuntimeFunction,
-    TypeAlias, TypeConstraint, Value,
-};
-use crate::src::torque::earley_parser::{Item, MatchedInput, ParseResult, Symbol};
-use crate::src::torque::global_context::GlobalContext_KytheInlineMetadata;
-use crate::src::torque::implementation_visitor::Binding_LocalLabel;
-use crate::src::torque::instructions::{DefinitionLocation, Instruction};
-use crate::src::torque::ls::json::JsonValue;
-use crate::src::torque::source_positions::{SourceId, SourcePosition};
-use crate::src::torque::torque_parser::EnumEntry;
-use crate::src::torque::types::{
-    AggregateType, BitField, BuiltinPointerType, ClassType, Field, LabelDeclaration, ObjectSlotKind, Signature, Type,
-    TypeChecker, VisitResult,
-};
-use crate::src::torque::utils::TorqueMessage;
+use crate::src::torque::declarable::ExternMacro;
+use crate::src::torque::instructions::Instruction;
+use crate::src::torque::types::{Field, ObjectSlotKind, Type, TypeChecker, VisitResult};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1185,563 +1150,66 @@ impl pointer_traits_59fd {
 }
 
 #[inline]
-pub unsafe fn __to_address_const_i8_ptr(__p: *const *const i8) -> *const *const i8 { __p }
-
-#[inline]
-pub unsafe fn __Cr___to_address_const_JsonObject_ptr_JsonObject_ptr_ptr_141_590e6(
-    __p: *mut *const JsonObject,
-) -> *mut *const JsonObject {
-    __p
-}
-
-#[inline]
-pub unsafe fn __Cr___to_address_const_JsonObject_ptr_JsonObject_ptr_ptr_141_1c37a(
-    __p: *const *const JsonObject,
-) -> *const *const JsonObject {
-    __p
-}
-
-#[inline]
-pub unsafe fn __to_address_const_pair_string_string(__p: *const pair_string_string) -> *const pair_string_string { __p }
-
-#[inline]
-pub unsafe fn __to_address_8dfa(__p: *const pair_GenericCallable_ptr_string) -> *const pair_GenericCallable_ptr_string {
-    __p
-}
-
-#[inline]
-pub unsafe fn __to_address_const_string(__p: *const string) -> *const string { __p }
-
-#[inline]
-pub unsafe fn __to_address_const_AggregateType_ptr(__p: *mut *const AggregateType) -> *mut *const AggregateType { __p }
-
-#[inline]
-pub unsafe fn __to_address_const_BuiltinPointerType_ptr(
-    __p: *mut *const BuiltinPointerType,
-) -> *mut *const BuiltinPointerType {
-    __p
-}
-
-#[inline]
-pub unsafe fn __to_address_const_ClassFieldExpression(__p: *const ClassFieldExpression) -> *const ClassFieldExpression {
-    __p
-}
-
-#[inline]
-pub unsafe fn __to_address_const_ClassType_ptr(__p: *mut *const ClassType) -> *mut *const ClassType { __p }
-
-#[inline]
-pub unsafe fn __to_address_const_ConditionalAnnotation(
-    __p: *const ConditionalAnnotation,
-) -> *const ConditionalAnnotation {
-    __p
-}
-
-#[inline]
-pub unsafe fn __to_address_const_DefinitionLocation(__p: *const DefinitionLocation) -> *const DefinitionLocation { __p }
-
-#[inline]
-pub unsafe fn __to_address_const_ExternMacro_ptr(__p: *mut *const ExternMacro) -> *mut *const ExternMacro { __p }
-
-#[inline]
-pub unsafe fn __to_address_const_Field(__p: *const Field) -> *const Field { __p }
-
-#[inline]
-pub unsafe fn __to_address_const_GenericParameter(__p: *const GenericParameter) -> *const GenericParameter { __p }
-
-#[inline]
-pub unsafe fn __to_address_const_Item_ptr(__p: *mut *const Item) -> *mut *const Item { __p }
-
-#[inline]
-pub unsafe fn __to_address_const_LabelDeclaration(__p: *const LabelDeclaration) -> *const LabelDeclaration { __p }
-
-#[inline]
-pub unsafe fn __to_address_const_SourceId(__p: *const SourceId) -> *const SourceId { __p }
-
-#[inline]
-pub unsafe fn __Cr___to_address_const_Type_ptr_Type_ptr_ptr_141_dcb69(__p: *mut *const Type) -> *mut *const Type { __p }
-
-#[inline]
-pub unsafe fn __Cr___to_address_const_Type_ptr_Type_ptr_ptr_141_8d973(__p: *const *const Type) -> *const *const Type {
-    __p
-}
-
-#[inline]
-pub unsafe fn __to_address_const_TypeChecker(__p: *const TypeChecker) -> *const TypeChecker { __p }
-
-#[inline]
-pub unsafe fn __to_address_const_VisitResult(__p: *const VisitResult) -> *const VisitResult { __p }
-
-#[inline]
-pub unsafe fn __to_address_const_TemplateParameter(__p: *const TemplateParameter) -> *const TemplateParameter { __p }
-
-#[inline]
-pub unsafe fn __to_address_98ab(__p: *mut __hash_node_ed6e) -> *mut __hash_node_ed6e { __p }
-
-#[inline]
-pub unsafe fn __to_address_e4db(__p: *mut __hash_node_0dda) -> *mut __hash_node_0dda { __p }
-
-#[inline]
-pub unsafe fn __to_address_6589(__p: *mut __hash_node_8859) -> *mut __hash_node_8859 { __p }
-
-#[inline]
-pub unsafe fn __to_address_42b8(__p: *mut __hash_node_8139) -> *mut __hash_node_8139 { __p }
-
-#[inline]
-pub unsafe fn __to_address_e6c7(__p: *mut __hash_node_d4ca) -> *mut __hash_node_d4ca { __p }
-
-#[inline]
-pub unsafe fn __to_address_bc8e(__p: *mut __hash_node_5ff8) -> *mut __hash_node_5ff8 { __p }
-
-#[inline]
-pub unsafe fn __to_address_9021(__p: *mut __hash_node_57fd) -> *mut __hash_node_57fd { __p }
-
-#[inline]
-pub unsafe fn __to_address_74e2(__p: *mut __hash_node_0906) -> *mut __hash_node_0906 { __p }
-
-#[inline]
-pub unsafe fn __to_address_f512(
-    __p: *mut __hash_node_BuiltinPointerType_void_ptr,
-) -> *mut __hash_node_BuiltinPointerType_void_ptr {
-    __p
-}
-
-#[inline]
-pub unsafe fn __to_address___hash_node_UnionType_void_ptr(
-    __p: *mut __hash_node_UnionType_void_ptr,
-) -> *mut __hash_node_UnionType_void_ptr {
-    __p
-}
-
-#[inline]
-pub unsafe fn __to_address_8d92(__p: *mut *mut __hash_node_base_e817) -> *mut *mut __hash_node_base_e817 { __p }
-
-#[inline]
-pub unsafe fn __to_address_6e78(__p: *mut *mut __hash_node_base_6e6e) -> *mut *mut __hash_node_base_6e6e { __p }
-
-#[inline]
-pub unsafe fn __to_address_bd26(__p: *mut *mut __hash_node_base_deba) -> *mut *mut __hash_node_base_deba { __p }
-
-#[inline]
-pub unsafe fn __to_address_f3b6(__p: *mut *mut __hash_node_base_afdb) -> *mut *mut __hash_node_base_afdb { __p }
-
-#[inline]
-pub unsafe fn __to_address_2e35(__p: *mut *mut __hash_node_base_3f9f) -> *mut *mut __hash_node_base_3f9f { __p }
-
-#[inline]
-pub unsafe fn __to_address_792b(__p: *mut *mut __hash_node_base_92e5) -> *mut *mut __hash_node_base_92e5 { __p }
-
-#[inline]
-pub unsafe fn __to_address_fd2d(__p: *mut *mut __hash_node_base_8b6f) -> *mut *mut __hash_node_base_8b6f { __p }
-
-#[inline]
-pub unsafe fn __to_address_c6f1(__p: *mut *mut __hash_node_base_5ed9) -> *mut *mut __hash_node_base_5ed9 { __p }
-
-#[inline]
-pub unsafe fn __to_address_c6d6(__p: *mut *mut __hash_node_base_0385) -> *mut *mut __hash_node_base_0385 { __p }
-
-#[inline]
-pub unsafe fn __to_address_c7d6(__p: *mut *mut __hash_node_base_57c6) -> *mut *mut __hash_node_base_57c6 { __p }
-
-#[inline]
-pub unsafe fn __to_address_7e9c(__p: *mut *mut __hash_node_base_db03) -> *mut *mut __hash_node_base_db03 { __p }
-
-#[inline]
-pub unsafe fn __to_address_c9d1(__p: *mut *mut __hash_node_base_1db0) -> *mut *mut __hash_node_base_1db0 { __p }
-
-#[inline]
-pub unsafe fn __to_address_c87d(__p: *mut *mut __hash_node_base_5e66) -> *mut *mut __hash_node_base_5e66 { __p }
-
-#[inline]
-pub unsafe fn __to_address_d009(__p: *mut *mut __hash_node_base_b6af) -> *mut *mut __hash_node_base_b6af { __p }
-
-#[inline]
-pub unsafe fn __to_address_2f4e(__p: *mut *mut __hash_node_base_c57a) -> *mut *mut __hash_node_base_c57a { __p }
-
-#[inline]
-pub unsafe fn __to_address_4ddc(__p: *mut *mut __hash_node_base_9383) -> *mut *mut __hash_node_base_9383 { __p }
-
-#[inline]
-pub unsafe fn __to_address_d94b(__p: *mut *mut __hash_node_base_f157) -> *mut *mut __hash_node_base_f157 { __p }
-
-#[inline]
-pub unsafe fn __to_address_3c70(
-    __p: *mut *mut __hash_node_base___hash_node_string_void_ptr_ptr,
-) -> *mut *mut __hash_node_base___hash_node_string_void_ptr_ptr {
-    __p
-}
-
-#[inline]
-pub unsafe fn __to_address_794f(__p: *mut *mut __hash_node_base_9947) -> *mut *mut __hash_node_base_9947 { __p }
-
-#[inline]
-pub unsafe fn __to_address_7c2b(__p: *mut *mut __hash_node_base_889a) -> *mut *mut __hash_node_base_889a { __p }
-
-#[inline]
-pub unsafe fn __to_address_724a(__p: *mut *mut __hash_node_base_d60a) -> *mut *mut __hash_node_base_d60a { __p }
-
-#[inline]
-pub unsafe fn __to_address_8d33(__p: *mut __shared_ptr_emplace_ca6a) -> *mut __shared_ptr_emplace_ca6a { __p }
-
-#[inline]
-pub unsafe fn __to_address_optional_const_Type_ptr(__p: *mut optional_const_Type_ptr) -> *mut optional_const_Type_ptr {
-    __p
-}
-
-#[inline]
-pub unsafe fn __to_address_pair_string_JsonValue(__p: *mut pair_string_JsonValue) -> *mut pair_string_JsonValue { __p }
-
-#[inline]
-pub unsafe fn __to_address_pair_GenericCallable_ptr_string(
-    __p: *mut pair_GenericCallable_ptr_string,
-) -> *mut pair_GenericCallable_ptr_string {
-    __p
-}
-
-#[inline]
-pub unsafe fn __to_address_19b4(
-    __p: *mut pair_SourcePosition_SourcePosition,
-) -> *mut pair_SourcePosition_SourcePosition {
-    __p
-}
-
-#[inline]
-pub unsafe fn __to_address_pair_TorqueMacro_ptr_SourceId(
-    __p: *mut pair_TorqueMacro_ptr_SourceId,
-) -> *mut pair_TorqueMacro_ptr_SourceId {
-    __p
-}
-
-#[inline]
-pub unsafe fn __to_address_string_ptr(__p: *mut *mut string) -> *mut *mut string { __p }
-
-#[inline]
-pub unsafe fn __to_address_unique_ptr_InstanceTypeTree(
-    __p: *mut unique_ptr_InstanceTypeTree,
-) -> *mut unique_ptr_InstanceTypeTree {
-    __p
-}
-
-#[inline]
-pub unsafe fn __to_address_unique_ptr_AggregateType(
-    __p: *mut unique_ptr_AggregateType,
-) -> *mut unique_ptr_AggregateType {
-    __p
-}
-
-#[inline]
-pub unsafe fn __to_address_unique_ptr_AstNode(__p: *mut unique_ptr_AstNode) -> *mut unique_ptr_AstNode { __p }
-
-#[inline]
-pub unsafe fn __to_address_unique_ptr_Binding_LocalLabel(
-    __p: *mut unique_ptr_Binding_LocalLabel,
-) -> *mut unique_ptr_Binding_LocalLabel {
-    __p
-}
-
-#[inline]
-pub unsafe fn __to_address_unique_ptr_Binding_LocalValue(
-    __p: *mut unique_ptr_Binding_LocalValue,
-) -> *mut unique_ptr_Binding_LocalValue {
-    __p
-}
-
-#[inline]
-pub unsafe fn __to_address_unique_ptr_BitFieldStructType(
-    __p: *mut unique_ptr_BitFieldStructType,
-) -> *mut unique_ptr_BitFieldStructType {
-    __p
-}
-
-#[inline]
-pub unsafe fn __to_address_unique_ptr_Declarable(__p: *mut unique_ptr_Declarable) -> *mut unique_ptr_Declarable { __p }
-
-#[inline]
-pub unsafe fn __to_address_unique_ptr_Namespace(__p: *mut unique_ptr_Namespace) -> *mut unique_ptr_Namespace { __p }
-
-#[inline]
-pub unsafe fn __to_address_unique_ptr_Rule(__p: *mut unique_ptr_Rule) -> *mut unique_ptr_Rule { __p }
-
-#[inline]
-pub unsafe fn __to_address_unique_ptr_Symbol(__p: *mut unique_ptr_Symbol) -> *mut unique_ptr_Symbol { __p }
-
-#[inline]
-pub unsafe fn __to_address_unique_ptr_Type(__p: *mut unique_ptr_Type) -> *mut unique_ptr_Type { __p }
-
-#[inline]
-pub unsafe fn __to_address_vector_string(__p: *mut vector_string) -> *mut vector_string { __p }
-
-#[inline]
-pub unsafe fn __to_address_vector_Declaration_ptr(__p: *mut vector_Declaration_ptr) -> *mut vector_Declaration_ptr {
-    __p
-}
-
-#[inline]
-pub unsafe fn __to_address_usize(__p: *mut usize) -> *mut usize { __p }
-
-#[inline]
-pub unsafe fn __to_address_Annotation(__p: *mut Annotation) -> *mut Annotation { __p }
-
-#[inline]
-pub unsafe fn __to_address_Binding_LocalLabel_ptr(__p: *mut *mut Binding_LocalLabel) -> *mut *mut Binding_LocalLabel {
-    __p
-}
-
-#[inline]
-pub unsafe fn __to_address_const_Binding_LocalLabel_ptr(
-    __p: *const *mut Binding_LocalLabel,
-) -> *const *mut Binding_LocalLabel {
-    __p
-}
-
-#[inline]
-pub unsafe fn __to_address_BitField(__p: *mut BitField) -> *mut BitField { __p }
-
-#[inline]
-pub unsafe fn __to_address_BitFieldDeclaration(__p: *mut BitFieldDeclaration) -> *mut BitFieldDeclaration { __p }
-
-#[inline]
-pub unsafe fn __to_address_Block_ptr_ptr(__p: *mut *mut *mut Block) -> *mut *mut *mut Block { __p }
-
-#[inline]
-pub unsafe fn __to_address_Block_ptr(__p: *mut *mut Block) -> *mut *mut Block { __p }
-
-#[inline]
-pub unsafe fn __to_address_const_Block_ptr(__p: *const *mut Block) -> *const *mut Block { __p }
-
-#[inline]
-pub unsafe fn __to_address_Builtin_ptr(__p: *mut *mut Builtin) -> *mut *mut Builtin { __p }
-
-#[inline]
-pub unsafe fn __to_address_ClassFieldExpression(__p: *mut ClassFieldExpression) -> *mut ClassFieldExpression { __p }
-
-#[inline]
-pub unsafe fn __to_address_ConditionalAnnotation(__p: *mut ConditionalAnnotation) -> *mut ConditionalAnnotation { __p }
-
-#[inline]
-pub unsafe fn __to_address_Declarable_ptr(__p: *mut *mut Declarable) -> *mut *mut Declarable { __p }
-
-#[inline]
-pub unsafe fn __to_address_const_Declarable_ptr(__p: *const *mut Declarable) -> *const *mut Declarable { __p }
-
-#[inline]
-pub unsafe fn __to_address_Declaration_ptr(__p: *mut *mut Declaration) -> *mut *mut Declaration { __p }
-
-#[inline]
-pub unsafe fn __to_address_const_Declaration_ptr(__p: *const *mut Declaration) -> *const *mut Declaration { __p }
-
-#[inline]
-pub unsafe fn __to_address_DefinitionLocation(__p: *mut DefinitionLocation) -> *mut DefinitionLocation { __p }
-
-#[inline]
-pub unsafe fn __to_address_Entry(__p: *mut EnumDescription_Entry) -> *mut EnumDescription_Entry { __p }
-
-#[inline]
-pub unsafe fn __to_address_EnumDescription(__p: *mut EnumDescription) -> *mut EnumDescription { __p }
-
-#[inline]
-pub unsafe fn __to_address_EnumEntry(__p: *mut EnumEntry) -> *mut EnumEntry { __p }
-
-#[inline]
-pub unsafe fn __to_address_Expression_ptr(__p: *mut *mut Expression) -> *mut *mut Expression { __p }
-
-#[inline]
-pub unsafe fn __to_address_const_Expression_ptr(__p: *const *mut Expression) -> *const *mut Expression { __p }
-
-#[inline]
-pub unsafe fn __to_address_Field(__p: *mut Field) -> *mut Field { __p }
-
-#[inline]
-pub unsafe fn __to_address_GenericCallable_ptr(__p: *mut *mut GenericCallable) -> *mut *mut GenericCallable { __p }
-
-#[inline]
-pub unsafe fn __to_address_GenericParameter(__p: *mut GenericParameter) -> *mut GenericParameter { __p }
-
-#[inline]
-pub unsafe fn __to_address_GenericType_ptr(__p: *mut *mut GenericType) -> *mut *mut GenericType { __p }
-
-#[inline]
-pub unsafe fn __to_address_KytheInlineMetadata(
-    __p: *mut GlobalContext_KytheInlineMetadata,
-) -> *mut GlobalContext_KytheInlineMetadata {
-    __p
-}
-
-#[inline]
-pub unsafe fn __to_address_Identifier_ptr(__p: *mut *mut Identifier) -> *mut *mut Identifier { __p }
-
-#[inline]
-pub unsafe fn __to_address_const_Identifier_ptr(__p: *const *mut Identifier) -> *const *mut Identifier { __p }
-
-#[inline]
-pub unsafe fn __to_address_Instruction(__p: *mut Instruction) -> *mut Instruction { __p }
-
-#[inline]
-pub unsafe fn __to_address_Item(__p: *mut Item) -> *mut Item { __p }
-
-#[inline]
-pub unsafe fn __to_address_LabelAndTypes(__p: *mut LabelAndTypes) -> *mut LabelAndTypes { __p }
-
-#[inline]
-pub unsafe fn __to_address_LabelDeclaration(__p: *mut LabelDeclaration) -> *mut LabelDeclaration { __p }
-
-#[inline]
-pub unsafe fn __to_address_Macro_ptr(__p: *mut *mut Macro) -> *mut *mut Macro { __p }
-
-#[inline]
-pub unsafe fn __to_address_MatchedInput(__p: *mut MatchedInput) -> *mut MatchedInput { __p }
-
-#[inline]
-pub unsafe fn __to_address_Method_ptr(__p: *mut *mut Method) -> *mut *mut Method { __p }
-
-#[inline]
-pub unsafe fn __to_address_NameAndExpression(__p: *mut NameAndExpression) -> *mut NameAndExpression { __p }
-
-#[inline]
-pub unsafe fn __to_address_NameAndTypeExpression(__p: *mut NameAndTypeExpression) -> *mut NameAndTypeExpression { __p }
-
-#[inline]
-pub unsafe fn __to_address_Namespace_ptr(__p: *mut *mut Namespace) -> *mut *mut Namespace { __p }
-
-#[inline]
-pub unsafe fn __to_address_ObjectSlotKind(__p: *mut ObjectSlotKind) -> *mut ObjectSlotKind { __p }
-
-#[inline]
-pub unsafe fn __to_address_ParseResult(__p: *mut ParseResult) -> *mut ParseResult { __p }
-
-#[inline]
-pub unsafe fn __to_address_RuntimeFunction_ptr(__p: *mut *mut RuntimeFunction) -> *mut *mut RuntimeFunction { __p }
-
-#[inline]
-pub unsafe fn __to_address_Signature(__p: *mut Signature) -> *mut Signature { __p }
-
-#[inline]
-pub unsafe fn __to_address_SourceId(__p: *mut SourceId) -> *mut SourceId { __p }
-
-#[inline]
-pub unsafe fn __to_address_SourcePosition(__p: *mut SourcePosition) -> *mut SourcePosition { __p }
-
-#[inline]
-pub unsafe fn __to_address_Statement_ptr(__p: *mut *mut Statement) -> *mut *mut Statement { __p }
-
-#[inline]
-pub unsafe fn __to_address_const_Statement_ptr(__p: *const *mut Statement) -> *const *mut Statement { __p }
-
-#[inline]
-pub unsafe fn __to_address_StructFieldExpression(__p: *mut StructFieldExpression) -> *mut StructFieldExpression { __p }
-
-#[inline]
-pub unsafe fn __to_address_Symbol_ptr(__p: *mut *mut Symbol) -> *mut *mut Symbol { __p }
-
-#[inline]
-pub unsafe fn __to_address_const_Symbol_ptr(__p: *const *mut Symbol) -> *const *mut Symbol { __p }
-
-#[inline]
-pub unsafe fn __to_address_TorqueMessage(__p: *mut TorqueMessage) -> *mut TorqueMessage { __p }
-
-#[inline]
-pub unsafe fn __to_address_TryHandler_ptr(__p: *mut *mut TryHandler) -> *mut *mut TryHandler { __p }
-
-#[inline]
-pub unsafe fn __to_address_TypeAlias_ptr(__p: *mut *mut TypeAlias) -> *mut *mut TypeAlias { __p }
-
-#[inline]
-pub unsafe fn __to_address_TypeChecker(__p: *mut TypeChecker) -> *mut TypeChecker { __p }
-
-#[inline]
-pub unsafe fn __to_address_TypeConstraint(__p: *mut TypeConstraint) -> *mut TypeConstraint { __p }
-
-#[inline]
-pub unsafe fn __to_address_TypeExpression_ptr(__p: *mut *mut TypeExpression) -> *mut *mut TypeExpression { __p }
-
-#[inline]
-pub unsafe fn __to_address_const_TypeExpression_ptr(__p: *const *mut TypeExpression) -> *const *mut TypeExpression {
-    __p
-}
-
-#[inline]
-pub unsafe fn __to_address_TypeswitchCase(__p: *mut TypeswitchCase) -> *mut TypeswitchCase { __p }
-
-#[inline]
-pub unsafe fn __to_address_Value_ptr(__p: *mut *mut Value) -> *mut *mut Value { __p }
-
-#[inline]
-pub unsafe fn __to_address_VisitResult(__p: *mut VisitResult) -> *mut VisitResult { __p }
-
-#[inline]
-pub unsafe fn __to_address_Parameter(__p: *mut Function_Parameter) -> *mut Function_Parameter { __p }
-
-#[inline]
-pub unsafe fn __to_address_TemplateParameter(__p: *mut TemplateParameter) -> *mut TemplateParameter { __p }
-
-#[inline]
-pub unsafe fn __to_address_JsonValue(__p: *mut JsonValue) -> *mut JsonValue { __p }
-
-#[inline]
 pub unsafe fn __to_address___wrap_iter_const_i8_ptr_0(__p: __wrap_iter_const_i8_ptr) -> *const i8 {
-    __Cr___to_address_const_i8_i8_ptr_141_4d832(__p.__Cr_op_arrow_const_d51d3())
+    __p.__Cr_op_arrow_const_d51d3()
 }
 
 #[inline]
 pub unsafe fn __to_address___wrap_iter_const_string_ptr_0(__p: __wrap_iter_const_string_ptr) -> *const string {
-    __to_address_const_string(__p.__Cr_op_arrow_const_fc04d())
+    __p.__Cr_op_arrow_const_fc04d()
 }
 
 #[inline]
-pub unsafe fn __to_address_2869(__p: __wrap_iter_ExternMacro_ptr_ptr) -> *mut *const ExternMacro {
-    __to_address_const_ExternMacro_ptr(__p.op_arrow())
-}
+pub unsafe fn __to_address_2869(__p: __wrap_iter_ExternMacro_ptr_ptr) -> *mut *const ExternMacro { __p.op_arrow() }
 
 #[inline]
 pub unsafe fn __to_address___wrap_iter_const_Field_ptr_0(__p: __wrap_iter_const_Field_ptr) -> *const Field {
-    __to_address_const_Field(__p.op_arrow())
+    __p.op_arrow()
 }
 
 #[inline]
 pub unsafe fn __to_address___wrap_iter_Type_ptr_ptr_0(__p: __wrap_iter_Type_ptr_ptr) -> *mut *const Type {
-    __Cr___to_address_const_Type_ptr_Type_ptr_ptr_141_dcb69(__p.op_arrow())
+    __p.op_arrow()
 }
 
 #[inline]
 pub unsafe fn __to_address___wrap_iter_const_Type_ptr_ptr_0(__p: __wrap_iter_const_Type_ptr_ptr) -> *const *const Type {
-    __Cr___to_address_const_Type_ptr_Type_ptr_ptr_141_8d973(__p.op_arrow())
+    __p.op_arrow()
 }
 
 #[inline]
 pub unsafe fn __to_address___wrap_iter_string_ptr_0(__p: __wrap_iter_string_ptr) -> *mut string {
-    __to_address_string(__p.__Cr_op_arrow_const_19990())
+    __p.__Cr_op_arrow_const_19990()
 }
 
 #[inline]
 pub unsafe fn __to_address___wrap_iter_Block_ptr_ptr_0(__p: __wrap_iter_Block_ptr_ptr) -> *mut *mut Block {
-    __to_address_Block_ptr(__p.op_arrow())
+    __p.op_arrow()
 }
 
 #[inline]
-pub unsafe fn __to_address_52c8(__p: __wrap_iter_Declaration_ptr_ptr) -> *mut *mut Declaration {
-    __to_address_Declaration_ptr(__p.op_arrow())
-}
+pub unsafe fn __to_address_52c8(__p: __wrap_iter_Declaration_ptr_ptr) -> *mut *mut Declaration { __p.op_arrow() }
 
 #[inline]
 pub unsafe fn __to_address___wrap_iter_Instruction_ptr_0(__p: __wrap_iter_Instruction_ptr) -> *mut Instruction {
-    __to_address_Instruction(__p.op_arrow())
+    __p.op_arrow()
 }
 
 #[inline]
 pub unsafe fn __to_address___wrap_iter_ObjectSlotKind_ptr_0(
     __p: __wrap_iter_ObjectSlotKind_ptr,
 ) -> *mut ObjectSlotKind {
-    __to_address_ObjectSlotKind(__p.op_arrow())
+    __p.op_arrow()
 }
 
 #[inline]
 pub unsafe fn __to_address___wrap_iter_TypeChecker_ptr_0(__p: __wrap_iter_TypeChecker_ptr) -> *mut TypeChecker {
-    __to_address_TypeChecker(__p.op_arrow())
+    __p.op_arrow()
 }
 
 #[inline]
 pub unsafe fn __to_address___wrap_iter_VisitResult_ptr_0(__p: __wrap_iter_VisitResult_ptr) -> *mut VisitResult {
-    __to_address_VisitResult(__p.op_arrow())
+    __p.op_arrow()
 }
 
 // This function ensures safe conversions between fancy pointers at compile-time, where we avoid casts from/to

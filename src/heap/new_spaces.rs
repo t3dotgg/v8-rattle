@@ -125,7 +125,7 @@ impl SemiSpaceNewSpace {
 
 impl SemiSpace {
     pub unsafe fn InitializePage(this: *mut Self, mutable_page: *mut MutablePage) -> *mut NormalPage {
-        let in_to_space: bool = Self::id(this) as i32 != kFromSpace as i32;
+        let in_to_space: bool = Self::id(this) != kFromSpace;
         let chunk = BasePage::Chunk(mutable_page as *mut BasePage);
         MutablePage::SetFlagNonExecutable(
             mutable_page,
@@ -187,8 +187,7 @@ impl SemiSpace {
     }
 
     pub unsafe fn ShrinkCapacityTo(this: *mut Self, capacity: usize) {
-        let quarantined_pages: usize =
-            if (*this).id_ as i32 == kToSpace as i32 { (*this).quarantined_pages_count_ } else { 0 };
+        let quarantined_pages: usize = if (*this).id_ == kToSpace { (*this).quarantined_pages_count_ } else { 0 };
         // Quarantined pages are not accounted against the capacity of the space.
         let pages_available_for_allocation =
             List_MutablePage::size(&raw const (*this).base.memory_chunk_list_).wrapping_sub(quarantined_pages) as i32;
@@ -278,7 +277,7 @@ impl SemiSpace {
         while begin_1.op_ne(end_1) {
             let page = PageIterator::op_deref(&raw mut begin_1);
             BasePage::set_owner(page as *mut BasePage, this as *mut BaseSpace);
-            if (*this).id_ as i32 == kToSpace as i32 {
+            if (*this).id_ == kToSpace {
                 MutablePage::SetFlagsNonExecutable(
                     page as *mut MutablePage,
                     to_space_flags,
@@ -539,10 +538,10 @@ impl SemiSpaceNewSpace {
         let mut parked_size: i32 = 0;
         let mut start: usize = 0;
         let mut it = vector_pair_i32_usize::begin(&raw mut (*this).parked_allocation_buffers_);
-        while !{
-            let a_2 = vector_pair_i32_usize::end(&raw mut (*this).parked_allocation_buffers_);
-            op_eq___wrap_iter_pair_i32_usize_ptr_ref(it, a_2)
-        } {
+        while !op_eq___wrap_iter_pair_i32_usize_ptr_ref(
+            it,
+            vector_pair_i32_usize::end(&raw mut (*this).parked_allocation_buffers_),
+        ) {
             parked_size = (*it.op_arrow()).first;
             start = (*it.op_arrow()).second;
             let filler_size = MainAllocator::GetFillToAlign(start, alignment);
@@ -778,7 +777,7 @@ impl SemiSpaceNewSpace {
             // We park unused allocation buffer space of allocations happening from the
             // mutator.
             if (*v8_flags.p()).allocation_buffer_parking.to_bool()
-                && Heap::gc_state(BaseSpace::heap(this as *const BaseSpace)) as i32 == Heap::NOT_IN_GC as i32
+                && Heap::gc_state(BaseSpace::heap(this as *const BaseSpace)) == Heap::NOT_IN_GC
                 && remaining_in_page >= NewSpace::kAllocationBufferParkingThreshold
             {
                 vector_pair_i32_usize::push_back(

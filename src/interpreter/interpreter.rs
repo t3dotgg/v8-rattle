@@ -313,8 +313,7 @@ impl InterpreterCompilationJob {
         }
         if UnoptimizedCompilationInfo::SourcePositionRecordingMode(UnoptimizedCompilationJob::compilation_info(
             this as *const UnoptimizedCompilationJob,
-        )) as i32
-            == SourcePositionTableBuilder::RECORD_SOURCE_POSITIONS as i32
+        )) == SourcePositionTableBuilder::RECORD_SOURCE_POSITIONS
         {
             let source_position_table =
                 BytecodeGenerator::FinalizeSourcePositionTable_Isolate(Self::generator(this), isolate);
@@ -393,8 +392,7 @@ impl InterpreterCompilationJob {
         }
         if UnoptimizedCompilationInfo::SourcePositionRecordingMode(UnoptimizedCompilationJob::compilation_info(
             this as *const UnoptimizedCompilationJob,
-        )) as i32
-            == SourcePositionTableBuilder::RECORD_SOURCE_POSITIONS as i32
+        )) == SourcePositionTableBuilder::RECORD_SOURCE_POSITIONS
         {
             let source_position_table =
                 BytecodeGenerator::FinalizeSourcePositionTable_LocalIsolate(Self::generator(this), isolate);

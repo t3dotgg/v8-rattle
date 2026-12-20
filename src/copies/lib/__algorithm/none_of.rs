@@ -21,8 +21,8 @@ pub unsafe fn none_of___wrap_iter_const_u8_ptr_Lambda(
     __last: __wrap_iter_const_u8_ptr,
     mut __pred: GetWindows_Lambda,
 ) -> bool {
-    let mut proj = rt::room!(__identity);
-    !__any_of_5d23(__first, __last, &raw mut __pred, &raw mut proj)
+    let proj = rt::room!(__identity);
+    !__any_of_5d23(__first, __last, &raw mut __pred, proj)
 }
 
 #[inline]
@@ -31,6 +31,6 @@ pub unsafe fn none_of_RpoNumber_ptr_Lambda(
     __last: *mut RpoNumber,
     mut __pred: InstructionSequence_ComputeAssemblyOrder_Lambda,
 ) -> bool {
-    let mut proj = rt::room!(__identity);
-    !__any_of_RpoNumber_ptr_f011(__first, __last, &raw mut __pred, &raw mut proj)
+    let proj = rt::room!(__identity);
+    !__any_of_RpoNumber_ptr_f011(__first, __last, &raw mut __pred, proj)
 }

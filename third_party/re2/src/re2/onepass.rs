@@ -102,7 +102,7 @@ impl Prog {
         match_: *mut string_view,
         nmatch: i32,
     ) -> bool {
-        if anchor as i32 != Self::kAnchored as i32 && kind as i32 != Self::kFullMatch as i32 {
+        if anchor != Self::kAnchored && kind != Self::kFullMatch {
             {
                 rt::temp!(t_1, LogMessage);
                 ctor_i8_ptr_i32_LogSeverity(
@@ -176,7 +176,7 @@ impl Prog {
                 }
                 'skipmatch: {
                     // Not if we want a full match.
-                    if kind as i32 == Self::kFullMatch as i32 {
+                    if kind == Self::kFullMatch {
                         break 'skipmatch;
                     }
                     // Not if it's impossible.
@@ -207,7 +207,7 @@ impl Prog {
                         // In first match mode, we can stop if the match
                         // takes priority over the next state for this input byte.
                         // That bit is per-input byte and thus in cond, not matchcond.
-                        if kind as i32 == Self::kFirstMatch as i32 && (cond & kMatchWins) != 0 {
+                        if kind == Self::kFirstMatch && (cond & kMatchWins) != 0 {
                             break 'done;
                         }
                     }
@@ -543,10 +543,10 @@ impl Prog {
                                     nstack = v_12.wrapping_add(1);
                                     (*stack.offset(v_12 as isize)).cond = cond;
                                 }
-                                if Prog_Inst::opcode(ip) as i32 == kInstCapture as i32 && Prog_Inst::cap(ip) < kMaxCap {
+                                if Prog_Inst::opcode(ip) == kInstCapture && Prog_Inst::cap(ip) < kMaxCap {
                                     cond |= (1i32 << kCapShift).wrapping_shl(Prog_Inst::cap(ip) as u32) as u32;
                                 }
-                                if Prog_Inst::opcode(ip) as i32 == kInstEmptyWidth as i32 {
+                                if Prog_Inst::opcode(ip) == kInstEmptyWidth {
                                     cond |= Prog_Inst::empty(ip);
                                 }
                                 // If already on work queue, (1) is violated: bail out.

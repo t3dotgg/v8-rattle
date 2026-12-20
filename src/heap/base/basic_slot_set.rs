@@ -222,7 +222,7 @@ impl BasicSlotSet_4 {
             current_cell = 0;
         }
         while current_bucket < end_bucket {
-            if mode as i32 == Self::FREE_EMPTY_BUCKETS as i32 {
+            if mode == Self::FREE_EMPTY_BUCKETS {
                 Self::ReleaseBucket_0(this, current_bucket);
             } else {
                 bucket = Self::LoadBucket_0(this, current_bucket);
@@ -317,7 +317,7 @@ pub struct BasicSlotSet_4_Iterate_1_Lambda_Lambda {
 impl BasicSlotSet_4_Iterate_0_Lambda_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, bucket_index: usize) {
-        if (*this).mode as i32 == BasicSlotSet_4::FREE_EMPTY_BUCKETS as i32 {
+        if (*this).mode == BasicSlotSet_4::FREE_EMPTY_BUCKETS {
             BasicSlotSet_4::ReleaseBucket_0((*this).this_, bucket_index);
         }
     }
@@ -326,7 +326,7 @@ impl BasicSlotSet_4_Iterate_0_Lambda_Lambda {
 impl BasicSlotSet_4_Iterate_1_Lambda_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, bucket_index: usize) {
-        if (*this).mode as i32 == BasicSlotSet_4::FREE_EMPTY_BUCKETS as i32 {
+        if (*this).mode == BasicSlotSet_4::FREE_EMPTY_BUCKETS {
             BasicSlotSet_4::ReleaseBucket_0((*this).this_, bucket_index);
         }
     }
@@ -439,8 +439,7 @@ impl BasicSlotSet_4 {
                             if CompressedSlotVisitor_VisitSlotSet_Lambda::call(
                                 &raw const callback,
                                 chunk_start.wrapping_add(slot),
-                            ) as i32
-                                == KEEP_SLOT as i32
+                            ) == KEEP_SLOT
                             {
                                 in_bucket_count = in_bucket_count.wrapping_add(1);
                             } else {
@@ -493,8 +492,7 @@ impl BasicSlotSet_4 {
                             if internal_SlotSet_Iterate_0_Lambda_Lambda_158_cc1ca::call(
                                 &raw const callback,
                                 chunk_start.wrapping_add(slot),
-                            ) as i32
-                                == KEEP_SLOT as i32
+                            ) == KEEP_SLOT
                             {
                                 in_bucket_count = in_bucket_count.wrapping_add(1);
                             } else {
@@ -550,8 +548,7 @@ impl BasicSlotSet_4 {
                             if internal_SlotSet_Iterate_0_Lambda_Lambda_158_50ee1::call(
                                 &raw const callback,
                                 chunk_start.wrapping_add(slot),
-                            ) as i32
-                                == KEEP_SLOT as i32
+                            ) == KEEP_SLOT
                             {
                                 in_bucket_count = in_bucket_count.wrapping_add(1);
                             } else {
@@ -607,8 +604,7 @@ impl BasicSlotSet_4 {
                             if internal_SlotSet_Iterate_0_Lambda_Lambda_158_50826::call(
                                 &raw const callback,
                                 chunk_start.wrapping_add(slot),
-                            ) as i32
-                                == KEEP_SLOT as i32
+                            ) == KEEP_SLOT
                             {
                                 in_bucket_count = in_bucket_count.wrapping_add(1);
                             } else {
@@ -664,8 +660,7 @@ impl BasicSlotSet_4 {
                             if internal_SlotSet_Iterate_0_Lambda_Lambda_158_1cce0::call(
                                 &raw const callback,
                                 chunk_start.wrapping_add(slot),
-                            ) as i32
-                                == KEEP_SLOT as i32
+                            ) == KEEP_SLOT
                             {
                                 in_bucket_count = in_bucket_count.wrapping_add(1);
                             } else {
@@ -721,8 +716,7 @@ impl BasicSlotSet_4 {
                             if internal_SlotSet_Iterate_0_Lambda_Lambda_158_e0099::call(
                                 &raw const callback,
                                 chunk_start.wrapping_add(slot),
-                            ) as i32
-                                == KEEP_SLOT as i32
+                            ) == KEEP_SLOT
                             {
                                 in_bucket_count = in_bucket_count.wrapping_add(1);
                             } else {
@@ -778,8 +772,7 @@ impl BasicSlotSet_4 {
                             if internal_SlotSet_Iterate_0_Lambda_Lambda_158_54648::call(
                                 &raw const callback,
                                 chunk_start.wrapping_add(slot),
-                            ) as i32
-                                == KEEP_SLOT as i32
+                            ) == KEEP_SLOT
                             {
                                 in_bucket_count = in_bucket_count.wrapping_add(1);
                             } else {
@@ -835,8 +828,7 @@ impl BasicSlotSet_4 {
                             if internal_SlotSet_Iterate_0_Lambda_Lambda_158_ecb67::call(
                                 &raw const callback,
                                 chunk_start.wrapping_add(slot),
-                            ) as i32
-                                == KEEP_SLOT as i32
+                            ) == KEEP_SLOT
                             {
                                 in_bucket_count = in_bucket_count.wrapping_add(1);
                             } else {
@@ -892,8 +884,7 @@ impl BasicSlotSet_4 {
                             if internal_SlotSet_Iterate_0_Lambda_Lambda_158_3097f::call(
                                 &raw const callback,
                                 chunk_start.wrapping_add(slot),
-                            ) as i32
-                                == KEEP_SLOT as i32
+                            ) == KEEP_SLOT
                             {
                                 in_bucket_count = in_bucket_count.wrapping_add(1);
                             } else {
@@ -949,8 +940,7 @@ impl BasicSlotSet_4 {
                             if internal_SlotSet_Iterate_0_Lambda_Lambda_158_f2be8::call(
                                 &raw const callback,
                                 chunk_start.wrapping_add(slot),
-                            ) as i32
-                                == KEEP_SLOT as i32
+                            ) == KEEP_SLOT
                             {
                                 in_bucket_count = in_bucket_count.wrapping_add(1);
                             } else {
@@ -1006,8 +996,7 @@ impl BasicSlotSet_4 {
                             if internal_SlotSet_Iterate_0_Lambda_Lambda_158_d15a2::call(
                                 &raw const callback,
                                 chunk_start.wrapping_add(slot),
-                            ) as i32
-                                == KEEP_SLOT as i32
+                            ) == KEEP_SLOT
                             {
                                 in_bucket_count = in_bucket_count.wrapping_add(1);
                             } else {
@@ -1063,8 +1052,7 @@ impl BasicSlotSet_4 {
                             if internal_SlotSet_Iterate_0_Lambda_Lambda_158_98465::call(
                                 &raw const callback,
                                 chunk_start.wrapping_add(slot),
-                            ) as i32
-                                == KEEP_SLOT as i32
+                            ) == KEEP_SLOT
                             {
                                 in_bucket_count = in_bucket_count.wrapping_add(1);
                             } else {
@@ -1120,8 +1108,7 @@ impl BasicSlotSet_4 {
                             if internal_SlotSet_IterateAndTrackEmptyBuckets_Lambda_Lambda_176_76b35::call(
                                 &raw const callback,
                                 chunk_start.wrapping_add(slot),
-                            ) as i32
-                                == KEEP_SLOT as i32
+                            ) == KEEP_SLOT
                             {
                                 in_bucket_count = in_bucket_count.wrapping_add(1);
                             } else {
@@ -1177,8 +1164,7 @@ impl BasicSlotSet_4 {
                             if internal_SlotSet_IterateAndTrackEmptyBuckets_Lambda_Lambda_176_a4ff0::call(
                                 &raw const callback,
                                 chunk_start.wrapping_add(slot),
-                            ) as i32
-                                == KEEP_SLOT as i32
+                            ) == KEEP_SLOT
                             {
                                 in_bucket_count = in_bucket_count.wrapping_add(1);
                             } else {
@@ -1234,8 +1220,7 @@ impl BasicSlotSet_4 {
                             if MinorMarkSweepCollector_EvacuateExternalPointerReferencesDuringSweeping_Lambda::call(
                                 &raw const callback,
                                 chunk_start.wrapping_add(slot),
-                            ) as i32
-                                == KEEP_SLOT as i32
+                            ) == KEEP_SLOT
                             {
                                 in_bucket_count = in_bucket_count.wrapping_add(1);
                             } else {
@@ -1288,8 +1273,7 @@ impl BasicSlotSet_4 {
                             if internal_SlotSet_Iterate_1_Lambda_Lambda_158_3185c::call(
                                 &raw const callback,
                                 chunk_start.wrapping_add(slot),
-                            ) as i32
-                                == KEEP_SLOT as i32
+                            ) == KEEP_SLOT
                             {
                                 in_bucket_count = in_bucket_count.wrapping_add(1);
                             } else {
@@ -1345,8 +1329,7 @@ impl BasicSlotSet_4 {
                             if internal_SlotSet_Iterate_1_Lambda_Lambda_158_d4170::call(
                                 &raw const callback,
                                 chunk_start.wrapping_add(slot),
-                            ) as i32
-                                == KEEP_SLOT as i32
+                            ) == KEEP_SLOT
                             {
                                 in_bucket_count = in_bucket_count.wrapping_add(1);
                             } else {

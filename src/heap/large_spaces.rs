@@ -192,9 +192,7 @@ impl OldLargeObjectSpace {
             page as *mut MutablePage,
             heap_old_generation_expansion_notification_origin::kFromSameHeap,
         );
-        if LocalHeap::is_main_thread(local_heap)
-            && BaseSpace::identity(this as *const BaseSpace) as i32 != SHARED_LO_SPACE as i32
-        {
+        if LocalHeap::is_main_thread(local_heap) && BaseSpace::identity(this as *const BaseSpace) != SHARED_LO_SPACE {
             LargeObjectSpace::AdvanceAndInvokeAllocationObservers(
                 this as *mut LargeObjectSpace,
                 object.address(),
@@ -214,7 +212,7 @@ impl LargeObjectSpace {
     ) -> *mut LargePage {
         let mut expansion_guard = MutexGuard::new(Heap::heap_expansion_mutex((*this).base.base.heap_));
         let _expansion_guard = rt::guard(&raw mut expansion_guard);
-        if BaseSpace::identity(this as *const BaseSpace) as i32 != NEW_LO_SPACE as i32
+        if BaseSpace::identity(this as *const BaseSpace) != NEW_LO_SPACE
             && !Heap::IsOldGenerationExpansionAllowed(
                 BaseSpace::heap(this as *const BaseSpace),
                 object_size as usize,

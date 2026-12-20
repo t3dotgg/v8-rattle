@@ -223,15 +223,15 @@ pub unsafe fn __equal_iter_impl_const_string_ptr_15a4(
     mut __first1: *const string,
     __last1: *const string,
     mut __first2: *const string,
-    __pred: *mut __equal_to,
-    __proj1: *mut __identity,
-    __proj2: *mut __identity,
+    __pred: __equal_to,
+    __proj1: __identity,
+    __proj2: __identity,
 ) -> bool {
     while __first1 != __last1 {
         if !__invoke___equal_to_ref_1c06(
-            *__pred,
-            __Cr___invoke___identity_ref_string_ref___identity_ref_string_ref_88_08364(*__proj1, __first1),
-            __Cr___invoke___identity_ref_string_ref___identity_ref_string_ref_88_08364(*__proj2, __first2),
+            __pred,
+            __Cr___invoke___identity_ref_string_ref___identity_ref_string_ref_88_08364(__proj1, __first1),
+            __Cr___invoke___identity_ref_string_ref___identity_ref_string_ref_88_08364(__proj2, __first2),
         ) {
             return false;
         }
@@ -361,15 +361,15 @@ pub unsafe fn __equal_iter_impl_df97(
     mut __first1: __map_const_iterator_ce21,
     __last1: __map_const_iterator_ce21,
     mut __first2: __map_const_iterator_ce21,
-    __pred: *mut __equal_to,
-    __proj1: *mut __identity,
-    __proj2: *mut __identity,
+    __pred: __equal_to,
+    __proj1: __identity,
+    __proj2: __identity,
 ) -> bool {
     while op_ne___map_const_iterator_ce21_ref(__first1, __last1) {
         if !__invoke___equal_to_ref_35e4(
-            *__pred,
-            *__invoke___identity_ref_724e(*__proj1, __map_const_iterator_ce21::op_deref(&raw const __first1)),
-            *__invoke___identity_ref_724e(*__proj2, __map_const_iterator_ce21::op_deref(&raw const __first2)),
+            __pred,
+            *__invoke___identity_ref_724e(__proj1, __map_const_iterator_ce21::op_deref(&raw const __first1)),
+            *__invoke___identity_ref_724e(__proj2, __map_const_iterator_ce21::op_deref(&raw const __first2)),
         ) {
             return false;
         }
@@ -484,16 +484,16 @@ pub unsafe fn equal_4e3c(
     __first1: __map_const_iterator_ce21,
     __last1: __map_const_iterator_ce21,
     __first2: __map_const_iterator_ce21,
-    mut __pred: __equal_to,
+    __pred: __equal_to,
 ) -> bool {
-    let mut proj = rt::room!(__identity);
+    let proj = rt::room!(__identity);
     __equal_iter_impl_df97(
         __unwrap_iter_cb21(__first1),
         __unwrap_iter_cb21(__last1),
         __unwrap_iter_cb21(__first2),
-        &raw mut __pred,
-        &raw mut proj,
-        &raw mut proj,
+        __pred,
+        proj,
+        proj,
     )
 }
 
@@ -538,16 +538,16 @@ pub unsafe fn equal_679d(
     __first1: __wrap_iter_const_string_ptr,
     __last1: __wrap_iter_const_string_ptr,
     __first2: __wrap_iter_const_string_ptr,
-    mut __pred: __equal_to,
+    __pred: __equal_to,
 ) -> bool {
-    let mut proj = rt::room!(__identity);
+    let proj = rt::room!(__identity);
     __equal_iter_impl_const_string_ptr_15a4(
         __unwrap_iter_bcc3(__first1),
         __unwrap_iter_bcc3(__last1),
         __unwrap_iter_bcc3(__first2),
-        &raw mut __pred,
-        &raw mut proj,
-        &raw mut proj,
+        __pred,
+        proj,
+        proj,
     )
 }
 

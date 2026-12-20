@@ -12,12 +12,10 @@
 //===----------------------------------------------------------------------===//
 //
 // From third_party/llvm-libc/src/src/__support/math/sinh_double_eval.h
-use crate::third_party::llvm_libc::src::src::__support::FPUtil::FEnvImpl::set_errno_if_required;
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::FPBits_f64;
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::except_value_utils::set_overflow_f64;
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::fp_bitwise::fp_and_f64;
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::multiply_add::multiply_add;
-use crate::third_party::llvm_libc::src::src::__support::macros::optimization::expects_bool_condition_bool;
 use crate::third_party::llvm_libc::src::src::__support::math::sinhcosh_accurate_128::sinh_small_accurate_128;
 use crate::third_party::llvm_libc::src::src::__support::math::sinhcosh_utils::exp_pm_eval;
 
@@ -45,12 +43,11 @@ pub unsafe fn sinh_small_poly(x2: f64) -> f64 {
 
 #[inline]
 pub unsafe fn sinh_small_eval(x: f64, x_abs: usize) -> f64 {
-    if expects_bool_condition_bool(x_abs <= 0x3e50_0000_0000_0000) {
-        if expects_bool_condition_bool(x_abs == 0) {
+    if x_abs <= 0x3e50_0000_0000_0000 {
+        if x_abs == 0 {
             return x;
         }
-        if expects_bool_condition_bool(x_abs < 0x0010_0000_0000_0000) {
-            set_errno_if_required(34);
+        if x_abs < 0x0010_0000_0000_0000 {
             return multiply_add(x, 2.7755575615628914e-17, x);
         }
         return multiply_add(x, 2.7755575615628914e-17, x);
@@ -93,7 +90,7 @@ pub unsafe fn sinh_small_eval(x: f64, x_abs: usize) -> f64 {
     // Ziv's rounding test in the current rounding mode:
     let upper: f64 = r_hi + lo_u;
     let lower: f64 = r_hi + lo_l;
-    if expects_bool_condition_bool(upper == lower) {
+    if upper == lower {
         return upper;
     }
     sinh_small_accurate_128(x)
@@ -123,7 +120,7 @@ pub unsafe fn sinh(x: f64) -> f64 {
     //   > round(sinh(0x1.633ce8fb9f87dp+9), D, RN)  = 0x1.fffffffffffffp+1023
     //   > round(sinh(0x1.633ce8fb9f87ep+9), D, RN)  = +inf
     let OVERFLOW_BOUND: usize = 0x4086_33ce_8fb9_f87e;
-    if expects_bool_condition_bool(x_abs < SMALL_BOUND || x_abs >= OVERFLOW_BOUND) {
+    if x_abs < SMALL_BOUND || x_abs >= OVERFLOW_BOUND {
         if x_abs < SMALL_BOUND {
             return sinh_small_eval(x, x_abs);
         }

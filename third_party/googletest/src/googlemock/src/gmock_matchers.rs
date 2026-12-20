@@ -344,10 +344,7 @@ pub unsafe fn LogElementMatcherPairVec(pairs: *const vector_pair_usize_usize, st
     op_shl_char_traits_i8_i8_ptr(os, c"{".as_ptr());
     let mut sep: *const i8 = rt::EMPTY.as_ptr();
     let mut it = vector_pair_usize_usize::begin_const(pairs);
-    while !{
-        let a_2 = vector_pair_usize_usize::end_const(pairs);
-        op_eq___wrap_iter_const_pair_usize_usize_ptr_ref(it, a_2)
-    } {
+    while !op_eq___wrap_iter_const_pair_usize_usize_ptr_ref(it, vector_pair_usize_usize::end_const(pairs)) {
         op_shl_char_traits_i8_i8_ptr(
             ostream::op_shl_usize(
                 op_shl_char_traits_i8_i8_ptr(
@@ -477,7 +474,7 @@ impl UnorderedElementsAreMatcherImplBase {
         let mut i: usize = 0;
         while i != vector_b99f::size(&raw const (*this).matcher_describers_) {
             op_shl_char_traits_i8_i8_ptr(os, sep);
-            if Self::match_flags(this) as i32 == UnorderedMatcherRequire::ExactMatch as i32 {
+            if Self::match_flags(this) == UnorderedMatcherRequire::ExactMatch {
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(os, c" - element #".as_ptr()), i),
                     c" ".as_ptr(),
@@ -487,7 +484,7 @@ impl UnorderedElementsAreMatcherImplBase {
             }
             let this_4 = *vector_b99f::op_index(&raw const (*this).matcher_describers_, i);
             ((**(this_4 as *const *const MatcherDescriberInterface_vtable)).DescribeTo)(this_4, os);
-            if Self::match_flags(this) as i32 == UnorderedMatcherRequire::ExactMatch as i32 {
+            if Self::match_flags(this) == UnorderedMatcherRequire::ExactMatch {
                 sep = c", and\n".as_ptr();
             } else {
                 sep = c"\n".as_ptr();
@@ -557,7 +554,7 @@ impl UnorderedElementsAreMatcherImplBase {
         let mut i: usize = 0;
         while i != vector_b99f::size(&raw const (*this).matcher_describers_) {
             op_shl_char_traits_i8_i8_ptr(os, sep);
-            if Self::match_flags(this) as i32 == UnorderedMatcherRequire::ExactMatch as i32 {
+            if Self::match_flags(this) == UnorderedMatcherRequire::ExactMatch {
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(os, c" - element #".as_ptr()), i),
                     c" ".as_ptr(),
@@ -567,7 +564,7 @@ impl UnorderedElementsAreMatcherImplBase {
             }
             let this_5 = *vector_b99f::op_index(&raw const (*this).matcher_describers_, i);
             ((**(this_5 as *const *const MatcherDescriberInterface_vtable)).DescribeTo)(this_5, os);
-            if Self::match_flags(this) as i32 == UnorderedMatcherRequire::ExactMatch as i32 {
+            if Self::match_flags(this) == UnorderedMatcherRequire::ExactMatch {
                 sep = c", and\n".as_ptr();
             } else {
                 sep = c"\n".as_ptr();
@@ -590,8 +587,7 @@ impl UnorderedElementsAreMatcherImplBase {
         if MatchMatrix::LhsSize(matrix) == 0 && MatchMatrix::RhsSize(matrix) == 0 {
             return true;
         }
-        let is_exact_match_with_size_discrepency: bool = Self::match_flags(this) as i32
-            == UnorderedMatcherRequire::ExactMatch as i32
+        let is_exact_match_with_size_discrepency: bool = Self::match_flags(this) == UnorderedMatcherRequire::ExactMatch
             && MatchMatrix::LhsSize(matrix) != MatchMatrix::RhsSize(matrix);
         if is_exact_match_with_size_discrepency {
             // The element count doesn't match.  If the container is empty,

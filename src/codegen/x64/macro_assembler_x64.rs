@@ -5224,7 +5224,7 @@ impl MacroAssembler {
         if !StackFrame::IsJavaScript(type_) {
             Self::Push_Immediate(this, Immediate::new(StackFrame::TypeToMarker(type_)));
         }
-        if type_ as i32 == StackFrame::WASM as i32 {
+        if type_ == StackFrame::WASM {
             Self::Push_Register(this, kWasmImplicitArgRegister);
         }
     }

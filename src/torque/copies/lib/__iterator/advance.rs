@@ -11,7 +11,6 @@
 
 use crate::lib::__iterator::iterator_traits::random_access_iterator_tag;
 use crate::lib::__iterator::reverse_iterator::reverse_iterator___wrap_iter_string_ptr;
-use crate::lib::__utility::convert_to_integral::__Cr___convert_to_integral_isize_86b98;
 use crate::src::torque::copies::lib::__iterator::wrap_iter::{
     __wrap_iter_Declaration_ptr_ptr, __wrap_iter_ExternMacro_ptr_ptr, __wrap_iter_Instruction_ptr,
     __wrap_iter_TypeChecker_ptr, __wrap_iter_VisitResult_ptr, __wrap_iter_const_Field_ptr,
@@ -82,42 +81,42 @@ pub unsafe fn __advance_d744(
 
 #[inline]
 pub unsafe fn advance_696b(__i: *mut __wrap_iter_ExternMacro_ptr_ptr, __orig_n: isize) {
-    let n = __Cr___convert_to_integral_isize_86b98(__orig_n);
+    let n = __orig_n;
     __advance___wrap_iter_ExternMacro_ptr_ptr(__i, n, rt::zeroed!(random_access_iterator_tag));
 }
 
 #[inline]
 pub unsafe fn advance_4fda(__i: *mut __wrap_iter_const_Field_ptr, __orig_n: isize) {
-    let n = __Cr___convert_to_integral_isize_86b98(__orig_n);
+    let n = __orig_n;
     __advance___wrap_iter_const_Field_ptr(__i, n, rt::zeroed!(random_access_iterator_tag));
 }
 
 #[inline]
 pub unsafe fn advance_28c4(__i: *mut __wrap_iter_Declaration_ptr_ptr, __orig_n: isize) {
-    let n = __Cr___convert_to_integral_isize_86b98(__orig_n);
+    let n = __orig_n;
     __advance___wrap_iter_Declaration_ptr_ptr(__i, n, rt::zeroed!(random_access_iterator_tag));
 }
 
 #[inline]
 pub unsafe fn advance_fa04(__i: *mut __wrap_iter_Instruction_ptr, __orig_n: isize) {
-    let n = __Cr___convert_to_integral_isize_86b98(__orig_n);
+    let n = __orig_n;
     __advance___wrap_iter_Instruction_ptr(__i, n, rt::zeroed!(random_access_iterator_tag));
 }
 
 #[inline]
 pub unsafe fn advance_03f7(__i: *mut __wrap_iter_TypeChecker_ptr, __orig_n: isize) {
-    let n = __Cr___convert_to_integral_isize_86b98(__orig_n);
+    let n = __orig_n;
     __advance___wrap_iter_TypeChecker_ptr(__i, n, rt::zeroed!(random_access_iterator_tag));
 }
 
 #[inline]
 pub unsafe fn advance_75c5(__i: *mut __wrap_iter_VisitResult_ptr, __orig_n: isize) {
-    let n = __Cr___convert_to_integral_isize_86b98(__orig_n);
+    let n = __orig_n;
     __advance___wrap_iter_VisitResult_ptr(__i, n, rt::zeroed!(random_access_iterator_tag));
 }
 
 #[inline]
 pub unsafe fn advance_6426(__i: *mut reverse_iterator___wrap_iter_string_ptr, __orig_n: isize) {
-    let n = __Cr___convert_to_integral_isize_86b98(__orig_n);
+    let n = __orig_n;
     __advance_d744(__i, n, rt::zeroed!(random_access_iterator_tag));
 }

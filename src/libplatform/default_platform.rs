@@ -101,7 +101,7 @@ pub unsafe fn NewSingleThreadedDefaultPlatform(
 }
 
 pub unsafe fn NewDefaultJobHandle(
-    mut platform: *mut Platform,
+    platform: *mut Platform,
     mut priority: TaskPriority,
     mut job_task: __Cr_unique_ptr_JobTask_1a2db,
     mut num_worker_threads: usize,
@@ -110,7 +110,7 @@ pub unsafe fn NewDefaultJobHandle(
     unique_ptr_JobHandle::new_DefaultJobHandle_1398(
         &mut rt::scoped(make_unique_DefaultJobHandle_09ce(
             &mut rt::scoped(make_shared_DefaultJobState_0a29(
-                &raw mut platform,
+                platform,
                 &raw mut job_task,
                 &raw mut priority,
                 &raw mut num_worker_threads,
@@ -226,13 +226,13 @@ impl DefaultPlatform {
                 (&raw mut (*this).worker_threads_task_runners_ as *mut shared_ptr_DefaultWorkerThreadsTaskRunner)
                     .offset(i as isize),
                 &mut rt::scoped(make_shared_a8b2(
-                    &raw const (*this).thread_pool_size_,
-                    &mut if (*this).time_function_for_testing_.is_some() {
+                    (*this).thread_pool_size_,
+                    if (*this).time_function_for_testing_.is_some() {
                         (*this).time_function_for_testing_
                     } else {
-                        Some(DefaultTimeFunction as unsafe fn() -> f64)
+                        Some(DefaultTimeFunction)
                     },
-                    &mut Self::priority_from_index(this, i),
+                    Self::priority_from_index(this, i),
                 ))
                 .0,
             );
@@ -328,17 +328,19 @@ impl DefaultPlatform {
             map_Isolate_ptr_b792::end(&raw mut (*this).foreground_task_runner_map_),
         ) {
             {
-                rt::temp!(t_4, shared_ptr_DefaultForegroundTaskRunner);
-                rt::temp!(t_5, pair_Isolate_ptr_3e0a);
-                let mut t_3: Option<unsafe fn() -> f64> = if (*this).time_function_for_testing_.is_some() {
-                    (*this).time_function_for_testing_
-                } else {
-                    Some(DefaultTimeFunction)
-                };
-                *t_4.p() = make_shared_5b27(&raw mut (*this).idle_task_support_, &raw mut t_3);
-                let a_2 = t_4.live();
-                *t_5.p() = make_pair_Isolate_ptr_ref_ecac(isolate, a_2);
-                map_Isolate_ptr_b792::insert_3221(&raw mut (*this).foreground_task_runner_map_, t_5.live())
+                rt::temp!(t_3, shared_ptr_DefaultForegroundTaskRunner);
+                rt::temp!(t_4, pair_Isolate_ptr_3e0a);
+                *t_3.p() = make_shared_5b27(
+                    (*this).idle_task_support_,
+                    if (*this).time_function_for_testing_.is_some() {
+                        (*this).time_function_for_testing_
+                    } else {
+                        Some(DefaultTimeFunction)
+                    },
+                );
+                let a_2 = t_3.live();
+                *t_4.p() = make_pair_Isolate_ptr_ref_ecac(isolate, a_2);
+                map_Isolate_ptr_b792::insert_3221(&raw mut (*this).foreground_task_runner_map_, t_4.live())
             };
         }
         shared_ptr_TaskRunner::new_DefaultForegroundTaskRunner_0(*map_Isolate_ptr_b792::op_index(

@@ -39,7 +39,7 @@ impl BranchMatcher {
         *(this as *mut NodeMatcher) = NodeMatcher::new(branch);
         (*this).if_true_ = std::ptr::null_mut::<Node>();
         (*this).if_false_ = std::ptr::null_mut::<Node>();
-        if Node::opcode(branch) as i32 != IrOpcode::kBranch as i32 {
+        if Node::opcode(branch) != IrOpcode::kBranch {
             return;
         }
         let range_1 = Node::uses(branch);
@@ -47,9 +47,9 @@ impl BranchMatcher {
         let end_1: Node_Uses_const_iterator = range_1.end();
         while begin_1.op_ne(end_1) {
             let use_: *mut Node = begin_1.op_deref();
-            if Node::opcode(use_) as i32 == IrOpcode::kIfTrue as i32 {
+            if Node::opcode(use_) == IrOpcode::kIfTrue {
                 (*this).if_true_ = use_;
-            } else if Node::opcode(use_) as i32 == IrOpcode::kIfFalse as i32 {
+            } else if Node::opcode(use_) == IrOpcode::kIfFalse {
                 (*this).if_false_ = use_;
             }
             Node_Uses_const_iterator::op_inc(&raw mut begin_1);
@@ -66,7 +66,7 @@ impl DiamondMatcher {
         if Node::InputCount(merge) != 2 {
             return;
         }
-        if Node::opcode(merge) as i32 != IrOpcode::kMerge as i32 {
+        if Node::opcode(merge) != IrOpcode::kMerge {
             return;
         }
         let input0 = Node::InputAt(merge, 0);
@@ -81,18 +81,14 @@ impl DiamondMatcher {
         if branch != Node::InputAt(input1, 0) {
             return;
         }
-        if Node::opcode(branch) as i32 != IrOpcode::kBranch as i32 {
+        if Node::opcode(branch) != IrOpcode::kBranch {
             return;
         }
-        if Node::opcode(input0) as i32 == IrOpcode::kIfTrue as i32
-            && Node::opcode(input1) as i32 == IrOpcode::kIfFalse as i32
-        {
+        if Node::opcode(input0) == IrOpcode::kIfTrue && Node::opcode(input1) == IrOpcode::kIfFalse {
             (*this).branch_ = branch;
             (*this).if_true_ = input0;
             (*this).if_false_ = input1;
-        } else if Node::opcode(input0) as i32 == IrOpcode::kIfFalse as i32
-            && Node::opcode(input1) as i32 == IrOpcode::kIfTrue as i32
-        {
+        } else if Node::opcode(input0) == IrOpcode::kIfFalse && Node::opcode(input1) == IrOpcode::kIfTrue {
             (*this).branch_ = branch;
             (*this).if_true_ = input1;
             (*this).if_false_ = input0;
@@ -130,200 +126,174 @@ impl NodeMatcher {
     pub unsafe fn Equals(self, node: *const Node) -> bool { self.node_ as *const Node == node }
 
     #[inline]
-    pub unsafe fn IsAllocate(self) -> bool { self.opcode() as i32 == IrOpcode::kAllocate as i32 }
+    pub unsafe fn IsAllocate(self) -> bool { self.opcode() == IrOpcode::kAllocate }
 
     #[inline]
     pub unsafe fn IsBitcastTaggedToWordForTagAndSmiBits(self) -> bool {
-        self.opcode() as i32 == IrOpcode::kBitcastTaggedToWordForTagAndSmiBits as i32
+        self.opcode() == IrOpcode::kBitcastTaggedToWordForTagAndSmiBits
     }
 
     #[inline]
-    pub unsafe fn IsBitcastWordToTaggedSigned(self) -> bool {
-        self.opcode() as i32 == IrOpcode::kBitcastWordToTaggedSigned as i32
-    }
+    pub unsafe fn IsBitcastWordToTaggedSigned(self) -> bool { self.opcode() == IrOpcode::kBitcastWordToTaggedSigned }
 
     #[inline]
-    pub unsafe fn IsBooleanNot(self) -> bool { self.opcode() as i32 == IrOpcode::kBooleanNot as i32 }
+    pub unsafe fn IsBooleanNot(self) -> bool { self.opcode() == IrOpcode::kBooleanNot }
 
     #[inline]
-    pub unsafe fn IsChangeBitToTagged(self) -> bool { self.opcode() as i32 == IrOpcode::kChangeBitToTagged as i32 }
+    pub unsafe fn IsChangeBitToTagged(self) -> bool { self.opcode() == IrOpcode::kChangeBitToTagged }
 
     #[inline]
-    pub unsafe fn IsChangeFloat32ToFloat64(self) -> bool {
-        self.opcode() as i32 == IrOpcode::kChangeFloat32ToFloat64 as i32
-    }
+    pub unsafe fn IsChangeFloat32ToFloat64(self) -> bool { self.opcode() == IrOpcode::kChangeFloat32ToFloat64 }
 
     #[inline]
     pub unsafe fn IsChangeFloat64OrUndefinedToTagged(self) -> bool {
-        self.opcode() as i32 == IrOpcode::kChangeFloat64OrUndefinedToTagged as i32
+        self.opcode() == IrOpcode::kChangeFloat64OrUndefinedToTagged
     }
 
     #[inline]
-    pub unsafe fn IsChangeFloat64ToInt64(self) -> bool {
-        self.opcode() as i32 == IrOpcode::kChangeFloat64ToInt64 as i32
-    }
+    pub unsafe fn IsChangeFloat64ToInt64(self) -> bool { self.opcode() == IrOpcode::kChangeFloat64ToInt64 }
 
     #[inline]
-    pub unsafe fn IsChangeFloat64ToTagged(self) -> bool {
-        self.opcode() as i32 == IrOpcode::kChangeFloat64ToTagged as i32
-    }
+    pub unsafe fn IsChangeFloat64ToTagged(self) -> bool { self.opcode() == IrOpcode::kChangeFloat64ToTagged }
 
     #[inline]
     pub unsafe fn IsChangeFloat64ToTaggedPointer(self) -> bool {
-        self.opcode() as i32 == IrOpcode::kChangeFloat64ToTaggedPointer as i32
+        self.opcode() == IrOpcode::kChangeFloat64ToTaggedPointer
     }
 
     #[inline]
-    pub unsafe fn IsChangeInt31ToTaggedSigned(self) -> bool {
-        self.opcode() as i32 == IrOpcode::kChangeInt31ToTaggedSigned as i32
-    }
+    pub unsafe fn IsChangeInt31ToTaggedSigned(self) -> bool { self.opcode() == IrOpcode::kChangeInt31ToTaggedSigned }
 
     #[inline]
-    pub unsafe fn IsChangeInt32ToFloat64(self) -> bool {
-        self.opcode() as i32 == IrOpcode::kChangeInt32ToFloat64 as i32
-    }
+    pub unsafe fn IsChangeInt32ToFloat64(self) -> bool { self.opcode() == IrOpcode::kChangeInt32ToFloat64 }
 
     #[inline]
-    pub unsafe fn IsChangeInt32ToInt64(self) -> bool { self.opcode() as i32 == IrOpcode::kChangeInt32ToInt64 as i32 }
+    pub unsafe fn IsChangeInt32ToInt64(self) -> bool { self.opcode() == IrOpcode::kChangeInt32ToInt64 }
 
     #[inline]
-    pub unsafe fn IsChangeInt32ToTagged(self) -> bool { self.opcode() as i32 == IrOpcode::kChangeInt32ToTagged as i32 }
+    pub unsafe fn IsChangeInt32ToTagged(self) -> bool { self.opcode() == IrOpcode::kChangeInt32ToTagged }
 
     #[inline]
-    pub unsafe fn IsChangeInt64ToFloat64(self) -> bool {
-        self.opcode() as i32 == IrOpcode::kChangeInt64ToFloat64 as i32
-    }
+    pub unsafe fn IsChangeInt64ToFloat64(self) -> bool { self.opcode() == IrOpcode::kChangeInt64ToFloat64 }
 
     #[inline]
-    pub unsafe fn IsChangeTaggedSignedToInt32(self) -> bool {
-        self.opcode() as i32 == IrOpcode::kChangeTaggedSignedToInt32 as i32
-    }
+    pub unsafe fn IsChangeTaggedSignedToInt32(self) -> bool { self.opcode() == IrOpcode::kChangeTaggedSignedToInt32 }
 
     #[inline]
-    pub unsafe fn IsChangeTaggedToBit(self) -> bool { self.opcode() as i32 == IrOpcode::kChangeTaggedToBit as i32 }
+    pub unsafe fn IsChangeTaggedToBit(self) -> bool { self.opcode() == IrOpcode::kChangeTaggedToBit }
 
     #[inline]
     pub unsafe fn IsChangeTaggedToTaggedPointer(self) -> bool {
-        self.opcode() as i32 == IrOpcode::kChangeTaggedToTaggedPointer as i32
+        self.opcode() == IrOpcode::kChangeTaggedToTaggedPointer
     }
 
     #[inline]
-    pub unsafe fn IsChangeTaggedToTaggedSigned(self) -> bool {
-        self.opcode() as i32 == IrOpcode::kChangeTaggedToTaggedSigned as i32
-    }
+    pub unsafe fn IsChangeTaggedToTaggedSigned(self) -> bool { self.opcode() == IrOpcode::kChangeTaggedToTaggedSigned }
 
     #[inline]
-    pub unsafe fn IsChangeUint32ToFloat64(self) -> bool {
-        self.opcode() as i32 == IrOpcode::kChangeUint32ToFloat64 as i32
-    }
+    pub unsafe fn IsChangeUint32ToFloat64(self) -> bool { self.opcode() == IrOpcode::kChangeUint32ToFloat64 }
 
     #[inline]
-    pub unsafe fn IsChangeUint32ToTagged(self) -> bool {
-        self.opcode() as i32 == IrOpcode::kChangeUint32ToTagged as i32
-    }
+    pub unsafe fn IsChangeUint32ToTagged(self) -> bool { self.opcode() == IrOpcode::kChangeUint32ToTagged }
 
     #[inline]
-    pub unsafe fn IsChangeUint32ToUint64(self) -> bool {
-        self.opcode() as i32 == IrOpcode::kChangeUint32ToUint64 as i32
-    }
+    pub unsafe fn IsChangeUint32ToUint64(self) -> bool { self.opcode() == IrOpcode::kChangeUint32ToUint64 }
 
     #[inline]
-    pub unsafe fn IsCheckClosure(self) -> bool { self.opcode() as i32 == IrOpcode::kCheckClosure as i32 }
+    pub unsafe fn IsCheckClosure(self) -> bool { self.opcode() == IrOpcode::kCheckClosure }
 
     #[inline]
-    pub unsafe fn IsCheckHeapObject(self) -> bool { self.opcode() as i32 == IrOpcode::kCheckHeapObject as i32 }
+    pub unsafe fn IsCheckHeapObject(self) -> bool { self.opcode() == IrOpcode::kCheckHeapObject }
 
     #[inline]
-    pub unsafe fn IsCheckSmi(self) -> bool { self.opcode() as i32 == IrOpcode::kCheckSmi as i32 }
+    pub unsafe fn IsCheckSmi(self) -> bool { self.opcode() == IrOpcode::kCheckSmi }
 
     #[inline]
-    pub unsafe fn IsFloat32RoundDown(self) -> bool { self.opcode() as i32 == IrOpcode::kFloat32RoundDown as i32 }
+    pub unsafe fn IsFloat32RoundDown(self) -> bool { self.opcode() == IrOpcode::kFloat32RoundDown }
 
     #[inline]
-    pub unsafe fn IsFloat64RoundDown(self) -> bool { self.opcode() as i32 == IrOpcode::kFloat64RoundDown as i32 }
+    pub unsafe fn IsFloat64RoundDown(self) -> bool { self.opcode() == IrOpcode::kFloat64RoundDown }
 
     #[inline]
-    pub unsafe fn IsHeapConstant(self) -> bool { self.opcode() as i32 == IrOpcode::kHeapConstant as i32 }
+    pub unsafe fn IsHeapConstant(self) -> bool { self.opcode() == IrOpcode::kHeapConstant }
 
     #[inline]
-    pub unsafe fn IsInt32Add(self) -> bool { self.opcode() as i32 == IrOpcode::kInt32Add as i32 }
+    pub unsafe fn IsInt32Add(self) -> bool { self.opcode() == IrOpcode::kInt32Add }
 
     #[inline]
-    pub unsafe fn IsInt32Constant(self) -> bool { self.opcode() as i32 == IrOpcode::kInt32Constant as i32 }
+    pub unsafe fn IsInt32Constant(self) -> bool { self.opcode() == IrOpcode::kInt32Constant }
 
     #[inline]
-    pub unsafe fn IsInt32Mul(self) -> bool { self.opcode() as i32 == IrOpcode::kInt32Mul as i32 }
+    pub unsafe fn IsInt32Mul(self) -> bool { self.opcode() == IrOpcode::kInt32Mul }
 
     #[inline]
-    pub unsafe fn IsInt32Sub(self) -> bool { self.opcode() as i32 == IrOpcode::kInt32Sub as i32 }
+    pub unsafe fn IsInt32Sub(self) -> bool { self.opcode() == IrOpcode::kInt32Sub }
 
     #[inline]
-    pub unsafe fn IsInt64Add(self) -> bool { self.opcode() as i32 == IrOpcode::kInt64Add as i32 }
+    pub unsafe fn IsInt64Add(self) -> bool { self.opcode() == IrOpcode::kInt64Add }
 
     #[inline]
-    pub unsafe fn IsInt64Constant(self) -> bool { self.opcode() as i32 == IrOpcode::kInt64Constant as i32 }
+    pub unsafe fn IsInt64Constant(self) -> bool { self.opcode() == IrOpcode::kInt64Constant }
 
     #[inline]
-    pub unsafe fn IsInt64Mul(self) -> bool { self.opcode() as i32 == IrOpcode::kInt64Mul as i32 }
+    pub unsafe fn IsInt64Mul(self) -> bool { self.opcode() == IrOpcode::kInt64Mul }
 
     #[inline]
-    pub unsafe fn IsInt64Sub(self) -> bool { self.opcode() as i32 == IrOpcode::kInt64Sub as i32 }
+    pub unsafe fn IsInt64Sub(self) -> bool { self.opcode() == IrOpcode::kInt64Sub }
 
     #[inline]
-    pub unsafe fn IsJSCreate(self) -> bool { self.opcode() as i32 == IrOpcode::kJSCreate as i32 }
+    pub unsafe fn IsJSCreate(self) -> bool { self.opcode() == IrOpcode::kJSCreate }
 
     #[inline]
-    pub unsafe fn IsJSCreateClosure(self) -> bool { self.opcode() as i32 == IrOpcode::kJSCreateClosure as i32 }
+    pub unsafe fn IsJSCreateClosure(self) -> bool { self.opcode() == IrOpcode::kJSCreateClosure }
 
     #[inline]
-    pub unsafe fn IsLoad(self) -> bool { self.opcode() as i32 == IrOpcode::kLoad as i32 }
+    pub unsafe fn IsLoad(self) -> bool { self.opcode() == IrOpcode::kLoad }
 
     #[inline]
-    pub unsafe fn IsPhi(self) -> bool { self.opcode() as i32 == IrOpcode::kPhi as i32 }
+    pub unsafe fn IsPhi(self) -> bool { self.opcode() == IrOpcode::kPhi }
 
     #[inline]
-    pub unsafe fn IsStore(self) -> bool { self.opcode() as i32 == IrOpcode::kStore as i32 }
+    pub unsafe fn IsStore(self) -> bool { self.opcode() == IrOpcode::kStore }
 
     #[inline]
-    pub unsafe fn IsTruncateInt64ToInt32(self) -> bool {
-        self.opcode() as i32 == IrOpcode::kTruncateInt64ToInt32 as i32
-    }
+    pub unsafe fn IsTruncateInt64ToInt32(self) -> bool { self.opcode() == IrOpcode::kTruncateInt64ToInt32 }
 
     #[inline]
-    pub unsafe fn IsWord32And(self) -> bool { self.opcode() as i32 == IrOpcode::kWord32And as i32 }
+    pub unsafe fn IsWord32And(self) -> bool { self.opcode() == IrOpcode::kWord32And }
 
     #[inline]
-    pub unsafe fn IsWord32Equal(self) -> bool { self.opcode() as i32 == IrOpcode::kWord32Equal as i32 }
+    pub unsafe fn IsWord32Equal(self) -> bool { self.opcode() == IrOpcode::kWord32Equal }
 
     #[inline]
-    pub unsafe fn IsWord32Or(self) -> bool { self.opcode() as i32 == IrOpcode::kWord32Or as i32 }
+    pub unsafe fn IsWord32Or(self) -> bool { self.opcode() == IrOpcode::kWord32Or }
 
     #[inline]
-    pub unsafe fn IsWord32Sar(self) -> bool { self.opcode() as i32 == IrOpcode::kWord32Sar as i32 }
+    pub unsafe fn IsWord32Sar(self) -> bool { self.opcode() == IrOpcode::kWord32Sar }
 
     #[inline]
-    pub unsafe fn IsWord32Shl(self) -> bool { self.opcode() as i32 == IrOpcode::kWord32Shl as i32 }
+    pub unsafe fn IsWord32Shl(self) -> bool { self.opcode() == IrOpcode::kWord32Shl }
 
     #[inline]
-    pub unsafe fn IsWord32Shr(self) -> bool { self.opcode() as i32 == IrOpcode::kWord32Shr as i32 }
+    pub unsafe fn IsWord32Shr(self) -> bool { self.opcode() == IrOpcode::kWord32Shr }
 
     #[inline]
-    pub unsafe fn IsWord32Xor(self) -> bool { self.opcode() as i32 == IrOpcode::kWord32Xor as i32 }
+    pub unsafe fn IsWord32Xor(self) -> bool { self.opcode() == IrOpcode::kWord32Xor }
 
     #[inline]
-    pub unsafe fn IsWord64And(self) -> bool { self.opcode() as i32 == IrOpcode::kWord64And as i32 }
+    pub unsafe fn IsWord64And(self) -> bool { self.opcode() == IrOpcode::kWord64And }
 
     #[inline]
-    pub unsafe fn IsWord64Sar(self) -> bool { self.opcode() as i32 == IrOpcode::kWord64Sar as i32 }
+    pub unsafe fn IsWord64Sar(self) -> bool { self.opcode() == IrOpcode::kWord64Sar }
 
     #[inline]
-    pub unsafe fn IsWord64Shl(self) -> bool { self.opcode() as i32 == IrOpcode::kWord64Shl as i32 }
+    pub unsafe fn IsWord64Shl(self) -> bool { self.opcode() == IrOpcode::kWord64Shl }
 
     #[inline]
-    pub unsafe fn IsWord64Shr(self) -> bool { self.opcode() as i32 == IrOpcode::kWord64Shr as i32 }
+    pub unsafe fn IsWord64Shr(self) -> bool { self.opcode() == IrOpcode::kWord64Shr }
 
     #[inline]
-    pub unsafe fn IsWord64Xor(self) -> bool { self.opcode() as i32 == IrOpcode::kWord64Xor as i32 }
+    pub unsafe fn IsWord64Xor(self) -> bool { self.opcode() == IrOpcode::kWord64Xor }
 }
 
 #[inline]
@@ -485,7 +455,7 @@ impl ValueMatcher_f64_23 {
     pub unsafe fn new(mut node: *mut Node) -> Self {
         let mut this = Self { base: NodeMatcher::new(node), resolved_value_: 0.0, has_resolved_value_: false };
         node = SkipValueIdentities(node);
-        this.has_resolved_value_ = Node::opcode(node) as i32 == 23;
+        this.has_resolved_value_ = Node::opcode(node) == 23;
         if this.has_resolved_value_ {
             this.resolved_value_ = *OpParameter_f64(Node::op(node));
         }
@@ -498,7 +468,7 @@ impl ValueMatcher_f32_30 {
     pub unsafe fn new(mut node: *mut Node) -> Self {
         let mut this = Self { base: NodeMatcher::new(node), resolved_value_: 0.0, has_resolved_value_: false };
         node = SkipValueIdentities(node);
-        this.has_resolved_value_ = Node::opcode(node) as i32 == 30;
+        this.has_resolved_value_ = Node::opcode(node) == 30;
         if this.has_resolved_value_ {
             this.resolved_value_ = *OpParameter_f32(Node::op(node));
         }
@@ -511,7 +481,7 @@ impl ValueMatcher_i32_27 {
     pub unsafe fn new(mut node: *mut Node) -> Self {
         let mut this = Self { base: NodeMatcher::new(node), resolved_value_: 0, has_resolved_value_: false };
         node = SkipValueIdentities(node);
-        this.has_resolved_value_ = Node::opcode(node) as i32 == 27;
+        this.has_resolved_value_ = Node::opcode(node) == 27;
         if this.has_resolved_value_ {
             this.resolved_value_ = *OpParameter_i32(Node::op(node));
         }
@@ -528,7 +498,7 @@ impl ValueMatcher_ExternalReference_22 {
             has_resolved_value_: false,
         };
         node = SkipValueIdentities(node);
-        this.has_resolved_value_ = Node::opcode(node) as i32 == 22;
+        this.has_resolved_value_ = Node::opcode(node) == 22;
         if this.has_resolved_value_ {
             this.resolved_value_ = *OpParameter_ExternalReference(Node::op(node));
         }
@@ -542,7 +512,7 @@ impl ValueMatcher_Float64_31 {
         let mut this =
             Self { base: NodeMatcher::new(node), resolved_value_: Float64::new(), has_resolved_value_: false };
         node = SkipValueIdentities(node);
-        this.has_resolved_value_ = Node::opcode(node) as i32 == 31;
+        this.has_resolved_value_ = Node::opcode(node) == 31;
         if this.has_resolved_value_ {
             this.resolved_value_ = *OpParameter_Float64(Node::op(node));
         }
@@ -559,7 +529,7 @@ impl ValueMatcher_Handle_HeapObject_25 {
             has_resolved_value_: false,
         };
         node = SkipValueIdentities(node);
-        this.has_resolved_value_ = Node::opcode(node) as i32 == 25;
+        this.has_resolved_value_ = Node::opcode(node) == 25;
         if this.has_resolved_value_ {
             this.resolved_value_ = *OpParameter_Handle_HeapObject(Node::op(node));
         }
@@ -689,7 +659,7 @@ impl ValueMatcher_u32_27 {
     pub unsafe fn new(mut node: *mut Node) -> Self {
         let mut this = Self { base: NodeMatcher::new(node), resolved_value_: 0, has_resolved_value_: false };
         node = SkipValueIdentities(node);
-        this.has_resolved_value_ = Node::opcode(node) as i32 == IrOpcode::kInt32Constant as i32;
+        this.has_resolved_value_ = Node::opcode(node) == IrOpcode::kInt32Constant;
         if this.has_resolved_value_ {
             this.resolved_value_ = *OpParameter_i32(Node::op(node)) as u32;
         }
@@ -702,10 +672,10 @@ impl ValueMatcher_isize_28 {
     pub unsafe fn new(mut node: *mut Node) -> Self {
         let mut this = Self { base: NodeMatcher::new(node), resolved_value_: 0, has_resolved_value_: false };
         node = SkipValueIdentities(node);
-        if Node::opcode(node) as i32 == IrOpcode::kInt32Constant as i32 {
+        if Node::opcode(node) == IrOpcode::kInt32Constant {
             this.resolved_value_ = *OpParameter_i32(Node::op(node)) as isize;
             this.has_resolved_value_ = true;
-        } else if Node::opcode(node) as i32 == IrOpcode::kInt64Constant as i32 {
+        } else if Node::opcode(node) == IrOpcode::kInt64Constant {
             this.resolved_value_ = *OpParameter_isize(Node::op(node));
             this.has_resolved_value_ = true;
         }
@@ -718,10 +688,10 @@ impl ValueMatcher_usize_28 {
     pub unsafe fn new(mut node: *mut Node) -> Self {
         let mut this = Self { base: NodeMatcher::new(node), resolved_value_: 0, has_resolved_value_: false };
         node = SkipValueIdentities(node);
-        if Node::opcode(node) as i32 == IrOpcode::kInt32Constant as i32 {
+        if Node::opcode(node) == IrOpcode::kInt32Constant {
             this.resolved_value_ = *OpParameter_i32(Node::op(node)) as u32 as usize;
             this.has_resolved_value_ = true;
-        } else if Node::opcode(node) as i32 == IrOpcode::kInt64Constant as i32 {
+        } else if Node::opcode(node) == IrOpcode::kInt64Constant {
             this.resolved_value_ = *OpParameter_isize(Node::op(node)) as usize;
             this.has_resolved_value_ = true;
         }
@@ -1671,7 +1641,7 @@ impl Int32ScaleMatcher {
         }
         let mut m = rt::room!(Int32BinopMatcher);
         Int32BinopMatcher::ctor(&raw mut m, node);
-        if Node::opcode(node) as i32 == 401 {
+        if Node::opcode(node) == 401 {
             if (*Int32BinopMatcher::right(&raw const m)).base.HasResolvedValue() {
                 let value = *ValueMatcher_i32_27::ResolvedValue(
                     Int32BinopMatcher::right(&raw const m) as *const ValueMatcher_i32_27
@@ -1680,7 +1650,7 @@ impl Int32ScaleMatcher {
                     this.scale_ = value;
                 }
             }
-        } else if Node::opcode(node) as i32 == 410 {
+        } else if Node::opcode(node) == 410 {
             if (*Int32BinopMatcher::right(&raw const m)).base.HasResolvedValue() {
                 let value = *ValueMatcher_i32_27::ResolvedValue(
                     Int32BinopMatcher::right(&raw const m) as *const ValueMatcher_i32_27
@@ -1720,7 +1690,7 @@ impl Int64ScaleMatcher {
         }
         let mut m = rt::room!(Int64BinopMatcher);
         Int64BinopMatcher::ctor(&raw mut m, node);
-        if Node::opcode(node) as i32 == 421 {
+        if Node::opcode(node) == 421 {
             if ValueMatcher_isize_28::HasResolvedValue(
                 Int64BinopMatcher::right(&raw const m) as *const ValueMatcher_isize_28
             ) {
@@ -1731,7 +1701,7 @@ impl Int64ScaleMatcher {
                     this.scale_ = value as i32;
                 }
             }
-        } else if Node::opcode(node) as i32 == 432 {
+        } else if Node::opcode(node) == 432 {
             if ValueMatcher_isize_28::HasResolvedValue(
                 Int64BinopMatcher::right(&raw const m) as *const ValueMatcher_isize_28
             ) {
@@ -1877,14 +1847,10 @@ impl Int32AddMatcher {
             Int32BinopMatcher::SwapInputs(this as *mut Int32BinopMatcher);
             return;
         }
-        if (*Int32BinopMatcher::left(this as *const Int32BinopMatcher)).base.base.opcode() as i32
-            != Self::kSubOpcode as i32
-            && (*Int32BinopMatcher::left(this as *const Int32BinopMatcher)).base.base.opcode() as i32
-                != Self::kAddOpcode as i32
-            && ((*Int32BinopMatcher::right(this as *const Int32BinopMatcher)).base.base.opcode() as i32
-                == Self::kAddOpcode as i32
-                || (*Int32BinopMatcher::right(this as *const Int32BinopMatcher)).base.base.opcode() as i32
-                    == Self::kSubOpcode as i32)
+        if (*Int32BinopMatcher::left(this as *const Int32BinopMatcher)).base.base.opcode() != Self::kSubOpcode
+            && (*Int32BinopMatcher::left(this as *const Int32BinopMatcher)).base.base.opcode() != Self::kAddOpcode
+            && ((*Int32BinopMatcher::right(this as *const Int32BinopMatcher)).base.base.opcode() == Self::kAddOpcode
+                || (*Int32BinopMatcher::right(this as *const Int32BinopMatcher)).base.base.opcode() == Self::kSubOpcode)
         {
             Int32BinopMatcher::SwapInputs(this as *mut Int32BinopMatcher);
         }
@@ -1914,14 +1880,10 @@ impl Int64AddMatcher {
             Int64BinopMatcher::SwapInputs(this as *mut Int64BinopMatcher);
             return;
         }
-        if (*Int64BinopMatcher::left(this as *const Int64BinopMatcher)).base.base.opcode() as i32
-            != Self::kSubOpcode as i32
-            && (*Int64BinopMatcher::left(this as *const Int64BinopMatcher)).base.base.opcode() as i32
-                != Self::kAddOpcode as i32
-            && ((*Int64BinopMatcher::right(this as *const Int64BinopMatcher)).base.base.opcode() as i32
-                == Self::kAddOpcode as i32
-                || (*Int64BinopMatcher::right(this as *const Int64BinopMatcher)).base.base.opcode() as i32
-                    == Self::kSubOpcode as i32)
+        if (*Int64BinopMatcher::left(this as *const Int64BinopMatcher)).base.base.opcode() != Self::kSubOpcode
+            && (*Int64BinopMatcher::left(this as *const Int64BinopMatcher)).base.base.opcode() != Self::kAddOpcode
+            && ((*Int64BinopMatcher::right(this as *const Int64BinopMatcher)).base.base.opcode() == Self::kAddOpcode
+                || (*Int64BinopMatcher::right(this as *const Int64BinopMatcher)).base.base.opcode() == Self::kSubOpcode)
         {
             Int64BinopMatcher::SwapInputs(this as *mut Int64BinopMatcher);
         }

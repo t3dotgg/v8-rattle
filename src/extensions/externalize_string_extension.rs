@@ -252,7 +252,7 @@ pub unsafe fn CopyConsStringToOld(
         ConsString::second(string.op_arrow().op_arrow().op_arrow()),
         isolate,
     ));
-    if encoding as i32 == crate::include::v8_primitive::String_::TWO_BYTE_ENCODING as i32
+    if encoding == crate::include::v8_primitive::String_::TWO_BYTE_ENCODING
         && String_::IsOneByteRepresentation(first.op_arrow().op_arrow().op_arrow())
         && String_::IsOneByteRepresentation(second.op_arrow().op_arrow().op_arrow())
     {
@@ -319,7 +319,7 @@ pub unsafe fn CreateExternalizableString(
         }
     }
     // All other strings can be implicitly flattened.
-    if encoding as i32 == crate::include::v8_primitive::String_::ONE_BYTE_ENCODING as i32 {
+    if encoding == crate::include::v8_primitive::String_::ONE_BYTE_ENCODING {
         let maybe_result =
             MaybeDirectHandle_SeqOneByteString::new_SeqOneByteString(FactoryBase_Factory::NewRawOneByteString(
                 crate::src::execution::isolate::Isolate::factory(i_isolate) as *mut FactoryBase_Factory,

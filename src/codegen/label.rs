@@ -67,7 +67,7 @@ impl Label {
 
     #[inline]
     pub unsafe fn link_to(this: *mut Self, pos: i32, distance: Label_Distance) {
-        if distance as i32 == Self::kNear as i32 {
+        if distance == Self::kNear {
             (*this).near_link_pos_ = pos.wrapping_add(1);
         } else {
             (*this).pos_ = pos.wrapping_add(1);

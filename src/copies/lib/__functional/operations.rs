@@ -1515,7 +1515,7 @@ impl equal_to_ElementsKind {
 
 impl equal_to_ExternalArrayType {
     #[inline]
-    pub unsafe fn call(self, __x: ExternalArrayType, __y: ExternalArrayType) -> bool { __x as i32 == __y as i32 }
+    pub unsafe fn call(self, __x: ExternalArrayType, __y: ExternalArrayType) -> bool { __x == __y }
 }
 
 impl equal_to_ExternalReference {

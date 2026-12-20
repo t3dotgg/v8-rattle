@@ -32,7 +32,7 @@ impl MapInference {
         (*this).object_ = object;
         (*this).maps_ = ZoneCompactSet_MapRef::new();
         let result = NodeProperties::InferMapsUnsafe((*this).broker_, (*this).object_, effect, &raw mut (*this).maps_);
-        (*this).maps_state_ = if result as i32 == NodeProperties::kUnreliableMaps as i32 {
+        (*this).maps_state_ = if result == NodeProperties::kUnreliableMaps {
             Self::kUnreliableDontNeedGuard
         } else {
             Self::kReliableOrGuarded
@@ -43,11 +43,11 @@ impl MapInference {
         rt::check!(Self::Safe(this), V8_Fatal, c"Safe()");
     }
 
-    pub unsafe fn Safe(this: *const Self) -> bool { (*this).maps_state_ as i32 != Self::kUnreliableNeedGuard as i32 }
+    pub unsafe fn Safe(this: *const Self) -> bool { (*this).maps_state_ != Self::kUnreliableNeedGuard }
 
     pub unsafe fn SetNeedGuardIfUnreliable(this: *mut Self) {
         rt::check!(Self::HaveMaps(this), V8_Fatal, c"HaveMaps()");
-        if (*this).maps_state_ as i32 == Self::kUnreliableDontNeedGuard as i32 {
+        if (*this).maps_state_ == Self::kUnreliableDontNeedGuard {
             (*this).maps_state_ = Self::kUnreliableNeedGuard;
         }
     }

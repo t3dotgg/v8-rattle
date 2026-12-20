@@ -17,27 +17,22 @@ use crate::src::torque::copies::lib::__functional::operations::{
     less_CppInclude, less_SourceId, less_const_Item_ptr, less_pair_TorqueMacro_ptr_SourceId,
 };
 use crate::src::torque::copies::lib::map::{
-    __map_value_compare_060f, __map_value_compare_4726, __map_value_compare_73dc, __map_value_compare_9683,
-    __map_value_compare_9c07, __map_value_compare_SourceId_11ea, __map_value_compare_SourceId_2240,
-    __map_value_compare_SourceId_621f, __map_value_compare_SourceId_7336, __map_value_compare_SourceId_89a7,
-    __map_value_compare_SourceId_9b0e, __map_value_compare_SourceId_a540, __map_value_compare_SourceId_c94c,
-    __map_value_compare_SourceId_e507, __map_value_compare_SourceId_ec9d,
-    __map_value_compare_fn_pair_const_fn_Symbol_less, __map_value_compare_fn_pair_const_fn_Symbol_less_fn,
-    __map_value_compare_string_00d1, __map_value_compare_string_05f4, __map_value_compare_string_1cdc,
-    __map_value_compare_string_23c1, __map_value_compare_string_2702, __map_value_compare_string_2995,
-    __map_value_compare_string_29c7, __map_value_compare_string_344c, __map_value_compare_string_498f,
-    __map_value_compare_string_5280, __map_value_compare_string_538b, __map_value_compare_string_5588,
-    __map_value_compare_string_6aaa, __map_value_compare_string_761a, __map_value_compare_string_8353,
-    __map_value_compare_string_8db9, __map_value_compare_string_8ea6, __map_value_compare_string_8eef,
-    __map_value_compare_string_9c77, __map_value_compare_string_b011, __map_value_compare_string_b321,
-    __map_value_compare_string_b5f7, __map_value_compare_string_cc81, __map_value_compare_string_e320,
-    __map_value_compare_string_ece2, __map_value_compare_string_fdd5,
+    __map_value_compare_060f, __map_value_compare_73dc, __map_value_compare_9683, __map_value_compare_9c07,
+    __map_value_compare_SourceId_11ea, __map_value_compare_SourceId_2240, __map_value_compare_SourceId_621f,
+    __map_value_compare_SourceId_7336, __map_value_compare_SourceId_89a7, __map_value_compare_SourceId_9b0e,
+    __map_value_compare_SourceId_a540, __map_value_compare_SourceId_c94c, __map_value_compare_SourceId_e507,
+    __map_value_compare_SourceId_ec9d, __map_value_compare_fn_pair_const_fn_Symbol_less,
+    __map_value_compare_fn_pair_const_fn_Symbol_less_fn, __map_value_compare_string_00d1,
+    __map_value_compare_string_05f4, __map_value_compare_string_1cdc, __map_value_compare_string_23c1,
+    __map_value_compare_string_2702, __map_value_compare_string_2995, __map_value_compare_string_29c7,
+    __map_value_compare_string_344c, __map_value_compare_string_498f, __map_value_compare_string_5280,
+    __map_value_compare_string_538b, __map_value_compare_string_5588, __map_value_compare_string_6aaa,
+    __map_value_compare_string_761a, __map_value_compare_string_8353, __map_value_compare_string_8db9,
+    __map_value_compare_string_8ea6, __map_value_compare_string_8eef, __map_value_compare_string_9c77,
+    __map_value_compare_string_b011, __map_value_compare_string_b321, __map_value_compare_string_b5f7,
+    __map_value_compare_string_cc81, __map_value_compare_string_e320, __map_value_compare_string_ece2,
+    __map_value_compare_string_fdd5,
 };
-use crate::src::torque::types::TypeLess;
-
-pub unsafe fn __as_transparent_const_Type_ptr_TypeLess_0(__comp: *mut TypeLess) -> *mut TypeLess { __comp }
-
-pub unsafe fn __as_transparent_8688(__comp: *mut __map_value_compare_4726) -> *mut __map_value_compare_4726 { __comp }
 
 pub unsafe fn __as_transparent_fn_d6e7(
     p1: __map_value_compare_fn_pair_const_fn_Symbol_less_fn,

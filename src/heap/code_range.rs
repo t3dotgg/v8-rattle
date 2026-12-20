@@ -97,10 +97,7 @@ impl RedZones {
         let mut new_red_zones = vector_AddressRegion::new();
         let _new_red_zones = rt::guard(&raw mut new_red_zones);
         let mut it = vector_AddressRegion::begin(&raw mut (*this).red_zones_);
-        while !{
-            let a_2 = vector_AddressRegion::end(&raw mut (*this).red_zones_);
-            op_eq___wrap_iter_AddressRegion_ptr_ref(it, a_2)
-        } {
+        while !op_eq___wrap_iter_AddressRegion_ptr_ref(it, vector_AddressRegion::end(&raw mut (*this).red_zones_)) {
             let red_zone_region = *it.op_deref();
             let overlap: AddressRegion = red_zone_region.GetOverlap(needle);
             if overlap.size() == 0 {

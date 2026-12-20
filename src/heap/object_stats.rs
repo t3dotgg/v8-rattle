@@ -4910,7 +4910,7 @@ impl ObjectStatsCollectorImpl {
     ) -> bool {
         if IsFixedArrayExact_Tagged_HeapObject(obj) {
             let fixed_array = Cast_FixedArray_HeapObject_Tagged(obj, SourceLocation::CurrentIfDebug());
-            let cow_check: bool = check_cow_array as i32 == Self::kIgnoreCow as i32
+            let cow_check: bool = check_cow_array == Self::kIgnoreCow
                 || !Self::IsCowArray(this, Tagged_FixedArrayBase::new_FixedArray(fixed_array));
             return Self::CanRecordFixedArray(this, Tagged_FixedArrayBase::new_FixedArray(fixed_array)) && cow_check;
         }

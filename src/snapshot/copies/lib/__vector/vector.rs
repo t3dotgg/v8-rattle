@@ -10,7 +10,6 @@
 
 use crate::src::snapshot::copies::lib::__iterator::wrap_iter::__wrap_iter_const_LabelInfo_ptr;
 use crate::src::snapshot::copies::lib::__memory::allocator_traits::allocator_traits_allocator_LabelInfo;
-use crate::src::snapshot::copies::lib::__memory::pointer_traits::__to_address_LabelInfo;
 use crate::src::snapshot::copies::lib::__vector::layout::__vector_layout_LabelInfo_allocator_LabelInfo;
 use crate::src::snapshot::embedded::embedded_file_writer_interface::LabelInfo;
 
@@ -113,7 +112,7 @@ impl vector_LabelInfo {
             soon_to_be_end = soon_to_be_end.sub(1);
             allocator_traits_allocator_LabelInfo::destroy_LabelInfo_0(
                 *__vector_layout_LabelInfo_allocator_LabelInfo::__alloc(&raw mut (*this).__layout_),
-                __to_address_LabelInfo(soon_to_be_end),
+                soon_to_be_end,
             );
         }
         __vector_layout_LabelInfo_allocator_LabelInfo::__set_bound_using_pointer(

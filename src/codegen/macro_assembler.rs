@@ -75,7 +75,7 @@ impl FrameScope {
             old_has_frame_: MacroAssemblerBase::has_frame(masm as *const MacroAssemblerBase),
         };
         MacroAssemblerBase::set_has_frame(masm as *mut MacroAssemblerBase, true);
-        if type_ as i32 != StackFrame::MANUAL as i32 && this.type_ as i32 != StackFrame::NO_FRAME_TYPE as i32 {
+        if type_ != StackFrame::MANUAL && this.type_ != StackFrame::NO_FRAME_TYPE {
             MacroAssembler::EnterFrame(masm, type_);
         }
         this
@@ -83,8 +83,7 @@ impl FrameScope {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        if (*this).type_ as i32 != StackFrame::MANUAL as i32 && (*this).type_ as i32 != StackFrame::NO_FRAME_TYPE as i32
-        {
+        if (*this).type_ != StackFrame::MANUAL && (*this).type_ != StackFrame::NO_FRAME_TYPE {
             MacroAssembler::LeaveFrame((*this).masm_, (*this).type_);
         }
         MacroAssemblerBase::set_has_frame((*this).masm_ as *mut MacroAssemblerBase, (*this).old_has_frame_);

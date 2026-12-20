@@ -43,26 +43,6 @@ pub struct __is_pathable_char_array_const_i8_ptr_const_i8_ptr_i8_1 {
 
 impl __is_pathable_char_array_i8_ptr_i8_ptr_i8_1 {
     #[inline]
-    pub unsafe fn __range_begin(__b: *const i8) -> *const i8 { __b }
-}
-
-impl filesystem___is_pathable_char_array_i8_array_i8_ptr_i8_1_24a3b {
-    #[inline]
-    pub unsafe fn __range_begin(__b: *const i8) -> *const i8 { __b }
-}
-
-impl filesystem___is_pathable_char_array_i8_array_i8_ptr_i8_1_e906b {
-    #[inline]
-    pub unsafe fn __range_begin(__b: *const i8) -> *const i8 { __b }
-}
-
-impl __is_pathable_char_array_const_i8_ptr_const_i8_ptr_i8_1 {
-    #[inline]
-    pub unsafe fn __range_begin(__b: *const i8) -> *const i8 { __b }
-}
-
-impl __is_pathable_char_array_i8_ptr_i8_ptr_i8_1 {
-    #[inline]
     pub unsafe fn __range_end(__b: *const i8) -> *const i8 {
         let sentinel: i8 = 0;
         let mut e = __b;
@@ -123,11 +103,7 @@ impl _PathCVT_i8 {
 
     #[inline]
     pub unsafe fn __append_source_i8_ptr(__dest: *mut string, __s: *mut i8) {
-        Self::__append_range_const_i8_ptr(
-            __dest,
-            __is_pathable_char_array_i8_ptr_i8_ptr_i8_1::__range_begin(__s),
-            __is_pathable_char_array_i8_ptr_i8_ptr_i8_1::__range_end(__s),
-        );
+        Self::__append_range_const_i8_ptr(__dest, __s, __is_pathable_char_array_i8_ptr_i8_ptr_i8_1::__range_end(__s));
     }
 
     #[inline]
@@ -137,7 +113,7 @@ impl _PathCVT_i8 {
     ) {
         Self::__append_range_const_i8_ptr(
             __dest,
-            filesystem___is_pathable_char_array_i8_array_i8_ptr_i8_1_24a3b::__range_begin(__s as *const i8),
+            __s as *const i8,
             filesystem___is_pathable_char_array_i8_array_i8_ptr_i8_1_24a3b::__range_end(__s as *const i8),
         );
     }
@@ -149,7 +125,7 @@ impl _PathCVT_i8 {
     ) {
         Self::__append_range_const_i8_ptr(
             __dest,
-            filesystem___is_pathable_char_array_i8_array_i8_ptr_i8_1_e906b::__range_begin(__s as *const i8),
+            __s as *const i8,
             filesystem___is_pathable_char_array_i8_array_i8_ptr_i8_1_e906b::__range_end(__s as *const i8),
         );
     }
@@ -158,7 +134,7 @@ impl _PathCVT_i8 {
     pub unsafe fn __append_source_const_i8_ptr(__dest: *mut string, __s: *const i8) {
         Self::__append_range_const_i8_ptr(
             __dest,
-            __is_pathable_char_array_const_i8_ptr_const_i8_ptr_i8_1::__range_begin(__s),
+            __s,
             __is_pathable_char_array_const_i8_ptr_const_i8_ptr_i8_1::__range_end(__s),
         );
     }
@@ -204,9 +180,9 @@ impl path {
     }
 
     #[inline]
-    pub unsafe fn ctor_i8_ptr_void(this: *mut Self, __src: *const *mut i8, p2: path_format) {
+    pub unsafe fn ctor_i8_ptr_void(this: *mut Self, __src: *mut i8, p2: path_format) {
         string::ctor(&raw mut (*this).__pn_);
-        _PathCVT_i8::__append_source_i8_ptr(&raw mut (*this).__pn_, *__src);
+        _PathCVT_i8::__append_source_i8_ptr(&raw mut (*this).__pn_, __src);
     }
 
     #[inline]
@@ -236,9 +212,9 @@ impl path {
     }
 
     #[inline]
-    pub unsafe fn ctor_const_i8_ptr_void(this: *mut Self, __src: *const *const i8, p2: path_format) {
+    pub unsafe fn ctor_const_i8_ptr_void(this: *mut Self, __src: *const i8, p2: path_format) {
         string::ctor(&raw mut (*this).__pn_);
-        _PathCVT_i8::__append_source_const_i8_ptr(&raw mut (*this).__pn_, *__src);
+        _PathCVT_i8::__append_source_const_i8_ptr(&raw mut (*this).__pn_, __src);
     }
 
     #[inline]

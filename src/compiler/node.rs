@@ -320,7 +320,7 @@ impl Node {
         let mut use_count: i32 = 0;
         let mut use_ = (*this).first_use_;
         while !use_.is_null() {
-            if Self::opcode(Node_Use::from(use_)) as i32 == IrOpcode::kBranch as i32 {
+            if Self::opcode(Node_Use::from(use_)) == IrOpcode::kBranch {
                 use_count = use_count.wrapping_add(1);
             }
             use_ = (*use_).next;

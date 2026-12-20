@@ -248,7 +248,7 @@ impl NamedEntriesDetector {
             while i < HeapEntry::children_count(heap_entry) {
                 'next: {
                     let edge = HeapEntry::child(heap_entry, i);
-                    if HeapGraphEdge::type_(edge) as i32 == HeapGraphEdge::kShortcut as i32 {
+                    if HeapGraphEdge::type_(edge) == HeapGraphEdge::kShortcut {
                         break 'next;
                     }
                     let child = HeapGraphEdge::to(edge);
@@ -417,7 +417,7 @@ pub unsafe fn GetProperty(
                 crate::include::v8_profiler::HeapGraphEdge::GetName(prop),
             );
             let _prop_name = rt::guard(&raw mut prop_name);
-            if crate::include::v8_profiler::HeapGraphEdge::GetType(prop) as i32 == type_ as i32
+            if crate::include::v8_profiler::HeapGraphEdge::GetType(prop) == type_
                 && strcmp(name, String__Utf8Value::op_deref(&raw mut prop_name)) == 0
             {
                 return crate::include::v8_profiler::HeapGraphEdge::GetToNode(prop);
@@ -491,8 +491,8 @@ pub unsafe fn FindEphemeronEdge(
     while i < count {
         'next: {
             let prop = HeapGraphNode::GetChild(table, i);
-            if crate::include::v8_profiler::HeapGraphEdge::GetType(prop) as i32
-                != crate::include::v8_profiler::HeapGraphEdge::kInternal as i32
+            if crate::include::v8_profiler::HeapGraphEdge::GetType(prop)
+                != crate::include::v8_profiler::HeapGraphEdge::kInternal
             {
                 break 'next;
             }
@@ -578,7 +578,7 @@ pub unsafe fn HasString(isolate: *mut Isolate, node: *const HeapGraphNode, conte
     while i < count {
         let prop = HeapGraphNode::GetChild(node, i);
         let dest_node = crate::include::v8_profiler::HeapGraphEdge::GetToNode(prop);
-        if HeapGraphNode::GetType(dest_node) as i32 == HeapGraphNode::kString as i32 {
+        if HeapGraphNode::GetType(dest_node) == HeapGraphNode::kString {
             let mut node_name = rt::room!(String__Utf8Value);
             String__Utf8Value::ctor(
                 &raw mut node_name,
@@ -1093,7 +1093,7 @@ pub unsafe fn TestHeapSnapshotCodeObjects() {
     while i < count {
         let prop = HeapGraphNode::GetChild(compiled_sfi, i);
         let node = crate::include::v8_profiler::HeapGraphEdge::GetToNode(prop);
-        if HeapGraphNode::GetType(node) as i32 == HeapGraphNode::kCode as i32
+        if HeapGraphNode::GetType(node) == HeapGraphNode::kCode
             && strcmp(c"system / ScopeInfo".as_ptr(), GetName_HeapGraphNode_ptr(node)) == 0
         {
             if HasString(LocalContext::isolate(&raw const env), node, c"x".as_ptr()) {
@@ -1108,7 +1108,7 @@ pub unsafe fn TestHeapSnapshotCodeObjects() {
     while i < count {
         let prop = HeapGraphNode::GetChild(lazy_sfi, i);
         let node = crate::include::v8_profiler::HeapGraphEdge::GetToNode(prop);
-        if HeapGraphNode::GetType(node) as i32 == HeapGraphNode::kCode as i32
+        if HeapGraphNode::GetType(node) == HeapGraphNode::kCode
             && strcmp(c"system / ScopeInfo".as_ptr(), GetName_HeapGraphNode_ptr(node)) == 0
         {
             if HasString(LocalContext::isolate(&raw const env), node, c"x".as_ptr()) {
@@ -3069,8 +3069,8 @@ pub unsafe fn TestHeapSnapshotAddressReuse() {
     while i < count {
         'next: {
             let prop = HeapGraphNode::GetChild(array_node, i);
-            if crate::include::v8_profiler::HeapGraphEdge::GetType(prop) as i32
-                != crate::include::v8_profiler::HeapGraphEdge::kElement as i32
+            if crate::include::v8_profiler::HeapGraphEdge::GetType(prop)
+                != crate::include::v8_profiler::HeapGraphEdge::kElement
             {
                 break 'next;
             }
@@ -4590,7 +4590,7 @@ pub unsafe fn GetNode(
     let count = HeapGraphNode::GetChildrenCount(parent);
     while i < count {
         let node = crate::include::v8_profiler::HeapGraphEdge::GetToNode(HeapGraphNode::GetChild(parent, i));
-        if HeapGraphNode::GetType(node) as i32 == type_ as i32 && strcmp(name, GetName_HeapGraphNode_ptr(node)) == 0 {
+        if HeapGraphNode::GetType(node) == type_ && strcmp(name, GetName_HeapGraphNode_ptr(node)) == 0 {
             return node;
         }
         i = i.wrapping_add(1);
@@ -6863,8 +6863,8 @@ pub unsafe fn HasWeakEdge(node: *const HeapGraphNode) -> bool {
     let mut i: i32 = 0;
     while i < HeapGraphNode::GetChildrenCount(node) {
         let handle_edge = HeapGraphNode::GetChild(node, i);
-        if crate::include::v8_profiler::HeapGraphEdge::GetType(handle_edge) as i32
-            == crate::include::v8_profiler::HeapGraphEdge::kWeak as i32
+        if crate::include::v8_profiler::HeapGraphEdge::GetType(handle_edge)
+            == crate::include::v8_profiler::HeapGraphEdge::kWeak
         {
             return true;
         }
@@ -8015,10 +8015,10 @@ pub unsafe fn TestWeakContainers() {
     for i in 0..count {
         let prop = HeapGraphNode::GetChild(dependent_code, i);
         rt::check!(
-            crate::include::v8_profiler::HeapGraphEdge::GetType(prop) as i32
-                == crate::include::v8_profiler::HeapGraphEdge::kInternal as i32
-                || crate::include::v8_profiler::HeapGraphEdge::GetType(prop) as i32
-                    == crate::include::v8_profiler::HeapGraphEdge::kWeak as i32,
+            crate::include::v8_profiler::HeapGraphEdge::GetType(prop)
+                == crate::include::v8_profiler::HeapGraphEdge::kInternal
+                || crate::include::v8_profiler::HeapGraphEdge::GetType(prop)
+                    == crate::include::v8_profiler::HeapGraphEdge::kWeak,
             V8_Fatal,
             c"prop->GetType() == v8::HeapGraphEdge::kInternal || prop->GetType() == v8::HeapGraphEdge::kWeak"
         );

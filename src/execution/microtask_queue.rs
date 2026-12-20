@@ -555,8 +555,10 @@ impl MicrotaskQueue {
             __Cr_vector_pair_fn_void_ptr_13e9a::end(microtasks_completed_callbacks),
             &raw const callback_with_data,
         );
-        let a_2 = __Cr_vector_pair_fn_void_ptr_13e9a::end(microtasks_completed_callbacks);
-        if !__Cr_op_eq___wrap_iter_pair_fn_void_ptr_ptr_ref___wrap_ite_43da8(pos, a_2) {
+        if !__Cr_op_eq___wrap_iter_pair_fn_void_ptr_ptr_ref___wrap_ite_43da8(
+            pos,
+            __Cr_vector_pair_fn_void_ptr_13e9a::end(microtasks_completed_callbacks),
+        ) {
             return;
         }
         __Cr_vector_pair_fn_void_ptr_13e9a::push_back(microtasks_completed_callbacks, &raw const callback_with_data);
@@ -588,8 +590,10 @@ impl MicrotaskQueue {
             __Cr_vector_pair_fn_void_ptr_13e9a::end(microtasks_completed_callbacks),
             &raw const callback_with_data,
         );
-        let a_2 = __Cr_vector_pair_fn_void_ptr_13e9a::end(microtasks_completed_callbacks);
-        if __Cr_op_eq___wrap_iter_pair_fn_void_ptr_ptr_ref___wrap_ite_43da8(pos, a_2) {
+        if __Cr_op_eq___wrap_iter_pair_fn_void_ptr_ptr_ref___wrap_ite_43da8(
+            pos,
+            __Cr_vector_pair_fn_void_ptr_13e9a::end(microtasks_completed_callbacks),
+        ) {
             return;
         }
         __Cr_vector_pair_fn_void_ptr_13e9a::erase(

@@ -90,7 +90,7 @@ impl NodeProperties {
                 if !Self::IsControlEdge(edge) {
                     break 'next;
                 }
-                if Node::opcode(edge.from()) as i32 == IrOpcode::kIfException as i32 {
+                if Node::opcode(edge.from()) == IrOpcode::kIfException {
                     if !out_exception.is_null() {
                         *out_exception = edge.from();
                     }
@@ -118,7 +118,7 @@ impl NodeProperties {
                 if !Self::IsControlEdge(edge) {
                     break 'next;
                 }
-                if Node::opcode(edge.from()) as i32 == IrOpcode::kIfSuccess as i32 {
+                if Node::opcode(edge.from()) == IrOpcode::kIfSuccess {
                     return edge.from();
                 }
             }
@@ -249,9 +249,9 @@ impl NodeProperties {
         while begin_1.op_ne(end_1) {
             let mut edge: Edge = begin_1.op_deref();
             if Self::IsControlEdge(edge) {
-                if Node::opcode(edge.from()) as i32 == IrOpcode::kIfSuccess as i32 {
+                if Node::opcode(edge.from()) == IrOpcode::kIfSuccess {
                     Edge::UpdateTo(&raw mut edge, success);
-                } else if Node::opcode(edge.from()) as i32 == IrOpcode::kIfException as i32 {
+                } else if Node::opcode(edge.from()) == IrOpcode::kIfException {
                     Edge::UpdateTo(&raw mut edge, exception);
                 } else {
                     Edge::UpdateTo(&raw mut edge, success);
@@ -274,10 +274,8 @@ impl NodeProperties {
     // static
     pub unsafe fn FindFrameStateBefore(node: *mut Node, unreachable_sentinel: *mut Node) -> *mut Node {
         let mut effect = Self::GetEffectInput(node, 0);
-        while Node::opcode(effect) as i32 != IrOpcode::kCheckpoint as i32 {
-            if Node::opcode(effect) as i32 == IrOpcode::kDead as i32
-                || Node::opcode(effect) as i32 == IrOpcode::kUnreachable as i32
-            {
+        while Node::opcode(effect) != IrOpcode::kCheckpoint {
+            if Node::opcode(effect) == IrOpcode::kDead || Node::opcode(effect) == IrOpcode::kUnreachable {
                 return unreachable_sentinel;
             }
             effect = Self::GetEffectInput(effect, 0);
@@ -293,9 +291,7 @@ impl NodeProperties {
         let end_1: Node_Uses_const_iterator = range_1.end();
         while begin_1.op_ne(end_1) {
             let use_: *mut Node = begin_1.op_deref();
-            if Node::opcode(use_) as i32 == IrOpcode::kProjection as i32
-                && ProjectionIndexOf(Node::op(use_)) == projection_index
-            {
+            if Node::opcode(use_) == IrOpcode::kProjection && ProjectionIndexOf(Node::op(use_)) == projection_index {
                 return use_;
             }
             Node_Uses_const_iterator::op_inc(&raw mut begin_1);
@@ -422,15 +418,11 @@ impl NodeProperties {
     // static
     pub unsafe fn IsSame(mut a: *mut Node, mut b: *mut Node) -> bool {
         loop {
-            if Node::opcode(a) as i32 == IrOpcode::kCheckHeapObject as i32
-                || Node::opcode(a) as i32 == IrOpcode::kTypeGuard as i32
-            {
+            if Node::opcode(a) == IrOpcode::kCheckHeapObject || Node::opcode(a) == IrOpcode::kTypeGuard {
                 a = Self::GetValueInput(a, 0);
                 continue;
             }
-            if Node::opcode(b) as i32 == IrOpcode::kCheckHeapObject as i32
-                || Node::opcode(b) as i32 == IrOpcode::kTypeGuard as i32
-            {
+            if Node::opcode(b) == IrOpcode::kCheckHeapObject || Node::opcode(b) == IrOpcode::kTypeGuard {
                 b = Self::GetValueInput(b, 0);
                 continue;
             }
@@ -579,7 +571,7 @@ impl NodeProperties {
                 }
                 IrOpcode::kEffectPhi => {
                     let control = Self::GetControlInput(effect.base.to_Node_ptr(), 0);
-                    if Node::opcode(control) as i32 != IrOpcode::kLoop as i32 {
+                    if Node::opcode(control) != IrOpcode::kLoop {
                         return Self::kNoMaps;
                     }
                     // Continue search for receiver map outside the loop. Since operations

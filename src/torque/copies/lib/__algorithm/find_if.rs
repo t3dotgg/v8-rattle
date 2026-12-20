@@ -46,13 +46,13 @@ pub unsafe fn __find_if_const_i8_ptr_ptr_7357(
     mut __first: *const *const i8,
     mut __last: *const *const i8,
     __pred: *mut __find_generic_const_i8_ptr_ptr_09ec_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *const *const i8 {
     __assume_valid_range_i8_ptr_ptr_ref_i8_ptr_ptr_ref(&raw mut __first, &raw mut __last);
     while __first != __last {
         if __Cr___invoke_Lambda_ref_i8_ptr_ref_Lambda_ref_i8_ptr_ref_88_7e239(
             __pred,
-            *__invoke___identity_ref_i8_ptr_ref(*__proj, __first),
+            *__invoke___identity_ref_i8_ptr_ref(__proj, __first),
         ) {
             break;
         }
@@ -66,13 +66,13 @@ pub unsafe fn __find_if_const_i8_ptr_ptr_b40b(
     mut __first: *const *const i8,
     mut __last: *const *const i8,
     __pred: *mut __find_generic_const_i8_ptr_ptr_62c5_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *const *const i8 {
     __assume_valid_range_i8_ptr_ptr_ref_i8_ptr_ptr_ref(&raw mut __first, &raw mut __last);
     while __first != __last {
         if __Cr___invoke_Lambda_ref_i8_ptr_ref_Lambda_ref_i8_ptr_ref_88_01107(
             __pred,
-            *__invoke___identity_ref_i8_ptr_ref(*__proj, __first),
+            *__invoke___identity_ref_i8_ptr_ref(__proj, __first),
         ) {
             break;
         }
@@ -86,13 +86,13 @@ pub unsafe fn __find_if_Type_ptr_ptr_3482(
     mut __first: *mut *const Type,
     mut __last: *mut *const Type,
     __pred: *mut __find_generic_Type_ptr_ptr_740c_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut *const Type {
     __assume_valid_range_Type_ptr_ptr_ref_2d21(&raw mut __first, &raw mut __last);
     while __first != __last {
         if __invoke_Lambda_ref_Type_ptr_ref(
             __pred,
-            *__Cr___invoke___identity_ref_Type_ptr_ref___identity_ref_Type_ptr_ref_88_6f6fd(*__proj, __first),
+            *__Cr___invoke___identity_ref_Type_ptr_ref___identity_ref_Type_ptr_ref_88_6f6fd(__proj, __first),
         ) {
             break;
         }
@@ -106,14 +106,14 @@ pub unsafe fn __find_if_733b(
     mut __first: __wrap_iter_const_i8_ptr,
     mut __last: __wrap_iter_const_i8_ptr,
     __pred: *mut ExpressionKey_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> __wrap_iter_const_i8_ptr {
     __assume_valid_range_53d1(&raw mut __first, &raw mut __last);
     while !op_eq___wrap_iter_const_i8_ptr_ref(__first, __last) {
         if __Cr___invoke_Lambda_ref_i8_ref_Lambda_ref_i8_ref_88_3e25d(
             __pred,
             *__Cr___invoke___identity_ref_i8_ref___identity_ref_i8_ref_88_23a7b(
-                *__proj,
+                __proj,
                 __first.__Cr_op_deref_const_9b876(),
             ),
         ) {
@@ -129,14 +129,14 @@ pub unsafe fn __find_if_345d(
     mut __first: __wrap_iter_const_i8_ptr,
     mut __last: __wrap_iter_const_i8_ptr,
     __pred: *mut ContainsUpperCase_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> __wrap_iter_const_i8_ptr {
     __assume_valid_range_53d1(&raw mut __first, &raw mut __last);
     while !op_eq___wrap_iter_const_i8_ptr_ref(__first, __last) {
         if __Cr___invoke_Lambda_ref_i8_ref_Lambda_ref_i8_ref_88_4467d(
             __pred,
             *__Cr___invoke___identity_ref_i8_ref___identity_ref_i8_ref_88_23a7b(
-                *__proj,
+                __proj,
                 __first.__Cr_op_deref_const_9b876(),
             ),
         ) != 0
@@ -153,13 +153,13 @@ pub unsafe fn __find_if_a270(
     mut __first: __wrap_iter_ExternMacro_ptr_ptr,
     mut __last: __wrap_iter_ExternMacro_ptr_ptr,
     __pred: *mut NameOverloads_Lambda_1469,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> __wrap_iter_ExternMacro_ptr_ptr {
     __assume_valid_range_4fb6(&raw mut __first, &raw mut __last);
     while !op_eq___wrap_iter_ExternMacro_ptr_ptr_ref(__first, __last) {
         if __Cr___invoke_Lambda_ref_ExternMacro_ptr_ref_Lambda_ref_ExternMacro_ptr_ref_88_e4812(
             __pred,
-            *__invoke___identity_ref_8643(*__proj, __first.op_deref()),
+            *__invoke___identity_ref_8643(__proj, __first.op_deref()),
         ) {
             break;
         }
@@ -193,14 +193,12 @@ pub unsafe fn __find_if_924c(
     mut __first: __wrap_iter_Block_ptr_ptr,
     mut __last: __wrap_iter_Block_ptr_ptr,
     __pred: *mut CfgAssembler_OptimizeCfg_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> __wrap_iter_Block_ptr_ptr {
     __assume_valid_range_8f08(&raw mut __first, &raw mut __last);
     while !op_eq___wrap_iter_Block_ptr_ptr_ref(__first, __last) {
-        if __invoke_Lambda_ref_Block_ptr_ref(
-            __pred,
-            *__invoke___identity_ref_Block_ptr_ref(*__proj, __first.op_deref()),
-        ) {
+        if __invoke_Lambda_ref_Block_ptr_ref(__pred, *__invoke___identity_ref_Block_ptr_ref(__proj, __first.op_deref()))
+        {
             break;
         }
         __wrap_iter_Block_ptr_ptr::op_inc(&raw mut __first);
@@ -214,5 +212,5 @@ pub unsafe fn find_if_da8a(
     __last: __wrap_iter_Block_ptr_ptr,
     __pred: *mut CfgAssembler_OptimizeCfg_Lambda,
 ) -> __wrap_iter_Block_ptr_ptr {
-    __find_if_924c(__first, __last, __pred, &mut rt::zeroed!(__identity))
+    __find_if_924c(__first, __last, __pred, rt::zeroed!(__identity))
 }

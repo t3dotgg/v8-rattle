@@ -349,7 +349,7 @@ impl Value {
 
 impl FundamentalValue {
     pub unsafe fn asBoolean(this: *const Self, output: *mut bool) -> bool {
-        if Value::type_(this as *const Value) as i32 != Value::TypeBoolean as i32 {
+        if Value::type_(this as *const Value) != Value::TypeBoolean {
             return false;
         }
         *output = *(*this).m_boolValue();
@@ -357,11 +357,11 @@ impl FundamentalValue {
     }
 
     pub unsafe fn asDouble(this: *const Self, output: *mut f64) -> bool {
-        if Value::type_(this as *const Value) as i32 == Value::TypeDouble as i32 {
+        if Value::type_(this as *const Value) == Value::TypeDouble {
             *output = (*this).m_doubleValue;
             return true;
         }
-        if Value::type_(this as *const Value) as i32 == Value::TypeInteger as i32 {
+        if Value::type_(this as *const Value) == Value::TypeInteger {
             *output = *(*this).m_integerValue() as f64;
             return true;
         }
@@ -369,7 +369,7 @@ impl FundamentalValue {
     }
 
     pub unsafe fn asInteger(this: *const Self, output: *mut i32) -> bool {
-        if Value::type_(this as *const Value) as i32 != Value::TypeInteger as i32 {
+        if Value::type_(this as *const Value) != Value::TypeInteger {
             return false;
         }
         *output = *(*this).m_integerValue();
@@ -853,7 +853,7 @@ impl ProtocolTypeTraits_unique_ptr_DictionaryValue {
         if !ProtocolTypeTraits_unique_ptr_Value::Deserialize(state, &raw mut res) {
             return false;
         }
-        if Value::type_(res.op_arrow()) as i32 != Value::TypeObject as i32 {
+        if Value::type_(res.op_arrow()) != Value::TypeObject {
             DeserializerState::RegisterError(state, error::BINDINGS_DICTIONARY_VALUE_EXPECTED);
             return false;
         }
@@ -1267,7 +1267,7 @@ impl DictionaryValue {
 
     #[inline]
     pub unsafe fn cast(value: *mut Value) -> *mut Self {
-        if value.is_null() || Value::type_(value) as i32 != Value::TypeObject as i32 {
+        if value.is_null() || Value::type_(value) != Value::TypeObject {
             return std::ptr::null_mut::<Self>();
         }
         value as *mut Self
@@ -1384,7 +1384,7 @@ impl ListValue {
 
     #[inline]
     pub unsafe fn cast(value: *mut Value) -> *mut Self {
-        if value.is_null() || Value::type_(value) as i32 != Value::TypeArray as i32 {
+        if value.is_null() || Value::type_(value) != Value::TypeArray {
             return std::ptr::null_mut::<Self>();
         }
         value as *mut Self

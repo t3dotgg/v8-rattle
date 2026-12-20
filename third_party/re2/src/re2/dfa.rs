@@ -336,7 +336,7 @@ impl DFA {
             };
         }
         let mut nmark: i32 = 0;
-        if (*this).kind_ as i32 == Prog::kLongestMatch as i32 {
+        if (*this).kind_ == Prog::kLongestMatch {
             nmark = Prog::size((*this).prog_);
         }
         // See DFA::AddToQueue() for why this is so.
@@ -562,7 +562,7 @@ impl DFA {
         'outer: while it != SparseSet::end(q as *mut SparseSet) {
             'next: {
                 let id = *it;
-                if sawmatch && ((*this).kind_ as i32 == Prog::kFirstMatch as i32 || DFA_Workq::is_mark(q, id)) {
+                if sawmatch && ((*this).kind_ == Prog::kFirstMatch || DFA_Workq::is_mark(q, id)) {
                     break 'outer;
                 }
                 if DFA_Workq::is_mark(q, id) {
@@ -583,10 +583,10 @@ impl DFA {
                     // the rest of the input is.  If it is the highest priority match
                     // being considered, return the special FullMatchState
                     // to indicate that it's all matches from here out.
-                    if (*this).kind_ as i32 != Prog::kManyMatch as i32
-                        && ((*this).kind_ as i32 != Prog::kFirstMatch as i32
+                    if (*this).kind_ != Prog::kManyMatch
+                        && ((*this).kind_ != Prog::kFirstMatch
                             || (it == SparseSet::begin(q as *mut SparseSet) && Prog_Inst::greedy(ip, (*this).prog_)))
-                        && ((*this).kind_ as i32 != Prog::kLongestMatch as i32 || !sawmark)
+                        && ((*this).kind_ != Prog::kLongestMatch || !sawmark)
                         && (flag & Self::kFlagMatch) != 0
                     {
                         if ExtraDebug {
@@ -604,10 +604,10 @@ impl DFA {
                         v_3
                     }) = *it;
                 }
-                if Prog_Inst::opcode(ip) as i32 == kInstEmptyWidth as i32 {
+                if Prog_Inst::opcode(ip) == kInstEmptyWidth {
                     needflags |= Prog_Inst::empty(ip);
                 }
-                if Prog_Inst::opcode(ip) as i32 == kInstMatch as i32 && !Prog::anchor_end((*this).prog_) {
+                if Prog_Inst::opcode(ip) == kInstMatch && !Prog::anchor_end((*this).prog_) {
                     sawmatch = true;
                 }
             }
@@ -636,7 +636,7 @@ impl DFA {
         // If we're in longest match mode, the state is a sequence of
         // unordered state sets separated by Marks.  Sort each set
         // to canonicalize, to reduce the number of distinct sets stored.
-        if (*this).kind_ as i32 == Prog::kLongestMatch as i32 {
+        if (*this).kind_ == Prog::kLongestMatch {
             let mut ip: *mut i32 = inst.data();
             let ep: *mut i32 = ip.offset(n as isize);
             while ip < ep {
@@ -654,7 +654,7 @@ impl DFA {
         // If we're in many match mode, canonicalize for similar reasons:
         // we have an unordered set of states (i.e. we don't have Marks)
         // and sorting will reduce the number of distinct sets stored.
-        if (*this).kind_ as i32 == Prog::kManyMatch as i32 {
+        if (*this).kind_ == Prog::kManyMatch {
             let mut ip: *mut i32 = inst.data();
             let ep: *mut i32 = ip.offset(n as isize);
             sort_i32_ptr(ip, ep);
@@ -670,7 +670,7 @@ impl DFA {
             while i != SparseSet::end(mq as *mut SparseSet) {
                 let id = *i;
                 let mut ip = Prog::inst((*this).prog_, id);
-                if Prog_Inst::opcode(ip) as i32 == kInstMatch as i32 {
+                if Prog_Inst::opcode(ip) == kInstMatch {
                     *inst.op_index({
                         let v_6 = n;
                         n = v_6.wrapping_add(1);
@@ -866,7 +866,7 @@ impl DFA {
                         // a leftmost-longest unanchored search, separate with a Mark so
                         // that future threads (which will start farther to the right in
                         // the input string) are lower priority than current threads.
-                        if Prog_Inst::opcode(ip) as i32 == kInstNop as i32
+                        if Prog_Inst::opcode(ip) == kInstNop
                             && DFA_Workq::maxmark(q) > 0
                             && id == Prog::start_unanchored((*this).prog_)
                             && id != Prog::start((*this).prog_)
@@ -986,12 +986,12 @@ impl DFA {
                     kInstMatch => 'switch: {
                         if Prog::anchor_end((*this).prog_)
                             && c != Self::kByteEndText as i32
-                            && (*this).kind_ as i32 != Prog::kManyMatch as i32
+                            && (*this).kind_ != Prog::kManyMatch
                         {
                             break 'switch;
                         }
                         *ismatch = true;
-                        if (*this).kind_ as i32 == Prog::kFirstMatch as i32 {
+                        if (*this).kind_ == Prog::kFirstMatch {
                             // Can stop processing work queue since we found a match.
                             return;
                         }
@@ -1162,7 +1162,7 @@ impl DFA {
         if isword {
             flag |= Self::kFlagLastWord;
         }
-        if ismatch && (*this).kind_ as i32 == Prog::kManyMatch as i32 {
+        if ismatch && (*this).kind_ == Prog::kManyMatch {
             ns = Self::WorkqToCachedState(this, (*this).q0_, (*this).q1_, flag);
         } else {
             ns = Self::WorkqToCachedState(this, (*this).q0_, std::ptr::null_mut::<DFA_Workq>(), flag);
@@ -1405,7 +1405,7 @@ impl DFA {
                         && !resetp.is_null()
                         && (rt::ptr_diff(p, resetp) as usize)
                             < 10usize.wrapping_mul(raw_hash_set_3b56::size(&raw const (*this).state_cache_.base))
-                        && (*this).kind_ as i32 != Prog::kManyMatch as i32
+                        && (*this).kind_ != Prog::kManyMatch
                     {
                         (*params).failed = true;
                         return false;
@@ -1672,7 +1672,7 @@ impl DFA {
                         && !resetp.is_null()
                         && (rt::ptr_diff(p, resetp) as usize)
                             < 10usize.wrapping_mul(raw_hash_set_3b56::size(&raw const (*this).state_cache_.base))
-                        && (*this).kind_ as i32 != Prog::kManyMatch as i32
+                        && (*this).kind_ != Prog::kManyMatch
                     {
                         (*params).failed = true;
                         return false;
@@ -1941,7 +1941,7 @@ impl DFA {
                         && !resetp.is_null()
                         && (rt::ptr_diff(p, resetp) as usize)
                             < 10usize.wrapping_mul(raw_hash_set_3b56::size(&raw const (*this).state_cache_.base))
-                        && (*this).kind_ as i32 != Prog::kManyMatch as i32
+                        && (*this).kind_ != Prog::kManyMatch
                     {
                         (*params).failed = true;
                         return false;
@@ -2212,7 +2212,7 @@ impl DFA {
                         && !resetp.is_null()
                         && (rt::ptr_diff(p, resetp) as usize)
                             < 10usize.wrapping_mul(raw_hash_set_3b56::size(&raw const (*this).state_cache_.base))
-                        && (*this).kind_ as i32 != Prog::kManyMatch as i32
+                        && (*this).kind_ != Prog::kManyMatch
                     {
                         (*params).failed = true;
                         return false;
@@ -2491,7 +2491,7 @@ impl DFA {
                         && !resetp.is_null()
                         && (rt::ptr_diff(p, resetp) as usize)
                             < 10usize.wrapping_mul(raw_hash_set_3b56::size(&raw const (*this).state_cache_.base))
-                        && (*this).kind_ as i32 != Prog::kManyMatch as i32
+                        && (*this).kind_ != Prog::kManyMatch
                     {
                         (*params).failed = true;
                         return false;
@@ -2768,7 +2768,7 @@ impl DFA {
                         && !resetp.is_null()
                         && (rt::ptr_diff(p, resetp) as usize)
                             < 10usize.wrapping_mul(raw_hash_set_3b56::size(&raw const (*this).state_cache_.base))
-                        && (*this).kind_ as i32 != Prog::kManyMatch as i32
+                        && (*this).kind_ != Prog::kManyMatch
                     {
                         (*params).failed = true;
                         return false;
@@ -3047,7 +3047,7 @@ impl DFA {
                         && !resetp.is_null()
                         && (rt::ptr_diff(p, resetp) as usize)
                             < 10usize.wrapping_mul(raw_hash_set_3b56::size(&raw const (*this).state_cache_.base))
-                        && (*this).kind_ as i32 != Prog::kManyMatch as i32
+                        && (*this).kind_ != Prog::kManyMatch
                     {
                         (*params).failed = true;
                         return false;
@@ -3328,7 +3328,7 @@ impl DFA {
                         && !resetp.is_null()
                         && (rt::ptr_diff(p, resetp) as usize)
                             < 10usize.wrapping_mul(raw_hash_set_3b56::size(&raw const (*this).state_cache_.base))
-                        && (*this).kind_ as i32 != Prog::kManyMatch as i32
+                        && (*this).kind_ != Prog::kManyMatch
                     {
                         (*params).failed = true;
                         return false;
@@ -3814,14 +3814,14 @@ impl Prog {
         // For a reverse DFA, all the memory goes to the
         // "longest match" DFA, because RE2 never does reverse
         // "first match" searches.
-        if kind as i32 == Self::kFirstMatch as i32 {
+        if kind == Self::kFirstMatch {
             absl_call_once_Lambda_Prog_ptr_once_flag_ref_Lambda_ref_Prog_ptr_ref_215_3cb50(
                 &raw mut (*this).dfa_first_once_,
                 &mut Prog_GetDFA_Lambda_1810 { _empty: 0 },
                 &mut { this },
             );
             (*this).dfa_first_
-        } else if kind as i32 == Self::kManyMatch as i32 {
+        } else if kind == Self::kManyMatch {
             absl_call_once_Lambda_Prog_ptr_once_flag_ref_Lambda_ref_Prog_ptr_ref_215_b7137(
                 &raw mut (*this).dfa_first_once_,
                 &mut Prog_GetDFA_Lambda_1815 { _empty: 0 },
@@ -3935,12 +3935,10 @@ impl Prog {
         }
         // Handle full match by running an anchored longest match
         // and then checking if it covers all of text.
-        let anchored: bool = anchor as i32 == Self::kAnchored as i32
-            || Self::anchor_start(this)
-            || kind as i32 == Self::kFullMatch as i32;
+        let anchored: bool = anchor == Self::kAnchored || Self::anchor_start(this) || kind == Self::kFullMatch;
         let mut endmatch: bool = false;
-        if kind as i32 != Self::kManyMatch as i32 {
-            if kind as i32 == Self::kFullMatch as i32 || Self::anchor_end(this) {
+        if kind != Self::kManyMatch {
+            if kind == Self::kFullMatch || Self::anchor_end(this) {
                 endmatch = true;
                 kind = Self::kLongestMatch;
             }
@@ -3949,7 +3947,7 @@ impl Prog {
         // then we can stop at the very first match we find, the so-called
         // "earliest match".
         let mut want_earliest_match: bool = false;
-        if kind as i32 == Self::kManyMatch as i32 {
+        if kind == Self::kManyMatch {
             // This is split out in order to avoid clobbering kind.
             if matches.is_null() {
                 want_earliest_match = true;

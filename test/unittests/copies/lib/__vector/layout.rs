@@ -55,10 +55,6 @@ use crate::src::copies::lib::__memory::allocator::{
     allocator_Tagged_Object, allocator_f32, allocator_i16, allocator_unique_ptr_CustomSpaceBase, allocator_vector_u16,
     allocator_vector_u8,
 };
-use crate::src::copies::lib::__memory::pointer_traits::{
-    __Cr___to_address_Value_Value_ptr_141_8056b, __to_address_i32, __to_address_string, __to_address_vector_u16,
-    __to_address_vector_u8,
-};
 use crate::src::copies::lib::__memory::unique_ptr::{
     unique_ptr_CachedData, unique_ptr_ConsumeCodeCacheTask, unique_ptr_u8_array,
 };
@@ -133,7 +129,6 @@ use crate::test_::common::copies::lib::__vector::layout::{
     __vector_layout_71b6, __vector_layout_9320, __vector_layout_const_void_ptr_6d95, __vector_layout_db6b,
 };
 use crate::test_::shared::copies::lib::__memory::allocator::allocator_vector_i32;
-use crate::test_::shared::copies::lib::__memory::pointer_traits::__to_address_vector_i32;
 use crate::test_::shared::copies::lib::__utility::pair::pair_string_usize;
 use crate::test_::shared::copies::lib::__vector::layout::{
     __vector_layout_HeapEntry_ptr_2de6, __vector_layout_vector_i32_allocator_vector_i32,
@@ -281,10 +276,6 @@ use crate::test_::unittests::copies::lib::__memory::allocator::{
     allocator_vector_LastEdgeAndCounter, allocator_vector_Module, allocator_vector_RecursionGroup,
     allocator_vector_SourceModuleSpec, allocator_vector_StmtSpec, allocator_vector_SubType,
     allocator_vector_SyntheticModuleKind, allocator_vector_ValType, allocator_vector_Value, allocator_vector_bool,
-};
-use crate::test_::unittests::copies::lib::__memory::pointer_traits::{
-    __to_address_IRObject, __to_address_Inst, __to_address_Local_String_, __to_address_Register,
-    __to_address_XMMRegister, __to_address_tuple_i32_i32_vector_u8_bool,
 };
 use crate::test_::unittests::copies::lib::__memory::shared_ptr::{
     __Cr_shared_ptr_TestInfo_012c5, __Cr_shared_ptr_TestInfo_01db1, __Cr_shared_ptr_TestInfo_03b8b,
@@ -16021,66 +16012,62 @@ impl __vector_layout_void_ptr_allocator_void_ptr {
 impl __vector_layout_Inst_allocator_Inst {
     // Returns a built-in pointer to the beginning of the buffer.
     #[inline]
-    pub unsafe fn __data(this: *mut Self) -> *mut Prog_Inst { __to_address_Inst((*this).__begin_) }
+    pub unsafe fn __data(this: *mut Self) -> *mut Prog_Inst { (*this).__begin_ }
 }
 
 impl __vector_layout_vector_i32_allocator_vector_i32 {
     #[inline]
-    pub unsafe fn __data(this: *mut Self) -> *mut vector_i32 { __to_address_vector_i32((*this).__begin_) }
+    pub unsafe fn __data(this: *mut Self) -> *mut vector_i32 { (*this).__begin_ }
 }
 
 impl __vector_layout_vector_u8_allocator_vector_u8 {
     #[inline]
-    pub unsafe fn __data(this: *mut Self) -> *mut vector_u8 { __to_address_vector_u8((*this).__begin_) }
+    pub unsafe fn __data(this: *mut Self) -> *mut vector_u8 { (*this).__begin_ }
 }
 
 impl __vector_layout_vector_u16_allocator_vector_u16 {
     #[inline]
-    pub unsafe fn __data(this: *mut Self) -> *mut __Cr_vector_u16_afb8d { __to_address_vector_u16((*this).__begin_) }
+    pub unsafe fn __data(this: *mut Self) -> *mut __Cr_vector_u16_afb8d { (*this).__begin_ }
 }
 
 impl __vector_layout_Local_String__b7a8 {
     #[inline]
-    pub unsafe fn __data(this: *mut Self) -> *mut Local_String_ { __to_address_Local_String_((*this).__begin_) }
+    pub unsafe fn __data(this: *mut Self) -> *mut Local_String_ { (*this).__begin_ }
 }
 
 impl __vector_layout_Register_allocator_Register {
     #[inline]
-    pub unsafe fn __data(this: *mut Self) -> *mut Register { __to_address_Register((*this).__begin_) }
+    pub unsafe fn __data(this: *mut Self) -> *mut Register { (*this).__begin_ }
 }
 
 impl __vector_layout_XMMRegister_82af {
     #[inline]
-    pub unsafe fn __data(this: *mut Self) -> *mut XMMRegister { __to_address_XMMRegister((*this).__begin_) }
+    pub unsafe fn __data(this: *mut Self) -> *mut XMMRegister { (*this).__begin_ }
 }
 
 impl __vector_layout_IRObject_allocator_IRObject {
     #[inline]
-    pub unsafe fn __data(this: *const Self) -> *const IRObject { __to_address_IRObject((*this).__begin_) }
+    pub unsafe fn __data(this: *const Self) -> *const IRObject { (*this).__begin_ }
 }
 
 impl __vector_layout_i32_allocator_i32 {
     #[inline]
-    pub unsafe fn __data_const(this: *const Self) -> *const i32 { __to_address_i32((*this).__begin_) }
+    pub unsafe fn __data_const(this: *const Self) -> *const i32 { (*this).__begin_ }
 }
 
 impl __vector_layout_string_allocator_string {
     #[inline]
-    pub unsafe fn __Cr___data_const_94993(this: *const Self) -> *const string { __to_address_string((*this).__begin_) }
+    pub unsafe fn __Cr___data_const_94993(this: *const Self) -> *const string { (*this).__begin_ }
 }
 
 impl __vector_layout_0a5a {
     #[inline]
-    pub unsafe fn __data(this: *const Self) -> *const tuple_i32_i32_vector_u8_bool {
-        __to_address_tuple_i32_i32_vector_u8_bool((*this).__begin_)
-    }
+    pub unsafe fn __data(this: *const Self) -> *const tuple_i32_i32_vector_u8_bool { (*this).__begin_ }
 }
 
 impl __vector_layout_Value_allocator_Value {
     #[inline]
-    pub unsafe fn __data(this: *const Self) -> *const DebugSideTable_Entry_Value {
-        __Cr___to_address_Value_Value_ptr_141_8056b((*this).__begin_)
-    }
+    pub unsafe fn __data(this: *const Self) -> *const DebugSideTable_Entry_Value { (*this).__begin_ }
 }
 
 impl __Cr___vector_layout_Value_allocator_Value_6e8a4 {

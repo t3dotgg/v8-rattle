@@ -318,7 +318,7 @@ pub unsafe fn base_CmpEQImpl_Type_Type_Type_Type_424_f9447(lhs: CTypeInfo_Type, 
 
 #[inline(always)]
 pub unsafe fn CmpEQImpl_SourceType_SourceType(lhs: CpuProfileNode_SourceType, rhs: CpuProfileNode_SourceType) -> bool {
-    lhs as i32 == rhs as i32
+    lhs == rhs
 }
 
 #[inline(always)]
@@ -332,12 +332,12 @@ pub unsafe fn CmpEQImpl_EmbedderStateTag_f2a4(lhs: EmbedderStateTag, rhs: Embedd
 
 #[inline(always)]
 pub unsafe fn base_CmpEQImpl_Type_Type_Type_Type_424_250f3(lhs: HeapGraphEdge_Type, rhs: HeapGraphEdge_Type) -> bool {
-    lhs as i32 == rhs as i32
+    lhs == rhs
 }
 
 #[inline(always)]
 pub unsafe fn base_CmpEQImpl_Type_Type_Type_Type_424_fb568(lhs: HeapGraphNode_Type, rhs: HeapGraphNode_Type) -> bool {
-    lhs as i32 == rhs as i32
+    lhs == rhs
 }
 
 #[inline(always)]
@@ -347,13 +347,13 @@ pub unsafe fn CmpEQImpl_LogEventStatus_LogEventStatus(lhs: LogEventStatus, rhs: 
 pub unsafe fn CmpEQImpl_218a(lhs: *mut MicrotaskQueue, rhs: *mut MicrotaskQueue) -> bool { lhs == rhs }
 
 #[inline(always)]
-pub unsafe fn CmpEQImpl_47eb(lhs: PromiseRejectEvent, rhs: PromiseRejectEvent) -> bool { lhs as i32 == rhs as i32 }
+pub unsafe fn CmpEQImpl_47eb(lhs: PromiseRejectEvent, rhs: PromiseRejectEvent) -> bool { lhs == rhs }
 
 #[inline(always)]
-pub unsafe fn CmpEQImpl_1ae4(lhs: PropertyAttribute, rhs: PropertyAttribute) -> bool { lhs as i32 == rhs as i32 }
+pub unsafe fn CmpEQImpl_1ae4(lhs: PropertyAttribute, rhs: PropertyAttribute) -> bool { lhs == rhs }
 
 #[inline(always)]
-pub unsafe fn CmpEQImpl_Flags_Flags(lhs: RegExp_Flags, rhs: RegExp_Flags) -> bool { lhs as i32 == rhs as i32 }
+pub unsafe fn CmpEQImpl_Flags_Flags(lhs: RegExp_Flags, rhs: RegExp_Flags) -> bool { lhs == rhs }
 
 #[inline(always)]
 pub unsafe fn CmpEQImpl_CodeEntry_ptr_CodeEntry_ptr(lhs: *mut CodeEntry, rhs: *mut CodeEntry) -> bool { lhs == rhs }
@@ -383,13 +383,13 @@ pub unsafe fn base_CmpEQImpl_Status_Status_Status_Status_424_c8957(
 }
 
 #[inline(always)]
-pub unsafe fn CmpEQImpl_Table_Table(lhs: StubCache_Table, rhs: StubCache_Table) -> bool { lhs as i32 == rhs as i32 }
+pub unsafe fn CmpEQImpl_Table_Table(lhs: StubCache_Table, rhs: StubCache_Table) -> bool { lhs == rhs }
 
 #[inline(always)]
 pub unsafe fn CmpEQImpl_void_ptr_mutrtcvoid(lhs: *mut rt::c_void, rhs: *mut rt::c_void) -> bool { lhs.is_null() }
 
 #[inline(always)]
-pub unsafe fn CmpNEImpl_46b7(lhs: InitializationState, rhs: InitializationState) -> bool { lhs as i32 != rhs as i32 }
+pub unsafe fn CmpNEImpl_46b7(lhs: InitializationState, rhs: InitializationState) -> bool { lhs != rhs }
 
 #[inline(always)]
 pub unsafe fn CmpNEImpl_1370(lhs: *const HeapSnapshot, rhs: *const HeapSnapshot) -> bool { lhs != rhs }
@@ -412,7 +412,7 @@ pub unsafe fn CmpNEImpl_Isolate_ptr_Isolate_ptr(lhs: *mut Isolate, rhs: *mut Iso
 
 #[inline(always)]
 pub unsafe fn CmpNEImpl_PromiseState_PromiseState(lhs: Promise_PromiseState, rhs: Promise_PromiseState) -> bool {
-    lhs as i32 != rhs as i32
+    lhs != rhs
 }
 
 #[inline(always)]

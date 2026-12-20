@@ -17,7 +17,6 @@ use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::FPBits_f
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::double_double::{exact_add_1_f64, exact_sub_1_f64};
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::fp_bitwise::{fp_and_f64, fp_xor_f64, scale_exp2_f64};
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::multiply_add::multiply_add;
-use crate::third_party::llvm_libc::src::src::__support::macros::optimization::expects_bool_condition_bool;
 use crate::third_party::llvm_libc::src::src::__support::math::exp_utils::{
     EXP2_MID, EXP_MASK, EXP_N_BITS, EXP_P_COEFFS, MLOG_2_EXP2_HI, MLOG_2_EXP2_MID, ROUND_BIAS, ROUND_MASK, ROUND_SHIFT,
 };
@@ -142,7 +141,7 @@ pub unsafe fn exp_pm_eval(x: f64, is_sinh: bool) -> f64 {
     // Ziv's rounding test in the current rounding mode:
     let upper: f64 = r_hi + lo_u;
     let lower: f64 = r_hi + lo_l;
-    if expects_bool_condition_bool(upper == lower) {
+    if upper == lower {
         return scale_exp2_f64(upper, hi_p.wrapping_sub(1));
     }
     exp_pm_accurate_128(x, is_sinh)

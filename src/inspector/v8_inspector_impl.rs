@@ -524,7 +524,7 @@ impl V8InspectorImpl {
 
     pub unsafe fn connectImpl(
         this: *mut Self,
-        mut contextGroupId: i32,
+        contextGroupId: i32,
         channel: *mut V8Inspector_ManagedChannel,
         state: StringView,
         client_trust_level: V8Inspector_ClientTrustLevel,
@@ -535,7 +535,7 @@ impl V8InspectorImpl {
         let sessionId: i32 = (*this).m_lastSessionId;
         let mut debuggerBarrier = shared_ptr_V8DebuggerBarrier::new();
         let _debuggerBarrier = rt::guard(&raw mut debuggerBarrier);
-        if pause_state as i32 == V8Inspector::kWaitingForDebugger as i32 {
+        if pause_state == V8Inspector::kWaitingForDebugger {
             let it = unordered_map_i32_weak_ptr_V8DebuggerBarrier::find(
                 &raw mut (*this).m_debuggerBarriers,
                 &raw const contextGroupId,
@@ -554,7 +554,7 @@ impl V8InspectorImpl {
             } else {
                 shared_ptr_V8DebuggerBarrier::op_assign(
                     &raw mut debuggerBarrier,
-                    &mut rt::scoped(make_shared_9805(&raw mut (*this).m_client, &raw mut contextGroupId)).0,
+                    &mut rt::scoped(make_shared_9805((*this).m_client, contextGroupId)).0,
                 );
                 unordered_map_i32_weak_ptr_V8DebuggerBarrier::insert(
                     &raw mut (*this).m_debuggerBarriers,

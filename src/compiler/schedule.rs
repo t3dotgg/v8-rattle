@@ -454,7 +454,7 @@ impl Schedule {
                 while node_pos < BasicBlock::NodeCount(block) {
                     'next: {
                         let node = BasicBlock::NodeAt(block, node_pos);
-                        if Node::opcode(node) as i32 == IrOpcode::kPhi as i32 {
+                        if Node::opcode(node) == IrOpcode::kPhi {
                             let first_input = Node::InputAt(node, 0);
                             let mut inputs_equal: bool = true;
                             for i in 1..predecessor_count {
@@ -486,7 +486,7 @@ impl Schedule {
         let mut i: usize = 0;
         while i < BasicBlock::NodeCount(from) {
             let node = BasicBlock::NodeAt(from, i);
-            if Node::opcode(node) as i32 == IrOpcode::kPhi as i32 {
+            if Node::opcode(node) == IrOpcode::kPhi {
                 BasicBlock::AddNode(to, node);
                 BasicBlock::RemoveNode(from, BasicBlock::begin(from).add(i));
                 *internal_ZoneVector_BasicBlock_ptr_6b328::op_index(
@@ -628,7 +628,7 @@ pub unsafe fn op_shl_Schedule_ref(os: *mut ostream, s: *const Schedule) -> *mut 
             op_shl_char_traits_i8_i8_ptr(os, c"\n".as_ptr());
         }
         let control = BasicBlock::control(block);
-        if control as i32 != BasicBlock::kNone as i32 {
+        if control != BasicBlock::kNone {
             op_shl_char_traits_i8_i8_ptr(os, c"  ".as_ptr());
             if !BasicBlock::control_input(block).is_null() {
                 crate::src::compiler::node::op_shl(os, BasicBlock::control_input(block));

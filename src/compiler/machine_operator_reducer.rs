@@ -851,7 +851,7 @@ impl MachineOperatorReducer {
             IrOpcode::kFloat32Sub => {
                 let mut m = rt::room!(Float32BinopMatcher);
                 Float32BinopMatcher::ctor(&raw mut m, node);
-                if (*this).signalling_nan_propagation_ as i32 == Self::kPropagateSignallingNan as i32
+                if (*this).signalling_nan_propagation_ == Self::kPropagateSignallingNan
                     && Float32Matcher::Is(Float32BinopMatcher::right(&raw const m), &0.0)
                     && copysign_f64_f32_0(
                         1.0,
@@ -878,15 +878,15 @@ impl MachineOperatorReducer {
                         ),
                     );
                 }
-                if (*this).signalling_nan_propagation_ as i32 == Self::kPropagateSignallingNan as i32
+                if (*this).signalling_nan_propagation_ == Self::kPropagateSignallingNan
                     && Float32Matcher::IsMinusZero(Float32BinopMatcher::left(&raw const m))
                 {
                     // -0.0 - round_down(-0.0 - R) => round_up(R)
                     if MachineOperatorBuilder::Float32RoundUp(Self::machine(this)).IsSupported()
                         && (*Float32BinopMatcher::right(&raw const m)).base.base.IsFloat32RoundDown()
                     {
-                        if Node::opcode((*Float32BinopMatcher::right(&raw const m)).base.base.InputAt(0)) as i32
-                            == IrOpcode::kFloat32Sub as i32
+                        if Node::opcode((*Float32BinopMatcher::right(&raw const m)).base.base.InputAt(0))
+                            == IrOpcode::kFloat32Sub
                         {
                             let mut mright0 = rt::room!(Float32BinopMatcher);
                             Float32BinopMatcher::ctor(
@@ -928,7 +928,7 @@ impl MachineOperatorReducer {
             IrOpcode::kFloat64Sub => {
                 let mut m = rt::room!(Float64BinopMatcher);
                 Float64BinopMatcher::ctor(&raw mut m, node);
-                if (*this).signalling_nan_propagation_ as i32 == Self::kPropagateSignallingNan as i32
+                if (*this).signalling_nan_propagation_ == Self::kPropagateSignallingNan
                     && Float64Matcher::IsZero(Float64BinopMatcher::right(&raw const m))
                 {
                     return AdvancedReducer::Replace((*Float64BinopMatcher::left(&raw const m)).base.base.node());
@@ -946,15 +946,15 @@ impl MachineOperatorReducer {
                             - Float64Matcher::ScalarValue(Float64BinopMatcher::right(&raw const m)),
                     );
                 }
-                if (*this).signalling_nan_propagation_ as i32 == Self::kPropagateSignallingNan as i32
+                if (*this).signalling_nan_propagation_ == Self::kPropagateSignallingNan
                     && Float64Matcher::IsMinusZero(Float64BinopMatcher::left(&raw const m))
                 {
                     // -0.0 - round_down(-0.0 - R) => round_up(R)
                     if MachineOperatorBuilder::Float64RoundUp(Self::machine(this)).IsSupported()
                         && (*Float64BinopMatcher::right(&raw const m)).base.base.IsFloat64RoundDown()
                     {
-                        if Node::opcode((*Float64BinopMatcher::right(&raw const m)).base.base.InputAt(0)) as i32
-                            == IrOpcode::kFloat64Sub as i32
+                        if Node::opcode((*Float64BinopMatcher::right(&raw const m)).base.base.InputAt(0))
+                            == IrOpcode::kFloat64Sub
                         {
                             let mut mright0 = rt::room!(Float64BinopMatcher);
                             Float64BinopMatcher::ctor(
@@ -979,7 +979,7 @@ impl MachineOperatorReducer {
             IrOpcode::kFloat64Mul => {
                 let mut m = rt::room!(Float64BinopMatcher);
                 Float64BinopMatcher::ctor(&raw mut m, node);
-                if (*this).signalling_nan_propagation_ as i32 == Self::kPropagateSignallingNan as i32
+                if (*this).signalling_nan_propagation_ == Self::kPropagateSignallingNan
                     && Float64Matcher::Is(Float64BinopMatcher::right(&raw const m), &1.0)
                 {
                     return AdvancedReducer::Replace((*Float64BinopMatcher::left(&raw const m)).base.base.node());
@@ -1009,7 +1009,7 @@ impl MachineOperatorReducer {
             IrOpcode::kFloat64Div => {
                 let mut m = rt::room!(Float64BinopMatcher);
                 Float64BinopMatcher::ctor(&raw mut m, node);
-                if (*this).signalling_nan_propagation_ as i32 == Self::kPropagateSignallingNan as i32
+                if (*this).signalling_nan_propagation_ == Self::kPropagateSignallingNan
                     && Float64Matcher::Is(Float64BinopMatcher::right(&raw const m), &1.0)
                 {
                     return AdvancedReducer::Replace((*Float64BinopMatcher::left(&raw const m)).base.base.node());
@@ -1030,7 +1030,7 @@ impl MachineOperatorReducer {
                         ),
                     );
                 }
-                if (*this).signalling_nan_propagation_ as i32 == Self::kPropagateSignallingNan as i32
+                if (*this).signalling_nan_propagation_ == Self::kPropagateSignallingNan
                     && Float64Matcher::Is(Float64BinopMatcher::right(&raw const m), &-1.0)
                 {
                     Node::RemoveInput(node, 1);
@@ -1234,7 +1234,7 @@ impl MachineOperatorReducer {
             IrOpcode::kChangeFloat32ToFloat64 => {
                 let mut m = Float32Matcher::new(Node::InputAt(node, 0));
                 if m.base.HasResolvedValue() {
-                    if (*this).signalling_nan_propagation_ as i32 == Self::kSilenceSignallingNan as i32
+                    if (*this).signalling_nan_propagation_ == Self::kSilenceSignallingNan
                         && isnan(*ValueMatcher_f32_30::ResolvedValue(&raw const m.base))
                     {
                         return Self::ReplaceFloat64(this, SilenceNaN_f32_30(m) as f64);
@@ -1319,14 +1319,14 @@ impl MachineOperatorReducer {
             IrOpcode::kTruncateFloat64ToFloat32 => {
                 let mut m = Float64Matcher::new(Node::InputAt(node, 0));
                 if ValueMatcher_Float64_31::HasResolvedValue(&raw const m.base) {
-                    if (*this).signalling_nan_propagation_ as i32 == Self::kSilenceSignallingNan as i32
+                    if (*this).signalling_nan_propagation_ == Self::kSilenceSignallingNan
                         && Float64Matcher::IsNaN(&raw const m)
                     {
                         return Self::ReplaceFloat32(this, DoubleToFloat32(SilenceNaN(m)));
                     }
                     return Self::ReplaceFloat32(this, DoubleToFloat32(Float64Matcher::ScalarValue(&raw const m)));
                 }
-                if (*this).signalling_nan_propagation_ as i32 == Self::kPropagateSignallingNan as i32
+                if (*this).signalling_nan_propagation_ == Self::kPropagateSignallingNan
                     && m.base.base.IsChangeFloat32ToFloat64()
                 {
                     return AdvancedReducer::Replace(Node::InputAt(m.base.base.node(), 0));
@@ -1419,7 +1419,7 @@ impl MachineOperatorReducer {
             IrOpcode::kLoad | IrOpcode::kTrappingLoad | IrOpcode::kLoadTrapOnNull => {
                 let input0 = Node::InputAt(node, 0);
                 let input1 = Node::InputAt(node, 1);
-                if Node::opcode(input0) as i32 == IrOpcode::kInt64Add as i32 {
+                if Node::opcode(input0) == IrOpcode::kInt64Add {
                     let mut m = rt::room!(Int64BinopMatcher);
                     Int64BinopMatcher::ctor(&raw mut m, input0);
                     if ValueMatcher_isize_28::HasResolvedValue(
@@ -1453,9 +1453,7 @@ impl MachineOperatorReducer {
         // where the new Load uses Int32 rather than the tagged representation.
         if m.base.base.IsBitcastTaggedToWordForTagAndSmiBits() && Node::UseCount(m.base.base.node()) == 1 {
             let input = Node::InputAt(m.base.base.node(), 0);
-            if Node::opcode(input) as i32 == IrOpcode::kLoad as i32
-                || Node::opcode(input) as i32 == IrOpcode::kLoadImmutable as i32
-            {
+            if Node::opcode(input) == IrOpcode::kLoad || Node::opcode(input) == IrOpcode::kLoadImmutable {
                 let load_rep = LoadRepresentationOf(Node::op(input));
                 if ElementSizeLog2Of(load_rep.representation()) == 2 {
                     // Ensure that the value output of the load is only ever used by the
@@ -1478,7 +1476,7 @@ impl MachineOperatorReducer {
                         Node::RemoveInput(m.base.base.node(), 0);
                         NodeProperties::ChangeOp(
                             input,
-                            if Node::opcode(input) as i32 == IrOpcode::kLoad as i32 {
+                            if Node::opcode(input) == IrOpcode::kLoad {
                                 MachineOperatorBuilder::Load(Self::machine(this), MachineType::Int32())
                             } else {
                                 MachineOperatorBuilder::LoadImmutable(Self::machine(this), MachineType::Int32())
@@ -2690,9 +2688,7 @@ impl MachineOperatorReducer {
         // ====>
         // Int32LessThan(a,Int32Constant(c))
         // -------------------------------------------------
-        if Node::opcode(node) as i32 == IrOpcode::kInt64LessThan as i32
-            || Node::opcode(node) as i32 == IrOpcode::kInt64LessThanOrEqual as i32
-        {
+        if Node::opcode(node) == IrOpcode::kInt64LessThan || Node::opcode(node) == IrOpcode::kInt64LessThanOrEqual {
             // Int64LessThan(Int32ToInt64(a), Int64Constant(c))
             if (*Int64BinopMatcher::left(&raw const m)).base.base.IsChangeInt32ToInt64()
                 && ValueMatcher_isize_28::HasResolvedValue(
@@ -2705,7 +2701,7 @@ impl MachineOperatorReducer {
                 // Int64Constant can be casted from an Int32Constant
                 if right_value == right_value as i32 as isize {
                     let mut new_op = std::ptr::null::<Operator>();
-                    if Node::opcode(node) as i32 == IrOpcode::kInt64LessThan as i32 {
+                    if Node::opcode(node) == IrOpcode::kInt64LessThan {
                         new_op = MachineOperatorBuilder::Int32LessThan(Self::machine(this));
                     } else {
                         new_op = MachineOperatorBuilder::Int32LessThanOrEqual(Self::machine(this));
@@ -2738,7 +2734,7 @@ impl MachineOperatorReducer {
                 // Int64Constant can be casted from an Int32Constant
                 if left_value == left_value as i32 as isize {
                     let mut new_op = std::ptr::null::<Operator>();
-                    if Node::opcode(node) as i32 == IrOpcode::kInt64LessThan as i32 {
+                    if Node::opcode(node) == IrOpcode::kInt64LessThan {
                         new_op = MachineOperatorBuilder::Int32LessThan(Self::machine(this));
                     } else {
                         new_op = MachineOperatorBuilder::Int32LessThanOrEqual(Self::machine(this));
@@ -2766,9 +2762,7 @@ impl MachineOperatorReducer {
         // ====>
         // Uint32LessThan(a,Uint32Constant(c))
         // -------------------------------------------------
-        if Node::opcode(node) as i32 == IrOpcode::kUint64LessThan as i32
-            || Node::opcode(node) as i32 == IrOpcode::kUint64LessThanOrEqual as i32
-        {
+        if Node::opcode(node) == IrOpcode::kUint64LessThan || Node::opcode(node) == IrOpcode::kUint64LessThanOrEqual {
             // Uint64LessThan(Uint32ToInt64(a), Uint32Constant(c))
             if (*Int64BinopMatcher::left(&raw const m)).base.base.IsChangeUint32ToUint64()
                 && ValueMatcher_isize_28::HasResolvedValue(
@@ -2781,7 +2775,7 @@ impl MachineOperatorReducer {
                 // Uint64Constant can be casted from an Uint32Constant
                 if right_value == right_value as u32 as usize {
                     let mut new_op = std::ptr::null::<Operator>();
-                    if Node::opcode(node) as i32 == IrOpcode::kUint64LessThan as i32 {
+                    if Node::opcode(node) == IrOpcode::kUint64LessThan {
                         new_op = MachineOperatorBuilder::Uint32LessThan(Self::machine(this));
                     } else {
                         new_op = MachineOperatorBuilder::Uint32LessThanOrEqual(Self::machine(this));
@@ -2809,7 +2803,7 @@ impl MachineOperatorReducer {
                 // Uint64Constant can be casted from an Uint32Constant
                 if left_value == left_value as u32 as usize {
                     let mut new_op = std::ptr::null::<Operator>();
-                    if Node::opcode(node) as i32 == IrOpcode::kUint64LessThan as i32 {
+                    if Node::opcode(node) == IrOpcode::kUint64LessThan {
                         new_op = MachineOperatorBuilder::Uint32LessThan(Self::machine(this));
                     } else {
                         new_op = MachineOperatorBuilder::Uint32LessThanOrEqual(Self::machine(this));
@@ -3161,14 +3155,13 @@ impl MachineOperatorReducer {
         if Int32Matcher::Is(Int32BinopMatcher::right(&raw const m), &1) {
             // (x + x) & 1 => 0
             let mut left: *mut Node = (*Int32BinopMatcher::left(&raw const m)).base.base.node();
-            while Node::opcode(left) as i32 == IrOpcode::kTruncateInt64ToInt32 as i32
-                || Node::opcode(left) as i32 == IrOpcode::kChangeInt32ToInt64 as i32
-                || Node::opcode(left) as i32 == IrOpcode::kChangeUint32ToUint64 as i32
+            while Node::opcode(left) == IrOpcode::kTruncateInt64ToInt32
+                || Node::opcode(left) == IrOpcode::kChangeInt32ToInt64
+                || Node::opcode(left) == IrOpcode::kChangeUint32ToUint64
             {
                 left = Node::InputAt(left, 0);
             }
-            if (Node::opcode(left) as i32 == IrOpcode::kInt32Add as i32
-                || Node::opcode(left) as i32 == IrOpcode::kInt64Add as i32)
+            if (Node::opcode(left) == IrOpcode::kInt32Add || Node::opcode(left) == IrOpcode::kInt64Add)
                 && Node::InputAt(left, 0) == Node::InputAt(left, 1)
             {
                 return Word32Adapter::ReplaceIntN(&raw mut a, 0);
@@ -3375,14 +3368,13 @@ impl MachineOperatorReducer {
         if Int64Matcher::Is(Int64BinopMatcher::right(&raw const m), &1) {
             // (x + x) & 1 => 0
             let mut left: *mut Node = (*Int64BinopMatcher::left(&raw const m)).base.base.node();
-            while Node::opcode(left) as i32 == IrOpcode::kTruncateInt64ToInt32 as i32
-                || Node::opcode(left) as i32 == IrOpcode::kChangeInt32ToInt64 as i32
-                || Node::opcode(left) as i32 == IrOpcode::kChangeUint32ToUint64 as i32
+            while Node::opcode(left) == IrOpcode::kTruncateInt64ToInt32
+                || Node::opcode(left) == IrOpcode::kChangeInt32ToInt64
+                || Node::opcode(left) == IrOpcode::kChangeUint32ToUint64
             {
                 left = Node::InputAt(left, 0);
             }
-            if (Node::opcode(left) as i32 == IrOpcode::kInt32Add as i32
-                || Node::opcode(left) as i32 == IrOpcode::kInt64Add as i32)
+            if (Node::opcode(left) == IrOpcode::kInt32Add || Node::opcode(left) == IrOpcode::kInt64Add)
                 && Node::InputAt(left, 0) == Node::InputAt(left, 1)
             {
                 return Word64Adapter::ReplaceIntN(&raw mut a, 0);
@@ -3674,7 +3666,7 @@ impl BitfieldCheck {
         // 2. Equality checks: `(val & mask) == expected`, where:
         //    - val may be truncated from 64 to 32 before masking (see
         //      ReduceWordEqualForConstantRhs)
-        if Node::opcode(node) as i32 == IrOpcode::kWord32Equal as i32 {
+        if Node::opcode(node) == IrOpcode::kWord32Equal {
             let mut eq = rt::room!(Uint32BinopMatcher);
             Uint32BinopMatcher::ctor(&raw mut eq, node);
             if (*Uint32BinopMatcher::left(&raw const eq)).base.base.IsWord32And() {
@@ -3712,7 +3704,7 @@ impl BitfieldCheck {
                     }
                 }
             }
-        } else if Node::opcode(node) as i32 == IrOpcode::kTruncateInt64ToInt32 as i32 {
+        } else if Node::opcode(node) == IrOpcode::kTruncateInt64ToInt32 {
             return Self::TryDetectShiftAndMaskOneBit_Word64Adapter(NodeProperties::GetValueInput(node, 0));
         } else {
             return Self::TryDetectShiftAndMaskOneBit_Word32Adapter(node);
@@ -3931,7 +3923,7 @@ impl MachineOperatorReducer {
             {
                 return Reducer::NoChange();
             }
-            if Node::opcode(node) as i32 == IrOpcode::kWord32Xor as i32
+            if Node::opcode(node) == IrOpcode::kWord32Xor
                 && (*ValueMatcher_i32_27::ResolvedValue(
                     Int32BinopMatcher::right(&raw const mshl) as *const ValueMatcher_i32_27
                 ) & 31)
@@ -3958,7 +3950,7 @@ impl MachineOperatorReducer {
             {
                 return Reducer::NoChange();
             }
-            if Node::opcode(node) as i32 == IrOpcode::kWord32Xor as i32 {
+            if Node::opcode(node) == IrOpcode::kWord32Xor {
                 return Reducer::NoChange();
             }
         }
@@ -4492,7 +4484,7 @@ pub unsafe fn IsZero(node: *mut Node) -> bool {
 // If |node| is of the form "x == 0", then return "x" (in order to remove the
 // "== 0" part).
 pub unsafe fn TryGetInvertedCondition(cond: *mut Node) -> optional_Node_ptr {
-    if Node::opcode(cond) as i32 == IrOpcode::kWord32Equal as i32 {
+    if Node::opcode(cond) == IrOpcode::kWord32Equal {
         let mut m = rt::room!(Int32BinopMatcher);
         Int32BinopMatcher::ctor(&raw mut m, cond);
         if IsZero((*Int32BinopMatcher::right(&raw const m)).base.base.node()) {
@@ -4563,18 +4555,18 @@ pub unsafe fn TrySimplifyCompareZero(mut cond: *mut Node) -> optional_Simplified
 // jnz 0x7f56c017be2e
 // ------------------------
 pub unsafe fn TrySimplifyCompareForTestBit(cond: *mut Node) -> *mut Node {
-    if Node::opcode(cond) as i32 != IrOpcode::kWord32Equal as i32 {
+    if Node::opcode(cond) != IrOpcode::kWord32Equal {
         return std::ptr::null_mut::<Node>();
     }
     let word_equal_left = Node::InputAt(cond, 0);
     let word_equal_right = Node::InputAt(cond, 1);
-    if Node::opcode(word_equal_left) as i32 != IrOpcode::kWord32And as i32
-        || Node::opcode(word_equal_right) as i32 != IrOpcode::kInt32Constant as i32
+    if Node::opcode(word_equal_left) != IrOpcode::kWord32And
+        || Node::opcode(word_equal_right) != IrOpcode::kInt32Constant
     {
         return std::ptr::null_mut::<Node>();
     }
     let word_and_right = Node::InputAt(word_equal_left, 1);
-    if Node::opcode(word_and_right) as i32 != IrOpcode::kInt32Constant as i32 {
+    if Node::opcode(word_and_right) != IrOpcode::kInt32Constant {
         return std::ptr::null_mut::<Node>();
     }
     let a = *OpParameter_i32(Node::op(word_and_right));

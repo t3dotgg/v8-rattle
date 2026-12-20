@@ -20,7 +20,6 @@ use crate::third_party::llvm_libc::src::src::__support::big_int::{
 };
 use crate::third_party::llvm_libc::src::src::__support::frac128::Frac128;
 use crate::third_party::llvm_libc::src::src::__support::frac64::Frac64;
-use crate::third_party::llvm_libc::src::src::__support::macros::optimization::expects_bool_condition_bool;
 use crate::third_party::llvm_libc::src::src::__support::math::exp2_accurate_128::{EXP2_MID_FRAC128, LOG2_E_192};
 use crate::third_party::llvm_libc::src::src::__support::sign::Sign;
 
@@ -83,7 +82,7 @@ pub unsafe fn sinh_small_accurate_128(x: f64) -> f64 {
     // Add |x| and |x|^3 * P(x^2), normalizing on carry out:
     let mut x_m = m_x_frac.base;
     let mut exp_res: i32 = exp_x.wrapping_sub(127);
-    if expects_bool_condition_bool(BigInt_128_0::add_overflow(&raw mut x_m, &raw const y_m.base) != 0) {
+    if BigInt_128_0::add_overflow(&raw mut x_m, &raw const y_m.base) != 0 {
         {
             let mut t_3 = rt::room!(BigInt_128_0);
             x_m = op_or(
@@ -153,7 +152,7 @@ pub unsafe fn exp_pm_accurate_128(x: f64, is_sinh: bool) -> f64 {
     let mut k_p: i32 = 0;
     let mut u_is_neg: bool = false;
     let mut v = rt::room!(Frac128);
-    if expects_bool_condition_bool(exp_x >= -6) {
+    if exp_x >= -6 {
         // Since p.val[3] has lsb = 2^(exp_x - 62), the 2^-5 bit of |z| is at bit
         // shr = 57 - exp_x (in [48, 63]) of p.val[3]:
         let shr: i32 = 57i32.wrapping_sub(exp_x);
@@ -200,7 +199,7 @@ pub unsafe fn exp_pm_accurate_128(x: f64, is_sinh: bool) -> f64 {
     let shift_m = hi_p.wrapping_sub(hi_m).wrapping_add(1) as u32;
     let mut m_m = rt::room!(Frac128);
     Frac128::ctor(&raw mut m_m, 0);
-    if expects_bool_condition_bool(shift_m < 128) {
+    if shift_m < 128 {
         m_m = (*(EXP2_MID_FRAC128.p() as *const Frac128).offset(idx_m as isize)).op_shr(shift_m as usize);
     }
     // Split 2^(+/- u) = cosh(u * log(2)) +/- sinh(u * log(2)):

@@ -8,14 +8,12 @@
 //
 // From third_party/llvm-libc/src/src/__support/math/atan2.h
 
-use crate::third_party::llvm_libc::src::src::__support::FPUtil::FEnvImpl::raise_except_if_required;
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::{FPBits_f64, FPLayout_2, FPRepSem_2_FPBits_f64};
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::double_double::{
     add_1_f64, div_f64, exact_add_1_f64, exact_mult_f64_27,
 };
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::multiply_add::multiply_add;
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::x86_64::nearest_integer::nearest_integer;
-use crate::third_party::llvm_libc::src::src::__support::macros::optimization::expects_bool_condition_bool;
 use crate::third_party::llvm_libc::src::src::__support::math::atan_utils::{ATAN_I, atan_eval};
 use crate::third_party::llvm_libc::src::src::__support::number_pair::NumberPair_f64;
 use crate::third_party::llvm_libc::src::src::__support::sign::Sign;
@@ -41,11 +39,9 @@ pub unsafe fn atan2(y: f64, x: f64) -> f64 {
     let mut den = FPBits_f64::get_val(&FPBits_f64::new_usize_0(max_abs));
     // Check for exceptional cases, whether inputs are 0, inf, nan, or close to
     // overflow, or close to underflow.
-    if expects_bool_condition_bool(max_exp > 0x7ff - 128 || min_exp < 128) {
+    if max_exp > 0x7ff - 128 || min_exp < 128 {
         if x_bits.base.base.is_nan() || y_bits.base.base.is_nan() {
-            if x_bits.base.base.is_signaling_nan() || y_bits.base.base.is_signaling_nan() {
-                raise_except_if_required(1);
-            }
+            if x_bits.base.base.is_signaling_nan() || y_bits.base.base.is_signaling_nan() {}
             return FPBits_f64::get_val(&FPRepSem_2_FPBits_f64::quiet_nan(Sign::POS, 0));
         }
         let x_except = if x == 0.0 {
@@ -107,7 +103,7 @@ pub unsafe fn atan2(y: f64, x: f64) -> f64 {
     let exp_diff: u32 = max_exp.wrapping_sub(min_exp);
     // We have the following bound for normalized n and d:
     //   2^(-exp_diff - 1) < n/d < 2^(-exp_diff + 1).
-    if expects_bool_condition_bool(exp_diff > 54) {
+    if exp_diff > 54 {
         return multiply_add(final_sign, const_term.hi, final_sign * (const_term.lo + num / den));
     }
     let mut k = nearest_integer(64.0 * num / den);

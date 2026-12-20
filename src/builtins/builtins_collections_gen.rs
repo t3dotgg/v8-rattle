@@ -253,7 +253,7 @@ impl BaseCollectionsAssembler {
             var_exception,
         );
         let _handler = rt::guard(&raw mut handler);
-        if variant as i32 == Self::kMap as i32 || variant as i32 == Self::kWeakMap as i32 {
+        if variant == Self::kMap || variant == Self::kWeakMap {
             let pair: TorqueStructKeyValuePair = if !if_may_have_side_effects.is_null() {
                 TorqueGeneratedExportedMacrosAssembler::LoadKeyValuePairNoSideEffects(
                     &raw mut (*this).base.base_TorqueGeneratedExportedMacrosAssembler,
@@ -352,7 +352,7 @@ impl BaseCollectionsAssembler {
             &raw mut if_fast_js_array,
             goto_hint::kNone,
         );
-        if variant as i32 == Self::kSet as i32 {
+        if variant == Self::kSet {
             ((**(this as *const *const BaseCollectionsAssembler_vtable)).GetEntriesIfFastCollectionOrIterable)(
                 this,
                 variant,
@@ -375,7 +375,7 @@ impl BaseCollectionsAssembler {
             &raw mut var_mode,
             CodeAssembler::Int32Constant(&raw mut (*this).base.base_CodeAssembler, kFastJSArray as i32),
         );
-        if variant as i32 == Self::kWeakSet as i32 || variant as i32 == Self::kWeakMap as i32 {
+        if variant == Self::kWeakSet || variant == Self::kWeakMap {
             TypedCodeAssemblerVariable_IntPtrT::op_assign(
                 &raw mut var_at_least_space_for,
                 CodeStubAssembler::PositiveSmiUntag(
@@ -457,7 +457,7 @@ impl BaseCollectionsAssembler {
             Self::GetTableOffset(this, variant),
             TNode_Object::new_HeapObject(table),
         );
-        if variant as i32 == Self::kSet as i32 {
+        if variant == Self::kSet {
             CodeAssembler::GotoIf(
                 &raw mut (*this).base.base_CodeAssembler,
                 TNode_IntegralT::new_BoolT(CodeAssembler::Word32Equal_TNode_Word32T(
@@ -532,7 +532,7 @@ impl BaseCollectionsAssembler {
                 );
             }
             CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut exit);
-            if variant as i32 == Self::kMap as i32 || variant as i32 == Self::kWeakMap as i32 {
+            if variant == Self::kMap || variant == Self::kWeakMap {
                 CodeStubAssembler::Bind(&raw mut (*this).base, &raw mut if_may_have_side_effects);
                 TypedCodeAssemblerVariable_Int32T::op_assign(
                     &raw mut var_mode,
@@ -567,7 +567,7 @@ impl BaseCollectionsAssembler {
             );
             CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut if_exception);
         }
-        if variant as i32 == Self::kSet as i32 {
+        if variant == Self::kSet {
             CodeStubAssembler::Bind(&raw mut (*this).base, &raw mut from_fast_collection);
             ((**(this as *const *const BaseCollectionsAssembler_vtable)).AddConstructorEntriesFromFastCollection)(
                 this,
@@ -722,7 +722,7 @@ impl BaseCollectionsAssembler {
         CodeStubAssembler::Bind(&raw mut (*this).base, &raw mut if_doubles);
         // A Map constructor requires entries to be arrays (ex. [key, value]),
         // so a FixedDoubleArray can never succeed.
-        if variant as i32 == Self::kMap as i32 || variant as i32 == Self::kWeakMap as i32 {
+        if variant == Self::kMap || variant == Self::kWeakMap {
             let element = Self::LoadAndNormalizeFixedDoubleArrayElement(
                 this,
                 TNode_HeapObject::new_FixedArrayBase(elements),
@@ -1195,8 +1195,8 @@ impl BaseCollectionsAssembler {
         context: TNode_Context,
         collection: TNode_JSAny,
     ) -> TNode_Object {
-        let add_func_name = Handle_String_::new_InternalizedString(
-            if variant as i32 == Self::kMap as i32 || variant as i32 == Self::kWeakMap as i32 {
+        let add_func_name =
+            Handle_String_::new_InternalizedString(if variant == Self::kMap || variant == Self::kWeakMap {
                 FactoryBase_Factory::set_string(Isolate::factory(CodeAssembler::isolate(
                     &raw const (*this).base.base_CodeAssembler,
                 )) as *mut FactoryBase_Factory)
@@ -1204,8 +1204,7 @@ impl BaseCollectionsAssembler {
                 FactoryBase_Factory::add_string(Isolate::factory(CodeAssembler::isolate(
                     &raw const (*this).base.base_CodeAssembler,
                 )) as *mut FactoryBase_Factory)
-            },
-        );
+            });
         let add_func = TNode_Object::new_JSAny(CodeStubAssembler::GetProperty(
             &raw mut (*this).base,
             context,
@@ -2210,7 +2209,7 @@ impl CollectionsBuiltinsAssembler {
         collection: TNode_HeapObject,
         source_table: TNode_HeapObject,
     ) {
-        if variant as i32 == BaseCollectionsAssembler::kSet as i32 {
+        if variant == BaseCollectionsAssembler::kSet {
             Self::AddConstructorEntriesFromSet(
                 this,
                 CodeAssembler_CheckedNode_HeapObject_1::to_TNode_JSSet_JSSet(&mut CodeAssembler::Cast_HeapObject(
@@ -2342,7 +2341,7 @@ impl CollectionsBuiltinsAssembler {
         variant: BaseCollectionsAssembler_Variant,
         at_least_space_for: TNode_IntPtrT,
     ) -> TNode_HeapObject {
-        if variant as i32 == BaseCollectionsAssembler::kMap as i32 {
+        if variant == BaseCollectionsAssembler::kMap {
             TNode_HeapObject::new_OrderedHashMap(CodeStubAssembler::AllocateOrderedHashMap(&raw mut (*this).base.base))
         } else {
             let capacity = CodeStubAssembler::HashTableComputeCapacity(&raw mut (*this).base.base, at_least_space_for);

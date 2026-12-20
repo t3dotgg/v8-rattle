@@ -988,7 +988,7 @@ impl CppHeap {
 
     pub unsafe fn ctor(
         this: *mut Self,
-        mut platform: *mut Platform,
+        platform: *mut Platform,
         custom_spaces: *const vector_unique_ptr_CustomSpaceBase,
         marking_support: Heap_MarkingType,
         sweeping_support: Heap_SweepingType,
@@ -1001,7 +1001,7 @@ impl CppHeap {
         (*this).base_GarbageCollector.vptr = &raw const CppHeap_VTABLE.0.3.slots as *const rt::Table;
         HeapBase::ctor(
             this as *mut HeapBase,
-            shared_ptr_Platform::new_CppgcPlatformAdapter_0(&mut rt::scoped(make_shared_804c(&raw mut platform)).0),
+            shared_ptr_Platform::new_CppgcPlatformAdapter_0(&mut rt::scoped(make_shared_804c(platform)).0),
             custom_spaces,
             heap_stack_support::kSupportsConservativeStackScan,
             marking_support,
@@ -1287,7 +1287,7 @@ impl CppHeap {
         (*this).heap_ = crate::src::execution::isolate::Isolate::heap(isolate);
         shared_ptr_bool::op_assign(
             &raw mut (*this).isolate_alive_token_,
-            &mut rt::scoped(make_shared_bool_bool_0(&mut true)).0,
+            &mut rt::scoped(make_shared_bool_bool_0(true)).0,
         );
         Stack::SetScanSimulatorCallback(
             (*this).base_HeapBase.stack_.op_arrow(),

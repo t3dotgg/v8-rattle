@@ -44,7 +44,7 @@ pub unsafe fn DoubleToAscii(
         *point = 1;
         return;
     }
-    if mode as i32 == DTOA_PRECISION as i32 && requested_digits == 0 {
+    if mode == DTOA_PRECISION && requested_digits == 0 {
         *buffer.op_index(0) = 0;
         *length = 0;
         return;

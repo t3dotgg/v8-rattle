@@ -59,7 +59,6 @@ impl string {
             if cap.wrapping_sub(sz) < n {
                 Self::__grow_by_without_replace(this, cap, sz.wrapping_add(n).wrapping_sub(cap), sz, sz, 0, 0);
             }
-            Self::__annotate_increase(this, n);
             let end = Self::__copy_non_overlapping_range_ba2e(__first, __last, Self::__data(this).add(sz));
             char_traits_i8::__Cr_assign_i8_ref_i8_ref_875d9(end, 0);
             Self::__set_size(this, sz.wrapping_add(n));
@@ -83,8 +82,7 @@ impl wstring {
 impl string {
     #[inline]
     pub unsafe fn erase(this: *mut Self, __pos: __wrap_iter_const_i8_ptr) -> __wrap_iter_i8_ptr {
-        let a_2 = Self::end(this);
-        rt::check!(!op_eq_i8_ptr(__pos, a_2), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"string:3302: libc++ Hardening assertion __pos != end() failed: string::erase(iterator) called with a non-dereferenceable iterator\n".as_ptr()));
+        rt::check!(!op_eq_i8_ptr(__pos, Self::end(this)), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"string:3302: libc++ Hardening assertion __pos != end() failed: string::erase(iterator) called with a non-dereferenceable iterator\n".as_ptr()));
         let b = Self::begin(this);
         let r = op_sub_i8_ptr___wrap_iter_const_i8_ptr_ref(__pos, b) as usize;
         Self::erase_usize(this, r, 1);

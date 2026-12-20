@@ -10,9 +10,6 @@
 
 use crate::third_party::llvm_libc::src::src::__support::CPP::array::array_usize_2;
 use crate::third_party::llvm_libc::src::src::__support::CPP::bit::bit_cast_isize_f64;
-use crate::third_party::llvm_libc::src::src::__support::FPUtil::FEnvImpl::{
-    raise_except_if_required, set_errno_if_required,
-};
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::{
     FPBits_f64, FPLayout_2, FPRepSem_2_FPBits_f64, FPStorage_2,
 };
@@ -23,7 +20,6 @@ use crate::third_party::llvm_libc::src::src::__support::FPUtil::dyadic_float::{
 };
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::multiply_add::multiply_add;
 use crate::third_party::llvm_libc::src::src::__support::big_int::BigInt_128_0;
-use crate::third_party::llvm_libc::src::src::__support::macros::optimization::expects_bool_condition_bool;
 use crate::third_party::llvm_libc::src::src::__support::math::common_constants::{LOG_2_HI, LOG_2_LO};
 use crate::third_party::llvm_libc::src::src::__support::number_pair::NumberPair_f64;
 use crate::third_party::llvm_libc::src::src::__support::sign::Sign;
@@ -2966,29 +2962,23 @@ pub unsafe fn log1p(x: f64) -> f64 {
     let x_exp: u16 = xbits.base.get_biased_exponent();
     if x_exp as i32 >= EXP_BIAS {
         // |x| >= 1
-        if expects_bool_condition_bool(x_u >= 0x4650_0000_0000_0000) {
+        if x_u >= 0x4650_0000_0000_0000 {
             // x >= 2^102 or x is negative, inf, or NaN
-            if expects_bool_condition_bool(x_u > FPRepSem_2_FPBits_f64::max_normal(Sign::POS).base.uintval()) {
+            if x_u > FPRepSem_2_FPBits_f64::max_normal(Sign::POS).base.uintval() {
                 // x <= -1.0 or x is Inf or NaN
                 if x_u == 0xbff0_0000_0000_0000 {
                     // x = -1.0
-                    set_errno_if_required(34);
-                    raise_except_if_required(4);
                     return FPBits_f64::get_val(&FPRepSem_2_FPBits_f64::inf(Sign::NEG));
                 }
                 if xbits.base.is_neg() && !xbits.base.base.is_nan() {
                     // x < -1.0
-                    set_errno_if_required(33);
-                    raise_except_if_required(1);
                     return FPBits_f64::get_val(&FPRepSem_2_FPBits_f64::quiet_nan(Sign::POS, 0));
                 }
                 // x is +Inf or NaN
                 if xbits.base.base.is_inf() && xbits.base.is_pos() {
                     return x;
                 }
-                if xbits.base.base.is_signaling_nan() {
-                    raise_except_if_required(1);
-                }
+                if xbits.base.base.is_signaling_nan() {}
                 return FPBits_f64::get_val(&FPRepSem_2_FPBits_f64::quiet_nan(Sign::POS, 0));
             }
             x_dd.hi = x;
@@ -2997,9 +2987,7 @@ pub unsafe fn log1p(x: f64) -> f64 {
         }
     } else {
         // |x| < 1
-        if expects_bool_condition_bool(
-            (xbits.base.get_biased_exponent() as i32) < EXP_BIAS.wrapping_sub(FRACTION_LEN).wrapping_sub(1),
-        ) {
+        if (xbits.base.get_biased_exponent() as i32) < EXP_BIAS.wrapping_sub(FRACTION_LEN).wrapping_sub(1) {
             // Quick return when |x| < 2^-53.
             // Since log(1 + x) = x - x^2/2 + x^3/3 - ...,
             // for |x| < 2^-53,

@@ -252,10 +252,7 @@ pub unsafe fn CountIf_vector_TestInfo_ptr_fn(
     // Solaris has a non-standard signature.
     let mut count: i32 = 0;
     let mut it = vector_TestInfo_ptr::begin_const(c);
-    while !{
-        let a_2 = vector_TestInfo_ptr::end_const(c);
-        op_eq___wrap_iter_const_TestInfo_ptr_ptr_ref(it, a_2)
-    } {
+    while !op_eq___wrap_iter_const_TestInfo_ptr_ptr_ref(it, vector_TestInfo_ptr::end_const(c)) {
         if rt::known(predicate)(*it.op_deref()) {
             count = count.wrapping_add(1);
         }
@@ -273,10 +270,7 @@ pub unsafe fn CountIf_vector_TestPartResult_fn(
     // Solaris has a non-standard signature.
     let mut count: i32 = 0;
     let mut it = vector_TestPartResult::begin(c);
-    while !{
-        let a_2 = vector_TestPartResult::end_const(c);
-        op_eq___wrap_iter_const_TestPartResult_ptr_ref(it, a_2)
-    } {
+    while !op_eq___wrap_iter_const_TestPartResult_ptr_ref(it, vector_TestPartResult::end_const(c)) {
         if rt::known(predicate)(it.op_deref()) {
             count = count.wrapping_add(1);
         }
@@ -294,10 +288,7 @@ pub unsafe fn CountIf_vector_TestSuite_ptr_fn(
     // Solaris has a non-standard signature.
     let mut count: i32 = 0;
     let mut it = vector_TestSuite_ptr::begin_const(c);
-    while !{
-        let a_2 = vector_TestSuite_ptr::end_const(c);
-        op_eq___wrap_iter_const_TestSuite_ptr_ptr_ref(it, a_2)
-    } {
+    while !op_eq___wrap_iter_const_TestSuite_ptr_ptr_ref(it, vector_TestSuite_ptr::end_const(c)) {
         if rt::known(predicate)(*it.op_deref()) {
             count = count.wrapping_add(1);
         }

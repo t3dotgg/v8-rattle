@@ -1088,8 +1088,8 @@ impl RangeProcessor {
         Self::UnionUpdateInt32(
             this,
             &raw mut (*node).base.base.base.base,
-            if BuiltinStringPrototypeCharCodeOrCodePointAt::mode(node) as i32
-                == BuiltinStringPrototypeCharCodeOrCodePointAt::kCharCodeAt as i32
+            if BuiltinStringPrototypeCharCodeOrCodePointAt::mode(node)
+                == BuiltinStringPrototypeCharCodeOrCodePointAt::kCharCodeAt
             {
                 Range::new_isize(0, String_::kMaxUtf16CodeUnit as isize)
             } else {

@@ -1196,19 +1196,19 @@ impl BytecodeSequenceNode {
     pub unsafe fn CheckArguments(this: *const Self, bytecode: *const u8, pc: i32) -> bool {
         let mut is_valid: bool = true;
         let mut check_iter = vector_BytecodeArgumentCheck::begin(&raw const (*this).argument_check_);
-        while !{
-            let a_2 = vector_BytecodeArgumentCheck::end_const(&raw const (*this).argument_check_);
-            op_eq___wrap_iter_const_BytecodeArgumentCheck_ptr_ref(check_iter, a_2)
-        } && is_valid
+        while !op_eq___wrap_iter_const_BytecodeArgumentCheck_ptr_ref(
+            check_iter,
+            vector_BytecodeArgumentCheck::end_const(&raw const (*this).argument_check_),
+        ) && is_valid
         {
             let value = GetArgumentValue(
                 bytecode,
                 pc.wrapping_add((*check_iter.op_arrow()).base.offset()),
                 (*check_iter.op_arrow()).base.length(),
             );
-            if (*check_iter.op_arrow()).type_ as i32 == BytecodeArgumentCheck::kCheckAddress as i32 {
+            if (*check_iter.op_arrow()).type_ == BytecodeArgumentCheck::kCheckAddress {
                 is_valid &= value == pc.wrapping_add((*check_iter.op_arrow()).check_offset);
-            } else if (*check_iter.op_arrow()).type_ as i32 == BytecodeArgumentCheck::kCheckValue as i32 {
+            } else if (*check_iter.op_arrow()).type_ == BytecodeArgumentCheck::kCheckValue {
                 let other_value = GetArgumentValue(
                     bytecode,
                     pc.wrapping_add((*check_iter.op_arrow()).check_offset),

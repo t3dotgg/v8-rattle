@@ -13259,9 +13259,7 @@ impl Factory_JSFunctionBuilder {
                 // On a transition of a feedback cell from one closure to many, make
                 // sure that the code on the feedback cell isn't native context
                 // specialized, and if it was, eagerly re-optimize.
-                if cell_transition as i32 == FeedbackCell::kOneToMany as i32
-                    && Code::is_context_specialized(old_code.op_arrow())
-                {
+                if cell_transition == FeedbackCell::kOneToMany && Code::is_context_specialized(old_code.op_arrow()) {
                     JSDispatchTable::SetCodeKeepTieringRequest(
                         jdt,
                         dispatch_handle,

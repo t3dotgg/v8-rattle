@@ -59,9 +59,9 @@ impl node_slot_policy_9605 {
     pub unsafe fn construct_8c98(
         alloc_: *mut allocator_e390,
         slot: *mut *mut pair_61bd,
-        args: *const piecewise_construct_t,
-        args_4: *mut tuple_pair_usize_Symbol_ptr_ref,
-        args_5: *mut tuple,
+        args: piecewise_construct_t,
+        args_4: tuple_pair_usize_Symbol_ptr_ref,
+        args_5: tuple,
     ) {
         *slot = NodeHashMapPolicy_5927::new_element_32a3(alloc_, args, args_4, args_5);
     }

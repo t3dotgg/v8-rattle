@@ -305,16 +305,12 @@ impl PersistentValueMapBase_i32_Object_e257 {
     // *
     // Return whether the map holds weak persistents.
     #[inline]
-    pub unsafe fn IsWeak(this: *mut Self) -> bool {
-        PhantomStdMapTraits_i32_Object::kCallbackType as i32 != kNotWeak as i32
-    }
+    pub unsafe fn IsWeak(this: *mut Self) -> bool { PhantomStdMapTraits_i32_Object::kCallbackType != kNotWeak }
 }
 
 impl PersistentValueMapBase_i32_Object_c852 {
     #[inline]
-    pub unsafe fn IsWeak(this: *mut Self) -> bool {
-        DefaultGlobalMapTraits_i32_Object::kCallbackType as i32 != kNotWeak as i32
-    }
+    pub unsafe fn IsWeak(this: *mut Self) -> bool { DefaultGlobalMapTraits_i32_Object::kCallbackType != kNotWeak }
 }
 
 impl PersistentValueMapBase_i32_Object_e257 {
@@ -719,8 +715,7 @@ impl PersistentValueMapBase_i32_Object_e257 {
         let mut p = Global_Object::new();
         let _p = rt::guard(&raw mut p);
         *IndirectHandleBase::slot(&raw mut p.base.base) = v as *mut usize;
-        if PhantomStdMapTraits_i32_Object::kCallbackType as i32 != kNotWeak as i32
-            && PersistentBase_Object::IsWeak(&raw const p.base)
+        if PhantomStdMapTraits_i32_Object::kCallbackType != kNotWeak && PersistentBase_Object::IsWeak(&raw const p.base)
         {
             PhantomStdMapTraits_i32_Object::DisposeCallbackData(PersistentBase_Object::ClearWeak_WeakCallbackDataType(
                 &raw mut p.base,
@@ -736,7 +731,7 @@ impl PersistentValueMapBase_i32_Object_c852 {
         let mut p = Global_Object::new();
         let _p = rt::guard(&raw mut p);
         *IndirectHandleBase::slot(&raw mut p.base.base) = v as *mut usize;
-        if DefaultGlobalMapTraits_i32_Object::kCallbackType as i32 != kNotWeak as i32
+        if DefaultGlobalMapTraits_i32_Object::kCallbackType != kNotWeak
             && PersistentBase_Object::IsWeak(&raw const p.base)
         {
             DefaultGlobalMapTraits_i32_Object::DisposeCallbackData(PersistentBase_Object::ClearWeak_void(
@@ -753,7 +748,7 @@ impl PersistentValueMapBase_string_Value_59ce {
         let mut p = Global_Value::new();
         let _p = rt::guard(&raw mut p);
         *IndirectHandleBase::slot(&raw mut p.base.base) = v as *mut usize;
-        if DefaultPersistentValueMapTraits_string_Value::kCallbackType as i32 != kNotWeak as i32
+        if DefaultPersistentValueMapTraits_string_Value::kCallbackType != kNotWeak
             && PersistentBase_Value::IsWeak(&raw const p.base)
         {
             DefaultPersistentValueMapTraits_string_Value::DisposeCallbackData(PersistentBase_Value::ClearWeak_void(
@@ -855,19 +850,18 @@ impl PersistentValueMap_string_Value_1e5d {
         key: *const string,
         persistent: *mut Global_Value,
     ) {
-        if DefaultPersistentValueMapTraits_string_Value::kCallbackType as i32 == kNotWeak as i32 {
+        if DefaultPersistentValueMapTraits_string_Value::kCallbackType == kNotWeak {
             PersistentValueMapBase_string_Value_59ce::AnnotateStrongRetainer(
                 this as *mut PersistentValueMapBase_string_Value_59ce,
                 persistent,
             );
         } else {
-            let callback_type: WeakCallbackType = if DefaultPersistentValueMapTraits_string_Value::kCallbackType as i32
-                == kWeakWithInternalFields as i32
-            {
-                weak_callback_type::kInternalFields
-            } else {
-                weak_callback_type::kParameter
-            };
+            let callback_type: WeakCallbackType =
+                if DefaultPersistentValueMapTraits_string_Value::kCallbackType == kWeakWithInternalFields {
+                    weak_callback_type::kInternalFields
+                } else {
+                    weak_callback_type::kParameter
+                };
             let value = Local_Value::New_PersistentBase_Value_ref(
                 PersistentValueMapBase_string_Value_59ce::isolate(
                     this as *mut PersistentValueMapBase_string_Value_59ce,
@@ -901,7 +895,7 @@ impl PersistentValueMap_string_Value_1e5d {
 
     #[inline]
     pub unsafe fn WeakCallback(data: *const WeakCallbackInfo_void) {
-        if DefaultPersistentValueMapTraits_string_Value::kCallbackType as i32 != kNotWeak as i32 {
+        if DefaultPersistentValueMapTraits_string_Value::kCallbackType != kNotWeak {
             let persistentValueMap = DefaultPersistentValueMapTraits_string_Value::MapFromWeakCallbackInfo(data);
             let mut key = rt::room!(string);
             DefaultPersistentValueMapTraits_string_Value::KeyFromWeakCallbackInfo(&raw mut key, data);
@@ -1012,14 +1006,14 @@ impl GlobalValueMap_i32_Object_96e1 {
     // by the Traits class.
     #[inline]
     pub unsafe fn SetUnique(ret: *mut Global_Object, this: *mut Self, key: *const i32, persistent: *mut Global_Object) {
-        if PhantomStdMapTraits_i32_Object::kCallbackType as i32 == kNotWeak as i32 {
+        if PhantomStdMapTraits_i32_Object::kCallbackType == kNotWeak {
             PersistentValueMapBase_i32_Object_e257::AnnotateStrongRetainer(
                 this as *mut PersistentValueMapBase_i32_Object_e257,
                 persistent,
             );
         } else {
             let callback_type: WeakCallbackType =
-                if PhantomStdMapTraits_i32_Object::kCallbackType as i32 == kWeakWithInternalFields as i32 {
+                if PhantomStdMapTraits_i32_Object::kCallbackType == kWeakWithInternalFields {
                     weak_callback_type::kInternalFields
                 } else {
                     weak_callback_type::kParameter
@@ -1051,14 +1045,14 @@ impl GlobalValueMap_i32_Object_96e1 {
 impl GlobalValueMap_i32_Object_682a {
     #[inline]
     pub unsafe fn SetUnique(ret: *mut Global_Object, this: *mut Self, key: *const i32, persistent: *mut Global_Object) {
-        if DefaultGlobalMapTraits_i32_Object::kCallbackType as i32 == kNotWeak as i32 {
+        if DefaultGlobalMapTraits_i32_Object::kCallbackType == kNotWeak {
             PersistentValueMapBase_i32_Object_c852::AnnotateStrongRetainer(
                 this as *mut PersistentValueMapBase_i32_Object_c852,
                 persistent,
             );
         } else {
             let callback_type: WeakCallbackType =
-                if DefaultGlobalMapTraits_i32_Object::kCallbackType as i32 == kWeakWithInternalFields as i32 {
+                if DefaultGlobalMapTraits_i32_Object::kCallbackType == kWeakWithInternalFields {
                     weak_callback_type::kInternalFields
                 } else {
                     weak_callback_type::kParameter
@@ -1127,7 +1121,7 @@ impl GlobalValueMap_i32_Object_682a {
 impl GlobalValueMap_i32_Object_96e1 {
     #[inline]
     pub unsafe fn OnWeakCallback(data: *const WeakCallbackInfo_WeakCallbackDataType) {
-        if PhantomStdMapTraits_i32_Object::kCallbackType as i32 != kNotWeak as i32 {
+        if PhantomStdMapTraits_i32_Object::kCallbackType != kNotWeak {
             let map = PhantomStdMapTraits_i32_Object::MapFromWeakCallbackInfo(data);
             let key = PhantomStdMapTraits_i32_Object::KeyFromWeakCallbackInfo(data);
             PersistentValueMapBase_i32_Object_e257::RemoveWeak(
@@ -1142,7 +1136,7 @@ impl GlobalValueMap_i32_Object_96e1 {
 impl GlobalValueMap_i32_Object_682a {
     #[inline]
     pub unsafe fn OnWeakCallback(data: *const WeakCallbackInfo_void) {
-        if DefaultGlobalMapTraits_i32_Object::kCallbackType as i32 != kNotWeak as i32 {
+        if DefaultGlobalMapTraits_i32_Object::kCallbackType != kNotWeak {
             let map = DefaultGlobalMapTraits_i32_Object::MapFromWeakCallbackInfo(data);
             let key = DefaultGlobalMapTraits_i32_Object::KeyFromWeakCallbackInfo(data);
             PersistentValueMapBase_i32_Object_c852::RemoveWeak(

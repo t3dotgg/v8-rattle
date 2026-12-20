@@ -11,7 +11,6 @@
 
 use crate::imports::__libcpp_verbose_abort_87ddb;
 use crate::lib::span::span_i8;
-use crate::src::builtins::copies::lib::__memory::pointer_traits::to_address_DescriptorIndexNameValue;
 use crate::src::builtins::copies::lib::array::array_i8_1024;
 use crate::src::codegen::code_stub_assembler::PrototypeCheckAssembler_DescriptorIndexNameValue;
 
@@ -28,8 +27,8 @@ impl span_DescriptorIndexNameValue {
         __first: *mut PrototypeCheckAssembler_DescriptorIndexNameValue,
         __count: usize,
     ) -> Self {
-        let this = Self { __data_: to_address_DescriptorIndexNameValue(__first), __size_: __count };
-        rt::check!(__count == 0 || !to_address_DescriptorIndexNameValue(__first).is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
+        let this = Self { __data_: __first, __size_: __count };
+        rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 }

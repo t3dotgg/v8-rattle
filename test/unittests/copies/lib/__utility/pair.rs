@@ -11547,7 +11547,7 @@ pub unsafe fn op_eq_const_i32_i32_const_i32_i32(__x: pair_const_i32_i32, __y: pa
 
 #[inline]
 pub unsafe fn op_eq_71ed(__x: pair_const_UseCounterFeature_i32, __y: pair_const_UseCounterFeature_i32) -> bool {
-    __x.first as i32 == __y.first as i32 && __x.second == __y.second
+    __x.first == __y.first && __x.second == __y.second
 }
 
 #[inline]

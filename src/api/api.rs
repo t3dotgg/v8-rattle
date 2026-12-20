@@ -6094,7 +6094,7 @@ impl ScriptCompiler_CachedData {
     }
 
     pub unsafe fn dtor(this: *mut Self) {
-        if (*this).buffer_policy as i32 == Self::BufferOwned as i32 {
+        if (*this).buffer_policy == Self::BufferOwned {
             if !((*this).data as *mut u8).is_null() {
                 rt::operator_delete((*this).data as *mut rt::c_void);
             }
@@ -6733,7 +6733,7 @@ impl Module {
 
     pub unsafe fn GetException(this: *const Self) -> Local_Value {
         Utils::ApiCheck(
-            Self::GetStatus(this) as i32 == Self::kErrored as i32,
+            Self::GetStatus(this) == Self::kErrored,
             c"v8::Module::GetException".as_ptr(),
             c"Module status must be kErrored".as_ptr(),
         );
@@ -9428,96 +9428,84 @@ impl Value {
         let obj: Tagged_Object = Utils::OpenDirectHandle_Data_ptr(this as *const Data, false).op_deref();
         IsJSTypedArray(obj)
             && JSTypedArray::type_(Cast_JSTypedArray_Object_Tagged(obj, SourceLocation::CurrentIfDebug()).op_arrow())
-                as i32
-                == kExternalBigInt64Array as i32
+                == kExternalBigInt64Array
     }
 
     pub unsafe fn IsBigUint64Array(this: *const Self) -> bool {
         let obj: Tagged_Object = Utils::OpenDirectHandle_Data_ptr(this as *const Data, false).op_deref();
         IsJSTypedArray(obj)
             && JSTypedArray::type_(Cast_JSTypedArray_Object_Tagged(obj, SourceLocation::CurrentIfDebug()).op_arrow())
-                as i32
-                == kExternalBigUint64Array as i32
+                == kExternalBigUint64Array
     }
 
     pub unsafe fn IsFloat16Array(this: *const Self) -> bool {
         let obj: Tagged_Object = Utils::OpenDirectHandle_Data_ptr(this as *const Data, false).op_deref();
         IsJSTypedArray(obj)
             && JSTypedArray::type_(Cast_JSTypedArray_Object_Tagged(obj, SourceLocation::CurrentIfDebug()).op_arrow())
-                as i32
-                == kExternalFloat16Array as i32
+                == kExternalFloat16Array
     }
 
     pub unsafe fn IsFloat32Array(this: *const Self) -> bool {
         let obj: Tagged_Object = Utils::OpenDirectHandle_Data_ptr(this as *const Data, false).op_deref();
         IsJSTypedArray(obj)
             && JSTypedArray::type_(Cast_JSTypedArray_Object_Tagged(obj, SourceLocation::CurrentIfDebug()).op_arrow())
-                as i32
-                == kExternalFloat32Array as i32
+                == kExternalFloat32Array
     }
 
     pub unsafe fn IsFloat64Array(this: *const Self) -> bool {
         let obj: Tagged_Object = Utils::OpenDirectHandle_Data_ptr(this as *const Data, false).op_deref();
         IsJSTypedArray(obj)
             && JSTypedArray::type_(Cast_JSTypedArray_Object_Tagged(obj, SourceLocation::CurrentIfDebug()).op_arrow())
-                as i32
-                == kExternalFloat64Array as i32
+                == kExternalFloat64Array
     }
 
     pub unsafe fn IsInt16Array(this: *const Self) -> bool {
         let obj: Tagged_Object = Utils::OpenDirectHandle_Data_ptr(this as *const Data, false).op_deref();
         IsJSTypedArray(obj)
             && JSTypedArray::type_(Cast_JSTypedArray_Object_Tagged(obj, SourceLocation::CurrentIfDebug()).op_arrow())
-                as i32
-                == kExternalInt16Array as i32
+                == kExternalInt16Array
     }
 
     pub unsafe fn IsInt32Array(this: *const Self) -> bool {
         let obj: Tagged_Object = Utils::OpenDirectHandle_Data_ptr(this as *const Data, false).op_deref();
         IsJSTypedArray(obj)
             && JSTypedArray::type_(Cast_JSTypedArray_Object_Tagged(obj, SourceLocation::CurrentIfDebug()).op_arrow())
-                as i32
-                == kExternalInt32Array as i32
+                == kExternalInt32Array
     }
 
     pub unsafe fn IsInt8Array(this: *const Self) -> bool {
         let obj: Tagged_Object = Utils::OpenDirectHandle_Data_ptr(this as *const Data, false).op_deref();
         IsJSTypedArray(obj)
             && JSTypedArray::type_(Cast_JSTypedArray_Object_Tagged(obj, SourceLocation::CurrentIfDebug()).op_arrow())
-                as i32
-                == kExternalInt8Array as i32
+                == kExternalInt8Array
     }
 
     pub unsafe fn IsUint16Array(this: *const Self) -> bool {
         let obj: Tagged_Object = Utils::OpenDirectHandle_Data_ptr(this as *const Data, false).op_deref();
         IsJSTypedArray(obj)
             && JSTypedArray::type_(Cast_JSTypedArray_Object_Tagged(obj, SourceLocation::CurrentIfDebug()).op_arrow())
-                as i32
-                == kExternalUint16Array as i32
+                == kExternalUint16Array
     }
 
     pub unsafe fn IsUint32Array(this: *const Self) -> bool {
         let obj: Tagged_Object = Utils::OpenDirectHandle_Data_ptr(this as *const Data, false).op_deref();
         IsJSTypedArray(obj)
             && JSTypedArray::type_(Cast_JSTypedArray_Object_Tagged(obj, SourceLocation::CurrentIfDebug()).op_arrow())
-                as i32
-                == kExternalUint32Array as i32
+                == kExternalUint32Array
     }
 
     pub unsafe fn IsUint8Array(this: *const Self) -> bool {
         let obj: Tagged_Object = Utils::OpenDirectHandle_Data_ptr(this as *const Data, false).op_deref();
         IsJSTypedArray(obj)
             && JSTypedArray::type_(Cast_JSTypedArray_Object_Tagged(obj, SourceLocation::CurrentIfDebug()).op_arrow())
-                as i32
-                == kExternalUint8Array as i32
+                == kExternalUint8Array
     }
 
     pub unsafe fn IsUint8ClampedArray(this: *const Self) -> bool {
         let obj: Tagged_Object = Utils::OpenDirectHandle_Data_ptr(this as *const Data, false).op_deref();
         IsJSTypedArray(obj)
             && JSTypedArray::type_(Cast_JSTypedArray_Object_Tagged(obj, SourceLocation::CurrentIfDebug()).op_arrow())
-                as i32
-                == kExternalUint8ClampedArray as i32
+                == kExternalUint8ClampedArray
     }
 
     pub unsafe fn IsDataView(this: *const Self) -> bool {
@@ -9890,7 +9878,7 @@ impl Value {
 pub unsafe fn IsolateFromNeverReadOnlySpaceObject(obj: usize) -> *mut Isolate { Isolate::Current() }
 
 pub unsafe fn ShouldThrowOnError(i_isolate: *mut Isolate) -> bool {
-    GetShouldThrow(i_isolate, Nothing_ShouldThrow()) as i32 == kThrowOnError as i32
+    GetShouldThrow(i_isolate, Nothing_ShouldThrow()) == kThrowOnError
 }
 
 impl Internals {
@@ -10324,8 +10312,7 @@ impl BigInt64Array {
             IsJSTypedArray(obj)
                 && JSTypedArray::type_(
                     Cast_JSTypedArray_Object_Tagged(obj, SourceLocation::CurrentIfDebug()).op_arrow(),
-                ) as i32
-                    == kExternalBigInt64Array as i32,
+                ) == kExternalBigInt64Array,
             c"v8::BigInt64Array::Cast()".as_ptr(),
             c"Value is not a BigInt64Array".as_ptr(),
         );
@@ -10339,8 +10326,7 @@ impl BigUint64Array {
             IsJSTypedArray(obj)
                 && JSTypedArray::type_(
                     Cast_JSTypedArray_Object_Tagged(obj, SourceLocation::CurrentIfDebug()).op_arrow(),
-                ) as i32
-                    == kExternalBigUint64Array as i32,
+                ) == kExternalBigUint64Array,
             c"v8::BigUint64Array::Cast()".as_ptr(),
             c"Value is not a BigUint64Array".as_ptr(),
         );
@@ -10354,8 +10340,7 @@ impl Float16Array {
             IsJSTypedArray(obj)
                 && JSTypedArray::type_(
                     Cast_JSTypedArray_Object_Tagged(obj, SourceLocation::CurrentIfDebug()).op_arrow(),
-                ) as i32
-                    == kExternalFloat16Array as i32,
+                ) == kExternalFloat16Array,
             c"v8::Float16Array::Cast()".as_ptr(),
             c"Value is not a Float16Array".as_ptr(),
         );
@@ -10369,8 +10354,7 @@ impl Float32Array {
             IsJSTypedArray(obj)
                 && JSTypedArray::type_(
                     Cast_JSTypedArray_Object_Tagged(obj, SourceLocation::CurrentIfDebug()).op_arrow(),
-                ) as i32
-                    == kExternalFloat32Array as i32,
+                ) == kExternalFloat32Array,
             c"v8::Float32Array::Cast()".as_ptr(),
             c"Value is not a Float32Array".as_ptr(),
         );
@@ -10384,8 +10368,7 @@ impl Float64Array {
             IsJSTypedArray(obj)
                 && JSTypedArray::type_(
                     Cast_JSTypedArray_Object_Tagged(obj, SourceLocation::CurrentIfDebug()).op_arrow(),
-                ) as i32
-                    == kExternalFloat64Array as i32,
+                ) == kExternalFloat64Array,
             c"v8::Float64Array::Cast()".as_ptr(),
             c"Value is not a Float64Array".as_ptr(),
         );
@@ -10399,8 +10382,7 @@ impl Int16Array {
             IsJSTypedArray(obj)
                 && JSTypedArray::type_(
                     Cast_JSTypedArray_Object_Tagged(obj, SourceLocation::CurrentIfDebug()).op_arrow(),
-                ) as i32
-                    == kExternalInt16Array as i32,
+                ) == kExternalInt16Array,
             c"v8::Int16Array::Cast()".as_ptr(),
             c"Value is not a Int16Array".as_ptr(),
         );
@@ -10414,8 +10396,7 @@ impl Int32Array {
             IsJSTypedArray(obj)
                 && JSTypedArray::type_(
                     Cast_JSTypedArray_Object_Tagged(obj, SourceLocation::CurrentIfDebug()).op_arrow(),
-                ) as i32
-                    == kExternalInt32Array as i32,
+                ) == kExternalInt32Array,
             c"v8::Int32Array::Cast()".as_ptr(),
             c"Value is not a Int32Array".as_ptr(),
         );
@@ -10429,8 +10410,7 @@ impl Int8Array {
             IsJSTypedArray(obj)
                 && JSTypedArray::type_(
                     Cast_JSTypedArray_Object_Tagged(obj, SourceLocation::CurrentIfDebug()).op_arrow(),
-                ) as i32
-                    == kExternalInt8Array as i32,
+                ) == kExternalInt8Array,
             c"v8::Int8Array::Cast()".as_ptr(),
             c"Value is not a Int8Array".as_ptr(),
         );
@@ -10444,8 +10424,7 @@ impl Uint16Array {
             IsJSTypedArray(obj)
                 && JSTypedArray::type_(
                     Cast_JSTypedArray_Object_Tagged(obj, SourceLocation::CurrentIfDebug()).op_arrow(),
-                ) as i32
-                    == kExternalUint16Array as i32,
+                ) == kExternalUint16Array,
             c"v8::Uint16Array::Cast()".as_ptr(),
             c"Value is not a Uint16Array".as_ptr(),
         );
@@ -10459,8 +10438,7 @@ impl Uint32Array {
             IsJSTypedArray(obj)
                 && JSTypedArray::type_(
                     Cast_JSTypedArray_Object_Tagged(obj, SourceLocation::CurrentIfDebug()).op_arrow(),
-                ) as i32
-                    == kExternalUint32Array as i32,
+                ) == kExternalUint32Array,
             c"v8::Uint32Array::Cast()".as_ptr(),
             c"Value is not a Uint32Array".as_ptr(),
         );
@@ -10474,8 +10452,7 @@ impl Uint8Array {
             IsJSTypedArray(obj)
                 && JSTypedArray::type_(
                     Cast_JSTypedArray_Object_Tagged(obj, SourceLocation::CurrentIfDebug()).op_arrow(),
-                ) as i32
-                    == kExternalUint8Array as i32,
+                ) == kExternalUint8Array,
             c"v8::Uint8Array::Cast()".as_ptr(),
             c"Value is not a Uint8Array".as_ptr(),
         );
@@ -10489,8 +10466,7 @@ impl Uint8ClampedArray {
             IsJSTypedArray(obj)
                 && JSTypedArray::type_(
                     Cast_JSTypedArray_Object_Tagged(obj, SourceLocation::CurrentIfDebug()).op_arrow(),
-                ) as i32
-                    == kExternalUint8ClampedArray as i32,
+                ) == kExternalUint8ClampedArray,
             c"v8::Uint8ClampedArray::Cast()".as_ptr(),
             c"Value is not a Uint8ClampedArray".as_ptr(),
         );
@@ -11471,7 +11447,7 @@ impl Object {
         if result.IsNothing() {
             return Maybe_bool::new();
         }
-        if Maybe_PropertyAttributes::FromJust(&raw const result) as i32 == ABSENT as i32 {
+        if Maybe_PropertyAttributes::FromJust(&raw const result) == ABSENT {
             return Just_bool_148(false);
         }
         *out_attributes = Maybe_PropertyAttributes::FromJust(&raw const result);
@@ -12245,7 +12221,7 @@ impl Object {
         if !LookupIterator::IsFound(&raw const it) {
             return Maybe_PropertyAttribute::new();
         }
-        if Maybe_PropertyAttributes::FromJust(&raw const result) as i32 == ABSENT as i32 {
+        if Maybe_PropertyAttributes::FromJust(&raw const result) == ABSENT {
             return Just_PropertyAttribute_148(None_);
         }
         Just_PropertyAttribute_148(Maybe_PropertyAttributes::FromJust(&raw const result))
@@ -12317,7 +12293,7 @@ impl Object {
         if !LookupIterator::IsFound(&raw const it) {
             return Maybe_PropertyAttribute::new();
         }
-        if Maybe_PropertyAttributes::FromJust(&raw const result) as i32 == ABSENT as i32 {
+        if Maybe_PropertyAttributes::FromJust(&raw const result) == ABSENT {
             return Just_PropertyAttribute_148(NONE);
         }
         Just_PropertyAttribute_148(Maybe_PropertyAttributes::FromJust(&raw const result))
@@ -13524,7 +13500,7 @@ impl String_ {
     pub unsafe fn GetExternalStringResourceSlow(this: *const Self) -> *mut String__ExternalStringResource {
         let mut encoding: String__Encoding = 0;
         let resource = Self::GetExternalStringResourceBaseSlow(this, &raw mut encoding);
-        if encoding as i32 == Self::TWO_BYTE_ENCODING as i32 {
+        if encoding == Self::TWO_BYTE_ENCODING {
             resource as *mut String__ExternalStringResource
         } else {
             std::ptr::null_mut::<String__ExternalStringResource>()
@@ -13536,7 +13512,7 @@ impl String_ {
     ) -> *const String__ExternalOneByteStringResource {
         let mut encoding: String__Encoding = 0;
         let resource = Self::GetExternalStringResourceBaseSlow(this, &raw mut encoding);
-        if encoding as i32 == Self::ONE_BYTE_ENCODING as i32 {
+        if encoding == Self::ONE_BYTE_ENCODING {
             resource as *const String__ExternalOneByteStringResource
         } else {
             std::ptr::null::<String__ExternalOneByteStringResource>()
@@ -17647,7 +17623,7 @@ impl Promise {
         let i_isolate = Isolate::Current();
         let js_promise = Cast_JSPromise_JSPromise_DirectHandle(promise, SourceLocation::CurrentIfDebug());
         Utils::ApiCheck(
-            JSPromise::status(js_promise.op_arrow().op_arrow().op_arrow()) as i32 != Self::kPending as i32,
+            JSPromise::status(js_promise.op_arrow().op_arrow().op_arrow()) != Self::kPending,
             c"v8_Promise_Result".as_ptr(),
             c"Promise is still pending".as_ptr(),
         );
@@ -17667,7 +17643,7 @@ impl Promise {
         let promise = Utils::OpenDirectHandle_Promise_ptr(this, false);
         let i_isolate = Isolate::Current();
         if !JSPromise::has_handler(promise.op_arrow().op_arrow().op_arrow())
-            && JSPromise::status(promise.op_arrow().op_arrow().op_arrow()) as i32 == Self::kRejected as i32
+            && JSPromise::status(promise.op_arrow().op_arrow().op_arrow()) == Self::kRejected
         {
             Isolate::ReportPromiseReject(
                 i_isolate,
@@ -19731,7 +19707,7 @@ impl crate::include::v8_isolate::Isolate {
             c"v8::Isolate::RequestGarbageCollectionForTesting".as_ptr(),
             c"Must use --expose-gc".as_ptr(),
         );
-        if type_ as i32 == Self::kMinorGarbageCollection as i32 {
+        if type_ == Self::kMinorGarbageCollection {
             Heap::CollectGarbage(
                 Isolate::heap(this as *mut Isolate),
                 NEW_SPACE,
@@ -19757,7 +19733,7 @@ impl crate::include::v8_isolate::Isolate {
     ) {
         let mut stack_scope = optional_EmbedderStackStateScope::new();
         let _stack_scope = rt::guard(&raw mut stack_scope);
-        if type_ as i32 == Self::kFullGarbageCollection as i32 {
+        if type_ == Self::kFullGarbageCollection {
             optional_EmbedderStackStateScope::emplace_Heap_ptr_df89(
                 &raw mut stack_scope,
                 &mut Isolate::heap(this as *mut Isolate),
@@ -20221,7 +20197,7 @@ impl crate::include::v8_isolate::Isolate {
         let heap = Isolate::heap(i_isolate);
         Heap::FreeMainThreadLinearAllocationAreas(heap);
         (*space_statistics).space_name_ = ToString_AllocationSpace(allocation_space);
-        if allocation_space as i32 == RO_SPACE as i32 {
+        if allocation_space == RO_SPACE {
             // Read-only space is shard across all isolates. Its statistics can be
             // retrieved using `V8::GetSharedMemoryStatistics()`.
             (*space_statistics).space_size_ = 0;
@@ -21193,7 +21169,7 @@ impl MicrotasksScope {
         } else {
             Isolate::default_microtask_queue((*this).i_isolate_)
         };
-        (*this).run_ = type_ as i32 == Self::kRunMicrotasks as i32;
+        (*this).run_ = type_ == Self::kRunMicrotasks;
         if (*this).run_ {
             crate::src::execution::microtask_queue::MicrotaskQueue::IncrementMicrotasksScopeDepth(
                 (*this).microtask_queue_,
@@ -21970,7 +21946,7 @@ pub unsafe fn ToInternal(profile: *const CpuProfile) -> *mut crate::src::profile
 impl CpuProfile {
     pub unsafe fn Serialize(this: *const Self, stream: *mut OutputStream, format: CpuProfile_SerializationFormat) {
         Utils::ApiCheck(
-            format as i32 == Self::kJSON as i32,
+            format == Self::kJSON,
             c"v8::CpuProfile::Serialize".as_ptr(),
             c"Unknown serialization format".as_ptr(),
         );
@@ -22442,7 +22418,7 @@ impl HeapSnapshot {
 
     pub unsafe fn Serialize(this: *const Self, stream: *mut OutputStream, format: HeapSnapshot_SerializationFormat) {
         Utils::ApiCheck(
-            format as i32 == Self::kJSON as i32,
+            format == Self::kJSON,
             c"v8::HeapSnapshot::Serialize".as_ptr(),
             c"Unknown serialization format".as_ptr(),
         );

@@ -11,7 +11,6 @@
 
 use crate::src::copies::lib::__memory::allocator::{allocator_HeapEntry_ptr, allocator_vector_u16};
 use crate::src::copies::lib::__memory::allocator_traits::allocator_traits_allocator_vector_u16;
-use crate::src::copies::lib::__memory::pointer_traits::{__to_address_HeapEntry_ptr, __to_address_vector_u16};
 use crate::src::copies::lib::__vector::vector::{__Cr_vector_u16_afb8d, vector_i32};
 use crate::src::handles::handles::Handle_Name;
 use crate::src::profiler::heap_snapshot_generator::HeapEntry;
@@ -28,10 +27,6 @@ use crate::test_::shared::copies::lib::__memory::allocator::{
 };
 use crate::test_::shared::copies::lib::__memory::allocator_traits::allocator_traits_allocator_Chunk;
 use crate::test_::shared::copies::lib::__memory::destroy::__allocator_destroy_allocator_Chunk_4e56;
-use crate::test_::shared::copies::lib::__memory::pointer_traits::{
-    __to_address_Chunk, __to_address_DirectHandleUnchecked_JSFunction, __to_address_Handle_Name,
-    __to_address_unique_ptr_WasmFunctionCompiler, __to_address_vector_i32,
-};
 use crate::test_::shared::copies::lib::__utility::exception_guard::{
     __exception_guard_noexceptions_bf9e, __exception_guard_noexceptions_cfef, __make_exception_guard_b844,
     __make_exception_guard_d183,
@@ -93,11 +88,7 @@ pub unsafe fn __uninitialized_allocator_copy_impl_ca5c(
         _AllocatorDestroyRangeReverse_2bd5::new(__alloc, &raw mut destruct_first, &raw mut __first2),
     );
     while __first1 != __last1 {
-        allocator_traits_allocator_vector_u16::construct_vector_u16_vector_u16_ref_0(
-            *__alloc,
-            __to_address_vector_u16(__first2),
-            __first1,
-        );
+        allocator_traits_allocator_vector_u16::construct_vector_u16_vector_u16_ref_0(*__alloc, __first2, __first1);
         __first1 = __first1.add(1);
         __first2 = __first2.add(1);
     }
@@ -143,8 +134,8 @@ pub unsafe fn __uninitialized_allocator_relocate_3a1d(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_unique_ptr_WasmFunctionCompiler(__result) as *mut rt::c_void,
-        __to_address_unique_ptr_WasmFunctionCompiler(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<unique_ptr_WasmFunctionCompiler>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -158,8 +149,8 @@ pub unsafe fn __uninitialized_allocator_relocate_445b(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_vector_i32(__result) as *mut rt::c_void,
-        __to_address_vector_i32(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<vector_i32>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -184,7 +175,7 @@ pub unsafe fn __uninitialized_allocator_relocate_allocator_Chunk_Chunk_ptr(
         );
         let mut iter = __first;
         while iter != __last {
-            allocator_traits_allocator_Chunk::construct_Chunk_Chunk_0(*__alloc, __to_address_Chunk(__result), iter);
+            allocator_traits_allocator_Chunk::construct_Chunk_Chunk_0(*__alloc, __result, iter);
             iter = iter.add(1);
             __result = __result.add(1);
         }
@@ -202,8 +193,8 @@ pub unsafe fn __uninitialized_allocator_relocate_8a0a(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_DirectHandleUnchecked_JSFunction(__result) as *mut rt::c_void,
-        __to_address_DirectHandleUnchecked_JSFunction(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<DirectHandleUnchecked_JSFunction>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -217,8 +208,8 @@ pub unsafe fn __uninitialized_allocator_relocate_e2c7(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_Handle_Name(__result) as *mut rt::c_void,
-        __to_address_Handle_Name(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<Handle_Name>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -232,8 +223,8 @@ pub unsafe fn __uninitialized_allocator_relocate_f937(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_HeapEntry_ptr(__result) as *mut rt::c_void,
-        __to_address_HeapEntry_ptr(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<*mut HeapEntry>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }

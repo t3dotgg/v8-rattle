@@ -1,4 +1,3 @@
-pub mod convert_to_integral;
 pub mod default_three_way_comparator;
 pub mod element_count;
 #[cfg(feature = "v8")]

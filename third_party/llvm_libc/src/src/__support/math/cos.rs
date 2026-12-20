@@ -12,9 +12,6 @@
 //===----------------------------------------------------------------------===//
 //
 // From third_party/llvm-libc/src/src/__support/math/cos.h
-use crate::third_party::llvm_libc::src::src::__support::FPUtil::FEnvImpl::{
-    raise_except_if_required, set_errno_if_required,
-};
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::{FPBits_f64, FPRepSem_2_FPBits_f64, FPStorage_2};
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::double_double::{exact_add_1_f64, quick_mult_27};
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::dyadic_float::{
@@ -22,7 +19,6 @@ use crate::third_party::llvm_libc::src::src::__support::FPUtil::dyadic_float::{
 };
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::except_value_utils::round_result_slightly_down_f64;
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::multiply_add::multiply_add;
-use crate::third_party::llvm_libc::src::src::__support::macros::optimization::expects_bool_condition_bool;
 use crate::third_party::llvm_libc::src::src::__support::math::range_reduction_double_common::{
     LargeRangeReduction, SIN_K_PI_OVER_128_F128, range_reduction_small, range_reduction_small_f128,
 };
@@ -39,7 +35,7 @@ pub unsafe fn cos_accurate(x: f64, x_e: u16, k: u32, range_reduction_large: *con
     DyadicFloat_128::ctor(&raw mut sin_u);
     let mut cos_u = rt::room!(DyadicFloat_128);
     DyadicFloat_128::ctor(&raw mut cos_u);
-    if expects_bool_condition_bool((x_e as i32) < FPStorage_2::EXP_BIAS + 16) {
+    if (x_e as i32) < FPStorage_2::EXP_BIAS + 16 {
         u_f128 = range_reduction_small_f128(x);
     } else {
         u_f128 = LargeRangeReduction::accurate(range_reduction_large);
@@ -85,13 +81,13 @@ pub unsafe fn cos(x: f64) -> f64 {
     let mut k: u32 = 0;
     let mut range_reduction_large = LargeRangeReduction::new();
     // |x| < 2^16.
-    if expects_bool_condition_bool((x_e as i32) < FPStorage_2::EXP_BIAS + 16) {
+    if (x_e as i32) < FPStorage_2::EXP_BIAS + 16 {
         // |x| < 2^-4
-        if expects_bool_condition_bool((x_e as i32) < FPStorage_2::EXP_BIAS - 4) {
+        if (x_e as i32) < FPStorage_2::EXP_BIAS - 4 {
             // |x| < 2^-27
-            if expects_bool_condition_bool((x_e as i32) < FPStorage_2::EXP_BIAS - 27) {
+            if (x_e as i32) < FPStorage_2::EXP_BIAS - 27 {
                 // Signed zeros.
-                if expects_bool_condition_bool(x == 0.0) {
+                if x == 0.0 {
                     return 1.0;
                 }
                 // For |x| < 2^-27, |cos(x) - 1| < |x|^2/2 < 2^-54 = ulp(1 - 2^-53)/2.
@@ -116,7 +112,7 @@ pub unsafe fn cos(x: f64) -> f64 {
             let r_lo_l: f64 = r_lo - err;
             let r_upper: f64 = 1.0 + r_lo_u;
             let r_lower: f64 = 1.0 + r_lo_l;
-            if expects_bool_condition_bool(r_upper == r_lower) {
+            if r_upper == r_lower {
                 return r_upper;
             }
             k = range_reduction_small(x, &raw mut y);
@@ -127,16 +123,12 @@ pub unsafe fn cos(x: f64) -> f64 {
         }
     } else {
         // Inf or NaN
-        if expects_bool_condition_bool(x_e as i32 > 2 * FPStorage_2::EXP_BIAS) {
+        if x_e as i32 > 2 * FPStorage_2::EXP_BIAS {
             if xbits.base.base.is_signaling_nan() {
-                raise_except_if_required(1);
                 return FPBits_f64::get_val(&FPRepSem_2_FPBits_f64::quiet_nan(Sign::POS, 0));
             }
             // cos(+-Inf) = NaN
-            if xbits.base.get_mantissa() == 0 {
-                set_errno_if_required(33);
-                raise_except_if_required(1);
-            }
+            if xbits.base.get_mantissa() == 0 {}
             return FPBits_f64::get_val(&FPRepSem_2_FPBits_f64::quiet_nan(Sign::POS, 0));
         }
         // Large range reduction.
@@ -167,7 +159,7 @@ pub unsafe fn cos(x: f64) -> f64 {
     let r_upper: f64 = rr.hi + rlp;
     let r_lower: f64 = rr.hi + rlm;
     // Ziv's rounding test.
-    if expects_bool_condition_bool(r_upper == r_lower) {
+    if r_upper == r_lower {
         return r_upper;
     }
     cos_accurate(x, x_e, k, &raw const range_reduction_large)

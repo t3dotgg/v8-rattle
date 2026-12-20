@@ -84,10 +84,7 @@ rt::thread_local! { pub static ThreadPool_pool_guard: bool; }
 impl Arena {
     pub unsafe fn dtor(this: *mut Self) {
         let mut it = vector_Destructor::rbegin(&raw mut (*this).destructors_);
-        while {
-            let a_2 = vector_Destructor::rend(&raw mut (*this).destructors_);
-            op_ne_e5ec(it, a_2)
-        } {
+        while op_ne_e5ec(it, vector_Destructor::rend(&raw mut (*this).destructors_)) {
             rt::known((*it.op_arrow()).destroy)((*it.op_arrow()).object);
             reverse_iterator___wrap_iter_Destructor_ptr::op_inc(&raw mut it);
         }

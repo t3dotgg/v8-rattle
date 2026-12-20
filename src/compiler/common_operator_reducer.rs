@@ -114,8 +114,8 @@ impl CommonOperatorReducer {
         // already properly optimized before we get here (as guaranteed by the graph
         // reduction logic). The same applies if {cond} is a Select acting as boolean
         // not (i.e. true being returned in the false case and vice versa).
-        if Node::opcode(cond) as i32 == IrOpcode::kBooleanNot as i32
-            || (Node::opcode(cond) as i32 == IrOpcode::kSelect as i32
+        if Node::opcode(cond) == IrOpcode::kBooleanNot
+            || (Node::opcode(cond) == IrOpcode::kSelect
                 && Self::DecideCondition(this, Node::InputAt(cond, 1), branch_semantics) == decision::kFalse
                 && Self::DecideCondition(this, Node::InputAt(cond, 2), branch_semantics) == decision::kTrue)
         {
@@ -187,7 +187,7 @@ impl CommonOperatorReducer {
     }
 
     pub unsafe fn ReduceDeoptimizeConditional(this: *mut Self, node: *mut Node) -> Reduction {
-        let condition_is_true: bool = Node::opcode(node) as i32 == IrOpcode::kDeoptimizeUnless as i32;
+        let condition_is_true: bool = Node::opcode(node) == IrOpcode::kDeoptimizeUnless;
         let p = *DeoptimizeParametersOf(Node::op(node));
         let condition = NodeProperties::GetValueInput(node, 0);
         let frame_state = NodeProperties::GetValueInput(node, 1);
@@ -197,7 +197,7 @@ impl CommonOperatorReducer {
         // and use the input to BooleanNot as new condition for {node}.  Note we
         // assume that {cond} was already properly optimized before we get here
         // (as guaranteed by the graph reduction logic).
-        if Node::opcode(condition) as i32 == IrOpcode::kBooleanNot as i32 {
+        if Node::opcode(condition) == IrOpcode::kBooleanNot {
             NodeProperties::ReplaceValueInput(node, Node::InputAt(condition, 0), 0);
             NodeProperties::ChangeOp(
                 node,
@@ -268,11 +268,11 @@ impl CommonOperatorReducer {
             }
             let mut if_true = Node::InputAt(node, 0);
             let mut if_false = Node::InputAt(node, 1);
-            if Node::opcode(if_true) as i32 != IrOpcode::kIfTrue as i32 {
+            if Node::opcode(if_true) != IrOpcode::kIfTrue {
                 __Cr_swap_Node_ptr_Node_ptr_ref_Node_ptr_ref_41_c0a40(&raw mut if_true, &raw mut if_false);
             }
-            if Node::opcode(if_true) as i32 == IrOpcode::kIfTrue as i32
-                && Node::opcode(if_false) as i32 == IrOpcode::kIfFalse as i32
+            if Node::opcode(if_true) == IrOpcode::kIfTrue
+                && Node::opcode(if_false) == IrOpcode::kIfFalse
                 && Node::InputAt(if_true, 0) == Node::InputAt(if_false, 0)
                 && Node::OwnedBy(if_true, node)
                 && Node::OwnedBy(if_false, node)
@@ -332,26 +332,26 @@ impl CommonOperatorReducer {
             let merge_inputs = Node::inputs(merge);
             let mut if_true: *mut Node = merge_inputs.op_index(0);
             let mut if_false: *mut Node = merge_inputs.op_index(1);
-            if Node::opcode(if_true) as i32 != IrOpcode::kIfTrue as i32 {
+            if Node::opcode(if_true) != IrOpcode::kIfTrue {
                 __Cr_swap_Node_ptr_Node_ptr_ref_Node_ptr_ref_41_c0a40(&raw mut if_true, &raw mut if_false);
                 __Cr_swap_Node_ptr_Node_ptr_ref_Node_ptr_ref_41_c0a40(&raw mut vtrue, &raw mut vfalse);
             }
-            if Node::opcode(if_true) as i32 == IrOpcode::kIfTrue as i32
-                && Node::opcode(if_false) as i32 == IrOpcode::kIfFalse as i32
+            if Node::opcode(if_true) == IrOpcode::kIfTrue
+                && Node::opcode(if_false) == IrOpcode::kIfFalse
                 && Node::InputAt(if_true, 0) == Node::InputAt(if_false, 0)
             {
                 let branch = Node::InputAt(if_true, 0);
                 // Check that the branch is not dead already.
-                if Node::opcode(branch) as i32 != IrOpcode::kBranch as i32 {
+                if Node::opcode(branch) != IrOpcode::kBranch {
                     return Reducer::NoChange();
                 }
                 let cond = Node::InputAt(branch, 0);
-                if Node::opcode(cond) as i32 == IrOpcode::kFloat32LessThan as i32 {
+                if Node::opcode(cond) == IrOpcode::kFloat32LessThan {
                     let mut mcond = rt::room!(Float32BinopMatcher);
                     Float32BinopMatcher::ctor(&raw mut mcond, cond);
                     if Float32Matcher::Is(Float32BinopMatcher::left(&raw const mcond), &(0.0f64 as f32))
                         && (*Float32BinopMatcher::right(&raw const mcond)).base.base.Equals(vtrue)
-                        && Node::opcode(vfalse) as i32 == IrOpcode::kFloat32Sub as i32
+                        && Node::opcode(vfalse) == IrOpcode::kFloat32Sub
                     {
                         let mut mvfalse = rt::room!(Float32BinopMatcher);
                         Float32BinopMatcher::ctor(&raw mut mvfalse, vfalse);
@@ -368,12 +368,12 @@ impl CommonOperatorReducer {
                             );
                         }
                     }
-                } else if Node::opcode(cond) as i32 == IrOpcode::kFloat64LessThan as i32 {
+                } else if Node::opcode(cond) == IrOpcode::kFloat64LessThan {
                     let mut mcond = rt::room!(Float64BinopMatcher);
                     Float64BinopMatcher::ctor(&raw mut mcond, cond);
                     if Float64Matcher::Is(Float64BinopMatcher::left(&raw const mcond), &0.0)
                         && (*Float64BinopMatcher::right(&raw const mcond)).base.base.Equals(vtrue)
-                        && Node::opcode(vfalse) as i32 == IrOpcode::kFloat64Sub as i32
+                        && Node::opcode(vfalse) == IrOpcode::kFloat64Sub
                     {
                         let mut mvfalse = rt::room!(Float64BinopMatcher);
                         Float64BinopMatcher::ctor(&raw mut mvfalse, vfalse);
@@ -390,12 +390,12 @@ impl CommonOperatorReducer {
                             );
                         }
                     }
-                } else if Node::opcode(cond) as i32 == IrOpcode::kInt32LessThan as i32 {
+                } else if Node::opcode(cond) == IrOpcode::kInt32LessThan {
                     let mut mcond = rt::room!(Int32BinopMatcher);
                     Int32BinopMatcher::ctor(&raw mut mcond, cond);
                     if Int32Matcher::Is(Int32BinopMatcher::left(&raw const mcond), &0)
                         && (*Int32BinopMatcher::right(&raw const mcond)).base.base.Equals(vtrue)
-                        && Node::opcode(vfalse) as i32 == IrOpcode::kInt32Sub as i32
+                        && Node::opcode(vfalse) == IrOpcode::kInt32Sub
                     {
                         let mut mvfalse = rt::room!(Int32BinopMatcher);
                         Int32BinopMatcher::ctor(&raw mut mvfalse, vfalse);
@@ -485,7 +485,7 @@ impl CommonOperatorReducer {
     pub unsafe fn ReduceReturn(this: *mut Self, node: *mut Node) -> Reduction {
         let mut effect = NodeProperties::GetEffectInput(node, 0);
         // TODO(mslekova): Port this to Turboshaft.
-        if Node::opcode(effect) as i32 == IrOpcode::kCheckpoint as i32 {
+        if Node::opcode(effect) == IrOpcode::kCheckpoint {
             // Any {Return} node can never be used to insert a deoptimization point,
             // hence checkpoints can be cut out of the effect chain flowing into it.
             effect = NodeProperties::GetEffectInput(effect, 0);
@@ -499,9 +499,9 @@ impl CommonOperatorReducer {
         let pop_count = NodeProperties::GetValueInput(node, 0);
         let value = NodeProperties::GetValueInput(node, 1);
         let control = NodeProperties::GetControlInput(node, 0);
-        if Node::opcode(value) as i32 == IrOpcode::kPhi as i32
+        if Node::opcode(value) == IrOpcode::kPhi
             && NodeProperties::GetControlInput(value, 0) == control
-            && Node::opcode(control) as i32 == IrOpcode::kMerge as i32
+            && Node::opcode(control) == IrOpcode::kMerge
         {
             let control_inputs = Node::inputs(control);
             let value_inputs = Node::inputs(value);
@@ -529,7 +529,7 @@ impl CommonOperatorReducer {
                 // Mark the Merge {control} and Return {node} as {dead}.
                 AdvancedReducer::Replace_Node_ptr_Node_ptr(this as *mut AdvancedReducer, control, Self::dead(this));
                 return AdvancedReducer::Replace(Self::dead(this));
-            } else if Node::opcode(effect) as i32 == IrOpcode::kEffectPhi as i32
+            } else if Node::opcode(effect) == IrOpcode::kEffectPhi
                 && NodeProperties::GetControlInput(effect, 0) == control
             {
                 let effect_inputs = Node::inputs(effect);
@@ -585,7 +585,7 @@ impl CommonOperatorReducer {
                 Float32BinopMatcher::ctor(&raw mut mcond, cond);
                 if Float32Matcher::Is(Float32BinopMatcher::left(&raw const mcond), &(0.0f64 as f32))
                     && (*Float32BinopMatcher::right(&raw const mcond)).base.base.Equals(vtrue)
-                    && Node::opcode(vfalse) as i32 == IrOpcode::kFloat32Sub as i32
+                    && Node::opcode(vfalse) == IrOpcode::kFloat32Sub
                 {
                     let mut mvfalse = rt::room!(Float32BinopMatcher);
                     Float32BinopMatcher::ctor(&raw mut mvfalse, vfalse);
@@ -606,7 +606,7 @@ impl CommonOperatorReducer {
                 Float64BinopMatcher::ctor(&raw mut mcond, cond);
                 if Float64Matcher::Is(Float64BinopMatcher::left(&raw const mcond), &0.0)
                     && (*Float64BinopMatcher::right(&raw const mcond)).base.base.Equals(vtrue)
-                    && Node::opcode(vfalse) as i32 == IrOpcode::kFloat64Sub as i32
+                    && Node::opcode(vfalse) == IrOpcode::kFloat64Sub
                 {
                     let mut mvfalse = rt::room!(Float64BinopMatcher);
                     Float64BinopMatcher::ctor(&raw mut mvfalse, vfalse);
@@ -671,7 +671,7 @@ impl CommonOperatorReducer {
     }
 
     pub unsafe fn ReduceTrapConditional(this: *mut Self, trap: *mut Node) -> Reduction {
-        let trapping_condition: bool = Node::opcode(trap) as i32 == IrOpcode::kTrapIf as i32;
+        let trapping_condition: bool = Node::opcode(trap) == IrOpcode::kTrapIf;
         let cond = Node::InputAt(trap, 0);
         let decision = Self::DecideCondition(this, cond, (*this).default_branch_semantics_);
         if decision == decision::kUnknown {

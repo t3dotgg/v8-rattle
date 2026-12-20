@@ -19,7 +19,6 @@ use crate::src::codegen::signature::FunctionSig;
 use crate::src::copies::base::bits::{
     CountTrailingZerosNonZero_u16_16, CountTrailingZerosNonZero_u32_32, CountTrailingZerosNonZero_usize_64,
 };
-use crate::src::copies::base::macros::implicit_cast_const_i8_ptr;
 use crate::src::copies::lib::__utility::pair::{
     get_0_i32_u32, get_0_u32_u32, get_0_usize_u32, get_1_i32_u32, get_1_u32_u32, get_1_usize_u32, pair_968c,
     pair_WasmOpcode_u32, pair_i32_u32, pair_isize_u32, pair_u32_u32, pair_usize_u32,
@@ -1980,7 +1979,7 @@ impl Decoder {
     #[inline(always)]
     pub unsafe fn read_leb_i32_FullValidationTag_1_32(this: *mut Self, pc: *const u8, name: *const i8) -> pair_i32_u32 {
         if FlagValues::trace_wasm_decoder.to_bool() {
-            PrintF(c"  +%u  %-20s: ".as_ptr(), rt::va!(Self::pc_offset(this), implicit_cast_const_i8_ptr(name)));
+            PrintF(c"  +%u  %-20s: ".as_ptr(), rt::va!(Self::pc_offset(this), name));
         }
         // Fast path for single-byte integers.
         if (!Decoder_FullValidationTag::validate || pc < (*this).end_) && (*pc & 0x80) == 0 {
@@ -2174,7 +2173,7 @@ impl Decoder {
     #[inline(always)]
     pub unsafe fn read_leb_u32_FullValidationTag_1_32(this: *mut Self, pc: *const u8, name: *const i8) -> pair_u32_u32 {
         if FlagValues::trace_wasm_decoder.to_bool() {
-            PrintF(c"  +%u  %-20s: ".as_ptr(), rt::va!(Self::pc_offset(this), implicit_cast_const_i8_ptr(name)));
+            PrintF(c"  +%u  %-20s: ".as_ptr(), rt::va!(Self::pc_offset(this), name));
         }
         // Fast path for single-byte integers.
         if (!Decoder_FullValidationTag::validate || pc < (*this).end_) && (*pc & 0x80) == 0 {

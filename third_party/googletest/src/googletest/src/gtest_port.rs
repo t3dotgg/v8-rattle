@@ -219,11 +219,11 @@ pub unsafe fn FormatCompilerIndependentFileLocation(ret: *mut string, file: *con
 impl GTestLog {
     pub unsafe fn ctor(this: *mut Self, severity: GTestLogSeverity, file: *const i8, line: i32) {
         (*this).severity_ = severity;
-        let marker = if severity as i32 == GTEST_INFO as i32 {
+        let marker = if severity == GTEST_INFO {
             c"[  INFO ]".as_ptr() as *const [i8; 10]
-        } else if severity as i32 == GTEST_WARNING as i32 {
+        } else if severity == GTEST_WARNING {
             c"[WARNING]".as_ptr() as *const [i8; 10]
-        } else if severity as i32 == GTEST_ERROR as i32 {
+        } else if severity == GTEST_ERROR {
             c"[ ERROR ]".as_ptr() as *const [i8; 10]
         } else {
             c"[ FATAL ]".as_ptr() as *const [i8; 10]
@@ -252,7 +252,7 @@ impl GTestLog {
     // Flushes the buffers and, if severity is GTEST_FATAL, aborts the program.
     pub unsafe fn dtor(this: *mut Self) {
         ostream::__Cr_op_shl_fn_54236(Self::GetStream(this), Some(endl_i8_char_traits_i8));
-        if (*this).severity_ as i32 == GTEST_FATAL as i32 {
+        if (*this).severity_ == GTEST_FATAL {
             fflush(*stderr.p());
             Abort();
         }

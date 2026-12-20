@@ -63,9 +63,7 @@ impl EscapeAnalysisReducer {
 
     pub unsafe fn ReplaceNode(this: *mut Self, original: *mut Node, replacement: *mut Node) -> Reduction {
         let vobject = EscapeAnalysisResult::GetVirtualObject(&mut Self::analysis_result(this), replacement);
-        if Node::opcode(replacement) as i32 == IrOpcode::kDead as i32
-            || (!vobject.is_null() && !VirtualObject::HasEscaped(vobject))
-        {
+        if Node::opcode(replacement) == IrOpcode::kDead || (!vobject.is_null() && !VirtualObject::HasEscaped(vobject)) {
             AdvancedReducer::RelaxEffectsAndControls(this as *mut AdvancedReducer, original);
             return AdvancedReducer::Replace(replacement);
         }
@@ -131,7 +129,7 @@ impl EscapeAnalysisReducer {
             }
             IrOpcode::kFinishRegion => {
                 let effect = NodeProperties::GetEffectInput(node, 0);
-                if Node::opcode(effect) as i32 == IrOpcode::kBeginRegion as i32 {
+                if Node::opcode(effect) == IrOpcode::kBeginRegion {
                     AdvancedReducer::RelaxEffectsAndControls(this as *mut AdvancedReducer, effect);
                     AdvancedReducer::RelaxEffectsAndControls(this as *mut AdvancedReducer, node);
                 }
@@ -187,7 +185,7 @@ impl EscapeAnalysisReducer {
         let mut i: i32 = 0;
         while i < Node::InputCount(node) {
             let input = Node::InputAt(node, i);
-            if Node::opcode(input) as i32 == IrOpcode::kFrameState as i32 {
+            if Node::opcode(input) == IrOpcode::kFrameState {
                 let mut deduplicator = rt::room!(Deduplicator);
                 Deduplicator::ctor(&raw mut deduplicator, Self::zone(this));
                 let ret_ = Self::ReduceDeoptState(this, input, node, &raw mut deduplicator);
@@ -205,7 +203,7 @@ impl EscapeAnalysisReducer {
         effect: *mut Node,
         deduplicator: *mut Deduplicator,
     ) -> *mut Node {
-        if Node::opcode(node) as i32 == IrOpcode::kFrameState as i32 {
+        if Node::opcode(node) == IrOpcode::kFrameState {
             let mut new_node = NodeHashCache_Constructor::new(&raw mut (*this).node_cache_, node);
             // This input order is important to match the DFS traversal used in the
             // instruction selector. Otherwise, the instruction selector might find a
@@ -229,7 +227,7 @@ impl EscapeAnalysisReducer {
                 }
             }
             NodeHashCache_Constructor::Get(&raw mut new_node)
-        } else if Node::opcode(node) as i32 == IrOpcode::kStateValues as i32 {
+        } else if Node::opcode(node) == IrOpcode::kStateValues {
             let mut new_node = NodeHashCache_Constructor::new(&raw mut (*this).node_cache_, node);
             let mut i: i32 = 0;
             while i < Operator::ValueInputCount(Node::op(node)) {
@@ -305,7 +303,7 @@ impl EscapeAnalysisReducer {
             internal_ZoneVector_Node_ptr_45226::begin(&raw mut all.reachable),
             internal_ZoneVector_Node_ptr_45226::end(&raw mut all.reachable),
         ) {
-            if Node::opcode(node) as i32 == IrOpcode::kAllocate as i32 {
+            if Node::opcode(node) == IrOpcode::kAllocate {
                 let vobject = EscapeAnalysisResult::GetVirtualObject(&mut Self::analysis_result(this), node);
                 if !vobject.is_null() {
                     if !VirtualObject::HasEscaped(vobject) {
@@ -339,7 +337,7 @@ impl EscapeAnalysisReducer {
                     0
                 };
                 let arguments_length = NodeProperties::GetValueInput(node, 0);
-                if Node::opcode(arguments_length) as i32 != IrOpcode::kArgumentsLength as i32 {
+                if Node::opcode(arguments_length) != IrOpcode::kArgumentsLength {
                     break 'next;
                 }
                 let mut arguments_length_state: *mut Node = std::ptr::null_mut::<Node>();

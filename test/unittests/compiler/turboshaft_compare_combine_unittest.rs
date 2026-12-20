@@ -1017,7 +1017,7 @@ impl CombineCompares_5_u32 {
 impl CombineCompares_1_f64 {
     #[inline]
     pub unsafe fn GenerateReturn(this: *mut Self, combine: V_Word32) {
-        if Self::branch_pattern(this) as i32 == kNone as i32 {
+        if Self::branch_pattern(this) == kNone {
             AssemblerOpInterface_2b4a::Return(
                 &raw mut (*Self::m(this))
                     .base_Assembler_LoadStoreSimplificationReducer
@@ -1034,7 +1034,7 @@ impl CombineCompares_1_f64 {
             (*this).blockb_ = Assembler_LoadStoreSimplificationReducer::NewBlock(
                 &raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer,
             );
-            if Self::branch_pattern(this) as i32 == kDirect as i32 {
+            if Self::branch_pattern(this) == kDirect {
                 AssemblerOpInterface_2b4a::Branch(
                     &raw mut (*Self::m(this))
                         .base_Assembler_LoadStoreSimplificationReducer
@@ -1047,7 +1047,7 @@ impl CombineCompares_1_f64 {
                     Self::blockb(this),
                     branch_hint::kNone,
                 );
-            } else if Self::branch_pattern(this) as i32 == kEqualZero as i32 {
+            } else if Self::branch_pattern(this) == kEqualZero {
                 AssemblerOpInterface_2b4a::Branch(
                     &raw mut (*Self::m(this))
                         .base_Assembler_LoadStoreSimplificationReducer
@@ -1165,7 +1165,7 @@ impl CombineCompares_1_f64 {
 impl CombineCompares_1_f32 {
     #[inline]
     pub unsafe fn GenerateReturn(this: *mut Self, combine: V_Word32) {
-        if Self::branch_pattern(this) as i32 == kNone as i32 {
+        if Self::branch_pattern(this) == kNone {
             AssemblerOpInterface_2b4a::Return(
                 &raw mut (*Self::m(this))
                     .base_Assembler_LoadStoreSimplificationReducer
@@ -1182,7 +1182,7 @@ impl CombineCompares_1_f32 {
             (*this).blockb_ = Assembler_LoadStoreSimplificationReducer::NewBlock(
                 &raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer,
             );
-            if Self::branch_pattern(this) as i32 == kDirect as i32 {
+            if Self::branch_pattern(this) == kDirect {
                 AssemblerOpInterface_2b4a::Branch(
                     &raw mut (*Self::m(this))
                         .base_Assembler_LoadStoreSimplificationReducer
@@ -1195,7 +1195,7 @@ impl CombineCompares_1_f32 {
                     Self::blockb(this),
                     branch_hint::kNone,
                 );
-            } else if Self::branch_pattern(this) as i32 == kEqualZero as i32 {
+            } else if Self::branch_pattern(this) == kEqualZero {
                 AssemblerOpInterface_2b4a::Branch(
                     &raw mut (*Self::m(this))
                         .base_Assembler_LoadStoreSimplificationReducer
@@ -1313,7 +1313,7 @@ impl CombineCompares_1_f32 {
 impl CombineCompares_1_u32 {
     #[inline]
     pub unsafe fn GenerateReturn(this: *mut Self, combine: V_Word32) {
-        if Self::branch_pattern(this) as i32 == kNone as i32 {
+        if Self::branch_pattern(this) == kNone {
             AssemblerOpInterface_2b4a::Return(
                 &raw mut (*Self::m(this))
                     .base_Assembler_LoadStoreSimplificationReducer
@@ -1330,7 +1330,7 @@ impl CombineCompares_1_u32 {
             (*this).blockb_ = Assembler_LoadStoreSimplificationReducer::NewBlock(
                 &raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer,
             );
-            if Self::branch_pattern(this) as i32 == kDirect as i32 {
+            if Self::branch_pattern(this) == kDirect {
                 AssemblerOpInterface_2b4a::Branch(
                     &raw mut (*Self::m(this))
                         .base_Assembler_LoadStoreSimplificationReducer
@@ -1343,7 +1343,7 @@ impl CombineCompares_1_u32 {
                     Self::blockb(this),
                     branch_hint::kNone,
                 );
-            } else if Self::branch_pattern(this) as i32 == kEqualZero as i32 {
+            } else if Self::branch_pattern(this) == kEqualZero {
                 AssemblerOpInterface_2b4a::Branch(
                     &raw mut (*Self::m(this))
                         .base_Assembler_LoadStoreSimplificationReducer
@@ -1461,7 +1461,7 @@ impl CombineCompares_1_u32 {
 impl CombineCompares_1_usize {
     #[inline]
     pub unsafe fn GenerateReturn(this: *mut Self, combine: V_Word32) {
-        if Self::branch_pattern(this) as i32 == kNone as i32 {
+        if Self::branch_pattern(this) == kNone {
             AssemblerOpInterface_2b4a::Return(
                 &raw mut (*Self::m(this))
                     .base_Assembler_LoadStoreSimplificationReducer
@@ -1478,7 +1478,7 @@ impl CombineCompares_1_usize {
             (*this).blockb_ = Assembler_LoadStoreSimplificationReducer::NewBlock(
                 &raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer,
             );
-            if Self::branch_pattern(this) as i32 == kDirect as i32 {
+            if Self::branch_pattern(this) == kDirect {
                 AssemblerOpInterface_2b4a::Branch(
                     &raw mut (*Self::m(this))
                         .base_Assembler_LoadStoreSimplificationReducer
@@ -1491,7 +1491,7 @@ impl CombineCompares_1_usize {
                     Self::blockb(this),
                     branch_hint::kNone,
                 );
-            } else if Self::branch_pattern(this) as i32 == kEqualZero as i32 {
+            } else if Self::branch_pattern(this) == kEqualZero {
                 AssemblerOpInterface_2b4a::Branch(
                     &raw mut (*Self::m(this))
                         .base_Assembler_LoadStoreSimplificationReducer
@@ -1609,7 +1609,7 @@ impl CombineCompares_1_usize {
 impl CombineCompares_2_f64 {
     #[inline]
     pub unsafe fn GenerateReturn(this: *mut Self, combine: V_Word32) {
-        if Self::branch_pattern(this) as i32 == kNone as i32 {
+        if Self::branch_pattern(this) == kNone {
             AssemblerOpInterface_2b4a::Return(
                 &raw mut (*Self::m(this))
                     .base_Assembler_LoadStoreSimplificationReducer
@@ -1626,7 +1626,7 @@ impl CombineCompares_2_f64 {
             (*this).blockb_ = Assembler_LoadStoreSimplificationReducer::NewBlock(
                 &raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer,
             );
-            if Self::branch_pattern(this) as i32 == kDirect as i32 {
+            if Self::branch_pattern(this) == kDirect {
                 AssemblerOpInterface_2b4a::Branch(
                     &raw mut (*Self::m(this))
                         .base_Assembler_LoadStoreSimplificationReducer
@@ -1639,7 +1639,7 @@ impl CombineCompares_2_f64 {
                     Self::blockb(this),
                     branch_hint::kNone,
                 );
-            } else if Self::branch_pattern(this) as i32 == kEqualZero as i32 {
+            } else if Self::branch_pattern(this) == kEqualZero {
                 AssemblerOpInterface_2b4a::Branch(
                     &raw mut (*Self::m(this))
                         .base_Assembler_LoadStoreSimplificationReducer
@@ -1757,7 +1757,7 @@ impl CombineCompares_2_f64 {
 impl CombineCompares_2_f32 {
     #[inline]
     pub unsafe fn GenerateReturn(this: *mut Self, combine: V_Word32) {
-        if Self::branch_pattern(this) as i32 == kNone as i32 {
+        if Self::branch_pattern(this) == kNone {
             AssemblerOpInterface_2b4a::Return(
                 &raw mut (*Self::m(this))
                     .base_Assembler_LoadStoreSimplificationReducer
@@ -1774,7 +1774,7 @@ impl CombineCompares_2_f32 {
             (*this).blockb_ = Assembler_LoadStoreSimplificationReducer::NewBlock(
                 &raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer,
             );
-            if Self::branch_pattern(this) as i32 == kDirect as i32 {
+            if Self::branch_pattern(this) == kDirect {
                 AssemblerOpInterface_2b4a::Branch(
                     &raw mut (*Self::m(this))
                         .base_Assembler_LoadStoreSimplificationReducer
@@ -1787,7 +1787,7 @@ impl CombineCompares_2_f32 {
                     Self::blockb(this),
                     branch_hint::kNone,
                 );
-            } else if Self::branch_pattern(this) as i32 == kEqualZero as i32 {
+            } else if Self::branch_pattern(this) == kEqualZero {
                 AssemblerOpInterface_2b4a::Branch(
                     &raw mut (*Self::m(this))
                         .base_Assembler_LoadStoreSimplificationReducer
@@ -1905,7 +1905,7 @@ impl CombineCompares_2_f32 {
 impl CombineCompares_2_u32 {
     #[inline]
     pub unsafe fn GenerateReturn(this: *mut Self, combine: V_Word32) {
-        if Self::branch_pattern(this) as i32 == kNone as i32 {
+        if Self::branch_pattern(this) == kNone {
             AssemblerOpInterface_2b4a::Return(
                 &raw mut (*Self::m(this))
                     .base_Assembler_LoadStoreSimplificationReducer
@@ -1922,7 +1922,7 @@ impl CombineCompares_2_u32 {
             (*this).blockb_ = Assembler_LoadStoreSimplificationReducer::NewBlock(
                 &raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer,
             );
-            if Self::branch_pattern(this) as i32 == kDirect as i32 {
+            if Self::branch_pattern(this) == kDirect {
                 AssemblerOpInterface_2b4a::Branch(
                     &raw mut (*Self::m(this))
                         .base_Assembler_LoadStoreSimplificationReducer
@@ -1935,7 +1935,7 @@ impl CombineCompares_2_u32 {
                     Self::blockb(this),
                     branch_hint::kNone,
                 );
-            } else if Self::branch_pattern(this) as i32 == kEqualZero as i32 {
+            } else if Self::branch_pattern(this) == kEqualZero {
                 AssemblerOpInterface_2b4a::Branch(
                     &raw mut (*Self::m(this))
                         .base_Assembler_LoadStoreSimplificationReducer
@@ -2053,7 +2053,7 @@ impl CombineCompares_2_u32 {
 impl CombineCompares_2_usize {
     #[inline]
     pub unsafe fn GenerateReturn(this: *mut Self, combine: V_Word32) {
-        if Self::branch_pattern(this) as i32 == kNone as i32 {
+        if Self::branch_pattern(this) == kNone {
             AssemblerOpInterface_2b4a::Return(
                 &raw mut (*Self::m(this))
                     .base_Assembler_LoadStoreSimplificationReducer
@@ -2070,7 +2070,7 @@ impl CombineCompares_2_usize {
             (*this).blockb_ = Assembler_LoadStoreSimplificationReducer::NewBlock(
                 &raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer,
             );
-            if Self::branch_pattern(this) as i32 == kDirect as i32 {
+            if Self::branch_pattern(this) == kDirect {
                 AssemblerOpInterface_2b4a::Branch(
                     &raw mut (*Self::m(this))
                         .base_Assembler_LoadStoreSimplificationReducer
@@ -2083,7 +2083,7 @@ impl CombineCompares_2_usize {
                     Self::blockb(this),
                     branch_hint::kNone,
                 );
-            } else if Self::branch_pattern(this) as i32 == kEqualZero as i32 {
+            } else if Self::branch_pattern(this) == kEqualZero {
                 AssemblerOpInterface_2b4a::Branch(
                     &raw mut (*Self::m(this))
                         .base_Assembler_LoadStoreSimplificationReducer
@@ -2201,7 +2201,7 @@ impl CombineCompares_2_usize {
 impl CombineCompares_3_u32 {
     #[inline]
     pub unsafe fn GenerateReturn(this: *mut Self, combine: V_Word32) {
-        if Self::branch_pattern(this) as i32 == kNone as i32 {
+        if Self::branch_pattern(this) == kNone {
             AssemblerOpInterface_2b4a::Return(
                 &raw mut (*Self::m(this))
                     .base_Assembler_LoadStoreSimplificationReducer
@@ -2218,7 +2218,7 @@ impl CombineCompares_3_u32 {
             (*this).blockb_ = Assembler_LoadStoreSimplificationReducer::NewBlock(
                 &raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer,
             );
-            if Self::branch_pattern(this) as i32 == kDirect as i32 {
+            if Self::branch_pattern(this) == kDirect {
                 AssemblerOpInterface_2b4a::Branch(
                     &raw mut (*Self::m(this))
                         .base_Assembler_LoadStoreSimplificationReducer
@@ -2231,7 +2231,7 @@ impl CombineCompares_3_u32 {
                     Self::blockb(this),
                     branch_hint::kNone,
                 );
-            } else if Self::branch_pattern(this) as i32 == kEqualZero as i32 {
+            } else if Self::branch_pattern(this) == kEqualZero {
                 AssemblerOpInterface_2b4a::Branch(
                     &raw mut (*Self::m(this))
                         .base_Assembler_LoadStoreSimplificationReducer
@@ -2349,7 +2349,7 @@ impl CombineCompares_3_u32 {
 impl CombineCompares_3_usize {
     #[inline]
     pub unsafe fn GenerateReturn(this: *mut Self, combine: V_Word32) {
-        if Self::branch_pattern(this) as i32 == kNone as i32 {
+        if Self::branch_pattern(this) == kNone {
             AssemblerOpInterface_2b4a::Return(
                 &raw mut (*Self::m(this))
                     .base_Assembler_LoadStoreSimplificationReducer
@@ -2366,7 +2366,7 @@ impl CombineCompares_3_usize {
             (*this).blockb_ = Assembler_LoadStoreSimplificationReducer::NewBlock(
                 &raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer,
             );
-            if Self::branch_pattern(this) as i32 == kDirect as i32 {
+            if Self::branch_pattern(this) == kDirect {
                 AssemblerOpInterface_2b4a::Branch(
                     &raw mut (*Self::m(this))
                         .base_Assembler_LoadStoreSimplificationReducer
@@ -2379,7 +2379,7 @@ impl CombineCompares_3_usize {
                     Self::blockb(this),
                     branch_hint::kNone,
                 );
-            } else if Self::branch_pattern(this) as i32 == kEqualZero as i32 {
+            } else if Self::branch_pattern(this) == kEqualZero {
                 AssemblerOpInterface_2b4a::Branch(
                     &raw mut (*Self::m(this))
                         .base_Assembler_LoadStoreSimplificationReducer
@@ -2497,7 +2497,7 @@ impl CombineCompares_3_usize {
 impl CombineCompares_4_u32 {
     #[inline]
     pub unsafe fn GenerateReturn(this: *mut Self, combine: V_Word32) {
-        if Self::branch_pattern(this) as i32 == kNone as i32 {
+        if Self::branch_pattern(this) == kNone {
             AssemblerOpInterface_2b4a::Return(
                 &raw mut (*Self::m(this))
                     .base_Assembler_LoadStoreSimplificationReducer
@@ -2514,7 +2514,7 @@ impl CombineCompares_4_u32 {
             (*this).blockb_ = Assembler_LoadStoreSimplificationReducer::NewBlock(
                 &raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer,
             );
-            if Self::branch_pattern(this) as i32 == kDirect as i32 {
+            if Self::branch_pattern(this) == kDirect {
                 AssemblerOpInterface_2b4a::Branch(
                     &raw mut (*Self::m(this))
                         .base_Assembler_LoadStoreSimplificationReducer
@@ -2527,7 +2527,7 @@ impl CombineCompares_4_u32 {
                     Self::blockb(this),
                     branch_hint::kNone,
                 );
-            } else if Self::branch_pattern(this) as i32 == kEqualZero as i32 {
+            } else if Self::branch_pattern(this) == kEqualZero {
                 AssemblerOpInterface_2b4a::Branch(
                     &raw mut (*Self::m(this))
                         .base_Assembler_LoadStoreSimplificationReducer
@@ -2645,7 +2645,7 @@ impl CombineCompares_4_u32 {
 impl CombineCompares_5_u32 {
     #[inline]
     pub unsafe fn GenerateReturn(this: *mut Self, combine: V_Word32) {
-        if Self::branch_pattern(this) as i32 == kNone as i32 {
+        if Self::branch_pattern(this) == kNone {
             AssemblerOpInterface_2b4a::Return(
                 &raw mut (*Self::m(this))
                     .base_Assembler_LoadStoreSimplificationReducer
@@ -2662,7 +2662,7 @@ impl CombineCompares_5_u32 {
             (*this).blockb_ = Assembler_LoadStoreSimplificationReducer::NewBlock(
                 &raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer,
             );
-            if Self::branch_pattern(this) as i32 == kDirect as i32 {
+            if Self::branch_pattern(this) == kDirect {
                 AssemblerOpInterface_2b4a::Branch(
                     &raw mut (*Self::m(this))
                         .base_Assembler_LoadStoreSimplificationReducer
@@ -2675,7 +2675,7 @@ impl CombineCompares_5_u32 {
                     Self::blockb(this),
                     branch_hint::kNone,
                 );
-            } else if Self::branch_pattern(this) as i32 == kEqualZero as i32 {
+            } else if Self::branch_pattern(this) == kEqualZero {
                 AssemblerOpInterface_2b4a::Branch(
                     &raw mut (*Self::m(this))
                         .base_Assembler_LoadStoreSimplificationReducer
@@ -5578,11 +5578,7 @@ impl CombineCompares_1_f64 {
     #[inline]
     pub unsafe fn MakeNotCompare(this: *mut Self, node: V_Word32) -> V_Word32 {
         let inverted = Self::MakeNot(this, node);
-        if Self::invert_pattern(this) as i32 == kInvertCompareDouble as i32 {
-            Self::MakeNot(this, inverted)
-        } else {
-            inverted
-        }
+        if Self::invert_pattern(this) == kInvertCompareDouble { Self::MakeNot(this, inverted) } else { inverted }
     }
 }
 
@@ -5590,11 +5586,7 @@ impl CombineCompares_1_f32 {
     #[inline]
     pub unsafe fn MakeNotCompare(this: *mut Self, node: V_Word32) -> V_Word32 {
         let inverted = Self::MakeNot(this, node);
-        if Self::invert_pattern(this) as i32 == kInvertCompareDouble as i32 {
-            Self::MakeNot(this, inverted)
-        } else {
-            inverted
-        }
+        if Self::invert_pattern(this) == kInvertCompareDouble { Self::MakeNot(this, inverted) } else { inverted }
     }
 }
 
@@ -5602,11 +5594,7 @@ impl CombineCompares_1_u32 {
     #[inline]
     pub unsafe fn MakeNotCompare(this: *mut Self, node: V_Word32) -> V_Word32 {
         let inverted = Self::MakeNot(this, node);
-        if Self::invert_pattern(this) as i32 == kInvertCompareDouble as i32 {
-            Self::MakeNot(this, inverted)
-        } else {
-            inverted
-        }
+        if Self::invert_pattern(this) == kInvertCompareDouble { Self::MakeNot(this, inverted) } else { inverted }
     }
 }
 
@@ -5614,11 +5602,7 @@ impl CombineCompares_1_usize {
     #[inline]
     pub unsafe fn MakeNotCompare(this: *mut Self, node: V_Word32) -> V_Word32 {
         let inverted = Self::MakeNot(this, node);
-        if Self::invert_pattern(this) as i32 == kInvertCompareDouble as i32 {
-            Self::MakeNot(this, inverted)
-        } else {
-            inverted
-        }
+        if Self::invert_pattern(this) == kInvertCompareDouble { Self::MakeNot(this, inverted) } else { inverted }
     }
 }
 
@@ -5626,11 +5610,7 @@ impl CombineCompares_2_f64 {
     #[inline]
     pub unsafe fn MakeNotCompare(this: *mut Self, node: V_Word32) -> V_Word32 {
         let inverted = Self::MakeNot(this, node);
-        if Self::invert_pattern(this) as i32 == kInvertCompareDouble as i32 {
-            Self::MakeNot(this, inverted)
-        } else {
-            inverted
-        }
+        if Self::invert_pattern(this) == kInvertCompareDouble { Self::MakeNot(this, inverted) } else { inverted }
     }
 }
 
@@ -5638,11 +5618,7 @@ impl CombineCompares_2_f32 {
     #[inline]
     pub unsafe fn MakeNotCompare(this: *mut Self, node: V_Word32) -> V_Word32 {
         let inverted = Self::MakeNot(this, node);
-        if Self::invert_pattern(this) as i32 == kInvertCompareDouble as i32 {
-            Self::MakeNot(this, inverted)
-        } else {
-            inverted
-        }
+        if Self::invert_pattern(this) == kInvertCompareDouble { Self::MakeNot(this, inverted) } else { inverted }
     }
 }
 
@@ -5650,11 +5626,7 @@ impl CombineCompares_2_u32 {
     #[inline]
     pub unsafe fn MakeNotCompare(this: *mut Self, node: V_Word32) -> V_Word32 {
         let inverted = Self::MakeNot(this, node);
-        if Self::invert_pattern(this) as i32 == kInvertCompareDouble as i32 {
-            Self::MakeNot(this, inverted)
-        } else {
-            inverted
-        }
+        if Self::invert_pattern(this) == kInvertCompareDouble { Self::MakeNot(this, inverted) } else { inverted }
     }
 }
 
@@ -5662,11 +5634,7 @@ impl CombineCompares_2_usize {
     #[inline]
     pub unsafe fn MakeNotCompare(this: *mut Self, node: V_Word32) -> V_Word32 {
         let inverted = Self::MakeNot(this, node);
-        if Self::invert_pattern(this) as i32 == kInvertCompareDouble as i32 {
-            Self::MakeNot(this, inverted)
-        } else {
-            inverted
-        }
+        if Self::invert_pattern(this) == kInvertCompareDouble { Self::MakeNot(this, inverted) } else { inverted }
     }
 }
 
@@ -5674,11 +5642,7 @@ impl CombineCompares_3_u32 {
     #[inline]
     pub unsafe fn MakeNotCompare(this: *mut Self, node: V_Word32) -> V_Word32 {
         let inverted = Self::MakeNot(this, node);
-        if Self::invert_pattern(this) as i32 == kInvertCompareDouble as i32 {
-            Self::MakeNot(this, inverted)
-        } else {
-            inverted
-        }
+        if Self::invert_pattern(this) == kInvertCompareDouble { Self::MakeNot(this, inverted) } else { inverted }
     }
 }
 
@@ -5686,11 +5650,7 @@ impl CombineCompares_3_usize {
     #[inline]
     pub unsafe fn MakeNotCompare(this: *mut Self, node: V_Word32) -> V_Word32 {
         let inverted = Self::MakeNot(this, node);
-        if Self::invert_pattern(this) as i32 == kInvertCompareDouble as i32 {
-            Self::MakeNot(this, inverted)
-        } else {
-            inverted
-        }
+        if Self::invert_pattern(this) == kInvertCompareDouble { Self::MakeNot(this, inverted) } else { inverted }
     }
 }
 
@@ -5698,11 +5658,7 @@ impl CombineCompares_4_u32 {
     #[inline]
     pub unsafe fn MakeNotCompare(this: *mut Self, node: V_Word32) -> V_Word32 {
         let inverted = Self::MakeNot(this, node);
-        if Self::invert_pattern(this) as i32 == kInvertCompareDouble as i32 {
-            Self::MakeNot(this, inverted)
-        } else {
-            inverted
-        }
+        if Self::invert_pattern(this) == kInvertCompareDouble { Self::MakeNot(this, inverted) } else { inverted }
     }
 }
 
@@ -5710,11 +5666,7 @@ impl CombineCompares_5_u32 {
     #[inline]
     pub unsafe fn MakeNotCompare(this: *mut Self, node: V_Word32) -> V_Word32 {
         let inverted = Self::MakeNot(this, node);
-        if Self::invert_pattern(this) as i32 == kInvertCompareDouble as i32 {
-            Self::MakeNot(this, inverted)
-        } else {
-            inverted
-        }
+        if Self::invert_pattern(this) == kInvertCompareDouble { Self::MakeNot(this, inverted) } else { inverted }
     }
 }
 
@@ -5722,11 +5674,7 @@ impl CombineCompares_1_f64 {
     #[inline]
     pub unsafe fn MakeNotLogic(this: *mut Self, node: V_Word32) -> V_Word32 {
         let inverted = Self::MakeNot(this, node);
-        if Self::invert_pattern(this) as i32 == kInvertLogicDouble as i32 {
-            Self::MakeNot(this, inverted)
-        } else {
-            inverted
-        }
+        if Self::invert_pattern(this) == kInvertLogicDouble { Self::MakeNot(this, inverted) } else { inverted }
     }
 }
 
@@ -5734,11 +5682,7 @@ impl CombineCompares_1_f32 {
     #[inline]
     pub unsafe fn MakeNotLogic(this: *mut Self, node: V_Word32) -> V_Word32 {
         let inverted = Self::MakeNot(this, node);
-        if Self::invert_pattern(this) as i32 == kInvertLogicDouble as i32 {
-            Self::MakeNot(this, inverted)
-        } else {
-            inverted
-        }
+        if Self::invert_pattern(this) == kInvertLogicDouble { Self::MakeNot(this, inverted) } else { inverted }
     }
 }
 
@@ -5746,11 +5690,7 @@ impl CombineCompares_1_u32 {
     #[inline]
     pub unsafe fn MakeNotLogic(this: *mut Self, node: V_Word32) -> V_Word32 {
         let inverted = Self::MakeNot(this, node);
-        if Self::invert_pattern(this) as i32 == kInvertLogicDouble as i32 {
-            Self::MakeNot(this, inverted)
-        } else {
-            inverted
-        }
+        if Self::invert_pattern(this) == kInvertLogicDouble { Self::MakeNot(this, inverted) } else { inverted }
     }
 }
 
@@ -5758,11 +5698,7 @@ impl CombineCompares_1_usize {
     #[inline]
     pub unsafe fn MakeNotLogic(this: *mut Self, node: V_Word32) -> V_Word32 {
         let inverted = Self::MakeNot(this, node);
-        if Self::invert_pattern(this) as i32 == kInvertLogicDouble as i32 {
-            Self::MakeNot(this, inverted)
-        } else {
-            inverted
-        }
+        if Self::invert_pattern(this) == kInvertLogicDouble { Self::MakeNot(this, inverted) } else { inverted }
     }
 }
 
@@ -5770,11 +5706,7 @@ impl CombineCompares_2_f64 {
     #[inline]
     pub unsafe fn MakeNotLogic(this: *mut Self, node: V_Word32) -> V_Word32 {
         let inverted = Self::MakeNot(this, node);
-        if Self::invert_pattern(this) as i32 == kInvertLogicDouble as i32 {
-            Self::MakeNot(this, inverted)
-        } else {
-            inverted
-        }
+        if Self::invert_pattern(this) == kInvertLogicDouble { Self::MakeNot(this, inverted) } else { inverted }
     }
 }
 
@@ -5782,11 +5714,7 @@ impl CombineCompares_2_f32 {
     #[inline]
     pub unsafe fn MakeNotLogic(this: *mut Self, node: V_Word32) -> V_Word32 {
         let inverted = Self::MakeNot(this, node);
-        if Self::invert_pattern(this) as i32 == kInvertLogicDouble as i32 {
-            Self::MakeNot(this, inverted)
-        } else {
-            inverted
-        }
+        if Self::invert_pattern(this) == kInvertLogicDouble { Self::MakeNot(this, inverted) } else { inverted }
     }
 }
 
@@ -5794,11 +5722,7 @@ impl CombineCompares_2_u32 {
     #[inline]
     pub unsafe fn MakeNotLogic(this: *mut Self, node: V_Word32) -> V_Word32 {
         let inverted = Self::MakeNot(this, node);
-        if Self::invert_pattern(this) as i32 == kInvertLogicDouble as i32 {
-            Self::MakeNot(this, inverted)
-        } else {
-            inverted
-        }
+        if Self::invert_pattern(this) == kInvertLogicDouble { Self::MakeNot(this, inverted) } else { inverted }
     }
 }
 
@@ -5806,11 +5730,7 @@ impl CombineCompares_2_usize {
     #[inline]
     pub unsafe fn MakeNotLogic(this: *mut Self, node: V_Word32) -> V_Word32 {
         let inverted = Self::MakeNot(this, node);
-        if Self::invert_pattern(this) as i32 == kInvertLogicDouble as i32 {
-            Self::MakeNot(this, inverted)
-        } else {
-            inverted
-        }
+        if Self::invert_pattern(this) == kInvertLogicDouble { Self::MakeNot(this, inverted) } else { inverted }
     }
 }
 
@@ -5818,11 +5738,7 @@ impl CombineCompares_3_u32 {
     #[inline]
     pub unsafe fn MakeNotLogic(this: *mut Self, node: V_Word32) -> V_Word32 {
         let inverted = Self::MakeNot(this, node);
-        if Self::invert_pattern(this) as i32 == kInvertLogicDouble as i32 {
-            Self::MakeNot(this, inverted)
-        } else {
-            inverted
-        }
+        if Self::invert_pattern(this) == kInvertLogicDouble { Self::MakeNot(this, inverted) } else { inverted }
     }
 }
 
@@ -5830,11 +5746,7 @@ impl CombineCompares_3_usize {
     #[inline]
     pub unsafe fn MakeNotLogic(this: *mut Self, node: V_Word32) -> V_Word32 {
         let inverted = Self::MakeNot(this, node);
-        if Self::invert_pattern(this) as i32 == kInvertLogicDouble as i32 {
-            Self::MakeNot(this, inverted)
-        } else {
-            inverted
-        }
+        if Self::invert_pattern(this) == kInvertLogicDouble { Self::MakeNot(this, inverted) } else { inverted }
     }
 }
 
@@ -5842,11 +5754,7 @@ impl CombineCompares_4_u32 {
     #[inline]
     pub unsafe fn MakeNotLogic(this: *mut Self, node: V_Word32) -> V_Word32 {
         let inverted = Self::MakeNot(this, node);
-        if Self::invert_pattern(this) as i32 == kInvertLogicDouble as i32 {
-            Self::MakeNot(this, inverted)
-        } else {
-            inverted
-        }
+        if Self::invert_pattern(this) == kInvertLogicDouble { Self::MakeNot(this, inverted) } else { inverted }
     }
 }
 
@@ -5854,227 +5762,223 @@ impl CombineCompares_5_u32 {
     #[inline]
     pub unsafe fn MakeNotLogic(this: *mut Self, node: V_Word32) -> V_Word32 {
         let inverted = Self::MakeNot(this, node);
-        if Self::invert_pattern(this) as i32 == kInvertLogicDouble as i32 {
-            Self::MakeNot(this, inverted)
-        } else {
-            inverted
-        }
+        if Self::invert_pattern(this) == kInvertLogicDouble { Self::MakeNot(this, inverted) } else { inverted }
     }
 }
 
 impl CombineCompares_1_f64 {
     #[inline]
     pub unsafe fn ShouldInvertLogic(this: *const Self) -> bool {
-        Self::invert_pattern(this) as i32 == kInvertLogic as i32
-            || Self::invert_pattern(this) as i32 == kInvertCompareAndLogic as i32
-            || Self::invert_pattern(this) as i32 == kInvertLogicDouble as i32
+        Self::invert_pattern(this) == kInvertLogic
+            || Self::invert_pattern(this) == kInvertCompareAndLogic
+            || Self::invert_pattern(this) == kInvertLogicDouble
     }
 }
 
 impl CombineCompares_1_f32 {
     #[inline]
     pub unsafe fn ShouldInvertLogic(this: *const Self) -> bool {
-        Self::invert_pattern(this) as i32 == kInvertLogic as i32
-            || Self::invert_pattern(this) as i32 == kInvertCompareAndLogic as i32
-            || Self::invert_pattern(this) as i32 == kInvertLogicDouble as i32
+        Self::invert_pattern(this) == kInvertLogic
+            || Self::invert_pattern(this) == kInvertCompareAndLogic
+            || Self::invert_pattern(this) == kInvertLogicDouble
     }
 }
 
 impl CombineCompares_1_u32 {
     #[inline]
     pub unsafe fn ShouldInvertLogic(this: *const Self) -> bool {
-        Self::invert_pattern(this) as i32 == kInvertLogic as i32
-            || Self::invert_pattern(this) as i32 == kInvertCompareAndLogic as i32
-            || Self::invert_pattern(this) as i32 == kInvertLogicDouble as i32
+        Self::invert_pattern(this) == kInvertLogic
+            || Self::invert_pattern(this) == kInvertCompareAndLogic
+            || Self::invert_pattern(this) == kInvertLogicDouble
     }
 }
 
 impl CombineCompares_1_usize {
     #[inline]
     pub unsafe fn ShouldInvertLogic(this: *const Self) -> bool {
-        Self::invert_pattern(this) as i32 == kInvertLogic as i32
-            || Self::invert_pattern(this) as i32 == kInvertCompareAndLogic as i32
-            || Self::invert_pattern(this) as i32 == kInvertLogicDouble as i32
+        Self::invert_pattern(this) == kInvertLogic
+            || Self::invert_pattern(this) == kInvertCompareAndLogic
+            || Self::invert_pattern(this) == kInvertLogicDouble
     }
 }
 
 impl CombineCompares_2_f64 {
     #[inline]
     pub unsafe fn ShouldInvertLogic(this: *const Self) -> bool {
-        Self::invert_pattern(this) as i32 == kInvertLogic as i32
-            || Self::invert_pattern(this) as i32 == kInvertCompareAndLogic as i32
-            || Self::invert_pattern(this) as i32 == kInvertLogicDouble as i32
+        Self::invert_pattern(this) == kInvertLogic
+            || Self::invert_pattern(this) == kInvertCompareAndLogic
+            || Self::invert_pattern(this) == kInvertLogicDouble
     }
 }
 
 impl CombineCompares_2_f32 {
     #[inline]
     pub unsafe fn ShouldInvertLogic(this: *const Self) -> bool {
-        Self::invert_pattern(this) as i32 == kInvertLogic as i32
-            || Self::invert_pattern(this) as i32 == kInvertCompareAndLogic as i32
-            || Self::invert_pattern(this) as i32 == kInvertLogicDouble as i32
+        Self::invert_pattern(this) == kInvertLogic
+            || Self::invert_pattern(this) == kInvertCompareAndLogic
+            || Self::invert_pattern(this) == kInvertLogicDouble
     }
 }
 
 impl CombineCompares_2_u32 {
     #[inline]
     pub unsafe fn ShouldInvertLogic(this: *const Self) -> bool {
-        Self::invert_pattern(this) as i32 == kInvertLogic as i32
-            || Self::invert_pattern(this) as i32 == kInvertCompareAndLogic as i32
-            || Self::invert_pattern(this) as i32 == kInvertLogicDouble as i32
+        Self::invert_pattern(this) == kInvertLogic
+            || Self::invert_pattern(this) == kInvertCompareAndLogic
+            || Self::invert_pattern(this) == kInvertLogicDouble
     }
 }
 
 impl CombineCompares_2_usize {
     #[inline]
     pub unsafe fn ShouldInvertLogic(this: *const Self) -> bool {
-        Self::invert_pattern(this) as i32 == kInvertLogic as i32
-            || Self::invert_pattern(this) as i32 == kInvertCompareAndLogic as i32
-            || Self::invert_pattern(this) as i32 == kInvertLogicDouble as i32
+        Self::invert_pattern(this) == kInvertLogic
+            || Self::invert_pattern(this) == kInvertCompareAndLogic
+            || Self::invert_pattern(this) == kInvertLogicDouble
     }
 }
 
 impl CombineCompares_3_u32 {
     #[inline]
     pub unsafe fn ShouldInvertLogic(this: *const Self) -> bool {
-        Self::invert_pattern(this) as i32 == kInvertLogic as i32
-            || Self::invert_pattern(this) as i32 == kInvertCompareAndLogic as i32
-            || Self::invert_pattern(this) as i32 == kInvertLogicDouble as i32
+        Self::invert_pattern(this) == kInvertLogic
+            || Self::invert_pattern(this) == kInvertCompareAndLogic
+            || Self::invert_pattern(this) == kInvertLogicDouble
     }
 }
 
 impl CombineCompares_3_usize {
     #[inline]
     pub unsafe fn ShouldInvertLogic(this: *const Self) -> bool {
-        Self::invert_pattern(this) as i32 == kInvertLogic as i32
-            || Self::invert_pattern(this) as i32 == kInvertCompareAndLogic as i32
-            || Self::invert_pattern(this) as i32 == kInvertLogicDouble as i32
+        Self::invert_pattern(this) == kInvertLogic
+            || Self::invert_pattern(this) == kInvertCompareAndLogic
+            || Self::invert_pattern(this) == kInvertLogicDouble
     }
 }
 
 impl CombineCompares_4_u32 {
     #[inline]
     pub unsafe fn ShouldInvertLogic(this: *const Self) -> bool {
-        Self::invert_pattern(this) as i32 == kInvertLogic as i32
-            || Self::invert_pattern(this) as i32 == kInvertCompareAndLogic as i32
-            || Self::invert_pattern(this) as i32 == kInvertLogicDouble as i32
+        Self::invert_pattern(this) == kInvertLogic
+            || Self::invert_pattern(this) == kInvertCompareAndLogic
+            || Self::invert_pattern(this) == kInvertLogicDouble
     }
 }
 
 impl CombineCompares_5_u32 {
     #[inline]
     pub unsafe fn ShouldInvertLogic(this: *const Self) -> bool {
-        Self::invert_pattern(this) as i32 == kInvertLogic as i32
-            || Self::invert_pattern(this) as i32 == kInvertCompareAndLogic as i32
-            || Self::invert_pattern(this) as i32 == kInvertLogicDouble as i32
+        Self::invert_pattern(this) == kInvertLogic
+            || Self::invert_pattern(this) == kInvertCompareAndLogic
+            || Self::invert_pattern(this) == kInvertLogicDouble
     }
 }
 
 impl CombineCompares_1_f64 {
     #[inline]
     pub unsafe fn ShouldInvertCompare(this: *const Self) -> bool {
-        Self::invert_pattern(this) as i32 == kInvertCompare as i32
-            || Self::invert_pattern(this) as i32 == kInvertCompareAndLogic as i32
-            || Self::invert_pattern(this) as i32 == kInvertCompareDouble as i32
+        Self::invert_pattern(this) == kInvertCompare
+            || Self::invert_pattern(this) == kInvertCompareAndLogic
+            || Self::invert_pattern(this) == kInvertCompareDouble
     }
 }
 
 impl CombineCompares_1_f32 {
     #[inline]
     pub unsafe fn ShouldInvertCompare(this: *const Self) -> bool {
-        Self::invert_pattern(this) as i32 == kInvertCompare as i32
-            || Self::invert_pattern(this) as i32 == kInvertCompareAndLogic as i32
-            || Self::invert_pattern(this) as i32 == kInvertCompareDouble as i32
+        Self::invert_pattern(this) == kInvertCompare
+            || Self::invert_pattern(this) == kInvertCompareAndLogic
+            || Self::invert_pattern(this) == kInvertCompareDouble
     }
 }
 
 impl CombineCompares_1_u32 {
     #[inline]
     pub unsafe fn ShouldInvertCompare(this: *const Self) -> bool {
-        Self::invert_pattern(this) as i32 == kInvertCompare as i32
-            || Self::invert_pattern(this) as i32 == kInvertCompareAndLogic as i32
-            || Self::invert_pattern(this) as i32 == kInvertCompareDouble as i32
+        Self::invert_pattern(this) == kInvertCompare
+            || Self::invert_pattern(this) == kInvertCompareAndLogic
+            || Self::invert_pattern(this) == kInvertCompareDouble
     }
 }
 
 impl CombineCompares_1_usize {
     #[inline]
     pub unsafe fn ShouldInvertCompare(this: *const Self) -> bool {
-        Self::invert_pattern(this) as i32 == kInvertCompare as i32
-            || Self::invert_pattern(this) as i32 == kInvertCompareAndLogic as i32
-            || Self::invert_pattern(this) as i32 == kInvertCompareDouble as i32
+        Self::invert_pattern(this) == kInvertCompare
+            || Self::invert_pattern(this) == kInvertCompareAndLogic
+            || Self::invert_pattern(this) == kInvertCompareDouble
     }
 }
 
 impl CombineCompares_2_f64 {
     #[inline]
     pub unsafe fn ShouldInvertCompare(this: *const Self) -> bool {
-        Self::invert_pattern(this) as i32 == kInvertCompare as i32
-            || Self::invert_pattern(this) as i32 == kInvertCompareAndLogic as i32
-            || Self::invert_pattern(this) as i32 == kInvertCompareDouble as i32
+        Self::invert_pattern(this) == kInvertCompare
+            || Self::invert_pattern(this) == kInvertCompareAndLogic
+            || Self::invert_pattern(this) == kInvertCompareDouble
     }
 }
 
 impl CombineCompares_2_f32 {
     #[inline]
     pub unsafe fn ShouldInvertCompare(this: *const Self) -> bool {
-        Self::invert_pattern(this) as i32 == kInvertCompare as i32
-            || Self::invert_pattern(this) as i32 == kInvertCompareAndLogic as i32
-            || Self::invert_pattern(this) as i32 == kInvertCompareDouble as i32
+        Self::invert_pattern(this) == kInvertCompare
+            || Self::invert_pattern(this) == kInvertCompareAndLogic
+            || Self::invert_pattern(this) == kInvertCompareDouble
     }
 }
 
 impl CombineCompares_2_u32 {
     #[inline]
     pub unsafe fn ShouldInvertCompare(this: *const Self) -> bool {
-        Self::invert_pattern(this) as i32 == kInvertCompare as i32
-            || Self::invert_pattern(this) as i32 == kInvertCompareAndLogic as i32
-            || Self::invert_pattern(this) as i32 == kInvertCompareDouble as i32
+        Self::invert_pattern(this) == kInvertCompare
+            || Self::invert_pattern(this) == kInvertCompareAndLogic
+            || Self::invert_pattern(this) == kInvertCompareDouble
     }
 }
 
 impl CombineCompares_2_usize {
     #[inline]
     pub unsafe fn ShouldInvertCompare(this: *const Self) -> bool {
-        Self::invert_pattern(this) as i32 == kInvertCompare as i32
-            || Self::invert_pattern(this) as i32 == kInvertCompareAndLogic as i32
-            || Self::invert_pattern(this) as i32 == kInvertCompareDouble as i32
+        Self::invert_pattern(this) == kInvertCompare
+            || Self::invert_pattern(this) == kInvertCompareAndLogic
+            || Self::invert_pattern(this) == kInvertCompareDouble
     }
 }
 
 impl CombineCompares_3_u32 {
     #[inline]
     pub unsafe fn ShouldInvertCompare(this: *const Self) -> bool {
-        Self::invert_pattern(this) as i32 == kInvertCompare as i32
-            || Self::invert_pattern(this) as i32 == kInvertCompareAndLogic as i32
-            || Self::invert_pattern(this) as i32 == kInvertCompareDouble as i32
+        Self::invert_pattern(this) == kInvertCompare
+            || Self::invert_pattern(this) == kInvertCompareAndLogic
+            || Self::invert_pattern(this) == kInvertCompareDouble
     }
 }
 
 impl CombineCompares_3_usize {
     #[inline]
     pub unsafe fn ShouldInvertCompare(this: *const Self) -> bool {
-        Self::invert_pattern(this) as i32 == kInvertCompare as i32
-            || Self::invert_pattern(this) as i32 == kInvertCompareAndLogic as i32
-            || Self::invert_pattern(this) as i32 == kInvertCompareDouble as i32
+        Self::invert_pattern(this) == kInvertCompare
+            || Self::invert_pattern(this) == kInvertCompareAndLogic
+            || Self::invert_pattern(this) == kInvertCompareDouble
     }
 }
 
 impl CombineCompares_4_u32 {
     #[inline]
     pub unsafe fn ShouldInvertCompare(this: *const Self) -> bool {
-        Self::invert_pattern(this) as i32 == kInvertCompare as i32
-            || Self::invert_pattern(this) as i32 == kInvertCompareAndLogic as i32
-            || Self::invert_pattern(this) as i32 == kInvertCompareDouble as i32
+        Self::invert_pattern(this) == kInvertCompare
+            || Self::invert_pattern(this) == kInvertCompareAndLogic
+            || Self::invert_pattern(this) == kInvertCompareDouble
     }
 }
 
 impl CombineCompares_5_u32 {
     #[inline]
     pub unsafe fn ShouldInvertCompare(this: *const Self) -> bool {
-        Self::invert_pattern(this) as i32 == kInvertCompare as i32
-            || Self::invert_pattern(this) as i32 == kInvertCompareAndLogic as i32
-            || Self::invert_pattern(this) as i32 == kInvertCompareDouble as i32
+        Self::invert_pattern(this) == kInvertCompare
+            || Self::invert_pattern(this) == kInvertCompareAndLogic
+            || Self::invert_pattern(this) == kInvertCompareDouble
     }
 }
 
@@ -6215,7 +6119,7 @@ impl CombineCompares_2_f64 {
             *array_V_Word32_3::op_index(&raw mut compares, 0),
             *array_V_Word32_3::op_index(&raw mut compares, 1),
         );
-        if Self::graph_shape(this) as i32 == kUnbalanced as i32 {
+        if Self::graph_shape(this) == kUnbalanced {
             let mut combine = first_combine;
             for i in 1..2u32 {
                 // Invert every other logic operation, beginning with the first.
@@ -6281,7 +6185,7 @@ impl CombineCompares_2_f32 {
             *array_V_Word32_3::op_index(&raw mut compares, 0),
             *array_V_Word32_3::op_index(&raw mut compares, 1),
         );
-        if Self::graph_shape(this) as i32 == kUnbalanced as i32 {
+        if Self::graph_shape(this) == kUnbalanced {
             let mut combine = first_combine;
             for i in 1..2u32 {
                 // Invert every other logic operation, beginning with the first.
@@ -6347,7 +6251,7 @@ impl CombineCompares_2_u32 {
             *array_V_Word32_3::op_index(&raw mut compares, 0),
             *array_V_Word32_3::op_index(&raw mut compares, 1),
         );
-        if Self::graph_shape(this) as i32 == kUnbalanced as i32 {
+        if Self::graph_shape(this) == kUnbalanced {
             let mut combine = first_combine;
             for i in 1..2u32 {
                 // Invert every other logic operation, beginning with the first.
@@ -6413,7 +6317,7 @@ impl CombineCompares_2_usize {
             *array_V_Word32_3::op_index(&raw mut compares, 0),
             *array_V_Word32_3::op_index(&raw mut compares, 1),
         );
-        if Self::graph_shape(this) as i32 == kUnbalanced as i32 {
+        if Self::graph_shape(this) == kUnbalanced {
             let mut combine = first_combine;
             for i in 1..2u32 {
                 // Invert every other logic operation, beginning with the first.
@@ -6479,7 +6383,7 @@ impl CombineCompares_3_u32 {
             *array_V_Word32_4::op_index(&raw mut compares, 0),
             *array_V_Word32_4::op_index(&raw mut compares, 1),
         );
-        if Self::graph_shape(this) as i32 == kUnbalanced as i32 {
+        if Self::graph_shape(this) == kUnbalanced {
             let mut combine = first_combine;
             for i in 1..3u32 {
                 // Invert every other logic operation, beginning with the first.
@@ -6545,7 +6449,7 @@ impl CombineCompares_3_usize {
             *array_V_Word32_4::op_index(&raw mut compares, 0),
             *array_V_Word32_4::op_index(&raw mut compares, 1),
         );
-        if Self::graph_shape(this) as i32 == kUnbalanced as i32 {
+        if Self::graph_shape(this) == kUnbalanced {
             let mut combine = first_combine;
             for i in 1..3u32 {
                 // Invert every other logic operation, beginning with the first.
@@ -6611,7 +6515,7 @@ impl CombineCompares_4_u32 {
             *array_V_Word32_5::op_index(&raw mut compares, 0),
             *array_V_Word32_5::op_index(&raw mut compares, 1),
         );
-        if Self::graph_shape(this) as i32 == kUnbalanced as i32 {
+        if Self::graph_shape(this) == kUnbalanced {
             let mut combine = first_combine;
             for i in 1..4u32 {
                 // Invert every other logic operation, beginning with the first.
@@ -6677,7 +6581,7 @@ impl CombineCompares_5_u32 {
             *array_V_Word32_6::op_index(&raw mut compares, 0),
             *array_V_Word32_6::op_index(&raw mut compares, 1),
         );
-        if Self::graph_shape(this) as i32 == kUnbalanced as i32 {
+        if Self::graph_shape(this) == kUnbalanced {
             let mut combine = first_combine;
             for i in 1..5u32 {
                 // Invert every other logic operation, beginning with the first.
@@ -6726,11 +6630,11 @@ impl CombineCompares_5_u32 {
 impl CombineCompares_1_f64 {
     #[inline]
     pub unsafe fn ExpectedReturn(this: *const Self, combine: u32) -> u32 {
-        if Self::branch_pattern(this) as i32 == kNone as i32 {
+        if Self::branch_pattern(this) == kNone {
             combine
-        } else if Self::branch_pattern(this) as i32 == kDirect as i32 {
+        } else if Self::branch_pattern(this) == kDirect {
             (if combine == 0 { 0i32 } else { 1i32 }) as u32
-        } else if Self::branch_pattern(this) as i32 == kEqualZero as i32 {
+        } else if Self::branch_pattern(this) == kEqualZero {
             (if combine == 0 { 1i32 } else { 0i32 }) as u32
         } else {
             (if combine != 0 { 1i32 } else { 0i32 }) as u32
@@ -6741,11 +6645,11 @@ impl CombineCompares_1_f64 {
 impl CombineCompares_1_f32 {
     #[inline]
     pub unsafe fn ExpectedReturn(this: *const Self, combine: u32) -> u32 {
-        if Self::branch_pattern(this) as i32 == kNone as i32 {
+        if Self::branch_pattern(this) == kNone {
             combine
-        } else if Self::branch_pattern(this) as i32 == kDirect as i32 {
+        } else if Self::branch_pattern(this) == kDirect {
             (if combine == 0 { 0i32 } else { 1i32 }) as u32
-        } else if Self::branch_pattern(this) as i32 == kEqualZero as i32 {
+        } else if Self::branch_pattern(this) == kEqualZero {
             (if combine == 0 { 1i32 } else { 0i32 }) as u32
         } else {
             (if combine != 0 { 1i32 } else { 0i32 }) as u32
@@ -6756,11 +6660,11 @@ impl CombineCompares_1_f32 {
 impl CombineCompares_1_u32 {
     #[inline]
     pub unsafe fn ExpectedReturn(this: *const Self, combine: u32) -> u32 {
-        if Self::branch_pattern(this) as i32 == kNone as i32 {
+        if Self::branch_pattern(this) == kNone {
             combine
-        } else if Self::branch_pattern(this) as i32 == kDirect as i32 {
+        } else if Self::branch_pattern(this) == kDirect {
             (if combine == 0 { 0i32 } else { 1i32 }) as u32
-        } else if Self::branch_pattern(this) as i32 == kEqualZero as i32 {
+        } else if Self::branch_pattern(this) == kEqualZero {
             (if combine == 0 { 1i32 } else { 0i32 }) as u32
         } else {
             (if combine != 0 { 1i32 } else { 0i32 }) as u32
@@ -6771,11 +6675,11 @@ impl CombineCompares_1_u32 {
 impl CombineCompares_1_usize {
     #[inline]
     pub unsafe fn ExpectedReturn(this: *const Self, combine: u32) -> u32 {
-        if Self::branch_pattern(this) as i32 == kNone as i32 {
+        if Self::branch_pattern(this) == kNone {
             combine
-        } else if Self::branch_pattern(this) as i32 == kDirect as i32 {
+        } else if Self::branch_pattern(this) == kDirect {
             (if combine == 0 { 0i32 } else { 1i32 }) as u32
-        } else if Self::branch_pattern(this) as i32 == kEqualZero as i32 {
+        } else if Self::branch_pattern(this) == kEqualZero {
             (if combine == 0 { 1i32 } else { 0i32 }) as u32
         } else {
             (if combine != 0 { 1i32 } else { 0i32 }) as u32
@@ -6786,11 +6690,11 @@ impl CombineCompares_1_usize {
 impl CombineCompares_2_f64 {
     #[inline]
     pub unsafe fn ExpectedReturn(this: *const Self, combine: u32) -> u32 {
-        if Self::branch_pattern(this) as i32 == kNone as i32 {
+        if Self::branch_pattern(this) == kNone {
             combine
-        } else if Self::branch_pattern(this) as i32 == kDirect as i32 {
+        } else if Self::branch_pattern(this) == kDirect {
             (if combine == 0 { 0i32 } else { 1i32 }) as u32
-        } else if Self::branch_pattern(this) as i32 == kEqualZero as i32 {
+        } else if Self::branch_pattern(this) == kEqualZero {
             (if combine == 0 { 1i32 } else { 0i32 }) as u32
         } else {
             (if combine != 0 { 1i32 } else { 0i32 }) as u32
@@ -6801,11 +6705,11 @@ impl CombineCompares_2_f64 {
 impl CombineCompares_2_f32 {
     #[inline]
     pub unsafe fn ExpectedReturn(this: *const Self, combine: u32) -> u32 {
-        if Self::branch_pattern(this) as i32 == kNone as i32 {
+        if Self::branch_pattern(this) == kNone {
             combine
-        } else if Self::branch_pattern(this) as i32 == kDirect as i32 {
+        } else if Self::branch_pattern(this) == kDirect {
             (if combine == 0 { 0i32 } else { 1i32 }) as u32
-        } else if Self::branch_pattern(this) as i32 == kEqualZero as i32 {
+        } else if Self::branch_pattern(this) == kEqualZero {
             (if combine == 0 { 1i32 } else { 0i32 }) as u32
         } else {
             (if combine != 0 { 1i32 } else { 0i32 }) as u32
@@ -6816,11 +6720,11 @@ impl CombineCompares_2_f32 {
 impl CombineCompares_2_u32 {
     #[inline]
     pub unsafe fn ExpectedReturn(this: *const Self, combine: u32) -> u32 {
-        if Self::branch_pattern(this) as i32 == kNone as i32 {
+        if Self::branch_pattern(this) == kNone {
             combine
-        } else if Self::branch_pattern(this) as i32 == kDirect as i32 {
+        } else if Self::branch_pattern(this) == kDirect {
             (if combine == 0 { 0i32 } else { 1i32 }) as u32
-        } else if Self::branch_pattern(this) as i32 == kEqualZero as i32 {
+        } else if Self::branch_pattern(this) == kEqualZero {
             (if combine == 0 { 1i32 } else { 0i32 }) as u32
         } else {
             (if combine != 0 { 1i32 } else { 0i32 }) as u32
@@ -6831,11 +6735,11 @@ impl CombineCompares_2_u32 {
 impl CombineCompares_2_usize {
     #[inline]
     pub unsafe fn ExpectedReturn(this: *const Self, combine: u32) -> u32 {
-        if Self::branch_pattern(this) as i32 == kNone as i32 {
+        if Self::branch_pattern(this) == kNone {
             combine
-        } else if Self::branch_pattern(this) as i32 == kDirect as i32 {
+        } else if Self::branch_pattern(this) == kDirect {
             (if combine == 0 { 0i32 } else { 1i32 }) as u32
-        } else if Self::branch_pattern(this) as i32 == kEqualZero as i32 {
+        } else if Self::branch_pattern(this) == kEqualZero {
             (if combine == 0 { 1i32 } else { 0i32 }) as u32
         } else {
             (if combine != 0 { 1i32 } else { 0i32 }) as u32
@@ -6846,11 +6750,11 @@ impl CombineCompares_2_usize {
 impl CombineCompares_3_u32 {
     #[inline]
     pub unsafe fn ExpectedReturn(this: *const Self, combine: u32) -> u32 {
-        if Self::branch_pattern(this) as i32 == kNone as i32 {
+        if Self::branch_pattern(this) == kNone {
             combine
-        } else if Self::branch_pattern(this) as i32 == kDirect as i32 {
+        } else if Self::branch_pattern(this) == kDirect {
             (if combine == 0 { 0i32 } else { 1i32 }) as u32
-        } else if Self::branch_pattern(this) as i32 == kEqualZero as i32 {
+        } else if Self::branch_pattern(this) == kEqualZero {
             (if combine == 0 { 1i32 } else { 0i32 }) as u32
         } else {
             (if combine != 0 { 1i32 } else { 0i32 }) as u32
@@ -6861,11 +6765,11 @@ impl CombineCompares_3_u32 {
 impl CombineCompares_3_usize {
     #[inline]
     pub unsafe fn ExpectedReturn(this: *const Self, combine: u32) -> u32 {
-        if Self::branch_pattern(this) as i32 == kNone as i32 {
+        if Self::branch_pattern(this) == kNone {
             combine
-        } else if Self::branch_pattern(this) as i32 == kDirect as i32 {
+        } else if Self::branch_pattern(this) == kDirect {
             (if combine == 0 { 0i32 } else { 1i32 }) as u32
-        } else if Self::branch_pattern(this) as i32 == kEqualZero as i32 {
+        } else if Self::branch_pattern(this) == kEqualZero {
             (if combine == 0 { 1i32 } else { 0i32 }) as u32
         } else {
             (if combine != 0 { 1i32 } else { 0i32 }) as u32
@@ -6876,11 +6780,11 @@ impl CombineCompares_3_usize {
 impl CombineCompares_4_u32 {
     #[inline]
     pub unsafe fn ExpectedReturn(this: *const Self, combine: u32) -> u32 {
-        if Self::branch_pattern(this) as i32 == kNone as i32 {
+        if Self::branch_pattern(this) == kNone {
             combine
-        } else if Self::branch_pattern(this) as i32 == kDirect as i32 {
+        } else if Self::branch_pattern(this) == kDirect {
             (if combine == 0 { 0i32 } else { 1i32 }) as u32
-        } else if Self::branch_pattern(this) as i32 == kEqualZero as i32 {
+        } else if Self::branch_pattern(this) == kEqualZero {
             (if combine == 0 { 1i32 } else { 0i32 }) as u32
         } else {
             (if combine != 0 { 1i32 } else { 0i32 }) as u32
@@ -6891,11 +6795,11 @@ impl CombineCompares_4_u32 {
 impl CombineCompares_5_u32 {
     #[inline]
     pub unsafe fn ExpectedReturn(this: *const Self, combine: u32) -> u32 {
-        if Self::branch_pattern(this) as i32 == kNone as i32 {
+        if Self::branch_pattern(this) == kNone {
             combine
-        } else if Self::branch_pattern(this) as i32 == kDirect as i32 {
+        } else if Self::branch_pattern(this) == kDirect {
             (if combine == 0 { 0i32 } else { 1i32 }) as u32
-        } else if Self::branch_pattern(this) as i32 == kEqualZero as i32 {
+        } else if Self::branch_pattern(this) == kEqualZero {
             (if combine == 0 { 1i32 } else { 0i32 }) as u32
         } else {
             (if combine != 0 { 1i32 } else { 0i32 }) as u32
@@ -6906,168 +6810,168 @@ impl CombineCompares_5_u32 {
 impl CombineCompares_1_f64 {
     #[inline]
     pub unsafe fn InvertCompare(this: *const Self, v: u32) -> u32 {
-        if Self::invert_pattern(this) as i32 == kInvertCompareDouble as i32 { v } else { (v == 0) as u32 }
+        if Self::invert_pattern(this) == kInvertCompareDouble { v } else { (v == 0) as u32 }
     }
 }
 
 impl CombineCompares_1_f32 {
     #[inline]
     pub unsafe fn InvertCompare(this: *const Self, v: u32) -> u32 {
-        if Self::invert_pattern(this) as i32 == kInvertCompareDouble as i32 { v } else { (v == 0) as u32 }
+        if Self::invert_pattern(this) == kInvertCompareDouble { v } else { (v == 0) as u32 }
     }
 }
 
 impl CombineCompares_1_u32 {
     #[inline]
     pub unsafe fn InvertCompare(this: *const Self, v: u32) -> u32 {
-        if Self::invert_pattern(this) as i32 == kInvertCompareDouble as i32 { v } else { (v == 0) as u32 }
+        if Self::invert_pattern(this) == kInvertCompareDouble { v } else { (v == 0) as u32 }
     }
 }
 
 impl CombineCompares_1_usize {
     #[inline]
     pub unsafe fn InvertCompare(this: *const Self, v: u32) -> u32 {
-        if Self::invert_pattern(this) as i32 == kInvertCompareDouble as i32 { v } else { (v == 0) as u32 }
+        if Self::invert_pattern(this) == kInvertCompareDouble { v } else { (v == 0) as u32 }
     }
 }
 
 impl CombineCompares_2_f64 {
     #[inline]
     pub unsafe fn InvertCompare(this: *const Self, v: u32) -> u32 {
-        if Self::invert_pattern(this) as i32 == kInvertCompareDouble as i32 { v } else { (v == 0) as u32 }
+        if Self::invert_pattern(this) == kInvertCompareDouble { v } else { (v == 0) as u32 }
     }
 }
 
 impl CombineCompares_2_f32 {
     #[inline]
     pub unsafe fn InvertCompare(this: *const Self, v: u32) -> u32 {
-        if Self::invert_pattern(this) as i32 == kInvertCompareDouble as i32 { v } else { (v == 0) as u32 }
+        if Self::invert_pattern(this) == kInvertCompareDouble { v } else { (v == 0) as u32 }
     }
 }
 
 impl CombineCompares_2_u32 {
     #[inline]
     pub unsafe fn InvertCompare(this: *const Self, v: u32) -> u32 {
-        if Self::invert_pattern(this) as i32 == kInvertCompareDouble as i32 { v } else { (v == 0) as u32 }
+        if Self::invert_pattern(this) == kInvertCompareDouble { v } else { (v == 0) as u32 }
     }
 }
 
 impl CombineCompares_2_usize {
     #[inline]
     pub unsafe fn InvertCompare(this: *const Self, v: u32) -> u32 {
-        if Self::invert_pattern(this) as i32 == kInvertCompareDouble as i32 { v } else { (v == 0) as u32 }
+        if Self::invert_pattern(this) == kInvertCompareDouble { v } else { (v == 0) as u32 }
     }
 }
 
 impl CombineCompares_3_u32 {
     #[inline]
     pub unsafe fn InvertCompare(this: *const Self, v: u32) -> u32 {
-        if Self::invert_pattern(this) as i32 == kInvertCompareDouble as i32 { v } else { (v == 0) as u32 }
+        if Self::invert_pattern(this) == kInvertCompareDouble { v } else { (v == 0) as u32 }
     }
 }
 
 impl CombineCompares_3_usize {
     #[inline]
     pub unsafe fn InvertCompare(this: *const Self, v: u32) -> u32 {
-        if Self::invert_pattern(this) as i32 == kInvertCompareDouble as i32 { v } else { (v == 0) as u32 }
+        if Self::invert_pattern(this) == kInvertCompareDouble { v } else { (v == 0) as u32 }
     }
 }
 
 impl CombineCompares_4_u32 {
     #[inline]
     pub unsafe fn InvertCompare(this: *const Self, v: u32) -> u32 {
-        if Self::invert_pattern(this) as i32 == kInvertCompareDouble as i32 { v } else { (v == 0) as u32 }
+        if Self::invert_pattern(this) == kInvertCompareDouble { v } else { (v == 0) as u32 }
     }
 }
 
 impl CombineCompares_5_u32 {
     #[inline]
     pub unsafe fn InvertCompare(this: *const Self, v: u32) -> u32 {
-        if Self::invert_pattern(this) as i32 == kInvertCompareDouble as i32 { v } else { (v == 0) as u32 }
+        if Self::invert_pattern(this) == kInvertCompareDouble { v } else { (v == 0) as u32 }
     }
 }
 
 impl CombineCompares_1_f64 {
     #[inline]
     pub unsafe fn InvertLogic(this: *const Self, v: u32) -> u32 {
-        if Self::invert_pattern(this) as i32 == kInvertLogicDouble as i32 { v } else { (v == 0) as u32 }
+        if Self::invert_pattern(this) == kInvertLogicDouble { v } else { (v == 0) as u32 }
     }
 }
 
 impl CombineCompares_1_f32 {
     #[inline]
     pub unsafe fn InvertLogic(this: *const Self, v: u32) -> u32 {
-        if Self::invert_pattern(this) as i32 == kInvertLogicDouble as i32 { v } else { (v == 0) as u32 }
+        if Self::invert_pattern(this) == kInvertLogicDouble { v } else { (v == 0) as u32 }
     }
 }
 
 impl CombineCompares_1_u32 {
     #[inline]
     pub unsafe fn InvertLogic(this: *const Self, v: u32) -> u32 {
-        if Self::invert_pattern(this) as i32 == kInvertLogicDouble as i32 { v } else { (v == 0) as u32 }
+        if Self::invert_pattern(this) == kInvertLogicDouble { v } else { (v == 0) as u32 }
     }
 }
 
 impl CombineCompares_1_usize {
     #[inline]
     pub unsafe fn InvertLogic(this: *const Self, v: u32) -> u32 {
-        if Self::invert_pattern(this) as i32 == kInvertLogicDouble as i32 { v } else { (v == 0) as u32 }
+        if Self::invert_pattern(this) == kInvertLogicDouble { v } else { (v == 0) as u32 }
     }
 }
 
 impl CombineCompares_2_f64 {
     #[inline]
     pub unsafe fn InvertLogic(this: *const Self, v: u32) -> u32 {
-        if Self::invert_pattern(this) as i32 == kInvertLogicDouble as i32 { v } else { (v == 0) as u32 }
+        if Self::invert_pattern(this) == kInvertLogicDouble { v } else { (v == 0) as u32 }
     }
 }
 
 impl CombineCompares_2_f32 {
     #[inline]
     pub unsafe fn InvertLogic(this: *const Self, v: u32) -> u32 {
-        if Self::invert_pattern(this) as i32 == kInvertLogicDouble as i32 { v } else { (v == 0) as u32 }
+        if Self::invert_pattern(this) == kInvertLogicDouble { v } else { (v == 0) as u32 }
     }
 }
 
 impl CombineCompares_2_u32 {
     #[inline]
     pub unsafe fn InvertLogic(this: *const Self, v: u32) -> u32 {
-        if Self::invert_pattern(this) as i32 == kInvertLogicDouble as i32 { v } else { (v == 0) as u32 }
+        if Self::invert_pattern(this) == kInvertLogicDouble { v } else { (v == 0) as u32 }
     }
 }
 
 impl CombineCompares_2_usize {
     #[inline]
     pub unsafe fn InvertLogic(this: *const Self, v: u32) -> u32 {
-        if Self::invert_pattern(this) as i32 == kInvertLogicDouble as i32 { v } else { (v == 0) as u32 }
+        if Self::invert_pattern(this) == kInvertLogicDouble { v } else { (v == 0) as u32 }
     }
 }
 
 impl CombineCompares_3_u32 {
     #[inline]
     pub unsafe fn InvertLogic(this: *const Self, v: u32) -> u32 {
-        if Self::invert_pattern(this) as i32 == kInvertLogicDouble as i32 { v } else { (v == 0) as u32 }
+        if Self::invert_pattern(this) == kInvertLogicDouble { v } else { (v == 0) as u32 }
     }
 }
 
 impl CombineCompares_3_usize {
     #[inline]
     pub unsafe fn InvertLogic(this: *const Self, v: u32) -> u32 {
-        if Self::invert_pattern(this) as i32 == kInvertLogicDouble as i32 { v } else { (v == 0) as u32 }
+        if Self::invert_pattern(this) == kInvertLogicDouble { v } else { (v == 0) as u32 }
     }
 }
 
 impl CombineCompares_4_u32 {
     #[inline]
     pub unsafe fn InvertLogic(this: *const Self, v: u32) -> u32 {
-        if Self::invert_pattern(this) as i32 == kInvertLogicDouble as i32 { v } else { (v == 0) as u32 }
+        if Self::invert_pattern(this) == kInvertLogicDouble { v } else { (v == 0) as u32 }
     }
 }
 
 impl CombineCompares_5_u32 {
     #[inline]
     pub unsafe fn InvertLogic(this: *const Self, v: u32) -> u32 {
-        if Self::invert_pattern(this) as i32 == kInvertLogicDouble as i32 { v } else { (v == 0) as u32 }
+        if Self::invert_pattern(this) == kInvertLogicDouble { v } else { (v == 0) as u32 }
     }
 }
 
@@ -7229,7 +7133,7 @@ impl CombineCompares_2_f64 {
             *array_u32_3::op_index(&raw mut compare_results, 0),
             *array_u32_3::op_index(&raw mut compare_results, 1),
         );
-        if Self::graph_shape(this) as i32 == kUnbalanced as i32 {
+        if Self::graph_shape(this) == kUnbalanced {
             let mut combine = first_combine;
             for i in 1..2u32 {
                 // Invert every other logic operation, beginning with the first.
@@ -7296,7 +7200,7 @@ impl CombineCompares_2_f32 {
             *array_u32_3::op_index(&raw mut compare_results, 0),
             *array_u32_3::op_index(&raw mut compare_results, 1),
         );
-        if Self::graph_shape(this) as i32 == kUnbalanced as i32 {
+        if Self::graph_shape(this) == kUnbalanced {
             let mut combine = first_combine;
             for i in 1..2u32 {
                 // Invert every other logic operation, beginning with the first.
@@ -7363,7 +7267,7 @@ impl CombineCompares_2_u32 {
             *array_u32_3::op_index(&raw mut compare_results, 0),
             *array_u32_3::op_index(&raw mut compare_results, 1),
         );
-        if Self::graph_shape(this) as i32 == kUnbalanced as i32 {
+        if Self::graph_shape(this) == kUnbalanced {
             let mut combine = first_combine;
             for i in 1..2u32 {
                 // Invert every other logic operation, beginning with the first.
@@ -7430,7 +7334,7 @@ impl CombineCompares_2_usize {
             *array_u32_3::op_index(&raw mut compare_results, 0),
             *array_u32_3::op_index(&raw mut compare_results, 1),
         );
-        if Self::graph_shape(this) as i32 == kUnbalanced as i32 {
+        if Self::graph_shape(this) == kUnbalanced {
             let mut combine = first_combine;
             for i in 1..2u32 {
                 // Invert every other logic operation, beginning with the first.
@@ -7497,7 +7401,7 @@ impl CombineCompares_3_u32 {
             *array_u32_4::op_index(&raw mut compare_results, 0),
             *array_u32_4::op_index(&raw mut compare_results, 1),
         );
-        if Self::graph_shape(this) as i32 == kUnbalanced as i32 {
+        if Self::graph_shape(this) == kUnbalanced {
             let mut combine = first_combine;
             for i in 1..3u32 {
                 // Invert every other logic operation, beginning with the first.
@@ -7564,7 +7468,7 @@ impl CombineCompares_3_usize {
             *array_u32_4::op_index(&raw mut compare_results, 0),
             *array_u32_4::op_index(&raw mut compare_results, 1),
         );
-        if Self::graph_shape(this) as i32 == kUnbalanced as i32 {
+        if Self::graph_shape(this) == kUnbalanced {
             let mut combine = first_combine;
             for i in 1..3u32 {
                 // Invert every other logic operation, beginning with the first.
@@ -7629,7 +7533,7 @@ impl CombineCompares_4_u32 {
         let mut logicw = IntBinopWrapper_u32::new(Self::LogicOpcode(this, 0));
         let first_combine: u32 =
             logicw.eval(*array_u32_5::op_index(compare_results, 0), *array_u32_5::op_index(compare_results, 1));
-        if Self::graph_shape(this) as i32 == kUnbalanced as i32 {
+        if Self::graph_shape(this) == kUnbalanced {
             let mut combine = first_combine;
             for i in 1..4u32 {
                 // Invert every other logic operation, beginning with the first.
@@ -7694,7 +7598,7 @@ impl CombineCompares_5_u32 {
         let mut logicw = IntBinopWrapper_u32::new(Self::LogicOpcode(this, 0));
         let first_combine: u32 =
             logicw.eval(*array_u32_6::op_index(compare_results, 0), *array_u32_6::op_index(compare_results, 1));
-        if Self::graph_shape(this) as i32 == kUnbalanced as i32 {
+        if Self::graph_shape(this) == kUnbalanced {
             let mut combine = first_combine;
             for i in 1..5u32 {
                 // Invert every other logic operation, beginning with the first.

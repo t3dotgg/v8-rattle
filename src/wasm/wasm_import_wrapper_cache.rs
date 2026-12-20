@@ -6,7 +6,7 @@
 // From src/wasm/wasm-import-wrapper-cache.cc, src/wasm/wasm-import-wrapper-cache.h
 
 use crate::builtin_definitions::builtin;
-use crate::include::v8_internal::kNullAddress_;
+use crate::include::v8_internal::kNullAddress;
 use crate::lib::__atomic::memory_order::memory_order_acquire;
 use crate::lib::__memory::shared_ptr::{
     make_shared_6fcd, make_shared_e43b, shared_ptr_WasmWrapperHandle, weak_ptr_WasmWrapperHandle,
@@ -106,9 +106,8 @@ impl WasmImportWrapperCache {
             // Check if we should use a builtin.
             let mut builtin = Self::BuiltinForWrapper(this, cache_key);
             if builtin.to_bool() {
-                let mut call_target = Builtins::EmbeddedEntryOf(*optional_Builtin::op_deref(&raw mut builtin));
-                let mut wrapper_handle =
-                    make_shared_e43b(&raw mut call_target, &mut CanonicalSig::signature_hash((*cache_key).sig));
+                let call_target = Builtins::EmbeddedEntryOf(*optional_Builtin::op_deref(&raw mut builtin));
+                let mut wrapper_handle = make_shared_e43b(call_target, CanonicalSig::signature_hash((*cache_key).sig));
                 let _wrapper_handle = rt::guard(&raw mut wrapper_handle);
                 weak_ptr_WasmWrapperHandle::op_assign_WasmWrapperHandle_0(
                     unordered_map_a457::op_index(&raw mut (*this).base.entry_map_, cache_key),
@@ -214,7 +213,7 @@ impl WasmImportWrapperCache {
         rt::large!(result, WasmCompilationResult);
         CompileWasmJSFastCallWrapper(result, sig, callable);
         let _result = rt::guard(result);
-        let mut wrapper_handle = make_shared_6fcd(kNullAddress_.p(), &mut CanonicalSig::signature_hash(sig));
+        let mut wrapper_handle = make_shared_6fcd(kNullAddress, CanonicalSig::signature_hash(sig));
         let _wrapper_handle = rt::guard(&raw mut wrapper_handle);
         let mut wasm_code = std::ptr::null_mut::<WasmCode>();
         {

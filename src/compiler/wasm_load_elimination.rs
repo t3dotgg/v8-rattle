@@ -47,13 +47,11 @@ pub unsafe fn TypesUnrelated(lhs: *mut Node, rhs: *mut Node) -> bool {
 }
 
 pub unsafe fn IsFresh(node: *mut Node) -> bool {
-    Node::opcode(node) as i32 == IrOpcode::kAllocate as i32
-        || Node::opcode(node) as i32 == IrOpcode::kAllocateRaw as i32
+    Node::opcode(node) == IrOpcode::kAllocate || Node::opcode(node) == IrOpcode::kAllocateRaw
 }
 
 pub unsafe fn IsConstant(node: *mut Node) -> bool {
-    Node::opcode(node) as i32 == IrOpcode::kParameter as i32
-        || Node::opcode(node) as i32 == IrOpcode::kHeapConstant as i32
+    Node::opcode(node) == IrOpcode::kParameter || Node::opcode(node) == IrOpcode::kHeapConstant
 }
 
 pub unsafe fn MayAlias(lhs: *mut Node, rhs: *mut Node) -> bool {
@@ -71,10 +69,10 @@ pub unsafe fn MayAlias(lhs: *mut Node, rhs: *mut Node) -> bool {
 }
 
 pub unsafe fn ResolveAliases(mut node: *mut Node) -> *mut Node {
-    while Node::opcode(node) as i32 == IrOpcode::kWasmTypeCast as i32
-        || Node::opcode(node) as i32 == IrOpcode::kWasmTypeCastAbstract as i32
-        || Node::opcode(node) as i32 == IrOpcode::kAssertNotNull as i32
-        || Node::opcode(node) as i32 == IrOpcode::kTypeGuard as i32
+    while Node::opcode(node) == IrOpcode::kWasmTypeCast
+        || Node::opcode(node) == IrOpcode::kWasmTypeCastAbstract
+        || Node::opcode(node) == IrOpcode::kAssertNotNull
+        || Node::opcode(node) == IrOpcode::kTypeGuard
     {
         node = NodeProperties::GetValueInput(node, 0);
     }
@@ -117,9 +115,7 @@ impl WasmLoadElimination {
         field_type: ValueType,
         is_signed: bool,
     ) -> tuple_Node_ptr_Node_ptr {
-        if Node::opcode(value) as i32 == IrOpcode::kDead as i32
-            || Node::opcode(value) as i32 == IrOpcode::kDeadValue as i32
-        {
+        if Node::opcode(value) == IrOpcode::kDead || Node::opcode(value) == IrOpcode::kDeadValue {
             return tuple_Node_ptr_Node_ptr::new_Node_ptr_Node_ptr_0(Self::dead(this), Self::dead(this));
         }
         // The value might be untyped or have a non-Wasm type (e.g. Type::None() from
@@ -222,7 +218,7 @@ impl WasmLoadElimination {
         let object = ResolveAliases(input_struct);
         let effect = NodeProperties::GetEffectInput(node, 0);
         let control = NodeProperties::GetControlInput(node, 0);
-        if Node::opcode(object) as i32 == IrOpcode::kDead as i32 {
+        if Node::opcode(object) == IrOpcode::kDead {
             return Reducer::NoChange();
         }
         let state = NodeAuxData_2040::Get_Node_ptr(&raw const (*this).node_states_, effect);
@@ -342,7 +338,7 @@ impl WasmLoadElimination {
         let value = NodeProperties::GetValueInput(node, 1);
         let effect = NodeProperties::GetEffectInput(node, 0);
         let control = NodeProperties::GetControlInput(node, 0);
-        if Node::opcode(object) as i32 == IrOpcode::kDead as i32 {
+        if Node::opcode(object) == IrOpcode::kDead {
             return Reducer::NoChange();
         }
         let state = NodeAuxData_2040::Get_Node_ptr(&raw const (*this).node_states_, effect);
@@ -433,7 +429,7 @@ impl WasmLoadElimination {
         let object = ResolveAliases(NodeProperties::GetValueInput(node, 0));
         let effect = NodeProperties::GetEffectInput(node, 0);
         let control = NodeProperties::GetControlInput(node, 0);
-        if Node::opcode(object) as i32 == IrOpcode::kDead as i32 {
+        if Node::opcode(object) == IrOpcode::kDead {
             return Reducer::NoChange();
         }
         let state = NodeAuxData_2040::Get_Node_ptr(&raw const (*this).node_states_, effect);
@@ -462,7 +458,7 @@ impl WasmLoadElimination {
         let object = ResolveAliases(NodeProperties::GetValueInput(node, 0));
         let value = NodeProperties::GetValueInput(node, 1);
         let effect = NodeProperties::GetEffectInput(node, 0);
-        if Node::opcode(object) as i32 == IrOpcode::kDead as i32 {
+        if Node::opcode(object) == IrOpcode::kDead {
             return Reducer::NoChange();
         }
         let state = NodeAuxData_2040::Get_Node_ptr(&raw const (*this).node_states_, effect);
@@ -485,7 +481,7 @@ impl WasmLoadElimination {
         let object = ResolveAliases(NodeProperties::GetValueInput(node, 0));
         let effect = NodeProperties::GetEffectInput(node, 0);
         let control = NodeProperties::GetControlInput(node, 0);
-        if Node::opcode(object) as i32 == IrOpcode::kDead as i32 {
+        if Node::opcode(object) == IrOpcode::kDead {
             return Reducer::NoChange();
         }
         let state = NodeAuxData_2040::Get_Node_ptr(&raw const (*this).node_states_, effect);
@@ -590,7 +586,7 @@ impl WasmLoadElimination {
         if state0.is_null() {
             return Reducer::NoChange();
         }
-        if Node::opcode(control) as i32 == IrOpcode::kLoop as i32 {
+        if Node::opcode(control) == IrOpcode::kLoop {
             // Here we rely on having only reducible loops:
             // The loop entry edge always dominates the header, so we can just take
             // the state from the first input, and compute the loop state based on it.
@@ -695,11 +691,9 @@ impl WasmLoadElimination {
             let current = *queue_Node_ptr::front(&raw mut queue);
             queue_Node_ptr::pop(&raw mut queue);
             if unordered_set_Node_ptr_a740::insert(&raw mut visited.base, &raw const current).second {
-                if Node::opcode(current) as i32 == IrOpcode::kWasmStructSet as i32 {
+                if Node::opcode(current) == IrOpcode::kWasmStructSet {
                     let object = NodeProperties::GetValueInput(current, 0);
-                    if Node::opcode(object) as i32 == IrOpcode::kDead as i32
-                        || Node::opcode(object) as i32 == IrOpcode::kDeadValue as i32
-                    {
+                    if Node::opcode(object) == IrOpcode::kDead || Node::opcode(object) == IrOpcode::kDeadValue {
                         // We are in dead code. Bail out with no mutable state.
                         return Zone::New_AbstractState_a336(
                             Self::zone(this),

@@ -31,11 +31,6 @@ use crate::src::copies::lib::__memory::allocator_traits::{
     allocator_traits_allocator_Global_ArrayBuffer, allocator_traits_allocator_Global_Object,
     allocator_traits_allocator_Handle_JSObject, allocator_traits_allocator_LocalUnchecked_Object,
 };
-use crate::src::copies::lib::__memory::pointer_traits::{
-    __Cr___to_address_Node_ptr_Node_ptr_ptr_141_3745b, __to_address_Global_ArrayBuffer, __to_address_Global_Object,
-    __to_address_Handle_JSObject, __to_address_ScriptData, __to_address_ScriptIdAndContext,
-    __to_address_const_CpuProfileNode_ptr,
-};
 use crate::src::copies::lib::__memory::unique_ptr::__Cr_unique_ptr_Task_abff1;
 use crate::src::copies::lib::__split_buffer::{
     __split_buffer_64a1, __split_buffer_97bf, __split_buffer_Global_Object_db72, __split_buffer_Handle_JSObject_5c26,
@@ -93,12 +88,6 @@ use crate::test_::cctest::copies::lib::__memory::allocator_traits::{
     allocator_traits_allocator_ScriptIdAndContext, allocator_traits_allocator_SymbolVectorElem,
     allocator_traits_allocator_pair_u32_i32, allocator_traits_b0ba,
 };
-use crate::test_::cctest::copies::lib::__memory::pointer_traits::{
-    __to_address_977c, __to_address_ContextId, __to_address_DirectHandleUnchecked_FixedArray,
-    __to_address_DynamicScriptCompiledEvent, __to_address_JoinableThread_ptr, __to_address_LocalUnchecked_Object,
-    __to_address_PersistentScriptData, __to_address_SymbolVectorElem, __to_address_const_RegisterThreadedTest_ptr,
-    __to_address_unique_ptr_ApiTestFuzzer, __to_address_unique_ptr_MockTraceObject,
-};
 use crate::test_::cctest::copies::lib::__memory::uninitialized_algorithms::{
     __uninitialized_allocator_copy_4384, __uninitialized_allocator_copy_6f6d, __uninitialized_allocator_copy_7563,
     __uninitialized_allocator_copy_a1bd, __uninitialized_allocator_copy_a4ca, __uninitialized_allocator_copy_a5ba,
@@ -144,7 +133,6 @@ use crate::test_::cctest::test_disasm_regex_helper::RegexParser_SymbolVectorElem
 use crate::test_::cctest::test_lockers::JoinableThread;
 use crate::test_::shared::copies::lib::__iterator::wrap_iter::__wrap_iter_Chunk_ptr;
 use crate::test_::shared::copies::lib::__memory::allocator_traits::allocator_traits_allocator_Handle_Name;
-use crate::test_::shared::copies::lib::__memory::pointer_traits::__to_address_Handle_Name;
 use crate::test_::shared::copies::lib::__split_buffer::{__split_buffer_Handle_Name_3a6a, __split_buffer_size_layout_beca};
 use crate::test_::shared::copies::lib::__vector::layout::{
     __vector_layout_Chunk_allocator_Chunk, __vector_layout_Handle_Name_fedb, __vector_layout_HeapEntry_ptr_2de6,
@@ -1955,7 +1943,7 @@ impl vector_DynamicScriptCompiledEvent {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_6866::construct_ecf2(
             *__vector_layout_f4aa::__alloc(&raw mut (*this).__layout_),
-            __to_address_DynamicScriptCompiledEvent(tx.__pos_),
+            tx.__pos_,
             __args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -1972,7 +1960,7 @@ impl vector_PersistentScriptData {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_PersistentScriptData::construct_2897(
             *__vector_layout_b097::__alloc(&raw mut (*this).__layout_),
-            __to_address_PersistentScriptData(tx.__pos_),
+            tx.__pos_,
             __args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -1989,7 +1977,7 @@ impl vector_const_RegisterThreadedTest_ptr {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_79f1::construct_e20b(
             *__vector_layout_8646::__alloc(&raw mut (*this).__layout_),
-            __to_address_const_RegisterThreadedTest_ptr(tx.__pos_),
+            tx.__pos_,
             *__args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -2006,7 +1994,7 @@ impl vector_const_CpuProfileNode_ptr {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_2343::construct_bc0a(
             *__vector_layout_9116::__alloc(&raw mut (*this).__layout_),
-            __to_address_const_CpuProfileNode_ptr(tx.__pos_),
+            tx.__pos_,
             *__args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -2023,7 +2011,7 @@ impl vector_unique_ptr_MockTraceObject {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_0d32::construct_90c5(
             *__vector_layout_4b69::__alloc(&raw mut (*this).__layout_),
-            __to_address_unique_ptr_MockTraceObject(tx.__pos_),
+            tx.__pos_,
             __args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -2040,7 +2028,7 @@ impl vector_unique_ptr_ApiTestFuzzer {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_0258::construct_a2a1(
             *__vector_layout_28da::__alloc(&raw mut (*this).__layout_),
-            __to_address_unique_ptr_ApiTestFuzzer(tx.__pos_),
+            tx.__pos_,
             __args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -2058,7 +2046,7 @@ impl vector_Global_ArrayBuffer {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_Global_ArrayBuffer::construct_3077(
             *__vector_layout_fd44::__alloc(&raw mut (*this).__layout_),
-            __to_address_Global_ArrayBuffer(tx.__pos_),
+            tx.__pos_,
             *__args,
             *__args_2,
         );
@@ -2073,7 +2061,7 @@ impl vector_Global_Object {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_Global_Object::construct_Global_Object_Global_Object_0(
             *__vector_layout_Global_Object_2e10::__alloc(&raw mut (*this).__layout_),
-            __to_address_Global_Object(tx.__pos_),
+            tx.__pos_,
             __args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -2089,7 +2077,7 @@ impl vector_Global_Object {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_Global_Object::construct_Global_Object_49e1(
             *__vector_layout_Global_Object_2e10::__alloc(&raw mut (*this).__layout_),
-            __to_address_Global_Object(tx.__pos_),
+            tx.__pos_,
             *__args,
             *__args_2,
         );
@@ -2107,7 +2095,7 @@ impl vector_DirectHandleUnchecked_FixedArray {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_97ac::construct_4199(
             *__vector_layout_e3ad::__alloc(&raw mut (*this).__layout_),
-            __to_address_DirectHandleUnchecked_FixedArray(tx.__pos_),
+            tx.__pos_,
             *__args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -2121,7 +2109,7 @@ impl vector_Handle_JSObject {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_Handle_JSObject::construct_Handle_JSObject_eb56(
             *__vector_layout_Handle_JSObject_ae24::__alloc(&raw mut (*this).__layout_),
-            __to_address_Handle_JSObject(tx.__pos_),
+            tx.__pos_,
             *__args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -2135,7 +2123,7 @@ impl vector_Handle_Name {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_Handle_Name::construct_Handle_Name_Handle_Name_ref_0(
             *__vector_layout_Handle_Name_fedb::__alloc(&raw mut (*this).__layout_),
-            __to_address_Handle_Name(tx.__pos_),
+            tx.__pos_,
             *__args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -2152,7 +2140,7 @@ impl vector_LocalUnchecked_Object {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_LocalUnchecked_Object::construct_ecf7(
             *__vector_layout_13d1::__alloc(&raw mut (*this).__layout_),
-            __to_address_LocalUnchecked_Object(tx.__pos_),
+            tx.__pos_,
             *__args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -2170,7 +2158,7 @@ impl vector_SymbolVectorElem {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_SymbolVectorElem::construct_SymbolVectorElem_0ed8(
             *__vector_layout_SymbolVectorElem_3c05::__alloc(&raw mut (*this).__layout_),
-            __to_address_SymbolVectorElem(tx.__pos_),
+            tx.__pos_,
             *__args,
             __args_2,
         );
@@ -2185,7 +2173,7 @@ impl vector_JoinableThread_ptr {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_JoinableThread_ptr::construct_d5ad(
             *__vector_layout_ca6a::__alloc(&raw mut (*this).__layout_),
-            __to_address_JoinableThread_ptr(tx.__pos_),
+            tx.__pos_,
             *__args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -2199,7 +2187,7 @@ impl vector_ContextId {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_ContextId::construct_ContextId_ContextId_0(
             *__vector_layout_ContextId_allocator_ContextId::__alloc(&raw mut (*this).__layout_),
-            __to_address_ContextId(tx.__pos_),
+            tx.__pos_,
             *__args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -3270,7 +3258,7 @@ impl vector_4d61 {
             soon_to_be_end = soon_to_be_end.sub(1);
             allocator_traits_b0ba::destroy_d16c(
                 *__vector_layout_1010::__alloc(&raw mut (*this).__layout_),
-                __to_address_977c(soon_to_be_end),
+                soon_to_be_end,
             );
         }
         __vector_layout_1010::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
@@ -3285,7 +3273,7 @@ impl vector_DynamicScriptCompiledEvent {
             soon_to_be_end = soon_to_be_end.sub(1);
             allocator_traits_6866::destroy_DynamicScriptCompiledEvent_0(
                 *__vector_layout_f4aa::__alloc(&raw mut (*this).__layout_),
-                __to_address_DynamicScriptCompiledEvent(soon_to_be_end),
+                soon_to_be_end,
             );
         }
         __vector_layout_f4aa::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
@@ -3300,7 +3288,7 @@ impl vector_PersistentScriptData {
             soon_to_be_end = soon_to_be_end.sub(1);
             allocator_traits_allocator_PersistentScriptData::destroy_PersistentScriptData_0(
                 *__vector_layout_b097::__alloc(&raw mut (*this).__layout_),
-                __to_address_PersistentScriptData(soon_to_be_end),
+                soon_to_be_end,
             );
         }
         __vector_layout_b097::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
@@ -3333,7 +3321,7 @@ impl vector_unique_ptr_MockTraceObject {
             soon_to_be_end = soon_to_be_end.sub(1);
             allocator_traits_0d32::destroy_unique_ptr_MockTraceObject_0(
                 *__vector_layout_4b69::__alloc(&raw mut (*this).__layout_),
-                __to_address_unique_ptr_MockTraceObject(soon_to_be_end),
+                soon_to_be_end,
             );
         }
         __vector_layout_4b69::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
@@ -3348,7 +3336,7 @@ impl vector_unique_ptr_ApiTestFuzzer {
             soon_to_be_end = soon_to_be_end.sub(1);
             allocator_traits_0258::destroy_unique_ptr_ApiTestFuzzer_0(
                 *__vector_layout_28da::__alloc(&raw mut (*this).__layout_),
-                __to_address_unique_ptr_ApiTestFuzzer(soon_to_be_end),
+                soon_to_be_end,
             );
         }
         __vector_layout_28da::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
@@ -3384,7 +3372,7 @@ impl vector_SymbolVectorElem {
             soon_to_be_end = soon_to_be_end.sub(1);
             allocator_traits_allocator_SymbolVectorElem::destroy_SymbolVectorElem_0(
                 *__vector_layout_SymbolVectorElem_3c05::__alloc(&raw mut (*this).__layout_),
-                __to_address_SymbolVectorElem(soon_to_be_end),
+                soon_to_be_end,
             );
         }
         __vector_layout_SymbolVectorElem_3c05::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
@@ -3842,7 +3830,7 @@ impl vector_ScriptData {
         while pos as *const StackTrace_ScriptData != new_end {
             allocator_traits_allocator_ScriptData::construct_ScriptData_0(
                 *__vector_layout_ScriptData_allocator_ScriptData::__alloc(&raw mut (*this).__layout_),
-                __to_address_ScriptData(pos),
+                pos,
             );
             pos = pos.add(1);
             tx.__pos_ = pos;
@@ -3860,7 +3848,7 @@ impl vector_ScriptIdAndContext {
         while pos as *const StackTrace_ScriptIdAndContext != new_end {
             allocator_traits_allocator_ScriptIdAndContext::construct_ScriptIdAndContext_0(
                 *__vector_layout_4c18::__alloc(&raw mut (*this).__layout_),
-                __to_address_ScriptIdAndContext(pos),
+                pos,
             );
             pos = pos.add(1);
             tx.__pos_ = pos;
@@ -3886,7 +3874,7 @@ impl vector_ScriptIdAndContext {
         while pos as *const StackTrace_ScriptIdAndContext != new_end {
             allocator_traits_allocator_ScriptIdAndContext::construct_7f5d(
                 *__vector_layout_4c18::__alloc(&raw mut (*this).__layout_),
-                __to_address_ScriptIdAndContext(pos),
+                pos,
                 *__x,
             );
             pos = pos.add(1);
@@ -4174,11 +4162,7 @@ impl vector_DynamicScriptCompiledEvent {
         let ___v = rt::guard(&raw mut v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_71aa::end(&raw mut v.base);
-        allocator_traits_6866::construct_ecf2(
-            *__vector_layout_f4aa::__alloc(&raw mut (*this).__layout_),
-            __to_address_DynamicScriptCompiledEvent(end),
-            __args,
-        );
+        allocator_traits_6866::construct_ecf2(*__vector_layout_f4aa::__alloc(&raw mut (*this).__layout_), end, __args);
         end = end.add(1);
         __split_buffer_size_layout_71aa::__set_sentinel(&raw mut v.base, end);
         __vector_layout_f4aa::__relocate(&raw mut (*this).__layout_, &raw mut v);
@@ -4204,7 +4188,7 @@ impl vector_PersistentScriptData {
         let mut end = __split_buffer_size_layout_ccc5::end(&raw mut v.base);
         allocator_traits_allocator_PersistentScriptData::construct_2897(
             *__vector_layout_b097::__alloc(&raw mut (*this).__layout_),
-            __to_address_PersistentScriptData(end),
+            end,
             __args,
         );
         end = end.add(1);
@@ -4218,7 +4202,7 @@ impl vector_const_RegisterThreadedTest_ptr {
     #[inline]
     pub unsafe fn __emplace_back_slow_path_const_RegisterThreadedTest_ptr(
         this: *mut Self,
-        __args: *mut *const RegisterThreadedTest,
+        __args: *const RegisterThreadedTest,
     ) -> *mut *const RegisterThreadedTest {
         let mut v = rt::room!(__split_buffer_b938);
         __split_buffer_b938::ctor(
@@ -4230,11 +4214,7 @@ impl vector_const_RegisterThreadedTest_ptr {
         let ___v = rt::guard(&raw mut v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_8108::end(&raw mut v.base);
-        allocator_traits_79f1::construct_e20b(
-            *__vector_layout_8646::__alloc(&raw mut (*this).__layout_),
-            __to_address_const_RegisterThreadedTest_ptr(end),
-            *__args,
-        );
+        allocator_traits_79f1::construct_e20b(*__vector_layout_8646::__alloc(&raw mut (*this).__layout_), end, __args);
         end = end.add(1);
         __split_buffer_size_layout_8108::__set_sentinel(&raw mut v.base, end);
         __vector_layout_8646::__relocate(&raw mut (*this).__layout_, &raw mut v);
@@ -4246,7 +4226,7 @@ impl vector_const_CpuProfileNode_ptr {
     #[inline]
     pub unsafe fn __emplace_back_slow_path_const_CpuProfileNode_ptr(
         this: *mut Self,
-        __args: *mut *const CpuProfileNode,
+        __args: *const CpuProfileNode,
     ) -> *mut *const CpuProfileNode {
         let mut v = rt::room!(__split_buffer_64a1);
         __split_buffer_64a1::ctor(
@@ -4258,11 +4238,7 @@ impl vector_const_CpuProfileNode_ptr {
         let ___v = rt::guard(&raw mut v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_7102::end(&raw mut v.base);
-        allocator_traits_2343::construct_bc0a(
-            *__vector_layout_9116::__alloc(&raw mut (*this).__layout_),
-            __to_address_const_CpuProfileNode_ptr(end),
-            *__args,
-        );
+        allocator_traits_2343::construct_bc0a(*__vector_layout_9116::__alloc(&raw mut (*this).__layout_), end, __args);
         end = end.add(1);
         __split_buffer_size_layout_7102::__set_sentinel(&raw mut v.base, end);
         __vector_layout_9116::__relocate(&raw mut (*this).__layout_, &raw mut v);
@@ -4286,11 +4262,7 @@ impl vector_unique_ptr_MockTraceObject {
         let ___v = rt::guard(&raw mut v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_04b5::end(&raw mut v.base);
-        allocator_traits_0d32::construct_90c5(
-            *__vector_layout_4b69::__alloc(&raw mut (*this).__layout_),
-            __to_address_unique_ptr_MockTraceObject(end),
-            __args,
-        );
+        allocator_traits_0d32::construct_90c5(*__vector_layout_4b69::__alloc(&raw mut (*this).__layout_), end, __args);
         end = end.add(1);
         __split_buffer_size_layout_04b5::__set_sentinel(&raw mut v.base, end);
         __vector_layout_4b69::__relocate(&raw mut (*this).__layout_, &raw mut v);
@@ -4314,11 +4286,7 @@ impl vector_unique_ptr_ApiTestFuzzer {
         let ___v = rt::guard(&raw mut v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_c3e0::end(&raw mut v.base);
-        allocator_traits_0258::construct_a2a1(
-            *__vector_layout_28da::__alloc(&raw mut (*this).__layout_),
-            __to_address_unique_ptr_ApiTestFuzzer(end),
-            __args,
-        );
+        allocator_traits_0258::construct_a2a1(*__vector_layout_28da::__alloc(&raw mut (*this).__layout_), end, __args);
         end = end.add(1);
         __split_buffer_size_layout_c3e0::__set_sentinel(&raw mut v.base, end);
         __vector_layout_28da::__relocate(&raw mut (*this).__layout_, &raw mut v);
@@ -4345,7 +4313,7 @@ impl vector_Global_ArrayBuffer {
         let mut end = __split_buffer_size_layout_86cf::end(&raw mut v.base);
         allocator_traits_allocator_Global_ArrayBuffer::construct_3077(
             *__vector_layout_fd44::__alloc(&raw mut (*this).__layout_),
-            __to_address_Global_ArrayBuffer(end),
+            end,
             *__args,
             *__args_2,
         );
@@ -4374,7 +4342,7 @@ impl vector_Global_Object {
         let mut end = __split_buffer_size_layout_f782::end(&raw mut v.base);
         allocator_traits_allocator_Global_Object::construct_Global_Object_Global_Object_0(
             *__vector_layout_Global_Object_2e10::__alloc(&raw mut (*this).__layout_),
-            __to_address_Global_Object(end),
+            end,
             __args,
         );
         end = end.add(1);
@@ -4401,7 +4369,7 @@ impl vector_Global_Object {
         let mut end = __split_buffer_size_layout_f782::end(&raw mut v.base);
         allocator_traits_allocator_Global_Object::construct_Global_Object_49e1(
             *__vector_layout_Global_Object_2e10::__alloc(&raw mut (*this).__layout_),
-            __to_address_Global_Object(end),
+            end,
             *__args,
             *__args_2,
         );
@@ -4416,7 +4384,7 @@ impl vector_DirectHandleUnchecked_FixedArray {
     #[inline]
     pub unsafe fn __emplace_back_slow_path_DirectHandleUnchecked_FixedArray(
         this: *mut Self,
-        __args: *mut DirectHandleUnchecked_FixedArray,
+        __args: DirectHandleUnchecked_FixedArray,
     ) -> *mut DirectHandleUnchecked_FixedArray {
         let mut v = rt::room!(__split_buffer_4450);
         __split_buffer_4450::ctor(
@@ -4428,11 +4396,7 @@ impl vector_DirectHandleUnchecked_FixedArray {
         let ___v = rt::guard(&raw mut v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_0711::end(&raw mut v.base);
-        allocator_traits_97ac::construct_4199(
-            *__vector_layout_e3ad::__alloc(&raw mut (*this).__layout_),
-            __to_address_DirectHandleUnchecked_FixedArray(end),
-            *__args,
-        );
+        allocator_traits_97ac::construct_4199(*__vector_layout_e3ad::__alloc(&raw mut (*this).__layout_), end, __args);
         end = end.add(1);
         __split_buffer_size_layout_0711::__set_sentinel(&raw mut v.base, end);
         __vector_layout_e3ad::__relocate(&raw mut (*this).__layout_, &raw mut v);
@@ -4444,7 +4408,7 @@ impl vector_Handle_JSObject {
     #[inline]
     pub unsafe fn __emplace_back_slow_path_Handle_JSObject_ref(
         this: *mut Self,
-        __args: *const Handle_JSObject,
+        __args: Handle_JSObject,
     ) -> *mut Handle_JSObject {
         let mut v = rt::room!(__split_buffer_Handle_JSObject_5c26);
         __split_buffer_Handle_JSObject_5c26::ctor(
@@ -4458,8 +4422,8 @@ impl vector_Handle_JSObject {
         let mut end = __split_buffer_size_layout_ca5e::end(&raw mut v.base);
         allocator_traits_allocator_Handle_JSObject::construct_Handle_JSObject_eb56(
             *__vector_layout_Handle_JSObject_ae24::__alloc(&raw mut (*this).__layout_),
-            __to_address_Handle_JSObject(end),
-            *__args,
+            end,
+            __args,
         );
         end = end.add(1);
         __split_buffer_size_layout_ca5e::__set_sentinel(&raw mut v.base, end);
@@ -4470,10 +4434,7 @@ impl vector_Handle_JSObject {
 
 impl vector_Handle_Name {
     #[inline]
-    pub unsafe fn __emplace_back_slow_path_Handle_Name_ref(
-        this: *mut Self,
-        __args: *const Handle_Name,
-    ) -> *mut Handle_Name {
+    pub unsafe fn __emplace_back_slow_path_Handle_Name_ref(this: *mut Self, __args: Handle_Name) -> *mut Handle_Name {
         let mut v = rt::room!(__split_buffer_Handle_Name_3a6a);
         __split_buffer_Handle_Name_3a6a::ctor(
             &raw mut v,
@@ -4486,8 +4447,8 @@ impl vector_Handle_Name {
         let mut end = __split_buffer_size_layout_beca::end(&raw mut v.base);
         allocator_traits_allocator_Handle_Name::construct_Handle_Name_Handle_Name_ref_0(
             *__vector_layout_Handle_Name_fedb::__alloc(&raw mut (*this).__layout_),
-            __to_address_Handle_Name(end),
-            *__args,
+            end,
+            __args,
         );
         end = end.add(1);
         __split_buffer_size_layout_beca::__set_sentinel(&raw mut v.base, end);
@@ -4500,7 +4461,7 @@ impl vector_LocalUnchecked_Object {
     #[inline]
     pub unsafe fn __emplace_back_slow_path_LocalUnchecked_Object(
         this: *mut Self,
-        __args: *mut LocalUnchecked_Object,
+        __args: LocalUnchecked_Object,
     ) -> *mut LocalUnchecked_Object {
         let mut v = rt::room!(__split_buffer_fa51);
         __split_buffer_fa51::ctor(
@@ -4514,8 +4475,8 @@ impl vector_LocalUnchecked_Object {
         let mut end = __split_buffer_size_layout_aca2::end(&raw mut v.base);
         allocator_traits_allocator_LocalUnchecked_Object::construct_ecf7(
             *__vector_layout_13d1::__alloc(&raw mut (*this).__layout_),
-            __to_address_LocalUnchecked_Object(end),
-            *__args,
+            end,
+            __args,
         );
         end = end.add(1);
         __split_buffer_size_layout_aca2::__set_sentinel(&raw mut v.base, end);
@@ -4543,7 +4504,7 @@ impl vector_SymbolVectorElem {
         let mut end = __split_buffer_size_layout_9ff2::end(&raw mut v.base);
         allocator_traits_allocator_SymbolVectorElem::construct_SymbolVectorElem_0ed8(
             *__vector_layout_SymbolVectorElem_3c05::__alloc(&raw mut (*this).__layout_),
-            __to_address_SymbolVectorElem(end),
+            end,
             *__args,
             __args_2,
         );
@@ -4558,7 +4519,7 @@ impl vector_JoinableThread_ptr {
     #[inline]
     pub unsafe fn __emplace_back_slow_path_JoinableThread_ptr(
         this: *mut Self,
-        __args: *mut *mut JoinableThread,
+        __args: *mut JoinableThread,
     ) -> *mut *mut JoinableThread {
         let mut v = rt::room!(__split_buffer_fd9b);
         __split_buffer_fd9b::ctor(
@@ -4572,8 +4533,8 @@ impl vector_JoinableThread_ptr {
         let mut end = __split_buffer_size_layout_0c3b::end(&raw mut v.base);
         allocator_traits_allocator_JoinableThread_ptr::construct_d5ad(
             *__vector_layout_ca6a::__alloc(&raw mut (*this).__layout_),
-            __to_address_JoinableThread_ptr(end),
-            *__args,
+            end,
+            __args,
         );
         end = end.add(1);
         __split_buffer_size_layout_0c3b::__set_sentinel(&raw mut v.base, end);
@@ -4586,7 +4547,7 @@ impl vector_ContextId {
     #[inline]
     pub unsafe fn __emplace_back_slow_path_ContextId(
         this: *mut Self,
-        __args: *mut Recorder_ContextId,
+        __args: Recorder_ContextId,
     ) -> *mut Recorder_ContextId {
         let mut v = rt::room!(__split_buffer_ContextId_9cb7);
         __split_buffer_ContextId_9cb7::ctor(
@@ -4600,8 +4561,8 @@ impl vector_ContextId {
         let mut end = __split_buffer_size_layout_4536::end(&raw mut v.base);
         allocator_traits_allocator_ContextId::construct_ContextId_ContextId_0(
             *__vector_layout_ContextId_allocator_ContextId::__alloc(&raw mut (*this).__layout_),
-            __to_address_ContextId(end),
-            *__args,
+            end,
+            __args,
         );
         end = end.add(1);
         __split_buffer_size_layout_4536::__set_sentinel(&raw mut v.base, end);
@@ -5649,7 +5610,7 @@ impl vector_const_RegisterThreadedTest_ptr_emplace_back_const_RegisterThreadedTe
     pub unsafe fn call(this: *const Self) {
         *(*this).__end = vector_const_RegisterThreadedTest_ptr::__emplace_back_slow_path_const_RegisterThreadedTest_ptr(
             (*this).this_,
-            (*this).__args,
+            *(*this).__args,
         );
     }
 }
@@ -5659,7 +5620,7 @@ impl vector_const_CpuProfileNode_ptr_emplace_back_const_CpuProfileNode_ptr_Lambd
     pub unsafe fn call(this: *const Self) {
         *(*this).__end = vector_const_CpuProfileNode_ptr::__emplace_back_slow_path_const_CpuProfileNode_ptr(
             (*this).this_,
-            (*this).__args,
+            *(*this).__args,
         );
     }
 }
@@ -5719,7 +5680,7 @@ impl vector_DirectHandleUnchecked_FixedArray_emplace_back_DirectHandleUnchecked_
         *(*this).__end =
             vector_DirectHandleUnchecked_FixedArray::__emplace_back_slow_path_DirectHandleUnchecked_FixedArray(
                 (*this).this_,
-                (*this).__args,
+                *(*this).__args,
             );
     }
 }
@@ -5728,22 +5689,24 @@ impl vector_Handle_JSObject_emplace_back_Handle_JSObject_ref_Lambda_1092 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
         *(*this).__end =
-            vector_Handle_JSObject::__emplace_back_slow_path_Handle_JSObject_ref((*this).this_, (*this).__args);
+            vector_Handle_JSObject::__emplace_back_slow_path_Handle_JSObject_ref((*this).this_, *(*this).__args);
     }
 }
 
 impl vector_Handle_Name_emplace_back_Handle_Name_ref_Lambda_1092 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        *(*this).__end = vector_Handle_Name::__emplace_back_slow_path_Handle_Name_ref((*this).this_, (*this).__args);
+        *(*this).__end = vector_Handle_Name::__emplace_back_slow_path_Handle_Name_ref((*this).this_, *(*this).__args);
     }
 }
 
 impl vector_LocalUnchecked_Object_emplace_back_LocalUnchecked_Object_Lambda_1092 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        *(*this).__end =
-            vector_LocalUnchecked_Object::__emplace_back_slow_path_LocalUnchecked_Object((*this).this_, (*this).__args);
+        *(*this).__end = vector_LocalUnchecked_Object::__emplace_back_slow_path_LocalUnchecked_Object(
+            (*this).this_,
+            *(*this).__args,
+        );
     }
 }
 
@@ -5762,14 +5725,14 @@ impl vector_JoinableThread_ptr_emplace_back_JoinableThread_ptr_Lambda_1092 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
         *(*this).__end =
-            vector_JoinableThread_ptr::__emplace_back_slow_path_JoinableThread_ptr((*this).this_, (*this).__args);
+            vector_JoinableThread_ptr::__emplace_back_slow_path_JoinableThread_ptr((*this).this_, *(*this).__args);
     }
 }
 
 impl vector_ContextId_emplace_back_ContextId_Lambda_1092 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        *(*this).__end = vector_ContextId::__emplace_back_slow_path_ContextId((*this).this_, (*this).__args);
+        *(*this).__end = vector_ContextId::__emplace_back_slow_path_ContextId((*this).this_, *(*this).__args);
     }
 }
 
@@ -5792,7 +5755,7 @@ impl __Cr_vector_Node_ptr_71f02 {
             while i < __from_e {
                 __Cr_allocator_traits_allocator_Node_ptr_39c0b::construct_Node_ptr_Node_ptr_0(
                     *__Cr___vector_layout_Node_ptr_allocator_Node_ptr_71166::__alloc(&raw mut (*this).__layout_),
-                    __Cr___to_address_Node_ptr_Node_ptr_ptr_141_3745b(pos),
+                    pos,
                     *i,
                 );
                 i = i.add(1);
@@ -5812,10 +5775,8 @@ impl __Cr_vector_Node_ptr_71f02 {
         __n: isize,
     ) -> __Cr___wrap_iter_Node_ptr_ptr_5c006 {
         let mut p: *mut *mut AllocationProfile_Node =
-            __Cr___vector_layout_Node_ptr_allocator_Node_ptr_71166::__begin_ptr(&raw mut (*this).__layout_).offset({
-                let a_2 = Self::begin(this);
-                op_sub_Node_ptr_ptr___wrap_iter_const_Node_ptr_ptr_ref(__position, a_2)
-            });
+            __Cr___vector_layout_Node_ptr_allocator_Node_ptr_71166::__begin_ptr(&raw mut (*this).__layout_)
+                .offset(op_sub_Node_ptr_ptr___wrap_iter_const_Node_ptr_ptr_ref(__position, Self::begin(this)));
         if __n > 0 {
             if __n
                 <= __Cr___vector_layout_Node_ptr_allocator_Node_ptr_71166::__remaining_capacity(

@@ -7,6 +7,8 @@
 //   - r14 is the distance to this thread's own thread locals. It stays the same as long as the thread lives.
 //   - r15 is the lowest address that a function may use on the stack. Here it is 0, so there is no such check, as in C++. So a
 //     stub works on every stack, also on those of WebAssembly and in a signal handler.
+// In a finished program (machine_code.rs, `FREE`) no function needs these three. Then most stubs are never used, and r14 may have anything, so rt_r14
+// stays as `rt_prepare_thread` has set it.
 
 .intel_syntax noprefix
 
@@ -25,6 +27,7 @@ rt_r14: .zero 8
 .section .bss.rt_stubs, "aw", @nobits
 .balign 64
 rt_functions: .zero 8 * (SHORT_STUBS + WORD_STUBS + FLOAT_STUBS)      // pointers to plain functions, one for each stub
+rt_is_free: .zero 8
 rt_records: .zero 24 * OTHER_STUBS                      // machine_code.rs: `Other`
 
 .macro begin name
@@ -64,6 +67,14 @@ rt_records: .zero 24 * OTHER_STUBS                      // machine_code.rs: `Oth
   mov fs:[rt_r14@tpoff], r14
 .endm
 #endif
+
+// Where C may call a stub before this returns.
+.macro keep_r14
+  cmp byte ptr [rip + rt_is_free], 0
+  jne 9f
+  store_r14
+9:
+.endm
 
 .section .text.rt_stubs, "ax", @progbits
 
@@ -420,7 +431,7 @@ begin rt_enter_any
   mov rbp, rsp
   push rbx
   push r12
-  store_r14
+  keep_r14
   mov rbx, rdi
   mov rsi, [rbx + 8]
   mov rcx, [rbx + 16]
@@ -489,8 +500,9 @@ begin rt_enter_any
   ret
 end rt_enter_any
 
-// void rt_prepare_thread(void)
+// void rt_prepare_thread(bool is_free): Rattle's runtime has just set r14 for this thread, on the way to `main` or to an `extern "C" fn`.
 begin rt_prepare_thread
+  mov byte ptr [rip + rt_is_free], dil
   store_r14
   ret
 end rt_prepare_thread

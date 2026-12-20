@@ -11,7 +11,9 @@ A packed file begins with a line `n NAME` for each function. The other lines (RE
 """
 import bisect, concurrent.futures, os, re, subprocess, sys
 
+crate_name = 'v8'
 head = re.compile(r'^(?:unsafe )?impl\b|^    (?:pub(?:\([a-z]+\))? )?(?:const )?(?:unsafe )?(?:extern "C" )?fn (\w+)|^(?:pub(?:\([a-z]+\))? )?(?:const )?(?:unsafe )?(?:extern "C" )?fn (\w+)', re.M)
+function = re.compile(r'(?P<module>.*)::(?P<name>\w+)(?P<rest>)')
 method = re.compile(r'(?P<module>.*?)::(?P<block>impl-[\w-]*?)(?:-\d+)?::(?P<name>\w+)(?P<rest>.*)')
 
 
@@ -57,9 +59,28 @@ def methods(path):
 
 def file_of(module, crate):
     parts = module.split('::')[1:]
-    for path in f'{crate}/{"/".join(parts)}.rs', f'{crate}/{"/".join(parts)}/mod.rs':
-        if os.path.exists(path):
-            return path
+    for names in parts, [it.removesuffix('_') for it in parts]:  # `gen_` is the module of a folder `gen`
+        for path in f'{crate}/{"/".join(names)}.rs', f'{crate}/{"/".join(names)}/mod.rs':
+            if os.path.exists(path):
+                return path
+
+
+class Places:
+    """Where the items of a module may be. A crate for several programs (docs/notes/tree.md) has copies of templates that only some of them need in folders of
+    their own, as `src/copies/lib/deque.rs`, and the crate of one program has all of them in `lib/deque.rs`."""
+
+    def __init__(self, crate):
+        self.copies = {}
+        for at, _, files in os.walk(crate, followlinks=True):
+            parts = [f'{it}_' if it in ('gen', 'test') else it for it in os.path.relpath(at, crate).split('/')]
+            if 'copies' in parts:
+                for it in sorted(files):
+                    self.copies.setdefault(it.removesuffix('.rs'), []).append('::'.join([crate_name, *parts, it.removesuffix('.rs')]))
+
+    def of(self, module):
+        above, is_copy, rest = module.partition('::copies::')
+        others = [f'{crate_name}::{rest}', f'{above}::{rest}'] if is_copy else []
+        return [module, *others, *self.copies.get(module.rsplit('::', 1)[1], ())]
 
 
 def with_number(block, number):
@@ -73,18 +94,25 @@ def read_all(paths):
 
 
 def current(names, crate):
-    """The same names with the numbers that the blocks have in this crate."""
-    parts = [method.fullmatch(it) for it in names]
-    files = {it: file_of(it, crate) for it in {it['module'] for it in parts if it}}
+    """The same names with the modules and the numbers that they have in this crate."""
+    parts = [method.fullmatch(it) or function.fullmatch(it) for it in names]
+    all_places = Places(crate)
+    places = {module: all_places.of(module) for module in {it['module'] for it in parts if it} if '::' in module}
+    files = {place: file_of(place, crate) for them in places.values() for place in them}
     known = read_all({it for it in files.values() if it})
     result, moved = [], 0
     for name, it in zip(names, parts):
-        if it and files[it['module']]:
-            number = known[files[it['module']]][0].get((it['block'], it['name']))
-            if number:
-                new = f"{it['module']}::{with_number(it['block'], number)}::{it['name']}{it['rest']}"
-                moved += new != name
-                name = new
+        for place in places.get(it['module'], ()) if it else ():
+            found, functions = known.get(files[place], ({}, ()))
+            if it.re is method and (number := found.get((it['block'], it['name']))):
+                new = f"{place}::{with_number(it['block'], number)}::{it['name']}{it['rest']}"
+            elif it.re is function and it['name'] in functions:
+                new = f"{place}::{it['name']}{it['rest']}"
+            else:
+                continue
+            moved += new != name
+            name = new
+            break
         result.append(name)
     return result, moved
 
@@ -143,7 +171,7 @@ def unpack(packed, crate, profile, order):
                 f.write(' '.join(['f', ids[int(it[1])], *it[2:4], *name, *it[4:]]) + '\n')
             else:
                 g.write(' '.join([it[0], it[1] + ids[int(it[2])], *it[3:]]) + '\n')
-    return f'{count} functions, {moved} of them are in another block now'
+    return f'{count} functions, {moved} of them are in another block or module now'
 
 
 def all_names(crate):

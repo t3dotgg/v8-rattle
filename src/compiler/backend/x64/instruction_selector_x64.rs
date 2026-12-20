@@ -896,7 +896,7 @@ impl X64OperandGenerator {
         if base.valid() && (index.base.valid() || displacement != 0) {
             if Self::CanBeImmediate(this, base) && index.base.valid() && ValueFitsIntoImmediate(displacement) {
                 fold_value = Self::GetImmediateIntegerValue(this, base) as isize;
-                if displacement_mode as i32 == kNegativeDisplacement as i32 {
+                if displacement_mode == kNegativeDisplacement {
                     fold_value = fold_value.wrapping_sub(displacement);
                 } else {
                     fold_value = fold_value.wrapping_add(displacement);
@@ -935,7 +935,7 @@ impl X64OperandGenerator {
                         v_3
                     }) = OperandGenerator::UseImmediate64(
                         this as *mut OperandGenerator,
-                        if displacement_mode as i32 == kNegativeDisplacement as i32 {
+                        if displacement_mode == kNegativeDisplacement {
                             displacement.wrapping_neg()
                         } else {
                             displacement
@@ -956,11 +956,7 @@ impl X64OperandGenerator {
                     v_4
                 }) = OperandGenerator::UseImmediate64(
                     this as *mut OperandGenerator,
-                    if displacement_mode as i32 == kNegativeDisplacement as i32 {
-                        displacement.wrapping_neg()
-                    } else {
-                        displacement
-                    },
+                    if displacement_mode == kNegativeDisplacement { displacement.wrapping_neg() } else { displacement },
                 );
                 mode = kMode_MRI;
             }
@@ -999,11 +995,7 @@ impl X64OperandGenerator {
                     v_8
                 }) = OperandGenerator::UseImmediate64(
                     this as *mut OperandGenerator,
-                    if displacement_mode as i32 == kNegativeDisplacement as i32 {
-                        displacement.wrapping_neg()
-                    } else {
-                        displacement
-                    },
+                    if displacement_mode == kNegativeDisplacement { displacement.wrapping_neg() } else { displacement },
                 );
                 mode = kMode_MRI;
             } else {
@@ -1022,11 +1014,7 @@ impl X64OperandGenerator {
                     v_10
                 }) = OperandGenerator::UseImmediate64(
                     this as *mut OperandGenerator,
-                    if displacement_mode as i32 == kNegativeDisplacement as i32 {
-                        displacement.wrapping_neg()
-                    } else {
-                        displacement
-                    },
+                    if displacement_mode == kNegativeDisplacement { displacement.wrapping_neg() } else { displacement },
                 );
                 mode = *(X64OperandGenerator_GenerateMemoryOperandInputs_kMnI_modes_712.p() as *const AddressingMode)
                     .offset(scale_exponent as isize);
@@ -1171,8 +1159,7 @@ impl X64OperandGenerator {
                     let v_3 = *input_count;
                     *input_count = v_3.wrapping_add(1);
                     v_3
-                }) = if (*optional_53a4::op_arrow(&raw mut m)).displacement_mode as i32 == kNegativeDisplacement as i32
-                {
+                }) = if (*optional_53a4::op_arrow(&raw mut m)).displacement_mode == kNegativeDisplacement {
                     OperandGenerator::UseImmediate(
                         this as *mut OperandGenerator,
                         (*optional_53a4::op_arrow(&raw mut m)).displacement.wrapping_neg() as i32,
@@ -1217,7 +1204,7 @@ impl X64OperandGenerator {
                 reg_kind,
             )
         } else if !(*optional_53a4::op_arrow(&raw mut m)).base.valid()
-            && (*optional_53a4::op_arrow(&raw mut m)).displacement_mode as i32 == kPositiveDisplacement as i32
+            && (*optional_53a4::op_arrow(&raw mut m)).displacement_mode == kPositiveDisplacement
         {
             FatalNoSecurityImpact(*kUnimplementedCodeMessage.p(), rt::va!())
         } else {
@@ -1950,7 +1937,7 @@ pub unsafe fn VisitAtomicExchange(
     rt::large!(temps, SmallVector_InstructionOperand_3);
     SmallVector_InstructionOperand_3::ctor(temps);
     let _temps = rt::guard(temps);
-    if opcode as i32 == kAtomicExchangeWithWriteBarrier as i32 {
+    if opcode == kAtomicExchangeWithWriteBarrier {
         SmallVector_InstructionOperand_3::push_back(temps, OperandGenerator::TempRegister(&raw mut g.base));
         SmallVector_InstructionOperand_3::push_back(temps, OperandGenerator::TempRegister(&raw mut g.base));
         SmallVector_InstructionOperand_3::push_back(temps, OperandGenerator::TempRegister(&raw mut g.base));
@@ -5557,7 +5544,7 @@ pub unsafe fn VisitAtomicCompareExchange(
     rt::large!(temps, SmallVector_InstructionOperand_3);
     SmallVector_InstructionOperand_3::ctor(temps);
     let _temps = rt::guard(temps);
-    if opcode as i32 == kAtomicCompareExchangeWithWriteBarrier as i32 {
+    if opcode == kAtomicCompareExchangeWithWriteBarrier {
         SmallVector_InstructionOperand_3::push_back(temps, OperandGenerator::TempRegister(&raw mut g.base));
         SmallVector_InstructionOperand_3::push_back(temps, OperandGenerator::TempRegister(&raw mut g.base));
         SmallVector_InstructionOperand_3::push_back(temps, OperandGenerator::TempRegister(&raw mut g.base));
@@ -13778,7 +13765,7 @@ impl InstructionSelector {
                 }
             }
         }
-        if opcode as i32 == kX64I8x16Shuffle as i32 {
+        if opcode == kX64I8x16Shuffle {
             // Use same-as-first for general swizzle, but not shuffle.
             no_same_as_first = !is_swizzle;
             src0_needs_reg = !no_same_as_first;

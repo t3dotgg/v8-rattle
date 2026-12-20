@@ -31,7 +31,6 @@ use crate::third_party::llvm_libc::src::src::__support::FPUtil::multiply_add::mu
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::triple_double::TripleDouble;
 use crate::third_party::llvm_libc::src::src::__support::big_int::BigInt_128_0;
 use crate::third_party::llvm_libc::src::src::__support::integer_literals::lit_u128;
-use crate::third_party::llvm_libc::src::src::__support::macros::optimization::expects_bool_condition_bool;
 use crate::third_party::llvm_libc::src::src::__support::math::exp_constants::{EXP2_MID1, EXP2_MID2};
 use crate::third_party::llvm_libc::src::src::__support::number_pair::NumberPair_f64;
 use crate::third_party::llvm_libc::src::src::__support::sign::Sign;
@@ -268,8 +267,8 @@ pub unsafe fn set_exceptional(x: f64) -> f64 {
     let x_abs: usize = xbits.base.abs().base.uintval();
     // |x| <= 2^-53.
     if x_abs <= 0x3ca0_0000_0000_0000 {
-        if expects_bool_condition_bool(x_abs <= 0x0370_0000_0000_0000) {
-            if expects_bool_condition_bool(x_abs == 0) {
+        if x_abs <= 0x0370_0000_0000_0000 {
+            if x_abs == 0 {
                 return x;
             }
             // |x| <= 2^-968, need to scale up a bit before rounding, then scale it
@@ -305,11 +304,10 @@ pub unsafe fn expm1(x: f64) -> f64 {
     let xbits = FPBits_f64::new_f64_0(x);
     let x_is_neg: bool = xbits.base.is_neg();
     let x_u: usize = xbits.base.uintval();
-    if expects_bool_condition_bool(
-        x_u >= 0xc042b708872320e2
-            || (x_u <= 0xbca0000000000000 && x_u >= 0x40862e42fefa39f0)
-            || x_u <= 0x3ca0000000000000,
-    ) {
+    if x_u >= 0xc042b708872320e2
+        || (x_u <= 0xbca0000000000000 && x_u >= 0x40862e42fefa39f0)
+        || x_u <= 0x3ca0000000000000
+    {
         return set_exceptional(x);
     }
     // Rounding errors <= 2^-31 + 2^-41.
@@ -354,7 +352,7 @@ pub unsafe fn expm1(x: f64) -> f64 {
     let err_d = bit_cast_f64_usize(&ERR_D.wrapping_add(err));
     let upper: f64 = hi_part.hi + (lo + err_d);
     let lower: f64 = hi_part.hi + (lo - err_d);
-    if expects_bool_condition_bool(upper == lower) {
+    if upper == lower {
         // to multiply by 2^hi, a fast way is to simply add hi to the exponent
         // field.
         let exp_hi = (hi as i64).wrapping_mul(1 << FPLayout_2::FRACTION_LEN) as isize;
@@ -366,7 +364,7 @@ pub unsafe fn expm1(x: f64) -> f64 {
     let err_dd = bit_cast_f64_usize(&ERR_DD.wrapping_add(err));
     let upper_dd: f64 = r_dd.hi + (r_dd.lo + err_dd);
     let lower_dd: f64 = r_dd.hi + (r_dd.lo - err_dd);
-    if expects_bool_condition_bool(upper_dd == lower_dd) {
+    if upper_dd == lower_dd {
         let exp_hi = (hi as i64).wrapping_mul(1 << FPLayout_2::FRACTION_LEN) as isize;
         let r = bit_cast_f64_isize(&exp_hi.wrapping_add(bit_cast_isize_f64(&raw const upper_dd)));
         return r;

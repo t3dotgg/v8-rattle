@@ -485,7 +485,7 @@ pub unsafe fn AddToDescriptorArrayTemplate_Isolate(
         // Entry not found, add new one.
         let mut d = rt::room!(Descriptor);
         Descriptor::ctor(&raw mut d);
-        if value_kind as i32 == ClassBoilerplate::kData as i32 {
+        if value_kind == ClassBoilerplate::kData {
             d = Descriptor::DataConstant(name, value, DONT_ENUM);
         } else {
             let mut pair = DirectHandle_AccessorPair::new_AccessorPair(FactoryBase_Factory::NewAccessorPair(
@@ -502,7 +502,7 @@ pub unsafe fn AddToDescriptorArrayTemplate_Isolate(
     } else {
         let sorted_index: i32 =
             DescriptorArray::GetDetails(descriptor_array_template.op_arrow().op_arrow().op_arrow(), entry).pointer();
-        if value_kind as i32 == ClassBoilerplate::kData as i32 {
+        if value_kind == ClassBoilerplate::kData {
             let mut d = Descriptor::DataConstant(name, value, DONT_ENUM);
             Descriptor::SetSortedKeyIndex(&raw mut d, sorted_index);
             DescriptorArray::Set(descriptor_array_template.op_arrow().op_arrow().op_arrow(), entry, &raw mut d);
@@ -551,7 +551,7 @@ pub unsafe fn AddToDescriptorArrayTemplate_LocalIsolate(
         // Entry not found, add new one.
         let mut d = rt::room!(Descriptor);
         Descriptor::ctor(&raw mut d);
-        if value_kind as i32 == ClassBoilerplate::kData as i32 {
+        if value_kind == ClassBoilerplate::kData {
             d = Descriptor::DataConstant(name, value, DONT_ENUM);
         } else {
             let mut pair = DirectHandle_AccessorPair::new_AccessorPair(FactoryBase_LocalFactory::NewAccessorPair(
@@ -568,7 +568,7 @@ pub unsafe fn AddToDescriptorArrayTemplate_LocalIsolate(
     } else {
         let sorted_index: i32 =
             DescriptorArray::GetDetails(descriptor_array_template.op_arrow().op_arrow().op_arrow(), entry).pointer();
-        if value_kind as i32 == ClassBoilerplate::kData as i32 {
+        if value_kind == ClassBoilerplate::kData {
             let mut d = Descriptor::DataConstant(name, value, DONT_ENUM);
             Descriptor::SetSortedKeyIndex(&raw mut d, sorted_index);
             DescriptorArray::Set(descriptor_array_template.op_arrow().op_arrow().op_arrow(), entry, &raw mut d);
@@ -723,16 +723,12 @@ pub unsafe fn AddToDictionaryTemplate_Isolate_cf98(
         };
         let mut value_handle = DirectHandle_Object::new();
         let mut details = PropertyDetails::new_PropertyKind_PropertyAttributes_PropertyConstne(
-            if value_kind as i32 != ClassBoilerplate::kData as i32 {
-                property_kind::kAccessor
-            } else {
-                property_kind::kData
-            },
+            if value_kind != ClassBoilerplate::kData { property_kind::kAccessor } else { property_kind::kData },
             DONT_ENUM,
             PropertyDetails::kConstIfDictConstnessTracking,
             enum_order,
         );
-        if value_kind as i32 == ClassBoilerplate::kData as i32 {
+        if value_kind == ClassBoilerplate::kData {
             value_handle = DirectHandle_Object::new_Smi_DirectHandle_Smi(direct_handle_Smi(value, isolate));
         } else {
             let pair = DirectHandle_AccessorPair::new_AccessorPair(FactoryBase_Factory::NewAccessorPair(
@@ -774,7 +770,7 @@ pub unsafe fn AddToDictionaryTemplate_Isolate_cf98(
             };
         let existing_value =
             Dictionary_NameDictionary_67b6::ValueAt(&raw mut (*dictionary.op_arrow().op_arrow()).base.base, entry);
-        if value_kind as i32 == ClassBoilerplate::kData as i32 {
+        if value_kind == ClassBoilerplate::kData {
             // Computed value is a normal method.
             if IsAccessorPair(existing_value) {
                 let current_pair = Cast_AccessorPair_Object_Tagged(existing_value, SourceLocation::CurrentIfDebug());
@@ -920,11 +916,8 @@ pub unsafe fn AddToDictionaryTemplate_Isolate_cf98(
                     }
                 }
                 ClassBoilerplate::kGetter | ClassBoilerplate::kSetter => {
-                    let component: AccessorComponent = if value_kind as i32 == ClassBoilerplate::kGetter as i32 {
-                        ACCESSOR_GETTER
-                    } else {
-                        ACCESSOR_SETTER
-                    };
+                    let component: AccessorComponent =
+                        if value_kind == ClassBoilerplate::kGetter { ACCESSOR_GETTER } else { ACCESSOR_SETTER };
                     let existing_component_index =
                         GetExistingValueIndex(AccessorPair::get(current_pair.op_arrow(), component));
                     if existing_component_index < key_index {
@@ -1017,16 +1010,12 @@ pub unsafe fn AddToDictionaryTemplate_Isolate_NumberDictionary_u32(
         };
         let mut value_handle = DirectHandle_Object::new();
         let mut details = PropertyDetails::new_PropertyKind_PropertyAttributes_PropertyConstne(
-            if value_kind as i32 != ClassBoilerplate::kData as i32 {
-                property_kind::kAccessor
-            } else {
-                property_kind::kData
-            },
+            if value_kind != ClassBoilerplate::kData { property_kind::kAccessor } else { property_kind::kData },
             DONT_ENUM,
             PropertyDetails::kConstIfDictConstnessTracking,
             enum_order,
         );
-        if value_kind as i32 == ClassBoilerplate::kData as i32 {
+        if value_kind == ClassBoilerplate::kData {
             value_handle = DirectHandle_Object::new_Smi_DirectHandle_Smi(direct_handle_Smi(value, isolate));
         } else {
             let pair = DirectHandle_AccessorPair::new_AccessorPair(FactoryBase_Factory::NewAccessorPair(
@@ -1072,7 +1061,7 @@ pub unsafe fn AddToDictionaryTemplate_Isolate_NumberDictionary_u32(
             dictionary.op_arrow().op_arrow() as *mut Dictionary_NumberDictionary_34b2,
             entry,
         );
-        if value_kind as i32 == ClassBoilerplate::kData as i32 {
+        if value_kind == ClassBoilerplate::kData {
             // Computed value is a normal method.
             if IsAccessorPair(existing_value) {
                 let current_pair = Cast_AccessorPair_Object_Tagged(existing_value, SourceLocation::CurrentIfDebug());
@@ -1218,11 +1207,8 @@ pub unsafe fn AddToDictionaryTemplate_Isolate_NumberDictionary_u32(
                     }
                 }
                 ClassBoilerplate::kGetter | ClassBoilerplate::kSetter => {
-                    let component: AccessorComponent = if value_kind as i32 == ClassBoilerplate::kGetter as i32 {
-                        ACCESSOR_GETTER
-                    } else {
-                        ACCESSOR_SETTER
-                    };
+                    let component: AccessorComponent =
+                        if value_kind == ClassBoilerplate::kGetter { ACCESSOR_GETTER } else { ACCESSOR_SETTER };
                     let existing_component_index =
                         GetExistingValueIndex(AccessorPair::get(current_pair.op_arrow(), component));
                     if existing_component_index < key_index {
@@ -1315,16 +1301,12 @@ pub unsafe fn AddToDictionaryTemplate_Isolate_7f62(
         };
         let mut value_handle = DirectHandle_Object::new();
         let mut details = PropertyDetails::new_PropertyKind_PropertyAttributes_PropertyConstne(
-            if value_kind as i32 != ClassBoilerplate::kData as i32 {
-                property_kind::kAccessor
-            } else {
-                property_kind::kData
-            },
+            if value_kind != ClassBoilerplate::kData { property_kind::kAccessor } else { property_kind::kData },
             DONT_ENUM,
             PropertyDetails::kConstIfDictConstnessTracking,
             enum_order,
         );
-        if value_kind as i32 == ClassBoilerplate::kData as i32 {
+        if value_kind == ClassBoilerplate::kData {
             value_handle = DirectHandle_Object::new_Smi_DirectHandle_Smi(direct_handle_Smi(value, isolate));
         } else {
             let pair = DirectHandle_AccessorPair::new_AccessorPair(FactoryBase_Factory::NewAccessorPair(
@@ -1363,7 +1345,7 @@ pub unsafe fn AddToDictionaryTemplate_Isolate_7f62(
             ComputeEnumerationIndex(key_index)
         };
         let existing_value = SwissNameDictionary::ValueAt(dictionary.op_arrow().op_arrow(), entry);
-        if value_kind as i32 == ClassBoilerplate::kData as i32 {
+        if value_kind == ClassBoilerplate::kData {
             // Computed value is a normal method.
             if IsAccessorPair(existing_value) {
                 let current_pair = Cast_AccessorPair_Object_Tagged(existing_value, SourceLocation::CurrentIfDebug());
@@ -1489,11 +1471,8 @@ pub unsafe fn AddToDictionaryTemplate_Isolate_7f62(
                     }
                 }
                 ClassBoilerplate::kGetter | ClassBoilerplate::kSetter => {
-                    let component: AccessorComponent = if value_kind as i32 == ClassBoilerplate::kGetter as i32 {
-                        ACCESSOR_GETTER
-                    } else {
-                        ACCESSOR_SETTER
-                    };
+                    let component: AccessorComponent =
+                        if value_kind == ClassBoilerplate::kGetter { ACCESSOR_GETTER } else { ACCESSOR_SETTER };
                     let existing_component_index =
                         GetExistingValueIndex(AccessorPair::get(current_pair.op_arrow(), component));
                     if existing_component_index < key_index {
@@ -1573,16 +1552,12 @@ pub unsafe fn AddToDictionaryTemplate_LocalIsolate_cf62(
         };
         let mut value_handle = DirectHandle_Object::new();
         let mut details = PropertyDetails::new_PropertyKind_PropertyAttributes_PropertyConstne(
-            if value_kind as i32 != ClassBoilerplate::kData as i32 {
-                property_kind::kAccessor
-            } else {
-                property_kind::kData
-            },
+            if value_kind != ClassBoilerplate::kData { property_kind::kAccessor } else { property_kind::kData },
             DONT_ENUM,
             PropertyDetails::kConstIfDictConstnessTracking,
             enum_order,
         );
-        if value_kind as i32 == ClassBoilerplate::kData as i32 {
+        if value_kind == ClassBoilerplate::kData {
             value_handle =
                 DirectHandle_Object::new_Smi_DirectHandle_Smi(direct_handle_Smi_LocalIsolate_ptr(value, isolate));
         } else {
@@ -1625,7 +1600,7 @@ pub unsafe fn AddToDictionaryTemplate_LocalIsolate_cf62(
             };
         let existing_value =
             Dictionary_NameDictionary_67b6::ValueAt(&raw mut (*dictionary.op_arrow().op_arrow()).base.base, entry);
-        if value_kind as i32 == ClassBoilerplate::kData as i32 {
+        if value_kind == ClassBoilerplate::kData {
             // Computed value is a normal method.
             if IsAccessorPair(existing_value) {
                 let current_pair = Cast_AccessorPair_Object_Tagged(existing_value, SourceLocation::CurrentIfDebug());
@@ -1775,11 +1750,8 @@ pub unsafe fn AddToDictionaryTemplate_LocalIsolate_cf62(
                     }
                 }
                 ClassBoilerplate::kGetter | ClassBoilerplate::kSetter => {
-                    let component: AccessorComponent = if value_kind as i32 == ClassBoilerplate::kGetter as i32 {
-                        ACCESSOR_GETTER
-                    } else {
-                        ACCESSOR_SETTER
-                    };
+                    let component: AccessorComponent =
+                        if value_kind == ClassBoilerplate::kGetter { ACCESSOR_GETTER } else { ACCESSOR_SETTER };
                     let existing_component_index =
                         GetExistingValueIndex(AccessorPair::get(current_pair.op_arrow(), component));
                     if existing_component_index < key_index {
@@ -1872,16 +1844,12 @@ pub unsafe fn AddToDictionaryTemplate_LocalIsolate_2e47(
         };
         let mut value_handle = DirectHandle_Object::new();
         let mut details = PropertyDetails::new_PropertyKind_PropertyAttributes_PropertyConstne(
-            if value_kind as i32 != ClassBoilerplate::kData as i32 {
-                property_kind::kAccessor
-            } else {
-                property_kind::kData
-            },
+            if value_kind != ClassBoilerplate::kData { property_kind::kAccessor } else { property_kind::kData },
             DONT_ENUM,
             PropertyDetails::kConstIfDictConstnessTracking,
             enum_order,
         );
-        if value_kind as i32 == ClassBoilerplate::kData as i32 {
+        if value_kind == ClassBoilerplate::kData {
             value_handle =
                 DirectHandle_Object::new_Smi_DirectHandle_Smi(direct_handle_Smi_LocalIsolate_ptr(value, isolate));
         } else {
@@ -1928,7 +1896,7 @@ pub unsafe fn AddToDictionaryTemplate_LocalIsolate_2e47(
             dictionary.op_arrow().op_arrow() as *mut Dictionary_NumberDictionary_34b2,
             entry,
         );
-        if value_kind as i32 == ClassBoilerplate::kData as i32 {
+        if value_kind == ClassBoilerplate::kData {
             // Computed value is a normal method.
             if IsAccessorPair(existing_value) {
                 let current_pair = Cast_AccessorPair_Object_Tagged(existing_value, SourceLocation::CurrentIfDebug());
@@ -2078,11 +2046,8 @@ pub unsafe fn AddToDictionaryTemplate_LocalIsolate_2e47(
                     }
                 }
                 ClassBoilerplate::kGetter | ClassBoilerplate::kSetter => {
-                    let component: AccessorComponent = if value_kind as i32 == ClassBoilerplate::kGetter as i32 {
-                        ACCESSOR_GETTER
-                    } else {
-                        ACCESSOR_SETTER
-                    };
+                    let component: AccessorComponent =
+                        if value_kind == ClassBoilerplate::kGetter { ACCESSOR_GETTER } else { ACCESSOR_SETTER };
                     let existing_component_index =
                         GetExistingValueIndex(AccessorPair::get(current_pair.op_arrow(), component));
                     if existing_component_index < key_index {

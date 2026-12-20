@@ -2212,7 +2212,7 @@ impl ArrayIncludesIndexofAssembler {
         CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut return_not_found);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_smi);
         let builtin: Builtin =
-            if variant as i32 == Self::kIncludes as i32 { builtin::ArrayIncludesSmi } else { builtin::ArrayIndexOfSmi };
+            if variant == Self::kIncludes { builtin::ArrayIncludesSmi } else { builtin::ArrayIndexOfSmi };
         let result = CodeAssembler::CallBuiltin_JSAny_1991(
             &raw mut (*this).base.base_CodeAssembler,
             builtin,
@@ -2227,7 +2227,7 @@ impl ArrayIncludesIndexofAssembler {
         );
         CodeStubArguments::PopAndReturn(&raw mut args, result);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_smiorobjects);
-        let builtin: Builtin = if variant as i32 == Self::kIncludes as i32 {
+        let builtin: Builtin = if variant == Self::kIncludes {
             builtin::ArrayIncludesSmiOrObject
         } else {
             builtin::ArrayIndexOfSmiOrObject
@@ -2246,7 +2246,7 @@ impl ArrayIncludesIndexofAssembler {
         );
         CodeStubArguments::PopAndReturn(&raw mut args, result);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_packed_doubles);
-        let builtin: Builtin = if variant as i32 == Self::kIncludes as i32 {
+        let builtin: Builtin = if variant == Self::kIncludes {
             builtin::ArrayIncludesPackedDoubles
         } else {
             builtin::ArrayIndexOfPackedDoubles
@@ -2265,7 +2265,7 @@ impl ArrayIncludesIndexofAssembler {
         );
         CodeStubArguments::PopAndReturn(&raw mut args, result);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut if_holey_doubles);
-        let builtin: Builtin = if variant as i32 == Self::kIncludes as i32 {
+        let builtin: Builtin = if variant == Self::kIncludes {
             builtin::ArrayIncludesHoleyDoubles
         } else {
             builtin::ArrayIndexOfHoleyDoubles
@@ -2284,7 +2284,7 @@ impl ArrayIncludesIndexofAssembler {
         );
         CodeStubArguments::PopAndReturn(&raw mut args, result);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut return_not_found);
-        if variant as i32 == Self::kIncludes as i32 {
+        if variant == Self::kIncludes {
             CodeStubArguments::PopAndReturn(
                 &raw mut args,
                 TNode_JSAny::new_ReadOnly_False(CodeStubAssembler::FalseConstant(this as *mut CodeStubAssembler)),
@@ -2298,11 +2298,8 @@ impl ArrayIncludesIndexofAssembler {
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut call_runtime);
         let start_from =
             TNode_Object::new_JSAny(CodeStubArguments::GetOptionalArgumentValue(&raw mut args, kFromIndexArg));
-        let function: Runtime_FunctionId = if variant as i32 == Self::kIncludes as i32 {
-            Runtime::kArrayIncludes_Slow
-        } else {
-            Runtime::kArrayIndexOf
-        };
+        let function: Runtime_FunctionId =
+            if variant == Self::kIncludes { Runtime::kArrayIncludes_Slow } else { Runtime::kArrayIndexOf };
         CodeStubArguments::PopAndReturn(
             &raw mut args,
             CodeAssembler::CallRuntime_JSAny_448c(
@@ -2424,7 +2421,7 @@ impl ArrayIncludesIndexofAssembler {
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut not_smi);
         let ho_search_element =
             CodeAssembler::UncheckedCast_HeapObject_Object(&raw mut (*this).base.base_CodeAssembler, search_element);
-        if variant as i32 == Self::kIncludes as i32 {
+        if variant == Self::kIncludes {
             CodeAssembler::GotoIf(
                 &raw mut (*this).base.base_CodeAssembler,
                 TNode_IntegralT::new_BoolT(CodeStubAssembler::IsUndefined(
@@ -2584,7 +2581,7 @@ impl ArrayIncludesIndexofAssembler {
         );
         CodeStubAssembler::Increment_IntPtrT(this as *mut CodeStubAssembler, &raw mut index_var, 1);
         CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut ident_loop);
-        if variant as i32 == Self::kIncludes as i32 {
+        if variant == Self::kIncludes {
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut undef_loop);
             CodeAssembler::GotoIfNot(
                 &raw mut (*this).base.base_CodeAssembler,
@@ -2644,7 +2641,7 @@ impl ArrayIncludesIndexofAssembler {
             );
             let _not_nan_loop = rt::guard(&raw mut not_nan_loop);
             let nan_handling: *mut CodeAssemblerLabel =
-                if variant as i32 == Self::kIncludes as i32 { &raw mut nan_loop } else { &raw mut return_not_found };
+                if variant == Self::kIncludes { &raw mut nan_loop } else { &raw mut return_not_found };
             CodeAssembler::GotoIfNot(
                 &raw mut (*this).base.base_CodeAssembler,
                 TNode_IntegralT::new_BoolT(CodeAssembler::Float64Equal(
@@ -2841,7 +2838,7 @@ impl ArrayIncludesIndexofAssembler {
                 CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut not_nan_loop);
             }
             // Array.p.includes uses SameValueZero comparisons, where NaN == NaN.
-            if variant as i32 == Self::kIncludes as i32 {
+            if variant == Self::kIncludes {
                 CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut nan_loop);
                 let mut continue_loop = rt::room!(CodeAssemblerLabel);
                 CodeAssemblerLabel::ctor(
@@ -3120,7 +3117,7 @@ impl ArrayIncludesIndexofAssembler {
             CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut bigint_loop);
         }
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut return_found);
-        if variant as i32 == Self::kIncludes as i32 {
+        if variant == Self::kIncludes {
             CodeAssembler::Return_TNode_Object(
                 &raw mut (*this).base.base_CodeAssembler,
                 TNode_Object::new_ReadOnly_True(CodeStubAssembler::TrueConstant(this as *mut CodeStubAssembler)),
@@ -3135,7 +3132,7 @@ impl ArrayIncludesIndexofAssembler {
             );
         }
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut return_not_found);
-        if variant as i32 == Self::kIncludes as i32 {
+        if variant == Self::kIncludes {
             CodeAssembler::Return_TNode_Object(
                 &raw mut (*this).base.base_CodeAssembler,
                 TNode_Object::new_ReadOnly_False(CodeStubAssembler::FalseConstant(this as *mut CodeStubAssembler)),
@@ -3270,7 +3267,7 @@ impl ArrayIncludesIndexofAssembler {
             ),
         );
         let nan_handling: *mut CodeAssemblerLabel =
-            if variant as i32 == Self::kIncludes as i32 { &raw mut nan_loop } else { &raw mut return_not_found };
+            if variant == Self::kIncludes { &raw mut nan_loop } else { &raw mut return_not_found };
         CodeStubAssembler::BranchIfFloat64IsNaN(
             this as *mut CodeStubAssembler,
             TypedCodeAssemblerVariable_Float64T::value(&raw const search_num),
@@ -3397,7 +3394,7 @@ impl ArrayIncludesIndexofAssembler {
             CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut not_nan_loop);
         }
         // Array.p.includes uses SameValueZero comparisons, where NaN == NaN.
-        if variant as i32 == Self::kIncludes as i32 {
+        if variant == Self::kIncludes {
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut nan_loop);
             let mut continue_loop = rt::room!(CodeAssemblerLabel);
             CodeAssemblerLabel::ctor(
@@ -3435,7 +3432,7 @@ impl ArrayIncludesIndexofAssembler {
             CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut nan_loop);
         }
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut return_found);
-        if variant as i32 == Self::kIncludes as i32 {
+        if variant == Self::kIncludes {
             CodeAssembler::Return_TNode_Object(
                 &raw mut (*this).base.base_CodeAssembler,
                 TNode_Object::new_ReadOnly_True(CodeStubAssembler::TrueConstant(this as *mut CodeStubAssembler)),
@@ -3450,7 +3447,7 @@ impl ArrayIncludesIndexofAssembler {
             );
         }
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut return_not_found);
-        if variant as i32 == Self::kIncludes as i32 {
+        if variant == Self::kIncludes {
             CodeAssembler::Return_TNode_Object(
                 &raw mut (*this).base.base_CodeAssembler,
                 TNode_Object::new_ReadOnly_False(CodeStubAssembler::FalseConstant(this as *mut CodeStubAssembler)),
@@ -3595,7 +3592,7 @@ impl ArrayIncludesIndexofAssembler {
             ),
         );
         let nan_handling: *mut CodeAssemblerLabel =
-            if variant as i32 == Self::kIncludes as i32 { &raw mut nan_loop } else { &raw mut return_not_found };
+            if variant == Self::kIncludes { &raw mut nan_loop } else { &raw mut return_not_found };
         CodeStubAssembler::BranchIfFloat64IsNaN(
             this as *mut CodeStubAssembler,
             TypedCodeAssemblerVariable_Float64T::value(&raw const search_num),
@@ -3724,7 +3721,7 @@ impl ArrayIncludesIndexofAssembler {
             CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut not_nan_loop);
         }
         // Array.p.includes uses SameValueZero comparisons, where NaN == NaN.
-        if variant as i32 == Self::kIncludes as i32 {
+        if variant == Self::kIncludes {
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut nan_loop);
             let mut continue_loop = rt::room!(CodeAssemblerLabel);
             CodeAssemblerLabel::ctor(
@@ -3783,17 +3780,13 @@ impl ArrayIncludesIndexofAssembler {
             elements,
             TypedCodeAssemblerVariable_IntPtrT::value(&raw const index_var),
             &raw mut return_found,
-            if variant as i32 == Self::kIncludes as i32 {
-                &raw mut return_found
-            } else {
-                std::ptr::null_mut::<CodeAssemblerLabel>()
-            },
+            if variant == Self::kIncludes { &raw mut return_found } else { std::ptr::null_mut::<CodeAssemblerLabel>() },
             MachineType::None_(),
         );
         CodeStubAssembler::Increment_IntPtrT(this as *mut CodeStubAssembler, &raw mut index_var, 1);
         CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut hole_loop);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut return_found);
-        if variant as i32 == Self::kIncludes as i32 {
+        if variant == Self::kIncludes {
             CodeAssembler::Return_TNode_Object(
                 &raw mut (*this).base.base_CodeAssembler,
                 TNode_Object::new_ReadOnly_True(CodeStubAssembler::TrueConstant(this as *mut CodeStubAssembler)),
@@ -3808,7 +3801,7 @@ impl ArrayIncludesIndexofAssembler {
             );
         }
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut return_not_found);
-        if variant as i32 == Self::kIncludes as i32 {
+        if variant == Self::kIncludes {
             CodeAssembler::Return_TNode_Object(
                 &raw mut (*this).base.base_CodeAssembler,
                 TNode_Object::new_ReadOnly_False(CodeStubAssembler::FalseConstant(this as *mut CodeStubAssembler)),
@@ -5854,7 +5847,7 @@ impl ArrayBuiltinsAssembler {
         mode: AllocationSiteOverrideMode,
         mut allocation_site: optional_TNode_AllocationSite,
     ) {
-        if mode as i32 == DISABLE_ALLOCATION_SITES as i32 {
+        if mode == DISABLE_ALLOCATION_SITES {
             let callable = CodeFactory::ArrayNoArgumentConstructor(
                 CodeAssembler::isolate(this as *const CodeAssembler),
                 GetInitialFastElementsKind(),
@@ -5937,7 +5930,7 @@ impl ArrayBuiltinsAssembler {
         mode: AllocationSiteOverrideMode,
         mut allocation_site: optional_TNode_AllocationSite,
     ) {
-        if mode as i32 == DISABLE_ALLOCATION_SITES as i32 {
+        if mode == DISABLE_ALLOCATION_SITES {
             let initial = GetInitialFastElementsKind();
             let holey_initial = GetHoleyElementsKind(initial);
             let callable = CodeFactory::ArraySingleArgumentConstructor(
@@ -6369,7 +6362,7 @@ impl ArrayBuiltinsAssembler {
                 array_map,
                 array_size_smi,
                 array_size_smi,
-                if mode as i32 == DONT_TRACK_ALLOCATION_SITE as i32 {
+                if mode == DONT_TRACK_ALLOCATION_SITE {
                     optional_TNode_AllocationSite::new(nullopt)
                 } else {
                     t_1 =
@@ -6405,8 +6398,7 @@ impl ArrayBuiltinsAssembler {
             ),
             offset_of!(JSFunction, context_) as i32,
         );
-        let track_allocation_site: bool =
-            AllocationSite::ShouldTrack(kind) && mode as i32 != DISABLE_ALLOCATION_SITES as i32;
+        let track_allocation_site: bool = AllocationSite::ShouldTrack(kind) && mode != DISABLE_ALLOCATION_SITES;
         let allocation_site: optional_TNode_AllocationSite = if track_allocation_site {
             optional_TNode_AllocationSite::new_TNode_AllocationSite_0(CodeAssembler::Parameter_AllocationSite(
                 this as *mut CodeAssembler,
@@ -6456,7 +6448,7 @@ impl ArrayBuiltinsAssembler {
             ));
         let array_map = CodeStubAssembler::LoadJSArrayElementsMap(this as *mut CodeStubAssembler, kind, native_context);
         let mut allocation_site_mode: AllocationSiteMode = DONT_TRACK_ALLOCATION_SITE;
-        if mode as i32 == DONT_OVERRIDE as i32 {
+        if mode == DONT_OVERRIDE {
             allocation_site_mode =
                 if AllocationSite::ShouldTrack(kind) { TRACK_ALLOCATION_SITE } else { DONT_TRACK_ALLOCATION_SITE };
         }

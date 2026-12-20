@@ -183,11 +183,7 @@ use crate::test_::unittests::copies::lib::tuple::{
     tuple_unique_ptr_Task_cb6d, tuple_unique_ptr_Task_e724,
 };
 use crate::test_::unittests::copies::src::objects::swiss_hash_table_helpers::BitMask_usize_8_3;
-use crate::test_::unittests::copies::third_party::googletest::src::googlemock::include::gmock::internal::gmock_internal_utils::{StlContainerView_BasicBlock,
-    StlContainerView_BitMask_u32_16, StlContainerView_BitMask_usize_8_3, StlContainerView_Inputs, StlContainerView_Uses, StlContainerView_Vector_const_i32,
-    StlContainerView_Vector_i32, StlContainerView_ZoneVector_BasicBlock_ptr, StlContainerView_ZoneVector_Node_ptr, StlContainerView_map_UseCounterFeature_i32,
-    StlContainerView_span_const_i32, StlContainerView_span_i32, StlContainerView_u32_array, StlContainerView_vector_i32, StlContainerView_vector_string,
-StlContainerView_vector_u16, StlContainerView_vector_u8};
+use crate::test_::unittests::copies::third_party::googletest::src::googlemock::include::gmock::internal::gmock_internal_utils::StlContainerView_u32_array;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest_matchers::{
     EqMatcher_TryAbortResult, EqMatcher_const_i8_ptr, EqMatcher_u32, MakeMatcher_f64, MakeMatcher_f64_ref,
     MakePolymorphicMatcher_2d4f, MakePolymorphicMatcher_EndsWithMatcher_string,
@@ -22726,8 +22722,7 @@ impl QuantifierMatcherImpl_ZoneVector_Node_ptr_ref {
         container: *const internal_ZoneVector_Node_ptr_45226,
         listener: *mut MatchResultListener,
     ) -> bool {
-        let stl_container: *const internal_ZoneVector_Node_ptr_45226 =
-            StlContainerView_ZoneVector_Node_ptr::ConstReference(container);
+        let stl_container: *const internal_ZoneVector_Node_ptr_45226 = container;
         let mut i: usize = 0;
         let mut it = internal_ZoneVector_Node_ptr_45226::begin_const(stl_container);
         while it != internal_ZoneVector_Node_ptr_45226::end_const(stl_container) {
@@ -22774,7 +22769,7 @@ impl QuantifierMatcherImpl_Uses_ref {
         container: *const Node_Uses,
         listener: *mut MatchResultListener,
     ) -> bool {
-        let stl_container: *const Node_Uses = StlContainerView_Uses::ConstReference(container);
+        let stl_container: *const Node_Uses = container;
         let mut i: usize = 0;
         let mut it: Node_Uses_const_iterator = (*stl_container).begin();
         while it.op_ne((*stl_container).end()) {
@@ -25319,7 +25314,7 @@ impl ElementsAreMatcherImpl_span_const_i32_ref {
         let mut explanations = rt::room!(vector_string);
         vector_string::__Cr_ctor_usize_2dce7(&raw mut explanations, Self::count(this));
         let _explanations = rt::guard(&raw mut explanations);
-        let stl_container: *const span_const_i32 = StlContainerView_span_const_i32::ConstReference(container);
+        let stl_container: *const span_const_i32 = container;
         let mut it: __wrap_iter_const_i32_ptr = (*stl_container).begin();
         let mut exam_pos: usize = 0;
         let mut unmatched_found: bool = false;
@@ -25504,7 +25499,7 @@ impl ElementsAreMatcherImpl_span_i32_ref {
         let mut explanations = rt::room!(vector_string);
         vector_string::__Cr_ctor_usize_2dce7(&raw mut explanations, Self::count(this));
         let _explanations = rt::guard(&raw mut explanations);
-        let stl_container: *const span_i32 = StlContainerView_span_i32::ConstReference(container);
+        let stl_container: *const span_i32 = container;
         let mut it: __wrap_iter_i32_ptr = (*stl_container).begin();
         let mut exam_pos: usize = 0;
         let mut unmatched_found: bool = false;
@@ -25689,17 +25684,15 @@ impl ElementsAreMatcherImpl_vector_i32_ref {
         let mut explanations = rt::room!(vector_string);
         vector_string::__Cr_ctor_usize_2dce7(&raw mut explanations, Self::count(this));
         let _explanations = rt::guard(&raw mut explanations);
-        let stl_container: *const vector_i32 = StlContainerView_vector_i32::ConstReference(container);
+        let stl_container: *const vector_i32 = container;
         let mut it = vector_i32::begin_const(stl_container);
         let mut exam_pos: usize = 0;
         let mut unmatched_found: bool = false;
         // Go through the elements and matchers in pairs, until we reach
         // the end of either the elements or the matchers, or until we find a
         // mismatch.
-        while !{
-            let a_2 = vector_i32::end_const(stl_container);
-            op_eq___wrap_iter_const_i32_ptr_ref(it, a_2)
-        } && exam_pos != Self::count(this)
+        while !op_eq___wrap_iter_const_i32_ptr_ref(it, vector_i32::end_const(stl_container))
+            && exam_pos != Self::count(this)
         {
             let mut match_ = false;
             if listener_interested {
@@ -25713,12 +25706,12 @@ impl ElementsAreMatcherImpl_vector_i32_ref {
                     s as *mut MatchResultListener,
                 );
                 {
-                    rt::temp!(t_3, string);
-                    StringMatchResultListener::str_(t_3.p(), s);
-                    let a_4 = t_3.live();
+                    rt::temp!(t_1, string);
+                    StringMatchResultListener::str_(t_1.p(), s);
+                    let a_2 = t_1.live();
                     string::__Cr_op_assign_string_ref_7549b(
                         vector_string::__Cr_op_index_usize_63c67(&raw mut explanations, exam_pos),
-                        a_4,
+                        a_2,
                     )
                 };
             } else {
@@ -25751,10 +25744,7 @@ impl ElementsAreMatcherImpl_vector_i32_ref {
         // calling size() s.t. this code works for stream-like "containers"
         // that don't define size().
         let mut actual_count = exam_pos;
-        while !{
-            let a_6 = vector_i32::end_const(stl_container);
-            op_eq___wrap_iter_const_i32_ptr_ref(it, a_6)
-        } {
+        while !op_eq___wrap_iter_const_i32_ptr_ref(it, vector_i32::end_const(stl_container)) {
             actual_count = actual_count.wrapping_add(1);
             __wrap_iter_const_i32_ptr::op_inc(&raw mut it);
         }
@@ -25765,15 +25755,15 @@ impl ElementsAreMatcherImpl_vector_i32_ref {
             // how many elements there actually are.
             if listener_interested && actual_count != 0 {
                 {
-                    rt::temp!(t_7, Message);
+                    rt::temp!(t_3, Message);
                     MatchResultListener::op_shl_Message(
                         MatchResultListener::testing_op_shl_i8_array_i8_array_ref_84_1f5af(
                             listener,
                             c"which has ".as_ptr() as *const [i8; 11],
                         ),
                         {
-                            Self::Elements(t_7.p(), actual_count);
-                            t_7.live()
+                            Self::Elements(t_3.p(), actual_count);
+                            t_3.live()
                         },
                     )
                 };
@@ -25800,7 +25790,7 @@ impl ElementsAreMatcherImpl_vector_i32_ref {
                 // value of the mismatched element, and the corresponding matcher
                 // description to ease debugging.
                 {
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_4, string);
                     MatchResultListener::testing_op_shl_i8_array_i8_array_ref_84_75504(
                         MatchResultListener::op_shl_string(
                             MatchResultListener::testing_op_shl_i8_array_i8_array_ref_84_75504(
@@ -25814,8 +25804,8 @@ impl ElementsAreMatcherImpl_vector_i32_ref {
                                 c" (".as_ptr() as *const [i8; 3],
                             ),
                             {
-                                PrintToString_i32(t_8.p(), unmatched_it.op_deref());
-                                t_8.live()
+                                PrintToString_i32(t_4.p(), unmatched_it.op_deref());
+                                t_4.live()
                             },
                         ),
                         c") ".as_ptr() as *const [i8; 3],
@@ -25881,17 +25871,15 @@ impl ElementsAreMatcherImpl_vector_string_ref {
         let mut explanations = rt::room!(vector_string);
         vector_string::__Cr_ctor_usize_2dce7(&raw mut explanations, Self::count(this));
         let _explanations = rt::guard(&raw mut explanations);
-        let stl_container: *const vector_string = StlContainerView_vector_string::ConstReference(container);
+        let stl_container: *const vector_string = container;
         let mut it = vector_string::__Cr_begin_const_912fb(stl_container);
         let mut exam_pos: usize = 0;
         let mut unmatched_found: bool = false;
         // Go through the elements and matchers in pairs, until we reach
         // the end of either the elements or the matchers, or until we find a
         // mismatch.
-        while !{
-            let a_2 = vector_string::__Cr_end_const_a4519(stl_container);
-            op_eq___wrap_iter_const_string_ptr_ref(it, a_2)
-        } && exam_pos != Self::count(this)
+        while !op_eq___wrap_iter_const_string_ptr_ref(it, vector_string::__Cr_end_const_a4519(stl_container))
+            && exam_pos != Self::count(this)
         {
             let mut match_ = false;
             if listener_interested {
@@ -25905,12 +25893,12 @@ impl ElementsAreMatcherImpl_vector_string_ref {
                     s as *mut MatchResultListener,
                 );
                 {
-                    rt::temp!(t_3, string);
-                    StringMatchResultListener::str_(t_3.p(), s);
-                    let a_4 = t_3.live();
+                    rt::temp!(t_1, string);
+                    StringMatchResultListener::str_(t_1.p(), s);
+                    let a_2 = t_1.live();
                     string::__Cr_op_assign_string_ref_7549b(
                         vector_string::__Cr_op_index_usize_63c67(&raw mut explanations, exam_pos),
-                        a_4,
+                        a_2,
                     )
                 };
             } else {
@@ -25943,10 +25931,7 @@ impl ElementsAreMatcherImpl_vector_string_ref {
         // calling size() s.t. this code works for stream-like "containers"
         // that don't define size().
         let mut actual_count = exam_pos;
-        while !{
-            let a_6 = vector_string::__Cr_end_const_a4519(stl_container);
-            op_eq___wrap_iter_const_string_ptr_ref(it, a_6)
-        } {
+        while !op_eq___wrap_iter_const_string_ptr_ref(it, vector_string::__Cr_end_const_a4519(stl_container)) {
             actual_count = actual_count.wrapping_add(1);
             __wrap_iter_const_string_ptr::op_inc(&raw mut it);
         }
@@ -25957,15 +25942,15 @@ impl ElementsAreMatcherImpl_vector_string_ref {
             // how many elements there actually are.
             if listener_interested && actual_count != 0 {
                 {
-                    rt::temp!(t_7, Message);
+                    rt::temp!(t_3, Message);
                     MatchResultListener::op_shl_Message(
                         MatchResultListener::testing_op_shl_i8_array_i8_array_ref_84_1f5af(
                             listener,
                             c"which has ".as_ptr() as *const [i8; 11],
                         ),
                         {
-                            Self::Elements(t_7.p(), actual_count);
-                            t_7.live()
+                            Self::Elements(t_3.p(), actual_count);
+                            t_3.live()
                         },
                     )
                 };
@@ -25992,7 +25977,7 @@ impl ElementsAreMatcherImpl_vector_string_ref {
                 // value of the mismatched element, and the corresponding matcher
                 // description to ease debugging.
                 {
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_4, string);
                     MatchResultListener::testing_op_shl_i8_array_i8_array_ref_84_75504(
                         MatchResultListener::op_shl_string(
                             MatchResultListener::testing_op_shl_i8_array_i8_array_ref_84_75504(
@@ -26006,8 +25991,8 @@ impl ElementsAreMatcherImpl_vector_string_ref {
                                 c" (".as_ptr() as *const [i8; 3],
                             ),
                             {
-                                PrintToString_string(t_8.p(), unmatched_it.__Cr_op_deref_const_9c544());
-                                t_8.live()
+                                PrintToString_string(t_4.p(), unmatched_it.__Cr_op_deref_const_9c544());
+                                t_4.live()
                             },
                         ),
                         c") ".as_ptr() as *const [i8; 3],
@@ -26073,17 +26058,15 @@ impl ElementsAreMatcherImpl_vector_u8_ref {
         let mut explanations = rt::room!(vector_string);
         vector_string::__Cr_ctor_usize_2dce7(&raw mut explanations, Self::count(this));
         let _explanations = rt::guard(&raw mut explanations);
-        let stl_container: *const vector_u8 = StlContainerView_vector_u8::ConstReference(container);
+        let stl_container: *const vector_u8 = container;
         let mut it = vector_u8::begin_const(stl_container);
         let mut exam_pos: usize = 0;
         let mut unmatched_found: bool = false;
         // Go through the elements and matchers in pairs, until we reach
         // the end of either the elements or the matchers, or until we find a
         // mismatch.
-        while !{
-            let a_2 = vector_u8::end_const(stl_container);
-            op_eq___wrap_iter_const_u8_ptr_ref(it, a_2)
-        } && exam_pos != Self::count(this)
+        while !op_eq___wrap_iter_const_u8_ptr_ref(it, vector_u8::end_const(stl_container))
+            && exam_pos != Self::count(this)
         {
             let mut match_ = false;
             if listener_interested {
@@ -26097,12 +26080,12 @@ impl ElementsAreMatcherImpl_vector_u8_ref {
                     s as *mut MatchResultListener,
                 );
                 {
-                    rt::temp!(t_3, string);
-                    StringMatchResultListener::str_(t_3.p(), s);
-                    let a_4 = t_3.live();
+                    rt::temp!(t_1, string);
+                    StringMatchResultListener::str_(t_1.p(), s);
+                    let a_2 = t_1.live();
                     string::__Cr_op_assign_string_ref_7549b(
                         vector_string::__Cr_op_index_usize_63c67(&raw mut explanations, exam_pos),
-                        a_4,
+                        a_2,
                     )
                 };
             } else {
@@ -26135,10 +26118,7 @@ impl ElementsAreMatcherImpl_vector_u8_ref {
         // calling size() s.t. this code works for stream-like "containers"
         // that don't define size().
         let mut actual_count = exam_pos;
-        while !{
-            let a_6 = vector_u8::end_const(stl_container);
-            op_eq___wrap_iter_const_u8_ptr_ref(it, a_6)
-        } {
+        while !op_eq___wrap_iter_const_u8_ptr_ref(it, vector_u8::end_const(stl_container)) {
             actual_count = actual_count.wrapping_add(1);
             __wrap_iter_const_u8_ptr::op_inc(&raw mut it);
         }
@@ -26149,15 +26129,15 @@ impl ElementsAreMatcherImpl_vector_u8_ref {
             // how many elements there actually are.
             if listener_interested && actual_count != 0 {
                 {
-                    rt::temp!(t_7, Message);
+                    rt::temp!(t_3, Message);
                     MatchResultListener::op_shl_Message(
                         MatchResultListener::testing_op_shl_i8_array_i8_array_ref_84_1f5af(
                             listener,
                             c"which has ".as_ptr() as *const [i8; 11],
                         ),
                         {
-                            Self::Elements(t_7.p(), actual_count);
-                            t_7.live()
+                            Self::Elements(t_3.p(), actual_count);
+                            t_3.live()
                         },
                     )
                 };
@@ -26184,7 +26164,7 @@ impl ElementsAreMatcherImpl_vector_u8_ref {
                 // value of the mismatched element, and the corresponding matcher
                 // description to ease debugging.
                 {
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_4, string);
                     MatchResultListener::testing_op_shl_i8_array_i8_array_ref_84_75504(
                         MatchResultListener::op_shl_string(
                             MatchResultListener::testing_op_shl_i8_array_i8_array_ref_84_75504(
@@ -26198,8 +26178,8 @@ impl ElementsAreMatcherImpl_vector_u8_ref {
                                 c" (".as_ptr() as *const [i8; 3],
                             ),
                             {
-                                PrintToString_u8(t_8.p(), unmatched_it.op_deref());
-                                t_8.live()
+                                PrintToString_u8(t_4.p(), unmatched_it.op_deref());
+                                t_4.live()
                             },
                         ),
                         c") ".as_ptr() as *const [i8; 3],
@@ -26265,17 +26245,17 @@ impl ElementsAreMatcherImpl_vector_u16_ref {
         let mut explanations = rt::room!(vector_string);
         vector_string::__Cr_ctor_usize_2dce7(&raw mut explanations, Self::count(this));
         let _explanations = rt::guard(&raw mut explanations);
-        let stl_container: *const __Cr_vector_u16_afb8d = StlContainerView_vector_u16::ConstReference(container);
+        let stl_container: *const __Cr_vector_u16_afb8d = container;
         let mut it = __Cr_vector_u16_afb8d::begin_const(stl_container);
         let mut exam_pos: usize = 0;
         let mut unmatched_found: bool = false;
         // Go through the elements and matchers in pairs, until we reach
         // the end of either the elements or the matchers, or until we find a
         // mismatch.
-        while !{
-            let a_2 = __Cr_vector_u16_afb8d::end_const(stl_container);
-            __Cr_op_eq___wrap_iter_const_u16_ptr_ref___wrap_iter_const_8addc(it, a_2)
-        } && exam_pos != Self::count(this)
+        while !__Cr_op_eq___wrap_iter_const_u16_ptr_ref___wrap_iter_const_8addc(
+            it,
+            __Cr_vector_u16_afb8d::end_const(stl_container),
+        ) && exam_pos != Self::count(this)
         {
             let mut match_ = false;
             if listener_interested {
@@ -26289,12 +26269,12 @@ impl ElementsAreMatcherImpl_vector_u16_ref {
                     s as *mut MatchResultListener,
                 );
                 {
-                    rt::temp!(t_3, string);
-                    StringMatchResultListener::str_(t_3.p(), s);
-                    let a_4 = t_3.live();
+                    rt::temp!(t_1, string);
+                    StringMatchResultListener::str_(t_1.p(), s);
+                    let a_2 = t_1.live();
                     string::__Cr_op_assign_string_ref_7549b(
                         vector_string::__Cr_op_index_usize_63c67(&raw mut explanations, exam_pos),
-                        a_4,
+                        a_2,
                     )
                 };
             } else {
@@ -26327,10 +26307,10 @@ impl ElementsAreMatcherImpl_vector_u16_ref {
         // calling size() s.t. this code works for stream-like "containers"
         // that don't define size().
         let mut actual_count = exam_pos;
-        while !{
-            let a_6 = __Cr_vector_u16_afb8d::end_const(stl_container);
-            __Cr_op_eq___wrap_iter_const_u16_ptr_ref___wrap_iter_const_8addc(it, a_6)
-        } {
+        while !__Cr_op_eq___wrap_iter_const_u16_ptr_ref___wrap_iter_const_8addc(
+            it,
+            __Cr_vector_u16_afb8d::end_const(stl_container),
+        ) {
             actual_count = actual_count.wrapping_add(1);
             __Cr___wrap_iter_const_u16_ptr_b8fd7::op_inc(&raw mut it);
         }
@@ -26341,15 +26321,15 @@ impl ElementsAreMatcherImpl_vector_u16_ref {
             // how many elements there actually are.
             if listener_interested && actual_count != 0 {
                 {
-                    rt::temp!(t_7, Message);
+                    rt::temp!(t_3, Message);
                     MatchResultListener::op_shl_Message(
                         MatchResultListener::testing_op_shl_i8_array_i8_array_ref_84_1f5af(
                             listener,
                             c"which has ".as_ptr() as *const [i8; 11],
                         ),
                         {
-                            Self::Elements(t_7.p(), actual_count);
-                            t_7.live()
+                            Self::Elements(t_3.p(), actual_count);
+                            t_3.live()
                         },
                     )
                 };
@@ -26376,7 +26356,7 @@ impl ElementsAreMatcherImpl_vector_u16_ref {
                 // value of the mismatched element, and the corresponding matcher
                 // description to ease debugging.
                 {
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_4, string);
                     MatchResultListener::testing_op_shl_i8_array_i8_array_ref_84_75504(
                         MatchResultListener::op_shl_string(
                             MatchResultListener::testing_op_shl_i8_array_i8_array_ref_84_75504(
@@ -26390,8 +26370,8 @@ impl ElementsAreMatcherImpl_vector_u16_ref {
                                 c" (".as_ptr() as *const [i8; 3],
                             ),
                             {
-                                PrintToString_u16(t_8.p(), unmatched_it.op_deref());
-                                t_8.live()
+                                PrintToString_u16(t_4.p(), unmatched_it.op_deref());
+                                t_4.live()
                             },
                         ),
                         c") ".as_ptr() as *const [i8; 3],
@@ -26644,7 +26624,7 @@ impl ElementsAreMatcherImpl_Vector_const_i32_ref {
         let mut explanations = rt::room!(vector_string);
         vector_string::__Cr_ctor_usize_2dce7(&raw mut explanations, Self::count(this));
         let _explanations = rt::guard(&raw mut explanations);
-        let stl_container: *const Vector_const_i32 = StlContainerView_Vector_const_i32::ConstReference(container);
+        let stl_container: *const Vector_const_i32 = container;
         let mut it: *const i32 = (*stl_container).begin();
         let mut exam_pos: usize = 0;
         let mut unmatched_found: bool = false;
@@ -26829,7 +26809,7 @@ impl ElementsAreMatcherImpl_Vector_i32_ref {
         let mut explanations = rt::room!(vector_string);
         vector_string::__Cr_ctor_usize_2dce7(&raw mut explanations, Self::count(this));
         let _explanations = rt::guard(&raw mut explanations);
-        let stl_container: *const Vector_i32 = StlContainerView_Vector_i32::ConstReference(container);
+        let stl_container: *const Vector_i32 = container;
         let mut it: *mut i32 = (*stl_container).begin();
         let mut exam_pos: usize = 0;
         let mut unmatched_found: bool = false;
@@ -27014,8 +26994,7 @@ impl ElementsAreMatcherImpl_ZoneVector_BasicBlock_ptr_ref {
         let mut explanations = rt::room!(vector_string);
         vector_string::__Cr_ctor_usize_2dce7(&raw mut explanations, Self::count(this));
         let _explanations = rt::guard(&raw mut explanations);
-        let stl_container: *const internal_ZoneVector_BasicBlock_ptr_6b328 =
-            StlContainerView_ZoneVector_BasicBlock_ptr::ConstReference(container);
+        let stl_container: *const internal_ZoneVector_BasicBlock_ptr_6b328 = container;
         let mut it = internal_ZoneVector_BasicBlock_ptr_6b328::begin_const(stl_container);
         let mut exam_pos: usize = 0;
         let mut unmatched_found: bool = false;
@@ -27204,7 +27183,7 @@ impl ElementsAreMatcherImpl_BasicBlock_ref {
         let mut explanations = rt::room!(vector_string);
         vector_string::__Cr_ctor_usize_2dce7(&raw mut explanations, Self::count(this));
         let _explanations = rt::guard(&raw mut explanations);
-        let stl_container: *const BasicBlock = StlContainerView_BasicBlock::ConstReference(container);
+        let stl_container: *const BasicBlock = container;
         let mut it = BasicBlock::begin_const(stl_container);
         let mut exam_pos: usize = 0;
         let mut unmatched_found: bool = false;
@@ -27389,7 +27368,7 @@ impl ElementsAreMatcherImpl_Inputs_ref {
         let mut explanations = rt::room!(vector_string);
         vector_string::__Cr_ctor_usize_2dce7(&raw mut explanations, Self::count(this));
         let _explanations = rt::guard(&raw mut explanations);
-        let stl_container: *const Node_Inputs = StlContainerView_Inputs::ConstReference(container);
+        let stl_container: *const Node_Inputs = container;
         let mut it: Node_Inputs_const_iterator = (*stl_container).begin();
         let mut exam_pos: usize = 0;
         let mut unmatched_found: bool = false;
@@ -27578,7 +27557,7 @@ impl ElementsAreMatcherImpl_Uses_ref {
         let mut explanations = rt::room!(vector_string);
         vector_string::__Cr_ctor_usize_2dce7(&raw mut explanations, Self::count(this));
         let _explanations = rt::guard(&raw mut explanations);
-        let stl_container: *const Node_Uses = StlContainerView_Uses::ConstReference(container);
+        let stl_container: *const Node_Uses = container;
         let mut it: Node_Uses_const_iterator = (*stl_container).begin();
         let mut exam_pos: usize = 0;
         let mut unmatched_found: bool = false;
@@ -27767,7 +27746,7 @@ impl ElementsAreMatcherImpl_BitMask_u32_16_ref {
         let mut explanations = rt::room!(vector_string);
         vector_string::__Cr_ctor_usize_2dce7(&raw mut explanations, Self::count(this));
         let _explanations = rt::guard(&raw mut explanations);
-        let stl_container: *const BitMask_u32_16 = StlContainerView_BitMask_u32_16::ConstReference(container);
+        let stl_container: *const BitMask_u32_16 = container;
         let mut it: BitMask_u32_16 = (*stl_container).begin();
         let mut exam_pos: usize = 0;
         let mut unmatched_found: bool = false;
@@ -27956,7 +27935,7 @@ impl ElementsAreMatcherImpl_BitMask_usize_8_3_ref {
         let mut explanations = rt::room!(vector_string);
         vector_string::__Cr_ctor_usize_2dce7(&raw mut explanations, Self::count(this));
         let _explanations = rt::guard(&raw mut explanations);
-        let stl_container: *const BitMask_usize_8_3 = StlContainerView_BitMask_usize_8_3::ConstReference(container);
+        let stl_container: *const BitMask_usize_8_3 = container;
         let mut it: BitMask_usize_8_3 = (*stl_container).begin();
         let mut exam_pos: usize = 0;
         let mut unmatched_found: bool = false;
@@ -28647,8 +28626,7 @@ impl UnorderedElementsAreMatcherImpl_map_UseCounterFeature_i32_ref {
         container: *const map_UseCounterFeature_i32,
         listener: *mut MatchResultListener,
     ) -> bool {
-        let stl_container: *const map_UseCounterFeature_i32 =
-            StlContainerView_map_UseCounterFeature_i32::ConstReference(container);
+        let stl_container: *const map_UseCounterFeature_i32 = container;
         let mut element_printouts = vector_string::__Cr_new_5aa64();
         let _element_printouts = rt::guard(&raw mut element_printouts);
         let mut matrix = rt::room!(MatchMatrix);
@@ -28681,7 +28659,7 @@ impl UnorderedElementsAreMatcherImpl_Uses_ref {
         container: *const Node_Uses,
         listener: *mut MatchResultListener,
     ) -> bool {
-        let stl_container: *const Node_Uses = StlContainerView_Uses::ConstReference(container);
+        let stl_container: *const Node_Uses = container;
         let mut element_printouts = vector_string::__Cr_new_5aa64();
         let _element_printouts = rt::guard(&raw mut element_printouts);
         let mut matrix = rt::room!(MatchMatrix);

@@ -251,8 +251,8 @@ impl InspectedContext {
         }
     }
 
-    pub unsafe fn createInjectedScript(this: *mut Self, mut sessionId: i32) -> shared_ptr_InjectedScript {
-        let mut injectedScript = make_shared_InjectedScript_d95f(&mut { this }, &raw mut sessionId);
+    pub unsafe fn createInjectedScript(this: *mut Self, sessionId: i32) -> shared_ptr_InjectedScript {
+        let mut injectedScript = make_shared_InjectedScript_d95f(this, sessionId);
         let _injectedScript = rt::guard(&raw mut injectedScript);
         rt::check!(
             op_eq___hash_map_iterator_41e0_ref(

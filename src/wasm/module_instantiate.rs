@@ -2045,8 +2045,7 @@ impl InstanceBuilder {
                 // uninitialized.
                 let is_declarative: bool =
                     (*vector_WasmElemSegment::op_index(&raw const (*(*this).module_).elem_segments, i as usize)).status
-                        as i32
-                        == WasmElemSegment::kStatusDeclarative as i32;
+                        == WasmElemSegment::kStatusDeclarative;
                 TaggedArrayBase_FixedArray_Object::set(
                     elements.op_arrow().op_arrow().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
                     i,
@@ -4242,11 +4241,11 @@ pub unsafe fn ConsumeElementSegmentEntry(
     function_mode: FunctionComputationMode,
 ) -> variant_WasmValue_MessageTemplate {
     let module = WasmTrustedInstanceData::module(trusted_instance_data.op_arrow().op_arrow().op_arrow());
-    if (*segment).element_type as i32 == WasmElemSegment::kFunctionIndexElements as i32 {
+    if (*segment).element_type == WasmElemSegment::kFunctionIndexElements {
         let function_index = Decoder::consume_u32v(decoder, c"var_uint32".as_ptr());
         return {
             rt::large!(t_1, WasmValue);
-            if function_mode as i32 == kStrictFunctionsAndNull as i32 {
+            if function_mode == kStrictFunctionsAndNull {
                 EvaluateConstantExpression(
                     zone,
                     ConstantExpression::RefFunc(function_index),
@@ -4271,7 +4270,7 @@ pub unsafe fn ConsumeElementSegmentEntry(
                 Decoder::consume_bytes(decoder, (*length).wrapping_add(2), c"skip".as_ptr());
                 return {
                     rt::large!(t_2, WasmValue);
-                    if function_mode as i32 == kStrictFunctionsAndNull as i32 {
+                    if function_mode == kStrictFunctionsAndNull {
                         EvaluateConstantExpression(
                             zone,
                             ConstantExpression::RefFunc(*function_index),
@@ -4302,7 +4301,7 @@ pub unsafe fn ConsumeElementSegmentEntry(
                 Decoder::consume_bytes(decoder, (*length).wrapping_add(2), c"skip".as_ptr());
                 return {
                     rt::large!(t_3, WasmValue);
-                    if function_mode as i32 == kStrictFunctionsAndNull as i32 {
+                    if function_mode == kStrictFunctionsAndNull {
                         EvaluateConstantExpression(
                             zone,
                             ConstantExpression::RefNull(*heap_type),
@@ -4401,7 +4400,7 @@ pub unsafe fn InitializeElementSegment(
         allocation_type::kYoung,
         AllocationHint::new(),
     ));
-    if (*elem_segment).element_type as i32 == WasmElemSegment::kFunctionIndexElements as i32 {
+    if (*elem_segment).element_type == WasmElemSegment::kFunctionIndexElements {
         // Streamlining this path saves about 20ns per function.
         // {precreate_external_functions}, when applicable, saves another 80ns
         // per function.
@@ -4498,7 +4497,7 @@ impl InstanceBuilder {
                     segment_index as usize,
                 );
                 // Passive segments are not copied during instantiation.
-                if (*elem_segment).status as i32 != WasmElemSegment::kStatusActive as i32 {
+                if (*elem_segment).status != WasmElemSegment::kStatusActive {
                     break 'next;
                 }
                 let table_index = (*elem_segment).table_index;

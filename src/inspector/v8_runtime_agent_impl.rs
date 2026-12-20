@@ -623,7 +623,7 @@ pub unsafe fn unwrapPromiseForSideEffectFreeEvaluate(
     let mut value = Local_Value::new();
     if !MaybeLocal_Value::ToLocal_Value(&raw const maybeResultValue, &raw mut value)
         || !Value::IsPromise(Local_Value::op_arrow(&raw const value))
-        || Promise::State(Local_Promise::op_arrow(&value.As_Promise())) as i32 != Promise::kFulfilled as i32
+        || Promise::State(Local_Promise::op_arrow(&value.As_Promise())) != Promise::kFulfilled
     {
         ThrowSideEffectError(InjectedScript_Scope::context(scope));
         return MaybeLocal_Value::new();
@@ -2427,7 +2427,7 @@ impl V8RuntimeAgentImpl {
     }
 
     pub unsafe fn getIsolateId(ret: *mut DispatchResponse, this: *mut Self, outIsolateId: *mut String16) {
-        if V8InspectorSessionImpl::clientTrustLevel((*this).m_session) as i32 != V8Inspector::kFullyTrusted as i32 {
+        if V8InspectorSessionImpl::clientTrustLevel((*this).m_session) != V8Inspector::kFullyTrusted {
             {
                 rt::temp!(t_1, string);
                 string::ctor_0(
@@ -2462,7 +2462,7 @@ impl V8RuntimeAgentImpl {
         out_embedderHeapUsedSize: *mut f64,
         out_backingStorageSize: *mut f64,
     ) {
-        if V8InspectorSessionImpl::clientTrustLevel((*this).m_session) as i32 != V8Inspector::kFullyTrusted as i32 {
+        if V8InspectorSessionImpl::clientTrustLevel((*this).m_session) != V8Inspector::kFullyTrusted {
             {
                 rt::temp!(t_1, string);
                 string::ctor_0(
@@ -2494,7 +2494,7 @@ impl V8RuntimeAgentImpl {
 
     pub unsafe fn terminateExecution(this: *mut Self, mut callback: unique_ptr_TerminateExecutionCallback) {
         let _callback = rt::guard(&raw mut callback);
-        if V8InspectorSessionImpl::clientTrustLevel((*this).m_session) as i32 != V8Inspector::kFullyTrusted as i32 {
+        if V8InspectorSessionImpl::clientTrustLevel((*this).m_session) != V8Inspector::kFullyTrusted {
             {
                 rt::temp!(t_3, string);
                 rt::temp!(t_2, DispatchResponse);

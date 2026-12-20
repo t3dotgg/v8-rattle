@@ -37,7 +37,6 @@ use crate::lib::__split_buffer::{__split_buffer_pointer_layout_1e63, __split_buf
 use crate::lib::deque::{__deque_iterator_string_8526, deque_string};
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
-use crate::src::copies::lib::__memory::pointer_traits::__to_address_string;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1054,11 +1053,9 @@ impl deque_string {
         let a: *mut allocator_string = Self::__Cr___alloc_ab975(this);
         allocator_traits_allocator_string::__Cr_destroy_string_0_allocator_string_ref_string_ptr_372_51522(
             *a,
-            __to_address_string(
-                (*__split_buffer_pointer_layout_1e63::__Cr_begin_14301(&raw mut (*this).__map_.base)
-                    .add((*this).__start_ / 21))
-                .add((*this).__start_ % 21),
-            ),
+            (*__split_buffer_pointer_layout_1e63::__Cr_begin_14301(&raw mut (*this).__map_.base)
+                .add((*this).__start_ / 21))
+            .add((*this).__start_ % 21),
         );
         let p_1 = Self::__Cr___size_094b0(this);
         *p_1 = (*p_1).wrapping_sub(1);

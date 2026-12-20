@@ -1561,9 +1561,9 @@ impl __tree_32b9 {
     #[inline]
     pub unsafe fn __emplace_unique_257a(
         this: *mut Self,
-        __args: *const piecewise_construct_t,
+        __args: piecewise_construct_t,
         __args_2: *mut __Cr_tuple_u32_ref_e6c8d,
-        __args_3: *mut tuple,
+        __args_3: tuple,
     ) -> pair_8699 {
         __try_key_extraction_u32_Lambda_3008(
             __tree_32b9___emplace_unique_257a_Lambda_1078 { this_: this },
@@ -1794,9 +1794,9 @@ impl __tree_32b9___emplace_unique_257a_Lambda_1078 {
     pub unsafe fn call(
         this: *const Self,
         __key: *const u32,
-        __args2: *const piecewise_construct_t,
+        __args2: piecewise_construct_t,
         __args2_3: *mut __Cr_tuple_u32_ref_e6c8d,
-        __args2_4: *mut tuple,
+        __args2_4: tuple,
     ) -> pair_8699 {
         let mut parts = __tree_32b9::__find_equal_u32((*this).this_, __key);
         let parent: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_8344(&raw mut parts);
@@ -1804,7 +1804,7 @@ impl __tree_32b9___emplace_unique_257a_Lambda_1078 {
         let mut r = __static_fancy_pointer_cast_c002(*child);
         let mut inserted: bool = false;
         if (*child).is_null() {
-            let mut h = __tree_32b9::__construct_node_2c41((*this).this_, __args2, __args2_3, __args2_4);
+            let mut h = __tree_32b9::__construct_node_2c41((*this).this_, __args2, *__args2_3, __args2_4);
             let ___h = rt::guard(&raw mut h);
             __tree_32b9::__insert_node_at(
                 (*this).this_,
@@ -2788,9 +2788,9 @@ impl __tree_bcbe {
 impl __tree_32b9 {
     pub unsafe fn __construct_node_2c41(
         this: *mut Self,
-        __args: *const piecewise_construct_t,
-        __args_2: *mut __Cr_tuple_u32_ref_e6c8d,
-        __args_3: *mut tuple,
+        __args: piecewise_construct_t,
+        __args_2: __Cr_tuple_u32_ref_e6c8d,
+        __args_3: tuple,
     ) -> __Cr_unique_ptr_8323_18323 {
         let na: *mut allocator_cae8 = Self::__node_alloc(this);
         let mut h = __Cr_unique_ptr_8323_18323::new_cb1f(
@@ -2798,13 +2798,7 @@ impl __tree_32b9 {
             __tree_node_destructor_2c43::new(na, false),
         );
         let ___h = rt::guard(&raw mut h);
-        __construct_at_fc2c(
-            __Cr_unique_ptr_8323_18323::op_deref_3f6e(&raw const h),
-            *na,
-            *__args,
-            *__args_2,
-            *__args_3,
-        );
+        __construct_at_fc2c(__Cr_unique_ptr_8323_18323::op_deref_3f6e(&raw const h), *na, __args, __args_2, __args_3);
         (*__Cr_unique_ptr_8323_18323::get_deleter(&raw mut h)).__value_constructed = true;
         ___h.forget();
         h

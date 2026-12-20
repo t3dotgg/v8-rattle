@@ -260,7 +260,7 @@ impl SourcePositionTableBuilder {
 impl SourcePositionTableIterator {
     pub unsafe fn Initialize(this: *mut Self) {
         Self::Advance(this);
-        if (*this).function_entry_filter_ as i32 == Self::kSkipFunctionEntry as i32
+        if (*this).function_entry_filter_ == Self::kSkipFunctionEntry
             && (*this).current_.code_offset == kFunctionEntryBytecodeOffset
             && !Self::done(this)
         {
@@ -336,9 +336,9 @@ impl SourcePositionTableIterator {
                     AddAndSetEntry(&raw mut (*this).current_, &raw const tmp);
                 }
                 let p = Self::source_position(this);
-                filter_satisfied = (*this).iteration_filter_ as i32 == Self::kAll as i32
-                    || ((*this).iteration_filter_ as i32 == Self::kJavaScriptOnly as i32 && p.IsJavaScript())
-                    || ((*this).iteration_filter_ as i32 == Self::kExternalOnly as i32 && p.IsExternal());
+                filter_satisfied = (*this).iteration_filter_ == Self::kAll
+                    || ((*this).iteration_filter_ == Self::kJavaScriptOnly && p.IsJavaScript())
+                    || ((*this).iteration_filter_ == Self::kExternalOnly && p.IsExternal());
             }
         }
     }
@@ -389,7 +389,7 @@ impl SourcePositionTableBuilder {
     pub const RECORD_SOURCE_POSITIONS: SourcePositionTableBuilder_RecordingMode = 2;
 
     #[inline]
-    pub unsafe fn Omit(this: *const Self) -> bool { (*this).mode_ as i32 != Self::RECORD_SOURCE_POSITIONS as i32 }
+    pub unsafe fn Omit(this: *const Self) -> bool { (*this).mode_ != Self::RECORD_SOURCE_POSITIONS }
 }
 
 #[repr(C)]

@@ -43800,7 +43800,7 @@ impl DomainModel_ElementOfImpl_bool {
 impl DomainModel_ElementOfImpl_i8 {
     #[inline]
     pub unsafe fn TypedFromValue(ret: *mut optional_CopyableAny, this: *const Self, v: *const i8) {
-        let mut c = ElementOfImpl_i8::FromValue(&raw const (*this).domain_, v);
+        let mut c = ElementOfImpl_i8::FromValue(&raw const (*this).domain_, *v);
         if c.to_bool() {
             *ret = {
                 optional_CopyableAny::new_CopyableAny_0(
@@ -43820,7 +43820,7 @@ impl DomainModel_ElementOfImpl_i8 {
 impl DomainModel_ElementOfImpl_i32 {
     #[inline]
     pub unsafe fn TypedFromValue(ret: *mut optional_CopyableAny, this: *const Self, v: *const i32) {
-        let mut c = ElementOfImpl_i32::FromValue(&raw const (*this).domain_, v);
+        let mut c = ElementOfImpl_i32::FromValue(&raw const (*this).domain_, *v);
         if c.to_bool() {
             *ret = {
                 optional_CopyableAny::new_CopyableAny_0(
@@ -43880,7 +43880,7 @@ impl DomainModel_ElementOfImpl_vector_u16 {
 impl DomainModel_ElementOfImpl_u32 {
     #[inline]
     pub unsafe fn TypedFromValue(ret: *mut optional_CopyableAny, this: *const Self, v: *const u32) {
-        let mut c = ElementOfImpl_u32::FromValue(&raw const (*this).domain_, v);
+        let mut c = ElementOfImpl_u32::FromValue(&raw const (*this).domain_, *v);
         if c.to_bool() {
             *ret = {
                 optional_CopyableAny::new_CopyableAny_0(
@@ -43900,7 +43900,7 @@ impl DomainModel_ElementOfImpl_u32 {
 impl DomainModel_ElementOfImpl_DefaultExportKind {
     #[inline]
     pub unsafe fn TypedFromValue(ret: *mut optional_CopyableAny, this: *const Self, v: *const DefaultExportKind) {
-        let mut c = ElementOfImpl_DefaultExportKind::FromValue(&raw const (*this).domain_, v);
+        let mut c = ElementOfImpl_DefaultExportKind::FromValue(&raw const (*this).domain_, *v);
         if c.to_bool() {
             *ret = {
                 optional_CopyableAny::new_CopyableAny_0(
@@ -43920,7 +43920,7 @@ impl DomainModel_ElementOfImpl_DefaultExportKind {
 impl DomainModel_ElementOfImpl_DriverActionKind {
     #[inline]
     pub unsafe fn TypedFromValue(ret: *mut optional_CopyableAny, this: *const Self, v: *const DriverActionKind) {
-        let mut c = ElementOfImpl_DriverActionKind::FromValue(&raw const (*this).domain_, v);
+        let mut c = ElementOfImpl_DriverActionKind::FromValue(&raw const (*this).domain_, *v);
         if c.to_bool() {
             *ret = {
                 optional_CopyableAny::new_CopyableAny_0(
@@ -43940,7 +43940,7 @@ impl DomainModel_ElementOfImpl_DriverActionKind {
 impl DomainModel_ElementOfImpl_EdgeKind {
     #[inline]
     pub unsafe fn TypedFromValue(ret: *mut optional_CopyableAny, this: *const Self, v: *const EdgeKind) {
-        let mut c = ElementOfImpl_EdgeKind::FromValue(&raw const (*this).domain_, v);
+        let mut c = ElementOfImpl_EdgeKind::FromValue(&raw const (*this).domain_, *v);
         if c.to_bool() {
             *ret = {
                 optional_CopyableAny::new_CopyableAny_0(
@@ -43960,7 +43960,7 @@ impl DomainModel_ElementOfImpl_EdgeKind {
 impl DomainModel_ElementOfImpl_OpKind {
     #[inline]
     pub unsafe fn TypedFromValue(ret: *mut optional_CopyableAny, this: *const Self, v: *const OpKind) {
-        let mut c = ElementOfImpl_OpKind::FromValue(&raw const (*this).domain_, v);
+        let mut c = ElementOfImpl_OpKind::FromValue(&raw const (*this).domain_, *v);
         if c.to_bool() {
             *ret = {
                 optional_CopyableAny::new_CopyableAny_0(
@@ -43980,7 +43980,7 @@ impl DomainModel_ElementOfImpl_OpKind {
 impl DomainModel_40b4 {
     #[inline]
     pub unsafe fn TypedFromValue(ret: *mut optional_CopyableAny, this: *const Self, v: *const SyntheticModuleKind) {
-        let mut c = ElementOfImpl_SyntheticModuleKind::FromValue(&raw const (*this).domain_, v);
+        let mut c = ElementOfImpl_SyntheticModuleKind::FromValue(&raw const (*this).domain_, *v);
         if c.to_bool() {
             *ret = {
                 optional_CopyableAny::new_CopyableAny_0(
@@ -44000,7 +44000,7 @@ impl DomainModel_40b4 {
 impl DomainModel_ElementOfImpl_ThenSettleKind {
     #[inline]
     pub unsafe fn TypedFromValue(ret: *mut optional_CopyableAny, this: *const Self, v: *const ThenSettleKind) {
-        let mut c = ElementOfImpl_ThenSettleKind::FromValue(&raw const (*this).domain_, v);
+        let mut c = ElementOfImpl_ThenSettleKind::FromValue(&raw const (*this).domain_, *v);
         if c.to_bool() {
             *ret = {
                 optional_CopyableAny::new_CopyableAny_0(
@@ -44020,7 +44020,7 @@ impl DomainModel_ElementOfImpl_ThenSettleKind {
 impl DomainModel_ElementOfImpl_WrapperKind {
     #[inline]
     pub unsafe fn TypedFromValue(ret: *mut optional_CopyableAny, this: *const Self, v: *const WrapperKind) {
-        let mut c = ElementOfImpl_WrapperKind::FromValue(&raw const (*this).domain_, v);
+        let mut c = ElementOfImpl_WrapperKind::FromValue(&raw const (*this).domain_, *v);
         if c.to_bool() {
             *ret = {
                 optional_CopyableAny::new_CopyableAny_0(
@@ -44080,7 +44080,7 @@ impl DomainModel_7451 {
 impl DomainModel_ElementOfImpl_GenericKind {
     #[inline]
     pub unsafe fn TypedFromValue(ret: *mut optional_CopyableAny, this: *const Self, v: *const GenericKind) {
-        let mut c = ElementOfImpl_GenericKind::FromValue(&raw const (*this).domain_, v);
+        let mut c = ElementOfImpl_GenericKind::FromValue(&raw const (*this).domain_, *v);
         if c.to_bool() {
             *ret = {
                 optional_CopyableAny::new_CopyableAny_0(
@@ -44100,7 +44100,7 @@ impl DomainModel_ElementOfImpl_GenericKind {
 impl DomainModel_ElementOfImpl_Nullability {
     #[inline]
     pub unsafe fn TypedFromValue(ret: *mut optional_CopyableAny, this: *const Self, v: *const Nullability) {
-        let mut c = ElementOfImpl_Nullability::FromValue(&raw const (*this).domain_, v);
+        let mut c = ElementOfImpl_Nullability::FromValue(&raw const (*this).domain_, *v);
         if c.to_bool() {
             *ret = {
                 optional_CopyableAny::new_CopyableAny_0(
@@ -44140,7 +44140,7 @@ impl DomainModel_ElementOfImpl_ValueType {
 impl DomainModel_ElementOfImpl_WasmOpcode {
     #[inline]
     pub unsafe fn TypedFromValue(ret: *mut optional_CopyableAny, this: *const Self, v: *const WasmOpcode) {
-        let mut c = ElementOfImpl_WasmOpcode::FromValue(&raw const (*this).domain_, v);
+        let mut c = ElementOfImpl_WasmOpcode::FromValue(&raw const (*this).domain_, *v);
         if c.to_bool() {
             *ret = {
                 optional_CopyableAny::new_CopyableAny_0(

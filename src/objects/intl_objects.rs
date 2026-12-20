@@ -2992,9 +2992,7 @@ impl Iterator_ {
 
     #[inline]
     pub unsafe fn hasNext(this: *const Self) -> i8 {
-        let p_1 = &raw const (*this).iter_;
-        let a_2 = vector_Locale::cend((*this).locales_);
-        !op_eq___wrap_iter_const_Locale_ptr_ref(*p_1, a_2) as i8
+        !op_eq___wrap_iter_const_Locale_ptr_ref((*this).iter_, vector_Locale::cend((*this).locales_)) as i8
     }
 
     #[inline]
@@ -3084,19 +3082,16 @@ pub unsafe fn BestFitSupportedLocales(
     let _result = rt::guard(ret);
     if U_SUCCESS(status) != 0 {
         let mut it = vector_string::__Cr_cbegin_const_e3388(requested_locales);
-        while !{
-            let a_2 = vector_string::cend(requested_locales);
-            op_eq___wrap_iter_const_string_ptr_ref(it, a_2)
-        } {
+        while !op_eq___wrap_iter_const_string_ptr_ref(it, vector_string::cend(requested_locales)) {
             'next: {
                 status = U_ZERO_ERROR;
                 rt::large!(desired, Locale);
                 forLanguageTag(
                     desired,
                     {
-                        let mut v_3 = rt::room!(StringPiece);
-                        icu_78_ctor_i8_ptr_0e3bd(&raw mut v_3, string::c_str(it.__Cr_op_arrow_const_19336()));
-                        v_3
+                        let mut v_1 = rt::room!(StringPiece);
+                        icu_78_ctor_i8_ptr_0e3bd(&raw mut v_1, string::c_str(it.__Cr_op_arrow_const_19336()));
+                        v_1
                     },
                     &raw mut status,
                 );

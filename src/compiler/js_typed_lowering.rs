@@ -220,7 +220,7 @@ impl JSBinopReduction {
     // minimum length.
     #[inline]
     pub unsafe fn ShouldCreateConsString(this: *mut Self) -> bool {
-        if Node::opcode(Node::InputAt((*this).node_, 1)) as i32 == IrOpcode::kNewConsString as i32 {
+        if Node::opcode(Node::InputAt((*this).node_, 1)) == IrOpcode::kNewConsString {
             // If the right hand side is a ConsString, then we can create a
             // ConsString. This doesn't work with the left hand side, since the right
             // hand side of a ConsString cannot be the empty string except when the
@@ -248,8 +248,7 @@ impl JSBinopReduction {
                     return true;
                 }
                 if StringRef::length(&raw const right_string) > 0
-                    && (*HeapObjectBinopMatcher::left(&raw const m)).base.base.opcode() as i32
-                        == IrOpcode::kNewConsString as i32
+                    && (*HeapObjectBinopMatcher::left(&raw const m)).base.base.opcode() == IrOpcode::kNewConsString
                 {
                     // Left is a ConsString and right is not the empty string, so we can
                     // create a ConsString.
@@ -684,7 +683,7 @@ impl JSBinopReduction {
     pub unsafe fn ConvertToUI32(this: *mut Self, mut node: *mut Node, signedness: Signedness) -> *mut Node {
         // Avoid introducing too many eager NumberToXXnt32() operations.
         let type_ = NodeProperties::GetType(node);
-        if signedness as i32 == kSigned as i32 {
+        if signedness == kSigned {
             if !Type::Is(&raw const type_, Type::Signed32()) {
                 node = TFGraph::NewNode_Node_ptr(
                     (*this).graph(),
@@ -1276,7 +1275,7 @@ impl JSTypedLowering {
             return JSBinopReduction::ChangeToPureOperator(
                 &raw mut r,
                 JSBinopReduction::NumberOp(&raw mut r),
-                if signedness as i32 == kUnsigned as i32 { Type::Unsigned32() } else { Type::Signed32() },
+                if signedness == kUnsigned { Type::Unsigned32() } else { Type::Signed32() },
             );
         }
         Reducer::NoChange()
@@ -1872,7 +1871,7 @@ impl JSTypedLowering {
     }
 
     pub unsafe fn ReduceJSToStringInput(this: *mut Self, input: *mut Node) -> Reduction {
-        if Node::opcode(input) as i32 == IrOpcode::kJSToString as i32 {
+        if Node::opcode(input) == IrOpcode::kJSToString {
             // Recursively try to reduce the input first.
             let result = Self::ReduceJSToString(this, input);
             if result.Changed() {
@@ -3047,8 +3046,7 @@ impl JSTypedLowering {
         }
         let mut field_access = FieldAccess::new();
         let mut index: i32 = 0;
-        if SourceTextModuleDescriptor::GetCellIndexKind(cell_index) as i32 == SourceTextModuleDescriptor::kExport as i32
-        {
+        if SourceTextModuleDescriptor::GetCellIndexKind(cell_index) == SourceTextModuleDescriptor::kExport {
             field_access = AccessBuilder::ForModuleRegularExports();
             index = cell_index.wrapping_sub(1);
         } else {
@@ -3151,7 +3149,7 @@ pub unsafe fn ReduceBuiltin(
     // undefined.
     let mut new_target = std::ptr::null_mut::<Node>();
     let zone = MachineGraph::zone(jsgraph as *const MachineGraph);
-    if Node::opcode(node) as i32 == IrOpcode::kJSConstruct as i32 {
+    if Node::opcode(node) == IrOpcode::kJSConstruct {
         new_target = JSConstructNode::new_target(&JSConstructNode::new(node)).to_Node_ptr();
         Node::ReplaceInput(node, JSConstructNode::NewTargetIndex(), JSGraph::UndefinedConstant(jsgraph).to_Node_ptr());
         Node::RemoveInput(node, JSCallOrConstructNode::FeedbackVectorIndex(&JSConstructNode::new(node).base));
@@ -3397,11 +3395,11 @@ impl JSTypedLowering {
                 OptionalJSFunctionRef_ArrowOperatorHelper::op_arrow(&mut function.op_arrow()),
                 Self::broker(this),
             ));
-        } else if Node::opcode(target) as i32 == IrOpcode::kJSCreateClosure as i32 {
+        } else if Node::opcode(target) == IrOpcode::kJSCreateClosure {
             shared = OptionalSharedFunctionInfoRef::new_SharedFunctionInfoRef(
                 JSCreateClosureNode::new(target).shared_info(),
             );
-        } else if Node::opcode(target) as i32 == IrOpcode::kCheckClosure as i32 {
+        } else if Node::opcode(target) == IrOpcode::kCheckClosure {
             let cell = MakeRef_FeedbackCell(Self::broker(this), FeedbackCellOf(Node::op(target)));
             shared = FeedbackCellRef::shared_function_info(&raw const cell, Self::broker(this));
         }
@@ -4895,17 +4893,17 @@ impl JSTypedLowering {
         // cases.
         let mut promise_origin = promise;
         // Look through LoadField[JSAsyncFunctionObjectPromise].
-        if Node::opcode(promise_origin) as i32 == IrOpcode::kLoadField as i32 {
+        if Node::opcode(promise_origin) == IrOpcode::kLoadField {
             let access: *const FieldAccess = FieldAccessOf(Node::op(promise_origin));
             if (*access).offset as usize == offset_of!(JSAsyncFunctionObject, promise_) {
                 let async_fn = NodeProperties::GetValueInput(promise_origin, 0);
                 // The async function object is a FinishRegion wrapping its Allocate.
                 // Find the StoreField[Promise] that stored the promise into it.
-                if Node::opcode(async_fn) as i32 == IrOpcode::kFinishRegion as i32 {
+                if Node::opcode(async_fn) == IrOpcode::kFinishRegion {
                     // Walk the effect chain of stores on the async function object to
                     // find the StoreField for the promise field.
                     let mut effect_scan = NodeProperties::GetEffectInput(async_fn, 0);
-                    while Node::opcode(effect_scan) as i32 == IrOpcode::kStoreField as i32 {
+                    while Node::opcode(effect_scan) == IrOpcode::kStoreField {
                         let store_access: *const FieldAccess = FieldAccessOf(Node::op(effect_scan));
                         if (*store_access).offset as usize == offset_of!(JSAsyncFunctionObject, promise_) {
                             promise_origin = NodeProperties::GetValueInput(effect_scan, 1);
@@ -4920,12 +4918,12 @@ impl JSTypedLowering {
         // Allocate from the lowered JSCreatePromise, or JSCreatePromise itself
         // if it hasn't been lowered yet.
         let mut is_fresh_promise: bool = false;
-        if Node::opcode(promise_origin) as i32 == IrOpcode::kJSCreatePromise as i32 {
+        if Node::opcode(promise_origin) == IrOpcode::kJSCreatePromise {
             is_fresh_promise = true;
-        } else if Node::opcode(promise_origin) as i32 == IrOpcode::kFinishRegion as i32 {
+        } else if Node::opcode(promise_origin) == IrOpcode::kFinishRegion {
             // Check that the FinishRegion wraps an Allocate (lowered JSCreatePromise).
             let alloc_ = NodeProperties::GetValueInput(promise_origin, 0);
-            if Node::opcode(alloc_) as i32 == IrOpcode::kAllocate as i32 {
+            if Node::opcode(alloc_) == IrOpcode::kAllocate {
                 is_fresh_promise = true;
             }
         }

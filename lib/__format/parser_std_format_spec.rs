@@ -760,23 +760,23 @@ impl __parser_i8 {
     }
 
     #[inline]
-    pub unsafe fn __validate(this: *const Self, __fields: __fields, __id: *const i8, __type_mask: u32) {
-        if __fields.__sign_() == 0 && (*this).base.__sign_() != __sign_::__default {
+    pub unsafe fn __validate(self, __fields: __fields, __id: *const i8, __type_mask: u32) {
+        if __fields.__sign_() == 0 && self.base.__sign_() != __sign_::__default {
             __throw_invalid_option_format_error(__id, c"sign".as_ptr());
         }
-        if __fields.__alternate_form_() == 0 && (*this).base.__alternate_form_() {
+        if __fields.__alternate_form_() == 0 && self.base.__alternate_form_() {
             __throw_invalid_option_format_error(__id, c"alternate form".as_ptr());
         }
-        if __fields.__zero_padding_() == 0 && (*this).base.__alignment_() == __alignment_::__zero_padding {
+        if __fields.__zero_padding_() == 0 && self.base.__alignment_() == __alignment_::__zero_padding {
             __throw_invalid_option_format_error(__id, c"zero-padding".as_ptr());
         }
-        if __fields.__precision_() == 0 && (*this).base.__precision_ != -1 {
+        if __fields.__precision_() == 0 && self.base.__precision_ != -1 {
             __throw_invalid_option_format_error(__id, c"precision".as_ptr());
         }
-        if __fields.__locale_specific_form_() == 0 && (*this).base.__locale_specific_form_() {
+        if __fields.__locale_specific_form_() == 0 && self.base.__locale_specific_form_() {
             __throw_invalid_option_format_error(__id, c"locale-specific form".as_ptr());
         }
-        if (__create_type_mask((*this).base.__type_) & __type_mask) == 0 {
+        if (__create_type_mask(self.base.__type_) & __type_mask) == 0 {
             __throw_invalid_type_format_error(__id);
         }
     }
@@ -1100,7 +1100,7 @@ pub unsafe fn __process_display_type_string(__type: __type) {
 
 #[inline]
 pub unsafe fn __process_display_type_bool_string_i8(__parser: *mut __parser_i8, __id: *const i8) {
-    __parser_i8::__validate(__parser, __fields_bool, __id, u32::MAX);
+    (*__parser).__validate(__fields_bool, __id, u32::MAX);
     if (*__parser).base.__alignment_() == __alignment_::__default {
         (*__parser).base.set___alignment_(__alignment_::__left);
     }

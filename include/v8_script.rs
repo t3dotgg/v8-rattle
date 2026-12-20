@@ -483,15 +483,12 @@ impl ScriptCompiler {
     #[inline]
     pub unsafe fn CompileOptionsIsValid(compile_options: ScriptCompiler_CompileOptions) -> bool {
         // kConsumeCodeCache is mutually exclusive with all other flag bits.
-        if (compile_options as i32 & Self::kConsumeCodeCache as i32) != 0
-            && compile_options as i32 != Self::kConsumeCodeCache as i32
+        if (compile_options as i32 & Self::kConsumeCodeCache as i32) != 0 && compile_options != Self::kConsumeCodeCache
         {
             return false;
         }
         // kEagerCompile is mutually exclusive with all other flag bits.
-        if (compile_options as i32 & Self::kEagerCompile as i32) != 0
-            && compile_options as i32 != Self::kEagerCompile as i32
-        {
+        if (compile_options as i32 & Self::kEagerCompile as i32) != 0 && compile_options != Self::kEagerCompile {
             return false;
         }
         // We don't currently support producing and consuming compile hints at the

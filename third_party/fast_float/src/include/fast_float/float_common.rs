@@ -462,7 +462,3 @@ pub unsafe fn str_const_inf_u16() -> *const u16 { (const { &rt::utf16::<9>("infi
 
 #[inline]
 pub unsafe fn op_and(lhs: chars_format, rhs: chars_format) -> chars_format { lhs & rhs }
-
-// adjust for deprecated feature macros
-#[inline]
-pub unsafe fn adjust_for_feature_macros(fmt: chars_format) -> chars_format { fmt }

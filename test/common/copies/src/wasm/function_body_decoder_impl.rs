@@ -1483,7 +1483,7 @@ impl WasmDecoder_FullValidationTag {
                             Self::validate,
                         );
                         MjsunitImmediatesPrinter_FullValidationTag::TypeIndex(ios, &raw mut array_imm.base);
-                        if opcode as i32 == kExprArrayNewData as i32 || opcode as i32 == kExprArrayInitData as i32 {
+                        if opcode == kExprArrayNewData || opcode == kExprArrayInitData {
                             MjsunitImmediatesPrinter_FullValidationTag::DataSegmentIndex(ios, &raw mut data_imm);
                         } else {
                             MjsunitImmediatesPrinter_FullValidationTag::ElemSegmentIndex(ios, &raw mut data_imm);

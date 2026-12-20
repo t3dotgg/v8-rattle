@@ -720,9 +720,9 @@ impl DeathTestImpl {
         // The parent process considers the death test to be a failure if
         // it finds any data in our pipe.  So, here we write a single flag byte
         // to the pipe, then exit.
-        let status_ch: i8 = if reason as i32 == DeathTest::TEST_DID_NOT_DIE as i32 {
+        let status_ch: i8 = if reason == DeathTest::TEST_DID_NOT_DIE {
             kDeathTestLived
-        } else if reason as i32 == DeathTest::TEST_THREW_EXCEPTION as i32 {
+        } else if reason == DeathTest::TEST_THREW_EXCEPTION {
             kDeathTestThrew
         } else {
             kDeathTestReturned

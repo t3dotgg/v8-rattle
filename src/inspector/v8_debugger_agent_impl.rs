@@ -983,7 +983,7 @@ impl V8DebuggerAgentImpl {
         maxScriptsCacheSize: optional_f64,
         outDebuggerId: *mut String16,
     ) {
-        if (*this).m_enableState as i32 == Self::kStopping as i32 {
+        if (*this).m_enableState == Self::kStopping {
             {
                 rt::temp!(t_1, string);
                 string::ctor_0(t_1.p(), c"Debugger is stopping".as_ptr(), rt::zeroed!(allocator_i8));
@@ -2151,9 +2151,7 @@ impl V8DebuggerAgentImpl {
                     ),
                 ));
             let _breakLocation = rt::guard(&raw mut breakLocation);
-            if (*__Cr_vector_BreakLocation_10815::op_index(&raw mut v8Locations, i)).type_() as i32
-                != kCommonBreakLocation as i32
-            {
+            if (*__Cr_vector_BreakLocation_10815::op_index(&raw mut v8Locations, i)).type_() != kCommonBreakLocation {
                 {
                     rt::temp!(t_8, String16);
                     BreakLocation::setType(breakLocation.op_arrow(), {
@@ -2439,15 +2437,14 @@ impl V8DebuggerAgentImpl {
             Some(positionComparator_plain),
         );
         let mut shouldSkip: bool = false;
-        let a_2 = vector_pair_i32_i32::end_const(ranges);
-        if !op_eq___wrap_iter_const_pair_i32_i32_ptr_ref(itLowerBound, a_2) {
+        if !op_eq___wrap_iter_const_pair_i32_i32_ptr_ref(itLowerBound, vector_pair_i32_i32::end_const(ranges)) {
             // Skip lists are defined as pairs of locations that specify the
             // start and the end of ranges to skip: [ranges[0], ranges[1], ..], where
             // locations in [ranges[0], ranges[1]) should be skipped, i.e.
             // [(lineStart, columnStart), (lineEnd, columnEnd)).
             let isSameAsLowerBound = op_eq_i32_i32_i32_i32(location, *itLowerBound.op_deref());
-            let a_4 = vector_pair_i32_i32::begin_const(ranges);
-            let isUnevenIndex: bool = op_sub_const_pair_i32_i32_ptr(itLowerBound, a_4) % 2 != 0;
+            let isUnevenIndex: bool =
+                op_sub_const_pair_i32_i32_ptr(itLowerBound, vector_pair_i32_i32::begin_const(ranges)) % 2 != 0;
             shouldSkip = isSameAsLowerBound ^ isUnevenIndex;
         }
         shouldSkip
@@ -3411,7 +3408,7 @@ impl V8DebuggerAgentImpl {
             return;
         }
         if optional_bool::value_or_bool_const(&raw const terminateOnResume, &mut false)
-            && V8InspectorSessionImpl::clientTrustLevel((*this).m_session) as i32 != V8Inspector::kFullyTrusted as i32
+            && V8InspectorSessionImpl::clientTrustLevel((*this).m_session) != V8Inspector::kFullyTrusted
         {
             {
                 rt::temp!(t_2, string);
@@ -5211,7 +5208,7 @@ impl V8DebuggerAgentImpl {
                 let mut breakReason = rt::room!(String16);
                 String16::ctor_i8_ptr(
                     &raw mut breakReason,
-                    if exceptionType as i32 == kPromiseRejection as i32 {
+                    if exceptionType == kPromiseRejection {
                         *ReasonEnum_PromiseRejection_eb5fc.p()
                     } else {
                         *ReasonEnum_Exception_b69c9.p()
@@ -5519,7 +5516,7 @@ impl V8DebuggerAgentImpl {
         let mut breakpointId = rt::room!(String16);
         generateBreakpointId(
             &raw mut breakpointId,
-            if source as i32 == Self::DebugCommandBreakpointSource as i32 {
+            if source == Self::DebugCommandBreakpointSource {
                 breakpoint_type::kDebugCommand
             } else {
                 breakpoint_type::kMonitorCommand
@@ -5547,7 +5544,7 @@ impl V8DebuggerAgentImpl {
         let mut breakpointId = rt::room!(String16);
         generateBreakpointId(
             &raw mut breakpointId,
-            if source as i32 == Self::DebugCommandBreakpointSource as i32 {
+            if source == Self::DebugCommandBreakpointSource {
                 breakpoint_type::kDebugCommand
             } else {
                 breakpoint_type::kMonitorCommand
@@ -5592,16 +5589,17 @@ impl V8DebuggerAgentImpl {
             V8DebuggerScript::source(&raw mut cachedScript.source, script, 0, (2147483647u32 * 2 + 1) as usize);
             cachedScript.bytecode = vector_u8::new_vector_u8_ref(&raw mut bytecode);
             let _cachedScript = rt::guard(&raw mut cachedScript);
-            let v_2 = V8DebuggerAgentImpl_CachedScript::size(&raw const cachedScript);
-            (*this).m_cachedScriptSize = (*this).m_cachedScriptSize.wrapping_add(v_2);
+            (*this).m_cachedScriptSize = (*this)
+                .m_cachedScriptSize
+                .wrapping_add(V8DebuggerAgentImpl_CachedScript::size(&raw const cachedScript));
             deque_CachedScript::push_back(&raw mut (*this).m_cachedScripts, &raw mut cachedScript);
             unordered_map_String16_4913::erase(&raw mut (*this).m_scripts, V8DebuggerScript::scriptId(script));
         }
         while (*this).m_cachedScriptSize > (*this).m_maxScriptCacheSize {
             let mut cachedScript: *const V8DebuggerAgentImpl_CachedScript =
                 deque_CachedScript::front(&raw mut (*this).m_cachedScripts);
-            let v_3 = V8DebuggerAgentImpl_CachedScript::size(cachedScript);
-            (*this).m_cachedScriptSize = (*this).m_cachedScriptSize.wrapping_sub(v_3);
+            (*this).m_cachedScriptSize =
+                (*this).m_cachedScriptSize.wrapping_sub(V8DebuggerAgentImpl_CachedScript::size(cachedScript));
             deque_CachedScript::pop_front(&raw mut (*this).m_cachedScripts);
         }
     }
@@ -5999,7 +5997,7 @@ impl V8DebuggerAgentImpl {
     pub const MonitorCommandBreakpointSource: V8DebuggerAgentImpl_BreakpointSource = 2;
 
     #[inline]
-    pub unsafe fn enabled(this: *const Self) -> bool { (*this).m_enableState as i32 == Self::kEnabled as i32 }
+    pub unsafe fn enabled(this: *const Self) -> bool { (*this).m_enableState == Self::kEnabled }
 
     #[inline]
     pub unsafe fn instrumentationFinished(this: *mut Self) -> bool { (*this).m_instrumentationFinished }

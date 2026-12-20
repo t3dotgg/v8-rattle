@@ -21,8 +21,9 @@ pub unsafe fn FindByFirst_TestObject(sorted_by_first: *const vector_4495, key: s
         &raw const key,
         FindByFirst_TestObject_Lambda { _empty: 0 },
     );
-    let a_2 = vector_4495::end_const(sorted_by_first);
-    if !op_eq___wrap_iter_fb81_ref(it, a_2) && SpanEquals_span_const_u8((*it.op_arrow()).first, key) {
+    if !op_eq___wrap_iter_fb81_ref(it, vector_4495::end_const(sorted_by_first))
+        && SpanEquals_span_const_u8((*it.op_arrow()).first, key)
+    {
         (*it.op_arrow()).second.get()
     } else {
         std::ptr::null_mut::<TestObject>()

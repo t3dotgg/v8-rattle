@@ -63,14 +63,10 @@ impl BackgroundMergeTask {
     }
 
     #[inline]
-    pub unsafe fn HasPendingBackgroundWork(this: *const Self) -> bool {
-        (*this).state_ as i32 == Self::kPendingBackgroundWork as i32
-    }
+    pub unsafe fn HasPendingBackgroundWork(this: *const Self) -> bool { (*this).state_ == Self::kPendingBackgroundWork }
 
     #[inline]
-    pub unsafe fn HasPendingForegroundWork(this: *const Self) -> bool {
-        (*this).state_ as i32 == Self::kPendingForegroundWork as i32
-    }
+    pub unsafe fn HasPendingForegroundWork(this: *const Self) -> bool { (*this).state_ == Self::kPendingForegroundWork }
 }
 
 // SharedFunctionInfos from the cached script which were not compiled, with

@@ -22,7 +22,7 @@ pub unsafe fn __find_generic_ac3d(
     __first: *mut Global_ArrayBuffer,
     __last: *mut Global_ArrayBuffer,
     __value: *const Local_ArrayBuffer,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut Global_ArrayBuffer {
     __find_if_a307(__first, __last, &mut __find_generic_ac3d_Lambda { __value }, __proj)
 }
@@ -45,7 +45,7 @@ pub unsafe fn __find_7be3(
     __first: *mut Global_ArrayBuffer,
     __last: *mut Global_ArrayBuffer,
     __value: *const Local_ArrayBuffer,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut Global_ArrayBuffer {
     __find_generic_ac3d(__first, __last, __value, __proj)
 }
@@ -57,9 +57,6 @@ pub unsafe fn find_bb27(
     __last: __wrap_iter_Global_ArrayBuffer_ptr,
     __value: *const Local_ArrayBuffer,
 ) -> __wrap_iter_Global_ArrayBuffer_ptr {
-    let mut proj = rt::room!(__identity);
-    __rewrap_iter_8535(
-        __first,
-        __find_7be3(__unwrap_iter_8f60(__first), __unwrap_iter_8f60(__last), __value, &raw mut proj),
-    )
+    let proj = rt::room!(__identity);
+    __rewrap_iter_8535(__first, __find_7be3(__unwrap_iter_8f60(__first), __unwrap_iter_8f60(__last), __value, proj))
 }

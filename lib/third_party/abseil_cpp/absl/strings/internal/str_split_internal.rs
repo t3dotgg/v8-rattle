@@ -92,7 +92,7 @@ impl SplitIterator_77b5 {
             (*this).pos_ = Splitter_ByChar_AllowEmpty_string_view::text((*this).splitter_).__Cr_size_const_ed89c();
             return;
         }
-        if (*this).state_ as i32 == Self::kEndState as i32 {
+        if (*this).state_ == Self::kEndState {
             (*this).pos_ = Splitter_ByChar_AllowEmpty_string_view::text((*this).splitter_).__Cr_size_const_ed89c();
         } else {
             Self::op_inc(this);
@@ -100,7 +100,7 @@ impl SplitIterator_77b5 {
     }
 
     #[inline]
-    pub unsafe fn at_end(this: *const Self) -> bool { (*this).state_ as i32 == Self::kEndState as i32 }
+    pub unsafe fn at_end(this: *const Self) -> bool { (*this).state_ == Self::kEndState }
 
     #[inline]
     pub unsafe fn op_deref(this: *const Self) -> *const string_view { &raw const (*this).curr_ }
@@ -111,7 +111,7 @@ impl SplitIterator_77b5 {
     #[inline]
     pub unsafe fn op_inc(this: *mut Self) -> *mut Self {
         loop {
-            if (*this).state_ as i32 == Self::kLastState as i32 {
+            if (*this).state_ == Self::kLastState {
                 (*this).state_ = Self::kEndState;
                 return this;
             }
@@ -137,7 +137,7 @@ impl SplitIterator_77b5 {
 
 #[inline]
 pub unsafe fn op_eq(a: *const SplitIterator_77b5, b: *const SplitIterator_77b5) -> bool {
-    (*a).state_ as i32 == (*b).state_ as i32 && (*a).pos_ == (*b).pos_
+    (*a).state_ == (*b).state_ && (*a).pos_ == (*b).pos_
 }
 
 #[inline]

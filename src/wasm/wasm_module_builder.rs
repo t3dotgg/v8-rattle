@@ -1309,14 +1309,13 @@ impl WasmModuleBuilder {
                 ZoneVector_WasmElemSegment::begin(&raw const (*this).element_segments_),
                 ZoneVector_WasmElemSegment::end(&raw const (*this).element_segments_),
             ) {
-                let is_active: bool =
-                    (*segment).status as i32 == WasmModuleBuilder_WasmElemSegment::kStatusActive as i32;
+                let is_active: bool = (*segment).status == WasmModuleBuilder_WasmElemSegment::kStatusActive;
                 // We pick the most general syntax, i.e., we always explicitly emit the
                 // table index and the type, and use the expressions-as-elements syntax.
                 // The initial byte is one of 0x05, 0x06, and 0x07.
-                let kind_mask = if (*segment).status as i32 == WasmModuleBuilder_WasmElemSegment::kStatusActive as i32 {
+                let kind_mask = if (*segment).status == WasmModuleBuilder_WasmElemSegment::kStatusActive {
                     2i32
-                } else if (*segment).status as i32 == WasmModuleBuilder_WasmElemSegment::kStatusDeclarative as i32 {
+                } else if (*segment).status == WasmModuleBuilder_WasmElemSegment::kStatusDeclarative {
                     3i32
                 } else {
                     1i32
@@ -1333,10 +1332,9 @@ impl WasmModuleBuilder {
                     internal_ZoneVector_Entry_50b6f::begin(&raw const (*segment).entries),
                     internal_ZoneVector_Entry_50b6f::end(&raw const (*segment).entries),
                 ) {
-                    let opcode = if entry.kind as i32 == WasmModuleBuilder_WasmElemSegment_Entry::kGlobalGetEntry as i32
-                    {
+                    let opcode = if entry.kind == WasmModuleBuilder_WasmElemSegment_Entry::kGlobalGetEntry {
                         kExprGlobalGet
-                    } else if entry.kind as i32 == WasmModuleBuilder_WasmElemSegment_Entry::kRefFuncEntry as i32 {
+                    } else if entry.kind == WasmModuleBuilder_WasmElemSegment_Entry::kRefFuncEntry {
                         kExprRefFunc
                     } else {
                         kExprRefNull

@@ -12,18 +12,12 @@
 use crate::lib::__memory::pointer_traits::{pointer_traits___tree_node_base_void_ptr_ptr, pointer_traits_ee1e};
 use crate::lib::__tree::{__tree_end_node___tree_node_base_void_ptr_ptr, __tree_node_base_void_ptr};
 use crate::src::builtins::copies::lib::__hash_table::__hash_node_base_df3f;
-use crate::src::builtins::copies::lib::__memory::unique_ptr::{
-    unique_ptr_Block, unique_ptr_CodeAssemblerLabel, unique_ptr_Handler,
-};
 use crate::src::builtins::copies::lib::__tree::__tree_node___value_type_string_i32_void_ptr;
 use crate::src::builtins::copies::lib::__utility::pair::pair_const_string_757d;
 use crate::src::builtins::copies::lib::list::{
     __list_node_CodeAssemblerLabel_void_ptr, __list_node_base_CodeAssemblerLabel_void_ptr,
 };
-use crate::src::codegen::code_stub_assembler::PrototypeCheckAssembler_DescriptorIndexNameValue;
-use crate::src::compiler::code_assembler::CodeAssemblerLabel;
 use crate::src::copies::lib::__tree::__tree_node_0dde;
-use crate::src::copies::lib::__utility::pair::pair_const_i8_ptr_i32;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -101,48 +95,6 @@ impl pointer_traits_ce35 {
 impl pointer_traits_1cac {
     #[inline]
     pub unsafe fn pointer_to(__r: *mut pair_const_string_757d) -> *mut pair_const_string_757d { __r }
-}
-
-#[inline]
-pub unsafe fn __to_address_const_pair_const_i8_ptr_i32(
-    __p: *const pair_const_i8_ptr_i32,
-) -> *const pair_const_i8_ptr_i32 {
-    __p
-}
-
-#[inline]
-pub unsafe fn __to_address_450b(__p: *mut *mut __hash_node_base_df3f) -> *mut *mut __hash_node_base_df3f { __p }
-
-#[inline]
-pub unsafe fn __to_address_unique_ptr_CodeAssemblerLabel(
-    __p: *mut unique_ptr_CodeAssemblerLabel,
-) -> *mut unique_ptr_CodeAssemblerLabel {
-    __p
-}
-
-#[inline]
-pub unsafe fn __to_address_unique_ptr_Block(__p: *mut unique_ptr_Block) -> *mut unique_ptr_Block { __p }
-
-#[inline]
-pub unsafe fn __to_address_unique_ptr_Handler(__p: *mut unique_ptr_Handler) -> *mut unique_ptr_Handler { __p }
-
-#[inline]
-pub unsafe fn __to_address_DescriptorIndexNameValue(
-    __p: *mut PrototypeCheckAssembler_DescriptorIndexNameValue,
-) -> *mut PrototypeCheckAssembler_DescriptorIndexNameValue {
-    __p
-}
-
-#[inline]
-pub unsafe fn __to_address_CodeAssemblerLabel_ptr(__p: *mut *mut CodeAssemblerLabel) -> *mut *mut CodeAssemblerLabel {
-    __p
-}
-
-#[inline]
-pub unsafe fn to_address_DescriptorIndexNameValue(
-    __p: *mut PrototypeCheckAssembler_DescriptorIndexNameValue,
-) -> *mut PrototypeCheckAssembler_DescriptorIndexNameValue {
-    __to_address_DescriptorIndexNameValue(__p)
 }
 
 // This function ensures safe conversions between fancy pointers at compile-time, where we avoid casts from/to

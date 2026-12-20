@@ -330,8 +330,7 @@ impl any_of_Inlineability_Inlineability {
         value: SharedFunctionInfo_Inlineability,
         p2: integer_sequence_usize_0_1,
     ) -> bool {
-        value as i32 == *get_0_0b74(this as *mut tuple_83f8) as i32
-            || value as i32 == *get_1_e716(this as *mut tuple_83f8) as i32
+        value == *get_0_0b74(this as *mut tuple_83f8) || value == *get_1_e716(this as *mut tuple_83f8)
     }
 }
 

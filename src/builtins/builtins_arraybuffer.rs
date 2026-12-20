@@ -1155,9 +1155,7 @@ pub unsafe fn ResizeHelper(
         // [RAB] NOTE: Neither creation of the new Data Block nor copying from the
         // old Data Block are observable. Implementations reserve the right to
         // implement this method as in-place growth or shrinkage.
-        if BackingStore::ResizeInPlace(backing_store.op_arrow(), isolate, new_byte_length) as i32
-            != BackingStore::kSuccess as i32
-        {
+        if BackingStore::ResizeInPlace(backing_store.op_arrow(), isolate, new_byte_length) != BackingStore::kSuccess {
             let isolate___13 = isolate;
             return Isolate::Throw(
                 isolate___13,
@@ -1198,7 +1196,7 @@ pub unsafe fn ResizeHelper(
     } else {
         // [GSAB] (Detailed description of the algorithm omitted.)
         let result = BackingStore::GrowInPlace(backing_store.op_arrow(), isolate, new_byte_length);
-        if result as i32 == BackingStore::kFailure as i32 {
+        if result == BackingStore::kFailure {
             let isolate___14 = isolate;
             return Isolate::Throw(
                 isolate___14,
@@ -1220,7 +1218,7 @@ pub unsafe fn ResizeHelper(
                 false,
             );
         }
-        if result as i32 == BackingStore::kRace as i32 {
+        if result == BackingStore::kRace {
             let isolate___15 = isolate;
             return Isolate::Throw(
                 isolate___15,
@@ -1476,7 +1474,7 @@ pub unsafe fn ArrayBufferTransfer(
     }
     let mut resizable = rt::room!(ResizableFlag);
     let mut new_max_byte_length: usize = 0;
-    if preserve_resizability as i32 == kPreserveResizability as i32
+    if preserve_resizability == kPreserveResizability
         && *ResizableFlag::to_bool_ref(&JSArrayBuffer::is_resizable_by_js(
             array_buffer.op_arrow().op_arrow().op_arrow(),
         ))
@@ -1625,7 +1623,7 @@ pub unsafe fn ArrayBufferTransfer(
             result_buffer = new_buffer;
         }
     }
-    if preserve_resizability as i32 == kToImmutable as i32 {
+    if preserve_resizability == kToImmutable {
         JSArrayBuffer::MakeImmutable(result_buffer.op_arrow().op_arrow().op_arrow(), isolate);
     }
     // 16. Return newBuffer.

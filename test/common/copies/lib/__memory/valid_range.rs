@@ -10,9 +10,7 @@
 
 use crate::include::v8_persistent_handle::Global_Context;
 use crate::test_::common::copies::lib::__iterator::wrap_iter::__wrap_iter_TestProperty_ptr;
-use crate::test_::common::copies::lib::__memory::pointer_traits::{
-    __to_address_Global_Context, __to_address___wrap_iter_TestProperty_ptr_0,
-};
+use crate::test_::common::copies::lib::__memory::pointer_traits::__to_address___wrap_iter_TestProperty_ptr_0;
 
 // This function allows the compiler to assume that [__first, __last) is a valid range as defined above.
 //
@@ -29,6 +27,6 @@ pub unsafe fn __assume_valid_range_7e11(
 
 #[inline]
 pub unsafe fn __assume_valid_range_29f7(__first: *mut *mut Global_Context, __last: *mut *mut Global_Context) {
-    std::convert::identity(__to_address_Global_Context(*__first));
-    std::convert::identity(__to_address_Global_Context(*__last));
+    std::convert::identity(*__first);
+    std::convert::identity(*__last);
 }

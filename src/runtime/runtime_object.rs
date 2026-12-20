@@ -153,9 +153,8 @@ impl Runtime {
             return result;
         }
         if !is_found.is_null() {
-            *is_found = LookupIterator::state(&raw const it) as i32
-                != LookupIterator::TYPED_ARRAY_INDEX_NOT_FOUND as i32
-                && LookupIterator::state(&raw const it) as i32 != LookupIterator::NOT_FOUND as i32;
+            *is_found = LookupIterator::state(&raw const it) != LookupIterator::TYPED_ARRAY_INDEX_NOT_FOUND
+                && LookupIterator::state(&raw const it) != LookupIterator::NOT_FOUND;
         }
         result
     }
@@ -3511,7 +3510,7 @@ pub unsafe fn __RT_impl_Runtime_CheckFastIterableToListPrototype(
             iterator_symbol,
             LookupIterator::OWN_SKIP_INTERCEPTOR,
         );
-        if LookupIterator::state(&raw const it_iterator) as i32 != LookupIterator::DATA as i32
+        if LookupIterator::state(&raw const it_iterator) != LookupIterator::DATA
             || LookupIterator::constness(&raw const it_iterator) != property_constness::kConst
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
@@ -3552,7 +3551,7 @@ pub unsafe fn __RT_impl_Runtime_CheckFastIterableToListPrototype(
             DirectHandle_Name::new_String__DirectHandle_String_(length_string),
             LookupIterator::OWN_SKIP_INTERCEPTOR,
         );
-        if LookupIterator::state(&raw const it_length) as i32 != LookupIterator::ACCESSOR as i32 {
+        if LookupIterator::state(&raw const it_length) != LookupIterator::ACCESSOR {
             return Tagged_Object::new_TaggedImpl_1_usize(
                 ReadOnlyRoots::new_Isolate_ptr(isolate).false_value().base.base.base,
             );

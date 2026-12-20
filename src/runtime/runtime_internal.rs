@@ -447,7 +447,7 @@ pub unsafe fn Runtime_ThrowTypeErrorIfStrict(
 
 #[inline(always)]
 pub unsafe fn __RT_impl_Runtime_ThrowTypeErrorIfStrict(args: RuntimeArguments, isolate: *mut Isolate) -> Tagged_Object {
-    if GetShouldThrow(isolate, Nothing_ShouldThrow()) as i32 == kDontThrow as i32 {
+    if GetShouldThrow(isolate, Nothing_ShouldThrow()) == kDontThrow {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base,
         );

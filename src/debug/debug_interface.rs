@@ -767,12 +767,12 @@ pub unsafe fn ChangeBreakOnException(isolate: *mut crate::include::v8_isolate::I
     Debug::ChangeBreakOnException(
         Isolate::debug(i_isolate),
         BreakCaughtException,
-        type_ as i32 == BreakOnCaughtException as i32 || type_ as i32 == BreakOnAnyException as i32,
+        type_ == BreakOnCaughtException || type_ == BreakOnAnyException,
     );
     Debug::ChangeBreakOnException(
         Isolate::debug(i_isolate),
         BreakUncaughtException,
-        type_ as i32 == BreakOnUncaughtException as i32 || type_ as i32 == BreakOnAnyException as i32,
+        type_ == BreakOnUncaughtException || type_ == BreakOnAnyException,
     );
 }
 
@@ -797,7 +797,7 @@ pub unsafe fn PrepareStep(
     // Clear all current stepping setup.
     Debug::ClearStepping(Isolate::debug(isolate));
     // Prepare step.
-    Debug::set_step_over_enters_functions(Isolate::debug(isolate), action as i32 == StepOver as i32 && enter_functions);
+    Debug::set_step_over_enters_functions(Isolate::debug(isolate), action == StepOver && enter_functions);
     Debug::PrepareStep(Isolate::debug(isolate), action as crate::src::debug::debug::StepAction);
 }
 

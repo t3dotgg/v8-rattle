@@ -126,7 +126,7 @@ impl ControlEquivalence {
         while !stack_DFSStackEntry_9771::empty(&raw const stack.base) {
             let entry: *mut ControlEquivalence_DFSStackEntry = stack_DFSStackEntry_9771::top(&raw mut stack.base);
             let node = (*entry).node;
-            if (*entry).direction as i32 == Self::kInputDirection as i32 {
+            if (*entry).direction == Self::kInputDirection {
                 if (*entry).input.op_ne(Node_InputEdges::end(&Node::input_edges(node))) {
                     let edge: Edge = (*entry).input.op_deref();
                     let input: *mut Node = edge.to();
@@ -161,7 +161,7 @@ impl ControlEquivalence {
                     continue;
                 }
             }
-            if (*entry).direction as i32 == Self::kUseDirection as i32 {
+            if (*entry).direction == Self::kUseDirection {
                 if (*entry).use_.op_ne(Node::use_edges(node).end()) {
                     let edge: Edge = (*entry).use_.op_deref();
                     let use_: *mut Node = edge.from();
@@ -264,7 +264,7 @@ impl ControlEquivalence {
             i,
             list_Bracket_ZoneAllocator_Bracket::end(blist as *mut list_Bracket_ZoneAllocator_Bracket),
         ) {
-            if (*i.op_arrow()).to == to && (*i.op_arrow()).direction as i32 != direction as i32 {
+            if (*i.op_arrow()).to == to && (*i.op_arrow()).direction != direction {
                 if FlagValues::trace_turbo_ceq.to_bool() {
                     PrintF(
                         c"  BList erased: {%d->%d}\n".as_ptr(),

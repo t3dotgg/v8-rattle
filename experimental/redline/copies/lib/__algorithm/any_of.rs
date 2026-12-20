@@ -41,7 +41,7 @@ pub unsafe fn __any_of_const_i8_ptr_ptr_54a3(
     __first: *const *const i8,
     __last: *const *const i8,
     __pred: *mut RunD8FlagProfileChecks_Lambda_call_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> bool {
     __find_if_const_i8_ptr_ptr_4c83(__first, __last, __pred, __proj) != __last
 }
@@ -61,7 +61,7 @@ pub unsafe fn __any_of_fa85(
     __first: __wrap_iter_const_i8_ptr,
     __last: __wrap_iter_const_i8_ptr,
     __pred: *mut __all_of_4965_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> bool {
     !op_eq___wrap_iter_const_i8_ptr_ref(__find_if_3720(__first, __last, __pred, __proj), __last)
 }
@@ -71,7 +71,7 @@ pub unsafe fn __any_of_c292(
     __first: __wrap_iter_const_Member_ptr,
     __last: __wrap_iter_const_Member_ptr,
     __pred: *mut OwnPrivateField_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> bool {
     !op_eq___wrap_iter_const_Member_ptr_ref(__find_if_7dc8(__first, __last, __pred, __proj), __last)
 }
@@ -81,7 +81,7 @@ pub unsafe fn __any_of_4274(
     __first: __wrap_iter_const_Member_ptr,
     __last: __wrap_iter_const_Member_ptr,
     __pred: *mut ThisStore_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> bool {
     !op_eq___wrap_iter_const_Member_ptr_ref(__find_if_07b2(__first, __last, __pred, __proj), __last)
 }
@@ -91,7 +91,7 @@ pub unsafe fn __any_of_b625(
     __first: __wrap_iter_const_ParamSpec_ptr,
     __last: __wrap_iter_const_ParamSpec_ptr,
     __pred: *mut FlagsStrategy_Read_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> bool {
     !op_eq___wrap_iter_const_ParamSpec_ptr_ref(__find_if_1dc0(__first, __last, __pred, __proj), __last)
 }
@@ -101,7 +101,7 @@ pub unsafe fn __any_of_1dce(
     __first: __wrap_iter_const_PrivateName_ptr,
     __last: __wrap_iter_const_PrivateName_ptr,
     __pred: *mut FreePrivateName_6_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> bool {
     !op_eq___wrap_iter_const_PrivateName_ptr_ref(__find_if_e859(__first, __last, __pred, __proj), __last)
 }
@@ -111,7 +111,7 @@ pub unsafe fn __any_of_ddcf(
     __first: __wrap_iter_const_PrivateName_ptr,
     __last: __wrap_iter_const_PrivateName_ptr,
     __pred: *mut FreePrivateName_4_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> bool {
     !op_eq___wrap_iter_const_PrivateName_ptr_ref(__find_if_d34f(__first, __last, __pred, __proj), __last)
 }
@@ -121,7 +121,7 @@ pub unsafe fn __any_of_4052(
     __first: __wrap_iter_const_PrivateName_ptr,
     __last: __wrap_iter_const_PrivateName_ptr,
     __pred: *mut ScopedPrivateNames_ctor_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> bool {
     !op_eq___wrap_iter_const_PrivateName_ptr_ref(__find_if_5309(__first, __last, __pred, __proj), __last)
 }
@@ -131,7 +131,7 @@ pub unsafe fn __any_of_47a3(
     __first: __wrap_iter_const_string_ptr,
     __last: __wrap_iter_const_string_ptr,
     __pred: *mut ContainsFlag_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> bool {
     !op_eq___wrap_iter_const_string_ptr_ref(__find_if_7d4d(__first, __last, __pred, __proj), __last)
 }
@@ -141,7 +141,7 @@ pub unsafe fn __any_of_54e7(
     __first: __wrap_iter_KnownKey_ptr,
     __last: __wrap_iter_KnownKey_ptr,
     __pred: *mut RecordClassKeys_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> bool {
     !op_eq___wrap_iter_KnownKey_ptr_ref(__find_if_9351(__first, __last, __pred, __proj), __last)
 }
@@ -151,7 +151,7 @@ pub unsafe fn __any_of_ba8d(
     __first: __wrap_iter_PrivateName_ptr,
     __last: __wrap_iter_PrivateName_ptr,
     __pred: *mut GenClassMember_Lambda_1120,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> bool {
     !op_eq___wrap_iter_PrivateName_ptr_ref(__find_if_8ba7(__first, __last, __pred, __proj), __last)
 }
@@ -172,8 +172,8 @@ pub unsafe fn any_of_const_i8_ptr_ptr_Lambda(
     __last: *const *const i8,
     mut __pred: RunD8FlagProfileChecks_Lambda_call_Lambda,
 ) -> bool {
-    let mut proj = rt::room!(__identity);
-    __any_of_const_i8_ptr_ptr_54a3(__first, __last, &raw mut __pred, &raw mut proj)
+    let proj = rt::room!(__identity);
+    __any_of_const_i8_ptr_ptr_54a3(__first, __last, &raw mut __pred, proj)
 }
 
 #[inline]
@@ -192,8 +192,8 @@ pub unsafe fn any_of_adce(
     __last: __wrap_iter_const_Member_ptr,
     mut __pred: OwnPrivateField_Lambda,
 ) -> bool {
-    let mut proj = rt::room!(__identity);
-    __any_of_c292(__first, __last, &raw mut __pred, &raw mut proj)
+    let proj = rt::room!(__identity);
+    __any_of_c292(__first, __last, &raw mut __pred, proj)
 }
 
 #[inline]
@@ -202,8 +202,8 @@ pub unsafe fn any_of_33c8(
     __last: __wrap_iter_const_Member_ptr,
     mut __pred: ThisStore_Lambda,
 ) -> bool {
-    let mut proj = rt::room!(__identity);
-    __any_of_4274(__first, __last, &raw mut __pred, &raw mut proj)
+    let proj = rt::room!(__identity);
+    __any_of_4274(__first, __last, &raw mut __pred, proj)
 }
 
 #[inline]
@@ -212,8 +212,8 @@ pub unsafe fn any_of_ce63(
     __last: __wrap_iter_const_string_ptr,
     mut __pred: ContainsFlag_Lambda,
 ) -> bool {
-    let mut proj = rt::room!(__identity);
-    __any_of_47a3(__first, __last, &raw mut __pred, &raw mut proj)
+    let proj = rt::room!(__identity);
+    __any_of_47a3(__first, __last, &raw mut __pred, proj)
 }
 
 #[inline]
@@ -222,8 +222,8 @@ pub unsafe fn any_of_166b(
     __last: __wrap_iter_PrivateName_ptr,
     mut __pred: GenClassMember_Lambda_1120,
 ) -> bool {
-    let mut proj = rt::room!(__identity);
-    __any_of_ba8d(__first, __last, &raw mut __pred, &raw mut proj)
+    let proj = rt::room!(__identity);
+    __any_of_ba8d(__first, __last, &raw mut __pred, proj)
 }
 
 #[inline]

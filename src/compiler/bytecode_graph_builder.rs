@@ -968,7 +968,7 @@ impl BytecodeGraphBuilder_Environment {
         node: *mut Node,
         mode: BytecodeGraphBuilder_Environment_FrameStateAttachmentMode,
     ) {
-        if mode as i32 == Self::kAttachFrameState as i32 {
+        if mode == Self::kAttachFrameState {
             BytecodeGraphBuilder::PrepareFrameState(Self::builder(this), node, OutputFrameStateCombine::PokeAt(0));
         }
         *internal_ZoneVector_Node_ptr_45226::at(Self::values(this), (*this).accumulator_base_ as usize) = node;
@@ -983,7 +983,7 @@ impl BytecodeGraphBuilder_Environment {
         mode: BytecodeGraphBuilder_Environment_FrameStateAttachmentMode,
     ) {
         let values_index = Self::RegisterToValuesIndex(this, the_register);
-        if mode as i32 == Self::kAttachFrameState as i32 {
+        if mode == Self::kAttachFrameState {
             BytecodeGraphBuilder::PrepareFrameState(
                 Self::builder(this),
                 node,
@@ -1000,7 +1000,7 @@ impl BytecodeGraphBuilder_Environment {
         mode: BytecodeGraphBuilder_Environment_FrameStateAttachmentMode,
     ) {
         let values_index = Self::RegisterToValuesIndex(this, first_reg);
-        if mode as i32 == Self::kAttachFrameState as i32 {
+        if mode == Self::kAttachFrameState {
             BytecodeGraphBuilder::PrepareFrameState(
                 Self::builder(this),
                 node,
@@ -1024,7 +1024,7 @@ impl BytecodeGraphBuilder_Environment {
         node: *mut Node,
         mode: BytecodeGraphBuilder_Environment_FrameStateAttachmentMode,
     ) {
-        if mode as i32 == Self::kAttachFrameState as i32 {
+        if mode == Self::kAttachFrameState {
             BytecodeGraphBuilder::PrepareFrameState(Self::builder(this), node, OutputFrameStateCombine::Ignore());
         }
     }
@@ -7377,13 +7377,13 @@ impl BytecodeGraphBuilder {
 
     pub unsafe fn MergeControl(this: *mut Self, mut control: *mut Node, other: *mut Node) -> *mut Node {
         let inputs: i32 = Operator::ControlInputCount(Node::op(control)).wrapping_add(1);
-        if Node::opcode(control) as i32 == IrOpcode::kLoop as i32 {
+        if Node::opcode(control) == IrOpcode::kLoop {
             // Control node for loop exists, add input.
             let feedback = *OpParameter_FeedbackSource(Node::op(control));
             let op = CommonOperatorBuilder::Loop(Self::common(this), inputs, &raw const feedback);
             Node::AppendInput(control, Self::graph_zone(this), other);
             NodeProperties::ChangeOp(control, op);
-        } else if Node::opcode(control) as i32 == IrOpcode::kMerge as i32 {
+        } else if Node::opcode(control) == IrOpcode::kMerge {
             // Control node for merge exists, add input.
             let op = CommonOperatorBuilder::Merge(Self::common(this), inputs);
             Node::AppendInput(control, Self::graph_zone(this), other);
@@ -7410,9 +7410,7 @@ impl BytecodeGraphBuilder {
         control: *mut Node,
     ) -> *mut Node {
         let inputs = Operator::ControlInputCount(Node::op(control));
-        if Node::opcode(value) as i32 == IrOpcode::kEffectPhi as i32
-            && NodeProperties::GetControlInput(value, 0) == control
-        {
+        if Node::opcode(value) == IrOpcode::kEffectPhi && NodeProperties::GetControlInput(value, 0) == control {
             // Phi already exists, add input.
             Node::InsertInput(value, Self::graph_zone(this), inputs.wrapping_sub(1), other);
             NodeProperties::ChangeOp(value, CommonOperatorBuilder::EffectPhi(Self::common(this), inputs));
@@ -7426,7 +7424,7 @@ impl BytecodeGraphBuilder {
 
     pub unsafe fn MergeValue(this: *mut Self, mut value: *mut Node, other: *mut Node, control: *mut Node) -> *mut Node {
         let inputs = Operator::ControlInputCount(Node::op(control));
-        if Node::opcode(value) as i32 == IrOpcode::kPhi as i32 && NodeProperties::GetControlInput(value, 0) == control {
+        if Node::opcode(value) == IrOpcode::kPhi && NodeProperties::GetControlInput(value, 0) == control {
             // Phi already exists, add input.
             Node::InsertInput(value, Self::graph_zone(this), inputs.wrapping_sub(1), other);
             NodeProperties::ChangeOp(

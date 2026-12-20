@@ -350,11 +350,11 @@ impl CompilationCacheTest_TestAsyncCache_Test {
         let bufferA = GetValidModuleBytes(&raw mut zone, 0);
         let bufferB = GetValidModuleBytes(&raw mut zone, 1);
         let mut pending = atomic_i32::new_i32(3);
-        let mut resolverA1 = make_shared_TestResolver_atomic_i32_ptr_0(&mut &raw mut pending);
+        let mut resolverA1 = make_shared_TestResolver_atomic_i32_ptr_0(&raw mut pending);
         let _resolverA1 = rt::guard(&raw mut resolverA1);
-        let mut resolverA2 = make_shared_TestResolver_atomic_i32_ptr_0(&mut &raw mut pending);
+        let mut resolverA2 = make_shared_TestResolver_atomic_i32_ptr_0(&raw mut pending);
         let _resolverA2 = rt::guard(&raw mut resolverA2);
-        let mut resolverB = make_shared_TestResolver_atomic_i32_ptr_0(&mut &raw mut pending);
+        let mut resolverB = make_shared_TestResolver_atomic_i32_ptr_0(&raw mut pending);
         let _resolverB = rt::guard(&raw mut resolverB);
         {
             rt::temp!(t_1, CompileTimeImports);
@@ -548,11 +548,11 @@ impl CompilationCacheTest_TestStreamingCache_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         WasmExecutionTestBase::InitIsolateOnce();
         let mut pending = atomic_i32::new_i32(3);
-        let mut resolverA1 = make_shared_TestResolver_atomic_i32_ptr_0(&mut &raw mut pending);
+        let mut resolverA1 = make_shared_TestResolver_atomic_i32_ptr_0(&raw mut pending);
         let _resolverA1 = rt::guard(&raw mut resolverA1);
-        let mut resolverA2 = make_shared_TestResolver_atomic_i32_ptr_0(&mut &raw mut pending);
+        let mut resolverA2 = make_shared_TestResolver_atomic_i32_ptr_0(&raw mut pending);
         let _resolverA2 = rt::guard(&raw mut resolverA2);
-        let mut resolverB = make_shared_TestResolver_atomic_i32_ptr_0(&mut &raw mut pending);
+        let mut resolverB = make_shared_TestResolver_atomic_i32_ptr_0(&raw mut pending);
         let _resolverB = rt::guard(&raw mut resolverB);
         let mut testerA1 = rt::room!(StreamTester);
         StreamTester::ctor(
@@ -698,7 +698,7 @@ impl CompilationCacheTest_TestStreamingAndSyncCache_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         WasmExecutionTestBase::InitIsolateOnce();
         let mut pending = atomic_i32::new_i32(1);
-        let mut resolver = make_shared_TestResolver_atomic_i32_ptr_0(&mut &raw mut pending);
+        let mut resolver = make_shared_TestResolver_atomic_i32_ptr_0(&raw mut pending);
         let _resolver = rt::guard(&raw mut resolver);
         let mut tester = rt::room!(StreamTester);
         StreamTester::ctor(

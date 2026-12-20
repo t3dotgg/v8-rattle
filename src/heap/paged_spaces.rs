@@ -306,13 +306,12 @@ impl PagedSpaceBase {
         while !List_MutablePage::Empty(&raw const (*this).base.base.memory_chunk_list_) {
             let chunk = List_MutablePage::front(&raw mut (*this).base.base.memory_chunk_list_);
             List_MutablePage::Remove(&raw mut (*this).base.base.memory_chunk_list_, chunk);
-            let mode: MemoryAllocator_FreeMode = if (*(this as *mut BaseSpace)).id_ as i32 == NEW_SPACE as i32
-                || (*(this as *mut BaseSpace)).id_ as i32 == OLD_SPACE as i32
-            {
-                memory_allocator_free_mode::kPool
-            } else {
-                memory_allocator_free_mode::kImmediately
-            };
+            let mode: MemoryAllocator_FreeMode =
+                if (*(this as *mut BaseSpace)).id_ == NEW_SPACE || (*(this as *mut BaseSpace)).id_ == OLD_SPACE {
+                    memory_allocator_free_mode::kPool
+                } else {
+                    memory_allocator_free_mode::kImmediately
+                };
             if mode == memory_allocator_free_mode::kPool && is_marking {
                 MutablePage::ClearLiveness_1(chunk);
             }
@@ -405,7 +404,7 @@ impl PagedSpaceBase {
         let new_counter = BasePage::allocated_bytes(page as *const BasePage);
         if old_counter > new_counter {
             let counter_diff: usize = old_counter.wrapping_sub(new_counter);
-            if BaseSpace::identity(this as *const BaseSpace) as i32 == NEW_SPACE as i32 {
+            if BaseSpace::identity(this as *const BaseSpace) == NEW_SPACE {
                 (*this).size_at_last_gc_ = (*this).size_at_last_gc_.wrapping_sub(counter_diff);
             }
             Self::DecreaseAllocatedBytes(this, counter_diff, page);
@@ -446,7 +445,7 @@ impl PagedSpaceBase {
         rt::check!(MutablePage::SweepingDone(page as *const MutablePage), V8_Fatal, c"page->SweepingDone()");
         List_MutablePage::Remove(&raw mut (*this).base.base.memory_chunk_list_, page as *mut MutablePage);
         Self::UnlinkFreeListCategories(this, page);
-        if BaseSpace::identity(this as *const BaseSpace) as i32 == NEW_SPACE as i32 {
+        if BaseSpace::identity(this as *const BaseSpace) == NEW_SPACE {
             NormalPage::ReleaseFreeListCategories(page);
         } else {
             Self::DecreaseAllocatedBytes(this, BasePage::allocated_bytes(page as *const BasePage), page);
@@ -474,8 +473,7 @@ impl PagedSpaceBase {
     pub unsafe fn TryExpand(this: *mut Self, local_heap: *mut LocalHeap, origin: AllocationOrigin) -> bool {
         let accounted_size =
             MemoryChunkLayout::AllocatableMemoryInMemoryChunk(BaseSpace::identity(this as *const BaseSpace));
-        if origin != allocation_origin::kGC && BaseSpace::identity(this as *const BaseSpace) as i32 != NEW_SPACE as i32
-        {
+        if origin != allocation_origin::kGC && BaseSpace::identity(this as *const BaseSpace) != NEW_SPACE {
             let mut expansion_guard = MutexGuard::new(Heap::heap_expansion_mutex((*(this as *mut BaseSpace)).heap_));
             let _expansion_guard = rt::guard(&raw mut expansion_guard);
             if !Heap::IsOldGenerationExpansionAllowed(
@@ -486,9 +484,9 @@ impl PagedSpaceBase {
                 return false;
             }
         }
-        let allocation_mode: MemoryAllocator_AllocationMode = if BaseSpace::identity(this as *const BaseSpace) as i32
-            == NEW_SPACE as i32
-            || BaseSpace::identity(this as *const BaseSpace) as i32 == OLD_SPACE as i32
+        let allocation_mode: MemoryAllocator_AllocationMode = if BaseSpace::identity(this as *const BaseSpace)
+            == NEW_SPACE
+            || BaseSpace::identity(this as *const BaseSpace) == OLD_SPACE
         {
             memory_allocator_allocation_mode::kTryDelayedAndPooled
         } else {
@@ -507,8 +505,7 @@ impl PagedSpaceBase {
         PagedSpaceBase_ConcurrentAllocationMutex::ctor(&raw mut guard, this);
         let _guard = rt::guard(&raw mut guard);
         ((**(this as *const *const PagedSpaceBase_vtable)).AddPage)(this, page);
-        if origin != allocation_origin::kGC && BaseSpace::identity(this as *const BaseSpace) as i32 != NEW_SPACE as i32
-        {
+        if origin != allocation_origin::kGC && BaseSpace::identity(this as *const BaseSpace) != NEW_SPACE {
             Heap::NotifyOldGenerationExpansion(
                 BaseSpace::heap(this as *const BaseSpace),
                 local_heap,
@@ -545,7 +542,7 @@ impl PagedSpaceBase {
     pub unsafe fn RemovePageFromSpaceImpl(this: *mut Self, page: *mut NormalPage) {
         List_MutablePage::Remove(&raw mut (*this).base.base.memory_chunk_list_, page as *mut MutablePage);
         FreeList::EvictFreeListItems((*this).base.base.free_list_.op_arrow(), page);
-        if BaseSpace::identity(this as *const BaseSpace) as i32 == CODE_SPACE as i32 {
+        if BaseSpace::identity(this as *const BaseSpace) == CODE_SPACE {
             Isolate::RemoveCodeMemoryChunk(
                 Heap::isolate(BaseSpace::heap(this as *const BaseSpace)),
                 page as *mut MutablePage,
@@ -766,7 +763,7 @@ impl OldSpace {
             BasePage::DecreaseAllocatedBytes(page as *mut BasePage, BasePage::area_size(page as *const BasePage));
         }
         PagedSpaceBase::AddPageImpl(this as *mut PagedSpaceBase, page);
-        if free_mode as i32 == kLinkCategory as i32 {
+        if free_mode == kLinkCategory {
             PagedSpaceBase::RelinkFreeListCategories(this as *mut PagedSpaceBase, page);
         }
     }
@@ -1106,7 +1103,7 @@ impl PagedSpaceBase_ConcurrentAllocationMutex {
 impl PagedSpaceBase {
     #[inline]
     pub unsafe fn SupportsConcurrentAllocation(this: *const Self) -> bool {
-        !Self::is_compaction_space(this) && BaseSpace::identity(this as *const BaseSpace) as i32 != NEW_SPACE as i32
+        !Self::is_compaction_space(this) && BaseSpace::identity(this as *const BaseSpace) != NEW_SPACE
     }
 }
 

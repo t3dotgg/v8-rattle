@@ -3684,7 +3684,7 @@ impl OneOfImpl_2538_FromValue_Lambda_96 {
     #[inline]
     pub unsafe fn call_integral_constant_usize_0(this: *const Self, I: integral_constant_usize_0) -> bool {
         let mut corpus_value =
-            ElementOfImpl_i32::FromValue(get_0_0147(&raw const (*(*this).this_).domains_), (*this).v);
+            ElementOfImpl_i32::FromValue(get_0_0147(&raw const (*(*this).this_).domains_), *(*this).v);
         if !corpus_value.base.base.base.base.base.has_value() {
             return false;
         }
@@ -3972,7 +3972,7 @@ impl OneOfImpl_bebd_FromValue_Lambda_96 {
     #[inline]
     pub unsafe fn call_integral_constant_usize_0(this: *const Self, I: integral_constant_usize_0) -> bool {
         let mut corpus_value =
-            ElementOfImpl_u32::FromValue(get_0_6dc3(&raw const (*(*this).this_).domains_), (*this).v);
+            ElementOfImpl_u32::FromValue(get_0_6dc3(&raw const (*(*this).this_).domains_), *(*this).v);
         if !corpus_value.base.base.base.base.base.has_value() {
             return false;
         }
@@ -4134,7 +4134,7 @@ impl OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8_FromValue_Lambda_96 {
     #[inline]
     pub unsafe fn call_integral_constant_usize_1(this: *const Self, I: integral_constant_usize_1) -> bool {
         let mut corpus_value =
-            ElementOfImpl_i8::FromValue(get_1_InRangeImpl_i8_e73b(&raw const (*(*this).this_).domains_), (*this).v);
+            ElementOfImpl_i8::FromValue(get_1_InRangeImpl_i8_e73b(&raw const (*(*this).this_).domains_), *(*this).v);
         if !corpus_value.base.base.base.base.base.has_value() {
             return false;
         }

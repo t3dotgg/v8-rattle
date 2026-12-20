@@ -226,7 +226,7 @@ impl ProgramOptions {
                 } else if strncmp(*argv.offset(i as isize), c"--".as_ptr(), 2) != 0 {
                     {
                         rt::temp!(t_1, path);
-                        path::ctor_i8_ptr_void(t_1.p(), argv.offset(i as isize), path::auto_format);
+                        path::ctor_i8_ptr_void(t_1.p(), *argv.offset(i as isize), path::auto_format);
                         vector_path::__Cr_push_back_path_ref_0d3a2(&raw mut (*ret).input_filenames_, t_1.live());
                     }
                 } else {

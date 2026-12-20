@@ -580,9 +580,9 @@ impl raw_hash_set_e039 {
     pub unsafe fn construct_16b5(
         this: *mut Self,
         slot: *mut *mut pair_61bd,
-        args: *const piecewise_construct_t,
-        args_3: *mut tuple_pair_usize_Symbol_ptr_ref,
-        args_4: *mut tuple,
+        args: piecewise_construct_t,
+        args_3: tuple_pair_usize_Symbol_ptr_ref,
+        args_4: tuple,
     ) {
         let mut alloc_ = allocator_e390::new_i8(*Self::char_alloc_ref(this));
         common_policy_traits_e998::construct_436f(&raw mut alloc_, slot, args, args_3, args_4);
@@ -1072,9 +1072,9 @@ impl raw_hash_set_e039 {
     pub unsafe fn emplace_at_a228(
         this: *mut Self,
         slot: *mut *mut pair_61bd,
-        args: *const piecewise_construct_t,
-        args_3: *mut tuple_pair_usize_Symbol_ptr_ref,
-        args_4: *mut tuple,
+        args: piecewise_construct_t,
+        args_3: tuple_pair_usize_Symbol_ptr_ref,
+        args_4: tuple,
     ) {
         Self::construct_16b5(this, slot, args, args_3, args_4);
     }

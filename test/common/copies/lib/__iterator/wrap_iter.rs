@@ -19,13 +19,8 @@ use crate::src::copies::lib::__iterator::wrap_iter::{
     __wrap_iter_V8URLBreakpoint_ptr, __wrap_iter_const_f64_ptr, __wrap_iter_i32_ptr, __wrap_iter_isize_ptr,
     __wrap_iter_pair_i32_i32_ptr, __wrap_iter_pair_u32_u32_ptr,
 };
-use crate::src::copies::lib::__memory::pointer_traits::{__to_address_pair_i32_i32, __to_address_pair_u32_u32};
 use crate::src::copies::lib::__utility::pair::pair_u32_u32;
 use crate::src::wasm::wasm_module::TypeDefinition;
-use crate::test_::common::copies::lib::__memory::pointer_traits::{
-    __to_address_Entry, __to_address_Global_Context, __to_address_TestInfo_ptr, __to_address_TestProperty,
-    __to_address_const_pair_usize_usize, __to_address_const_shared_ptr_ExpectationBase,
-};
 use crate::test_::common::copies::lib::__memory::shared_ptr::shared_ptr_ExpectationBase;
 use crate::test_::common::copies::lib::__memory::unique_ptr::unique_ptr_SetupGlobalTask;
 use crate::test_::common::copies::lib::__utility::pair::pair_WasmValue_WasmValue;
@@ -326,44 +321,42 @@ impl __wrap_iter_Global_Context_ptr {
 
 impl __wrap_iter_const_pair_usize_usize_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *const pair_usize_usize { __to_address_const_pair_usize_usize(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *const pair_usize_usize { self.__i_ }
 }
 
 impl __wrap_iter_7f91 {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *const shared_ptr_ExpectationBase {
-        __to_address_const_shared_ptr_ExpectationBase(self.__i_)
-    }
+    pub unsafe fn op_arrow(self) -> *const shared_ptr_ExpectationBase { self.__i_ }
 }
 
 impl __wrap_iter_pair_i32_i32_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut pair_i32_i32 { __to_address_pair_i32_i32(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut pair_i32_i32 { self.__i_ }
 }
 
 impl __wrap_iter_pair_u32_u32_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut pair_u32_u32 { __to_address_pair_u32_u32(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut pair_u32_u32 { self.__i_ }
 }
 
 impl __wrap_iter_TestInfo_ptr_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut *mut TestInfo { __to_address_TestInfo_ptr(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut *mut TestInfo { self.__i_ }
 }
 
 impl __wrap_iter_TestProperty_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut TestProperty { __to_address_TestProperty(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut TestProperty { self.__i_ }
 }
 
 impl __wrap_iter_Global_Context_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut Global_Context { __to_address_Global_Context(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut Global_Context { self.__i_ }
 }
 
 impl __wrap_iter_Entry_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut InstructionStatistics_Entry { __to_address_Entry(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut InstructionStatistics_Entry { self.__i_ }
 }
 
 impl __wrap_iter_const_f64_ptr {

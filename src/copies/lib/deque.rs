@@ -111,12 +111,6 @@ use crate::src::copies::lib::__memory::allocator_traits::{
     allocator_traits_c927, allocator_traits_ca48, allocator_traits_cd8a, allocator_traits_dbb2, allocator_traits_dd0b,
     allocator_traits_faa3,
 };
-use crate::src::copies::lib::__memory::pointer_traits::{
-    __to_address_5c79, __to_address_CachedScript, __to_address___state_i8,
-    __to_address_pair_Nestability_unique_ptr_Task, __to_address_pair_Tagged_String__i32,
-    __to_address_unique_ptr_DelayedEventBase, __to_address_unique_ptr_IdleTask, __to_address_unique_ptr_Task,
-    __to_address_unique_ptr_V8ConsoleMessage, __to_address_vector_DeserializationUnit,
-};
 use crate::src::copies::lib::__memory::unique_ptr::{
     __Cr_unique_ptr_017f_4017f, __Cr_unique_ptr_9154_b9154, __Cr_unique_ptr_Task_abff1, unique_ptr_0048,
     unique_ptr_0868, unique_ptr_08d0, unique_ptr_0944, unique_ptr_0fe6, unique_ptr_289b, unique_ptr_31d7,
@@ -13116,7 +13110,7 @@ impl deque_pair_Tagged_String__i32 {
                 let mut tx = deque_pair_Tagged_String__i32__ConstructTransaction::new(this, br);
                 let ___tx = rt::guard(&raw mut tx);
                 while tx.__pos_ != tx.__end_ {
-                    allocator_traits_3d40::construct_54a8(*a, __to_address_pair_Tagged_String__i32(tx.__pos_), *__f);
+                    allocator_traits_3d40::construct_54a8(*a, tx.__pos_, *__f);
                     tx.__pos_ = tx.__pos_.add(1);
                     __f = __f.add(1);
                 }
@@ -17336,10 +17330,8 @@ impl deque_pair_Nestability_unique_ptr_Task {
         let a: *mut allocator_pair_Nestability_unique_ptr_Task = Self::__alloc(this);
         allocator_traits_ca48::destroy_3a2d(
             *a,
-            __to_address_pair_Nestability_unique_ptr_Task(
-                (*__split_buffer_pointer_layout_7054::begin(&raw mut (*this).__map_.base).add((*this).__start_ / 32))
-                    .add((*this).__start_ % 32),
-            ),
+            (*__split_buffer_pointer_layout_7054::begin(&raw mut (*this).__map_.base).add((*this).__start_ / 32))
+                .add((*this).__start_ % 32),
         );
         let p_1 = Self::__size(this);
         *p_1 = (*p_1).wrapping_sub(1);
@@ -17381,10 +17373,8 @@ impl deque_unique_ptr_IdleTask {
         let a: *mut allocator_unique_ptr_IdleTask = Self::__alloc(this);
         allocator_traits_allocator_unique_ptr_IdleTask::destroy_unique_ptr_IdleTask_0(
             *a,
-            __to_address_unique_ptr_IdleTask(
-                (*__split_buffer_pointer_layout_9a46::begin(&raw mut (*this).__map_.base).add((*this).__start_ / 64))
-                    .add((*this).__start_ % 64),
-            ),
+            (*__split_buffer_pointer_layout_9a46::begin(&raw mut (*this).__map_.base).add((*this).__start_ / 64))
+                .add((*this).__start_ % 64),
         );
         let p_1 = Self::__size(this);
         *p_1 = (*p_1).wrapping_sub(1);
@@ -17407,10 +17397,8 @@ impl deque_unique_ptr_Task {
         let a: *mut allocator_unique_ptr_Task = Self::__alloc(this);
         allocator_traits_allocator_unique_ptr_Task::destroy_unique_ptr_Task_0(
             *a,
-            __to_address_unique_ptr_Task(
-                (*__split_buffer_pointer_layout_650e::begin(&raw mut (*this).__map_.base).add((*this).__start_ / 64))
-                    .add((*this).__start_ % 64),
-            ),
+            (*__split_buffer_pointer_layout_650e::begin(&raw mut (*this).__map_.base).add((*this).__start_ / 64))
+                .add((*this).__start_ % 64),
         );
         let p_1 = Self::__size(this);
         *p_1 = (*p_1).wrapping_sub(1);
@@ -17433,10 +17421,8 @@ impl deque_0f0e {
         let a: *mut allocator_8103 = Self::__alloc(this);
         allocator_traits_c11d::destroy_366a(
             *a,
-            __to_address_5c79(
-                (*__split_buffer_pointer_layout_2eb2::begin(&raw mut (*this).__map_.base).add((*this).__start_ / 64))
-                    .add((*this).__start_ % 64),
-            ),
+            (*__split_buffer_pointer_layout_2eb2::begin(&raw mut (*this).__map_.base).add((*this).__start_ / 64))
+                .add((*this).__start_ % 64),
         );
         let p_1 = Self::__size(this);
         *p_1 = (*p_1).wrapping_sub(1);
@@ -17459,10 +17445,8 @@ impl deque_unique_ptr_DelayedEventBase {
         let a: *mut allocator_unique_ptr_DelayedEventBase = Self::__alloc(this);
         allocator_traits_2b48::destroy_unique_ptr_DelayedEventBase_0(
             *a,
-            __to_address_unique_ptr_DelayedEventBase(
-                (*__split_buffer_pointer_layout_c799::begin(&raw mut (*this).__map_.base).add((*this).__start_ / 64))
-                    .add((*this).__start_ % 64),
-            ),
+            (*__split_buffer_pointer_layout_c799::begin(&raw mut (*this).__map_.base).add((*this).__start_ / 64))
+                .add((*this).__start_ % 64),
         );
         let p_1 = Self::__size(this);
         *p_1 = (*p_1).wrapping_sub(1);
@@ -17485,10 +17469,8 @@ impl deque_unique_ptr_V8ConsoleMessage {
         let a: *mut allocator_unique_ptr_V8ConsoleMessage = Self::__alloc(this);
         allocator_traits_319e::destroy_unique_ptr_V8ConsoleMessage_0(
             *a,
-            __to_address_unique_ptr_V8ConsoleMessage(
-                (*__split_buffer_pointer_layout_30a0::begin(&raw mut (*this).__map_.base).add((*this).__start_ / 64))
-                    .add((*this).__start_ % 64),
-            ),
+            (*__split_buffer_pointer_layout_30a0::begin(&raw mut (*this).__map_.base).add((*this).__start_ / 64))
+                .add((*this).__start_ % 64),
         );
         let p_1 = Self::__size(this);
         *p_1 = (*p_1).wrapping_sub(1);
@@ -17511,10 +17493,8 @@ impl deque_vector_DeserializationUnit {
         let a: *mut allocator_vector_DeserializationUnit = Self::__alloc(this);
         allocator_traits_a53d::destroy_vector_DeserializationUnit_0(
             *a,
-            __to_address_vector_DeserializationUnit(
-                (*__split_buffer_pointer_layout_7c18::begin(&raw mut (*this).__map_.base).add((*this).__start_ / 21))
-                    .add((*this).__start_ % 21),
-            ),
+            (*__split_buffer_pointer_layout_7c18::begin(&raw mut (*this).__map_.base).add((*this).__start_ / 21))
+                .add((*this).__start_ % 21),
         );
         let p_1 = Self::__size(this);
         *p_1 = (*p_1).wrapping_sub(1);
@@ -17632,10 +17612,8 @@ impl deque_CachedScript {
         let a: *mut allocator_CachedScript = Self::__alloc(this);
         allocator_traits_allocator_CachedScript::destroy_CachedScript_0(
             *a,
-            __to_address_CachedScript(
-                (*__split_buffer_pointer_layout_a1e6::begin(&raw mut (*this).__map_.base).add((*this).__start_ / 5))
-                    .add((*this).__start_ % 5),
-            ),
+            (*__split_buffer_pointer_layout_a1e6::begin(&raw mut (*this).__map_.base).add((*this).__start_ / 5))
+                .add((*this).__start_ % 5),
         );
         let p_1 = Self::__size(this);
         *p_1 = (*p_1).wrapping_sub(1);
@@ -17716,9 +17694,7 @@ impl deque___state_i8 {
         let p: usize = Self::size(this).wrapping_add((*this).__start_).wrapping_sub(1);
         allocator_traits_allocator___state_i8::destroy___state_i8_0(
             *a,
-            __to_address___state_i8(
-                (*__split_buffer_pointer_layout_87d5::begin(&raw mut (*this).__map_.base).add(p / 5)).add(p % 5),
-            ),
+            (*__split_buffer_pointer_layout_87d5::begin(&raw mut (*this).__map_.base).add(p / 5)).add(p % 5),
         );
         let p_1 = Self::__size(this);
         *p_1 = (*p_1).wrapping_sub(1);

@@ -839,7 +839,7 @@ impl ProxiesCodeStubAssembler {
                     TypedCodeAssemblerVariable_Object::value(&raw const var_raw_value),
                     rt::EMPTY.as_ptr(),
                 ));
-            if access_kind as i32 == JSProxy::kGet as i32 {
+            if access_kind == JSProxy::kGet {
                 let mut continue_check = rt::room!(CodeAssemblerLabel);
                 CodeAssemblerLabel::ctor(
                     &raw mut continue_check,
@@ -939,7 +939,7 @@ impl ProxiesCodeStubAssembler {
             }
             CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut check_passed);
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut throw_non_configurable_data);
-            if access_kind as i32 == JSProxy::kGet as i32 {
+            if access_kind == JSProxy::kGet {
                 CodeStubAssembler::ThrowTypeError_optional_TNode_Object(
                     this as *mut CodeStubAssembler,
                     context,
@@ -961,7 +961,7 @@ impl ProxiesCodeStubAssembler {
                 );
             }
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut throw_non_configurable_accessor);
-            if access_kind as i32 == JSProxy::kGet as i32 {
+            if access_kind == JSProxy::kGet {
                 CodeStubAssembler::ThrowTypeError_optional_TNode_Object(
                     this as *mut CodeStubAssembler,
                     context,

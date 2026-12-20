@@ -501,7 +501,7 @@ impl V8Debugger {
     pub unsafe fn getPauseOnExceptionsState(this: *mut Self) -> ExceptionBreakState { (*this).m_pauseOnExceptionsState }
 
     pub unsafe fn setPauseOnExceptionsState(this: *mut Self, pauseOnExceptionsState: ExceptionBreakState) {
-        if (*this).m_pauseOnExceptionsState as i32 == pauseOnExceptionsState as i32 {
+        if (*this).m_pauseOnExceptionsState == pauseOnExceptionsState {
             return;
         }
         ChangeBreakOnException((*this).m_isolate, pauseOnExceptionsState);
@@ -651,7 +651,7 @@ impl V8Debugger {
         if !Self::enabled(this) {
             return;
         }
-        if (*this).m_pauseOnExceptionsState as i32 == NoBreakOnException as i32 {
+        if (*this).m_pauseOnExceptionsState == NoBreakOnException {
             return;
         }
         if Isolate::IsExecutionTerminating((*this).m_isolate) {
@@ -1755,8 +1755,7 @@ impl V8Debugger {
         {
             'next: {
                 let this_2 = iterator.op_arrow();
-                if ((**(this_2 as *const *const ScopeIterator_vtable)).GetType)(this_2) as i32
-                    != ScopeIterator::ScopeTypeLocal as i32
+                if ((**(this_2 as *const *const ScopeIterator_vtable)).GetType)(this_2) != ScopeIterator::ScopeTypeLocal
                     && {
                         let this_3 = iterator.op_arrow();
                         ((**(this_3 as *const *const ScopeIterator_vtable)).GetVariableInfo)(this_3)
@@ -1915,8 +1914,7 @@ impl V8Debugger_getTargetScopes_Lambda {
         if !(*(*this).generator_function).base.base.IsEmpty() && {
             let this_1 = (*(*this).iterator).op_arrow();
             ((**(this_1 as *const *const ScopeIterator_vtable)).GetType)(this_1)
-        } as i32
-            == ScopeIterator::ScopeTypeLocal as i32
+        } == ScopeIterator::ScopeTypeLocal
         {
             unique_ptr_ScopeIterator::op_assign(
                 (*this).iterator,
@@ -2797,10 +2795,10 @@ impl V8Debugger {
     }
 
     pub unsafe fn symbolize(this: *mut Self, v8Frame: Local_StackFrame) -> shared_ptr_StackFrame {
-        let mut scriptId = StackFrame::GetScriptId(Local_StackFrame::op_arrow(&raw const v8Frame));
+        let scriptId = StackFrame::GetScriptId(Local_StackFrame::op_arrow(&raw const v8Frame));
         let mut location = StackFrame::GetLocation(Local_StackFrame::op_arrow(&raw const v8Frame));
-        let mut lineNumber = crate::include::v8_script::Location::GetLineNumber(&raw mut location);
-        let mut columnNumber = crate::include::v8_script::Location::GetColumnNumber(&raw mut location);
+        let lineNumber = crate::include::v8_script::Location::GetLineNumber(&raw mut location);
+        let columnNumber = crate::include::v8_script::Location::GetColumnNumber(&raw mut location);
         let mut key = V8Debugger_CachedStackFrameKey { scriptId, lineNumber, columnNumber };
         let mut functionName = rt::room!(String16);
         toProtocolString(
@@ -2834,20 +2832,21 @@ impl V8Debugger {
             StackFrame::GetScriptNameOrSourceURL(Local_StackFrame::op_arrow(&raw const v8Frame)),
         );
         let _sourceURL = rt::guard(&raw mut sourceURL);
-        let mut hasSourceURLComment = Local_String_::op_ne_String_(
+        let hasSourceURLComment = Local_String_::op_ne_String_(
             &StackFrame::GetScriptName(Local_StackFrame::op_arrow(&raw const v8Frame)),
             &StackFrame::GetScriptNameOrSourceURL(Local_StackFrame::op_arrow(&raw const v8Frame)),
         );
+        let a_7 = StackFrame::IsScriptOpaque(Local_StackFrame::op_arrow(&raw const v8Frame));
         shared_ptr_StackFrame::op_assign(
             &raw mut stackFrame,
             &mut rt::scoped(make_shared_StackFrame_3693(
                 &raw mut functionName,
-                &raw mut scriptId,
+                scriptId,
                 &raw mut sourceURL,
-                &raw mut lineNumber,
-                &raw mut columnNumber,
-                &raw mut hasSourceURLComment,
-                &mut StackFrame::IsScriptOpaque(Local_StackFrame::op_arrow(&raw const v8Frame)),
+                lineNumber,
+                columnNumber,
+                hasSourceURLComment,
+                a_7,
             ))
             .0,
         );

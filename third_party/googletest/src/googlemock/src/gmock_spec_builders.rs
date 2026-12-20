@@ -354,7 +354,7 @@ impl ExpectationBase {
 
     // Implements the .Times() clause.
     pub unsafe fn UntypedTimes(this: *mut Self, a_cardinality: *const Cardinality) {
-        if (*this).last_clause_ as i32 == Self::kTimes as i32 {
+        if (*this).last_clause_ == Self::kTimes {
             {
                 rt::temp!(t_1, string);
                 string::ctor_0(
@@ -518,10 +518,10 @@ impl UntypedFunctionMockerBase {
         let mut it = __wrap_iter_7f91::new_shared_ptr_ExpectationBase_ptr_0(vector_shared_ptr_ExpectationBase::begin(
             &raw mut (*this).untyped_expectations_,
         ));
-        while !{
-            let a_2 = vector_shared_ptr_ExpectationBase::end(&raw mut (*this).untyped_expectations_);
-            op_eq_shared_ptr_ExpectationBase_ptr(it, a_2)
-        } {
+        while !op_eq_shared_ptr_ExpectationBase_ptr(
+            it,
+            vector_shared_ptr_ExpectationBase::end(&raw mut (*this).untyped_expectations_),
+        ) {
             if (*it.op_arrow()).get() == exp {
                 Expectation::ctor_shared_ptr_ExpectationBase_ref(ret, it.op_deref());
                 return;
@@ -529,10 +529,10 @@ impl UntypedFunctionMockerBase {
             __wrap_iter_7f91::op_inc(&raw mut it);
         }
         {
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, string);
             Assert(false, c"../../third_party/googletest/src/googlemock/src/gmock-spec-builders.cc".as_ptr(), 380, {
-                string::ctor_0(t_3.p(), c"Cannot find expectation.".as_ptr(), rt::zeroed!(allocator_i8));
-                t_3.live()
+                string::ctor_0(t_1.p(), c"Cannot find expectation.".as_ptr(), rt::zeroed!(allocator_i8));
+                t_1.live()
             });
         }
         Expectation::ctor(ret);
@@ -547,10 +547,10 @@ impl UntypedFunctionMockerBase {
         let mut it = __wrap_iter_7f91::new_shared_ptr_ExpectationBase_ptr_0(vector_shared_ptr_ExpectationBase::begin(
             &raw mut (*this).untyped_expectations_,
         ));
-        while !{
-            let a_2 = vector_shared_ptr_ExpectationBase::end(&raw mut (*this).untyped_expectations_);
-            op_eq_shared_ptr_ExpectationBase_ptr(it, a_2)
-        } {
+        while !op_eq_shared_ptr_ExpectationBase_ptr(
+            it,
+            vector_shared_ptr_ExpectationBase::end(&raw mut (*this).untyped_expectations_),
+        ) {
             let untyped_expectation: *mut ExpectationBase = (*it.op_arrow()).get();
             if ExpectationBase::IsOverSaturated(untyped_expectation) {
                 // There was an upper-bound violation.  Since the error was
@@ -592,14 +592,14 @@ impl UntypedFunctionMockerBase {
                 );
                 ExpectationBase::DescribeCallCountTo(untyped_expectation, (ss as *mut u8).add(16) as *mut ostream);
                 {
-                    rt::temp!(t_3, string);
+                    rt::temp!(t_1, string);
                     Expect(
                         false,
                         ExpectationBase::file(untyped_expectation),
                         ExpectationBase::line(untyped_expectation),
                         {
-                            stringstream::str__const(t_3.p(), ss);
-                            t_3.live()
+                            stringstream::str__const(t_1.p(), ss);
+                            t_1.live()
                         },
                     );
                 }
@@ -910,15 +910,15 @@ impl Mock {
     }
 
     pub unsafe fn IsNaggy(mock_obj: *mut rt::c_void) -> bool {
-        Self::GetReactionOnUninterestingCalls(mock_obj) as i32 == kWarn as i32
+        Self::GetReactionOnUninterestingCalls(mock_obj) == kWarn
     }
 
     pub unsafe fn IsNice(mock_obj: *mut rt::c_void) -> bool {
-        Self::GetReactionOnUninterestingCalls(mock_obj) as i32 == kAllow as i32
+        Self::GetReactionOnUninterestingCalls(mock_obj) == kAllow
     }
 
     pub unsafe fn IsStrict(mock_obj: *mut rt::c_void) -> bool {
-        Self::GetReactionOnUninterestingCalls(mock_obj) as i32 == kFail as i32
+        Self::GetReactionOnUninterestingCalls(mock_obj) == kFail
     }
 
     // Registers a mock object and a mock method it owns.

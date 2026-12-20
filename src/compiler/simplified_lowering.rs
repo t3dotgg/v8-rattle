@@ -336,7 +336,7 @@ impl JSONGraphWriterWithVerifierTypes {
 pub unsafe fn IsLoadFloat16ArrayElement(node: *mut Node) -> bool {
     let opcode = Operator::opcode(Node::op(node));
     (opcode as i32 == IrOpcode::kLoadTypedElement as i32 || opcode as i32 == IrOpcode::kLoadDataViewElement as i32)
-        && ExternalArrayTypeOf(Node::op(node)) as i32 == kExternalFloat16Array as i32
+        && ExternalArrayTypeOf(Node::op(node)) == kExternalFloat16Array
 }
 
 #[repr(C)]
@@ -582,12 +582,12 @@ impl RepresentationSelector {
             return false;
         }
         if (IrOpcode::IsMachineOpcode(Node::opcode(node)) || IrOpcode::IsMachineConstantOpcode(Node::opcode(node)))
-            && Node::opcode(node) as i32 != IrOpcode::kLoadFramePointer as i32
+            && Node::opcode(node) != IrOpcode::kLoadFramePointer
         {}
         // For any non-phi node just wait until we get all inputs typed. We only
         // allow untyped inputs for phi nodes because phis are the only places
         // where cycles need to be broken.
-        if Node::opcode(node) as i32 != IrOpcode::kPhi as i32 {
+        if Node::opcode(node) != IrOpcode::kPhi {
             for i in 0..Operator::ValueInputCount(Node::op(node)) {
                 if RepresentationSelector_NodeInfo::feedback_type(Self::GetInfo(this, Node::InputAt(node, i)))
                     .IsInvalid()
@@ -1525,31 +1525,31 @@ impl RepresentationSelector {
     pub unsafe fn EnqueueInput_1(this: *mut Self, use_node: *mut Node, index: i32, use_info: UseInfo) {}
 
     #[inline]
-    pub unsafe fn propagate_2() -> bool { 2 == PROPAGATE as i32 }
+    pub unsafe fn propagate_2() -> bool { 2 == PROPAGATE }
 
     #[inline]
-    pub unsafe fn propagate_0() -> bool { 0 == PROPAGATE as i32 }
+    pub unsafe fn propagate_0() -> bool { 0 == PROPAGATE }
 
     #[inline]
-    pub unsafe fn propagate_1() -> bool { 1 == PROPAGATE as i32 }
+    pub unsafe fn propagate_1() -> bool { 1 == PROPAGATE }
 
     #[inline]
-    pub unsafe fn retype_2() -> bool { 2 == RETYPE as i32 }
+    pub unsafe fn retype_2() -> bool { 2 == RETYPE }
 
     #[inline]
-    pub unsafe fn retype_0() -> bool { 0 == RETYPE as i32 }
+    pub unsafe fn retype_0() -> bool { 0 == RETYPE }
 
     #[inline]
-    pub unsafe fn retype_1() -> bool { 1 == RETYPE as i32 }
+    pub unsafe fn retype_1() -> bool { 1 == RETYPE }
 
     #[inline]
-    pub unsafe fn lower_2() -> bool { 2 == LOWER as i32 }
+    pub unsafe fn lower_2() -> bool { 2 == LOWER }
 
     #[inline]
-    pub unsafe fn lower_0() -> bool { 0 == LOWER as i32 }
+    pub unsafe fn lower_0() -> bool { 0 == LOWER }
 
     #[inline]
-    pub unsafe fn lower_1() -> bool { 1 == LOWER as i32 }
+    pub unsafe fn lower_1() -> bool { 1 == LOWER }
 
     #[inline]
     pub unsafe fn GetUpperBound(this: *mut Self, node: *mut Node) -> Type { NodeProperties::GetType(node) }
@@ -2794,7 +2794,7 @@ impl RepresentationSelector {
         let end_1: Node_Uses_const_iterator = range_1.end();
         while begin_1.op_ne(end_1) {
             let use_: *mut Node = begin_1.op_deref();
-            if Node::opcode(use_) as i32 == IrOpcode::kFrameState as i32 {
+            if Node::opcode(use_) == IrOpcode::kFrameState {
                 let frame_state = FrameState::new(use_);
                 match FrameStateInfo::type_(frame_state.frame_state_info()) {
                     frame_state_type::kUnoptimizedFunction
@@ -2872,7 +2872,7 @@ impl RepresentationSelector {
         let end_1: Node_Uses_const_iterator = range_1.end();
         while begin_1.op_ne(end_1) {
             let use_: *mut Node = begin_1.op_deref();
-            if Node::opcode(use_) as i32 == IrOpcode::kFrameState as i32 {
+            if Node::opcode(use_) == IrOpcode::kFrameState {
                 let frame_state = FrameState::new(use_);
                 match FrameStateInfo::type_(frame_state.frame_state_info()) {
                     frame_state_type::kUnoptimizedFunction
@@ -2955,7 +2955,7 @@ impl RepresentationSelector {
         let end_1: Node_Uses_const_iterator = range_1.end();
         while begin_1.op_ne(end_1) {
             let use_: *mut Node = begin_1.op_deref();
-            if Node::opcode(use_) as i32 == IrOpcode::kFrameState as i32 {
+            if Node::opcode(use_) == IrOpcode::kFrameState {
                 let frame_state = FrameState::new(use_);
                 match FrameStateInfo::type_(frame_state.frame_state_info()) {
                     frame_state_type::kUnoptimizedFunction
@@ -3707,7 +3707,7 @@ impl RepresentationSelector {
         // have to do any check if at most one side can be minus zero. For
         // subtraction we need to handle the case of -0 - 0 properly, since
         // that can produce -0.
-        let left_constraint_type: Type = if Node::opcode(node) as i32 == IrOpcode::kSpeculativeSmallIntegerAdd as i32 {
+        let left_constraint_type: Type = if Node::opcode(node) == IrOpcode::kSpeculativeSmallIntegerAdd {
             Type::Signed32OrMinusZero()
         } else {
             Type::Signed32()
@@ -3723,7 +3723,7 @@ impl RepresentationSelector {
             // right-hand side is not minus zero, we do not have to distinguish
             // between 0 and -0.
             let mut left_identify_zeros: IdentifyZeros = truncation.identify_zeros();
-            if Node::opcode(node) as i32 == IrOpcode::kSpeculativeSmallIntegerAdd as i32
+            if Node::opcode(node) == IrOpcode::kSpeculativeSmallIntegerAdd
                 && !Type::Maybe(&raw const right_feedback_type, Type::MinusZero())
             {
                 left_identify_zeros = kIdentifyZeros;
@@ -3806,7 +3806,7 @@ impl RepresentationSelector {
         // have to do any check if at most one side can be minus zero. For
         // subtraction we need to handle the case of -0 - 0 properly, since
         // that can produce -0.
-        let left_constraint_type: Type = if Node::opcode(node) as i32 == IrOpcode::kSpeculativeSmallIntegerAdd as i32 {
+        let left_constraint_type: Type = if Node::opcode(node) == IrOpcode::kSpeculativeSmallIntegerAdd {
             Type::Signed32OrMinusZero()
         } else {
             Type::Signed32()
@@ -3822,7 +3822,7 @@ impl RepresentationSelector {
             // right-hand side is not minus zero, we do not have to distinguish
             // between 0 and -0.
             let mut left_identify_zeros: IdentifyZeros = truncation.identify_zeros();
-            if Node::opcode(node) as i32 == IrOpcode::kSpeculativeSmallIntegerAdd as i32
+            if Node::opcode(node) == IrOpcode::kSpeculativeSmallIntegerAdd
                 && !Type::Maybe(&raw const right_feedback_type, Type::MinusZero())
             {
                 left_identify_zeros = kIdentifyZeros;
@@ -3905,7 +3905,7 @@ impl RepresentationSelector {
         // have to do any check if at most one side can be minus zero. For
         // subtraction we need to handle the case of -0 - 0 properly, since
         // that can produce -0.
-        let left_constraint_type: Type = if Node::opcode(node) as i32 == IrOpcode::kSpeculativeSmallIntegerAdd as i32 {
+        let left_constraint_type: Type = if Node::opcode(node) == IrOpcode::kSpeculativeSmallIntegerAdd {
             Type::Signed32OrMinusZero()
         } else {
             Type::Signed32()
@@ -3921,7 +3921,7 @@ impl RepresentationSelector {
             // right-hand side is not minus zero, we do not have to distinguish
             // between 0 and -0.
             let mut left_identify_zeros: IdentifyZeros = truncation.identify_zeros();
-            if Node::opcode(node) as i32 == IrOpcode::kSpeculativeSmallIntegerAdd as i32
+            if Node::opcode(node) == IrOpcode::kSpeculativeSmallIntegerAdd
                 && !Type::Maybe(&raw const right_feedback_type, Type::MinusZero())
             {
                 left_identify_zeros = kIdentifyZeros;
@@ -5735,7 +5735,7 @@ impl RepresentationSelector {
             return false;
         }
         // Canonicalize {shift_amount}.
-        let mut is_shift_left: bool = Node::opcode(node) as i32 == IrOpcode::kSpeculativeBigIntShiftLeft as i32;
+        let mut is_shift_left: bool = Node::opcode(node) == IrOpcode::kSpeculativeBigIntShiftLeft;
         if shift_amount < 0 {
             // A shift amount of abs(std::numeric_limits<int64_t>::min()) is not
             // representable.
@@ -5882,7 +5882,7 @@ impl RepresentationSelector {
             return false;
         }
         // Canonicalize {shift_amount}.
-        let mut is_shift_left: bool = Node::opcode(node) as i32 == IrOpcode::kSpeculativeBigIntShiftLeft as i32;
+        let mut is_shift_left: bool = Node::opcode(node) == IrOpcode::kSpeculativeBigIntShiftLeft;
         if shift_amount < 0 {
             // A shift amount of abs(std::numeric_limits<int64_t>::min()) is not
             // representable.
@@ -6029,7 +6029,7 @@ impl RepresentationSelector {
             return false;
         }
         // Canonicalize {shift_amount}.
-        let mut is_shift_left: bool = Node::opcode(node) as i32 == IrOpcode::kSpeculativeBigIntShiftLeft as i32;
+        let mut is_shift_left: bool = Node::opcode(node) == IrOpcode::kSpeculativeBigIntShiftLeft;
         if shift_amount < 0 {
             // A shift amount of abs(std::numeric_limits<int64_t>::min()) is not
             // representable.
@@ -6380,10 +6380,10 @@ impl RepresentationSelector {
             // in a nonsense schedule.
             if Operator::EffectOutputCount(Node::op(node)) == 0
                 && Operator::ControlOutputCount(Node::op(node)) == 0
-                && Node::opcode(node) as i32 != IrOpcode::kDeadValue as i32
-                && Node::opcode(node) as i32 != IrOpcode::kStateValues as i32
-                && Node::opcode(node) as i32 != IrOpcode::kFrameState as i32
-                && Node::opcode(node) as i32 != IrOpcode::kPhi as i32
+                && Node::opcode(node) != IrOpcode::kDeadValue
+                && Node::opcode(node) != IrOpcode::kStateValues
+                && Node::opcode(node) != IrOpcode::kFrameState
+                && Node::opcode(node) != IrOpcode::kPhi
             {
                 rt::large!(dead_inputs, SmallVector_Node_ptr_2);
                 SmallVector_Node_ptr_2::ctor(dead_inputs);
@@ -6422,10 +6422,10 @@ impl RepresentationSelector {
                 let _dead_inputs_2 = rt::guard(dead_inputs);
                 if Operator::ValueOutputCount(Node::op(node)) > 0
                     && Operator::ControlOutputCount(Node::op(node)) == 0
-                    && Node::opcode(node) as i32 != IrOpcode::kPhi as i32
-                    && Node::opcode(node) as i32 != IrOpcode::kDeadValue as i32
-                    && Node::opcode(node) as i32 != IrOpcode::kStateValues as i32
-                    && Node::opcode(node) as i32 != IrOpcode::kFrameState as i32
+                    && Node::opcode(node) != IrOpcode::kPhi
+                    && Node::opcode(node) != IrOpcode::kDeadValue
+                    && Node::opcode(node) != IrOpcode::kStateValues
+                    && Node::opcode(node) != IrOpcode::kFrameState
                 {
                     let mut i: i32 = 0;
                     while i < Operator::ValueInputCount(Node::op(node)) {
@@ -7810,7 +7810,7 @@ impl RepresentationSelector {
                 if Self::lower_2() {
                     if Type::Is(&raw const input_type, (*(*this).type_cache_).kIntegerOrMinusZeroOrNaN) {
                         Self::DeferReplacement(this, node, Node::InputAt(node, 0));
-                    } else if Node::opcode(node) as i32 == IrOpcode::kNumberRound as i32 {
+                    } else if Node::opcode(node) == IrOpcode::kNumberRound {
                         Self::DeferReplacement(this, node, SimplifiedLowering::Float64Round(lowering, node));
                     } else {
                         Self::ChangeOp(this, node, Self::Float64Op(this, node));
@@ -7818,7 +7818,7 @@ impl RepresentationSelector {
                 }
             }
             IrOpcode::kSpeculativeBigIntAsIntN | IrOpcode::kSpeculativeBigIntAsUintN => {
-                let is_asuintn: bool = Node::opcode(node) as i32 == IrOpcode::kSpeculativeBigIntAsUintN as i32;
+                let is_asuintn: bool = Node::opcode(node) == IrOpcode::kSpeculativeBigIntAsUintN;
                 let p = *SpeculativeBigIntAsNParametersOf(Node::op(node));
                 Self::ProcessInput_2(
                     this,
@@ -9992,7 +9992,7 @@ impl RepresentationSelector {
             | IrOpcode::kJSToObject
             | IrOpcode::kJSToString
             | IrOpcode::kJSParseInt => {
-                if Node::opcode(node) as i32 == IrOpcode::kJSWasmCall as i32 {
+                if Node::opcode(node) == IrOpcode::kJSWasmCall {
                     Self::VisitJSWasmCall_2(this, node, lowering);
                     return;
                 }
@@ -10154,10 +10154,10 @@ impl RepresentationSelector {
             // in a nonsense schedule.
             if Operator::EffectOutputCount(Node::op(node)) == 0
                 && Operator::ControlOutputCount(Node::op(node)) == 0
-                && Node::opcode(node) as i32 != IrOpcode::kDeadValue as i32
-                && Node::opcode(node) as i32 != IrOpcode::kStateValues as i32
-                && Node::opcode(node) as i32 != IrOpcode::kFrameState as i32
-                && Node::opcode(node) as i32 != IrOpcode::kPhi as i32
+                && Node::opcode(node) != IrOpcode::kDeadValue
+                && Node::opcode(node) != IrOpcode::kStateValues
+                && Node::opcode(node) != IrOpcode::kFrameState
+                && Node::opcode(node) != IrOpcode::kPhi
             {
                 rt::large!(dead_inputs, SmallVector_Node_ptr_2);
                 SmallVector_Node_ptr_2::ctor(dead_inputs);
@@ -10196,10 +10196,10 @@ impl RepresentationSelector {
                 let _dead_inputs_2 = rt::guard(dead_inputs);
                 if Operator::ValueOutputCount(Node::op(node)) > 0
                     && Operator::ControlOutputCount(Node::op(node)) == 0
-                    && Node::opcode(node) as i32 != IrOpcode::kPhi as i32
-                    && Node::opcode(node) as i32 != IrOpcode::kDeadValue as i32
-                    && Node::opcode(node) as i32 != IrOpcode::kStateValues as i32
-                    && Node::opcode(node) as i32 != IrOpcode::kFrameState as i32
+                    && Node::opcode(node) != IrOpcode::kPhi
+                    && Node::opcode(node) != IrOpcode::kDeadValue
+                    && Node::opcode(node) != IrOpcode::kStateValues
+                    && Node::opcode(node) != IrOpcode::kFrameState
                 {
                     let mut i: i32 = 0;
                     while i < Operator::ValueInputCount(Node::op(node)) {
@@ -11583,7 +11583,7 @@ impl RepresentationSelector {
                 if Self::lower_0() {
                     if Type::Is(&raw const input_type, (*(*this).type_cache_).kIntegerOrMinusZeroOrNaN) {
                         Self::DeferReplacement(this, node, Node::InputAt(node, 0));
-                    } else if Node::opcode(node) as i32 == IrOpcode::kNumberRound as i32 {
+                    } else if Node::opcode(node) == IrOpcode::kNumberRound {
                         Self::DeferReplacement(this, node, SimplifiedLowering::Float64Round(lowering, node));
                     } else {
                         Self::ChangeOp(this, node, Self::Float64Op(this, node));
@@ -11591,7 +11591,7 @@ impl RepresentationSelector {
                 }
             }
             IrOpcode::kSpeculativeBigIntAsIntN | IrOpcode::kSpeculativeBigIntAsUintN => {
-                let is_asuintn: bool = Node::opcode(node) as i32 == IrOpcode::kSpeculativeBigIntAsUintN as i32;
+                let is_asuintn: bool = Node::opcode(node) == IrOpcode::kSpeculativeBigIntAsUintN;
                 let p = *SpeculativeBigIntAsNParametersOf(Node::op(node));
                 Self::ProcessInput_0(
                     this,
@@ -13782,7 +13782,7 @@ impl RepresentationSelector {
             | IrOpcode::kJSToObject
             | IrOpcode::kJSToString
             | IrOpcode::kJSParseInt => {
-                if Node::opcode(node) as i32 == IrOpcode::kJSWasmCall as i32 {
+                if Node::opcode(node) == IrOpcode::kJSWasmCall {
                     Self::VisitJSWasmCall_0(this, node, lowering);
                     return;
                 }
@@ -13945,10 +13945,10 @@ impl RepresentationSelector {
             // in a nonsense schedule.
             if Operator::EffectOutputCount(Node::op(node)) == 0
                 && Operator::ControlOutputCount(Node::op(node)) == 0
-                && Node::opcode(node) as i32 != IrOpcode::kDeadValue as i32
-                && Node::opcode(node) as i32 != IrOpcode::kStateValues as i32
-                && Node::opcode(node) as i32 != IrOpcode::kFrameState as i32
-                && Node::opcode(node) as i32 != IrOpcode::kPhi as i32
+                && Node::opcode(node) != IrOpcode::kDeadValue
+                && Node::opcode(node) != IrOpcode::kStateValues
+                && Node::opcode(node) != IrOpcode::kFrameState
+                && Node::opcode(node) != IrOpcode::kPhi
             {
                 rt::large!(dead_inputs, SmallVector_Node_ptr_2);
                 SmallVector_Node_ptr_2::ctor(dead_inputs);
@@ -13987,10 +13987,10 @@ impl RepresentationSelector {
                 let _dead_inputs_2 = rt::guard(dead_inputs);
                 if Operator::ValueOutputCount(Node::op(node)) > 0
                     && Operator::ControlOutputCount(Node::op(node)) == 0
-                    && Node::opcode(node) as i32 != IrOpcode::kPhi as i32
-                    && Node::opcode(node) as i32 != IrOpcode::kDeadValue as i32
-                    && Node::opcode(node) as i32 != IrOpcode::kStateValues as i32
-                    && Node::opcode(node) as i32 != IrOpcode::kFrameState as i32
+                    && Node::opcode(node) != IrOpcode::kPhi
+                    && Node::opcode(node) != IrOpcode::kDeadValue
+                    && Node::opcode(node) != IrOpcode::kStateValues
+                    && Node::opcode(node) != IrOpcode::kFrameState
                 {
                     let mut i: i32 = 0;
                     while i < Operator::ValueInputCount(Node::op(node)) {
@@ -15371,7 +15371,7 @@ impl RepresentationSelector {
                 if Self::lower_1() {
                     if Type::Is(&raw const input_type, (*(*this).type_cache_).kIntegerOrMinusZeroOrNaN) {
                         Self::DeferReplacement(this, node, Node::InputAt(node, 0));
-                    } else if Node::opcode(node) as i32 == IrOpcode::kNumberRound as i32 {
+                    } else if Node::opcode(node) == IrOpcode::kNumberRound {
                         Self::DeferReplacement(this, node, SimplifiedLowering::Float64Round(lowering, node));
                     } else {
                         Self::ChangeOp(this, node, Self::Float64Op(this, node));
@@ -15379,7 +15379,7 @@ impl RepresentationSelector {
                 }
             }
             IrOpcode::kSpeculativeBigIntAsIntN | IrOpcode::kSpeculativeBigIntAsUintN => {
-                let is_asuintn: bool = Node::opcode(node) as i32 == IrOpcode::kSpeculativeBigIntAsUintN as i32;
+                let is_asuintn: bool = Node::opcode(node) == IrOpcode::kSpeculativeBigIntAsUintN;
                 let p = *SpeculativeBigIntAsNParametersOf(Node::op(node));
                 Self::ProcessInput_1(
                     this,
@@ -17551,7 +17551,7 @@ impl RepresentationSelector {
             | IrOpcode::kJSToObject
             | IrOpcode::kJSToString
             | IrOpcode::kJSParseInt => {
-                if Node::opcode(node) as i32 == IrOpcode::kJSWasmCall as i32 {
+                if Node::opcode(node) == IrOpcode::kJSWasmCall {
                     Self::VisitJSWasmCall_1(this, node, lowering);
                     return;
                 }
@@ -17990,7 +17990,7 @@ impl RepresentationSelector {
         // insert Unreachable node after it.
         if Operator::ValueOutputCount(Node::op(node)) > 0
             && Operator::EffectOutputCount(Node::op(node)) > 0
-            && Node::opcode(node) as i32 != IrOpcode::kUnreachable as i32
+            && Node::opcode(node) != IrOpcode::kUnreachable
             && Self::TypeOf(this, node).IsNone()
         {
             let unreachable = TFGraph::NewNode_Node_ptr_Node_ptr(
@@ -18016,7 +18016,7 @@ impl RepresentationSelector {
                         break 'next;
                     }
                     // Avoid messing up the exceptional path.
-                    if Node::opcode(edge.from()) as i32 == IrOpcode::kIfException as i32 {
+                    if Node::opcode(edge.from()) == IrOpcode::kIfException {
                         break 'next;
                     }
                     Edge::UpdateTo(&raw mut edge, unreachable);
@@ -18120,8 +18120,8 @@ impl SimplifiedLowering {
         let mut if_false0 =
             TFGraph::NewNode_Node_ptr(Self::graph(this), CommonOperatorBuilder::IfFalse(Self::common(this)), branch0);
         let mut efalse0 = effect;
-        let op: *const Operator = if Node::opcode(node) as i32 == IrOpcode::kJSToNumber as i32 {
-            if Node::opcode(node) as i32 == IrOpcode::kJSToNumberConvertBigInt as i32 {
+        let op: *const Operator = if Node::opcode(node) == IrOpcode::kJSToNumber {
+            if Node::opcode(node) == IrOpcode::kJSToNumberConvertBigInt {
                 Self::ToNumberConvertBigIntOperator(this)
             } else {
                 Self::ToNumberOperator(this)
@@ -18129,9 +18129,9 @@ impl SimplifiedLowering {
         } else {
             Self::ToNumericOperator(this)
         };
-        let code: *mut Node = if Node::opcode(node) as i32 == IrOpcode::kJSToNumber as i32 {
+        let code: *mut Node = if Node::opcode(node) == IrOpcode::kJSToNumber {
             Self::ToNumberCode(this)
-        } else if Node::opcode(node) as i32 == IrOpcode::kJSToNumberConvertBigInt as i32 {
+        } else if Node::opcode(node) == IrOpcode::kJSToNumberConvertBigInt {
             Self::ToNumberConvertBigIntCode(this)
         } else {
             Self::ToNumericCode(this)
@@ -18249,7 +18249,7 @@ impl SimplifiedLowering {
         while begin_1.op_ne(end_1) {
             let mut edge: Edge = begin_1.op_deref();
             if NodeProperties::IsControlEdge(edge) {
-                if Node::opcode(edge.from()) as i32 == IrOpcode::kIfSuccess as i32 {
+                if Node::opcode(edge.from()) == IrOpcode::kIfSuccess {
                     Node::ReplaceUses(edge.from(), control);
                     Node::Kill(edge.from());
                 } else {
@@ -18295,8 +18295,8 @@ impl SimplifiedLowering {
         let mut if_false0 =
             TFGraph::NewNode_Node_ptr(Self::graph(this), CommonOperatorBuilder::IfFalse(Self::common(this)), branch0);
         let mut efalse0 = effect;
-        let op: *const Operator = if Node::opcode(node) as i32 == IrOpcode::kJSToNumber as i32 {
-            if Node::opcode(node) as i32 == IrOpcode::kJSToNumberConvertBigInt as i32 {
+        let op: *const Operator = if Node::opcode(node) == IrOpcode::kJSToNumber {
+            if Node::opcode(node) == IrOpcode::kJSToNumberConvertBigInt {
                 Self::ToNumberConvertBigIntOperator(this)
             } else {
                 Self::ToNumberOperator(this)
@@ -18304,9 +18304,9 @@ impl SimplifiedLowering {
         } else {
             Self::ToNumericOperator(this)
         };
-        let code: *mut Node = if Node::opcode(node) as i32 == IrOpcode::kJSToNumber as i32 {
+        let code: *mut Node = if Node::opcode(node) == IrOpcode::kJSToNumber {
             Self::ToNumberCode(this)
-        } else if Node::opcode(node) as i32 == IrOpcode::kJSToNumberConvertBigInt as i32 {
+        } else if Node::opcode(node) == IrOpcode::kJSToNumberConvertBigInt {
             Self::ToNumberConvertBigIntCode(this)
         } else {
             Self::ToNumericCode(this)
@@ -18424,7 +18424,7 @@ impl SimplifiedLowering {
         while begin_1.op_ne(end_1) {
             let mut edge: Edge = begin_1.op_deref();
             if NodeProperties::IsControlEdge(edge) {
-                if Node::opcode(edge.from()) as i32 == IrOpcode::kIfSuccess as i32 {
+                if Node::opcode(edge.from()) == IrOpcode::kIfSuccess {
                     Node::ReplaceUses(edge.from(), control);
                     Node::Kill(edge.from());
                 } else {

@@ -2062,8 +2062,8 @@ pub unsafe fn __tuple_compare_equal_1_2dfa(
     __y: *const __Cr_tuple_ExternalArrayType_ref_0cce8,
 ) -> bool {
     __tuple_compare_equal_0_c67b(__x, __y)
-        && *get_0_ExternalArrayType_1094(__x) as i32
-            == *__Cr_get_0_ExternalArrayType_ref_tuple_ExternalArrayType_ref_ref_1094_07d3a(__y) as i32
+        && *get_0_ExternalArrayType_1094(__x)
+            == *__Cr_get_0_ExternalArrayType_ref_tuple_ExternalArrayType_ref_ref_1094_07d3a(__y)
 }
 
 #[inline]
@@ -2072,8 +2072,8 @@ pub unsafe fn __tuple_compare_equal_1_7a8f(
     __y: *const __Cr_tuple_ExternalArrayType_ref_f75eb,
 ) -> bool {
     __tuple_compare_equal_0_ab5d(__x, __y)
-        && *get_0_ExternalArrayType_1094(__x) as i32
-            == *__Cr_get_0_ExternalArrayType_ref_tuple_ExternalArrayType_ref_ref_1094_0b145(__y) as i32
+        && *get_0_ExternalArrayType_1094(__x)
+            == *__Cr_get_0_ExternalArrayType_ref_tuple_ExternalArrayType_ref_ref_1094_0b145(__y)
 }
 
 #[inline]
@@ -2081,8 +2081,7 @@ pub unsafe fn __tuple_compare_equal_1_5fb1(
     __x: *const tuple_ExternalArrayType,
     __y: *const tuple_ExternalArrayType,
 ) -> bool {
-    __tuple_compare_equal_0_bab3(__x, __y)
-        && *get_0_ExternalArrayType_1094(__x) as i32 == *get_0_ExternalArrayType_1094(__y) as i32
+    __tuple_compare_equal_0_bab3(__x, __y) && *get_0_ExternalArrayType_1094(__x) == *get_0_ExternalArrayType_1094(__y)
 }
 
 #[inline]
@@ -2445,7 +2444,7 @@ pub unsafe fn __tuple_compare_equal_1_tuple_Mode_tuple_Mode_ref(
     __y: *const tuple_Mode_ref,
 ) -> bool {
     __tuple_compare_equal_0_tuple_Mode_tuple_Mode_ref(__x, __y)
-        && *__Cr_get_0_Mode_tuple_Mode_ref_1094_a0028(__x) as i32 == *get_0_Mode_ref(__y) as i32
+        && *__Cr_get_0_Mode_tuple_Mode_ref_1094_a0028(__x) == *get_0_Mode_ref(__y)
 }
 
 #[inline]
@@ -2454,8 +2453,7 @@ pub unsafe fn __tuple_compare_equal_1_tuple_Mode_tuple_Mode(
     __y: *const __Cr_tuple_Mode_fd33a,
 ) -> bool {
     __tuple_compare_equal_0_tuple_Mode_tuple_Mode(__x, __y)
-        && *__Cr_get_0_Mode_tuple_Mode_ref_1094_a0028(__x) as i32
-            == *__Cr_get_0_Mode_tuple_Mode_ref_1094_a0028(__y) as i32
+        && *__Cr_get_0_Mode_tuple_Mode_ref_1094_a0028(__x) == *__Cr_get_0_Mode_tuple_Mode_ref_1094_a0028(__y)
 }
 
 #[inline]

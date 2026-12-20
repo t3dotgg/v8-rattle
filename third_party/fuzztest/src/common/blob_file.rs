@@ -19,10 +19,7 @@ use crate::lib::__memory::allocator::allocator_i8;
 use crate::lib::__vector::vector::vector_string;
 use crate::lib::string::{op_eq_i8_char_traits_i8_allocator_i8_string_ref, string};
 use crate::lib::string_view::{op_eq_i8_char_traits_i8_1, string_view};
-use crate::lib::third_party::abseil_cpp::absl::base::casts::implicit_cast_const_i8_ptr;
-use crate::lib::third_party::abseil_cpp::absl::log::internal::check_op::{
-    AsStatus, Check_EQImpl_usize_usize, GetReferenceableValue_usize,
-};
+use crate::lib::third_party::abseil_cpp::absl::log::internal::check_op::{AsStatus, Check_EQImpl_usize_usize};
 use crate::lib::third_party::abseil_cpp::absl::log::internal::log_message::{LogMessage, LogMessageFatal};
 use crate::lib::third_party::abseil_cpp::absl::log::internal::voidify::Voidify;
 use crate::lib::third_party::abseil_cpp::absl::types::source_location::{SourceLocation, SourceLocation_PrivateTag};
@@ -713,11 +710,8 @@ pub unsafe fn PackBytesForAppendFile(ret: *mut vector_u8, blob: Span_const_u8) {
     Hash_Span_const_u8(&raw mut hash, blob);
     let _hash = rt::guard(&raw mut hash);
     loop {
-        let absl_log_internal_check_op_result = Check_EQImpl_usize_usize(
-            &GetReferenceableValue_usize(string::size(&raw const hash)),
-            &GetReferenceableValue_usize(kHashLen),
-            c"hash.size() == kHashLen".as_ptr(),
-        );
+        let absl_log_internal_check_op_result =
+            Check_EQImpl_usize_usize(&string::size(&raw const hash), &kHashLen, c"hash.size() == kHashLen".as_ptr());
         if absl_log_internal_check_op_result.is_null() {
             break;
         }
@@ -727,7 +721,7 @@ pub unsafe fn PackBytesForAppendFile(ret: *mut vector_u8, blob: Span_const_u8) {
                 t_1.p(),
                 c"../../third_party/fuzztest/src/common/blob_file.cc".as_ptr(),
                 450,
-                implicit_cast_const_i8_ptr(absl_log_internal_check_op_result),
+                absl_log_internal_check_op_result,
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
         }
@@ -782,8 +776,7 @@ pub unsafe fn UnpackBytesFromAppendFile(
             &raw const (*kPackBegMagic.p())[0],
             &raw const (*kPackBegMagic.p())[11],
         );
-        let a_2 = vector_u8::end_const(packed_data);
-        if op_eq___wrap_iter_const_u8_ptr_ref(pos, a_2) {
+        if op_eq___wrap_iter_const_u8_ptr_ref(pos, vector_u8::end_const(packed_data)) {
             return;
         }
         __wrap_iter_const_u8_ptr::op_add_assign(&raw mut pos, kMagicLen as isize);
@@ -819,9 +812,9 @@ pub unsafe fn UnpackBytesFromAppendFile(
         }
         __wrap_iter_const_u8_ptr::op_add_assign(&raw mut pos, kMagicLen as isize);
         if {
-            rt::temp!(t_3, string);
-            Hash_Span_const_u8(t_3.p(), Span_const_u8::new_vector_u8_void_vector_u8_i32(&raw const ba));
-            !op_eq_i8_char_traits_i8_allocator_i8_string_ref(&raw const hash, t_3.live())
+            rt::temp!(t_1, string);
+            Hash_Span_const_u8(t_1.p(), Span_const_u8::new_vector_u8_void_vector_u8_i32(&raw const ba));
+            !op_eq_i8_char_traits_i8_allocator_i8_string_ref(&raw const hash, t_1.live())
         } {
             continue;
         }

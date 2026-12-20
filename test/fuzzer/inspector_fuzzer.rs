@@ -575,10 +575,10 @@ impl UtilsExtension {
         }
         let context = Isolate::GetCurrentContext(FunctionCallbackInfo_Value::GetIsolate(info));
         let mut channel = make_shared_e741(
-            &mut InspectorIsolateData::task_runner(InspectorIsolateData::FromContext(context)),
-            &mut InspectorIsolateData::GetContextGroupId(InspectorIsolateData::FromContext(context), context),
-            &mut FunctionCallbackInfo_Value::GetIsolate(info),
-            &mut FunctionCallbackInfo_Value::op_index(info, 2).As_Function(),
+            InspectorIsolateData::task_runner(InspectorIsolateData::FromContext(context)),
+            InspectorIsolateData::GetContextGroupId(InspectorIsolateData::FromContext(context), context),
+            FunctionCallbackInfo_Value::GetIsolate(info),
+            FunctionCallbackInfo_Value::op_index(info, 2).As_Function(),
         );
         let _channel = rt::guard(&raw mut channel);
         let mut state = rt::room!(vector_u8);

@@ -1604,16 +1604,15 @@ impl RegexParser {
                     },
                 )
             };
-            let a_4 = end_vector_SymbolVectorElem(symbols_refs);
-            if !op_eq(symbol_iter, a_4) {
+            if !op_eq(symbol_iter, end_vector_SymbolVectorElem(symbols_refs)) {
                 return regex_parser_status::kRedefinition;
             }
             vector_SymbolVectorElem::emplace_back_bool_string_ref(symbols_refs, &mut true, &raw const symbol_name);
             string::append(new_pattern, c"(".as_ptr());
             {
-                rt::temp!(t_5, string);
-                ssub_match::to_string(t_5.p(), smatch::op_index(match_, Self::kDefRegex as usize));
-                string::append_string_ref(new_pattern, t_5.live())
+                rt::temp!(t_3, string);
+                ssub_match::to_string(t_3.p(), smatch::op_index(match_, Self::kDefRegex as usize));
+                string::append_string_ref(new_pattern, t_3.live())
             };
             string::append(new_pattern, c")".as_ptr());
         } else {

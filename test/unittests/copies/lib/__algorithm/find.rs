@@ -69,7 +69,7 @@ pub unsafe fn __find_generic_571b(
     __first: *const BasicMember_GCed_50b4,
     __last: *const BasicMember_GCed_50b4,
     __value: *const *const GCed,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *const BasicMember_GCed_50b4 {
     __find_if_1573(__first, __last, &mut __find_generic_571b_Lambda { __value }, __proj)
 }
@@ -79,7 +79,7 @@ pub unsafe fn __find_generic_BasePage_ptr_ptr_7dbc(
     __first: *mut *mut BasePage,
     __last: *mut *mut BasePage,
     __value: *const *mut BasePage,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut *mut BasePage {
     __find_if_BasePage_ptr_ptr_dd6f(
         __first,
@@ -94,7 +94,7 @@ pub unsafe fn __find_generic_BasePage_ptr_ptr_4ce4(
     __first: *mut *mut BasePage,
     __last: *mut *mut BasePage,
     __value: *const *mut LargePage,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut *mut BasePage {
     __find_if_BasePage_ptr_ptr_6a36(
         __first,
@@ -109,7 +109,7 @@ pub unsafe fn __find_generic_BasePage_ptr_ptr_f176(
     __first: *mut *mut BasePage,
     __last: *mut *mut BasePage,
     __value: *const *mut NormalPage,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut *mut BasePage {
     __find_if_BasePage_ptr_ptr_039e(
         __first,
@@ -124,7 +124,7 @@ pub unsafe fn __find_generic_dab2(
     __first: *const *mut HeapBase,
     __last: *const *mut HeapBase,
     __value: *const *const HeapBase,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *const *mut HeapBase {
     __find_if_d3d2(__first, __last, &mut __find_generic_dab2_Lambda { __value }, __proj)
 }
@@ -134,7 +134,7 @@ pub unsafe fn __find_generic_Node_ptr_ptr_e911(
     __first: *mut *mut Node,
     __last: *mut *mut Node,
     __value: *const *mut Node,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut *mut Node {
     __find_if_Node_ptr_ptr_1607(__first, __last, &mut __find_generic_Node_ptr_ptr_e911_Lambda { __value }, __proj)
 }
@@ -144,7 +144,7 @@ pub unsafe fn __find_generic_void_ptr_ptr_71be(
     __first: *mut *mut rt::c_void,
     __last: *mut *mut rt::c_void,
     __value: *const *const rt::c_void,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut *mut rt::c_void {
     __find_if_void_ptr_ptr_37dc(__first, __last, &mut __find_generic_void_ptr_ptr_71be_Lambda { __value }, __proj)
 }
@@ -154,7 +154,7 @@ pub unsafe fn __find_generic_void_ptr_ptr_3062(
     __first: *mut *mut rt::c_void,
     __last: *mut *mut rt::c_void,
     __value: *const *mut LargeSampledObject,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut *mut rt::c_void {
     __find_if_void_ptr_ptr_a74c(__first, __last, &mut __find_generic_void_ptr_ptr_3062_Lambda { __value }, __proj)
 }
@@ -164,7 +164,7 @@ pub unsafe fn __find_generic_void_ptr_ptr_0bb7(
     __first: *mut *mut rt::c_void,
     __last: *mut *mut rt::c_void,
     __value: *const *mut SampledObject,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut *mut rt::c_void {
     __find_if_void_ptr_ptr_f6e2(__first, __last, &mut __find_generic_void_ptr_ptr_0bb7_Lambda { __value }, __proj)
 }
@@ -174,7 +174,7 @@ pub unsafe fn __find_generic_void_ptr_ptr_b4aa(
     __first: *mut *mut rt::c_void,
     __last: *mut *mut rt::c_void,
     __value: *const *mut u8,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut *mut rt::c_void {
     __find_if_void_ptr_ptr_e73b(__first, __last, &mut __find_generic_void_ptr_ptr_b4aa_Lambda { __value }, __proj)
 }
@@ -184,7 +184,7 @@ pub unsafe fn __find_generic_void_ptr_ptr_f9db(
     __first: *mut *mut rt::c_void,
     __last: *mut *mut rt::c_void,
     __value: *const *mut rt::c_void,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut *mut rt::c_void {
     __find_if_void_ptr_ptr_77ca(__first, __last, &mut __find_generic_void_ptr_ptr_f9db_Lambda { __value }, __proj)
 }
@@ -331,7 +331,7 @@ pub unsafe fn __find_8ed3(
     __first: *const BasicMember_GCed_50b4,
     __last: *const BasicMember_GCed_50b4,
     __value: *const *const GCed,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *const BasicMember_GCed_50b4 {
     __find_generic_571b(__first, __last, __value, __proj)
 }
@@ -341,7 +341,7 @@ pub unsafe fn __find_BasePage_ptr_ptr_1195(
     __first: *mut *mut BasePage,
     __last: *mut *mut BasePage,
     __value: *const *mut LargePage,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut *mut BasePage {
     __find_generic_BasePage_ptr_ptr_4ce4(__first, __last, __value, __proj)
 }
@@ -351,7 +351,7 @@ pub unsafe fn __find_BasePage_ptr_ptr_04fe(
     __first: *mut *mut BasePage,
     __last: *mut *mut BasePage,
     __value: *const *mut NormalPage,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut *mut BasePage {
     __find_generic_BasePage_ptr_ptr_f176(__first, __last, __value, __proj)
 }
@@ -536,8 +536,8 @@ pub unsafe fn __find_BasePage_ptr_d5b2(
     __value: *const *mut BasePage,
     p4: __identity,
 ) -> *mut *mut BasePage {
-    let mut proj = rt::room!(__identity);
-    __find_generic_BasePage_ptr_ptr_7dbc(__first, __last, __value, &raw mut proj)
+    let proj = rt::room!(__identity);
+    __find_generic_BasePage_ptr_ptr_7dbc(__first, __last, __value, proj)
 }
 
 #[inline]
@@ -547,8 +547,8 @@ pub unsafe fn __find_a0f7(
     __value: *const *const HeapBase,
     p4: __identity,
 ) -> *const *mut HeapBase {
-    let mut proj = rt::room!(__identity);
-    __find_generic_dab2(__first, __last, __value, &raw mut proj)
+    let proj = rt::room!(__identity);
+    __find_generic_dab2(__first, __last, __value, proj)
 }
 
 #[inline]
@@ -558,8 +558,8 @@ pub unsafe fn __find_Node_ptr_Node_ptr___identity_0(
     __value: *const *mut Node,
     p4: __identity,
 ) -> *mut *mut Node {
-    let mut proj = rt::room!(__identity);
-    __find_generic_Node_ptr_ptr_e911(__first, __last, __value, &raw mut proj)
+    let proj = rt::room!(__identity);
+    __find_generic_Node_ptr_ptr_e911(__first, __last, __value, proj)
 }
 
 #[inline]
@@ -569,8 +569,8 @@ pub unsafe fn __find_void_ptr_db43(
     __value: *const *const rt::c_void,
     p4: __identity,
 ) -> *mut *mut rt::c_void {
-    let mut proj = rt::room!(__identity);
-    __find_generic_void_ptr_ptr_71be(__first, __last, __value, &raw mut proj)
+    let proj = rt::room!(__identity);
+    __find_generic_void_ptr_ptr_71be(__first, __last, __value, proj)
 }
 
 #[inline]
@@ -580,8 +580,8 @@ pub unsafe fn __find_void_ptr_2ee1(
     __value: *const *mut LargeSampledObject,
     p4: __identity,
 ) -> *mut *mut rt::c_void {
-    let mut proj = rt::room!(__identity);
-    __find_generic_void_ptr_ptr_3062(__first, __last, __value, &raw mut proj)
+    let proj = rt::room!(__identity);
+    __find_generic_void_ptr_ptr_3062(__first, __last, __value, proj)
 }
 
 #[inline]
@@ -591,8 +591,8 @@ pub unsafe fn __find_void_ptr_dde7(
     __value: *const *mut SampledObject,
     p4: __identity,
 ) -> *mut *mut rt::c_void {
-    let mut proj = rt::room!(__identity);
-    __find_generic_void_ptr_ptr_0bb7(__first, __last, __value, &raw mut proj)
+    let proj = rt::room!(__identity);
+    __find_generic_void_ptr_ptr_0bb7(__first, __last, __value, proj)
 }
 
 #[inline]
@@ -602,8 +602,8 @@ pub unsafe fn __find_void_ptr_u8_ptr___identity_0(
     __value: *const *mut u8,
     p4: __identity,
 ) -> *mut *mut rt::c_void {
-    let mut proj = rt::room!(__identity);
-    __find_generic_void_ptr_ptr_b4aa(__first, __last, __value, &raw mut proj)
+    let proj = rt::room!(__identity);
+    __find_generic_void_ptr_ptr_b4aa(__first, __last, __value, proj)
 }
 
 #[inline]
@@ -613,8 +613,8 @@ pub unsafe fn __find_void_ptr_void_ptr___identity_0(
     __value: *const *mut rt::c_void,
     p4: __identity,
 ) -> *mut *mut rt::c_void {
-    let mut proj = rt::room!(__identity);
-    __find_generic_void_ptr_ptr_f9db(__first, __last, __value, &raw mut proj)
+    let proj = rt::room!(__identity);
+    __find_generic_void_ptr_ptr_f9db(__first, __last, __value, proj)
 }
 
 // __bit_iterator implementation
@@ -747,11 +747,8 @@ pub unsafe fn find_4e11(
     __last: __wrap_iter_b997,
     __value: *const *const GCed,
 ) -> __wrap_iter_b997 {
-    let mut proj = rt::room!(__identity);
-    __rewrap_iter_e1bd(
-        __first,
-        __find_8ed3(__unwrap_iter_44f5(__first), __unwrap_iter_44f5(__last), __value, &raw mut proj),
-    )
+    let proj = rt::room!(__identity);
+    __rewrap_iter_e1bd(__first, __find_8ed3(__unwrap_iter_44f5(__first), __unwrap_iter_44f5(__last), __value, proj))
 }
 
 #[inline]
@@ -908,10 +905,10 @@ pub unsafe fn find_7e09(
     __last: __wrap_iter_BasePage_ptr_ptr,
     __value: *const *mut LargePage,
 ) -> __wrap_iter_BasePage_ptr_ptr {
-    let mut proj = rt::room!(__identity);
+    let proj = rt::room!(__identity);
     __rewrap_iter_4c5d(
         __first,
-        __find_BasePage_ptr_ptr_1195(__unwrap_iter_0f73(__first), __unwrap_iter_0f73(__last), __value, &raw mut proj),
+        __find_BasePage_ptr_ptr_1195(__unwrap_iter_0f73(__first), __unwrap_iter_0f73(__last), __value, proj),
     )
 }
 
@@ -921,10 +918,10 @@ pub unsafe fn find_4c13(
     __last: __wrap_iter_BasePage_ptr_ptr,
     __value: *const *mut NormalPage,
 ) -> __wrap_iter_BasePage_ptr_ptr {
-    let mut proj = rt::room!(__identity);
+    let proj = rt::room!(__identity);
     __rewrap_iter_4c5d(
         __first,
-        __find_BasePage_ptr_ptr_04fe(__unwrap_iter_0f73(__first), __unwrap_iter_0f73(__last), __value, &raw mut proj),
+        __find_BasePage_ptr_ptr_04fe(__unwrap_iter_0f73(__first), __unwrap_iter_0f73(__last), __value, proj),
     )
 }
 

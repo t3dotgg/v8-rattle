@@ -91,12 +91,12 @@ pub unsafe fn MayAlias(a: *mut Node, b: *mut Node) -> bool {
         return MayAlias(a, Node::InputAt(b, 0));
     } else if IsRename(a) {
         return MayAlias(Node::InputAt(a, 0), b);
-    } else if Node::opcode(b) as i32 == IrOpcode::kAllocate as i32 {
+    } else if Node::opcode(b) == IrOpcode::kAllocate {
         match Node::opcode(a) {
             IrOpcode::kAllocate | IrOpcode::kHeapConstant | IrOpcode::kParameter => return false,
             _ => {}
         }
-    } else if Node::opcode(a) as i32 == IrOpcode::kAllocate as i32 {
+    } else if Node::opcode(a) == IrOpcode::kAllocate {
         match Node::opcode(b) {
             IrOpcode::kHeapConstant | IrOpcode::kParameter => return false,
             _ => {}
@@ -1056,7 +1056,7 @@ impl LoadElimination_AliasStateInfo {
         // If {object} is being initialized right here (indicated by {object} being
         // an Allocate node instead of a FinishRegion node), we know that {other}
         // can only alias with {object} if they refer to exactly the same node.
-        if Node::opcode((*this).object_) as i32 == IrOpcode::kAllocate as i32 {
+        if Node::opcode((*this).object_) == IrOpcode::kAllocate {
             return (*this).object_ == other;
         }
         // Decide aliasing based on the node kinds.
@@ -1845,7 +1845,7 @@ impl LoadElimination {
         if state0.is_null() {
             return Reducer::NoChange();
         }
-        if Node::opcode(control) as i32 == IrOpcode::kLoop as i32 {
+        if Node::opcode(control) == IrOpcode::kLoop {
             // Here we rely on having only reducible loops:
             // The loop entry edge always dominates the header, so we can just take
             // the state from the first input, and compute the loop state based on it.
@@ -1880,7 +1880,7 @@ impl LoadElimination {
         let end_1: Node_Uses_const_iterator = range_1.end();
         while begin_1.op_ne(end_1) {
             let use_: *mut Node = begin_1.op_deref();
-            if Node::opcode(use_) as i32 == IrOpcode::kPhi as i32 {
+            if Node::opcode(use_) == IrOpcode::kPhi {
                 state_with_phis = Self::UpdateStateForPhi(this, state_with_phis, node, use_);
             }
             Node_Uses_const_iterator::op_inc(&raw mut begin_1);

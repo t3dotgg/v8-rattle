@@ -567,10 +567,11 @@ impl RegexpDFA {
             input_chars,
             RegexpDFA_NextState_Lambda { cur_index: *cur_index },
         );
-        let a_2 = vector_StateTransition::end_const(&raw const (*cur_state).next);
-        if op_eq___wrap_iter_const_StateTransition_ptr_ref(iter, a_2)
-            || vector_i16::size(&raw const (*iter.op_arrow()).chars_to_match)
-                > vector_i16::size(input_chars).wrapping_sub(*cur_index)
+        if op_eq___wrap_iter_const_StateTransition_ptr_ref(
+            iter,
+            vector_StateTransition::end_const(&raw const (*cur_state).next),
+        ) || vector_i16::size(&raw const (*iter.op_arrow()).chars_to_match)
+            > vector_i16::size(input_chars).wrapping_sub(*cur_index)
         {
             return optional_i32::__Cr_new_nullopt_t_c84d6(nullopt);
         }

@@ -54,7 +54,7 @@ impl MemoryChunkLayout {
 
     #[inline]
     pub unsafe fn AllocatableMemoryInMemoryChunk(space: AllocationSpace) -> usize {
-        if space as i32 == CODE_SPACE as i32 {
+        if space == CODE_SPACE {
             return Self::AllocatableMemoryInCodePage();
         }
         // Read-only pages use the same layout as regular pages.

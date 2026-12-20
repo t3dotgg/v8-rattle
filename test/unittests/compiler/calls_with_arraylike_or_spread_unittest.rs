@@ -178,11 +178,11 @@ impl CallsWithArrayLikeOrSpreadTest_CompileRunWithNodeObserver_Lambda_35 {
         node: *const Node,
         old_state: *const ObservableNodeState,
     ) -> NodeObserver_Observation {
-        if (*this).updated_call_opcode1 as i32 == Node::opcode(node) as i32 {
+        if (*this).updated_call_opcode1 == Node::opcode(node) {
             node_observer_observation::kContinue
         } else {
             rt::check!(
-                (*this).updated_call_opcode2 as i32 == Node::opcode(node) as i32,
+                (*this).updated_call_opcode2 == Node::opcode(node),
                 V8_Fatal,
                 c"updated_call_opcode2 == node->opcode()"
             );

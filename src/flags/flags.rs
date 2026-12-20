@@ -1825,8 +1825,7 @@ impl Flag {
             // presence of an implication if the value is not the same.
             // This is to simplify the rules describing conflicts in variants.py: A
             // repeated non-boolean flag is considered an error.
-            let is_bool_flag: bool =
-                (*this).type_ as i32 == Self::TYPE_MAYBE_BOOL as i32 || (*this).type_ as i32 == Self::TYPE_BOOL as i32;
+            let is_bool_flag: bool = (*this).type_ == Self::TYPE_MAYBE_BOOL || (*this).type_ == Self::TYPE_BOOL;
             let check_implications = change_flag;
             match (*this).set_by_ {
                 flag_set_by::kDefault => {}
@@ -2032,7 +2031,7 @@ impl Flag {
     }
 
     pub unsafe fn ReleaseDynamicAllocations(this: *mut Self) {
-        if (*this).type_ as i32 != Self::TYPE_STRING as i32 {
+        if (*this).type_ != Self::TYPE_STRING {
             return;
         }
         if (*this).owns_ptr_ {
@@ -11422,7 +11421,7 @@ pub unsafe fn op_shl_PrintFlagValue(os: *mut ostream, flag_value: PrintFlagValue
 }
 
 pub unsafe fn op_shl_Flag_ref(os: *mut ostream, flag: *const Flag) -> *mut ostream {
-    if Flag::type_(flag) as i32 == Flag::TYPE_BOOL as i32 {
+    if Flag::type_(flag) == Flag::TYPE_BOOL {
         op_shl(os, FlagName::new_bool(Flag::name(flag), !Flag::bool_variable(flag)));
     } else {
         op_shl_PrintFlagValue(
@@ -11674,10 +11673,7 @@ impl FlagList {
                 }
             }
             // If we still need a flag value, use the next argument if available.
-            if Flag::type_(flag) as i32 != Flag::TYPE_BOOL as i32
-                && Flag::type_(flag) as i32 != Flag::TYPE_MAYBE_BOOL as i32
-                && value.is_null()
-            {
+            if Flag::type_(flag) != Flag::TYPE_BOOL && Flag::type_(flag) != Flag::TYPE_MAYBE_BOOL && value.is_null() {
                 if i < *argc {
                     value = *argv.offset(i as isize);
                     i = i.wrapping_add(1);
@@ -11742,8 +11738,7 @@ impl FlagList {
                 _ => {}
             }
             // Handle errors.
-            let is_bool_type: bool = Flag::type_(flag) as i32 == Flag::TYPE_BOOL as i32
-                || Flag::type_(flag) as i32 == Flag::TYPE_MAYBE_BOOL as i32;
+            let is_bool_type: bool = Flag::type_(flag) == Flag::TYPE_BOOL || Flag::type_(flag) == Flag::TYPE_MAYBE_BOOL;
             if (is_bool_type && !value.is_null()) || (!is_bool_type && negated) || *endp != 0 {
                 // TODO(neis): TryParseUnsigned may return with {*endp == '\0'} even in
                 // an error case.
@@ -20534,11 +20529,7 @@ impl ImplicationProcessor {
         let is_conclusion_value_change: bool = !FlagValueEquals_bool((*conclusion_value).value(), value);
         if !Flag::CheckFlagChange(
             conclusion_flag,
-            if strength as i32 == Self::kWeakImplication as i32 {
-                flag_set_by::kWeakImplication
-            } else {
-                flag_set_by::kImplication
-            },
+            if strength == Self::kWeakImplication { flag_set_by::kWeakImplication } else { flag_set_by::kImplication },
             is_conclusion_value_change,
             premise_name,
         ) {
@@ -20590,11 +20581,7 @@ impl ImplicationProcessor {
         let is_conclusion_value_change: bool = !FlagValueEquals((*conclusion_value).value(), value);
         if !Flag::CheckFlagChange(
             conclusion_flag,
-            if strength as i32 == Self::kWeakImplication as i32 {
-                flag_set_by::kWeakImplication
-            } else {
-                flag_set_by::kImplication
-            },
+            if strength == Self::kWeakImplication { flag_set_by::kWeakImplication } else { flag_set_by::kImplication },
             is_conclusion_value_change,
             premise_name,
         ) {
@@ -20656,11 +20643,7 @@ impl ImplicationProcessor {
         let is_conclusion_value_change: bool = !FlagValueEquals_f64((*conclusion_value).value(), value);
         if !Flag::CheckFlagChange(
             conclusion_flag,
-            if strength as i32 == Self::kWeakImplication as i32 {
-                flag_set_by::kWeakImplication
-            } else {
-                flag_set_by::kImplication
-            },
+            if strength == Self::kWeakImplication { flag_set_by::kWeakImplication } else { flag_set_by::kImplication },
             is_conclusion_value_change,
             premise_name,
         ) {
@@ -20718,11 +20701,7 @@ impl ImplicationProcessor {
         let is_conclusion_value_change: bool = !FlagValueEquals_i32((*conclusion_value).value(), value);
         if !Flag::CheckFlagChange(
             conclusion_flag,
-            if strength as i32 == Self::kWeakImplication as i32 {
-                flag_set_by::kWeakImplication
-            } else {
-                flag_set_by::kImplication
-            },
+            if strength == Self::kWeakImplication { flag_set_by::kWeakImplication } else { flag_set_by::kImplication },
             is_conclusion_value_change,
             premise_name,
         ) {
@@ -20780,11 +20759,7 @@ impl ImplicationProcessor {
         let is_conclusion_value_change: bool = !FlagValueEquals_u32((*conclusion_value).value(), value);
         if !Flag::CheckFlagChange(
             conclusion_flag,
-            if strength as i32 == Self::kWeakImplication as i32 {
-                flag_set_by::kWeakImplication
-            } else {
-                flag_set_by::kImplication
-            },
+            if strength == Self::kWeakImplication { flag_set_by::kWeakImplication } else { flag_set_by::kImplication },
             is_conclusion_value_change,
             premise_name,
         ) {
@@ -20842,11 +20817,7 @@ impl ImplicationProcessor {
         let is_conclusion_value_change: bool = !FlagValueEquals_usize((*conclusion_value).value(), value);
         if !Flag::CheckFlagChange(
             conclusion_flag,
-            if strength as i32 == Self::kWeakImplication as i32 {
-                flag_set_by::kWeakImplication
-            } else {
-                flag_set_by::kImplication
-            },
+            if strength == Self::kWeakImplication { flag_set_by::kWeakImplication } else { flag_set_by::kImplication },
             is_conclusion_value_change,
             premise_name,
         ) {
@@ -20906,11 +20877,7 @@ impl ImplicationProcessor {
         let conclusion_flag = FindImplicationFlagByName(conclusion_name);
         if !Flag::CheckFlagChange(
             conclusion_flag,
-            if strength as i32 == Self::kWeakImplication as i32 {
-                flag_set_by::kWeakImplication
-            } else {
-                flag_set_by::kImplication
-            },
+            if strength == Self::kWeakImplication { flag_set_by::kWeakImplication } else { flag_set_by::kImplication },
             !FlagValueEquals_bool((*conclusion_value).value(), value),
             premise_name,
         ) {

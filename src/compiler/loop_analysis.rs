@@ -280,21 +280,20 @@ impl LoopFinderImpl {
             NodeMarker_bool::Set(&raw mut (*this).queued_, node, false);
             let mut loop_num: i32 = -1;
             // Setup loop headers first.
-            if Node::opcode(node) as i32 == IrOpcode::kLoop as i32 {
+            if Node::opcode(node) == IrOpcode::kLoop {
                 // found the loop node first.
                 loop_num = Self::CreateLoopInfo(this, node);
             } else if NodeProperties::IsPhi(node) {
                 // found a phi first.
                 let merge = Node::InputAt(node, Node::InputCount(node).wrapping_sub(1));
-                if Node::opcode(merge) as i32 == IrOpcode::kLoop as i32 {
+                if Node::opcode(merge) == IrOpcode::kLoop {
                     loop_num = Self::CreateLoopInfo(this, merge);
                 }
-            } else if Node::opcode(node) as i32 == IrOpcode::kLoopExit as i32 {
+            } else if Node::opcode(node) == IrOpcode::kLoopExit {
                 // Intentionally ignore return value. Loop exit node marks
                 // are propagated normally.
                 Self::CreateLoopInfo(this, Node::InputAt(node, 1));
-            } else if Node::opcode(node) as i32 == IrOpcode::kLoopExitValue as i32
-                || Node::opcode(node) as i32 == IrOpcode::kLoopExitEffect as i32
+            } else if Node::opcode(node) == IrOpcode::kLoopExitValue || Node::opcode(node) == IrOpcode::kLoopExitEffect
             {
                 let loop_exit = NodeProperties::GetControlInput(node, 0);
                 // Intentionally ignore return value. Loop exit node marks
@@ -376,15 +375,15 @@ impl LoopFinderImpl {
                 if Node::InputCount(node) <= 1 {
                     break 'next;
                 }
-                if Node::opcode(use_) as i32 == IrOpcode::kLoopExit as i32 {
+                if Node::opcode(use_) == IrOpcode::kLoopExit {
                     Self::SetLoopMark(this, use_, loop_num);
                     let range_2 = Node::uses(use_);
                     let mut begin_2: Node_Uses_const_iterator = range_2.begin();
                     let end_2: Node_Uses_const_iterator = range_2.end();
                     while begin_2.op_ne(end_2) {
                         let exit_use: *mut Node = begin_2.op_deref();
-                        if Node::opcode(exit_use) as i32 == IrOpcode::kLoopExitValue as i32
-                            || Node::opcode(exit_use) as i32 == IrOpcode::kLoopExitEffect as i32
+                        if Node::opcode(exit_use) == IrOpcode::kLoopExitValue
+                            || Node::opcode(exit_use) == IrOpcode::kLoopExitEffect
                         {
                             Self::SetLoopMark(this, exit_use, loop_num);
                         }
@@ -467,7 +466,7 @@ impl LoopFinderImpl {
 
     #[inline]
     pub unsafe fn IsLoopHeaderNode(this: *mut Self, node: *mut Node) -> bool {
-        Node::opcode(node) as i32 == IrOpcode::kLoop as i32 || NodeProperties::IsPhi(node)
+        Node::opcode(node) == IrOpcode::kLoop || NodeProperties::IsPhi(node)
     }
 
     #[inline]
@@ -477,7 +476,7 @@ impl LoopFinderImpl {
         }
         if NodeProperties::IsPhi(use_) {
             return index != NodeProperties::FirstControlIndex(use_) && index != kAssumedLoopEntryIndex;
-        } else if Node::opcode(use_) as i32 == IrOpcode::kLoop as i32 {
+        } else if Node::opcode(use_) == IrOpcode::kLoop {
             return index != kAssumedLoopEntryIndex;
         }
         false
@@ -574,7 +573,7 @@ impl LoopFinderImpl {
                 continue;
             }
             rt::check!(
-                Node::opcode((*ni).node) as i32 != IrOpcode::kReturn as i32,
+                Node::opcode((*ni).node) != IrOpcode::kReturn,
                 V8_Fatal,
                 c"ni.node->opcode() != IrOpcode::kReturn"
             );
@@ -605,7 +604,7 @@ impl LoopFinderImpl {
                 continue;
             }
             rt::check!(
-                Node::opcode((*ni).node) as i32 != IrOpcode::kReturn as i32,
+                Node::opcode((*ni).node) != IrOpcode::kReturn,
                 V8_Fatal,
                 c"ni.node->opcode() != IrOpcode::kReturn"
             );
@@ -785,7 +784,7 @@ impl LoopFinder {
         while !__Cr_vector_Node_ptr_6063a::empty(&raw const queue) {
             let node = *__Cr_vector_Node_ptr_6063a::back(&raw mut queue);
             __Cr_vector_Node_ptr_6063a::pop_back(&raw mut queue);
-            if Node::opcode(node) as i32 == IrOpcode::kEnd as i32 {
+            if Node::opcode(node) == IrOpcode::kEnd {
                 // We reached the end of the graph. The end node is not part of the loop.
                 unordered_set_Node_ptr_a740::erase(visited as *mut unordered_set_Node_ptr_a740, &raw const node);
                 continue;
@@ -832,8 +831,8 @@ impl LoopFinder {
                     let end_2: Node_Uses_const_iterator = range_2.end();
                     while begin_2.op_ne(end_2) {
                         let use_: *mut Node = begin_2.op_deref();
-                        if (Node::opcode(use_) as i32 == IrOpcode::kLoopExitEffect as i32
-                            || Node::opcode(use_) as i32 == IrOpcode::kLoopExitValue as i32)
+                        if (Node::opcode(use_) == IrOpcode::kLoopExitEffect
+                            || Node::opcode(use_) == IrOpcode::kLoopExitValue)
                             && unordered_set_Node_ptr_a740::count(
                                 visited as *const unordered_set_Node_ptr_a740,
                                 &raw const use_,
@@ -909,8 +908,8 @@ impl LoopFinder {
                         break 'switch;
                     }
                     let callee = Node::InputAt(node, 0);
-                    if Node::opcode(callee) as i32 != IrOpcode::kRelocatableInt32Constant as i32
-                        && Node::opcode(callee) as i32 != IrOpcode::kRelocatableInt64Constant as i32
+                    if Node::opcode(callee) != IrOpcode::kRelocatableInt32Constant
+                        && Node::opcode(callee) != IrOpcode::kRelocatableInt64Constant
                     {
                         return std::ptr::null_mut::<ZoneUnorderedSet_Node_ptr>();
                     }
@@ -949,7 +948,7 @@ impl LoopFinder {
                     // When a chained load occurs in the loop, assume that peeling might
                     // help.
                     let object = Node::InputAt(node, 0);
-                    if Node::opcode(object) as i32 == IrOpcode::kWasmStructGet as i32
+                    if Node::opcode(object) == IrOpcode::kWasmStructGet
                         && op_ne___hash_const_iterator_8a8b_ref(
                             unordered_set_Node_ptr_a740::find(
                                 visited as *mut unordered_set_Node_ptr_a740,
@@ -1042,7 +1041,7 @@ impl LoopFinder {
                             visited as *const unordered_set_Node_ptr_a740,
                             &raw const input,
                         ) == 0
-                        && Node::opcode(input) as i32 != IrOpcode::kStart as i32
+                        && Node::opcode(input) != IrOpcode::kStart
                     {
                         V8_Fatal(c"Floating control detected in wasm turbofan graph: Node #%d:%s is inside loop headed by #%d, but its control dependency #%d:%s is outside".as_ptr(), rt::va!(Node::id(node), Operator::mnemonic(Node::op(node)), Node::id(loop_header), Node::id(input), Operator::mnemonic(Node::op(input))));
                     }
@@ -1101,7 +1100,7 @@ impl LoopFinder {
                             unmarked_exit = Node::InputAt(Node::InputAt(node, 1), 1) != loop_node;
                         }
                         _ => {
-                            unmarked_exit = Node::opcode(use_) as i32 != IrOpcode::kTerminate as i32;
+                            unmarked_exit = Node::opcode(use_) != IrOpcode::kTerminate;
                         }
                     }
                     if unmarked_exit {
@@ -1121,7 +1120,7 @@ impl LoopFinder {
 impl LoopTree {
     pub unsafe fn HeaderNode(this: *mut Self, loop_: *const LoopTree_Loop) -> *mut Node {
         let first = *Self::HeaderNodes(this, loop_).begin();
-        if Node::opcode(first) as i32 == IrOpcode::kLoop as i32 {
+        if Node::opcode(first) == IrOpcode::kLoop {
             return first;
         }
         let header = NodeProperties::GetControlInput(first, 0);
@@ -1344,7 +1343,7 @@ impl LoopTree {
         // TODO(turbofan): make the loop control node always first?
         let range_1 = Self::HeaderNodes(this, loop_);
         for node in rt::values(range_1.begin(), range_1.end()) {
-            if Node::opcode(node) as i32 == IrOpcode::kLoop as i32 {
+            if Node::opcode(node) == IrOpcode::kLoop {
                 return node;
             }
         }

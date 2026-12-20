@@ -584,8 +584,7 @@ impl JSDataObjectBuilder {
                 // See comment in RegisterFieldNeedsFreshHeapNumber, we need to allocate
                 // HeapNumbers for double representation fields when we can't make
                 // existing HeapNumbers mutable, or when we only have a Smi value.
-                if (*this).heap_number_mode_ as i32 != Self::kHeapNumbersGuaranteedUniquelyOwned as i32
-                    || IsSmi_Tagged_Object(value)
+                if (*this).heap_number_mode_ != Self::kHeapNumbersGuaranteedUniquelyOwned || IsSmi_Tagged_Object(value)
                 {
                     let details = DescriptorArray::GetDetails(descriptors.op_arrow(), descriptor_index);
                     if details.representation().IsDouble() {
@@ -713,8 +712,7 @@ impl JSDataObjectBuilder {
                 // See comment in RegisterFieldNeedsFreshHeapNumber, we need to allocate
                 // HeapNumbers for double representation fields when we can't make
                 // existing HeapNumbers mutable, or when we only have a Smi value.
-                if (*this).heap_number_mode_ as i32 != Self::kHeapNumbersGuaranteedUniquelyOwned as i32
-                    || IsSmi_Tagged_Object(value)
+                if (*this).heap_number_mode_ != Self::kHeapNumbersGuaranteedUniquelyOwned || IsSmi_Tagged_Object(value)
                 {
                     let details = DescriptorArray::GetDetails(descriptors.op_arrow(), descriptor_index);
                     if details.representation().IsDouble() {
@@ -1105,7 +1103,7 @@ impl JSDataObjectBuilder {
         // the HeapNumber values is not guaranteed to be uniquely owned by this
         // object (and therefore can't be made mutable), or if the value is a Smi
         // and there is no HeapNumber box for this value yet at all.
-        if (*this).heap_number_mode_ as i32 == Self::kHeapNumbersGuaranteedUniquelyOwned as i32
+        if (*this).heap_number_mode_ == Self::kHeapNumbersGuaranteedUniquelyOwned
             && !IsSmi_Tagged_Object(value.op_deref())
         {
             return;

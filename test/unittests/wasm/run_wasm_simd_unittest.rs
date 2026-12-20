@@ -29457,11 +29457,8 @@ pub unsafe fn RunS128ConstBinOpTest_i32(
         let range_2 = ValueHelper::GetVector_i32();
         for y in rt::values(range_2.begin(), range_2.end()) {
             CommonWasmRunner_i32_i32::Call(r as *mut CommonWasmRunner_i32_i32, y);
-            let expected: i32 = if const_side as i32 == kConstLeft as i32 {
-                rt::known(expected_op)(x, y)
-            } else {
-                rt::known(expected_op)(y, x)
-            };
+            let expected: i32 =
+                if const_side == kConstLeft { rt::known(expected_op)(x, y) } else { rt::known(expected_op)(y, x) };
             let actual = WasmValue::to_s128(&TestingModuleBuilder::ReadGlobal(
                 WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                 g,
@@ -29595,11 +29592,8 @@ pub unsafe fn RunS128ConstBinOpTest_i16(
         let range_2 = ValueHelper::GetVector_i16();
         for y in rt::values(range_2.begin(), range_2.end()) {
             CommonWasmRunner_i32_i16::Call(r as *mut CommonWasmRunner_i32_i16, y);
-            let expected: i16 = if const_side as i32 == kConstLeft as i32 {
-                rt::known(expected_op)(x, y)
-            } else {
-                rt::known(expected_op)(y, x)
-            };
+            let expected: i16 =
+                if const_side == kConstLeft { rt::known(expected_op)(x, y) } else { rt::known(expected_op)(y, x) };
             let actual = WasmValue::to_s128(&TestingModuleBuilder::ReadGlobal(
                 WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                 g,
@@ -56885,7 +56879,7 @@ pub unsafe fn RunBinaryLaneOpTest_i8(
         WasmValue::ctor_Simd128(v_2, Simd128::new_array_i8_16(*src1_val));
         *v_2
     });
-    if simd_op as i32 == kExprI8x16Shuffle as i32 {
+    if simd_op == kExprI8x16Shuffle {
         WasmRunnerBase::Build_initializer_list_const_u8(
             r as *mut WasmRunnerBase,
             initializer_list_const_u8 {
@@ -77651,7 +77645,7 @@ pub unsafe fn RunWasm_S128Load64Zero(execution_tier: TestExecutionTier) {
 }
 
 pub unsafe fn RunLoadLaneTest_i32(execution_tier: TestExecutionTier, load_op: WasmOpcode, splat_op: WasmOpcode) {
-    let const_op = if splat_op as i32 == kExprI64x2Splat as i32 { kExprI64Const } else { kExprI32Const } as u8;
+    let const_op = if splat_op == kExprI64x2Splat { kExprI64Const } else { kExprI32Const } as u8;
     let lanes_s = (kSimd128Size as usize / size_of::<i32>()) as u8;
     let mem_index: i32 = 16;
     let splat_value: u8 = 33;
@@ -77746,7 +77740,7 @@ pub unsafe fn RunLoadLaneTest_i32(execution_tier: TestExecutionTier, load_op: Wa
 }
 
 pub unsafe fn RunLoadLaneTest_isize(execution_tier: TestExecutionTier, load_op: WasmOpcode, splat_op: WasmOpcode) {
-    let const_op = if splat_op as i32 == kExprI64x2Splat as i32 { kExprI64Const } else { kExprI32Const } as u8;
+    let const_op = if splat_op == kExprI64x2Splat { kExprI64Const } else { kExprI32Const } as u8;
     let lanes_s = (kSimd128Size as usize / size_of::<isize>()) as u8;
     let mem_index: i32 = 16;
     let splat_value: u8 = 33;
@@ -77841,7 +77835,7 @@ pub unsafe fn RunLoadLaneTest_isize(execution_tier: TestExecutionTier, load_op: 
 }
 
 pub unsafe fn RunLoadLaneTest_i16(execution_tier: TestExecutionTier, load_op: WasmOpcode, splat_op: WasmOpcode) {
-    let const_op = if splat_op as i32 == kExprI64x2Splat as i32 { kExprI64Const } else { kExprI32Const } as u8;
+    let const_op = if splat_op == kExprI64x2Splat { kExprI64Const } else { kExprI32Const } as u8;
     let lanes_s = (kSimd128Size as usize / size_of::<i16>()) as u8;
     let mem_index: i32 = 16;
     let splat_value: u8 = 33;
@@ -77936,7 +77930,7 @@ pub unsafe fn RunLoadLaneTest_i16(execution_tier: TestExecutionTier, load_op: Wa
 }
 
 pub unsafe fn RunLoadLaneTest_i8(execution_tier: TestExecutionTier, load_op: WasmOpcode, splat_op: WasmOpcode) {
-    let const_op = if splat_op as i32 == kExprI64x2Splat as i32 { kExprI64Const } else { kExprI32Const } as u8;
+    let const_op = if splat_op == kExprI64x2Splat { kExprI64Const } else { kExprI32Const } as u8;
     let lanes_s = (kSimd128Size as usize / size_of::<i8>()) as u8;
     let mem_index: i32 = 16;
     let splat_value: u8 = 33;
@@ -79179,7 +79173,7 @@ pub unsafe fn RunStoreLaneTest_i32(execution_tier: TestExecutionTier, store_op: 
     let lanes = (kSimd128Size as usize / size_of::<i32>()) as u8;
     let mem_index: i32 = 16;
     let splat_value: u8 = 33;
-    let const_op = if splat_op as i32 == kExprI64x2Splat as i32 { kExprI64Const } else { kExprI32Const } as u8;
+    let const_op = if splat_op == kExprI64x2Splat { kExprI64Const } else { kExprI32Const } as u8;
     let mut memory = std::ptr::null_mut::<i32>();
     let build_fn = RunStoreLaneTest_i32_Lambda_3880 { memory: &raw mut memory, const_op, splat_op, store_op };
     let check_results = RunStoreLaneTest_i32_Lambda_3891 { _empty: 0 };
@@ -79263,7 +79257,7 @@ pub unsafe fn RunStoreLaneTest_isize(execution_tier: TestExecutionTier, store_op
     let lanes = (kSimd128Size as usize / size_of::<isize>()) as u8;
     let mem_index: i32 = 16;
     let splat_value: u8 = 33;
-    let const_op = if splat_op as i32 == kExprI64x2Splat as i32 { kExprI64Const } else { kExprI32Const } as u8;
+    let const_op = if splat_op == kExprI64x2Splat { kExprI64Const } else { kExprI32Const } as u8;
     let mut memory = std::ptr::null_mut::<isize>();
     let build_fn = RunStoreLaneTest_isize_Lambda_3880 { memory: &raw mut memory, const_op, splat_op, store_op };
     let check_results = RunStoreLaneTest_isize_Lambda_3891 { _empty: 0 };
@@ -79347,7 +79341,7 @@ pub unsafe fn RunStoreLaneTest_i16(execution_tier: TestExecutionTier, store_op: 
     let lanes = (kSimd128Size as usize / size_of::<i16>()) as u8;
     let mem_index: i32 = 16;
     let splat_value: u8 = 33;
-    let const_op = if splat_op as i32 == kExprI64x2Splat as i32 { kExprI64Const } else { kExprI32Const } as u8;
+    let const_op = if splat_op == kExprI64x2Splat { kExprI64Const } else { kExprI32Const } as u8;
     let mut memory = std::ptr::null_mut::<i16>();
     let build_fn = RunStoreLaneTest_i16_Lambda_3880 { memory: &raw mut memory, const_op, splat_op, store_op };
     let check_results = RunStoreLaneTest_i16_Lambda_3891 { _empty: 0 };
@@ -79431,7 +79425,7 @@ pub unsafe fn RunStoreLaneTest_i8(execution_tier: TestExecutionTier, store_op: W
     let lanes = (kSimd128Size as usize / size_of::<i8>()) as u8;
     let mem_index: i32 = 16;
     let splat_value: u8 = 33;
-    let const_op = if splat_op as i32 == kExprI64x2Splat as i32 { kExprI64Const } else { kExprI32Const } as u8;
+    let const_op = if splat_op == kExprI64x2Splat { kExprI64Const } else { kExprI32Const } as u8;
     let mut memory = std::ptr::null_mut::<i8>();
     let build_fn = RunStoreLaneTest_i8_Lambda_3880 { memory: &raw mut memory, const_op, splat_op, store_op };
     let check_results = RunStoreLaneTest_i8_Lambda_3891 { _empty: 0 };
@@ -127717,11 +127711,9 @@ impl RunWasmSimdTest_RunWasmTurbofan_ExtendLowHighRevec_Test_TestBody_Lambda {
         }
         CommonWasmRunner_i32_i32_i32::Call(r as *mut CommonWasmRunner_i32_i32_i32, 0, 32);
         let out_memory = memory.add(32) as *mut i16;
-        let is_signed: bool =
-            ext0 as i32 == kExprI16x8SConvertI8x16Low as i32 || ext0 as i32 == kExprI16x8SConvertI8x16High as i32;
+        let is_signed: bool = ext0 == kExprI16x8SConvertI8x16Low || ext0 == kExprI16x8SConvertI8x16High;
         // Check if inverted (High, Low) order
-        let is_inverted: bool =
-            ext0 as i32 == kExprI16x8SConvertI8x16High as i32 || ext0 as i32 == kExprI16x8UConvertI8x16High as i32;
+        let is_inverted: bool = ext0 == kExprI16x8SConvertI8x16High || ext0 == kExprI16x8UConvertI8x16High;
         let mut expected_value: i16 = 0;
         // Check low and high extension results (lanes 0-15)
         for i in 0..16i32 {

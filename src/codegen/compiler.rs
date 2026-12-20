@@ -1370,7 +1370,7 @@ pub unsafe fn FinalizeSingleUnoptimizedCompilationJob_Isolate(
         DirectHandle_SharedFunctionInfo::new_SharedFunctionInfo(shared_info),
         isolate,
     );
-    if status as i32 == CompilationJob::SUCCEEDED as i32 {
+    if status == CompilationJob::SUCCEEDED {
         InstallUnoptimizedCode_Isolate(
             compilation_info,
             DirectHandle_SharedFunctionInfo::new_SharedFunctionInfo(shared_info),
@@ -1413,7 +1413,7 @@ pub unsafe fn FinalizeSingleUnoptimizedCompilationJob_LocalIsolate(
         DirectHandle_SharedFunctionInfo::new_SharedFunctionInfo(shared_info),
         isolate,
     );
-    if status as i32 == CompilationJob::SUCCEEDED as i32 {
+    if status == CompilationJob::SUCCEEDED {
         InstallUnoptimizedCode_LocalIsolate(
             compilation_info,
             DirectHandle_SharedFunctionInfo::new_SharedFunctionInfo(shared_info),
@@ -1460,7 +1460,7 @@ pub unsafe fn ExecuteSingleUnoptimizedCompilationJob(
     let mut job =
         Interpreter::NewCompilationJob(parse_info, literal, script, allocator, eager_inner_literals, local_isolate);
     let _job = rt::guard(&raw mut job);
-    if UnoptimizedCompilationJob::ExecuteJob(job.op_arrow()) as i32 != CompilationJob::SUCCEEDED as i32 {
+    if UnoptimizedCompilationJob::ExecuteJob(job.op_arrow()) != CompilationJob::SUCCEEDED {
         // Compilation failed, return null.
         return unique_ptr_UnoptimizedCompilationJob::new_4508();
     }
@@ -1691,8 +1691,7 @@ pub unsafe fn FinalizeDeferredUnoptimizedCompilationJobs(
             shared_info,
             isolate,
             finalize_unoptimized_compilation_data_list,
-        ) as i32
-            != CompilationJob::SUCCEEDED as i32
+        ) != CompilationJob::SUCCEEDED
         {
             return false;
         }
@@ -1817,7 +1816,7 @@ pub unsafe fn PrepareJobWithHandleScope(
     let _compilation = rt::guard(&raw mut compilation);
     CompilerTracer::TracePrepareJob(isolate, compilation_info, mode);
     OptimizedCompilationInfo::ReopenAndCanonicalizeHandlesInNewScope(compilation_info, isolate);
-    OptimizedCompilationJob::PrepareJob(job, isolate) as i32 == CompilationJob::SUCCEEDED as i32
+    OptimizedCompilationJob::PrepareJob(job, isolate) == CompilationJob::SUCCEEDED
 }
 
 pub unsafe fn CompileTurbofan_NotConcurrent(isolate: *mut Isolate, job: *mut TurbofanCompilationJob) -> bool {
@@ -1853,9 +1852,7 @@ pub unsafe fn CompileTurbofan_NotConcurrent(isolate: *mut Isolate, job: *mut Tur
         );
         return false;
     }
-    if OptimizedCompilationJob::FinalizeJob(job as *mut OptimizedCompilationJob, isolate) as i32
-        != CompilationJob::SUCCEEDED as i32
-    {
+    if OptimizedCompilationJob::FinalizeJob(job as *mut OptimizedCompilationJob, isolate) != CompilationJob::SUCCEEDED {
         CompilerTracer::TraceAbortedJob(
             isolate,
             compilation_info,
@@ -2138,7 +2135,7 @@ pub unsafe fn CompileMaglev(
         mode,
     );
     let status = OptimizedCompilationJob::PrepareJob(job.op_arrow() as *mut OptimizedCompilationJob, isolate);
-    if status as i32 != CompilationJob::SUCCEEDED as i32 {
+    if status != CompilationJob::SUCCEEDED {
         return MaybeHandle_Code::new();
     }
     if IsSynchronous(mode) {
@@ -2147,7 +2144,7 @@ pub unsafe fn CompileMaglev(
             Counters::runtime_call_stats(Isolate::counters(isolate)),
             Isolate::main_thread_local_isolate(isolate),
         );
-        if status as i32 == CompilationJob::FAILED as i32 {
+        if status == CompilationJob::FAILED {
             // Synchronous compilation never sets tiering_in_progress, so unlike
             // FinalizeMaglevCompilationJob this must not reset it.
             CompilerTracer::TraceAbortedMaglevCompile(
@@ -2349,7 +2346,7 @@ pub unsafe fn FailWithPreparedException(
     pending_error_handler: *const PendingCompilationErrorHandler,
     flag: Compiler_ClearExceptionFlag,
 ) -> bool {
-    if flag as i32 == Compiler::CLEAR_EXCEPTION as i32 {
+    if flag == Compiler::CLEAR_EXCEPTION {
         return FailAndClearException(isolate);
     }
     if !Isolate::has_exception(isolate) {
@@ -4156,12 +4153,13 @@ impl BackgroundMergeTask {
                 i,
             );
             if maybe_new_info.base.op_eq_0_usize(maybe_old_info.base) {
-                let a_2 = vector_NewCompiledDataForCachedSfi::rend(&raw mut (*this).new_compiled_data_for_cached_sfis_);
-                if op_ne_11bb(compiled_data_it, a_2)
-                    && SharedFunctionInfo::function_literal_id(
-                        (*compiled_data_it.op_arrow()).cached_sfi.op_arrow().op_arrow(),
-                        kRelaxedLoad,
-                    ) >= i as i32
+                if op_ne_11bb(
+                    compiled_data_it,
+                    vector_NewCompiledDataForCachedSfi::rend(&raw mut (*this).new_compiled_data_for_cached_sfis_),
+                ) && SharedFunctionInfo::function_literal_id(
+                    (*compiled_data_it.op_arrow()).cached_sfi.op_arrow().op_arrow(),
+                    kRelaxedLoad,
+                ) >= i as i32
                 {
                     let _cmp = CmpEQImpl_i32_u32(
                         SharedFunctionInfo::function_literal_id(
@@ -4411,7 +4409,7 @@ impl BackgroundDeserializeTask {
         (*this).background_time_in_microseconds_ = 0;
         // If the passed in cached data has ownership of the buffer, move it to the
         // task.
-        if (*cached_data.op_arrow()).buffer_policy as i32 == ScriptCompiler_CachedData::BufferOwned as i32
+        if (*cached_data.op_arrow()).buffer_policy == ScriptCompiler_CachedData::BufferOwned
             && !AlignedCachedData::HasDataOwnership(&raw const (*this).cached_data_)
         {
             (*cached_data.op_arrow()).buffer_policy = ScriptCompiler_CachedData::BufferNotOwned;
@@ -4613,9 +4611,8 @@ impl Compiler {
             .0,
         );
         if !job.to_bool()
-            || UnoptimizedCompilationJob::ExecuteJob(job.op_arrow()) as i32 != CompilationJob::SUCCEEDED as i32
-            || UnoptimizedCompilationJob::FinalizeJob(job.op_arrow(), shared_info, isolate) as i32
-                != CompilationJob::SUCCEEDED as i32
+            || UnoptimizedCompilationJob::ExecuteJob(job.op_arrow()) != CompilationJob::SUCCEEDED
+            || UnoptimizedCompilationJob::FinalizeJob(job.op_arrow(), shared_info, isolate) != CompilationJob::SUCCEEDED
         {
             // Recompiling failed probably as a result of stack exhaustion.
             return FailAndClearException(isolate);
@@ -4867,7 +4864,7 @@ impl Compiler {
         }
         let check = StackLimitCheck::new(isolate);
         if StackLimitCheck::JsHasOverflowed(&raw const check, (kStackSpaceRequiredForCompilation * KB) as usize) {
-            if flag as i32 == Self::KEEP_EXCEPTION as i32 {
+            if flag == Self::KEEP_EXCEPTION {
                 Isolate::StackOverflow(isolate);
             }
             return false;
@@ -5114,7 +5111,7 @@ impl Compiler {
             rt::check!(_cmp, V8_Fatal, c"result->context()->scope_info() == context->scope_info()");
             let feedback_cell = JSFunction::raw_feedback_cell(result.op_arrow().op_arrow().op_arrow());
             let cell_transition = FeedbackCell::IncrementClosureCount(feedback_cell.op_arrow(), isolate);
-            if cell_transition as i32 == FeedbackCell::kOneToMany as i32
+            if cell_transition == FeedbackCell::kOneToMany
                 && Code::is_context_specialized(
                     JSFunction::code(result.op_arrow().op_arrow().op_arrow(), IsolateForSandbox::new_Isolate(isolate))
                         .op_arrow(),
@@ -5561,9 +5558,9 @@ impl ScriptCompileTimerScope {
             // cache (which is done by a separate API call later) is to check whether
             // no_cache_reason_ is
             // ScriptCompiler::kNoCacheBecauseDeferredProduceCodeCache.
-            if (*this).no_cache_reason_ as i32 == ScriptCompiler::kNoCacheBecauseDeferredProduceCodeCache as i32 {
+            if (*this).no_cache_reason_ == ScriptCompiler::kNoCacheBecauseDeferredProduceCodeCache {
                 return script_compile_timer_scope_cache_behaviour::kHitIsolateCacheWhenProduceCodeCache;
-            } else if (*this).no_cache_reason_ as i32 == ScriptCompiler::kNoCacheBecauseStreamingSource as i32 {
+            } else if (*this).no_cache_reason_ == ScriptCompiler::kNoCacheBecauseStreamingSource {
                 return script_compile_timer_scope_cache_behaviour::kHitIsolateCacheWhenStreamingSource;
             }
             return script_compile_timer_scope_cache_behaviour::kHitIsolateCacheWhenNoCache;
@@ -5926,8 +5923,8 @@ pub unsafe fn CanBackgroundCompile(
     !(*script_details).origin_options.IsModule()
         && extension.is_null()
         && (*script_details).repl_mode == repl_mode::kNo
-        && compile_options as i32 == ScriptCompiler::kNoCompileOptions as i32
-        && natives as i32 == NOT_NATIVES_CODE as i32
+        && compile_options == ScriptCompiler::kNoCompileOptions
+        && natives == NOT_NATIVES_CODE
 }
 
 pub unsafe fn CompilationExceptionIsRangeError(isolate: *mut Isolate, obj: DirectHandle_Object) -> bool {
@@ -6161,7 +6158,7 @@ pub unsafe fn GetSharedFunctionInfoForScriptImpl(
         } else {
             let mut flags = UnoptimizedCompileFlags::ForToplevelCompile(
                 isolate,
-                natives as i32 == NOT_NATIVES_CODE as i32,
+                natives == NOT_NATIVES_CODE,
                 language_mode,
                 (*script_details).repl_mode,
                 script_type,
@@ -6206,7 +6203,7 @@ pub unsafe fn GetSharedFunctionInfoForScriptImpl(
         let mut result = DirectHandle_SharedFunctionInfo::new();
         if use_compilation_cache && maybe_result.ToHandle_SharedFunctionInfo(&raw mut result) {
             CompilationCache::PutScript(compilation_cache, source, language_mode, result);
-        } else if maybe_result.is_null() && natives as i32 != EXTENSION_CODE as i32 {
+        } else if maybe_result.is_null() && natives != EXTENSION_CODE {
             Isolate::ReportPendingMessages(isolate, true);
         }
     }
@@ -6872,8 +6869,8 @@ impl Compiler {
                     job,
                     SharedFunctionInfo::disabled_optimization_reason(shared.op_arrow().op_arrow().op_arrow()),
                 );
-            } else if OptimizedCompilationJob::FinalizeJob(job as *mut OptimizedCompilationJob, isolate) as i32
-                == CompilationJob::SUCCEEDED as i32
+            } else if OptimizedCompilationJob::FinalizeJob(job as *mut OptimizedCompilationJob, isolate)
+                == CompilationJob::SUCCEEDED
             {
                 TurbofanCompilationJob::RecordCompilationStats(job, concurrency_mode::kConcurrent, isolate);
                 TurbofanCompilationJob::RecordFunctionCompilation(job, log_event_listener_code_tag::kFunction, isolate);
@@ -6965,7 +6962,7 @@ impl Compiler {
             return;
         }
         let status = OptimizedCompilationJob::FinalizeJob(job as *mut OptimizedCompilationJob, isolate);
-        if status as i32 == CompilationJob::SUCCEEDED as i32 {
+        if status == CompilationJob::SUCCEEDED {
             let shared = DirectHandle_SharedFunctionInfo::new_Tagged_SharedFunctionInfo_Isolate_ptr(
                 JSFunction::shared(function.op_arrow().op_arrow().op_arrow()),
                 isolate,

@@ -16,9 +16,7 @@ use crate::experimental::redline::copies::lib::__memory::allocator::{
 use crate::experimental::redline::copies::lib::__memory::allocator_traits::{
     allocator_traits_allocator_RarityState, allocator_traits_ca09,
 };
-use crate::experimental::redline::copies::lib::__memory::pointer_traits::{
-    __to_address_8d84, pointer_traits_24f2, pointer_traits_a5e7,
-};
+use crate::experimental::redline::copies::lib::__memory::pointer_traits::{pointer_traits_24f2, pointer_traits_a5e7};
 use crate::experimental::redline::copies::lib::__memory::unique_ptr::{default_delete_Program, unique_ptr_Program};
 use crate::experimental::redline::copies::lib::__utility::swap::{
     swap_Program_ptr, swap_RarityState_ptr, swap_const_Program_ptr,
@@ -524,19 +522,19 @@ pub struct shared_ptr_Program___shared_ptr_default_delete_Program_Program {
 }
 
 pub unsafe fn __allocate_shared_impl_b5d5(
-    __alloc: *const allocator_RarityState,
+    __alloc: allocator_RarityState,
     __args: *const RarityState_Params,
 ) -> shared_ptr_RarityState {
     let mut guard = rt::room!(__allocation_guard_cfb1);
-    __allocation_guard_cfb1::ctor_allocator_RarityState(&raw mut guard, *__alloc, 1);
+    __allocation_guard_cfb1::ctor_allocator_RarityState(&raw mut guard, __alloc, 1);
     let ___guard = rt::guard(&raw mut guard);
     let p_1 = __allocation_guard_cfb1::__get(&raw const guard);
-    __shared_ptr_emplace_RarityState_a663::ctor_Params_ref(p_1, *__alloc, __args);
+    __shared_ptr_emplace_RarityState_a663::ctor_Params_ref(p_1, __alloc, __args);
     p_1;
     let control_block = __allocation_guard_cfb1::__release_ptr(&raw mut guard);
     shared_ptr_RarityState::__create_with_control_block_RarityState_5346(
         __shared_ptr_emplace_RarityState_a663::__get_elem(control_block),
-        __to_address_8d84(control_block),
+        control_block,
     )
 }
 
@@ -544,7 +542,7 @@ pub unsafe fn allocate_shared_RarityState_6c4a(
     __a: allocator_RarityState,
     __args: *const RarityState_Params,
 ) -> shared_ptr_RarityState {
-    __allocate_shared_impl_b5d5(&{ __a }, __args)
+    __allocate_shared_impl_b5d5(__a, __args)
 }
 
 pub unsafe fn make_shared_RarityState_Params_ref_0(__args: *const RarityState_Params) -> shared_ptr_RarityState {

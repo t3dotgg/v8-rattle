@@ -176,7 +176,7 @@ pub unsafe fn FindNewPC(
     // If {return_location == kAfterBreakpoint}, we want to skip the breakpoint
     // preamble/handler and resume at the first instruction representing the Wasm
     // statement. Thus, we find the first code offset marked as a statement.
-    if return_location as i32 == kAfterBreakpoint as i32 {
+    if return_location == kAfterBreakpoint {
         let mut it = rt::room!(SourcePositionTableIterator);
         SourcePositionTableIterator::ctor(
             &raw mut it,
@@ -705,8 +705,9 @@ impl DebugInfoImpl {
             vector_i32::end(breakpoints),
             &raw const offset,
         );
-        let a_2 = vector_i32::end(breakpoints);
-        if !op_eq___wrap_iter_i32_ptr_ref(insertion_point, a_2) && *insertion_point.op_deref() == offset {
+        if !op_eq___wrap_iter_i32_ptr_ref(insertion_point, vector_i32::end(breakpoints))
+            && *insertion_point.op_deref() == offset
+        {
             // The breakpoint is already set for this isolate.
             return;
         }
@@ -721,9 +722,9 @@ impl DebugInfoImpl {
             vector_i32::end(&raw mut all_breakpoints),
             &raw const offset,
         );
-        let a_4 = vector_i32::end(&raw mut all_breakpoints);
         let breakpoint_exists: bool =
-            !op_eq___wrap_iter_i32_ptr_ref(insertion_point, a_4) && *insertion_point.op_deref() == offset;
+            !op_eq___wrap_iter_i32_ptr_ref(insertion_point, vector_i32::end(&raw mut all_breakpoints))
+                && *insertion_point.op_deref() == offset;
         if !breakpoint_exists {
             vector_i32::__Cr_insert___wrap_iter_const_i32_ptr_i32_ref_7bb72(
                 &raw mut all_breakpoints,
@@ -1006,8 +1007,7 @@ impl DebugInfoImpl {
             vector_i32::end(breakpoints),
             &raw const offset,
         );
-        let a_2 = vector_i32::end(breakpoints);
-        if op_eq___wrap_iter_i32_ptr_ref(insertion_point, a_2) {
+        if op_eq___wrap_iter_i32_ptr_ref(insertion_point, vector_i32::end(breakpoints)) {
             return;
         }
         if *insertion_point.op_deref() != offset {
@@ -2616,9 +2616,10 @@ impl DebugSideTable_Entry {
             &raw const stack_index,
             DebugSideTable_Entry_FindChangedValue_Lambda { _empty: 0 },
         );
-        let a_2 = vector_Value::end_const(&raw const (*this).changed_values_);
-        if !__Cr_op_eq___wrap_iter_const_Value_ptr_ref___wrap_iter_con_cc751(it, a_2)
-            && (*it.op_arrow()).index == stack_index
+        if !__Cr_op_eq___wrap_iter_const_Value_ptr_ref___wrap_iter_con_cc751(
+            it,
+            vector_Value::end_const(&raw const (*this).changed_values_),
+        ) && (*it.op_arrow()).index == stack_index
         {
             it.op_deref()
         } else {
@@ -2654,8 +2655,8 @@ impl DebugSideTable {
             &rt::scoped(DebugSideTable_Entry::new(pc_offset)).0,
             DebugSideTable_EntryPositionLess { _empty: 0 },
         );
-        let a_2 = __Cr_vector_Entry_37bb5::end_const(&raw const (*this).entries_);
-        if op_eq___wrap_iter_const_Entry_ptr_ref(it, a_2) || DebugSideTable_Entry::pc_offset(it.op_arrow()) != pc_offset
+        if op_eq___wrap_iter_const_Entry_ptr_ref(it, __Cr_vector_Entry_37bb5::end_const(&raw const (*this).entries_))
+            || DebugSideTable_Entry::pc_offset(it.op_arrow()) != pc_offset
         {
             return std::ptr::null::<DebugSideTable_Entry>();
         }

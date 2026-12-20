@@ -422,10 +422,10 @@ impl ControlState {
         match lhs.kind {
             Self::kUnreachable => return *rhs,
             Self::kBlock => {
-                if (*rhs).kind as i32 == Self::kUnreachable as i32 {
+                if (*rhs).kind == Self::kUnreachable {
                     return lhs;
                 }
-                if (*rhs).kind as i32 == Self::kNotEliminatable as i32 {
+                if (*rhs).kind == Self::kNotEliminatable {
                     return *rhs;
                 }
                 if lhs.block.op_eq((*rhs).block) {
@@ -442,10 +442,10 @@ impl ControlState {
 
 #[inline]
 pub unsafe fn op_eq(lhs: ControlState, rhs: ControlState) -> bool {
-    if lhs.kind as i32 != rhs.kind as i32 {
+    if lhs.kind != rhs.kind {
         return false;
     }
-    if lhs.kind as i32 == ControlState::kBlock as i32 {
+    if lhs.kind == ControlState::kBlock {
         return lhs.block.op_eq(rhs.block);
     }
     true
@@ -560,7 +560,7 @@ impl DeadCodeAnalysis {
                 } else if Operation::Is_BranchOp(op) || Operation::Is_GotoOp(op) {
                     if op_ne(control_state, ControlState::NotEliminatable()) {
                         // If we know a target block we can rewrite into a goto.
-                        if control_state.kind as i32 == ControlState::kBlock as i32 {
+                        if control_state.kind == ControlState::kBlock {
                             let target = control_state.block;
                             *SparseOpIndexSideTable_BlockIndex::op_index(
                                 &raw mut (*this).rewritable_branch_targets_,
@@ -617,7 +617,7 @@ impl DeadCodeAnalysis {
         // potential target for branch redirection.
         if Block::IsMerge(block) {
             if !has_live_phis {
-                if control_state.kind as i32 != ControlState::kBlock as i32 {
+                if control_state.kind != ControlState::kBlock {
                     control_state = ControlState::Block(Block::index(block));
                 }
             }

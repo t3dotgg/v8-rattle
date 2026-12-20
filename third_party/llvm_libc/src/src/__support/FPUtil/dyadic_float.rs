@@ -9,9 +9,6 @@
 // From third_party/llvm-libc/src/src/__support/FPUtil/dyadic_float.h
 
 use crate::third_party::llvm_libc::src::src::__support::CPP::array::{array_usize_2, array_usize_4};
-use crate::third_party::llvm_libc::src::src::__support::FPUtil::FEnvImpl::{
-    raise_underflow_except_if_required_f64, set_errno_if_required,
-};
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::{
     FPBits_f32, FPBits_f64, FPLayout_1, FPLayout_2, FPRepImpl_2_FPBits_f64, FPRepSem_2_FPBits_f64, FPStorage_2,
 };
@@ -20,7 +17,6 @@ use crate::third_party::llvm_libc::src::src::__support::big_int::{
     BigInt_128_0, BigInt_256_0, countl_zero_BigInt_128_0, countl_zero_BigInt_256_0, op_and, op_and_BigInt_256_0_ref,
     op_ge, op_ge_BigInt_256_0_ref,
 };
-use crate::third_party::llvm_libc::src::src::__support::macros::optimization::expects_bool_condition_bool;
 use crate::third_party::llvm_libc::src::src::__support::sign::{Sign, op_eq, op_ne};
 
 // A generic class to perform computations of high precision floating points.
@@ -235,21 +231,20 @@ impl DyadicFloat_256 {
 impl DyadicFloat_128 {
     #[inline]
     pub unsafe fn fast_as_f64_1_void(this: *const Self) -> f64 {
-        if expects_bool_condition_bool(BigInt_128_0::is_zero(&raw const (*this).mantissa)) {
+        if BigInt_128_0::is_zero(&raw const (*this).mantissa) {
             return FPBits_f64::get_val(&FPRepSem_2_FPBits_f64::zero((*this).sign));
         }
         // Assume that it is normalized, and output is also normal.
         let PRECISION = (FPLayout_2::FRACTION_LEN + 1) as u32;
         let IMPLICIT_MASK: usize = FPStorage_2::SIG_MASK - FPStorage_2::FRACTION_MASK;
         let mut exp_hi: i32 = (*this).exponent.wrapping_add((128 - 1 + FPStorage_2::EXP_BIAS as usize) as i32);
-        if expects_bool_condition_bool(exp_hi > 2 * FPStorage_2::EXP_BIAS) {
+        if exp_hi > 2 * FPStorage_2::EXP_BIAS {
             // Results overflow.
-            set_errno_if_required(34);
             return FPBits_f64::get_val(&FPRepSem_2_FPBits_f64::inf((*this).sign));
         }
         let mut denorm: bool = false;
         let mut shift = 128usize.wrapping_sub(PRECISION as usize) as u32;
-        if expects_bool_condition_bool(exp_hi <= 0) {
+        if exp_hi <= 0 {
             // Output is denormal.
             denorm = true;
             shift = 128usize.wrapping_sub(PRECISION as usize).wrapping_add(1i32.wrapping_sub(exp_hi) as u32 as usize)
@@ -287,7 +282,7 @@ impl DyadicFloat_128 {
         let sticky_bit: bool = !BigInt_128_0::is_zero(&op_and(&raw const (*this).mantissa, &raw const sticky_mask));
         let round_and_sticky: i32 = (round_bit as i32).wrapping_mul(2).wrapping_add(sticky_bit as i32);
         let mut d_lo = 0.0f64;
-        if expects_bool_condition_bool(exp_lo <= 0) {
+        if exp_lo <= 0 {
             // d_lo is denormal, but the output is normal.
             let scale_up_exponent: i32 = 1i32.wrapping_sub(exp_lo);
             let scale_up_factor = FPBits_f64::get_val(&FPRepImpl_2_FPBits_f64::create_value(
@@ -310,7 +305,7 @@ impl DyadicFloat_128 {
         d_lo = FPBits_f64::get_val(&FPRepImpl_2_FPBits_f64::create_value((*this).sign, exp_lo as usize, IMPLICIT_MASK));
         // Still correct without FMA instructions if `d_lo` is not underflow.
         let r = multiply_add(d_lo, round_and_sticky as f64, d_hi);
-        if expects_bool_condition_bool(denorm) {
+        if denorm {
             // Exponent before rounding is in denormal range, simply clear the
             // exponent field.
             let clear_exp: usize = (exp_hi as usize).wrapping_shl(FPLayout_2::SIG_LEN as u32);
@@ -323,10 +318,7 @@ impl DyadicFloat_128 {
             // Underflow exception and ERANGE are signaled when an unrounded result
             // in the denormal range is inexact, even if destination rounding rounds
             // it up to min_normal.
-            if round_and_sticky != 0 {
-                set_errno_if_required(34);
-                raise_underflow_except_if_required_f64();
-            }
+            if round_and_sticky != 0 {}
             return FPBits_f64::get_val(&FPBits_f64::new_usize_0(r_bits));
         }
         r
@@ -336,21 +328,20 @@ impl DyadicFloat_128 {
 impl DyadicFloat_256 {
     #[inline]
     pub unsafe fn fast_as_f64_1_void(this: *const Self) -> f64 {
-        if expects_bool_condition_bool(BigInt_256_0::is_zero(&raw const (*this).mantissa)) {
+        if BigInt_256_0::is_zero(&raw const (*this).mantissa) {
             return FPBits_f64::get_val(&FPRepSem_2_FPBits_f64::zero((*this).sign));
         }
         // Assume that it is normalized, and output is also normal.
         let PRECISION = (FPLayout_2::FRACTION_LEN + 1) as u32;
         let IMPLICIT_MASK: usize = FPStorage_2::SIG_MASK - FPStorage_2::FRACTION_MASK;
         let mut exp_hi: i32 = (*this).exponent.wrapping_add((256 - 1 + FPStorage_2::EXP_BIAS as usize) as i32);
-        if expects_bool_condition_bool(exp_hi > 2 * FPStorage_2::EXP_BIAS) {
+        if exp_hi > 2 * FPStorage_2::EXP_BIAS {
             // Results overflow.
-            set_errno_if_required(34);
             return FPBits_f64::get_val(&FPRepSem_2_FPBits_f64::inf((*this).sign));
         }
         let mut denorm: bool = false;
         let mut shift = 256usize.wrapping_sub(PRECISION as usize) as u32;
-        if expects_bool_condition_bool(exp_hi <= 0) {
+        if exp_hi <= 0 {
             // Output is denormal.
             denorm = true;
             shift = 256usize.wrapping_sub(PRECISION as usize).wrapping_add(1i32.wrapping_sub(exp_hi) as u32 as usize)
@@ -390,7 +381,7 @@ impl DyadicFloat_256 {
             !BigInt_256_0::is_zero(&op_and_BigInt_256_0_ref(&raw const (*this).mantissa, &raw const sticky_mask));
         let round_and_sticky: i32 = (round_bit as i32).wrapping_mul(2).wrapping_add(sticky_bit as i32);
         let mut d_lo = 0.0f64;
-        if expects_bool_condition_bool(exp_lo <= 0) {
+        if exp_lo <= 0 {
             // d_lo is denormal, but the output is normal.
             let scale_up_exponent: i32 = 1i32.wrapping_sub(exp_lo);
             let scale_up_factor = FPBits_f64::get_val(&FPRepImpl_2_FPBits_f64::create_value(
@@ -413,7 +404,7 @@ impl DyadicFloat_256 {
         d_lo = FPBits_f64::get_val(&FPRepImpl_2_FPBits_f64::create_value((*this).sign, exp_lo as usize, IMPLICIT_MASK));
         // Still correct without FMA instructions if `d_lo` is not underflow.
         let r = multiply_add(d_lo, round_and_sticky as f64, d_hi);
-        if expects_bool_condition_bool(denorm) {
+        if denorm {
             // Exponent before rounding is in denormal range, simply clear the
             // exponent field.
             let clear_exp: usize = (exp_hi as usize).wrapping_shl(FPLayout_2::SIG_LEN as u32);
@@ -426,10 +417,7 @@ impl DyadicFloat_256 {
             // Underflow exception and ERANGE are signaled when an unrounded result
             // in the denormal range is inexact, even if destination rounding rounds
             // it up to min_normal.
-            if round_and_sticky != 0 {
-                set_errno_if_required(34);
-                raise_underflow_except_if_required_f64();
-            }
+            if round_and_sticky != 0 {}
             return FPBits_f64::get_val(&FPBits_f64::new_usize_0(r_bits));
         }
         r
@@ -490,10 +478,10 @@ impl DyadicFloat_256 {
 // inputs are not normalized, the results might lose precision significantly.
 #[inline]
 pub unsafe fn quick_add_128(mut a: DyadicFloat_128, mut b: DyadicFloat_128) -> DyadicFloat_128 {
-    if expects_bool_condition_bool(BigInt_128_0::is_zero(&raw const a.mantissa)) {
+    if BigInt_128_0::is_zero(&raw const a.mantissa) {
         return b;
     }
-    if expects_bool_condition_bool(BigInt_128_0::is_zero(&raw const b.mantissa)) {
+    if BigInt_128_0::is_zero(&raw const b.mantissa) {
         return a;
     }
     // Align exponents
@@ -532,10 +520,10 @@ pub unsafe fn quick_add_128(mut a: DyadicFloat_128, mut b: DyadicFloat_128) -> D
 
 #[inline]
 pub unsafe fn quick_add_256(mut a: DyadicFloat_256, mut b: DyadicFloat_256) -> DyadicFloat_256 {
-    if expects_bool_condition_bool(BigInt_256_0::is_zero(&raw const a.mantissa)) {
+    if BigInt_256_0::is_zero(&raw const a.mantissa) {
         return b;
     }
-    if expects_bool_condition_bool(BigInt_256_0::is_zero(&raw const b.mantissa)) {
+    if BigInt_256_0::is_zero(&raw const b.mantissa) {
         return a;
     }
     // Align exponents

@@ -856,9 +856,9 @@ impl MachineRepresentationChecker {
                             | machine_representation::kTaggedPointer
                             | machine_representation::kTaggedSigned
                             | machine_representation::kTrustedPointer => {
-                                if (Node::opcode(node) as i32 == IrOpcode::kStore as i32
+                                if (Node::opcode(node) == IrOpcode::kStore
                                     && IsAnyTagged((*StoreRepresentationOf(Node::op(node))).representation()))
-                                    || (Node::opcode(node) as i32 == IrOpcode::kWord32AtomicStore as i32
+                                    || (Node::opcode(node) == IrOpcode::kWord32AtomicStore
                                         && IsAnyTagged((*AtomicStoreParametersOf(Node::op(node))).representation()))
                                 {
                                     Self::CheckValueInputIsCompressedOrTagged(this, node, 2);

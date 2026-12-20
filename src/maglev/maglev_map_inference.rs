@@ -210,7 +210,7 @@ impl MapInference_0366 {
 impl MapInference_MaglevGraphBuilder {
     #[inline]
     pub unsafe fn InsertMapChecks(this: *mut Self, zone: *mut Zone) -> ReduceResult {
-        if (*this).variant_ as i32 == Self::kOnlyFresh as i32 {
+        if (*this).variant_ == Self::kOnlyFresh {
             return ReduceResult::Done();
         }
         if (*this).node_info_.is_null() {
@@ -290,7 +290,7 @@ impl MapInference_MaglevGraphBuilder {
 impl MapInference_MaglevReducer_MaglevGraphBuilder {
     #[inline]
     pub unsafe fn InsertMapChecks(this: *mut Self, zone: *mut Zone) -> ReduceResult {
-        if (*this).variant_ as i32 == Self::kOnlyFresh as i32 {
+        if (*this).variant_ == Self::kOnlyFresh {
             return ReduceResult::Done();
         }
         if (*this).node_info_.is_null() {
@@ -372,7 +372,7 @@ impl MapInference_MaglevReducer_MaglevGraphBuilder {
 impl MapInference_0366 {
     #[inline]
     pub unsafe fn InsertMapChecks(this: *mut Self, zone: *mut Zone) -> ReduceResult {
-        if (*this).variant_ as i32 == Self::kOnlyFresh as i32 {
+        if (*this).variant_ == Self::kOnlyFresh {
             return ReduceResult::Done();
         }
         if (*this).node_info_.is_null() {
@@ -460,7 +460,7 @@ impl MapInference_MaglevGraphBuilder {
         if !NodeInfo::possible_maps_are_known((*this).node_info_) {
             return optional_ZoneCompactSet_MapRef::new();
         }
-        if (*this).variant_ as i32 == Self::kOnlyFresh as i32 && NodeInfo::maps_are_stale((*this).node_info_) {
+        if (*this).variant_ == Self::kOnlyFresh && NodeInfo::maps_are_stale((*this).node_info_) {
             return optional_ZoneCompactSet_MapRef::new();
         }
         optional_ZoneCompactSet_MapRef::new_ZoneCompactSet_MapRef_ref_0(*NodeInfo::possible_maps((*this).node_info_))
@@ -476,7 +476,7 @@ impl MapInference_MaglevReducer_MaglevGraphBuilder {
         if !NodeInfo::possible_maps_are_known((*this).node_info_) {
             return optional_ZoneCompactSet_MapRef::new();
         }
-        if (*this).variant_ as i32 == Self::kOnlyFresh as i32 && NodeInfo::maps_are_stale((*this).node_info_) {
+        if (*this).variant_ == Self::kOnlyFresh && NodeInfo::maps_are_stale((*this).node_info_) {
             return optional_ZoneCompactSet_MapRef::new();
         }
         optional_ZoneCompactSet_MapRef::new_ZoneCompactSet_MapRef_ref_0(*NodeInfo::possible_maps((*this).node_info_))
@@ -492,7 +492,7 @@ impl MapInference_0366 {
         if !NodeInfo::possible_maps_are_known((*this).node_info_) {
             return optional_ZoneCompactSet_MapRef::new();
         }
-        if (*this).variant_ as i32 == Self::kOnlyFresh as i32 && NodeInfo::maps_are_stale((*this).node_info_) {
+        if (*this).variant_ == Self::kOnlyFresh && NodeInfo::maps_are_stale((*this).node_info_) {
             return optional_ZoneCompactSet_MapRef::new();
         }
         optional_ZoneCompactSet_MapRef::new_ZoneCompactSet_MapRef_ref_0(*NodeInfo::possible_maps((*this).node_info_))

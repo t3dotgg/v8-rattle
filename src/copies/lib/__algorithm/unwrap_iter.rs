@@ -18,9 +18,8 @@ use crate::include::v8_profiler::{
 use crate::include::v8_unwinder::MemoryRange;
 use crate::lib::__algorithm::unwrap_iter::{
     __unwrap_iter_impl___wrap_iter_const_string_ptr_1, __unwrap_iter_impl___wrap_iter_string_ptr_1,
-    __unwrap_iter_impl_const_i8_ptr_ptr_1, __unwrap_iter_impl_const_pair_string_string_ptr_1,
-    __unwrap_iter_impl_const_string_ptr_1, __unwrap_iter_impl_pair_string_string_ptr_1,
-    __unwrap_iter_impl_string_ptr_1,
+    __unwrap_iter_impl_const_i8_ptr_ptr_1, __unwrap_iter_impl_const_string_ptr_1, __unwrap_iter_impl_i8_ptr_1,
+    __unwrap_iter_impl_pair_string_string_ptr_1, __unwrap_iter_impl_string_ptr_1,
 };
 use crate::lib::__bit_reference::{__bit_iterator___bitset_2_128_0, __bit_iterator___bitset_2_128_1};
 use crate::lib::__iterator::back_insert_iterator::back_insert_iterator_string;
@@ -120,89 +119,11 @@ use crate::src::copies::lib::__iterator::wrap_iter::{
     __wrap_iter_pair_usize_usize_ptr, __wrap_iter_u32_ptr, __wrap_iter_u8_ptr, __wrap_iter_unique_ptr_WasmCode_ptr,
 };
 use crate::src::copies::lib::__memory::pointer_traits::{
-    __Cr___to_address_BasicBlock_ptr_BasicBlock_ptr_ptr_141_bc232,
-    __Cr___to_address_NodeState_ptr_NodeState_ptr_ptr_141_1897c,
-    __Cr___to_address_NodeState_ptr_NodeState_ptr_ptr_141_26254,
-    __Cr___to_address_NodeState_ptr_NodeState_ptr_ptr_141_6ab33, __Cr___to_address_Node_ptr_Node_ptr_ptr_141_3745b,
-    __Cr___to_address_Node_ptr_Node_ptr_ptr_141_7512d, __Cr___to_address_Node_ptr_Node_ptr_ptr_141_7b589,
-    __Cr___to_address_NormalPage_ptr_NormalPage_ptr_ptr_141_66ccc,
-    __Cr___to_address_SnapshotData_ptr_SnapshotData_ptr_ptr_141_07b33,
-    __Cr___to_address_SnapshotData_ptr_SnapshotData_ptr_ptr_141_228da,
-    __Cr___to_address_SnapshotData_ptr_SnapshotData_ptr_ptr_141_48116,
-    __Cr___to_address_SnapshotData_ptr_SnapshotData_ptr_ptr_141_5305d,
-    __Cr___to_address_SnapshotData_ptr_SnapshotData_ptr_ptr_141_5c9f2,
-    __Cr___to_address_SnapshotData_ptr_SnapshotData_ptr_ptr_141_75fc4,
-    __Cr___to_address_SnapshotData_ptr_SnapshotData_ptr_ptr_141_84955,
-    __Cr___to_address_SnapshotData_ptr_SnapshotData_ptr_ptr_141_9d60c,
-    __Cr___to_address_SnapshotData_ptr_SnapshotData_ptr_ptr_141_bcc5c,
-    __Cr___to_address_SnapshotData_ptr_SnapshotData_ptr_ptr_141_bd2e4,
-    __Cr___to_address_SnapshotData_ptr_SnapshotData_ptr_ptr_141_d119d,
-    __Cr___to_address_State_ptr_State_ptr_ptr_141_13f60, __Cr___to_address_State_ptr_State_ptr_ptr_141_6db37,
-    __Cr___to_address_Type_Type_ptr_141_ab71a, __Cr___to_address_Value_Value_ptr_141_8056b,
-    __Cr___to_address_Variable_ptr_Variable_ptr_ptr_141_a2c48,
     __Cr___to_address___wrap_iter_const_Kind_ptr_0___wrap_iter_const_Kind_ptr_ref_170_61957,
-    __Cr___to_address___wrap_iter_const_Kind_ptr_0___wrap_iter_const_Kind_ptr_ref_170_fe8d2,
-    __Cr___to_address_const_BasicBlock_ptr_BasicBlock_ptr_ptr_141_2a18a,
-    __Cr___to_address_const_BasicBlock_ptr_BasicBlock_ptr_ptr_141_90f6f,
-    __Cr___to_address_const_Type_Type_ptr_141_f20ba, __Cr___to_address_const_i8_ptr_i8_ptr_ptr_141_1d50c,
-    __Cr___to_address_const_i8_ptr_i8_ptr_ptr_141_c8a3c,
-    __Cr___to_address_const_pair_span_const_u8_member_pair_span_const_u8_member_ptr_141_13fc1,
-    __Cr___to_address_const_pair_span_const_u8_member_pair_span_const_u8_member_ptr_141_413bc,
-    __Cr___to_address_const_pair_span_const_u8_member_pair_span_const_u8_member_ptr_141_77e8c,
-    __Cr___to_address_const_pair_span_const_u8_member_pair_span_const_u8_member_ptr_141_81c4b,
-    __Cr___to_address_const_pair_span_const_u8_member_pair_span_const_u8_member_ptr_141_c2fa6,
-    __Cr___to_address_const_pair_span_const_u8_member_pair_span_const_u8_member_ptr_141_de40b,
-    __Cr___to_address_const_u16_u16_ptr_141_9444a, __Cr___to_address_const_u16_u16_ptr_141_a1ae0,
-    __Cr___to_address_i8_i8_ptr_141_45058, __Cr___to_address_i8_i8_ptr_141_6f51d,
-    __Cr___to_address_pair_fn_void_ptr_pair_fn_void_ptr_ptr_141_12fc8,
-    __Cr___to_address_pair_fn_void_ptr_pair_fn_void_ptr_ptr_141_86382,
-    __Cr___to_address_pair_fn_void_ptr_pair_fn_void_ptr_ptr_141_f6ffd,
-    __Cr___to_address_pair_span_const_u8_member_pair_span_const_u8_member_ptr_141_127cb,
-    __Cr___to_address_pair_span_const_u8_member_pair_span_const_u8_member_ptr_141_38376,
-    __Cr___to_address_pair_span_const_u8_member_pair_span_const_u8_member_ptr_141_4fd8d,
-    __Cr___to_address_pair_span_const_u8_member_pair_span_const_u8_member_ptr_141_7b86b,
-    __Cr___to_address_pair_span_const_u8_member_pair_span_const_u8_member_ptr_141_b62d9,
-    __Cr___to_address_pair_span_const_u8_member_pair_span_const_u8_member_ptr_141_bb36e,
-    __Cr___to_address_u16_u16_ptr_141_82f08, __Cr___to_address_u16_u16_ptr_141_9f086, __to_address_0068,
-    __to_address_0074, __to_address_0238, __to_address_03e4, __to_address_045b, __to_address_0892, __to_address_0a08,
-    __to_address_0a16, __to_address_16f2, __to_address_1ae0, __to_address_1ae3, __to_address_1e94, __to_address_21e2,
-    __to_address_2236, __to_address_2588, __to_address_276a, __to_address_2a6a, __to_address_35bd, __to_address_43e8,
-    __to_address_461a, __to_address_4678, __to_address_47ec, __to_address_4a55, __to_address_4ac8, __to_address_4be7,
-    __to_address_5253, __to_address_5361, __to_address_551c, __to_address_587b, __to_address_5ab7, __to_address_5bdd,
-    __to_address_5cfb, __to_address_6c2f, __to_address_70fc, __to_address_7c1a, __to_address_7c9d, __to_address_7d77,
-    __to_address_7f44, __to_address_871a, __to_address_9222, __to_address_93d3, __to_address_9792, __to_address_9a5c,
-    __to_address_AddressRegion, __to_address_Allocation, __to_address_AllocationObserverCounter,
-    __to_address_AllocationObserver_ptr, __to_address_BasePage_ptr, __to_address_BasicBlock_ptr_ptr,
-    __to_address_Block_ptr, __to_address_CachedDebuggingCode, __to_address_CachedScript_ptr, __to_address_CallTarget,
-    __to_address_Capture_ptr, __to_address_Case, __to_address_CaseInfo, __to_address_Cluster_ptr,
-    __to_address_CodeEntryAndPosition, __to_address_CompressedEntry_ptr, __to_address_ContinuationRecord,
-    __to_address_ControlNode_ptr, __to_address_CoverageBlock, __to_address_CpuProfileDeoptFrame,
-    __to_address_DFSStackEntry_ptr, __to_address_DeoptimizationExit_ptr_ptr, __to_address_DeoptimizationLiteral_ptr,
-    __to_address_DeserializationUnit, __to_address_EntryInfo, __to_address_ExceptionHandler_ptr, __to_address_Flag,
-    __to_address_FrameSummary, __to_address_GCRootsProvider_ptr, __to_address_GraphDecorator_ptr,
-    __to_address_Handle_String_, __to_address_Handle_TrustedObject_ptr, __to_address_HandlerTableEntry_ptr,
-    __to_address_HeapBase_ptr, __to_address_HeapEntry_ptr, __to_address_HeapGraphEdge_ptr,
-    __to_address_HeapObjectAllocationTracker_ptr, __to_address_HeapSnapshotTask_ptr, __to_address_Instr,
-    __to_address_InstructionOperand, __to_address_Instruction_ptr, __to_address_Interval,
-    __to_address_IteratorsStates_ptr, __to_address_Job_ptr, __to_address_LargePage_ptr, __to_address_LiftoffVarState,
-    __to_address_LiveRange_ptr, __to_address_LocalUnchecked_Message, __to_address_LocalUnchecked_Module,
-    __to_address_LogEventListener_ptr, __to_address_LoopEffects_ptr_ptr, __to_address_LoopInfo,
-    __to_address_LoopStackEntry_ptr, __to_address_MachineRepresentation, __to_address_MachineType,
-    __to_address_MemoryRange, __to_address_ModuleTypeIndex, __to_address_MoveListener_ptr,
-    __to_address_MoveOperands_ptr, __to_address_MutablePage_ptr, __to_address_Node_ptr_ptr,
-    __to_address_ObjectData_ptr, __to_address_OpIndex, __to_address_OpIndex_ptr, __to_address_PatternItem,
-    __to_address_PatternMap, __to_address_PinnedObjectEntry, __to_address_PooledPage, __to_address_PooledVirtualMemory,
-    __to_address_PreFinalizer, __to_address_ProfileDescriptor, __to_address_ReadOnlyPage_ptr,
-    __to_address_RegisterInfo_ptr_ptr, __to_address_RpoNumber_ptr, __to_address_Sample, __to_address_SampleInfo_ptr,
-    __to_address_Sampler_ptr, __to_address_ScheduleGraphNode_ptr, __to_address_SerializeEmbedderFieldsCallback,
-    __to_address_ShuffleWindow, __to_address_Slot, __to_address_SpillSlotInfo, __to_address_String16,
-    __to_address_Tagged_Context, __to_address_Tagged_HeapObject, __to_address_Tagged_NativeContext,
-    __to_address_TopLevelLiveRange_ptr, __to_address_Tree_ptr, __to_address_TurbofanCompilationJob_ptr,
-    __to_address_TurbofanCompilationJob_ptr_ptr, __to_address_UnicodeString, __to_address_UnpublishedWasmCode,
-    __to_address_UseCounterFeature, __to_address_UseInterval, __to_address_UsePosition_ptr, __to_address_V_Object,
-    __to_address_ValueKind, __to_address_ValueNode_ptr, __to_address_ValueType, __to_address_Vector_const_u8,
-    __to_address_WasmCode_ptr, __to_address_WasmCompilationUnit, __to_address_WasmExport,
-    __to_address_WeakScriptHandle, __to_address_Zone_ptr, __to_address___state_i8_ptr,
+    __Cr___to_address___wrap_iter_const_Kind_ptr_0___wrap_iter_const_Kind_ptr_ref_170_fe8d2, __to_address_0074,
+    __to_address_0a16, __to_address_1ae3, __to_address_2588, __to_address_2a6a, __to_address_43e8, __to_address_4678,
+    __to_address_4be7, __to_address_5253, __to_address_5361, __to_address_587b, __to_address_5bdd, __to_address_5cfb,
+    __to_address_6c2f, __to_address_70fc, __to_address_7c1a, __to_address_7c9d, __to_address_871a, __to_address_9792,
     __to_address___wrap_iter_AddressRegion_ptr_0, __to_address___wrap_iter_BasePage_ptr_ptr_0,
     __to_address___wrap_iter_BreakLocation_ptr_0, __to_address___wrap_iter_CaseInfo_ptr_0,
     __to_address___wrap_iter_Cluster_ptr_ptr_0, __to_address___wrap_iter_CoverageBlock_ptr_0,
@@ -219,40 +140,9 @@ use crate::src::copies::lib::__memory::pointer_traits::{
     __to_address___wrap_iter_fn_ptr_0, __to_address___wrap_iter_i32_ptr_0, __to_address___wrap_iter_i8_ptr_0,
     __to_address___wrap_iter_pair_usize_u32_ptr_0, __to_address___wrap_iter_string_ptr_0,
     __to_address___wrap_iter_u32_ptr_0, __to_address___wrap_iter_u8_ptr_0, __to_address___wrap_iter_usize_ptr_0,
-    __to_address_a4cd, __to_address_a8d6, __to_address_b009,
-    __to_address_b1ba_pair_Nestability_unique_ptr_Task_ptr_ptr, __to_address_b34f, __to_address_b60b,
-    __to_address_bc04, __to_address_c26c, __to_address_c41a, __to_address_cdd5, __to_address_cf6c, __to_address_cfb2,
-    __to_address_const_Allocation, __to_address_const_Block_ptr, __to_address_const_CanonicalType,
-    __to_address_const_CanonicalValueType, __to_address_const_CaseInfo, __to_address_const_CodeEntryAndPosition,
-    __to_address_const_CompilationDependency_ptr, __to_address_const_CoverageBlock,
-    __to_address_const_CpuProfileDeoptFrame, __to_address_const_Interval, __to_address_const_LocalUnchecked_Message,
-    __to_address_const_LocalUnchecked_Module, __to_address_const_MachineRepresentation, __to_address_const_MachineType,
-    __to_address_const_MapRef, __to_address_const_ModuleTypeIndex, __to_address_const_MutablePage_ptr,
-    __to_address_const_Node_ptr, __to_address_const_OpIndex, __to_address_const_PatternItem,
-    __to_address_const_PatternMap, __to_address_const_PinnedObjectEntry, __to_address_const_ReadOnlyPage_ptr,
-    __to_address_const_Sample, __to_address_const_SpeculationMode, __to_address_const_String16,
-    __to_address_const_Tagged_Context, __to_address_const_UnicodeString, __to_address_const_UseCounterFeature,
-    __to_address_const_ValueKind, __to_address_const_ValueType, __to_address_const_Variable_ptr,
-    __to_address_const_WasmExport, __to_address_const_bool, __to_address_const_csub_match, __to_address_const_f32,
-    __to_address_const_f64, __to_address_const_fn, __to_address_const_i32, __to_address_const_pair_fn_void_ptr,
-    __to_address_const_pair_i32_i32, __to_address_const_pair_string_string, __to_address_const_pair_usize_const_i8_ptr,
-    __to_address_const_shared_ptr_Global_Value, __to_address_const_shared_ptr_StackFrame, __to_address_const_string,
-    __to_address_const_u32, __to_address_const_u8, __to_address_const_usize, __to_address_const_vector_ValueType,
-    __to_address_const_vector_u8, __to_address_csub_match, __to_address_d090, __to_address_d3a0, __to_address_d8f7,
-    __to_address_e34e, __to_address_e542, __to_address_e772, __to_address_ea75, __to_address_edd8, __to_address_f272,
-    __to_address_f32, __to_address_f530, __to_address_f64, __to_address_fc66, __to_address_fca1, __to_address_fn,
-    __to_address_i16, __to_address_i32, __to_address_i32_ptr, __to_address_isize,
-    __to_address_pair_InstanceType_MapRef, __to_address_pair_Nestability_unique_ptr_Task,
-    __to_address_pair_Tagged_String__i32_ptr, __to_address_pair_fn_void_ptr_ptr, __to_address_pair_i32_Node_ptr,
-    __to_address_pair_i32_V8StackTraceId_ptr, __to_address_pair_i32_i32, __to_address_pair_i32_usize,
-    __to_address_pair_span_const_u8_span_const_u8, __to_address_pair_string_string, __to_address_pair_u32_u32,
-    __to_address_pair_usize_const_i8_ptr, __to_address_pair_usize_usize_ptr, __to_address_shared_ptr_Global_Value,
-    __to_address_shared_ptr_StackFrame, __to_address_string, __to_address_string_view,
-    __to_address_tuple_ValueNode_ptr_i32, __to_address_u32, __to_address_u8, __to_address_unique_ptr_CpuProfile,
-    __to_address_unique_ptr_DelayedEventBase_ptr, __to_address_unique_ptr_HeapSnapshot,
-    __to_address_unique_ptr_IdleTask_ptr, __to_address_unique_ptr_Inspectable, __to_address_unique_ptr_Task,
-    __to_address_unique_ptr_Task_ptr, __to_address_unique_ptr_V8ConsoleMessage_ptr, __to_address_usize_ptr,
-    __to_address_vector_DeserializationUnit_ptr, __to_address_vector_ValueType, __to_address_vector_u8,
+    __to_address_a4cd, __to_address_b009, __to_address_bc04, __to_address_c26c, __to_address_cdd5, __to_address_cfb2,
+    __to_address_d090, __to_address_d8f7, __to_address_e34e, __to_address_e772, __to_address_ea75, __to_address_f530,
+    __to_address_fca1,
 };
 use crate::src::copies::lib::__memory::unique_ptr::{
     __Cr_unique_ptr_Task_abff1, unique_ptr_CompilationEventCallback, unique_ptr_CpuProfile,
@@ -989,12 +879,6 @@ pub struct __Cr___unwrap_iter_impl_u16_ptr_1_5760b {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct __unwrap_iter_impl_const_bool_ptr_1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
 pub struct __unwrap_iter_impl_i8_ptr_ptr_1 {
     pub _empty: u8,
 }
@@ -1019,12 +903,6 @@ pub struct __unwrap_iter_impl_const_f32_ptr_1 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct __unwrap_iter_impl_const_UnicodeString_ptr_1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
 pub struct __unwrap_iter_impl_const_i32_ptr_1 {
     pub _empty: u8,
 }
@@ -1043,97 +921,13 @@ pub struct __unwrap_iter_impl_const_pair_i32_i32_ptr_1 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct __unwrap_iter_impl_9dcf {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __unwrap_iter_impl_65c2 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __unwrap_iter_impl_5400 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __unwrap_iter_impl_b17b {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __unwrap_iter_impl_279c {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __unwrap_iter_impl_cafa {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __unwrap_iter_impl_e949 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
 pub struct __unwrap_iter_impl_ae46 {
     pub _empty: u8,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct __unwrap_iter_impl_a213 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __unwrap_iter_impl_const_pair_fn_void_ptr_ptr_1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __unwrap_iter_impl_e4d9 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __unwrap_iter_impl_bd3a {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __unwrap_iter_impl_effb {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __unwrap_iter_impl_9f6b {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
 pub struct __unwrap_iter_impl_const_vector_u8_ptr_1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __unwrap_iter_impl_const_vector_ValueType_ptr_1 {
     pub _empty: u8,
 }
 
@@ -1188,18 +982,6 @@ pub struct __unwrap_iter_impl_const_UseCounterFeature_ptr_1 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __unwrap_iter_impl_f3b5 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __unwrap_iter_impl_const_PatternItem_ptr_1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __unwrap_iter_impl_const_PatternMap_ptr_1 {
     pub _empty: u8,
 }
 
@@ -1325,19 +1107,7 @@ pub struct __unwrap_iter_impl_const_Interval_ptr_1 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct __unwrap_iter_impl_const_CanonicalValueType_ptr_1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
 pub struct __unwrap_iter_impl_const_ModuleTypeIndex_ptr_1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __unwrap_iter_impl_const_CanonicalType_ptr_1 {
     pub _empty: u8,
 }
 
@@ -1356,12 +1126,6 @@ pub struct __unwrap_iter_impl_const_ValueType_ptr_1 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __unwrap_iter_impl_const_WasmExport_ptr_1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __unwrap_iter_impl_const_String16_ptr_1 {
     pub _empty: u8,
 }
 
@@ -1434,24 +1198,6 @@ pub struct __unwrap_iter_impl_i32_ptr_ptr_1 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __unwrap_iter_impl_i32_ptr_1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __unwrap_iter_impl_isize_ptr_1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __unwrap_iter_impl_i16_ptr_1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __unwrap_iter_impl_i8_ptr_1 {
     pub _empty: u8,
 }
 
@@ -2321,12 +2067,6 @@ pub struct __unwrap_iter_impl_0945 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct __unwrap_iter_impl_Handle_String__ptr_1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
 pub struct __unwrap_iter_impl_Handle_TrustedObject_ptr_ptr_1 {
     pub _empty: u8,
 }
@@ -2573,18 +2313,6 @@ pub struct __unwrap_iter_impl_ScheduleGraphNode_ptr_ptr_1 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct __unwrap_iter_impl_LiveRange_ptr_ptr_1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __unwrap_iter_impl_LoopInfo_ptr_1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
 pub struct __unwrap_iter_impl_MoveOperands_ptr_ptr_1 {
     pub _empty: u8,
 }
@@ -2652,12 +2380,6 @@ pub struct __unwrap_iter_impl_UsePosition_ptr_ptr_1 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __Cr___unwrap_iter_impl_Block_ptr_ptr_1_b3439 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __unwrap_iter_impl_Instr_ptr_1 {
     pub _empty: u8,
 }
 
@@ -2843,12 +2565,6 @@ pub struct __Cr___unwrap_iter_impl_const_BasicBlock_ptr_ptr_1_8f1c4 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct __unwrap_iter_impl_ControlNode_ptr_ptr_1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
 pub struct __unwrap_iter_impl_LoopEffects_ptr_ptr_ptr_1 {
     pub _empty: u8,
 }
@@ -2891,12 +2607,6 @@ pub struct __unwrap_iter_impl_ValueNode_ptr_ptr_1 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct __unwrap_iter_impl_Capture_ptr_ptr_1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
 pub struct __unwrap_iter_impl_Interval_ptr_1 {
     pub _empty: u8,
 }
@@ -2934,12 +2644,6 @@ pub struct __unwrap_iter_impl_Value_ptr_1 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __unwrap_iter_impl_DeserializationUnit_ptr_1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __unwrap_iter_impl_Slot_ptr_1 {
     pub _empty: u8,
 }
 
@@ -3045,30 +2749,28 @@ impl __Cr___unwrap_iter_impl_State_ptr_ptr_1_30cbd {
         __orig_iter: *mut *mut Formatter_State,
         __unwrapped_iter: *mut *mut Formatter_State,
     ) -> *mut *mut Formatter_State {
-        __orig_iter
-            .offset(rt::ptr_diff(__unwrapped_iter, __Cr___to_address_State_ptr_State_ptr_ptr_141_13f60(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
-impl crate::lib::__algorithm::unwrap_iter::__unwrap_iter_impl_i8_ptr_1 {
+impl __unwrap_iter_impl_i8_ptr_1 {
     #[inline]
     pub unsafe fn __Cr___rewrap_i8_ptr_i8_ptr_d14fd(__orig_iter: *mut i8, __unwrapped_iter: *mut i8) -> *mut i8 {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __Cr___to_address_i8_i8_ptr_141_45058(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
 impl __Cr___unwrap_iter_impl_u16_ptr_1_5760b {
     #[inline]
     pub unsafe fn __rewrap(__orig_iter: *mut u16, __unwrapped_iter: *mut u16) -> *mut u16 {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __Cr___to_address_u16_u16_ptr_141_9f086(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
 impl __unwrap_iter_impl_i8_ptr_ptr_1 {
     #[inline]
     pub unsafe fn __rewrap(__orig_iter: *mut *const i8, __unwrapped_iter: *mut *const i8) -> *mut *const i8 {
-        __orig_iter
-            .offset(rt::ptr_diff(__unwrapped_iter, __Cr___to_address_const_i8_ptr_i8_ptr_ptr_141_c8a3c(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -3078,43 +2780,42 @@ impl __unwrap_iter_impl_const_i8_ptr_ptr_1 {
         __orig_iter: *const *const i8,
         __unwrapped_iter: *const *const i8,
     ) -> *const *const i8 {
-        __orig_iter
-            .offset(rt::ptr_diff(__unwrapped_iter, __Cr___to_address_const_i8_ptr_i8_ptr_ptr_141_1d50c(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
 impl __Cr___unwrap_iter_impl_const_u16_ptr_1_79368 {
     #[inline]
     pub unsafe fn __rewrap(__orig_iter: *const u16, __unwrapped_iter: *const u16) -> *const u16 {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __Cr___to_address_const_u16_u16_ptr_141_9444a(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
 impl __unwrap_iter_impl_const_f64_ptr_1 {
     #[inline]
     pub unsafe fn __rewrap(__orig_iter: *const f64, __unwrapped_iter: *const f64) -> *const f64 {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_const_f64(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
 impl __unwrap_iter_impl_const_f32_ptr_1 {
     #[inline]
     pub unsafe fn __rewrap(__orig_iter: *const f32, __unwrapped_iter: *const f32) -> *const f32 {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_const_f32(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
 impl __unwrap_iter_impl_const_i32_ptr_1 {
     #[inline]
     pub unsafe fn __rewrap(__orig_iter: *const i32, __unwrapped_iter: *const i32) -> *const i32 {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_const_i32(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
 impl __unwrap_iter_impl_const_csub_match_ptr_1 {
     #[inline]
     pub unsafe fn __rewrap(__orig_iter: *const csub_match, __unwrapped_iter: *const csub_match) -> *const csub_match {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_const_csub_match(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -3124,7 +2825,7 @@ impl __unwrap_iter_impl_const_pair_i32_i32_ptr_1 {
         __orig_iter: *const pair_i32_i32,
         __unwrapped_iter: *const pair_i32_i32,
     ) -> *const pair_i32_i32 {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_const_pair_i32_i32(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -3134,7 +2835,7 @@ impl __unwrap_iter_impl_ae46 {
         __orig_iter: *const pair_usize_const_i8_ptr,
         __unwrapped_iter: *const pair_usize_const_i8_ptr,
     ) -> *const pair_usize_const_i8_ptr {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_const_pair_usize_const_i8_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -3144,42 +2845,42 @@ impl __unwrap_iter_impl_const_string_ptr_1 {
         __orig_iter: *const string,
         __unwrapped_iter: *const string,
     ) -> *const string {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_const_string(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
 impl __unwrap_iter_impl_const_vector_u8_ptr_1 {
     #[inline]
     pub unsafe fn __rewrap(__orig_iter: *const vector_u8, __unwrapped_iter: *const vector_u8) -> *const vector_u8 {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_const_vector_u8(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
 impl __unwrap_iter_impl_const_u8_ptr_1 {
     #[inline]
     pub unsafe fn __rewrap(__orig_iter: *const u8, __unwrapped_iter: *const u8) -> *const u8 {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_const_u8(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
 impl __unwrap_iter_impl_const_u32_ptr_1 {
     #[inline]
     pub unsafe fn __rewrap(__orig_iter: *const u32, __unwrapped_iter: *const u32) -> *const u32 {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_const_u32(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
 impl __unwrap_iter_impl_const_usize_ptr_1 {
     #[inline]
     pub unsafe fn __rewrap(__orig_iter: *const usize, __unwrapped_iter: *const usize) -> *const usize {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_const_usize(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
 impl __Cr___unwrap_iter_impl_const_u16_ptr_1_a48b5 {
     #[inline]
     pub unsafe fn __rewrap(__orig_iter: *const u16, __unwrapped_iter: *const u16) -> *const u16 {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __Cr___to_address_const_u16_u16_ptr_141_a1ae0(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -3189,7 +2890,7 @@ impl __unwrap_iter_impl_const_Allocation_ptr_1 {
         __orig_iter: *const AllocationProfile_Allocation,
         __unwrapped_iter: *const AllocationProfile_Allocation,
     ) -> *const AllocationProfile_Allocation {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_const_Allocation(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -3199,7 +2900,7 @@ impl __unwrap_iter_impl_const_Sample_ptr_1 {
         __orig_iter: *const AllocationProfile_Sample,
         __unwrapped_iter: *const AllocationProfile_Sample,
     ) -> *const AllocationProfile_Sample {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_const_Sample(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -3209,7 +2910,7 @@ impl __unwrap_iter_impl_const_CpuProfileDeoptFrame_ptr_1 {
         __orig_iter: *const CpuProfileDeoptFrame,
         __unwrapped_iter: *const CpuProfileDeoptFrame,
     ) -> *const CpuProfileDeoptFrame {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_const_CpuProfileDeoptFrame(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -3219,7 +2920,7 @@ impl __unwrap_iter_impl_const_UseCounterFeature_ptr_1 {
         __orig_iter: *const Isolate_UseCounterFeature,
         __unwrapped_iter: *const Isolate_UseCounterFeature,
     ) -> *const Isolate_UseCounterFeature {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_const_UseCounterFeature(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -3229,7 +2930,7 @@ impl __unwrap_iter_impl_f3b5 {
         __orig_iter: *const DiscriminatedUnion_f0d8,
         __unwrapped_iter: *const DiscriminatedUnion_f0d8,
     ) -> *const DiscriminatedUnion_f0d8 {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_16f2(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -3239,7 +2940,7 @@ impl __unwrap_iter_impl_const_CodeEntryAndPosition_ptr_1 {
         __orig_iter: *const CodeEntryAndPosition,
         __unwrapped_iter: *const CodeEntryAndPosition,
     ) -> *const CodeEntryAndPosition {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_const_CodeEntryAndPosition(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -3249,7 +2950,7 @@ impl __unwrap_iter_impl_const_CoverageBlock_ptr_1 {
         __orig_iter: *const CoverageBlock,
         __unwrapped_iter: *const CoverageBlock,
     ) -> *const CoverageBlock {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_const_CoverageBlock(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -3259,7 +2960,7 @@ impl __unwrap_iter_impl_e3d9 {
         __orig_iter: *const DirectHandleUnchecked_JSMessageObject,
         __unwrapped_iter: *const DirectHandleUnchecked_JSMessageObject,
     ) -> *const DirectHandleUnchecked_JSMessageObject {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_7f44(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -3269,7 +2970,7 @@ impl __unwrap_iter_impl_6ea7 {
         __orig_iter: *const DirectHandleUnchecked_SourceTextModule,
         __unwrapped_iter: *const DirectHandleUnchecked_SourceTextModule,
     ) -> *const DirectHandleUnchecked_SourceTextModule {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_47ec(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -3279,7 +2980,7 @@ impl __unwrap_iter_impl_10d2 {
         __orig_iter: *const LocalUnchecked_Message,
         __unwrapped_iter: *const LocalUnchecked_Message,
     ) -> *const LocalUnchecked_Message {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_const_LocalUnchecked_Message(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -3289,7 +2990,7 @@ impl __unwrap_iter_impl_b059 {
         __orig_iter: *const LocalUnchecked_Module,
         __unwrapped_iter: *const LocalUnchecked_Module,
     ) -> *const LocalUnchecked_Module {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_const_LocalUnchecked_Module(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -3299,7 +3000,7 @@ impl __unwrap_iter_impl_ecdf {
         __orig_iter: *const MachineRepresentation,
         __unwrapped_iter: *const MachineRepresentation,
     ) -> *const MachineRepresentation {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_const_MachineRepresentation(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -3309,7 +3010,7 @@ impl __unwrap_iter_impl_const_MachineType_ptr_1 {
         __orig_iter: *const MachineType,
         __unwrapped_iter: *const MachineType,
     ) -> *const MachineType {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_const_MachineType(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -3319,7 +3020,7 @@ impl __unwrap_iter_impl_const_PinnedObjectEntry_ptr_1 {
         __orig_iter: *const PinnedObjectEntry,
         __unwrapped_iter: *const PinnedObjectEntry,
     ) -> *const PinnedObjectEntry {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_const_PinnedObjectEntry(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -3329,7 +3030,7 @@ impl __unwrap_iter_impl_85cf {
         __orig_iter: *const SerializeEmbedderFieldsCallback,
         __unwrapped_iter: *const SerializeEmbedderFieldsCallback,
     ) -> *const SerializeEmbedderFieldsCallback {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_93d3(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -3339,7 +3040,7 @@ impl __unwrap_iter_impl_const_SpeculationMode_ptr_1 {
         __orig_iter: *const SpeculationMode,
         __unwrapped_iter: *const SpeculationMode,
     ) -> *const SpeculationMode {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_const_SpeculationMode(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -3349,14 +3050,14 @@ impl __unwrap_iter_impl_const_Tagged_Context_ptr_1 {
         __orig_iter: *const Tagged_Context,
         __unwrapped_iter: *const Tagged_Context,
     ) -> *const Tagged_Context {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_const_Tagged_Context(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
 impl __unwrap_iter_impl_const_CaseInfo_ptr_1 {
     #[inline]
     pub unsafe fn __rewrap(__orig_iter: *const CaseInfo, __unwrapped_iter: *const CaseInfo) -> *const CaseInfo {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_const_CaseInfo(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -3366,35 +3067,35 @@ impl __unwrap_iter_impl_CompilationDependency_ptr_ptr_1 {
         __orig_iter: *mut *const CompilationDependency,
         __unwrapped_iter: *mut *const CompilationDependency,
     ) -> *mut *const CompilationDependency {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_const_CompilationDependency_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
 impl __unwrap_iter_impl_const_MapRef_ptr_1 {
     #[inline]
     pub unsafe fn __rewrap(__orig_iter: *const MapRef, __unwrapped_iter: *const MapRef) -> *const MapRef {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_const_MapRef(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
 impl __unwrap_iter_impl_const_Type_ptr_1 {
     #[inline]
     pub unsafe fn __rewrap(__orig_iter: *const Type, __unwrapped_iter: *const Type) -> *const Type {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __Cr___to_address_const_Type_Type_ptr_141_f20ba(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
 impl __Cr___unwrap_iter_impl_Block_ptr_ptr_1_1654f {
     #[inline]
     pub unsafe fn __rewrap(__orig_iter: *mut *const Block, __unwrapped_iter: *mut *const Block) -> *mut *const Block {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_const_Block_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
 impl __unwrap_iter_impl_const_OpIndex_ptr_1 {
     #[inline]
     pub unsafe fn __rewrap(__orig_iter: *const OpIndex, __unwrapped_iter: *const OpIndex) -> *const OpIndex {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_const_OpIndex(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -3404,17 +3105,14 @@ impl __Cr___unwrap_iter_impl_const_BasicBlock_ptr_ptr_1_23c55 {
         __orig_iter: *const *const BasicBlock,
         __unwrapped_iter: *const *const BasicBlock,
     ) -> *const *const BasicBlock {
-        __orig_iter.offset(rt::ptr_diff(
-            __unwrapped_iter,
-            __Cr___to_address_const_BasicBlock_ptr_BasicBlock_ptr_ptr_141_90f6f(__orig_iter),
-        ))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
 impl __unwrap_iter_impl_const_Interval_ptr_1 {
     #[inline]
     pub unsafe fn __rewrap(__orig_iter: *const Interval, __unwrapped_iter: *const Interval) -> *const Interval {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_const_Interval(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -3424,28 +3122,28 @@ impl __unwrap_iter_impl_const_ModuleTypeIndex_ptr_1 {
         __orig_iter: *const ModuleTypeIndex,
         __unwrapped_iter: *const ModuleTypeIndex,
     ) -> *const ModuleTypeIndex {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_const_ModuleTypeIndex(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
 impl __unwrap_iter_impl_const_ValueKind_ptr_1 {
     #[inline]
     pub unsafe fn __rewrap(__orig_iter: *const ValueKind, __unwrapped_iter: *const ValueKind) -> *const ValueKind {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_const_ValueKind(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
 impl __unwrap_iter_impl_const_ValueType_ptr_1 {
     #[inline]
     pub unsafe fn __rewrap(__orig_iter: *const ValueType, __unwrapped_iter: *const ValueType) -> *const ValueType {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_const_ValueType(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
 impl __unwrap_iter_impl_const_WasmExport_ptr_1 {
     #[inline]
     pub unsafe fn __rewrap(__orig_iter: *const WasmExport, __unwrapped_iter: *const WasmExport) -> *const WasmExport {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_const_WasmExport(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -3455,7 +3153,7 @@ impl __unwrap_iter_impl_BasePage_ptr_ptr_1 {
         __orig_iter: *mut *mut BasePage,
         __unwrapped_iter: *mut *mut BasePage,
     ) -> *mut *mut BasePage {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_BasePage_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -3465,7 +3163,7 @@ impl __unwrap_iter_impl_3ef4 {
         __orig_iter: *mut BasicPersistent_MicrotaskQueue_1c92,
         __unwrapped_iter: *mut BasicPersistent_MicrotaskQueue_1c92,
     ) -> *mut BasicPersistent_MicrotaskQueue_1c92 {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_9a5c(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -3475,7 +3173,7 @@ impl __unwrap_iter_impl_HeapBase_ptr_ptr_1 {
         __orig_iter: *mut *mut HeapBase,
         __unwrapped_iter: *mut *mut HeapBase,
     ) -> *mut *mut HeapBase {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_HeapBase_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -3485,14 +3183,14 @@ impl __unwrap_iter_impl_MoveListener_ptr_ptr_1 {
         __orig_iter: *mut *mut MoveListener,
         __unwrapped_iter: *mut *mut MoveListener,
     ) -> *mut *mut MoveListener {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_MoveListener_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
 impl __unwrap_iter_impl_PreFinalizer_ptr_1 {
     #[inline]
     pub unsafe fn __rewrap(__orig_iter: *mut PreFinalizer, __unwrapped_iter: *mut PreFinalizer) -> *mut PreFinalizer {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_PreFinalizer(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -3502,7 +3200,7 @@ impl __unwrap_iter_impl_AllocationObserver_ptr_ptr_1 {
         __orig_iter: *mut *mut StatsCollector_AllocationObserver,
         __unwrapped_iter: *mut *mut StatsCollector_AllocationObserver,
     ) -> *mut *mut StatsCollector_AllocationObserver {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_AllocationObserver_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -3512,21 +3210,21 @@ impl __unwrap_iter_impl_6c9a {
         __orig_iter: *mut *mut Sweeper_SweepingOnMutatorThreadObserver,
         __unwrapped_iter: *mut *mut Sweeper_SweepingOnMutatorThreadObserver,
     ) -> *mut *mut Sweeper_SweepingOnMutatorThreadObserver {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_0892(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
 impl __unwrap_iter_impl_f64_ptr_1 {
     #[inline]
     pub unsafe fn __rewrap(__orig_iter: *mut f64, __unwrapped_iter: *mut f64) -> *mut f64 {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_f64(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
 impl __unwrap_iter_impl_f32_ptr_1 {
     #[inline]
     pub unsafe fn __rewrap(__orig_iter: *mut f32, __unwrapped_iter: *mut f32) -> *mut f32 {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_f32(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -3536,21 +3234,21 @@ impl __unwrap_iter_impl_UnicodeString_ptr_1 {
         __orig_iter: *mut UnicodeString,
         __unwrapped_iter: *mut UnicodeString,
     ) -> *mut UnicodeString {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_UnicodeString(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
 impl __unwrap_iter_impl_i32_ptr_ptr_1 {
     #[inline]
     pub unsafe fn __rewrap(__orig_iter: *mut *mut i32, __unwrapped_iter: *mut *mut i32) -> *mut *mut i32 {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_i32_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
 impl __unwrap_iter_impl_i32_ptr_1 {
     #[inline]
     pub unsafe fn __rewrap(__orig_iter: *mut i32, __unwrapped_iter: *mut i32) -> *mut i32 {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_i32(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -3560,7 +3258,7 @@ impl __unwrap_iter_impl___state_i8_ptr_ptr_1 {
         __orig_iter: *mut *mut __state_i8,
         __unwrapped_iter: *mut *mut __state_i8,
     ) -> *mut *mut __state_i8 {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address___state_i8_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4010,7 +3708,7 @@ impl __unwrap_iter_impl___wrap_iter_fn_ptr_1 {
 impl __unwrap_iter_impl_csub_match_ptr_1 {
     #[inline]
     pub unsafe fn __rewrap(__orig_iter: *mut csub_match, __unwrapped_iter: *mut csub_match) -> *mut csub_match {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_csub_match(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4020,14 +3718,14 @@ impl __unwrap_iter_impl_0776 {
         __orig_iter: *mut *mut pair_const_PendingAssessment_ptr_i32,
         __unwrapped_iter: *mut *mut pair_const_PendingAssessment_ptr_i32,
     ) -> *mut *mut pair_const_PendingAssessment_ptr_i32 {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_d3a0(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
 impl __unwrap_iter_impl_pair_i32_i32_ptr_1 {
     #[inline]
     pub unsafe fn __rewrap(__orig_iter: *mut pair_i32_i32, __unwrapped_iter: *mut pair_i32_i32) -> *mut pair_i32_i32 {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_pair_i32_i32(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4037,7 +3735,7 @@ impl __unwrap_iter_impl_pair_i32_usize_ptr_1 {
         __orig_iter: *mut pair_i32_usize,
         __unwrapped_iter: *mut pair_i32_usize,
     ) -> *mut pair_i32_usize {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_pair_i32_usize(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4047,7 +3745,7 @@ impl __unwrap_iter_impl_pair_i32_Node_ptr_ptr_1 {
         __orig_iter: *mut pair_i32_Node_ptr,
         __unwrapped_iter: *mut pair_i32_Node_ptr,
     ) -> *mut pair_i32_Node_ptr {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_pair_i32_Node_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4057,7 +3755,7 @@ impl __unwrap_iter_impl_15d1 {
         __orig_iter: *mut *mut pair_i32_V8StackTraceId,
         __unwrapped_iter: *mut *mut pair_i32_V8StackTraceId,
     ) -> *mut *mut pair_i32_V8StackTraceId {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_pair_i32_V8StackTraceId_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4067,7 +3765,7 @@ impl __unwrap_iter_impl_d102 {
         __orig_iter: *mut pair_span_const_u8_span_const_u8,
         __unwrapped_iter: *mut pair_span_const_u8_span_const_u8,
     ) -> *mut pair_span_const_u8_span_const_u8 {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_pair_span_const_u8_span_const_u8(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4077,7 +3775,7 @@ impl __unwrap_iter_impl_0fd8 {
         __orig_iter: *mut pair_span_const_u8_f2cd,
         __unwrapped_iter: *mut pair_span_const_u8_f2cd,
     ) -> *mut pair_span_const_u8_f2cd {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_7d77(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4087,10 +3785,7 @@ impl __Cr___unwrap_iter_impl_pair_span_const_u8_member_ptr_1_88561 {
         __orig_iter: *mut __Cr_pair_span_const_u8_member_5423f,
         __unwrapped_iter: *mut __Cr_pair_span_const_u8_member_5423f,
     ) -> *mut __Cr_pair_span_const_u8_member_5423f {
-        __orig_iter.offset(rt::ptr_diff(
-            __unwrapped_iter,
-            __Cr___to_address_pair_span_const_u8_member_pair_span_const_u8_member_ptr_141_b62d9(__orig_iter),
-        ))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4100,10 +3795,7 @@ impl __Cr___unwrap_iter_impl_pair_span_const_u8_member_ptr_1_421bc {
         __orig_iter: *mut __Cr_pair_span_const_u8_member_1a949,
         __unwrapped_iter: *mut __Cr_pair_span_const_u8_member_1a949,
     ) -> *mut __Cr_pair_span_const_u8_member_1a949 {
-        __orig_iter.offset(rt::ptr_diff(
-            __unwrapped_iter,
-            __Cr___to_address_pair_span_const_u8_member_pair_span_const_u8_member_ptr_141_4fd8d(__orig_iter),
-        ))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4113,10 +3805,7 @@ impl __Cr___unwrap_iter_impl_pair_span_const_u8_member_ptr_1_ea184 {
         __orig_iter: *mut __Cr_pair_span_const_u8_member_f376f,
         __unwrapped_iter: *mut __Cr_pair_span_const_u8_member_f376f,
     ) -> *mut __Cr_pair_span_const_u8_member_f376f {
-        __orig_iter.offset(rt::ptr_diff(
-            __unwrapped_iter,
-            __Cr___to_address_pair_span_const_u8_member_pair_span_const_u8_member_ptr_141_bb36e(__orig_iter),
-        ))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4126,10 +3815,7 @@ impl __Cr___unwrap_iter_impl_pair_span_const_u8_member_ptr_1_eb7b8 {
         __orig_iter: *mut __Cr_pair_span_const_u8_member_220ec,
         __unwrapped_iter: *mut __Cr_pair_span_const_u8_member_220ec,
     ) -> *mut __Cr_pair_span_const_u8_member_220ec {
-        __orig_iter.offset(rt::ptr_diff(
-            __unwrapped_iter,
-            __Cr___to_address_pair_span_const_u8_member_pair_span_const_u8_member_ptr_141_38376(__orig_iter),
-        ))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4139,10 +3825,7 @@ impl __Cr___unwrap_iter_impl_pair_span_const_u8_member_ptr_1_36c76 {
         __orig_iter: *mut __Cr_pair_span_const_u8_member_1bc98,
         __unwrapped_iter: *mut __Cr_pair_span_const_u8_member_1bc98,
     ) -> *mut __Cr_pair_span_const_u8_member_1bc98 {
-        __orig_iter.offset(rt::ptr_diff(
-            __unwrapped_iter,
-            __Cr___to_address_pair_span_const_u8_member_pair_span_const_u8_member_ptr_141_127cb(__orig_iter),
-        ))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4152,10 +3835,7 @@ impl __Cr___unwrap_iter_impl_pair_span_const_u8_member_ptr_1_ecfeb {
         __orig_iter: *mut __Cr_pair_span_const_u8_member_022b3,
         __unwrapped_iter: *mut __Cr_pair_span_const_u8_member_022b3,
     ) -> *mut __Cr_pair_span_const_u8_member_022b3 {
-        __orig_iter.offset(rt::ptr_diff(
-            __unwrapped_iter,
-            __Cr___to_address_pair_span_const_u8_member_pair_span_const_u8_member_ptr_141_7b86b(__orig_iter),
-        ))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4165,14 +3845,14 @@ impl __unwrap_iter_impl_pair_string_string_ptr_1 {
         __orig_iter: *mut pair_string_string,
         __unwrapped_iter: *mut pair_string_string,
     ) -> *mut pair_string_string {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_pair_string_string(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
 impl __unwrap_iter_impl_pair_u32_u32_ptr_1 {
     #[inline]
     pub unsafe fn __rewrap(__orig_iter: *mut pair_u32_u32, __unwrapped_iter: *mut pair_u32_u32) -> *mut pair_u32_u32 {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_pair_u32_u32(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4182,10 +3862,7 @@ impl __Cr___unwrap_iter_impl_pair_fn_void_ptr_ptr_1_0d603 {
         __orig_iter: *mut __Cr_pair_fn_void_ptr_0232b,
         __unwrapped_iter: *mut __Cr_pair_fn_void_ptr_0232b,
     ) -> *mut __Cr_pair_fn_void_ptr_0232b {
-        __orig_iter.offset(rt::ptr_diff(
-            __unwrapped_iter,
-            __Cr___to_address_pair_fn_void_ptr_pair_fn_void_ptr_ptr_141_f6ffd(__orig_iter),
-        ))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4195,7 +3872,7 @@ impl __unwrap_iter_impl_pair_usize_const_i8_ptr_ptr_1 {
         __orig_iter: *mut pair_usize_const_i8_ptr,
         __unwrapped_iter: *mut pair_usize_const_i8_ptr,
     ) -> *mut pair_usize_const_i8_ptr {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_pair_usize_const_i8_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4205,7 +3882,7 @@ impl __unwrap_iter_impl_pair_usize_usize_ptr_ptr_1 {
         __orig_iter: *mut *mut pair_usize_usize,
         __unwrapped_iter: *mut *mut pair_usize_usize,
     ) -> *mut *mut pair_usize_usize {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_pair_usize_usize_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4215,7 +3892,7 @@ impl __unwrap_iter_impl_5f35 {
         __orig_iter: *mut pair_Handle_String__Handle_Object,
         __unwrapped_iter: *mut pair_Handle_String__Handle_Object,
     ) -> *mut pair_Handle_String__Handle_Object {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_03e4(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4225,7 +3902,7 @@ impl __unwrap_iter_impl_pair_InstanceType_MapRef_ptr_1 {
         __orig_iter: *mut pair_InstanceType_MapRef,
         __unwrapped_iter: *mut pair_InstanceType_MapRef,
     ) -> *mut pair_InstanceType_MapRef {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_pair_InstanceType_MapRef(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4235,7 +3912,7 @@ impl __unwrap_iter_impl_0942 {
         __orig_iter: *mut *mut pair_Tagged_String__i32,
         __unwrapped_iter: *mut *mut pair_Tagged_String__i32,
     ) -> *mut *mut pair_Tagged_String__i32 {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_pair_Tagged_String__i32_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4245,10 +3922,7 @@ impl __unwrap_iter_impl_1b02 {
         __orig_iter: *mut *mut pair_Nestability_unique_ptr_Task,
         __unwrapped_iter: *mut *mut pair_Nestability_unique_ptr_Task,
     ) -> *mut *mut pair_Nestability_unique_ptr_Task {
-        __orig_iter.offset(rt::ptr_diff(
-            __unwrapped_iter,
-            __to_address_b1ba_pair_Nestability_unique_ptr_Task_ptr_ptr(__orig_iter),
-        ))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4258,7 +3932,7 @@ impl __unwrap_iter_impl_5f66 {
         __orig_iter: *mut pair_Nestability_unique_ptr_Task,
         __unwrapped_iter: *mut pair_Nestability_unique_ptr_Task,
     ) -> *mut pair_Nestability_unique_ptr_Task {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_pair_Nestability_unique_ptr_Task(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4268,10 +3942,7 @@ impl __Cr___unwrap_iter_impl_pair_fn_void_ptr_ptr_1_d87dc {
         __orig_iter: *mut __Cr_pair_fn_void_ptr_b2c61,
         __unwrapped_iter: *mut __Cr_pair_fn_void_ptr_b2c61,
     ) -> *mut __Cr_pair_fn_void_ptr_b2c61 {
-        __orig_iter.offset(rt::ptr_diff(
-            __unwrapped_iter,
-            __Cr___to_address_pair_fn_void_ptr_pair_fn_void_ptr_ptr_141_12fc8(__orig_iter),
-        ))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4281,7 +3952,7 @@ impl __unwrap_iter_impl_pair_fn_void_ptr_ptr_ptr_1 {
         __orig_iter: *mut *mut __Cr_pair_fn_void_ptr_77475,
         __unwrapped_iter: *mut *mut __Cr_pair_fn_void_ptr_77475,
     ) -> *mut *mut __Cr_pair_fn_void_ptr_77475 {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_pair_fn_void_ptr_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4291,10 +3962,7 @@ impl __Cr___unwrap_iter_impl_pair_fn_void_ptr_ptr_1_7e3e0 {
         __orig_iter: *mut __Cr_pair_fn_void_ptr_77475,
         __unwrapped_iter: *mut __Cr_pair_fn_void_ptr_77475,
     ) -> *mut __Cr_pair_fn_void_ptr_77475 {
-        __orig_iter.offset(rt::ptr_diff(
-            __unwrapped_iter,
-            __Cr___to_address_pair_fn_void_ptr_pair_fn_void_ptr_ptr_141_86382(__orig_iter),
-        ))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4304,7 +3972,7 @@ impl __unwrap_iter_impl_shared_ptr_Global_Value_ptr_1 {
         __orig_iter: *mut shared_ptr_Global_Value,
         __unwrapped_iter: *mut shared_ptr_Global_Value,
     ) -> *mut shared_ptr_Global_Value {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_shared_ptr_Global_Value(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4314,7 +3982,7 @@ impl __unwrap_iter_impl_shared_ptr_StackFrame_ptr_1 {
         __orig_iter: *mut shared_ptr_StackFrame,
         __unwrapped_iter: *mut shared_ptr_StackFrame,
     ) -> *mut shared_ptr_StackFrame {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_shared_ptr_StackFrame(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4324,14 +3992,14 @@ impl __unwrap_iter_impl_string_ptr_1 {
         __orig_iter: *mut string,
         __unwrapped_iter: *mut string,
     ) -> *mut string {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_string(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
 impl __unwrap_iter_impl_string_view_ptr_1 {
     #[inline]
     pub unsafe fn __rewrap(__orig_iter: *mut string_view, __unwrapped_iter: *mut string_view) -> *mut string_view {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_string_view(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4341,7 +4009,7 @@ impl __unwrap_iter_impl_36e8 {
         __orig_iter: *mut tuple_const_i8_ptr_601b,
         __unwrapped_iter: *mut tuple_const_i8_ptr_601b,
     ) -> *mut tuple_const_i8_ptr_601b {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_b60b(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4351,7 +4019,7 @@ impl __unwrap_iter_impl_a30f {
         __orig_iter: *mut tuple_const_i8_ptr_0dbc,
         __unwrapped_iter: *mut tuple_const_i8_ptr_0dbc,
     ) -> *mut tuple_const_i8_ptr_0dbc {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_c41a(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4361,7 +4029,7 @@ impl __unwrap_iter_impl_tuple_ValueNode_ptr_i32_ptr_1 {
         __orig_iter: *mut tuple_ValueNode_ptr_i32,
         __unwrapped_iter: *mut tuple_ValueNode_ptr_i32,
     ) -> *mut tuple_ValueNode_ptr_i32 {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_tuple_ValueNode_ptr_i32(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4371,7 +4039,7 @@ impl __unwrap_iter_impl_31d6 {
         __orig_iter: *mut unique_ptr_array_PersistentNode_256,
         __unwrapped_iter: *mut unique_ptr_array_PersistentNode_256,
     ) -> *mut unique_ptr_array_PersistentNode_256 {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_0238(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4381,7 +4049,7 @@ impl __unwrap_iter_impl_unique_ptr_IdleTask_ptr_ptr_1 {
         __orig_iter: *mut *mut unique_ptr_IdleTask,
         __unwrapped_iter: *mut *mut unique_ptr_IdleTask,
     ) -> *mut *mut unique_ptr_IdleTask {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_unique_ptr_IdleTask_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4391,7 +4059,7 @@ impl __unwrap_iter_impl_unique_ptr_Task_ptr_ptr_1 {
         __orig_iter: *mut *mut __Cr_unique_ptr_Task_abff1,
         __unwrapped_iter: *mut *mut __Cr_unique_ptr_Task_abff1,
     ) -> *mut *mut __Cr_unique_ptr_Task_abff1 {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_unique_ptr_Task_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4401,7 +4069,7 @@ impl __unwrap_iter_impl_unique_ptr_Task_ptr_1 {
         __orig_iter: *mut __Cr_unique_ptr_Task_abff1,
         __unwrapped_iter: *mut __Cr_unique_ptr_Task_abff1,
     ) -> *mut __Cr_unique_ptr_Task_abff1 {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_unique_ptr_Task(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4411,7 +4079,7 @@ impl __unwrap_iter_impl_unique_ptr_CpuProfile_ptr_1 {
         __orig_iter: *mut unique_ptr_CpuProfile,
         __unwrapped_iter: *mut unique_ptr_CpuProfile,
     ) -> *mut unique_ptr_CpuProfile {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_unique_ptr_CpuProfile(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4421,7 +4089,7 @@ impl __unwrap_iter_impl_unique_ptr_HeapSnapshot_ptr_1 {
         __orig_iter: *mut unique_ptr_HeapSnapshot,
         __unwrapped_iter: *mut unique_ptr_HeapSnapshot,
     ) -> *mut unique_ptr_HeapSnapshot {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_unique_ptr_HeapSnapshot(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4431,7 +4099,7 @@ impl __unwrap_iter_impl_ce33 {
         __orig_iter: *mut *mut unique_ptr_TurbofanCompilationJob,
         __unwrapped_iter: *mut *mut unique_ptr_TurbofanCompilationJob,
     ) -> *mut *mut unique_ptr_TurbofanCompilationJob {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_edd8(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4441,7 +4109,7 @@ impl __unwrap_iter_impl_40df {
         __orig_iter: *mut *mut unique_ptr_DelayedEventBase,
         __unwrapped_iter: *mut *mut unique_ptr_DelayedEventBase,
     ) -> *mut *mut unique_ptr_DelayedEventBase {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_unique_ptr_DelayedEventBase_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4451,7 +4119,7 @@ impl __unwrap_iter_impl_12fd {
         __orig_iter: *mut unique_ptr_CompilationEventCallback,
         __unwrapped_iter: *mut unique_ptr_CompilationEventCallback,
     ) -> *mut unique_ptr_CompilationEventCallback {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_276a(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4461,7 +4129,7 @@ impl __unwrap_iter_impl_9e01 {
         __orig_iter: *mut *mut unique_ptr_V8ConsoleMessage,
         __unwrapped_iter: *mut *mut unique_ptr_V8ConsoleMessage,
     ) -> *mut *mut unique_ptr_V8ConsoleMessage {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_unique_ptr_V8ConsoleMessage_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4471,7 +4139,7 @@ impl __unwrap_iter_impl_unique_ptr_Inspectable_ptr_1 {
         __orig_iter: *mut unique_ptr_Inspectable,
         __unwrapped_iter: *mut unique_ptr_Inspectable,
     ) -> *mut unique_ptr_Inspectable {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_unique_ptr_Inspectable(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4481,14 +4149,14 @@ impl __unwrap_iter_impl_4eb4 {
         __orig_iter: *mut variant_HistogramUpdate_4b84,
         __unwrapped_iter: *mut variant_HistogramUpdate_4b84,
     ) -> *mut variant_HistogramUpdate_4b84 {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_f272(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
 impl __unwrap_iter_impl_vector_u8_ptr_1 {
     #[inline]
     pub unsafe fn __rewrap(__orig_iter: *mut vector_u8, __unwrapped_iter: *mut vector_u8) -> *mut vector_u8 {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_vector_u8(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4498,7 +4166,7 @@ impl __unwrap_iter_impl_455a {
         __orig_iter: *mut *mut vector_DeserializationUnit,
         __unwrapped_iter: *mut *mut vector_DeserializationUnit,
     ) -> *mut *mut vector_DeserializationUnit {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_vector_DeserializationUnit_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4508,35 +4176,35 @@ impl __unwrap_iter_impl_vector_ValueType_ptr_1 {
         __orig_iter: *mut vector_ValueType,
         __unwrapped_iter: *mut vector_ValueType,
     ) -> *mut vector_ValueType {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_vector_ValueType(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
 impl __unwrap_iter_impl_u8_ptr_1 {
     #[inline]
     pub unsafe fn __rewrap(__orig_iter: *mut u8, __unwrapped_iter: *mut u8) -> *mut u8 {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_u8(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
 impl __unwrap_iter_impl_u32_ptr_1 {
     #[inline]
     pub unsafe fn __rewrap(__orig_iter: *mut u32, __unwrapped_iter: *mut u32) -> *mut u32 {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_u32(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
 impl __unwrap_iter_impl_usize_ptr_ptr_1 {
     #[inline]
     pub unsafe fn __rewrap(__orig_iter: *mut *mut usize, __unwrapped_iter: *mut *mut usize) -> *mut *mut usize {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_usize_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
 impl __Cr___unwrap_iter_impl_u16_ptr_1_b7db4 {
     #[inline]
     pub unsafe fn __rewrap(__orig_iter: *mut u16, __unwrapped_iter: *mut u16) -> *mut u16 {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __Cr___to_address_u16_u16_ptr_141_82f08(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4546,7 +4214,7 @@ impl __unwrap_iter_impl_Allocation_ptr_1 {
         __orig_iter: *mut AllocationProfile_Allocation,
         __unwrapped_iter: *mut AllocationProfile_Allocation,
     ) -> *mut AllocationProfile_Allocation {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_Allocation(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4556,8 +4224,7 @@ impl __Cr___unwrap_iter_impl_Node_ptr_ptr_1_16c4e {
         __orig_iter: *mut *mut AllocationProfile_Node,
         __unwrapped_iter: *mut *mut AllocationProfile_Node,
     ) -> *mut *mut AllocationProfile_Node {
-        __orig_iter
-            .offset(rt::ptr_diff(__unwrapped_iter, __Cr___to_address_Node_ptr_Node_ptr_ptr_141_3745b(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4567,7 +4234,7 @@ impl __unwrap_iter_impl_Sample_ptr_1 {
         __orig_iter: *mut AllocationProfile_Sample,
         __unwrapped_iter: *mut AllocationProfile_Sample,
     ) -> *mut AllocationProfile_Sample {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_Sample(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4577,7 +4244,7 @@ impl __unwrap_iter_impl_CpuProfileDeoptFrame_ptr_1 {
         __orig_iter: *mut CpuProfileDeoptFrame,
         __unwrapped_iter: *mut CpuProfileDeoptFrame,
     ) -> *mut CpuProfileDeoptFrame {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_CpuProfileDeoptFrame(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4587,14 +4254,14 @@ impl __unwrap_iter_impl_UseCounterFeature_ptr_1 {
         __orig_iter: *mut Isolate_UseCounterFeature,
         __unwrapped_iter: *mut Isolate_UseCounterFeature,
     ) -> *mut Isolate_UseCounterFeature {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_UseCounterFeature(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
 impl __unwrap_iter_impl_MemoryRange_ptr_1 {
     #[inline]
     pub unsafe fn __rewrap(__orig_iter: *mut MemoryRange, __unwrapped_iter: *mut MemoryRange) -> *mut MemoryRange {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_MemoryRange(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4604,7 +4271,7 @@ impl __unwrap_iter_impl_AddressRegion_ptr_1 {
         __orig_iter: *mut AddressRegion,
         __unwrapped_iter: *mut AddressRegion,
     ) -> *mut AddressRegion {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_AddressRegion(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4614,7 +4281,7 @@ impl __unwrap_iter_impl_9d50 {
         __orig_iter: *mut DiscriminatedUnion_f0d8,
         __unwrapped_iter: *mut DiscriminatedUnion_f0d8,
     ) -> *mut DiscriminatedUnion_f0d8 {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_4a55(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4624,21 +4291,21 @@ impl __unwrap_iter_impl_Vector_const_u8_ptr_1 {
         __orig_iter: *mut Vector_const_u8,
         __unwrapped_iter: *mut Vector_const_u8,
     ) -> *mut Vector_const_u8 {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_Vector_const_u8(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
 impl __unwrap_iter_impl_PatternItem_ptr_1 {
     #[inline]
     pub unsafe fn __rewrap(__orig_iter: *mut PatternItem, __unwrapped_iter: *mut PatternItem) -> *mut PatternItem {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_PatternItem(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
 impl __unwrap_iter_impl_PatternMap_ptr_1 {
     #[inline]
     pub unsafe fn __rewrap(__orig_iter: *mut PatternMap, __unwrapped_iter: *mut PatternMap) -> *mut PatternMap {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_PatternMap(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4648,14 +4315,14 @@ impl __unwrap_iter_impl_AllocationObserverCounter_ptr_1 {
         __orig_iter: *mut AllocationCounter_AllocationObserverCounter,
         __unwrapped_iter: *mut AllocationCounter_AllocationObserverCounter,
     ) -> *mut AllocationCounter_AllocationObserverCounter {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_AllocationObserverCounter(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
 impl __unwrap_iter_impl_Cluster_ptr_ptr_1 {
     #[inline]
     pub unsafe fn __rewrap(__orig_iter: *mut *mut Cluster, __unwrapped_iter: *mut *mut Cluster) -> *mut *mut Cluster {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_Cluster_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4665,7 +4332,7 @@ impl __unwrap_iter_impl_CodeEntryAndPosition_ptr_1 {
         __orig_iter: *mut CodeEntryAndPosition,
         __unwrapped_iter: *mut CodeEntryAndPosition,
     ) -> *mut CodeEntryAndPosition {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_CodeEntryAndPosition(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4675,7 +4342,7 @@ impl __unwrap_iter_impl_ContinuationRecord_ptr_1 {
         __orig_iter: *mut ContinuationRecord,
         __unwrapped_iter: *mut ContinuationRecord,
     ) -> *mut ContinuationRecord {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_ContinuationRecord(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4685,7 +4352,7 @@ impl __unwrap_iter_impl_CoverageBlock_ptr_1 {
         __orig_iter: *mut CoverageBlock,
         __unwrapped_iter: *mut CoverageBlock,
     ) -> *mut CoverageBlock {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_CoverageBlock(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4695,7 +4362,7 @@ impl __unwrap_iter_impl_SampleInfo_ptr_ptr_1 {
         __orig_iter: *mut *mut CpuProfile_SampleInfo,
         __unwrapped_iter: *mut *mut CpuProfile_SampleInfo,
     ) -> *mut *mut CpuProfile_SampleInfo {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_SampleInfo_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4705,7 +4372,7 @@ impl __unwrap_iter_impl_DeoptimizationLiteral_ptr_ptr_1 {
         __orig_iter: *mut *mut DeoptimizationLiteral,
         __unwrapped_iter: *mut *mut DeoptimizationLiteral,
     ) -> *mut *mut DeoptimizationLiteral {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_DeoptimizationLiteral_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4715,7 +4382,7 @@ impl __unwrap_iter_impl_e4c3 {
         __orig_iter: *mut DirectHandleUnchecked_JSMessageObject,
         __unwrapped_iter: *mut DirectHandleUnchecked_JSMessageObject,
     ) -> *mut DirectHandleUnchecked_JSMessageObject {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_045b(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4725,21 +4392,21 @@ impl __unwrap_iter_impl_5469 {
         __orig_iter: *mut DirectHandleUnchecked_SourceTextModule,
         __unwrapped_iter: *mut DirectHandleUnchecked_SourceTextModule,
     ) -> *mut DirectHandleUnchecked_SourceTextModule {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_1e94(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
 impl __unwrap_iter_impl_Flag_ptr_1 {
     #[inline]
     pub unsafe fn __rewrap(__orig_iter: *mut Flag, __unwrapped_iter: *mut Flag) -> *mut Flag {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_Flag(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
 impl __unwrap_iter_impl_FrameSummary_ptr_1 {
     #[inline]
     pub unsafe fn __rewrap(__orig_iter: *mut FrameSummary, __unwrapped_iter: *mut FrameSummary) -> *mut FrameSummary {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_FrameSummary(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4749,7 +4416,7 @@ impl __unwrap_iter_impl_GCRootsProvider_ptr_ptr_1 {
         __orig_iter: *mut *mut GCRootsProvider,
         __unwrapped_iter: *mut *mut GCRootsProvider,
     ) -> *mut *mut GCRootsProvider {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_GCRootsProvider_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4759,7 +4426,7 @@ impl __unwrap_iter_impl_0945 {
         __orig_iter: *mut *mut Handle_InState_SourceTextModule_5_6,
         __unwrapped_iter: *mut *mut Handle_InState_SourceTextModule_5_6,
     ) -> *mut *mut Handle_InState_SourceTextModule_5_6 {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_a8d6(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4769,7 +4436,7 @@ impl __unwrap_iter_impl_Handle_TrustedObject_ptr_ptr_1 {
         __orig_iter: *mut *mut Handle_TrustedObject,
         __unwrapped_iter: *mut *mut Handle_TrustedObject,
     ) -> *mut *mut Handle_TrustedObject {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_Handle_TrustedObject_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4779,7 +4446,7 @@ impl __unwrap_iter_impl_HeapEntry_ptr_ptr_1 {
         __orig_iter: *mut *mut HeapEntry,
         __unwrapped_iter: *mut *mut HeapEntry,
     ) -> *mut *mut HeapEntry {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_HeapEntry_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4789,7 +4456,7 @@ impl __unwrap_iter_impl_HeapGraphEdge_ptr_ptr_1 {
         __orig_iter: *mut *mut HeapGraphEdge,
         __unwrapped_iter: *mut *mut HeapGraphEdge,
     ) -> *mut *mut HeapGraphEdge {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_HeapGraphEdge_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4799,7 +4466,7 @@ impl __unwrap_iter_impl_670a {
         __orig_iter: *mut *mut HeapObjectAllocationTracker,
         __unwrapped_iter: *mut *mut HeapObjectAllocationTracker,
     ) -> *mut *mut HeapObjectAllocationTracker {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_HeapObjectAllocationTracker_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4809,7 +4476,7 @@ impl __unwrap_iter_impl_EntryInfo_ptr_1 {
         __orig_iter: *mut HeapObjectsMap_EntryInfo,
         __unwrapped_iter: *mut HeapObjectsMap_EntryInfo,
     ) -> *mut HeapObjectsMap_EntryInfo {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_EntryInfo(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4819,7 +4486,7 @@ impl __unwrap_iter_impl_LargePage_ptr_ptr_1 {
         __orig_iter: *mut *mut LargePage,
         __unwrapped_iter: *mut *mut LargePage,
     ) -> *mut *mut LargePage {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_LargePage_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4829,7 +4496,7 @@ impl __unwrap_iter_impl_Job_ptr_ptr_1 {
         __orig_iter: *mut *mut LazyCompileDispatcher_Job,
         __unwrapped_iter: *mut *mut LazyCompileDispatcher_Job,
     ) -> *mut *mut LazyCompileDispatcher_Job {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_Job_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4839,7 +4506,7 @@ impl __unwrap_iter_impl_LocalUnchecked_Message_ptr_1 {
         __orig_iter: *mut LocalUnchecked_Message,
         __unwrapped_iter: *mut LocalUnchecked_Message,
     ) -> *mut LocalUnchecked_Message {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_LocalUnchecked_Message(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4849,7 +4516,7 @@ impl __unwrap_iter_impl_LocalUnchecked_Module_ptr_1 {
         __orig_iter: *mut LocalUnchecked_Module,
         __unwrapped_iter: *mut LocalUnchecked_Module,
     ) -> *mut LocalUnchecked_Module {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_LocalUnchecked_Module(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4859,7 +4526,7 @@ impl __unwrap_iter_impl_LogEventListener_ptr_ptr_1 {
         __orig_iter: *mut *mut LogEventListener,
         __unwrapped_iter: *mut *mut LogEventListener,
     ) -> *mut *mut LogEventListener {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_LogEventListener_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4869,14 +4536,14 @@ impl __unwrap_iter_impl_MachineRepresentation_ptr_1 {
         __orig_iter: *mut MachineRepresentation,
         __unwrapped_iter: *mut MachineRepresentation,
     ) -> *mut MachineRepresentation {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_MachineRepresentation(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
 impl __unwrap_iter_impl_MachineType_ptr_1 {
     #[inline]
     pub unsafe fn __rewrap(__orig_iter: *mut MachineType, __unwrapped_iter: *mut MachineType) -> *mut MachineType {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_MachineType(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4886,7 +4553,7 @@ impl __unwrap_iter_impl_PooledVirtualMemory_ptr_1 {
         __orig_iter: *mut MemoryPool_PooledVirtualMemory,
         __unwrapped_iter: *mut MemoryPool_PooledVirtualMemory,
     ) -> *mut MemoryPool_PooledVirtualMemory {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_PooledVirtualMemory(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4896,7 +4563,7 @@ impl __unwrap_iter_impl_MutablePage_ptr_ptr_1 {
         __orig_iter: *mut *mut MutablePage,
         __unwrapped_iter: *mut *mut MutablePage,
     ) -> *mut *mut MutablePage {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_MutablePage_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4906,7 +4573,7 @@ impl __unwrap_iter_impl_const_MutablePage_ptr_ptr_1 {
         __orig_iter: *const *mut MutablePage,
         __unwrapped_iter: *const *mut MutablePage,
     ) -> *const *mut MutablePage {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_const_MutablePage_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4916,10 +4583,7 @@ impl __unwrap_iter_impl_NormalPage_ptr_ptr_1 {
         __orig_iter: *mut *mut NormalPage,
         __unwrapped_iter: *mut *mut NormalPage,
     ) -> *mut *mut NormalPage {
-        __orig_iter.offset(rt::ptr_diff(
-            __unwrapped_iter,
-            __Cr___to_address_NormalPage_ptr_NormalPage_ptr_ptr_141_66ccc(__orig_iter),
-        ))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4929,14 +4593,14 @@ impl __unwrap_iter_impl_PinnedObjectEntry_ptr_1 {
         __orig_iter: *mut PinnedObjectEntry,
         __unwrapped_iter: *mut PinnedObjectEntry,
     ) -> *mut PinnedObjectEntry {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_PinnedObjectEntry(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
 impl __unwrap_iter_impl_PooledPage_ptr_1 {
     #[inline]
     pub unsafe fn __rewrap(__orig_iter: *mut PooledPage, __unwrapped_iter: *mut PooledPage) -> *mut PooledPage {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_PooledPage(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4946,7 +4610,7 @@ impl __unwrap_iter_impl_ReadOnlyPage_ptr_ptr_1 {
         __orig_iter: *mut *mut ReadOnlyPage,
         __unwrapped_iter: *mut *mut ReadOnlyPage,
     ) -> *mut *mut ReadOnlyPage {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_ReadOnlyPage_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4956,7 +4620,7 @@ impl __unwrap_iter_impl_const_ReadOnlyPage_ptr_ptr_1 {
         __orig_iter: *const *mut ReadOnlyPage,
         __unwrapped_iter: *const *mut ReadOnlyPage,
     ) -> *const *mut ReadOnlyPage {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_const_ReadOnlyPage_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4966,7 +4630,7 @@ impl __unwrap_iter_impl_CompressedEntry_ptr_ptr_1 {
         __orig_iter: *mut *mut SafepointTableBuilder_CompressedEntry,
         __unwrapped_iter: *mut *mut SafepointTableBuilder_CompressedEntry,
     ) -> *mut *mut SafepointTableBuilder_CompressedEntry {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_CompressedEntry_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4976,7 +4640,7 @@ impl __unwrap_iter_impl_8f31 {
         __orig_iter: *mut SerializeEmbedderFieldsCallback,
         __unwrapped_iter: *mut SerializeEmbedderFieldsCallback,
     ) -> *mut SerializeEmbedderFieldsCallback {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_SerializeEmbedderFieldsCallback(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4986,7 +4650,7 @@ impl __unwrap_iter_impl_Tagged_Context_ptr_1 {
         __orig_iter: *mut Tagged_Context,
         __unwrapped_iter: *mut Tagged_Context,
     ) -> *mut Tagged_Context {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_Tagged_Context(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -4996,7 +4660,7 @@ impl __unwrap_iter_impl_Tagged_HeapObject_ptr_1 {
         __orig_iter: *mut Tagged_HeapObject,
         __unwrapped_iter: *mut Tagged_HeapObject,
     ) -> *mut Tagged_HeapObject {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_Tagged_HeapObject(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -5006,7 +4670,7 @@ impl __unwrap_iter_impl_Tagged_NativeContext_ptr_1 {
         __orig_iter: *mut Tagged_NativeContext,
         __unwrapped_iter: *mut Tagged_NativeContext,
     ) -> *mut Tagged_NativeContext {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_Tagged_NativeContext(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -5016,7 +4680,7 @@ impl __unwrap_iter_impl_11c6 {
         __orig_iter: *mut *mut *mut TurbofanCompilationJob,
         __unwrapped_iter: *mut *mut *mut TurbofanCompilationJob,
     ) -> *mut *mut *mut TurbofanCompilationJob {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_TurbofanCompilationJob_ptr_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -5026,14 +4690,14 @@ impl __unwrap_iter_impl_TurbofanCompilationJob_ptr_ptr_1 {
         __orig_iter: *mut *mut TurbofanCompilationJob,
         __unwrapped_iter: *mut *mut TurbofanCompilationJob,
     ) -> *mut *mut TurbofanCompilationJob {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_TurbofanCompilationJob_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
 impl __unwrap_iter_impl_Zone_ptr_ptr_1 {
     #[inline]
     pub unsafe fn __rewrap(__orig_iter: *mut *mut Zone, __unwrapped_iter: *mut *mut Zone) -> *mut *mut Zone {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_Zone_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -5043,7 +4707,7 @@ impl __unwrap_iter_impl_BasicBlock_ptr_ptr_ptr_1 {
         __orig_iter: *mut *mut *mut crate::src::compiler::schedule::BasicBlock,
         __unwrapped_iter: *mut *mut *mut crate::src::compiler::schedule::BasicBlock,
     ) -> *mut *mut *mut crate::src::compiler::schedule::BasicBlock {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_BasicBlock_ptr_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -5053,7 +4717,7 @@ impl __unwrap_iter_impl_LoopStackEntry_ptr_ptr_1 {
         __orig_iter: *mut *mut BytecodeAnalysis_BytecodeAnalysisImpl_LoopStackEntry,
         __unwrapped_iter: *mut *mut BytecodeAnalysis_BytecodeAnalysisImpl_LoopStackEntry,
     ) -> *mut *mut BytecodeAnalysis_BytecodeAnalysisImpl_LoopStackEntry {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_LoopStackEntry_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -5063,7 +4727,7 @@ impl __unwrap_iter_impl_ExceptionHandler_ptr_ptr_1 {
         __orig_iter: *mut *mut BytecodeGraphBuilder_ExceptionHandler,
         __unwrapped_iter: *mut *mut BytecodeGraphBuilder_ExceptionHandler,
     ) -> *mut *mut BytecodeGraphBuilder_ExceptionHandler {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_ExceptionHandler_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -5073,14 +4737,14 @@ impl __unwrap_iter_impl_IteratorsStates_ptr_ptr_1 {
         __orig_iter: *mut *mut BytecodeGraphBuilder_OsrIteratorState_IteratorsStates,
         __unwrapped_iter: *mut *mut BytecodeGraphBuilder_OsrIteratorState_IteratorsStates,
     ) -> *mut *mut BytecodeGraphBuilder_OsrIteratorState_IteratorsStates {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_IteratorsStates_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
 impl __unwrap_iter_impl_CaseInfo_ptr_1 {
     #[inline]
     pub unsafe fn __rewrap(__orig_iter: *mut CaseInfo, __unwrapped_iter: *mut CaseInfo) -> *mut CaseInfo {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_CaseInfo(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -5090,7 +4754,7 @@ impl __unwrap_iter_impl_DFSStackEntry_ptr_ptr_1 {
         __orig_iter: *mut *mut ControlEquivalence_DFSStackEntry,
         __unwrapped_iter: *mut *mut ControlEquivalence_DFSStackEntry,
     ) -> *mut *mut ControlEquivalence_DFSStackEntry {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_DFSStackEntry_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -5100,7 +4764,7 @@ impl __unwrap_iter_impl_DeoptimizationExit_ptr_ptr_ptr_1 {
         __orig_iter: *mut *mut *mut DeoptimizationExit,
         __unwrapped_iter: *mut *mut *mut DeoptimizationExit,
     ) -> *mut *mut *mut DeoptimizationExit {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_DeoptimizationExit_ptr_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -5110,10 +4774,7 @@ impl __Cr___unwrap_iter_impl_NodeState_ptr_ptr_1_5919d {
         __orig_iter: *mut *mut EffectGraphReducer_NodeState,
         __unwrapped_iter: *mut *mut EffectGraphReducer_NodeState,
     ) -> *mut *mut EffectGraphReducer_NodeState {
-        __orig_iter.offset(rt::ptr_diff(
-            __unwrapped_iter,
-            __Cr___to_address_NodeState_ptr_NodeState_ptr_ptr_141_6ab33(__orig_iter),
-        ))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -5123,7 +4784,7 @@ impl __unwrap_iter_impl_GraphDecorator_ptr_ptr_1 {
         __orig_iter: *mut *mut GraphDecorator,
         __unwrapped_iter: *mut *mut GraphDecorator,
     ) -> *mut *mut GraphDecorator {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_GraphDecorator_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -5133,10 +4794,7 @@ impl __Cr___unwrap_iter_impl_NodeState_ptr_ptr_1_a7496 {
         __orig_iter: *mut *mut GraphReducer_NodeState,
         __unwrapped_iter: *mut *mut GraphReducer_NodeState,
     ) -> *mut *mut GraphReducer_NodeState {
-        __orig_iter.offset(rt::ptr_diff(
-            __unwrapped_iter,
-            __Cr___to_address_NodeState_ptr_NodeState_ptr_ptr_141_26254(__orig_iter),
-        ))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -5146,7 +4804,7 @@ impl __unwrap_iter_impl_Instruction_ptr_ptr_1 {
         __orig_iter: *mut *mut Instruction,
         __unwrapped_iter: *mut *mut Instruction,
     ) -> *mut *mut Instruction {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_Instruction_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -5156,7 +4814,7 @@ impl __unwrap_iter_impl_InstructionOperand_ptr_1 {
         __orig_iter: *mut InstructionOperand,
         __unwrapped_iter: *mut InstructionOperand,
     ) -> *mut InstructionOperand {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_InstructionOperand(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -5166,7 +4824,7 @@ impl __unwrap_iter_impl_ScheduleGraphNode_ptr_ptr_1 {
         __orig_iter: *mut *mut InstructionScheduler_ScheduleGraphNode,
         __unwrapped_iter: *mut *mut InstructionScheduler_ScheduleGraphNode,
     ) -> *mut *mut InstructionScheduler_ScheduleGraphNode {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_ScheduleGraphNode_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -5176,7 +4834,7 @@ impl __unwrap_iter_impl_MoveOperands_ptr_ptr_1 {
         __orig_iter: *mut *mut MoveOperands,
         __unwrapped_iter: *mut *mut MoveOperands,
     ) -> *mut *mut MoveOperands {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_MoveOperands_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -5186,22 +4844,21 @@ impl __unwrap_iter_impl_Node_ptr_ptr_ptr_1 {
         __orig_iter: *mut *mut *mut Node,
         __unwrapped_iter: *mut *mut *mut Node,
     ) -> *mut *mut *mut Node {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_Node_ptr_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
 impl __Cr___unwrap_iter_impl_Node_ptr_ptr_1_05ee7 {
     #[inline]
     pub unsafe fn __rewrap(__orig_iter: *mut *mut Node, __unwrapped_iter: *mut *mut Node) -> *mut *mut Node {
-        __orig_iter
-            .offset(rt::ptr_diff(__unwrapped_iter, __Cr___to_address_Node_ptr_Node_ptr_ptr_141_7512d(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
 impl __unwrap_iter_impl_const_Node_ptr_ptr_1 {
     #[inline]
     pub unsafe fn __rewrap(__orig_iter: *const *mut Node, __unwrapped_iter: *const *mut Node) -> *const *mut Node {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_const_Node_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -5211,7 +4868,7 @@ impl __unwrap_iter_impl_ObjectData_ptr_ptr_1 {
         __orig_iter: *mut *mut ObjectData,
         __unwrapped_iter: *mut *mut ObjectData,
     ) -> *mut *mut ObjectData {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_ObjectData_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -5221,10 +4878,7 @@ impl __Cr___unwrap_iter_impl_NodeState_ptr_ptr_1_14cbc {
         __orig_iter: *mut *mut RepresentationSelector_NodeState,
         __unwrapped_iter: *mut *mut RepresentationSelector_NodeState,
     ) -> *mut *mut RepresentationSelector_NodeState {
-        __orig_iter.offset(rt::ptr_diff(
-            __unwrapped_iter,
-            __Cr___to_address_NodeState_ptr_NodeState_ptr_ptr_141_1897c(__orig_iter),
-        ))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -5234,7 +4888,7 @@ impl __unwrap_iter_impl_RpoNumber_ptr_ptr_1 {
         __orig_iter: *mut *mut RpoNumber,
         __unwrapped_iter: *mut *mut RpoNumber,
     ) -> *mut *mut RpoNumber {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_RpoNumber_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -5244,21 +4898,21 @@ impl __unwrap_iter_impl_TopLevelLiveRange_ptr_ptr_1 {
         __orig_iter: *mut *mut TopLevelLiveRange,
         __unwrapped_iter: *mut *mut TopLevelLiveRange,
     ) -> *mut *mut TopLevelLiveRange {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_TopLevelLiveRange_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
 impl __unwrap_iter_impl_Type_ptr_1 {
     #[inline]
     pub unsafe fn __rewrap(__orig_iter: *mut Type, __unwrapped_iter: *mut Type) -> *mut Type {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __Cr___to_address_Type_Type_ptr_141_ab71a(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
 impl __unwrap_iter_impl_UseInterval_ptr_1 {
     #[inline]
     pub unsafe fn __rewrap(__orig_iter: *mut UseInterval, __unwrapped_iter: *mut UseInterval) -> *mut UseInterval {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_UseInterval(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -5268,28 +4922,28 @@ impl __unwrap_iter_impl_UsePosition_ptr_ptr_1 {
         __orig_iter: *mut *mut UsePosition,
         __unwrapped_iter: *mut *mut UsePosition,
     ) -> *mut *mut UsePosition {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_UsePosition_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
 impl __Cr___unwrap_iter_impl_Block_ptr_ptr_1_b3439 {
     #[inline]
     pub unsafe fn __rewrap(__orig_iter: *mut *mut Block, __unwrapped_iter: *mut *mut Block) -> *mut *mut Block {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_Block_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
 impl __unwrap_iter_impl_OpIndex_ptr_ptr_1 {
     #[inline]
     pub unsafe fn __rewrap(__orig_iter: *mut *mut OpIndex, __unwrapped_iter: *mut *mut OpIndex) -> *mut *mut OpIndex {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_OpIndex_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
 impl __unwrap_iter_impl_OpIndex_ptr_1 {
     #[inline]
     pub unsafe fn __rewrap(__orig_iter: *mut OpIndex, __unwrapped_iter: *mut OpIndex) -> *mut OpIndex {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_OpIndex(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -5299,10 +4953,7 @@ impl __Cr___unwrap_iter_impl_SnapshotData_ptr_ptr_1_50ad9 {
         __orig_iter: *mut *mut SnapshotTable_bool_SnapshotData,
         __unwrapped_iter: *mut *mut SnapshotTable_bool_SnapshotData,
     ) -> *mut *mut SnapshotTable_bool_SnapshotData {
-        __orig_iter.offset(rt::ptr_diff(
-            __unwrapped_iter,
-            __Cr___to_address_SnapshotData_ptr_SnapshotData_ptr_ptr_141_bcc5c(__orig_iter),
-        ))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -5312,10 +4963,7 @@ impl __Cr___unwrap_iter_impl_SnapshotData_ptr_ptr_1_ec3e0 {
         __orig_iter: *mut *mut SnapshotTable_const_ValueNode_ptr_SnapshotData,
         __unwrapped_iter: *mut *mut SnapshotTable_const_ValueNode_ptr_SnapshotData,
     ) -> *mut *mut SnapshotTable_const_ValueNode_ptr_SnapshotData {
-        __orig_iter.offset(rt::ptr_diff(
-            __unwrapped_iter,
-            __Cr___to_address_SnapshotData_ptr_SnapshotData_ptr_ptr_141_228da(__orig_iter),
-        ))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -5325,10 +4973,7 @@ impl __Cr___unwrap_iter_impl_SnapshotData_ptr_ptr_1_dbea7 {
         __orig_iter: *mut *mut SnapshotTable_MapMaskAndOr_SnapshotData,
         __unwrapped_iter: *mut *mut SnapshotTable_MapMaskAndOr_SnapshotData,
     ) -> *mut *mut SnapshotTable_MapMaskAndOr_SnapshotData {
-        __orig_iter.offset(rt::ptr_diff(
-            __unwrapped_iter,
-            __Cr___to_address_SnapshotData_ptr_SnapshotData_ptr_ptr_141_75fc4(__orig_iter),
-        ))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -5338,10 +4983,7 @@ impl __Cr___unwrap_iter_impl_SnapshotData_ptr_ptr_1_1eaed {
         __orig_iter: *mut *mut turboshaft_SnapshotTable_OpIndex_KeyData_SnapshotData_81496,
         __unwrapped_iter: *mut *mut turboshaft_SnapshotTable_OpIndex_KeyData_SnapshotData_81496,
     ) -> *mut *mut turboshaft_SnapshotTable_OpIndex_KeyData_SnapshotData_81496 {
-        __orig_iter.offset(rt::ptr_diff(
-            __unwrapped_iter,
-            __Cr___to_address_SnapshotData_ptr_SnapshotData_ptr_ptr_141_5305d(__orig_iter),
-        ))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -5351,10 +4993,7 @@ impl __Cr___unwrap_iter_impl_SnapshotData_ptr_ptr_1_1d481 {
         __orig_iter: *mut *mut SnapshotTable_OpIndex_VariableData_SnapshotData,
         __unwrapped_iter: *mut *mut SnapshotTable_OpIndex_VariableData_SnapshotData,
     ) -> *mut *mut SnapshotTable_OpIndex_VariableData_SnapshotData {
-        __orig_iter.offset(rt::ptr_diff(
-            __unwrapped_iter,
-            __Cr___to_address_SnapshotData_ptr_SnapshotData_ptr_ptr_141_5c9f2(__orig_iter),
-        ))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -5364,10 +5003,7 @@ impl __Cr___unwrap_iter_impl_SnapshotData_ptr_ptr_1_e761b {
         __orig_iter: *mut *mut turboshaft_SnapshotTable_OpIndex_KeyData_SnapshotData_295db,
         __unwrapped_iter: *mut *mut turboshaft_SnapshotTable_OpIndex_KeyData_SnapshotData_295db,
     ) -> *mut *mut turboshaft_SnapshotTable_OpIndex_KeyData_SnapshotData_295db {
-        __orig_iter.offset(rt::ptr_diff(
-            __unwrapped_iter,
-            __Cr___to_address_SnapshotData_ptr_SnapshotData_ptr_ptr_141_07b33(__orig_iter),
-        ))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -5377,10 +5013,7 @@ impl __Cr___unwrap_iter_impl_SnapshotData_ptr_ptr_1_5a67d {
         __orig_iter: *mut *mut SnapshotTable_8e6a_SnapshotData,
         __unwrapped_iter: *mut *mut SnapshotTable_8e6a_SnapshotData,
     ) -> *mut *mut SnapshotTable_8e6a_SnapshotData {
-        __orig_iter.offset(rt::ptr_diff(
-            __unwrapped_iter,
-            __Cr___to_address_SnapshotData_ptr_SnapshotData_ptr_ptr_141_48116(__orig_iter),
-        ))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -5390,10 +5023,7 @@ impl __Cr___unwrap_iter_impl_SnapshotData_ptr_ptr_1_bc1c9 {
         __orig_iter: *mut *mut SnapshotTable_Type_SnapshotData,
         __unwrapped_iter: *mut *mut SnapshotTable_Type_SnapshotData,
     ) -> *mut *mut SnapshotTable_Type_SnapshotData {
-        __orig_iter.offset(rt::ptr_diff(
-            __unwrapped_iter,
-            __Cr___to_address_SnapshotData_ptr_SnapshotData_ptr_ptr_141_84955(__orig_iter),
-        ))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -5403,10 +5033,7 @@ impl __Cr___unwrap_iter_impl_SnapshotData_ptr_ptr_1_7db84 {
         __orig_iter: *mut *mut SnapshotTable_ValueNode_ptr_SnapshotData,
         __unwrapped_iter: *mut *mut SnapshotTable_ValueNode_ptr_SnapshotData,
     ) -> *mut *mut SnapshotTable_ValueNode_ptr_SnapshotData {
-        __orig_iter.offset(rt::ptr_diff(
-            __unwrapped_iter,
-            __Cr___to_address_SnapshotData_ptr_SnapshotData_ptr_ptr_141_d119d(__orig_iter),
-        ))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -5416,10 +5043,7 @@ impl __Cr___unwrap_iter_impl_SnapshotData_ptr_ptr_1_78915 {
         __orig_iter: *mut *mut FieldValuesTable_SnapshotData,
         __unwrapped_iter: *mut *mut FieldValuesTable_SnapshotData,
     ) -> *mut *mut FieldValuesTable_SnapshotData {
-        __orig_iter.offset(rt::ptr_diff(
-            __unwrapped_iter,
-            __Cr___to_address_SnapshotData_ptr_SnapshotData_ptr_ptr_141_bd2e4(__orig_iter),
-        ))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -5429,10 +5053,7 @@ impl __Cr___unwrap_iter_impl_SnapshotData_ptr_ptr_1_db897 {
         __orig_iter: *mut *mut SnapshotTable_ValueType_SnapshotData,
         __unwrapped_iter: *mut *mut SnapshotTable_ValueType_SnapshotData,
     ) -> *mut *mut SnapshotTable_ValueType_SnapshotData {
-        __orig_iter.offset(rt::ptr_diff(
-            __unwrapped_iter,
-            __Cr___to_address_SnapshotData_ptr_SnapshotData_ptr_ptr_141_9d60c(__orig_iter),
-        ))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -5442,7 +5063,7 @@ impl __unwrap_iter_impl_efda {
         __orig_iter: *mut *mut SnapshotTableEntry_bool_NoKeyData,
         __unwrapped_iter: *mut *mut SnapshotTableEntry_bool_NoKeyData,
     ) -> *mut *mut SnapshotTableEntry_bool_NoKeyData {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_e542(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -5452,7 +5073,7 @@ impl __unwrap_iter_impl_9e74 {
         __orig_iter: *mut *mut SnapshotTableEntry_const_ValueNode_ptr_NoKeyData,
         __unwrapped_iter: *mut *mut SnapshotTableEntry_const_ValueNode_ptr_NoKeyData,
     ) -> *mut *mut SnapshotTableEntry_const_ValueNode_ptr_NoKeyData {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_5ab7(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -5462,7 +5083,7 @@ impl __unwrap_iter_impl_b50c {
         __orig_iter: *mut *mut SnapshotTableEntry_MapMaskAndOr_NoKeyData,
         __unwrapped_iter: *mut *mut SnapshotTableEntry_MapMaskAndOr_NoKeyData,
     ) -> *mut *mut SnapshotTableEntry_MapMaskAndOr_NoKeyData {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_cf6c(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -5472,7 +5093,7 @@ impl __unwrap_iter_impl_00ee {
         __orig_iter: *mut *mut turboshaft_SnapshotTableEntry_OpIndex_KeyData_7f5c1,
         __unwrapped_iter: *mut *mut turboshaft_SnapshotTableEntry_OpIndex_KeyData_7f5c1,
     ) -> *mut *mut turboshaft_SnapshotTableEntry_OpIndex_KeyData_7f5c1 {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_fc66(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -5482,7 +5103,7 @@ impl __unwrap_iter_impl_b4b9 {
         __orig_iter: *mut *mut SnapshotTableEntry_OpIndex_VariableData,
         __unwrapped_iter: *mut *mut SnapshotTableEntry_OpIndex_VariableData,
     ) -> *mut *mut SnapshotTableEntry_OpIndex_VariableData {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_9222(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -5492,7 +5113,7 @@ impl __unwrap_iter_impl_66ab {
         __orig_iter: *mut *mut turboshaft_SnapshotTableEntry_OpIndex_KeyData_6728b,
         __unwrapped_iter: *mut *mut turboshaft_SnapshotTableEntry_OpIndex_KeyData_6728b,
     ) -> *mut *mut turboshaft_SnapshotTableEntry_OpIndex_KeyData_6728b {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_0068(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -5502,7 +5123,7 @@ impl __unwrap_iter_impl_7526 {
         __orig_iter: *mut *mut SnapshotTableEntry_9c35,
         __unwrapped_iter: *mut *mut SnapshotTableEntry_9c35,
     ) -> *mut *mut SnapshotTableEntry_9c35 {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_461a(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -5512,7 +5133,7 @@ impl __unwrap_iter_impl_6961 {
         __orig_iter: *mut *mut SnapshotTableEntry_Type_NoKeyData,
         __unwrapped_iter: *mut *mut SnapshotTableEntry_Type_NoKeyData,
     ) -> *mut *mut SnapshotTableEntry_Type_NoKeyData {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_2236(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -5522,7 +5143,7 @@ impl __unwrap_iter_impl_235f {
         __orig_iter: *mut *mut SnapshotTableEntry_ValueNode_ptr_NoKeyData,
         __unwrapped_iter: *mut *mut SnapshotTableEntry_ValueNode_ptr_NoKeyData,
     ) -> *mut *mut SnapshotTableEntry_ValueNode_ptr_NoKeyData {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_551c(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -5532,7 +5153,7 @@ impl __unwrap_iter_impl_1a3d {
         __orig_iter: *mut *mut SnapshotTableEntry_ValueNode_ptr_ObjectField,
         __unwrapped_iter: *mut *mut SnapshotTableEntry_ValueNode_ptr_ObjectField,
     ) -> *mut *mut SnapshotTableEntry_ValueNode_ptr_ObjectField {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_21e2(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -5542,7 +5163,7 @@ impl __unwrap_iter_impl_b5c5 {
         __orig_iter: *mut *mut SnapshotTableEntry_ValueType_NoKeyData,
         __unwrapped_iter: *mut *mut SnapshotTableEntry_ValueType_NoKeyData,
     ) -> *mut *mut SnapshotTableEntry_ValueType_NoKeyData {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_35bd(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -5552,14 +5173,14 @@ impl __unwrap_iter_impl_Case_ptr_1 {
         __orig_iter: *mut SwitchOp_Case,
         __unwrapped_iter: *mut SwitchOp_Case,
     ) -> *mut SwitchOp_Case {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_Case(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
 impl __unwrap_iter_impl_V_Object_ptr_1 {
     #[inline]
     pub unsafe fn __rewrap(__orig_iter: *mut V_Object, __unwrapped_iter: *mut V_Object) -> *mut V_Object {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_V_Object(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -5569,7 +5190,7 @@ impl __unwrap_iter_impl_ShuffleWindow_ptr_1 {
         __orig_iter: *mut WasmShuffleAnalyzer_ShuffleWindow,
         __unwrapped_iter: *mut WasmShuffleAnalyzer_ShuffleWindow,
     ) -> *mut WasmShuffleAnalyzer_ShuffleWindow {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_ShuffleWindow(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -5579,7 +5200,7 @@ impl __unwrap_iter_impl_RegisterInfo_ptr_ptr_ptr_1 {
         __orig_iter: *mut *mut *mut BytecodeRegisterOptimizer_RegisterInfo,
         __unwrapped_iter: *mut *mut *mut BytecodeRegisterOptimizer_RegisterInfo,
     ) -> *mut *mut *mut BytecodeRegisterOptimizer_RegisterInfo {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_RegisterInfo_ptr_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -5589,10 +5210,7 @@ impl __unwrap_iter_impl_BasicBlock_ptr_ptr_1 {
         __orig_iter: *mut *mut BasicBlock,
         __unwrapped_iter: *mut *mut BasicBlock,
     ) -> *mut *mut BasicBlock {
-        __orig_iter.offset(rt::ptr_diff(
-            __unwrapped_iter,
-            __Cr___to_address_BasicBlock_ptr_BasicBlock_ptr_ptr_141_bc232(__orig_iter),
-        ))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -5602,10 +5220,7 @@ impl __Cr___unwrap_iter_impl_const_BasicBlock_ptr_ptr_1_8f1c4 {
         __orig_iter: *const *mut BasicBlock,
         __unwrapped_iter: *const *mut BasicBlock,
     ) -> *const *mut BasicBlock {
-        __orig_iter.offset(rt::ptr_diff(
-            __unwrapped_iter,
-            __Cr___to_address_const_BasicBlock_ptr_BasicBlock_ptr_ptr_141_2a18a(__orig_iter),
-        ))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -5615,7 +5230,7 @@ impl __unwrap_iter_impl_LoopEffects_ptr_ptr_ptr_1 {
         __orig_iter: *mut *mut *mut LoopEffects,
         __unwrapped_iter: *mut *mut *mut LoopEffects,
     ) -> *mut *mut *mut LoopEffects {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_LoopEffects_ptr_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -5625,7 +5240,7 @@ impl __unwrap_iter_impl_HandlerTableEntry_ptr_ptr_1 {
         __orig_iter: *mut *mut MaglevGraphBuilder_HandlerTableEntry,
         __unwrapped_iter: *mut *mut MaglevGraphBuilder_HandlerTableEntry,
     ) -> *mut *mut MaglevGraphBuilder_HandlerTableEntry {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_HandlerTableEntry_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -5635,8 +5250,7 @@ impl __Cr___unwrap_iter_impl_Node_ptr_ptr_1_9db0b {
         __orig_iter: *mut *mut crate::src::maglev::maglev_ir::Node,
         __unwrapped_iter: *mut *mut crate::src::maglev::maglev_ir::Node,
     ) -> *mut *mut crate::src::maglev::maglev_ir::Node {
-        __orig_iter
-            .offset(rt::ptr_diff(__unwrapped_iter, __Cr___to_address_Node_ptr_Node_ptr_ptr_141_7b589(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -5646,7 +5260,7 @@ impl __unwrap_iter_impl_SpillSlotInfo_ptr_1 {
         __orig_iter: *mut StraightForwardRegisterAllocator_SpillSlotInfo,
         __unwrapped_iter: *mut StraightForwardRegisterAllocator_SpillSlotInfo,
     ) -> *mut StraightForwardRegisterAllocator_SpillSlotInfo {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_SpillSlotInfo(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -5656,10 +5270,7 @@ impl __unwrap_iter_impl_Variable_ptr_ptr_1 {
         __orig_iter: *mut *mut SubgraphBase_3fd1_Variable,
         __unwrapped_iter: *mut *mut SubgraphBase_3fd1_Variable,
     ) -> *mut *mut SubgraphBase_3fd1_Variable {
-        __orig_iter.offset(rt::ptr_diff(
-            __unwrapped_iter,
-            __Cr___to_address_Variable_ptr_Variable_ptr_ptr_141_a2c48(__orig_iter),
-        ))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -5669,7 +5280,7 @@ impl __unwrap_iter_impl_const_Variable_ptr_ptr_1 {
         __orig_iter: *const *mut SubgraphBase_3fd1_Variable,
         __unwrapped_iter: *const *mut SubgraphBase_3fd1_Variable,
     ) -> *const *mut SubgraphBase_3fd1_Variable {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_const_Variable_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -5679,21 +5290,21 @@ impl __unwrap_iter_impl_ValueNode_ptr_ptr_1 {
         __orig_iter: *mut *mut ValueNode,
         __unwrapped_iter: *mut *mut ValueNode,
     ) -> *mut *mut ValueNode {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_ValueNode_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
 impl __unwrap_iter_impl_Interval_ptr_1 {
     #[inline]
     pub unsafe fn __rewrap(__orig_iter: *mut Interval, __unwrapped_iter: *mut Interval) -> *mut Interval {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_Interval(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
 impl __unwrap_iter_impl_Tree_ptr_ptr_1 {
     #[inline]
     pub unsafe fn __rewrap(__orig_iter: *mut *mut Tree, __unwrapped_iter: *mut *mut Tree) -> *mut *mut Tree {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_Tree_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -5703,14 +5314,14 @@ impl __unwrap_iter_impl_WeakScriptHandle_ptr_1 {
         __orig_iter: *mut WeakScriptHandle,
         __unwrapped_iter: *mut WeakScriptHandle,
     ) -> *mut WeakScriptHandle {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_WeakScriptHandle(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
 impl __unwrap_iter_impl_CallTarget_ptr_1 {
     #[inline]
     pub unsafe fn __rewrap(__orig_iter: *mut CallTarget, __unwrapped_iter: *mut CallTarget) -> *mut CallTarget {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_CallTarget(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -5720,7 +5331,7 @@ impl __unwrap_iter_impl_CachedDebuggingCode_ptr_1 {
         __orig_iter: *mut DebugInfoImpl_CachedDebuggingCode,
         __unwrapped_iter: *mut DebugInfoImpl_CachedDebuggingCode,
     ) -> *mut DebugInfoImpl_CachedDebuggingCode {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_CachedDebuggingCode(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -5730,7 +5341,7 @@ impl __unwrap_iter_impl_Value_ptr_1 {
         __orig_iter: *mut DebugSideTable_Entry_Value,
         __unwrapped_iter: *mut DebugSideTable_Entry_Value,
     ) -> *mut DebugSideTable_Entry_Value {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __Cr___to_address_Value_Value_ptr_141_8056b(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -5740,7 +5351,7 @@ impl __unwrap_iter_impl_DeserializationUnit_ptr_1 {
         __orig_iter: *mut DeserializationUnit,
         __unwrapped_iter: *mut DeserializationUnit,
     ) -> *mut DeserializationUnit {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_DeserializationUnit(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -5750,7 +5361,7 @@ impl __unwrap_iter_impl_LiftoffVarState_ptr_1 {
         __orig_iter: *mut LiftoffVarState,
         __unwrapped_iter: *mut LiftoffVarState,
     ) -> *mut LiftoffVarState {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_LiftoffVarState(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -5760,7 +5371,7 @@ impl __unwrap_iter_impl_ModuleTypeIndex_ptr_1 {
         __orig_iter: *mut ModuleTypeIndex,
         __unwrapped_iter: *mut ModuleTypeIndex,
     ) -> *mut ModuleTypeIndex {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_ModuleTypeIndex(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -5770,21 +5381,21 @@ impl __unwrap_iter_impl_UnpublishedWasmCode_ptr_1 {
         __orig_iter: *mut UnpublishedWasmCode,
         __unwrapped_iter: *mut UnpublishedWasmCode,
     ) -> *mut UnpublishedWasmCode {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_UnpublishedWasmCode(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
 impl __unwrap_iter_impl_ValueKind_ptr_1 {
     #[inline]
     pub unsafe fn __rewrap(__orig_iter: *mut ValueKind, __unwrapped_iter: *mut ValueKind) -> *mut ValueKind {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_ValueKind(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
 impl __unwrap_iter_impl_ValueType_ptr_1 {
     #[inline]
     pub unsafe fn __rewrap(__orig_iter: *mut ValueType, __unwrapped_iter: *mut ValueType) -> *mut ValueType {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_ValueType(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -5794,7 +5405,7 @@ impl __unwrap_iter_impl_WasmCode_ptr_ptr_1 {
         __orig_iter: *mut *mut WasmCode,
         __unwrapped_iter: *mut *mut WasmCode,
     ) -> *mut *mut WasmCode {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_WasmCode_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -5804,36 +5415,35 @@ impl __unwrap_iter_impl_WasmCompilationUnit_ptr_1 {
         __orig_iter: *mut WasmCompilationUnit,
         __unwrapped_iter: *mut WasmCompilationUnit,
     ) -> *mut WasmCompilationUnit {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_WasmCompilationUnit(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
 impl __unwrap_iter_impl_WasmExport_ptr_1 {
     #[inline]
     pub unsafe fn __rewrap(__orig_iter: *mut WasmExport, __unwrapped_iter: *mut WasmExport) -> *mut WasmExport {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_WasmExport(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
 impl __unwrap_iter_impl_Sampler_ptr_ptr_1 {
     #[inline]
     pub unsafe fn __rewrap(__orig_iter: *mut *mut Sampler, __unwrapped_iter: *mut *mut Sampler) -> *mut *mut Sampler {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_Sampler_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
 impl __Cr___unwrap_iter_impl_State_ptr_ptr_1_d35b1 {
     #[inline]
     pub unsafe fn __rewrap(__orig_iter: *mut *mut State, __unwrapped_iter: *mut *mut State) -> *mut *mut State {
-        __orig_iter
-            .offset(rt::ptr_diff(__unwrapped_iter, __Cr___to_address_State_ptr_State_ptr_ptr_141_6db37(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
 impl __unwrap_iter_impl_String16_ptr_1 {
     #[inline]
     pub unsafe fn __rewrap(__orig_iter: *mut String16, __unwrapped_iter: *mut String16) -> *mut String16 {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_String16(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -5843,7 +5453,7 @@ impl __unwrap_iter_impl_CachedScript_ptr_ptr_1 {
         __orig_iter: *mut *mut V8DebuggerAgentImpl_CachedScript,
         __unwrapped_iter: *mut *mut V8DebuggerAgentImpl_CachedScript,
     ) -> *mut *mut V8DebuggerAgentImpl_CachedScript {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_CachedScript_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -5853,7 +5463,7 @@ impl __unwrap_iter_impl_HeapSnapshotTask_ptr_ptr_1 {
         __orig_iter: *mut *mut V8HeapProfilerAgentImpl_HeapSnapshotTask,
         __unwrapped_iter: *mut *mut V8HeapProfilerAgentImpl_HeapSnapshotTask,
     ) -> *mut *mut V8HeapProfilerAgentImpl_HeapSnapshotTask {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_HeapSnapshotTask_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -5863,7 +5473,7 @@ impl __unwrap_iter_impl_ProfileDescriptor_ptr_1 {
         __orig_iter: *mut V8ProfilerAgentImpl_ProfileDescriptor,
         __unwrapped_iter: *mut V8ProfilerAgentImpl_ProfileDescriptor,
     ) -> *mut V8ProfilerAgentImpl_ProfileDescriptor {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_ProfileDescriptor(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -5873,7 +5483,7 @@ impl __unwrap_iter_impl_fn_ptr_1 {
         __orig_iter: *mut Option<unsafe fn(*mut crate::include::v8_isolate::Isolate)>,
         __unwrapped_iter: *mut Option<unsafe fn(*mut crate::include::v8_isolate::Isolate)>,
     ) -> *mut Option<unsafe fn(*mut crate::include::v8_isolate::Isolate)> {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_fn(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -5883,539 +5493,8 @@ impl __unwrap_iter_impl_const_fn_ptr_1 {
         __orig_iter: *const Option<unsafe fn(*mut crate::include::v8_isolate::Isolate)>,
         __unwrapped_iter: *const Option<unsafe fn(*mut crate::include::v8_isolate::Isolate)>,
     ) -> *const Option<unsafe fn(*mut crate::include::v8_isolate::Isolate)> {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_const_fn(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
-}
-
-impl __Cr___unwrap_iter_impl_State_ptr_ptr_1_30cbd {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *mut Formatter_State) -> *mut *mut Formatter_State {
-        __Cr___to_address_State_ptr_State_ptr_ptr_141_13f60(__i)
-    }
-}
-
-impl crate::lib::__algorithm::unwrap_iter::__unwrap_iter_impl_i8_ptr_1 {
-    #[inline]
-    pub unsafe fn __Cr___unwrap_i8_ptr_cff50(__i: *mut i8) -> *mut i8 { __Cr___to_address_i8_i8_ptr_141_45058(__i) }
-}
-
-impl __Cr___unwrap_iter_impl_u16_ptr_1_5760b {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut u16) -> *mut u16 { __Cr___to_address_u16_u16_ptr_141_9f086(__i) }
-}
-
-impl __unwrap_iter_impl_const_bool_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const bool) -> *const bool { __to_address_const_bool(__i) }
-}
-
-impl __unwrap_iter_impl_i8_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *const i8) -> *mut *const i8 {
-        __Cr___to_address_const_i8_ptr_i8_ptr_ptr_141_c8a3c(__i)
-    }
-}
-
-impl __unwrap_iter_impl_const_i8_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __Cr___unwrap_i8_ptr_ptr_ff694(__i: *const *const i8) -> *const *const i8 {
-        __Cr___to_address_const_i8_ptr_i8_ptr_ptr_141_1d50c(__i)
-    }
-}
-
-impl __Cr___unwrap_iter_impl_const_u16_ptr_1_79368 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const u16) -> *const u16 { __Cr___to_address_const_u16_u16_ptr_141_9444a(__i) }
-}
-
-impl __unwrap_iter_impl_const_f64_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const f64) -> *const f64 { __to_address_const_f64(__i) }
-}
-
-impl __unwrap_iter_impl_const_f32_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const f32) -> *const f32 { __to_address_const_f32(__i) }
-}
-
-impl __unwrap_iter_impl_const_UnicodeString_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const UnicodeString) -> *const UnicodeString { __to_address_const_UnicodeString(__i) }
-}
-
-impl __unwrap_iter_impl_const_i32_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const i32) -> *const i32 { __to_address_const_i32(__i) }
-}
-
-impl __unwrap_iter_impl_const_csub_match_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const csub_match) -> *const csub_match { __to_address_const_csub_match(__i) }
-}
-
-impl __unwrap_iter_impl_const_pair_i32_i32_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const pair_i32_i32) -> *const pair_i32_i32 { __to_address_const_pair_i32_i32(__i) }
-}
-
-impl __unwrap_iter_impl_9dcf {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const pair_span_const_u8_span_const_u8) -> *const pair_span_const_u8_span_const_u8 {
-        __to_address_1ae0(__i)
-    }
-}
-
-impl __unwrap_iter_impl_65c2 {
-    #[inline]
-    pub unsafe fn __unwrap(
-        __i: *const __Cr_pair_span_const_u8_member_5423f,
-    ) -> *const __Cr_pair_span_const_u8_member_5423f {
-        __Cr___to_address_const_pair_span_const_u8_member_pair_span_const_u8_member_ptr_141_de40b(__i)
-    }
-}
-
-impl __unwrap_iter_impl_5400 {
-    #[inline]
-    pub unsafe fn __unwrap(
-        __i: *const __Cr_pair_span_const_u8_member_1a949,
-    ) -> *const __Cr_pair_span_const_u8_member_1a949 {
-        __Cr___to_address_const_pair_span_const_u8_member_pair_span_const_u8_member_ptr_141_c2fa6(__i)
-    }
-}
-
-impl __unwrap_iter_impl_b17b {
-    #[inline]
-    pub unsafe fn __unwrap(
-        __i: *const __Cr_pair_span_const_u8_member_f376f,
-    ) -> *const __Cr_pair_span_const_u8_member_f376f {
-        __Cr___to_address_const_pair_span_const_u8_member_pair_span_const_u8_member_ptr_141_13fc1(__i)
-    }
-}
-
-impl __unwrap_iter_impl_279c {
-    #[inline]
-    pub unsafe fn __unwrap(
-        __i: *const __Cr_pair_span_const_u8_member_220ec,
-    ) -> *const __Cr_pair_span_const_u8_member_220ec {
-        __Cr___to_address_const_pair_span_const_u8_member_pair_span_const_u8_member_ptr_141_77e8c(__i)
-    }
-}
-
-impl __unwrap_iter_impl_cafa {
-    #[inline]
-    pub unsafe fn __unwrap(
-        __i: *const __Cr_pair_span_const_u8_member_1bc98,
-    ) -> *const __Cr_pair_span_const_u8_member_1bc98 {
-        __Cr___to_address_const_pair_span_const_u8_member_pair_span_const_u8_member_ptr_141_81c4b(__i)
-    }
-}
-
-impl __unwrap_iter_impl_e949 {
-    #[inline]
-    pub unsafe fn __unwrap(
-        __i: *const __Cr_pair_span_const_u8_member_022b3,
-    ) -> *const __Cr_pair_span_const_u8_member_022b3 {
-        __Cr___to_address_const_pair_span_const_u8_member_pair_span_const_u8_member_ptr_141_413bc(__i)
-    }
-}
-
-impl __unwrap_iter_impl_const_pair_string_string_ptr_1 {
-    #[inline]
-    pub unsafe fn __Cr___unwrap_pair_string_string_ptr_cf9cb(
-        __i: *const pair_string_string,
-    ) -> *const pair_string_string {
-        __to_address_const_pair_string_string(__i)
-    }
-}
-
-impl __unwrap_iter_impl_ae46 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const pair_usize_const_i8_ptr) -> *const pair_usize_const_i8_ptr {
-        __to_address_const_pair_usize_const_i8_ptr(__i)
-    }
-}
-
-impl __unwrap_iter_impl_a213 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const pair_Handle_String__Handle_Object) -> *const pair_Handle_String__Handle_Object {
-        __to_address_0a08(__i)
-    }
-}
-
-impl __unwrap_iter_impl_const_pair_fn_void_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const __Cr_pair_fn_void_ptr_77475) -> *const __Cr_pair_fn_void_ptr_77475 {
-        __to_address_const_pair_fn_void_ptr(__i)
-    }
-}
-
-impl __unwrap_iter_impl_e4d9 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const shared_ptr_Global_Value) -> *const shared_ptr_Global_Value {
-        __to_address_const_shared_ptr_Global_Value(__i)
-    }
-}
-
-impl __unwrap_iter_impl_bd3a {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const shared_ptr_StackFrame) -> *const shared_ptr_StackFrame {
-        __to_address_const_shared_ptr_StackFrame(__i)
-    }
-}
-
-impl __unwrap_iter_impl_const_string_ptr_1 {
-    #[inline]
-    pub unsafe fn __Cr___unwrap_string_ptr_3fc35(__i: *const string) -> *const string { __to_address_const_string(__i) }
-}
-
-impl __unwrap_iter_impl_effb {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const tuple_const_i8_ptr_601b) -> *const tuple_const_i8_ptr_601b {
-        __to_address_4ac8(__i)
-    }
-}
-
-impl __unwrap_iter_impl_9f6b {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const tuple_const_i8_ptr_0dbc) -> *const tuple_const_i8_ptr_0dbc {
-        __to_address_b34f(__i)
-    }
-}
-
-impl __unwrap_iter_impl_const_vector_u8_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const vector_u8) -> *const vector_u8 { __to_address_const_vector_u8(__i) }
-}
-
-impl __unwrap_iter_impl_const_vector_ValueType_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const vector_ValueType) -> *const vector_ValueType {
-        __to_address_const_vector_ValueType(__i)
-    }
-}
-
-impl __unwrap_iter_impl_const_u8_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const u8) -> *const u8 { __to_address_const_u8(__i) }
-}
-
-impl __unwrap_iter_impl_const_u32_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const u32) -> *const u32 { __to_address_const_u32(__i) }
-}
-
-impl __unwrap_iter_impl_const_usize_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const usize) -> *const usize { __to_address_const_usize(__i) }
-}
-
-impl __Cr___unwrap_iter_impl_const_u16_ptr_1_a48b5 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const u16) -> *const u16 { __Cr___to_address_const_u16_u16_ptr_141_a1ae0(__i) }
-}
-
-impl __unwrap_iter_impl_const_Allocation_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const AllocationProfile_Allocation) -> *const AllocationProfile_Allocation {
-        __to_address_const_Allocation(__i)
-    }
-}
-
-impl __unwrap_iter_impl_const_Sample_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const AllocationProfile_Sample) -> *const AllocationProfile_Sample {
-        __to_address_const_Sample(__i)
-    }
-}
-
-impl __unwrap_iter_impl_const_CpuProfileDeoptFrame_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const CpuProfileDeoptFrame) -> *const CpuProfileDeoptFrame {
-        __to_address_const_CpuProfileDeoptFrame(__i)
-    }
-}
-
-impl __unwrap_iter_impl_const_UseCounterFeature_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const Isolate_UseCounterFeature) -> *const Isolate_UseCounterFeature {
-        __to_address_const_UseCounterFeature(__i)
-    }
-}
-
-impl __unwrap_iter_impl_f3b5 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const DiscriminatedUnion_f0d8) -> *const DiscriminatedUnion_f0d8 {
-        __to_address_16f2(__i)
-    }
-}
-
-impl __unwrap_iter_impl_const_PatternItem_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const PatternItem) -> *const PatternItem { __to_address_const_PatternItem(__i) }
-}
-
-impl __unwrap_iter_impl_const_PatternMap_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const PatternMap) -> *const PatternMap { __to_address_const_PatternMap(__i) }
-}
-
-impl __unwrap_iter_impl_const_CodeEntryAndPosition_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const CodeEntryAndPosition) -> *const CodeEntryAndPosition {
-        __to_address_const_CodeEntryAndPosition(__i)
-    }
-}
-
-impl __unwrap_iter_impl_const_CoverageBlock_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const CoverageBlock) -> *const CoverageBlock { __to_address_const_CoverageBlock(__i) }
-}
-
-impl __unwrap_iter_impl_e3d9 {
-    #[inline]
-    pub unsafe fn __unwrap(
-        __i: *const DirectHandleUnchecked_JSMessageObject,
-    ) -> *const DirectHandleUnchecked_JSMessageObject {
-        __to_address_7f44(__i)
-    }
-}
-
-impl __unwrap_iter_impl_6ea7 {
-    #[inline]
-    pub unsafe fn __unwrap(
-        __i: *const DirectHandleUnchecked_SourceTextModule,
-    ) -> *const DirectHandleUnchecked_SourceTextModule {
-        __to_address_47ec(__i)
-    }
-}
-
-impl __unwrap_iter_impl_10d2 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const LocalUnchecked_Message) -> *const LocalUnchecked_Message {
-        __to_address_const_LocalUnchecked_Message(__i)
-    }
-}
-
-impl __unwrap_iter_impl_b059 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const LocalUnchecked_Module) -> *const LocalUnchecked_Module {
-        __to_address_const_LocalUnchecked_Module(__i)
-    }
-}
-
-impl __unwrap_iter_impl_ecdf {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const MachineRepresentation) -> *const MachineRepresentation {
-        __to_address_const_MachineRepresentation(__i)
-    }
-}
-
-impl __unwrap_iter_impl_const_MachineType_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const MachineType) -> *const MachineType { __to_address_const_MachineType(__i) }
-}
-
-impl __unwrap_iter_impl_const_PinnedObjectEntry_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const PinnedObjectEntry) -> *const PinnedObjectEntry {
-        __to_address_const_PinnedObjectEntry(__i)
-    }
-}
-
-impl __unwrap_iter_impl_85cf {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const SerializeEmbedderFieldsCallback) -> *const SerializeEmbedderFieldsCallback {
-        __to_address_93d3(__i)
-    }
-}
-
-impl __unwrap_iter_impl_const_SpeculationMode_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const SpeculationMode) -> *const SpeculationMode {
-        __to_address_const_SpeculationMode(__i)
-    }
-}
-
-impl __unwrap_iter_impl_const_Tagged_Context_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const Tagged_Context) -> *const Tagged_Context {
-        __to_address_const_Tagged_Context(__i)
-    }
-}
-
-impl __unwrap_iter_impl_const_CaseInfo_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const CaseInfo) -> *const CaseInfo { __to_address_const_CaseInfo(__i) }
-}
-
-impl __unwrap_iter_impl_CompilationDependency_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *const CompilationDependency) -> *mut *const CompilationDependency {
-        __to_address_const_CompilationDependency_ptr(__i)
-    }
-}
-
-impl __unwrap_iter_impl_const_MapRef_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const MapRef) -> *const MapRef { __to_address_const_MapRef(__i) }
-}
-
-impl __unwrap_iter_impl_const_Type_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const Type) -> *const Type { __Cr___to_address_const_Type_Type_ptr_141_f20ba(__i) }
-}
-
-impl __Cr___unwrap_iter_impl_Block_ptr_ptr_1_1654f {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *const Block) -> *mut *const Block { __to_address_const_Block_ptr(__i) }
-}
-
-impl __unwrap_iter_impl_const_OpIndex_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const OpIndex) -> *const OpIndex { __to_address_const_OpIndex(__i) }
-}
-
-impl __Cr___unwrap_iter_impl_const_BasicBlock_ptr_ptr_1_23c55 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const *const BasicBlock) -> *const *const BasicBlock {
-        __Cr___to_address_const_BasicBlock_ptr_BasicBlock_ptr_ptr_141_90f6f(__i)
-    }
-}
-
-impl __unwrap_iter_impl_const_Interval_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const Interval) -> *const Interval { __to_address_const_Interval(__i) }
-}
-
-impl __unwrap_iter_impl_const_CanonicalValueType_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const CanonicalValueType) -> *const CanonicalValueType {
-        __to_address_const_CanonicalValueType(__i)
-    }
-}
-
-impl __unwrap_iter_impl_const_ModuleTypeIndex_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const ModuleTypeIndex) -> *const ModuleTypeIndex {
-        __to_address_const_ModuleTypeIndex(__i)
-    }
-}
-
-impl __unwrap_iter_impl_const_CanonicalType_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const TypeCanonicalizer_CanonicalType) -> *const TypeCanonicalizer_CanonicalType {
-        __to_address_const_CanonicalType(__i)
-    }
-}
-
-impl __unwrap_iter_impl_const_ValueKind_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const ValueKind) -> *const ValueKind { __to_address_const_ValueKind(__i) }
-}
-
-impl __unwrap_iter_impl_const_ValueType_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const ValueType) -> *const ValueType { __to_address_const_ValueType(__i) }
-}
-
-impl __unwrap_iter_impl_const_WasmExport_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const WasmExport) -> *const WasmExport { __to_address_const_WasmExport(__i) }
-}
-
-impl __unwrap_iter_impl_const_String16_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const String16) -> *const String16 { __to_address_const_String16(__i) }
-}
-
-impl __unwrap_iter_impl_BasePage_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *mut BasePage) -> *mut *mut BasePage { __to_address_BasePage_ptr(__i) }
-}
-
-impl __unwrap_iter_impl_3ef4 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut BasicPersistent_MicrotaskQueue_1c92) -> *mut BasicPersistent_MicrotaskQueue_1c92 {
-        __to_address_9a5c(__i)
-    }
-}
-
-impl __unwrap_iter_impl_HeapBase_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *mut HeapBase) -> *mut *mut HeapBase { __to_address_HeapBase_ptr(__i) }
-}
-
-impl __unwrap_iter_impl_MoveListener_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *mut MoveListener) -> *mut *mut MoveListener { __to_address_MoveListener_ptr(__i) }
-}
-
-impl __unwrap_iter_impl_PreFinalizer_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut PreFinalizer) -> *mut PreFinalizer { __to_address_PreFinalizer(__i) }
-}
-
-impl __unwrap_iter_impl_AllocationObserver_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(
-        __i: *mut *mut StatsCollector_AllocationObserver,
-    ) -> *mut *mut StatsCollector_AllocationObserver {
-        __to_address_AllocationObserver_ptr(__i)
-    }
-}
-
-impl __unwrap_iter_impl_6c9a {
-    #[inline]
-    pub unsafe fn __unwrap(
-        __i: *mut *mut Sweeper_SweepingOnMutatorThreadObserver,
-    ) -> *mut *mut Sweeper_SweepingOnMutatorThreadObserver {
-        __to_address_0892(__i)
-    }
-}
-
-impl __unwrap_iter_impl_f64_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut f64) -> *mut f64 { __to_address_f64(__i) }
-}
-
-impl __unwrap_iter_impl_f32_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut f32) -> *mut f32 { __to_address_f32(__i) }
-}
-
-impl __unwrap_iter_impl_UnicodeString_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut UnicodeString) -> *mut UnicodeString { __to_address_UnicodeString(__i) }
-}
-
-impl __unwrap_iter_impl_i32_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *mut i32) -> *mut *mut i32 { __to_address_i32_ptr(__i) }
-}
-
-impl __unwrap_iter_impl_i32_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut i32) -> *mut i32 { __to_address_i32(__i) }
-}
-
-impl __unwrap_iter_impl_isize_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut isize) -> *mut isize { __to_address_isize(__i) }
-}
-
-impl __unwrap_iter_impl_i16_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut i16) -> *mut i16 { __to_address_i16(__i) }
-}
-
-impl __unwrap_iter_impl_i8_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut i8) -> *mut i8 { __Cr___to_address_i8_i8_ptr_141_6f51d(__i) }
-}
-
-impl __unwrap_iter_impl___state_i8_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *mut __state_i8) -> *mut *mut __state_i8 { __to_address___state_i8_ptr(__i) }
 }
 
 impl __unwrap_iter_impl___wrap_iter_Entry_ptr_1 {
@@ -6862,1790 +5941,323 @@ impl __unwrap_iter_impl___wrap_iter_fn_ptr_1 {
     }
 }
 
-impl __unwrap_iter_impl_csub_match_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut csub_match) -> *mut csub_match { __to_address_csub_match(__i) }
-}
-
-impl __unwrap_iter_impl_0776 {
-    #[inline]
-    pub unsafe fn __unwrap(
-        __i: *mut *mut pair_const_PendingAssessment_ptr_i32,
-    ) -> *mut *mut pair_const_PendingAssessment_ptr_i32 {
-        __to_address_d3a0(__i)
-    }
-}
-
-impl __unwrap_iter_impl_pair_i32_i32_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut pair_i32_i32) -> *mut pair_i32_i32 { __to_address_pair_i32_i32(__i) }
-}
-
-impl __unwrap_iter_impl_pair_i32_usize_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut pair_i32_usize) -> *mut pair_i32_usize { __to_address_pair_i32_usize(__i) }
-}
-
-impl __unwrap_iter_impl_pair_i32_Node_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut pair_i32_Node_ptr) -> *mut pair_i32_Node_ptr {
-        __to_address_pair_i32_Node_ptr(__i)
-    }
-}
-
-impl __unwrap_iter_impl_15d1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *mut pair_i32_V8StackTraceId) -> *mut *mut pair_i32_V8StackTraceId {
-        __to_address_pair_i32_V8StackTraceId_ptr(__i)
-    }
-}
-
-impl __unwrap_iter_impl_d102 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut pair_span_const_u8_span_const_u8) -> *mut pair_span_const_u8_span_const_u8 {
-        __to_address_pair_span_const_u8_span_const_u8(__i)
-    }
-}
-
-impl __unwrap_iter_impl_0fd8 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut pair_span_const_u8_f2cd) -> *mut pair_span_const_u8_f2cd { __to_address_7d77(__i) }
-}
-
-impl __Cr___unwrap_iter_impl_pair_span_const_u8_member_ptr_1_88561 {
-    #[inline]
-    pub unsafe fn __unwrap(
-        __i: *mut __Cr_pair_span_const_u8_member_5423f,
-    ) -> *mut __Cr_pair_span_const_u8_member_5423f {
-        __Cr___to_address_pair_span_const_u8_member_pair_span_const_u8_member_ptr_141_b62d9(__i)
-    }
-}
-
-impl __Cr___unwrap_iter_impl_pair_span_const_u8_member_ptr_1_421bc {
-    #[inline]
-    pub unsafe fn __unwrap(
-        __i: *mut __Cr_pair_span_const_u8_member_1a949,
-    ) -> *mut __Cr_pair_span_const_u8_member_1a949 {
-        __Cr___to_address_pair_span_const_u8_member_pair_span_const_u8_member_ptr_141_4fd8d(__i)
-    }
-}
-
-impl __Cr___unwrap_iter_impl_pair_span_const_u8_member_ptr_1_ea184 {
-    #[inline]
-    pub unsafe fn __unwrap(
-        __i: *mut __Cr_pair_span_const_u8_member_f376f,
-    ) -> *mut __Cr_pair_span_const_u8_member_f376f {
-        __Cr___to_address_pair_span_const_u8_member_pair_span_const_u8_member_ptr_141_bb36e(__i)
-    }
-}
-
-impl __Cr___unwrap_iter_impl_pair_span_const_u8_member_ptr_1_eb7b8 {
-    #[inline]
-    pub unsafe fn __unwrap(
-        __i: *mut __Cr_pair_span_const_u8_member_220ec,
-    ) -> *mut __Cr_pair_span_const_u8_member_220ec {
-        __Cr___to_address_pair_span_const_u8_member_pair_span_const_u8_member_ptr_141_38376(__i)
-    }
-}
-
-impl __Cr___unwrap_iter_impl_pair_span_const_u8_member_ptr_1_36c76 {
-    #[inline]
-    pub unsafe fn __unwrap(
-        __i: *mut __Cr_pair_span_const_u8_member_1bc98,
-    ) -> *mut __Cr_pair_span_const_u8_member_1bc98 {
-        __Cr___to_address_pair_span_const_u8_member_pair_span_const_u8_member_ptr_141_127cb(__i)
-    }
-}
-
-impl __Cr___unwrap_iter_impl_pair_span_const_u8_member_ptr_1_ecfeb {
-    #[inline]
-    pub unsafe fn __unwrap(
-        __i: *mut __Cr_pair_span_const_u8_member_022b3,
-    ) -> *mut __Cr_pair_span_const_u8_member_022b3 {
-        __Cr___to_address_pair_span_const_u8_member_pair_span_const_u8_member_ptr_141_7b86b(__i)
-    }
-}
-
-impl __unwrap_iter_impl_pair_string_string_ptr_1 {
-    #[inline]
-    pub unsafe fn __Cr___unwrap_pair_string_string_ptr_1feec(__i: *mut pair_string_string) -> *mut pair_string_string {
-        __to_address_pair_string_string(__i)
-    }
-}
-
-impl __unwrap_iter_impl_pair_u32_u32_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut pair_u32_u32) -> *mut pair_u32_u32 { __to_address_pair_u32_u32(__i) }
-}
-
-impl __Cr___unwrap_iter_impl_pair_fn_void_ptr_ptr_1_0d603 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut __Cr_pair_fn_void_ptr_0232b) -> *mut __Cr_pair_fn_void_ptr_0232b {
-        __Cr___to_address_pair_fn_void_ptr_pair_fn_void_ptr_ptr_141_f6ffd(__i)
-    }
-}
-
-impl __unwrap_iter_impl_pair_usize_const_i8_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut pair_usize_const_i8_ptr) -> *mut pair_usize_const_i8_ptr {
-        __to_address_pair_usize_const_i8_ptr(__i)
-    }
-}
-
-impl __unwrap_iter_impl_pair_usize_usize_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *mut pair_usize_usize) -> *mut *mut pair_usize_usize {
-        __to_address_pair_usize_usize_ptr(__i)
-    }
-}
-
-impl __unwrap_iter_impl_5f35 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut pair_Handle_String__Handle_Object) -> *mut pair_Handle_String__Handle_Object {
-        __to_address_03e4(__i)
-    }
-}
-
-impl __unwrap_iter_impl_pair_InstanceType_MapRef_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut pair_InstanceType_MapRef) -> *mut pair_InstanceType_MapRef {
-        __to_address_pair_InstanceType_MapRef(__i)
-    }
-}
-
-impl __unwrap_iter_impl_0942 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *mut pair_Tagged_String__i32) -> *mut *mut pair_Tagged_String__i32 {
-        __to_address_pair_Tagged_String__i32_ptr(__i)
-    }
-}
-
-impl __unwrap_iter_impl_1b02 {
-    #[inline]
-    pub unsafe fn __unwrap(
-        __i: *mut *mut pair_Nestability_unique_ptr_Task,
-    ) -> *mut *mut pair_Nestability_unique_ptr_Task {
-        __to_address_b1ba_pair_Nestability_unique_ptr_Task_ptr_ptr(__i)
-    }
-}
-
-impl __unwrap_iter_impl_5f66 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut pair_Nestability_unique_ptr_Task) -> *mut pair_Nestability_unique_ptr_Task {
-        __to_address_pair_Nestability_unique_ptr_Task(__i)
-    }
-}
-
-impl __Cr___unwrap_iter_impl_pair_fn_void_ptr_ptr_1_d87dc {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut __Cr_pair_fn_void_ptr_b2c61) -> *mut __Cr_pair_fn_void_ptr_b2c61 {
-        __Cr___to_address_pair_fn_void_ptr_pair_fn_void_ptr_ptr_141_12fc8(__i)
-    }
-}
-
-impl __unwrap_iter_impl_pair_fn_void_ptr_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *mut __Cr_pair_fn_void_ptr_77475) -> *mut *mut __Cr_pair_fn_void_ptr_77475 {
-        __to_address_pair_fn_void_ptr_ptr(__i)
-    }
-}
-
-impl __Cr___unwrap_iter_impl_pair_fn_void_ptr_ptr_1_7e3e0 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut __Cr_pair_fn_void_ptr_77475) -> *mut __Cr_pair_fn_void_ptr_77475 {
-        __Cr___to_address_pair_fn_void_ptr_pair_fn_void_ptr_ptr_141_86382(__i)
-    }
-}
-
-impl __unwrap_iter_impl_shared_ptr_Global_Value_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut shared_ptr_Global_Value) -> *mut shared_ptr_Global_Value {
-        __to_address_shared_ptr_Global_Value(__i)
-    }
-}
-
-impl __unwrap_iter_impl_shared_ptr_StackFrame_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut shared_ptr_StackFrame) -> *mut shared_ptr_StackFrame {
-        __to_address_shared_ptr_StackFrame(__i)
-    }
-}
-
-impl __unwrap_iter_impl_string_ptr_1 {
-    #[inline]
-    pub unsafe fn __Cr___unwrap_string_ptr_7e4c4(__i: *mut string) -> *mut string { __to_address_string(__i) }
-}
-
-impl __unwrap_iter_impl_string_view_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut string_view) -> *mut string_view { __to_address_string_view(__i) }
-}
-
-impl __unwrap_iter_impl_36e8 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut tuple_const_i8_ptr_601b) -> *mut tuple_const_i8_ptr_601b { __to_address_b60b(__i) }
-}
-
-impl __unwrap_iter_impl_a30f {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut tuple_const_i8_ptr_0dbc) -> *mut tuple_const_i8_ptr_0dbc { __to_address_c41a(__i) }
-}
-
-impl __unwrap_iter_impl_tuple_ValueNode_ptr_i32_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut tuple_ValueNode_ptr_i32) -> *mut tuple_ValueNode_ptr_i32 {
-        __to_address_tuple_ValueNode_ptr_i32(__i)
-    }
-}
-
-impl __unwrap_iter_impl_31d6 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut unique_ptr_array_PersistentNode_256) -> *mut unique_ptr_array_PersistentNode_256 {
-        __to_address_0238(__i)
-    }
-}
-
-impl __unwrap_iter_impl_unique_ptr_IdleTask_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *mut unique_ptr_IdleTask) -> *mut *mut unique_ptr_IdleTask {
-        __to_address_unique_ptr_IdleTask_ptr(__i)
-    }
-}
-
-impl __unwrap_iter_impl_unique_ptr_Task_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *mut __Cr_unique_ptr_Task_abff1) -> *mut *mut __Cr_unique_ptr_Task_abff1 {
-        __to_address_unique_ptr_Task_ptr(__i)
-    }
-}
-
-impl __unwrap_iter_impl_unique_ptr_Task_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut __Cr_unique_ptr_Task_abff1) -> *mut __Cr_unique_ptr_Task_abff1 {
-        __to_address_unique_ptr_Task(__i)
-    }
-}
-
-impl __unwrap_iter_impl_unique_ptr_CpuProfile_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut unique_ptr_CpuProfile) -> *mut unique_ptr_CpuProfile {
-        __to_address_unique_ptr_CpuProfile(__i)
-    }
-}
-
-impl __unwrap_iter_impl_unique_ptr_HeapSnapshot_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut unique_ptr_HeapSnapshot) -> *mut unique_ptr_HeapSnapshot {
-        __to_address_unique_ptr_HeapSnapshot(__i)
-    }
-}
-
-impl __unwrap_iter_impl_ce33 {
-    #[inline]
-    pub unsafe fn __unwrap(
-        __i: *mut *mut unique_ptr_TurbofanCompilationJob,
-    ) -> *mut *mut unique_ptr_TurbofanCompilationJob {
-        __to_address_edd8(__i)
-    }
-}
-
-impl __unwrap_iter_impl_40df {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *mut unique_ptr_DelayedEventBase) -> *mut *mut unique_ptr_DelayedEventBase {
-        __to_address_unique_ptr_DelayedEventBase_ptr(__i)
-    }
-}
-
-impl __unwrap_iter_impl_12fd {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut unique_ptr_CompilationEventCallback) -> *mut unique_ptr_CompilationEventCallback {
-        __to_address_276a(__i)
-    }
-}
-
-impl __unwrap_iter_impl_9e01 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *mut unique_ptr_V8ConsoleMessage) -> *mut *mut unique_ptr_V8ConsoleMessage {
-        __to_address_unique_ptr_V8ConsoleMessage_ptr(__i)
-    }
-}
-
-impl __unwrap_iter_impl_unique_ptr_Inspectable_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut unique_ptr_Inspectable) -> *mut unique_ptr_Inspectable {
-        __to_address_unique_ptr_Inspectable(__i)
-    }
-}
-
-impl __unwrap_iter_impl_4eb4 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut variant_HistogramUpdate_4b84) -> *mut variant_HistogramUpdate_4b84 {
-        __to_address_f272(__i)
-    }
-}
-
-impl __unwrap_iter_impl_vector_u8_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut vector_u8) -> *mut vector_u8 { __to_address_vector_u8(__i) }
-}
-
-impl __unwrap_iter_impl_455a {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *mut vector_DeserializationUnit) -> *mut *mut vector_DeserializationUnit {
-        __to_address_vector_DeserializationUnit_ptr(__i)
-    }
-}
-
-impl __unwrap_iter_impl_vector_ValueType_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut vector_ValueType) -> *mut vector_ValueType { __to_address_vector_ValueType(__i) }
-}
-
-impl __unwrap_iter_impl_u8_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut u8) -> *mut u8 { __to_address_u8(__i) }
-}
-
-impl __unwrap_iter_impl_u32_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut u32) -> *mut u32 { __to_address_u32(__i) }
-}
-
-impl __unwrap_iter_impl_usize_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *mut usize) -> *mut *mut usize { __to_address_usize_ptr(__i) }
-}
-
-impl __Cr___unwrap_iter_impl_u16_ptr_1_b7db4 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut u16) -> *mut u16 { __Cr___to_address_u16_u16_ptr_141_82f08(__i) }
-}
-
-impl __unwrap_iter_impl_Allocation_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut AllocationProfile_Allocation) -> *mut AllocationProfile_Allocation {
-        __to_address_Allocation(__i)
-    }
-}
-
-impl __Cr___unwrap_iter_impl_Node_ptr_ptr_1_16c4e {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *mut AllocationProfile_Node) -> *mut *mut AllocationProfile_Node {
-        __Cr___to_address_Node_ptr_Node_ptr_ptr_141_3745b(__i)
-    }
-}
-
-impl __unwrap_iter_impl_Sample_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut AllocationProfile_Sample) -> *mut AllocationProfile_Sample {
-        __to_address_Sample(__i)
-    }
-}
-
-impl __unwrap_iter_impl_CpuProfileDeoptFrame_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut CpuProfileDeoptFrame) -> *mut CpuProfileDeoptFrame {
-        __to_address_CpuProfileDeoptFrame(__i)
-    }
-}
-
-impl __unwrap_iter_impl_UseCounterFeature_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut Isolate_UseCounterFeature) -> *mut Isolate_UseCounterFeature {
-        __to_address_UseCounterFeature(__i)
-    }
-}
-
-impl __unwrap_iter_impl_MemoryRange_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut MemoryRange) -> *mut MemoryRange { __to_address_MemoryRange(__i) }
-}
-
-impl __unwrap_iter_impl_AddressRegion_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut AddressRegion) -> *mut AddressRegion { __to_address_AddressRegion(__i) }
-}
-
-impl __unwrap_iter_impl_9d50 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut DiscriminatedUnion_f0d8) -> *mut DiscriminatedUnion_f0d8 { __to_address_4a55(__i) }
-}
-
-impl __unwrap_iter_impl_Vector_const_u8_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut Vector_const_u8) -> *mut Vector_const_u8 { __to_address_Vector_const_u8(__i) }
-}
-
-impl __unwrap_iter_impl_PatternItem_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut PatternItem) -> *mut PatternItem { __to_address_PatternItem(__i) }
-}
-
-impl __unwrap_iter_impl_PatternMap_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut PatternMap) -> *mut PatternMap { __to_address_PatternMap(__i) }
-}
-
-impl __unwrap_iter_impl_AllocationObserverCounter_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(
-        __i: *mut AllocationCounter_AllocationObserverCounter,
-    ) -> *mut AllocationCounter_AllocationObserverCounter {
-        __to_address_AllocationObserverCounter(__i)
-    }
-}
-
-impl __unwrap_iter_impl_Cluster_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *mut Cluster) -> *mut *mut Cluster { __to_address_Cluster_ptr(__i) }
-}
-
-impl __unwrap_iter_impl_CodeEntryAndPosition_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut CodeEntryAndPosition) -> *mut CodeEntryAndPosition {
-        __to_address_CodeEntryAndPosition(__i)
-    }
-}
-
-impl __unwrap_iter_impl_ContinuationRecord_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut ContinuationRecord) -> *mut ContinuationRecord {
-        __to_address_ContinuationRecord(__i)
-    }
-}
-
-impl __unwrap_iter_impl_CoverageBlock_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut CoverageBlock) -> *mut CoverageBlock { __to_address_CoverageBlock(__i) }
-}
-
-impl __unwrap_iter_impl_SampleInfo_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *mut CpuProfile_SampleInfo) -> *mut *mut CpuProfile_SampleInfo {
-        __to_address_SampleInfo_ptr(__i)
-    }
-}
-
-impl __unwrap_iter_impl_DeoptimizationLiteral_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *mut DeoptimizationLiteral) -> *mut *mut DeoptimizationLiteral {
-        __to_address_DeoptimizationLiteral_ptr(__i)
-    }
-}
-
-impl __unwrap_iter_impl_e4c3 {
-    #[inline]
-    pub unsafe fn __unwrap(
-        __i: *mut DirectHandleUnchecked_JSMessageObject,
-    ) -> *mut DirectHandleUnchecked_JSMessageObject {
-        __to_address_045b(__i)
-    }
-}
-
-impl __unwrap_iter_impl_5469 {
-    #[inline]
-    pub unsafe fn __unwrap(
-        __i: *mut DirectHandleUnchecked_SourceTextModule,
-    ) -> *mut DirectHandleUnchecked_SourceTextModule {
-        __to_address_1e94(__i)
-    }
-}
-
-impl __unwrap_iter_impl_Flag_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut Flag) -> *mut Flag { __to_address_Flag(__i) }
-}
-
-impl __unwrap_iter_impl_FrameSummary_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut FrameSummary) -> *mut FrameSummary { __to_address_FrameSummary(__i) }
-}
-
-impl __unwrap_iter_impl_GCRootsProvider_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *mut GCRootsProvider) -> *mut *mut GCRootsProvider {
-        __to_address_GCRootsProvider_ptr(__i)
-    }
-}
-
-impl __unwrap_iter_impl_0945 {
-    #[inline]
-    pub unsafe fn __unwrap(
-        __i: *mut *mut Handle_InState_SourceTextModule_5_6,
-    ) -> *mut *mut Handle_InState_SourceTextModule_5_6 {
-        __to_address_a8d6(__i)
-    }
-}
-
-impl __unwrap_iter_impl_Handle_String__ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut Handle_String_) -> *mut Handle_String_ { __to_address_Handle_String_(__i) }
-}
-
-impl __unwrap_iter_impl_Handle_TrustedObject_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *mut Handle_TrustedObject) -> *mut *mut Handle_TrustedObject {
-        __to_address_Handle_TrustedObject_ptr(__i)
-    }
-}
-
-impl __unwrap_iter_impl_HeapEntry_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *mut HeapEntry) -> *mut *mut HeapEntry { __to_address_HeapEntry_ptr(__i) }
-}
-
-impl __unwrap_iter_impl_HeapGraphEdge_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *mut HeapGraphEdge) -> *mut *mut HeapGraphEdge {
-        __to_address_HeapGraphEdge_ptr(__i)
-    }
-}
-
-impl __unwrap_iter_impl_670a {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *mut HeapObjectAllocationTracker) -> *mut *mut HeapObjectAllocationTracker {
-        __to_address_HeapObjectAllocationTracker_ptr(__i)
-    }
-}
-
-impl __unwrap_iter_impl_EntryInfo_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut HeapObjectsMap_EntryInfo) -> *mut HeapObjectsMap_EntryInfo {
-        __to_address_EntryInfo(__i)
-    }
-}
-
-impl __unwrap_iter_impl_LargePage_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *mut LargePage) -> *mut *mut LargePage { __to_address_LargePage_ptr(__i) }
-}
-
-impl __unwrap_iter_impl_Job_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *mut LazyCompileDispatcher_Job) -> *mut *mut LazyCompileDispatcher_Job {
-        __to_address_Job_ptr(__i)
-    }
-}
-
-impl __unwrap_iter_impl_LocalUnchecked_Message_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut LocalUnchecked_Message) -> *mut LocalUnchecked_Message {
-        __to_address_LocalUnchecked_Message(__i)
-    }
-}
-
-impl __unwrap_iter_impl_LocalUnchecked_Module_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut LocalUnchecked_Module) -> *mut LocalUnchecked_Module {
-        __to_address_LocalUnchecked_Module(__i)
-    }
-}
-
-impl __unwrap_iter_impl_LogEventListener_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *mut LogEventListener) -> *mut *mut LogEventListener {
-        __to_address_LogEventListener_ptr(__i)
-    }
-}
-
-impl __unwrap_iter_impl_MachineRepresentation_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut MachineRepresentation) -> *mut MachineRepresentation {
-        __to_address_MachineRepresentation(__i)
-    }
-}
-
-impl __unwrap_iter_impl_MachineType_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut MachineType) -> *mut MachineType { __to_address_MachineType(__i) }
-}
-
-impl __unwrap_iter_impl_PooledVirtualMemory_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut MemoryPool_PooledVirtualMemory) -> *mut MemoryPool_PooledVirtualMemory {
-        __to_address_PooledVirtualMemory(__i)
-    }
-}
-
-impl __unwrap_iter_impl_MutablePage_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *mut MutablePage) -> *mut *mut MutablePage { __to_address_MutablePage_ptr(__i) }
-}
-
-impl __unwrap_iter_impl_const_MutablePage_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const *mut MutablePage) -> *const *mut MutablePage {
-        __to_address_const_MutablePage_ptr(__i)
-    }
-}
-
-impl __unwrap_iter_impl_NormalPage_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *mut NormalPage) -> *mut *mut NormalPage {
-        __Cr___to_address_NormalPage_ptr_NormalPage_ptr_ptr_141_66ccc(__i)
-    }
-}
-
-impl __unwrap_iter_impl_PinnedObjectEntry_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut PinnedObjectEntry) -> *mut PinnedObjectEntry {
-        __to_address_PinnedObjectEntry(__i)
-    }
-}
-
-impl __unwrap_iter_impl_PooledPage_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut PooledPage) -> *mut PooledPage { __to_address_PooledPage(__i) }
-}
-
-impl __unwrap_iter_impl_ReadOnlyPage_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *mut ReadOnlyPage) -> *mut *mut ReadOnlyPage { __to_address_ReadOnlyPage_ptr(__i) }
-}
-
-impl __unwrap_iter_impl_const_ReadOnlyPage_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const *mut ReadOnlyPage) -> *const *mut ReadOnlyPage {
-        __to_address_const_ReadOnlyPage_ptr(__i)
-    }
-}
-
-impl __unwrap_iter_impl_CompressedEntry_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(
-        __i: *mut *mut SafepointTableBuilder_CompressedEntry,
-    ) -> *mut *mut SafepointTableBuilder_CompressedEntry {
-        __to_address_CompressedEntry_ptr(__i)
-    }
-}
-
-impl __unwrap_iter_impl_8f31 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut SerializeEmbedderFieldsCallback) -> *mut SerializeEmbedderFieldsCallback {
-        __to_address_SerializeEmbedderFieldsCallback(__i)
-    }
-}
-
-impl __unwrap_iter_impl_Tagged_Context_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut Tagged_Context) -> *mut Tagged_Context { __to_address_Tagged_Context(__i) }
-}
-
-impl __unwrap_iter_impl_Tagged_HeapObject_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut Tagged_HeapObject) -> *mut Tagged_HeapObject {
-        __to_address_Tagged_HeapObject(__i)
-    }
-}
-
-impl __unwrap_iter_impl_Tagged_NativeContext_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut Tagged_NativeContext) -> *mut Tagged_NativeContext {
-        __to_address_Tagged_NativeContext(__i)
-    }
-}
-
-impl __unwrap_iter_impl_11c6 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *mut *mut TurbofanCompilationJob) -> *mut *mut *mut TurbofanCompilationJob {
-        __to_address_TurbofanCompilationJob_ptr_ptr(__i)
-    }
-}
-
-impl __unwrap_iter_impl_TurbofanCompilationJob_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *mut TurbofanCompilationJob) -> *mut *mut TurbofanCompilationJob {
-        __to_address_TurbofanCompilationJob_ptr(__i)
-    }
-}
-
-impl __unwrap_iter_impl_Zone_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *mut Zone) -> *mut *mut Zone { __to_address_Zone_ptr(__i) }
-}
-
-impl __unwrap_iter_impl_BasicBlock_ptr_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(
-        __i: *mut *mut *mut crate::src::compiler::schedule::BasicBlock,
-    ) -> *mut *mut *mut crate::src::compiler::schedule::BasicBlock {
-        __to_address_BasicBlock_ptr_ptr(__i)
-    }
-}
-
-impl __unwrap_iter_impl_LoopStackEntry_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(
-        __i: *mut *mut BytecodeAnalysis_BytecodeAnalysisImpl_LoopStackEntry,
-    ) -> *mut *mut BytecodeAnalysis_BytecodeAnalysisImpl_LoopStackEntry {
-        __to_address_LoopStackEntry_ptr(__i)
-    }
-}
-
-impl __unwrap_iter_impl_ExceptionHandler_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(
-        __i: *mut *mut BytecodeGraphBuilder_ExceptionHandler,
-    ) -> *mut *mut BytecodeGraphBuilder_ExceptionHandler {
-        __to_address_ExceptionHandler_ptr(__i)
-    }
-}
-
-impl __unwrap_iter_impl_IteratorsStates_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(
-        __i: *mut *mut BytecodeGraphBuilder_OsrIteratorState_IteratorsStates,
-    ) -> *mut *mut BytecodeGraphBuilder_OsrIteratorState_IteratorsStates {
-        __to_address_IteratorsStates_ptr(__i)
-    }
-}
-
-impl __unwrap_iter_impl_CaseInfo_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut CaseInfo) -> *mut CaseInfo { __to_address_CaseInfo(__i) }
-}
-
-impl __unwrap_iter_impl_DFSStackEntry_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(
-        __i: *mut *mut ControlEquivalence_DFSStackEntry,
-    ) -> *mut *mut ControlEquivalence_DFSStackEntry {
-        __to_address_DFSStackEntry_ptr(__i)
-    }
-}
-
-impl __unwrap_iter_impl_DeoptimizationExit_ptr_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *mut *mut DeoptimizationExit) -> *mut *mut *mut DeoptimizationExit {
-        __to_address_DeoptimizationExit_ptr_ptr(__i)
-    }
-}
-
-impl __Cr___unwrap_iter_impl_NodeState_ptr_ptr_1_5919d {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *mut EffectGraphReducer_NodeState) -> *mut *mut EffectGraphReducer_NodeState {
-        __Cr___to_address_NodeState_ptr_NodeState_ptr_ptr_141_6ab33(__i)
-    }
-}
-
-impl __unwrap_iter_impl_GraphDecorator_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *mut GraphDecorator) -> *mut *mut GraphDecorator {
-        __to_address_GraphDecorator_ptr(__i)
-    }
-}
-
-impl __Cr___unwrap_iter_impl_NodeState_ptr_ptr_1_a7496 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *mut GraphReducer_NodeState) -> *mut *mut GraphReducer_NodeState {
-        __Cr___to_address_NodeState_ptr_NodeState_ptr_ptr_141_26254(__i)
-    }
-}
-
-impl __unwrap_iter_impl_Instruction_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *mut Instruction) -> *mut *mut Instruction { __to_address_Instruction_ptr(__i) }
-}
-
-impl __unwrap_iter_impl_InstructionOperand_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut InstructionOperand) -> *mut InstructionOperand {
-        __to_address_InstructionOperand(__i)
-    }
-}
-
-impl __unwrap_iter_impl_ScheduleGraphNode_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(
-        __i: *mut *mut InstructionScheduler_ScheduleGraphNode,
-    ) -> *mut *mut InstructionScheduler_ScheduleGraphNode {
-        __to_address_ScheduleGraphNode_ptr(__i)
-    }
-}
-
-impl __unwrap_iter_impl_LiveRange_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *mut LiveRange) -> *mut *mut LiveRange { __to_address_LiveRange_ptr(__i) }
-}
-
-impl __unwrap_iter_impl_LoopInfo_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut LoopInfo) -> *mut LoopInfo { __to_address_LoopInfo(__i) }
-}
-
-impl __unwrap_iter_impl_MoveOperands_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *mut MoveOperands) -> *mut *mut MoveOperands { __to_address_MoveOperands_ptr(__i) }
-}
-
-impl __unwrap_iter_impl_Node_ptr_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *mut *mut Node) -> *mut *mut *mut Node { __to_address_Node_ptr_ptr(__i) }
-}
-
-impl __Cr___unwrap_iter_impl_Node_ptr_ptr_1_05ee7 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *mut Node) -> *mut *mut Node {
-        __Cr___to_address_Node_ptr_Node_ptr_ptr_141_7512d(__i)
-    }
-}
-
-impl __unwrap_iter_impl_const_Node_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const *mut Node) -> *const *mut Node { __to_address_const_Node_ptr(__i) }
-}
-
-impl __unwrap_iter_impl_ObjectData_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *mut ObjectData) -> *mut *mut ObjectData { __to_address_ObjectData_ptr(__i) }
-}
-
-impl __Cr___unwrap_iter_impl_NodeState_ptr_ptr_1_14cbc {
-    #[inline]
-    pub unsafe fn __unwrap(
-        __i: *mut *mut RepresentationSelector_NodeState,
-    ) -> *mut *mut RepresentationSelector_NodeState {
-        __Cr___to_address_NodeState_ptr_NodeState_ptr_ptr_141_1897c(__i)
-    }
-}
-
-impl __unwrap_iter_impl_RpoNumber_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *mut RpoNumber) -> *mut *mut RpoNumber { __to_address_RpoNumber_ptr(__i) }
-}
-
-impl __unwrap_iter_impl_TopLevelLiveRange_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *mut TopLevelLiveRange) -> *mut *mut TopLevelLiveRange {
-        __to_address_TopLevelLiveRange_ptr(__i)
-    }
-}
-
-impl __unwrap_iter_impl_Type_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut Type) -> *mut Type { __Cr___to_address_Type_Type_ptr_141_ab71a(__i) }
-}
-
-impl __unwrap_iter_impl_UseInterval_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut UseInterval) -> *mut UseInterval { __to_address_UseInterval(__i) }
-}
-
-impl __unwrap_iter_impl_UsePosition_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *mut UsePosition) -> *mut *mut UsePosition { __to_address_UsePosition_ptr(__i) }
-}
-
-impl __Cr___unwrap_iter_impl_Block_ptr_ptr_1_b3439 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *mut Block) -> *mut *mut Block { __to_address_Block_ptr(__i) }
-}
-
-impl __unwrap_iter_impl_Instr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut FrameStateData_Instr) -> *mut FrameStateData_Instr { __to_address_Instr(__i) }
-}
-
-impl __unwrap_iter_impl_OpIndex_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *mut OpIndex) -> *mut *mut OpIndex { __to_address_OpIndex_ptr(__i) }
-}
-
-impl __unwrap_iter_impl_OpIndex_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut OpIndex) -> *mut OpIndex { __to_address_OpIndex(__i) }
-}
-
-impl __Cr___unwrap_iter_impl_SnapshotData_ptr_ptr_1_50ad9 {
-    #[inline]
-    pub unsafe fn __unwrap(
-        __i: *mut *mut SnapshotTable_bool_SnapshotData,
-    ) -> *mut *mut SnapshotTable_bool_SnapshotData {
-        __Cr___to_address_SnapshotData_ptr_SnapshotData_ptr_ptr_141_bcc5c(__i)
-    }
-}
-
-impl __Cr___unwrap_iter_impl_SnapshotData_ptr_ptr_1_ec3e0 {
-    #[inline]
-    pub unsafe fn __unwrap(
-        __i: *mut *mut SnapshotTable_const_ValueNode_ptr_SnapshotData,
-    ) -> *mut *mut SnapshotTable_const_ValueNode_ptr_SnapshotData {
-        __Cr___to_address_SnapshotData_ptr_SnapshotData_ptr_ptr_141_228da(__i)
-    }
-}
-
-impl __Cr___unwrap_iter_impl_SnapshotData_ptr_ptr_1_dbea7 {
-    #[inline]
-    pub unsafe fn __unwrap(
-        __i: *mut *mut SnapshotTable_MapMaskAndOr_SnapshotData,
-    ) -> *mut *mut SnapshotTable_MapMaskAndOr_SnapshotData {
-        __Cr___to_address_SnapshotData_ptr_SnapshotData_ptr_ptr_141_75fc4(__i)
-    }
-}
-
-impl __Cr___unwrap_iter_impl_SnapshotData_ptr_ptr_1_1eaed {
-    #[inline]
-    pub unsafe fn __unwrap(
-        __i: *mut *mut turboshaft_SnapshotTable_OpIndex_KeyData_SnapshotData_81496,
-    ) -> *mut *mut turboshaft_SnapshotTable_OpIndex_KeyData_SnapshotData_81496 {
-        __Cr___to_address_SnapshotData_ptr_SnapshotData_ptr_ptr_141_5305d(__i)
-    }
-}
-
-impl __Cr___unwrap_iter_impl_SnapshotData_ptr_ptr_1_1d481 {
-    #[inline]
-    pub unsafe fn __unwrap(
-        __i: *mut *mut SnapshotTable_OpIndex_VariableData_SnapshotData,
-    ) -> *mut *mut SnapshotTable_OpIndex_VariableData_SnapshotData {
-        __Cr___to_address_SnapshotData_ptr_SnapshotData_ptr_ptr_141_5c9f2(__i)
-    }
-}
-
-impl __Cr___unwrap_iter_impl_SnapshotData_ptr_ptr_1_e761b {
-    #[inline]
-    pub unsafe fn __unwrap(
-        __i: *mut *mut turboshaft_SnapshotTable_OpIndex_KeyData_SnapshotData_295db,
-    ) -> *mut *mut turboshaft_SnapshotTable_OpIndex_KeyData_SnapshotData_295db {
-        __Cr___to_address_SnapshotData_ptr_SnapshotData_ptr_ptr_141_07b33(__i)
-    }
-}
-
-impl __Cr___unwrap_iter_impl_SnapshotData_ptr_ptr_1_5a67d {
-    #[inline]
-    pub unsafe fn __unwrap(
-        __i: *mut *mut SnapshotTable_8e6a_SnapshotData,
-    ) -> *mut *mut SnapshotTable_8e6a_SnapshotData {
-        __Cr___to_address_SnapshotData_ptr_SnapshotData_ptr_ptr_141_48116(__i)
-    }
-}
-
-impl __Cr___unwrap_iter_impl_SnapshotData_ptr_ptr_1_bc1c9 {
-    #[inline]
-    pub unsafe fn __unwrap(
-        __i: *mut *mut SnapshotTable_Type_SnapshotData,
-    ) -> *mut *mut SnapshotTable_Type_SnapshotData {
-        __Cr___to_address_SnapshotData_ptr_SnapshotData_ptr_ptr_141_84955(__i)
-    }
-}
-
-impl __Cr___unwrap_iter_impl_SnapshotData_ptr_ptr_1_7db84 {
-    #[inline]
-    pub unsafe fn __unwrap(
-        __i: *mut *mut SnapshotTable_ValueNode_ptr_SnapshotData,
-    ) -> *mut *mut SnapshotTable_ValueNode_ptr_SnapshotData {
-        __Cr___to_address_SnapshotData_ptr_SnapshotData_ptr_ptr_141_d119d(__i)
-    }
-}
-
-impl __Cr___unwrap_iter_impl_SnapshotData_ptr_ptr_1_78915 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *mut FieldValuesTable_SnapshotData) -> *mut *mut FieldValuesTable_SnapshotData {
-        __Cr___to_address_SnapshotData_ptr_SnapshotData_ptr_ptr_141_bd2e4(__i)
-    }
-}
-
-impl __Cr___unwrap_iter_impl_SnapshotData_ptr_ptr_1_db897 {
-    #[inline]
-    pub unsafe fn __unwrap(
-        __i: *mut *mut SnapshotTable_ValueType_SnapshotData,
-    ) -> *mut *mut SnapshotTable_ValueType_SnapshotData {
-        __Cr___to_address_SnapshotData_ptr_SnapshotData_ptr_ptr_141_9d60c(__i)
-    }
-}
-
-impl __unwrap_iter_impl_efda {
-    #[inline]
-    pub unsafe fn __unwrap(
-        __i: *mut *mut SnapshotTableEntry_bool_NoKeyData,
-    ) -> *mut *mut SnapshotTableEntry_bool_NoKeyData {
-        __to_address_e542(__i)
-    }
-}
-
-impl __unwrap_iter_impl_9e74 {
-    #[inline]
-    pub unsafe fn __unwrap(
-        __i: *mut *mut SnapshotTableEntry_const_ValueNode_ptr_NoKeyData,
-    ) -> *mut *mut SnapshotTableEntry_const_ValueNode_ptr_NoKeyData {
-        __to_address_5ab7(__i)
-    }
-}
-
-impl __unwrap_iter_impl_b50c {
-    #[inline]
-    pub unsafe fn __unwrap(
-        __i: *mut *mut SnapshotTableEntry_MapMaskAndOr_NoKeyData,
-    ) -> *mut *mut SnapshotTableEntry_MapMaskAndOr_NoKeyData {
-        __to_address_cf6c(__i)
-    }
-}
-
-impl __unwrap_iter_impl_00ee {
-    #[inline]
-    pub unsafe fn __unwrap(
-        __i: *mut *mut turboshaft_SnapshotTableEntry_OpIndex_KeyData_7f5c1,
-    ) -> *mut *mut turboshaft_SnapshotTableEntry_OpIndex_KeyData_7f5c1 {
-        __to_address_fc66(__i)
-    }
-}
-
-impl __unwrap_iter_impl_b4b9 {
-    #[inline]
-    pub unsafe fn __unwrap(
-        __i: *mut *mut SnapshotTableEntry_OpIndex_VariableData,
-    ) -> *mut *mut SnapshotTableEntry_OpIndex_VariableData {
-        __to_address_9222(__i)
-    }
-}
-
-impl __unwrap_iter_impl_66ab {
-    #[inline]
-    pub unsafe fn __unwrap(
-        __i: *mut *mut turboshaft_SnapshotTableEntry_OpIndex_KeyData_6728b,
-    ) -> *mut *mut turboshaft_SnapshotTableEntry_OpIndex_KeyData_6728b {
-        __to_address_0068(__i)
-    }
-}
-
-impl __unwrap_iter_impl_7526 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *mut SnapshotTableEntry_9c35) -> *mut *mut SnapshotTableEntry_9c35 {
-        __to_address_461a(__i)
-    }
-}
-
-impl __unwrap_iter_impl_6961 {
-    #[inline]
-    pub unsafe fn __unwrap(
-        __i: *mut *mut SnapshotTableEntry_Type_NoKeyData,
-    ) -> *mut *mut SnapshotTableEntry_Type_NoKeyData {
-        __to_address_2236(__i)
-    }
-}
-
-impl __unwrap_iter_impl_235f {
-    #[inline]
-    pub unsafe fn __unwrap(
-        __i: *mut *mut SnapshotTableEntry_ValueNode_ptr_NoKeyData,
-    ) -> *mut *mut SnapshotTableEntry_ValueNode_ptr_NoKeyData {
-        __to_address_551c(__i)
-    }
-}
-
-impl __unwrap_iter_impl_1a3d {
-    #[inline]
-    pub unsafe fn __unwrap(
-        __i: *mut *mut SnapshotTableEntry_ValueNode_ptr_ObjectField,
-    ) -> *mut *mut SnapshotTableEntry_ValueNode_ptr_ObjectField {
-        __to_address_21e2(__i)
-    }
-}
-
-impl __unwrap_iter_impl_b5c5 {
-    #[inline]
-    pub unsafe fn __unwrap(
-        __i: *mut *mut SnapshotTableEntry_ValueType_NoKeyData,
-    ) -> *mut *mut SnapshotTableEntry_ValueType_NoKeyData {
-        __to_address_35bd(__i)
-    }
-}
-
-impl __unwrap_iter_impl_Case_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut SwitchOp_Case) -> *mut SwitchOp_Case { __to_address_Case(__i) }
-}
-
-impl __unwrap_iter_impl_V_Object_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut V_Object) -> *mut V_Object { __to_address_V_Object(__i) }
-}
-
-impl __unwrap_iter_impl_ShuffleWindow_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut WasmShuffleAnalyzer_ShuffleWindow) -> *mut WasmShuffleAnalyzer_ShuffleWindow {
-        __to_address_ShuffleWindow(__i)
-    }
-}
-
-impl __unwrap_iter_impl_RegisterInfo_ptr_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(
-        __i: *mut *mut *mut BytecodeRegisterOptimizer_RegisterInfo,
-    ) -> *mut *mut *mut BytecodeRegisterOptimizer_RegisterInfo {
-        __to_address_RegisterInfo_ptr_ptr(__i)
-    }
-}
-
-impl __unwrap_iter_impl_BasicBlock_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *mut BasicBlock) -> *mut *mut BasicBlock {
-        __Cr___to_address_BasicBlock_ptr_BasicBlock_ptr_ptr_141_bc232(__i)
-    }
-}
-
-impl __Cr___unwrap_iter_impl_const_BasicBlock_ptr_ptr_1_8f1c4 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const *mut BasicBlock) -> *const *mut BasicBlock {
-        __Cr___to_address_const_BasicBlock_ptr_BasicBlock_ptr_ptr_141_2a18a(__i)
-    }
-}
-
-impl __unwrap_iter_impl_ControlNode_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *mut ControlNode) -> *mut *mut ControlNode { __to_address_ControlNode_ptr(__i) }
-}
-
-impl __unwrap_iter_impl_LoopEffects_ptr_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *mut *mut LoopEffects) -> *mut *mut *mut LoopEffects {
-        __to_address_LoopEffects_ptr_ptr(__i)
-    }
-}
-
-impl __unwrap_iter_impl_HandlerTableEntry_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(
-        __i: *mut *mut MaglevGraphBuilder_HandlerTableEntry,
-    ) -> *mut *mut MaglevGraphBuilder_HandlerTableEntry {
-        __to_address_HandlerTableEntry_ptr(__i)
-    }
-}
-
-impl __Cr___unwrap_iter_impl_Node_ptr_ptr_1_9db0b {
-    #[inline]
-    pub unsafe fn __unwrap(
-        __i: *mut *mut crate::src::maglev::maglev_ir::Node,
-    ) -> *mut *mut crate::src::maglev::maglev_ir::Node {
-        __Cr___to_address_Node_ptr_Node_ptr_ptr_141_7b589(__i)
-    }
-}
-
-impl __unwrap_iter_impl_SpillSlotInfo_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(
-        __i: *mut StraightForwardRegisterAllocator_SpillSlotInfo,
-    ) -> *mut StraightForwardRegisterAllocator_SpillSlotInfo {
-        __to_address_SpillSlotInfo(__i)
-    }
-}
-
-impl __unwrap_iter_impl_Variable_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *mut SubgraphBase_3fd1_Variable) -> *mut *mut SubgraphBase_3fd1_Variable {
-        __Cr___to_address_Variable_ptr_Variable_ptr_ptr_141_a2c48(__i)
-    }
-}
-
-impl __unwrap_iter_impl_const_Variable_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const *mut SubgraphBase_3fd1_Variable) -> *const *mut SubgraphBase_3fd1_Variable {
-        __to_address_const_Variable_ptr(__i)
-    }
-}
-
-impl __unwrap_iter_impl_ValueNode_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *mut ValueNode) -> *mut *mut ValueNode { __to_address_ValueNode_ptr(__i) }
-}
-
-impl __unwrap_iter_impl_Capture_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *mut Capture) -> *mut *mut Capture { __to_address_Capture_ptr(__i) }
-}
-
-impl __unwrap_iter_impl_Interval_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut Interval) -> *mut Interval { __to_address_Interval(__i) }
-}
-
-impl __unwrap_iter_impl_Tree_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *mut Tree) -> *mut *mut Tree { __to_address_Tree_ptr(__i) }
-}
-
-impl __unwrap_iter_impl_WeakScriptHandle_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut WeakScriptHandle) -> *mut WeakScriptHandle { __to_address_WeakScriptHandle(__i) }
-}
-
-impl __unwrap_iter_impl_CallTarget_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut CallTarget) -> *mut CallTarget { __to_address_CallTarget(__i) }
-}
-
-impl __unwrap_iter_impl_CachedDebuggingCode_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut DebugInfoImpl_CachedDebuggingCode) -> *mut DebugInfoImpl_CachedDebuggingCode {
-        __to_address_CachedDebuggingCode(__i)
-    }
-}
-
-impl __unwrap_iter_impl_Value_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut DebugSideTable_Entry_Value) -> *mut DebugSideTable_Entry_Value {
-        __Cr___to_address_Value_Value_ptr_141_8056b(__i)
-    }
-}
-
-impl __unwrap_iter_impl_DeserializationUnit_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut DeserializationUnit) -> *mut DeserializationUnit {
-        __to_address_DeserializationUnit(__i)
-    }
-}
-
-impl __unwrap_iter_impl_Slot_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut LiftoffStackSlots_Slot) -> *mut LiftoffStackSlots_Slot { __to_address_Slot(__i) }
-}
-
-impl __unwrap_iter_impl_LiftoffVarState_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut LiftoffVarState) -> *mut LiftoffVarState { __to_address_LiftoffVarState(__i) }
-}
-
-impl __unwrap_iter_impl_ModuleTypeIndex_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut ModuleTypeIndex) -> *mut ModuleTypeIndex { __to_address_ModuleTypeIndex(__i) }
-}
-
-impl __unwrap_iter_impl_UnpublishedWasmCode_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut UnpublishedWasmCode) -> *mut UnpublishedWasmCode {
-        __to_address_UnpublishedWasmCode(__i)
-    }
-}
-
-impl __unwrap_iter_impl_ValueKind_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut ValueKind) -> *mut ValueKind { __to_address_ValueKind(__i) }
-}
-
-impl __unwrap_iter_impl_ValueType_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut ValueType) -> *mut ValueType { __to_address_ValueType(__i) }
-}
-
-impl __unwrap_iter_impl_WasmCode_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *mut WasmCode) -> *mut *mut WasmCode { __to_address_WasmCode_ptr(__i) }
-}
-
-impl __unwrap_iter_impl_WasmCompilationUnit_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut WasmCompilationUnit) -> *mut WasmCompilationUnit {
-        __to_address_WasmCompilationUnit(__i)
-    }
-}
-
-impl __unwrap_iter_impl_WasmExport_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut WasmExport) -> *mut WasmExport { __to_address_WasmExport(__i) }
-}
-
-impl __unwrap_iter_impl_Sampler_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *mut Sampler) -> *mut *mut Sampler { __to_address_Sampler_ptr(__i) }
-}
-
-impl __Cr___unwrap_iter_impl_State_ptr_ptr_1_d35b1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *mut State) -> *mut *mut State {
-        __Cr___to_address_State_ptr_State_ptr_ptr_141_6db37(__i)
-    }
-}
-
-impl __unwrap_iter_impl_String16_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut String16) -> *mut String16 { __to_address_String16(__i) }
-}
-
-impl __unwrap_iter_impl_CachedScript_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(
-        __i: *mut *mut V8DebuggerAgentImpl_CachedScript,
-    ) -> *mut *mut V8DebuggerAgentImpl_CachedScript {
-        __to_address_CachedScript_ptr(__i)
-    }
-}
-
-impl __unwrap_iter_impl_HeapSnapshotTask_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(
-        __i: *mut *mut V8HeapProfilerAgentImpl_HeapSnapshotTask,
-    ) -> *mut *mut V8HeapProfilerAgentImpl_HeapSnapshotTask {
-        __to_address_HeapSnapshotTask_ptr(__i)
-    }
-}
-
-impl __unwrap_iter_impl_ProfileDescriptor_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(
-        __i: *mut V8ProfilerAgentImpl_ProfileDescriptor,
-    ) -> *mut V8ProfilerAgentImpl_ProfileDescriptor {
-        __to_address_ProfileDescriptor(__i)
-    }
-}
-
-impl __unwrap_iter_impl_fn_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(
-        __i: *mut Option<unsafe fn(*mut crate::include::v8_isolate::Isolate)>,
-    ) -> *mut Option<unsafe fn(*mut crate::include::v8_isolate::Isolate)> {
-        __to_address_fn(__i)
-    }
-}
-
-impl __unwrap_iter_impl_const_fn_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(
-        __i: *const Option<unsafe fn(*mut crate::include::v8_isolate::Isolate)>,
-    ) -> *const Option<unsafe fn(*mut crate::include::v8_isolate::Isolate)> {
-        __to_address_const_fn(__i)
-    }
-}
+#[inline]
+pub unsafe fn __unwrap_iter_State_ptr_ptr_2f75(__i: *mut *mut Formatter_State) -> *mut *mut Formatter_State { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_State_ptr_ptr_2f75(__i: *mut *mut Formatter_State) -> *mut *mut Formatter_State {
-    __Cr___unwrap_iter_impl_State_ptr_ptr_1_30cbd::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_i8_ptr_c87f(__i: *mut i8) -> *mut i8 { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_i8_ptr_c87f(__i: *mut i8) -> *mut i8 {
-    crate::lib::__algorithm::unwrap_iter::__unwrap_iter_impl_i8_ptr_1::__Cr___unwrap_i8_ptr_cff50(__i)
-}
+pub unsafe fn __unwrap_iter_u16_ptr_cd74(__i: *mut u16) -> *mut u16 { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_u16_ptr_cd74(__i: *mut u16) -> *mut u16 {
-    __Cr___unwrap_iter_impl_u16_ptr_1_5760b::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_const_bool_ptr_d6a9(__i: *const bool) -> *const bool { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_const_bool_ptr_d6a9(__i: *const bool) -> *const bool {
-    __unwrap_iter_impl_const_bool_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_i8_ptr_ptr_6b33(__i: *mut *const i8) -> *mut *const i8 { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_i8_ptr_ptr_6b33(__i: *mut *const i8) -> *mut *const i8 {
-    __unwrap_iter_impl_i8_ptr_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_const_i8_ptr_ptr_ac87(__i: *const *const i8) -> *const *const i8 { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_const_i8_ptr_ptr_ac87(__i: *const *const i8) -> *const *const i8 {
-    __unwrap_iter_impl_const_i8_ptr_ptr_1::__Cr___unwrap_i8_ptr_ptr_ff694(__i)
-}
+pub unsafe fn __unwrap_iter_const_u16_ptr_46ed(__i: *const u16) -> *const u16 { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_const_u16_ptr_46ed(__i: *const u16) -> *const u16 {
-    __Cr___unwrap_iter_impl_const_u16_ptr_1_79368::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_const_f64_ptr_4b29(__i: *const f64) -> *const f64 { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_const_f64_ptr_4b29(__i: *const f64) -> *const f64 {
-    __unwrap_iter_impl_const_f64_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_const_f32_ptr_b7ac(__i: *const f32) -> *const f32 { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_const_f32_ptr_b7ac(__i: *const f32) -> *const f32 {
-    __unwrap_iter_impl_const_f32_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_c7f5(__i: *const UnicodeString) -> *const UnicodeString { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_c7f5(__i: *const UnicodeString) -> *const UnicodeString {
-    __unwrap_iter_impl_const_UnicodeString_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_const_i32_ptr_d508(__i: *const i32) -> *const i32 { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_const_i32_ptr_d508(__i: *const i32) -> *const i32 {
-    __unwrap_iter_impl_const_i32_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_ff7d(__i: *const csub_match) -> *const csub_match { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_ff7d(__i: *const csub_match) -> *const csub_match {
-    __unwrap_iter_impl_const_csub_match_ptr_1::__unwrap(__i)
-}
-
-#[inline]
-pub unsafe fn __unwrap_iter_75b2(__i: *const pair_i32_i32) -> *const pair_i32_i32 {
-    __unwrap_iter_impl_const_pair_i32_i32_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_75b2(__i: *const pair_i32_i32) -> *const pair_i32_i32 { __i }
 
 #[inline]
 pub unsafe fn __unwrap_iter_7eb3(
     __i: *const pair_span_const_u8_span_const_u8,
 ) -> *const pair_span_const_u8_span_const_u8 {
-    __unwrap_iter_impl_9dcf::__unwrap(__i)
+    __i
 }
 
 #[inline]
 pub unsafe fn __unwrap_iter_c47e(
     __i: *const __Cr_pair_span_const_u8_member_5423f,
 ) -> *const __Cr_pair_span_const_u8_member_5423f {
-    __unwrap_iter_impl_65c2::__unwrap(__i)
+    __i
 }
 
 #[inline]
 pub unsafe fn __unwrap_iter_8fad(
     __i: *const __Cr_pair_span_const_u8_member_1a949,
 ) -> *const __Cr_pair_span_const_u8_member_1a949 {
-    __unwrap_iter_impl_5400::__unwrap(__i)
+    __i
 }
 
 #[inline]
 pub unsafe fn __unwrap_iter_7827(
     __i: *const __Cr_pair_span_const_u8_member_f376f,
 ) -> *const __Cr_pair_span_const_u8_member_f376f {
-    __unwrap_iter_impl_b17b::__unwrap(__i)
+    __i
 }
 
 #[inline]
 pub unsafe fn __unwrap_iter_85a9(
     __i: *const __Cr_pair_span_const_u8_member_220ec,
 ) -> *const __Cr_pair_span_const_u8_member_220ec {
-    __unwrap_iter_impl_279c::__unwrap(__i)
+    __i
 }
 
 #[inline]
 pub unsafe fn __unwrap_iter_eac3(
     __i: *const __Cr_pair_span_const_u8_member_1bc98,
 ) -> *const __Cr_pair_span_const_u8_member_1bc98 {
-    __unwrap_iter_impl_cafa::__unwrap(__i)
+    __i
 }
 
 #[inline]
 pub unsafe fn __unwrap_iter_47df(
     __i: *const __Cr_pair_span_const_u8_member_022b3,
 ) -> *const __Cr_pair_span_const_u8_member_022b3 {
-    __unwrap_iter_impl_e949::__unwrap(__i)
+    __i
 }
 
 #[inline]
-pub unsafe fn __unwrap_iter_6f95(__i: *const pair_string_string) -> *const pair_string_string {
-    __unwrap_iter_impl_const_pair_string_string_ptr_1::__Cr___unwrap_pair_string_string_ptr_cf9cb(__i)
-}
+pub unsafe fn __unwrap_iter_6f95(__i: *const pair_string_string) -> *const pair_string_string { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_ea61(__i: *const pair_usize_const_i8_ptr) -> *const pair_usize_const_i8_ptr {
-    __unwrap_iter_impl_ae46::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_ea61(__i: *const pair_usize_const_i8_ptr) -> *const pair_usize_const_i8_ptr { __i }
 
 #[inline]
 pub unsafe fn __unwrap_iter_4e36(
     __i: *const pair_Handle_String__Handle_Object,
 ) -> *const pair_Handle_String__Handle_Object {
-    __unwrap_iter_impl_a213::__unwrap(__i)
+    __i
 }
 
 #[inline]
-pub unsafe fn __unwrap_iter_6b33(__i: *const __Cr_pair_fn_void_ptr_77475) -> *const __Cr_pair_fn_void_ptr_77475 {
-    __unwrap_iter_impl_const_pair_fn_void_ptr_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_6b33(__i: *const __Cr_pair_fn_void_ptr_77475) -> *const __Cr_pair_fn_void_ptr_77475 { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_9641(__i: *const shared_ptr_Global_Value) -> *const shared_ptr_Global_Value {
-    __unwrap_iter_impl_e4d9::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_9641(__i: *const shared_ptr_Global_Value) -> *const shared_ptr_Global_Value { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_48c9(__i: *const shared_ptr_StackFrame) -> *const shared_ptr_StackFrame {
-    __unwrap_iter_impl_bd3a::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_48c9(__i: *const shared_ptr_StackFrame) -> *const shared_ptr_StackFrame { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_const_string_ptr_981d(__i: *const string) -> *const string {
-    __unwrap_iter_impl_const_string_ptr_1::__Cr___unwrap_string_ptr_3fc35(__i)
-}
+pub unsafe fn __unwrap_iter_const_string_ptr_981d(__i: *const string) -> *const string { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_e7d7(__i: *const tuple_const_i8_ptr_601b) -> *const tuple_const_i8_ptr_601b {
-    __unwrap_iter_impl_effb::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_e7d7(__i: *const tuple_const_i8_ptr_601b) -> *const tuple_const_i8_ptr_601b { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_2770(__i: *const tuple_const_i8_ptr_0dbc) -> *const tuple_const_i8_ptr_0dbc {
-    __unwrap_iter_impl_9f6b::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_2770(__i: *const tuple_const_i8_ptr_0dbc) -> *const tuple_const_i8_ptr_0dbc { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_4e20(__i: *const vector_u8) -> *const vector_u8 {
-    __unwrap_iter_impl_const_vector_u8_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_4e20(__i: *const vector_u8) -> *const vector_u8 { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_1ea7(__i: *const vector_ValueType) -> *const vector_ValueType {
-    __unwrap_iter_impl_const_vector_ValueType_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_1ea7(__i: *const vector_ValueType) -> *const vector_ValueType { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_const_u8_ptr_e654(__i: *const u8) -> *const u8 {
-    __unwrap_iter_impl_const_u8_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_const_u8_ptr_e654(__i: *const u8) -> *const u8 { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_const_u32_ptr_415b(__i: *const u32) -> *const u32 {
-    __unwrap_iter_impl_const_u32_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_const_u32_ptr_415b(__i: *const u32) -> *const u32 { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_const_usize_ptr_c343(__i: *const usize) -> *const usize {
-    __unwrap_iter_impl_const_usize_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_const_usize_ptr_c343(__i: *const usize) -> *const usize { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_const_u16_ptr_97a7(__i: *const u16) -> *const u16 {
-    __Cr___unwrap_iter_impl_const_u16_ptr_1_a48b5::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_const_u16_ptr_97a7(__i: *const u16) -> *const u16 { __i }
 
 #[inline]
 pub unsafe fn __unwrap_iter_ff9b(__i: *const AllocationProfile_Allocation) -> *const AllocationProfile_Allocation {
-    __unwrap_iter_impl_const_Allocation_ptr_1::__unwrap(__i)
+    __i
 }
 
 #[inline]
 pub unsafe fn __unwrap_iter_const_Sample_ptr_3d72(
     __i: *const AllocationProfile_Sample,
 ) -> *const AllocationProfile_Sample {
-    __unwrap_iter_impl_const_Sample_ptr_1::__unwrap(__i)
+    __i
 }
 
 #[inline]
-pub unsafe fn __unwrap_iter_bd70(__i: *const CpuProfileDeoptFrame) -> *const CpuProfileDeoptFrame {
-    __unwrap_iter_impl_const_CpuProfileDeoptFrame_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_bd70(__i: *const CpuProfileDeoptFrame) -> *const CpuProfileDeoptFrame { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_4542(__i: *const Isolate_UseCounterFeature) -> *const Isolate_UseCounterFeature {
-    __unwrap_iter_impl_const_UseCounterFeature_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_4542(__i: *const Isolate_UseCounterFeature) -> *const Isolate_UseCounterFeature { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_b8c2(__i: *const DiscriminatedUnion_f0d8) -> *const DiscriminatedUnion_f0d8 {
-    __unwrap_iter_impl_f3b5::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_b8c2(__i: *const DiscriminatedUnion_f0d8) -> *const DiscriminatedUnion_f0d8 { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_146d(__i: *const PatternItem) -> *const PatternItem {
-    __unwrap_iter_impl_const_PatternItem_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_146d(__i: *const PatternItem) -> *const PatternItem { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_0b0e(__i: *const PatternMap) -> *const PatternMap {
-    __unwrap_iter_impl_const_PatternMap_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_0b0e(__i: *const PatternMap) -> *const PatternMap { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_dee6(__i: *const CodeEntryAndPosition) -> *const CodeEntryAndPosition {
-    __unwrap_iter_impl_const_CodeEntryAndPosition_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_dee6(__i: *const CodeEntryAndPosition) -> *const CodeEntryAndPosition { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_c498(__i: *const CoverageBlock) -> *const CoverageBlock {
-    __unwrap_iter_impl_const_CoverageBlock_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_c498(__i: *const CoverageBlock) -> *const CoverageBlock { __i }
 
 #[inline]
 pub unsafe fn __unwrap_iter_4ce6(
     __i: *const DirectHandleUnchecked_JSMessageObject,
 ) -> *const DirectHandleUnchecked_JSMessageObject {
-    __unwrap_iter_impl_e3d9::__unwrap(__i)
+    __i
 }
 
 #[inline]
 pub unsafe fn __unwrap_iter_4ec2(
     __i: *const DirectHandleUnchecked_SourceTextModule,
 ) -> *const DirectHandleUnchecked_SourceTextModule {
-    __unwrap_iter_impl_6ea7::__unwrap(__i)
+    __i
 }
 
 #[inline]
-pub unsafe fn __unwrap_iter_a0f4(__i: *const LocalUnchecked_Message) -> *const LocalUnchecked_Message {
-    __unwrap_iter_impl_10d2::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_a0f4(__i: *const LocalUnchecked_Message) -> *const LocalUnchecked_Message { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_4d97(__i: *const LocalUnchecked_Module) -> *const LocalUnchecked_Module {
-    __unwrap_iter_impl_b059::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_4d97(__i: *const LocalUnchecked_Module) -> *const LocalUnchecked_Module { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_5c45(__i: *const MachineRepresentation) -> *const MachineRepresentation {
-    __unwrap_iter_impl_ecdf::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_5c45(__i: *const MachineRepresentation) -> *const MachineRepresentation { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_c4ad(__i: *const MachineType) -> *const MachineType {
-    __unwrap_iter_impl_const_MachineType_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_c4ad(__i: *const MachineType) -> *const MachineType { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_dfd5(__i: *const PinnedObjectEntry) -> *const PinnedObjectEntry {
-    __unwrap_iter_impl_const_PinnedObjectEntry_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_dfd5(__i: *const PinnedObjectEntry) -> *const PinnedObjectEntry { __i }
 
 #[inline]
 pub unsafe fn __unwrap_iter_2be0(
     __i: *const SerializeEmbedderFieldsCallback,
 ) -> *const SerializeEmbedderFieldsCallback {
-    __unwrap_iter_impl_85cf::__unwrap(__i)
+    __i
 }
 
 #[inline]
-pub unsafe fn __unwrap_iter_9688(__i: *const SpeculationMode) -> *const SpeculationMode {
-    __unwrap_iter_impl_const_SpeculationMode_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_9688(__i: *const SpeculationMode) -> *const SpeculationMode { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_8858(__i: *const Tagged_Context) -> *const Tagged_Context {
-    __unwrap_iter_impl_const_Tagged_Context_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_8858(__i: *const Tagged_Context) -> *const Tagged_Context { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_1762(__i: *const CaseInfo) -> *const CaseInfo {
-    __unwrap_iter_impl_const_CaseInfo_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_1762(__i: *const CaseInfo) -> *const CaseInfo { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_3079(__i: *mut *const CompilationDependency) -> *mut *const CompilationDependency {
-    __unwrap_iter_impl_CompilationDependency_ptr_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_3079(__i: *mut *const CompilationDependency) -> *mut *const CompilationDependency { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_const_MapRef_ptr_1a59(__i: *const MapRef) -> *const MapRef {
-    __unwrap_iter_impl_const_MapRef_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_const_MapRef_ptr_1a59(__i: *const MapRef) -> *const MapRef { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_const_Type_ptr_a605(__i: *const Type) -> *const Type {
-    __unwrap_iter_impl_const_Type_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_const_Type_ptr_a605(__i: *const Type) -> *const Type { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_Block_ptr_ptr_e8aa(__i: *mut *const Block) -> *mut *const Block {
-    __Cr___unwrap_iter_impl_Block_ptr_ptr_1_1654f::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_Block_ptr_ptr_e8aa(__i: *mut *const Block) -> *mut *const Block { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_f0ad(__i: *const OpIndex) -> *const OpIndex {
-    __unwrap_iter_impl_const_OpIndex_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_f0ad(__i: *const OpIndex) -> *const OpIndex { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_8357(__i: *const *const BasicBlock) -> *const *const BasicBlock {
-    __Cr___unwrap_iter_impl_const_BasicBlock_ptr_ptr_1_23c55::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_8357(__i: *const *const BasicBlock) -> *const *const BasicBlock { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_59a7(__i: *const Interval) -> *const Interval {
-    __unwrap_iter_impl_const_Interval_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_59a7(__i: *const Interval) -> *const Interval { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_0ad5(__i: *const CanonicalValueType) -> *const CanonicalValueType {
-    __unwrap_iter_impl_const_CanonicalValueType_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_0ad5(__i: *const CanonicalValueType) -> *const CanonicalValueType { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_54f7(__i: *const ModuleTypeIndex) -> *const ModuleTypeIndex {
-    __unwrap_iter_impl_const_ModuleTypeIndex_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_54f7(__i: *const ModuleTypeIndex) -> *const ModuleTypeIndex { __i }
 
 #[inline]
 pub unsafe fn __unwrap_iter_6c5b(
     __i: *const TypeCanonicalizer_CanonicalType,
 ) -> *const TypeCanonicalizer_CanonicalType {
-    __unwrap_iter_impl_const_CanonicalType_ptr_1::__unwrap(__i)
+    __i
 }
 
 #[inline]
-pub unsafe fn __unwrap_iter_6c3f(__i: *const ValueKind) -> *const ValueKind {
-    __unwrap_iter_impl_const_ValueKind_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_6c3f(__i: *const ValueKind) -> *const ValueKind { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_da30(__i: *const ValueType) -> *const ValueType {
-    __unwrap_iter_impl_const_ValueType_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_da30(__i: *const ValueType) -> *const ValueType { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_750e(__i: *const WasmExport) -> *const WasmExport {
-    __unwrap_iter_impl_const_WasmExport_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_750e(__i: *const WasmExport) -> *const WasmExport { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_6618(__i: *const String16) -> *const String16 {
-    __unwrap_iter_impl_const_String16_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_6618(__i: *const String16) -> *const String16 { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_BasePage_ptr_ptr_bf0f(__i: *mut *mut BasePage) -> *mut *mut BasePage {
-    __unwrap_iter_impl_BasePage_ptr_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_BasePage_ptr_ptr_bf0f(__i: *mut *mut BasePage) -> *mut *mut BasePage { __i }
 
 #[inline]
 pub unsafe fn __unwrap_iter_42c4(
     __i: *mut BasicPersistent_MicrotaskQueue_1c92,
 ) -> *mut BasicPersistent_MicrotaskQueue_1c92 {
-    __unwrap_iter_impl_3ef4::__unwrap(__i)
+    __i
 }
 
 #[inline]
-pub unsafe fn __unwrap_iter_HeapBase_ptr_ptr_6fe0(__i: *mut *mut HeapBase) -> *mut *mut HeapBase {
-    __unwrap_iter_impl_HeapBase_ptr_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_HeapBase_ptr_ptr_6fe0(__i: *mut *mut HeapBase) -> *mut *mut HeapBase { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_927a(__i: *mut *mut MoveListener) -> *mut *mut MoveListener {
-    __unwrap_iter_impl_MoveListener_ptr_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_927a(__i: *mut *mut MoveListener) -> *mut *mut MoveListener { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_PreFinalizer_ptr_ffa8(__i: *mut PreFinalizer) -> *mut PreFinalizer {
-    __unwrap_iter_impl_PreFinalizer_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_PreFinalizer_ptr_ffa8(__i: *mut PreFinalizer) -> *mut PreFinalizer { __i }
 
 #[inline]
 pub unsafe fn __unwrap_iter_cb76(
     __i: *mut *mut StatsCollector_AllocationObserver,
 ) -> *mut *mut StatsCollector_AllocationObserver {
-    __unwrap_iter_impl_AllocationObserver_ptr_ptr_1::__unwrap(__i)
+    __i
 }
 
 #[inline]
 pub unsafe fn __unwrap_iter_5e56(
     __i: *mut *mut Sweeper_SweepingOnMutatorThreadObserver,
 ) -> *mut *mut Sweeper_SweepingOnMutatorThreadObserver {
-    __unwrap_iter_impl_6c9a::__unwrap(__i)
+    __i
 }
 
 #[inline]
-pub unsafe fn __unwrap_iter_f64_ptr_78d3(__i: *mut f64) -> *mut f64 { __unwrap_iter_impl_f64_ptr_1::__unwrap(__i) }
+pub unsafe fn __unwrap_iter_f64_ptr_78d3(__i: *mut f64) -> *mut f64 { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_f32_ptr_c86e(__i: *mut f32) -> *mut f32 { __unwrap_iter_impl_f32_ptr_1::__unwrap(__i) }
+pub unsafe fn __unwrap_iter_f32_ptr_c86e(__i: *mut f32) -> *mut f32 { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_fa3b(__i: *mut UnicodeString) -> *mut UnicodeString {
-    __unwrap_iter_impl_UnicodeString_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_fa3b(__i: *mut UnicodeString) -> *mut UnicodeString { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_i32_ptr_ptr_7e1d(__i: *mut *mut i32) -> *mut *mut i32 {
-    __unwrap_iter_impl_i32_ptr_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_i32_ptr_ptr_7e1d(__i: *mut *mut i32) -> *mut *mut i32 { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_i32_ptr_75bc(__i: *mut i32) -> *mut i32 { __unwrap_iter_impl_i32_ptr_1::__unwrap(__i) }
+pub unsafe fn __unwrap_iter_i32_ptr_75bc(__i: *mut i32) -> *mut i32 { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_isize_ptr_ab0b(__i: *mut isize) -> *mut isize {
-    __unwrap_iter_impl_isize_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_isize_ptr_ab0b(__i: *mut isize) -> *mut isize { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_i16_ptr_66f4(__i: *mut i16) -> *mut i16 { __unwrap_iter_impl_i16_ptr_1::__unwrap(__i) }
+pub unsafe fn __unwrap_iter_i16_ptr_66f4(__i: *mut i16) -> *mut i16 { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_i8_ptr_a6e6(__i: *mut i8) -> *mut i8 { __unwrap_iter_impl_i8_ptr_1::__unwrap(__i) }
+pub unsafe fn __unwrap_iter_i8_ptr_a6e6(__i: *mut i8) -> *mut i8 { __i }
 
 #[inline]
 pub unsafe fn __unwrap_iter_5a9d(__i: __bit_iterator___bitset_2_128_0) -> __bit_iterator___bitset_2_128_0 {
@@ -8688,9 +6300,7 @@ pub unsafe fn __unwrap_iter_d305(__i: __map_const_iterator_2c4c) -> __map_const_
 }
 
 #[inline]
-pub unsafe fn __unwrap_iter_8e94(__i: *mut *mut __state_i8) -> *mut *mut __state_i8 {
-    __unwrap_iter_impl___state_i8_ptr_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_8e94(__i: *mut *mut __state_i8) -> *mut *mut __state_i8 { __i }
 
 #[inline]
 pub unsafe fn __unwrap_iter_8add(__i: __tree_const_iterator_i32_50d3) -> __tree_const_iterator_i32_50d3 {
@@ -9068,9 +6678,7 @@ pub unsafe fn __unwrap_iter_8ec0(
 }
 
 #[inline]
-pub unsafe fn __unwrap_iter_csub_match_ptr_d205(__i: *mut csub_match) -> *mut csub_match {
-    __unwrap_iter_impl_csub_match_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_csub_match_ptr_d205(__i: *mut csub_match) -> *mut csub_match { __i }
 
 #[inline]
 pub unsafe fn __unwrap_iter_6a9c(
@@ -9105,149 +6713,121 @@ pub unsafe fn __unwrap_iter_7939(__i: move_iterator_02cd) -> move_iterator_02cd 
 pub unsafe fn __unwrap_iter_6075(
     __i: *mut *mut pair_const_PendingAssessment_ptr_i32,
 ) -> *mut *mut pair_const_PendingAssessment_ptr_i32 {
-    __unwrap_iter_impl_0776::__unwrap(__i)
+    __i
 }
 
 #[inline]
-pub unsafe fn __unwrap_iter_pair_i32_i32_ptr_af68(__i: *mut pair_i32_i32) -> *mut pair_i32_i32 {
-    __unwrap_iter_impl_pair_i32_i32_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_pair_i32_i32_ptr_af68(__i: *mut pair_i32_i32) -> *mut pair_i32_i32 { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_0774(__i: *mut pair_i32_usize) -> *mut pair_i32_usize {
-    __unwrap_iter_impl_pair_i32_usize_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_0774(__i: *mut pair_i32_usize) -> *mut pair_i32_usize { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_a9e0(__i: *mut pair_i32_Node_ptr) -> *mut pair_i32_Node_ptr {
-    __unwrap_iter_impl_pair_i32_Node_ptr_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_a9e0(__i: *mut pair_i32_Node_ptr) -> *mut pair_i32_Node_ptr { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_32b2(__i: *mut *mut pair_i32_V8StackTraceId) -> *mut *mut pair_i32_V8StackTraceId {
-    __unwrap_iter_impl_15d1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_32b2(__i: *mut *mut pair_i32_V8StackTraceId) -> *mut *mut pair_i32_V8StackTraceId { __i }
 
 #[inline]
 pub unsafe fn __unwrap_iter_41dc(__i: *mut pair_span_const_u8_span_const_u8) -> *mut pair_span_const_u8_span_const_u8 {
-    __unwrap_iter_impl_d102::__unwrap(__i)
+    __i
 }
 
 #[inline]
-pub unsafe fn __unwrap_iter_05b5(__i: *mut pair_span_const_u8_f2cd) -> *mut pair_span_const_u8_f2cd {
-    __unwrap_iter_impl_0fd8::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_05b5(__i: *mut pair_span_const_u8_f2cd) -> *mut pair_span_const_u8_f2cd { __i }
 
 #[inline]
 pub unsafe fn __unwrap_iter_b44a(
     __i: *mut __Cr_pair_span_const_u8_member_5423f,
 ) -> *mut __Cr_pair_span_const_u8_member_5423f {
-    __Cr___unwrap_iter_impl_pair_span_const_u8_member_ptr_1_88561::__unwrap(__i)
+    __i
 }
 
 #[inline]
 pub unsafe fn __unwrap_iter_9c9f(
     __i: *mut __Cr_pair_span_const_u8_member_1a949,
 ) -> *mut __Cr_pair_span_const_u8_member_1a949 {
-    __Cr___unwrap_iter_impl_pair_span_const_u8_member_ptr_1_421bc::__unwrap(__i)
+    __i
 }
 
 #[inline]
 pub unsafe fn __unwrap_iter_3eaf(
     __i: *mut __Cr_pair_span_const_u8_member_f376f,
 ) -> *mut __Cr_pair_span_const_u8_member_f376f {
-    __Cr___unwrap_iter_impl_pair_span_const_u8_member_ptr_1_ea184::__unwrap(__i)
+    __i
 }
 
 #[inline]
 pub unsafe fn __unwrap_iter_fc11(
     __i: *mut __Cr_pair_span_const_u8_member_220ec,
 ) -> *mut __Cr_pair_span_const_u8_member_220ec {
-    __Cr___unwrap_iter_impl_pair_span_const_u8_member_ptr_1_eb7b8::__unwrap(__i)
+    __i
 }
 
 #[inline]
 pub unsafe fn __unwrap_iter_35a2(
     __i: *mut __Cr_pair_span_const_u8_member_1bc98,
 ) -> *mut __Cr_pair_span_const_u8_member_1bc98 {
-    __Cr___unwrap_iter_impl_pair_span_const_u8_member_ptr_1_36c76::__unwrap(__i)
+    __i
 }
 
 #[inline]
 pub unsafe fn __unwrap_iter_91af(
     __i: *mut __Cr_pair_span_const_u8_member_022b3,
 ) -> *mut __Cr_pair_span_const_u8_member_022b3 {
-    __Cr___unwrap_iter_impl_pair_span_const_u8_member_ptr_1_ecfeb::__unwrap(__i)
+    __i
 }
 
 #[inline]
-pub unsafe fn __unwrap_iter_bf74(__i: *mut pair_string_string) -> *mut pair_string_string {
-    __unwrap_iter_impl_pair_string_string_ptr_1::__Cr___unwrap_pair_string_string_ptr_1feec(__i)
-}
+pub unsafe fn __unwrap_iter_bf74(__i: *mut pair_string_string) -> *mut pair_string_string { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_pair_u32_u32_ptr_3ad3(__i: *mut pair_u32_u32) -> *mut pair_u32_u32 {
-    __unwrap_iter_impl_pair_u32_u32_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_pair_u32_u32_ptr_3ad3(__i: *mut pair_u32_u32) -> *mut pair_u32_u32 { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_f5a4(__i: *mut __Cr_pair_fn_void_ptr_0232b) -> *mut __Cr_pair_fn_void_ptr_0232b {
-    __Cr___unwrap_iter_impl_pair_fn_void_ptr_ptr_1_0d603::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_f5a4(__i: *mut __Cr_pair_fn_void_ptr_0232b) -> *mut __Cr_pair_fn_void_ptr_0232b { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_ecb8(__i: *mut pair_usize_const_i8_ptr) -> *mut pair_usize_const_i8_ptr {
-    __unwrap_iter_impl_pair_usize_const_i8_ptr_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_ecb8(__i: *mut pair_usize_const_i8_ptr) -> *mut pair_usize_const_i8_ptr { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_eec3(__i: *mut *mut pair_usize_usize) -> *mut *mut pair_usize_usize {
-    __unwrap_iter_impl_pair_usize_usize_ptr_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_eec3(__i: *mut *mut pair_usize_usize) -> *mut *mut pair_usize_usize { __i }
 
 #[inline]
 pub unsafe fn __unwrap_iter_4cc4(
     __i: *mut pair_Handle_String__Handle_Object,
 ) -> *mut pair_Handle_String__Handle_Object {
-    __unwrap_iter_impl_5f35::__unwrap(__i)
+    __i
 }
 
 #[inline]
-pub unsafe fn __unwrap_iter_38fc(__i: *mut pair_InstanceType_MapRef) -> *mut pair_InstanceType_MapRef {
-    __unwrap_iter_impl_pair_InstanceType_MapRef_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_38fc(__i: *mut pair_InstanceType_MapRef) -> *mut pair_InstanceType_MapRef { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_5132(__i: *mut *mut pair_Tagged_String__i32) -> *mut *mut pair_Tagged_String__i32 {
-    __unwrap_iter_impl_0942::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_5132(__i: *mut *mut pair_Tagged_String__i32) -> *mut *mut pair_Tagged_String__i32 { __i }
 
 #[inline]
 pub unsafe fn __unwrap_iter_f9cb(
     __i: *mut *mut pair_Nestability_unique_ptr_Task,
 ) -> *mut *mut pair_Nestability_unique_ptr_Task {
-    __unwrap_iter_impl_1b02::__unwrap(__i)
+    __i
 }
 
 #[inline]
 pub unsafe fn __unwrap_iter_8303(__i: *mut pair_Nestability_unique_ptr_Task) -> *mut pair_Nestability_unique_ptr_Task {
-    __unwrap_iter_impl_5f66::__unwrap(__i)
+    __i
 }
 
 #[inline]
-pub unsafe fn __unwrap_iter_76ec(__i: *mut __Cr_pair_fn_void_ptr_b2c61) -> *mut __Cr_pair_fn_void_ptr_b2c61 {
-    __Cr___unwrap_iter_impl_pair_fn_void_ptr_ptr_1_d87dc::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_76ec(__i: *mut __Cr_pair_fn_void_ptr_b2c61) -> *mut __Cr_pair_fn_void_ptr_b2c61 { __i }
 
 #[inline]
 pub unsafe fn __unwrap_iter_ac75(__i: *mut *mut __Cr_pair_fn_void_ptr_77475) -> *mut *mut __Cr_pair_fn_void_ptr_77475 {
-    __unwrap_iter_impl_pair_fn_void_ptr_ptr_ptr_1::__unwrap(__i)
+    __i
 }
 
 #[inline]
-pub unsafe fn __unwrap_iter_4bb7(__i: *mut __Cr_pair_fn_void_ptr_77475) -> *mut __Cr_pair_fn_void_ptr_77475 {
-    __Cr___unwrap_iter_impl_pair_fn_void_ptr_ptr_1_7e3e0::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_4bb7(__i: *mut __Cr_pair_fn_void_ptr_77475) -> *mut __Cr_pair_fn_void_ptr_77475 { __i }
 
 #[inline]
 pub unsafe fn __unwrap_iter_0cf2(__i: reverse_iterator_542c) -> reverse_iterator_542c {
@@ -9311,201 +6891,149 @@ pub unsafe fn __unwrap_iter_ebf1(__i: reverse_iterator_WasmExport_ptr) -> revers
 }
 
 #[inline]
-pub unsafe fn __unwrap_iter_65f1(__i: *mut shared_ptr_Global_Value) -> *mut shared_ptr_Global_Value {
-    __unwrap_iter_impl_shared_ptr_Global_Value_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_65f1(__i: *mut shared_ptr_Global_Value) -> *mut shared_ptr_Global_Value { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_75ac(__i: *mut shared_ptr_StackFrame) -> *mut shared_ptr_StackFrame {
-    __unwrap_iter_impl_shared_ptr_StackFrame_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_75ac(__i: *mut shared_ptr_StackFrame) -> *mut shared_ptr_StackFrame { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_string_ptr_a0a5(__i: *mut string) -> *mut string {
-    __unwrap_iter_impl_string_ptr_1::__Cr___unwrap_string_ptr_7e4c4(__i)
-}
+pub unsafe fn __unwrap_iter_string_ptr_a0a5(__i: *mut string) -> *mut string { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_string_view_ptr_1136(__i: *mut string_view) -> *mut string_view {
-    __unwrap_iter_impl_string_view_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_string_view_ptr_1136(__i: *mut string_view) -> *mut string_view { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_c9f4(__i: *mut tuple_const_i8_ptr_601b) -> *mut tuple_const_i8_ptr_601b {
-    __unwrap_iter_impl_36e8::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_c9f4(__i: *mut tuple_const_i8_ptr_601b) -> *mut tuple_const_i8_ptr_601b { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_6876(__i: *mut tuple_const_i8_ptr_0dbc) -> *mut tuple_const_i8_ptr_0dbc {
-    __unwrap_iter_impl_a30f::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_6876(__i: *mut tuple_const_i8_ptr_0dbc) -> *mut tuple_const_i8_ptr_0dbc { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_ed7a(__i: *mut tuple_ValueNode_ptr_i32) -> *mut tuple_ValueNode_ptr_i32 {
-    __unwrap_iter_impl_tuple_ValueNode_ptr_i32_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_ed7a(__i: *mut tuple_ValueNode_ptr_i32) -> *mut tuple_ValueNode_ptr_i32 { __i }
 
 #[inline]
 pub unsafe fn __unwrap_iter_d2c3(
     __i: *mut unique_ptr_array_PersistentNode_256,
 ) -> *mut unique_ptr_array_PersistentNode_256 {
-    __unwrap_iter_impl_31d6::__unwrap(__i)
+    __i
 }
 
 #[inline]
-pub unsafe fn __unwrap_iter_6a0c(__i: *mut *mut unique_ptr_IdleTask) -> *mut *mut unique_ptr_IdleTask {
-    __unwrap_iter_impl_unique_ptr_IdleTask_ptr_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_6a0c(__i: *mut *mut unique_ptr_IdleTask) -> *mut *mut unique_ptr_IdleTask { __i }
 
 #[inline]
 pub unsafe fn __unwrap_iter_d1f3(__i: *mut *mut __Cr_unique_ptr_Task_abff1) -> *mut *mut __Cr_unique_ptr_Task_abff1 {
-    __unwrap_iter_impl_unique_ptr_Task_ptr_ptr_1::__unwrap(__i)
+    __i
 }
 
 #[inline]
-pub unsafe fn __unwrap_iter_9796(__i: *mut __Cr_unique_ptr_Task_abff1) -> *mut __Cr_unique_ptr_Task_abff1 {
-    __unwrap_iter_impl_unique_ptr_Task_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_9796(__i: *mut __Cr_unique_ptr_Task_abff1) -> *mut __Cr_unique_ptr_Task_abff1 { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_f9a7(__i: *mut unique_ptr_CpuProfile) -> *mut unique_ptr_CpuProfile {
-    __unwrap_iter_impl_unique_ptr_CpuProfile_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_f9a7(__i: *mut unique_ptr_CpuProfile) -> *mut unique_ptr_CpuProfile { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_cf6c(__i: *mut unique_ptr_HeapSnapshot) -> *mut unique_ptr_HeapSnapshot {
-    __unwrap_iter_impl_unique_ptr_HeapSnapshot_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_cf6c(__i: *mut unique_ptr_HeapSnapshot) -> *mut unique_ptr_HeapSnapshot { __i }
 
 #[inline]
 pub unsafe fn __unwrap_iter_f2b9(
     __i: *mut *mut unique_ptr_TurbofanCompilationJob,
 ) -> *mut *mut unique_ptr_TurbofanCompilationJob {
-    __unwrap_iter_impl_ce33::__unwrap(__i)
+    __i
 }
 
 #[inline]
 pub unsafe fn __unwrap_iter_d0e3(__i: *mut *mut unique_ptr_DelayedEventBase) -> *mut *mut unique_ptr_DelayedEventBase {
-    __unwrap_iter_impl_40df::__unwrap(__i)
+    __i
 }
 
 #[inline]
 pub unsafe fn __unwrap_iter_bb07(
     __i: *mut unique_ptr_CompilationEventCallback,
 ) -> *mut unique_ptr_CompilationEventCallback {
-    __unwrap_iter_impl_12fd::__unwrap(__i)
+    __i
 }
 
 #[inline]
 pub unsafe fn __unwrap_iter_b8ed(__i: *mut *mut unique_ptr_V8ConsoleMessage) -> *mut *mut unique_ptr_V8ConsoleMessage {
-    __unwrap_iter_impl_9e01::__unwrap(__i)
+    __i
 }
 
 #[inline]
-pub unsafe fn __unwrap_iter_4c14(__i: *mut unique_ptr_Inspectable) -> *mut unique_ptr_Inspectable {
-    __unwrap_iter_impl_unique_ptr_Inspectable_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_4c14(__i: *mut unique_ptr_Inspectable) -> *mut unique_ptr_Inspectable { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_d4d9(__i: *mut variant_HistogramUpdate_4b84) -> *mut variant_HistogramUpdate_4b84 {
-    __unwrap_iter_impl_4eb4::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_d4d9(__i: *mut variant_HistogramUpdate_4b84) -> *mut variant_HistogramUpdate_4b84 { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_vector_u8_ptr_be19(__i: *mut vector_u8) -> *mut vector_u8 {
-    __unwrap_iter_impl_vector_u8_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_vector_u8_ptr_be19(__i: *mut vector_u8) -> *mut vector_u8 { __i }
 
 #[inline]
 pub unsafe fn __unwrap_iter_7ba2(__i: *mut *mut vector_DeserializationUnit) -> *mut *mut vector_DeserializationUnit {
-    __unwrap_iter_impl_455a::__unwrap(__i)
+    __i
 }
 
 #[inline]
-pub unsafe fn __unwrap_iter_2e9d(__i: *mut vector_ValueType) -> *mut vector_ValueType {
-    __unwrap_iter_impl_vector_ValueType_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_2e9d(__i: *mut vector_ValueType) -> *mut vector_ValueType { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_u8_ptr_6b9a(__i: *mut u8) -> *mut u8 { __unwrap_iter_impl_u8_ptr_1::__unwrap(__i) }
+pub unsafe fn __unwrap_iter_u8_ptr_6b9a(__i: *mut u8) -> *mut u8 { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_u32_ptr_9efb(__i: *mut u32) -> *mut u32 { __unwrap_iter_impl_u32_ptr_1::__unwrap(__i) }
+pub unsafe fn __unwrap_iter_u32_ptr_9efb(__i: *mut u32) -> *mut u32 { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_usize_ptr_ptr_112e(__i: *mut *mut usize) -> *mut *mut usize {
-    __unwrap_iter_impl_usize_ptr_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_usize_ptr_ptr_112e(__i: *mut *mut usize) -> *mut *mut usize { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_u16_ptr_e878(__i: *mut u16) -> *mut u16 {
-    __Cr___unwrap_iter_impl_u16_ptr_1_b7db4::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_u16_ptr_e878(__i: *mut u16) -> *mut u16 { __i }
 
 #[inline]
 pub unsafe fn __unwrap_iter_Allocation_ptr_ffc3(
     __i: *mut AllocationProfile_Allocation,
 ) -> *mut AllocationProfile_Allocation {
-    __unwrap_iter_impl_Allocation_ptr_1::__unwrap(__i)
+    __i
 }
 
 #[inline]
 pub unsafe fn __unwrap_iter_Node_ptr_ptr_eb0f(
     __i: *mut *mut AllocationProfile_Node,
 ) -> *mut *mut AllocationProfile_Node {
-    __Cr___unwrap_iter_impl_Node_ptr_ptr_1_16c4e::__unwrap(__i)
+    __i
 }
 
 #[inline]
-pub unsafe fn __unwrap_iter_Sample_ptr_ab8e(__i: *mut AllocationProfile_Sample) -> *mut AllocationProfile_Sample {
-    __unwrap_iter_impl_Sample_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_Sample_ptr_ab8e(__i: *mut AllocationProfile_Sample) -> *mut AllocationProfile_Sample { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_0376(__i: *mut CpuProfileDeoptFrame) -> *mut CpuProfileDeoptFrame {
-    __unwrap_iter_impl_CpuProfileDeoptFrame_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_0376(__i: *mut CpuProfileDeoptFrame) -> *mut CpuProfileDeoptFrame { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_86de(__i: *mut Isolate_UseCounterFeature) -> *mut Isolate_UseCounterFeature {
-    __unwrap_iter_impl_UseCounterFeature_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_86de(__i: *mut Isolate_UseCounterFeature) -> *mut Isolate_UseCounterFeature { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_MemoryRange_ptr_d051(__i: *mut MemoryRange) -> *mut MemoryRange {
-    __unwrap_iter_impl_MemoryRange_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_MemoryRange_ptr_d051(__i: *mut MemoryRange) -> *mut MemoryRange { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_eeaa(__i: *mut AddressRegion) -> *mut AddressRegion {
-    __unwrap_iter_impl_AddressRegion_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_eeaa(__i: *mut AddressRegion) -> *mut AddressRegion { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_c1c3(__i: *mut DiscriminatedUnion_f0d8) -> *mut DiscriminatedUnion_f0d8 {
-    __unwrap_iter_impl_9d50::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_c1c3(__i: *mut DiscriminatedUnion_f0d8) -> *mut DiscriminatedUnion_f0d8 { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_b3ed(__i: *mut Vector_const_u8) -> *mut Vector_const_u8 {
-    __unwrap_iter_impl_Vector_const_u8_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_b3ed(__i: *mut Vector_const_u8) -> *mut Vector_const_u8 { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_PatternItem_ptr_f20f(__i: *mut PatternItem) -> *mut PatternItem {
-    __unwrap_iter_impl_PatternItem_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_PatternItem_ptr_f20f(__i: *mut PatternItem) -> *mut PatternItem { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_PatternMap_ptr_6959(__i: *mut PatternMap) -> *mut PatternMap {
-    __unwrap_iter_impl_PatternMap_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_PatternMap_ptr_6959(__i: *mut PatternMap) -> *mut PatternMap { __i }
 
 #[inline]
 pub unsafe fn __unwrap_iter_0c4d(
     __i: *mut AllocationCounter_AllocationObserverCounter,
 ) -> *mut AllocationCounter_AllocationObserverCounter {
-    __unwrap_iter_impl_AllocationObserverCounter_ptr_1::__unwrap(__i)
+    __i
 }
 
 #[inline]
@@ -9514,212 +7042,154 @@ pub unsafe fn __unwrap_iter_AtomicSlot_3f9d(__i: AtomicSlot) -> AtomicSlot {
 }
 
 #[inline]
-pub unsafe fn __unwrap_iter_Cluster_ptr_ptr_0ac9(__i: *mut *mut Cluster) -> *mut *mut Cluster {
-    __unwrap_iter_impl_Cluster_ptr_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_Cluster_ptr_ptr_0ac9(__i: *mut *mut Cluster) -> *mut *mut Cluster { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_06b2(__i: *mut CodeEntryAndPosition) -> *mut CodeEntryAndPosition {
-    __unwrap_iter_impl_CodeEntryAndPosition_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_06b2(__i: *mut CodeEntryAndPosition) -> *mut CodeEntryAndPosition { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_8229(__i: *mut ContinuationRecord) -> *mut ContinuationRecord {
-    __unwrap_iter_impl_ContinuationRecord_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_8229(__i: *mut ContinuationRecord) -> *mut ContinuationRecord { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_0f5d(__i: *mut CoverageBlock) -> *mut CoverageBlock {
-    __unwrap_iter_impl_CoverageBlock_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_0f5d(__i: *mut CoverageBlock) -> *mut CoverageBlock { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_c79b(__i: *mut *mut CpuProfile_SampleInfo) -> *mut *mut CpuProfile_SampleInfo {
-    __unwrap_iter_impl_SampleInfo_ptr_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_c79b(__i: *mut *mut CpuProfile_SampleInfo) -> *mut *mut CpuProfile_SampleInfo { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_f3ea(__i: *mut *mut DeoptimizationLiteral) -> *mut *mut DeoptimizationLiteral {
-    __unwrap_iter_impl_DeoptimizationLiteral_ptr_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_f3ea(__i: *mut *mut DeoptimizationLiteral) -> *mut *mut DeoptimizationLiteral { __i }
 
 #[inline]
 pub unsafe fn __unwrap_iter_68b3(
     __i: *mut DirectHandleUnchecked_JSMessageObject,
 ) -> *mut DirectHandleUnchecked_JSMessageObject {
-    __unwrap_iter_impl_e4c3::__unwrap(__i)
+    __i
 }
 
 #[inline]
 pub unsafe fn __unwrap_iter_b7e1(
     __i: *mut DirectHandleUnchecked_SourceTextModule,
 ) -> *mut DirectHandleUnchecked_SourceTextModule {
-    __unwrap_iter_impl_5469::__unwrap(__i)
+    __i
 }
 
 #[inline]
-pub unsafe fn __unwrap_iter_Flag_ptr_a122(__i: *mut Flag) -> *mut Flag { __unwrap_iter_impl_Flag_ptr_1::__unwrap(__i) }
+pub unsafe fn __unwrap_iter_Flag_ptr_a122(__i: *mut Flag) -> *mut Flag { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_FrameSummary_ptr_658b(__i: *mut FrameSummary) -> *mut FrameSummary {
-    __unwrap_iter_impl_FrameSummary_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_FrameSummary_ptr_658b(__i: *mut FrameSummary) -> *mut FrameSummary { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_6d58(__i: *mut *mut GCRootsProvider) -> *mut *mut GCRootsProvider {
-    __unwrap_iter_impl_GCRootsProvider_ptr_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_6d58(__i: *mut *mut GCRootsProvider) -> *mut *mut GCRootsProvider { __i }
 
 #[inline]
 pub unsafe fn __unwrap_iter_4fe8(
     __i: *mut *mut Handle_InState_SourceTextModule_5_6,
 ) -> *mut *mut Handle_InState_SourceTextModule_5_6 {
-    __unwrap_iter_impl_0945::__unwrap(__i)
+    __i
 }
 
 #[inline]
-pub unsafe fn __unwrap_iter_cd98(__i: *mut Handle_String_) -> *mut Handle_String_ {
-    __unwrap_iter_impl_Handle_String__ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_cd98(__i: *mut Handle_String_) -> *mut Handle_String_ { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_843f(__i: *mut *mut Handle_TrustedObject) -> *mut *mut Handle_TrustedObject {
-    __unwrap_iter_impl_Handle_TrustedObject_ptr_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_843f(__i: *mut *mut Handle_TrustedObject) -> *mut *mut Handle_TrustedObject { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_4575(__i: *mut *mut HeapEntry) -> *mut *mut HeapEntry {
-    __unwrap_iter_impl_HeapEntry_ptr_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_4575(__i: *mut *mut HeapEntry) -> *mut *mut HeapEntry { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_b1ca(__i: *mut *mut HeapGraphEdge) -> *mut *mut HeapGraphEdge {
-    __unwrap_iter_impl_HeapGraphEdge_ptr_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_b1ca(__i: *mut *mut HeapGraphEdge) -> *mut *mut HeapGraphEdge { __i }
 
 #[inline]
 pub unsafe fn __unwrap_iter_4cb0(__i: *mut *mut HeapObjectAllocationTracker) -> *mut *mut HeapObjectAllocationTracker {
-    __unwrap_iter_impl_670a::__unwrap(__i)
+    __i
 }
 
 #[inline]
 pub unsafe fn __unwrap_iter_EntryInfo_ptr_4ca0(__i: *mut HeapObjectsMap_EntryInfo) -> *mut HeapObjectsMap_EntryInfo {
-    __unwrap_iter_impl_EntryInfo_ptr_1::__unwrap(__i)
+    __i
 }
 
 #[inline]
-pub unsafe fn __unwrap_iter_e98c(__i: *mut *mut LargePage) -> *mut *mut LargePage {
-    __unwrap_iter_impl_LargePage_ptr_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_e98c(__i: *mut *mut LargePage) -> *mut *mut LargePage { __i }
 
 #[inline]
 pub unsafe fn __unwrap_iter_Job_ptr_ptr_a65d(
     __i: *mut *mut LazyCompileDispatcher_Job,
 ) -> *mut *mut LazyCompileDispatcher_Job {
-    __unwrap_iter_impl_Job_ptr_ptr_1::__unwrap(__i)
+    __i
 }
 
 #[inline]
-pub unsafe fn __unwrap_iter_e98a(__i: *mut LocalUnchecked_Message) -> *mut LocalUnchecked_Message {
-    __unwrap_iter_impl_LocalUnchecked_Message_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_e98a(__i: *mut LocalUnchecked_Message) -> *mut LocalUnchecked_Message { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_90d9(__i: *mut LocalUnchecked_Module) -> *mut LocalUnchecked_Module {
-    __unwrap_iter_impl_LocalUnchecked_Module_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_90d9(__i: *mut LocalUnchecked_Module) -> *mut LocalUnchecked_Module { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_4699(__i: *mut *mut LogEventListener) -> *mut *mut LogEventListener {
-    __unwrap_iter_impl_LogEventListener_ptr_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_4699(__i: *mut *mut LogEventListener) -> *mut *mut LogEventListener { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_6166(__i: *mut MachineRepresentation) -> *mut MachineRepresentation {
-    __unwrap_iter_impl_MachineRepresentation_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_6166(__i: *mut MachineRepresentation) -> *mut MachineRepresentation { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_MachineType_ptr_5dda(__i: *mut MachineType) -> *mut MachineType {
-    __unwrap_iter_impl_MachineType_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_MachineType_ptr_5dda(__i: *mut MachineType) -> *mut MachineType { __i }
 
 #[inline]
 pub unsafe fn __unwrap_iter_457d(__i: *mut MemoryPool_PooledVirtualMemory) -> *mut MemoryPool_PooledVirtualMemory {
-    __unwrap_iter_impl_PooledVirtualMemory_ptr_1::__unwrap(__i)
+    __i
 }
 
 #[inline]
-pub unsafe fn __unwrap_iter_39e3(__i: *mut *mut MutablePage) -> *mut *mut MutablePage {
-    __unwrap_iter_impl_MutablePage_ptr_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_39e3(__i: *mut *mut MutablePage) -> *mut *mut MutablePage { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_2a84(__i: *const *mut MutablePage) -> *const *mut MutablePage {
-    __unwrap_iter_impl_const_MutablePage_ptr_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_2a84(__i: *const *mut MutablePage) -> *const *mut MutablePage { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_ca67(__i: *mut *mut NormalPage) -> *mut *mut NormalPage {
-    __unwrap_iter_impl_NormalPage_ptr_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_ca67(__i: *mut *mut NormalPage) -> *mut *mut NormalPage { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_9eed(__i: *mut PinnedObjectEntry) -> *mut PinnedObjectEntry {
-    __unwrap_iter_impl_PinnedObjectEntry_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_9eed(__i: *mut PinnedObjectEntry) -> *mut PinnedObjectEntry { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_PooledPage_ptr_956f(__i: *mut PooledPage) -> *mut PooledPage {
-    __unwrap_iter_impl_PooledPage_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_PooledPage_ptr_956f(__i: *mut PooledPage) -> *mut PooledPage { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_d5ab(__i: *mut *mut ReadOnlyPage) -> *mut *mut ReadOnlyPage {
-    __unwrap_iter_impl_ReadOnlyPage_ptr_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_d5ab(__i: *mut *mut ReadOnlyPage) -> *mut *mut ReadOnlyPage { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_148f(__i: *const *mut ReadOnlyPage) -> *const *mut ReadOnlyPage {
-    __unwrap_iter_impl_const_ReadOnlyPage_ptr_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_148f(__i: *const *mut ReadOnlyPage) -> *const *mut ReadOnlyPage { __i }
 
 #[inline]
 pub unsafe fn __unwrap_iter_0234(
     __i: *mut *mut SafepointTableBuilder_CompressedEntry,
 ) -> *mut *mut SafepointTableBuilder_CompressedEntry {
-    __unwrap_iter_impl_CompressedEntry_ptr_ptr_1::__unwrap(__i)
+    __i
 }
 
 #[inline]
 pub unsafe fn __unwrap_iter_6e8f(__i: *mut SerializeEmbedderFieldsCallback) -> *mut SerializeEmbedderFieldsCallback {
-    __unwrap_iter_impl_8f31::__unwrap(__i)
+    __i
 }
 
 #[inline]
-pub unsafe fn __unwrap_iter_b65f(__i: *mut Tagged_Context) -> *mut Tagged_Context {
-    __unwrap_iter_impl_Tagged_Context_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_b65f(__i: *mut Tagged_Context) -> *mut Tagged_Context { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_7141(__i: *mut Tagged_HeapObject) -> *mut Tagged_HeapObject {
-    __unwrap_iter_impl_Tagged_HeapObject_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_7141(__i: *mut Tagged_HeapObject) -> *mut Tagged_HeapObject { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_8306(__i: *mut Tagged_NativeContext) -> *mut Tagged_NativeContext {
-    __unwrap_iter_impl_Tagged_NativeContext_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_8306(__i: *mut Tagged_NativeContext) -> *mut Tagged_NativeContext { __i }
 
 #[inline]
 pub unsafe fn __unwrap_iter_f2e4(__i: *mut *mut *mut TurbofanCompilationJob) -> *mut *mut *mut TurbofanCompilationJob {
-    __unwrap_iter_impl_11c6::__unwrap(__i)
+    __i
 }
 
 #[inline]
-pub unsafe fn __unwrap_iter_125a(__i: *mut *mut TurbofanCompilationJob) -> *mut *mut TurbofanCompilationJob {
-    __unwrap_iter_impl_TurbofanCompilationJob_ptr_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_125a(__i: *mut *mut TurbofanCompilationJob) -> *mut *mut TurbofanCompilationJob { __i }
 
 #[inline]
 pub unsafe fn __unwrap_iter_0315(__i: UnalignedSlot_f64) -> UnalignedSlot_f64 {
@@ -9772,9 +7242,7 @@ pub unsafe fn __unwrap_iter_6e1f(__i: UnalignedSlot_u16) -> UnalignedSlot_u16 {
 }
 
 #[inline]
-pub unsafe fn __unwrap_iter_Zone_ptr_ptr_3fcb(__i: *mut *mut Zone) -> *mut *mut Zone {
-    __unwrap_iter_impl_Zone_ptr_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_Zone_ptr_ptr_3fcb(__i: *mut *mut Zone) -> *mut *mut Zone { __i }
 
 #[inline]
 pub unsafe fn __unwrap_iter_const_iterator_00dc(
@@ -9787,537 +7255,443 @@ pub unsafe fn __unwrap_iter_const_iterator_00dc(
 pub unsafe fn __unwrap_iter_c747(
     __i: *mut *mut *mut crate::src::compiler::schedule::BasicBlock,
 ) -> *mut *mut *mut crate::src::compiler::schedule::BasicBlock {
-    __unwrap_iter_impl_BasicBlock_ptr_ptr_ptr_1::__unwrap(__i)
+    __i
 }
 
 #[inline]
 pub unsafe fn __unwrap_iter_f193(
     __i: *mut *mut BytecodeAnalysis_BytecodeAnalysisImpl_LoopStackEntry,
 ) -> *mut *mut BytecodeAnalysis_BytecodeAnalysisImpl_LoopStackEntry {
-    __unwrap_iter_impl_LoopStackEntry_ptr_ptr_1::__unwrap(__i)
+    __i
 }
 
 #[inline]
 pub unsafe fn __unwrap_iter_f776(
     __i: *mut *mut BytecodeGraphBuilder_ExceptionHandler,
 ) -> *mut *mut BytecodeGraphBuilder_ExceptionHandler {
-    __unwrap_iter_impl_ExceptionHandler_ptr_ptr_1::__unwrap(__i)
+    __i
 }
 
 #[inline]
 pub unsafe fn __unwrap_iter_6aa8(
     __i: *mut *mut BytecodeGraphBuilder_OsrIteratorState_IteratorsStates,
 ) -> *mut *mut BytecodeGraphBuilder_OsrIteratorState_IteratorsStates {
-    __unwrap_iter_impl_IteratorsStates_ptr_ptr_1::__unwrap(__i)
+    __i
 }
 
 #[inline]
-pub unsafe fn __unwrap_iter_CaseInfo_ptr_b7ad(__i: *mut CaseInfo) -> *mut CaseInfo {
-    __unwrap_iter_impl_CaseInfo_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_CaseInfo_ptr_b7ad(__i: *mut CaseInfo) -> *mut CaseInfo { __i }
 
 #[inline]
 pub unsafe fn __unwrap_iter_5720(
     __i: *mut *mut ControlEquivalence_DFSStackEntry,
 ) -> *mut *mut ControlEquivalence_DFSStackEntry {
-    __unwrap_iter_impl_DFSStackEntry_ptr_ptr_1::__unwrap(__i)
+    __i
 }
 
 #[inline]
-pub unsafe fn __unwrap_iter_a4e7(__i: *mut *mut *mut DeoptimizationExit) -> *mut *mut *mut DeoptimizationExit {
-    __unwrap_iter_impl_DeoptimizationExit_ptr_ptr_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_a4e7(__i: *mut *mut *mut DeoptimizationExit) -> *mut *mut *mut DeoptimizationExit { __i }
 
 #[inline]
 pub unsafe fn __unwrap_iter_b33a(
     __i: *mut *mut EffectGraphReducer_NodeState,
 ) -> *mut *mut EffectGraphReducer_NodeState {
-    __Cr___unwrap_iter_impl_NodeState_ptr_ptr_1_5919d::__unwrap(__i)
+    __i
 }
 
 #[inline]
-pub unsafe fn __unwrap_iter_959c(__i: *mut *mut GraphDecorator) -> *mut *mut GraphDecorator {
-    __unwrap_iter_impl_GraphDecorator_ptr_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_959c(__i: *mut *mut GraphDecorator) -> *mut *mut GraphDecorator { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_cf9e(__i: *mut *mut GraphReducer_NodeState) -> *mut *mut GraphReducer_NodeState {
-    __Cr___unwrap_iter_impl_NodeState_ptr_ptr_1_a7496::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_cf9e(__i: *mut *mut GraphReducer_NodeState) -> *mut *mut GraphReducer_NodeState { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_e3b7(__i: *mut *mut Instruction) -> *mut *mut Instruction {
-    __unwrap_iter_impl_Instruction_ptr_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_e3b7(__i: *mut *mut Instruction) -> *mut *mut Instruction { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_cdf1(__i: *mut InstructionOperand) -> *mut InstructionOperand {
-    __unwrap_iter_impl_InstructionOperand_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_cdf1(__i: *mut InstructionOperand) -> *mut InstructionOperand { __i }
 
 #[inline]
 pub unsafe fn __unwrap_iter_a005(
     __i: *mut *mut InstructionScheduler_ScheduleGraphNode,
 ) -> *mut *mut InstructionScheduler_ScheduleGraphNode {
-    __unwrap_iter_impl_ScheduleGraphNode_ptr_ptr_1::__unwrap(__i)
+    __i
 }
 
 #[inline]
-pub unsafe fn __unwrap_iter_7946(__i: *mut *mut LiveRange) -> *mut *mut LiveRange {
-    __unwrap_iter_impl_LiveRange_ptr_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_7946(__i: *mut *mut LiveRange) -> *mut *mut LiveRange { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_LoopInfo_ptr_1094(__i: *mut LoopInfo) -> *mut LoopInfo {
-    __unwrap_iter_impl_LoopInfo_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_LoopInfo_ptr_1094(__i: *mut LoopInfo) -> *mut LoopInfo { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_bfab(__i: *mut *mut MoveOperands) -> *mut *mut MoveOperands {
-    __unwrap_iter_impl_MoveOperands_ptr_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_bfab(__i: *mut *mut MoveOperands) -> *mut *mut MoveOperands { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_Node_ptr_ptr_ptr_77ad(__i: *mut *mut *mut Node) -> *mut *mut *mut Node {
-    __unwrap_iter_impl_Node_ptr_ptr_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_Node_ptr_ptr_ptr_77ad(__i: *mut *mut *mut Node) -> *mut *mut *mut Node { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_Node_ptr_ptr_d11b(__i: *mut *mut Node) -> *mut *mut Node {
-    __Cr___unwrap_iter_impl_Node_ptr_ptr_1_05ee7::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_Node_ptr_ptr_d11b(__i: *mut *mut Node) -> *mut *mut Node { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_27ee(__i: *const *mut Node) -> *const *mut Node {
-    __unwrap_iter_impl_const_Node_ptr_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_27ee(__i: *const *mut Node) -> *const *mut Node { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_efe4(__i: *mut *mut ObjectData) -> *mut *mut ObjectData {
-    __unwrap_iter_impl_ObjectData_ptr_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_efe4(__i: *mut *mut ObjectData) -> *mut *mut ObjectData { __i }
 
 #[inline]
 pub unsafe fn __unwrap_iter_873e(
     __i: *mut *mut RepresentationSelector_NodeState,
 ) -> *mut *mut RepresentationSelector_NodeState {
-    __Cr___unwrap_iter_impl_NodeState_ptr_ptr_1_14cbc::__unwrap(__i)
+    __i
 }
 
 #[inline]
-pub unsafe fn __unwrap_iter_e8c5(__i: *mut *mut RpoNumber) -> *mut *mut RpoNumber {
-    __unwrap_iter_impl_RpoNumber_ptr_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_e8c5(__i: *mut *mut RpoNumber) -> *mut *mut RpoNumber { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_12fd(__i: *mut *mut TopLevelLiveRange) -> *mut *mut TopLevelLiveRange {
-    __unwrap_iter_impl_TopLevelLiveRange_ptr_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_12fd(__i: *mut *mut TopLevelLiveRange) -> *mut *mut TopLevelLiveRange { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_Type_ptr_739d(__i: *mut Type) -> *mut Type { __unwrap_iter_impl_Type_ptr_1::__unwrap(__i) }
+pub unsafe fn __unwrap_iter_Type_ptr_739d(__i: *mut Type) -> *mut Type { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_UseInterval_ptr_d58f(__i: *mut UseInterval) -> *mut UseInterval {
-    __unwrap_iter_impl_UseInterval_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_UseInterval_ptr_d58f(__i: *mut UseInterval) -> *mut UseInterval { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_aae9(__i: *mut *mut UsePosition) -> *mut *mut UsePosition {
-    __unwrap_iter_impl_UsePosition_ptr_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_aae9(__i: *mut *mut UsePosition) -> *mut *mut UsePosition { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_Block_ptr_ptr_dfdc(__i: *mut *mut Block) -> *mut *mut Block {
-    __Cr___unwrap_iter_impl_Block_ptr_ptr_1_b3439::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_Block_ptr_ptr_dfdc(__i: *mut *mut Block) -> *mut *mut Block { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_Instr_ptr_2aa2(__i: *mut FrameStateData_Instr) -> *mut FrameStateData_Instr {
-    __unwrap_iter_impl_Instr_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_Instr_ptr_2aa2(__i: *mut FrameStateData_Instr) -> *mut FrameStateData_Instr { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_OpIndex_ptr_ptr_7e96(__i: *mut *mut OpIndex) -> *mut *mut OpIndex {
-    __unwrap_iter_impl_OpIndex_ptr_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_OpIndex_ptr_ptr_7e96(__i: *mut *mut OpIndex) -> *mut *mut OpIndex { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_OpIndex_ptr_1faf(__i: *mut OpIndex) -> *mut OpIndex {
-    __unwrap_iter_impl_OpIndex_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_OpIndex_ptr_1faf(__i: *mut OpIndex) -> *mut OpIndex { __i }
 
 #[inline]
 pub unsafe fn __unwrap_iter_300e(
     __i: *mut *mut SnapshotTable_bool_SnapshotData,
 ) -> *mut *mut SnapshotTable_bool_SnapshotData {
-    __Cr___unwrap_iter_impl_SnapshotData_ptr_ptr_1_50ad9::__unwrap(__i)
+    __i
 }
 
 #[inline]
 pub unsafe fn __unwrap_iter_4ec7(
     __i: *mut *mut SnapshotTable_const_ValueNode_ptr_SnapshotData,
 ) -> *mut *mut SnapshotTable_const_ValueNode_ptr_SnapshotData {
-    __Cr___unwrap_iter_impl_SnapshotData_ptr_ptr_1_ec3e0::__unwrap(__i)
+    __i
 }
 
 #[inline]
 pub unsafe fn __unwrap_iter_7a72(
     __i: *mut *mut SnapshotTable_MapMaskAndOr_SnapshotData,
 ) -> *mut *mut SnapshotTable_MapMaskAndOr_SnapshotData {
-    __Cr___unwrap_iter_impl_SnapshotData_ptr_ptr_1_dbea7::__unwrap(__i)
+    __i
 }
 
 #[inline]
 pub unsafe fn __unwrap_iter_34ba(
     __i: *mut *mut turboshaft_SnapshotTable_OpIndex_KeyData_SnapshotData_81496,
 ) -> *mut *mut turboshaft_SnapshotTable_OpIndex_KeyData_SnapshotData_81496 {
-    __Cr___unwrap_iter_impl_SnapshotData_ptr_ptr_1_1eaed::__unwrap(__i)
+    __i
 }
 
 #[inline]
 pub unsafe fn __unwrap_iter_83f9(
     __i: *mut *mut SnapshotTable_OpIndex_VariableData_SnapshotData,
 ) -> *mut *mut SnapshotTable_OpIndex_VariableData_SnapshotData {
-    __Cr___unwrap_iter_impl_SnapshotData_ptr_ptr_1_1d481::__unwrap(__i)
+    __i
 }
 
 #[inline]
 pub unsafe fn __unwrap_iter_850b(
     __i: *mut *mut turboshaft_SnapshotTable_OpIndex_KeyData_SnapshotData_295db,
 ) -> *mut *mut turboshaft_SnapshotTable_OpIndex_KeyData_SnapshotData_295db {
-    __Cr___unwrap_iter_impl_SnapshotData_ptr_ptr_1_e761b::__unwrap(__i)
+    __i
 }
 
 #[inline]
 pub unsafe fn __unwrap_iter_c23c(
     __i: *mut *mut SnapshotTable_8e6a_SnapshotData,
 ) -> *mut *mut SnapshotTable_8e6a_SnapshotData {
-    __Cr___unwrap_iter_impl_SnapshotData_ptr_ptr_1_5a67d::__unwrap(__i)
+    __i
 }
 
 #[inline]
 pub unsafe fn __unwrap_iter_0cd1(
     __i: *mut *mut SnapshotTable_Type_SnapshotData,
 ) -> *mut *mut SnapshotTable_Type_SnapshotData {
-    __Cr___unwrap_iter_impl_SnapshotData_ptr_ptr_1_bc1c9::__unwrap(__i)
+    __i
 }
 
 #[inline]
 pub unsafe fn __unwrap_iter_2631(
     __i: *mut *mut SnapshotTable_ValueNode_ptr_SnapshotData,
 ) -> *mut *mut SnapshotTable_ValueNode_ptr_SnapshotData {
-    __Cr___unwrap_iter_impl_SnapshotData_ptr_ptr_1_7db84::__unwrap(__i)
+    __i
 }
 
 #[inline]
 pub unsafe fn __unwrap_iter_bcef(
     __i: *mut *mut FieldValuesTable_SnapshotData,
 ) -> *mut *mut FieldValuesTable_SnapshotData {
-    __Cr___unwrap_iter_impl_SnapshotData_ptr_ptr_1_78915::__unwrap(__i)
+    __i
 }
 
 #[inline]
 pub unsafe fn __unwrap_iter_76c6(
     __i: *mut *mut SnapshotTable_ValueType_SnapshotData,
 ) -> *mut *mut SnapshotTable_ValueType_SnapshotData {
-    __Cr___unwrap_iter_impl_SnapshotData_ptr_ptr_1_db897::__unwrap(__i)
+    __i
 }
 
 #[inline]
 pub unsafe fn __unwrap_iter_45d7(
     __i: *mut *mut SnapshotTableEntry_bool_NoKeyData,
 ) -> *mut *mut SnapshotTableEntry_bool_NoKeyData {
-    __unwrap_iter_impl_efda::__unwrap(__i)
+    __i
 }
 
 #[inline]
 pub unsafe fn __unwrap_iter_9dac(
     __i: *mut *mut SnapshotTableEntry_const_ValueNode_ptr_NoKeyData,
 ) -> *mut *mut SnapshotTableEntry_const_ValueNode_ptr_NoKeyData {
-    __unwrap_iter_impl_9e74::__unwrap(__i)
+    __i
 }
 
 #[inline]
 pub unsafe fn __unwrap_iter_e1bf(
     __i: *mut *mut SnapshotTableEntry_MapMaskAndOr_NoKeyData,
 ) -> *mut *mut SnapshotTableEntry_MapMaskAndOr_NoKeyData {
-    __unwrap_iter_impl_b50c::__unwrap(__i)
+    __i
 }
 
 #[inline]
 pub unsafe fn __unwrap_iter_a4a4(
     __i: *mut *mut turboshaft_SnapshotTableEntry_OpIndex_KeyData_7f5c1,
 ) -> *mut *mut turboshaft_SnapshotTableEntry_OpIndex_KeyData_7f5c1 {
-    __unwrap_iter_impl_00ee::__unwrap(__i)
+    __i
 }
 
 #[inline]
 pub unsafe fn __unwrap_iter_bc6a(
     __i: *mut *mut SnapshotTableEntry_OpIndex_VariableData,
 ) -> *mut *mut SnapshotTableEntry_OpIndex_VariableData {
-    __unwrap_iter_impl_b4b9::__unwrap(__i)
+    __i
 }
 
 #[inline]
 pub unsafe fn __unwrap_iter_c075(
     __i: *mut *mut turboshaft_SnapshotTableEntry_OpIndex_KeyData_6728b,
 ) -> *mut *mut turboshaft_SnapshotTableEntry_OpIndex_KeyData_6728b {
-    __unwrap_iter_impl_66ab::__unwrap(__i)
+    __i
 }
 
 #[inline]
-pub unsafe fn __unwrap_iter_d129(__i: *mut *mut SnapshotTableEntry_9c35) -> *mut *mut SnapshotTableEntry_9c35 {
-    __unwrap_iter_impl_7526::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_d129(__i: *mut *mut SnapshotTableEntry_9c35) -> *mut *mut SnapshotTableEntry_9c35 { __i }
 
 #[inline]
 pub unsafe fn __unwrap_iter_613b(
     __i: *mut *mut SnapshotTableEntry_Type_NoKeyData,
 ) -> *mut *mut SnapshotTableEntry_Type_NoKeyData {
-    __unwrap_iter_impl_6961::__unwrap(__i)
+    __i
 }
 
 #[inline]
 pub unsafe fn __unwrap_iter_2525(
     __i: *mut *mut SnapshotTableEntry_ValueNode_ptr_NoKeyData,
 ) -> *mut *mut SnapshotTableEntry_ValueNode_ptr_NoKeyData {
-    __unwrap_iter_impl_235f::__unwrap(__i)
+    __i
 }
 
 #[inline]
 pub unsafe fn __unwrap_iter_3abf(
     __i: *mut *mut SnapshotTableEntry_ValueNode_ptr_ObjectField,
 ) -> *mut *mut SnapshotTableEntry_ValueNode_ptr_ObjectField {
-    __unwrap_iter_impl_1a3d::__unwrap(__i)
+    __i
 }
 
 #[inline]
 pub unsafe fn __unwrap_iter_e815(
     __i: *mut *mut SnapshotTableEntry_ValueType_NoKeyData,
 ) -> *mut *mut SnapshotTableEntry_ValueType_NoKeyData {
-    __unwrap_iter_impl_b5c5::__unwrap(__i)
+    __i
 }
 
 #[inline]
-pub unsafe fn __unwrap_iter_Case_ptr_7676(__i: *mut SwitchOp_Case) -> *mut SwitchOp_Case {
-    __unwrap_iter_impl_Case_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_Case_ptr_7676(__i: *mut SwitchOp_Case) -> *mut SwitchOp_Case { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_V_Object_ptr_0459(__i: *mut V_Object) -> *mut V_Object {
-    __unwrap_iter_impl_V_Object_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_V_Object_ptr_0459(__i: *mut V_Object) -> *mut V_Object { __i }
 
 #[inline]
 pub unsafe fn __unwrap_iter_1bc1(
     __i: *mut WasmShuffleAnalyzer_ShuffleWindow,
 ) -> *mut WasmShuffleAnalyzer_ShuffleWindow {
-    __unwrap_iter_impl_ShuffleWindow_ptr_1::__unwrap(__i)
+    __i
 }
 
 #[inline]
 pub unsafe fn __unwrap_iter_d490(
     __i: *mut *mut *mut BytecodeRegisterOptimizer_RegisterInfo,
 ) -> *mut *mut *mut BytecodeRegisterOptimizer_RegisterInfo {
-    __unwrap_iter_impl_RegisterInfo_ptr_ptr_ptr_1::__unwrap(__i)
+    __i
 }
 
 #[inline]
-pub unsafe fn __unwrap_iter_4acb(__i: *mut *mut BasicBlock) -> *mut *mut BasicBlock {
-    __unwrap_iter_impl_BasicBlock_ptr_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_4acb(__i: *mut *mut BasicBlock) -> *mut *mut BasicBlock { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_7c5c(__i: *const *mut BasicBlock) -> *const *mut BasicBlock {
-    __Cr___unwrap_iter_impl_const_BasicBlock_ptr_ptr_1_8f1c4::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_7c5c(__i: *const *mut BasicBlock) -> *const *mut BasicBlock { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_9c44(__i: *mut *mut ControlNode) -> *mut *mut ControlNode {
-    __unwrap_iter_impl_ControlNode_ptr_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_9c44(__i: *mut *mut ControlNode) -> *mut *mut ControlNode { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_efc1(__i: *mut *mut *mut LoopEffects) -> *mut *mut *mut LoopEffects {
-    __unwrap_iter_impl_LoopEffects_ptr_ptr_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_efc1(__i: *mut *mut *mut LoopEffects) -> *mut *mut *mut LoopEffects { __i }
 
 #[inline]
 pub unsafe fn __unwrap_iter_e2f9(
     __i: *mut *mut MaglevGraphBuilder_HandlerTableEntry,
 ) -> *mut *mut MaglevGraphBuilder_HandlerTableEntry {
-    __unwrap_iter_impl_HandlerTableEntry_ptr_ptr_1::__unwrap(__i)
+    __i
 }
 
 #[inline]
 pub unsafe fn __unwrap_iter_Node_ptr_ptr_785f(
     __i: *mut *mut crate::src::maglev::maglev_ir::Node,
 ) -> *mut *mut crate::src::maglev::maglev_ir::Node {
-    __Cr___unwrap_iter_impl_Node_ptr_ptr_1_9db0b::__unwrap(__i)
+    __i
 }
 
 #[inline]
 pub unsafe fn __unwrap_iter_1ede(
     __i: *mut StraightForwardRegisterAllocator_SpillSlotInfo,
 ) -> *mut StraightForwardRegisterAllocator_SpillSlotInfo {
-    __unwrap_iter_impl_SpillSlotInfo_ptr_1::__unwrap(__i)
+    __i
 }
 
 #[inline]
 pub unsafe fn __unwrap_iter_Variable_ptr_ptr_10aa(
     __i: *mut *mut SubgraphBase_3fd1_Variable,
 ) -> *mut *mut SubgraphBase_3fd1_Variable {
-    __unwrap_iter_impl_Variable_ptr_ptr_1::__unwrap(__i)
+    __i
 }
 
 #[inline]
 pub unsafe fn __unwrap_iter_91ff(
     __i: *const *mut SubgraphBase_3fd1_Variable,
 ) -> *const *mut SubgraphBase_3fd1_Variable {
-    __unwrap_iter_impl_const_Variable_ptr_ptr_1::__unwrap(__i)
+    __i
 }
 
 #[inline]
-pub unsafe fn __unwrap_iter_84bc(__i: *mut *mut ValueNode) -> *mut *mut ValueNode {
-    __unwrap_iter_impl_ValueNode_ptr_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_84bc(__i: *mut *mut ValueNode) -> *mut *mut ValueNode { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_Capture_ptr_ptr_56b3(__i: *mut *mut Capture) -> *mut *mut Capture {
-    __unwrap_iter_impl_Capture_ptr_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_Capture_ptr_ptr_56b3(__i: *mut *mut Capture) -> *mut *mut Capture { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_Interval_ptr_c99d(__i: *mut Interval) -> *mut Interval {
-    __unwrap_iter_impl_Interval_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_Interval_ptr_c99d(__i: *mut Interval) -> *mut Interval { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_Tree_ptr_ptr_9357(__i: *mut *mut Tree) -> *mut *mut Tree {
-    __unwrap_iter_impl_Tree_ptr_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_Tree_ptr_ptr_9357(__i: *mut *mut Tree) -> *mut *mut Tree { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_9b92(__i: *mut WeakScriptHandle) -> *mut WeakScriptHandle {
-    __unwrap_iter_impl_WeakScriptHandle_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_9b92(__i: *mut WeakScriptHandle) -> *mut WeakScriptHandle { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_CallTarget_ptr_911a(__i: *mut CallTarget) -> *mut CallTarget {
-    __unwrap_iter_impl_CallTarget_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_CallTarget_ptr_911a(__i: *mut CallTarget) -> *mut CallTarget { __i }
 
 #[inline]
 pub unsafe fn __unwrap_iter_7d40(
     __i: *mut DebugInfoImpl_CachedDebuggingCode,
 ) -> *mut DebugInfoImpl_CachedDebuggingCode {
-    __unwrap_iter_impl_CachedDebuggingCode_ptr_1::__unwrap(__i)
+    __i
 }
 
 #[inline]
 pub unsafe fn __unwrap_iter_Value_ptr_a5dc(__i: *mut DebugSideTable_Entry_Value) -> *mut DebugSideTable_Entry_Value {
-    __unwrap_iter_impl_Value_ptr_1::__unwrap(__i)
+    __i
 }
 
 #[inline]
-pub unsafe fn __unwrap_iter_385b(__i: *mut DeserializationUnit) -> *mut DeserializationUnit {
-    __unwrap_iter_impl_DeserializationUnit_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_385b(__i: *mut DeserializationUnit) -> *mut DeserializationUnit { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_Slot_ptr_d40b(__i: *mut LiftoffStackSlots_Slot) -> *mut LiftoffStackSlots_Slot {
-    __unwrap_iter_impl_Slot_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_Slot_ptr_d40b(__i: *mut LiftoffStackSlots_Slot) -> *mut LiftoffStackSlots_Slot { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_0fde(__i: *mut LiftoffVarState) -> *mut LiftoffVarState {
-    __unwrap_iter_impl_LiftoffVarState_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_0fde(__i: *mut LiftoffVarState) -> *mut LiftoffVarState { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_712e(__i: *mut ModuleTypeIndex) -> *mut ModuleTypeIndex {
-    __unwrap_iter_impl_ModuleTypeIndex_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_712e(__i: *mut ModuleTypeIndex) -> *mut ModuleTypeIndex { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_947a(__i: *mut UnpublishedWasmCode) -> *mut UnpublishedWasmCode {
-    __unwrap_iter_impl_UnpublishedWasmCode_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_947a(__i: *mut UnpublishedWasmCode) -> *mut UnpublishedWasmCode { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_ValueKind_ptr_28ac(__i: *mut ValueKind) -> *mut ValueKind {
-    __unwrap_iter_impl_ValueKind_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_ValueKind_ptr_28ac(__i: *mut ValueKind) -> *mut ValueKind { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_ValueType_ptr_e31a(__i: *mut ValueType) -> *mut ValueType {
-    __unwrap_iter_impl_ValueType_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_ValueType_ptr_e31a(__i: *mut ValueType) -> *mut ValueType { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_WasmCode_ptr_ptr_5870(__i: *mut *mut WasmCode) -> *mut *mut WasmCode {
-    __unwrap_iter_impl_WasmCode_ptr_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_WasmCode_ptr_ptr_5870(__i: *mut *mut WasmCode) -> *mut *mut WasmCode { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_8bec(__i: *mut WasmCompilationUnit) -> *mut WasmCompilationUnit {
-    __unwrap_iter_impl_WasmCompilationUnit_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_8bec(__i: *mut WasmCompilationUnit) -> *mut WasmCompilationUnit { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_WasmExport_ptr_a633(__i: *mut WasmExport) -> *mut WasmExport {
-    __unwrap_iter_impl_WasmExport_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_WasmExport_ptr_a633(__i: *mut WasmExport) -> *mut WasmExport { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_Sampler_ptr_ptr_ff1a(__i: *mut *mut Sampler) -> *mut *mut Sampler {
-    __unwrap_iter_impl_Sampler_ptr_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_Sampler_ptr_ptr_ff1a(__i: *mut *mut Sampler) -> *mut *mut Sampler { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_State_ptr_ptr_7886(__i: *mut *mut State) -> *mut *mut State {
-    __Cr___unwrap_iter_impl_State_ptr_ptr_1_d35b1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_State_ptr_ptr_7886(__i: *mut *mut State) -> *mut *mut State { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_String16_ptr_dce5(__i: *mut String16) -> *mut String16 {
-    __unwrap_iter_impl_String16_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_String16_ptr_dce5(__i: *mut String16) -> *mut String16 { __i }
 
 #[inline]
 pub unsafe fn __unwrap_iter_749a(
     __i: *mut *mut V8DebuggerAgentImpl_CachedScript,
 ) -> *mut *mut V8DebuggerAgentImpl_CachedScript {
-    __unwrap_iter_impl_CachedScript_ptr_ptr_1::__unwrap(__i)
+    __i
 }
 
 #[inline]
 pub unsafe fn __unwrap_iter_6e44(
     __i: *mut *mut V8HeapProfilerAgentImpl_HeapSnapshotTask,
 ) -> *mut *mut V8HeapProfilerAgentImpl_HeapSnapshotTask {
-    __unwrap_iter_impl_HeapSnapshotTask_ptr_ptr_1::__unwrap(__i)
+    __i
 }
 
 #[inline]
 pub unsafe fn __unwrap_iter_1e97(
     __i: *mut V8ProfilerAgentImpl_ProfileDescriptor,
 ) -> *mut V8ProfilerAgentImpl_ProfileDescriptor {
-    __unwrap_iter_impl_ProfileDescriptor_ptr_1::__unwrap(__i)
+    __i
 }
 
 #[inline]
 pub unsafe fn __unwrap_iter_fn_ptr_7af0(
     __i: *mut Option<unsafe fn(*mut crate::include::v8_isolate::Isolate)>,
 ) -> *mut Option<unsafe fn(*mut crate::include::v8_isolate::Isolate)> {
-    __unwrap_iter_impl_fn_ptr_1::__unwrap(__i)
+    __i
 }
 
 #[inline]
 pub unsafe fn __unwrap_iter_const_fn_ptr_e596(
     __i: *const Option<unsafe fn(*mut crate::include::v8_isolate::Isolate)>,
 ) -> *const Option<unsafe fn(*mut crate::include::v8_isolate::Isolate)> {
-    __unwrap_iter_impl_const_fn_ptr_1::__unwrap(__i)
+    __i
 }
 
 #[inline]
@@ -10330,10 +7704,7 @@ pub unsafe fn __rewrap_iter_State_ptr_ptr_9c8e(
 
 #[inline]
 pub unsafe fn __rewrap_iter_i8_ptr_i8_ptr_65e7(__orig_iter: *mut i8, __iter: *mut i8) -> *mut i8 {
-    crate::lib::__algorithm::unwrap_iter::__unwrap_iter_impl_i8_ptr_1::__Cr___rewrap_i8_ptr_i8_ptr_d14fd(
-        __orig_iter,
-        __iter,
-    )
+    __unwrap_iter_impl_i8_ptr_1::__Cr___rewrap_i8_ptr_i8_ptr_d14fd(__orig_iter, __iter)
 }
 
 #[inline]

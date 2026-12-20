@@ -378,7 +378,7 @@ impl WasmCode {
     }
 
     pub unsafe fn RegisterTrapHandlerData(this: *mut Self) {
-        if Self::kind(this) as i32 != Self::kWasmFunction as i32 {
+        if Self::kind(this) != Self::kWasmFunction {
             return;
         }
         if (*this).trapping_instructions_size_ == 0 {
@@ -451,7 +451,7 @@ impl WasmCode {
     }
 
     pub unsafe fn LogCode(this: *const Self, isolate: *mut Isolate, source_url: *const i8, script_id: i32) {
-        if Self::IsAnonymous(this) && Self::kind(this) as i32 != Self::kWasmToJsWrapper as i32 {
+        if Self::IsAnonymous(this) && Self::kind(this) != Self::kWasmToJsWrapper {
             return;
         }
         let mut fn_name = rt::room!(string);
@@ -526,7 +526,7 @@ impl WasmCode {
         let function_index_matches: bool =
             !Self::IsAnonymous(this) && (*v8_flags.p()).print_wasm_code_function_index.to_i32() == Self::index(this);
         if FlagValues::print_code.to_bool()
-            || if Self::kind(this) as i32 == Self::kWasmFunction as i32 {
+            || if Self::kind(this) == Self::kWasmFunction {
                 (*v8_flags.p()).print_wasm_code.to_bool() || function_index_matches
             } else {
                 (*v8_flags.p()).print_wasm_stub_code.value()
@@ -575,7 +575,7 @@ impl WasmCode {
             ),
             c"\n".as_ptr(),
         );
-        if Self::kind(this) as i32 == Self::kWasmFunction as i32 {
+        if Self::kind(this) == Self::kWasmFunction {
             let compiler: *const i8 = if Self::is_liftoff(this) {
                 if Self::for_debugging(this) != 0 { c"Liftoff (debug)".as_ptr() } else { c"Liftoff".as_ptr() }
             } else {
@@ -683,7 +683,7 @@ impl WasmCode {
                     unordered_map_NativeModule_ptr_60a2::op_index(&raw mut dead_code, &raw const native_module),
                     &raw const code,
                 );
-            } else if Self::kind(code) as i32 == Self::kWasmStackEntryWrapper as i32 {
+            } else if Self::kind(code) == Self::kWasmStackEntryWrapper {
                 vector_WasmCode_ptr::__Cr_push_back_WasmCode_ptr_ref_4de7a(
                     &raw mut dead_stack_wrappers,
                     &raw const code,
@@ -1389,7 +1389,7 @@ impl NativeModule {
             shared_ptr_WasmModuleCoverageData::op_assign(
                 &raw mut (*this).coverage_data_,
                 &mut rt::scoped(make_shared_WasmModuleCoverageData_u32_ref_0(
-                    &raw const (*(*this).module_.op_arrow()).num_declared_functions,
+                    (*(*this).module_.op_arrow()).num_declared_functions,
                 ))
                 .0,
             );
@@ -1408,7 +1408,7 @@ impl NativeModule {
             &raw const (*(*this).module_.op_arrow()).debug_symbols,
             WasmDebugSymbols::SourceMap as usize,
         );
-        if (*symbol).type_ as i32 != WasmDebugSymbols::SourceMap as i32 {
+        if (*symbol).type_ != WasmDebugSymbols::SourceMap {
             return;
         }
         if (*symbol).external_url.is_empty() {

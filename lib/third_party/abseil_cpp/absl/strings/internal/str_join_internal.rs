@@ -201,7 +201,7 @@ impl JoinAlgorithm_0c6e_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, mut result_buf: *mut i8, result_buf_size: usize) -> usize {
         // Joins strings
-        result_buf = c_copy_string_i8_ptr_ref((*this).start_value, &raw mut result_buf);
+        result_buf = c_copy_string_i8_ptr_ref((*this).start_value, result_buf);
         let mut it = *(*this).start;
         while !{
             let p_1 = __wrap_iter_const_string_ptr::op_inc(&raw mut it) as *const __wrap_iter_const_string_ptr;
@@ -210,7 +210,7 @@ impl JoinAlgorithm_0c6e_Lambda {
         } {
             result_buf = c_copy_string_view_i8_ptr_ref((*this).sep, result_buf);
             let value: *const string = it.__Cr_op_deref_const_9c544();
-            result_buf = c_copy_string_i8_ptr_ref(value, &raw mut result_buf);
+            result_buf = c_copy_string_i8_ptr_ref(value, result_buf);
         }
         result_buf_size
     }
@@ -220,7 +220,7 @@ impl JoinAlgorithm___wrap_iter_string_ptr_void_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, mut result_buf: *mut i8, result_buf_size: usize) -> usize {
         // Joins strings
-        result_buf = c_copy_string_i8_ptr_ref((*this).start_value, &raw mut result_buf);
+        result_buf = c_copy_string_i8_ptr_ref((*this).start_value, result_buf);
         let mut it = *(*this).start;
         while !{
             let p_1 = __wrap_iter_string_ptr::__Cr_op_inc_949d8(&raw mut it) as *const __wrap_iter_string_ptr;
@@ -229,7 +229,7 @@ impl JoinAlgorithm___wrap_iter_string_ptr_void_Lambda {
         } {
             result_buf = c_copy_string_view_i8_ptr_ref((*this).sep, result_buf);
             let value: *mut string = it.__Cr_op_deref_const_52dff();
-            result_buf = c_copy_string_i8_ptr_ref(value, &raw mut result_buf);
+            result_buf = c_copy_string_i8_ptr_ref(value, result_buf);
         }
         result_buf_size
     }

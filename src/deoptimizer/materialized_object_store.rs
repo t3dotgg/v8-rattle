@@ -78,8 +78,7 @@ impl MaterializedObjectStore {
             vector_usize::__Cr_end_cc3a1(&raw mut (*this).frame_fps_),
             fp,
         );
-        let a_2 = vector_usize::__Cr_end_cc3a1(&raw mut (*this).frame_fps_);
-        if op_eq(it, a_2) {
+        if op_eq(it, vector_usize::__Cr_end_cc3a1(&raw mut (*this).frame_fps_)) {
             return false;
         }
         let index =
@@ -123,8 +122,7 @@ impl MaterializedObjectStore {
             vector_usize::__Cr_end_cc3a1(&raw mut (*this).frame_fps_),
             fp,
         );
-        let a_2 = vector_usize::__Cr_end_cc3a1(&raw mut (*this).frame_fps_);
-        if op_eq(it, a_2) {
+        if op_eq(it, vector_usize::__Cr_end_cc3a1(&raw mut (*this).frame_fps_)) {
             optional_u32::new_nullopt_t(nullopt)
         } else {
             make_optional_u32_0(distance___wrap_iter_usize_ptr(

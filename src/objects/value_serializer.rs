@@ -1470,14 +1470,18 @@ impl ValueSerializer {
                         ),
                         &raw const backing_store,
                     );
-                    let a_2 = __Cr_vector_shared_ptr_BackingStore_ac584::end(
-                        &raw mut (*this).shared_immutable_backing_stores_,
-                    );
-                    if !op_eq___wrap_iter_shared_ptr_BackingStore_ptr_ref(it, a_2) {
-                        let a_4 = __Cr_vector_shared_ptr_BackingStore_ac584::begin(
+                    if !op_eq___wrap_iter_shared_ptr_BackingStore_ptr_ref(
+                        it,
+                        __Cr_vector_shared_ptr_BackingStore_ac584::end(
                             &raw mut (*this).shared_immutable_backing_stores_,
-                        );
-                        id = op_sub_shared_ptr_BackingStore_ptr(it, a_4) as u32;
+                        ),
+                    ) {
+                        id = op_sub_shared_ptr_BackingStore_ptr(
+                            it,
+                            __Cr_vector_shared_ptr_BackingStore_ac584::begin(
+                                &raw mut (*this).shared_immutable_backing_stores_,
+                            ),
+                        ) as u32;
                     } else {
                         id = __Cr_vector_shared_ptr_BackingStore_ac584::size(
                             &raw const (*this).shared_immutable_backing_stores_,
@@ -4301,7 +4305,7 @@ impl ValueDeserializer {
                     lookup_key,
                     LookupIterator::OWN,
                 );
-                if LookupIterator::state(&raw const it) as i32 != LookupIterator::NOT_FOUND as i32
+                if LookupIterator::state(&raw const it) != LookupIterator::NOT_FOUND
                     || JSObject::DefineOwnPropertyIgnoreAttributes_Object_DirectHandle(
                         &raw mut it,
                         value,
@@ -4348,7 +4352,7 @@ impl ValueDeserializer {
                     lookup_key,
                     LookupIterator::OWN,
                 );
-                if LookupIterator::state(&raw const it) as i32 != LookupIterator::NOT_FOUND as i32
+                if LookupIterator::state(&raw const it) != LookupIterator::NOT_FOUND
                     || JSObject::DefineOwnPropertyIgnoreAttributes_Object_DirectHandle(
                         &raw mut it,
                         value,
@@ -4437,7 +4441,7 @@ pub unsafe fn SetPropertiesFromKeyValuePairs(
                 lookup_key,
                 LookupIterator::OWN,
             );
-            if LookupIterator::state(&raw const it) as i32 != LookupIterator::NOT_FOUND as i32
+            if LookupIterator::state(&raw const it) != LookupIterator::NOT_FOUND
                 || JSObject::DefineOwnPropertyIgnoreAttributes_Object_DirectHandle(
                     &raw mut it,
                     value,

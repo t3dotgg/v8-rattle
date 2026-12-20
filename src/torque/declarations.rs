@@ -468,7 +468,7 @@ impl Declarations {
             let builtin = Builtin::DynamicCast((*declarable).get());
             if !builtin.is_null() {
                 if !Callable::IsExternal(builtin as *const Callable)
-                    && Builtin::kind(builtin) as i32 == Builtin::kStub as i32
+                    && Builtin::kind(builtin) == Builtin::kStub
                     && (*Callable::signature(builtin as *const Callable)).return_type
                         == BuiltinPointerType::return_type(type_)
                     && op_eq_const_Type_ptr_2185(

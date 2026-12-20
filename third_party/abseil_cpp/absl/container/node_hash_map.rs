@@ -193,13 +193,13 @@ impl NodeHashMapPolicy_5927 {
     #[inline]
     pub unsafe fn new_element_32a3(
         alloc_: *mut allocator_e390,
-        args: *const piecewise_construct_t,
-        args_3: *mut tuple_pair_usize_Symbol_ptr_ref,
-        args_4: *mut tuple,
+        args: piecewise_construct_t,
+        args_3: tuple_pair_usize_Symbol_ptr_ref,
+        args_4: tuple,
     ) -> *mut pair_61bd {
         let mut pair_alloc = *alloc_;
         let res = allocator_traits_d7e2::allocate(&raw mut pair_alloc, 1);
-        allocator_traits_d7e2::construct_55c0(pair_alloc, res, *args, *args_3, *args_4);
+        allocator_traits_d7e2::construct_55c0(pair_alloc, res, args, args_3, args_4);
         res
     }
 

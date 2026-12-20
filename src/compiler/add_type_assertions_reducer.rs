@@ -49,10 +49,10 @@ impl AddTypeAssertionsImpl {
         let mut inside_of_region: bool = false;
         let range_1: *mut BasicBlock = block;
         for node in rt::values(BasicBlock::begin(range_1), BasicBlock::end(range_1)) {
-            if Node::opcode(node) as i32 == IrOpcode::kBeginRegion as i32 {
+            if Node::opcode(node) == IrOpcode::kBeginRegion {
                 inside_of_region = true;
             } else if inside_of_region {
-                if Node::opcode(node) as i32 == IrOpcode::kFinishRegion as i32 {
+                if Node::opcode(node) == IrOpcode::kFinishRegion {
                     inside_of_region = false;
                 }
                 continue;
@@ -66,13 +66,13 @@ impl AddTypeAssertionsImpl {
                 }
                 __Cr_vector_Node_ptr_6063a::clear(&raw mut pending);
             }
-            if Node::opcode(node) as i32 == IrOpcode::kAssertType as i32
-                || Node::opcode(node) as i32 == IrOpcode::kAllocate as i32
-                || Node::opcode(node) as i32 == IrOpcode::kObjectState as i32
-                || Node::opcode(node) as i32 == IrOpcode::kObjectId as i32
-                || Node::opcode(node) as i32 == IrOpcode::kPhi as i32
+            if Node::opcode(node) == IrOpcode::kAssertType
+                || Node::opcode(node) == IrOpcode::kAllocate
+                || Node::opcode(node) == IrOpcode::kObjectState
+                || Node::opcode(node) == IrOpcode::kObjectId
+                || Node::opcode(node) == IrOpcode::kPhi
                 || !NodeProperties::IsTyped(node)
-                || Node::opcode(node) as i32 == IrOpcode::kUnreachable as i32
+                || Node::opcode(node) == IrOpcode::kUnreachable
             {
                 continue;
             }

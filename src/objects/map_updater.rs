@@ -232,7 +232,7 @@ impl MapUpdater {
             // is transitioning from [[Writable]] = true to [[Writable]] = false (this
             // is allowed for frozen and sealed objects). To support it, we use the new
             // attributes if they have [[Writable]] == false.
-            if ((*this).integrity_level_ as i32 == SEALED as i32 || (*this).integrity_level_ as i32 == FROZEN as i32)
+            if ((*this).integrity_level_ == SEALED || (*this).integrity_level_ == FROZEN)
                 && ((*this).new_attributes_ as i32 & READ_ONLY as i32) == 0
             {
                 attributes =
@@ -360,16 +360,16 @@ impl MapUpdater {
             &raw mut (*this).new_representation_,
             &raw mut (*this).new_field_type_,
         );
-        if Self::TryReconfigureToDataFieldInplace(this) as i32 == Self::kEnd as i32 {
+        if Self::TryReconfigureToDataFieldInplace(this) == Self::kEnd {
             return (*this).result_map_;
         }
-        if Self::FindRootMap(this) as i32 == Self::kEnd as i32 {
+        if Self::FindRootMap(this) == Self::kEnd {
             return (*this).result_map_;
         }
-        if Self::FindTargetMap(this) as i32 == Self::kEnd as i32 {
+        if Self::FindTargetMap(this) == Self::kEnd {
             return (*this).result_map_;
         }
-        if Self::ConstructNewMap(this) as i32 == Self::kAtIntegrityLevelSource as i32 {
+        if Self::ConstructNewMap(this) == Self::kAtIntegrityLevelSource {
             Self::ConstructNewMapWithIntegrityLevelTransition(this);
         }
         let _cmp = base_CmpEQImpl_State_State_State_State_424_aa97b(Self::kEnd, (*this).state_);
@@ -421,13 +421,13 @@ impl MapUpdater {
     }
 
     pub unsafe fn UpdateImpl(this: *mut Self) -> Handle_Map {
-        if Self::FindRootMap(this) as i32 == Self::kEnd as i32 {
+        if Self::FindRootMap(this) == Self::kEnd {
             return (*this).result_map_;
         }
-        if Self::FindTargetMap(this) as i32 == Self::kEnd as i32 {
+        if Self::FindTargetMap(this) == Self::kEnd {
             return (*this).result_map_;
         }
-        if Self::ConstructNewMap(this) as i32 == Self::kAtIntegrityLevelSource as i32 {
+        if Self::ConstructNewMap(this) == Self::kAtIntegrityLevelSource {
             Self::ConstructNewMapWithIntegrityLevelTransition(this);
         }
         let _cmp = base_CmpEQImpl_State_State_State_State_424_aa97b(Self::kEnd, (*this).state_);
@@ -718,7 +718,7 @@ impl MapUpdater {
             (*this).old_descriptors_.op_arrow().op_arrow().op_arrow(),
             (*this).modified_descriptor_,
         );
-        if old_details.attributes() as i32 != (*this).new_attributes_ as i32
+        if old_details.attributes() != (*this).new_attributes_
             || old_details.kind() != (*this).new_kind_
             || old_details.location() != (*this).new_location_
         {
@@ -894,9 +894,7 @@ impl MapUpdater {
                 (*this).old_descriptors_.op_arrow().op_arrow().op_arrow(),
                 (*this).modified_descriptor_,
             );
-            if old_details.kind() != (*this).new_kind_
-                || old_details.attributes() as i32 != (*this).new_attributes_ as i32
-            {
+            if old_details.kind() != (*this).new_kind_ || old_details.attributes() != (*this).new_attributes_ {
                 return Self::Normalize(this, c"Normalize_RootModification1".as_ptr());
             }
             if old_details.location() != property_location::kField {

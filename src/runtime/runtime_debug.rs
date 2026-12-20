@@ -727,7 +727,7 @@ impl Runtime {
                     c"[[PromiseResult]]".as_ptr(),
                     allocation_type::kYoung,
                 )),
-                if JSPromise::status(promise.op_arrow().op_arrow().op_arrow()) as i32 == Promise::kPending as i32 {
+                if JSPromise::status(promise.op_arrow().op_arrow().op_arrow()) == Promise::kPending {
                     DirectHandle_Object::new_Undefined(FactoryBase_Factory::undefined_value(
                         Isolate::factory(isolate) as *mut FactoryBase_Factory
                     ))

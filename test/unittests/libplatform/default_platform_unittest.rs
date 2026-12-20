@@ -47,7 +47,6 @@ use crate::test_::unittests::copies::third_party::googletest::src::googletest::i
     SuiteApiResolver_DefaultPlatformTestWithMockTime,
 };
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_actions::testing_OnceAction_fn_b2a95;
-use crate::third_party::googletest::src::googlemock::include::gmock::gmock_function_mocker::ThisRefAdjuster_i32;
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_nice_strict::{
     StrictMock_MockIdleTask, StrictMock_TestBackgroundTask, testing_StrictMock_MockTask_0e1d6,
 };
@@ -134,7 +133,7 @@ impl MockTask {
         p1: WithoutMatchers,
         p2: *mut internal_Function_fn_9514a,
     ) -> internal_MockSpec_fn_eaeeb {
-        Self::gmock_Run(ThisRefAdjuster_i32::Adjust_MockTask(this))
+        Self::gmock_Run(this as *mut Self)
     }
 
     #[inline]

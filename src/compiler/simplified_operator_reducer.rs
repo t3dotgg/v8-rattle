@@ -376,7 +376,7 @@ impl SimplifiedOperatorReducer {
                 }
             }
             IrOpcode::kCheckedTaggedSignedToInt32 => {
-                if Node::opcode(Node::InputAt(node, 0)) as i32 == IrOpcode::kConvertTaggedHoleToUndefined as i32 {
+                if Node::opcode(Node::InputAt(node, 0)) == IrOpcode::kConvertTaggedHoleToUndefined {
                     Node::ReplaceInput(node, 0, Node::InputAt(Node::InputAt(node, 0), 0));
                     return Reducer::Changed(node);
                 }
@@ -511,7 +511,7 @@ impl SimplifiedOperatorReducer {
                 Int32BinopMatcher::ctor(&raw mut m, node);
                 if (*Int32BinopMatcher::right(&raw const m)).base.HasResolvedValue() {
                     let checked_int32_add: *mut Node = (*Int32BinopMatcher::left(&raw const m)).base.base.node();
-                    if Node::opcode(checked_int32_add) as i32 == IrOpcode::kCheckedInt32Add as i32 {
+                    if Node::opcode(checked_int32_add) == IrOpcode::kCheckedInt32Add {
                         let mut n = rt::room!(Int32BinopMatcher);
                         Int32BinopMatcher::ctor(&raw mut n, checked_int32_add);
                         if (*Int32BinopMatcher::right(&raw const n)).base.HasResolvedValue()

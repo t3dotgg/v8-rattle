@@ -1079,7 +1079,7 @@ pub static kPrototypeTypes: rt::Const<[JsType; 10]> = rt::Const::new([
 
 pub unsafe fn LiteralKey(t: *mut Tree, name: string_view, computed: *mut bool) -> *mut Expression {
     *computed = false;
-    if string_view::__Cr_starts_with_i8_ptr_const_e23b3(&raw const name, c"Symbol.".as_ptr()) {
+    if name.__Cr_starts_with_i8_ptr_const_e23b3(c"Symbol.".as_ptr()) {
         *computed = true;
         return Member(
             t,
@@ -1104,7 +1104,7 @@ pub unsafe fn LiteralMethod(
     } else if Random::Chance(r, Tunable::call(kLiteralSetterChance.p())) {
         kind = kSetter;
     }
-    if kind as i32 == kMethod as i32 && Random::Chance(r, Tunable::call(kLiteralMethodPoolChance.p())) {
+    if kind == kMethod && Random::Chance(r, Tunable::call(kLiteralMethodPoolChance.p())) {
         name = RandomMemberMethodName(r);
     }
     let mut computed: bool = false;
@@ -1117,7 +1117,7 @@ pub unsafe fn LiteralMethod(
     }
     let mut is_async: bool = false;
     let mut is_generator: bool = false;
-    if kind as i32 == kMethod as i32 {
+    if kind == kMethod {
         match {
             let mut t_2 = rt::room!([f64; 4]);
             rt::temp!(t_1, vector_f64);
@@ -1160,7 +1160,7 @@ pub unsafe fn LiteralMethod(
     let mut params = vector_Expression_ptr::new();
     let _params = rt::guard(&raw mut params);
     let mut param = string_view::__Cr_new_41bb1();
-    if kind as i32 == kMethod as i32 {
+    if kind == kMethod {
         {
             rt::temp!(t_3, vector_Expression_ptr);
             CodeGen::Parameters(
@@ -1174,7 +1174,7 @@ pub unsafe fn LiteralMethod(
             );
             vector_Expression_ptr::op_assign(&raw mut params, t_3.live())
         };
-    } else if kind as i32 == kSetter as i32 {
+    } else if kind == kSetter {
         param = Builder::FreshName((*ctx).builder, string_view { __data_: c"v".as_ptr(), __size_: 1 });
         GenContext::Declare(nested, param, js_type::kUnknown, false);
     }
@@ -1184,14 +1184,14 @@ pub unsafe fn LiteralMethod(
         &raw mut body,
         &raw mut inner,
         nested,
-        (if kind as i32 == kSetter as i32 { 0i32 } else { 1i32 }).wrapping_add(Random::SmallCount(
+        (if kind == kSetter { 0i32 } else { 1i32 }).wrapping_add(Random::SmallCount(
             r,
             (*settings).max_extra_statements,
             0.5,
         )),
     );
     let _body = rt::guard(&raw mut body);
-    if kind as i32 == kSetter as i32 {
+    if kind == kSetter {
         // A backing property that no accessor of the pools has: the setter
         // cannot call itself.
         if Random::Chance(r, Tunable::call(kLiteralSetterStoreChance.p())) {
@@ -1240,7 +1240,7 @@ pub unsafe fn LiteralMethod(
             t,
             string_view { __data_: rt::EMPTY.as_ptr(), __size_: 0 },
             {
-                if kind as i32 == kSetter as i32 {
+                if kind == kSetter {
                     vector_string_view::ctor_initializer_list_string_view(
                         t_5.p(),
                         initializer_list_string_view {
@@ -1264,15 +1264,14 @@ pub unsafe fn LiteralMethod(
             is_generator,
         )
     };
-    if kind as i32 == kMethod as i32 {
+    if kind == kMethod {
         vector_Expression_ptr::op_assign(&raw mut (*fn_).base_FunctionData.params, &raw mut params);
     }
     let property = Prop_Expression_ptr(t, key, fn_ as *mut Expression, computed);
-    if kind as i32 == kMethod as i32 {
+    if kind == kMethod {
         (*property).method = true;
     } else {
-        (*property).property_kind =
-            if kind as i32 == kGetter as i32 { property_kind::kGet } else { property_kind::kSet };
+        (*property).property_kind = if kind == kGetter { property_kind::kGet } else { property_kind::kSet };
     }
     property as *mut Node
 }

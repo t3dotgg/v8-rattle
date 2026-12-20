@@ -685,21 +685,21 @@ impl FeedbackMetadataIterator {
 
 impl NexusConfig {
     pub unsafe fn NewHandle_JSObject(self, object: Tagged_JSObject) -> Handle_JSObject {
-        if self.mode() as i32 == Self::MainThread as i32 {
+        if self.mode() == Self::MainThread {
             return handle_JSObject(object, self.isolate_);
         }
         handle_JSObject_LocalHeap_ptr(object, self.local_heap_)
     }
 
     pub unsafe fn NewHandle_Map(self, object: Tagged_Map) -> Handle_Map {
-        if self.mode() as i32 == Self::MainThread as i32 {
+        if self.mode() == Self::MainThread {
             return handle_Map(object, self.isolate_);
         }
         handle_Map_LocalHeap_ptr(object, self.local_heap_)
     }
 
     pub unsafe fn NewHandle_WeakFixedArray(self, object: Tagged_WeakFixedArray) -> Handle_WeakFixedArray {
-        if self.mode() as i32 == Self::MainThread as i32 {
+        if self.mode() == Self::MainThread {
             return handle_WeakFixedArray(object, self.isolate_);
         }
         handle_WeakFixedArray_LocalHeap_ptr(object, self.local_heap_)
@@ -768,7 +768,7 @@ impl FeedbackNexus {
 
     #[inline]
     pub unsafe fn GetFeedbackPair(this: *const Self) -> pair_2964 {
-        if (*Self::config(this)).mode() as i32 == NexusConfig::BackgroundThread as i32
+        if (*Self::config(this)).mode() == NexusConfig::BackgroundThread
             && __optional_storage_base_da23::has_value(
                 &raw const (*(this as *mut Self)).feedback_cache_.base.base.base.base.base,
             )
@@ -796,7 +796,7 @@ impl FeedbackNexus {
                 Tagged_MaybeObject::new(),
             )
         };
-        if (*Self::config(this)).mode() as i32 == NexusConfig::BackgroundThread as i32
+        if (*Self::config(this)).mode() == NexusConfig::BackgroundThread
             && !__optional_storage_base_da23::has_value(
                 &raw const (*(this as *mut Self)).feedback_cache_.base.base.base.base.base,
             )
@@ -1650,7 +1650,7 @@ impl FeedbackVector {
 
 impl NexusConfig {
     pub unsafe fn NewHandle(this: *const Self, object: Tagged_MaybeObject) -> MaybeObjectHandle {
-        if (*this).mode() as i32 == Self::MainThread as i32 {
+        if (*this).mode() == Self::MainThread {
             return handle(object, (*this).isolate_);
         }
         handle_LocalHeap_ptr(object, (*this).local_heap_)
@@ -1698,7 +1698,7 @@ impl NexusConfig {
         MutexGuardIf::ctor(
             &raw mut guard,
             Isolate::feedback_vector_access((*this).isolate()),
-            (*this).mode() as i32 == Self::BackgroundThread as i32,
+            (*this).mode() == Self::BackgroundThread,
         );
         let _guard = rt::guard(&raw mut guard);
         let feedback = FeedbackVector::Get(vector.op_arrow(), slot);
@@ -2989,7 +2989,7 @@ impl FeedbackIterator {
 
     pub unsafe fn Advance(this: *mut Self) {
         rt::check!(!(*this).done_, V8_Fatal, c"!done_");
-        if (*this).state_ as i32 == Self::kMonomorphic as i32 {
+        if (*this).state_ == Self::kMonomorphic {
             (*this).done_ = true;
             return;
         }
@@ -3755,7 +3755,7 @@ impl NexusConfig {
     pub unsafe fn isolate(self) -> *mut Isolate { self.isolate_ }
 
     #[inline]
-    pub unsafe fn can_write(self) -> bool { self.mode() as i32 == Self::MainThread as i32 }
+    pub unsafe fn can_write(self) -> bool { self.mode() == Self::MainThread }
 
     #[inline]
     pub unsafe fn new(isolate: *mut Isolate) -> Self {

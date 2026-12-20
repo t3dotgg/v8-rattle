@@ -591,7 +591,7 @@ pub unsafe fn PrintStateValue(
         op_shl_MachineRepresentation(op_shl_char_traits_i8_i8_ptr(os, c" (".as_ptr()), operand.base.representation()),
         c" ".as_ptr(),
     );
-    if operand.base.location_kind() as i32 == LocationOperand::REGISTER as i32 {
+    if operand.base.location_kind() == LocationOperand::REGISTER {
         op_shl_char_traits_i8_i8_ptr(os, c"register".as_ptr());
     } else {
         op_shl_char_traits_i8_i8_ptr(os, c"stack slot".as_ptr());
@@ -760,7 +760,7 @@ impl TestEnvironment {
         );
         (*this).test_descriptor_ =
             Self::MakeCallDescriptor(this, SignatureBuilder_8166::Get(&raw const test_signature));
-        if (*this).layout_mode_ as i32 == kChangeLayout as i32 {
+        if (*this).layout_mode_ == kChangeLayout {
             Self::GenerateLayout(
                 this,
                 &raw mut (*this).teardown_layout_,
@@ -1246,7 +1246,7 @@ impl TestEnvironment {
 
     #[inline]
     pub unsafe fn TeardownLayout(this: *mut Self) -> *mut vector_AllocatedOperand {
-        if (*this).layout_mode_ as i32 == kPreserveLayout as i32 {
+        if (*this).layout_mode_ == kPreserveLayout {
             &raw mut (*this).setup_layout_
         } else {
             &raw mut (*this).teardown_layout_
@@ -1255,11 +1255,7 @@ impl TestEnvironment {
 
     #[inline]
     pub unsafe fn TeardownCallDescriptor(this: *mut Self) -> *mut CallDescriptor {
-        if (*this).layout_mode_ as i32 == kPreserveLayout as i32 {
-            (*this).test_descriptor_
-        } else {
-            (*this).teardown_descriptor_
-        }
+        if (*this).layout_mode_ == kPreserveLayout { (*this).test_descriptor_ } else { (*this).teardown_descriptor_ }
     }
 
     // For a given operand representing either a register or a stack slot, return
@@ -1268,13 +1264,13 @@ impl TestEnvironment {
     pub unsafe fn OperandToStatePosition(
         this: *const Self,
         layout: *mut vector_AllocatedOperand,
-        operand: *const AllocatedOperand,
+        operand: AllocatedOperand,
     ) -> i32 {
         // Search `layout_` for `operand`.
         let it = find_if_8d0e(
             vector_AllocatedOperand::cbegin(layout),
             vector_AllocatedOperand::cend(layout),
-            TestEnvironment_OperandToStatePosition_Lambda { operand: *operand },
+            TestEnvironment_OperandToStatePosition_Lambda { operand },
         );
         distance_db33(vector_AllocatedOperand::cbegin(layout), it) as i32
     }
@@ -1341,7 +1337,7 @@ impl TestEnvironment {
             let from_index = Self::OperandToStatePosition(
                 this,
                 &raw mut (*this).setup_layout_,
-                &AllocatedOperand::cast_InstructionOperand_ref(&raw const from),
+                AllocatedOperand::cast_InstructionOperand_ref(&raw const from),
             );
             TaggedArrayBase_FixedArray_Object::get(
                 state.op_arrow().op_arrow().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
@@ -1386,7 +1382,7 @@ impl TestEnvironment {
             let to_index = Self::OperandToStatePosition(
                 this,
                 Self::TeardownLayout(this),
-                &AllocatedOperand::cast_InstructionOperand_ref(MoveOperands::destination(move_)),
+                AllocatedOperand::cast_InstructionOperand_ref(MoveOperands::destination(move_)),
             );
             let source = Self::GetMoveSource(this, state_out, move_);
             TaggedArrayBase_FixedArray_Object::set(
@@ -1421,7 +1417,7 @@ impl TestEnvironment {
             let to_index = Self::OperandToStatePosition(
                 this,
                 Self::TeardownLayout(this),
-                &AllocatedOperand::cast_InstructionOperand_ref(MoveOperands::destination(move_)),
+                AllocatedOperand::cast_InstructionOperand_ref(MoveOperands::destination(move_)),
             );
             let source = Self::GetMoveSource(this, state_in, move_);
             TaggedArrayBase_FixedArray_Object::set(
@@ -1437,12 +1433,12 @@ impl TestEnvironment {
             vector_AllocatedOperand::begin(&raw mut (*this).teardown_layout_).__i_,
             vector_AllocatedOperand::end(&raw mut (*this).teardown_layout_).__i_,
         ) {
-            let to_index = Self::OperandToStatePosition(this, Self::TeardownLayout(this), operand);
+            let to_index = Self::OperandToStatePosition(this, Self::TeardownLayout(this), *operand);
             if IsUndefined(TaggedArrayBase_FixedArray_Object::get(
                 state_out.op_arrow().op_arrow().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
                 to_index as u32,
             )) {
-                let from_index = Self::OperandToStatePosition(this, &raw mut (*this).setup_layout_, operand);
+                let from_index = Self::OperandToStatePosition(this, &raw mut (*this).setup_layout_, *operand);
                 TaggedArrayBase_FixedArray_Object::set(
                     state_out.op_arrow().op_arrow().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
                     to_index as u32,
@@ -1493,12 +1489,12 @@ impl TestEnvironment {
             let lhs_index = Self::OperandToStatePosition(
                 this,
                 &raw mut (*this).setup_layout_,
-                &AllocatedOperand::cast_InstructionOperand_ref(MoveOperands::destination(swap)),
+                AllocatedOperand::cast_InstructionOperand_ref(MoveOperands::destination(swap)),
             );
             let rhs_index = Self::OperandToStatePosition(
                 this,
                 &raw mut (*this).setup_layout_,
-                &AllocatedOperand::cast_InstructionOperand_ref(MoveOperands::source(swap)),
+                AllocatedOperand::cast_InstructionOperand_ref(MoveOperands::source(swap)),
             );
             let lhs = DirectHandle_Object::new_Tagged_Object_Isolate_ptr(
                 TaggedArrayBase_FixedArray_Object::get(
@@ -1744,7 +1740,7 @@ impl TestEnvironment {
     ) -> InstructionOperand {
         // Only generate a Constant if the operand is a source and we have a
         // constant with a compatible representation in stock.
-        let generate_constant: bool = constraint as i32 != Self::kCannotBeConstant as i32
+        let generate_constant: bool = constraint != Self::kCannotBeConstant
             && op_ne___map_iterator_64c2_ref(
                 map_f970::find(&raw mut (*this).allocated_constants_, &raw const rep),
                 map_f970::end(&raw mut (*this).allocated_constants_),
@@ -1776,7 +1772,7 @@ impl TestEnvironment {
 
     #[inline]
     pub unsafe fn AllocatedSlotsOut(this: *mut Self) -> *mut map_5536 {
-        if (*this).layout_mode_ as i32 == kPreserveLayout as i32 {
+        if (*this).layout_mode_ == kPreserveLayout {
             &raw mut (*this).allocated_slots_in_
         } else {
             &raw mut (*this).allocated_slots_out_
@@ -1805,11 +1801,7 @@ impl TestEnvironment {
         Self::CreateRandomStackSlotOperand(
             this,
             rep,
-            if operand_lifetime as i32 == kInput as i32 {
-                Self::AllocatedSlotsIn(this)
-            } else {
-                Self::AllocatedSlotsOut(this)
-            },
+            if operand_lifetime == kInput { Self::AllocatedSlotsIn(this) } else { Self::AllocatedSlotsOut(this) },
         )
     }
 
@@ -1911,7 +1903,7 @@ impl CodeGeneratorTester {
         // CheckAssembleSwap, we'll transparently make use of local spill slots
         // instead of stack parameters for those that were picked. This allows us to
         // test negative, positive, far and near ranges.
-        if TestEnvironment::layout_mode(environment) as i32 == kPreserveLayout as i32 {
+        if TestEnvironment::layout_mode(environment) == kPreserveLayout {
             let mut i: i32 = 0;
             while i < TestEnvironment::stack_slot_count(environment) / 2 {
                 let rep = TestEnvironment::CreateRandomMachineRepresentation(environment);
@@ -2042,8 +2034,7 @@ impl CodeGeneratorTester {
     #[inline]
     pub unsafe fn MaybeTranslateSlot(this: *mut Self, op: *mut InstructionOperand) -> *mut InstructionOperand {
         let it = Self::GetSpillSlot(this, op);
-        let a_2 = vector_4224::end(&raw mut (*this).spill_slots_);
-        if !op_eq___wrap_iter_cf9f_ref(it, a_2) {
+        if !op_eq___wrap_iter_cf9f_ref(it, vector_4224::end(&raw mut (*this).spill_slots_)) {
             // The second element is the spill slot associated with op.
             &raw mut (*it.op_arrow()).second as *mut InstructionOperand
         } else {

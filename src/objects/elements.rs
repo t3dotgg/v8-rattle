@@ -58277,7 +58277,7 @@ impl DictionaryElementsAccessor {
         attributes: PropertyAttributes,
     ) {
         let dictionary = Cast_NumberDictionary_16ea(store.op_deref(), SourceLocation::CurrentIfDebug());
-        if attributes as i32 != NONE as i32 {
+        if attributes != NONE {
             JSObject::RequireSlowElements(object.op_arrow().op_arrow().op_arrow(), dictionary);
         }
         Dictionary_NumberDictionary_34b2::ValueAtPut(
@@ -58380,7 +58380,7 @@ impl DictionaryElementsAccessor {
             std::ptr::null_mut::<InternalIndex>(),
         );
         NumberDictionary::UpdateMaxNumberKey(dictionary.op_arrow().op_arrow().op_arrow(), index, object);
-        if attributes as i32 != NONE as i32 {
+        if attributes != NONE {
             JSObject::RequireSlowElements(object.op_arrow().op_arrow().op_arrow(), dictionary.op_deref());
         }
         Just_bool_148(true)
@@ -58410,7 +58410,7 @@ impl DictionaryElementsAccessor {
         if entry.is_not_found() {
             return entry;
         }
-        if filter as i32 != ALL_PROPERTIES as i32 {
+        if filter != ALL_PROPERTIES {
             let details = Dictionary_NumberDictionary_34b2::DetailsAt(
                 dictionary.op_arrow() as *mut Dictionary_NumberDictionary_34b2,
                 entry,
@@ -70128,7 +70128,7 @@ impl FastElementsAccessor_de7e {
             );
         }
         let new_length: u32 = length.wrapping_sub(1);
-        let remove_index: u32 = if remove_position as i32 == AT_START as i32 { 0 } else { new_length };
+        let remove_index: u32 = if remove_position == AT_START { 0 } else { new_length };
         let mut result = Tagged_Object::new();
         let mut raw_receiver: Tagged_JSArray = receiver.op_deref();
         result = FastDoubleElementsAccessor_6118::GetImpl(
@@ -70146,7 +70146,7 @@ impl FastElementsAccessor_de7e {
                 JSObject::elements(raw_receiver.op_arrow() as *const JSObject),
                 SourceLocation::CurrentIfDebug(),
             );
-            if remove_position as i32 == AT_START as i32 {
+            if remove_position == AT_START {
                 if new_length > JSArray::kMaxCopyElements as u32
                     && Heap::CanMoveObjectStart(Isolate::heap(isolate), dst_elms.base)
                 {
@@ -70207,7 +70207,7 @@ impl FastElementsAccessor_4c33 {
             DirectHandle_JSObject::new_JSArray_DirectHandle_JSArray(receiver),
         );
         let new_length: u32 = length.wrapping_sub(1);
-        let remove_index: u32 = if remove_position as i32 == AT_START as i32 { 0 } else { new_length };
+        let remove_index: u32 = if remove_position == AT_START { 0 } else { new_length };
         let mut result = Tagged_Object::new();
         let raw_receiver: Tagged_JSArray = receiver.op_deref();
         result = TaggedArrayBase_FixedArray_Object::get(
@@ -70226,7 +70226,7 @@ impl FastElementsAccessor_4c33 {
                 JSObject::elements(raw_receiver.op_arrow() as *const JSObject),
                 SourceLocation::CurrentIfDebug(),
             );
-            if remove_position as i32 == AT_START as i32 {
+            if remove_position == AT_START {
                 if new_length > JSArray::kMaxCopyElements as u32
                     && Heap::CanMoveObjectStart(Isolate::heap(isolate), dst_elms.base)
                 {
@@ -70287,7 +70287,7 @@ impl FastElementsAccessor_a821 {
             DirectHandle_JSObject::new_JSArray_DirectHandle_JSArray(receiver),
         );
         let new_length: u32 = length.wrapping_sub(1);
-        let remove_index: u32 = if remove_position as i32 == AT_START as i32 { 0 } else { new_length };
+        let remove_index: u32 = if remove_position == AT_START { 0 } else { new_length };
         let mut result = Tagged_Object::new();
         let raw_receiver: Tagged_JSArray = receiver.op_deref();
         result = TaggedArrayBase_FixedArray_Object::get(
@@ -70306,7 +70306,7 @@ impl FastElementsAccessor_a821 {
                 JSObject::elements(raw_receiver.op_arrow() as *const JSObject),
                 SourceLocation::CurrentIfDebug(),
             );
-            if remove_position as i32 == AT_START as i32 {
+            if remove_position == AT_START {
                 if new_length > JSArray::kMaxCopyElements as u32
                     && Heap::CanMoveObjectStart(Isolate::heap(isolate), dst_elms.base)
                 {
@@ -70363,7 +70363,7 @@ impl FastElementsAccessor_0056 {
             );
         }
         let new_length: u32 = length.wrapping_sub(1);
-        let remove_index: u32 = if remove_position as i32 == AT_START as i32 { 0 } else { new_length };
+        let remove_index: u32 = if remove_position == AT_START { 0 } else { new_length };
         let mut result = Tagged_Object::new();
         let mut raw_receiver: Tagged_JSArray = receiver.op_deref();
         result = FastDoubleElementsAccessor_1fa8::GetImpl(
@@ -70381,7 +70381,7 @@ impl FastElementsAccessor_0056 {
                 JSObject::elements(raw_receiver.op_arrow() as *const JSObject),
                 SourceLocation::CurrentIfDebug(),
             );
-            if remove_position as i32 == AT_START as i32 {
+            if remove_position == AT_START {
                 if new_length > JSArray::kMaxCopyElements as u32
                     && Heap::CanMoveObjectStart(Isolate::heap(isolate), dst_elms.base)
                 {
@@ -70442,7 +70442,7 @@ impl FastElementsAccessor_6265 {
             DirectHandle_JSObject::new_JSArray_DirectHandle_JSArray(receiver),
         );
         let new_length: u32 = length.wrapping_sub(1);
-        let remove_index: u32 = if remove_position as i32 == AT_START as i32 { 0 } else { new_length };
+        let remove_index: u32 = if remove_position == AT_START { 0 } else { new_length };
         let mut result = Tagged_Object::new();
         let raw_receiver: Tagged_JSArray = receiver.op_deref();
         result = TaggedArrayBase_FixedArray_Object::get(
@@ -70461,7 +70461,7 @@ impl FastElementsAccessor_6265 {
                 JSObject::elements(raw_receiver.op_arrow() as *const JSObject),
                 SourceLocation::CurrentIfDebug(),
             );
-            if remove_position as i32 == AT_START as i32 {
+            if remove_position == AT_START {
                 if new_length > JSArray::kMaxCopyElements as u32
                     && Heap::CanMoveObjectStart(Isolate::heap(isolate), dst_elms.base)
                 {
@@ -70522,7 +70522,7 @@ impl FastElementsAccessor_10de {
             DirectHandle_JSObject::new_JSArray_DirectHandle_JSArray(receiver),
         );
         let new_length: u32 = length.wrapping_sub(1);
-        let remove_index: u32 = if remove_position as i32 == AT_START as i32 { 0 } else { new_length };
+        let remove_index: u32 = if remove_position == AT_START { 0 } else { new_length };
         let mut result = Tagged_Object::new();
         let raw_receiver: Tagged_JSArray = receiver.op_deref();
         result = TaggedArrayBase_FixedArray_Object::get(
@@ -70541,7 +70541,7 @@ impl FastElementsAccessor_10de {
                 JSObject::elements(raw_receiver.op_arrow() as *const JSObject),
                 SourceLocation::CurrentIfDebug(),
             );
-            if remove_position as i32 == AT_START as i32 {
+            if remove_position == AT_START {
                 if new_length > JSArray::kMaxCopyElements as u32
                     && Heap::CanMoveObjectStart(Isolate::heap(isolate), dst_elms.base)
                 {
@@ -70602,7 +70602,7 @@ impl FastElementsAccessor_de7e {
             // New backing storage is needed.
             let capacity = JSObject::NewElementsCapacity(new_length);
             // If we add arguments to the start we have to shift the existing objects.
-            let copy_dst_index: u32 = if add_position as i32 == AT_START as i32 { add_size } else { 0 };
+            let copy_dst_index: u32 = if add_position == AT_START { add_size } else { 0 };
             if !ElementsAccessorBase_e23f::ConvertElementsWithCapacity_u32(
                 isolate,
                 DirectHandle_JSObject::new_JSArray_DirectHandle_JSArray(receiver),
@@ -70621,7 +70621,7 @@ impl FastElementsAccessor_de7e {
                 backing_store.op_deref(),
                 UPDATE_WRITE_BARRIER,
             );
-        } else if add_position as i32 == AT_START as i32 {
+        } else if add_position == AT_START {
             // If the backing store has enough capacity and we add elements to the
             // start we have to shift the existing objects.
             let mode: WriteBarrierMode = if IsFastNumberElementsKind(ElementsKindTraits_5::Kind) {
@@ -70641,7 +70641,7 @@ impl FastElementsAccessor_de7e {
                 mode,
             );
         }
-        let insertion_index: u32 = if add_position as i32 == AT_START as i32 { 0 } else { length };
+        let insertion_index: u32 = if add_position == AT_START { 0 } else { length };
         // Copy the arguments to the start.
         Self::CopyArguments(args, backing_store, add_size, 1, insertion_index);
         // Set the length.
@@ -70669,7 +70669,7 @@ impl FastElementsAccessor_920f {
             // New backing storage is needed.
             let capacity = JSObject::NewElementsCapacity(new_length);
             // If we add arguments to the start we have to shift the existing objects.
-            let copy_dst_index: u32 = if add_position as i32 == AT_START as i32 { add_size } else { 0 };
+            let copy_dst_index: u32 = if add_position == AT_START { add_size } else { 0 };
             if !ElementsAccessorBase_e1db::ConvertElementsWithCapacity_u32(
                 isolate,
                 DirectHandle_JSObject::new_JSArray_DirectHandle_JSArray(receiver),
@@ -70688,7 +70688,7 @@ impl FastElementsAccessor_920f {
                 backing_store.op_deref(),
                 UPDATE_WRITE_BARRIER,
             );
-        } else if add_position as i32 == AT_START as i32 {
+        } else if add_position == AT_START {
             // If the backing store has enough capacity and we add elements to the
             // start we have to shift the existing objects.
             let mode: WriteBarrierMode = if IsFastNumberElementsKind(ElementsKindTraits_11::Kind) {
@@ -70705,7 +70705,7 @@ impl FastElementsAccessor_920f {
                 mode,
             );
         }
-        let insertion_index: u32 = if add_position as i32 == AT_START as i32 { 0 } else { length };
+        let insertion_index: u32 = if add_position == AT_START { 0 } else { length };
         // Copy the arguments to the start.
         Self::CopyArguments(args, backing_store, add_size, 1, insertion_index);
         // Set the length.
@@ -70733,7 +70733,7 @@ impl FastElementsAccessor_4e07 {
             // New backing storage is needed.
             let capacity = JSObject::NewElementsCapacity(new_length);
             // If we add arguments to the start we have to shift the existing objects.
-            let copy_dst_index: u32 = if add_position as i32 == AT_START as i32 { add_size } else { 0 };
+            let copy_dst_index: u32 = if add_position == AT_START { add_size } else { 0 };
             if !ElementsAccessorBase_7705::ConvertElementsWithCapacity_u32(
                 isolate,
                 DirectHandle_JSObject::new_JSArray_DirectHandle_JSArray(receiver),
@@ -70752,7 +70752,7 @@ impl FastElementsAccessor_4e07 {
                 backing_store.op_deref(),
                 UPDATE_WRITE_BARRIER,
             );
-        } else if add_position as i32 == AT_START as i32 {
+        } else if add_position == AT_START {
             // If the backing store has enough capacity and we add elements to the
             // start we have to shift the existing objects.
             let mode: WriteBarrierMode = if IsFastNumberElementsKind(ElementsKindTraits_7::Kind) {
@@ -70769,7 +70769,7 @@ impl FastElementsAccessor_4e07 {
                 mode,
             );
         }
-        let insertion_index: u32 = if add_position as i32 == AT_START as i32 { 0 } else { length };
+        let insertion_index: u32 = if add_position == AT_START { 0 } else { length };
         // Copy the arguments to the start.
         Self::CopyArguments(args, backing_store, add_size, 1, insertion_index);
         // Set the length.
@@ -70797,7 +70797,7 @@ impl FastElementsAccessor_4c33 {
             // New backing storage is needed.
             let capacity = JSObject::NewElementsCapacity(new_length);
             // If we add arguments to the start we have to shift the existing objects.
-            let copy_dst_index: u32 = if add_position as i32 == AT_START as i32 { add_size } else { 0 };
+            let copy_dst_index: u32 = if add_position == AT_START { add_size } else { 0 };
             if !ElementsAccessorBase_4feb::ConvertElementsWithCapacity_u32(
                 isolate,
                 DirectHandle_JSObject::new_JSArray_DirectHandle_JSArray(receiver),
@@ -70816,7 +70816,7 @@ impl FastElementsAccessor_4c33 {
                 backing_store.op_deref(),
                 UPDATE_WRITE_BARRIER,
             );
-        } else if add_position as i32 == AT_START as i32 {
+        } else if add_position == AT_START {
             // If the backing store has enough capacity and we add elements to the
             // start we have to shift the existing objects.
             let mode: WriteBarrierMode = if IsFastNumberElementsKind(ElementsKindTraits_3::Kind) {
@@ -70833,7 +70833,7 @@ impl FastElementsAccessor_4c33 {
                 mode,
             );
         }
-        let insertion_index: u32 = if add_position as i32 == AT_START as i32 { 0 } else { length };
+        let insertion_index: u32 = if add_position == AT_START { 0 } else { length };
         // Copy the arguments to the start.
         Self::CopyArguments(args, backing_store, add_size, 1, insertion_index);
         // Set the length.
@@ -70861,7 +70861,7 @@ impl FastElementsAccessor_c62b {
             // New backing storage is needed.
             let capacity = JSObject::NewElementsCapacity(new_length);
             // If we add arguments to the start we have to shift the existing objects.
-            let copy_dst_index: u32 = if add_position as i32 == AT_START as i32 { add_size } else { 0 };
+            let copy_dst_index: u32 = if add_position == AT_START { add_size } else { 0 };
             if !ElementsAccessorBase_564a::ConvertElementsWithCapacity_u32(
                 isolate,
                 DirectHandle_JSObject::new_JSArray_DirectHandle_JSArray(receiver),
@@ -70880,7 +70880,7 @@ impl FastElementsAccessor_c62b {
                 backing_store.op_deref(),
                 UPDATE_WRITE_BARRIER,
             );
-        } else if add_position as i32 == AT_START as i32 {
+        } else if add_position == AT_START {
             // If the backing store has enough capacity and we add elements to the
             // start we have to shift the existing objects.
             let mode: WriteBarrierMode = if IsFastNumberElementsKind(ElementsKindTraits_9::Kind) {
@@ -70897,7 +70897,7 @@ impl FastElementsAccessor_c62b {
                 mode,
             );
         }
-        let insertion_index: u32 = if add_position as i32 == AT_START as i32 { 0 } else { length };
+        let insertion_index: u32 = if add_position == AT_START { 0 } else { length };
         // Copy the arguments to the start.
         Self::CopyArguments(args, backing_store, add_size, 1, insertion_index);
         // Set the length.
@@ -70925,7 +70925,7 @@ impl FastElementsAccessor_a821 {
             // New backing storage is needed.
             let capacity = JSObject::NewElementsCapacity(new_length);
             // If we add arguments to the start we have to shift the existing objects.
-            let copy_dst_index: u32 = if add_position as i32 == AT_START as i32 { add_size } else { 0 };
+            let copy_dst_index: u32 = if add_position == AT_START { add_size } else { 0 };
             if !ElementsAccessorBase_7ce7::ConvertElementsWithCapacity_u32(
                 isolate,
                 DirectHandle_JSObject::new_JSArray_DirectHandle_JSArray(receiver),
@@ -70944,7 +70944,7 @@ impl FastElementsAccessor_a821 {
                 backing_store.op_deref(),
                 UPDATE_WRITE_BARRIER,
             );
-        } else if add_position as i32 == AT_START as i32 {
+        } else if add_position == AT_START {
             // If the backing store has enough capacity and we add elements to the
             // start we have to shift the existing objects.
             let mode: WriteBarrierMode = if IsFastNumberElementsKind(ElementsKindTraits_1::Kind) {
@@ -70961,7 +70961,7 @@ impl FastElementsAccessor_a821 {
                 mode,
             );
         }
-        let insertion_index: u32 = if add_position as i32 == AT_START as i32 { 0 } else { length };
+        let insertion_index: u32 = if add_position == AT_START { 0 } else { length };
         // Copy the arguments to the start.
         Self::CopyArguments(args, backing_store, add_size, 1, insertion_index);
         // Set the length.
@@ -70989,7 +70989,7 @@ impl FastElementsAccessor_0056 {
             // New backing storage is needed.
             let capacity = JSObject::NewElementsCapacity(new_length);
             // If we add arguments to the start we have to shift the existing objects.
-            let copy_dst_index: u32 = if add_position as i32 == AT_START as i32 { add_size } else { 0 };
+            let copy_dst_index: u32 = if add_position == AT_START { add_size } else { 0 };
             if !ElementsAccessorBase_e8a3::ConvertElementsWithCapacity_u32(
                 isolate,
                 DirectHandle_JSObject::new_JSArray_DirectHandle_JSArray(receiver),
@@ -71008,7 +71008,7 @@ impl FastElementsAccessor_0056 {
                 backing_store.op_deref(),
                 UPDATE_WRITE_BARRIER,
             );
-        } else if add_position as i32 == AT_START as i32 {
+        } else if add_position == AT_START {
             // If the backing store has enough capacity and we add elements to the
             // start we have to shift the existing objects.
             let mode: WriteBarrierMode = if IsFastNumberElementsKind(ElementsKindTraits_4::Kind) {
@@ -71028,7 +71028,7 @@ impl FastElementsAccessor_0056 {
                 mode,
             );
         }
-        let insertion_index: u32 = if add_position as i32 == AT_START as i32 { 0 } else { length };
+        let insertion_index: u32 = if add_position == AT_START { 0 } else { length };
         // Copy the arguments to the start.
         Self::CopyArguments(args, backing_store, add_size, 1, insertion_index);
         // Set the length.
@@ -71056,7 +71056,7 @@ impl FastElementsAccessor_4a16 {
             // New backing storage is needed.
             let capacity = JSObject::NewElementsCapacity(new_length);
             // If we add arguments to the start we have to shift the existing objects.
-            let copy_dst_index: u32 = if add_position as i32 == AT_START as i32 { add_size } else { 0 };
+            let copy_dst_index: u32 = if add_position == AT_START { add_size } else { 0 };
             if !ElementsAccessorBase_d18f::ConvertElementsWithCapacity_u32(
                 isolate,
                 DirectHandle_JSObject::new_JSArray_DirectHandle_JSArray(receiver),
@@ -71075,7 +71075,7 @@ impl FastElementsAccessor_4a16 {
                 backing_store.op_deref(),
                 UPDATE_WRITE_BARRIER,
             );
-        } else if add_position as i32 == AT_START as i32 {
+        } else if add_position == AT_START {
             // If the backing store has enough capacity and we add elements to the
             // start we have to shift the existing objects.
             let mode: WriteBarrierMode = if IsFastNumberElementsKind(ElementsKindTraits_10::Kind) {
@@ -71092,7 +71092,7 @@ impl FastElementsAccessor_4a16 {
                 mode,
             );
         }
-        let insertion_index: u32 = if add_position as i32 == AT_START as i32 { 0 } else { length };
+        let insertion_index: u32 = if add_position == AT_START { 0 } else { length };
         // Copy the arguments to the start.
         Self::CopyArguments(args, backing_store, add_size, 1, insertion_index);
         // Set the length.
@@ -71120,7 +71120,7 @@ impl FastElementsAccessor_abd9 {
             // New backing storage is needed.
             let capacity = JSObject::NewElementsCapacity(new_length);
             // If we add arguments to the start we have to shift the existing objects.
-            let copy_dst_index: u32 = if add_position as i32 == AT_START as i32 { add_size } else { 0 };
+            let copy_dst_index: u32 = if add_position == AT_START { add_size } else { 0 };
             if !ElementsAccessorBase_3ba8::ConvertElementsWithCapacity_u32(
                 isolate,
                 DirectHandle_JSObject::new_JSArray_DirectHandle_JSArray(receiver),
@@ -71139,7 +71139,7 @@ impl FastElementsAccessor_abd9 {
                 backing_store.op_deref(),
                 UPDATE_WRITE_BARRIER,
             );
-        } else if add_position as i32 == AT_START as i32 {
+        } else if add_position == AT_START {
             // If the backing store has enough capacity and we add elements to the
             // start we have to shift the existing objects.
             let mode: WriteBarrierMode = if IsFastNumberElementsKind(ElementsKindTraits_6::Kind) {
@@ -71156,7 +71156,7 @@ impl FastElementsAccessor_abd9 {
                 mode,
             );
         }
-        let insertion_index: u32 = if add_position as i32 == AT_START as i32 { 0 } else { length };
+        let insertion_index: u32 = if add_position == AT_START { 0 } else { length };
         // Copy the arguments to the start.
         Self::CopyArguments(args, backing_store, add_size, 1, insertion_index);
         // Set the length.
@@ -71184,7 +71184,7 @@ impl FastElementsAccessor_6265 {
             // New backing storage is needed.
             let capacity = JSObject::NewElementsCapacity(new_length);
             // If we add arguments to the start we have to shift the existing objects.
-            let copy_dst_index: u32 = if add_position as i32 == AT_START as i32 { add_size } else { 0 };
+            let copy_dst_index: u32 = if add_position == AT_START { add_size } else { 0 };
             if !ElementsAccessorBase_c3ba::ConvertElementsWithCapacity_u32(
                 isolate,
                 DirectHandle_JSObject::new_JSArray_DirectHandle_JSArray(receiver),
@@ -71203,7 +71203,7 @@ impl FastElementsAccessor_6265 {
                 backing_store.op_deref(),
                 UPDATE_WRITE_BARRIER,
             );
-        } else if add_position as i32 == AT_START as i32 {
+        } else if add_position == AT_START {
             // If the backing store has enough capacity and we add elements to the
             // start we have to shift the existing objects.
             let mode: WriteBarrierMode = if IsFastNumberElementsKind(ElementsKindTraits_2::Kind) {
@@ -71220,7 +71220,7 @@ impl FastElementsAccessor_6265 {
                 mode,
             );
         }
-        let insertion_index: u32 = if add_position as i32 == AT_START as i32 { 0 } else { length };
+        let insertion_index: u32 = if add_position == AT_START { 0 } else { length };
         // Copy the arguments to the start.
         Self::CopyArguments(args, backing_store, add_size, 1, insertion_index);
         // Set the length.
@@ -71248,7 +71248,7 @@ impl FastElementsAccessor_eaa6 {
             // New backing storage is needed.
             let capacity = JSObject::NewElementsCapacity(new_length);
             // If we add arguments to the start we have to shift the existing objects.
-            let copy_dst_index: u32 = if add_position as i32 == AT_START as i32 { add_size } else { 0 };
+            let copy_dst_index: u32 = if add_position == AT_START { add_size } else { 0 };
             if !ElementsAccessorBase_ec33::ConvertElementsWithCapacity_u32(
                 isolate,
                 DirectHandle_JSObject::new_JSArray_DirectHandle_JSArray(receiver),
@@ -71267,7 +71267,7 @@ impl FastElementsAccessor_eaa6 {
                 backing_store.op_deref(),
                 UPDATE_WRITE_BARRIER,
             );
-        } else if add_position as i32 == AT_START as i32 {
+        } else if add_position == AT_START {
             // If the backing store has enough capacity and we add elements to the
             // start we have to shift the existing objects.
             let mode: WriteBarrierMode = if IsFastNumberElementsKind(ElementsKindTraits_8::Kind) {
@@ -71284,7 +71284,7 @@ impl FastElementsAccessor_eaa6 {
                 mode,
             );
         }
-        let insertion_index: u32 = if add_position as i32 == AT_START as i32 { 0 } else { length };
+        let insertion_index: u32 = if add_position == AT_START { 0 } else { length };
         // Copy the arguments to the start.
         Self::CopyArguments(args, backing_store, add_size, 1, insertion_index);
         // Set the length.
@@ -71312,7 +71312,7 @@ impl FastElementsAccessor_10de {
             // New backing storage is needed.
             let capacity = JSObject::NewElementsCapacity(new_length);
             // If we add arguments to the start we have to shift the existing objects.
-            let copy_dst_index: u32 = if add_position as i32 == AT_START as i32 { add_size } else { 0 };
+            let copy_dst_index: u32 = if add_position == AT_START { add_size } else { 0 };
             if !ElementsAccessorBase_2cfb::ConvertElementsWithCapacity_u32(
                 isolate,
                 DirectHandle_JSObject::new_JSArray_DirectHandle_JSArray(receiver),
@@ -71331,7 +71331,7 @@ impl FastElementsAccessor_10de {
                 backing_store.op_deref(),
                 UPDATE_WRITE_BARRIER,
             );
-        } else if add_position as i32 == AT_START as i32 {
+        } else if add_position == AT_START {
             // If the backing store has enough capacity and we add elements to the
             // start we have to shift the existing objects.
             let mode: WriteBarrierMode = if IsFastNumberElementsKind(ElementsKindTraits_0::Kind) {
@@ -71348,7 +71348,7 @@ impl FastElementsAccessor_10de {
                 mode,
             );
         }
-        let insertion_index: u32 = if add_position as i32 == AT_START as i32 { 0 } else { length };
+        let insertion_index: u32 = if add_position == AT_START { 0 } else { length };
         // Copy the arguments to the start.
         Self::CopyArguments(args, backing_store, add_size, 1, insertion_index);
         // Set the length.
@@ -97326,11 +97326,6 @@ impl Int16ElementsAccessor {
     pub unsafe fn FromScalar_i32(value: i32) -> i16 { value as i16 }
 }
 
-impl Int32ElementsAccessor {
-    #[inline]
-    pub unsafe fn FromScalar_i32(value: i32) -> i32 { value }
-}
-
 impl Int8ElementsAccessor {
     #[inline]
     pub unsafe fn FromScalar_i32(value: i32) -> i8 { value as i8 }
@@ -97349,11 +97344,6 @@ impl RabGsabFloat64ElementsAccessor {
 impl RabGsabInt16ElementsAccessor {
     #[inline]
     pub unsafe fn FromScalar_i32(value: i32) -> i16 { value as i16 }
-}
-
-impl RabGsabInt32ElementsAccessor {
-    #[inline]
-    pub unsafe fn FromScalar_i32(value: i32) -> i32 { value }
 }
 
 impl RabGsabInt8ElementsAccessor {
@@ -97446,11 +97436,6 @@ impl RabGsabUint16ElementsAccessor {
     pub unsafe fn FromScalar_u32(value: u32) -> u16 { value as u16 }
 }
 
-impl RabGsabUint32ElementsAccessor {
-    #[inline]
-    pub unsafe fn FromScalar_u32(value: u32) -> u32 { value }
-}
-
 impl RabGsabUint8ElementsAccessor {
     #[inline]
     pub unsafe fn FromScalar_u32(value: u32) -> u8 { value as u8 }
@@ -97459,11 +97444,6 @@ impl RabGsabUint8ElementsAccessor {
 impl Uint16ElementsAccessor {
     #[inline]
     pub unsafe fn FromScalar_u32(value: u32) -> u16 { value as u16 }
-}
-
-impl Uint32ElementsAccessor {
-    #[inline]
-    pub unsafe fn FromScalar_u32(value: u32) -> u32 { value }
 }
 
 impl Uint8ElementsAccessor {
@@ -97478,7 +97458,7 @@ impl Int16ElementsAccessor {
 
 impl Int32ElementsAccessor {
     #[inline]
-    pub unsafe fn FromScalar(value: f64) -> i32 { Self::FromScalar_i32(DoubleToInt32(value)) }
+    pub unsafe fn FromScalar(value: f64) -> i32 { DoubleToInt32(value) }
 }
 
 impl Int8ElementsAccessor {
@@ -97493,7 +97473,7 @@ impl RabGsabInt16ElementsAccessor {
 
 impl RabGsabInt32ElementsAccessor {
     #[inline]
-    pub unsafe fn FromScalar(value: f64) -> i32 { Self::FromScalar_i32(DoubleToInt32(value)) }
+    pub unsafe fn FromScalar(value: f64) -> i32 { DoubleToInt32(value) }
 }
 
 impl RabGsabInt8ElementsAccessor {
@@ -97804,7 +97784,7 @@ impl Int32ElementsAccessor {
     #[inline]
     pub unsafe fn FromObject(value: Tagged_Object, lossless: *mut bool) -> i32 {
         if IsSmi_Tagged_Object(value) {
-            Self::FromScalar_i32(Smi::ToInt(value))
+            Smi::ToInt(value)
         } else if IsHeapNumber(value) {
             Self::FromScalar(HeapNumber::value(
                 Cast_HeapNumber_Object_Tagged(value, SourceLocation::CurrentIfDebug()).op_arrow(),
@@ -97906,7 +97886,7 @@ impl RabGsabInt32ElementsAccessor {
     #[inline]
     pub unsafe fn FromObject(value: Tagged_Object, lossless: *mut bool) -> i32 {
         if IsSmi_Tagged_Object(value) {
-            Self::FromScalar_i32(Smi::ToInt(value))
+            Smi::ToInt(value)
         } else if IsHeapNumber(value) {
             Self::FromScalar(HeapNumber::value(
                 Cast_HeapNumber_Object_Tagged(value, SourceLocation::CurrentIfDebug()).op_arrow(),
@@ -117616,240 +117596,240 @@ impl BigInt64ElementsAccessor {
     // TODO(v8:11111): Update this once we have external RAB / GSAB array types.
     #[inline]
     pub unsafe fn HasSimpleRepresentation(type_: ExternalArrayType) -> bool {
-        !(type_ as i32 == kExternalFloat32Array as i32
-            || type_ as i32 == kExternalFloat64Array as i32
-            || type_ as i32 == kExternalUint8ClampedArray as i32
-            || type_ as i32 == kExternalFloat16Array as i32)
+        !(type_ == kExternalFloat32Array
+            || type_ == kExternalFloat64Array
+            || type_ == kExternalUint8ClampedArray
+            || type_ == kExternalFloat16Array)
     }
 }
 
 impl BigUint64ElementsAccessor {
     #[inline]
     pub unsafe fn HasSimpleRepresentation(type_: ExternalArrayType) -> bool {
-        !(type_ as i32 == kExternalFloat32Array as i32
-            || type_ as i32 == kExternalFloat64Array as i32
-            || type_ as i32 == kExternalUint8ClampedArray as i32
-            || type_ as i32 == kExternalFloat16Array as i32)
+        !(type_ == kExternalFloat32Array
+            || type_ == kExternalFloat64Array
+            || type_ == kExternalUint8ClampedArray
+            || type_ == kExternalFloat16Array)
     }
 }
 
 impl Float16ElementsAccessor {
     #[inline]
     pub unsafe fn HasSimpleRepresentation(type_: ExternalArrayType) -> bool {
-        !(type_ as i32 == kExternalFloat32Array as i32
-            || type_ as i32 == kExternalFloat64Array as i32
-            || type_ as i32 == kExternalUint8ClampedArray as i32
-            || type_ as i32 == kExternalFloat16Array as i32)
+        !(type_ == kExternalFloat32Array
+            || type_ == kExternalFloat64Array
+            || type_ == kExternalUint8ClampedArray
+            || type_ == kExternalFloat16Array)
     }
 }
 
 impl Float32ElementsAccessor {
     #[inline]
     pub unsafe fn HasSimpleRepresentation(type_: ExternalArrayType) -> bool {
-        !(type_ as i32 == kExternalFloat32Array as i32
-            || type_ as i32 == kExternalFloat64Array as i32
-            || type_ as i32 == kExternalUint8ClampedArray as i32
-            || type_ as i32 == kExternalFloat16Array as i32)
+        !(type_ == kExternalFloat32Array
+            || type_ == kExternalFloat64Array
+            || type_ == kExternalUint8ClampedArray
+            || type_ == kExternalFloat16Array)
     }
 }
 
 impl Float64ElementsAccessor {
     #[inline]
     pub unsafe fn HasSimpleRepresentation(type_: ExternalArrayType) -> bool {
-        !(type_ as i32 == kExternalFloat32Array as i32
-            || type_ as i32 == kExternalFloat64Array as i32
-            || type_ as i32 == kExternalUint8ClampedArray as i32
-            || type_ as i32 == kExternalFloat16Array as i32)
+        !(type_ == kExternalFloat32Array
+            || type_ == kExternalFloat64Array
+            || type_ == kExternalUint8ClampedArray
+            || type_ == kExternalFloat16Array)
     }
 }
 
 impl Int16ElementsAccessor {
     #[inline]
     pub unsafe fn HasSimpleRepresentation(type_: ExternalArrayType) -> bool {
-        !(type_ as i32 == kExternalFloat32Array as i32
-            || type_ as i32 == kExternalFloat64Array as i32
-            || type_ as i32 == kExternalUint8ClampedArray as i32
-            || type_ as i32 == kExternalFloat16Array as i32)
+        !(type_ == kExternalFloat32Array
+            || type_ == kExternalFloat64Array
+            || type_ == kExternalUint8ClampedArray
+            || type_ == kExternalFloat16Array)
     }
 }
 
 impl Int32ElementsAccessor {
     #[inline]
     pub unsafe fn HasSimpleRepresentation(type_: ExternalArrayType) -> bool {
-        !(type_ as i32 == kExternalFloat32Array as i32
-            || type_ as i32 == kExternalFloat64Array as i32
-            || type_ as i32 == kExternalUint8ClampedArray as i32
-            || type_ as i32 == kExternalFloat16Array as i32)
+        !(type_ == kExternalFloat32Array
+            || type_ == kExternalFloat64Array
+            || type_ == kExternalUint8ClampedArray
+            || type_ == kExternalFloat16Array)
     }
 }
 
 impl Int8ElementsAccessor {
     #[inline]
     pub unsafe fn HasSimpleRepresentation(type_: ExternalArrayType) -> bool {
-        !(type_ as i32 == kExternalFloat32Array as i32
-            || type_ as i32 == kExternalFloat64Array as i32
-            || type_ as i32 == kExternalUint8ClampedArray as i32
-            || type_ as i32 == kExternalFloat16Array as i32)
+        !(type_ == kExternalFloat32Array
+            || type_ == kExternalFloat64Array
+            || type_ == kExternalUint8ClampedArray
+            || type_ == kExternalFloat16Array)
     }
 }
 
 impl RabGsabBigInt64ElementsAccessor {
     #[inline]
     pub unsafe fn HasSimpleRepresentation(type_: ExternalArrayType) -> bool {
-        !(type_ as i32 == kExternalFloat32Array as i32
-            || type_ as i32 == kExternalFloat64Array as i32
-            || type_ as i32 == kExternalUint8ClampedArray as i32
-            || type_ as i32 == kExternalFloat16Array as i32)
+        !(type_ == kExternalFloat32Array
+            || type_ == kExternalFloat64Array
+            || type_ == kExternalUint8ClampedArray
+            || type_ == kExternalFloat16Array)
     }
 }
 
 impl RabGsabBigUint64ElementsAccessor {
     #[inline]
     pub unsafe fn HasSimpleRepresentation(type_: ExternalArrayType) -> bool {
-        !(type_ as i32 == kExternalFloat32Array as i32
-            || type_ as i32 == kExternalFloat64Array as i32
-            || type_ as i32 == kExternalUint8ClampedArray as i32
-            || type_ as i32 == kExternalFloat16Array as i32)
+        !(type_ == kExternalFloat32Array
+            || type_ == kExternalFloat64Array
+            || type_ == kExternalUint8ClampedArray
+            || type_ == kExternalFloat16Array)
     }
 }
 
 impl RabGsabFloat16ElementsAccessor {
     #[inline]
     pub unsafe fn HasSimpleRepresentation(type_: ExternalArrayType) -> bool {
-        !(type_ as i32 == kExternalFloat32Array as i32
-            || type_ as i32 == kExternalFloat64Array as i32
-            || type_ as i32 == kExternalUint8ClampedArray as i32
-            || type_ as i32 == kExternalFloat16Array as i32)
+        !(type_ == kExternalFloat32Array
+            || type_ == kExternalFloat64Array
+            || type_ == kExternalUint8ClampedArray
+            || type_ == kExternalFloat16Array)
     }
 }
 
 impl RabGsabFloat32ElementsAccessor {
     #[inline]
     pub unsafe fn HasSimpleRepresentation(type_: ExternalArrayType) -> bool {
-        !(type_ as i32 == kExternalFloat32Array as i32
-            || type_ as i32 == kExternalFloat64Array as i32
-            || type_ as i32 == kExternalUint8ClampedArray as i32
-            || type_ as i32 == kExternalFloat16Array as i32)
+        !(type_ == kExternalFloat32Array
+            || type_ == kExternalFloat64Array
+            || type_ == kExternalUint8ClampedArray
+            || type_ == kExternalFloat16Array)
     }
 }
 
 impl RabGsabFloat64ElementsAccessor {
     #[inline]
     pub unsafe fn HasSimpleRepresentation(type_: ExternalArrayType) -> bool {
-        !(type_ as i32 == kExternalFloat32Array as i32
-            || type_ as i32 == kExternalFloat64Array as i32
-            || type_ as i32 == kExternalUint8ClampedArray as i32
-            || type_ as i32 == kExternalFloat16Array as i32)
+        !(type_ == kExternalFloat32Array
+            || type_ == kExternalFloat64Array
+            || type_ == kExternalUint8ClampedArray
+            || type_ == kExternalFloat16Array)
     }
 }
 
 impl RabGsabInt16ElementsAccessor {
     #[inline]
     pub unsafe fn HasSimpleRepresentation(type_: ExternalArrayType) -> bool {
-        !(type_ as i32 == kExternalFloat32Array as i32
-            || type_ as i32 == kExternalFloat64Array as i32
-            || type_ as i32 == kExternalUint8ClampedArray as i32
-            || type_ as i32 == kExternalFloat16Array as i32)
+        !(type_ == kExternalFloat32Array
+            || type_ == kExternalFloat64Array
+            || type_ == kExternalUint8ClampedArray
+            || type_ == kExternalFloat16Array)
     }
 }
 
 impl RabGsabInt32ElementsAccessor {
     #[inline]
     pub unsafe fn HasSimpleRepresentation(type_: ExternalArrayType) -> bool {
-        !(type_ as i32 == kExternalFloat32Array as i32
-            || type_ as i32 == kExternalFloat64Array as i32
-            || type_ as i32 == kExternalUint8ClampedArray as i32
-            || type_ as i32 == kExternalFloat16Array as i32)
+        !(type_ == kExternalFloat32Array
+            || type_ == kExternalFloat64Array
+            || type_ == kExternalUint8ClampedArray
+            || type_ == kExternalFloat16Array)
     }
 }
 
 impl RabGsabInt8ElementsAccessor {
     #[inline]
     pub unsafe fn HasSimpleRepresentation(type_: ExternalArrayType) -> bool {
-        !(type_ as i32 == kExternalFloat32Array as i32
-            || type_ as i32 == kExternalFloat64Array as i32
-            || type_ as i32 == kExternalUint8ClampedArray as i32
-            || type_ as i32 == kExternalFloat16Array as i32)
+        !(type_ == kExternalFloat32Array
+            || type_ == kExternalFloat64Array
+            || type_ == kExternalUint8ClampedArray
+            || type_ == kExternalFloat16Array)
     }
 }
 
 impl RabGsabUint16ElementsAccessor {
     #[inline]
     pub unsafe fn HasSimpleRepresentation(type_: ExternalArrayType) -> bool {
-        !(type_ as i32 == kExternalFloat32Array as i32
-            || type_ as i32 == kExternalFloat64Array as i32
-            || type_ as i32 == kExternalUint8ClampedArray as i32
-            || type_ as i32 == kExternalFloat16Array as i32)
+        !(type_ == kExternalFloat32Array
+            || type_ == kExternalFloat64Array
+            || type_ == kExternalUint8ClampedArray
+            || type_ == kExternalFloat16Array)
     }
 }
 
 impl RabGsabUint32ElementsAccessor {
     #[inline]
     pub unsafe fn HasSimpleRepresentation(type_: ExternalArrayType) -> bool {
-        !(type_ as i32 == kExternalFloat32Array as i32
-            || type_ as i32 == kExternalFloat64Array as i32
-            || type_ as i32 == kExternalUint8ClampedArray as i32
-            || type_ as i32 == kExternalFloat16Array as i32)
+        !(type_ == kExternalFloat32Array
+            || type_ == kExternalFloat64Array
+            || type_ == kExternalUint8ClampedArray
+            || type_ == kExternalFloat16Array)
     }
 }
 
 impl RabGsabUint8ClampedElementsAccessor {
     #[inline]
     pub unsafe fn HasSimpleRepresentation(type_: ExternalArrayType) -> bool {
-        !(type_ as i32 == kExternalFloat32Array as i32
-            || type_ as i32 == kExternalFloat64Array as i32
-            || type_ as i32 == kExternalUint8ClampedArray as i32
-            || type_ as i32 == kExternalFloat16Array as i32)
+        !(type_ == kExternalFloat32Array
+            || type_ == kExternalFloat64Array
+            || type_ == kExternalUint8ClampedArray
+            || type_ == kExternalFloat16Array)
     }
 }
 
 impl RabGsabUint8ElementsAccessor {
     #[inline]
     pub unsafe fn HasSimpleRepresentation(type_: ExternalArrayType) -> bool {
-        !(type_ as i32 == kExternalFloat32Array as i32
-            || type_ as i32 == kExternalFloat64Array as i32
-            || type_ as i32 == kExternalUint8ClampedArray as i32
-            || type_ as i32 == kExternalFloat16Array as i32)
+        !(type_ == kExternalFloat32Array
+            || type_ == kExternalFloat64Array
+            || type_ == kExternalUint8ClampedArray
+            || type_ == kExternalFloat16Array)
     }
 }
 
 impl Uint16ElementsAccessor {
     #[inline]
     pub unsafe fn HasSimpleRepresentation(type_: ExternalArrayType) -> bool {
-        !(type_ as i32 == kExternalFloat32Array as i32
-            || type_ as i32 == kExternalFloat64Array as i32
-            || type_ as i32 == kExternalUint8ClampedArray as i32
-            || type_ as i32 == kExternalFloat16Array as i32)
+        !(type_ == kExternalFloat32Array
+            || type_ == kExternalFloat64Array
+            || type_ == kExternalUint8ClampedArray
+            || type_ == kExternalFloat16Array)
     }
 }
 
 impl Uint32ElementsAccessor {
     #[inline]
     pub unsafe fn HasSimpleRepresentation(type_: ExternalArrayType) -> bool {
-        !(type_ as i32 == kExternalFloat32Array as i32
-            || type_ as i32 == kExternalFloat64Array as i32
-            || type_ as i32 == kExternalUint8ClampedArray as i32
-            || type_ as i32 == kExternalFloat16Array as i32)
+        !(type_ == kExternalFloat32Array
+            || type_ == kExternalFloat64Array
+            || type_ == kExternalUint8ClampedArray
+            || type_ == kExternalFloat16Array)
     }
 }
 
 impl Uint8ClampedElementsAccessor {
     #[inline]
     pub unsafe fn HasSimpleRepresentation(type_: ExternalArrayType) -> bool {
-        !(type_ as i32 == kExternalFloat32Array as i32
-            || type_ as i32 == kExternalFloat64Array as i32
-            || type_ as i32 == kExternalUint8ClampedArray as i32
-            || type_ as i32 == kExternalFloat16Array as i32)
+        !(type_ == kExternalFloat32Array
+            || type_ == kExternalFloat64Array
+            || type_ == kExternalUint8ClampedArray
+            || type_ == kExternalFloat16Array)
     }
 }
 
 impl Uint8ElementsAccessor {
     #[inline]
     pub unsafe fn HasSimpleRepresentation(type_: ExternalArrayType) -> bool {
-        !(type_ as i32 == kExternalFloat32Array as i32
-            || type_ as i32 == kExternalFloat64Array as i32
-            || type_ as i32 == kExternalUint8ClampedArray as i32
-            || type_ as i32 == kExternalFloat16Array as i32)
+        !(type_ == kExternalFloat32Array
+            || type_ == kExternalFloat64Array
+            || type_ == kExternalUint8ClampedArray
+            || type_ == kExternalFloat16Array)
     }
 }
 
@@ -123699,7 +123679,7 @@ impl BigInt64ElementsAccessor {
         // Don't read source or destination after reading the fields.
         source = Tagged_JSTypedArray::new();
         destination = Tagged_JSTypedArray::new();
-        let same_type: bool = source_type as i32 == destination_type as i32;
+        let same_type: bool = source_type == destination_type;
         let same_size: bool = source_size == destination_size;
         let both_are_simple: bool =
             Self::HasSimpleRepresentation(source_type) && Self::HasSimpleRepresentation(destination_type);
@@ -124192,7 +124172,7 @@ impl BigUint64ElementsAccessor {
         // Don't read source or destination after reading the fields.
         source = Tagged_JSTypedArray::new();
         destination = Tagged_JSTypedArray::new();
-        let same_type: bool = source_type as i32 == destination_type as i32;
+        let same_type: bool = source_type == destination_type;
         let same_size: bool = source_size == destination_size;
         let both_are_simple: bool =
             Self::HasSimpleRepresentation(source_type) && Self::HasSimpleRepresentation(destination_type);
@@ -124685,7 +124665,7 @@ impl Float16ElementsAccessor {
         // Don't read source or destination after reading the fields.
         source = Tagged_JSTypedArray::new();
         destination = Tagged_JSTypedArray::new();
-        let same_type: bool = source_type as i32 == destination_type as i32;
+        let same_type: bool = source_type == destination_type;
         let same_size: bool = source_size == destination_size;
         let both_are_simple: bool =
             Self::HasSimpleRepresentation(source_type) && Self::HasSimpleRepresentation(destination_type);
@@ -125178,7 +125158,7 @@ impl Float32ElementsAccessor {
         // Don't read source or destination after reading the fields.
         source = Tagged_JSTypedArray::new();
         destination = Tagged_JSTypedArray::new();
-        let same_type: bool = source_type as i32 == destination_type as i32;
+        let same_type: bool = source_type == destination_type;
         let same_size: bool = source_size == destination_size;
         let both_are_simple: bool =
             Self::HasSimpleRepresentation(source_type) && Self::HasSimpleRepresentation(destination_type);
@@ -125671,7 +125651,7 @@ impl Float64ElementsAccessor {
         // Don't read source or destination after reading the fields.
         source = Tagged_JSTypedArray::new();
         destination = Tagged_JSTypedArray::new();
-        let same_type: bool = source_type as i32 == destination_type as i32;
+        let same_type: bool = source_type == destination_type;
         let same_size: bool = source_size == destination_size;
         let both_are_simple: bool =
             Self::HasSimpleRepresentation(source_type) && Self::HasSimpleRepresentation(destination_type);
@@ -126164,7 +126144,7 @@ impl Int16ElementsAccessor {
         // Don't read source or destination after reading the fields.
         source = Tagged_JSTypedArray::new();
         destination = Tagged_JSTypedArray::new();
-        let same_type: bool = source_type as i32 == destination_type as i32;
+        let same_type: bool = source_type == destination_type;
         let same_size: bool = source_size == destination_size;
         let both_are_simple: bool =
             Self::HasSimpleRepresentation(source_type) && Self::HasSimpleRepresentation(destination_type);
@@ -126657,7 +126637,7 @@ impl Int32ElementsAccessor {
         // Don't read source or destination after reading the fields.
         source = Tagged_JSTypedArray::new();
         destination = Tagged_JSTypedArray::new();
-        let same_type: bool = source_type as i32 == destination_type as i32;
+        let same_type: bool = source_type == destination_type;
         let same_size: bool = source_size == destination_size;
         let both_are_simple: bool =
             Self::HasSimpleRepresentation(source_type) && Self::HasSimpleRepresentation(destination_type);
@@ -127150,7 +127130,7 @@ impl Int8ElementsAccessor {
         // Don't read source or destination after reading the fields.
         source = Tagged_JSTypedArray::new();
         destination = Tagged_JSTypedArray::new();
-        let same_type: bool = source_type as i32 == destination_type as i32;
+        let same_type: bool = source_type == destination_type;
         let same_size: bool = source_size == destination_size;
         let both_are_simple: bool =
             Self::HasSimpleRepresentation(source_type) && Self::HasSimpleRepresentation(destination_type);
@@ -127643,7 +127623,7 @@ impl RabGsabBigInt64ElementsAccessor {
         // Don't read source or destination after reading the fields.
         source = Tagged_JSTypedArray::new();
         destination = Tagged_JSTypedArray::new();
-        let same_type: bool = source_type as i32 == destination_type as i32;
+        let same_type: bool = source_type == destination_type;
         let same_size: bool = source_size == destination_size;
         let both_are_simple: bool =
             Self::HasSimpleRepresentation(source_type) && Self::HasSimpleRepresentation(destination_type);
@@ -128136,7 +128116,7 @@ impl RabGsabBigUint64ElementsAccessor {
         // Don't read source or destination after reading the fields.
         source = Tagged_JSTypedArray::new();
         destination = Tagged_JSTypedArray::new();
-        let same_type: bool = source_type as i32 == destination_type as i32;
+        let same_type: bool = source_type == destination_type;
         let same_size: bool = source_size == destination_size;
         let both_are_simple: bool =
             Self::HasSimpleRepresentation(source_type) && Self::HasSimpleRepresentation(destination_type);
@@ -128629,7 +128609,7 @@ impl RabGsabFloat16ElementsAccessor {
         // Don't read source or destination after reading the fields.
         source = Tagged_JSTypedArray::new();
         destination = Tagged_JSTypedArray::new();
-        let same_type: bool = source_type as i32 == destination_type as i32;
+        let same_type: bool = source_type == destination_type;
         let same_size: bool = source_size == destination_size;
         let both_are_simple: bool =
             Self::HasSimpleRepresentation(source_type) && Self::HasSimpleRepresentation(destination_type);
@@ -129122,7 +129102,7 @@ impl RabGsabFloat32ElementsAccessor {
         // Don't read source or destination after reading the fields.
         source = Tagged_JSTypedArray::new();
         destination = Tagged_JSTypedArray::new();
-        let same_type: bool = source_type as i32 == destination_type as i32;
+        let same_type: bool = source_type == destination_type;
         let same_size: bool = source_size == destination_size;
         let both_are_simple: bool =
             Self::HasSimpleRepresentation(source_type) && Self::HasSimpleRepresentation(destination_type);
@@ -129615,7 +129595,7 @@ impl RabGsabFloat64ElementsAccessor {
         // Don't read source or destination after reading the fields.
         source = Tagged_JSTypedArray::new();
         destination = Tagged_JSTypedArray::new();
-        let same_type: bool = source_type as i32 == destination_type as i32;
+        let same_type: bool = source_type == destination_type;
         let same_size: bool = source_size == destination_size;
         let both_are_simple: bool =
             Self::HasSimpleRepresentation(source_type) && Self::HasSimpleRepresentation(destination_type);
@@ -130108,7 +130088,7 @@ impl RabGsabInt16ElementsAccessor {
         // Don't read source or destination after reading the fields.
         source = Tagged_JSTypedArray::new();
         destination = Tagged_JSTypedArray::new();
-        let same_type: bool = source_type as i32 == destination_type as i32;
+        let same_type: bool = source_type == destination_type;
         let same_size: bool = source_size == destination_size;
         let both_are_simple: bool =
             Self::HasSimpleRepresentation(source_type) && Self::HasSimpleRepresentation(destination_type);
@@ -130601,7 +130581,7 @@ impl RabGsabInt32ElementsAccessor {
         // Don't read source or destination after reading the fields.
         source = Tagged_JSTypedArray::new();
         destination = Tagged_JSTypedArray::new();
-        let same_type: bool = source_type as i32 == destination_type as i32;
+        let same_type: bool = source_type == destination_type;
         let same_size: bool = source_size == destination_size;
         let both_are_simple: bool =
             Self::HasSimpleRepresentation(source_type) && Self::HasSimpleRepresentation(destination_type);
@@ -131094,7 +131074,7 @@ impl RabGsabInt8ElementsAccessor {
         // Don't read source or destination after reading the fields.
         source = Tagged_JSTypedArray::new();
         destination = Tagged_JSTypedArray::new();
-        let same_type: bool = source_type as i32 == destination_type as i32;
+        let same_type: bool = source_type == destination_type;
         let same_size: bool = source_size == destination_size;
         let both_are_simple: bool =
             Self::HasSimpleRepresentation(source_type) && Self::HasSimpleRepresentation(destination_type);
@@ -131587,7 +131567,7 @@ impl RabGsabUint16ElementsAccessor {
         // Don't read source or destination after reading the fields.
         source = Tagged_JSTypedArray::new();
         destination = Tagged_JSTypedArray::new();
-        let same_type: bool = source_type as i32 == destination_type as i32;
+        let same_type: bool = source_type == destination_type;
         let same_size: bool = source_size == destination_size;
         let both_are_simple: bool =
             Self::HasSimpleRepresentation(source_type) && Self::HasSimpleRepresentation(destination_type);
@@ -132080,7 +132060,7 @@ impl RabGsabUint32ElementsAccessor {
         // Don't read source or destination after reading the fields.
         source = Tagged_JSTypedArray::new();
         destination = Tagged_JSTypedArray::new();
-        let same_type: bool = source_type as i32 == destination_type as i32;
+        let same_type: bool = source_type == destination_type;
         let same_size: bool = source_size == destination_size;
         let both_are_simple: bool =
             Self::HasSimpleRepresentation(source_type) && Self::HasSimpleRepresentation(destination_type);
@@ -132573,7 +132553,7 @@ impl RabGsabUint8ClampedElementsAccessor {
         // Don't read source or destination after reading the fields.
         source = Tagged_JSTypedArray::new();
         destination = Tagged_JSTypedArray::new();
-        let same_type: bool = source_type as i32 == destination_type as i32;
+        let same_type: bool = source_type == destination_type;
         let same_size: bool = source_size == destination_size;
         let both_are_simple: bool =
             Self::HasSimpleRepresentation(source_type) && Self::HasSimpleRepresentation(destination_type);
@@ -133066,7 +133046,7 @@ impl RabGsabUint8ElementsAccessor {
         // Don't read source or destination after reading the fields.
         source = Tagged_JSTypedArray::new();
         destination = Tagged_JSTypedArray::new();
-        let same_type: bool = source_type as i32 == destination_type as i32;
+        let same_type: bool = source_type == destination_type;
         let same_size: bool = source_size == destination_size;
         let both_are_simple: bool =
             Self::HasSimpleRepresentation(source_type) && Self::HasSimpleRepresentation(destination_type);
@@ -133559,7 +133539,7 @@ impl Uint16ElementsAccessor {
         // Don't read source or destination after reading the fields.
         source = Tagged_JSTypedArray::new();
         destination = Tagged_JSTypedArray::new();
-        let same_type: bool = source_type as i32 == destination_type as i32;
+        let same_type: bool = source_type == destination_type;
         let same_size: bool = source_size == destination_size;
         let both_are_simple: bool =
             Self::HasSimpleRepresentation(source_type) && Self::HasSimpleRepresentation(destination_type);
@@ -134052,7 +134032,7 @@ impl Uint32ElementsAccessor {
         // Don't read source or destination after reading the fields.
         source = Tagged_JSTypedArray::new();
         destination = Tagged_JSTypedArray::new();
-        let same_type: bool = source_type as i32 == destination_type as i32;
+        let same_type: bool = source_type == destination_type;
         let same_size: bool = source_size == destination_size;
         let both_are_simple: bool =
             Self::HasSimpleRepresentation(source_type) && Self::HasSimpleRepresentation(destination_type);
@@ -134545,7 +134525,7 @@ impl Uint8ClampedElementsAccessor {
         // Don't read source or destination after reading the fields.
         source = Tagged_JSTypedArray::new();
         destination = Tagged_JSTypedArray::new();
-        let same_type: bool = source_type as i32 == destination_type as i32;
+        let same_type: bool = source_type == destination_type;
         let same_size: bool = source_size == destination_size;
         let both_are_simple: bool =
             Self::HasSimpleRepresentation(source_type) && Self::HasSimpleRepresentation(destination_type);
@@ -135038,7 +135018,7 @@ impl Uint8ElementsAccessor {
         // Don't read source or destination after reading the fields.
         source = Tagged_JSTypedArray::new();
         destination = Tagged_JSTypedArray::new();
-        let same_type: bool = source_type as i32 == destination_type as i32;
+        let same_type: bool = source_type == destination_type;
         let same_size: bool = source_size == destination_size;
         let both_are_simple: bool =
             Self::HasSimpleRepresentation(source_type) && Self::HasSimpleRepresentation(destination_type);
@@ -137252,7 +137232,7 @@ impl Int32ElementsAccessor {
                     source_store.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
                     i,
                 );
-                let elem_k: i32 = Self::FromScalar_i32(Smi::ToInt(elem));
+                let elem_k: i32 = Smi::ToInt(elem);
                 Self::SetImpl(dest_data.offset(i as isize), elem_k, destination_shared);
                 i = i.wrapping_add(1);
             }
@@ -137278,7 +137258,7 @@ impl Int32ElementsAccessor {
                         source_store.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
                         i,
                     );
-                    let elem_k: i32 = Self::FromScalar_i32(Smi::ToInt(elem));
+                    let elem_k: i32 = Smi::ToInt(elem);
                     Self::SetImpl(dest_data.offset(i as isize), elem_k, destination_shared);
                 }
                 i = i.wrapping_add(1);
@@ -138364,7 +138344,7 @@ impl RabGsabInt32ElementsAccessor {
                     source_store.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
                     i,
                 );
-                let elem_k: i32 = Self::FromScalar_i32(Smi::ToInt(elem));
+                let elem_k: i32 = Smi::ToInt(elem);
                 Self::SetImpl(dest_data.offset(i as isize), elem_k, destination_shared);
                 i = i.wrapping_add(1);
             }
@@ -138390,7 +138370,7 @@ impl RabGsabInt32ElementsAccessor {
                         source_store.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
                         i,
                     );
-                    let elem_k: i32 = Self::FromScalar_i32(Smi::ToInt(elem));
+                    let elem_k: i32 = Smi::ToInt(elem);
                     Self::SetImpl(dest_data.offset(i as isize), elem_k, destination_shared);
                 }
                 i = i.wrapping_add(1);
@@ -147601,7 +147581,7 @@ impl CopyBetweenBackingStoresImpl_24_24 {
             // We use scalar accessors to avoid boxing/unboxing, so there are no
             // allocations.
             let source_elem = BigInt64ElementsAccessor::GetImpl(source_data_ptr, is_shared);
-            let dest_elem: isize = BigInt64ElementsAccessor::FromScalar_isize(source_elem);
+            let dest_elem: isize = source_elem;
             BigInt64ElementsAccessor::SetImpl(dest_data_ptr, dest_elem, is_shared);
             length = length.wrapping_sub(1);
             source_data_ptr = source_data_ptr.add(1);
@@ -147888,7 +147868,7 @@ impl CopyBetweenBackingStoresImpl_24_36 {
             // We use scalar accessors to avoid boxing/unboxing, so there are no
             // allocations.
             let source_elem = RabGsabBigInt64ElementsAccessor::GetImpl(source_data_ptr, is_shared);
-            let dest_elem: isize = BigInt64ElementsAccessor::FromScalar_isize(source_elem);
+            let dest_elem: isize = source_elem;
             BigInt64ElementsAccessor::SetImpl(dest_data_ptr, dest_elem, is_shared);
             length = length.wrapping_sub(1);
             source_data_ptr = source_data_ptr.add(1);
@@ -148544,7 +148524,7 @@ impl CopyBetweenBackingStoresImpl_23_23 {
             // We use scalar accessors to avoid boxing/unboxing, so there are no
             // allocations.
             let source_elem = BigUint64ElementsAccessor::GetImpl(source_data_ptr, is_shared);
-            let dest_elem: usize = BigUint64ElementsAccessor::FromScalar_usize(source_elem);
+            let dest_elem: usize = source_elem;
             BigUint64ElementsAccessor::SetImpl(dest_data_ptr, dest_elem, is_shared);
             length = length.wrapping_sub(1);
             source_data_ptr = source_data_ptr.add(1);
@@ -148831,7 +148811,7 @@ impl CopyBetweenBackingStoresImpl_23_35 {
             // We use scalar accessors to avoid boxing/unboxing, so there are no
             // allocations.
             let source_elem = RabGsabBigUint64ElementsAccessor::GetImpl(source_data_ptr, is_shared);
-            let dest_elem: usize = BigUint64ElementsAccessor::FromScalar_usize(source_elem);
+            let dest_elem: usize = source_elem;
             BigUint64ElementsAccessor::SetImpl(dest_data_ptr, dest_elem, is_shared);
             length = length.wrapping_sub(1);
             source_data_ptr = source_data_ptr.add(1);
@@ -153183,7 +153163,7 @@ impl CopyBetweenBackingStoresImpl_22_20 {
             // We use scalar accessors to avoid boxing/unboxing, so there are no
             // allocations.
             let source_elem = Int16ElementsAccessor::GetImpl(source_data_ptr, is_shared);
-            let dest_elem: i32 = Int32ElementsAccessor::FromScalar_i32(source_elem as i32);
+            let dest_elem: i32 = source_elem as i32;
             Int32ElementsAccessor::SetImpl(dest_data_ptr, dest_elem, is_shared);
             length = length.wrapping_sub(1);
             source_data_ptr = source_data_ptr.add(1);
@@ -153224,7 +153204,7 @@ impl CopyBetweenBackingStoresImpl_22_22 {
             // We use scalar accessors to avoid boxing/unboxing, so there are no
             // allocations.
             let source_elem = Int32ElementsAccessor::GetImpl(source_data_ptr, is_shared);
-            let dest_elem: i32 = Int32ElementsAccessor::FromScalar_i32(source_elem);
+            let dest_elem: i32 = source_elem;
             Int32ElementsAccessor::SetImpl(dest_data_ptr, dest_elem, is_shared);
             length = length.wrapping_sub(1);
             source_data_ptr = source_data_ptr.add(1);
@@ -153265,7 +153245,7 @@ impl CopyBetweenBackingStoresImpl_22_18 {
             // We use scalar accessors to avoid boxing/unboxing, so there are no
             // allocations.
             let source_elem = Int8ElementsAccessor::GetImpl(source_data_ptr, is_shared);
-            let dest_elem: i32 = Int32ElementsAccessor::FromScalar_i32(source_elem as i32);
+            let dest_elem: i32 = source_elem as i32;
             Int32ElementsAccessor::SetImpl(dest_data_ptr, dest_elem, is_shared);
             length = length.wrapping_sub(1);
             source_data_ptr = source_data_ptr.add(1);
@@ -153470,7 +153450,7 @@ impl CopyBetweenBackingStoresImpl_22_32 {
             // We use scalar accessors to avoid boxing/unboxing, so there are no
             // allocations.
             let source_elem = RabGsabInt16ElementsAccessor::GetImpl(source_data_ptr, is_shared);
-            let dest_elem: i32 = Int32ElementsAccessor::FromScalar_i32(source_elem as i32);
+            let dest_elem: i32 = source_elem as i32;
             Int32ElementsAccessor::SetImpl(dest_data_ptr, dest_elem, is_shared);
             length = length.wrapping_sub(1);
             source_data_ptr = source_data_ptr.add(1);
@@ -153511,7 +153491,7 @@ impl CopyBetweenBackingStoresImpl_22_34 {
             // We use scalar accessors to avoid boxing/unboxing, so there are no
             // allocations.
             let source_elem = RabGsabInt32ElementsAccessor::GetImpl(source_data_ptr, is_shared);
-            let dest_elem: i32 = Int32ElementsAccessor::FromScalar_i32(source_elem);
+            let dest_elem: i32 = source_elem;
             Int32ElementsAccessor::SetImpl(dest_data_ptr, dest_elem, is_shared);
             length = length.wrapping_sub(1);
             source_data_ptr = source_data_ptr.add(1);
@@ -153552,7 +153532,7 @@ impl CopyBetweenBackingStoresImpl_22_30 {
             // We use scalar accessors to avoid boxing/unboxing, so there are no
             // allocations.
             let source_elem = RabGsabInt8ElementsAccessor::GetImpl(source_data_ptr, is_shared);
-            let dest_elem: i32 = Int32ElementsAccessor::FromScalar_i32(source_elem as i32);
+            let dest_elem: i32 = source_elem as i32;
             Int32ElementsAccessor::SetImpl(dest_data_ptr, dest_elem, is_shared);
             length = length.wrapping_sub(1);
             source_data_ptr = source_data_ptr.add(1);
@@ -153593,7 +153573,7 @@ impl CopyBetweenBackingStoresImpl_22_31 {
             // We use scalar accessors to avoid boxing/unboxing, so there are no
             // allocations.
             let source_elem = RabGsabUint16ElementsAccessor::GetImpl(source_data_ptr, is_shared);
-            let dest_elem: i32 = Int32ElementsAccessor::FromScalar_i32(source_elem as i32);
+            let dest_elem: i32 = source_elem as i32;
             Int32ElementsAccessor::SetImpl(dest_data_ptr, dest_elem, is_shared);
             length = length.wrapping_sub(1);
             source_data_ptr = source_data_ptr.add(1);
@@ -153675,7 +153655,7 @@ impl CopyBetweenBackingStoresImpl_22_37 {
             // We use scalar accessors to avoid boxing/unboxing, so there are no
             // allocations.
             let source_elem = RabGsabUint8ClampedElementsAccessor::GetImpl(source_data_ptr, is_shared);
-            let dest_elem: i32 = Int32ElementsAccessor::FromScalar_i32(source_elem as i32);
+            let dest_elem: i32 = source_elem as i32;
             Int32ElementsAccessor::SetImpl(dest_data_ptr, dest_elem, is_shared);
             length = length.wrapping_sub(1);
             source_data_ptr = source_data_ptr.add(1);
@@ -153716,7 +153696,7 @@ impl CopyBetweenBackingStoresImpl_22_29 {
             // We use scalar accessors to avoid boxing/unboxing, so there are no
             // allocations.
             let source_elem = RabGsabUint8ElementsAccessor::GetImpl(source_data_ptr, is_shared);
-            let dest_elem: i32 = Int32ElementsAccessor::FromScalar_i32(source_elem as i32);
+            let dest_elem: i32 = source_elem as i32;
             Int32ElementsAccessor::SetImpl(dest_data_ptr, dest_elem, is_shared);
             length = length.wrapping_sub(1);
             source_data_ptr = source_data_ptr.add(1);
@@ -153757,7 +153737,7 @@ impl CopyBetweenBackingStoresImpl_22_19 {
             // We use scalar accessors to avoid boxing/unboxing, so there are no
             // allocations.
             let source_elem = Uint16ElementsAccessor::GetImpl(source_data_ptr, is_shared);
-            let dest_elem: i32 = Int32ElementsAccessor::FromScalar_i32(source_elem as i32);
+            let dest_elem: i32 = source_elem as i32;
             Int32ElementsAccessor::SetImpl(dest_data_ptr, dest_elem, is_shared);
             length = length.wrapping_sub(1);
             source_data_ptr = source_data_ptr.add(1);
@@ -153839,7 +153819,7 @@ impl CopyBetweenBackingStoresImpl_22_25 {
             // We use scalar accessors to avoid boxing/unboxing, so there are no
             // allocations.
             let source_elem = Uint8ClampedElementsAccessor::GetImpl(source_data_ptr, is_shared);
-            let dest_elem: i32 = Int32ElementsAccessor::FromScalar_i32(source_elem as i32);
+            let dest_elem: i32 = source_elem as i32;
             Int32ElementsAccessor::SetImpl(dest_data_ptr, dest_elem, is_shared);
             length = length.wrapping_sub(1);
             source_data_ptr = source_data_ptr.add(1);
@@ -153880,7 +153860,7 @@ impl CopyBetweenBackingStoresImpl_22_17 {
             // We use scalar accessors to avoid boxing/unboxing, so there are no
             // allocations.
             let source_elem = Uint8ElementsAccessor::GetImpl(source_data_ptr, is_shared);
-            let dest_elem: i32 = Int32ElementsAccessor::FromScalar_i32(source_elem as i32);
+            let dest_elem: i32 = source_elem as i32;
             Int32ElementsAccessor::SetImpl(dest_data_ptr, dest_elem, is_shared);
             length = length.wrapping_sub(1);
             source_data_ptr = source_data_ptr.add(1);
@@ -154823,7 +154803,7 @@ impl CopyBetweenBackingStoresImpl_36_24 {
             // We use scalar accessors to avoid boxing/unboxing, so there are no
             // allocations.
             let source_elem = BigInt64ElementsAccessor::GetImpl(source_data_ptr, is_shared);
-            let dest_elem: isize = RabGsabBigInt64ElementsAccessor::FromScalar_isize(source_elem);
+            let dest_elem: isize = source_elem;
             RabGsabBigInt64ElementsAccessor::SetImpl(dest_data_ptr, dest_elem, is_shared);
             length = length.wrapping_sub(1);
             source_data_ptr = source_data_ptr.add(1);
@@ -155110,7 +155090,7 @@ impl CopyBetweenBackingStoresImpl_36_36 {
             // We use scalar accessors to avoid boxing/unboxing, so there are no
             // allocations.
             let source_elem = RabGsabBigInt64ElementsAccessor::GetImpl(source_data_ptr, is_shared);
-            let dest_elem: isize = RabGsabBigInt64ElementsAccessor::FromScalar_isize(source_elem);
+            let dest_elem: isize = source_elem;
             RabGsabBigInt64ElementsAccessor::SetImpl(dest_data_ptr, dest_elem, is_shared);
             length = length.wrapping_sub(1);
             source_data_ptr = source_data_ptr.add(1);
@@ -155766,7 +155746,7 @@ impl CopyBetweenBackingStoresImpl_35_23 {
             // We use scalar accessors to avoid boxing/unboxing, so there are no
             // allocations.
             let source_elem = BigUint64ElementsAccessor::GetImpl(source_data_ptr, is_shared);
-            let dest_elem: usize = RabGsabBigUint64ElementsAccessor::FromScalar_usize(source_elem);
+            let dest_elem: usize = source_elem;
             RabGsabBigUint64ElementsAccessor::SetImpl(dest_data_ptr, dest_elem, is_shared);
             length = length.wrapping_sub(1);
             source_data_ptr = source_data_ptr.add(1);
@@ -156053,7 +156033,7 @@ impl CopyBetweenBackingStoresImpl_35_35 {
             // We use scalar accessors to avoid boxing/unboxing, so there are no
             // allocations.
             let source_elem = RabGsabBigUint64ElementsAccessor::GetImpl(source_data_ptr, is_shared);
-            let dest_elem: usize = RabGsabBigUint64ElementsAccessor::FromScalar_usize(source_elem);
+            let dest_elem: usize = source_elem;
             RabGsabBigUint64ElementsAccessor::SetImpl(dest_data_ptr, dest_elem, is_shared);
             length = length.wrapping_sub(1);
             source_data_ptr = source_data_ptr.add(1);
@@ -160405,7 +160385,7 @@ impl CopyBetweenBackingStoresImpl_34_20 {
             // We use scalar accessors to avoid boxing/unboxing, so there are no
             // allocations.
             let source_elem = Int16ElementsAccessor::GetImpl(source_data_ptr, is_shared);
-            let dest_elem: i32 = RabGsabInt32ElementsAccessor::FromScalar_i32(source_elem as i32);
+            let dest_elem: i32 = source_elem as i32;
             RabGsabInt32ElementsAccessor::SetImpl(dest_data_ptr, dest_elem, is_shared);
             length = length.wrapping_sub(1);
             source_data_ptr = source_data_ptr.add(1);
@@ -160446,7 +160426,7 @@ impl CopyBetweenBackingStoresImpl_34_22 {
             // We use scalar accessors to avoid boxing/unboxing, so there are no
             // allocations.
             let source_elem = Int32ElementsAccessor::GetImpl(source_data_ptr, is_shared);
-            let dest_elem: i32 = RabGsabInt32ElementsAccessor::FromScalar_i32(source_elem);
+            let dest_elem: i32 = source_elem;
             RabGsabInt32ElementsAccessor::SetImpl(dest_data_ptr, dest_elem, is_shared);
             length = length.wrapping_sub(1);
             source_data_ptr = source_data_ptr.add(1);
@@ -160487,7 +160467,7 @@ impl CopyBetweenBackingStoresImpl_34_18 {
             // We use scalar accessors to avoid boxing/unboxing, so there are no
             // allocations.
             let source_elem = Int8ElementsAccessor::GetImpl(source_data_ptr, is_shared);
-            let dest_elem: i32 = RabGsabInt32ElementsAccessor::FromScalar_i32(source_elem as i32);
+            let dest_elem: i32 = source_elem as i32;
             RabGsabInt32ElementsAccessor::SetImpl(dest_data_ptr, dest_elem, is_shared);
             length = length.wrapping_sub(1);
             source_data_ptr = source_data_ptr.add(1);
@@ -160692,7 +160672,7 @@ impl CopyBetweenBackingStoresImpl_34_32 {
             // We use scalar accessors to avoid boxing/unboxing, so there are no
             // allocations.
             let source_elem = RabGsabInt16ElementsAccessor::GetImpl(source_data_ptr, is_shared);
-            let dest_elem: i32 = RabGsabInt32ElementsAccessor::FromScalar_i32(source_elem as i32);
+            let dest_elem: i32 = source_elem as i32;
             RabGsabInt32ElementsAccessor::SetImpl(dest_data_ptr, dest_elem, is_shared);
             length = length.wrapping_sub(1);
             source_data_ptr = source_data_ptr.add(1);
@@ -160733,7 +160713,7 @@ impl CopyBetweenBackingStoresImpl_34_34 {
             // We use scalar accessors to avoid boxing/unboxing, so there are no
             // allocations.
             let source_elem = RabGsabInt32ElementsAccessor::GetImpl(source_data_ptr, is_shared);
-            let dest_elem: i32 = RabGsabInt32ElementsAccessor::FromScalar_i32(source_elem);
+            let dest_elem: i32 = source_elem;
             RabGsabInt32ElementsAccessor::SetImpl(dest_data_ptr, dest_elem, is_shared);
             length = length.wrapping_sub(1);
             source_data_ptr = source_data_ptr.add(1);
@@ -160774,7 +160754,7 @@ impl CopyBetweenBackingStoresImpl_34_30 {
             // We use scalar accessors to avoid boxing/unboxing, so there are no
             // allocations.
             let source_elem = RabGsabInt8ElementsAccessor::GetImpl(source_data_ptr, is_shared);
-            let dest_elem: i32 = RabGsabInt32ElementsAccessor::FromScalar_i32(source_elem as i32);
+            let dest_elem: i32 = source_elem as i32;
             RabGsabInt32ElementsAccessor::SetImpl(dest_data_ptr, dest_elem, is_shared);
             length = length.wrapping_sub(1);
             source_data_ptr = source_data_ptr.add(1);
@@ -160815,7 +160795,7 @@ impl CopyBetweenBackingStoresImpl_34_31 {
             // We use scalar accessors to avoid boxing/unboxing, so there are no
             // allocations.
             let source_elem = RabGsabUint16ElementsAccessor::GetImpl(source_data_ptr, is_shared);
-            let dest_elem: i32 = RabGsabInt32ElementsAccessor::FromScalar_i32(source_elem as i32);
+            let dest_elem: i32 = source_elem as i32;
             RabGsabInt32ElementsAccessor::SetImpl(dest_data_ptr, dest_elem, is_shared);
             length = length.wrapping_sub(1);
             source_data_ptr = source_data_ptr.add(1);
@@ -160897,7 +160877,7 @@ impl CopyBetweenBackingStoresImpl_34_37 {
             // We use scalar accessors to avoid boxing/unboxing, so there are no
             // allocations.
             let source_elem = RabGsabUint8ClampedElementsAccessor::GetImpl(source_data_ptr, is_shared);
-            let dest_elem: i32 = RabGsabInt32ElementsAccessor::FromScalar_i32(source_elem as i32);
+            let dest_elem: i32 = source_elem as i32;
             RabGsabInt32ElementsAccessor::SetImpl(dest_data_ptr, dest_elem, is_shared);
             length = length.wrapping_sub(1);
             source_data_ptr = source_data_ptr.add(1);
@@ -160938,7 +160918,7 @@ impl CopyBetweenBackingStoresImpl_34_29 {
             // We use scalar accessors to avoid boxing/unboxing, so there are no
             // allocations.
             let source_elem = RabGsabUint8ElementsAccessor::GetImpl(source_data_ptr, is_shared);
-            let dest_elem: i32 = RabGsabInt32ElementsAccessor::FromScalar_i32(source_elem as i32);
+            let dest_elem: i32 = source_elem as i32;
             RabGsabInt32ElementsAccessor::SetImpl(dest_data_ptr, dest_elem, is_shared);
             length = length.wrapping_sub(1);
             source_data_ptr = source_data_ptr.add(1);
@@ -160979,7 +160959,7 @@ impl CopyBetweenBackingStoresImpl_34_19 {
             // We use scalar accessors to avoid boxing/unboxing, so there are no
             // allocations.
             let source_elem = Uint16ElementsAccessor::GetImpl(source_data_ptr, is_shared);
-            let dest_elem: i32 = RabGsabInt32ElementsAccessor::FromScalar_i32(source_elem as i32);
+            let dest_elem: i32 = source_elem as i32;
             RabGsabInt32ElementsAccessor::SetImpl(dest_data_ptr, dest_elem, is_shared);
             length = length.wrapping_sub(1);
             source_data_ptr = source_data_ptr.add(1);
@@ -161061,7 +161041,7 @@ impl CopyBetweenBackingStoresImpl_34_25 {
             // We use scalar accessors to avoid boxing/unboxing, so there are no
             // allocations.
             let source_elem = Uint8ClampedElementsAccessor::GetImpl(source_data_ptr, is_shared);
-            let dest_elem: i32 = RabGsabInt32ElementsAccessor::FromScalar_i32(source_elem as i32);
+            let dest_elem: i32 = source_elem as i32;
             RabGsabInt32ElementsAccessor::SetImpl(dest_data_ptr, dest_elem, is_shared);
             length = length.wrapping_sub(1);
             source_data_ptr = source_data_ptr.add(1);
@@ -161102,7 +161082,7 @@ impl CopyBetweenBackingStoresImpl_34_17 {
             // We use scalar accessors to avoid boxing/unboxing, so there are no
             // allocations.
             let source_elem = Uint8ElementsAccessor::GetImpl(source_data_ptr, is_shared);
-            let dest_elem: i32 = RabGsabInt32ElementsAccessor::FromScalar_i32(source_elem as i32);
+            let dest_elem: i32 = source_elem as i32;
             RabGsabInt32ElementsAccessor::SetImpl(dest_data_ptr, dest_elem, is_shared);
             length = length.wrapping_sub(1);
             source_data_ptr = source_data_ptr.add(1);
@@ -163562,7 +163542,7 @@ impl CopyBetweenBackingStoresImpl_33_33 {
             // We use scalar accessors to avoid boxing/unboxing, so there are no
             // allocations.
             let source_elem = RabGsabUint32ElementsAccessor::GetImpl(source_data_ptr, is_shared);
-            let dest_elem: u32 = RabGsabUint32ElementsAccessor::FromScalar_u32(source_elem);
+            let dest_elem: u32 = source_elem;
             RabGsabUint32ElementsAccessor::SetImpl(dest_data_ptr, dest_elem, is_shared);
             length = length.wrapping_sub(1);
             source_data_ptr = source_data_ptr.add(1);
@@ -163726,7 +163706,7 @@ impl CopyBetweenBackingStoresImpl_33_21 {
             // We use scalar accessors to avoid boxing/unboxing, so there are no
             // allocations.
             let source_elem = Uint32ElementsAccessor::GetImpl(source_data_ptr, is_shared);
-            let dest_elem: u32 = RabGsabUint32ElementsAccessor::FromScalar_u32(source_elem);
+            let dest_elem: u32 = source_elem;
             RabGsabUint32ElementsAccessor::SetImpl(dest_data_ptr, dest_elem, is_shared);
             length = length.wrapping_sub(1);
             source_data_ptr = source_data_ptr.add(1);
@@ -167170,7 +167150,7 @@ impl CopyBetweenBackingStoresImpl_21_33 {
             // We use scalar accessors to avoid boxing/unboxing, so there are no
             // allocations.
             let source_elem = RabGsabUint32ElementsAccessor::GetImpl(source_data_ptr, is_shared);
-            let dest_elem: u32 = Uint32ElementsAccessor::FromScalar_u32(source_elem);
+            let dest_elem: u32 = source_elem;
             Uint32ElementsAccessor::SetImpl(dest_data_ptr, dest_elem, is_shared);
             length = length.wrapping_sub(1);
             source_data_ptr = source_data_ptr.add(1);
@@ -167334,7 +167314,7 @@ impl CopyBetweenBackingStoresImpl_21_21 {
             // We use scalar accessors to avoid boxing/unboxing, so there are no
             // allocations.
             let source_elem = Uint32ElementsAccessor::GetImpl(source_data_ptr, is_shared);
-            let dest_elem: u32 = Uint32ElementsAccessor::FromScalar_u32(source_elem);
+            let dest_elem: u32 = source_elem;
             Uint32ElementsAccessor::SetImpl(dest_data_ptr, dest_elem, is_shared);
             length = length.wrapping_sub(1);
             source_data_ptr = source_data_ptr.add(1);
@@ -171885,9 +171865,6 @@ impl BigInt64ElementsAccessor {
     pub unsafe fn FromScalar(value: f64) -> isize { rt::fatal!(V8_Fatal, c"unreachable code") }
 
     // static
-    pub unsafe fn FromScalar_isize(value: isize) -> isize { value }
-
-    // static
     pub unsafe fn FromScalar_usize(value: usize) -> isize { value as isize }
 
     // static
@@ -171913,9 +171890,6 @@ impl BigUint64ElementsAccessor {
 
     // static
     pub unsafe fn FromScalar_isize(value: isize) -> usize { value as usize }
-
-    // static
-    pub unsafe fn FromScalar_usize(value: usize) -> usize { value }
 
     // static
     pub unsafe fn FromObject(value: Tagged_Object, lossless: *mut bool) -> usize {
@@ -172072,9 +172046,6 @@ impl RabGsabBigInt64ElementsAccessor {
     pub unsafe fn FromScalar(value: f64) -> isize { rt::fatal!(V8_Fatal, c"unreachable code") }
 
     // static
-    pub unsafe fn FromScalar_isize(value: isize) -> isize { value }
-
-    // static
     pub unsafe fn FromScalar_usize(value: usize) -> isize { value as isize }
 
     // static
@@ -172100,9 +172071,6 @@ impl RabGsabBigUint64ElementsAccessor {
 
     // static
     pub unsafe fn FromScalar_isize(value: isize) -> usize { value as usize }
-
-    // static
-    pub unsafe fn FromScalar_usize(value: usize) -> usize { value }
 
     // static
     pub unsafe fn FromObject(value: Tagged_Object, lossless: *mut bool) -> usize {
@@ -174538,7 +174506,7 @@ impl SlowSloppyArgumentsElementsAccessor {
             details,
             std::ptr::null_mut::<InternalIndex>(),
         );
-        if attributes as i32 != NONE as i32 {
+        if attributes != NONE {
             JSObject::RequireSlowElements(object.op_arrow().op_arrow().op_arrow(), new_dictionary.op_deref());
         }
         if dictionary.op_deref().base.base.op_ne_1_usize(new_dictionary.op_deref().base.base) {

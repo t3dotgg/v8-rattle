@@ -4481,8 +4481,7 @@ impl AsyncCompileJob {
             &raw const (*module).debug_symbols,
             WasmDebugSymbols::SourceMap as usize,
         );
-        if sourcemap_symbol.type_ as i32 != WasmDebugSymbols::None_ as i32 && !sourcemap_symbol.external_url.is_empty()
-        {
+        if sourcemap_symbol.type_ != WasmDebugSymbols::None_ && !sourcemap_symbol.external_url.is_empty() {
             let wire_bytes = ModuleWireBytes::new(NativeModule::wire_bytes(native_module.op_arrow()));
             let external_url = ModuleWireBytes::GetNameOrNull(&raw const wire_bytes, sourcemap_symbol.external_url);
             let src_map_str = MaybeDirectHandle_String_::new_String__MaybeHandle_String_(Factory::NewStringFromUtf8(
@@ -6013,7 +6012,7 @@ impl CompilationStateImpl {
 
     pub unsafe fn CancelCompilation(this: *mut Self, cancellation_policy: CompilationStateImpl_CancellationPolicy) {
         let _callbacks_guard = rt::scoped(MutexGuard::new(&raw mut (*this).callbacks_mutex_));
-        if cancellation_policy as i32 == Self::kCancelInitialCompilation as i32
+        if cancellation_policy == Self::kCancelInitialCompilation
             && (*this).finished_events_.contains(compilation_event::kFinishedBlockingCompilation)
         {
             // Initial compilation already finished; cannot be cancelled.

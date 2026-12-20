@@ -1304,7 +1304,7 @@ impl ParallelMoveResolver_Register_0 {
             return;
         }
         RegListBase_Register::set(&raw mut (*targets).registers, target_reg);
-        if needs_decompression as i32 == kNeedsDecompression as i32 {}
+        if needs_decompression == kNeedsDecompression {}
     }
 }
 
@@ -1342,7 +1342,7 @@ impl ParallelMoveResolver_Register_1 {
                 &raw const source_slot,
             );
         } else {
-            if needs_decompression as i32 == kNeedsDecompression as i32 {
+            if needs_decompression == kNeedsDecompression {
                 ValueNode::SetTaggedResultNeedsDecompress(node);
             }
             *array_ValueNode_ptr_16::op_index(
@@ -1352,7 +1352,7 @@ impl ParallelMoveResolver_Register_1 {
             return;
         }
         RegListBase_Register::set(&raw mut (*targets).registers, target_reg);
-        if needs_decompression as i32 == kNeedsDecompression as i32 {
+        if needs_decompression == kNeedsDecompression {
             (*targets).needs_decompression = kNeedsDecompression;
         }
     }
@@ -1396,7 +1396,7 @@ impl ParallelMoveResolver_XMMRegister_0 {
             return;
         }
         RegListBase_XMMRegister::set(&raw mut (*targets).registers, target_reg);
-        if needs_decompression as i32 == kNeedsDecompression as i32 {}
+        if needs_decompression == kNeedsDecompression {}
     }
 }
 
@@ -1423,7 +1423,7 @@ impl ParallelMoveResolver_Register_0 {
                 (*this).masm_,
                 AllocatedOperand::cast_InstructionOperand_ref(&raw const source),
             );
-            if source_slot == target_slot && needs_decompression as i32 == kDoesNotNeedDecompression as i32 {
+            if source_slot == target_slot && needs_decompression == kDoesNotNeedDecompression {
                 return;
             }
             targets = raw_hash_map_28b6::op_index_i32_6f32(
@@ -1439,7 +1439,7 @@ impl ParallelMoveResolver_Register_0 {
             return;
         }
         SmallVector_i32_1::push_back(&raw mut (*targets).stack_slots, target_slot);
-        if needs_decompression as i32 == kNeedsDecompression as i32 {}
+        if needs_decompression == kNeedsDecompression {}
     }
 }
 
@@ -1469,7 +1469,7 @@ impl ParallelMoveResolver_Register_1 {
                 (*this).masm_,
                 AllocatedOperand::cast_InstructionOperand_ref(&raw const source),
             );
-            if source_slot == target_slot && needs_decompression as i32 == kDoesNotNeedDecompression as i32 {
+            if source_slot == target_slot && needs_decompression == kDoesNotNeedDecompression {
                 return;
             }
             targets = raw_hash_map_643d::op_index_i32_428d(
@@ -1477,7 +1477,7 @@ impl ParallelMoveResolver_Register_1 {
                 &raw const source_slot,
             );
         } else {
-            if needs_decompression as i32 == kNeedsDecompression as i32 {
+            if needs_decompression == kNeedsDecompression {
                 ValueNode::SetTaggedResultNeedsDecompress(node);
             }
             vector_pair_i32_ValueNode_ptr::emplace_back_i32_ref_ValueNode_ptr_ref(
@@ -1488,7 +1488,7 @@ impl ParallelMoveResolver_Register_1 {
             return;
         }
         SmallVector_i32_1::push_back(&raw mut (*targets).stack_slots, target_slot);
-        if needs_decompression as i32 == kNeedsDecompression as i32 {
+        if needs_decompression == kNeedsDecompression {
             (*targets).needs_decompression = kNeedsDecompression;
         }
     }
@@ -1517,7 +1517,7 @@ impl ParallelMoveResolver_XMMRegister_0 {
                 (*this).masm_,
                 AllocatedOperand::cast_InstructionOperand_ref(&raw const source),
             );
-            if source_slot == target_slot && needs_decompression as i32 == kDoesNotNeedDecompression as i32 {
+            if source_slot == target_slot && needs_decompression == kDoesNotNeedDecompression {
                 return;
             }
             targets = raw_hash_map_764c::op_index_i32_e562(
@@ -1533,7 +1533,7 @@ impl ParallelMoveResolver_XMMRegister_0 {
             return;
         }
         SmallVector_i32_1::push_back(&raw mut (*targets).stack_slots, target_slot);
-        if needs_decompression as i32 == kNeedsDecompression as i32 {}
+        if needs_decompression == kNeedsDecompression {}
     }
 }
 
@@ -2424,7 +2424,7 @@ impl ParallelMoveResolver_Register_1 {
         // The DecompressIfNeeded clause is redundant with the if-constexpr above,
         // but otherwise this code cannot be compiled by compilers not yet
         // implementing CWG2518.
-        if (*targets).needs_decompression as i32 == kNeedsDecompression as i32 {
+        if (*targets).needs_decompression == kNeedsDecompression {
             MacroAssembler::DecompressTagged_Register(Self::masm(this) as *mut MacroAssembler, source_reg, source_reg);
         }
         let mut begin_1: RegListBase_Register_Iterator_ = (*targets).registers.begin();
@@ -2531,7 +2531,7 @@ impl ParallelMoveResolver_Register_1 {
         // The DecompressIfNeeded clause is redundant with the if-constexpr above,
         // but otherwise this code cannot be compiled by compilers not yet
         // implementing CWG2518.
-        if (*targets).needs_decompression as i32 == kNeedsDecompression as i32 {
+        if (*targets).needs_decompression == kNeedsDecompression {
             MacroAssembler::DecompressTagged_Register(
                 Self::masm(this) as *mut MacroAssembler,
                 register_with_slot_value,

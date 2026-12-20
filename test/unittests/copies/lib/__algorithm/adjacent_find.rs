@@ -52,8 +52,8 @@ pub unsafe fn __adjacent_find_52a8(
 pub unsafe fn __adjacent_find_5070(
     mut __first: __wrap_iter_string_ptr,
     __last: __wrap_iter_string_ptr,
-    __pred: *mut __equal_to,
-    __proj: *mut __identity,
+    __pred: __equal_to,
+    __proj: __identity,
 ) -> __wrap_iter_string_ptr {
     if op_eq___wrap_iter_string_ptr_ref(__first, __last) {
         return __first;
@@ -64,13 +64,13 @@ pub unsafe fn __adjacent_find_5070(
         op_eq___wrap_iter_string_ptr_ref(*p_1, __last)
     } {
         if __invoke___equal_to_ref_f4e7(
-            *__pred,
+            __pred,
             __Cr___invoke___identity_ref_string_ref___identity_ref_string_ref_88_27335(
-                *__proj,
+                __proj,
                 __first.__Cr_op_deref_const_52dff(),
             ),
             __Cr___invoke___identity_ref_string_ref___identity_ref_string_ref_88_27335(
-                *__proj,
+                __proj,
                 i.__Cr_op_deref_const_52dff(),
             ),
         ) {

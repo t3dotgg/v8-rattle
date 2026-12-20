@@ -1431,7 +1431,7 @@ pub unsafe fn inspectImpl(
     inspector: *mut V8InspectorImpl,
     omitFocus: bool,
 ) {
-    if request as i32 == kRegular as i32 {
+    if request == kRegular {
         ReturnValue_Value::Set_Value(&mut FunctionCallbackInfo_Value::GetReturnValue(info), value);
     }
     let mut args = rt::room!(ConsoleCallArguments);
@@ -1480,7 +1480,7 @@ pub unsafe fn inspectImpl(
     }
     let mut hints = DictionaryValue::create();
     let _hints = rt::guard(&raw mut hints);
-    if request as i32 == kCopyToClipboard as i32 {
+    if request == kCopyToClipboard {
         {
             rt::temp!(t_4, String16);
             DictionaryValue::setBoolean(
@@ -1492,7 +1492,7 @@ pub unsafe fn inspectImpl(
                 true,
             );
         }
-    } else if request as i32 == kQueryObjects as i32 {
+    } else if request == kQueryObjects {
         {
             rt::temp!(t_5, String16);
             DictionaryValue::setBoolean(

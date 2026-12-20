@@ -574,7 +574,7 @@ impl HeapSnapshotTest_PositionOnSharedFunctionInfo_Test {
         let end_1 = deque_HeapEntry::end(range_1);
         while !op_eq___deque_iterator_HeapEntry_f72d_ref(begin_1, end_1) {
             let entry: *const HeapEntry = begin_1.op_deref();
-            if HeapEntry::type_(entry) as i32 == HeapEntry::kClosure as i32 {
+            if HeapEntry::type_(entry) == HeapEntry::kClosure {
                 if strcmp(HeapEntry::name(entry), c"compiled".as_ptr()) == 0 {
                     compiled = entry;
                 } else if strcmp(HeapEntry::name(entry), c"lazy".as_ptr()) == 0 {
@@ -964,7 +964,7 @@ impl HeapSnapshotTest_ContextGroupingByScopeInfo_Test {
         let end_1 = deque_HeapEntry::end(range_1);
         while !op_eq___deque_iterator_HeapEntry_f72d_ref(begin_1, end_1) {
             let entry: *const HeapEntry = begin_1.op_deref();
-            if HeapEntry::type_(entry) as i32 == HeapEntry::kClosure as i32
+            if HeapEntry::type_(entry) == HeapEntry::kClosure
                 && strcmp(HeapEntry::name(entry), c"closure".as_ptr()) == 0
             {
                 closure = entry;
@@ -1206,7 +1206,7 @@ impl HeapSnapshotTest_ScopeInfoProperties_Test {
         let end_1 = deque_HeapEntry::end(range_1);
         while !op_eq___deque_iterator_HeapEntry_f72d_ref(begin_1, end_1) {
             let entry: *const HeapEntry = begin_1.op_deref();
-            if HeapEntry::type_(entry) as i32 == HeapEntry::kClosure as i32 {
+            if HeapEntry::type_(entry) == HeapEntry::kClosure {
                 if strcmp(HeapEntry::name(entry), c"g_func".as_ptr()) == 0 {
                     g_closure = entry;
                 } else if strcmp(HeapEntry::name(entry), c"f_func".as_ptr()) == 0 {
@@ -7185,9 +7185,9 @@ impl HeapSnapshotTest_InstructionStreamReferences_Test {
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(
-                        HeapGraphEdge::type_(edge) as i32 == HeapGraphEdge::kInternal as i32
-                            || HeapGraphEdge::type_(edge) as i32 == HeapGraphEdge::kHidden as i32
-                            || HeapGraphEdge::type_(edge) as i32 == HeapGraphEdge::kWeak as i32,
+                        HeapGraphEdge::type_(edge) == HeapGraphEdge::kInternal
+                            || HeapGraphEdge::type_(edge) == HeapGraphEdge::kHidden
+                            || HeapGraphEdge::type_(edge) == HeapGraphEdge::kWeak,
                     ),
                     expected_result: true,
                 };
@@ -7216,9 +7216,9 @@ impl HeapSnapshotTest_InstructionStreamReferences_Test {
                     }
                 }
             }
-            if HeapGraphEdge::type_(edge) as i32 == HeapGraphEdge::kHidden as i32 {
+            if HeapGraphEdge::type_(edge) == HeapGraphEdge::kHidden {
                 hidden_edge_count = hidden_edge_count.wrapping_add(1);
-            } else if HeapGraphEdge::type_(edge) as i32 == HeapGraphEdge::kWeak as i32 {
+            } else if HeapGraphEdge::type_(edge) == HeapGraphEdge::kWeak {
                 weak_edge_count = weak_edge_count.wrapping_add(1);
             }
             i = i.wrapping_add(1);

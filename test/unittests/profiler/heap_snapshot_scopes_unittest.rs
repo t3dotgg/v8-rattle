@@ -975,7 +975,7 @@ impl HeapSnapshotScopesTest {
                 let mut i: i32 = 0;
                 while i < HeapEntry::children_count(ctx_entry) {
                     let edge = HeapEntry::child_const(ctx_entry, i);
-                    if HeapGraphEdge::type_(edge) as i32 == HeapGraphEdge::kContextVariable as i32 {
+                    if HeapGraphEdge::type_(edge) == HeapGraphEdge::kContextVariable {
                         vector_const_HeapGraphEdge_ptr::push_back(&raw mut context_var_edges, &raw const edge);
                     }
                     i = i.wrapping_add(1);

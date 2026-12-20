@@ -160,7 +160,7 @@ impl CodeFactory {
         kind: ElementsKind,
         override_mode: AllocationSiteOverrideMode,
     ) -> Callable {
-        if override_mode as i32 == DONT_OVERRIDE as i32 && AllocationSite::ShouldTrack(kind) {
+        if override_mode == DONT_OVERRIDE && AllocationSite::ShouldTrack(kind) {
             match kind {
                 PACKED_SMI_ELEMENTS => {
                     Builtins::CallableFor(isolate, builtin::ArrayNoArgumentConstructor_PackedSmi_DontOverride)
@@ -212,7 +212,7 @@ impl CodeFactory {
         kind: ElementsKind,
         override_mode: AllocationSiteOverrideMode,
     ) -> Callable {
-        if override_mode as i32 == DONT_OVERRIDE as i32 && AllocationSite::ShouldTrack(kind) {
+        if override_mode == DONT_OVERRIDE && AllocationSite::ShouldTrack(kind) {
             match kind {
                 PACKED_SMI_ELEMENTS => {
                     Builtins::CallableFor(isolate, builtin::ArraySingleArgumentConstructor_PackedSmi_DontOverride)

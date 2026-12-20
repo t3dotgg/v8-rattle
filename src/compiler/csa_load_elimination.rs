@@ -107,14 +107,13 @@ pub unsafe fn Subsumes(from: MachineRepresentation, to: MachineRepresentation) -
 }
 
 pub unsafe fn IsConstantObject(object: *mut Node) -> bool {
-    Node::opcode(object) as i32 == IrOpcode::kParameter as i32
-        || Node::opcode(object) as i32 == IrOpcode::kLoadImmutable as i32
+    Node::opcode(object) == IrOpcode::kParameter
+        || Node::opcode(object) == IrOpcode::kLoadImmutable
         || NodeProperties::IsConstant(object)
 }
 
 pub unsafe fn IsFreshObject(object: *mut Node) -> bool {
-    Node::opcode(object) as i32 == IrOpcode::kAllocate as i32
-        || Node::opcode(object) as i32 == IrOpcode::kAllocateRaw as i32
+    Node::opcode(object) == IrOpcode::kAllocate || Node::opcode(object) == IrOpcode::kAllocateRaw
 }
 
 impl CsaLoadElimination_HalfState {
@@ -530,7 +529,7 @@ impl CsaLoadElimination {
         if state.is_null() {
             return Reducer::NoChange();
         }
-        let is_mutable: bool = Node::opcode(node) as i32 == IrOpcode::kLoadFromObject as i32;
+        let is_mutable: bool = Node::opcode(node) == IrOpcode::kLoadFromObject;
         // We can only find the field in the wrong half-state in unreachable code.
         if !CsaLoadElimination_HalfState::Lookup(
             if is_mutable { &raw const (*state).immutable_state } else { &raw const (*state).mutable_state },
@@ -602,7 +601,7 @@ impl CsaLoadElimination {
             return Reducer::NoChange();
         }
         let repr: MachineRepresentation = (*access).machine_type.representation();
-        if Node::opcode(node) as i32 == IrOpcode::kStoreToObject as i32 {
+        if Node::opcode(node) == IrOpcode::kStoreToObject {
             // We can only find the field in the wrong half-state in unreachable code.
             if !CsaLoadElimination_HalfState::Lookup(&raw const (*state).immutable_state, object, offset).IsEmpty() {
                 return Self::AssertUnreachable(this, node);
@@ -640,7 +639,7 @@ impl CsaLoadElimination {
         if state0.is_null() {
             return Reducer::NoChange();
         }
-        if Node::opcode(control) as i32 == IrOpcode::kLoop as i32 {
+        if Node::opcode(control) == IrOpcode::kLoop {
             // Here we rely on having only reducible loops:
             // The loop entry edge always dominates the header, so we can just take
             // the state from the first input, and compute the loop state based on it.
@@ -765,7 +764,7 @@ impl CsaLoadElimination {
             let current = *queue_Node_ptr::front(&raw mut queue);
             queue_Node_ptr::pop(&raw mut queue);
             if unordered_set_Node_ptr::__Cr_insert_Node_ptr_ref_8ca78(&raw mut visited, &raw const current).second {
-                if Node::opcode(current) as i32 == IrOpcode::kStoreToObject as i32 {
+                if Node::opcode(current) == IrOpcode::kStoreToObject {
                     let object = NodeProperties::GetValueInput(current, 0);
                     let offset = NodeProperties::GetValueInput(current, 1);
                     let repr: MachineRepresentation =
@@ -781,7 +780,7 @@ impl CsaLoadElimination {
                         new_mutable_state,
                         &raw const (*state).immutable_state,
                     );
-                } else if Node::opcode(current) as i32 != IrOpcode::kInitializeImmutableInObject as i32 {
+                } else if Node::opcode(current) != IrOpcode::kInitializeImmutableInObject {
                     if !Operator::HasProperty(Node::op(current), Operator::kNoWrite) {
                         return {
                             rt::large!(t_1, CsaLoadElimination_HalfState);

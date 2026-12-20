@@ -1287,7 +1287,7 @@ impl BigInt {
                 sign,
             );
             if chars_allocated > String_::kMaxLength {
-                if should_throw as i32 == kThrowOnError as i32 {
+                if should_throw == kThrowOnError {
                     let isolate__ = isolate;
                     Isolate::Throw(
                         isolate__,
@@ -1683,7 +1683,7 @@ impl MutableBigInt {
         }
         // If there are unconsumed digits left, we may have to round.
         let rounding = Self::DecideRounding(x, mantissa_bits_unset, digit_index as i32, current_digit);
-        if rounding as i32 == Self::kRoundUp as i32 || (rounding as i32 == Self::kTie as i32 && (mantissa & 1) == 1) {
+        if rounding == Self::kRoundUp || (rounding == Self::kTie && (mantissa & 1) == 1) {
             mantissa = mantissa.wrapping_add(1);
             // Incrementing the mantissa can overflow the mantissa bits. In that case
             // the new mantissa will be all zero (plus hidden bit).

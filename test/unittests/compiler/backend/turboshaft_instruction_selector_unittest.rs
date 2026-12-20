@@ -344,7 +344,7 @@ impl TurboshaftInstructionSelectorTest_StreamBuilder {
             if Instruction::opcode(instr) < 0 {
                 continue;
             }
-            if mode as i32 == TurboshaftInstructionSelectorTest::kTargetInstructions as i32 {
+            if mode == TurboshaftInstructionSelectorTest::kTargetInstructions {
                 match Instruction::arch_opcode(instr) {
                     kX64F64x2PromoteLowF32x4 => {}
                     kX64Movb => {}
@@ -741,8 +741,8 @@ impl TurboshaftInstructionSelectorTest_StreamBuilder {
                     _ => continue,
                 }
             }
-            if mode as i32 == TurboshaftInstructionSelectorTest::kAllExceptNopInstructions as i32
-                && Instruction::arch_opcode(instr) as i32 == kArchNop as i32
+            if mode == TurboshaftInstructionSelectorTest::kAllExceptNopInstructions
+                && Instruction::arch_opcode(instr) == kArchNop
             {
                 continue;
             }
@@ -821,7 +821,7 @@ impl TurboshaftInstructionSelectorTest_StreamBuilder {
                 }
                 if (*input).IsImmediate() {
                     let imm = ImmediateOperand::compiler_cast_InstructionOperand_ptr_f8844(input);
-                    if (*imm).type_() as i32 == ImmediateOperand::INDEXED_IMM as i32 {
+                    if (*imm).type_() == ImmediateOperand::INDEXED_IMM {
                         let index: i32 = (*imm).indexed_value();
                         let a_16 = InstructionSequence::GetImmediate(sequence, imm);
                         map_i32_Constant::insert_pair_i32_Constant_0(
@@ -7045,13 +7045,13 @@ impl TurboshaftInstructionSelectorTest_Stream {
                 }
             }
             let imm = ImmediateOperand::compiler_cast_InstructionOperand_ptr_888c7(operand);
-            if (*imm).type_() as i32 == ImmediateOperand::INLINE_INT32 as i32 {
+            if (*imm).type_() == ImmediateOperand::INLINE_INT32 {
                 return {
                     let mut v_11 = rt::room!(Constant);
                     Constant::ctor(&raw mut v_11, (*imm).inline_int32_value());
                     v_11
                 };
-            } else if (*imm).type_() as i32 == ImmediateOperand::INLINE_INT64 as i32 {
+            } else if (*imm).type_() == ImmediateOperand::INLINE_INT64 {
                 return Constant::new_isize((*imm).inline_int64_value());
             }
             i = map_i32_Constant::find(&raw const (*this).immediates_, &(*imm).indexed_value());

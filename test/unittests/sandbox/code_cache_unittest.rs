@@ -1876,8 +1876,7 @@ impl CodeCacheUntrustedSectionTest_TrustedExportIndexOutOfBounds_Test {
             vector_u8::begin(&raw mut wrapper),
             vector_u8::end(&raw mut wrapper),
         );
-        let a_2 = vector_u8::end(&raw mut cache);
-        rt::check!(!op_eq___wrap_iter_u8_ptr_ref(it, a_2), V8_Fatal, c"it != cache.end()");
+        rt::check!(!op_eq___wrap_iter_u8_ptr_ref(it, vector_u8::end(&raw mut cache)), V8_Fatal, c"it != cache.end()");
         // Out of bounds, and encoded in one byte like 0.
         let mut out_of_bounds = rt::room!(vector_u8);
         BytecodeWrapperWithExport(&raw mut out_of_bounds, 63);
@@ -1891,12 +1890,12 @@ impl CodeCacheUntrustedSectionTest_TrustedExportIndexOutOfBounds_Test {
             if jump == 0 && AlwaysTrue() {
                 let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
                 if {
-                    rt::temp!(t_3, Matcher_string_ref);
+                    rt::temp!(t_1, Matcher_string_ref);
                     !DeathTest::Create(
                         c"Consume(cache)".as_ptr(),
                         {
-                            MakeDeathTestMatcher(t_3.p(), rt::EMPTY.as_ptr());
-                            t_3.live()
+                            MakeDeathTestMatcher(t_1.p(), rt::EMPTY.as_ptr());
+                            t_1.live()
                         },
                         c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(),
                         255,
@@ -1934,18 +1933,18 @@ impl CodeCacheUntrustedSectionTest_TrustedExportIndexOutOfBounds_Test {
             } else {
                 jump = 0;
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
+                    rt::temp!(t_2, Message);
+                    rt::temp!(t_4, AssertHelper);
+                    Message::ctor(t_2.p());
+                    let a_3 = t_2.live() as *const Message;
                     AssertHelper::ctor(
-                        t_6.p(),
+                        t_4.p(),
                         TestPartResult::kFatalFailure,
                         c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(),
                         255,
                         DeathTest::LastMessage(),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::op_assign(t_4.live(), a_3);
                 }
                 return;
             }

@@ -27,14 +27,7 @@ use crate::src::copies::lib::__atomic::clear_padding::{
     __Cr___atomic_cas_with_clear_padding_i32_i32_Lambda_0_i32_ptr_i32_Lambda_ref_45_e4efd,
     __Cr___atomic_cas_with_clear_padding_usize_usize_Lambda_0_usize_ptr_usize_Lambda_ref_45_48773,
     __Cr___atomic_cas_with_clear_padding_usize_usize_Lambda_0_usize_ptr_usize_Lambda_ref_45_97601,
-    __Cr___clear_padding_if_needed_FreelistHead_0_FreelistHead_ref_33_08197,
-    __Cr___clear_padding_if_needed_FreelistHead_0_FreelistHead_ref_33_4bed8,
-    __Cr___clear_padding_if_needed_FreelistHead_0_FreelistHead_ref_33_5c268,
-    __Cr___clear_padding_if_needed_FreelistHead_0_FreelistHead_ref_33_b218a,
-    __Cr___clear_padding_if_needed_FreelistHead_0_FreelistHead_ref_33_cea97,
-    __Cr___clear_padding_if_needed_Status_0_Status_ref_33_057ce,
-    __Cr___clear_padding_if_needed_Status_0_Status_ref_33_13a9c, __atomic_cas_with_clear_padding_7dff,
-    __atomic_cas_with_clear_padding_9326, __atomic_cas_with_clear_padding_9e4b,
+    __atomic_cas_with_clear_padding_7dff, __atomic_cas_with_clear_padding_9326, __atomic_cas_with_clear_padding_9e4b,
     __atomic_cas_with_clear_padding_EnumSet_Flag_u16_7e10, __atomic_cas_with_clear_padding_FreelistHead_5d59,
     __atomic_cas_with_clear_padding_FreelistHead_668f, __atomic_cas_with_clear_padding_FreelistHead_6be6,
     __atomic_cas_with_clear_padding_FreelistHead_79fd, __atomic_cas_with_clear_padding_FreelistHead_fc4c,
@@ -44,21 +37,6 @@ use crate::src::copies::lib::__atomic::clear_padding::{
     __atomic_cas_with_clear_padding_ed1c, __atomic_cas_with_clear_padding_f64_f64_Lambda_0,
     __atomic_cas_with_clear_padding_isize_isize_Lambda_0, __atomic_cas_with_clear_padding_u16_u16_Lambda_0,
     __atomic_cas_with_clear_padding_u32_u32_Lambda_0, __atomic_cas_with_clear_padding_u8_u8_Lambda_0,
-    __clear_padding_if_needed_BaseSpace_ptr_0, __clear_padding_if_needed_BlockVector_ptr_0,
-    __clear_padding_if_needed_ConcurrentSweepingState_0, __clear_padding_if_needed_CoverageMode_0,
-    __clear_padding_if_needed_Data_ptr_0, __clear_padding_if_needed_EntryStackItem_ptr_0,
-    __clear_padding_if_needed_EnumSet_Flag_u16_0, __clear_padding_if_needed_Flags_0,
-    __clear_padding_if_needed_GcState_0, __clear_padding_if_needed_HeapState_0,
-    __clear_padding_if_needed_Isolate_ptr_0, __clear_padding_if_needed_MemoryPressureLevel_0,
-    __clear_padding_if_needed_NumberRangeFormatterImpl_ptr_0, __clear_padding_if_needed_Priority_0,
-    __clear_padding_if_needed_Segment_ptr_0, __clear_padding_if_needed_State_0, __clear_padding_if_needed_ThreadId_0,
-    __clear_padding_if_needed_TimeTicks_0, __clear_padding_if_needed_Unit_ptr_0,
-    __clear_padding_if_needed_WasmCode_ptr_0, __clear_padding_if_needed_WasmDetectedFeatures_0,
-    __clear_padding_if_needed_WellKnownImport_0, __clear_padding_if_needed_atomic_i32_ptr_0,
-    __clear_padding_if_needed_const_CanonicalType_ptr_0, __clear_padding_if_needed_const_MachineSignature_ptr_0,
-    __clear_padding_if_needed_f64_0, __clear_padding_if_needed_u16_0, __clear_padding_if_needed_u8_0,
-    __clear_padding_if_needed_u8_ptr_0, __clear_padding_if_needed_vector_MemoryRange_ptr_0,
-    __clear_padding_if_needed_void_ptr_0,
 };
 use crate::src::copies::lib::__vector::vector::vector_MemoryRange;
 use crate::src::debug::interface_types::CoverageMode;
@@ -437,266 +415,196 @@ pub struct __cxx_atomic_base_impl_WellKnownImport {
 
 impl __cxx_atomic_base_impl_const_MachineSignature_ptr {
     #[inline]
-    pub unsafe fn new(mut __value: *const MachineSignature) -> Self {
-        Self { __a_value: *__clear_padding_if_needed_const_MachineSignature_ptr_0(&raw mut __value) }
-    }
+    pub unsafe fn new(__value: *const MachineSignature) -> Self { Self { __a_value: __value } }
 }
 
 impl __cxx_atomic_base_impl_const_CanonicalType_ptr {
     #[inline]
-    pub unsafe fn new(mut __value: *const TypeCanonicalizer_CanonicalType) -> Self {
-        Self { __a_value: *__clear_padding_if_needed_const_CanonicalType_ptr_0(&raw mut __value) }
-    }
+    pub unsafe fn new(__value: *const TypeCanonicalizer_CanonicalType) -> Self { Self { __a_value: __value } }
 }
 
 impl __cxx_atomic_base_impl_f64 {
     #[inline]
-    pub unsafe fn new(mut __value: f64) -> Self {
-        Self { __a_value: *__clear_padding_if_needed_f64_0(&raw mut __value) }
-    }
+    pub unsafe fn new(__value: f64) -> Self { Self { __a_value: __value } }
 }
 
 impl __cxx_atomic_base_impl_NumberRangeFormatterImpl_ptr {
     #[inline]
-    pub unsafe fn new(mut __value: *mut NumberRangeFormatterImpl) -> Self {
-        Self { __a_value: *__clear_padding_if_needed_NumberRangeFormatterImpl_ptr_0(&raw mut __value) }
-    }
+    pub unsafe fn new(__value: *mut NumberRangeFormatterImpl) -> Self { Self { __a_value: __value } }
 }
 
 impl __cxx_atomic_base_impl_atomic_i32_ptr {
     #[inline]
-    pub unsafe fn new(mut __value: *mut atomic_i32) -> Self {
-        Self { __a_value: *__clear_padding_if_needed_atomic_i32_ptr_0(&raw mut __value) }
-    }
+    pub unsafe fn new(__value: *mut atomic_i32) -> Self { Self { __a_value: __value } }
 }
 
 impl __cxx_atomic_base_impl_vector_MemoryRange_ptr {
     #[inline]
-    pub unsafe fn new(mut __value: *mut vector_MemoryRange) -> Self {
-        Self { __a_value: *__clear_padding_if_needed_vector_MemoryRange_ptr_0(&raw mut __value) }
-    }
+    pub unsafe fn new(__value: *mut vector_MemoryRange) -> Self { Self { __a_value: __value } }
 }
 
 impl __cxx_atomic_base_impl_u8_ptr {
     #[inline]
-    pub unsafe fn new(mut __value: *mut u8) -> Self {
-        Self { __a_value: *__clear_padding_if_needed_u8_ptr_0(&raw mut __value) }
-    }
+    pub unsafe fn new(__value: *mut u8) -> Self { Self { __a_value: __value } }
 }
 
 impl __cxx_atomic_base_impl_u8 {
     #[inline]
-    pub unsafe fn new(mut __value: u8) -> Self { Self { __a_value: *__clear_padding_if_needed_u8_0(&raw mut __value) } }
+    pub unsafe fn new(__value: u8) -> Self { Self { __a_value: __value } }
 }
 
 impl __cxx_atomic_base_impl_u16 {
     #[inline]
-    pub unsafe fn new(mut __value: u16) -> Self {
-        Self { __a_value: *__clear_padding_if_needed_u16_0(&raw mut __value) }
-    }
+    pub unsafe fn new(__value: u16) -> Self { Self { __a_value: __value } }
 }
 
 impl __cxx_atomic_base_impl_Priority {
     #[inline]
-    pub unsafe fn new(mut __value: Isolate_Priority) -> Self {
-        Self { __a_value: *__clear_padding_if_needed_Priority_0(&raw mut __value) }
-    }
+    pub unsafe fn new(__value: Isolate_Priority) -> Self { Self { __a_value: __value } }
 }
 
 impl __cxx_atomic_base_impl_MemoryPressureLevel {
     #[inline]
-    pub unsafe fn new(mut __value: MemoryPressureLevel) -> Self {
-        Self { __a_value: *__clear_padding_if_needed_MemoryPressureLevel_0(&raw mut __value) }
-    }
+    pub unsafe fn new(__value: MemoryPressureLevel) -> Self { Self { __a_value: __value } }
 }
 
 impl __cxx_atomic_base_impl_EnumSet_Flag_u16 {
     #[inline]
-    pub unsafe fn new(mut __value: EnumSet_Flag_u16) -> Self {
-        Self { __a_value: *__clear_padding_if_needed_EnumSet_Flag_u16_0(&raw mut __value) }
-    }
+    pub unsafe fn new(__value: EnumSet_Flag_u16) -> Self { Self { __a_value: __value } }
 }
 
 impl __cxx_atomic_base_impl_ThreadId {
     #[inline]
-    pub unsafe fn new(mut __value: ThreadId) -> Self {
-        Self { __a_value: *__clear_padding_if_needed_ThreadId_0(&raw mut __value) }
-    }
+    pub unsafe fn new(__value: ThreadId) -> Self { Self { __a_value: __value } }
 }
 
 impl __cxx_atomic_base_impl_TimeTicks {
     #[inline]
-    pub unsafe fn new(mut __value: TimeTicks) -> Self {
-        Self { __a_value: *__clear_padding_if_needed_TimeTicks_0(&raw mut __value) }
-    }
+    pub unsafe fn new(__value: TimeTicks) -> Self { Self { __a_value: __value } }
 }
 
 impl __cxx_atomic_base_impl_CoverageMode {
     #[inline]
-    pub unsafe fn new(mut __value: CoverageMode) -> Self {
-        Self { __a_value: *__clear_padding_if_needed_CoverageMode_0(&raw mut __value) }
-    }
+    pub unsafe fn new(__value: CoverageMode) -> Self { Self { __a_value: __value } }
 }
 
 impl __cxx_atomic_base_impl_GcState {
     #[inline]
-    pub unsafe fn new(mut __value: ArrayBufferExtension_GcState) -> Self {
-        Self { __a_value: *__clear_padding_if_needed_GcState_0(&raw mut __value) }
-    }
+    pub unsafe fn new(__value: ArrayBufferExtension_GcState) -> Self { Self { __a_value: __value } }
 }
 
 impl __Cr___cxx_atomic_base_impl_Status_8291e {
     #[inline]
-    pub unsafe fn new(mut __value: ArrayBufferSweeper_SweepingState_Status) -> Self {
-        Self { __a_value: *__Cr___clear_padding_if_needed_Status_0_Status_ref_33_13a9c(&raw mut __value) }
-    }
+    pub unsafe fn new(__value: ArrayBufferSweeper_SweepingState_Status) -> Self { Self { __a_value: __value } }
 }
 
 impl __cxx_atomic_base_impl_BaseSpace_ptr {
     #[inline]
-    pub unsafe fn new(mut __value: *mut BaseSpace) -> Self {
-        Self { __a_value: *__clear_padding_if_needed_BaseSpace_ptr_0(&raw mut __value) }
-    }
+    pub unsafe fn new(__value: *mut BaseSpace) -> Self { Self { __a_value: __value } }
 }
 
 impl __Cr___cxx_atomic_base_impl_Status_5da60 {
     #[inline]
-    pub unsafe fn new(mut __value: Cancelable_Status) -> Self {
-        Self { __a_value: *__Cr___clear_padding_if_needed_Status_0_Status_ref_33_057ce(&raw mut __value) }
-    }
+    pub unsafe fn new(__value: Cancelable_Status) -> Self { Self { __a_value: __value } }
 }
 
 impl __cxx_atomic_base_impl_HeapState {
     #[inline]
-    pub unsafe fn new(mut __value: Heap_HeapState) -> Self {
-        Self { __a_value: *__clear_padding_if_needed_HeapState_0(&raw mut __value) }
-    }
+    pub unsafe fn new(__value: Heap_HeapState) -> Self { Self { __a_value: __value } }
 }
 
 impl __cxx_atomic_base_impl_Isolate_ptr {
     #[inline]
-    pub unsafe fn new(mut __value: *mut Isolate) -> Self {
-        Self { __a_value: *__clear_padding_if_needed_Isolate_ptr_0(&raw mut __value) }
-    }
+    pub unsafe fn new(__value: *mut Isolate) -> Self { Self { __a_value: __value } }
 }
 
 impl __cxx_atomic_base_impl_EntryStackItem_ptr {
     #[inline]
-    pub unsafe fn new(mut __value: *mut Isolate_EntryStackItem) -> Self {
-        Self { __a_value: *__clear_padding_if_needed_EntryStackItem_ptr_0(&raw mut __value) }
-    }
+    pub unsafe fn new(__value: *mut Isolate_EntryStackItem) -> Self { Self { __a_value: __value } }
 }
 
 impl __Cr___cxx_atomic_base_impl_State_45199 {
     #[inline]
-    pub unsafe fn new(mut __value: LazyCompileDispatcher_Job_State) -> Self {
-        Self { __a_value: *__clear_padding_if_needed_State_0(&raw mut __value) }
-    }
+    pub unsafe fn new(__value: LazyCompileDispatcher_Job_State) -> Self { Self { __a_value: __value } }
 }
 
 impl __cxx_atomic_base_impl_ConcurrentSweepingState {
     #[inline]
-    pub unsafe fn new(mut __value: MutablePage_ConcurrentSweepingState) -> Self {
-        Self { __a_value: *__clear_padding_if_needed_ConcurrentSweepingState_0(&raw mut __value) }
-    }
+    pub unsafe fn new(__value: MutablePage_ConcurrentSweepingState) -> Self { Self { __a_value: __value } }
 }
 
 impl __Cr___cxx_atomic_base_impl_FreelistHead_a9651 {
     #[inline]
-    pub unsafe fn new(mut __value: SegmentedTable_f810_FreelistHead) -> Self {
-        Self { __a_value: *__Cr___clear_padding_if_needed_FreelistHead_0_FreelistHead_ref_33_08197(&raw mut __value) }
-    }
+    pub unsafe fn new(__value: SegmentedTable_f810_FreelistHead) -> Self { Self { __a_value: __value } }
 }
 
 impl __Cr___cxx_atomic_base_impl_FreelistHead_cd901 {
     #[inline]
-    pub unsafe fn new(mut __value: SegmentedTable_63dc_FreelistHead) -> Self {
-        Self { __a_value: *__Cr___clear_padding_if_needed_FreelistHead_0_FreelistHead_ref_33_4bed8(&raw mut __value) }
-    }
+    pub unsafe fn new(__value: SegmentedTable_63dc_FreelistHead) -> Self { Self { __a_value: __value } }
 }
 
 impl __Cr___cxx_atomic_base_impl_FreelistHead_f6780 {
     #[inline]
-    pub unsafe fn new(mut __value: SegmentedTable_JSDispatchEntry_536870912_FreelistHead) -> Self {
-        Self { __a_value: *__Cr___clear_padding_if_needed_FreelistHead_0_FreelistHead_ref_33_5c268(&raw mut __value) }
+    pub unsafe fn new(__value: SegmentedTable_JSDispatchEntry_536870912_FreelistHead) -> Self {
+        Self { __a_value: __value }
     }
 }
 
 impl __Cr___cxx_atomic_base_impl_FreelistHead_779b7 {
     #[inline]
-    pub unsafe fn new(mut __value: SegmentedTable_6649_FreelistHead) -> Self {
-        Self { __a_value: *__Cr___clear_padding_if_needed_FreelistHead_0_FreelistHead_ref_33_cea97(&raw mut __value) }
-    }
+    pub unsafe fn new(__value: SegmentedTable_6649_FreelistHead) -> Self { Self { __a_value: __value } }
 }
 
 impl __Cr___cxx_atomic_base_impl_FreelistHead_3358f {
     #[inline]
-    pub unsafe fn new(mut __value: SegmentedTable_b8f1_FreelistHead) -> Self {
-        Self { __a_value: *__Cr___clear_padding_if_needed_FreelistHead_0_FreelistHead_ref_33_b218a(&raw mut __value) }
-    }
+    pub unsafe fn new(__value: SegmentedTable_b8f1_FreelistHead) -> Self { Self { __a_value: __value } }
 }
 
 impl __Cr___cxx_atomic_base_impl_Flags_71a13 {
     #[inline]
-    pub unsafe fn new(mut __value: SharedFunctionInfo_Flags) -> Self {
-        Self { __a_value: *__clear_padding_if_needed_Flags_0(&raw mut __value) }
-    }
+    pub unsafe fn new(__value: SharedFunctionInfo_Flags) -> Self { Self { __a_value: __value } }
 }
 
 impl __cxx_atomic_base_impl_BlockVector_ptr {
     #[inline]
-    pub unsafe fn new(mut __value: *mut StringForwardingTable_BlockVector) -> Self {
-        Self { __a_value: *__clear_padding_if_needed_BlockVector_ptr_0(&raw mut __value) }
-    }
+    pub unsafe fn new(__value: *mut StringForwardingTable_BlockVector) -> Self { Self { __a_value: __value } }
 }
 
 impl __cxx_atomic_base_impl_Data_ptr {
     #[inline]
-    pub unsafe fn new(mut __value: *mut StringTable_Data) -> Self {
-        Self { __a_value: *__clear_padding_if_needed_Data_ptr_0(&raw mut __value) }
-    }
+    pub unsafe fn new(__value: *mut StringTable_Data) -> Self { Self { __a_value: __value } }
 }
 
 impl __cxx_atomic_base_impl_Segment_ptr {
     #[inline]
-    pub unsafe fn new(mut __value: *mut TypeCanonicalizer_CanonicalTypeVector_Segment) -> Self {
-        Self { __a_value: *__clear_padding_if_needed_Segment_ptr_0(&raw mut __value) }
+    pub unsafe fn new(__value: *mut TypeCanonicalizer_CanonicalTypeVector_Segment) -> Self {
+        Self { __a_value: __value }
     }
 }
 
 impl __cxx_atomic_base_impl_Unit_ptr {
     #[inline]
-    pub unsafe fn new(mut __value: *mut ValidateFunctionsStreamingJobData_Unit) -> Self {
-        Self { __a_value: *__clear_padding_if_needed_Unit_ptr_0(&raw mut __value) }
-    }
+    pub unsafe fn new(__value: *mut ValidateFunctionsStreamingJobData_Unit) -> Self { Self { __a_value: __value } }
 }
 
 impl __cxx_atomic_base_impl_WasmCode_ptr {
     #[inline]
-    pub unsafe fn new(mut __value: *mut WasmCode) -> Self {
-        Self { __a_value: *__clear_padding_if_needed_WasmCode_ptr_0(&raw mut __value) }
-    }
+    pub unsafe fn new(__value: *mut WasmCode) -> Self { Self { __a_value: __value } }
 }
 
 impl __cxx_atomic_base_impl_WasmDetectedFeatures {
     #[inline]
-    pub unsafe fn new(mut __value: WasmDetectedFeatures) -> Self {
-        Self { __a_value: *__clear_padding_if_needed_WasmDetectedFeatures_0(&raw mut __value) }
-    }
+    pub unsafe fn new(__value: WasmDetectedFeatures) -> Self { Self { __a_value: __value } }
 }
 
 impl __cxx_atomic_base_impl_WellKnownImport {
     #[inline]
-    pub unsafe fn new(mut __value: WellKnownImport) -> Self {
-        Self { __a_value: *__clear_padding_if_needed_WellKnownImport_0(&raw mut __value) }
-    }
+    pub unsafe fn new(__value: WellKnownImport) -> Self { Self { __a_value: __value } }
 }
 
 impl __cxx_atomic_base_impl_void_ptr {
     #[inline]
-    pub unsafe fn new(mut __value: *mut rt::c_void) -> Self {
-        Self { __a_value: *__clear_padding_if_needed_void_ptr_0(&raw mut __value) }
-    }
+    pub unsafe fn new(__value: *mut rt::c_void) -> Self { Self { __a_value: __value } }
 }
 
 pub unsafe fn __cxx_atomic_store_const_u8_ptr(

@@ -21,7 +21,6 @@ use crate::include::v8_wasm::WasmStreaming;
 use crate::lib::__memory::unique_ptr::__unique_ptr_array_bounds_stateless;
 use crate::lib::__utility::private_constructor_tag::__private_constructor_tag;
 use crate::lib::string::string;
-use crate::src::copies::lib::__memory::pointer_traits::__to_address_LineTick;
 use crate::src::copies::lib::__memory::unique_ptr::{
     __Cr_unique_ptr_BackingStore_0847e, __Cr_unique_ptr_Platform_41566, default_delete_DelayedEventBase,
     default_delete_DiscardedSamplesDelegate, default_delete_Extension, default_delete_Node,
@@ -40,7 +39,6 @@ use crate::test_::cctest::copies::lib::__hash_table::{
     __bucket_list_deallocator_1b41, __bucket_list_deallocator_85a1, __hash_node_base___hash_node_isize_void_ptr_ptr,
     __hash_node_base_fbd4, __hash_node_destructor_2ef3, __hash_node_isize_void_ptr,
 };
-use crate::test_::cctest::copies::lib::__memory::pointer_traits::__to_address_3da3;
 use crate::test_::cctest::copies::lib::__tree::{
     __tree_node_0b6a, __tree_node_5fd7, __tree_node_98ed, __tree_node___value_type_i32_usize_void_ptr,
     __tree_node_destructor_1114, __tree_node_destructor_378b, __tree_node_destructor_b7f3, __tree_node_destructor_ed2d,
@@ -2167,7 +2165,7 @@ impl unique_ptr_LineTick_array {
 impl unique_ptr_eea1 {
     #[inline]
     pub unsafe fn op_index(this: *const Self, __i: usize) -> *mut *mut __hash_node_base___hash_node_isize_void_ptr_ptr {
-        rt::check!((*(this as *const __unique_ptr_array_bounds_stateless)).__in_bounds_fc92(__to_address_3da3((*this).__ptr_), __i), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"unique_ptr.h:535: libc++ Hardening assertion __checker_.__in_bounds<deleter_type>(std::__to_address(__ptr_), __i) failed: unique_ptr<T[]>::operator[](index): index out of range\n".as_ptr()));
+        rt::check!((*(this as *const __unique_ptr_array_bounds_stateless)).__in_bounds_fc92((*this).__ptr_, __i), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"unique_ptr.h:535: libc++ Hardening assertion __checker_.__in_bounds<deleter_type>(std::__to_address(__ptr_), __i) failed: unique_ptr<T[]>::operator[](index): index out of range\n".as_ptr()));
         (*this).__ptr_.add(__i)
     }
 }
@@ -2175,7 +2173,7 @@ impl unique_ptr_eea1 {
 impl unique_ptr_LineTick_array {
     #[inline]
     pub unsafe fn op_index(mut self, __i: usize) -> *mut CpuProfileNode_LineTick {
-        rt::check!((*(&raw mut self as *const __unique_ptr_array_bounds_stateless)).__in_bounds_a7cb(__to_address_LineTick(self.__ptr_), __i), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"unique_ptr.h:535: libc++ Hardening assertion __checker_.__in_bounds<deleter_type>(std::__to_address(__ptr_), __i) failed: unique_ptr<T[]>::operator[](index): index out of range\n".as_ptr()));
+        rt::check!((*(&raw mut self as *const __unique_ptr_array_bounds_stateless)).__in_bounds_a7cb(self.__ptr_, __i), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"unique_ptr.h:535: libc++ Hardening assertion __checker_.__in_bounds<deleter_type>(std::__to_address(__ptr_), __i) failed: unique_ptr<T[]>::operator[](index): index out of range\n".as_ptr()));
         self.__ptr_.add(__i)
     }
 }

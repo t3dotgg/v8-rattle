@@ -1442,7 +1442,7 @@ impl JSArrayBuffer {
     ) -> Maybe_bool {
         *page_size = AllocatePageSize();
         if !RoundUpToPageSize(byte_length, *page_size, Self::kMaxByteLength, initial_pages) {
-            if should_throw as i32 == kDontThrow as i32 {
+            if should_throw == kDontThrow {
                 return Nothing_bool();
             }
             let isolate__ = isolate;
@@ -1460,7 +1460,7 @@ impl JSArrayBuffer {
             return Maybe_bool::new_NullMaybeType(kNullMaybe);
         }
         if !RoundUpToPageSize(max_byte_length, *page_size, Self::kMaxByteLength, max_pages) {
-            if should_throw as i32 == kDontThrow as i32 {
+            if should_throw == kDontThrow {
                 return Nothing_bool();
             }
             let isolate___2 = isolate;
@@ -1627,7 +1627,7 @@ impl JSTypedArray {
                     || out_of_bounds
                     || index >= length
                 {
-                    if GetShouldThrow(isolate, should_throw) as i32 == kDontThrow as i32 {
+                    if GetShouldThrow(isolate, should_throw) == kDontThrow {
                         return Just_bool_148(false);
                     } else {
                         Isolate::Throw(
@@ -1676,7 +1676,7 @@ impl JSTypedArray {
                                 current_value.op_deref(),
                             ))
                     {
-                        if GetShouldThrow(isolate, should_throw) as i32 == kDontThrow as i32 {
+                        if GetShouldThrow(isolate, should_throw) == kDontThrow {
                             return Just_bool_148(false);
                         } else {
                             Isolate::Throw(
@@ -1700,7 +1700,7 @@ impl JSTypedArray {
                     return Just_bool_148(true);
                 }
                 if !lookup_key.is_element() || is_minus_zero {
-                    if GetShouldThrow(isolate, should_throw) as i32 == kDontThrow as i32 {
+                    if GetShouldThrow(isolate, should_throw) == kDontThrow {
                         return Just_bool_148(false);
                     } else {
                         Isolate::Throw(
@@ -1721,7 +1721,7 @@ impl JSTypedArray {
                     }
                 }
                 if PropertyDescriptor::IsAccessorDescriptor(desc) {
-                    if GetShouldThrow(isolate, should_throw) as i32 == kDontThrow as i32 {
+                    if GetShouldThrow(isolate, should_throw) == kDontThrow {
                         return Just_bool_148(false);
                     } else {
                         Isolate::Throw(
@@ -1746,7 +1746,7 @@ impl JSTypedArray {
                     || (PropertyDescriptor::has_enumerable(desc) && !PropertyDescriptor::enumerable(desc))
                     || (PropertyDescriptor::has_writable(desc) && !PropertyDescriptor::writable(desc))
                 {
-                    if GetShouldThrow(isolate, should_throw) as i32 == kDontThrow as i32 {
+                    if GetShouldThrow(isolate, should_throw) == kDontThrow {
                         return Just_bool_148(false);
                     } else {
                         Isolate::Throw(

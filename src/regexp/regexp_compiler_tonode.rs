@@ -1742,7 +1742,7 @@ impl Lookaround {
         let register_start: i32 =
             register_of_first_capture.wrapping_add((*this).capture_from_.wrapping_mul(registers_per_capture));
         let was_reading_backward = Compiler::read_backward(compiler);
-        Compiler::set_read_backward(compiler, Self::type_(this) as i32 == Self::LOOKBEHIND as i32);
+        Compiler::set_read_backward(compiler, Self::type_(this) == Self::LOOKBEHIND);
         let mut builder = rt::room!(Lookaround_Builder);
         Lookaround_Builder::ctor(
             &raw mut builder,

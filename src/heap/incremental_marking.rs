@@ -176,7 +176,7 @@ impl IncrementalMarking {
         //   3) when we are currently not serializing or deserializing the heap, and
         //   4) not a shared heap.
         (*v8_flags.p()).incremental_marking.to_bool()
-            && Heap::gc_state((*this).heap_) as i32 == Heap::NOT_IN_GC as i32
+            && Heap::gc_state((*this).heap_) == Heap::NOT_IN_GC
             && Heap::deserialization_complete((*this).heap_)
             && !Isolate::serializer_enabled(Self::isolate(this))
     }
@@ -677,9 +677,7 @@ impl IncrementalMarking {
         let mut space = PagedSpaceIterator::Next(&raw mut spaces);
         while !space.is_null() {
             'next: {
-                if BaseSpace::identity(space as *const BaseSpace) as i32 == SHARED_SPACE as i32
-                    && !is_shared_space_isolate
-                {
+                if BaseSpace::identity(space as *const BaseSpace) == SHARED_SPACE && !is_shared_space_isolate {
                     break 'next;
                 }
                 total = total.wrapping_add(Space::SizeOfObjects(space as *const Space));

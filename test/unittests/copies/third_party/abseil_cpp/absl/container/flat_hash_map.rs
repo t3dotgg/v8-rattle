@@ -442,15 +442,12 @@ impl FlatHashMapPolicyBase {
     }
 
     #[inline]
-    pub unsafe fn apply_18e3(
-        f: *mut EqualElement_string_view_StringEq,
-        args: *mut pair_const_string_pair_fn_fn,
-    ) -> bool {
+    pub unsafe fn apply_18e3(f: EqualElement_string_view_StringEq, args: *mut pair_const_string_pair_fn_fn) -> bool {
         DecomposePair_39ba(f, args)
     }
 
     #[inline]
-    pub unsafe fn apply_4f63(f: *mut EqualElement_string_view_StringEq, args: *mut pair_const_string_f1fd) -> bool {
+    pub unsafe fn apply_4f63(f: EqualElement_string_view_StringEq, args: *mut pair_const_string_f1fd) -> bool {
         DecomposePair_e793(f, args)
     }
 

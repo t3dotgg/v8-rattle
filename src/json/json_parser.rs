@@ -599,7 +599,7 @@ impl JsonParseInternalizer {
         // to the reviver if the reviver has not mucked with the originally parsed
         // value.
         let mut reviver_mode: JsonParseInternalizer_ReviverMode = 0;
-        if 2 == Self::kWithSource as i32 && !Object::SameValue(value.op_deref(), snapshot.op_deref()) {
+        if 2 == Self::kWithSource && !Object::SameValue(value.op_deref(), snapshot.op_deref()) {
             reviver_mode = Self::NoSource(2);
         } else {
             reviver_mode = 2;
@@ -619,7 +619,7 @@ impl JsonParseInternalizer {
                     return MaybeHandle_Object::new_NullMaybeType(kNullMaybe);
                 }
                 let length = Object::NumberValue_Tagged_Object(length_object.op_deref());
-                if reviver_mode as i32 == Self::kWithSource as i32 {
+                if reviver_mode == Self::kWithSource {
                     let val_nodes_and_snapshots =
                         Cast_FixedArray_Object_Handle(val_node.ToHandleChecked(), SourceLocation::CurrentIfDebug());
                     let snapshot_length: u32 = *SafeHeapObjectSize::base_value_a903e(&mut FixedArrayBase::ulength(
@@ -720,7 +720,7 @@ impl JsonParseInternalizer {
                 {
                     return MaybeHandle_Object::new_NullMaybeType(kNullMaybe);
                 }
-                if reviver_mode as i32 == Self::kWithSource as i32 {
+                if reviver_mode == Self::kWithSource {
                     let val_nodes_and_snapshots = Cast_ObjectTwoHashTable_Object_Handle(
                         val_node.ToHandleChecked(),
                         SourceLocation::CurrentIfDebug(),
@@ -791,7 +791,7 @@ impl JsonParseInternalizer {
                 }
             }
         }
-        if reviver_mode as i32 == Self::kWithoutContext as i32 {
+        if reviver_mode == Self::kWithoutContext {
             let mut args: [DirectHandle_Object; 2] =
                 [DirectHandle_Object::new_String__DirectHandle_String_(name), DirectHandle_Object::new_Object(value)];
             let mut result = Handle_Object::new();
@@ -817,7 +817,7 @@ impl JsonParseInternalizer {
             allocation_type::kYoung,
             new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
         ));
-        if reviver_mode as i32 == Self::kWithSource as i32 {
+        if reviver_mode == Self::kWithSource {
             let val: Handle_Object = val_node.ToHandleChecked();
             if IsString(val.op_deref()) {
                 JSReceiver::CreateDataProperty_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl(
@@ -876,7 +876,7 @@ impl JsonParseInternalizer {
         // to the reviver if the reviver has not mucked with the originally parsed
         // value.
         let mut reviver_mode: JsonParseInternalizer_ReviverMode = 0;
-        if 0 == Self::kWithSource as i32 && !Object::SameValue(value.op_deref(), snapshot.op_deref()) {
+        if 0 == Self::kWithSource && !Object::SameValue(value.op_deref(), snapshot.op_deref()) {
             reviver_mode = Self::NoSource(0);
         } else {
             reviver_mode = 0;
@@ -896,7 +896,7 @@ impl JsonParseInternalizer {
                     return MaybeHandle_Object::new_NullMaybeType(kNullMaybe);
                 }
                 let length = Object::NumberValue_Tagged_Object(length_object.op_deref());
-                if reviver_mode as i32 == Self::kWithSource as i32 {
+                if reviver_mode == Self::kWithSource {
                     let val_nodes_and_snapshots =
                         Cast_FixedArray_Object_Handle(val_node.ToHandleChecked(), SourceLocation::CurrentIfDebug());
                     let snapshot_length: u32 = *SafeHeapObjectSize::base_value_a903e(&mut FixedArrayBase::ulength(
@@ -997,7 +997,7 @@ impl JsonParseInternalizer {
                 {
                     return MaybeHandle_Object::new_NullMaybeType(kNullMaybe);
                 }
-                if reviver_mode as i32 == Self::kWithSource as i32 {
+                if reviver_mode == Self::kWithSource {
                     let val_nodes_and_snapshots = Cast_ObjectTwoHashTable_Object_Handle(
                         val_node.ToHandleChecked(),
                         SourceLocation::CurrentIfDebug(),
@@ -1068,7 +1068,7 @@ impl JsonParseInternalizer {
                 }
             }
         }
-        if reviver_mode as i32 == Self::kWithoutContext as i32 {
+        if reviver_mode == Self::kWithoutContext {
             let mut args: [DirectHandle_Object; 2] =
                 [DirectHandle_Object::new_String__DirectHandle_String_(name), DirectHandle_Object::new_Object(value)];
             let mut result = Handle_Object::new();
@@ -1094,7 +1094,7 @@ impl JsonParseInternalizer {
             allocation_type::kYoung,
             new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
         ));
-        if reviver_mode as i32 == Self::kWithSource as i32 {
+        if reviver_mode == Self::kWithSource {
             let val: Handle_Object = val_node.ToHandleChecked();
             if IsString(val.op_deref()) {
                 JSReceiver::CreateDataProperty_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl(
@@ -1153,7 +1153,7 @@ impl JsonParseInternalizer {
         // to the reviver if the reviver has not mucked with the originally parsed
         // value.
         let mut reviver_mode: JsonParseInternalizer_ReviverMode = 0;
-        if 1 == Self::kWithSource as i32 && !Object::SameValue(value.op_deref(), snapshot.op_deref()) {
+        if 1 == Self::kWithSource && !Object::SameValue(value.op_deref(), snapshot.op_deref()) {
             reviver_mode = Self::NoSource(1);
         } else {
             reviver_mode = 1;
@@ -1173,7 +1173,7 @@ impl JsonParseInternalizer {
                     return MaybeHandle_Object::new_NullMaybeType(kNullMaybe);
                 }
                 let length = Object::NumberValue_Tagged_Object(length_object.op_deref());
-                if reviver_mode as i32 == Self::kWithSource as i32 {
+                if reviver_mode == Self::kWithSource {
                     let val_nodes_and_snapshots =
                         Cast_FixedArray_Object_Handle(val_node.ToHandleChecked(), SourceLocation::CurrentIfDebug());
                     let snapshot_length: u32 = *SafeHeapObjectSize::base_value_a903e(&mut FixedArrayBase::ulength(
@@ -1274,7 +1274,7 @@ impl JsonParseInternalizer {
                 {
                     return MaybeHandle_Object::new_NullMaybeType(kNullMaybe);
                 }
-                if reviver_mode as i32 == Self::kWithSource as i32 {
+                if reviver_mode == Self::kWithSource {
                     let val_nodes_and_snapshots = Cast_ObjectTwoHashTable_Object_Handle(
                         val_node.ToHandleChecked(),
                         SourceLocation::CurrentIfDebug(),
@@ -1345,7 +1345,7 @@ impl JsonParseInternalizer {
                 }
             }
         }
-        if reviver_mode as i32 == Self::kWithoutContext as i32 {
+        if reviver_mode == Self::kWithoutContext {
             let mut args: [DirectHandle_Object; 2] =
                 [DirectHandle_Object::new_String__DirectHandle_String_(name), DirectHandle_Object::new_Object(value)];
             let mut result = Handle_Object::new();
@@ -1371,7 +1371,7 @@ impl JsonParseInternalizer {
             allocation_type::kYoung,
             new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
         ));
-        if reviver_mode as i32 == Self::kWithSource as i32 {
+        if reviver_mode == Self::kWithSource {
             let val: Handle_Object = val_node.ToHandleChecked();
             if IsString(val.op_deref()) {
                 JSReceiver::CreateDataProperty_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl(
@@ -8928,7 +8928,7 @@ impl JsonParseInternalizer {
 
     #[inline]
     pub unsafe fn NoSource(old_mode: JsonParseInternalizer_ReviverMode) -> JsonParseInternalizer_ReviverMode {
-        if old_mode as i32 == Self::kWithSource as i32 {
+        if old_mode == Self::kWithSource {
             return Self::kWithoutSource;
         }
         old_mode

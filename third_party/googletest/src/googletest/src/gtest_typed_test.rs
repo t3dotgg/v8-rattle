@@ -111,10 +111,7 @@ impl TypedTestSuitePState {
         let mut name_it = __wrap_iter_const_string_ptr::__Cr_new_string_ptr_0___wrap_iter_string_ptr_ref_56_54648(
             vector_string::__Cr_begin_03773(&raw mut name_vec),
         );
-        while !{
-            let a_4 = vector_string::__Cr_end_a9b74(&raw mut name_vec);
-            op_eq_string_ptr(name_it, a_4)
-        } {
+        while !op_eq_string_ptr(name_it, vector_string::__Cr_end_a9b74(&raw mut name_vec)) {
             'next: {
                 let name: *const string = name_it.__Cr_op_deref_const_9c544();
                 if set_string::count(&raw const tests, name) != 0 {
@@ -150,9 +147,9 @@ impl TypedTestSuitePState {
         let mut it = (*this).registered_tests_ as *const TypedTestSuitePState_RegisteredTest;
         while !it.is_null() {
             if {
-                rt::temp!(t_5, string);
-                string::ctor_0(t_5.p(), (*it).name, rt::zeroed!(allocator_i8));
-                set_string::count(&raw const tests, t_5.live()) == 0
+                rt::temp!(t_3, string);
+                string::ctor_0(t_3.p(), (*it).name, rt::zeroed!(allocator_i8));
+                set_string::count(&raw const tests, t_3.live()) == 0
             } {
                 Message::testing_op_shl_i8_array_i8_array_ref_132_a3dc7(
                     Message::op_shl_const_i8(
@@ -172,14 +169,14 @@ impl TypedTestSuitePState {
         let _errors_str = rt::guard(&raw mut errors_str);
         if !string::empty(&raw const errors_str) {
             {
-                rt::temp!(t_6, string);
+                rt::temp!(t_4, string);
                 rt::fprintf(
                     *stderr.p(),
                     c"%s %s".as_ptr(),
                     rt::va!(
                         string::c_str({
-                            FormatFileLocation(t_6.p(), file, line);
-                            t_6.live()
+                            FormatFileLocation(t_4.p(), file, line);
+                            t_4.live()
                         }),
                         string::c_str(&raw const errors_str)
                     ),

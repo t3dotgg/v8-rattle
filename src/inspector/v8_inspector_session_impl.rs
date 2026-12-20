@@ -308,7 +308,7 @@ impl V8InspectorSessionImpl {
             &raw mut (*this).m_dispatcher,
             (*this).m_consoleAgent.get() as *mut crate::gen_::src::inspector::protocol::Console::Backend,
         );
-        if (*this).m_clientTrustLevel as i32 == V8Inspector::kFullyTrusted as i32 {
+        if (*this).m_clientTrustLevel == V8Inspector::kFullyTrusted {
             {
                 rt::temp!(t_10, String16);
                 let p_9 = rt::operator_new(size_of::<V8ProfilerAgentImpl>()) as *mut V8ProfilerAgentImpl;
@@ -584,7 +584,7 @@ impl V8InspectorSessionImpl {
     }
 
     pub unsafe fn isolateId(this: *const Self) -> usize {
-        if (*this).m_clientTrustLevel as i32 == V8Inspector::kFullyTrusted as i32 {
+        if (*this).m_clientTrustLevel == V8Inspector::kFullyTrusted {
             V8InspectorImpl::isolateId((*this).m_inspector)
         } else {
             0
@@ -1148,7 +1148,7 @@ impl V8InspectorSessionImpl {
             ));
             __Cr_vector_unique_ptr_Domain_d7375::push_back(ret, t_8.live());
         }
-        if (*this).m_clientTrustLevel as i32 == V8Inspector::kFullyTrusted as i32 {
+        if (*this).m_clientTrustLevel == V8Inspector::kFullyTrusted {
             {
                 rt::temp!(t_11, Domain_DomainBuilder_0);
                 rt::temp!(t_9, String16);

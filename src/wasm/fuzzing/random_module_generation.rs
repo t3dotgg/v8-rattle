@@ -2148,7 +2148,7 @@ impl BodyGen {
         let _block_scope =
             rt::scoped(BodyGen_BlockScope::new(this, kExprIf, param_types, return_types, return_types, true));
         Self::ConsumeAndGenerate(this, param_types, return_types, data);
-        if type_ as i32 == Self::kIfElse as i32 {
+        if type_ == Self::kIfElse {
             WasmFunctionBuilder::Emit((*this).builder_, kExprElse);
             Self::ConsumeAndGenerate(this, param_types, return_types, data);
         }
@@ -11734,13 +11734,13 @@ impl BodyGen {
         if use_return_call
             && FunctionSig::returns(sig).op_eq(FunctionSig::returns(WasmFunctionBuilder::signature((*this).builder_)))
         {
-            if call_kind as i32 == Self::kCallDirect as i32 {
+            if call_kind == Self::kCallDirect {
                 WasmFunctionBuilder::EmitWithU32V(
                     (*this).builder_,
                     kExprReturnCall,
                     Self::NumImportedFunctions(this).wrapping_add(func_index) as u32,
                 );
-            } else if call_kind as i32 == Self::kCallIndirect as i32 {
+            } else if call_kind == Self::kCallIndirect {
                 // This will not trap because table[func_index] always contains function
                 // func_index.
                 let table_index = Self::choose_function_table_index(this, data) as u32;
@@ -11766,13 +11766,13 @@ impl BodyGen {
                 WasmFunctionBuilder::EmitWithU32V_ModuleTypeIndex((*this).builder_, kExprReturnCallRef, sig_index);
             }
             return;
-        } else if call_kind as i32 == Self::kCallDirect as i32 {
+        } else if call_kind == Self::kCallDirect {
             WasmFunctionBuilder::EmitWithU32V(
                 (*this).builder_,
                 kExprCallFunction,
                 Self::NumImportedFunctions(this).wrapping_add(func_index) as u32,
             );
-        } else if call_kind as i32 == Self::kCallIndirect as i32 {
+        } else if call_kind == Self::kCallIndirect {
             // This will not trap because table[func_index] always contains function
             // func_index.
             let table_index = Self::choose_function_table_index(this, data) as u32;
@@ -11887,7 +11887,7 @@ impl BodyGen {
             Self::Generate_3(this, data);
             return;
         }
-        if opcode as i32 != kExprLocalGet as i32 {
+        if opcode != kExprLocalGet {
             Self::Generate(this, local.type_, data);
         }
         WasmFunctionBuilder::EmitWithU32V((*this).builder_, opcode, local.index);
@@ -11908,7 +11908,7 @@ impl BodyGen {
             Self::Generate_4(this, data);
             return;
         }
-        if opcode as i32 != kExprLocalGet as i32 {
+        if opcode != kExprLocalGet {
             Self::Generate(this, local.type_, data);
         }
         WasmFunctionBuilder::EmitWithU32V((*this).builder_, opcode, local.index);
@@ -11929,7 +11929,7 @@ impl BodyGen {
             Self::Generate_1(this, data);
             return;
         }
-        if opcode as i32 != kExprLocalGet as i32 {
+        if opcode != kExprLocalGet {
             Self::Generate(this, local.type_, data);
         }
         WasmFunctionBuilder::EmitWithU32V((*this).builder_, opcode, local.index);
@@ -11950,7 +11950,7 @@ impl BodyGen {
             Self::Generate_2(this, data);
             return;
         }
-        if opcode as i32 != kExprLocalGet as i32 {
+        if opcode != kExprLocalGet {
             Self::Generate(this, local.type_, data);
         }
         WasmFunctionBuilder::EmitWithU32V((*this).builder_, opcode, local.index);
@@ -11971,7 +11971,7 @@ impl BodyGen {
             Self::Generate_0(this, data);
             return;
         }
-        if opcode as i32 != kExprLocalGet as i32 {
+        if opcode != kExprLocalGet {
             Self::Generate(this, local.type_, data);
         }
         WasmFunctionBuilder::EmitWithU32V((*this).builder_, opcode, local.index);
@@ -12664,7 +12664,7 @@ impl BodyGen {
             VectorOf_vector_ValueType_ref(types).to_Vector_const_ValueType_ValueType(),
             data,
         );
-        if opcode as i32 == kExprTableSet as i32 {
+        if opcode == kExprTableSet {
             WasmFunctionBuilder::Emit((*this).builder_, opcode);
         } else {
             WasmFunctionBuilder::EmitWithPrefix((*this).builder_, opcode);
@@ -12672,7 +12672,7 @@ impl BodyGen {
         WasmFunctionBuilder::EmitU32V((*this).builder_, index);
         // The `table_size` and `table_grow` should return an I32. However, the Wasm
         // instruction for table64 returns an I64, so it should be converted.
-        if (opcode as i32 == kExprTableSize as i32 || opcode as i32 == kExprTableGrow as i32)
+        if (opcode == kExprTableSize || opcode == kExprTableGrow)
             && WasmModuleBuilder::IsTable64(WasmFunctionBuilder::builder((*this).builder_), index)
         {
             WasmFunctionBuilder::Emit((*this).builder_, kExprI32ConvertI64);
@@ -13056,7 +13056,7 @@ impl BodyGen {
         );
         Self::Generate(this, kWasmI32.to_ValueType(), data);
         Self::Generate(this, value_type, data);
-        if opcode as i32 == kExprArrayAtomicCompareExchange as i32 {
+        if opcode == kExprArrayAtomicCompareExchange {
             Self::Generate(this, value_type, data);
         }
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, opcode);
@@ -13751,7 +13751,7 @@ impl BodyGen {
             kNullable,
         );
         Self::Generate(this, value_type, data);
-        if opcode as i32 == kExprStructAtomicCompareExchange as i32 {
+        if opcode == kExprStructAtomicCompareExchange {
             Self::Generate(this, value_type, data);
         }
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, opcode);
@@ -14282,10 +14282,10 @@ impl BodyGen {
                 )
                 .AsExact(target_type.base.exactness());
                 Self::GenerateRef_HeapType(this, desc_type, data, kNonNullable);
-                if opcode as i32 == kExprBrOnCast as i32 {
+                if opcode == kExprBrOnCast {
                     opcode = kExprBrOnCastDescEq;
                 }
-                if opcode as i32 == kExprBrOnCastFail as i32 {
+                if opcode == kExprBrOnCastFail {
                     opcode = kExprBrOnCastDescEqFail;
                 }
             }
@@ -18658,7 +18658,7 @@ impl ModuleGen {
     pub unsafe fn GenerateSig(this: *mut Self, sig_kind: ModuleGen_SigKind, num_types: i32) -> *mut FunctionSig {
         // Generate enough parameters to spill some to the stack.
         let num_params: i32 = DataRange::get_u8((*this).module_range_) as i32 % (kMaxParameters + 1);
-        let num_returns: i32 = if sig_kind as i32 == Self::kFunctionSig as i32 {
+        let num_returns: i32 = if sig_kind == Self::kFunctionSig {
             DataRange::get_u8((*this).module_range_) as i32 % (kMaxReturns + 1)
         } else {
             0

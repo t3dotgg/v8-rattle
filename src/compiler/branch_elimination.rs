@@ -76,7 +76,7 @@ impl BranchElimination {
     pub unsafe fn SimplifyBranchCondition(this: *mut Self, branch: *mut Node) {
         let SemanticsOf = BranchElimination_SimplifyBranchCondition_Lambda { phase: (*this).phase_ };
         let mut merge = NodeProperties::GetControlInput(branch, 0);
-        if Node::opcode(merge) as i32 != IrOpcode::kMerge as i32 {
+        if Node::opcode(merge) != IrOpcode::kMerge {
             return;
         }
         let condition = Node::InputAt(branch, 0);
@@ -165,11 +165,11 @@ impl BranchElimination_SimplifyBranchCondition_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, branch: *mut Node) -> BranchSemantics {
         let mut semantics: BranchSemantics = branch_semantics::kUnspecified;
-        if Node::opcode(branch) as i32 == IrOpcode::kBranch as i32 {
+        if Node::opcode(branch) == IrOpcode::kBranch {
             semantics = (*BranchParametersOf(Node::op(branch))).semantics();
         }
         if semantics == branch_semantics::kUnspecified {
-            semantics = if (*this).phase as i32 == BranchElimination::kEARLY as i32 {
+            semantics = if (*this).phase == BranchElimination::kEARLY {
                 branch_semantics::kJS
             } else {
                 branch_semantics::kMachine
@@ -201,8 +201,8 @@ impl BranchElimination {
         let phi_inputs = Node::inputs(phi);
         let first_value: *mut Node = phi_inputs.op_index(0);
         let second_value: *mut Node = phi_inputs.op_index(1);
-        if Node::opcode(first_value) as i32 != IrOpcode::kInt32Constant as i32
-            || Node::opcode(second_value) as i32 != IrOpcode::kInt32Constant as i32
+        if Node::opcode(first_value) != IrOpcode::kInt32Constant
+            || Node::opcode(second_value) != IrOpcode::kInt32Constant
         {
             return false;
         }
@@ -304,9 +304,7 @@ impl BranchElimination {
         }
         Self::SimplifyBranchCondition(this, node);
         // Try to reduce the pattern that branch condition comes from phi node.
-        if Node::opcode(condition) as i32 == IrOpcode::kPhi as i32
-            && Node::opcode(control_input) as i32 == IrOpcode::kMerge as i32
-        {
+        if Node::opcode(condition) == IrOpcode::kPhi && Node::opcode(control_input) == IrOpcode::kMerge {
             if Self::TryEliminateBranchWithPhiCondition(this, node, condition, control_input) {
                 return AdvancedReducer::Replace(Self::dead(this));
             }
@@ -328,7 +326,7 @@ impl BranchElimination {
     }
 
     pub unsafe fn ReduceTrapConditional(this: *mut Self, node: *mut Node) -> Reduction {
-        let trapping_condition: bool = Node::opcode(node) as i32 == IrOpcode::kTrapIf as i32;
+        let trapping_condition: bool = Node::opcode(node) == IrOpcode::kTrapIf;
         let condition = Node::InputAt(node, 0);
         let control_input = NodeProperties::GetControlInput(node, 0);
         // If we do not know anything about the predecessor, do not propagate just
@@ -382,7 +380,7 @@ impl BranchElimination {
     }
 
     pub unsafe fn ReduceDeoptimizeConditional(this: *mut Self, node: *mut Node) -> Reduction {
-        let condition_is_true: bool = Node::opcode(node) as i32 == IrOpcode::kDeoptimizeUnless as i32;
+        let condition_is_true: bool = Node::opcode(node) == IrOpcode::kDeoptimizeUnless;
         let p = *DeoptimizeParametersOf(Node::op(node));
         let condition = NodeProperties::GetValueInput(node, 0);
         let frame_state = NodeProperties::GetValueInput(node, 1);

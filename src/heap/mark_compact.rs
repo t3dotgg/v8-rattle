@@ -288,7 +288,7 @@ impl MarkCompactCollector {
                     this,
                     SbxCast_NormalPage_MutablePage(page, SourceLocation::CurrentIfDebug()),
                 );
-            } else if BasePage::owner_identity(page as *const BasePage) as i32 == NEW_SPACE as i32 {
+            } else if BasePage::owner_identity(page as *const BasePage) == NEW_SPACE {
                 if !BasePage::is_quarantined(page as *const BasePage) {
                     BasePage::set_is_quarantined(page as *mut BasePage, true);
                 }
@@ -3336,13 +3336,13 @@ impl ProfilingMigrationObserver {
         // Note this method is called in a concurrent setting. The current object
         // (src and dst) is somewhat safe to access without precautions, but other
         // objects may be subject to concurrent modification.
-        if dest as i32 == CODE_SPACE as i32 {
+        if dest == CODE_SPACE {
             Logger::CodeMoveEvent(
                 Isolate::logger(Heap::isolate((*this).base.heap_)),
                 TrustedCast_d4f4(src, SourceLocation::CurrentIfDebug()),
                 TrustedCast_d4f4(dst, SourceLocation::CurrentIfDebug()),
             );
-        } else if dest as i32 == OLD_SPACE as i32 || dest as i32 == TRUSTED_SPACE as i32 {
+        } else if dest == OLD_SPACE || dest == TRUSTED_SPACE {
             if Is_BytecodeArray_HeapObject(dst) {
                 let bytecode_array = TrustedCast_BytecodeArray_HeapObject_Tagged(dst, SourceLocation::CurrentIfDebug());
                 Logger::BytecodeMoveEvent(
@@ -3458,9 +3458,9 @@ impl EvacuateVisitorBase {
         let size = *SafeHeapObjectSize::base_value_34c69(&raw mut object_size);
         let dst_addr: usize = dst.address();
         let src_addr: usize = src.address();
-        if dest as i32 != CODE_SPACE as i32 {
+        if dest != CODE_SPACE {
             Heap::CopyBlock(dst_addr, src_addr, object_size);
-            if 0 != Self::kFast as i32 {
+            if 0 != Self::kFast {
                 Self::ExecuteMigrationObservers(base, dest, src, dst, size as i32);
             }
             // In case the object's map gets relocated during GC we load the old map
@@ -3501,7 +3501,7 @@ impl EvacuateVisitorBase {
                     dst_addr.wrapping_sub(src_addr) as isize,
                 );
             }
-            if 0 != Self::kFast as i32 {
+            if 0 != Self::kFast {
                 Self::ExecuteMigrationObservers(base, dest, src, dst, size as i32);
             }
             // In case the object's map gets relocated during GC we load the old map
@@ -3540,9 +3540,9 @@ impl EvacuateVisitorBase {
         let size = *SafeHeapObjectSize::base_value_34c69(&raw mut object_size);
         let dst_addr: usize = dst.address();
         let src_addr: usize = src.address();
-        if dest as i32 != CODE_SPACE as i32 {
+        if dest != CODE_SPACE {
             Heap::CopyBlock(dst_addr, src_addr, object_size);
-            if 1 != Self::kFast as i32 {
+            if 1 != Self::kFast {
                 Self::ExecuteMigrationObservers(base, dest, src, dst, size as i32);
             }
             // In case the object's map gets relocated during GC we load the old map
@@ -3583,7 +3583,7 @@ impl EvacuateVisitorBase {
                     dst_addr.wrapping_sub(src_addr) as isize,
                 );
             }
-            if 1 != Self::kFast as i32 {
+            if 1 != Self::kFast {
                 Self::ExecuteMigrationObservers(base, dest, src, dst, size as i32);
             }
             // In case the object's map gets relocated during GC we load the old map
@@ -3642,7 +3642,7 @@ impl EvacuateVisitorBase {
         // cannot trigger re-entrant GC.
         let map = HeapObject::map(object.op_arrow());
         let mut allocation = AllocationResult::new();
-        if target_space as i32 == OLD_SPACE as i32 && Self::ShouldPromoteIntoSharedHeap(this, map) {
+        if target_space == OLD_SPACE && Self::ShouldPromoteIntoSharedHeap(this, map) {
             let alignment = HeapObject::RequiredAlignment_AllocationSpace(SHARED_SPACE, map);
             allocation = EvacuationAllocator::Allocate((*this).local_allocator_, SHARED_SPACE, size, alignment);
         } else {
@@ -3784,7 +3784,7 @@ impl EvacuateNewSpaceVisitor {
         }
         let map = HeapObject::map(object.op_arrow());
         // Some objects can be evacuated without creating a copy.
-        if Map::visitor_id(map.op_arrow()) as i32 == kVisitThinString as i32 {
+        if Map::visitor_id(map.op_arrow()) == kVisitThinString {
             let actual = ThinString::unchecked_actual(
                 Cast_ThinString_HeapObject_Tagged(object, SourceLocation::CurrentIfDebug()).op_arrow(),
             );
@@ -8264,7 +8264,7 @@ impl Evacuator {
         if BasePage::will_be_promoted(metadata as *const BasePage) {
             return Self::kPageNewToOld;
         }
-        if BasePage::owner_identity(metadata as *const BasePage) as i32 == NEW_SPACE as i32 {
+        if BasePage::owner_identity(metadata as *const BasePage) == NEW_SPACE {
             return Self::kObjectsNewToOld;
         }
         Self::kObjectsOldToOld
@@ -8844,7 +8844,7 @@ impl PrecisePagePinningVisitor {
         if !(*this).should_pin_in_shared_space_ && BasePage::is_writable_shared(page as *const BasePage) {
             return;
         }
-        if BasePage::owner_identity(page as *const BasePage) as i32 == NEW_SPACE as i32 {
+        if BasePage::owner_identity(page as *const BasePage) == NEW_SPACE {
             if BasePage::is_quarantined(page as *const BasePage) {
                 return;
             }
@@ -10420,7 +10420,7 @@ impl MarkCompactCollector {
                     BasicSlotSet_4::FREE_EMPTY_BUCKETS,
                 );
             let owner = BasePage::owner_identity(page as *const BasePage);
-            if slot_count == 0 || owner as i32 == NEW_SPACE as i32 || owner as i32 == NEW_LO_SPACE as i32 {
+            if slot_count == 0 || owner == NEW_SPACE || owner == NEW_LO_SPACE {
                 MutablePage::ReleaseSlotSet(page, OLD_TO_SHARED);
             }
             let unused_cage_base = PtrComprCageBase::new(kNullAddress);
@@ -10953,9 +10953,7 @@ impl MarkCompactCollector {
             }
             Sweeper::AddPage(sweeper, BaseSpace::identity(space as *const BaseSpace), p);
         }
-        if FlagValues::sticky_mark_bits.to_bool()
-            && BaseSpace::identity(space as *const BaseSpace) as i32 == OLD_SPACE as i32
-        {
+        if FlagValues::sticky_mark_bits.to_bool() && BaseSpace::identity(space as *const BaseSpace) == OLD_SPACE {
             StickySpace::set_old_objects_size(
                 space as *mut StickySpace,
                 PagedSpaceBase::Size(space as *const PagedSpaceBase),
@@ -10969,12 +10967,12 @@ pub unsafe fn ShouldDelayFreeingEmptyPages(space: *mut LargeObjectSpace) -> bool
     // done because dead old space objects may have old-to-new slots (which
     // were possibly later overriden with old-to-old references) that are
     // pointing to these pages and will need to be updated.
-    if BaseSpace::identity(space as *const BaseSpace) as i32 == LO_SPACE as i32 {
+    if BaseSpace::identity(space as *const BaseSpace) == LO_SPACE {
         return true;
     }
     // Old-to-new slots may also point to shared spaces. Delay releasing so that
     // updating slots in dead old objects can access the dead shared objects.
-    if BaseSpace::identity(space as *const BaseSpace) as i32 == SHARED_LO_SPACE as i32 {
+    if BaseSpace::identity(space as *const BaseSpace) == SHARED_LO_SPACE {
         return true;
     }
     false
@@ -10984,8 +10982,8 @@ impl MarkCompactCollector {
     pub unsafe fn SweepLargeSpace(this: *mut Self, space: *mut LargeObjectSpace) {
         let mut surviving_object_size: usize = 0;
         let delay_freeing = ShouldDelayFreeingEmptyPages(space);
-        let add_to_pool: bool = (*v8_flags.p()).large_page_pool.to_bool()
-            && BaseSpace::identity(space as *const BaseSpace) as i32 == NEW_LO_SPACE as i32;
+        let add_to_pool: bool =
+            (*v8_flags.p()).large_page_pool.to_bool() && BaseSpace::identity(space as *const BaseSpace) == NEW_LO_SPACE;
         let mut free_mode: MemoryAllocator_FreeMode = 0;
         if add_to_pool {
             free_mode = memory_allocator_free_mode::kDelayThenPool;

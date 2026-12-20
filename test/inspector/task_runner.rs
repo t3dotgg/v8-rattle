@@ -145,12 +145,12 @@ impl TaskRunner {
             let mut try_catch = rt::room!(TryCatch);
             TryCatch::ctor(&raw mut try_catch, Self::isolate(this));
             let _try_catch = rt::guard(&raw mut try_catch);
-            if (*this).catch_exceptions_ as i32 == kStandardPropagateUncaughtExceptions as i32 {
+            if (*this).catch_exceptions_ == kStandardPropagateUncaughtExceptions {
                 TryCatch::SetVerbose(&raw mut try_catch, true);
             }
             let this_1 = task.op_arrow();
             ((**(this_1 as *const *const TaskRunner_Task_vtable)).Run)(this_1, (*this).data_.get());
-            if (*this).catch_exceptions_ as i32 == kFailOnUncaughtExceptions as i32
+            if (*this).catch_exceptions_ == kFailOnUncaughtExceptions
                 && TryCatch::HasCaught(&raw const try_catch)
                 && !TryCatch::HasTerminated(&raw const try_catch)
             {

@@ -85,7 +85,7 @@ type AtomicWord = core::sync::atomic::AtomicPtr<u8>;
 // But where code needs only a part of a word that it has loaded (the low half, a byte), Rattle may load that part *again*. If another thread has written in between, the parts
 // come from two values, and C++ promises one. So a relaxed load of 4 or 8 bytes is a real atomic. Nobody takes a byte out of a number of two bytes that changes meanwhile.
 // A store of a number is one instruction in any case; a struct could go field by field.
-// `tools/twice.py` finds second loads in a finished program. The test `atomic/relaxed_loops` fails at O3 if this is wrong.
+// `tools/twice.py` finds second loads in a finished program. The test `tests/rt/one_load` fails at O3 if this is wrong.
 //
 // rustc makes the same code of both, and ThreadSanitizer has to see which ones are atomic. So has Rattle's interpreter.
 const IS_PLAIN: bool = cfg!(all(feature = "rattle", not(feature = "interpret")));

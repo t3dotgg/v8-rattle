@@ -131,7 +131,7 @@ impl RE2_Set {
         // Concatenate with match index and push on vector.
         let n = vector_pair_string_Regexp_ptr::size(&raw const (*this).elem_) as i32;
         let m = Regexp::HaveMatch(n, pf);
-        if Regexp::op(re) as i32 == kRegexpConcat as i32 {
+        if Regexp::op(re) == kRegexpConcat {
             let nsub = Regexp::nsub(re);
             let mut sub = PODArray_Regexp_ptr::new_i32(nsub.wrapping_add(1));
             let _sub = rt::guard(&raw mut sub);

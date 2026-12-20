@@ -43,7 +43,7 @@ pub unsafe fn __find_generic_const_string_ptr_7c73(
     __first: *const string,
     __last: *const string,
     __value: *const [i8; 21],
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *const string {
     __find_if_const_string_ptr_9544(
         __first,
@@ -58,7 +58,7 @@ pub unsafe fn __find_generic_6c43(
     __first: *const string_view,
     __last: *const string_view,
     __value: *const string,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *const string_view {
     __find_if_c006(__first, __last, &mut __find_generic_6c43_Lambda { __value }, __proj)
 }
@@ -68,7 +68,7 @@ pub unsafe fn __find_generic_a23b(
     __first: *const string_view,
     __last: *const string_view,
     __value: *const string_view,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *const string_view {
     __find_if_8350(__first, __last, &mut __find_generic_a23b_Lambda { __value }, __proj)
 }
@@ -78,7 +78,7 @@ pub unsafe fn __find_generic_21e0(
     __first: *mut *mut Generator,
     __last: *mut *mut Generator,
     __value: *const *mut Generator,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut *mut Generator {
     __find_if_bfab(__first, __last, &mut __find_generic_21e0_Lambda { __value }, __proj)
 }
@@ -88,7 +88,7 @@ pub unsafe fn __find_generic_24c4(
     __first: *mut *mut Identifier,
     __last: *mut *mut Identifier,
     __value: *const *mut Identifier,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut *mut Identifier {
     __find_if_52bc(__first, __last, &mut __find_generic_24c4_Lambda { __value }, __proj)
 }
@@ -98,7 +98,7 @@ pub unsafe fn __find_generic_string_ptr_c788(
     __first: *mut string,
     __last: *mut string,
     __value: *const [i8; 15],
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut string {
     __find_if_string_ptr_8cb6(__first, __last, &mut __find_generic_string_ptr_c788_Lambda { __value }, __proj)
 }
@@ -108,7 +108,7 @@ pub unsafe fn __find_generic_string_ptr_718b(
     __first: *mut string,
     __last: *mut string,
     __value: *const [i8; 16],
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut string {
     __find_if_string_ptr_1950(__first, __last, &mut __find_generic_string_ptr_718b_Lambda { __value }, __proj)
 }
@@ -118,7 +118,7 @@ pub unsafe fn __find_generic_string_ptr_c46d(
     __first: *mut string,
     __last: *mut string,
     __value: *const [i8; 19],
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut string {
     __find_if_string_ptr_64ec(__first, __last, &mut __find_generic_string_ptr_c46d_Lambda { __value }, __proj)
 }
@@ -128,7 +128,7 @@ pub unsafe fn __find_generic_string_ptr_c901(
     __first: *mut string,
     __last: *mut string,
     __value: *const [i8; 21],
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut string {
     __find_if_string_ptr_6c20(__first, __last, &mut __find_generic_string_ptr_c901_Lambda { __value }, __proj)
 }
@@ -138,7 +138,7 @@ pub unsafe fn __find_generic_string_ptr_d51e(
     __first: *mut string,
     __last: *mut string,
     __value: *const [i8; 23],
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut string {
     __find_if_string_ptr_395c(__first, __last, &mut __find_generic_string_ptr_d51e_Lambda { __value }, __proj)
 }
@@ -148,7 +148,7 @@ pub unsafe fn __find_generic_string_ptr_d4dd(
     __first: *mut string,
     __last: *mut string,
     __value: *const [i8; 24],
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut string {
     __find_if_string_ptr_6a54(__first, __last, &mut __find_generic_string_ptr_d4dd_Lambda { __value }, __proj)
 }
@@ -158,7 +158,7 @@ pub unsafe fn __find_generic_string_ptr_c8b6(
     __first: *mut string,
     __last: *mut string,
     __value: *const [i8; 29],
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut string {
     __find_if_string_ptr_833f(__first, __last, &mut __find_generic_string_ptr_c8b6_Lambda { __value }, __proj)
 }
@@ -168,7 +168,7 @@ pub unsafe fn __find_generic_string_ptr_85bc(
     __first: *mut string,
     __last: *mut string,
     __value: *const [i8; 43],
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut string {
     __find_if_string_ptr_bffb(__first, __last, &mut __find_generic_string_ptr_85bc_Lambda { __value }, __proj)
 }
@@ -178,7 +178,7 @@ pub unsafe fn __find_generic_string_view_ptr_1e0d(
     __first: *mut string_view,
     __last: *mut string_view,
     __value: *const string_view,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut string_view {
     __find_if_string_view_ptr_d956(__first, __last, &mut __find_generic_string_view_ptr_1e0d_Lambda { __value }, __proj)
 }
@@ -368,7 +368,7 @@ pub unsafe fn __find_const_string_ptr_f01e(
     __first: *const string,
     __last: *const string,
     __value: *const [i8; 21],
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *const string {
     __find_generic_const_string_ptr_7c73(__first, __last, __value, __proj)
 }
@@ -378,7 +378,7 @@ pub unsafe fn __find_8c1c(
     __first: *const string_view,
     __last: *const string_view,
     __value: *const string,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *const string_view {
     __find_generic_6c43(__first, __last, __value, __proj)
 }
@@ -388,7 +388,7 @@ pub unsafe fn __find_1f4f(
     __first: *const string_view,
     __last: *const string_view,
     __value: *const string_view,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *const string_view {
     __find_generic_a23b(__first, __last, __value, __proj)
 }
@@ -398,7 +398,7 @@ pub unsafe fn __find_string_ptr_2771(
     __first: *mut string,
     __last: *mut string,
     __value: *const [i8; 15],
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut string {
     __find_generic_string_ptr_c788(__first, __last, __value, __proj)
 }
@@ -408,7 +408,7 @@ pub unsafe fn __find_string_ptr_93c2(
     __first: *mut string,
     __last: *mut string,
     __value: *const [i8; 16],
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut string {
     __find_generic_string_ptr_718b(__first, __last, __value, __proj)
 }
@@ -418,7 +418,7 @@ pub unsafe fn __find_string_ptr_7087(
     __first: *mut string,
     __last: *mut string,
     __value: *const [i8; 19],
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut string {
     __find_generic_string_ptr_c46d(__first, __last, __value, __proj)
 }
@@ -428,7 +428,7 @@ pub unsafe fn __find_string_ptr_e1c9(
     __first: *mut string,
     __last: *mut string,
     __value: *const [i8; 21],
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut string {
     __find_generic_string_ptr_c901(__first, __last, __value, __proj)
 }
@@ -438,7 +438,7 @@ pub unsafe fn __find_string_ptr_8f6c(
     __first: *mut string,
     __last: *mut string,
     __value: *const [i8; 23],
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut string {
     __find_generic_string_ptr_d51e(__first, __last, __value, __proj)
 }
@@ -448,7 +448,7 @@ pub unsafe fn __find_string_ptr_62d8(
     __first: *mut string,
     __last: *mut string,
     __value: *const [i8; 24],
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut string {
     __find_generic_string_ptr_d4dd(__first, __last, __value, __proj)
 }
@@ -458,7 +458,7 @@ pub unsafe fn __find_string_ptr_527c(
     __first: *mut string,
     __last: *mut string,
     __value: *const [i8; 29],
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut string {
     __find_generic_string_ptr_c8b6(__first, __last, __value, __proj)
 }
@@ -468,7 +468,7 @@ pub unsafe fn __find_string_ptr_3947(
     __first: *mut string,
     __last: *mut string,
     __value: *const [i8; 43],
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut string {
     __find_generic_string_ptr_85bc(__first, __last, __value, __proj)
 }
@@ -478,7 +478,7 @@ pub unsafe fn __find_string_view_ptr_f413(
     __first: *mut string_view,
     __last: *mut string_view,
     __value: *const string_view,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut string_view {
     __find_generic_string_view_ptr_1e0d(__first, __last, __value, __proj)
 }
@@ -491,8 +491,8 @@ pub unsafe fn __find_Generator_ptr_42c7(
     __value: *const *mut Generator,
     p4: __identity,
 ) -> *mut *mut Generator {
-    let mut proj = rt::room!(__identity);
-    __find_generic_21e0(__first, __last, __value, &raw mut proj)
+    let proj = rt::room!(__identity);
+    __find_generic_21e0(__first, __last, __value, proj)
 }
 
 #[inline]
@@ -502,8 +502,8 @@ pub unsafe fn __find_Identifier_ptr_c325(
     __value: *const *mut Identifier,
     p4: __identity,
 ) -> *mut *mut Identifier {
-    let mut proj = rt::room!(__identity);
-    __find_generic_24c4(__first, __last, __value, &raw mut proj)
+    let proj = rt::room!(__identity);
+    __find_generic_24c4(__first, __last, __value, proj)
 }
 
 #[inline]
@@ -527,11 +527,8 @@ pub unsafe fn find_const_string_view_ptr_string(
     __last: *const string_view,
     __value: *const string,
 ) -> *const string_view {
-    let mut proj = rt::room!(__identity);
-    __rewrap_iter_d5dc(
-        __first,
-        __find_8c1c(__unwrap_iter_ed84(__first), __unwrap_iter_ed84(__last), __value, &raw mut proj),
-    )
+    let proj = rt::room!(__identity);
+    __rewrap_iter_d5dc(__first, __find_8c1c(__unwrap_iter_ed84(__first), __unwrap_iter_ed84(__last), __value, proj))
 }
 
 #[inline]
@@ -540,10 +537,10 @@ pub unsafe fn find_d0eb(
     __last: __wrap_iter_const_string_ptr,
     __value: *const [i8; 21],
 ) -> __wrap_iter_const_string_ptr {
-    let mut proj = rt::room!(__identity);
+    let proj = rt::room!(__identity);
     __rewrap_iter_a1d4(
         __first,
-        __find_const_string_ptr_f01e(__unwrap_iter_bcc3(__first), __unwrap_iter_bcc3(__last), __value, &raw mut proj),
+        __find_const_string_ptr_f01e(__unwrap_iter_bcc3(__first), __unwrap_iter_bcc3(__last), __value, proj),
     )
 }
 
@@ -553,11 +550,8 @@ pub unsafe fn find_a73d(
     __last: __wrap_iter_const_string_view_ptr,
     __value: *const string_view,
 ) -> __wrap_iter_const_string_view_ptr {
-    let mut proj = rt::room!(__identity);
-    __rewrap_iter_2570(
-        __first,
-        __find_1f4f(__unwrap_iter_43e6(__first), __unwrap_iter_43e6(__last), __value, &raw mut proj),
-    )
+    let proj = rt::room!(__identity);
+    __rewrap_iter_2570(__first, __find_1f4f(__unwrap_iter_43e6(__first), __unwrap_iter_43e6(__last), __value, proj))
 }
 
 #[inline]
@@ -592,10 +586,10 @@ pub unsafe fn __Cr_find___wrap_iter_string_ptr_i8_array___wrap_iter_string_ptr__
     __last: __wrap_iter_string_ptr,
     __value: *const [i8; 15],
 ) -> __wrap_iter_string_ptr {
-    let mut proj = rt::room!(__identity);
+    let proj = rt::room!(__identity);
     __rewrap_iter_ed81(
         __first,
-        __find_string_ptr_2771(__unwrap_iter_5fb6(__first), __unwrap_iter_5fb6(__last), __value, &raw mut proj),
+        __find_string_ptr_2771(__unwrap_iter_5fb6(__first), __unwrap_iter_5fb6(__last), __value, proj),
     )
 }
 
@@ -605,10 +599,10 @@ pub unsafe fn __Cr_find___wrap_iter_string_ptr_i8_array___wrap_iter_string_ptr__
     __last: __wrap_iter_string_ptr,
     __value: *const [i8; 16],
 ) -> __wrap_iter_string_ptr {
-    let mut proj = rt::room!(__identity);
+    let proj = rt::room!(__identity);
     __rewrap_iter_ed81(
         __first,
-        __find_string_ptr_93c2(__unwrap_iter_5fb6(__first), __unwrap_iter_5fb6(__last), __value, &raw mut proj),
+        __find_string_ptr_93c2(__unwrap_iter_5fb6(__first), __unwrap_iter_5fb6(__last), __value, proj),
     )
 }
 
@@ -618,10 +612,10 @@ pub unsafe fn __Cr_find___wrap_iter_string_ptr_i8_array___wrap_iter_string_ptr__
     __last: __wrap_iter_string_ptr,
     __value: *const [i8; 19],
 ) -> __wrap_iter_string_ptr {
-    let mut proj = rt::room!(__identity);
+    let proj = rt::room!(__identity);
     __rewrap_iter_ed81(
         __first,
-        __find_string_ptr_7087(__unwrap_iter_5fb6(__first), __unwrap_iter_5fb6(__last), __value, &raw mut proj),
+        __find_string_ptr_7087(__unwrap_iter_5fb6(__first), __unwrap_iter_5fb6(__last), __value, proj),
     )
 }
 
@@ -631,10 +625,10 @@ pub unsafe fn __Cr_find___wrap_iter_string_ptr_i8_array___wrap_iter_string_ptr__
     __last: __wrap_iter_string_ptr,
     __value: *const [i8; 21],
 ) -> __wrap_iter_string_ptr {
-    let mut proj = rt::room!(__identity);
+    let proj = rt::room!(__identity);
     __rewrap_iter_ed81(
         __first,
-        __find_string_ptr_e1c9(__unwrap_iter_5fb6(__first), __unwrap_iter_5fb6(__last), __value, &raw mut proj),
+        __find_string_ptr_e1c9(__unwrap_iter_5fb6(__first), __unwrap_iter_5fb6(__last), __value, proj),
     )
 }
 
@@ -644,10 +638,10 @@ pub unsafe fn __Cr_find___wrap_iter_string_ptr_i8_array___wrap_iter_string_ptr__
     __last: __wrap_iter_string_ptr,
     __value: *const [i8; 23],
 ) -> __wrap_iter_string_ptr {
-    let mut proj = rt::room!(__identity);
+    let proj = rt::room!(__identity);
     __rewrap_iter_ed81(
         __first,
-        __find_string_ptr_8f6c(__unwrap_iter_5fb6(__first), __unwrap_iter_5fb6(__last), __value, &raw mut proj),
+        __find_string_ptr_8f6c(__unwrap_iter_5fb6(__first), __unwrap_iter_5fb6(__last), __value, proj),
     )
 }
 
@@ -657,10 +651,10 @@ pub unsafe fn __Cr_find___wrap_iter_string_ptr_i8_array___wrap_iter_string_ptr__
     __last: __wrap_iter_string_ptr,
     __value: *const [i8; 24],
 ) -> __wrap_iter_string_ptr {
-    let mut proj = rt::room!(__identity);
+    let proj = rt::room!(__identity);
     __rewrap_iter_ed81(
         __first,
-        __find_string_ptr_62d8(__unwrap_iter_5fb6(__first), __unwrap_iter_5fb6(__last), __value, &raw mut proj),
+        __find_string_ptr_62d8(__unwrap_iter_5fb6(__first), __unwrap_iter_5fb6(__last), __value, proj),
     )
 }
 
@@ -670,10 +664,10 @@ pub unsafe fn __Cr_find___wrap_iter_string_ptr_i8_array___wrap_iter_string_ptr__
     __last: __wrap_iter_string_ptr,
     __value: *const [i8; 29],
 ) -> __wrap_iter_string_ptr {
-    let mut proj = rt::room!(__identity);
+    let proj = rt::room!(__identity);
     __rewrap_iter_ed81(
         __first,
-        __find_string_ptr_527c(__unwrap_iter_5fb6(__first), __unwrap_iter_5fb6(__last), __value, &raw mut proj),
+        __find_string_ptr_527c(__unwrap_iter_5fb6(__first), __unwrap_iter_5fb6(__last), __value, proj),
     )
 }
 
@@ -683,10 +677,10 @@ pub unsafe fn __Cr_find___wrap_iter_string_ptr_i8_array___wrap_iter_string_ptr__
     __last: __wrap_iter_string_ptr,
     __value: *const [i8; 43],
 ) -> __wrap_iter_string_ptr {
-    let mut proj = rt::room!(__identity);
+    let proj = rt::room!(__identity);
     __rewrap_iter_ed81(
         __first,
-        __find_string_ptr_3947(__unwrap_iter_5fb6(__first), __unwrap_iter_5fb6(__last), __value, &raw mut proj),
+        __find_string_ptr_3947(__unwrap_iter_5fb6(__first), __unwrap_iter_5fb6(__last), __value, proj),
     )
 }
 
@@ -696,10 +690,10 @@ pub unsafe fn find_d83f(
     __last: __wrap_iter_string_view_ptr,
     __value: *const string_view,
 ) -> __wrap_iter_string_view_ptr {
-    let mut proj = rt::room!(__identity);
+    let proj = rt::room!(__identity);
     __rewrap_iter_3b1c(
         __first,
-        __find_string_view_ptr_f413(__unwrap_iter_6ff0(__first), __unwrap_iter_6ff0(__last), __value, &raw mut proj),
+        __find_string_view_ptr_f413(__unwrap_iter_6ff0(__first), __unwrap_iter_6ff0(__last), __value, proj),
     )
 }
 

@@ -11,7 +11,6 @@
 
 use crate::imports::__libcpp_verbose_abort_87ddb;
 use crate::lib::__compare::ordering::strong_ordering;
-use crate::lib::__memory::pointer_traits::to_address_i8;
 use crate::lib::__string::char_traits::{char_traits_i32, char_traits_i8};
 use crate::lib::stdexcept::{__Cr___throw_out_of_range_i8_ptr_10fbe, __Cr___throw_out_of_range_i8_ptr_e8486};
 
@@ -62,7 +61,7 @@ impl string_view {
 
     #[inline]
     pub unsafe fn __Cr_new_i8_ptr_i8_ptr_i8_ptr_i8_ptr_340_5e3e2(__begin: *mut i8, __end: *mut i8) -> Self {
-        let this = Self { __data_: to_address_i8(__begin), __size_: rt::ptr_diff(__end, __begin) as usize };
+        let this = Self { __data_: __begin, __size_: rt::ptr_diff(__end, __begin) as usize };
         rt::check!(rt::ptr_diff(__end, __begin) >= 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"string_view:343: libc++ Hardening assertion (__end - __begin) >= 0 failed: std::string_view::string_view(iterator, sentinel) received invalid range\n".as_ptr()));
         this
     }
@@ -176,17 +175,17 @@ impl wstring_view {
 
 impl string_view {
     #[inline]
-    pub unsafe fn __Cr_compare_string_view_const_96d59(this: *const Self, __sv: Self) -> i32 {
-        let rlen: usize = (*this).__Cr_size_const_0a016().min(__sv.__Cr_size_const_0a016());
+    pub unsafe fn __Cr_compare_string_view_const_96d59(self, __sv: Self) -> i32 {
+        let rlen: usize = self.__Cr_size_const_0a016().min(__sv.__Cr_size_const_0a016());
         let mut retval = char_traits_i8::__Cr_compare_i8_ptr_i8_ptr_usize_13fc9(
-            (*this).__Cr_data_const_9698f(),
+            self.__Cr_data_const_9698f(),
             __sv.__Cr_data_const_9698f(),
             rlen,
         );
         if retval == 0 {
-            retval = if (*this).__Cr_size_const_0a016() == __sv.__Cr_size_const_0a016() {
+            retval = if self.__Cr_size_const_0a016() == __sv.__Cr_size_const_0a016() {
                 0
-            } else if (*this).__Cr_size_const_0a016() < __sv.__Cr_size_const_0a016() {
+            } else if self.__Cr_size_const_0a016() < __sv.__Cr_size_const_0a016() {
                 -1
             } else {
                 1
@@ -196,17 +195,17 @@ impl string_view {
     }
 
     #[inline]
-    pub unsafe fn __Cr_compare_string_view_const_7c27c(this: *const Self, __sv: Self) -> i32 {
-        let rlen: usize = (*this).__Cr_size_const_ed89c().min(__sv.__Cr_size_const_ed89c());
+    pub unsafe fn __Cr_compare_string_view_const_7c27c(self, __sv: Self) -> i32 {
+        let rlen: usize = self.__Cr_size_const_ed89c().min(__sv.__Cr_size_const_ed89c());
         let mut retval = char_traits_i8::__Cr_compare_i8_ptr_i8_ptr_usize_8b086(
-            (*this).__Cr_data_const_6cc5d(),
+            self.__Cr_data_const_6cc5d(),
             __sv.__Cr_data_const_6cc5d(),
             rlen,
         );
         if retval == 0 {
-            retval = if (*this).__Cr_size_const_ed89c() == __sv.__Cr_size_const_ed89c() {
+            retval = if self.__Cr_size_const_ed89c() == __sv.__Cr_size_const_ed89c() {
                 0
-            } else if (*this).__Cr_size_const_ed89c() < __sv.__Cr_size_const_ed89c() {
+            } else if self.__Cr_size_const_ed89c() < __sv.__Cr_size_const_ed89c() {
                 -1
             } else {
                 1
@@ -236,23 +235,23 @@ impl wstring_view {
 
 impl string_view {
     #[inline]
-    pub unsafe fn __Cr_compare_usize_usize_string_view_const_bc1ec(
-        self,
-        __pos1: usize,
-        __n1: usize,
-        __sv: Self,
-    ) -> i32 {
-        Self::__Cr_compare_string_view_const_7c27c(&self.__Cr_substr_usize_usize_const_620df(__pos1, __n1), __sv)
-    }
-
-    #[inline]
     pub unsafe fn __Cr_compare_usize_usize_string_view_const_56172(
         self,
         __pos1: usize,
         __n1: usize,
         __sv: Self,
     ) -> i32 {
-        Self::__Cr_compare_string_view_const_96d59(&self.__Cr_substr_usize_usize_const_e5c3a(__pos1, __n1), __sv)
+        self.__Cr_substr_usize_usize_const_e5c3a(__pos1, __n1).__Cr_compare_string_view_const_96d59(__sv)
+    }
+
+    #[inline]
+    pub unsafe fn __Cr_compare_usize_usize_string_view_const_bc1ec(
+        self,
+        __pos1: usize,
+        __n1: usize,
+        __sv: Self,
+    ) -> i32 {
+        self.__Cr_substr_usize_usize_const_620df(__pos1, __n1).__Cr_compare_string_view_const_7c27c(__sv)
     }
 
     #[inline]
@@ -272,9 +271,8 @@ impl string_view {
     }
 
     #[inline]
-    pub unsafe fn ends_with(this: *const Self, __s: *const i8) -> bool {
-        let a_1 = Self::__Cr_new_i8_ptr_1bb49(__s);
-        (*this).ends_with_string_view(a_1)
+    pub unsafe fn ends_with(self, __s: *const i8) -> bool {
+        self.ends_with_string_view(Self::__Cr_new_i8_ptr_1bb49(__s))
     }
 }
 
@@ -324,7 +322,7 @@ pub unsafe fn op_eq_i8_char_traits_i8_1(__lhs: string_view, __rhs: string_view) 
     if __lhs.__Cr_size_const_ed89c() != __rhs.__Cr_size_const_ed89c() {
         return false;
     }
-    string_view::__Cr_compare_string_view_const_7c27c(&raw const __lhs, __rhs) == 0
+    __lhs.__Cr_compare_string_view_const_7c27c(__rhs) == 0
 }
 
 #[inline]
@@ -333,7 +331,7 @@ pub unsafe fn __Cr_op_cmp_i8_char_traits_i8_string_view_string_view_766_c25cf(
     __rhs: string_view,
 ) -> strong_ordering {
     // [string.view]/4
-    let l_1 = string_view::__Cr_compare_string_view_const_96d59(&raw const __lhs, __rhs);
+    let l_1 = __lhs.__Cr_compare_string_view_const_96d59(__rhs);
     if l_1 < 0 {
         strong_ordering::less
     } else if l_1 > 0 {
@@ -349,7 +347,7 @@ pub unsafe fn __Cr_op_cmp_i8_char_traits_i8_string_view_string_view_766_26d96(
     __rhs: string_view,
 ) -> strong_ordering {
     // [string.view]/4
-    let l_1 = string_view::__Cr_compare_string_view_const_7c27c(&raw const __lhs, __rhs);
+    let l_1 = __lhs.__Cr_compare_string_view_const_7c27c(__rhs);
     if l_1 < 0 {
         strong_ordering::less
     } else if l_1 > 0 {

@@ -8,9 +8,6 @@
 //
 // From third_party/llvm-libc/src/src/__support/math/acos.h
 
-use crate::third_party::llvm_libc::src::src::__support::FPUtil::FEnvImpl::{
-    raise_except_if_required, set_errno_if_required,
-};
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::{FPBits_f64, FPRepSem_2_FPBits_f64, FPStorage_2};
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::double_double::{
     exact_add_1_f64, exact_mult_f64_27, quick_mult_27,
@@ -21,7 +18,6 @@ use crate::third_party::llvm_libc::src::src::__support::FPUtil::dyadic_float::{
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::multiply_add::multiply_add;
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::sqrt::sqrt_f64_f64;
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::x86_64::nearest_integer::nearest_integer;
-use crate::third_party::llvm_libc::src::src::__support::macros::optimization::expects_bool_condition_bool;
 use crate::third_party::llvm_libc::src::src::__support::math::asin_utils::{
     PI, PI_F128, PI_OVER_TWO, PI_OVER_TWO_F128, asin_eval, asin_eval_NumberPair_f64_ref,
 };
@@ -35,7 +31,7 @@ pub unsafe fn acos(x: f64) -> f64 {
     // |x| < 0.5.
     if x_exp < FPStorage_2::EXP_BIAS - 1 {
         // |x| < 2^-55.
-        if expects_bool_condition_bool(x_exp < FPStorage_2::EXP_BIAS - 55) {
+        if x_exp < FPStorage_2::EXP_BIAS - 55 {
             // Force the evaluation and prevent constant propagation so that it
             // is rounded correctly for FE_UPWARD rounding mode.
             return FPBits_f64::get_val(&xbits.base.abs()) + 6.842277657836021e-49 + PI_OVER_TWO.hi;
@@ -57,7 +53,7 @@ pub unsafe fn acos(x: f64) -> f64 {
         r_lo = multiply_add(-x, p.lo, r_lo + PI_OVER_TWO.lo);
         let r_upper: f64 = r_hi + (r_lo + err);
         let r_lower: f64 = r_hi + (r_lo - err);
-        if expects_bool_condition_bool(r_upper == r_lower) {
+        if r_upper == r_lower {
             return r_upper;
         }
         // Recalculate mod 1/64.
@@ -85,7 +81,7 @@ pub unsafe fn acos(x: f64) -> f64 {
     // Maintaining the sign:
     let x_sign = *(acos_SIGN.p() as *const f64).offset(xbits.base.is_neg() as isize);
     // |x| >= 1
-    if expects_bool_condition_bool(x_exp >= FPStorage_2::EXP_BIAS) {
+    if x_exp >= FPStorage_2::EXP_BIAS {
         // x = +-1, asin(x) = +- pi/2
         if x_abs == 1.0 {
             // x = 1, acos(x) = 0,
@@ -97,10 +93,7 @@ pub unsafe fn acos(x: f64) -> f64 {
             return x;
         }
         // Set domain error for non-NaN input.
-        if !xbits.base.base.is_nan() {
-            set_errno_if_required(33);
-        }
-        raise_except_if_required(1);
+        if !xbits.base.base.is_nan() {}
         return FPBits_f64::get_val(&FPRepSem_2_FPBits_f64::quiet_nan(Sign::POS, 0));
     }
     // u = (1 - |x|)/2
@@ -140,7 +133,7 @@ pub unsafe fn acos(x: f64) -> f64 {
     }
     let r_upper: f64 = r_hi + (r_lo + err);
     let r_lower: f64 = r_hi + (r_lo - err);
-    if expects_bool_condition_bool(r_upper == r_lower) {
+    if r_upper == r_lower {
         return r_upper;
     }
     // Ziv's accuracy test failed, we redo the computations in DFloat128.

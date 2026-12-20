@@ -196,16 +196,15 @@ impl MainAllocator {
         (*this).supports_extending_lab_ =
             ((**(this_1 as *const *const AllocatorPolicy_vtable)).SupportsExtendingLAB)(this_1);
         (*this).black_allocation_ = Self::ComputeBlackAllocation(is_new_generation);
-        (*this).young_pending_allocations_ =
-            if BaseSpace::identity(&raw const (*space).base.base) as i32 == NEW_SPACE as i32 {
-                Heap::young_pending_allocations((*this).isolate_heap_)
-            } else {
-                std::ptr::null_mut::<YoungPendingAllocations>()
-            };
+        (*this).young_pending_allocations_ = if BaseSpace::identity(&raw const (*space).base.base) == NEW_SPACE {
+            Heap::young_pending_allocations((*this).isolate_heap_)
+        } else {
+            std::ptr::null_mut::<YoungPendingAllocations>()
+        };
         rt::check!(!(*this).local_heap_.is_null(), V8_Fatal, c"(local_heap_) != nullptr");
         if LocalHeap::is_main_thread((*this).local_heap_) {
             optional_AllocationCounter::emplace_0(&raw mut (*this).allocation_counter_);
-            if BaseSpace::identity(&raw const (*(*this).space_).base.base) as i32 != NEW_SPACE as i32 {
+            if BaseSpace::identity(&raw const (*(*this).space_).base.base) != NEW_SPACE {
                 optional_LinearAreaOriginalData::emplace_0(&raw mut (*this).linear_area_original_data_);
             }
         }
@@ -542,7 +541,7 @@ impl MainAllocator {
     }
 
     pub unsafe fn ObjectAlignment(this: *const Self) -> i32 {
-        if Self::identity(this) as i32 == CODE_SPACE as i32 { kCodeAlignment as i32 } else { kTaggedSize }
+        if Self::identity(this) == CODE_SPACE { kCodeAlignment as i32 } else { kTaggedSize }
     }
 
     pub unsafe fn GetMaximumFillToAlign(alignment: AllocationAlignment) -> i32 {
@@ -812,10 +811,10 @@ impl PagedSpaceAllocatorPolicy {
         alignment: AllocationAlignment,
         origin: AllocationOrigin,
     ) -> bool {
-        if MainAllocator::identity((*this).base.allocator_) as i32 == NEW_SPACE as i32 {
+        if MainAllocator::identity((*this).base.allocator_) == NEW_SPACE {
             Heap::StartMinorMSConcurrentMarkingIfNeeded(AllocatorPolicy::space_heap(this as *const AllocatorPolicy));
         }
-        if MainAllocator::identity((*this).base.allocator_) as i32 != NEW_SPACE as i32
+        if MainAllocator::identity((*this).base.allocator_) != NEW_SPACE
             && !MainAllocator::in_gc((*this).base.allocator_)
         {
             // Start incremental marking before the actual allocation, this allows the
@@ -854,7 +853,7 @@ impl PagedSpaceAllocatorPolicy {
         // main space. For the same reason, don't take swept pages from the main
         // shared space.
         let running_from_client_isolate_and_allocating_in_shared_space: bool =
-            MainAllocator::identity((*this).base.allocator_) as i32 == SHARED_SPACE as i32
+            MainAllocator::identity((*this).base.allocator_) == SHARED_SPACE
                 && !Isolate::is_shared_space_isolate(Heap::isolate(AllocatorPolicy::isolate_heap(
                     this as *const AllocatorPolicy,
                 )));
@@ -915,7 +914,7 @@ impl PagedSpaceAllocatorPolicy {
                 }
             }
         }
-        if MainAllocator::identity((*this).base.allocator_) as i32 != NEW_SPACE as i32
+        if MainAllocator::identity((*this).base.allocator_) != NEW_SPACE
             && Heap::ShouldExpandOldGenerationOnSlowAllocation(
                 AllocatorPolicy::space_heap(this as *const AllocatorPolicy),
                 MainAllocator::local_heap((*this).base.allocator_),
@@ -936,7 +935,7 @@ impl PagedSpaceAllocatorPolicy {
                 return true;
             }
         }
-        if MainAllocator::identity((*this).base.allocator_) as i32 != NEW_SPACE as i32
+        if MainAllocator::identity((*this).base.allocator_) != NEW_SPACE
             && MainAllocator::in_gc((*this).base.allocator_)
             && !Heap::force_oom(AllocatorPolicy::space_heap(this as *const AllocatorPolicy))
         {

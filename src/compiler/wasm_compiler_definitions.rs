@@ -176,13 +176,12 @@ pub unsafe fn GetWasmCallDescriptor_CanonicalValueType(
     call_kind: WasmCallKind,
     need_frame_state: bool,
 ) -> *mut CallDescriptor {
-    if call_kind as i32 == kWasmContinuation as i32 {
+    if call_kind == kWasmContinuation {
         return GetContinuationResumeDescriptor(zone);
     }
     // The extra here is to accommodate the instance object as first parameter
     // and, when specified, the additional callable.
-    let extra_callable_param: bool =
-        call_kind as i32 == kWasmImportWrapper as i32 || call_kind as i32 == kWasmCapiFunction as i32;
+    let extra_callable_param: bool = call_kind == kWasmImportWrapper || call_kind == kWasmCapiFunction;
     let mut parameter_slots: i32 = 0;
     let mut return_slots: i32 = 0;
     let mut location_sig = BuildLocations_CanonicalValueType(
@@ -248,13 +247,12 @@ pub unsafe fn GetWasmCallDescriptor_ValueType(
     call_kind: WasmCallKind,
     need_frame_state: bool,
 ) -> *mut CallDescriptor {
-    if call_kind as i32 == kWasmContinuation as i32 {
+    if call_kind == kWasmContinuation {
         return GetContinuationResumeDescriptor(zone);
     }
     // The extra here is to accommodate the instance object as first parameter
     // and, when specified, the additional callable.
-    let extra_callable_param: bool =
-        call_kind as i32 == kWasmImportWrapper as i32 || call_kind as i32 == kWasmCapiFunction as i32;
+    let extra_callable_param: bool = call_kind == kWasmImportWrapper || call_kind == kWasmCapiFunction;
     let mut parameter_slots: i32 = 0;
     let mut return_slots: i32 = 0;
     let mut location_sig =

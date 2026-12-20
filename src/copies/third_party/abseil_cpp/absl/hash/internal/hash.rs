@@ -4539,22 +4539,15 @@ impl HashWithSeed {
     }
 
     #[inline]
-    pub unsafe fn hash_StringHash_const_i8_ptr(
-        self,
-        hasher: *const StringHash,
-        value: *const i8,
-        seed: usize,
-    ) -> usize {
+    pub unsafe fn hash_StringHash_const_i8_ptr(self, hasher: StringHash, value: *const i8, seed: usize) -> usize {
         // NOLINTNEXTLINE(clang-diagnostic-sign-conversion)
-        let a_1 = string_view::__Cr_new_i8_ptr_1bb49(value);
-        (*hasher).hash_with_seed(a_1, seed)
+        hasher.hash_with_seed(string_view::__Cr_new_i8_ptr_1bb49(value), seed)
     }
 
     #[inline]
-    pub unsafe fn hash_StringHash_string(self, hasher: *const StringHash, value: *const string, seed: usize) -> usize {
+    pub unsafe fn hash_StringHash_string(self, hasher: StringHash, value: *const string, seed: usize) -> usize {
         // NOLINTNEXTLINE(clang-diagnostic-sign-conversion)
-        let a_1 = string::to_string_view(value);
-        (*hasher).hash_with_seed(a_1, seed)
+        hasher.hash_with_seed(string::to_string_view(value), seed)
     }
 
     #[inline]

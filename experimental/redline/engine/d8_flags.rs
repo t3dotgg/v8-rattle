@@ -2209,10 +2209,8 @@ pub unsafe fn SanitizeD8Flags(mut flags: *mut vector_string, fixed_args: *const 
         vector_string::__Cr_end_a9b74(flags),
         SanitizeD8Flags_Lambda_586 { _empty: 0 },
     );
-    let a_2 = vector_string::__Cr_end_a9b74(flags);
-    if !op_eq___wrap_iter_string_ptr_ref(cum_it, a_2) {
-        let a_4 = vector_string::__Cr_end_a9b74(flags);
-        if op_eq___wrap_iter_string_ptr_ref(size_it, a_4)
+    if !op_eq___wrap_iter_string_ptr_ref(cum_it, vector_string::__Cr_end_a9b74(flags)) {
+        if op_eq___wrap_iter_string_ptr_ref(size_it, vector_string::__Cr_end_a9b74(flags))
             || FlagIntValue(cum_it.__Cr_op_deref_const_52dff()) < FlagIntValue(size_it.__Cr_op_deref_const_52dff())
         {
             vector_string::__Cr_erase___wrap_iter_const_string_ptr_e4503(

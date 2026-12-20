@@ -8081,7 +8081,7 @@ impl BytecodeArrayBuilder {
     pub unsafe fn CompareNil(this: *mut Self, op: Token_Value, nil: BytecodeArrayBuilder_NilValue) -> *mut Self {
         if op == Token::kEq {
             Self::CompareUndetectable(this)
-        } else if nil as i32 == Self::kUndefinedValue as i32 {
+        } else if nil == Self::kUndefinedValue {
             Self::CompareUndefined(this)
         } else {
             Self::CompareNull(this)
@@ -8902,7 +8902,7 @@ impl BytecodeArrayBuilder {
                 bytecode_array_builder_to_boolean_mode::kAlreadyBoolean,
                 label,
             )
-        } else if nil as i32 == Self::kUndefinedValue as i32 {
+        } else if nil == Self::kUndefinedValue {
             Self::JumpIfUndefined(this, label)
         } else {
             Self::JumpIfNull(this, label)
@@ -8922,7 +8922,7 @@ impl BytecodeArrayBuilder {
                 bytecode_array_builder_to_boolean_mode::kAlreadyBoolean,
                 label,
             )
-        } else if nil as i32 == Self::kUndefinedValue as i32 {
+        } else if nil == Self::kUndefinedValue {
             Self::JumpIfNotUndefined(this, label)
         } else {
             Self::JumpIfNotNull(this, label)

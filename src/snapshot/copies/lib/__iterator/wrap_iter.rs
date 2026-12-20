@@ -9,7 +9,6 @@
 //
 // From third_party/libc++/src/include/__iterator/wrap_iter.h
 
-use crate::src::snapshot::copies::lib::__memory::pointer_traits::__to_address_const_LabelInfo;
 use crate::src::snapshot::embedded::embedded_file_writer_interface::LabelInfo;
 
 #[repr(C)]
@@ -20,7 +19,7 @@ pub struct __wrap_iter_const_LabelInfo_ptr {
 
 impl __wrap_iter_const_LabelInfo_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *const LabelInfo { __to_address_const_LabelInfo(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *const LabelInfo { self.__i_ }
 
     #[inline]
     pub unsafe fn op_inc(this: *mut Self) -> *mut Self {

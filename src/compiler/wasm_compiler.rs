@@ -216,7 +216,7 @@ pub unsafe fn CreateMachineSignature_CanonicalValueType(
     );
     let range_1 = Signature_CanonicalValueType::returns(sig);
     for ret_ in rt::values(range_1.begin(), range_1.end()) {
-        if origin as i32 == kCalledFromJS as i32 {
+        if origin == kCalledFromJS {
             SignatureBuilder_d60a::AddReturn(&raw mut builder, machine_representation::kTagged);
         } else {
             SignatureBuilder_d60a::AddReturn(&raw mut builder, ret_.base.machine_representation());
@@ -224,7 +224,7 @@ pub unsafe fn CreateMachineSignature_CanonicalValueType(
     }
     let range_2 = Signature_CanonicalValueType::parameters(sig);
     for param in rt::values(range_2.begin(), range_2.end()) {
-        if origin as i32 == kCalledFromJS as i32 {
+        if origin == kCalledFromJS {
             // Parameters coming from JavaScript are always tagged values. Especially
             // when the signature says that it's an I64 value, then a BigInt object is
             // provided by JavaScript, and not two 32-bit parameters.
@@ -245,7 +245,7 @@ pub unsafe fn CreateMachineSignature_ValueType(
         SignatureBuilder_d60a::new_Zone(zone, FunctionSig::return_count(sig), FunctionSig::parameter_count(sig));
     let range_1 = FunctionSig::returns(sig);
     for ret_ in rt::values(range_1.begin(), range_1.end()) {
-        if origin as i32 == kCalledFromJS as i32 {
+        if origin == kCalledFromJS {
             SignatureBuilder_d60a::AddReturn(&raw mut builder, machine_representation::kTagged);
         } else {
             SignatureBuilder_d60a::AddReturn(&raw mut builder, ret_.base.machine_representation());
@@ -253,7 +253,7 @@ pub unsafe fn CreateMachineSignature_ValueType(
     }
     let range_2 = FunctionSig::parameters(sig);
     for param in rt::values(range_2.begin(), range_2.end()) {
-        if origin as i32 == kCalledFromJS as i32 {
+        if origin == kCalledFromJS {
             // Parameters coming from JavaScript are always tagged values. Especially
             // when the signature says that it's an I64 value, then a BigInt object is
             // provided by JavaScript, and not two 32-bit parameters.

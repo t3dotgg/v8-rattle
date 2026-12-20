@@ -67,7 +67,7 @@ use crate::src::compiler::turboshaft::assembler::{
     LabelBase_0_Union_HeapNumber_Undefined, LabelBase_0_Word32, LabelBase_0_Word32_Word32, LabelBase_0_Word64,
     Label_2f1a, Label_BigInt, Label_Boolean, Label_Float64, Label_Map, Label_Number, Label_Object, Label_Smi,
     Label_String_, Label_Union_HeapNumber_Undefined, Label_Word32, Label_Word32_Word32, Label_Word64, LoopLabel,
-    LoopLabel_Word64, SuppressUnusedWarning, Uninitialized_SeqTwoByteString,
+    LoopLabel_Word64, Uninitialized_SeqTwoByteString,
 };
 use crate::src::compiler::turboshaft::builtin_call_descriptors::{
     builtin_CopyFastSmiOrObjectElements_Arguments, builtin_FindOrderedHashEntry_531_Arguments,
@@ -3231,7 +3231,7 @@ impl MachineLoweringReducer_636c {
                             SourceLocation::CurrentIfDebug(),
                         );
                         let is_bound_979: *mut bool = get_0_bool_1102(&raw mut parts_2);
-                        if SuppressUnusedWarning(*is_bound_979) {
+                        if *is_bound_979 {
                             AssemblerOpInterface_4706::ControlFlowHelper_Goto_Label_Number(
                                 &raw mut (*Self::Asm(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base,
                                 done,
@@ -3385,7 +3385,7 @@ impl MachineLoweringReducer_636c {
                             SourceLocation::CurrentIfDebug(),
                         );
                         let is_bound_1016: *mut bool = get_0_bool_1102(&raw mut parts_5);
-                        if SuppressUnusedWarning(*is_bound_1016) {
+                        if *is_bound_1016 {
                             AssemblerOpInterface_4706::ControlFlowHelper_Goto_Label_Number(
                                 &raw mut (*Self::Asm(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base,
                                 done,
@@ -3651,7 +3651,7 @@ impl MachineLoweringReducer_636c {
                         SourceLocation::CurrentIfDebug(),
                     );
                     let is_bound_1062: *mut bool = get_0_bool_1102(&raw mut parts_8);
-                    if SuppressUnusedWarning(*is_bound_1062) {
+                    if *is_bound_1062 {
                         AssemblerOpInterface_4706::ControlFlowHelper_Goto_Label_Number(
                             &raw mut (*Self::Asm(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base,
                             done,
@@ -7954,7 +7954,7 @@ impl MachineLoweringReducer_636c {
                     SourceLocation::CurrentIfDebug(),
                 );
                 let is_bound_1918: *mut bool = get_0_bool_1102(&raw mut parts);
-                if SuppressUnusedWarning(*is_bound_1918) {
+                if *is_bound_1918 {
                     if mode != convert_receiver_mode::kNotNullOrUndefined {
                         AssemblerOpInterface_4706::ControlFlowHelper_GotoIf_Label_Object(
                             &raw mut (*Self::Asm(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base,
@@ -8748,7 +8748,7 @@ impl MachineLoweringReducer_636c {
             SourceLocation::CurrentIfDebug(),
         );
         let is_bound_2162: *mut bool = get_0_bool_1102(&raw mut parts);
-        if SuppressUnusedWarning(*is_bound_2162) {
+        if *is_bound_2162 {
             // If field is a Double field, either unboxed in the object on 64 bit
             // architectures, or a mutable HeapNumber.
             let double_index = AssemblerOpInterface_4706::WordPtrShiftRightArithmetic(
@@ -8842,7 +8842,7 @@ impl MachineLoweringReducer_636c {
             );
             let is_bound_2190: *mut bool = get_0_bool_V_Object(&raw mut parts_2);
             let field: *mut V_Object = get_1_bool_V_Object(&raw mut parts_2);
-            if SuppressUnusedWarning(*is_bound_2190) {
+            if *is_bound_2190 {
                 AssemblerOpInterface_4706::ControlFlowHelper_GotoIf_Label_Object(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base,
                     ConditionWithHint::new(
@@ -11012,7 +11012,7 @@ impl MachineLoweringReducer_636c {
                     SourceLocation::CurrentIfDebug(),
                 );
                 let is_bound_2698: *mut bool = get_0_bool_1102(&raw mut parts_2);
-                if SuppressUnusedWarning(*is_bound_2698) {
+                if *is_bound_2698 {
                     let is_one_byte = AssemblerOpInterface_4706::Word32Equal(
                         &raw mut (*Self::Asm(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base,
                         ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_4706::Word32BitwiseAnd(
@@ -11039,7 +11039,7 @@ impl MachineLoweringReducer_636c {
                     SourceLocation::CurrentIfDebug(),
                 );
                 let is_bound_2712: *mut bool = get_0_bool_1102(&raw mut parts_3);
-                if SuppressUnusedWarning(*is_bound_2712) {
+                if *is_bound_2712 {
                     let is_uncached_external_string = AssemblerOpInterface_4706::Uint32LessThanOrEqual(
                         &raw mut (*Self::Asm(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base,
                         ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_4706::Word32Sub(
@@ -11181,7 +11181,7 @@ impl MachineLoweringReducer_636c {
                     SourceLocation::CurrentIfDebug(),
                 );
                 let is_bound_2757: *mut bool = get_0_bool_1102(&raw mut parts_4);
-                if SuppressUnusedWarning(*is_bound_2757) {
+                if *is_bound_2757 {
                     let second = AssemblerOpInterface_4706::LoadField_String_(
                         &raw mut (*Self::Asm(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base,
                         Var_String__ad7d::to_V_Object_Object(&raw const receiver.base),
@@ -11233,7 +11233,7 @@ impl MachineLoweringReducer_636c {
                     SourceLocation::CurrentIfDebug(),
                 );
                 let is_bound_2768: *mut bool = get_0_bool_1102(&raw mut parts_5);
-                if SuppressUnusedWarning(*is_bound_2768) {
+                if *is_bound_2768 {
                     let offset = AssemblerOpInterface_4706::LoadField_Smi(
                         &raw mut (*Self::Asm(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base,
                         Var_String__ad7d::to_V_Object_Object(&raw const receiver.base),
@@ -11281,7 +11281,7 @@ impl MachineLoweringReducer_636c {
                     SourceLocation::CurrentIfDebug(),
                 );
                 let is_bound_2783: *mut bool = get_0_bool_1102(&raw mut parts_6);
-                if SuppressUnusedWarning(*is_bound_2783) {
+                if *is_bound_2783 {
                     Var_String__ad7d::op_assign(
                         &raw mut receiver.base,
                         AssemblerOpInterface_4706::LoadField_String_(
@@ -11302,7 +11302,7 @@ impl MachineLoweringReducer_636c {
                     SourceLocation::CurrentIfDebug(),
                 );
                 let is_bound_2789: *mut bool = get_0_bool_1102(&raw mut parts_7);
-                if SuppressUnusedWarning(*is_bound_2789) {
+                if *is_bound_2789 {
                     let value = AssemblerOpInterface_4706::UntagSmi(
                         &raw mut (*Self::Asm(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base,
                         AssemblerOpInterface_4706::CallRuntime_StringCharCodeAt(

@@ -539,10 +539,10 @@ pub struct JumpOptimizationInfo_JumpInfo {
 
 impl JumpOptimizationInfo {
     #[inline]
-    pub unsafe fn is_collecting(this: *const Self) -> bool { (*this).stage as i32 == Self::kCollection as i32 }
+    pub unsafe fn is_collecting(this: *const Self) -> bool { (*this).stage == Self::kCollection }
 
     #[inline]
-    pub unsafe fn is_optimizing(this: *const Self) -> bool { (*this).stage as i32 == Self::kOptimization as i32 }
+    pub unsafe fn is_optimizing(this: *const Self) -> bool { (*this).stage == Self::kOptimization }
 
     #[inline]
     pub unsafe fn set_optimizing(this: *mut Self) { (*this).stage = Self::kOptimization; }

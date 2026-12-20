@@ -969,7 +969,7 @@ impl MetricsRecorder {
 
 pub unsafe fn RunCompile_TestEventMetrics(
     platform: *mut MockPlatform,
-    mut isolate: *mut crate::src::execution::isolate::Isolate,
+    isolate: *mut crate::src::execution::isolate::Isolate,
 ) {
     if (*v8_flags.p()).memory_balancer.to_bool() {
         return;
@@ -1045,10 +1045,10 @@ pub unsafe fn RunCompile_TestEventMetrics(
             },
             shared_ptr_CompilationResultResolver::new_CompileResolver_0({
                 *t_4.p() = make_shared_CompileResolver_d169(
-                    &mut &raw mut status,
-                    &mut &raw mut error_message,
-                    &raw mut isolate,
-                    &mut &raw mut native_module,
+                    &raw mut status,
+                    &raw mut error_message,
+                    isolate,
+                    &raw mut native_module,
                 );
                 t_4.live()
             }),
@@ -1079,9 +1079,10 @@ pub unsafe fn RunCompile_TestEventMetrics(
         V8_Fatal,
         c"recorder->module_decoded_.back().async"
     );
-    let p_5 = &raw const (*v8_flags.p()).wasm_test_streaming;
-    let a_6 = (*vector_WasmModuleDecoded::back(&raw mut (*recorder.op_arrow()).module_decoded_)).streamed;
-    let _cmp: bool = CmpEQImpl_FlagValue_bool_ref_bool(*p_5, a_6);
+    let _cmp = CmpEQImpl_FlagValue_bool_ref_bool(
+        (*v8_flags.p()).wasm_test_streaming,
+        (*vector_WasmModuleDecoded::back(&raw mut (*recorder.op_arrow()).module_decoded_)).streamed,
+    );
     rt::check!(_cmp, V8_Fatal, c"i::v8_flags.wasm_test_streaming == recorder->module_decoded_.back().streamed");
     let _cmp = CmpEQImpl_usize_usize(
         ZoneBuffer::size(&raw const buffer),
@@ -1111,9 +1112,10 @@ pub unsafe fn RunCompile_TestEventMetrics(
         V8_Fatal,
         c"recorder->module_compiled_.back().async"
     );
-    let p_7 = &raw const (*v8_flags.p()).wasm_test_streaming;
-    let a_8 = (*vector_WasmModuleCompiled::back(&raw mut (*recorder.op_arrow()).module_compiled_)).streamed;
-    let _cmp: bool = CmpEQImpl_FlagValue_bool_ref_bool(*p_7, a_8);
+    let _cmp = CmpEQImpl_FlagValue_bool_ref_bool(
+        (*v8_flags.p()).wasm_test_streaming,
+        (*vector_WasmModuleCompiled::back(&raw mut (*recorder.op_arrow()).module_compiled_)).streamed,
+    );
     rt::check!(_cmp, V8_Fatal, c"i::v8_flags.wasm_test_streaming == recorder->module_compiled_.back().streamed");
     rt::check!(
         !(*vector_WasmModuleCompiled::back(&raw mut (*recorder.op_arrow()).module_compiled_)).cached,
@@ -1125,9 +1127,10 @@ pub unsafe fn RunCompile_TestEventMetrics(
         V8_Fatal,
         c"!recorder->module_compiled_.back().deserialized"
     );
-    let p_9 = &raw const (*v8_flags.p()).wasm_lazy_compilation;
-    let a_10 = (*vector_WasmModuleCompiled::back(&raw mut (*recorder.op_arrow()).module_compiled_)).lazy;
-    let _cmp: bool = CmpEQImpl_FlagValue_bool_ref_bool(*p_9, a_10);
+    let _cmp = CmpEQImpl_FlagValue_bool_ref_bool(
+        (*v8_flags.p()).wasm_lazy_compilation,
+        (*vector_WasmModuleCompiled::back(&raw mut (*recorder.op_arrow()).module_compiled_)).lazy,
+    );
     rt::check!(_cmp, V8_Fatal, c"v8_flags.wasm_lazy_compilation == recorder->module_compiled_.back().lazy");
     let _cmp = CmpLTImpl_i32_usize(
         0,

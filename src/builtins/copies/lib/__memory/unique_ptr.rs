@@ -14,7 +14,6 @@ use crate::lib::__memory::unique_ptr::__unique_ptr_array_bounds_stateless;
 use crate::src::builtins::copies::lib::__hash_table::{
     __bucket_list_deallocator_073a, __hash_node_base_df3f, __hash_node_destructor_1090, __hash_node_e5e0,
 };
-use crate::src::builtins::copies::lib::__memory::pointer_traits::__to_address_450b;
 use crate::src::builtins::copies::lib::__tree::{
     __tree_node___value_type_string_i32_void_ptr, __tree_node_destructor_271a, __tree_node_destructor_82ed,
 };
@@ -462,7 +461,7 @@ impl unique_ptr_b670 {
 
     #[inline]
     pub unsafe fn op_index(this: *const Self, __i: usize) -> *mut *mut __hash_node_base_df3f {
-        rt::check!((*(this as *const __unique_ptr_array_bounds_stateless)).__in_bounds_4896(__to_address_450b((*this).__ptr_), __i), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"unique_ptr.h:535: libc++ Hardening assertion __checker_.__in_bounds<deleter_type>(std::__to_address(__ptr_), __i) failed: unique_ptr<T[]>::operator[](index): index out of range\n".as_ptr()));
+        rt::check!((*(this as *const __unique_ptr_array_bounds_stateless)).__in_bounds_4896((*this).__ptr_, __i), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"unique_ptr.h:535: libc++ Hardening assertion __checker_.__in_bounds<deleter_type>(std::__to_address(__ptr_), __i) failed: unique_ptr<T[]>::operator[](index): index out of range\n".as_ptr()));
         (*this).__ptr_.add(__i)
     }
 

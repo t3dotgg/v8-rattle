@@ -486,12 +486,6 @@ pub struct FlagDefaultArg {
 pub unsafe fn InitDefaultValue_Duration(t: Duration) -> Duration { t }
 
 #[inline]
-pub unsafe fn InitDefaultValue_bool(t: bool) -> bool { t }
-
-#[inline]
-pub unsafe fn InitDefaultValue_TimeBudgetType(t: TimeBudgetType) -> TimeBudgetType { t }
-
-#[inline]
 pub unsafe fn InitDefaultValue_optional_bool(t: optional_bool) -> optional_bool { t }
 
 #[inline]
@@ -506,14 +500,9 @@ pub unsafe fn InitDefaultValue_optional_usize(t: optional_usize) -> optional_usi
 pub unsafe fn InitDefaultValue_string(ret: *mut string, t: *mut string) { string::__Cr_ctor_string_ref_c350e(ret, t); }
 
 #[inline]
-pub unsafe fn InitDefaultValue_usize(t: usize) -> usize { t }
-
-#[inline]
 pub unsafe fn DefaultArg_bool_b9ee(p1: i32) -> FlagDefaultArg {
     FlagDefaultArg {
-        source: FlagDefaultSrc::new_bool(
-            AbslFlagDefaultGenForcontinue_after_crash { value: InitDefaultValue_bool(false) }.value,
-        ),
+        source: FlagDefaultSrc::new_bool(AbslFlagDefaultGenForcontinue_after_crash { value: false }.value),
         kind: flag_default_kind::kOneWord,
     }
 }
@@ -521,9 +510,7 @@ pub unsafe fn DefaultArg_bool_b9ee(p1: i32) -> FlagDefaultArg {
 #[inline]
 pub unsafe fn DefaultArg_bool_3511(p1: i32) -> FlagDefaultArg {
     FlagDefaultArg {
-        source: FlagDefaultSrc::new_bool(
-            AbslFlagDefaultGenForlist_fuzz_tests { value: InitDefaultValue_bool(false) }.value,
-        ),
+        source: FlagDefaultSrc::new_bool(AbslFlagDefaultGenForlist_fuzz_tests { value: false }.value),
         kind: flag_default_kind::kOneWord,
     }
 }
@@ -531,9 +518,7 @@ pub unsafe fn DefaultArg_bool_3511(p1: i32) -> FlagDefaultArg {
 #[inline]
 pub unsafe fn DefaultArg_bool_63fa(p1: i32) -> FlagDefaultArg {
     FlagDefaultArg {
-        source: FlagDefaultSrc::new_bool(
-            AbslFlagDefaultGenForprint_subprocess_log { value: InitDefaultValue_bool(false) }.value,
-        ),
+        source: FlagDefaultSrc::new_bool(AbslFlagDefaultGenForprint_subprocess_log { value: false }.value),
         kind: flag_default_kind::kOneWord,
     }
 }
@@ -542,7 +527,7 @@ pub unsafe fn DefaultArg_bool_63fa(p1: i32) -> FlagDefaultArg {
 pub unsafe fn DefaultArg_bool_4d2a(p1: i32) -> FlagDefaultArg {
     FlagDefaultArg {
         source: FlagDefaultSrc::new_bool(
-            AbslFlagDefaultGenForreproduce_findings_as_separate_tests { value: InitDefaultValue_bool(false) }.value,
+            AbslFlagDefaultGenForreproduce_findings_as_separate_tests { value: false }.value,
         ),
         kind: flag_default_kind::kOneWord,
     }
@@ -551,7 +536,7 @@ pub unsafe fn DefaultArg_bool_4d2a(p1: i32) -> FlagDefaultArg {
 #[inline]
 pub unsafe fn DefaultArg_bool_dc5d(p1: i32) -> FlagDefaultArg {
     FlagDefaultArg {
-        source: FlagDefaultSrc::new_bool(AbslFlagDefaultGenForunguided { value: InitDefaultValue_bool(false) }.value),
+        source: FlagDefaultSrc::new_bool(AbslFlagDefaultGenForunguided { value: false }.value),
         kind: flag_default_kind::kOneWord,
     }
 }
@@ -559,9 +544,7 @@ pub unsafe fn DefaultArg_bool_dc5d(p1: i32) -> FlagDefaultArg {
 #[inline]
 pub unsafe fn DefaultArg_usize_14fb(p1: i32) -> FlagDefaultArg {
     FlagDefaultArg {
-        source: FlagDefaultSrc::new_usize(
-            AbslFlagDefaultGenForreplay_crash_attempts { value: InitDefaultValue_usize(1) }.value,
-        ),
+        source: FlagDefaultSrc::new_usize(AbslFlagDefaultGenForreplay_crash_attempts { value: 1 }.value),
         kind: flag_default_kind::kOneWord,
     }
 }
@@ -569,7 +552,7 @@ pub unsafe fn DefaultArg_usize_14fb(p1: i32) -> FlagDefaultArg {
 #[inline]
 pub unsafe fn DefaultArg_usize_7997(p1: i32) -> FlagDefaultArg {
     FlagDefaultArg {
-        source: FlagDefaultSrc::new_usize(AbslFlagDefaultGenForrss_limit_mb { value: InitDefaultValue_usize(0) }.value),
+        source: FlagDefaultSrc::new_usize(AbslFlagDefaultGenForrss_limit_mb { value: 0 }.value),
         kind: flag_default_kind::kOneWord,
     }
 }
@@ -577,9 +560,7 @@ pub unsafe fn DefaultArg_usize_7997(p1: i32) -> FlagDefaultArg {
 #[inline]
 pub unsafe fn DefaultArg_usize_c629(p1: i32) -> FlagDefaultArg {
     FlagDefaultArg {
-        source: FlagDefaultSrc::new_usize(
-            AbslFlagDefaultGenForstack_limit_kb { value: InitDefaultValue_usize(128) }.value,
-        ),
+        source: FlagDefaultSrc::new_usize(AbslFlagDefaultGenForstack_limit_kb { value: 128 }.value),
         kind: flag_default_kind::kOneWord,
     }
 }

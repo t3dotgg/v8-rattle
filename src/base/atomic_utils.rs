@@ -293,9 +293,7 @@ impl AsAtomic32 {
     }
 
     #[inline]
-    pub unsafe fn Acquire_Load_const_i32(addr: *const i32) -> i32 {
-        AsAtomic32_cast_helper_const_i32::to_return_type(Acquire_Load_i32(Self::to_storage_addr_i32_251(addr)))
-    }
+    pub unsafe fn Acquire_Load_const_i32(addr: *const i32) -> i32 { Acquire_Load_i32(addr) }
 
     #[inline]
     pub unsafe fn Acquire_Load_const_u32(addr: *const u32) -> u32 {
@@ -352,9 +350,7 @@ impl AsAtomic32 {
     }
 
     #[inline]
-    pub unsafe fn Relaxed_Load_i32(addr: *mut i32) -> i32 {
-        AsAtomic32_cast_helper_i32::to_return_type(Relaxed_Load_i32(Self::to_storage_addr_i32(addr)))
-    }
+    pub unsafe fn Relaxed_Load_i32(addr: *mut i32) -> i32 { Relaxed_Load_i32(addr) }
 
     #[inline]
     pub unsafe fn Relaxed_Load_u32(addr: *mut u32) -> u32 {
@@ -444,9 +440,7 @@ impl AsAtomicWord {
 
 impl AsAtomic32 {
     #[inline]
-    pub unsafe fn Relaxed_Store_i32(addr: *mut i32, new_value: i32) {
-        Relaxed_Store_i32(Self::to_storage_addr_i32(addr), AsAtomic32_cast_helper_i32::to_storage_type(new_value));
-    }
+    pub unsafe fn Relaxed_Store_i32(addr: *mut i32, new_value: i32) { Relaxed_Store_i32(addr, new_value); }
 
     #[inline]
     pub unsafe fn Relaxed_Store_u32(addr: *mut u32, new_value: u32) {
@@ -474,9 +468,7 @@ impl AsAtomicWord {
 
 impl AsAtomic16 {
     #[inline]
-    pub unsafe fn Relaxed_Store_i16(addr: *mut i16, new_value: i16) {
-        Relaxed_Store_i16(Self::to_storage_addr_i16(addr), AsAtomic16_cast_helper_i16::to_storage_type(new_value));
-    }
+    pub unsafe fn Relaxed_Store_i16(addr: *mut i16, new_value: i16) { Relaxed_Store_i16(addr, new_value); }
 }
 
 impl AsAtomic32 {
@@ -630,19 +622,7 @@ impl AsAtomicWord {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct AsAtomic32_cast_helper_const_i32 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
 pub struct AsAtomic32_cast_helper_const_u32 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct AsAtomic32_cast_helper_i32 {
     pub _empty: u8,
 }
 
@@ -664,17 +644,6 @@ pub struct AsAtomicWord_cast_helper_usize {
     pub _empty: u8,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct AsAtomic16_cast_helper_i16 {
-    pub _empty: u8,
-}
-
-impl AsAtomic32_cast_helper_i32 {
-    #[inline]
-    pub unsafe fn to_storage_type(value: i32) -> i32 { value }
-}
-
 impl AsAtomic32_cast_helper_u32 {
     #[inline]
     pub unsafe fn to_storage_type(value: u32) -> i32 { value as i32 }
@@ -685,24 +654,9 @@ impl AsAtomicWord_cast_helper_usize {
     pub unsafe fn to_storage_type(value: usize) -> isize { value as isize }
 }
 
-impl AsAtomic16_cast_helper_i16 {
-    #[inline]
-    pub unsafe fn to_storage_type(value: i16) -> i16 { value }
-}
-
-impl AsAtomic32_cast_helper_const_i32 {
-    #[inline]
-    pub unsafe fn to_return_type(value: i32) -> i32 { value }
-}
-
 impl AsAtomic32_cast_helper_const_u32 {
     #[inline]
     pub unsafe fn to_return_type(value: i32) -> u32 { value as u32 }
-}
-
-impl AsAtomic32_cast_helper_i32 {
-    #[inline]
-    pub unsafe fn to_return_type(value: i32) -> i32 { value }
 }
 
 impl AsAtomic32_cast_helper_u32 {
@@ -819,9 +773,6 @@ impl AsAtomic32_cast_helper_JSDispatchHandle {
 
 impl AsAtomic32 {
     #[inline]
-    pub unsafe fn to_storage_addr_i32(value: *mut i32) -> *mut i32 { value }
-
-    #[inline]
     pub unsafe fn to_storage_addr_u32(value: *mut u32) -> *mut i32 { value as *mut i32 }
 
     #[inline]
@@ -854,15 +805,7 @@ impl AsAtomicWord {
     pub unsafe fn to_storage_addr_Chunk_ptr(value: *mut *mut TypedSlots_Chunk) -> *mut isize { value as *mut isize }
 }
 
-impl AsAtomic16 {
-    #[inline]
-    pub unsafe fn to_storage_addr_i16(value: *mut i16) -> *mut i16 { value }
-}
-
 impl AsAtomic32 {
-    #[inline]
-    pub unsafe fn to_storage_addr_i32_251(value: *const i32) -> *const i32 { value }
-
     #[inline]
     pub unsafe fn to_storage_addr_u32_251(value: *const u32) -> *const i32 { value as *const i32 }
 }

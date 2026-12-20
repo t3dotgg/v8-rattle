@@ -107,63 +107,6 @@ impl ThreadedListTraits_Phi {
     pub unsafe fn next(t: *mut Phi) -> *mut *mut Phi { Phi::next(t) }
 }
 
-impl ThreadedListTraits_Declaration {
-    #[inline]
-    pub unsafe fn start(t: *mut *mut Declaration) -> *mut *mut Declaration { t }
-}
-
-impl ThreadedListTraits_Parameter {
-    #[inline]
-    pub unsafe fn base_start_Parameter_ptr_ptr_ef15d(
-        t: *mut *mut ParserFormalParameters_Parameter,
-    ) -> *mut *mut ParserFormalParameters_Parameter {
-        t
-    }
-}
-
-impl ThreadedListTraits_SloppyBlockFunctionStatement {
-    #[inline]
-    pub unsafe fn start(t: *mut *mut SloppyBlockFunctionStatement) -> *mut *mut SloppyBlockFunctionStatement { t }
-}
-
-impl ThreadedListTraits_Variable {
-    #[inline]
-    pub unsafe fn start(t: *mut *mut Variable) -> *mut *mut Variable { t }
-}
-
-impl ThreadedListTraits_InlinedAllocation {
-    #[inline]
-    pub unsafe fn start(t: *mut *mut InlinedAllocation) -> *mut *mut InlinedAllocation { t }
-}
-
-impl ThreadedListTraits_LessEqualConstraint {
-    #[inline]
-    pub unsafe fn start(t: *mut *mut LessEqualConstraint) -> *mut *mut LessEqualConstraint { t }
-}
-
-impl ThreadedListTraits_Alternatives {
-    #[inline]
-    pub unsafe fn start(
-        t: *mut *mut MergePointInterpreterFrameState_Alternatives,
-    ) -> *mut *mut MergePointInterpreterFrameState_Alternatives {
-        t
-    }
-}
-
-impl ThreadedListTraits_Phi {
-    #[inline]
-    pub unsafe fn start(t: *mut *mut Phi) -> *mut *mut Phi { t }
-}
-
-impl ThreadedListTraits_Parameter {
-    #[inline]
-    pub unsafe fn base_start_Parameter_ptr_ptr_e0a21(
-        t: *const *mut ParserFormalParameters_Parameter,
-    ) -> *const *mut ParserFormalParameters_Parameter {
-        t
-    }
-}
-
 // Represents a linked list that threads through the nodes in the linked list.
 // Entries in the list are pointers to nodes. By default nodes need to have a
 // T** next() method that returns the location where the next value is stored.
@@ -813,34 +756,28 @@ impl ThreadedListBase_Parameter_EmptyBase_ConstIterator {
 impl ThreadedListBase_Declaration_EmptyBase {
     #[inline]
     pub unsafe fn begin(this: *mut Self) -> ThreadedListBase_Declaration_EmptyBase_Iterator_ {
-        ThreadedListBase_Declaration_EmptyBase_Iterator_::new(ThreadedListTraits_Declaration::start(
-            &raw mut (*this).head_,
-        ))
+        ThreadedListBase_Declaration_EmptyBase_Iterator_::new(&raw mut (*this).head_)
     }
 }
 
 impl ThreadedListBase_Parameter_EmptyBase {
     #[inline]
     pub unsafe fn begin(this: *mut Self) -> ThreadedListBase_Parameter_EmptyBase_Iterator_ {
-        ThreadedListBase_Parameter_EmptyBase_Iterator_::new(
-            ThreadedListTraits_Parameter::base_start_Parameter_ptr_ptr_ef15d(&raw mut (*this).head_),
-        )
+        ThreadedListBase_Parameter_EmptyBase_Iterator_::new(&raw mut (*this).head_)
     }
 }
 
 impl ThreadedListBase_7bb2 {
     #[inline]
     pub unsafe fn begin(this: *mut Self) -> ThreadedListBase_7bb2_Iterator_ {
-        ThreadedListBase_7bb2_Iterator_::new(ThreadedListTraits_SloppyBlockFunctionStatement::start(
-            &raw mut (*this).head_,
-        ))
+        ThreadedListBase_7bb2_Iterator_::new(&raw mut (*this).head_)
     }
 }
 
 impl ThreadedListBase_Variable_EmptyBase {
     #[inline]
     pub unsafe fn begin(this: *mut Self) -> ThreadedListBase_Variable_EmptyBase_Iterator_ {
-        ThreadedListBase_Variable_EmptyBase_Iterator_::new(ThreadedListTraits_Variable::start(&raw mut (*this).head_))
+        ThreadedListBase_Variable_EmptyBase_Iterator_::new(&raw mut (*this).head_)
     }
 }
 
@@ -854,34 +791,28 @@ impl UnresolvedList {
 impl ThreadedListBase_InlinedAllocation_EmptyBase {
     #[inline]
     pub unsafe fn begin(this: *mut Self) -> ThreadedListBase_InlinedAllocation_EmptyBase_Iterator_ {
-        ThreadedListBase_InlinedAllocation_EmptyBase_Iterator_::new(ThreadedListTraits_InlinedAllocation::start(
-            &raw mut (*this).head_,
-        ))
+        ThreadedListBase_InlinedAllocation_EmptyBase_Iterator_::new(&raw mut (*this).head_)
     }
 }
 
 impl ThreadedListBase_LessEqualConstraint_EmptyBase {
     #[inline]
     pub unsafe fn begin(this: *mut Self) -> ThreadedListBase_LessEqualConstraint_EmptyBase_Iterator_ {
-        ThreadedListBase_LessEqualConstraint_EmptyBase_Iterator_::new(ThreadedListTraits_LessEqualConstraint::start(
-            &raw mut (*this).head_,
-        ))
+        ThreadedListBase_LessEqualConstraint_EmptyBase_Iterator_::new(&raw mut (*this).head_)
     }
 }
 
 impl ThreadedListBase_Alternatives_EmptyBase {
     #[inline]
     pub unsafe fn begin(this: *mut Self) -> ThreadedListBase_Alternatives_EmptyBase_Iterator_ {
-        ThreadedListBase_Alternatives_EmptyBase_Iterator_::new(ThreadedListTraits_Alternatives::start(
-            &raw mut (*this).head_,
-        ))
+        ThreadedListBase_Alternatives_EmptyBase_Iterator_::new(&raw mut (*this).head_)
     }
 }
 
 impl ThreadedListBase_Phi_EmptyBase {
     #[inline]
     pub unsafe fn begin(this: *mut Self) -> ThreadedListBase_Phi_EmptyBase_Iterator_ {
-        ThreadedListBase_Phi_EmptyBase_Iterator_::new(ThreadedListTraits_Phi::start(&raw mut (*this).head_))
+        ThreadedListBase_Phi_EmptyBase_Iterator_::new(&raw mut (*this).head_)
     }
 }
 
@@ -960,9 +891,7 @@ impl ThreadedListBase_Phi_EmptyBase {
 impl ThreadedListBase_Parameter_EmptyBase {
     #[inline]
     pub unsafe fn begin_const(this: *const Self) -> ThreadedListBase_Parameter_EmptyBase_ConstIterator {
-        ThreadedListBase_Parameter_EmptyBase_ConstIterator::new(
-            ThreadedListTraits_Parameter::base_start_Parameter_ptr_ptr_e0a21(&raw const (*this).head_),
-        )
+        ThreadedListBase_Parameter_EmptyBase_ConstIterator::new(&raw const (*this).head_)
     }
 
     #[inline]

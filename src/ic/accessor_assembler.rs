@@ -1917,7 +1917,7 @@ impl AccessorAssembler {
             this as *mut CodeStubAssembler,
             TNode_Word32T::new_Int32T(handler_word),
         );
-        if support_elements as i32 == Self::kSupportElements as i32 {
+        if support_elements == Self::kSupportElements {
             let mut if_element = rt::room!(CodeAssemblerLabel);
             CodeAssemblerLabel::ctor(
                 &raw mut if_element,
@@ -3092,7 +3092,7 @@ impl AccessorAssembler {
                 CodeAssemblerLabel::kDeferred,
             );
             let _to_name_failed = rt::guard(&raw mut to_name_failed);
-            if support_elements as i32 == Self::kSupportElements as i32 {
+            if support_elements == Self::kSupportElements {
                 CodeStubAssembler::TryToName(
                     this as *mut CodeStubAssembler,
                     AccessorAssembler_LazyLoadICParameters::name(p),
@@ -5862,7 +5862,7 @@ impl AccessorAssembler {
         );
         let mut on_code_handler = __Cr_function_fn_963e8::new();
         let _on_code_handler = rt::guard(&raw mut on_code_handler);
-        if support_elements as i32 == Self::kSupportElements as i32 {
+        if support_elements == Self::kSupportElements {
             // Code sub-handlers are expected only in KeyedStoreICs.
             __Cr_function_fn_963e8::op_assign_Lambda_void(
                 &raw mut on_code_handler,
@@ -6455,7 +6455,7 @@ impl AccessorAssembler {
             CodeAssemblerLabel::kDeferred,
         );
         let _to_name_failed = rt::guard(&raw mut to_name_failed);
-        if support_elements as i32 == Self::kSupportElements as i32 {
+        if support_elements == Self::kSupportElements {
             CodeStubAssembler::TryToName(
                 this as *mut CodeStubAssembler,
                 AccessorAssembler_StoreICParameters::name(p),
@@ -8824,7 +8824,7 @@ impl AccessorAssembler {
             let mut var_name_index = rt::room!(TypedCodeAssemblerVariable_IntPtrT);
             TypedCodeAssemblerVariable_IntPtrT::ctor(&raw mut var_name_index, &raw mut (*this).base.base_CodeAssembler);
             let _var_name_index = rt::guard(&raw mut var_name_index);
-            let notfound: *mut CodeAssemblerLabel = if use_stub_cache as i32 == Self::kUseStubCache as i32 {
+            let notfound: *mut CodeAssemblerLabel = if use_stub_cache == Self::kUseStubCache {
                 &raw mut try_stub_cache
             } else {
                 &raw mut lookup_prototype_chain
@@ -8849,7 +8849,7 @@ impl AccessorAssembler {
                 &raw mut var_value,
             );
             CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, &raw mut if_found_on_lookup_start_object);
-            if use_stub_cache as i32 == Self::kUseStubCache as i32 {
+            if use_stub_cache == Self::kUseStubCache {
                 let mut stub_cache = rt::room!(CodeAssemblerLabel);
                 CodeAssemblerLabel::ctor(
                     &raw mut stub_cache,

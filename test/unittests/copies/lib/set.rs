@@ -1708,7 +1708,7 @@ impl multiset_Node_ptr {
     #[inline]
     pub unsafe fn __Cr_insert_Node_ptr_ref_61a45(
         this: *mut Self,
-        __v: *const *mut crate::src::compiler::node::Node,
+        __v: *mut crate::src::compiler::node::Node,
     ) -> __tree_const_iterator_Node_ptr_cf3d {
         __tree_const_iterator_Node_ptr_cf3d::new(__tree_Node_ptr_7bf9::__emplace_multi_Node_ptr_ref(
             &raw mut (*this).__tree_,
@@ -1719,7 +1719,7 @@ impl multiset_Node_ptr {
     #[inline]
     pub unsafe fn __Cr_insert_Node_ptr_ref_a089d(
         this: *mut Self,
-        __v: *mut *mut crate::src::compiler::node::Node,
+        __v: *mut crate::src::compiler::node::Node,
     ) -> __tree_const_iterator_Node_ptr_cf3d {
         __tree_const_iterator_Node_ptr_cf3d::new(__tree_Node_ptr_7bf9::__emplace_multi_Node_ptr(
             &raw mut (*this).__tree_,

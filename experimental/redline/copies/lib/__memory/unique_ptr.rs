@@ -24,10 +24,6 @@ use crate::experimental::redline::copies::lib::__memory::allocator_destructor::{
     __allocator_destructor_allocator_Binding, __allocator_destructor_allocator_Scope,
     __allocator_destructor_allocator_vector_ArgSpec,
 };
-use crate::experimental::redline::copies::lib::__memory::pointer_traits::{
-    __to_address_29e8, __to_address_329c, __to_address_3489, __to_address_7a63, __to_address_a510,
-    __to_address_atomic_usize, __to_address_f51d,
-};
 use crate::experimental::redline::copies::lib::__memory::unique_temporary_buffer::{
     __temporary_buffer_deleter_pair_Slot_Statement_ptr, __temporary_buffer_deleter_u32,
 };
@@ -99,7 +95,6 @@ use crate::lib::__vector::vector::vector_string;
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
 use crate::src::copies::lib::__hash_table::{__hash_node_425e, __hash_node_base_8948};
-use crate::src::copies::lib::__memory::pointer_traits::__to_address_0ffb;
 use crate::src::copies::lib::__vector::vector::vector_pair_string_f64;
 
 #[repr(C)]
@@ -6310,7 +6305,7 @@ impl unique_ptr_atomic_usize_array {
 impl unique_ptr_4b8f {
     #[inline]
     pub unsafe fn op_index(this: *const Self, __i: usize) -> *mut *mut __hash_node_base_022f {
-        rt::check!((*(this as *const __unique_ptr_array_bounds_stateless)).__in_bounds_585b(__to_address_3489((*this).__ptr_), __i), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"unique_ptr.h:535: libc++ Hardening assertion __checker_.__in_bounds<deleter_type>(std::__to_address(__ptr_), __i) failed: unique_ptr<T[]>::operator[](index): index out of range\n".as_ptr()));
+        rt::check!((*(this as *const __unique_ptr_array_bounds_stateless)).__in_bounds_585b((*this).__ptr_, __i), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"unique_ptr.h:535: libc++ Hardening assertion __checker_.__in_bounds<deleter_type>(std::__to_address(__ptr_), __i) failed: unique_ptr<T[]>::operator[](index): index out of range\n".as_ptr()));
         (*this).__ptr_.add(__i)
     }
 }
@@ -6318,7 +6313,7 @@ impl unique_ptr_4b8f {
 impl unique_ptr_692f {
     #[inline]
     pub unsafe fn op_index(this: *const Self, __i: usize) -> *mut *mut __hash_node_base_04d4 {
-        rt::check!((*(this as *const __unique_ptr_array_bounds_stateless)).__in_bounds_b878(__to_address_29e8((*this).__ptr_), __i), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"unique_ptr.h:535: libc++ Hardening assertion __checker_.__in_bounds<deleter_type>(std::__to_address(__ptr_), __i) failed: unique_ptr<T[]>::operator[](index): index out of range\n".as_ptr()));
+        rt::check!((*(this as *const __unique_ptr_array_bounds_stateless)).__in_bounds_b878((*this).__ptr_, __i), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"unique_ptr.h:535: libc++ Hardening assertion __checker_.__in_bounds<deleter_type>(std::__to_address(__ptr_), __i) failed: unique_ptr<T[]>::operator[](index): index out of range\n".as_ptr()));
         (*this).__ptr_.add(__i)
     }
 }
@@ -6326,7 +6321,7 @@ impl unique_ptr_692f {
 impl unique_ptr_d00c {
     #[inline]
     pub unsafe fn op_index(this: *const Self, __i: usize) -> *mut *mut __hash_node_base_7f0f {
-        rt::check!((*(this as *const __unique_ptr_array_bounds_stateless)).__in_bounds_d300(__to_address_f51d((*this).__ptr_), __i), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"unique_ptr.h:535: libc++ Hardening assertion __checker_.__in_bounds<deleter_type>(std::__to_address(__ptr_), __i) failed: unique_ptr<T[]>::operator[](index): index out of range\n".as_ptr()));
+        rt::check!((*(this as *const __unique_ptr_array_bounds_stateless)).__in_bounds_d300((*this).__ptr_, __i), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"unique_ptr.h:535: libc++ Hardening assertion __checker_.__in_bounds<deleter_type>(std::__to_address(__ptr_), __i) failed: unique_ptr<T[]>::operator[](index): index out of range\n".as_ptr()));
         (*this).__ptr_.add(__i)
     }
 }
@@ -6334,7 +6329,7 @@ impl unique_ptr_d00c {
 impl unique_ptr_bb82 {
     #[inline]
     pub unsafe fn op_index(this: *const Self, __i: usize) -> *mut *mut __hash_node_base_95dd {
-        rt::check!((*(this as *const __unique_ptr_array_bounds_stateless)).__in_bounds_0af0(__to_address_329c((*this).__ptr_), __i), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"unique_ptr.h:535: libc++ Hardening assertion __checker_.__in_bounds<deleter_type>(std::__to_address(__ptr_), __i) failed: unique_ptr<T[]>::operator[](index): index out of range\n".as_ptr()));
+        rt::check!((*(this as *const __unique_ptr_array_bounds_stateless)).__in_bounds_0af0((*this).__ptr_, __i), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"unique_ptr.h:535: libc++ Hardening assertion __checker_.__in_bounds<deleter_type>(std::__to_address(__ptr_), __i) failed: unique_ptr<T[]>::operator[](index): index out of range\n".as_ptr()));
         (*this).__ptr_.add(__i)
     }
 }
@@ -6342,7 +6337,7 @@ impl unique_ptr_bb82 {
 impl unique_ptr_9abb {
     #[inline]
     pub unsafe fn op_index(this: *const Self, __i: usize) -> *mut *mut __hash_node_base_8948 {
-        rt::check!((*(this as *const __unique_ptr_array_bounds_stateless)).__in_bounds_5601(__to_address_0ffb((*this).__ptr_), __i), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"unique_ptr.h:535: libc++ Hardening assertion __checker_.__in_bounds<deleter_type>(std::__to_address(__ptr_), __i) failed: unique_ptr<T[]>::operator[](index): index out of range\n".as_ptr()));
+        rt::check!((*(this as *const __unique_ptr_array_bounds_stateless)).__in_bounds_5601((*this).__ptr_, __i), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"unique_ptr.h:535: libc++ Hardening assertion __checker_.__in_bounds<deleter_type>(std::__to_address(__ptr_), __i) failed: unique_ptr<T[]>::operator[](index): index out of range\n".as_ptr()));
         (*this).__ptr_.add(__i)
     }
 }
@@ -6350,7 +6345,7 @@ impl unique_ptr_9abb {
 impl unique_ptr_cc21 {
     #[inline]
     pub unsafe fn op_index(this: *const Self, __i: usize) -> *mut *mut __hash_node_base_da79 {
-        rt::check!((*(this as *const __unique_ptr_array_bounds_stateless)).__in_bounds_aada(__to_address_a510((*this).__ptr_), __i), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"unique_ptr.h:535: libc++ Hardening assertion __checker_.__in_bounds<deleter_type>(std::__to_address(__ptr_), __i) failed: unique_ptr<T[]>::operator[](index): index out of range\n".as_ptr()));
+        rt::check!((*(this as *const __unique_ptr_array_bounds_stateless)).__in_bounds_aada((*this).__ptr_, __i), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"unique_ptr.h:535: libc++ Hardening assertion __checker_.__in_bounds<deleter_type>(std::__to_address(__ptr_), __i) failed: unique_ptr<T[]>::operator[](index): index out of range\n".as_ptr()));
         (*this).__ptr_.add(__i)
     }
 }
@@ -6358,7 +6353,7 @@ impl unique_ptr_cc21 {
 impl unique_ptr_1ee2 {
     #[inline]
     pub unsafe fn op_index(this: *const Self, __i: usize) -> *mut *mut __hash_node_base_b30a {
-        rt::check!((*(this as *const __unique_ptr_array_bounds_stateless)).__in_bounds_3062(__to_address_7a63((*this).__ptr_), __i), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"unique_ptr.h:535: libc++ Hardening assertion __checker_.__in_bounds<deleter_type>(std::__to_address(__ptr_), __i) failed: unique_ptr<T[]>::operator[](index): index out of range\n".as_ptr()));
+        rt::check!((*(this as *const __unique_ptr_array_bounds_stateless)).__in_bounds_3062((*this).__ptr_, __i), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"unique_ptr.h:535: libc++ Hardening assertion __checker_.__in_bounds<deleter_type>(std::__to_address(__ptr_), __i) failed: unique_ptr<T[]>::operator[](index): index out of range\n".as_ptr()));
         (*this).__ptr_.add(__i)
     }
 }
@@ -6366,7 +6361,7 @@ impl unique_ptr_1ee2 {
 impl unique_ptr_atomic_usize_array {
     #[inline]
     pub unsafe fn op_index(mut self, __i: usize) -> *mut atomic_usize {
-        rt::check!((*(&raw mut self as *const __unique_ptr_array_bounds_stateless)).__in_bounds_654d(__to_address_atomic_usize(self.__ptr_), __i), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"unique_ptr.h:535: libc++ Hardening assertion __checker_.__in_bounds<deleter_type>(std::__to_address(__ptr_), __i) failed: unique_ptr<T[]>::operator[](index): index out of range\n".as_ptr()));
+        rt::check!((*(&raw mut self as *const __unique_ptr_array_bounds_stateless)).__in_bounds_654d(self.__ptr_, __i), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"unique_ptr.h:535: libc++ Hardening assertion __checker_.__in_bounds<deleter_type>(std::__to_address(__ptr_), __i) failed: unique_ptr<T[]>::operator[](index): index out of range\n".as_ptr()));
         self.__ptr_.add(__i)
     }
 }

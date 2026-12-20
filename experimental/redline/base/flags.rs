@@ -59,7 +59,7 @@ impl Flags {
         let mut only_positional: bool = false;
         for i in start_index..argc {
             let mut arg = string_view::__Cr_new_i8_ptr_1bb49(*argv.offset(i as isize));
-            if only_positional || !string_view::__Cr_starts_with_i8_ptr_const_e23b3(&raw const arg, c"--".as_ptr()) {
+            if only_positional || !arg.__Cr_starts_with_i8_ptr_const_e23b3(c"--".as_ptr()) {
                 vector_string::__Cr_emplace_back_string_view_ref_string_view_ref_1084_82a06(
                     &raw mut (*ret).positional_,
                     &raw mut arg,
@@ -92,9 +92,7 @@ impl Flags {
                         a_2,
                     )
                 };
-            } else if arg.__Cr_size_const_ed89c() > 3
-                && string_view::__Cr_starts_with_i8_ptr_const_e23b3(&raw const arg, c"no-".as_ptr())
-            {
+            } else if arg.__Cr_size_const_ed89c() > 3 && arg.__Cr_starts_with_i8_ptr_const_e23b3(c"no-".as_ptr()) {
                 {
                     rt::temp!(t_4, string);
                     string::ctor_string_view_0(

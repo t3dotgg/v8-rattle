@@ -219,11 +219,7 @@ impl ToStringWalker {
                 }
             }
             kRegexpLiteral => {
-                AppendLiteral(
-                    (*this).t_,
-                    Regexp::rune(re),
-                    op_and(Regexp::parse_flags(re), Regexp::FoldCase) as i32 != 0,
-                );
+                AppendLiteral((*this).t_, Regexp::rune(re), op_and(Regexp::parse_flags(re), Regexp::FoldCase) != 0);
             }
             kRegexpLiteralString => {
                 let mut i: i32 = 0;
@@ -231,7 +227,7 @@ impl ToStringWalker {
                     AppendLiteral(
                         (*this).t_,
                         *Regexp::runes(re).offset(i as isize),
-                        op_and(Regexp::parse_flags(re), Regexp::FoldCase) as i32 != 0,
+                        op_and(Regexp::parse_flags(re), Regexp::FoldCase) != 0,
                     );
                     i = i.wrapping_add(1);
                 }

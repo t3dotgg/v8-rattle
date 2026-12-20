@@ -969,10 +969,7 @@ impl JSONGraphWriter {
                 ),
                 c"]".as_ptr(),
             );
-        } else if opcode as i32 == IrOpcode::kIfTrue as i32
-            || opcode as i32 == IrOpcode::kIfFalse as i32
-            || opcode as i32 == IrOpcode::kLoop as i32
-        {
+        } else if opcode == IrOpcode::kIfTrue || opcode == IrOpcode::kIfFalse || opcode == IrOpcode::kLoop {
             op_shl_char_traits_i8_i8_ptr(
                 ostream::op_shl_i32(
                     op_shl_char_traits_i8_i8_ptr((*this).os_, c",\"rankInputs\":[".as_ptr()),
@@ -981,7 +978,7 @@ impl JSONGraphWriter {
                 c"]".as_ptr(),
             );
         }
-        if opcode as i32 == IrOpcode::kBranch as i32 {
+        if opcode == IrOpcode::kBranch {
             op_shl_char_traits_i8_i8_ptr((*this).os_, c",\"rankInputs\":[0]".as_ptr());
         }
         if !(*this).positions_.is_null() {
@@ -1450,7 +1447,7 @@ impl GraphC1Visualizer {
                     let mut total: i32 = 0;
                     let mut it = BasicBlock::begin(current) as *const *mut Node;
                     while it != BasicBlock::end(current) as *const *mut Node {
-                        if Node::opcode(*it) as i32 == IrOpcode::kPhi as i32 {
+                        if Node::opcode(*it) == IrOpcode::kPhi {
                             total = total.wrapping_add(1);
                         }
                         it = it.add(1);
@@ -1461,7 +1458,7 @@ impl GraphC1Visualizer {
                     let mut it = BasicBlock::begin(current) as *const *mut Node;
                     while it != BasicBlock::end(current) as *const *mut Node {
                         'next: {
-                            if Node::opcode(*it) as i32 != IrOpcode::kPhi as i32 {
+                            if Node::opcode(*it) != IrOpcode::kPhi {
                                 break 'next;
                             }
                             Self::PrintIndent(this);
@@ -1481,7 +1478,7 @@ impl GraphC1Visualizer {
                     while it != BasicBlock::end(current) as *const *mut Node {
                         'next: {
                             let node = *it;
-                            if Node::opcode(node) as i32 == IrOpcode::kPhi as i32 {
+                            if Node::opcode(node) == IrOpcode::kPhi {
                                 break 'next;
                             }
                             let uses = Node::UseCount(node);
@@ -1516,7 +1513,7 @@ impl GraphC1Visualizer {
                         it = it.add(1);
                     }
                     let control = BasicBlock::control(current);
-                    if control as i32 != BasicBlock::kNone as i32 {
+                    if control != BasicBlock::kNone {
                         Self::PrintIndent(this);
                         op_shl_char_traits_i8_i8_ptr((*this).os_, c"0 0 ".as_ptr());
                         if !BasicBlock::control_input(current).is_null() {
@@ -2245,7 +2242,7 @@ pub unsafe fn op_shl_InstructionOperandAsJSON_ref(
                 ),
                 c"\"".as_ptr(),
             );
-            if (*unalloc).basic_policy() as i32 == UnallocatedOperand::FIXED_SLOT as i32 {
+            if (*unalloc).basic_policy() == UnallocatedOperand::FIXED_SLOT {
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
                         op_shl_char_traits_i8_i8_ptr(os, c",\"tooltip\": \"FIXED_SLOT: ".as_ptr()),
@@ -2452,7 +2449,7 @@ pub unsafe fn op_shl_InstructionAsJSON_ref(os: *mut ostream, i_json: *const Inst
             &AddressingModeField::decode(Instruction::opcode(instr)),
         );
     }
-    if fm as i32 != kFlags_none as i32 {
+    if fm != kFlags_none {
         op_shl_FlagsCondition_ref(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_FlagsMode_ref(op_shl_char_traits_i8_i8_ptr(os, c" && ".as_ptr()), &raw const fm),

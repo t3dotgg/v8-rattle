@@ -23,7 +23,7 @@ impl Cancelable {
         // manager object. This happens when the manager cancels all pending tasks
         // in {CancelAndWait} only before destroying the manager object.
         let mut previous: Cancelable_Status = 0;
-        if Self::TryRun(this, &raw mut previous) || previous as i32 == Self::kRunning as i32 {
+        if Self::TryRun(this, &raw mut previous) || previous == Self::kRunning {
             CancelableTaskManager::RemoveFinishedTask((*this).parent_, (*this).id_);
         }
     }

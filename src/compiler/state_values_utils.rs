@@ -323,8 +323,8 @@ impl StateValuesAccess_iterator {
             }
             // At this point the value is known to be live and within our input nodes.
             let value_node = SparseInputMask_InputIterator::GetReal(top);
-            if Node::opcode(value_node) as i32 == IrOpcode::kStateValues as i32
-                || Node::opcode(value_node) as i32 == IrOpcode::kTypedStateValues as i32
+            if Node::opcode(value_node) == IrOpcode::kStateValues
+                || Node::opcode(value_node) == IrOpcode::kTypedStateValues
             {
                 // Nested state, we need to push to the stack.
                 Self::Push(this, value_node);
@@ -341,7 +341,7 @@ impl StateValuesAccess_iterator {
 
     pub unsafe fn type_(this: *mut Self) -> MachineType {
         let parent = SparseInputMask_InputIterator::parent(Self::Top(this));
-        if Node::opcode(parent) as i32 == IrOpcode::kStateValues as i32 {
+        if Node::opcode(parent) == IrOpcode::kStateValues {
             MachineType::AnyTagged()
         } else {
             let types = MachineTypesOf(Node::op(parent));
@@ -377,9 +377,7 @@ impl StateValuesAccess {
                 count = count.wrapping_add(1);
             } else {
                 let value = SparseInputMask_InputIterator::GetReal(&raw const iterator);
-                if Node::opcode(value) as i32 == IrOpcode::kStateValues as i32
-                    || Node::opcode(value) as i32 == IrOpcode::kTypedStateValues as i32
-                {
+                if Node::opcode(value) == IrOpcode::kStateValues || Node::opcode(value) == IrOpcode::kTypedStateValues {
                     count = count.wrapping_add(Self::size(&Self::new(value)));
                 } else {
                     count = count.wrapping_add(1);

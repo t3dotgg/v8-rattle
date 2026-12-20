@@ -3313,7 +3313,7 @@ impl RustGenerator {
             });
         }
         let _values = rt::guard(&raw mut values);
-        if *optional_Kind::op_deref(&raw mut (*this).linkage_) as i32 == Builtin::kVarArgsJavaScript as i32 {
+        if *optional_Kind::op_deref(&raw mut (*this).linkage_) == Builtin::kVarArgsJavaScript {
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_i8_char_traits_i8_allocator_i8(
                     op_shl_char_traits_i8_i8_ptr(Self::Line(this), c"arguments.pop_and_return(".as_ptr()),

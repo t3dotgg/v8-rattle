@@ -1355,7 +1355,7 @@ impl StraightForwardRegisterAllocator {
         RegallocValueNodeInfo::SetNoSpill(ValueNode::regalloc_info(node));
         let operand =
             UnallocatedOperand::cast_InstructionOperand_ref(ValueLocation::operand(Node::result(node as *mut Node)));
-        if operand.basic_policy() as i32 == UnallocatedOperand::FIXED_SLOT as i32 {
+        if operand.basic_policy() == UnallocatedOperand::FIXED_SLOT {
             // Set the stack slot to exactly where the value is.
             let location = AllocatedOperand::new(
                 LocationOperand::STACK_SLOT,
@@ -2084,7 +2084,7 @@ impl StraightForwardRegisterAllocator {
             return;
         }
         let operand = UnallocatedOperand::cast_InstructionOperand_ref(input.operand());
-        if operand.extended_policy() as i32 == UnallocatedOperand::REGISTER_OR_SLOT_OR_CONSTANT as i32 {
+        if operand.extended_policy() == UnallocatedOperand::REGISTER_OR_SLOT_OR_CONSTANT {
             // Allocated in AssignAnyInput.
             return;
         }
@@ -2556,24 +2556,22 @@ impl StraightForwardRegisterAllocator {
             );
             // {it} points to the first invalid slot. Decrement it to get to the last
             // valid slot freed before {start}.
-            let a_2 = vector_SpillSlotInfo::begin(&raw mut (*slots).free_slots);
-            if !op_eq___wrap_iter_SpillSlotInfo_ptr_ref(it, a_2) {
+            if !op_eq___wrap_iter_SpillSlotInfo_ptr_ref(it, vector_SpillSlotInfo::begin(&raw mut (*slots).free_slots)) {
                 __wrap_iter_SpillSlotInfo_ptr::op_dec(&raw mut it);
             }
             // TODO(olivf): Currently we cannot mix double and normal stack slots since
             // the gap resolver treats them independently and cannot detect cycles via
             // shared slots.
-            while !{
-                let a_4 = vector_SpillSlotInfo::begin(&raw mut (*slots).free_slots);
-                op_eq___wrap_iter_SpillSlotInfo_ptr_ref(it, a_4)
-            } {
+            while !op_eq___wrap_iter_SpillSlotInfo_ptr_ref(
+                it,
+                vector_SpillSlotInfo::begin(&raw mut (*slots).free_slots),
+            ) {
                 if (*it.op_arrow()).double_slot == double_slot {
                     break;
                 }
                 __wrap_iter_SpillSlotInfo_ptr::op_dec(&raw mut it);
             }
-            let a_6 = vector_SpillSlotInfo::begin(&raw mut (*slots).free_slots);
-            if !op_eq___wrap_iter_SpillSlotInfo_ptr_ref(it, a_6) {
+            if !op_eq___wrap_iter_SpillSlotInfo_ptr_ref(it, vector_SpillSlotInfo::begin(&raw mut (*slots).free_slots)) {
                 let _cmp = CmpEQImpl_bool_bool(double_slot, (*it.op_arrow()).double_slot);
                 rt::check!(_cmp, V8_Fatal, c"double_slot == it->double_slot");
                 let _cmp = CmpGTImpl_u32_u32(start, (*it.op_arrow()).freed_at_position);
@@ -2584,9 +2582,9 @@ impl StraightForwardRegisterAllocator {
                     __wrap_iter_const_SpillSlotInfo_ptr::new_SpillSlotInfo_ptr_0(it),
                 );
             } else {
-                let v_7 = (*slots).top;
-                (*slots).top = v_7.wrapping_add(1);
-                free_slot = v_7 as u32;
+                let v_1 = (*slots).top;
+                (*slots).top = v_1.wrapping_add(1);
+                free_slot = v_1 as u32;
             }
         }
         RegallocValueNodeInfo::Spill(
@@ -3190,10 +3188,10 @@ pub unsafe fn GetReservedRegisters_Register(node_base: *mut NodeBase) -> RegList
             as *const [Register; 1] as *const Register,
         __size_: 1,
     });
-    if operand.basic_policy() as i32 == UnallocatedOperand::FIXED_SLOT as i32 {
+    if operand.basic_policy() == UnallocatedOperand::FIXED_SLOT {
         return reserved;
     }
-    if operand.extended_policy() as i32 == UnallocatedOperand::FIXED_REGISTER as i32 {
+    if operand.extended_policy() == UnallocatedOperand::FIXED_REGISTER {
         RegListBase_Register::set(
             &raw mut reserved,
             RegisterBase_Register_16::from_code(operand.fixed_register_index() as i8),
@@ -3214,10 +3212,10 @@ pub unsafe fn GetReservedRegisters_XMMRegister(node_base: *mut NodeBase) -> RegL
             as *const [XMMRegister; 1] as *const XMMRegister,
         __size_: 1,
     });
-    if operand.basic_policy() as i32 == UnallocatedOperand::FIXED_SLOT as i32 {
+    if operand.basic_policy() == UnallocatedOperand::FIXED_SLOT {
         return reserved;
     }
-    if operand.extended_policy() as i32 == UnallocatedOperand::FIXED_FP_REGISTER as i32 {
+    if operand.extended_policy() == UnallocatedOperand::FIXED_FP_REGISTER {
         RegListBase_XMMRegister::set(
             &raw mut reserved,
             RegisterBase_XMMRegister_16::from_code(operand.fixed_register_index() as i8),

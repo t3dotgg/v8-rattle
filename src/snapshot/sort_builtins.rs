@@ -118,7 +118,7 @@ impl BuiltinsSorter {
             'next: {
                 let id = Builtins::FromInt(i as i32);
                 let kind = Builtins::KindOf(id);
-                if kind as i32 == Builtins::ASM as i32 || kind as i32 == Builtins::CPP as i32 {
+                if kind == Builtins::ASM || kind == Builtins::CPP {
                     let _cmp = CmpEQImpl_u32_i32(
                         *unordered_map_Builtin_u32::op_index(&raw mut (*this).builtin_density_map_, &raw const id),
                         0,

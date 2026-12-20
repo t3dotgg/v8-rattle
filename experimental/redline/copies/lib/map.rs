@@ -46,7 +46,7 @@ use crate::lib::__utility::lazy_synth_three_way_comparator::{
     __lazy_synth_three_way_comparator_less_string_view_string,
 };
 use crate::lib::__utility::pair::{get_0_8344, get_1_a892, pair_const_string_string, pair_const_string_usize};
-use crate::lib::__utility::piecewise_construct::piecewise_construct_;
+use crate::lib::__utility::piecewise_construct::{piecewise_construct, piecewise_construct_};
 use crate::lib::__vector::vector::vector_usize;
 use crate::lib::map::{__map_const_iterator_4d8f, __map_value_compare_string_d2b3, map_string_usize};
 use crate::lib::stdexcept::__Cr___throw_out_of_range_i8_ptr_e8486;
@@ -1425,9 +1425,9 @@ impl map_string_view_i32 {
         &raw mut (*__tree_iterator_a6a2::op_arrow(
             &__tree_b6eb::__emplace_unique_21c2(
                 &raw mut (*this).__tree_,
-                piecewise_construct_.p(),
+                piecewise_construct,
                 &mut forward_as_tuple_string_view_ref(__k),
-                &mut forward_as_tuple(),
+                forward_as_tuple(),
             )
             .first,
         ))

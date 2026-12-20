@@ -36,8 +36,7 @@ use crate::src::d8::copies::lib::__memory::allocator_traits::{
     allocator_traits_f876,
 };
 use crate::src::d8::copies::lib::__memory::pointer_traits::{
-    __to_address_51f8, __to_address_a492, __to_address_a5d1, __to_address_ab25, __to_address_f652, pointer_traits_448c,
-    pointer_traits_8055, pointer_traits_a391, pointer_traits_ac65, pointer_traits_b316,
+    pointer_traits_448c, pointer_traits_8055, pointer_traits_a391, pointer_traits_ac65, pointer_traits_b316,
 };
 use crate::src::d8::copies::lib::__utility::swap::{swap_DelayedTaskRunner_ptr, swap_Worker_ptr};
 use crate::src::d8::d8::{ModuleEmbedderData, PAInSandboxAllocator, Worker};
@@ -984,151 +983,151 @@ impl shared_ptr_Worker {
 }
 
 pub unsafe fn __allocate_shared_impl_d551(
-    __alloc: *const allocator_ModuleEmbedderData,
-    __args: *mut *mut Isolate,
+    __alloc: allocator_ModuleEmbedderData,
+    __args: *mut Isolate,
 ) -> shared_ptr_ModuleEmbedderData {
     let mut guard = rt::room!(__allocation_guard_5d59);
-    __allocation_guard_5d59::ctor_allocator_ModuleEmbedderData(&raw mut guard, *__alloc, 1);
+    __allocation_guard_5d59::ctor_allocator_ModuleEmbedderData(&raw mut guard, __alloc, 1);
     let ___guard = rt::guard(&raw mut guard);
     let p_1 = __allocation_guard_5d59::__get(&raw const guard);
-    __shared_ptr_emplace_53f5::ctor_Isolate_ptr(p_1, *__alloc, *__args);
+    __shared_ptr_emplace_53f5::ctor_Isolate_ptr(p_1, __alloc, __args);
     p_1;
     let control_block = __allocation_guard_5d59::__release_ptr(&raw mut guard);
     shared_ptr_ModuleEmbedderData::__create_with_control_block_1d46(
         __shared_ptr_emplace_53f5::__get_elem(control_block),
-        __to_address_ab25(control_block),
+        control_block,
     )
 }
 
 pub unsafe fn __allocate_shared_impl_e44d(
-    __alloc: *const allocator_AsyncHooksWrap,
-    __args: *mut *mut Isolate,
+    __alloc: allocator_AsyncHooksWrap,
+    __args: *mut Isolate,
 ) -> shared_ptr_AsyncHooksWrap {
     let mut guard = rt::room!(__allocation_guard_b117);
-    __allocation_guard_b117::ctor_allocator_AsyncHooksWrap(&raw mut guard, *__alloc, 1);
+    __allocation_guard_b117::ctor_allocator_AsyncHooksWrap(&raw mut guard, __alloc, 1);
     let ___guard = rt::guard(&raw mut guard);
     let p_1 = __allocation_guard_b117::__get(&raw const guard);
-    __shared_ptr_emplace_AsyncHooksWrap_2d72::ctor_Isolate_ptr_ref(p_1, *__alloc, *__args);
+    __shared_ptr_emplace_AsyncHooksWrap_2d72::ctor_Isolate_ptr_ref(p_1, __alloc, __args);
     p_1;
     let control_block = __allocation_guard_b117::__release_ptr(&raw mut guard);
     shared_ptr_AsyncHooksWrap::__create_with_control_block_AsyncHooksWrap_70f2(
         __shared_ptr_emplace_AsyncHooksWrap_2d72::__get_elem(control_block),
-        __to_address_51f8(control_block),
+        control_block,
     )
 }
 
 pub unsafe fn __allocate_shared_impl_9b54(
-    __alloc: *const allocator_DelayedTaskRunner,
-    __args: *mut shared_ptr_TaskRunner,
+    __alloc: allocator_DelayedTaskRunner,
+    __args: shared_ptr_TaskRunner,
     __args_3: *mut *mut DelayedTasksPlatform,
 ) -> shared_ptr_DelayedTaskRunner {
     let mut guard = rt::room!(__allocation_guard_7c30);
-    __allocation_guard_7c30::ctor_allocator_DelayedTaskRunner(&raw mut guard, *__alloc, 1);
+    __allocation_guard_7c30::ctor_allocator_DelayedTaskRunner(&raw mut guard, __alloc, 1);
     let ___guard = rt::guard(&raw mut guard);
     let p_1 = __allocation_guard_7c30::__get(&raw const guard);
-    __shared_ptr_emplace_9352::ctor_49b0(p_1, *__alloc, *__args, __args_3);
+    __shared_ptr_emplace_9352::ctor_49b0(p_1, __alloc, __args, __args_3);
     p_1;
     let control_block = __allocation_guard_7c30::__release_ptr(&raw mut guard);
     shared_ptr_DelayedTaskRunner::__create_with_control_block_1d94(
         __shared_ptr_emplace_9352::__get_elem(control_block),
-        __to_address_f652(control_block),
+        control_block,
     )
 }
 
 pub unsafe fn __allocate_shared_impl_214c(
-    __alloc: *const allocator_PAInSandboxAllocator,
-    __args: *mut *mut Sandbox,
+    __alloc: allocator_PAInSandboxAllocator,
+    __args: *mut Sandbox,
 ) -> shared_ptr_PAInSandboxAllocator {
     let mut guard = rt::room!(__allocation_guard_0420);
-    __allocation_guard_0420::ctor_allocator_PAInSandboxAllocator(&raw mut guard, *__alloc, 1);
+    __allocation_guard_0420::ctor_allocator_PAInSandboxAllocator(&raw mut guard, __alloc, 1);
     let ___guard = rt::guard(&raw mut guard);
     let p_1 = __allocation_guard_0420::__get(&raw const guard);
-    __shared_ptr_emplace_1142::ctor_Sandbox_ptr(p_1, *__alloc, *__args);
+    __shared_ptr_emplace_1142::ctor_Sandbox_ptr(p_1, __alloc, __args);
     p_1;
     let control_block = __allocation_guard_0420::__release_ptr(&raw mut guard);
     shared_ptr_PAInSandboxAllocator::__create_with_control_block_f757(
         __shared_ptr_emplace_1142::__get_elem(control_block),
-        __to_address_a492(control_block),
+        control_block,
     )
 }
 
 pub unsafe fn __allocate_shared_impl_0429(
-    __alloc: *const allocator_Worker,
-    __args: *mut *mut Isolate,
-    __args_3: *mut *mut i8,
+    __alloc: allocator_Worker,
+    __args: *mut Isolate,
+    __args_3: *mut i8,
 ) -> shared_ptr_Worker {
     let mut guard = rt::room!(__allocation_guard_3527);
-    __allocation_guard_3527::ctor_allocator_Worker(&raw mut guard, *__alloc, 1);
+    __allocation_guard_3527::ctor_allocator_Worker(&raw mut guard, __alloc, 1);
     let ___guard = rt::guard(&raw mut guard);
     let p_1 = __allocation_guard_3527::__get(&raw const guard);
-    __shared_ptr_emplace_Worker_allocator_Worker::ctor_Isolate_ptr_ref_i8_ptr(p_1, *__alloc, *__args, *__args_3);
+    __shared_ptr_emplace_Worker_allocator_Worker::ctor_Isolate_ptr_ref_i8_ptr(p_1, __alloc, __args, __args_3);
     p_1;
     let control_block = __allocation_guard_3527::__release_ptr(&raw mut guard);
     shared_ptr_Worker::__create_with_control_block_Worker_9327(
         __shared_ptr_emplace_Worker_allocator_Worker::__get_elem(control_block),
-        __to_address_a5d1(control_block),
+        control_block,
     )
 }
 
 pub unsafe fn allocate_shared_abbb(
     __a: allocator_ModuleEmbedderData,
-    __args: *mut *mut Isolate,
+    __args: *mut Isolate,
 ) -> shared_ptr_ModuleEmbedderData {
-    __allocate_shared_impl_d551(&{ __a }, __args)
+    __allocate_shared_impl_d551(__a, __args)
 }
 
 pub unsafe fn allocate_shared_AsyncHooksWrap_e0eb(
     __a: allocator_AsyncHooksWrap,
-    __args: *mut *mut Isolate,
+    __args: *mut Isolate,
 ) -> shared_ptr_AsyncHooksWrap {
-    __allocate_shared_impl_e44d(&{ __a }, __args)
+    __allocate_shared_impl_e44d(__a, __args)
 }
 
 pub unsafe fn allocate_shared_5975(
     __a: allocator_DelayedTaskRunner,
-    __args: *mut shared_ptr_TaskRunner,
+    __args: shared_ptr_TaskRunner,
     __args_3: *mut *mut DelayedTasksPlatform,
 ) -> shared_ptr_DelayedTaskRunner {
-    __allocate_shared_impl_9b54(&{ __a }, __args, __args_3)
+    __allocate_shared_impl_9b54(__a, __args, __args_3)
 }
 
 pub unsafe fn allocate_shared_66b5(
     __a: allocator_PAInSandboxAllocator,
-    __args: *mut *mut Sandbox,
+    __args: *mut Sandbox,
 ) -> shared_ptr_PAInSandboxAllocator {
-    __allocate_shared_impl_214c(&{ __a }, __args)
+    __allocate_shared_impl_214c(__a, __args)
 }
 
 pub unsafe fn allocate_shared_Worker_c156(
     __a: allocator_Worker,
-    __args: *mut *mut Isolate,
-    __args_3: *mut *mut i8,
+    __args: *mut Isolate,
+    __args_3: *mut i8,
 ) -> shared_ptr_Worker {
-    __allocate_shared_impl_0429(&{ __a }, __args, __args_3)
+    __allocate_shared_impl_0429(__a, __args, __args_3)
 }
 
-pub unsafe fn make_shared_ModuleEmbedderData_Isolate_ptr_0(__args: *mut *mut Isolate) -> shared_ptr_ModuleEmbedderData {
+pub unsafe fn make_shared_ModuleEmbedderData_Isolate_ptr_0(__args: *mut Isolate) -> shared_ptr_ModuleEmbedderData {
     allocate_shared_abbb(rt::zeroed!(allocator_ModuleEmbedderData), __args)
 }
 
-pub unsafe fn make_shared_AsyncHooksWrap_Isolate_ptr_ref_0(__args: *mut *mut Isolate) -> shared_ptr_AsyncHooksWrap {
+pub unsafe fn make_shared_AsyncHooksWrap_Isolate_ptr_ref_0(__args: *mut Isolate) -> shared_ptr_AsyncHooksWrap {
     allocate_shared_AsyncHooksWrap_e0eb(rt::zeroed!(allocator_AsyncHooksWrap), __args)
 }
 
 pub unsafe fn make_shared_9017(
-    __args: *mut shared_ptr_TaskRunner,
+    __args: shared_ptr_TaskRunner,
     __args_2: *mut *mut DelayedTasksPlatform,
 ) -> shared_ptr_DelayedTaskRunner {
     allocate_shared_5975(rt::zeroed!(allocator_DelayedTaskRunner), __args, __args_2)
 }
 
-pub unsafe fn make_shared_ca0d(__args: *mut *mut Sandbox) -> shared_ptr_PAInSandboxAllocator {
+pub unsafe fn make_shared_ca0d(__args: *mut Sandbox) -> shared_ptr_PAInSandboxAllocator {
     allocate_shared_66b5(rt::zeroed!(allocator_PAInSandboxAllocator), __args)
 }
 
 pub unsafe fn make_shared_Worker_Isolate_ptr_ref_i8_ptr_0(
-    __args: *mut *mut Isolate,
-    __args_2: *mut *mut i8,
+    __args: *mut Isolate,
+    __args_2: *mut i8,
 ) -> shared_ptr_Worker {
     allocate_shared_Worker_c156(rt::zeroed!(allocator_Worker), __args, __args_2)
 }

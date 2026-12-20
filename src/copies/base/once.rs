@@ -14,7 +14,7 @@ use crate::src::copies::lib::__memory::unique_ptr::unique_ptr_CodeRange;
 
 #[inline]
 pub unsafe fn CallOnce(once: *mut atomic_u8, init_func: Option<unsafe fn()>) {
-    if __atomic_base_u8_0::load(&raw const (*once).base.base, memory_order_acquire) as i32 != ONCE_STATE_DONE as i32 {
+    if __atomic_base_u8_0::load(&raw const (*once).base.base, memory_order_acquire) != ONCE_STATE_DONE {
         {
             rt::large_temp!(t_1, __Cr_function_fn_d0930);
             __Cr_function_fn_d0930::__Cr_ctor_Lambda_void_Lambda_647_2f7ab(t_1.p(), CallOnce_Lambda { init_func });
@@ -32,7 +32,7 @@ pub unsafe fn CallOnce_1bec(
     args_5: usize,
     args_6: bool,
 ) {
-    if __atomic_base_u8_0::load(&raw const (*once).base.base, memory_order_acquire) as i32 != ONCE_STATE_DONE as i32 {
+    if __atomic_base_u8_0::load(&raw const (*once).base.base, memory_order_acquire) != ONCE_STATE_DONE {
         {
             rt::large_temp!(t_1, __Cr_function_fn_d0930);
             __Cr_function_fn_d0930::__Cr_ctor_Lambda_void_Lambda_647_6cd28(
@@ -50,7 +50,7 @@ pub unsafe fn CallOnce_StartupData_ptr(
     init_func: Option<unsafe fn(*mut StartupData)>,
     args: *mut StartupData,
 ) {
-    if __atomic_base_u8_0::load(&raw const (*once).base.base, memory_order_acquire) as i32 != ONCE_STATE_DONE as i32 {
+    if __atomic_base_u8_0::load(&raw const (*once).base.base, memory_order_acquire) != ONCE_STATE_DONE {
         {
             rt::large_temp!(t_1, __Cr_function_fn_d0930);
             __Cr_function_fn_d0930::__Cr_ctor_Lambda_void_Lambda_647_e8563(

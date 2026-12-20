@@ -8,10 +8,7 @@
 //
 // From third_party/llvm-libc/src/src/__support/CPP/optional.h
 
-use crate::third_party::llvm_libc::src::src::__support::CPP::utility::forward::{forward_f64, forward_f64_ref};
 use crate::third_party::llvm_libc::src::src::__support::CPP::utility::in_place::{in_place, in_place_t};
-use crate::third_party::llvm_libc::src::src::__support::CPP::utility::move_::move__f64_ref;
-use crate::third_party::llvm_libc::src::src::__support::macros::optimization::expects_bool_condition_bool;
 
 // Trivial nullopt_t struct.
 #[repr(C)]
@@ -50,14 +47,10 @@ impl optional_f64_OptionalStorage_f64_0 {
     pub unsafe fn new() -> Self { Self { stored_value: 0.0, in_use: false } }
 
     #[inline]
-    pub unsafe fn new_f64_ref(p1: in_place_t, args: *const f64) -> Self {
-        Self { stored_value: *forward_f64_ref(args), in_use: false }
-    }
+    pub unsafe fn new_f64_ref(p1: in_place_t, args: f64) -> Self { Self { stored_value: args, in_use: false } }
 
     #[inline]
-    pub unsafe fn new_f64(p1: in_place_t, args: *mut f64) -> Self {
-        Self { stored_value: *forward_f64(args), in_use: false }
-    }
+    pub unsafe fn new_f64(p1: in_place_t, args: f64) -> Self { Self { stored_value: args, in_use: false } }
 }
 
 impl optional_f64 {
@@ -65,22 +58,22 @@ impl optional_f64 {
     pub unsafe fn new_nullopt_t(p1: nullopt_t) -> Self { Self { storage: optional_f64_OptionalStorage_f64_0::new() } }
 
     #[inline]
-    pub unsafe fn cpp_new_f64_ref_52aad(t: *const f64) -> Self {
+    pub unsafe fn cpp_new_f64_ref_52aad(t: f64) -> Self {
         let mut this = Self { storage: optional_f64_OptionalStorage_f64_0::new_f64_ref(in_place, t) };
         this.storage.in_use = true;
         this
     }
 
     #[inline]
-    pub unsafe fn cpp_new_f64_ref_246da(t: *mut f64) -> Self {
-        let mut this = Self { storage: optional_f64_OptionalStorage_f64_0::new_f64(in_place, move__f64_ref(t)) };
+    pub unsafe fn cpp_new_f64_ref_246da(t: f64) -> Self {
+        let mut this = Self { storage: optional_f64_OptionalStorage_f64_0::new_f64(in_place, t) };
         this.storage.in_use = true;
         this
     }
 
     #[inline]
     pub unsafe fn value(this: *mut Self) -> *mut f64 {
-        if expects_bool_condition_bool(!(*this).storage.in_use) {
+        if !(*this).storage.in_use {
             rt::trap();
         }
         &raw mut (*this).storage.stored_value

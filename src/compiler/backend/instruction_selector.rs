@@ -1079,7 +1079,7 @@ pub unsafe fn AddOperandToStateValueDescriptor(
             }
             let instr_op =
                 OperandForDeopt(InstructionSelector::isolate(selector), g, input, kind, type_.representation());
-            if instr_op.kind() as i32 == InstructionOperand::INVALID as i32 {
+            if instr_op.kind() == InstructionOperand::INVALID {
                 // Invalid operand means the value is impossible or optimized-out.
                 StateValueList::PushOptimizedOut(values, 1);
                 return 0;
@@ -1991,7 +1991,7 @@ impl InstructionSelector {
     }
 
     pub unsafe fn IsSourcePositionUsed(this: *mut Self, node: OpIndex) -> bool {
-        if (*this).source_position_mode_ as i32 == Self::kAllSourcePositions as i32 {
+        if (*this).source_position_mode_ == Self::kAllSourcePositions {
             return true;
         }
         let operation: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
@@ -7832,29 +7832,25 @@ impl FlagsContinuation {
     }
 
     #[inline]
-    pub unsafe fn IsBranch(this: *const Self) -> bool { (*this).mode_ as i32 == kFlags_branch as i32 }
+    pub unsafe fn IsBranch(this: *const Self) -> bool { (*this).mode_ == kFlags_branch }
 
     #[inline]
-    pub unsafe fn IsConditionalBranch(this: *const Self) -> bool {
-        (*this).mode_ as i32 == kFlags_conditional_branch as i32
-    }
+    pub unsafe fn IsConditionalBranch(this: *const Self) -> bool { (*this).mode_ == kFlags_conditional_branch }
 
     #[inline]
-    pub unsafe fn IsDeoptimize(this: *const Self) -> bool { (*this).mode_ as i32 == kFlags_deoptimize as i32 }
+    pub unsafe fn IsDeoptimize(this: *const Self) -> bool { (*this).mode_ == kFlags_deoptimize }
 
     #[inline]
-    pub unsafe fn IsSet(this: *const Self) -> bool { (*this).mode_ as i32 == kFlags_set as i32 }
+    pub unsafe fn IsSet(this: *const Self) -> bool { (*this).mode_ == kFlags_set }
 
     #[inline]
-    pub unsafe fn IsTrap(this: *const Self) -> bool { (*this).mode_ as i32 == kFlags_trap as i32 }
+    pub unsafe fn IsTrap(this: *const Self) -> bool { (*this).mode_ == kFlags_trap }
 
     #[inline]
-    pub unsafe fn IsConditionalTrap(this: *const Self) -> bool {
-        (*this).mode_ as i32 == kFlags_conditional_trap as i32
-    }
+    pub unsafe fn IsConditionalTrap(this: *const Self) -> bool { (*this).mode_ == kFlags_conditional_trap }
 
     #[inline]
-    pub unsafe fn IsSelect(this: *const Self) -> bool { (*this).mode_ as i32 == kFlags_select as i32 }
+    pub unsafe fn IsSelect(this: *const Self) -> bool { (*this).mode_ == kFlags_select }
 
     #[inline]
     pub unsafe fn condition(this: *const Self) -> FlagsCondition { (*this).condition_ }
@@ -7927,7 +7923,7 @@ impl FlagsContinuation {
     #[inline]
     pub unsafe fn Encode(this: *mut Self, mut opcode: u32) -> u32 {
         opcode |= FlagsModeField::encode((*this).mode_);
-        if (*this).mode_ as i32 != kFlags_none as i32 {
+        if (*this).mode_ != kFlags_none {
             opcode |= FlagsConditionField::encode((*this).condition_);
         }
         opcode

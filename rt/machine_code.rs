@@ -19,6 +19,9 @@
 //! **Price** (Zen 5): a call from machine code costs 0 to 3 cycles more than a call of a C function, one with more than six arguments 7,
 //! and one with a signature of its own 21. `call_machine_code` takes about 12 cycles with words, and 34 with floats.
 //!
+//! **In a finished program** machine code calls the functions themselves (`direct`), since tools/layout has made them such that they are C functions as well, and
+//! `stub` gives their own addresses. Only a function with a signature of its own has a stub there.
+//!
 //! In rustc's build there is little to do, since its functions take arguments as C's do.
 
 use crate::border::{INTERPRETED, code_of_foreign, is_plain};
@@ -59,8 +62,16 @@ struct Other {
 
 unsafe extern "C" {
     safe fn rt_stub_places() -> *const Places;
-    safe fn rt_prepare_thread();
+    safe fn rt_prepare_thread(is_free: bool);
     fn rt_enter_any(call: *mut AnyCall);
+}
+
+/// 1, or 2 if none of our functions needs r14, r15 or r10 for what a stub puts into them. The compiler makes a 1 of this, and tools/layout/free.rs a 2.
+static FREE: AtomicUsize = AtomicUsize::new(1);
+
+#[inline]
+fn is_free() -> bool {
+    FREE.load(Ordering::Relaxed) == 2
 }
 
 fn places() -> &'static Places {
@@ -149,6 +160,10 @@ impl Signature {
 const ENTRIES: usize = 16384;
 static STUBS: [AtomicU64; ENTRIES] = [const { AtomicU64::new(0) }; ENTRIES];
 static LOCK: AtomicBool = AtomicBool::new(false);
+/// For each stub's number the address that machine code has in its place, or 0 if it is the stub's.
+static DIRECT: [AtomicUsize; FIRST_OTHER] = [const { AtomicUsize::new(0) }; FIRST_OTHER];
+/// The numbers of those by their addresses, as in `STUBS`.
+static NUMBERS: [AtomicU64; ENTRIES] = [const { AtomicU64::new(0) }; ENTRIES];
 static SHORT_TAKEN: AtomicUsize = AtomicUsize::new(0);
 static WORDS_TAKEN: AtomicUsize = AtomicUsize::new(0);
 static FLOATS_TAKEN: AtomicUsize = AtomicUsize::new(0);
@@ -262,6 +277,12 @@ fn signature_of(number: usize) -> Signature {
 }
 
 fn stub_at(number: usize) -> usize {
+    if number < FIRST_OTHER {
+        let code = DIRECT[number].load(Ordering::Relaxed);
+        if code != 0 {
+            return code;
+        }
+    }
     let places = places();
     if number < FIRST_WORD {
         return places.short_stubs + number * SHORT_STUB_SIZE;
@@ -289,7 +310,66 @@ fn number_at(stub: usize) -> Option<usize> {
             return Some(first + from_start / size);
         }
     }
-    None
+    if is_free() { number_of_direct(stub).ok() } else { None }
+}
+
+/// The number for a function's code, or the entry where it belongs.
+fn number_of_direct(code: usize) -> Result<usize, usize> {
+    let mut at = first_entry(code);
+    loop {
+        let entry = NUMBERS[at].load(Ordering::Acquire);
+        if entry == 0 {
+            return Err(at);
+        }
+        if entry << 16 >> 16 == code as u64 {
+            return Ok((entry >> 48) as usize);
+        }
+        at = (at + 1) % ENTRIES;
+    }
+}
+
+/// The address at which machine code can call a function itself. Only in a finished program.
+fn direct(function: usize, signature: Signature) -> Option<usize> {
+    if !cfg!(feature = "rattle") || !is_free() {
+        return None;
+    }
+    let code = unsafe { *(function as *const usize).sub(1) };
+    match signature {
+        // The words from the seventh on are where a stub would copy them.
+        Signature::SIX_WORDS | Signature::WORDS => Some(code),
+        Signature::FLOATS => unsafe { behind_adapter(code as *const u8) },
+        _ => None,
+    }
+}
+
+/// What the adapter for a function pointer calls if all that it does is to bring one or two floats from where Rattle has words to where C and Rattle have floats:
+/// `movq xmm0, rdi`, `movq xmm1, rsi`, `call`, and `movq rax, xmm0` if a float comes back.
+unsafe fn behind_adapter(code: *const u8) -> Option<usize> {
+    // rbp to the frame, `lea rbp, [rsp - 8]`, `lea rsp, [rbp - n]`
+    const FRAME: [u8; 12] = [0x48, 0x89, 0x6C, 0x24, 0xF8, 0x48, 0x8D, 0x6C, 0x24, 0xF8, 0x48, 0x8D];
+    const FIRST: [u8; 5] = [0x66, 0x48, 0x0F, 0x6E, 0xC7];
+    const SECOND: [u8; 5] = [0x66, 0x48, 0x0F, 0x6E, 0xCE];
+    let has = |at: usize, bytes: &[u8]| (0..bytes.len()).all(|i| *code.add(at + i) == bytes[i]);
+    if !has(0, &FRAME) {
+        return None;
+    }
+    let mut at = match *code.add(FRAME.len()) {
+        0x65 => FRAME.len() + 2,
+        0xA5 => FRAME.len() + 5,
+        _ => return None,
+    };
+    if !has(at, &FIRST) {
+        return None;
+    }
+    at += FIRST.len();
+    if has(at, &SECOND) {
+        at += SECOND.len();
+    }
+    if *code.add(at) != 0xE8 {
+        return None;
+    }
+    let distance = code.add(at + 1).cast::<i32>().read_unaligned();
+    Some((code as usize).wrapping_add(at + 5).wrapping_add_signed(distance as isize))
 }
 
 /// The word that tells a stub its function.
@@ -319,6 +399,17 @@ fn make(address: usize, signature: Signature) -> usize {
         }
     };
     function_cell(number).store(function, Ordering::Relaxed);
+    if let Some(code) = direct(address, signature) {
+        // Of two functions with the same code the second keeps its stub, so that `function_of_stub` can tell them apart.
+        match number_of_direct(code) {
+            Ok(other) if function_cell(other).load(Ordering::Relaxed) != function => {}
+            Ok(_) => DIRECT[number].store(code, Ordering::Relaxed),
+            Err(free) => {
+                DIRECT[number].store(code, Ordering::Relaxed);
+                NUMBERS[free].store((number as u64) << 48 | code as u64, Ordering::Release);
+            }
+        }
+    }
     number
 }
 
@@ -353,10 +444,11 @@ pub fn function_of_stub(stub: usize) -> usize {
     if cfg!(feature = "rattle") { function } else { unsafe { *(function as *const usize).sub(1) } }
 }
 
-/// For a thread where a signal handler may run before any machine code did. The first one of a program also finds the functions of `direct`.
+/// For a thread where a signal handler may run before any machine code did. Rattle's runtime has to have set r14 on the way here: for `main`, and for an
+/// `extern "C" fn` in C's calls. The first thread of a program also finds the functions of `direct`.
 pub fn prepare_thread() {
     if !INTERPRETED {
-        rt_prepare_thread();
+        rt_prepare_thread(is_free());
     }
     crate::direct::prepare();
 }
@@ -504,7 +596,7 @@ macro_rules! arguments {
             unsafe fn call_with_words(self, code: usize) -> (u64, u64) {
                 if cfg!(feature = "rattle") {
                     // A plain `fn` pointer that we make: the word before it is the code's address, and `rt_enter` finds the rest by it.
-                    let record = [places().enter, code];
+                    let record = [if is_free() { code } else { places().enter }, code];
                     let call = transmute::<*const usize, unsafe fn($(arguments!(@word $name)),*) -> Pair>((&raw const record).cast::<usize>().add(1));
                     let result = call($(self.$index.to_word()),*);
                     (result.first, result.second)

@@ -12,5 +12,4 @@ pub mod is_integral;
 pub mod is_same;
 pub mod is_signed;
 pub mod is_trivially_destructible;
-pub mod make_transparent;
 pub mod make_unsigned;

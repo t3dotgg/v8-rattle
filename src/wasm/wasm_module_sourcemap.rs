@@ -206,8 +206,8 @@ impl WasmModuleSourceMap {
         );
         let _cmp = CmpNEImpl_da35(vector_usize::begin_const(&raw const (*this).offsets), up);
         rt::check!(_cmp, V8_Fatal, c"offsets.begin() != up");
-        let a_2 = vector_usize::begin_const(&raw const (*this).offsets);
-        let source_idx = op_sub_const_usize_ptr(up, a_2).wrapping_sub(1) as usize;
+        let source_idx =
+            op_sub_const_usize_ptr(up, vector_usize::begin_const(&raw const (*this).offsets)).wrapping_sub(1) as usize;
         *vector_usize::op_index_const(&raw const (*this).source_row, source_idx)
     }
 
@@ -219,8 +219,8 @@ impl WasmModuleSourceMap {
         );
         let _cmp = CmpNEImpl_da35(vector_usize::begin_const(&raw const (*this).offsets), up);
         rt::check!(_cmp, V8_Fatal, c"offsets.begin() != up");
-        let a_2 = vector_usize::begin_const(&raw const (*this).offsets);
-        let offset_idx = op_sub_const_usize_ptr(up, a_2).wrapping_sub(1) as usize;
+        let offset_idx =
+            op_sub_const_usize_ptr(up, vector_usize::begin_const(&raw const (*this).offsets)).wrapping_sub(1) as usize;
         let filename_idx = *vector_usize::op_index_const(&raw const (*this).file_idxs, offset_idx);
         string::__Cr_ctor_string_ref_366d5(
             ret,
@@ -239,12 +239,11 @@ impl WasmModuleSourceMap {
             vector_usize::end_const(&raw const (*this).offsets),
             &raw const addr,
         );
-        let a_2 = vector_usize::begin_const(&raw const (*this).offsets);
-        if op_eq___wrap_iter_const_usize_ptr_ref(up, a_2) {
+        if op_eq___wrap_iter_const_usize_ptr_ref(up, vector_usize::begin_const(&raw const (*this).offsets)) {
             return false;
         }
-        let a_4 = vector_usize::begin_const(&raw const (*this).offsets);
-        let offset_idx = op_sub_const_usize_ptr(up, a_4).wrapping_sub(1) as usize;
+        let offset_idx =
+            op_sub_const_usize_ptr(up, vector_usize::begin_const(&raw const (*this).offsets)).wrapping_sub(1) as usize;
         let entry_offset = *vector_usize::op_index_const(&raw const (*this).offsets, offset_idx);
         if entry_offset < start {
             return false;

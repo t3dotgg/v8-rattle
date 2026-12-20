@@ -584,7 +584,7 @@ impl MockPlatform {
         isolate: *mut crate::include::v8_isolate::Isolate,
         priority: TaskPriority,
     ) -> shared_ptr_TaskRunner {
-        shared_ptr_TaskRunner::new_MockForegroundTaskRunner_0(&mut rt::scoped(make_shared_1d71(&mut { this })).0)
+        shared_ptr_TaskRunner::new_MockForegroundTaskRunner_0(&mut rt::scoped(make_shared_1d71(this)).0)
     }
 
     #[inline]

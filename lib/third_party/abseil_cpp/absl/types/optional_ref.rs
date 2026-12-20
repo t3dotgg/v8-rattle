@@ -83,8 +83,8 @@ impl optional_ref_string_view {
 
     // Returns the value iff *this has a value, otherwise returns `default_value`.
     #[inline]
-    pub unsafe fn value_or_string_ref(this: *const Self, default_value: *const string) -> string_view {
+    pub unsafe fn value_or_string_ref(self, default_value: *const string) -> string_view {
         // Instantiate std::optional<T>::value_or(U) to trigger its static_asserts.
-        if !(*this).ptr_.is_null() { *(*this).ptr_ } else { string::to_string_view(default_value) }
+        if !self.ptr_.is_null() { *self.ptr_ } else { string::to_string_view(default_value) }
     }
 }

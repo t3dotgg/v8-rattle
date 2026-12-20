@@ -689,7 +689,7 @@ impl Code {
         let _offset_iterator = rt::guard(&raw mut offset_iterator);
         BytecodeOffsetIterator::AdvanceToBytecodeOffset(&raw mut offset_iterator, bytecode_offset);
         let mut pc: usize = 0;
-        if position as i32 == Self::kPcAtStartOfBytecode as i32 {
+        if position == Self::kPcAtStartOfBytecode {
             pc = BytecodeOffsetIterator::current_pc_start_offset(&raw const offset_iterator);
         } else {
             pc = BytecodeOffsetIterator::current_pc_end_offset(&raw const offset_iterator);

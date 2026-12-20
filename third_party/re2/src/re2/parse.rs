@@ -99,7 +99,7 @@ impl Regexp_ParseState {
         while !re.is_null() {
             next = (*re).down_;
             (*re).down_ = std::ptr::null_mut::<Regexp>();
-            if Regexp::op(re) as i32 == kLeftParen as i32 {
+            if Regexp::op(re) == kLeftParen {
                 let p_1 = *(*re).name_();
                 if !p_1.is_null() {
                     string::dtor(p_1);
@@ -457,18 +457,16 @@ impl Regexp_ParseState {
         }
         // Squash **, ++ and ??. Regexp::Star() et al. handle this too, but
         // they're mostly for use during simplification, not during parsing.
-        if op as i32 == Regexp::op((*this).stacktop_) as i32
-            && fl as i32 == Regexp::parse_flags((*this).stacktop_) as i32
-        {
+        if op == Regexp::op((*this).stacktop_) && fl == Regexp::parse_flags((*this).stacktop_) {
             return true;
         }
         // Squash *+, *?, +*, +?, ?* and ?+. They all squash to *, so because
         // op is a repeat, we just have to check that stacktop_->op() is too,
         // then adjust stacktop_.
-        if (Regexp::op((*this).stacktop_) as i32 == kRegexpStar as i32
-            || Regexp::op((*this).stacktop_) as i32 == kRegexpPlus as i32
-            || Regexp::op((*this).stacktop_) as i32 == kRegexpQuest as i32)
-            && fl as i32 == Regexp::parse_flags((*this).stacktop_) as i32
+        if (Regexp::op((*this).stacktop_) == kRegexpStar
+            || Regexp::op((*this).stacktop_) == kRegexpPlus
+            || Regexp::op((*this).stacktop_) == kRegexpQuest)
+            && fl == Regexp::parse_flags((*this).stacktop_)
         {
             (*(*this).stacktop_).op_ = kRegexpStar as u8;
             return true;
@@ -545,7 +543,7 @@ impl RepetitionWalker {
 
     pub unsafe fn PreVisit(this: *mut Self, re: *mut Regexp, parent_arg: i32, stop: *mut bool) -> i32 {
         let mut arg = parent_arg;
-        if Regexp::op(re) as i32 == kRegexpRepeat as i32 {
+        if Regexp::op(re) == kRegexpRepeat {
             let mut m = Regexp::max(re);
             if m < 0 {
                 m = Regexp::min(re);
@@ -674,28 +672,26 @@ impl Regexp_ParseState {
                 r2
             })
             .is_null()
-            && Regexp::op(r2) as i32 == kVerticalBar as i32
+            && Regexp::op(r2) == kVerticalBar
         {
             let r3: *mut Regexp = (*r2).down_;
-            if !r3.is_null()
-                && (Regexp::op(r1) as i32 == kRegexpAnyChar as i32 || Regexp::op(r3) as i32 == kRegexpAnyChar as i32)
-            {
+            if !r3.is_null() && (Regexp::op(r1) == kRegexpAnyChar || Regexp::op(r3) == kRegexpAnyChar) {
                 // AnyChar is above or below the vertical bar. Let it subsume
                 // the other when the other is Literal, CharClass or AnyChar.
-                if Regexp::op(r3) as i32 == kRegexpAnyChar as i32
-                    && (Regexp::op(r1) as i32 == kRegexpLiteral as i32
-                        || Regexp::op(r1) as i32 == kRegexpCharClass as i32
-                        || Regexp::op(r1) as i32 == kRegexpAnyChar as i32)
+                if Regexp::op(r3) == kRegexpAnyChar
+                    && (Regexp::op(r1) == kRegexpLiteral
+                        || Regexp::op(r1) == kRegexpCharClass
+                        || Regexp::op(r1) == kRegexpAnyChar)
                 {
                     // Discard r1.
                     (*this).stacktop_ = r2;
                     Regexp::Decref(r1);
                     return true;
                 }
-                if Regexp::op(r1) as i32 == kRegexpAnyChar as i32
-                    && (Regexp::op(r3) as i32 == kRegexpLiteral as i32
-                        || Regexp::op(r3) as i32 == kRegexpCharClass as i32
-                        || Regexp::op(r3) as i32 == kRegexpAnyChar as i32)
+                if Regexp::op(r1) == kRegexpAnyChar
+                    && (Regexp::op(r3) == kRegexpLiteral
+                        || Regexp::op(r3) == kRegexpCharClass
+                        || Regexp::op(r3) == kRegexpAnyChar)
                 {
                     // Rearrange the stack and discard r3.
                     (*r1).down_ = (*r3).down_;
@@ -729,7 +725,7 @@ impl Regexp_ParseState {
                 r2
             })
             .is_null()
-            || Regexp::op(r2) as i32 != kLeftParen as i32
+            || Regexp::op(r2) != kLeftParen
         {
             RegexpStatus::set_code((*this).status_, kRegexpUnexpectedParen);
             RegexpStatus::set_error_arg((*this).status_, (*this).whole_regexp_);
@@ -773,12 +769,12 @@ impl Regexp {
     // The returned Regexp* points into a piece of re,
     // so it must not be used after the caller calls re->Decref().
     pub unsafe fn LeadingRegexp(re: *mut Self) -> *mut Self {
-        if Self::op(re) as i32 == kRegexpEmptyMatch as i32 {
+        if Self::op(re) == kRegexpEmptyMatch {
             return std::ptr::null_mut::<Self>();
         }
-        if Self::op(re) as i32 == kRegexpConcat as i32 && Self::nsub(re) >= 2 {
+        if Self::op(re) == kRegexpConcat && Self::nsub(re) >= 2 {
             let sub = Self::sub(re);
-            if Self::op(*sub.add(0)) as i32 == kRegexpEmptyMatch as i32 {
+            if Self::op(*sub.add(0)) == kRegexpEmptyMatch {
                 return std::ptr::null_mut::<Self>();
             }
             return *sub.add(0);
@@ -791,12 +787,12 @@ impl Regexp {
     // If caller wants to hold on to LeadingRegexp(re),
     // must have already Incref'ed it.
     pub unsafe fn RemoveLeadingRegexp(re: *mut Self) -> *mut Self {
-        if Self::op(re) as i32 == kRegexpEmptyMatch as i32 {
+        if Self::op(re) == kRegexpEmptyMatch {
             return re;
         }
-        if Self::op(re) as i32 == kRegexpConcat as i32 && Self::nsub(re) >= 2 {
+        if Self::op(re) == kRegexpConcat && Self::nsub(re) >= 2 {
             let sub = Self::sub(re);
-            if Self::op(*sub.add(0)) as i32 == kRegexpEmptyMatch as i32 {
+            if Self::op(*sub.add(0)) == kRegexpEmptyMatch {
                 return re;
             }
             Self::Decref(*sub.add(0));
@@ -828,15 +824,15 @@ impl Regexp {
     // The returned Rune* points into a piece of re,
     // so it must not be used after the caller calls re->Decref().
     pub unsafe fn LeadingString(mut re: *mut Self, nrune: *mut i32, flags: *mut Regexp_ParseFlags) -> *mut i32 {
-        while Self::op(re) as i32 == kRegexpConcat as i32 && Self::nsub(re) > 0 {
+        while Self::op(re) == kRegexpConcat && Self::nsub(re) > 0 {
             re = *Self::sub(re).add(0);
         }
         *flags = ((*re).parse_flags_ as i32 & op_or(Self::FoldCase, Self::Latin1) as i32) as Regexp_ParseFlags;
-        if Self::op(re) as i32 == kRegexpLiteral as i32 {
+        if Self::op(re) == kRegexpLiteral {
             *nrune = 1;
             return (*re).rune_();
         }
-        if Self::op(re) as i32 == kRegexpLiteralString as i32 {
+        if Self::op(re) == kRegexpLiteralString {
             *nrune = *(*re).nrunes_();
             return *(*re).runes_();
         }
@@ -854,7 +850,7 @@ impl Regexp {
         // see more than two here.
         let mut stk = rt::room!([*mut Self; 4]);
         let mut d: usize = 0;
-        while Self::op(re) as i32 == kRegexpConcat as i32 {
+        while Self::op(re) == kRegexpConcat {
             if d < size_of::<[i8; 4]>() {
                 let v_1 = d;
                 d = v_1.wrapping_add(1);
@@ -863,10 +859,10 @@ impl Regexp {
             re = *Self::sub(re).add(0);
         }
         // Remove leading string from re.
-        if Self::op(re) as i32 == kRegexpLiteral as i32 {
+        if Self::op(re) == kRegexpLiteral {
             *(*re).rune_() = 0;
             (*re).op_ = kRegexpEmptyMatch as u8;
-        } else if Self::op(re) as i32 == kRegexpLiteralString as i32 {
+        } else if Self::op(re) == kRegexpLiteralString {
             if n >= *(*re).nrunes_() {
                 let p_2 = *(*re).runes_();
                 if !p_2.is_null() {
@@ -900,7 +896,7 @@ impl Regexp {
             d = d.wrapping_sub(1);
             re = *(&raw mut stk as *mut *mut Self).add(d);
             let sub = Self::sub(re);
-            if Self::op(*sub.add(0)) as i32 == kRegexpEmptyMatch as i32 {
+            if Self::op(*sub.add(0)) == kRegexpEmptyMatch {
                 Self::Decref(*sub.add(0));
                 *sub.add(0) = std::ptr::null_mut::<Self>();
                 // Delete first element of concat.
@@ -1192,7 +1188,7 @@ impl FactorAlternationImpl {
                 let mut runeflags_i: Regexp_ParseFlags = Regexp::NoParseFlags;
                 if i < nsub {
                     rune_i = Regexp::LeadingString(*sub.offset(i as isize), &raw mut nrune_i, &raw mut runeflags_i);
-                    if runeflags_i as i32 == runeflags as i32 {
+                    if runeflags_i == runeflags {
                         let mut same: i32 = 0;
                         while same < nrune
                             && same < nrune_i
@@ -1256,21 +1252,21 @@ impl FactorAlternationImpl {
                 if i < nsub {
                     first_i = Regexp::LeadingRegexp(*sub.offset(i as isize));
                     if !first.is_null()
-                        && (Regexp::op(first) as i32 == kRegexpBeginLine as i32
-                            || Regexp::op(first) as i32 == kRegexpEndLine as i32
-                            || Regexp::op(first) as i32 == kRegexpWordBoundary as i32
-                            || Regexp::op(first) as i32 == kRegexpNoWordBoundary as i32
-                            || Regexp::op(first) as i32 == kRegexpBeginText as i32
-                            || Regexp::op(first) as i32 == kRegexpEndText as i32
-                            || Regexp::op(first) as i32 == kRegexpCharClass as i32
-                            || Regexp::op(first) as i32 == kRegexpAnyChar as i32
-                            || Regexp::op(first) as i32 == kRegexpAnyByte as i32
-                            || (Regexp::op(first) as i32 == kRegexpRepeat as i32
+                        && (Regexp::op(first) == kRegexpBeginLine
+                            || Regexp::op(first) == kRegexpEndLine
+                            || Regexp::op(first) == kRegexpWordBoundary
+                            || Regexp::op(first) == kRegexpNoWordBoundary
+                            || Regexp::op(first) == kRegexpBeginText
+                            || Regexp::op(first) == kRegexpEndText
+                            || Regexp::op(first) == kRegexpCharClass
+                            || Regexp::op(first) == kRegexpAnyChar
+                            || Regexp::op(first) == kRegexpAnyByte
+                            || (Regexp::op(first) == kRegexpRepeat
                                 && Regexp::min(first) == Regexp::max(first)
-                                && (Regexp::op(*Regexp::sub(first).add(0)) as i32 == kRegexpLiteral as i32
-                                    || Regexp::op(*Regexp::sub(first).add(0)) as i32 == kRegexpCharClass as i32
-                                    || Regexp::op(*Regexp::sub(first).add(0)) as i32 == kRegexpAnyChar as i32
-                                    || Regexp::op(*Regexp::sub(first).add(0)) as i32 == kRegexpAnyByte as i32)))
+                                && (Regexp::op(*Regexp::sub(first).add(0)) == kRegexpLiteral
+                                    || Regexp::op(*Regexp::sub(first).add(0)) == kRegexpCharClass
+                                    || Regexp::op(*Regexp::sub(first).add(0)) == kRegexpAnyChar
+                                    || Regexp::op(*Regexp::sub(first).add(0)) == kRegexpAnyByte)))
                         && Regexp::Equal(first, first_i)
                     {
                         break 'next;
@@ -1316,10 +1312,8 @@ impl FactorAlternationImpl {
                 if i < nsub {
                     first_i = *sub.offset(i as isize);
                     if !first.is_null()
-                        && (Regexp::op(first) as i32 == kRegexpLiteral as i32
-                            || Regexp::op(first) as i32 == kRegexpCharClass as i32)
-                        && (Regexp::op(first_i) as i32 == kRegexpLiteral as i32
-                            || Regexp::op(first_i) as i32 == kRegexpCharClass as i32)
+                        && (Regexp::op(first) == kRegexpLiteral || Regexp::op(first) == kRegexpCharClass)
+                        && (Regexp::op(first_i) == kRegexpLiteral || Regexp::op(first_i) == kRegexpCharClass)
                     {
                         break 'next;
                     }
@@ -1334,7 +1328,7 @@ impl FactorAlternationImpl {
                         let _ccb = rt::guard(&raw mut ccb);
                         for j in start..i {
                             let mut re = *sub.offset(j as isize);
-                            if Regexp::op(re) as i32 == kRegexpCharClass as i32 {
+                            if Regexp::op(re) == kRegexpCharClass {
                                 let cc = Regexp::cc(re);
                                 let mut it = CharClass::begin(cc);
                                 while it != CharClass::end(cc) {
@@ -1346,7 +1340,7 @@ impl FactorAlternationImpl {
                                     );
                                     it = it.add(1);
                                 }
-                            } else if Regexp::op(re) as i32 == kRegexpLiteral as i32 {
+                            } else if Regexp::op(re) == kRegexpLiteral {
                                 if op_and(Regexp::parse_flags(re), Regexp::FoldCase) != 0 {
                                     // AddFoldedRange() can terminate prematurely if the character class
                                     // already contains the rune. For example, if it contains 'a' and we

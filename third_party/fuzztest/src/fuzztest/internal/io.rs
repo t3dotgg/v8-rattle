@@ -61,7 +61,7 @@ pub unsafe fn WriteFile(path: string_view, contents: string_view) -> bool {
     let mut fs_path = rt::room!(path);
     path::ctor_string_view_void(
         &raw mut fs_path,
-        &string_view::new_i8_ptr_usize(path.__Cr_data_const_6cc5d(), path.__Cr_size_const_ed89c()),
+        string_view::new_i8_ptr_usize(path.__Cr_data_const_6cc5d(), path.__Cr_size_const_ed89c()),
         path::auto_format,
     );
     let _fs_path = rt::guard(&raw mut fs_path);
@@ -99,7 +99,7 @@ pub unsafe fn ReadFile(ret: *mut optional_string, path: string_view) {
     let mut fs_path = rt::room!(path);
     path::ctor_string_view_void(
         &raw mut fs_path,
-        &string_view::new_i8_ptr_usize(path.__Cr_data_const_6cc5d(), path.__Cr_size_const_ed89c()),
+        string_view::new_i8_ptr_usize(path.__Cr_data_const_6cc5d(), path.__Cr_size_const_ed89c()),
         path::auto_format,
     );
     let _fs_path = rt::guard(&raw mut fs_path);
@@ -140,7 +140,7 @@ pub unsafe fn IsDirectory(path: string_view) -> bool {
     let mut fs_path = rt::room!(path);
     path::ctor_string_view_void(
         &raw mut fs_path,
-        &string_view::new_i8_ptr_usize(path.__Cr_data_const_6cc5d(), path.__Cr_size_const_ed89c()),
+        string_view::new_i8_ptr_usize(path.__Cr_data_const_6cc5d(), path.__Cr_size_const_ed89c()),
         path::auto_format,
     );
     let _fs_path = rt::guard(&raw mut fs_path);
@@ -151,7 +151,7 @@ pub unsafe fn CreateDirectory(path: string_view) -> bool {
     let mut fs_path = rt::room!(path);
     path::ctor_string_view_void(
         &raw mut fs_path,
-        &string_view::new_i8_ptr_usize(path.__Cr_data_const_6cc5d(), path.__Cr_size_const_ed89c()),
+        string_view::new_i8_ptr_usize(path.__Cr_data_const_6cc5d(), path.__Cr_size_const_ed89c()),
         path::auto_format,
     );
     let _fs_path = rt::guard(&raw mut fs_path);
@@ -164,7 +164,7 @@ pub unsafe fn ListDirectory(ret: *mut vector_string, path: string_view) {
     let mut fs_path = rt::room!(path);
     path::ctor_string_view_void(
         &raw mut fs_path,
-        &string_view::new_i8_ptr_usize(path.__Cr_data_const_6cc5d(), path.__Cr_size_const_ed89c()),
+        string_view::new_i8_ptr_usize(path.__Cr_data_const_6cc5d(), path.__Cr_size_const_ed89c()),
         path::auto_format,
     );
     let _fs_path = rt::guard(&raw mut fs_path);
@@ -199,7 +199,7 @@ pub unsafe fn ListDirectoryRecursively(ret: *mut vector_string, path: string_vie
     let mut fs_path = rt::room!(path);
     path::ctor_string_view_void(
         &raw mut fs_path,
-        &string_view::new_i8_ptr_usize(path.__Cr_data_const_6cc5d(), path.__Cr_size_const_ed89c()),
+        string_view::new_i8_ptr_usize(path.__Cr_data_const_6cc5d(), path.__Cr_size_const_ed89c()),
         path::auto_format,
     );
     let _fs_path = rt::guard(&raw mut fs_path);

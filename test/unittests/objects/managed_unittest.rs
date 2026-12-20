@@ -149,7 +149,7 @@ impl ManagedTest_GCCausesDestruction_Test {
             let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_96bc(&mut CppGCManaged_DeleteCounter::Create(
                 internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
                 0,
-                make_shared_DeleteCounter_i32_ptr_0(&mut &raw mut deleted1),
+                make_shared_DeleteCounter_i32_ptr_0(&raw mut deleted1),
                 allocation_type::kYoung,
             ))];
         }
@@ -275,7 +275,7 @@ impl ManagedTest_CppGCManagedGCCausesDestruction_Test {
             let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_96bc(&mut CppGCManaged_DeleteCounter::Create(
                 internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
                 0,
-                make_shared_DeleteCounter_i32_ptr_0(&mut &raw mut deleted),
+                make_shared_DeleteCounter_i32_ptr_0(&raw mut deleted),
                 allocation_type::kYoung,
             ))];
         }
@@ -400,7 +400,7 @@ impl ManagedTest_DisposeCausesDestruction1_Test {
             let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_96bc(&mut CppGCManaged_DeleteCounter::Create(
                 i_isolate,
                 0,
-                make_shared_DeleteCounter_i32_ptr_0(&mut &raw mut deleted1),
+                make_shared_DeleteCounter_i32_ptr_0(&raw mut deleted1),
                 allocation_type::kYoung,
             ))];
         }
@@ -521,7 +521,7 @@ impl ManagedTest_DisposeCausesDestruction2_Test {
             let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_96bc(&mut CppGCManaged_DeleteCounter::Create(
                 i_isolate,
                 0,
-                make_shared_DeleteCounter_i32_ptr_0(&mut &raw mut deleted1),
+                make_shared_DeleteCounter_i32_ptr_0(&raw mut deleted1),
                 allocation_type::kYoung,
             ))];
         }
@@ -653,7 +653,7 @@ impl ManagedTest_DisposeWithAnotherSharedPtr_Test {
         crate::include::v8_isolate::Isolate::Enter(isolate);
         let mut deleted1: i32 = 0;
         {
-            let mut shared = make_shared_DeleteCounter_i32_ptr_0(&mut &raw mut deleted1);
+            let mut shared = make_shared_DeleteCounter_i32_ptr_0(&raw mut deleted1);
             let _shared = rt::guard(&raw mut shared);
             {
                 let _scope = rt::scoped(HandleScope::new(i_isolate));
@@ -781,7 +781,7 @@ impl TestWithZone_DisposeAcrossIsolatesShared_Test {
             crate::include::v8_isolate::Isolate::Enter(isolate2);
             {
                 let _scope2 = rt::scoped(HandleScope::new(i_isolate2));
-                let mut shared = make_shared_WithSharedManagedTag_i32_0(&mut 42);
+                let mut shared = make_shared_WithSharedManagedTag_i32_0(42);
                 let _shared = rt::guard(&raw mut shared);
                 let managed2 = Managed_WithSharedManagedTag::From(
                     i_isolate2,
@@ -941,7 +941,7 @@ impl ManagedTest_DisposeAcrossIsolates_Test {
         crate::include::v8_isolate::Isolate::Enter(isolate1);
         {
             let _scope1 = rt::scoped(HandleScope::new(i_isolate1));
-            let mut shared = make_shared_DeleteCounter_i32_ptr_0(&mut &raw mut deleted);
+            let mut shared = make_shared_DeleteCounter_i32_ptr_0(&raw mut deleted);
             let _shared = rt::guard(&raw mut shared);
             {
                 let unused_tmp_array_for_use_macro: [Use; 1] =
@@ -1087,7 +1087,7 @@ impl ManagedTest_CollectAcrossIsolates_Test {
         crate::include::v8_isolate::Isolate::Enter(isolate1);
         {
             let _scope1 = rt::scoped(HandleScope::new(i_isolate1));
-            let mut shared = make_shared_DeleteCounter_i32_ptr_0(&mut &raw mut deleted);
+            let mut shared = make_shared_DeleteCounter_i32_ptr_0(&raw mut deleted);
             let _shared = rt::guard(&raw mut shared);
             {
                 let unused_tmp_array_for_use_macro: [Use; 1] =
@@ -1238,7 +1238,7 @@ impl ManagedTest_TrustedManaged_Test {
             let _scope = rt::scoped(HandleScope::new(internal_TestWithIsolate::isolate(
                 this as *const internal_TestWithIsolate,
             )));
-            let mut shared = make_shared_DeleteCounter_i32_ptr_0(&mut &raw mut deleted);
+            let mut shared = make_shared_DeleteCounter_i32_ptr_0(&raw mut deleted);
             let _shared = rt::guard(&raw mut shared);
             let expected: *mut DeleteCounter = shared.get();
             let _cmp = CmpEQImpl_i32_isize(1, shared.use_count());

@@ -17,7 +17,6 @@ use crate::lib::__utility::pair::pair_usize_usize;
 use crate::lib::__utility::swap::swap_usize;
 use crate::lib::__vector::layout::{__vector_layout_string_allocator_string, __vector_layout_usize_allocator_usize};
 use crate::src::copies::lib::__memory::allocator::{allocator_V8URLBreakpoint, allocator_f64};
-use crate::src::copies::lib::__memory::pointer_traits::__Cr___to_address_u16_u16_ptr_141_82f08;
 use crate::src::copies::lib::__utility::swap::swap_string_ptr;
 use crate::src::copies::lib::__vector::layout::{
     __Cr___vector_layout_u16_allocator_u16_7021b, __vector_layout_GlobalTraceEntry_813c,
@@ -943,9 +942,7 @@ impl __vector_layout_V8URLBreakpoint_7452 {
 
 impl __Cr___vector_layout_u16_allocator_u16_7021b {
     #[inline]
-    pub unsafe fn __data_const(this: *const Self) -> *const u16 {
-        __Cr___to_address_u16_u16_ptr_141_82f08((*this).__begin_)
-    }
+    pub unsafe fn __data_const(this: *const Self) -> *const u16 { (*this).__begin_ }
 }
 
 impl __vector_layout_0ef9 {

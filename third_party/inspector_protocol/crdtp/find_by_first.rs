@@ -40,8 +40,9 @@ pub unsafe fn FindByFirst_span_const_u8(
         &raw const key,
         FindByFirst_span_const_u8_Lambda { _empty: 0 },
     );
-    let a_2 = vector_pair_span_const_u8_span_const_u8::end_const(sorted_by_first);
-    if !op_eq___wrap_iter_6549_ref(it, a_2) && SpanEquals_span_const_u8((*it.op_arrow()).first, key) {
+    if !op_eq___wrap_iter_6549_ref(it, vector_pair_span_const_u8_span_const_u8::end_const(sorted_by_first))
+        && SpanEquals_span_const_u8((*it.op_arrow()).first, key)
+    {
         (*it.op_arrow()).second
     } else {
         default_value
@@ -59,8 +60,9 @@ pub unsafe fn v8_crdtp_FindByFirst_member_vector_pair_span_const_u8_member_ref_s
         &raw const key,
         v8_crdtp_FindByFirst_member_Lambda_34_dc7f0 { _empty: 0 },
     );
-    let a_2 = __Cr_vector_pair_span_const_u8_member_cad76::end(sorted_by_first);
-    if !op_eq___wrap_iter_5547_ref(it, a_2) && SpanEquals_span_const_u8((*it.op_arrow()).first, key) {
+    if !op_eq___wrap_iter_5547_ref(it, __Cr_vector_pair_span_const_u8_member_cad76::end(sorted_by_first))
+        && SpanEquals_span_const_u8((*it.op_arrow()).first, key)
+    {
         (*it.op_arrow()).second
     } else {
         default_value
@@ -78,8 +80,9 @@ pub unsafe fn v8_crdtp_FindByFirst_member_vector_pair_span_const_u8_member_ref_s
         &raw const key,
         v8_crdtp_FindByFirst_member_Lambda_34_de916 { _empty: 0 },
     );
-    let a_2 = __Cr_vector_pair_span_const_u8_member_061d2::end(sorted_by_first);
-    if !op_eq___wrap_iter_1158_ref(it, a_2) && SpanEquals_span_const_u8((*it.op_arrow()).first, key) {
+    if !op_eq___wrap_iter_1158_ref(it, __Cr_vector_pair_span_const_u8_member_061d2::end(sorted_by_first))
+        && SpanEquals_span_const_u8((*it.op_arrow()).first, key)
+    {
         (*it.op_arrow()).second
     } else {
         default_value
@@ -97,8 +100,9 @@ pub unsafe fn v8_crdtp_FindByFirst_member_vector_pair_span_const_u8_member_ref_s
         &raw const key,
         v8_crdtp_FindByFirst_member_Lambda_34_dbfbf { _empty: 0 },
     );
-    let a_2 = __Cr_vector_pair_span_const_u8_member_78729::end(sorted_by_first);
-    if !op_eq___wrap_iter_7cd1_ref(it, a_2) && SpanEquals_span_const_u8((*it.op_arrow()).first, key) {
+    if !op_eq___wrap_iter_7cd1_ref(it, __Cr_vector_pair_span_const_u8_member_78729::end(sorted_by_first))
+        && SpanEquals_span_const_u8((*it.op_arrow()).first, key)
+    {
         (*it.op_arrow()).second
     } else {
         default_value
@@ -116,8 +120,9 @@ pub unsafe fn v8_crdtp_FindByFirst_member_vector_pair_span_const_u8_member_ref_s
         &raw const key,
         v8_crdtp_FindByFirst_member_Lambda_34_59b5d { _empty: 0 },
     );
-    let a_2 = __Cr_vector_pair_span_const_u8_member_c2176::end(sorted_by_first);
-    if !op_eq___wrap_iter_90f4_ref(it, a_2) && SpanEquals_span_const_u8((*it.op_arrow()).first, key) {
+    if !op_eq___wrap_iter_90f4_ref(it, __Cr_vector_pair_span_const_u8_member_c2176::end(sorted_by_first))
+        && SpanEquals_span_const_u8((*it.op_arrow()).first, key)
+    {
         (*it.op_arrow()).second
     } else {
         default_value
@@ -135,8 +140,9 @@ pub unsafe fn v8_crdtp_FindByFirst_member_vector_pair_span_const_u8_member_ref_s
         &raw const key,
         v8_crdtp_FindByFirst_member_Lambda_34_73dee { _empty: 0 },
     );
-    let a_2 = __Cr_vector_pair_span_const_u8_member_c4570::end(sorted_by_first);
-    if !op_eq___wrap_iter_93dc_ref(it, a_2) && SpanEquals_span_const_u8((*it.op_arrow()).first, key) {
+    if !op_eq___wrap_iter_93dc_ref(it, __Cr_vector_pair_span_const_u8_member_c4570::end(sorted_by_first))
+        && SpanEquals_span_const_u8((*it.op_arrow()).first, key)
+    {
         (*it.op_arrow()).second
     } else {
         default_value
@@ -154,8 +160,9 @@ pub unsafe fn v8_crdtp_FindByFirst_member_vector_pair_span_const_u8_member_ref_s
         &raw const key,
         v8_crdtp_FindByFirst_member_Lambda_34_9708d { _empty: 0 },
     );
-    let a_2 = __Cr_vector_pair_span_const_u8_member_239e3::end(sorted_by_first);
-    if !op_eq___wrap_iter_9fa1_ref(it, a_2) && SpanEquals_span_const_u8((*it.op_arrow()).first, key) {
+    if !op_eq___wrap_iter_9fa1_ref(it, __Cr_vector_pair_span_const_u8_member_239e3::end(sorted_by_first))
+        && SpanEquals_span_const_u8((*it.op_arrow()).first, key)
+    {
         (*it.op_arrow()).second
     } else {
         default_value
@@ -289,8 +296,9 @@ pub unsafe fn FindByFirst_DomainDispatcher(
         &raw const key,
         FindByFirst_DomainDispatcher_Lambda { _empty: 0 },
     );
-    let a_2 = vector_3d19::end_const(sorted_by_first);
-    if !op_eq___wrap_iter_bf30_ref(it, a_2) && SpanEquals_span_const_u8((*it.op_arrow()).first, key) {
+    if !op_eq___wrap_iter_bf30_ref(it, vector_3d19::end_const(sorted_by_first))
+        && SpanEquals_span_const_u8((*it.op_arrow()).first, key)
+    {
         (*it.op_arrow()).second.get()
     } else {
         std::ptr::null_mut::<DomainDispatcher>()

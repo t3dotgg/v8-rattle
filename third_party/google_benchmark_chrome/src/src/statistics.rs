@@ -289,7 +289,7 @@ pub unsafe fn ComputeStats(ret: *mut vector_Run, reports: *const vector_Run) {
         (*data).iterations = successful_count as isize;
         (*data).real_accumulated_time = rt::known((*Stat).compute_)(&raw const real_accumulated_time_stat);
         (*data).cpu_accumulated_time = rt::known((*Stat).compute_)(&raw const cpu_accumulated_time_stat);
-        if (*data).aggregate_unit as i32 == kTime as i32 {
+        if (*data).aggregate_unit == kTime {
             // We will divide these times by data.iterations when reporting, but the
             // data.iterations is not necessarily the scale of these measurements,
             // because in each repetition, these timers are sum over all the iters.

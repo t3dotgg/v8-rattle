@@ -84,7 +84,7 @@ impl DoubleEndedSplitVector_i32 {
         // Make space for the insertion.
         // Copy towards the end with more remaining space, such that over time
         // the data is roughly centered, which is beneficial in case of splitting.
-        if 0 == kFront as i32 || Self::space_at_front(this) >= Self::space_at_back(this) {
+        if 0 == kFront || Self::space_at_front(this) >= Self::space_at_back(this) {
             let copy_src_begin = (*this).data_begin_;
             let copy_src_end: *mut i32 = (*this).data_begin_.add(insert_index);
             (*this).data_begin_ = (*this).data_begin_.sub(1);
@@ -108,7 +108,7 @@ impl DoubleEndedSplitVector_i32 {
         // Make space for the insertion.
         // Copy towards the end with more remaining space, such that over time
         // the data is roughly centered, which is beneficial in case of splitting.
-        if 1 == kFront as i32 || Self::space_at_front(this) >= Self::space_at_back(this) {
+        if 1 == kFront || Self::space_at_front(this) >= Self::space_at_back(this) {
             let copy_src_begin = (*this).data_begin_;
             let copy_src_end: *mut i32 = (*this).data_begin_.add(insert_index);
             (*this).data_begin_ = (*this).data_begin_.sub(1);
@@ -217,8 +217,7 @@ impl DoubleEndedSplitVector_i32 {
         (*this).storage_begin_ = Zone::AllocateArray_i32_i32_array(zone, new_capacity);
         (*this).storage_end_ = (*this).storage_begin_.add(new_capacity);
         let remaining_capacity: usize = new_capacity.wrapping_sub(Self::size(&raw const old));
-        let remaining_capacity_front: usize =
-            if 0 == kFront as i32 { remaining_capacity } else { remaining_capacity / 2 };
+        let remaining_capacity_front: usize = if 0 == kFront { remaining_capacity } else { remaining_capacity / 2 };
         (*this).data_begin_ = (*this).storage_begin_.add(remaining_capacity_front);
         (*this).data_end_ = (*this).data_begin_.add(Self::size(&raw const old));
         copy_i32_ptr_i32_ptr(Self::begin(&raw mut old), Self::end(&raw mut old), (*this).data_begin_);
@@ -231,8 +230,7 @@ impl DoubleEndedSplitVector_i32 {
         (*this).storage_begin_ = Zone::AllocateArray_i32_i32_array(zone, new_capacity);
         (*this).storage_end_ = (*this).storage_begin_.add(new_capacity);
         let remaining_capacity: usize = new_capacity.wrapping_sub(Self::size(&raw const old));
-        let remaining_capacity_front: usize =
-            if 1 == kFront as i32 { remaining_capacity } else { remaining_capacity / 2 };
+        let remaining_capacity_front: usize = if 1 == kFront { remaining_capacity } else { remaining_capacity / 2 };
         (*this).data_begin_ = (*this).storage_begin_.add(remaining_capacity_front);
         (*this).data_end_ = (*this).data_begin_.add(Self::size(&raw const old));
         copy_i32_ptr_i32_ptr(Self::begin(&raw mut old), Self::end(&raw mut old), (*this).data_begin_);

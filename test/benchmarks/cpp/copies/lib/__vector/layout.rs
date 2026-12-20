@@ -11,7 +11,6 @@
 use crate::lib::__thread::thread::thread;
 use crate::lib::__utility::exchange::__exchange_usize_i32;
 use crate::src::copies::lib::__memory::allocator::allocator_isize;
-use crate::src::copies::lib::__memory::pointer_traits::__to_address_f64;
 use crate::src::copies::lib::__utility::pair::pair_isize_isize;
 use crate::src::copies::lib::__vector::layout::{
     __vector_layout_f64_allocator_f64, __vector_layout_isize_allocator_isize, __vector_layout_thread_allocator_thread,
@@ -423,7 +422,7 @@ impl __vector_layout_vector_isize_11af {
 impl __vector_layout_f64_allocator_f64 {
     // Returns a built-in pointer to the beginning of the buffer.
     #[inline]
-    pub unsafe fn __data(this: *mut Self) -> *mut f64 { __to_address_f64((*this).__begin_) }
+    pub unsafe fn __data(this: *mut Self) -> *mut f64 { (*this).__begin_ }
 }
 
 impl __vector_layout_Run_allocator_Run {

@@ -17,7 +17,6 @@ use crate::src::copies::lib::__iterator::wrap_iter::{__wrap_iter_Handle_JSObject
 use crate::src::copies::lib::__memory::allocator_traits::{
     allocator_traits_allocator_Handle_Object, allocator_traits_allocator_HeapEntry_ptr,
 };
-use crate::src::copies::lib::__memory::pointer_traits::{__to_address_Handle_Object, __to_address_HeapEntry_ptr};
 use crate::src::copies::lib::__split_buffer::{__split_buffer_Handle_Object_ae8b, __split_buffer_size_layout_9159};
 use crate::src::copies::lib::__utility::exception_guard::{
     __Cr___exception_guard_noexceptions___destroy_vector_7df6d,
@@ -55,10 +54,6 @@ use crate::test_::shared::copies::lib::__iterator::wrap_iter::{
 use crate::test_::shared::copies::lib::__memory::allocator_traits::{
     allocator_traits_585c, allocator_traits_allocator_Chunk, allocator_traits_allocator_Handle_Name,
     allocator_traits_allocator_vector_i32, allocator_traits_beb2,
-};
-use crate::test_::shared::copies::lib::__memory::pointer_traits::{
-    __to_address_Chunk, __to_address_DirectHandleUnchecked_JSFunction, __to_address_unique_ptr_WasmFunctionCompiler,
-    __to_address_vector_i32,
 };
 use crate::test_::shared::copies::lib::__memory::uninitialized_algorithms::__uninitialized_allocator_copy_bda2;
 use crate::test_::shared::copies::lib::__split_buffer::{
@@ -911,7 +906,7 @@ impl vector_unique_ptr_WasmFunctionCompiler {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_beb2::construct_dc34(
             *__vector_layout_dcd4::__alloc(&raw mut (*this).__layout_),
-            __to_address_unique_ptr_WasmFunctionCompiler(tx.__pos_),
+            tx.__pos_,
             *__args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -925,7 +920,7 @@ impl vector_vector_i32 {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_vector_i32::construct_vector_i32_vector_i32_0(
             *__vector_layout_vector_i32_allocator_vector_i32::__alloc(&raw mut (*this).__layout_),
-            __to_address_vector_i32(tx.__pos_),
+            tx.__pos_,
             __args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -939,7 +934,7 @@ impl vector_Chunk {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_Chunk::construct_Chunk_Chunk_0(
             *__vector_layout_Chunk_allocator_Chunk::__alloc(&raw mut (*this).__layout_),
-            __to_address_Chunk(tx.__pos_),
+            tx.__pos_,
             __args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -953,7 +948,7 @@ impl vector_Handle_Object {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_Handle_Object::construct_Handle_Object_Handle_Object_0(
             *__vector_layout_Handle_Object_091b::__alloc(&raw mut (*this).__layout_),
-            __to_address_Handle_Object(tx.__pos_),
+            tx.__pos_,
             *__args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -967,7 +962,7 @@ impl vector_HeapEntry_ptr {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_HeapEntry_ptr::construct_HeapEntry_ptr_b057(
             *__vector_layout_HeapEntry_ptr_2de6::__alloc(&raw mut (*this).__layout_),
-            __to_address_HeapEntry_ptr(tx.__pos_),
+            tx.__pos_,
             *__args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -1337,7 +1332,7 @@ impl vector_unique_ptr_WasmFunctionCompiler {
             soon_to_be_end = soon_to_be_end.sub(1);
             allocator_traits_beb2::destroy_1f8d(
                 *__vector_layout_dcd4::__alloc(&raw mut (*this).__layout_),
-                __to_address_unique_ptr_WasmFunctionCompiler(soon_to_be_end),
+                soon_to_be_end,
             );
         }
         __vector_layout_dcd4::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
@@ -1352,7 +1347,7 @@ impl vector_vector_i32 {
             soon_to_be_end = soon_to_be_end.sub(1);
             allocator_traits_allocator_vector_i32::destroy_vector_i32_0(
                 *__vector_layout_vector_i32_allocator_vector_i32::__alloc(&raw mut (*this).__layout_),
-                __to_address_vector_i32(soon_to_be_end),
+                soon_to_be_end,
             );
         }
         __vector_layout_vector_i32_allocator_vector_i32::__set_bound_using_pointer(
@@ -1370,7 +1365,7 @@ impl vector_Chunk {
             soon_to_be_end = soon_to_be_end.sub(1);
             allocator_traits_allocator_Chunk::destroy_Chunk_0(
                 *__vector_layout_Chunk_allocator_Chunk::__alloc(&raw mut (*this).__layout_),
-                __to_address_Chunk(soon_to_be_end),
+                soon_to_be_end,
             );
         }
         __vector_layout_Chunk_allocator_Chunk::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
@@ -1581,10 +1576,7 @@ impl vector_DirectHandleUnchecked_JSFunction {
         let new_end = tx.__new_end_;
         let mut pos = tx.__pos_;
         while pos as *const DirectHandleUnchecked_JSFunction != new_end {
-            allocator_traits_585c::construct_bf31(
-                *__vector_layout_1e46::__alloc(&raw mut (*this).__layout_),
-                __to_address_DirectHandleUnchecked_JSFunction(pos),
-            );
+            allocator_traits_585c::construct_bf31(*__vector_layout_1e46::__alloc(&raw mut (*this).__layout_), pos);
             pos = pos.add(1);
             tx.__pos_ = pos;
         }
@@ -1626,11 +1618,7 @@ impl vector_unique_ptr_WasmFunctionCompiler {
         let ___v = rt::guard(&raw mut v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_acf2::end(&raw mut v.base);
-        allocator_traits_beb2::construct_dc34(
-            *__vector_layout_dcd4::__alloc(&raw mut (*this).__layout_),
-            __to_address_unique_ptr_WasmFunctionCompiler(end),
-            *__args,
-        );
+        allocator_traits_beb2::construct_dc34(*__vector_layout_dcd4::__alloc(&raw mut (*this).__layout_), end, *__args);
         end = end.add(1);
         __split_buffer_size_layout_acf2::__set_sentinel(&raw mut v.base, end);
         __vector_layout_dcd4::__relocate(&raw mut (*this).__layout_, &raw mut v);
@@ -1653,7 +1641,7 @@ impl vector_vector_i32 {
         let mut end = __split_buffer_size_layout_2541::end(&raw mut v.base);
         allocator_traits_allocator_vector_i32::construct_vector_i32_vector_i32_0(
             *__vector_layout_vector_i32_allocator_vector_i32::__alloc(&raw mut (*this).__layout_),
-            __to_address_vector_i32(end),
+            end,
             __args,
         );
         end = end.add(1);
@@ -1681,7 +1669,7 @@ impl vector_Chunk {
         let mut end = __split_buffer_size_layout_7621::end(&raw mut v.base);
         allocator_traits_allocator_Chunk::construct_Chunk_Chunk_0(
             *__vector_layout_Chunk_allocator_Chunk::__alloc(&raw mut (*this).__layout_),
-            __to_address_Chunk(end),
+            end,
             __args,
         );
         end = end.add(1);
@@ -1693,10 +1681,7 @@ impl vector_Chunk {
 
 impl vector_Handle_Object {
     #[inline]
-    pub unsafe fn __emplace_back_slow_path_Handle_Object(
-        this: *mut Self,
-        __args: *mut Handle_Object,
-    ) -> *mut Handle_Object {
+    pub unsafe fn __emplace_back_slow_path_Handle_Object(this: *mut Self, __args: Handle_Object) -> *mut Handle_Object {
         let mut v = rt::room!(__split_buffer_Handle_Object_ae8b);
         __split_buffer_Handle_Object_ae8b::ctor(
             &raw mut v,
@@ -1709,8 +1694,8 @@ impl vector_Handle_Object {
         let mut end = __split_buffer_size_layout_9159::end(&raw mut v.base);
         allocator_traits_allocator_Handle_Object::construct_Handle_Object_Handle_Object_0(
             *__vector_layout_Handle_Object_091b::__alloc(&raw mut (*this).__layout_),
-            __to_address_Handle_Object(end),
-            *__args,
+            end,
+            __args,
         );
         end = end.add(1);
         __split_buffer_size_layout_9159::__set_sentinel(&raw mut v.base, end);
@@ -1723,7 +1708,7 @@ impl vector_HeapEntry_ptr {
     #[inline]
     pub unsafe fn __emplace_back_slow_path_HeapEntry_ptr_ref(
         this: *mut Self,
-        __args: *const *mut HeapEntry,
+        __args: *mut HeapEntry,
     ) -> *mut *mut HeapEntry {
         let mut v = rt::room!(__split_buffer_HeapEntry_ptr_b53f);
         __split_buffer_HeapEntry_ptr_b53f::ctor(
@@ -1737,8 +1722,8 @@ impl vector_HeapEntry_ptr {
         let mut end = __split_buffer_size_layout_7807::end(&raw mut v.base);
         allocator_traits_allocator_HeapEntry_ptr::construct_HeapEntry_ptr_b057(
             *__vector_layout_HeapEntry_ptr_2de6::__alloc(&raw mut (*this).__layout_),
-            __to_address_HeapEntry_ptr(end),
-            *__args,
+            end,
+            __args,
         );
         end = end.add(1);
         __split_buffer_size_layout_7807::__set_sentinel(&raw mut v.base, end);
@@ -2059,7 +2044,7 @@ impl vector_Chunk_emplace_back_Chunk_Lambda_1092 {
 impl vector_Handle_Object_emplace_back_Handle_Object_Lambda_1092 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        *(*this).__end = vector_Handle_Object::__emplace_back_slow_path_Handle_Object((*this).this_, (*this).__args);
+        *(*this).__end = vector_Handle_Object::__emplace_back_slow_path_Handle_Object((*this).this_, *(*this).__args);
     }
 }
 
@@ -2067,7 +2052,7 @@ impl vector_HeapEntry_ptr_emplace_back_HeapEntry_ptr_ref_Lambda_1092 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
         *(*this).__end =
-            vector_HeapEntry_ptr::__emplace_back_slow_path_HeapEntry_ptr_ref((*this).this_, (*this).__args);
+            vector_HeapEntry_ptr::__emplace_back_slow_path_HeapEntry_ptr_ref((*this).this_, *(*this).__args);
     }
 }
 

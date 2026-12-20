@@ -16,6 +16,3 @@ pub unsafe fn __to_unsigned_like_isize(__x: isize) -> usize { __x as usize }
 
 #[inline]
 pub unsafe fn __to_unsigned_like_i16(__x: i16) -> u16 { __x as u16 }
-
-#[inline]
-pub unsafe fn __to_unsigned_like_u16(__x: u16) -> u16 { __x }

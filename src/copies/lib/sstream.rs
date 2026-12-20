@@ -41,7 +41,7 @@ impl stringbuf {
         string::ctor_string_ref_allocator_i8_ref(
             ret,
             &raw mut (*this).__str_,
-            &string::get_allocator(&raw const (*this).__str_),
+            string::get_allocator(&raw const (*this).__str_),
         );
         let ___result = rt::guard(ret);
         string::resize(ret, pos.wrapping_add(view.__Cr_size_const_ed89c()));

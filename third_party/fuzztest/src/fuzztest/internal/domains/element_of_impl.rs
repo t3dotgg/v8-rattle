@@ -2349,7 +2349,7 @@ impl ElementOfImpl_bool {
 
 impl ElementOfImpl_i8 {
     #[inline]
-    pub unsafe fn FromValue(this: *const Self, v: *const i8) -> optional_ElementOfImplCorpusType {
+    pub unsafe fn FromValue(this: *const Self, v: i8) -> optional_ElementOfImplCorpusType {
         // For simple scalar types we try to find them in the list.
         // Otherwise, we fail unconditionally because we might not be able to
         // effectively compare the values.
@@ -2360,23 +2360,22 @@ impl ElementOfImpl_i8 {
         let it = find___wrap_iter_const_i8_ptr_i8(
             vector_i8::begin_const(&raw const (*this).values_),
             vector_i8::end_const(&raw const (*this).values_),
-            *v,
+            v,
         );
-        let a_2 = vector_i8::end_const(&raw const (*this).values_);
-        if op_eq___wrap_iter_const_i8_ptr_ref(it, a_2) {
+        if op_eq___wrap_iter_const_i8_ptr_ref(it, vector_i8::end_const(&raw const (*this).values_)) {
             optional_ElementOfImplCorpusType::new_nullopt_t(nullopt)
         } else {
-            let a_4 = vector_i8::begin_const(&raw const (*this).values_);
-            optional_ElementOfImplCorpusType::new_ElementOfImplCorpusType_0(
-                op_sub_const_i8_ptr(it, a_4) as ElementOfImplCorpusType
-            )
+            optional_ElementOfImplCorpusType::new_ElementOfImplCorpusType_0(op_sub_const_i8_ptr(
+                it,
+                vector_i8::begin_const(&raw const (*this).values_),
+            ) as ElementOfImplCorpusType)
         }
     }
 }
 
 impl ElementOfImpl_i32 {
     #[inline]
-    pub unsafe fn FromValue(this: *const Self, v: *const i32) -> optional_ElementOfImplCorpusType {
+    pub unsafe fn FromValue(this: *const Self, v: i32) -> optional_ElementOfImplCorpusType {
         // For simple scalar types we try to find them in the list.
         // Otherwise, we fail unconditionally because we might not be able to
         // effectively compare the values.
@@ -2387,16 +2386,15 @@ impl ElementOfImpl_i32 {
         let it = find___wrap_iter_const_i32_ptr_i32(
             vector_i32::begin_const(&raw const (*this).values_),
             vector_i32::end_const(&raw const (*this).values_),
-            *v,
+            v,
         );
-        let a_2 = vector_i32::end_const(&raw const (*this).values_);
-        if op_eq___wrap_iter_const_i32_ptr_ref(it, a_2) {
+        if op_eq___wrap_iter_const_i32_ptr_ref(it, vector_i32::end_const(&raw const (*this).values_)) {
             optional_ElementOfImplCorpusType::new_nullopt_t(nullopt)
         } else {
-            let a_4 = vector_i32::begin_const(&raw const (*this).values_);
-            optional_ElementOfImplCorpusType::new_ElementOfImplCorpusType_0(
-                op_sub_const_i32_ptr(it, a_4) as ElementOfImplCorpusType
-            )
+            optional_ElementOfImplCorpusType::new_ElementOfImplCorpusType_0(op_sub_const_i32_ptr(
+                it,
+                vector_i32::begin_const(&raw const (*this).values_),
+            ) as ElementOfImplCorpusType)
         }
     }
 }
@@ -2431,7 +2429,7 @@ impl ElementOfImpl_vector_u16 {
 
 impl ElementOfImpl_u32 {
     #[inline]
-    pub unsafe fn FromValue(this: *const Self, v: *const u32) -> optional_ElementOfImplCorpusType {
+    pub unsafe fn FromValue(this: *const Self, v: u32) -> optional_ElementOfImplCorpusType {
         // For simple scalar types we try to find them in the list.
         // Otherwise, we fail unconditionally because we might not be able to
         // effectively compare the values.
@@ -2442,23 +2440,22 @@ impl ElementOfImpl_u32 {
         let it = find___wrap_iter_const_u32_ptr_u32(
             vector_u32::begin_const(&raw const (*this).values_),
             vector_u32::end_const(&raw const (*this).values_),
-            *v,
+            v,
         );
-        let a_2 = vector_u32::end_const(&raw const (*this).values_);
-        if op_eq___wrap_iter_const_u32_ptr_ref(it, a_2) {
+        if op_eq___wrap_iter_const_u32_ptr_ref(it, vector_u32::end_const(&raw const (*this).values_)) {
             optional_ElementOfImplCorpusType::new_nullopt_t(nullopt)
         } else {
-            let a_4 = vector_u32::begin_const(&raw const (*this).values_);
-            optional_ElementOfImplCorpusType::new_ElementOfImplCorpusType_0(
-                op_sub_const_u32_ptr(it, a_4) as ElementOfImplCorpusType
-            )
+            optional_ElementOfImplCorpusType::new_ElementOfImplCorpusType_0(op_sub_const_u32_ptr(
+                it,
+                vector_u32::begin_const(&raw const (*this).values_),
+            ) as ElementOfImplCorpusType)
         }
     }
 }
 
 impl ElementOfImpl_DefaultExportKind {
     #[inline]
-    pub unsafe fn FromValue(this: *const Self, v: *const DefaultExportKind) -> optional_ElementOfImplCorpusType {
+    pub unsafe fn FromValue(this: *const Self, v: DefaultExportKind) -> optional_ElementOfImplCorpusType {
         // For simple scalar types we try to find them in the list.
         // Otherwise, we fail unconditionally because we might not be able to
         // effectively compare the values.
@@ -2469,23 +2466,25 @@ impl ElementOfImpl_DefaultExportKind {
         let it = find_4f18(
             vector_DefaultExportKind::begin(&raw const (*this).values_),
             vector_DefaultExportKind::end(&raw const (*this).values_),
-            *v,
+            v,
         );
-        let a_2 = vector_DefaultExportKind::end(&raw const (*this).values_);
-        if op_eq___wrap_iter_const_DefaultExportKind_ptr_ref(it, a_2) {
+        if op_eq___wrap_iter_const_DefaultExportKind_ptr_ref(
+            it,
+            vector_DefaultExportKind::end(&raw const (*this).values_),
+        ) {
             optional_ElementOfImplCorpusType::new_nullopt_t(nullopt)
         } else {
-            let a_4 = vector_DefaultExportKind::begin(&raw const (*this).values_);
-            optional_ElementOfImplCorpusType::new_ElementOfImplCorpusType_0(
-                op_sub_const_DefaultExportKind_ptr(it, a_4) as ElementOfImplCorpusType
-            )
+            optional_ElementOfImplCorpusType::new_ElementOfImplCorpusType_0(op_sub_const_DefaultExportKind_ptr(
+                it,
+                vector_DefaultExportKind::begin(&raw const (*this).values_),
+            ) as ElementOfImplCorpusType)
         }
     }
 }
 
 impl ElementOfImpl_DriverActionKind {
     #[inline]
-    pub unsafe fn FromValue(this: *const Self, v: *const DriverActionKind) -> optional_ElementOfImplCorpusType {
+    pub unsafe fn FromValue(this: *const Self, v: DriverActionKind) -> optional_ElementOfImplCorpusType {
         // For simple scalar types we try to find them in the list.
         // Otherwise, we fail unconditionally because we might not be able to
         // effectively compare the values.
@@ -2496,23 +2495,25 @@ impl ElementOfImpl_DriverActionKind {
         let it = find_99cb(
             vector_DriverActionKind::begin(&raw const (*this).values_),
             vector_DriverActionKind::end(&raw const (*this).values_),
-            *v,
+            v,
         );
-        let a_2 = vector_DriverActionKind::end(&raw const (*this).values_);
-        if op_eq___wrap_iter_const_DriverActionKind_ptr_ref(it, a_2) {
+        if op_eq___wrap_iter_const_DriverActionKind_ptr_ref(
+            it,
+            vector_DriverActionKind::end(&raw const (*this).values_),
+        ) {
             optional_ElementOfImplCorpusType::new_nullopt_t(nullopt)
         } else {
-            let a_4 = vector_DriverActionKind::begin(&raw const (*this).values_);
-            optional_ElementOfImplCorpusType::new_ElementOfImplCorpusType_0(
-                op_sub_const_DriverActionKind_ptr(it, a_4) as ElementOfImplCorpusType
-            )
+            optional_ElementOfImplCorpusType::new_ElementOfImplCorpusType_0(op_sub_const_DriverActionKind_ptr(
+                it,
+                vector_DriverActionKind::begin(&raw const (*this).values_),
+            ) as ElementOfImplCorpusType)
         }
     }
 }
 
 impl ElementOfImpl_EdgeKind {
     #[inline]
-    pub unsafe fn FromValue(this: *const Self, v: *const EdgeKind) -> optional_ElementOfImplCorpusType {
+    pub unsafe fn FromValue(this: *const Self, v: EdgeKind) -> optional_ElementOfImplCorpusType {
         // For simple scalar types we try to find them in the list.
         // Otherwise, we fail unconditionally because we might not be able to
         // effectively compare the values.
@@ -2523,23 +2524,22 @@ impl ElementOfImpl_EdgeKind {
         let it = find_8371(
             vector_EdgeKind::begin(&raw const (*this).values_),
             vector_EdgeKind::end(&raw const (*this).values_),
-            *v,
+            v,
         );
-        let a_2 = vector_EdgeKind::end(&raw const (*this).values_);
-        if op_eq___wrap_iter_const_EdgeKind_ptr_ref(it, a_2) {
+        if op_eq___wrap_iter_const_EdgeKind_ptr_ref(it, vector_EdgeKind::end(&raw const (*this).values_)) {
             optional_ElementOfImplCorpusType::new_nullopt_t(nullopt)
         } else {
-            let a_4 = vector_EdgeKind::begin(&raw const (*this).values_);
-            optional_ElementOfImplCorpusType::new_ElementOfImplCorpusType_0(
-                op_sub_const_EdgeKind_ptr(it, a_4) as ElementOfImplCorpusType
-            )
+            optional_ElementOfImplCorpusType::new_ElementOfImplCorpusType_0(op_sub_const_EdgeKind_ptr(
+                it,
+                vector_EdgeKind::begin(&raw const (*this).values_),
+            ) as ElementOfImplCorpusType)
         }
     }
 }
 
 impl ElementOfImpl_OpKind {
     #[inline]
-    pub unsafe fn FromValue(this: *const Self, v: *const OpKind) -> optional_ElementOfImplCorpusType {
+    pub unsafe fn FromValue(this: *const Self, v: OpKind) -> optional_ElementOfImplCorpusType {
         // For simple scalar types we try to find them in the list.
         // Otherwise, we fail unconditionally because we might not be able to
         // effectively compare the values.
@@ -2550,23 +2550,22 @@ impl ElementOfImpl_OpKind {
         let it = find_aa48(
             vector_OpKind::begin(&raw const (*this).values_),
             vector_OpKind::end(&raw const (*this).values_),
-            *v,
+            v,
         );
-        let a_2 = vector_OpKind::end(&raw const (*this).values_);
-        if op_eq___wrap_iter_const_OpKind_ptr_ref(it, a_2) {
+        if op_eq___wrap_iter_const_OpKind_ptr_ref(it, vector_OpKind::end(&raw const (*this).values_)) {
             optional_ElementOfImplCorpusType::new_nullopt_t(nullopt)
         } else {
-            let a_4 = vector_OpKind::begin(&raw const (*this).values_);
-            optional_ElementOfImplCorpusType::new_ElementOfImplCorpusType_0(
-                op_sub_const_OpKind_ptr(it, a_4) as ElementOfImplCorpusType
-            )
+            optional_ElementOfImplCorpusType::new_ElementOfImplCorpusType_0(op_sub_const_OpKind_ptr(
+                it,
+                vector_OpKind::begin(&raw const (*this).values_),
+            ) as ElementOfImplCorpusType)
         }
     }
 }
 
 impl ElementOfImpl_SyntheticModuleKind {
     #[inline]
-    pub unsafe fn FromValue(this: *const Self, v: *const SyntheticModuleKind) -> optional_ElementOfImplCorpusType {
+    pub unsafe fn FromValue(this: *const Self, v: SyntheticModuleKind) -> optional_ElementOfImplCorpusType {
         // For simple scalar types we try to find them in the list.
         // Otherwise, we fail unconditionally because we might not be able to
         // effectively compare the values.
@@ -2577,15 +2576,17 @@ impl ElementOfImpl_SyntheticModuleKind {
         let it = find_f57d(
             vector_SyntheticModuleKind::begin_const(&raw const (*this).values_),
             vector_SyntheticModuleKind::end_const(&raw const (*this).values_),
-            *v,
+            v,
         );
-        let a_2 = vector_SyntheticModuleKind::end_const(&raw const (*this).values_);
-        if op_eq___wrap_iter_const_SyntheticModuleKind_ptr_ref(it, a_2) {
+        if op_eq___wrap_iter_const_SyntheticModuleKind_ptr_ref(
+            it,
+            vector_SyntheticModuleKind::end_const(&raw const (*this).values_),
+        ) {
             optional_ElementOfImplCorpusType::new_nullopt_t(nullopt)
         } else {
-            let a_4 = vector_SyntheticModuleKind::begin_const(&raw const (*this).values_);
             optional_ElementOfImplCorpusType::new_ElementOfImplCorpusType_0(op_sub_const_SyntheticModuleKind_ptr(
-                it, a_4,
+                it,
+                vector_SyntheticModuleKind::begin_const(&raw const (*this).values_),
             ) as ElementOfImplCorpusType)
         }
     }
@@ -2593,7 +2594,7 @@ impl ElementOfImpl_SyntheticModuleKind {
 
 impl ElementOfImpl_ThenSettleKind {
     #[inline]
-    pub unsafe fn FromValue(this: *const Self, v: *const ThenSettleKind) -> optional_ElementOfImplCorpusType {
+    pub unsafe fn FromValue(this: *const Self, v: ThenSettleKind) -> optional_ElementOfImplCorpusType {
         // For simple scalar types we try to find them in the list.
         // Otherwise, we fail unconditionally because we might not be able to
         // effectively compare the values.
@@ -2604,23 +2605,22 @@ impl ElementOfImpl_ThenSettleKind {
         let it = find_209e(
             vector_ThenSettleKind::begin(&raw const (*this).values_),
             vector_ThenSettleKind::end(&raw const (*this).values_),
-            *v,
+            v,
         );
-        let a_2 = vector_ThenSettleKind::end(&raw const (*this).values_);
-        if op_eq___wrap_iter_const_ThenSettleKind_ptr_ref(it, a_2) {
+        if op_eq___wrap_iter_const_ThenSettleKind_ptr_ref(it, vector_ThenSettleKind::end(&raw const (*this).values_)) {
             optional_ElementOfImplCorpusType::new_nullopt_t(nullopt)
         } else {
-            let a_4 = vector_ThenSettleKind::begin(&raw const (*this).values_);
-            optional_ElementOfImplCorpusType::new_ElementOfImplCorpusType_0(
-                op_sub_const_ThenSettleKind_ptr(it, a_4) as ElementOfImplCorpusType
-            )
+            optional_ElementOfImplCorpusType::new_ElementOfImplCorpusType_0(op_sub_const_ThenSettleKind_ptr(
+                it,
+                vector_ThenSettleKind::begin(&raw const (*this).values_),
+            ) as ElementOfImplCorpusType)
         }
     }
 }
 
 impl ElementOfImpl_WrapperKind {
     #[inline]
-    pub unsafe fn FromValue(this: *const Self, v: *const WrapperKind) -> optional_ElementOfImplCorpusType {
+    pub unsafe fn FromValue(this: *const Self, v: WrapperKind) -> optional_ElementOfImplCorpusType {
         // For simple scalar types we try to find them in the list.
         // Otherwise, we fail unconditionally because we might not be able to
         // effectively compare the values.
@@ -2631,16 +2631,15 @@ impl ElementOfImpl_WrapperKind {
         let it = find_0efd(
             vector_WrapperKind::begin(&raw const (*this).values_),
             vector_WrapperKind::end(&raw const (*this).values_),
-            *v,
+            v,
         );
-        let a_2 = vector_WrapperKind::end(&raw const (*this).values_);
-        if op_eq___wrap_iter_const_WrapperKind_ptr_ref(it, a_2) {
+        if op_eq___wrap_iter_const_WrapperKind_ptr_ref(it, vector_WrapperKind::end(&raw const (*this).values_)) {
             optional_ElementOfImplCorpusType::new_nullopt_t(nullopt)
         } else {
-            let a_4 = vector_WrapperKind::begin(&raw const (*this).values_);
-            optional_ElementOfImplCorpusType::new_ElementOfImplCorpusType_0(
-                op_sub_const_WrapperKind_ptr(it, a_4) as ElementOfImplCorpusType
-            )
+            optional_ElementOfImplCorpusType::new_ElementOfImplCorpusType_0(op_sub_const_WrapperKind_ptr(
+                it,
+                vector_WrapperKind::begin(&raw const (*this).values_),
+            ) as ElementOfImplCorpusType)
         }
     }
 }
@@ -2675,7 +2674,7 @@ impl ElementOfImpl_FuzzExtMulPairwiseTree {
 
 impl ElementOfImpl_GenericKind {
     #[inline]
-    pub unsafe fn FromValue(this: *const Self, v: *const GenericKind) -> optional_ElementOfImplCorpusType {
+    pub unsafe fn FromValue(this: *const Self, v: GenericKind) -> optional_ElementOfImplCorpusType {
         // For simple scalar types we try to find them in the list.
         // Otherwise, we fail unconditionally because we might not be able to
         // effectively compare the values.
@@ -2686,23 +2685,22 @@ impl ElementOfImpl_GenericKind {
         let it = find_ac6d(
             vector_GenericKind::begin(&raw const (*this).values_),
             vector_GenericKind::end(&raw const (*this).values_),
-            *v,
+            v,
         );
-        let a_2 = vector_GenericKind::end(&raw const (*this).values_);
-        if op_eq___wrap_iter_const_GenericKind_ptr_ref(it, a_2) {
+        if op_eq___wrap_iter_const_GenericKind_ptr_ref(it, vector_GenericKind::end(&raw const (*this).values_)) {
             optional_ElementOfImplCorpusType::new_nullopt_t(nullopt)
         } else {
-            let a_4 = vector_GenericKind::begin(&raw const (*this).values_);
-            optional_ElementOfImplCorpusType::new_ElementOfImplCorpusType_0(
-                op_sub_const_GenericKind_ptr(it, a_4) as ElementOfImplCorpusType
-            )
+            optional_ElementOfImplCorpusType::new_ElementOfImplCorpusType_0(op_sub_const_GenericKind_ptr(
+                it,
+                vector_GenericKind::begin(&raw const (*this).values_),
+            ) as ElementOfImplCorpusType)
         }
     }
 }
 
 impl ElementOfImpl_Nullability {
     #[inline]
-    pub unsafe fn FromValue(this: *const Self, v: *const Nullability) -> optional_ElementOfImplCorpusType {
+    pub unsafe fn FromValue(this: *const Self, v: Nullability) -> optional_ElementOfImplCorpusType {
         // For simple scalar types we try to find them in the list.
         // Otherwise, we fail unconditionally because we might not be able to
         // effectively compare the values.
@@ -2713,16 +2711,15 @@ impl ElementOfImpl_Nullability {
         let it = find_de62(
             vector_Nullability::begin(&raw const (*this).values_),
             vector_Nullability::end(&raw const (*this).values_),
-            *v,
+            v,
         );
-        let a_2 = vector_Nullability::end(&raw const (*this).values_);
-        if op_eq___wrap_iter_const_Nullability_ptr_ref(it, a_2) {
+        if op_eq___wrap_iter_const_Nullability_ptr_ref(it, vector_Nullability::end(&raw const (*this).values_)) {
             optional_ElementOfImplCorpusType::new_nullopt_t(nullopt)
         } else {
-            let a_4 = vector_Nullability::begin(&raw const (*this).values_);
-            optional_ElementOfImplCorpusType::new_ElementOfImplCorpusType_0(
-                op_sub_const_Nullability_ptr(it, a_4) as ElementOfImplCorpusType
-            )
+            optional_ElementOfImplCorpusType::new_ElementOfImplCorpusType_0(op_sub_const_Nullability_ptr(
+                it,
+                vector_Nullability::begin(&raw const (*this).values_),
+            ) as ElementOfImplCorpusType)
         }
     }
 }
@@ -2743,7 +2740,7 @@ impl ElementOfImpl_ValueType {
 
 impl ElementOfImpl_WasmOpcode {
     #[inline]
-    pub unsafe fn FromValue(this: *const Self, v: *const WasmOpcode) -> optional_ElementOfImplCorpusType {
+    pub unsafe fn FromValue(this: *const Self, v: WasmOpcode) -> optional_ElementOfImplCorpusType {
         // For simple scalar types we try to find them in the list.
         // Otherwise, we fail unconditionally because we might not be able to
         // effectively compare the values.
@@ -2754,16 +2751,15 @@ impl ElementOfImpl_WasmOpcode {
         let it = find_2a3f(
             vector_WasmOpcode::begin(&raw const (*this).values_),
             vector_WasmOpcode::end(&raw const (*this).values_),
-            *v,
+            v,
         );
-        let a_2 = vector_WasmOpcode::end(&raw const (*this).values_);
-        if op_eq___wrap_iter_const_WasmOpcode_ptr_ref(it, a_2) {
+        if op_eq___wrap_iter_const_WasmOpcode_ptr_ref(it, vector_WasmOpcode::end(&raw const (*this).values_)) {
             optional_ElementOfImplCorpusType::new_nullopt_t(nullopt)
         } else {
-            let a_4 = vector_WasmOpcode::begin(&raw const (*this).values_);
-            optional_ElementOfImplCorpusType::new_ElementOfImplCorpusType_0(
-                op_sub_const_WasmOpcode_ptr(it, a_4) as ElementOfImplCorpusType
-            )
+            optional_ElementOfImplCorpusType::new_ElementOfImplCorpusType_0(op_sub_const_WasmOpcode_ptr(
+                it,
+                vector_WasmOpcode::begin(&raw const (*this).values_),
+            ) as ElementOfImplCorpusType)
         }
     }
 }

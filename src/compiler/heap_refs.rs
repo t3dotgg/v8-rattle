@@ -1618,8 +1618,7 @@ impl HeapObjectData {
             GetOrCreateDataFlags::new_GetOrCreateDataFlag(kAssumeMemoryFence),
         );
         rt::check!(
-            JSHeapBroker::mode(broker) as i32 != JSHeapBroker::kSerialized as i32
-                || kind == kBackgroundSerializedHeapObject,
+            JSHeapBroker::mode(broker) != JSHeapBroker::kSerialized || kind == kBackgroundSerializedHeapObject,
             V8_Fatal,
             c"broker->mode() == JSHeapBroker::kSerialized implies kind == kBackgroundSerializedHeapObject"
         );
@@ -1638,8 +1637,7 @@ impl HeapObjectData {
         (*this).data_instance_type_ = instance_type;
         (*this).map_ = ObjectRef::data(&raw const map.base.base);
         rt::check!(
-            JSHeapBroker::mode(broker) as i32 != JSHeapBroker::kSerialized as i32
-                || kind == kBackgroundSerializedHeapObject,
+            JSHeapBroker::mode(broker) != JSHeapBroker::kSerialized || kind == kBackgroundSerializedHeapObject,
             V8_Fatal,
             c"broker->mode() == JSHeapBroker::kSerialized implies kind == kBackgroundSerializedHeapObject"
         );
@@ -3030,7 +3028,7 @@ impl JSHeapBroker {
         if !entry.is_null() {
             return (*entry).value;
         }
-        if Self::mode(this) as i32 == Self::kDisabled as i32 {
+        if Self::mode(this) == Self::kDisabled {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
             return Zone::New_ObjectData_f190(
                 Self::zone(this),
@@ -3041,7 +3039,7 @@ impl JSHeapBroker {
             );
         }
         rt::check!(
-            Self::mode(this) as i32 == Self::kSerializing as i32 || Self::mode(this) as i32 == Self::kSerialized as i32,
+            Self::mode(this) == Self::kSerializing || Self::mode(this) == Self::kSerialized,
             V8_Fatal,
             c"mode() == JSHeapBroker::kSerializing || mode() == JSHeapBroker::kSerialized"
         );
@@ -5702,7 +5700,7 @@ impl StringRef {
             Self::object(this).op_deref(),
             index as usize,
         );
-        if result as i32 == ConcurrentLookupIterator::kGaveUp as i32 {
+        if result == ConcurrentLookupIterator::kGaveUp {
             if JSHeapBroker::tracing_enabled(broker) {
                 {
                     rt::large_temp!(t_1, StdoutStream);
@@ -7570,7 +7568,7 @@ impl JSObjectRef {
             elements_kind,
             index as usize,
         );
-        if result as i32 == ConcurrentLookupIterator::kGaveUp as i32 {
+        if result == ConcurrentLookupIterator::kGaveUp {
             if JSHeapBroker::tracing_enabled(broker) {
                 {
                     rt::large_temp!(t_1, StdoutStream);
@@ -7583,7 +7581,7 @@ impl JSObjectRef {
                 };
             }
             return optional_Tagged_Object::new();
-        } else if result as i32 == ConcurrentLookupIterator::kNotPresent as i32 {
+        } else if result == ConcurrentLookupIterator::kNotPresent {
             return optional_Tagged_Object::new();
         }
         optional_Tagged_Object::new_Tagged_Object_0(maybe_element)
@@ -8632,8 +8630,8 @@ impl PropertyCellRef {
             return true;
         }
         rt::check!(
-            JSHeapBroker::mode(broker) as i32 == JSHeapBroker::kSerializing as i32
-                || JSHeapBroker::mode(broker) as i32 == JSHeapBroker::kSerialized as i32,
+            JSHeapBroker::mode(broker) == JSHeapBroker::kSerializing
+                || JSHeapBroker::mode(broker) == JSHeapBroker::kSerialized,
             V8_Fatal,
             c"broker->mode() == JSHeapBroker::kSerializing || broker->mode() == JSHeapBroker::kSerialized"
         );
@@ -11866,7 +11864,7 @@ impl SharedFunctionInfoRef {
 
     #[inline]
     pub unsafe fn IsInlineable(this: *const Self, code_kind: CodeKind, broker: *mut JSHeapBroker) -> bool {
-        Self::GetInlineability(this, code_kind, broker) as i32 == SharedFunctionInfo::kIsInlineable as i32
+        Self::GetInlineability(this, code_kind, broker) == SharedFunctionInfo::kIsInlineable
     }
 }
 

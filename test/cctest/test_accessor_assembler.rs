@@ -72,7 +72,7 @@ pub unsafe fn TestStubCacheOffsetCalculation(table: StubCache_Table) {
     );
     let primary_offset = AccessorAssembler::StubCachePrimaryOffsetForTesting(&raw mut m, name, map);
     let mut result = TNode_IntPtrT::new();
-    if table as i32 == StubCache::kPrimary as i32 {
+    if table == StubCache::kPrimary {
         result = primary_offset;
     } else {
         let _cmp = CmpEQImpl_Table_Table(StubCache::kSecondary, table);
@@ -138,7 +138,7 @@ pub unsafe fn TestStubCacheOffsetCalculation(table: StubCache_Table) {
             let map = *(&raw mut maps as *mut Handle_Map).add(map_index);
             let mut expected_result: i32 = 0;
             let primary_offset = StubCache::PrimaryOffsetForTesting(name.op_deref(), map.op_deref());
-            if table as i32 == StubCache::kPrimary as i32 {
+            if table == StubCache::kPrimary {
                 expected_result = primary_offset;
             } else {
                 expected_result = StubCache::SecondaryOffsetForTesting(name.op_deref(), map.op_deref());

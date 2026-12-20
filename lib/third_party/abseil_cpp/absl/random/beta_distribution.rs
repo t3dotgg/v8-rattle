@@ -326,7 +326,7 @@ impl beta_distribution {
         g: *mut FuzzingMockStream,
         p: *const beta_distribution_param_type,
     ) -> f64 {
-        if (*p).method_ as i32 == beta_distribution_param_type::DEGENERATE_SMALL as i32 && (*p).alpha_ == (*p).beta_ {
+        if (*p).method_ == beta_distribution_param_type::DEGENERATE_SMALL && (*p).alpha_ == (*p).beta_ {
             // Returns 0 or 1 with equal probability.
             let mut fast_u8 = rt::room!(FastUniformBits_u8);
             return ((FastUniformBits_u8::call_FuzzingMockStream(&raw mut fast_u8, g) & 0x10) != 0) as u8 as f64;
@@ -342,8 +342,7 @@ impl beta_distribution_f32 {
         g: *mut FuzzingMockStream,
         p: *const beta_distribution_f32_param_type,
     ) -> f32 {
-        if (*p).method_ as i32 == beta_distribution_f32_param_type::DEGENERATE_SMALL as i32 && (*p).alpha_ == (*p).beta_
-        {
+        if (*p).method_ == beta_distribution_f32_param_type::DEGENERATE_SMALL && (*p).alpha_ == (*p).beta_ {
             // Returns 0 or 1 with equal probability.
             let mut fast_u8 = rt::room!(FastUniformBits_u8);
             return ((FastUniformBits_u8::call_FuzzingMockStream(&raw mut fast_u8, g) & 0x10) != 0) as u8 as f32;
@@ -459,7 +458,7 @@ impl beta_distribution {
         // Based on Cheng, Russell CH. Generating beta variates with nonintegral
         // shape parameters. Communications of the ACM 21.4 (1978): 317-322.
         // (https://dl.acm.org/citation.cfm?id=359482).
-        let use_algorithm_ba: bool = (*p).method_ as i32 == beta_distribution_param_type::CHENG_BA as i32;
+        let use_algorithm_ba: bool = (*p).method_ == beta_distribution_param_type::CHENG_BA;
         let mut u1 = 0.0f64;
         let mut u2 = 0.0f64;
         let mut v = 0.0f64;
@@ -510,7 +509,7 @@ impl beta_distribution_f32 {
         // Based on Cheng, Russell CH. Generating beta variates with nonintegral
         // shape parameters. Communications of the ACM 21.4 (1978): 317-322.
         // (https://dl.acm.org/citation.cfm?id=359482).
-        let use_algorithm_ba: bool = (*p).method_ as i32 == beta_distribution_f32_param_type::CHENG_BA as i32;
+        let use_algorithm_ba: bool = (*p).method_ == beta_distribution_f32_param_type::CHENG_BA;
         let mut u1 = 0.0f32;
         let mut u2 = 0.0f32;
         let mut v = 0.0f32;

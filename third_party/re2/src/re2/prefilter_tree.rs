@@ -234,7 +234,7 @@ impl PrefilterTree {
                 if f.is_null() {
                     break 'next;
                 }
-                if Prefilter::op(f) as i32 == Prefilter::AND as i32 || Prefilter::op(f) as i32 == Prefilter::OR as i32 {
+                if Prefilter::op(f) == Prefilter::AND || Prefilter::op(f) == Prefilter::OR {
                     let subs: *const vector_Prefilter_ptr = Prefilter::subs(f);
                     let mut j: usize = 0;
                     while j < vector_Prefilter_ptr::size(subs) {
@@ -260,7 +260,7 @@ impl PrefilterTree {
                     // Any further nodes that have the same atom/subs
                     // will find this node as the canonical node.
                     raw_hash_set_dc7d::emplace_Prefilter_ptr_ref_0(nodes as *mut raw_hash_set_dc7d, &raw mut node);
-                    if Prefilter::op(node) as i32 == Prefilter::ATOM as i32 {
+                    if Prefilter::op(node) == Prefilter::ATOM {
                         vector_string::__Cr_push_back_string_ref_ccded(atom_vec, Prefilter::atom(node));
                         vector_i32::__Cr_push_back_i32_ref_d2721(
                             &raw mut (*this).atom_index_to_id_,
@@ -315,7 +315,7 @@ impl PrefilterTree {
                             j = j.wrapping_add(1);
                         }
                         (*vector_Entry::op_index(&raw mut (*this).entries_, id as usize)).propagate_up_at_count =
-                            if Prefilter::op(prefilter) as i32 == Prefilter::AND as i32 { up_count } else { 1 };
+                            if Prefilter::op(prefilter) == Prefilter::AND { up_count } else { 1 };
                     }
                     _ => {
                         {
@@ -373,7 +373,7 @@ impl PrefilterTree {
                 let prefilter = *vector_Prefilter_ptr::op_index(&raw mut v, i as usize);
                 // Pruning applies only to AND nodes because it "just" reduces
                 // precision; applied to OR nodes, it would break correctness.
-                if prefilter.is_null() || Prefilter::op(prefilter) as i32 != Prefilter::AND as i32 {
+                if prefilter.is_null() || Prefilter::op(prefilter) != Prefilter::AND {
                     break 'next;
                 }
                 if Self::CanonicalNode(this, nodes, prefilter) != prefilter {
@@ -416,12 +416,11 @@ impl PrefilterTree {
                         log_num_triggered -= log_num_regexps;
                     } else if vector_i32::size(parents) > 9 {
                         let it = find___wrap_iter_i32_ptr_i32(vector_i32::begin(parents), vector_i32::end(parents), id);
-                        let a_4 = vector_i32::end(parents);
-                        if !op_eq___wrap_iter_i32_ptr_ref(it, a_4) {
+                        if !op_eq___wrap_iter_i32_ptr_ref(it, vector_i32::end(parents)) {
                             vector_i32::erase(parents, __wrap_iter_const_i32_ptr::new_i32_ptr_0(it));
-                            let p_5 = &raw mut (*vector_Entry::op_index(&raw mut (*this).entries_, id as usize))
+                            let p_3 = &raw mut (*vector_Entry::op_index(&raw mut (*this).entries_, id as usize))
                                 .propagate_up_at_count;
-                            *p_5 = (*p_5).wrapping_sub(1);
+                            *p_3 = (*p_3).wrapping_sub(1);
                         }
                     }
                 }
@@ -642,13 +641,13 @@ impl PrefilterTree {
     pub unsafe fn DebugNodeString(ret: *mut string, this: *const Self, node: *mut Prefilter) {
         string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
         let _node_string = rt::guard(ret);
-        if Prefilter::op(node) as i32 == Prefilter::ATOM as i32 {
+        if Prefilter::op(node) == Prefilter::ATOM {
             string::op_add_assign_string_ref(ret, Prefilter::atom(node));
         } else {
             // Adding the operation disambiguates AND and OR nodes.
             string::op_add_assign_i8_ptr(
                 ret,
-                if Prefilter::op(node) as i32 == Prefilter::AND as i32 { c"AND".as_ptr() } else { c"OR".as_ptr() },
+                if Prefilter::op(node) == Prefilter::AND { c"AND".as_ptr() } else { c"OR".as_ptr() },
             );
             string::op_add_assign_i8_ptr(ret, c"(".as_ptr());
             let mut i: usize = 0;

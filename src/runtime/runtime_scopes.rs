@@ -261,7 +261,7 @@ pub unsafe fn DeclareGlobal(
             // function.
             if (old_attributes as i32 & READ_ONLY as i32) != 0
                 || (old_attributes as i32 & DONT_ENUM as i32) != 0
-                || LookupIterator::state(&raw const it) as i32 == LookupIterator::ACCESSOR as i32
+                || LookupIterator::state(&raw const it) == LookupIterator::ACCESSOR
             {
                 // ECMA-262 section 15.1.11 GlobalDeclarationInstantiation 5.d:
                 // If hasRestrictedGlobal is true, throw a SyntaxError exception.
@@ -278,7 +278,7 @@ pub unsafe fn DeclareGlobal(
         // 'function onload() {}' would invalidly register that function as the
         // onload callback. To avoid this situation, we first delete the property
         // before readding it as a regular data property below.
-        if LookupIterator::state(&raw const it) as i32 == LookupIterator::ACCESSOR as i32 {
+        if LookupIterator::state(&raw const it) == LookupIterator::ACCESSOR {
             LookupIterator::Delete(&raw mut it);
         }
     }
@@ -783,7 +783,7 @@ pub unsafe fn DeclareEvalHelper(isolate: *mut Isolate, name: Handle_String_, val
         std::ptr::null_mut::<bool>(),
     ));
     let mut object = DirectHandle_JSObject::new();
-    if attributes as i32 != ABSENT as i32 && IsJSGlobalObject(holder.op_deref()) {
+    if attributes != ABSENT && IsJSGlobalObject(holder.op_deref()) {
         // https://tc39.es/ecma262/#sec-evaldeclarationinstantiation 8.a.iv.1.b:
         // If fnDefinable is false, throw a TypeError exception.
         return DeclareGlobal(
@@ -817,7 +817,7 @@ pub unsafe fn DeclareEvalHelper(isolate: *mut Isolate, name: Handle_String_, val
         );
         return DeclareGlobal(isolate, global, name, value, NONE, is_var, redeclaration_type::kTypeError);
     }
-    if attributes as i32 != ABSENT as i32 {
+    if attributes != ABSENT {
         // For regular sloppy eval, conflicts with lexical bindings (and with the
         // implicit `arguments` binding in a non-simple parameter scope) are caught
         // at parse time by DeclarationScope::CheckConflictingVarDeclarations.
@@ -1601,7 +1601,7 @@ pub unsafe fn LoadLookupSlot(
         }
         return MaybeDirectHandle_Object::new_Object_DirectHandle_Object(value);
     }
-    if should_throw as i32 == kThrowOnError as i32 {
+    if should_throw == kThrowOnError {
         let isolate___3 = isolate;
         Isolate::Throw(
             isolate___3,
@@ -1860,7 +1860,7 @@ pub unsafe fn StoreLookupSlot(
     // context extension object, a property of the subject of a with, or a
     // property of the global object.
     let mut object = DirectHandle_JSReceiver::new();
-    if attributes as i32 != ABSENT as i32 {
+    if attributes != ABSENT {
         // The property exists on the holder.
         object = DirectHandle_JSReceiver::new_JSReceiver(Cast_JSReceiver_Object_Handle(
             holder,

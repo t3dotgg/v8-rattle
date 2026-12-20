@@ -1743,7 +1743,7 @@ impl Scanner {
                     if !Self::ScanImplicitOctalDigits(this, start_pos, &raw mut kind) {
                         return Token::kIllegal;
                     }
-                    if kind as i32 == Self::DECIMAL_WITH_LEADING_ZERO as i32 {
+                    if kind == Self::DECIMAL_WITH_LEADING_ZERO {
                         at_start = false;
                     }
                 } else if IsNonOctalDecimalDigit((*this).c0_) {
@@ -1759,7 +1759,7 @@ impl Scanner {
             }
             // Parse decimal digits and allow trailing fractional part.
             if Self::IsDecimalNumberKind(this, kind) {
-                let allow_numeric_separator: bool = kind as i32 != Self::DECIMAL_WITH_LEADING_ZERO as i32;
+                let allow_numeric_separator: bool = kind != Self::DECIMAL_WITH_LEADING_ZERO;
                 // This is an optimization for parsing Decimal numbers as Smi's.
                 if at_start {
                     let mut value: usize = 0;
@@ -1773,7 +1773,7 @@ impl Scanner {
                         && !IsIdentifierStart((*this).c0_)
                     {
                         (*Self::next(this)).smi_value = value as u32;
-                        if kind as i32 == Self::DECIMAL_WITH_LEADING_ZERO as i32 {
+                        if kind == Self::DECIMAL_WITH_LEADING_ZERO {
                             (*this).octal_pos_ = Scanner_Location::new_i32(start_pos, Self::source_pos(this));
                             (*this).octal_message_ = message_template::kStrictDecimalWithLeadingZero;
                         }
@@ -1800,9 +1800,8 @@ impl Scanner {
             // Check that the literal is within our limits for BigInt length.
             // For simplicity, use 4 bits per character to calculate the maximum
             // allowed literal length.
-            let length: i32 = Self::source_pos(this)
-                .wrapping_sub(start_pos)
-                .wrapping_sub(if kind as i32 != Self::DECIMAL as i32 { 2 } else { 0 });
+            let length: i32 =
+                Self::source_pos(this).wrapping_sub(start_pos).wrapping_sub(if kind != Self::DECIMAL { 2 } else { 0 });
             if length > Scanner_ScanNumber_kMaxBigIntCharacters {
                 Self::ReportScannerError_Location_ref(
                     this,
@@ -1830,7 +1829,7 @@ impl Scanner {
         if IsDecimalDigit((*this).c0_) || IsIdentifierStart((*this).c0_) {
             return Token::kIllegal;
         }
-        if kind as i32 == Self::DECIMAL_WITH_LEADING_ZERO as i32 {
+        if kind == Self::DECIMAL_WITH_LEADING_ZERO {
             (*this).octal_pos_ = Scanner_Location::new_i32(start_pos, Self::source_pos(this));
             (*this).octal_message_ = message_template::kStrictDecimalWithLeadingZero;
         }

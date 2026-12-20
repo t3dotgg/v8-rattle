@@ -452,7 +452,7 @@ impl Lookaround {
         if budget < 0 {
             return false;
         }
-        Self::is_positive(this) && Self::type_(this) as i32 == Self::LOOKAHEAD as i32 && {
+        Self::is_positive(this) && Self::type_(this) == Self::LOOKAHEAD && {
             let this_1 = Self::body(this);
             ((**(this_1 as *const *const Tree_vtable)).IsCertainlyAnchoredAtStart)(this_1, budget.wrapping_sub(1))
         }
@@ -608,7 +608,7 @@ impl Text {
         if ZoneList_TextElement::length(&raw const (*this).elements_) == 0 {
             return false;
         }
-        (*ZoneList_TextElement::at(&raw const (*this).elements_, 0)).text_type() as i32 == TextElement::ATOM as i32
+        (*ZoneList_TextElement::at(&raw const (*this).elements_, 0)).text_type() == TextElement::ATOM
     }
 
     pub unsafe fn FirstAtom(this: *const Self) -> *mut Atom {
@@ -2329,7 +2329,7 @@ impl Quantifier {
     pub unsafe fn index(this: *const Self) -> i32 { (*this).index_ }
 
     #[inline]
-    pub unsafe fn is_greedy(this: *const Self) -> bool { (*this).quantifier_type_ as i32 == Self::GREEDY as i32 }
+    pub unsafe fn is_greedy(this: *const Self) -> bool { (*this).quantifier_type_ == Self::GREEDY }
 
     #[inline]
     pub unsafe fn body(this: *const Self) -> *mut Tree { (*this).body_ }

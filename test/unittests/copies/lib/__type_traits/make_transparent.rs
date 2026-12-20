@@ -9,7 +9,6 @@
 // From third_party/libc++/src/include/__type_traits/make_transparent.h
 
 use crate::lib::__functional::operations::less;
-use crate::src::compiler::backend::instruction::CompareOperandModuloType;
 use crate::src::copies::lib::__functional::operations::{less_Tagged_Smi, less_f64, less_isize, less_u8};
 use crate::src::torque::copies::lib::map::{__map_value_compare_string_5280, __map_value_compare_string_ece2};
 use crate::test_::unittests::copies::lib::__functional::operations::{
@@ -19,7 +18,7 @@ use crate::test_::unittests::copies::lib::__functional::operations::{
 };
 use crate::test_::unittests::copies::lib::map::{
     __map_value_compare_031b, __map_value_compare_07af, __map_value_compare_1076, __map_value_compare_5c49,
-    __map_value_compare_62c0, __map_value_compare_64dd, __map_value_compare_7acf, __map_value_compare_82ae,
+    __map_value_compare_62c0, __map_value_compare_64dd, __map_value_compare_82ae,
     __map_value_compare_Key_pair_const_Key_Key_less, __map_value_compare_Key_pair_const_Key_Key_less_Key,
     __map_value_compare_ShuffleKey_4be5, __map_value_compare_ShuffleKey_cbe1, __map_value_compare_b2bd,
     __map_value_compare_i32_34e6, __map_value_compare_i32_6246, __map_value_compare_i32_a580,
@@ -33,25 +32,6 @@ use crate::test_::unittests::copies::lib::map::{
     __map_value_compare_string_fd27, __map_value_compare_usize_4429, __map_value_compare_usize_60a3,
     __map_value_compare_usize_9fd6, __map_value_compare_usize_pair_const_usize_bool_less,
 };
-use crate::test_::unittests::interpreter::source_position_matcher::PositionTableEntryComparer;
-use crate::third_party::re2::src::re2::prefilter::Prefilter_LengthThenLex;
-use crate::third_party::re2::src::re2::regexp::RuneRangeLess;
-
-pub unsafe fn __as_transparent_RuneRange_RuneRangeLess_0(__comp: *mut RuneRangeLess) -> *mut RuneRangeLess { __comp }
-
-pub unsafe fn __as_transparent_string_LengthThenLex_0(
-    __comp: *mut Prefilter_LengthThenLex,
-) -> *mut Prefilter_LengthThenLex {
-    __comp
-}
-
-pub unsafe fn __as_transparent_5d57(__comp: *mut PositionTableEntryComparer) -> *mut PositionTableEntryComparer {
-    __comp
-}
-
-pub unsafe fn __as_transparent_e924(__comp: *mut __map_value_compare_7acf) -> *mut __map_value_compare_7acf { __comp }
-
-pub unsafe fn __as_transparent_799c(__comp: *mut CompareOperandModuloType) -> *mut CompareOperandModuloType { __comp }
 
 pub unsafe fn __as_transparent_f990(p1: less_const_CopyAssignable_ptr) -> less { rt::zeroed!(less) }
 

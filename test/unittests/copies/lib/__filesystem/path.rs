@@ -40,9 +40,9 @@ impl _PathCVT_i8 {
 
 impl path {
     #[inline]
-    pub unsafe fn ctor_string_view_void(this: *mut Self, __src: *const string_view, p2: path_format) {
+    pub unsafe fn ctor_string_view_void(this: *mut Self, __src: string_view, p2: path_format) {
         string::ctor(&raw mut (*this).__pn_);
-        _PathCVT_i8::__append_source_string_view(&raw mut (*this).__pn_, *__src);
+        _PathCVT_i8::__append_source_string_view(&raw mut (*this).__pn_, __src);
     }
 
     #[inline]

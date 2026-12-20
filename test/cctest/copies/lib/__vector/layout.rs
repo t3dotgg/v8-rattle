@@ -14,7 +14,6 @@ use crate::include::v8_profiler::{AllocationProfile_Node, CpuProfileDeoptFrame};
 use crate::src::copies::lib::__memory::allocator::{
     __Cr_allocator_Node_ptr_1afdd, allocator_CpuProfileDeoptFrame, allocator_LocalUnchecked_Object,
 };
-use crate::src::copies::lib::__memory::pointer_traits::{__to_address_ScriptData, __to_address_ScriptIdAndContext};
 use crate::src::copies::lib::__split_buffer::{__split_buffer_Node_ptr_9a6d, __split_buffer_size_layout_c29b};
 use crate::src::copies::lib::__utility::pair::pair_u32_i32;
 use crate::src::copies::lib::__vector::layout::{
@@ -562,14 +561,12 @@ impl __vector_layout_ca6a {
 impl __vector_layout_ScriptData_allocator_ScriptData {
     // Returns a built-in pointer to the beginning of the buffer.
     #[inline]
-    pub unsafe fn __data(this: *mut Self) -> *mut StackTrace_ScriptData { __to_address_ScriptData((*this).__begin_) }
+    pub unsafe fn __data(this: *mut Self) -> *mut StackTrace_ScriptData { (*this).__begin_ }
 }
 
 impl __vector_layout_4c18 {
     #[inline]
-    pub unsafe fn __data(this: *mut Self) -> *mut StackTrace_ScriptIdAndContext {
-        __to_address_ScriptIdAndContext((*this).__begin_)
-    }
+    pub unsafe fn __data(this: *mut Self) -> *mut StackTrace_ScriptIdAndContext { (*this).__begin_ }
 }
 
 impl __Cr___vector_layout_Node_ptr_allocator_Node_ptr_71166 {

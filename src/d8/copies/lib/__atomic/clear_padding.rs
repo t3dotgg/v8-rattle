@@ -11,9 +11,6 @@
 use crate::src::d8::copies::lib::__atomic::support::c11::__cxx_atomic_compare_exchange_strong_State_Lambda;
 use crate::src::d8::d8::Worker_State;
 
-#[inline]
-pub unsafe fn __clear_padding_if_needed_State_0(__obj: *mut Worker_State) -> *mut Worker_State { __obj }
-
 // clang fails to inline the function when the memory order is a constant
 #[inline(always)]
 pub unsafe fn __atomic_cas_with_clear_padding_State_State_Lambda_0(

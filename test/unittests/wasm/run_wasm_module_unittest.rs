@@ -2496,7 +2496,7 @@ impl RunWasmModuleTest_Regress577353387_Test {
             );
             shared_ptr_bool::op_assign(
                 &raw mut state.ext_hit_disposed,
-                &mut rt::scoped(make_shared_bool_bool_0(&mut false)).0,
+                &mut rt::scoped(make_shared_bool_bool_0(false)).0,
             );
             let mut res_ext_hit = make_unique_37d0(kLen, b'E' as i8, state.ext_hit_disposed);
             let _res_ext_hit = rt::guard(&raw mut res_ext_hit);
@@ -2507,7 +2507,7 @@ impl RunWasmModuleTest_Regress577353387_Test {
             unique_ptr_Regress577353387OneByteResource::release(&raw mut res_ext_hit);
             shared_ptr_bool::op_assign(
                 &raw mut state.ext_miss_disposed,
-                &mut rt::scoped(make_shared_bool_bool_0(&mut false)).0,
+                &mut rt::scoped(make_shared_bool_bool_0(false)).0,
             );
             // Use a two-byte external string with one-byte content ('F') not yet in
             // the StringTable so LookupString takes the kCopy +

@@ -338,8 +338,8 @@ impl Trace {
         while !begin_1.op_eq(end_1) {
             let trace: *const Self = begin_1.op_deref();
             if Self::has_action(trace) && ActionNode::Mentions(Self::action(trace), reg) {
-                if ActionNode::action_type((*trace).action_) as i32 == ActionNode::STORE_POSITION as i32
-                    || ActionNode::action_type((*trace).action_) as i32 == ActionNode::RESTORE_POSITION as i32
+                if ActionNode::action_type((*trace).action_) == ActionNode::STORE_POSITION
+                    || ActionNode::action_type((*trace).action_) == ActionNode::RESTORE_POSITION
                 {
                     *cp_offset = Self::cp_offset((*trace).next_);
                     return true;
@@ -509,7 +509,7 @@ impl Trace {
                                 // need to undo a setting on backtrack, because we
                                 // will set it again or fail.
                                 (*info).undo_action = Self::IGNORE;
-                            } else if ActionNode::action_type(action) as i32 == ActionNode::STORE_POSITION as i32 {
+                            } else if ActionNode::action_type(action) == ActionNode::STORE_POSITION {
                                 (*info).undo_action = Self::CLEAR;
                             } else {
                                 (*info).undo_action = Self::RESTORE;
@@ -554,7 +554,7 @@ impl Trace {
                 let mut info = Trace_RegisterFlushInfo::new();
                 Self::ScanDeferredActions(this, this, reg, &raw mut info);
                 // Prepare for the undo-action (e.g., push if it's going to be popped).
-                if info.undo_action as i32 == Self::RESTORE as i32 {
+                if info.undo_action == Self::RESTORE {
                     pushes = pushes.wrapping_add(1);
                     let mut stack_check: RegExpMacroAssembler_StackCheckFlag =
                         reg_exp_macro_assembler_stack_check_flag::kNoStackLimitCheck;
@@ -568,7 +568,7 @@ impl Trace {
                         stack_check,
                     );
                     DynamicBitSet::Set(registers_to_pop, reg as u32, zone);
-                } else if info.undo_action as i32 == Self::CLEAR as i32 {
+                } else if info.undo_action == Self::CLEAR {
                     DynamicBitSet::Set(registers_to_clear, reg as u32, zone);
                 }
                 // Perform the chronologically last action (or accumulated increment)
@@ -612,11 +612,9 @@ impl Trace {
         // requires the current position register to be updated so it can start the
         // next match.  TODO(erikcorry): Perhaps it should use capture register 1
         // instead.
-        let update_current_position: bool = (*this).cp_offset_ != 0
-            && (mode as i32 != Self::kFlushSuccess as i32 || RegExpMacroAssembler::global(assembler));
-        if !Self::has_any_actions(this)
-            && (Self::backtrack(this).is_null() || mode as i32 == Self::kFlushSuccess as i32)
-        {
+        let update_current_position: bool =
+            (*this).cp_offset_ != 0 && (mode != Self::kFlushSuccess || RegExpMacroAssembler::global(assembler));
+        if !Self::has_any_actions(this) && (Self::backtrack(this).is_null() || mode == Self::kFlushSuccess) {
             // Here we just have some deferred cp advances to fix and we are back to
             // a normal situation.  We may also have to forget some information gained
             // through a quick check that was already performed.
@@ -651,7 +649,7 @@ impl Trace {
         // prefix only under a uniform-prefix grant; kBoundary skips only under a
         // materialized nonempty uniform prefix.
         let mut drain_useless_loop: *mut LoopChoiceNode = std::ptr::null_mut::<LoopChoiceNode>();
-        if mode as i32 == Self::kFlushFull as i32 && Self::parked_grant(this) != parked_grant::kNone {
+        if mode == Self::kFlushFull && Self::parked_grant(this) != parked_grant::kNone {
             // Parking is only sound for a single-code-unit body (see
             // ChooseFixedLengthLoopDrainMode); a wider body could skip a matching start
             // position.
@@ -676,7 +674,7 @@ impl Trace {
             }
         }
         let skip_position_save: bool = !drain_useless_loop.is_null();
-        if !skip_position_save && !Self::backtrack(this).is_null() && mode as i32 != Self::kFlushSuccess as i32 {
+        if !skip_position_save && !Self::backtrack(this).is_null() && mode != Self::kFlushSuccess {
             // Here we have a concrete backtrack location.  These are set up by choice
             // nodes and so they indicate that we have a deferred save of the current
             // position which we may need to emit here.
@@ -698,7 +696,7 @@ impl Trace {
                     }
                     let mut info = Trace_RegisterFlushInfo::new();
                     Self::ScanDeferredActions(this, this, reg, &raw mut info);
-                    if info.undo_action as i32 != Self::IGNORE as i32 {
+                    if info.undo_action != Self::IGNORE {
                         skip_undo_frame = false;
                         break 'outer;
                     }
@@ -723,7 +721,7 @@ impl Trace {
                 (*this).cp_offset_,
             );
         }
-        if mode as i32 == Self::kFlushSuccess as i32 {
+        if mode == Self::kFlushSuccess {
             let mut new_state = Self::new();
             return ((**(successor as *const *const Node_vtable)).Emit)(successor, compiler, &raw mut new_state);
         }
@@ -827,7 +825,7 @@ impl NegativeSubmatchSuccess {
 impl EndNode {
     pub unsafe fn Emit(this: *mut Self, compiler: *mut Compiler, trace: *mut Trace) -> EmitResult {
         let assembler = Compiler::macro_assembler(compiler);
-        if (*this).action_ as i32 == Self::BACKTRACK as i32 {
+        if (*this).action_ == Self::BACKTRACK {
             // This node always backtracks, and we can do that immediately without
             // flushing first.  In practice many of these nodes have been eliminated
             // already during the ToNode phase, so it should not happen often.
@@ -914,7 +912,7 @@ impl ActionNode {
     }
 
     pub unsafe fn stores_backreferenced_capture(this: *const Self) -> bool {
-        Self::action_type(this) as i32 == Self::STORE_POSITION as i32
+        Self::action_type(this) == Self::STORE_POSITION
             && !(*(*this).data_.u_simple()).capture.is_null()
             && Capture::is_backreferenced((*(*this).data_.u_simple()).capture)
     }
@@ -2141,7 +2139,7 @@ impl AssertionNode {
         not_at_start: bool,
     ) {
         // Match the behaviour of EatsAtLeast on this node.
-        if Self::assertion_type(this) as i32 == Self::AT_START as i32 && not_at_start {
+        if Self::assertion_type(this) == Self::AT_START && not_at_start {
             return;
         }
         let this_1 = SeqNode::on_success(this as *const SeqNode);
@@ -2326,7 +2324,7 @@ impl Node {
             details,
             compiler,
             0,
-            Trace::at_start(trace) as i32 == Trace::FALSE_VALUE as i32,
+            Trace::at_start(trace) == Trace::FALSE_VALUE,
             Self::kRecursionBudget,
         );
         if QuickCheckDetails::cannot_match(details) {
@@ -2344,10 +2342,9 @@ impl Node {
             // choices can succeed, so we can just immediately backtrack, rather
             // than go to the next choice. The number of characters preloaded may be
             // less than the number used for the bounds check.
-            let eats_at_least = Self::EatsAtLeast(
-                predecessor as *mut Self,
-                Trace::at_start(bounds_check_trace) as i32 == Trace::FALSE_VALUE as i32,
-            ) as i32;
+            let eats_at_least =
+                Self::EatsAtLeast(predecessor as *mut Self, Trace::at_start(bounds_check_trace) == Trace::FALSE_VALUE)
+                    as i32;
             let cp_offset = Trace::cp_offset(trace);
             let bounds_check_offset =
                 RegExpMacroAssembler::CalculateBoundsCheckOffset(assembler, cp_offset, eats_at_least);
@@ -2365,7 +2362,7 @@ impl Node {
         if QuickCheckDetails::characters(details) == 1
             && !(*QuickCheckDetails::positions(details, 0)).determines_perfectly
         {
-            let not_at_start: bool = Trace::at_start(trace) as i32 == Trace::FALSE_VALUE as i32;
+            let not_at_start: bool = Trace::at_start(trace) == Trace::FALSE_VALUE;
             let table = TryBuildFirstCharacterTable(this, mask, compiler, not_at_start);
             if !table.base.is_null() {
                 // The table only proved that the character is in the set. It did not
@@ -2496,7 +2493,7 @@ impl TextNode {
         let mut k: i32 = 0;
         while k < ZoneList_TextElement::length(Self::elements(this)) {
             let elm = *ZoneList_TextElement::at(Self::elements(this), k);
-            if elm.text_type() as i32 == TextElement::ATOM as i32 {
+            if elm.text_type() == TextElement::ATOM {
                 let quarks = Atom::data(elm.atom());
                 let mut i: i32 = 0;
                 while i < characters && i < quarks.length() {
@@ -2732,7 +2729,7 @@ impl TextNode {
         let element_count = ZoneList_TextElement::length(Self::elements(this));
         for i in 0..element_count {
             let elm = *ZoneList_TextElement::at(Self::elements(this), i);
-            if elm.text_type() as i32 == TextElement::ATOM as i32 {
+            if elm.text_type() == TextElement::ATOM {
                 let quarks = Atom::data(elm.atom());
                 let mut j: i32 = 0;
                 while j < quarks.length() {
@@ -2930,7 +2927,7 @@ impl AssertionNode {
         let assembler = Compiler::macro_assembler(compiler);
         let isolate = RegExpMacroAssembler::isolate(assembler);
         let mut next_is_word_character: Trace_TriBool = Trace::UNKNOWN;
-        let not_at_start: bool = Trace::at_start(trace) as i32 == Trace::FALSE_VALUE as i32;
+        let not_at_start: bool = Trace::at_start(trace) == Trace::FALSE_VALUE;
         let lookahead = Node::bm_info(this as *mut Node, not_at_start);
         if lookahead.is_null() {
             let mut eats_at_least =
@@ -2958,8 +2955,8 @@ impl AssertionNode {
                 next_is_word_character = Trace::TRUE_VALUE;
             }
         }
-        let at_boundary: bool = (*this).assertion_type_ as i32 == Self::AT_BOUNDARY as i32;
-        if next_is_word_character as i32 == Trace::UNKNOWN as i32 {
+        let at_boundary: bool = (*this).assertion_type_ == Self::AT_BOUNDARY;
+        if next_is_word_character == Trace::UNKNOWN {
             let mut before_non_word = NonAssertingLabel::new(compiler);
             let _before_non_word = rt::guard(&raw mut before_non_word);
             let mut before_word = NonAssertingLabel::new(compiler);
@@ -3007,7 +3004,7 @@ impl AssertionNode {
                 return r;
             }
             ((**(assembler as *const *const RegExpMacroAssembler_vtable)).Bind)(assembler, &raw mut ok as *mut Label);
-        } else if next_is_word_character as i32 == Trace::TRUE_VALUE as i32 {
+        } else if next_is_word_character == Trace::TRUE_VALUE {
             let r = Self::BacktrackIfPrevious(
                 this,
                 compiler,
@@ -3041,12 +3038,12 @@ impl AssertionNode {
         let mut new_trace = Trace::new_Trace_ref(trace);
         Trace::InvalidateCurrentCharacter(&raw mut new_trace);
         let mut fall_through = Label::new();
-        let non_word: *mut Label = if backtrack_if_previous as i32 == Self::kIsNonWord as i32 {
+        let non_word: *mut Label = if backtrack_if_previous == Self::kIsNonWord {
             Trace::backtrack(&raw const new_trace)
         } else {
             &raw mut fall_through
         };
-        let word: *mut Label = if backtrack_if_previous as i32 == Self::kIsNonWord as i32 {
+        let word: *mut Label = if backtrack_if_previous == Self::kIsNonWord {
             &raw mut fall_through
         } else {
             Trace::backtrack(&raw const new_trace)
@@ -3076,7 +3073,7 @@ impl AssertionNode {
             1,
             RegExpMacroAssembler::kDefaultBoundsCheckOffset,
         );
-        EmitWordCheck(assembler, word, non_word, backtrack_if_previous as i32 == Self::kIsNonWord as i32);
+        EmitWordCheck(assembler, word, non_word, backtrack_if_previous == Self::kIsNonWord);
         ((**(assembler as *const *const RegExpMacroAssembler_vtable)).Bind)(assembler, &raw mut fall_through);
         let this_1 = SeqNode::on_success(this as *const SeqNode);
         ((**(this_1 as *const *const Node_vtable)).Emit)(this_1, compiler, &raw mut new_trace)
@@ -3090,11 +3087,11 @@ impl AssertionNode {
         not_at_start: bool,
         budget: i32,
     ) {
-        if (*this).assertion_type_ as i32 == Self::AT_START as i32 && not_at_start {
+        if (*this).assertion_type_ == Self::AT_START && not_at_start {
             QuickCheckDetails::set_cannot_match_from(details, filled_in);
             return;
         }
-        if (*this).assertion_type_ as i32 == Self::AT_END as i32 {
+        if (*this).assertion_type_ == Self::AT_END {
             QuickCheckDetails::set_cannot_match_from(details, filled_in);
             return;
         }
@@ -3138,14 +3135,14 @@ impl AssertionNode {
                 ((**(assembler as *const *const RegExpMacroAssembler_vtable)).Bind)(assembler, &raw mut ok);
             }
             Self::AT_START => {
-                if Trace::at_start(trace) as i32 == Trace::FALSE_VALUE as i32 {
+                if Trace::at_start(trace) == Trace::FALSE_VALUE {
                     ((**(assembler as *const *const RegExpMacroAssembler_vtable)).GoTo)(
                         assembler,
                         Trace::backtrack(trace),
                     );
                     return EmitResult::Success();
                 }
-                if Trace::at_start(trace) as i32 == Trace::UNKNOWN as i32 {
+                if Trace::at_start(trace) == Trace::UNKNOWN {
                     ((**(assembler as *const *const RegExpMacroAssembler_vtable)).CheckNotAtStart)(
                         assembler,
                         Trace::cp_offset(trace),
@@ -3233,7 +3230,7 @@ impl TextNode {
                 let elm = *ZoneList_TextElement::at(Self::elements(this), i);
                 let cp_offset: i32 =
                     Trace::cp_offset(trace).wrapping_add(elm.cp_offset()).wrapping_add(backward_offset);
-                if elm.text_type() as i32 == TextElement::ATOM as i32 {
+                if elm.text_type() == TextElement::ATOM {
                     let quarks = Atom::data(elm.atom());
                     let mut j: i32 = if preloaded { 0 } else { quarks.length().wrapping_sub(1) };
                     while j >= 0 {
@@ -3320,7 +3317,7 @@ impl TextNode {
                         }
                         j = j.wrapping_sub(1);
                     }
-                } else if pass as i32 == Self::CHARACTER_CLASS_MATCH as i32 {
+                } else if pass == Self::CHARACTER_CLASS_MATCH {
                     if first_element_checked && i == 0 {
                         break 'next;
                     }
@@ -3439,10 +3436,10 @@ impl TextNode {
     // TextEmitPass for details.
     pub unsafe fn Emit(this: *mut Self, compiler: *mut Compiler, trace: *mut Trace) -> EmitResult {
         let limit_result = Node::LimitVersions(this as *mut Node, compiler, trace);
-        if limit_result as i32 == Node::DONE as i32 {
+        if limit_result == Node::DONE {
             return EmitResult::Success();
         }
-        if limit_result as i32 == Node::FAILED as i32 {
+        if limit_result == Node::FAILED {
             return EmitResult::Error();
         }
         let max_offset: i32 = if Self::read_backward(this) {
@@ -3564,7 +3561,7 @@ impl TextNode {
         let element_count = ZoneList_TextElement::length(Self::elements(this));
         for i in 0..element_count {
             let elm = *ZoneList_TextElement::at(Self::elements(this), i);
-            if elm.text_type() as i32 == TextElement::CLASS_RANGES as i32 {
+            if elm.text_type() == TextElement::CLASS_RANGES {
                 let cr: *mut ClassRanges = elm.class_ranges();
                 // None of the standard character classes is different in the case
                 // independent case and it slows us down if we don't know that.
@@ -3587,7 +3584,7 @@ impl TextNode {
             return std::ptr::null_mut::<Node>();
         }
         let elm = *ZoneList_TextElement::at(Self::elements(this), 0);
-        if elm.text_type() as i32 != TextElement::CLASS_RANGES as i32 {
+        if elm.text_type() != TextElement::CLASS_RANGES {
             return std::ptr::null_mut::<Node>();
         }
         let node: *mut ClassRanges = elm.class_ranges();
@@ -3839,7 +3836,7 @@ impl FirstCharacterSetBuilder {
         }
         // Only the first element can supply the first character.
         let elm: *mut TextElement = ZoneList_TextElement::at(TextNode::elements(text), 0);
-        if (*elm).text_type() as i32 == TextElement::CLASS_RANGES as i32 {
+        if (*elm).text_type() == TextElement::CLASS_RANGES {
             // Class ranges have their case equivalents materialized during analysis
             // (TextNode::MakeCaseIndependent), so the listed ranges are complete.
             AppendClassRangesMatchSet(
@@ -4065,7 +4062,7 @@ pub unsafe fn AppendTextElementMatchSet(
     zone: *mut Zone,
     out: *mut ZoneList_CharacterRange,
 ) -> bool {
-    if (*elm).text_type() as i32 == TextElement::CLASS_RANGES as i32 {
+    if (*elm).text_type() == TextElement::CLASS_RANGES {
         AppendClassRangesMatchSet((*elm).class_ranges(), node_zone, zone, out);
         return true;
     }
@@ -4176,7 +4173,7 @@ pub unsafe fn ContinuationAlwaysSucceeds(node: *mut Node, depth: i32, budget: *m
     }
     let end: *mut EndNode = ((**(node as *const *const Node_vtable)).AsEndNode)(node);
     if !end.is_null() {
-        return EndNode::action(end) as i32 == EndNode::ACCEPT as i32;
+        return EndNode::action(end) == EndNode::ACCEPT;
     }
     // A LoopChoiceNode is a ChoiceNode too: a `*` / `{0,n}` loop reaches ACCEPT
     // through its unguarded exit (continue) alternative, while a `+` / `{m,}`
@@ -4271,7 +4268,7 @@ pub unsafe fn AnalyzeAtomicLoopContinuation(
     result.always_succeeds = ContinuationAlwaysSucceeds(node, 0, &raw mut budget);
     let head: *mut AssertionNode = ((**(node as *const *const Node_vtable)).AsAssertionNode)(node);
     if !head.is_null() {
-        result.starts_with_boundary = AssertionNode::assertion_type(head) as i32 == AssertionNode::AT_BOUNDARY as i32;
+        result.starts_with_boundary = AssertionNode::assertion_type(head) == AssertionNode::AT_BOUNDARY;
     }
     // at_end_accept and first_set are computed over a single walk. Each tracks a
     // flag that its own disqualifying nodes clear while the walk continues for
@@ -4282,8 +4279,8 @@ pub unsafe fn AnalyzeAtomicLoopContinuation(
     // FIRST(continuation)). A bare ACCEPT with no leading AT_END is the stronger
     // always_succeeds case above, not this walk.
     let mut at_end_alive: bool = !((**(node as *const *const Node_vtable)).AsAssertionNode)(node).is_null()
-        && AssertionNode::assertion_type(((**(node as *const *const Node_vtable)).AsAssertionNode)(node)) as i32
-            == AssertionNode::AT_END as i32;
+        && AssertionNode::assertion_type(((**(node as *const *const Node_vtable)).AsAssertionNode)(node))
+            == AssertionNode::AT_END;
     let mut first_alive: bool = true;
     let mut depth: i32 = 0;
     while depth <= Compiler::kMaxRecursion {
@@ -4316,7 +4313,7 @@ pub unsafe fn AnalyzeAtomicLoopContinuation(
             }
             let end: *mut EndNode = ((**(node as *const *const Node_vtable)).AsEndNode)(node);
             if !end.is_null() {
-                result.at_end_accept = at_end_alive && EndNode::action(end) as i32 == EndNode::ACCEPT as i32;
+                result.at_end_accept = at_end_alive && EndNode::action(end) == EndNode::ACCEPT;
                 return result;
             }
             // A text (or other) node: the at-end walk requires ACCEPT here; the
@@ -4328,7 +4325,7 @@ pub unsafe fn AnalyzeAtomicLoopContinuation(
                     // analysis is the first character check), so the full-element helper
                     // does not apply to atoms here.
                     let elm: *mut TextElement = ZoneList_TextElement::at(TextNode::elements(text), 0);
-                    if (*elm).text_type() as i32 == TextElement::CLASS_RANGES as i32 {
+                    if (*elm).text_type() == TextElement::CLASS_RANGES {
                         AppendClassRangesMatchSet(
                             (*elm).class_ranges(),
                             Node::zone(text as *const Node),
@@ -4636,7 +4633,7 @@ pub unsafe fn AddRange(
     ranges_length: i32,
     new_range: Interval,
 ) -> ContainedInLattice {
-    if containment as i32 == kLatticeUnknown as i32 {
+    if containment == kLatticeUnknown {
         return containment;
     }
     let mut inside: bool = false;
@@ -5118,10 +5115,8 @@ impl ChoiceNode {
     ) {
         if (*state).eats_at_least_ == PreloadState::kEatsAtLeastNotYetInitialized {
             // Save some time by looking at most one machine word ahead.
-            (*state).eats_at_least_ = Node::EatsAtLeast(
-                this as *mut Node,
-                Trace::at_start(current_trace) as i32 == Trace::FALSE_VALUE as i32,
-            ) as i32;
+            (*state).eats_at_least_ =
+                Node::EatsAtLeast(this as *mut Node, Trace::at_start(current_trace) == Trace::FALSE_VALUE) as i32;
         }
         (*state).preload_characters_ = Self::CalculatePreloadCharacters(this, compiler, (*state).eats_at_least_);
         (*state).preload_is_current_ = Trace::characters_preloaded(current_trace) == (*state).preload_characters_;
@@ -5136,10 +5131,10 @@ impl ChoiceNode {
         }
         Self::AssertGuardsMentionRegisters(this, trace);
         let limit_result = Node::LimitVersions(this as *mut Node, compiler, trace);
-        if limit_result as i32 == Node::DONE as i32 {
+        if limit_result == Node::DONE {
             return EmitResult::Success();
         }
-        if limit_result as i32 == Node::FAILED as i32 {
+        if limit_result == Node::FAILED {
             return EmitResult::Error();
         }
         // For loop nodes we already flushed (see LoopChoiceNode::Emit), but for
@@ -5456,7 +5451,7 @@ impl UniformTextSource {
         let mut i: i32 = 0;
         while i < ZoneList_TextElement::length(elms) {
             let elm: *mut TextElement = ZoneList_TextElement::at(elms, i);
-            if (*elm).text_type() as i32 == TextElement::CLASS_RANGES as i32 {
+            if (*elm).text_type() == TextElement::CLASS_RANGES {
                 let cr: *mut ClassRanges = (*elm).class_ranges();
                 if !(*this).is_empty && ((*this).is_atom || (*this).class_ranges != cr) {
                     return false;
@@ -5494,8 +5489,7 @@ pub unsafe fn AlternativeMatchesOnlyAtStart(mut node: *mut Node) -> bool {
         let action: *mut ActionNode = ((**(node as *const *const Node_vtable)).AsActionNode)(node);
         if action.is_null() {
             let assertion: *mut AssertionNode = ((**(node as *const *const Node_vtable)).AsAssertionNode)(node);
-            return !assertion.is_null()
-                && AssertionNode::assertion_type(assertion) as i32 == AssertionNode::AT_START as i32;
+            return !assertion.is_null() && AssertionNode::assertion_type(assertion) == AssertionNode::AT_START;
         }
         if !ActionNode::IsRegisterOnlyAction(action) {
             return false;
@@ -5690,7 +5684,7 @@ pub unsafe fn SkipEatsAtLeastTags(mut node: *mut Node) -> *mut Node {
         if a.is_null() {
             break;
         }
-        if ActionNode::action_type(a) as i32 != ActionNode::EATS_AT_LEAST as i32 {
+        if ActionNode::action_type(a) != ActionNode::EATS_AT_LEAST {
             break;
         }
         node = SeqNode::on_success(a as *const SeqNode);
@@ -6286,8 +6280,7 @@ impl ChoiceNode {
         let class_led: bool = !body_text.is_null()
             && !TextNode::read_backward(body_text)
             && !ZoneList_TextElement::is_empty(TextNode::elements(body_text))
-            && (*ZoneList_TextElement::at(TextNode::elements(body_text), 0)).text_type() as i32
-                == TextElement::CLASS_RANGES as i32;
+            && (*ZoneList_TextElement::at(TextNode::elements(body_text), 0)).text_type() == TextElement::CLASS_RANGES;
         if class_led {
             let cr: *mut ClassRanges = (*ZoneList_TextElement::at(TextNode::elements(body_text), 0)).class_ranges();
             if !ClassRanges::is_negated(cr) {
@@ -6627,7 +6620,7 @@ impl ChoiceNode {
             return false;
         }
         let el = *ZoneList_TextElement::at(TextNode::elements(body), 0);
-        if el.text_type() as i32 != TextElement::CLASS_RANGES as i32 {
+        if el.text_type() != TextElement::CLASS_RANGES {
             return false;
         }
         // The class must be the whole iteration. The check above only inspects the
@@ -6734,7 +6727,7 @@ impl ChoiceNode {
         if preload_characters != 1 && !RegExpMacroAssembler::CanReadUnaligned(assembler) {
             return optional_EmitResult::new(nullopt);
         }
-        let not_at_start: bool = Trace::at_start(trace) as i32 == Trace::FALSE_VALUE as i32;
+        let not_at_start: bool = Trace::at_start(trace) == Trace::FALSE_VALUE;
         // The bounds check below covers EatsAtLeast characters, so a failing
         // check rules out every alternative (see also Node::EmitQuickCheck).
         let eats_at_least = Node::EatsAtLeast(this as *mut Node, not_at_start) as i32;
@@ -7408,10 +7401,10 @@ impl ActionNode {
     pub unsafe fn Emit(this: *mut Self, compiler: *mut Compiler, trace: *mut Trace) -> EmitResult {
         let assembler = Compiler::macro_assembler(compiler);
         let limit_result = Node::LimitVersions(this as *mut Node, compiler, trace);
-        if limit_result as i32 == Node::DONE as i32 {
+        if limit_result == Node::DONE {
             return EmitResult::Success();
         }
-        if limit_result as i32 == Node::FAILED as i32 {
+        if limit_result == Node::FAILED {
             return EmitResult::Error();
         }
         let _rc = rt::scoped(RecursionCheck::new(compiler));
@@ -7612,10 +7605,10 @@ impl BackReferenceNode {
             return Trace::Flush(trace, compiler, this as *mut Node, Trace::kFlushFull);
         }
         let limit_result = Node::LimitVersions(this as *mut Node, compiler, trace);
-        if limit_result as i32 == Node::DONE as i32 {
+        if limit_result == Node::DONE {
             return EmitResult::Success();
         }
-        if limit_result as i32 == Node::FAILED as i32 {
+        if limit_result == Node::FAILED {
             return EmitResult::Error();
         }
         let _rc = rt::scoped(RecursionCheck::new(compiler));
@@ -7843,7 +7836,7 @@ impl EatsAtLeastPropagator {
     #[inline]
     pub unsafe fn VisitAssertion(that: *mut AssertionNode) {
         let mut eats_at_least = *Node::eats_at_least_info(SeqNode::on_success(that as *const SeqNode));
-        if AssertionNode::assertion_type(that) as i32 == AssertionNode::AT_START as i32 {
+        if AssertionNode::assertion_type(that) == AssertionNode::AT_START {
             // If we know we are not at the start and we are asked "how many
             // characters will you match if you succeed?" then we can answer anything
             // since false implies false.  So let's just set the max answer
@@ -8144,7 +8137,7 @@ impl TextNode {
                 return;
             }
             let text = *ZoneList_TextElement::at(Self::elements(this), i);
-            if text.text_type() as i32 == TextElement::ATOM as i32 {
+            if text.text_type() == TextElement::ATOM {
                 let atom: *mut Atom = text.atom();
                 let mut j: i32 = 0;
                 while j < Atom::length(atom) {
@@ -8551,10 +8544,10 @@ impl BoyerMoorePositionInfo {
     pub unsafe fn map_count(this: *const Self) -> i32 { (*this).map_count_ }
 
     #[inline]
-    pub unsafe fn is_non_word(this: *mut Self) -> bool { (*this).w_ as i32 == kLatticeOut as i32 }
+    pub unsafe fn is_non_word(this: *mut Self) -> bool { (*this).w_ == kLatticeOut }
 
     #[inline]
-    pub unsafe fn is_word(this: *mut Self) -> bool { (*this).w_ as i32 == kLatticeIn as i32 }
+    pub unsafe fn is_word(this: *mut Self) -> bool { (*this).w_ == kLatticeIn }
 
     #[inline]
     pub unsafe fn raw_bitset(this: *const Self) -> bitset_128 { (*this).map_ }
@@ -8759,7 +8752,7 @@ impl Trace {
             && (*this).characters_preloaded_ == 0
             && (*this).bound_checked_up_to_ == 0
             && QuickCheckDetails::characters(&raw const (*this).quick_check_performed_) == 0
-            && Self::at_start(this) as i32 == Self::UNKNOWN as i32
+            && Self::at_start(this) == Self::UNKNOWN
     }
 
     #[inline]

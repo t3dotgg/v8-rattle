@@ -546,7 +546,7 @@ impl CodeGenerator {
                 }
             }
             (*this).result_ = Self::AssembleBlock(this, block);
-            if (*this).result_ as i32 != Self::kSuccess as i32 {
+            if (*this).result_ != Self::kSuccess {
                 return;
             }
             UnwindingInfoWriter::EndInstructionBlock(&raw mut (*this).unwinding_info_writer_, block);
@@ -600,7 +600,7 @@ impl CodeGenerator {
                 (*this).next_deoptimization_id_ = v_2.wrapping_add(1);
                 DeoptimizationExit::set_deoptimization_id(exit, v_2);
                 (*this).result_ = Self::AssembleDeoptimizerCall(this, exit);
-                if (*this).result_ as i32 != Self::kSuccess as i32 {
+                if (*this).result_ != Self::kSuccess {
                     return;
                 }
                 // UpdateDeoptimizationInfo expects lazy deopts to be visited in pc_offset
@@ -740,7 +740,7 @@ impl CodeGenerator {
     }
 
     pub unsafe fn BuildCodeObject(this: *mut Self, local_isolate: *mut LocalIsolate) -> MaybeHandle_Code {
-        if (*this).result_ as i32 != Self::kSuccess as i32 {
+        if (*this).result_ != Self::kSuccess {
             let this_1 = Self::masm(this) as *mut AssemblerBase;
             AssemblerBase::AbortedCodeGeneration(this_1);
             return MaybeHandle_Code::new();
@@ -912,7 +912,7 @@ impl CodeGenerator {
         let mut i = InstructionBlock::code_start(block);
         while i < InstructionBlock::code_end(block) {
             let result = Self::AssembleInstruction(this, i, block);
-            if result as i32 != Self::kSuccess as i32 {
+            if result != Self::kSuccess {
                 return result;
             }
             i = i.wrapping_add(1);
@@ -1113,7 +1113,7 @@ impl CodeGenerator {
         }
         let mut first_unused_stack_slot: i32 = 0;
         let mode = FlagsModeField::decode(Instruction::opcode(instr));
-        if mode as i32 != kFlags_trap as i32 {
+        if mode != kFlags_trap {
             Self::AssembleSourcePosition_Instruction_ptr(this, instr);
         }
         let adjust_stack = Self::GetSlotAboveSPBeforeTailCall(this, instr, &raw mut first_unused_stack_slot);
@@ -1141,7 +1141,7 @@ impl CodeGenerator {
         }
         // Assemble architecture-specific code for the instruction.
         let result = Self::AssembleArchInstruction(this, instr);
-        if result as i32 != Self::kSuccess as i32 {
+        if result != Self::kSuccess {
             return result;
         }
         if OptimizedCompilationInfo::trace_turbo_json(Self::info(this)) {
@@ -1154,7 +1154,7 @@ impl CodeGenerator {
         let mut condition = FlagsConditionField::decode(Instruction::opcode(instr));
         match mode {
             kFlags_branch | kFlags_conditional_branch => {
-                if mode as i32 == kFlags_conditional_branch as i32 {
+                if mode == kFlags_conditional_branch {
                     let i = InstructionOperandConverter::new(this, instr);
                     condition = i
                         .ToConstant(Instruction::InputAt(
@@ -1172,7 +1172,7 @@ impl CodeGenerator {
                     }
                     return Self::kSuccess;
                 }
-                if mode as i32 == kFlags_branch as i32 {
+                if mode == kFlags_branch {
                     // Assemble architecture-specific branch.
                     Self::AssembleArchBranch(this, instr, &raw mut branch);
                 } else {
@@ -1602,7 +1602,7 @@ impl CodeGenerator {
         if Instruction::HasCallDescriptorFlag(instr, CallDescriptor::kHasExceptionHandler) {
             let handler_input: Constant = i.ToConstant(Instruction::InputAt(instr, index as usize));
             index = index.wrapping_sub(1);
-            if handler_input.type_() as i32 == Constant::kRpoNumber as i32 {
+            if handler_input.type_() == Constant::kRpoNumber {
                 let handler_rpo: RpoNumber = handler_input.ToRpoNumber();
                 internal_ZoneVector_HandlerInfo_d90d7::push_back(
                     &raw mut (*this).handlers_,

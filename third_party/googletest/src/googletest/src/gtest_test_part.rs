@@ -66,11 +66,11 @@ pub unsafe fn op_shl(os: *mut ostream, result: *const TestPartResult) -> *mut os
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(os, t_1.live()), c" ".as_ptr()),
-                    if TestPartResult::type_(result) as i32 == TestPartResult::kSuccess as i32 {
+                    if TestPartResult::type_(result) == TestPartResult::kSuccess {
                         c"Success".as_ptr()
-                    } else if TestPartResult::type_(result) as i32 == TestPartResult::kSkip as i32 {
+                    } else if TestPartResult::type_(result) == TestPartResult::kSkip {
                         c"Skipped".as_ptr()
-                    } else if TestPartResult::type_(result) as i32 == TestPartResult::kFatalFailure as i32 {
+                    } else if TestPartResult::type_(result) == TestPartResult::kFatalFailure {
                         c"Fatal failure".as_ptr()
                     } else {
                         c"Non-fatal failure".as_ptr()

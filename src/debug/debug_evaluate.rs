@@ -432,12 +432,12 @@ impl DebugEvaluate_ContextBuilder {
         while ScopeIterator::InInnerScope(&raw const (*this).scope_iterator_) {
             {
                 let scope_type = ScopeIterator::Type(&raw const (*this).scope_iterator_);
-                if scope_type as i32 == ScopeIterator::ScopeTypeScript as i32 {
+                if scope_type == ScopeIterator::ScopeTypeScript {
                     break;
                 }
                 let mut context_chain_element = DebugEvaluate_ContextBuilder_ContextChainElement::new();
                 let _context_chain_element = rt::guard(&raw mut context_chain_element);
-                if scope_type as i32 == ScopeIterator::ScopeTypeLocal as i32
+                if scope_type == ScopeIterator::ScopeTypeLocal
                     || ScopeIterator::DeclaresLocals(&raw const (*this).scope_iterator_, scope_iterator_mode::STACK)
                 {
                     context_chain_element.materialized_object =
@@ -483,7 +483,7 @@ impl DebugEvaluate_ContextBuilder {
                                 LookupIterator::OWN_SKIP_INTERCEPTOR,
                             );
                         }
-                        if LookupIterator::state(&raw const it) as i32 != LookupIterator::DATA as i32 {
+                        if LookupIterator::state(&raw const it) != LookupIterator::DATA {
                             continue;
                         }
                         vector_1435::emplace_back_Handle_String__ref_Handle_Object(
@@ -626,7 +626,7 @@ impl DebugEvaluate_ContextBuilder {
                                 LookupIterator::OWN_SKIP_INTERCEPTOR,
                             );
                         }
-                        if LookupIterator::state(&raw const it) as i32 != LookupIterator::DATA as i32 {
+                        if LookupIterator::state(&raw const it) != LookupIterator::DATA {
                             break 'next;
                         }
                         let new_value = DirectHandle_Object::new_Object(LookupIterator::GetDataValue(

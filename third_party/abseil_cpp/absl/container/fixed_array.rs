@@ -200,38 +200,21 @@ impl FixedArray_i32_128 {
     // fixed array. This pointer can be used to access and modify the contained
     // elements.
     #[inline]
-    pub unsafe fn data(this: *mut Self) -> *mut i32 {
-        Self::AsValueType(FixedArray_i32_128_Storage::begin(&raw const (*this).storage_))
-    }
+    pub unsafe fn data(this: *mut Self) -> *mut i32 { FixedArray_i32_128_Storage::begin(&raw const (*this).storage_) }
 }
 
 impl FixedArray_InstCond_64 {
     #[inline]
     pub unsafe fn data(this: *mut Self) -> *mut InstCond {
-        Self::AsValueType(FixedArray_InstCond_64_Storage::begin(&raw const (*this).storage_))
+        FixedArray_InstCond_64_Storage::begin(&raw const (*this).storage_)
     }
 }
 
 impl FixedArray_string_view_17 {
     #[inline]
     pub unsafe fn data(this: *mut Self) -> *mut string_view {
-        Self::AsValueType(FixedArray_string_view_17_Storage::begin(&raw const (*this).storage_))
+        FixedArray_string_view_17_Storage::begin(&raw const (*this).storage_)
     }
-}
-
-impl FixedArray_i32_128 {
-    #[inline]
-    pub unsafe fn AsValueType(ptr: *mut i32) -> *mut i32 { ptr }
-}
-
-impl FixedArray_InstCond_64 {
-    #[inline]
-    pub unsafe fn AsValueType(ptr: *mut InstCond) -> *mut InstCond { ptr }
-}
-
-impl FixedArray_string_view_17 {
-    #[inline]
-    pub unsafe fn AsValueType(ptr: *mut string_view) -> *mut string_view { ptr }
 }
 
 #[repr(C, align(4))]
@@ -330,11 +313,7 @@ impl FixedArray_i32_128_Storage {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         if !Self::UsingInlinedStorage(Self::size(this)) {
-            allocator_traits_allocator_i32::deallocate(
-                Self::alloc_(this),
-                FixedArray_i32_128::AsValueType(Self::begin(this)),
-                Self::size(this),
-            );
+            allocator_traits_allocator_i32::deallocate(Self::alloc_(this), Self::begin(this), Self::size(this));
         }
     }
 }
@@ -343,11 +322,7 @@ impl FixedArray_InstCond_64_Storage {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         if !Self::UsingInlinedStorage(Self::size(this)) {
-            allocator_traits_allocator_InstCond::deallocate(
-                Self::alloc_(this),
-                FixedArray_InstCond_64::AsValueType(Self::begin(this)),
-                Self::size(this),
-            );
+            allocator_traits_allocator_InstCond::deallocate(Self::alloc_(this), Self::begin(this), Self::size(this));
         }
     }
 }
@@ -356,11 +331,7 @@ impl FixedArray_string_view_17_Storage {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         if !Self::UsingInlinedStorage(Self::size(this)) {
-            allocator_traits_allocator_string_view::deallocate(
-                Self::alloc_(this),
-                FixedArray_string_view_17::AsValueType(Self::begin(this)),
-                Self::size(this),
-            );
+            allocator_traits_allocator_string_view::deallocate(Self::alloc_(this), Self::begin(this), Self::size(this));
         }
     }
 }

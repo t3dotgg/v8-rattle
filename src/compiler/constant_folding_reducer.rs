@@ -61,8 +61,8 @@ impl ConstantFoldingReducer {
         if !NodeProperties::IsConstant(node)
             && NodeProperties::IsTyped(node)
             && Operator::HasProperty(Node::op(node), Operator::kEliminatable)
-            && Node::opcode(node) as i32 != IrOpcode::kFinishRegion as i32
-            && Node::opcode(node) as i32 != IrOpcode::kTypeGuard as i32
+            && Node::opcode(node) != IrOpcode::kFinishRegion
+            && Node::opcode(node) != IrOpcode::kTypeGuard
         {
             let constant = TryGetConstant(Self::jsgraph(this), node, Self::broker(this));
             if !constant.is_null() {

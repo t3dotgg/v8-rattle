@@ -47,7 +47,7 @@ pub unsafe fn IsStore(edge: Edge) -> bool {
 }
 
 pub unsafe fn IsEscapingAllocationWitness(edge: Edge) -> bool {
-    if Node::opcode(edge.to()) as i32 != IrOpcode::kAllocateRaw as i32 {
+    if Node::opcode(edge.to()) != IrOpcode::kAllocateRaw {
         return false;
     }
     if !NodeProperties::IsValueEdge(edge) {
@@ -58,7 +58,7 @@ pub unsafe fn IsEscapingAllocationWitness(edge: Edge) -> bool {
 
 impl LateEscapeAnalysis {
     pub unsafe fn Reduce(this: *mut Self, node: *mut Node) -> Reduction {
-        if Node::opcode(node) as i32 == IrOpcode::kAllocateRaw as i32 {
+        if Node::opcode(node) == IrOpcode::kAllocateRaw {
             unordered_set_Node_ptr_a740::insert(&raw mut (*this).all_allocations_.base, &raw const node);
             return Reducer::NoChange();
         }
@@ -143,8 +143,7 @@ impl LateEscapeAnalysis {
                 // no more uses. Affected allocations are revisited.
                 let mut stored_value = TryGetStoredValue(use_);
                 if stored_value.base.base.base.base.base.has_value()
-                    && Node::opcode(*optional_Node_ptr::value(&raw mut stored_value)) as i32
-                        == IrOpcode::kAllocateRaw as i32
+                    && Node::opcode(*optional_Node_ptr::value(&raw mut stored_value)) == IrOpcode::kAllocateRaw
                     && *optional_Node_ptr::value(&raw mut stored_value) != node
                 {
                     Self::RemoveWitness(this, *optional_Node_ptr::value(&raw mut stored_value));

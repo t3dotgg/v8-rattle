@@ -2759,12 +2759,9 @@ impl CSAGenerator {
         stack: *mut Stack_string,
     ) {
         let mut it = vector_string::rbegin_const(&raw const (*instruction).variable_names);
-        while {
-            let a_2 = vector_string::rend_const(&raw const (*instruction).variable_names);
-            op_ne_97f9(it, a_2)
-        } {
+        while op_ne_97f9(it, vector_string::rend_const(&raw const (*instruction).variable_names)) {
             {
-                rt::temp!(t_3, string);
+                rt::temp!(t_1, string);
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_i8_char_traits_i8_allocator_i8(
                         op_shl_char_traits_i8_i8_ptr(
@@ -2778,8 +2775,8 @@ impl CSAGenerator {
                             c" = ".as_ptr(),
                         ),
                         {
-                            Stack_string::Pop(t_3.p(), stack);
-                            t_3.live()
+                            Stack_string::Pop(t_1.p(), stack);
+                            t_1.live()
                         },
                     ),
                     c";\n".as_ptr(),
@@ -2804,7 +2801,7 @@ impl CSAGenerator {
         instruction: *const ReturnInstruction,
         stack: *mut Stack_string,
     ) {
-        if *optional_Kind::op_deref(&raw mut (*this).linkage_) as i32 == Builtin::kVarArgsJavaScript as i32 {
+        if *optional_Kind::op_deref(&raw mut (*this).linkage_) == Builtin::kVarArgsJavaScript {
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_char_traits_i8_i8_ptr(

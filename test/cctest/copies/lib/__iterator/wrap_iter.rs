@@ -16,12 +16,10 @@ use crate::src::copies::lib::__iterator::wrap_iter::{
     __Cr___wrap_iter_Node_ptr_ptr_5c006, __Cr___wrap_iter_const_Node_ptr_ptr_e16e5,
     __wrap_iter_LocalUnchecked_Object_ptr,
 };
-use crate::src::copies::lib::__memory::pointer_traits::__Cr___to_address_Node_ptr_Node_ptr_ptr_141_3745b;
 use crate::src::copies::lib::__utility::pair::pair_u32_i32;
 use crate::src::profiler::heap_snapshot_generator::EntrySourceLocation;
 use crate::src::profiler::profile_generator::ProfileNode;
 use crate::test_::cctest::cctest::RegisterThreadedTest;
-use crate::test_::cctest::copies::lib::__memory::pointer_traits::__to_address_SymbolVectorElem;
 use crate::test_::cctest::copies::lib::__memory::unique_ptr::{unique_ptr_ApiTestFuzzer, unique_ptr_MockTraceObject};
 use crate::test_::cctest::copies::src::handles::handles::DirectHandleUnchecked_FixedArray;
 use crate::test_::cctest::test_api_interceptors::DefineNamedOwnICInterceptorConfig;
@@ -135,14 +133,12 @@ impl __wrap_iter_SymbolVectorElem_ptr {
 
 impl __Cr___wrap_iter_Node_ptr_ptr_5c006 {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut *mut AllocationProfile_Node {
-        __Cr___to_address_Node_ptr_Node_ptr_ptr_141_3745b(self.__i_)
-    }
+    pub unsafe fn op_arrow(self) -> *mut *mut AllocationProfile_Node { self.__i_ }
 }
 
 impl __wrap_iter_SymbolVectorElem_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut RegexParser_SymbolVectorElem { __to_address_SymbolVectorElem(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut RegexParser_SymbolVectorElem { self.__i_ }
 }
 
 impl __Cr___wrap_iter_Node_ptr_ptr_5c006 {

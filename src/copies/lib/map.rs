@@ -27,7 +27,7 @@ use crate::lib::__utility::pair::{
     get_0_8344, get_1_a892, pair_36a0, pair_const_i8_ptr_const_i8_ptr, pair_const_string_string,
     pair_const_string_usize, pair_const_usize_usize, pair_string_string, pair_usize_usize,
 };
-use crate::lib::__utility::piecewise_construct::piecewise_construct_;
+use crate::lib::__utility::piecewise_construct::{piecewise_construct, piecewise_construct_};
 use crate::lib::map::{
     __lazy_synth_three_way_comparator_8279, __lazy_synth_three_way_comparator_91ce, __map_iterator_5ad6,
     __map_value_compare_string_2888, __map_value_compare_string_5332, __map_value_compare_string_a718,
@@ -17567,8 +17567,8 @@ impl map_const_u8_ptr_15b2 {
     #[inline]
     pub unsafe fn emplace_u8_ptr_PageMemoryRegion_ptr_ref(
         this: *mut Self,
-        __args: *mut *mut u8,
-        __args_2: *mut *mut PageMemoryRegion,
+        __args: *mut u8,
+        __args_2: *mut PageMemoryRegion,
     ) -> pair_ee4d {
         pair_ee4d::new_f58f(__tree_f258::__emplace_unique_u8_ptr_PageMemoryRegion_ptr_ref(
             &raw mut (*this).__tree_,
@@ -20700,9 +20700,9 @@ impl map_i32_Segment {
         &raw mut (*__tree_iterator_50e4::op_arrow(
             &__tree_44c8::__emplace_unique_f8c4(
                 &raw mut (*this).__tree_,
-                piecewise_construct_.p(),
+                piecewise_construct,
                 &mut __Cr_forward_as_tuple_i32_ref_i32_ref_1154_3ff6e(__k),
-                &mut forward_as_tuple(),
+                forward_as_tuple(),
             )
             .first,
         ))
@@ -20745,9 +20745,9 @@ impl map_i32_JumpInfo {
         &raw mut (*__tree_iterator_f3ff::op_arrow(
             &__tree_108d::__emplace_unique_7a85(
                 &raw mut (*this).__tree_,
-                piecewise_construct_.p(),
+                piecewise_construct,
                 &mut __Cr_forward_as_tuple_i32_ref_i32_ref_1154_3ff6e(__k),
-                &mut forward_as_tuple(),
+                forward_as_tuple(),
             )
             .first,
         ))
@@ -20805,9 +20805,9 @@ impl map_i32_V8InspectorSessionImpl_ptr {
         &raw mut (*__tree_iterator_fc90::op_arrow(
             &__tree_8a3e::__emplace_unique_69d8(
                 &raw mut (*this).__tree_,
-                piecewise_construct_.p(),
+                piecewise_construct,
                 &mut __Cr_forward_as_tuple_i32_ref_i32_ref_1154_3ff6e(__k),
-                &mut forward_as_tuple(),
+                forward_as_tuple(),
             )
             .first,
         ))
@@ -20820,9 +20820,9 @@ impl map_pair_usize_usize_u32 {
         &raw mut (*__tree_iterator_a2d6::op_arrow(
             &__tree_c9f0::__emplace_unique_6016(
                 &raw mut (*this).__tree_,
-                piecewise_construct_.p(),
+                piecewise_construct,
                 &mut forward_as_tuple_pair_usize_usize_ref(__k),
-                &mut forward_as_tuple(),
+                forward_as_tuple(),
             )
             .first,
         ))
@@ -20955,9 +20955,9 @@ impl map_u32_u32 {
         &raw mut (*__tree_iterator_ce59::op_arrow(
             &__tree_32b9::__emplace_unique_5dc0(
                 &raw mut (*this).__tree_,
-                piecewise_construct_.p(),
+                piecewise_construct,
                 &mut forward_as_tuple_u32_ref(__k),
-                &mut forward_as_tuple(),
+                forward_as_tuple(),
             )
             .first,
         ))
@@ -20970,9 +20970,9 @@ impl map_usize_u32 {
         &raw mut (*__tree_iterator_e9f8::op_arrow(
             &__tree_0adf::__emplace_unique_9f58(
                 &raw mut (*this).__tree_,
-                piecewise_construct_.p(),
+                piecewise_construct,
                 &mut __Cr_forward_as_tuple_usize_ref_usize_ref_1154_19b4e(__k),
-                &mut forward_as_tuple(),
+                forward_as_tuple(),
             )
             .first,
         ))
@@ -21000,9 +21000,9 @@ impl WasmCompileControlsMap {
         &raw mut (*__tree_iterator_ba7b::op_arrow(
             &__tree_a276::__emplace_unique_76fe(
                 &raw mut (*this).__tree_,
-                piecewise_construct_.p(),
+                piecewise_construct,
                 &mut __Cr_forward_as_tuple_Isolate_ptr_ref_Isolate_ptr_ref_1154_59bd3(__k),
-                &mut forward_as_tuple(),
+                forward_as_tuple(),
             )
             .first,
         ))
@@ -21186,9 +21186,9 @@ impl map_OpIndex_OpIndex {
         &raw mut (*__tree_iterator_3734::op_arrow(
             &__tree_7e15::__emplace_unique_c4b2(
                 &raw mut (*this).__tree_,
-                piecewise_construct_.p(),
+                piecewise_construct,
                 &mut forward_as_tuple_OpIndex_ref(__k),
-                &mut forward_as_tuple(),
+                forward_as_tuple(),
             )
             .first,
         ))
@@ -21246,9 +21246,9 @@ impl map_i32_i32 {
         &raw mut (*__tree_iterator_730f::op_arrow(
             &__tree_b4ae::__emplace_unique_9a3a(
                 &raw mut (*this).__tree_,
-                piecewise_construct_.p(),
+                piecewise_construct,
                 &mut forward_as_tuple_i32(__k),
-                &mut forward_as_tuple(),
+                forward_as_tuple(),
             )
             .first,
         ))
@@ -21261,9 +21261,9 @@ impl map_i32_Handle_Script {
         &raw mut (*__tree_iterator_d90d::op_arrow(
             &__tree_42da::__emplace_unique_8661(
                 &raw mut (*this).__tree_,
-                piecewise_construct_.p(),
+                piecewise_construct,
                 &mut forward_as_tuple_i32(__k),
-                &mut forward_as_tuple(),
+                forward_as_tuple(),
             )
             .first,
         ))
@@ -21306,9 +21306,9 @@ impl map_pair_usize_usize_u32 {
         &raw mut (*__tree_iterator_a2d6::op_arrow(
             &__tree_c9f0::__emplace_unique_6b7a(
                 &raw mut (*this).__tree_,
-                piecewise_construct_.p(),
+                piecewise_construct,
                 &mut forward_as_tuple_pair_usize_usize(__k),
-                &mut forward_as_tuple(),
+                forward_as_tuple(),
             )
             .first,
         ))
@@ -21615,8 +21615,8 @@ impl multimap_usize_CodeEntryMapInfo {
     #[inline]
     pub unsafe fn emplace_usize_ref_CodeEntryMapInfo_ref(
         this: *mut Self,
-        __args: *mut usize,
-        __args_2: *mut InstructionStreamMap_CodeEntryMapInfo,
+        __args: usize,
+        __args_2: InstructionStreamMap_CodeEntryMapInfo,
     ) -> __map_iterator_3409 {
         __map_iterator_3409::new(__tree_203a::__emplace_multi_usize_ref_CodeEntryMapInfo_ref(
             &raw mut (*this).__tree_,
@@ -21628,8 +21628,8 @@ impl multimap_usize_CodeEntryMapInfo {
     #[inline]
     pub unsafe fn emplace_usize_ref_CodeEntryMapInfo(
         this: *mut Self,
-        __args: *mut usize,
-        __args_2: *mut InstructionStreamMap_CodeEntryMapInfo,
+        __args: usize,
+        __args_2: InstructionStreamMap_CodeEntryMapInfo,
     ) -> __map_iterator_3409 {
         __map_iterator_3409::new(__tree_203a::__emplace_multi_usize_ref_CodeEntryMapInfo(
             &raw mut (*this).__tree_,
@@ -21641,7 +21641,7 @@ impl multimap_usize_CodeEntryMapInfo {
 
 impl multimap_usize_i32 {
     #[inline]
-    pub unsafe fn insert_pair_usize_i32_0(this: *mut Self, __p: *mut pair_usize_i32) -> __map_iterator_0168 {
+    pub unsafe fn insert_pair_usize_i32_0(this: *mut Self, __p: pair_usize_i32) -> __map_iterator_0168 {
         __map_iterator_0168::new(__tree_9db1::__emplace_multi_pair_usize_i32(&raw mut (*this).__tree_, __p))
     }
 }

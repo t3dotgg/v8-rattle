@@ -2275,8 +2275,7 @@ pub mod test_enum6 {
 pub unsafe fn op_shl(str_: *mut ostream, val: TestEnum5) -> *mut ostream {
     op_shl_char_traits_i8_i8_ptr(
         str_,
-        if val as i32 == TEST_A as i32 { c"A".as_ptr() as *const [i8; 2] } else { c"B".as_ptr() as *const [i8; 2] }
-            as *const i8,
+        if val == TEST_A { c"A".as_ptr() as *const [i8; 2] } else { c"B".as_ptr() as *const [i8; 2] } as *const i8,
     )
 }
 

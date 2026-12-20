@@ -960,7 +960,7 @@ impl CodeSerializer {
             &raw mut sanity_check_result,
         );
         let _scd = rt::guard(&raw mut scd);
-        if sanity_check_result as i32 != ScriptCompiler_CachedData::kSuccess as i32 {
+        if sanity_check_result != ScriptCompiler_CachedData::kSuccess {
             if (*v8_flags.p()).profile_deserialization.to_bool() {
                 PrintF(c"[Cached code failed check: %s]\n".as_ptr(), rt::va!(ToString(sanity_check_result)));
             }
@@ -1074,7 +1074,7 @@ impl CodeSerializer {
             &raw mut (*data).sanity_check_result,
         );
         let _scd = rt::guard(&raw mut scd);
-        if (*data).sanity_check_result as i32 != ScriptCompiler_CachedData::kSuccess as i32 {
+        if (*data).sanity_check_result != ScriptCompiler_CachedData::kSuccess {
             return;
         }
         if SerializedCodeData::IsEmpty(&raw const scd) {
@@ -1114,7 +1114,7 @@ impl CodeSerializer {
             SerializedCodeData::SanityCheckJustSource_Isolate_ptr(&raw const scd, isolate, source, script_details);
         (*data).source_sanity_check_result =
             optional_CompatibilityCheckResult::new_CompatibilityCheckResult_ref_0(sanity_check_result);
-        sanity_check_result as i32 == ScriptCompiler_CachedData::kSuccess as i32
+        sanity_check_result == ScriptCompiler_CachedData::kSuccess
     }
 
     pub unsafe fn FinishOffThreadDeserialize(
@@ -1146,7 +1146,7 @@ impl CodeSerializer {
             &raw mut sanity_check_result,
         );
         let _scd = rt::guard(&raw mut scd);
-        if sanity_check_result as i32 != ScriptCompiler_CachedData::kSuccess as i32 {
+        if sanity_check_result != ScriptCompiler_CachedData::kSuccess {
             if (*v8_flags.p()).profile_deserialization.to_bool() {
                 PrintF(c"[Cached code failed check: %s]\n".as_ptr(), rt::va!(ToString(sanity_check_result)));
             }
@@ -1271,7 +1271,7 @@ impl SerializedCodeData {
         expected_source_hash: SerializedCodeData_SourceHash,
     ) -> ScriptCompiler_CachedData_CompatibilityCheckResult {
         let result = Self::SanityCheckWithoutSource(this, expected_ro_snapshot_checksum);
-        if result as i32 != ScriptCompiler_CachedData::kSuccess as i32 {
+        if result != ScriptCompiler_CachedData::kSuccess {
             return result;
         }
         Self::SanityCheckJustSource(this, expected_source_hash)
@@ -1568,7 +1568,7 @@ impl SerializedCodeData {
             Snapshot::ExtractReadOnlySnapshotChecksum(Isolate::snapshot_blob(isolate)),
             expected_source_hash,
         );
-        if *rejection_result as i32 != ScriptCompiler_CachedData::kSuccess as i32 {
+        if *rejection_result != ScriptCompiler_CachedData::kSuccess {
             AlignedCachedData::Reject(cached_data);
             *ret = Self::new_u8_ptr(std::ptr::null::<u8>(), 0);
             return;
@@ -1589,7 +1589,7 @@ impl SerializedCodeData {
             &raw const scd,
             Snapshot::ExtractReadOnlySnapshotChecksum(LocalIsolate::snapshot_blob(local_isolate)),
         );
-        if *rejection_result as i32 != ScriptCompiler_CachedData::kSuccess as i32 {
+        if *rejection_result != ScriptCompiler_CachedData::kSuccess {
             AlignedCachedData::Reject(cached_data);
             *ret = Self::new_u8_ptr(std::ptr::null::<u8>(), 0);
             return;
@@ -1610,7 +1610,7 @@ impl SerializedCodeData {
         // the cached data, so reuse the previous rejection result if it's not a
         // success.
         *rejection_result = (*data).sanity_check_result;
-        if *rejection_result as i32 != ScriptCompiler_CachedData::kSuccess as i32 {
+        if *rejection_result != ScriptCompiler_CachedData::kSuccess {
             AlignedCachedData::Reject(cached_data);
             *ret = Self::new_u8_ptr(std::ptr::null::<u8>(), 0);
             return;
@@ -1625,7 +1625,7 @@ impl SerializedCodeData {
             *rejection_result =
                 Self::SanityCheckJustSource_Isolate_ptr(&raw const scd, isolate, source, script_details);
         }
-        if *rejection_result as i32 != ScriptCompiler_CachedData::kSuccess as i32 {
+        if *rejection_result != ScriptCompiler_CachedData::kSuccess {
             AlignedCachedData::Reject(cached_data);
             *ret = Self::new_u8_ptr(std::ptr::null::<u8>(), 0);
             return;

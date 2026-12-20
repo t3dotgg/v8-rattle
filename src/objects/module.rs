@@ -2190,7 +2190,7 @@ impl Module {
             return false;
         }
         // 5. If promise.[[PromiseState]] is REJECTED, then
-        if JSPromise::status(promise.op_arrow().op_arrow().op_arrow()) as i32 == Promise::kRejected as i32 {
+        if JSPromise::status(promise.op_arrow().op_arrow().op_arrow()) == Promise::kRejected {
             // a. If promise.[[PromiseIsHandled]] is false, perform
             //    HostPromiseRejectionTracker(promise, "handle").
             if !JSPromise::has_handler(promise.op_arrow().op_arrow().op_arrow()) {
@@ -2662,7 +2662,7 @@ impl JSModuleNamespace {
                     PropertyDescriptor::value(&raw const current).op_deref().base,
                 ))
         {
-            if GetShouldThrow(isolate, should_throw) as i32 == kDontThrow as i32 {
+            if GetShouldThrow(isolate, should_throw) == kDontThrow {
                 return Just_bool_148(false);
             } else {
                 Isolate::Throw(

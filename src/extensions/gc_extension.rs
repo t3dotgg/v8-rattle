@@ -521,9 +521,7 @@ impl AsyncGC {
     pub unsafe fn dtor(this: *mut Self) {
         // Check if the task was running and not cancelled.
         let mut previous: Cancelable_Status = 0;
-        if Cancelable::TryRun(this as *mut Cancelable, &raw mut previous)
-            || previous as i32 == Cancelable::kRunning as i32
-        {
+        if Cancelable::TryRun(this as *mut Cancelable, &raw mut previous) || previous == Cancelable::kRunning {
             PersistentBase_Context::Reset(&raw mut (*this).ctx_.base);
             PersistentBase_Resolver::Reset(&raw mut (*this).resolver_.base);
         }

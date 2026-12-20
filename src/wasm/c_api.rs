@@ -674,8 +674,8 @@ impl StoreImpl {
     pub unsafe fn SetHostInfo(
         this: *mut Self,
         object: DirectHandle_Object,
-        mut info: *mut rt::c_void,
-        mut finalizer: Option<unsafe fn(*mut rt::c_void)>,
+        info: *mut rt::c_void,
+        finalizer: Option<unsafe fn(*mut rt::c_void)>,
     ) {
         let _isolate_scope = rt::scoped(Isolate_Scope::new(Self::isolate(this)));
         let _scope = rt::scoped(HandleScope::new(Self::i_isolate(this)));
@@ -686,7 +686,7 @@ impl StoreImpl {
         let wrapper = DirectHandle_Object::new_CppGCManaged_ManagedData(CppGCManaged_ManagedData::Create(
             Self::i_isolate(this),
             estimated_size,
-            make_shared_ManagedData_6e50(&raw mut info, &raw mut finalizer),
+            make_shared_ManagedData_6e50(info, finalizer),
             allocation_type::kYoung,
         ));
         let hash: i32 = Object::GetOrCreateHash(object.op_deref(), Self::i_isolate(this)).value();
@@ -3048,24 +3048,24 @@ pub unsafe fn make_func(store_abs: *mut Store, mut data: shared_ptr_FuncData) ->
 
 impl Func {
     pub unsafe fn make(
-        mut store: *mut Store,
-        mut type_: *const FuncType,
+        store: *mut Store,
+        type_: *const FuncType,
         callback: Option<unsafe fn(*const vec_Val, *mut vec_Val) -> unique_ptr_Trap_destroyer>,
     ) -> unique_ptr_Func_destroyer {
-        let mut data = make_shared_FuncData_2bcc(&raw mut store, &raw mut type_, &mut FuncData::kCallback);
+        let mut data = make_shared_FuncData_2bcc(store, type_, FuncData::kCallback);
         let _data = rt::guard(&raw mut data);
         (*data.op_arrow()).callback = callback;
         make_func(store, shared_ptr_FuncData::__Cr_new_shared_ptr_FuncData_ref_b79a0(data))
     }
 
     pub unsafe fn make_void_ptr(
-        mut store: *mut Store,
-        mut type_: *const FuncType,
+        store: *mut Store,
+        type_: *const FuncType,
         callback: Option<unsafe fn(*mut rt::c_void, *const vec_Val, *mut vec_Val) -> unique_ptr_Trap_destroyer>,
         env: *mut rt::c_void,
         finalizer: Option<unsafe fn(*mut rt::c_void)>,
     ) -> unique_ptr_Func_destroyer {
-        let mut data = make_shared_FuncData_2bcc(&raw mut store, &raw mut type_, &mut FuncData::kCallbackWithEnv);
+        let mut data = make_shared_FuncData_2bcc(store, type_, FuncData::kCallbackWithEnv);
         let _data = rt::guard(&raw mut data);
         *(*data.op_arrow()).callback_with_env() = callback;
         (*data.op_arrow()).env = env;
@@ -3367,7 +3367,7 @@ pub unsafe fn CallWasmCapiFunction(
         Cast_7fed(WasmCapiFunctionData::embedder_data(data.op_arrow()), SourceLocation::CurrentIfDebug()).op_arrow(),
     );
     let _func_data = rt::guard(&raw mut func_data);
-    if (*CppGCManaged_FuncData_Ptr::op_arrow(&raw mut func_data)).kind as i32 == FuncData::kCallback as i32 {
+    if (*CppGCManaged_FuncData_Ptr::op_arrow(&raw mut func_data)).kind == FuncData::kCallback {
         return rt::known((*CppGCManaged_FuncData_Ptr::op_arrow(&raw mut func_data)).callback)(args, results);
     }
     rt::known(*(*CppGCManaged_FuncData_Ptr::op_arrow(&raw mut func_data)).callback_with_env())(
@@ -3631,7 +3631,7 @@ impl FuncData {
         }
         let mut trap = unique_ptr_Trap_destroyer::new_destroyer_0();
         let _trap = rt::guard(&raw mut trap);
-        if (*CppGCManaged_FuncData_Ptr::op_arrow(&raw mut self_)).kind as i32 == Self::kCallbackWithEnv as i32 {
+        if (*CppGCManaged_FuncData_Ptr::op_arrow(&raw mut self_)).kind == Self::kCallbackWithEnv {
             unique_ptr_Trap_destroyer::op_assign_unique_ptr_Trap_destroyer_ref(
                 &raw mut trap,
                 &mut rt::scoped(

@@ -85445,7 +85445,7 @@ impl MachineOperatorBuilder_AlignmentRequirements {
     }
 
     #[inline]
-    pub unsafe fn HasFullUnalignedSupport(self) -> bool { self.unalignedSupport_ as i32 == Self::kFullSupport as i32 }
+    pub unsafe fn HasFullUnalignedSupport(self) -> bool { self.unalignedSupport_ == Self::kFullSupport }
 
     #[inline]
     pub unsafe fn FullUnalignedAccessSupport() -> Self {

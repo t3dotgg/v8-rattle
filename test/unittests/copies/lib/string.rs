@@ -22,7 +22,6 @@ use crate::src::copies::lib::__iterator::wrap_iter::{
     __wrap_iter_const_u8_ptr, __wrap_iter_u8_ptr, op_eq___wrap_iter_const_u8_ptr_ref, op_eq___wrap_iter_u8_ptr_ref,
     op_sub_i8_ptr___wrap_iter_const_i8_ptr_ref,
 };
-use crate::src::copies::lib::__memory::pointer_traits::__Cr___to_address_i8_i8_ptr_141_45058;
 use crate::test_::unittests::copies::lib::__iterator::distance::distance___wrap_iter_const_i16_ptr;
 use crate::test_::unittests::copies::lib::__iterator::wrap_iter::{
     __wrap_iter_const_i16_ptr, op_eq___wrap_iter_const_i16_ptr_ref,
@@ -151,7 +150,6 @@ impl string {
         let cap = Self::capacity(this);
         let mut p = std::ptr::null_mut::<i8>();
         if cap.wrapping_sub(sz) >= __n {
-            Self::__annotate_increase(this, __n);
             p = Self::__data(this);
             let n_move: usize = sz.wrapping_sub(__ip);
             if n_move != 0 {
@@ -159,7 +157,7 @@ impl string {
             }
         } else {
             Self::__grow_by_without_replace(this, cap, sz.wrapping_add(__n).wrapping_sub(cap), sz, __ip, 0, __n);
-            p = __Cr___to_address_i8_i8_ptr_141_45058(Self::__get_long_pointer(this));
+            p = Self::__get_long_pointer(this);
         }
         sz = sz.wrapping_add(__n);
         Self::__set_size(this, sz);
@@ -180,7 +178,6 @@ impl string {
         __last: __wrap_iter_const_i16_ptr,
     ) {
         (*this).__rep_ = rt::zeroed!(string___rep);
-        Self::__annotate_new(this, 0);
         let mut guard = rt::room!(__Cr___exception_guard_noexceptions_Lambda_318ee);
         __Cr___make_exception_guard_Lambda_Lambda_135_40848(
             &raw mut guard,
@@ -224,7 +221,7 @@ impl string {
             &raw mut guard,
             string___init_with_size_5457_Lambda { this_: this },
         );
-        let end = Self::__copy_non_overlapping_range_ce54(__first, __last, __Cr___to_address_i8_i8_ptr_141_45058(p));
+        let end = Self::__copy_non_overlapping_range_ce54(__first, __last, p);
         char_traits_i8::__Cr_assign_i8_ref_i8_ref_875d9(end, 0);
         __Cr___exception_guard_noexceptions_Lambda_5d39a::__complete(&raw mut guard);
     }
@@ -255,9 +252,7 @@ impl string {
             //    object itself stays valid even if reallocation happens.
             let sz = Self::size(this);
             Self::__grow_by_without_replace(this, cap, __n.wrapping_sub(cap), sz, 0, sz, 0);
-            Self::__annotate_increase(this, __n);
         } else if __n > old_size {
-            Self::__annotate_increase(this, __n.wrapping_sub(old_size));
         }
         let mut p = Self::__get_pointer(this);
         while !op_eq___wrap_iter_const_i8_ptr_ref(__first, __last) {
@@ -267,9 +262,7 @@ impl string {
         }
         char_traits_i8::__Cr_assign_i8_ref_i8_ref_875d9(p, 0);
         Self::__set_size(this, __n);
-        if __n < old_size {
-            Self::__annotate_shrink(this, old_size);
-        }
+        if __n < old_size {}
     }
 
     #[inline]
@@ -290,9 +283,7 @@ impl string {
             //    object itself stays valid even if reallocation happens.
             let sz = Self::size(this);
             Self::__grow_by_without_replace(this, cap, __n.wrapping_sub(cap), sz, 0, sz, 0);
-            Self::__annotate_increase(this, __n);
         } else if __n > old_size {
-            Self::__annotate_increase(this, __n.wrapping_sub(old_size));
         }
         let mut p = Self::__get_pointer(this);
         while !op_eq___wrap_iter_const_u8_ptr_ref(__first, __last) {
@@ -302,9 +293,7 @@ impl string {
         }
         char_traits_i8::__Cr_assign_i8_ref_i8_ref_875d9(p, 0);
         Self::__set_size(this, __n);
-        if __n < old_size {
-            Self::__annotate_shrink(this, old_size);
-        }
+        if __n < old_size {}
     }
 
     #[inline]
@@ -315,8 +304,7 @@ impl string {
         __last: __wrap_iter_const_i16_ptr,
         __n: usize,
     ) -> __wrap_iter_i8_ptr {
-        let a_2 = Self::begin(this);
-        let ip = op_sub_i8_ptr___wrap_iter_const_i8_ptr_ref(__pos, a_2) as usize;
+        let ip = op_sub_i8_ptr___wrap_iter_const_i8_ptr_ref(__pos, Self::begin(this)) as usize;
         if __n == 0 {
             return Self::begin(this).__Cr_op_add_isize_const_25494(ip as isize);
         }
@@ -357,8 +345,8 @@ impl string {
             let ___g = rt::guard(&raw mut g);
             Self::__set_short_size(this, size);
             char_traits_i8::__Cr_copy_i8_ptr_i8_ptr_usize_78697(
-                __Cr___to_address_i8_i8_ptr_141_45058(Self::__get_short_pointer(this)),
-                __Cr___to_address_i8_i8_ptr_141_45058(ptr),
+                Self::__get_short_pointer(this),
+                ptr,
                 size.wrapping_add(1),
             );
             allocator_traits_allocator_i8::__Cr_deallocate_allocator_i8_ref_i8_ptr_usize_a2f17(
@@ -387,8 +375,8 @@ impl string {
             return;
         }
         char_traits_i8::__Cr_copy_i8_ptr_i8_ptr_usize_78697(
-            __Cr___to_address_i8_i8_ptr_141_45058(buffer.__data_),
-            __Cr___to_address_i8_i8_ptr_141_45058(Self::__get_long_pointer(this)),
+            buffer.__data_,
+            Self::__get_long_pointer(this),
             size.wrapping_add(1),
         );
         Self::__reset_internal_buffer(this, string___rep::new(buffer));

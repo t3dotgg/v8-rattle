@@ -197,7 +197,7 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_f64(
         Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"0 == result->Int32Value(context).FromJust()");
-    if array_type as i32 == kExternalFloat64Array as i32 || array_type as i32 == kExternalFloat32Array as i32 {
+    if array_type == kExternalFloat64Array || array_type == kExternalFloat32Array {
         rt::check!(isnan_f64(Object::NumberValue_Tagged_Number(Cast_Number_Object_Tagged(Object::GetElement(isolate, DirectHandle_JSAny::new_JSTypedArray_DirectHandle_JSTypedArray(jsobj), 7).ToHandleChecked().op_deref(), SourceLocation::CurrentIfDebug()))), V8_Fatal, c"std::isnan(i::Object::NumberValue(Cast<i::Number>( *i::Object::GetElement(isolate, jsobj, 7).ToHandleChecked())))");
     } else {
         CheckElementValue(isolate, 0, DirectHandle_JSAny::new_JSTypedArray_DirectHandle_JSTypedArray(jsobj), 7);
@@ -218,7 +218,7 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_f64(
         ))),
     );
     rt::check!(_cmp, V8_Fatal, c"2 == static_cast<int>(i::Object::NumberValue(Cast<i::Number>( *i::Object::GetElement(isolate, jsobj, 6).ToHandleChecked())))");
-    if array_type as i32 != kExternalFloat32Array as i32 && array_type as i32 != kExternalFloat64Array as i32 {
+    if array_type != kExternalFloat32Array && array_type != kExternalFloat64Array {
         // Though the specification doesn't state it, be explicit about
         // converting NaNs and +/-Infinity to zero.
         result = CompileRun(c"for (var i = 0; i < 8; i++) {  ext_array[i] = 5;}for (var i = 0; i < 8; i++) {  ext_array[i] = NaN;}ext_array[5];".as_ptr());
@@ -229,7 +229,7 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_f64(
         rt::check!(_cmp, V8_Fatal, c"0 == result->Int32Value(context).FromJust()");
         CheckElementValue(isolate, 0, DirectHandle_JSAny::new_JSTypedArray_DirectHandle_JSTypedArray(jsobj), 5);
         result = CompileRun(c"for (var i = 0; i < 8; i++) {  ext_array[i] = 5;}for (var i = 0; i < 8; i++) {  ext_array[i] = Infinity;}ext_array[5];".as_ptr());
-        let expected_value: i32 = if array_type as i32 == kExternalUint8ClampedArray as i32 { 255 } else { 0 };
+        let expected_value: i32 = if array_type == kExternalUint8ClampedArray { 255 } else { 0 };
         let _cmp = CmpEQImpl_i32_i32(
             expected_value,
             Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
@@ -253,10 +253,10 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_f64(
         let signed_data: *const i8 =
             c"var source_data = [0.6, 10.6, -0.6, -10.6];var expected_results = [0, 10, 0, -10];".as_ptr();
         let pixel_data: *const i8 = c"var source_data = [0.6, 10.6];var expected_results = [1, 11];".as_ptr();
-        let is_unsigned: bool = array_type as i32 == kExternalUint8Array as i32
-            || array_type as i32 == kExternalUint16Array as i32
-            || array_type as i32 == kExternalUint32Array as i32;
-        let is_pixel_data: bool = array_type as i32 == kExternalUint8ClampedArray as i32;
+        let is_unsigned: bool = array_type == kExternalUint8Array
+            || array_type == kExternalUint16Array
+            || array_type == kExternalUint32Array;
+        let is_pixel_data: bool = array_type == kExternalUint8ClampedArray;
         SNPrintF(span_i8::new_i8_1024(test_buf), c"%svar all_passed = true;for (var i = 0; i < source_data.length; i++) {  for (var j = 0; j < 8; j++) {    ext_array[j] = source_data[i];  }  all_passed = all_passed &&               (ext_array[5] == expected_results[i]);}all_passed;".as_ptr(), rt::va!(if is_unsigned { unsigned_data } else if is_pixel_data { pixel_data } else { signed_data }));
         result = CompileRun(array_i8_1024::data(test_buf));
         rt::check!(
@@ -493,7 +493,7 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_f32(
         Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"0 == result->Int32Value(context).FromJust()");
-    if array_type as i32 == kExternalFloat64Array as i32 || array_type as i32 == kExternalFloat32Array as i32 {
+    if array_type == kExternalFloat64Array || array_type == kExternalFloat32Array {
         rt::check!(isnan_f64(Object::NumberValue_Tagged_Number(Cast_Number_Object_Tagged(Object::GetElement(isolate, DirectHandle_JSAny::new_JSTypedArray_DirectHandle_JSTypedArray(jsobj), 7).ToHandleChecked().op_deref(), SourceLocation::CurrentIfDebug()))), V8_Fatal, c"std::isnan(i::Object::NumberValue(Cast<i::Number>( *i::Object::GetElement(isolate, jsobj, 7).ToHandleChecked())))");
     } else {
         CheckElementValue(isolate, 0, DirectHandle_JSAny::new_JSTypedArray_DirectHandle_JSTypedArray(jsobj), 7);
@@ -514,7 +514,7 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_f32(
         ))),
     );
     rt::check!(_cmp, V8_Fatal, c"2 == static_cast<int>(i::Object::NumberValue(Cast<i::Number>( *i::Object::GetElement(isolate, jsobj, 6).ToHandleChecked())))");
-    if array_type as i32 != kExternalFloat32Array as i32 && array_type as i32 != kExternalFloat64Array as i32 {
+    if array_type != kExternalFloat32Array && array_type != kExternalFloat64Array {
         // Though the specification doesn't state it, be explicit about
         // converting NaNs and +/-Infinity to zero.
         result = CompileRun(c"for (var i = 0; i < 8; i++) {  ext_array[i] = 5;}for (var i = 0; i < 8; i++) {  ext_array[i] = NaN;}ext_array[5];".as_ptr());
@@ -525,7 +525,7 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_f32(
         rt::check!(_cmp, V8_Fatal, c"0 == result->Int32Value(context).FromJust()");
         CheckElementValue(isolate, 0, DirectHandle_JSAny::new_JSTypedArray_DirectHandle_JSTypedArray(jsobj), 5);
         result = CompileRun(c"for (var i = 0; i < 8; i++) {  ext_array[i] = 5;}for (var i = 0; i < 8; i++) {  ext_array[i] = Infinity;}ext_array[5];".as_ptr());
-        let expected_value: i32 = if array_type as i32 == kExternalUint8ClampedArray as i32 { 255 } else { 0 };
+        let expected_value: i32 = if array_type == kExternalUint8ClampedArray { 255 } else { 0 };
         let _cmp = CmpEQImpl_i32_i32(
             expected_value,
             Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
@@ -549,10 +549,10 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_f32(
         let signed_data: *const i8 =
             c"var source_data = [0.6, 10.6, -0.6, -10.6];var expected_results = [0, 10, 0, -10];".as_ptr();
         let pixel_data: *const i8 = c"var source_data = [0.6, 10.6];var expected_results = [1, 11];".as_ptr();
-        let is_unsigned: bool = array_type as i32 == kExternalUint8Array as i32
-            || array_type as i32 == kExternalUint16Array as i32
-            || array_type as i32 == kExternalUint32Array as i32;
-        let is_pixel_data: bool = array_type as i32 == kExternalUint8ClampedArray as i32;
+        let is_unsigned: bool = array_type == kExternalUint8Array
+            || array_type == kExternalUint16Array
+            || array_type == kExternalUint32Array;
+        let is_pixel_data: bool = array_type == kExternalUint8ClampedArray;
         SNPrintF(span_i8::new_i8_1024(test_buf), c"%svar all_passed = true;for (var i = 0; i < source_data.length; i++) {  for (var j = 0; j < 8; j++) {    ext_array[j] = source_data[i];  }  all_passed = all_passed &&               (ext_array[5] == expected_results[i]);}all_passed;".as_ptr(), rt::va!(if is_unsigned { unsigned_data } else if is_pixel_data { pixel_data } else { signed_data }));
         result = CompileRun(array_i8_1024::data(test_buf));
         rt::check!(
@@ -789,7 +789,7 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_i32(
         Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"0 == result->Int32Value(context).FromJust()");
-    if array_type as i32 == kExternalFloat64Array as i32 || array_type as i32 == kExternalFloat32Array as i32 {
+    if array_type == kExternalFloat64Array || array_type == kExternalFloat32Array {
         rt::check!(isnan_f64(Object::NumberValue_Tagged_Number(Cast_Number_Object_Tagged(Object::GetElement(isolate, DirectHandle_JSAny::new_JSTypedArray_DirectHandle_JSTypedArray(jsobj), 7).ToHandleChecked().op_deref(), SourceLocation::CurrentIfDebug()))), V8_Fatal, c"std::isnan(i::Object::NumberValue(Cast<i::Number>( *i::Object::GetElement(isolate, jsobj, 7).ToHandleChecked())))");
     } else {
         CheckElementValue(isolate, 0, DirectHandle_JSAny::new_JSTypedArray_DirectHandle_JSTypedArray(jsobj), 7);
@@ -810,7 +810,7 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_i32(
         ))),
     );
     rt::check!(_cmp, V8_Fatal, c"2 == static_cast<int>(i::Object::NumberValue(Cast<i::Number>( *i::Object::GetElement(isolate, jsobj, 6).ToHandleChecked())))");
-    if array_type as i32 != kExternalFloat32Array as i32 && array_type as i32 != kExternalFloat64Array as i32 {
+    if array_type != kExternalFloat32Array && array_type != kExternalFloat64Array {
         // Though the specification doesn't state it, be explicit about
         // converting NaNs and +/-Infinity to zero.
         result = CompileRun(c"for (var i = 0; i < 8; i++) {  ext_array[i] = 5;}for (var i = 0; i < 8; i++) {  ext_array[i] = NaN;}ext_array[5];".as_ptr());
@@ -821,7 +821,7 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_i32(
         rt::check!(_cmp, V8_Fatal, c"0 == result->Int32Value(context).FromJust()");
         CheckElementValue(isolate, 0, DirectHandle_JSAny::new_JSTypedArray_DirectHandle_JSTypedArray(jsobj), 5);
         result = CompileRun(c"for (var i = 0; i < 8; i++) {  ext_array[i] = 5;}for (var i = 0; i < 8; i++) {  ext_array[i] = Infinity;}ext_array[5];".as_ptr());
-        let expected_value: i32 = if array_type as i32 == kExternalUint8ClampedArray as i32 { 255 } else { 0 };
+        let expected_value: i32 = if array_type == kExternalUint8ClampedArray { 255 } else { 0 };
         let _cmp = CmpEQImpl_i32_i32(
             expected_value,
             Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
@@ -845,10 +845,10 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_i32(
         let signed_data: *const i8 =
             c"var source_data = [0.6, 10.6, -0.6, -10.6];var expected_results = [0, 10, 0, -10];".as_ptr();
         let pixel_data: *const i8 = c"var source_data = [0.6, 10.6];var expected_results = [1, 11];".as_ptr();
-        let is_unsigned: bool = array_type as i32 == kExternalUint8Array as i32
-            || array_type as i32 == kExternalUint16Array as i32
-            || array_type as i32 == kExternalUint32Array as i32;
-        let is_pixel_data: bool = array_type as i32 == kExternalUint8ClampedArray as i32;
+        let is_unsigned: bool = array_type == kExternalUint8Array
+            || array_type == kExternalUint16Array
+            || array_type == kExternalUint32Array;
+        let is_pixel_data: bool = array_type == kExternalUint8ClampedArray;
         SNPrintF(span_i8::new_i8_1024(test_buf), c"%svar all_passed = true;for (var i = 0; i < source_data.length; i++) {  for (var j = 0; j < 8; j++) {    ext_array[j] = source_data[i];  }  all_passed = all_passed &&               (ext_array[5] == expected_results[i]);}all_passed;".as_ptr(), rt::va!(if is_unsigned { unsigned_data } else if is_pixel_data { pixel_data } else { signed_data }));
         result = CompileRun(array_i8_1024::data(test_buf));
         rt::check!(
@@ -1085,7 +1085,7 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_i16(
         Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"0 == result->Int32Value(context).FromJust()");
-    if array_type as i32 == kExternalFloat64Array as i32 || array_type as i32 == kExternalFloat32Array as i32 {
+    if array_type == kExternalFloat64Array || array_type == kExternalFloat32Array {
         rt::check!(isnan_f64(Object::NumberValue_Tagged_Number(Cast_Number_Object_Tagged(Object::GetElement(isolate, DirectHandle_JSAny::new_JSTypedArray_DirectHandle_JSTypedArray(jsobj), 7).ToHandleChecked().op_deref(), SourceLocation::CurrentIfDebug()))), V8_Fatal, c"std::isnan(i::Object::NumberValue(Cast<i::Number>( *i::Object::GetElement(isolate, jsobj, 7).ToHandleChecked())))");
     } else {
         CheckElementValue(isolate, 0, DirectHandle_JSAny::new_JSTypedArray_DirectHandle_JSTypedArray(jsobj), 7);
@@ -1106,7 +1106,7 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_i16(
         ))),
     );
     rt::check!(_cmp, V8_Fatal, c"2 == static_cast<int>(i::Object::NumberValue(Cast<i::Number>( *i::Object::GetElement(isolate, jsobj, 6).ToHandleChecked())))");
-    if array_type as i32 != kExternalFloat32Array as i32 && array_type as i32 != kExternalFloat64Array as i32 {
+    if array_type != kExternalFloat32Array && array_type != kExternalFloat64Array {
         // Though the specification doesn't state it, be explicit about
         // converting NaNs and +/-Infinity to zero.
         result = CompileRun(c"for (var i = 0; i < 8; i++) {  ext_array[i] = 5;}for (var i = 0; i < 8; i++) {  ext_array[i] = NaN;}ext_array[5];".as_ptr());
@@ -1117,7 +1117,7 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_i16(
         rt::check!(_cmp, V8_Fatal, c"0 == result->Int32Value(context).FromJust()");
         CheckElementValue(isolate, 0, DirectHandle_JSAny::new_JSTypedArray_DirectHandle_JSTypedArray(jsobj), 5);
         result = CompileRun(c"for (var i = 0; i < 8; i++) {  ext_array[i] = 5;}for (var i = 0; i < 8; i++) {  ext_array[i] = Infinity;}ext_array[5];".as_ptr());
-        let expected_value: i32 = if array_type as i32 == kExternalUint8ClampedArray as i32 { 255 } else { 0 };
+        let expected_value: i32 = if array_type == kExternalUint8ClampedArray { 255 } else { 0 };
         let _cmp = CmpEQImpl_i32_i32(
             expected_value,
             Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
@@ -1141,10 +1141,10 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_i16(
         let signed_data: *const i8 =
             c"var source_data = [0.6, 10.6, -0.6, -10.6];var expected_results = [0, 10, 0, -10];".as_ptr();
         let pixel_data: *const i8 = c"var source_data = [0.6, 10.6];var expected_results = [1, 11];".as_ptr();
-        let is_unsigned: bool = array_type as i32 == kExternalUint8Array as i32
-            || array_type as i32 == kExternalUint16Array as i32
-            || array_type as i32 == kExternalUint32Array as i32;
-        let is_pixel_data: bool = array_type as i32 == kExternalUint8ClampedArray as i32;
+        let is_unsigned: bool = array_type == kExternalUint8Array
+            || array_type == kExternalUint16Array
+            || array_type == kExternalUint32Array;
+        let is_pixel_data: bool = array_type == kExternalUint8ClampedArray;
         SNPrintF(span_i8::new_i8_1024(test_buf), c"%svar all_passed = true;for (var i = 0; i < source_data.length; i++) {  for (var j = 0; j < 8; j++) {    ext_array[j] = source_data[i];  }  all_passed = all_passed &&               (ext_array[5] == expected_results[i]);}all_passed;".as_ptr(), rt::va!(if is_unsigned { unsigned_data } else if is_pixel_data { pixel_data } else { signed_data }));
         result = CompileRun(array_i8_1024::data(test_buf));
         rt::check!(
@@ -1381,7 +1381,7 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_i8(
         Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"0 == result->Int32Value(context).FromJust()");
-    if array_type as i32 == kExternalFloat64Array as i32 || array_type as i32 == kExternalFloat32Array as i32 {
+    if array_type == kExternalFloat64Array || array_type == kExternalFloat32Array {
         rt::check!(isnan_f64(Object::NumberValue_Tagged_Number(Cast_Number_Object_Tagged(Object::GetElement(isolate, DirectHandle_JSAny::new_JSTypedArray_DirectHandle_JSTypedArray(jsobj), 7).ToHandleChecked().op_deref(), SourceLocation::CurrentIfDebug()))), V8_Fatal, c"std::isnan(i::Object::NumberValue(Cast<i::Number>( *i::Object::GetElement(isolate, jsobj, 7).ToHandleChecked())))");
     } else {
         CheckElementValue(isolate, 0, DirectHandle_JSAny::new_JSTypedArray_DirectHandle_JSTypedArray(jsobj), 7);
@@ -1402,7 +1402,7 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_i8(
         ))),
     );
     rt::check!(_cmp, V8_Fatal, c"2 == static_cast<int>(i::Object::NumberValue(Cast<i::Number>( *i::Object::GetElement(isolate, jsobj, 6).ToHandleChecked())))");
-    if array_type as i32 != kExternalFloat32Array as i32 && array_type as i32 != kExternalFloat64Array as i32 {
+    if array_type != kExternalFloat32Array && array_type != kExternalFloat64Array {
         // Though the specification doesn't state it, be explicit about
         // converting NaNs and +/-Infinity to zero.
         result = CompileRun(c"for (var i = 0; i < 8; i++) {  ext_array[i] = 5;}for (var i = 0; i < 8; i++) {  ext_array[i] = NaN;}ext_array[5];".as_ptr());
@@ -1413,7 +1413,7 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_i8(
         rt::check!(_cmp, V8_Fatal, c"0 == result->Int32Value(context).FromJust()");
         CheckElementValue(isolate, 0, DirectHandle_JSAny::new_JSTypedArray_DirectHandle_JSTypedArray(jsobj), 5);
         result = CompileRun(c"for (var i = 0; i < 8; i++) {  ext_array[i] = 5;}for (var i = 0; i < 8; i++) {  ext_array[i] = Infinity;}ext_array[5];".as_ptr());
-        let expected_value: i32 = if array_type as i32 == kExternalUint8ClampedArray as i32 { 255 } else { 0 };
+        let expected_value: i32 = if array_type == kExternalUint8ClampedArray { 255 } else { 0 };
         let _cmp = CmpEQImpl_i32_i32(
             expected_value,
             Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
@@ -1437,10 +1437,10 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_i8(
         let signed_data: *const i8 =
             c"var source_data = [0.6, 10.6, -0.6, -10.6];var expected_results = [0, 10, 0, -10];".as_ptr();
         let pixel_data: *const i8 = c"var source_data = [0.6, 10.6];var expected_results = [1, 11];".as_ptr();
-        let is_unsigned: bool = array_type as i32 == kExternalUint8Array as i32
-            || array_type as i32 == kExternalUint16Array as i32
-            || array_type as i32 == kExternalUint32Array as i32;
-        let is_pixel_data: bool = array_type as i32 == kExternalUint8ClampedArray as i32;
+        let is_unsigned: bool = array_type == kExternalUint8Array
+            || array_type == kExternalUint16Array
+            || array_type == kExternalUint32Array;
+        let is_pixel_data: bool = array_type == kExternalUint8ClampedArray;
         SNPrintF(span_i8::new_i8_1024(test_buf), c"%svar all_passed = true;for (var i = 0; i < source_data.length; i++) {  for (var j = 0; j < 8; j++) {    ext_array[j] = source_data[i];  }  all_passed = all_passed &&               (ext_array[5] == expected_results[i]);}all_passed;".as_ptr(), rt::va!(if is_unsigned { unsigned_data } else if is_pixel_data { pixel_data } else { signed_data }));
         result = CompileRun(array_i8_1024::data(test_buf));
         rt::check!(
@@ -1677,7 +1677,7 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_u8(
         Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"0 == result->Int32Value(context).FromJust()");
-    if array_type as i32 == kExternalFloat64Array as i32 || array_type as i32 == kExternalFloat32Array as i32 {
+    if array_type == kExternalFloat64Array || array_type == kExternalFloat32Array {
         rt::check!(isnan_f64(Object::NumberValue_Tagged_Number(Cast_Number_Object_Tagged(Object::GetElement(isolate, DirectHandle_JSAny::new_JSTypedArray_DirectHandle_JSTypedArray(jsobj), 7).ToHandleChecked().op_deref(), SourceLocation::CurrentIfDebug()))), V8_Fatal, c"std::isnan(i::Object::NumberValue(Cast<i::Number>( *i::Object::GetElement(isolate, jsobj, 7).ToHandleChecked())))");
     } else {
         CheckElementValue(isolate, 0, DirectHandle_JSAny::new_JSTypedArray_DirectHandle_JSTypedArray(jsobj), 7);
@@ -1698,7 +1698,7 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_u8(
         ))),
     );
     rt::check!(_cmp, V8_Fatal, c"2 == static_cast<int>(i::Object::NumberValue(Cast<i::Number>( *i::Object::GetElement(isolate, jsobj, 6).ToHandleChecked())))");
-    if array_type as i32 != kExternalFloat32Array as i32 && array_type as i32 != kExternalFloat64Array as i32 {
+    if array_type != kExternalFloat32Array && array_type != kExternalFloat64Array {
         // Though the specification doesn't state it, be explicit about
         // converting NaNs and +/-Infinity to zero.
         result = CompileRun(c"for (var i = 0; i < 8; i++) {  ext_array[i] = 5;}for (var i = 0; i < 8; i++) {  ext_array[i] = NaN;}ext_array[5];".as_ptr());
@@ -1709,7 +1709,7 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_u8(
         rt::check!(_cmp, V8_Fatal, c"0 == result->Int32Value(context).FromJust()");
         CheckElementValue(isolate, 0, DirectHandle_JSAny::new_JSTypedArray_DirectHandle_JSTypedArray(jsobj), 5);
         result = CompileRun(c"for (var i = 0; i < 8; i++) {  ext_array[i] = 5;}for (var i = 0; i < 8; i++) {  ext_array[i] = Infinity;}ext_array[5];".as_ptr());
-        let expected_value: i32 = if array_type as i32 == kExternalUint8ClampedArray as i32 { 255 } else { 0 };
+        let expected_value: i32 = if array_type == kExternalUint8ClampedArray { 255 } else { 0 };
         let _cmp = CmpEQImpl_i32_i32(
             expected_value,
             Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
@@ -1733,10 +1733,10 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_u8(
         let signed_data: *const i8 =
             c"var source_data = [0.6, 10.6, -0.6, -10.6];var expected_results = [0, 10, 0, -10];".as_ptr();
         let pixel_data: *const i8 = c"var source_data = [0.6, 10.6];var expected_results = [1, 11];".as_ptr();
-        let is_unsigned: bool = array_type as i32 == kExternalUint8Array as i32
-            || array_type as i32 == kExternalUint16Array as i32
-            || array_type as i32 == kExternalUint32Array as i32;
-        let is_pixel_data: bool = array_type as i32 == kExternalUint8ClampedArray as i32;
+        let is_unsigned: bool = array_type == kExternalUint8Array
+            || array_type == kExternalUint16Array
+            || array_type == kExternalUint32Array;
+        let is_pixel_data: bool = array_type == kExternalUint8ClampedArray;
         SNPrintF(span_i8::new_i8_1024(test_buf), c"%svar all_passed = true;for (var i = 0; i < source_data.length; i++) {  for (var j = 0; j < 8; j++) {    ext_array[j] = source_data[i];  }  all_passed = all_passed &&               (ext_array[5] == expected_results[i]);}all_passed;".as_ptr(), rt::va!(if is_unsigned { unsigned_data } else if is_pixel_data { pixel_data } else { signed_data }));
         result = CompileRun(array_i8_1024::data(test_buf));
         rt::check!(
@@ -1973,7 +1973,7 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_u32(
         Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"0 == result->Int32Value(context).FromJust()");
-    if array_type as i32 == kExternalFloat64Array as i32 || array_type as i32 == kExternalFloat32Array as i32 {
+    if array_type == kExternalFloat64Array || array_type == kExternalFloat32Array {
         rt::check!(isnan_f64(Object::NumberValue_Tagged_Number(Cast_Number_Object_Tagged(Object::GetElement(isolate, DirectHandle_JSAny::new_JSTypedArray_DirectHandle_JSTypedArray(jsobj), 7).ToHandleChecked().op_deref(), SourceLocation::CurrentIfDebug()))), V8_Fatal, c"std::isnan(i::Object::NumberValue(Cast<i::Number>( *i::Object::GetElement(isolate, jsobj, 7).ToHandleChecked())))");
     } else {
         CheckElementValue(isolate, 0, DirectHandle_JSAny::new_JSTypedArray_DirectHandle_JSTypedArray(jsobj), 7);
@@ -1994,7 +1994,7 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_u32(
         ))),
     );
     rt::check!(_cmp, V8_Fatal, c"2 == static_cast<int>(i::Object::NumberValue(Cast<i::Number>( *i::Object::GetElement(isolate, jsobj, 6).ToHandleChecked())))");
-    if array_type as i32 != kExternalFloat32Array as i32 && array_type as i32 != kExternalFloat64Array as i32 {
+    if array_type != kExternalFloat32Array && array_type != kExternalFloat64Array {
         // Though the specification doesn't state it, be explicit about
         // converting NaNs and +/-Infinity to zero.
         result = CompileRun(c"for (var i = 0; i < 8; i++) {  ext_array[i] = 5;}for (var i = 0; i < 8; i++) {  ext_array[i] = NaN;}ext_array[5];".as_ptr());
@@ -2005,7 +2005,7 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_u32(
         rt::check!(_cmp, V8_Fatal, c"0 == result->Int32Value(context).FromJust()");
         CheckElementValue(isolate, 0, DirectHandle_JSAny::new_JSTypedArray_DirectHandle_JSTypedArray(jsobj), 5);
         result = CompileRun(c"for (var i = 0; i < 8; i++) {  ext_array[i] = 5;}for (var i = 0; i < 8; i++) {  ext_array[i] = Infinity;}ext_array[5];".as_ptr());
-        let expected_value: i32 = if array_type as i32 == kExternalUint8ClampedArray as i32 { 255 } else { 0 };
+        let expected_value: i32 = if array_type == kExternalUint8ClampedArray { 255 } else { 0 };
         let _cmp = CmpEQImpl_i32_i32(
             expected_value,
             Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
@@ -2029,10 +2029,10 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_u32(
         let signed_data: *const i8 =
             c"var source_data = [0.6, 10.6, -0.6, -10.6];var expected_results = [0, 10, 0, -10];".as_ptr();
         let pixel_data: *const i8 = c"var source_data = [0.6, 10.6];var expected_results = [1, 11];".as_ptr();
-        let is_unsigned: bool = array_type as i32 == kExternalUint8Array as i32
-            || array_type as i32 == kExternalUint16Array as i32
-            || array_type as i32 == kExternalUint32Array as i32;
-        let is_pixel_data: bool = array_type as i32 == kExternalUint8ClampedArray as i32;
+        let is_unsigned: bool = array_type == kExternalUint8Array
+            || array_type == kExternalUint16Array
+            || array_type == kExternalUint32Array;
+        let is_pixel_data: bool = array_type == kExternalUint8ClampedArray;
         SNPrintF(span_i8::new_i8_1024(test_buf), c"%svar all_passed = true;for (var i = 0; i < source_data.length; i++) {  for (var j = 0; j < 8; j++) {    ext_array[j] = source_data[i];  }  all_passed = all_passed &&               (ext_array[5] == expected_results[i]);}all_passed;".as_ptr(), rt::va!(if is_unsigned { unsigned_data } else if is_pixel_data { pixel_data } else { signed_data }));
         result = CompileRun(array_i8_1024::data(test_buf));
         rt::check!(
@@ -2269,7 +2269,7 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_u16(
         Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"0 == result->Int32Value(context).FromJust()");
-    if array_type as i32 == kExternalFloat64Array as i32 || array_type as i32 == kExternalFloat32Array as i32 {
+    if array_type == kExternalFloat64Array || array_type == kExternalFloat32Array {
         rt::check!(isnan_f64(Object::NumberValue_Tagged_Number(Cast_Number_Object_Tagged(Object::GetElement(isolate, DirectHandle_JSAny::new_JSTypedArray_DirectHandle_JSTypedArray(jsobj), 7).ToHandleChecked().op_deref(), SourceLocation::CurrentIfDebug()))), V8_Fatal, c"std::isnan(i::Object::NumberValue(Cast<i::Number>( *i::Object::GetElement(isolate, jsobj, 7).ToHandleChecked())))");
     } else {
         CheckElementValue(isolate, 0, DirectHandle_JSAny::new_JSTypedArray_DirectHandle_JSTypedArray(jsobj), 7);
@@ -2290,7 +2290,7 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_u16(
         ))),
     );
     rt::check!(_cmp, V8_Fatal, c"2 == static_cast<int>(i::Object::NumberValue(Cast<i::Number>( *i::Object::GetElement(isolate, jsobj, 6).ToHandleChecked())))");
-    if array_type as i32 != kExternalFloat32Array as i32 && array_type as i32 != kExternalFloat64Array as i32 {
+    if array_type != kExternalFloat32Array && array_type != kExternalFloat64Array {
         // Though the specification doesn't state it, be explicit about
         // converting NaNs and +/-Infinity to zero.
         result = CompileRun(c"for (var i = 0; i < 8; i++) {  ext_array[i] = 5;}for (var i = 0; i < 8; i++) {  ext_array[i] = NaN;}ext_array[5];".as_ptr());
@@ -2301,7 +2301,7 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_u16(
         rt::check!(_cmp, V8_Fatal, c"0 == result->Int32Value(context).FromJust()");
         CheckElementValue(isolate, 0, DirectHandle_JSAny::new_JSTypedArray_DirectHandle_JSTypedArray(jsobj), 5);
         result = CompileRun(c"for (var i = 0; i < 8; i++) {  ext_array[i] = 5;}for (var i = 0; i < 8; i++) {  ext_array[i] = Infinity;}ext_array[5];".as_ptr());
-        let expected_value: i32 = if array_type as i32 == kExternalUint8ClampedArray as i32 { 255 } else { 0 };
+        let expected_value: i32 = if array_type == kExternalUint8ClampedArray { 255 } else { 0 };
         let _cmp = CmpEQImpl_i32_i32(
             expected_value,
             Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
@@ -2325,10 +2325,10 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_u16(
         let signed_data: *const i8 =
             c"var source_data = [0.6, 10.6, -0.6, -10.6];var expected_results = [0, 10, 0, -10];".as_ptr();
         let pixel_data: *const i8 = c"var source_data = [0.6, 10.6];var expected_results = [1, 11];".as_ptr();
-        let is_unsigned: bool = array_type as i32 == kExternalUint8Array as i32
-            || array_type as i32 == kExternalUint16Array as i32
-            || array_type as i32 == kExternalUint32Array as i32;
-        let is_pixel_data: bool = array_type as i32 == kExternalUint8ClampedArray as i32;
+        let is_unsigned: bool = array_type == kExternalUint8Array
+            || array_type == kExternalUint16Array
+            || array_type == kExternalUint32Array;
+        let is_pixel_data: bool = array_type == kExternalUint8ClampedArray;
         SNPrintF(span_i8::new_i8_1024(test_buf), c"%svar all_passed = true;for (var i = 0; i < source_data.length; i++) {  for (var j = 0; j < 8; j++) {    ext_array[j] = source_data[i];  }  all_passed = all_passed &&               (ext_array[5] == expected_results[i]);}all_passed;".as_ptr(), rt::va!(if is_unsigned { unsigned_data } else if is_pixel_data { pixel_data } else { signed_data }));
         result = CompileRun(array_i8_1024::data(test_buf));
         rt::check!(

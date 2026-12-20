@@ -504,7 +504,7 @@ impl InnerPointerResolutionTest {
             let mut index_in_cell = MarkingBitmap::IndexInCell(MarkingBitmap::AddressToIndex(ptr)) as i32;
             if object.index_in_cell < 0 {
                 object.index_in_cell = index_in_cell;
-            } else if object.padding as i32 != InnerPointerResolutionTest_ObjectRequest::CONSECUTIVE as i32 {
+            } else if object.padding != InnerPointerResolutionTest_ObjectRequest::CONSECUTIVE {
                 let needed_padding_size = (MarkingBitmap::kBitsPerCell
                     .wrapping_add(object.index_in_cell as u32)
                     .wrapping_sub(index_in_cell as u32)
@@ -514,8 +514,7 @@ impl InnerPointerResolutionTest {
                     let pad = InnerPointerResolutionTest_ObjectRequest {
                         size: needed_padding_size,
                         type_: InnerPointerResolutionTest_ObjectRequest::FREE,
-                        marked: if object.padding as i32 == InnerPointerResolutionTest_ObjectRequest::PAD_MARKED as i32
-                        {
+                        marked: if object.padding == InnerPointerResolutionTest_ObjectRequest::PAD_MARKED {
                             InnerPointerResolutionTest_ObjectRequest::MARKED_AREA
                         } else {
                             InnerPointerResolutionTest_ObjectRequest::UNMARKED
@@ -663,7 +662,7 @@ impl InnerPointerResolutionTest {
             (*object).address.wrapping_add(offset as usize),
         );
         let should_return_null: bool = !Self::IsPageAlive(this, (*object).page_id)
-            || (*object).type_ as i32 == InnerPointerResolutionTest_ObjectRequest::FREE as i32;
+            || (*object).type_ == InnerPointerResolutionTest_ObjectRequest::FREE;
         if should_return_null {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);

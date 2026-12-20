@@ -276,9 +276,9 @@ impl Builtins {
         // TODO(saelo): consider merging GetFormalParameterCount and
         // GetStackParameterCount into a single function.
         let kind = Self::KindOf(builtin);
-        if kind as i32 == Self::TFJ_TSA as i32 || kind as i32 == Self::TFJ as i32 {
+        if kind == Self::TFJ_TSA || kind == Self::TFJ {
             Self::GetStackParameterCount(builtin)
-        } else if kind as i32 == Self::ASM as i32 || kind as i32 == Self::TFC as i32 {
+        } else if kind == Self::ASM || kind == Self::TFC {
             // WasmResume and WasmReject have fixed stack cleanup for the receiver and
             // one explicit argument.
             if builtin == builtin::WasmResume || builtin == builtin::WasmReject {
@@ -287,7 +287,7 @@ impl Builtins {
             // Other ASM and TFC builtins with JS linkage are varargs builtins. This is
             // verified in CheckFormalParameterCount.
             kDontAdaptArgumentsSentinel as i32
-        } else if kind as i32 == Self::CPP as i32 {
+        } else if kind == Self::CPP {
             crate::builtin_table::ParameterCount(builtin)
         } else {
             rt::fatal!(V8_Fatal, c"unreachable code")
@@ -671,7 +671,7 @@ impl Builtins {
     }
 
     // static
-    pub unsafe fn IsCpp(builtin: Builtin) -> bool { Self::KindOf(builtin) as i32 == Self::CPP as i32 }
+    pub unsafe fn IsCpp(builtin: Builtin) -> bool { Self::KindOf(builtin) == Self::CPP }
 
     // static
     pub unsafe fn EntrypointTagFor(builtin: Builtin) -> CodeEntrypointTag {

@@ -89,12 +89,6 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
 // similar functions users may have (e.g., implicit_cast). The internal
 // namespace alone is not enough because the function can be found by ADL.
 #[inline]
-pub unsafe fn ImplicitCast__const_i8_ptr(x: *const i8) -> *const i8 { x }
-
-#[inline]
-pub unsafe fn ImplicitCast__usize(x: usize) -> usize { x }
-
-#[inline]
 pub unsafe fn ImplicitCast__Maybe_u32(x: Maybe_u32) -> Maybe_u32 { x }
 
 #[inline]

@@ -909,7 +909,7 @@ impl FlatHashSetPolicy_string {
     }
 
     #[inline]
-    pub unsafe fn apply_28b7(f: *mut EqualElement_string_view_StringEq, args: *mut string) -> bool {
+    pub unsafe fn apply_28b7(f: EqualElement_string_view_StringEq, args: *mut string) -> bool {
         DecomposeValue_ea22(f, args)
     }
 

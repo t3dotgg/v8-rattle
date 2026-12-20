@@ -1973,8 +1973,7 @@ impl MemoryOptimizationReducer_9a00 {
             ),
             call_runtime,
             branch_hint::kTrue,
-        ) as i32
-            != kGotoDestination as i32;
+        ) != kGotoDestination;
         if reachable {
             let limit = V_Word64::new_OpIndex(AssemblerOpInterface_2bb6::LoadOffHeap(
                 &raw mut (*Self::Asm(this))
@@ -2632,8 +2631,7 @@ impl MemoryOptimizationReducer_4f0d {
             ),
             call_runtime,
             branch_hint::kTrue,
-        ) as i32
-            != kGotoDestination as i32;
+        ) != kGotoDestination;
         if reachable {
             let limit = V_Word64::new_OpIndex(AssemblerOpInterface_25c3::LoadOffHeap(
                 &raw mut (*Self::Asm(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base,
@@ -3407,8 +3405,7 @@ impl MemoryOptimizationReducer_7f5c {
             ),
             call_runtime,
             branch_hint::kTrue,
-        ) as i32
-            != kGotoDestination as i32;
+        ) != kGotoDestination;
         if reachable {
             let limit = V_Word64::new_OpIndex(AssemblerOpInterface_bed2::LoadOffHeap(
                 &raw mut (*Self::Asm(this))

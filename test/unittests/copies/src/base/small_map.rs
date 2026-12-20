@@ -1252,8 +1252,7 @@ impl SmallMap_16a0 {
                 key,
             ));
         }
-        let mut i: usize = 0;
-        while i < (*this).size_ {
+        for i in 0..(*this).size_ {
             if compare.__Cr_call_string_ref_string_ref_const_d583a(
                 &raw const (*((*this).array_() as *mut pair_const_string_i32).add(i)).first,
                 key,
@@ -1262,7 +1261,6 @@ impl SmallMap_16a0 {
                     ((*this).array_() as *mut pair_const_string_i32).add(i),
                 );
             }
-            i = i.wrapping_add(1);
         }
         SmallMap_16a0_iterator::new_pair_const_string_i32_ptr(
             ((*this).array_() as *mut pair_const_string_i32).add((*this).size_),
@@ -1277,8 +1275,7 @@ impl SmallMap_fb36 {
         if Self::UsingFullMap(this) {
             return SmallMap_fb36_const_iterator::new(map_string_CapturedOperation::find(Self::map(this), key));
         }
-        let mut i: usize = 0;
-        while i < (*this).size_ {
+        for i in 0..(*this).size_ {
             if select_equal_key_map_string_CapturedOperation_0_equal_key::call(
                 &raw mut compare,
                 &raw const (*(&raw const (*this).array_ as *const pair_const_string_CapturedOperation).add(i)).first,
@@ -1288,7 +1285,6 @@ impl SmallMap_fb36 {
                     (&raw const (*this).array_ as *const pair_const_string_CapturedOperation).add(i),
                 );
             }
-            i = i.wrapping_add(1);
         }
         SmallMap_fb36_const_iterator::new_pair_const_string_CapturedOperation_ptr(
             (&raw const (*this).array_ as *const pair_const_string_CapturedOperation).add((*this).size_),
@@ -1327,15 +1323,13 @@ impl SmallMap_16a0 {
                 unordered_map_string_i32::find_const(Self::map_const(this), key),
             );
         }
-        let mut i: usize = 0;
-        while i < (*this).size_ {
+        for i in 0..(*this).size_ {
             if compare.__Cr_call_string_ref_string_ref_const_d583a(
                 &raw const (*((*this).array_() as *const pair_const_string_i32).add(i)).first,
                 key,
             ) {
                 return SmallMap_16a0_const_iterator::new(((*this).array_() as *const pair_const_string_i32).add(i));
             }
-            i = i.wrapping_add(1);
         }
         SmallMap_16a0_const_iterator::new(((*this).array_() as *const pair_const_string_i32).add((*this).size_))
     }

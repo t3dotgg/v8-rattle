@@ -27857,7 +27857,7 @@ impl TestWithHeapInternals_CountForcedGC_Test_TestBody_Counter {
     #[inline]
     pub unsafe fn Callback(isolate: *mut crate::include::v8_isolate::Isolate, feature: Isolate_UseCounterFeature) {
         crate::include::v8_isolate::Isolate::GetCurrentContext(isolate);
-        if feature as i32 == crate::include::v8_isolate::Isolate::kForcedGC as i32 {
+        if feature == crate::include::v8_isolate::Isolate::kForcedGC {
             let p_1 = Self::value();
             *p_1 = (*p_1).wrapping_add(1);
         }
@@ -34066,7 +34066,7 @@ pub unsafe fn AllocateInSpace(isolate: *mut Isolate, bytes: usize, space: Alloca
     let array = DirectHandle_FixedArray::new_FixedArray(FactoryBase_Factory::NewFixedArray(
         factory as *mut FactoryBase_Factory,
         elements as u32,
-        if space as i32 == NEW_SPACE as i32 { allocation_type::kYoung } else { allocation_type::kOld },
+        if space == NEW_SPACE { allocation_type::kYoung } else { allocation_type::kOld },
         AllocationHint::new(),
     ));
     {
@@ -34075,7 +34075,7 @@ pub unsafe fn AllocateInSpace(isolate: *mut Isolate, bytes: usize, space: Alloca
             &raw mut gtest_ar,
             c"space == NEW_SPACE".as_ptr(),
             c"HeapLayout::InYoungGeneration(*array)".as_ptr(),
-            &(space as i32 == NEW_SPACE as i32),
+            &(space == NEW_SPACE),
             &HeapLayout::InYoungGeneration_Tagged_HeapObject(array.op_deref().base),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);

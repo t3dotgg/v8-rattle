@@ -489,11 +489,12 @@ impl ReadOnlyHeapObjectIterator {
     pub unsafe fn ctor_ReadOnlySpace_ptr(this: *mut Self, ro_space: *const ReadOnlySpace) {
         (*this).ro_space_ = ro_space;
         (*this).current_page_ = vector_ReadOnlyPage_ptr::begin_const(ReadOnlySpace::pages(ro_space));
-        let p_1 = &raw const (*this).current_page_;
-        let a_2 = vector_ReadOnlyPage_ptr::end_const(ReadOnlySpace::pages(ro_space));
         ReadOnlyPageObjectIterator::ctor(
             &raw mut (*this).page_iterator_,
-            if op_eq___wrap_iter_const_ReadOnlyPage_ptr_ptr_ref(*p_1, a_2) {
+            if op_eq___wrap_iter_const_ReadOnlyPage_ptr_ptr_ref(
+                (*this).current_page_,
+                vector_ReadOnlyPage_ptr::end_const(ReadOnlySpace::pages(ro_space)),
+            ) {
                 std::ptr::null_mut::<ReadOnlyPage>()
             } else {
                 *(*this).current_page_.op_deref()
@@ -503,19 +504,19 @@ impl ReadOnlyHeapObjectIterator {
     }
 
     pub unsafe fn Next(this: *mut Self) -> Tagged_HeapObject {
-        while !{
-            let p_1 = &raw const (*this).current_page_;
-            let a_2 = vector_ReadOnlyPage_ptr::end_const(ReadOnlySpace::pages((*this).ro_space_));
-            op_eq___wrap_iter_const_ReadOnlyPage_ptr_ptr_ref(*p_1, a_2)
-        } {
+        while !op_eq___wrap_iter_const_ReadOnlyPage_ptr_ptr_ref(
+            (*this).current_page_,
+            vector_ReadOnlyPage_ptr::end_const(ReadOnlySpace::pages((*this).ro_space_)),
+        ) {
             let obj = ReadOnlyPageObjectIterator::Next(&raw mut (*this).page_iterator_);
             if !obj.is_null() {
                 return obj;
             }
             __wrap_iter_const_ReadOnlyPage_ptr_ptr::op_inc(&raw mut (*this).current_page_);
-            let p_3 = &raw const (*this).current_page_;
-            let a_4 = vector_ReadOnlyPage_ptr::end_const(ReadOnlySpace::pages((*this).ro_space_));
-            if op_eq___wrap_iter_const_ReadOnlyPage_ptr_ptr_ref(*p_3, a_4) {
+            if op_eq___wrap_iter_const_ReadOnlyPage_ptr_ptr_ref(
+                (*this).current_page_,
+                vector_ReadOnlyPage_ptr::end_const(ReadOnlySpace::pages((*this).ro_space_)),
+            ) {
                 return Tagged_HeapObject::new();
             }
             ReadOnlyPageObjectIterator::Reset(&raw mut (*this).page_iterator_, *(*this).current_page_.op_deref());

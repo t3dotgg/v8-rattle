@@ -211,7 +211,7 @@ impl JSCreateLowering {
         );
         // Use the ArgumentsAccessStub for materializing both mapped and unmapped
         // arguments object, but only for non-inlined (i.e. outermost) frames.
-        if Node::opcode(frame_state.outer_frame_state()) as i32 != IrOpcode::kFrameState as i32 {
+        if Node::opcode(frame_state.outer_frame_state()) != IrOpcode::kFrameState {
             match type_ {
                 create_arguments_type::kMappedArguments => {
                     // TODO(turbofan): Duplicate parameters are not handled yet.
@@ -407,7 +407,7 @@ impl JSCreateLowering {
                 // whether there conceptually is an inlined arguments frame in the call
                 // chain.
                 let args_state = GetArgumentsFrameState(frame_state);
-                if Node::opcode(args_state.parameters()) as i32 == IrOpcode::kDeadValue as i32 {
+                if Node::opcode(args_state.parameters()) == IrOpcode::kDeadValue {
                     // This protects against an incompletely propagated DeadValue node.
                     // If the FrameState has a DeadValue input, then this node will be
                     // pruned anyway.
@@ -486,7 +486,7 @@ impl JSCreateLowering {
                 // whether there conceptually is an inlined arguments frame in the call
                 // chain.
                 let args_state = GetArgumentsFrameState(frame_state);
-                if Node::opcode(args_state.parameters()) as i32 == IrOpcode::kDeadValue as i32 {
+                if Node::opcode(args_state.parameters()) == IrOpcode::kDeadValue {
                     // This protects against an incompletely propagated DeadValue node.
                     // If the FrameState has a DeadValue input, then this node will be
                     // pruned anyway.
@@ -543,7 +543,7 @@ impl JSCreateLowering {
                 // whether there conceptually is an inlined arguments frame in the call
                 // chain.
                 let args_state = GetArgumentsFrameState(frame_state);
-                if Node::opcode(args_state.parameters()) as i32 == IrOpcode::kDeadValue as i32 {
+                if Node::opcode(args_state.parameters()) == IrOpcode::kDeadValue {
                     // This protects against an incompletely propagated DeadValue node.
                     // If the FrameState has a DeadValue input, then this node will be
                     // pruned anyway.

@@ -18526,21 +18526,21 @@ impl AggregateOfImpl_a0e1_FromValue_Lambda {
     ) {
         let mut bound = BindAggregate_41ba((*this).value, integral_constant_i32_4 { _empty: 0 });
         {
-            rt::temp!(t_1, optional_084a);
+            rt::temp!(t_2, optional_084a);
             AggregateOfImpl_a0e1_FromValue_Lambda_call_a2c6_Lambda::call_09c1(
                 ret,
                 &AggregateOfImpl_a0e1_FromValue_Lambda_call_a2c6_Lambda { _empty: 0 },
                 ElementOfImpl_WasmOpcode::FromValue(
                     get_0_4cb4(&raw const (*(*this).this_).inner_),
-                    get_0_WasmOpcode_ref_20bf(&raw mut bound),
+                    *get_0_WasmOpcode_ref_20bf(&raw mut bound),
                 ),
                 {
                     AggregateOfImpl_array_Simd128_3_fe02::FromValue(
-                        t_1.p(),
+                        t_2.p(),
                         get_1_20a1(&raw const (*(*this).this_).inner_),
                         get_1_WasmOpcode_ref_a6d8(&raw mut bound),
                     );
-                    t_1.live()
+                    t_2.live()
                 },
                 DomainBase_InRangeImpl_i32_i32::FromValue(
                     get_2_4561(&raw const (*(*this).this_).inner_) as *const DomainBase_InRangeImpl_i32_i32,
@@ -18566,30 +18566,30 @@ impl AggregateOfImpl_fdc7_FromValue_Lambda {
     ) {
         let mut bound = BindAggregate_c0ed((*this).value, integral_constant_i32_3 { _empty: 0 });
         {
-            rt::temp!(t_1, optional_CopyableAny);
             rt::temp!(t_2, optional_CopyableAny);
+            rt::temp!(t_3, optional_CopyableAny);
             AggregateOfImpl_fdc7_FromValue_Lambda_call_69c2_Lambda::call_5801(
                 ret,
                 &AggregateOfImpl_fdc7_FromValue_Lambda_call_69c2_Lambda { _empty: 0 },
                 ElementOfImpl_WasmOpcode::FromValue(
                     get_0_b09e(&raw const (*(*this).this_).inner_),
-                    get_0_WasmOpcode_ref_9cfd(&raw mut bound),
+                    *get_0_WasmOpcode_ref_9cfd(&raw mut bound),
                 ),
                 {
                     Domain_Float32::FromValue(
-                        t_1.p(),
+                        t_2.p(),
                         get_1_61c8(&raw const (*(*this).this_).inner_),
                         get_1_WasmOpcode_ref_20ed(&raw mut bound),
                     );
-                    t_1.live()
+                    t_2.live()
                 },
                 {
                     Domain_Float32::FromValue(
-                        t_2.p(),
+                        t_3.p(),
                         get_2_d332(&raw const (*(*this).this_).inner_),
                         get_2_WasmOpcode_ref_b743(&raw mut bound),
                     );
-                    t_2.live()
+                    t_3.live()
                 },
             );
         }
@@ -18607,21 +18607,21 @@ impl AggregateOfImpl_501d_FromValue_Lambda {
         let mut bound =
             BindAggregate_const_tuple_WasmOpcode_Float32((*this).value, integral_constant_i32_2 { _empty: 0 });
         {
-            rt::temp!(t_1, optional_CopyableAny);
+            rt::temp!(t_2, optional_CopyableAny);
             AggregateOfImpl_501d_FromValue_Lambda_call_1817_Lambda::call_3cfb(
                 ret,
                 &AggregateOfImpl_501d_FromValue_Lambda_call_1817_Lambda { _empty: 0 },
                 ElementOfImpl_WasmOpcode::FromValue(
                     get_0_61f6(&raw const (*(*this).this_).inner_),
-                    get_0_WasmOpcode_ref_Float32_ref(&raw mut bound),
+                    *get_0_WasmOpcode_ref_Float32_ref(&raw mut bound),
                 ),
                 {
                     Domain_Float32::FromValue(
-                        t_1.p(),
+                        t_2.p(),
                         get_1_2199(&raw const (*(*this).this_).inner_),
                         get_1_WasmOpcode_ref_Float32_ref(&raw mut bound),
                     );
-                    t_1.live()
+                    t_2.live()
                 },
             );
         }
@@ -18640,34 +18640,34 @@ impl AggregateOfImpl_860a_FromValue_Lambda {
     ) {
         let mut bound = BindAggregate_a84c((*this).value, integral_constant_i32_4 { _empty: 0 });
         {
-            rt::temp!(t_1, optional_CopyableAny);
-            rt::temp!(t_2, optional_CopyableAny);
+            rt::temp!(t_3, optional_CopyableAny);
+            rt::temp!(t_4, optional_CopyableAny);
             AggregateOfImpl_860a_FromValue_Lambda_call_4625_Lambda::call_22ee(
                 ret,
                 &AggregateOfImpl_860a_FromValue_Lambda_call_4625_Lambda { _empty: 0 },
                 ElementOfImpl_WasmOpcode::FromValue(
                     get_0_df2e(&raw const (*(*this).this_).inner_),
-                    get_0_WasmOpcode_ref_655b(&raw mut bound),
+                    *get_0_WasmOpcode_ref_655b(&raw mut bound),
                 ),
                 ElementOfImpl_WasmOpcode::FromValue(
                     get_1_e1f2(&raw const (*(*this).this_).inner_),
-                    get_1_WasmOpcode_ref_383e(&raw mut bound),
+                    *get_1_WasmOpcode_ref_383e(&raw mut bound),
                 ),
                 {
                     Domain_Simd128::FromValue(
-                        t_1.p(),
+                        t_3.p(),
                         get_2_0b3f(&raw const (*(*this).this_).inner_),
                         get_2_WasmOpcode_ref_0d53(&raw mut bound),
                     );
-                    t_1.live()
+                    t_3.live()
                 },
                 {
                     FilterImpl_vector_FuzzBinopOp::FromValue(
-                        t_2.p(),
+                        t_4.p(),
                         get_3_c99d(&raw const (*(*this).this_).inner_),
                         get_3_WasmOpcode_ref_ae65(&raw mut bound),
                     );
-                    t_2.live()
+                    t_4.live()
                 },
             );
         }
@@ -18694,29 +18694,29 @@ impl AggregateOfImpl_aa58_FromValue_Lambda {
     ) {
         let mut bound = BindAggregate_a246((*this).value, integral_constant_i32_12 { _empty: 0 });
         {
-            rt::temp!(t_1, optional_3f1c);
+            rt::temp!(t_4, optional_3f1c);
             AggregateOfImpl_aa58_FromValue_Lambda_call_70b4_Lambda::call_8474(
                 ret,
                 &AggregateOfImpl_aa58_FromValue_Lambda_call_70b4_Lambda { _empty: 0 },
                 ElementOfImpl_WasmOpcode::FromValue(
                     get_0_0af7(&raw const (*(*this).this_).inner_),
-                    get_0_WasmOpcode_ref_ea20(&raw mut bound),
+                    *get_0_WasmOpcode_ref_ea20(&raw mut bound),
                 ),
                 ElementOfImpl_WasmOpcode::FromValue(
                     get_1_9afa(&raw const (*(*this).this_).inner_),
-                    get_1_WasmOpcode_ref_9627(&raw mut bound),
+                    *get_1_WasmOpcode_ref_9627(&raw mut bound),
                 ),
                 ElementOfImpl_WasmOpcode::FromValue(
                     get_2_1312(&raw const (*(*this).this_).inner_),
-                    get_2_WasmOpcode_ref_9a01(&raw mut bound),
+                    *get_2_WasmOpcode_ref_9a01(&raw mut bound),
                 ),
                 {
                     AggregateOfImpl_array_Simd128_4_f915::FromValue(
-                        t_1.p(),
+                        t_4.p(),
                         get_3_aaa3(&raw const (*(*this).this_).inner_),
                         get_3_WasmOpcode_ref_a795(&raw mut bound),
                     );
-                    t_1.live()
+                    t_4.live()
                 },
                 AggregateOfImpl_array_u8_16_0_89f1::FromValue(
                     get_4_831a(&raw const (*(*this).this_).inner_),
@@ -18772,33 +18772,33 @@ impl AggregateOfImpl_0be6_FromValue_Lambda {
     ) {
         let mut bound = BindAggregate_7244((*this).value, integral_constant_i32_9 { _empty: 0 });
         {
-            rt::temp!(t_1, optional_tuple_CopyableAny_CopyableAny);
+            rt::temp!(t_5, optional_tuple_CopyableAny_CopyableAny);
             AggregateOfImpl_0be6_FromValue_Lambda_call_f200_Lambda::call_7ae4(
                 ret,
                 &AggregateOfImpl_0be6_FromValue_Lambda_call_f200_Lambda { _empty: 0 },
                 ElementOfImpl_WasmOpcode::FromValue(
                     get_0_9799(&raw const (*(*this).this_).inner_),
-                    get_0_WasmOpcode_ref_ddcd(&raw mut bound),
+                    *get_0_WasmOpcode_ref_ddcd(&raw mut bound),
                 ),
                 ElementOfImpl_WasmOpcode::FromValue(
                     get_1_b573(&raw const (*(*this).this_).inner_),
-                    get_1_WasmOpcode_ref_5d6a(&raw mut bound),
+                    *get_1_WasmOpcode_ref_5d6a(&raw mut bound),
                 ),
                 ElementOfImpl_WasmOpcode::FromValue(
                     get_2_e3c6(&raw const (*(*this).this_).inner_),
-                    get_2_WasmOpcode_ref_343e(&raw mut bound),
+                    *get_2_WasmOpcode_ref_343e(&raw mut bound),
                 ),
                 ElementOfImpl_WasmOpcode::FromValue(
                     get_3_3721(&raw const (*(*this).this_).inner_),
-                    get_3_WasmOpcode_ref_7f92(&raw mut bound),
+                    *get_3_WasmOpcode_ref_7f92(&raw mut bound),
                 ),
                 {
                     AggregateOfImpl_array_Simd128_2_fa4c::FromValue(
-                        t_1.p(),
+                        t_5.p(),
                         get_4_4b1b(&raw const (*(*this).this_).inner_),
                         get_4_WasmOpcode_ref_c1aa(&raw mut bound),
                     );
-                    t_1.live()
+                    t_5.live()
                 },
                 OneOfImpl_2538::FromValue(
                     get_5_81ba(&raw const (*(*this).this_).inner_),
@@ -18833,7 +18833,7 @@ impl AggregateOfImpl_DriverActionSpec_3f17_FromValue_Lambda {
             &AggregateOfImpl_DriverActionSpec_3f17_FromValue_Lambda_call_e399_Lambda { _empty: 0 },
             ElementOfImpl_DriverActionKind::FromValue(
                 get_0_b095(&raw const (*(*this).this_).inner_),
-                get_0_DriverActionKind_ref_u8_ref(&raw mut bound),
+                *get_0_DriverActionKind_ref_u8_ref(&raw mut bound),
             ),
             DomainBase_ArbitraryImpl_u8_u8::FromValue(
                 get_1_0723(&raw const (*(*this).this_).inner_) as *const DomainBase_ArbitraryImpl_u8_u8,
@@ -18859,7 +18859,7 @@ impl AggregateOfImpl_EdgeSpec_1_4dbe_FromValue_Lambda {
             ),
             ElementOfImpl_EdgeKind::FromValue(
                 get_1_c00a(&raw const (*(*this).this_).inner_),
-                get_1_u8_ref_EdgeKind_ref(&raw mut bound),
+                *get_1_u8_ref_EdgeKind_ref(&raw mut bound),
             ),
         )
     }
@@ -18925,7 +18925,7 @@ impl AggregateOfImpl_SourceModuleSpec_d111_FromValue_Lambda {
         let mut bound = BindAggregate_const_SourceModuleSpec((*this).value, integral_constant_i32_5 { _empty: 0 });
         {
             rt::temp!(t_1, optional_6b4b);
-            rt::temp!(t_3, optional_1c55);
+            rt::temp!(t_4, optional_1c55);
             AggregateOfImpl_SourceModuleSpec_d111_FromValue_Lambda_call_f95d_Lambda::call_a2b5(
                 ret,
                 &AggregateOfImpl_SourceModuleSpec_d111_FromValue_Lambda_call_f95d_Lambda { _empty: 0 },
@@ -18939,7 +18939,7 @@ impl AggregateOfImpl_SourceModuleSpec_d111_FromValue_Lambda {
                 },
                 ElementOfImpl_DefaultExportKind::FromValue(
                     get_1_19e0(&raw const (*(*this).this_).inner_),
-                    get_1_91fe(&raw mut bound),
+                    *get_1_91fe(&raw mut bound),
                 ),
                 DomainBase_InRangeImpl_u8_u8::FromValue(
                     get_2_39d7(&raw const (*(*this).this_).inner_) as *const DomainBase_InRangeImpl_u8_u8,
@@ -18951,11 +18951,11 @@ impl AggregateOfImpl_SourceModuleSpec_d111_FromValue_Lambda {
                 ),
                 {
                     ContainerOfImplBase_72c1::FromValue(
-                        t_3.p(),
+                        t_4.p(),
                         get_4_285a(&raw const (*(*this).this_).inner_) as *const ContainerOfImplBase_72c1,
                         get_4_9696(&raw mut bound),
                     );
-                    t_3.live()
+                    t_4.live()
                 },
             );
         }
@@ -18976,10 +18976,16 @@ impl AggregateOfImpl_StmtSpec_1_041e_FromValue_Lambda {
             &AggregateOfImpl_StmtSpec_1_041e_FromValue_Lambda_call_8b73_Lambda { _empty: 0 },
             ElementOfImpl_WrapperKind::FromValue(
                 get_0_f8ac(&raw const (*(*this).this_).inner_),
-                get_0_1dec(&raw mut bound),
+                *get_0_1dec(&raw mut bound),
             ),
-            ElementOfImpl_OpKind::FromValue(get_1_3fad(&raw const (*(*this).this_).inner_), get_1_ee84(&raw mut bound)),
-            ElementOfImpl_OpKind::FromValue(get_2_c3a2(&raw const (*(*this).this_).inner_), get_2_7694(&raw mut bound)),
+            ElementOfImpl_OpKind::FromValue(
+                get_1_3fad(&raw const (*(*this).this_).inner_),
+                *get_1_ee84(&raw mut bound),
+            ),
+            ElementOfImpl_OpKind::FromValue(
+                get_2_c3a2(&raw const (*(*this).this_).inner_),
+                *get_2_7694(&raw mut bound),
+            ),
             DomainBase_ArbitraryImpl_u8_u8::FromValue(
                 get_3_c155(&raw const (*(*this).this_).inner_) as *const DomainBase_ArbitraryImpl_u8_u8,
                 *get_3_f7ce(&raw mut bound),
@@ -19001,9 +19007,12 @@ impl AggregateOfImpl_ThenExportSpec_1_e32b_FromValue_Lambda {
             &AggregateOfImpl_ThenExportSpec_1_e32b_FromValue_Lambda_call_e29b_Lambda { _empty: 0 },
             ElementOfImpl_ThenSettleKind::FromValue(
                 get_0_53f6(&raw const (*(*this).this_).inner_),
-                get_0_aed3(&raw mut bound),
+                *get_0_aed3(&raw mut bound),
             ),
-            ElementOfImpl_OpKind::FromValue(get_1_6bed(&raw const (*(*this).this_).inner_), get_1_f29c(&raw mut bound)),
+            ElementOfImpl_OpKind::FromValue(
+                get_1_6bed(&raw const (*(*this).this_).inner_),
+                *get_1_f29c(&raw mut bound),
+            ),
             DomainBase_ArbitraryImpl_u8_u8::FromValue(
                 get_2_7695(&raw const (*(*this).this_).inner_) as *const DomainBase_ArbitraryImpl_u8_u8,
                 *get_2_4778(&raw mut bound),

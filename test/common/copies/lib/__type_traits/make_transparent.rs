@@ -17,9 +17,6 @@ use crate::test_::common::copies::lib::map::{
     __map_value_compare_i32_pair_const_i32_u32_less_i32, __map_value_compare_string_acc3,
     __map_value_compare_string_f468, __map_value_compare_vector_u16_9a0b, __map_value_compare_vector_u16_d080,
 };
-use crate::third_party::googletest::src::googlemock::include::gmock::gmock_spec_builders::Expectation_Less;
-
-pub unsafe fn __as_transparent_Expectation_Less_0(__comp: *mut Expectation_Less) -> *mut Expectation_Less { __comp }
 
 pub unsafe fn __as_transparent_const_void_ptr_3dec(
     p1: __map_value_compare_const_void_ptr_553e,

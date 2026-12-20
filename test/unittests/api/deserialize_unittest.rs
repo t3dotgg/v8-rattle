@@ -2820,7 +2820,7 @@ impl MergeDeserializedCodeTest {
         // If nothing at all was retained, then no merge is necessary because the
         // original Script is no longer in the compilation cache. Otherwise, a merge
         // is necessary.
-        let merge_expected: bool = retained_before_background_merge as i32 != Self::kNone as i32
+        let merge_expected: bool = retained_before_background_merge != Self::kNone
             && ((retained_before_background_merge as i32 & Self::kToplevelSfiFlag as i32) == 0
                 || (aged_before_background_merge as i32 & Self::kToplevelSfiFlag as i32) != 0);
         let _cmp = CmpEQImpl_bool_bool(

@@ -15,10 +15,6 @@ use crate::src::builtins::copies::lib::__memory::allocator::{
     allocator_CodeAssemblerLabel_ptr, allocator_unique_ptr_Block, allocator_unique_ptr_CodeAssemblerLabel,
     allocator_unique_ptr_Handler,
 };
-use crate::src::builtins::copies::lib::__memory::pointer_traits::{
-    __to_address_CodeAssemblerLabel_ptr, __to_address_unique_ptr_Block, __to_address_unique_ptr_CodeAssemblerLabel,
-    __to_address_unique_ptr_Handler,
-};
 use crate::src::builtins::copies::lib::__memory::unique_ptr::{
     unique_ptr_Block, unique_ptr_CodeAssemblerLabel, unique_ptr_Handler,
 };
@@ -29,9 +25,6 @@ use crate::src::codegen::machine_type::MachineRepresentation;
 use crate::src::compiler::code_assembler::CodeAssemblerLabel;
 use crate::src::copies::lib::__memory::allocator::{allocator_MachineRepresentation, allocator_pair_const_i8_ptr_i32};
 use crate::src::copies::lib::__memory::allocator_traits::allocator_traits_allocator_pair_const_i8_ptr_i32;
-use crate::src::copies::lib::__memory::pointer_traits::{
-    __to_address_MachineRepresentation, __to_address_pair_const_i8_ptr_i32,
-};
 use crate::src::copies::lib::__utility::pair::pair_const_i8_ptr_i32;
 
 #[repr(C)]
@@ -71,11 +64,7 @@ pub unsafe fn __uninitialized_allocator_copy_impl_5fae(
         _AllocatorDestroyRangeReverse_f62a::new(__alloc, &raw mut destruct_first, &raw mut __first2),
     );
     while __first1 != __last1 {
-        allocator_traits_allocator_pair_const_i8_ptr_i32::construct_62bd(
-            *__alloc,
-            __to_address_pair_const_i8_ptr_i32(__first2),
-            *__first1,
-        );
+        allocator_traits_allocator_pair_const_i8_ptr_i32::construct_62bd(*__alloc, __first2, *__first1);
         __first1 = __first1.add(1);
         __first2 = __first2.add(1);
     }
@@ -121,8 +110,8 @@ pub unsafe fn __uninitialized_allocator_relocate_c012(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_unique_ptr_CodeAssemblerLabel(__result) as *mut rt::c_void,
-        __to_address_unique_ptr_CodeAssemblerLabel(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<unique_ptr_CodeAssemblerLabel>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -136,8 +125,8 @@ pub unsafe fn __uninitialized_allocator_relocate_b0b6(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_unique_ptr_Block(__result) as *mut rt::c_void,
-        __to_address_unique_ptr_Block(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<unique_ptr_Block>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -151,8 +140,8 @@ pub unsafe fn __uninitialized_allocator_relocate_c58e(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_unique_ptr_Handler(__result) as *mut rt::c_void,
-        __to_address_unique_ptr_Handler(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<unique_ptr_Handler>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -166,8 +155,8 @@ pub unsafe fn __uninitialized_allocator_relocate_f513(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_MachineRepresentation(__result) as *mut rt::c_void,
-        __to_address_MachineRepresentation(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<MachineRepresentation>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -181,8 +170,8 @@ pub unsafe fn __uninitialized_allocator_relocate_b3b2(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_CodeAssemblerLabel_ptr(__result) as *mut rt::c_void,
-        __to_address_CodeAssemblerLabel_ptr(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<*mut CodeAssemblerLabel>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }

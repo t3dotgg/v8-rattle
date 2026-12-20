@@ -47,7 +47,7 @@ impl SingleThreadedHandle {
 
     #[inline]
     pub unsafe fn new_NonEmptyTag(p1: SingleThreadedHandle_NonEmptyTag) -> Self {
-        Self { is_cancelled_: make_shared_bool_bool_0(&mut false) }
+        Self { is_cancelled_: make_shared_bool_bool_0(false) }
     }
 
     #[inline]

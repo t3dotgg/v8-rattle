@@ -1039,7 +1039,7 @@ impl SwissNameDictionary {
             no_gc,
         );
         let _mode = rt::guard(&raw mut mode);
-        if WriteBarrierModeScope::op_deref(&raw mut mode) as i32 == SKIP_WRITE_BARRIER_SCOPE as i32 {
+        if WriteBarrierModeScope::op_deref(&raw mut mode) == SKIP_WRITE_BARRIER_SCOPE {
             // Copy data table and ctrl table, which are stored next to each other.
             let original_start = HeapObject::field_address(
                 table.op_arrow().op_arrow().op_arrow() as *const HeapObject,

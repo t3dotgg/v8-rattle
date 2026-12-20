@@ -2360,7 +2360,7 @@ impl ConstructorBuiltinsAssembler {
                 CodeStubAssembler::LoadBoilerplate(this as *mut CodeStubAssembler, allocation_site),
                 rt::EMPTY.as_ptr(),
             ));
-        if allocation_site_mode as i32 == TRACK_ALLOCATION_SITE as i32 {
+        if allocation_site_mode == TRACK_ALLOCATION_SITE {
             CodeStubAssembler::CloneFastJSArray(
                 this as *mut CodeStubAssembler,
                 context,

@@ -42186,12 +42186,10 @@ impl ParameterizedTestSuiteInfo_RandomNumberGeneratorTest {
             return false;
         }
         // Check for invalid characters
-        let mut index: usize = 0;
-        while index < string::size(name) {
+        for index in 0..string::size(name) {
             if !IsAlNum(*string::op_index_const(name, index)) && *string::op_index_const(name, index) as u8 != b'_' {
                 return false;
             }
-            index = index.wrapping_add(1);
         }
         true
     }
@@ -42205,12 +42203,10 @@ impl ParameterizedTestSuiteInfo_d072 {
             return false;
         }
         // Check for invalid characters
-        let mut index: usize = 0;
-        while index < string::size(name) {
+        for index in 0..string::size(name) {
             if !IsAlNum(*string::op_index_const(name, index)) && *string::op_index_const(name, index) as u8 != b'_' {
                 return false;
             }
-            index = index.wrapping_add(1);
         }
         true
     }
@@ -42224,12 +42220,10 @@ impl ParameterizedTestSuiteInfo_ExperimentalFlagImplicationTest {
             return false;
         }
         // Check for invalid characters
-        let mut index: usize = 0;
-        while index < string::size(name) {
+        for index in 0..string::size(name) {
             if !IsAlNum(*string::op_index_const(name, index)) && *string::op_index_const(name, index) as u8 != b'_' {
                 return false;
             }
-            index = index.wrapping_add(1);
         }
         true
     }
@@ -42243,12 +42237,10 @@ impl ParameterizedTestSuiteInfo_MicrotaskQueueTest {
             return false;
         }
         // Check for invalid characters
-        let mut index: usize = 0;
-        while index < string::size(name) {
+        for index in 0..string::size(name) {
             if !IsAlNum(*string::op_index_const(name, index)) && *string::op_index_const(name, index) as u8 != b'_' {
                 return false;
             }
-            index = index.wrapping_add(1);
         }
         true
     }
@@ -42262,12 +42254,10 @@ impl ParameterizedTestSuiteInfo_SlotConstraintTest {
             return false;
         }
         // Check for invalid characters
-        let mut index: usize = 0;
-        while index < string::size(name) {
+        for index in 0..string::size(name) {
             if !IsAlNum(*string::op_index_const(name, index)) && *string::op_index_const(name, index) as u8 != b'_' {
                 return false;
             }
-            index = index.wrapping_add(1);
         }
         true
     }
@@ -42281,12 +42271,10 @@ impl ParameterizedTestSuiteInfo_CommonSharedOperatorTest {
             return false;
         }
         // Check for invalid characters
-        let mut index: usize = 0;
-        while index < string::size(name) {
+        for index in 0..string::size(name) {
             if !IsAlNum(*string::op_index_const(name, index)) && *string::op_index_const(name, index) as u8 != b'_' {
                 return false;
             }
-            index = index.wrapping_add(1);
         }
         true
     }
@@ -42300,12 +42288,10 @@ impl ParameterizedTestSuiteInfo_JSSharedOperatorTest {
             return false;
         }
         // Check for invalid characters
-        let mut index: usize = 0;
-        while index < string::size(name) {
+        for index in 0..string::size(name) {
             if !IsAlNum(*string::op_index_const(name, index)) && *string::op_index_const(name, index) as u8 != b'_' {
                 return false;
             }
-            index = index.wrapping_add(1);
         }
         true
     }
@@ -42319,12 +42305,10 @@ impl ParameterizedTestSuiteInfo_MachineLoadOperatorTest {
             return false;
         }
         // Check for invalid characters
-        let mut index: usize = 0;
-        while index < string::size(name) {
+        for index in 0..string::size(name) {
             if !IsAlNum(*string::op_index_const(name, index)) && *string::op_index_const(name, index) as u8 != b'_' {
                 return false;
             }
-            index = index.wrapping_add(1);
         }
         true
     }
@@ -42338,12 +42322,10 @@ impl ParameterizedTestSuiteInfo_MachineStoreOperatorTest {
             return false;
         }
         // Check for invalid characters
-        let mut index: usize = 0;
-        while index < string::size(name) {
+        for index in 0..string::size(name) {
             if !IsAlNum(*string::op_index_const(name, index)) && *string::op_index_const(name, index) as u8 != b'_' {
                 return false;
             }
-            index = index.wrapping_add(1);
         }
         true
     }
@@ -42357,12 +42339,10 @@ impl ParameterizedTestSuiteInfo_9591 {
             return false;
         }
         // Check for invalid characters
-        let mut index: usize = 0;
-        while index < string::size(name) {
+        for index in 0..string::size(name) {
             if !IsAlNum(*string::op_index_const(name, index)) && *string::op_index_const(name, index) as u8 != b'_' {
                 return false;
             }
-            index = index.wrapping_add(1);
         }
         true
     }
@@ -42376,12 +42356,10 @@ impl ParameterizedTestSuiteInfo_SimplifiedPureOperatorTest {
             return false;
         }
         // Check for invalid characters
-        let mut index: usize = 0;
-        while index < string::size(name) {
+        for index in 0..string::size(name) {
             if !IsAlNum(*string::op_index_const(name, index)) && *string::op_index_const(name, index) as u8 != b'_' {
                 return false;
             }
-            index = index.wrapping_add(1);
         }
         true
     }
@@ -42395,12 +42373,10 @@ impl ParameterizedTestSuiteInfo_cc61 {
             return false;
         }
         // Check for invalid characters
-        let mut index: usize = 0;
-        while index < string::size(name) {
+        for index in 0..string::size(name) {
             if !IsAlNum(*string::op_index_const(name, index)) && *string::op_index_const(name, index) as u8 != b'_' {
                 return false;
             }
-            index = index.wrapping_add(1);
         }
         true
     }
@@ -42414,12 +42390,10 @@ impl ParameterizedTestSuiteInfo_1ec9 {
             return false;
         }
         // Check for invalid characters
-        let mut index: usize = 0;
-        while index < string::size(name) {
+        for index in 0..string::size(name) {
             if !IsAlNum(*string::op_index_const(name, index)) && *string::op_index_const(name, index) as u8 != b'_' {
                 return false;
             }
-            index = index.wrapping_add(1);
         }
         true
     }
@@ -42433,12 +42407,10 @@ impl ParameterizedTestSuiteInfo_f291 {
             return false;
         }
         // Check for invalid characters
-        let mut index: usize = 0;
-        while index < string::size(name) {
+        for index in 0..string::size(name) {
             if !IsAlNum(*string::op_index_const(name, index)) && *string::op_index_const(name, index) as u8 != b'_' {
                 return false;
             }
-            index = index.wrapping_add(1);
         }
         true
     }
@@ -42452,12 +42424,10 @@ impl ParameterizedTestSuiteInfo_d5b8 {
             return false;
         }
         // Check for invalid characters
-        let mut index: usize = 0;
-        while index < string::size(name) {
+        for index in 0..string::size(name) {
             if !IsAlNum(*string::op_index_const(name, index)) && *string::op_index_const(name, index) as u8 != b'_' {
                 return false;
             }
-            index = index.wrapping_add(1);
         }
         true
     }
@@ -42471,12 +42441,10 @@ impl ParameterizedTestSuiteInfo_e542 {
             return false;
         }
         // Check for invalid characters
-        let mut index: usize = 0;
-        while index < string::size(name) {
+        for index in 0..string::size(name) {
             if !IsAlNum(*string::op_index_const(name, index)) && *string::op_index_const(name, index) as u8 != b'_' {
                 return false;
             }
-            index = index.wrapping_add(1);
         }
         true
     }
@@ -42490,12 +42458,10 @@ impl ParameterizedTestSuiteInfo_6b70 {
             return false;
         }
         // Check for invalid characters
-        let mut index: usize = 0;
-        while index < string::size(name) {
+        for index in 0..string::size(name) {
             if !IsAlNum(*string::op_index_const(name, index)) && *string::op_index_const(name, index) as u8 != b'_' {
                 return false;
             }
-            index = index.wrapping_add(1);
         }
         true
     }
@@ -42509,12 +42475,10 @@ impl ParameterizedTestSuiteInfo_a031 {
             return false;
         }
         // Check for invalid characters
-        let mut index: usize = 0;
-        while index < string::size(name) {
+        for index in 0..string::size(name) {
             if !IsAlNum(*string::op_index_const(name, index)) && *string::op_index_const(name, index) as u8 != b'_' {
                 return false;
             }
-            index = index.wrapping_add(1);
         }
         true
     }
@@ -42528,12 +42492,10 @@ impl ParameterizedTestSuiteInfo_35d5 {
             return false;
         }
         // Check for invalid characters
-        let mut index: usize = 0;
-        while index < string::size(name) {
+        for index in 0..string::size(name) {
             if !IsAlNum(*string::op_index_const(name, index)) && *string::op_index_const(name, index) as u8 != b'_' {
                 return false;
             }
-            index = index.wrapping_add(1);
         }
         true
     }
@@ -42547,12 +42509,10 @@ impl ParameterizedTestSuiteInfo_86e2 {
             return false;
         }
         // Check for invalid characters
-        let mut index: usize = 0;
-        while index < string::size(name) {
+        for index in 0..string::size(name) {
             if !IsAlNum(*string::op_index_const(name, index)) && *string::op_index_const(name, index) as u8 != b'_' {
                 return false;
             }
-            index = index.wrapping_add(1);
         }
         true
     }
@@ -42566,12 +42526,10 @@ impl ParameterizedTestSuiteInfo_ab71 {
             return false;
         }
         // Check for invalid characters
-        let mut index: usize = 0;
-        while index < string::size(name) {
+        for index in 0..string::size(name) {
             if !IsAlNum(*string::op_index_const(name, index)) && *string::op_index_const(name, index) as u8 != b'_' {
                 return false;
             }
-            index = index.wrapping_add(1);
         }
         true
     }
@@ -42585,12 +42543,10 @@ impl ParameterizedTestSuiteInfo_6818 {
             return false;
         }
         // Check for invalid characters
-        let mut index: usize = 0;
-        while index < string::size(name) {
+        for index in 0..string::size(name) {
             if !IsAlNum(*string::op_index_const(name, index)) && *string::op_index_const(name, index) as u8 != b'_' {
                 return false;
             }
-            index = index.wrapping_add(1);
         }
         true
     }
@@ -42604,12 +42560,10 @@ impl ParameterizedTestSuiteInfo_ee71 {
             return false;
         }
         // Check for invalid characters
-        let mut index: usize = 0;
-        while index < string::size(name) {
+        for index in 0..string::size(name) {
             if !IsAlNum(*string::op_index_const(name, index)) && *string::op_index_const(name, index) as u8 != b'_' {
                 return false;
             }
-            index = index.wrapping_add(1);
         }
         true
     }
@@ -42623,12 +42577,10 @@ impl ParameterizedTestSuiteInfo_BytecodeGeneratorTest {
             return false;
         }
         // Check for invalid characters
-        let mut index: usize = 0;
-        while index < string::size(name) {
+        for index in 0..string::size(name) {
             if !IsAlNum(*string::op_index_const(name, index)) && *string::op_index_const(name, index) as u8 != b'_' {
                 return false;
             }
-            index = index.wrapping_add(1);
         }
         true
     }
@@ -42642,12 +42594,10 @@ impl ParameterizedTestSuiteInfo_SourcePositionTest {
             return false;
         }
         // Check for invalid characters
-        let mut index: usize = 0;
-        while index < string::size(name) {
+        for index in 0..string::size(name) {
             if !IsAlNum(*string::op_index_const(name, index)) && *string::op_index_const(name, index) as u8 != b'_' {
                 return false;
             }
-            index = index.wrapping_add(1);
         }
         true
     }
@@ -42661,12 +42611,10 @@ impl ParameterizedTestSuiteInfo_9090 {
             return false;
         }
         // Check for invalid characters
-        let mut index: usize = 0;
-        while index < string::size(name) {
+        for index in 0..string::size(name) {
             if !IsAlNum(*string::op_index_const(name, index)) && *string::op_index_const(name, index) as u8 != b'_' {
                 return false;
             }
-            index = index.wrapping_add(1);
         }
         true
     }
@@ -42680,12 +42628,10 @@ impl ParameterizedTestSuiteInfo_e22d {
             return false;
         }
         // Check for invalid characters
-        let mut index: usize = 0;
-        while index < string::size(name) {
+        for index in 0..string::size(name) {
             if !IsAlNum(*string::op_index_const(name, index)) && *string::op_index_const(name, index) as u8 != b'_' {
                 return false;
             }
-            index = index.wrapping_add(1);
         }
         true
     }
@@ -42699,12 +42645,10 @@ impl ParameterizedTestSuiteInfo_8d2e {
             return false;
         }
         // Check for invalid characters
-        let mut index: usize = 0;
-        while index < string::size(name) {
+        for index in 0..string::size(name) {
             if !IsAlNum(*string::op_index_const(name, index)) && *string::op_index_const(name, index) as u8 != b'_' {
                 return false;
             }
-            index = index.wrapping_add(1);
         }
         true
     }
@@ -42718,12 +42662,10 @@ impl ParameterizedTestSuiteInfo_03b1 {
             return false;
         }
         // Check for invalid characters
-        let mut index: usize = 0;
-        while index < string::size(name) {
+        for index in 0..string::size(name) {
             if !IsAlNum(*string::op_index_const(name, index)) && *string::op_index_const(name, index) as u8 != b'_' {
                 return false;
             }
-            index = index.wrapping_add(1);
         }
         true
     }
@@ -42737,12 +42679,10 @@ impl ParameterizedTestSuiteInfo_FunctionBodyDecoderTestTable64 {
             return false;
         }
         // Check for invalid characters
-        let mut index: usize = 0;
-        while index < string::size(name) {
+        for index in 0..string::size(name) {
             if !IsAlNum(*string::op_index_const(name, index)) && *string::op_index_const(name, index) as u8 != b'_' {
                 return false;
             }
-            index = index.wrapping_add(1);
         }
         true
     }
@@ -42756,12 +42696,10 @@ impl ParameterizedTestSuiteInfo_b4c7 {
             return false;
         }
         // Check for invalid characters
-        let mut index: usize = 0;
-        while index < string::size(name) {
+        for index in 0..string::size(name) {
             if !IsAlNum(*string::op_index_const(name, index)) && *string::op_index_const(name, index) as u8 != b'_' {
                 return false;
             }
-            index = index.wrapping_add(1);
         }
         true
     }
@@ -42775,12 +42713,10 @@ impl ParameterizedTestSuiteInfo_TrapHandlerTest {
             return false;
         }
         // Check for invalid characters
-        let mut index: usize = 0;
-        while index < string::size(name) {
+        for index in 0..string::size(name) {
             if !IsAlNum(*string::op_index_const(name, index)) && *string::op_index_const(name, index) as u8 != b'_' {
                 return false;
             }
-            index = index.wrapping_add(1);
         }
         true
     }
@@ -42794,12 +42730,10 @@ impl ParameterizedTestSuiteInfo_WasmUseCounterTest {
             return false;
         }
         // Check for invalid characters
-        let mut index: usize = 0;
-        while index < string::size(name) {
+        for index in 0..string::size(name) {
             if !IsAlNum(*string::op_index_const(name, index)) && *string::op_index_const(name, index) as u8 != b'_' {
                 return false;
             }
-            index = index.wrapping_add(1);
         }
         true
     }
@@ -48454,13 +48388,11 @@ impl CartesianProductGenerator_bool_bool_IteratorImpl_integer_sequence_usize_0_1
     #[inline]
     pub unsafe fn ComputeCurrentValue(this: *mut Self) {
         if !Self::AtEnd(this) {
+            let p_1 = ParamIterator_bool::op_deref(get_0_cec0(&raw mut (*this).current_));
+            let p_2 = ParamIterator_bool::op_deref(get_1_179e(&raw mut (*this).current_));
             shared_ptr_tuple_bool_bool::op_assign(
                 &raw mut (*this).current_value_,
-                &mut rt::scoped(make_shared_tuple_bool_bool_3c83(
-                    ParamIterator_bool::op_deref(get_0_cec0(&raw mut (*this).current_)),
-                    ParamIterator_bool::op_deref(get_1_179e(&raw mut (*this).current_)),
-                ))
-                .0,
+                &mut rt::scoped(make_shared_tuple_bool_bool_3c83(*p_1, *p_2)).0,
             );
         }
     }
@@ -48470,13 +48402,11 @@ impl CartesianProductGenerator_i32_TestCaseData_IteratorImpl_integer_sequence_us
     #[inline]
     pub unsafe fn ComputeCurrentValue(this: *mut Self) {
         if !Self::AtEnd(this) {
+            let p_1 = ParamIterator_i32::op_deref(get_0_5cda(&raw mut (*this).current_));
+            let a_2 = ParamIterator_TestCaseData::op_deref(get_1_15ec(&raw mut (*this).current_));
             shared_ptr_tuple_i32_TestCaseData::op_assign(
                 &raw mut (*this).current_value_,
-                &mut rt::scoped(make_shared_b728(
-                    ParamIterator_i32::op_deref(get_0_5cda(&raw mut (*this).current_)),
-                    ParamIterator_TestCaseData::op_deref(get_1_15ec(&raw mut (*this).current_)),
-                ))
-                .0,
+                &mut rt::scoped(make_shared_b728(*p_1, a_2)).0,
             );
         }
     }
@@ -48486,13 +48416,11 @@ impl CartesianProductGenerator_e4aa_IteratorImpl_integer_sequence_usize_0_1 {
     #[inline]
     pub unsafe fn ComputeCurrentValue(this: *mut Self) {
         if !Self::AtEnd(this) {
+            let p_1 = ParamIterator_MachineRepresentation::op_deref(get_0_888f(&raw mut (*this).current_));
+            let p_2 = ParamIterator_59af::op_deref(get_1_70a5(&raw mut (*this).current_));
             shared_ptr_c3b4::op_assign(
                 &raw mut (*this).current_value_,
-                &mut rt::scoped(make_shared_e200(
-                    ParamIterator_MachineRepresentation::op_deref(get_0_888f(&raw mut (*this).current_)),
-                    ParamIterator_59af::op_deref(get_1_70a5(&raw mut (*this).current_)),
-                ))
-                .0,
+                &mut rt::scoped(make_shared_e200(*p_1, *p_2)).0,
             );
         }
     }
@@ -48502,13 +48430,11 @@ impl CartesianProductGenerator_67a1_IteratorImpl_integer_sequence_usize_0_1 {
     #[inline]
     pub unsafe fn ComputeCurrentValue(this: *mut Self) {
         if !Self::AtEnd(this) {
+            let p_1 = ParamIterator_MachineRepresentation::op_deref(get_0_57fa(&raw mut (*this).current_));
+            let p_2 = ParamIterator_MachineType::op_deref(get_1_242f(&raw mut (*this).current_));
             shared_ptr_d5c5::op_assign(
                 &raw mut (*this).current_value_,
-                &mut rt::scoped(make_shared_1a42(
-                    ParamIterator_MachineRepresentation::op_deref(get_0_57fa(&raw mut (*this).current_)),
-                    ParamIterator_MachineType::op_deref(get_1_242f(&raw mut (*this).current_)),
-                ))
-                .0,
+                &mut rt::scoped(make_shared_1a42(*p_1, *p_2)).0,
             );
         }
     }
@@ -48518,13 +48444,11 @@ impl CartesianProductGenerator_c2f0_IteratorImpl_integer_sequence_usize_0_1 {
     #[inline]
     pub unsafe fn ComputeCurrentValue(this: *mut Self) {
         if !Self::AtEnd(this) {
+            let p_1 = ParamIterator_MachineRepresentation::op_deref(get_0_48c7(&raw mut (*this).current_));
+            let p_2 = ParamIterator_WriteBarrierKind::op_deref(get_1_a7bb(&raw mut (*this).current_));
             shared_ptr_be74::op_assign(
                 &raw mut (*this).current_value_,
-                &mut rt::scoped(make_shared_1013(
-                    ParamIterator_MachineRepresentation::op_deref(get_0_48c7(&raw mut (*this).current_)),
-                    ParamIterator_WriteBarrierKind::op_deref(get_1_a7bb(&raw mut (*this).current_)),
-                ))
-                .0,
+                &mut rt::scoped(make_shared_1013(*p_1, *p_2)).0,
             );
         }
     }
@@ -48534,13 +48458,11 @@ impl CartesianProductGenerator_ParameterType_i32_IteratorImpl_integer_sequence_u
     #[inline]
     pub unsafe fn ComputeCurrentValue(this: *mut Self) {
         if !Self::AtEnd(this) {
+            let p_1 = ParamIterator_ParameterType::op_deref(get_0_c818(&raw mut (*this).current_));
+            let p_2 = ParamIterator_i32::op_deref(get_1_5114(&raw mut (*this).current_));
             shared_ptr_tuple_ParameterType_i32::op_assign(
                 &raw mut (*this).current_value_,
-                &mut rt::scoped(make_shared_d826(
-                    ParamIterator_ParameterType::op_deref(get_0_c818(&raw mut (*this).current_)),
-                    ParamIterator_i32::op_deref(get_1_5114(&raw mut (*this).current_)),
-                ))
-                .0,
+                &mut rt::scoped(make_shared_d826(*p_1, *p_2)).0,
             );
         }
     }
@@ -48550,14 +48472,12 @@ impl CartesianProductGenerator_ValueType_bool_SharedFlag_IteratorImpl_integer_se
     #[inline]
     pub unsafe fn ComputeCurrentValue(this: *mut Self) {
         if !Self::AtEnd(this) {
+            let p_1 = ParamIterator_ValueType::op_deref(get_0_a381(&raw mut (*this).current_));
+            let p_2 = ParamIterator_bool::op_deref(get_1_33e4(&raw mut (*this).current_));
+            let p_3 = ParamIterator_SharedFlag::op_deref(get_2_694a(&raw mut (*this).current_));
             shared_ptr_tuple_ValueType_bool_SharedFlag::op_assign(
                 &raw mut (*this).current_value_,
-                &mut rt::scoped(make_shared_4538(
-                    ParamIterator_ValueType::op_deref(get_0_a381(&raw mut (*this).current_)),
-                    ParamIterator_bool::op_deref(get_1_33e4(&raw mut (*this).current_)),
-                    ParamIterator_SharedFlag::op_deref(get_2_694a(&raw mut (*this).current_)),
-                ))
-                .0,
+                &mut rt::scoped(make_shared_4538(*p_1, *p_2, *p_3)).0,
             );
         }
     }
@@ -48567,13 +48487,11 @@ impl CartesianProductGenerator_ValueType_SharedFlag_IteratorImpl_integer_sequenc
     #[inline]
     pub unsafe fn ComputeCurrentValue(this: *mut Self) {
         if !Self::AtEnd(this) {
+            let p_1 = ParamIterator_ValueType::op_deref(get_0_1b62(&raw mut (*this).current_));
+            let p_2 = ParamIterator_SharedFlag::op_deref(get_1_04fa(&raw mut (*this).current_));
             shared_ptr_tuple_ValueType_SharedFlag::op_assign(
                 &raw mut (*this).current_value_,
-                &mut rt::scoped(make_shared_f24d(
-                    ParamIterator_ValueType::op_deref(get_0_1b62(&raw mut (*this).current_)),
-                    ParamIterator_SharedFlag::op_deref(get_1_04fa(&raw mut (*this).current_)),
-                ))
-                .0,
+                &mut rt::scoped(make_shared_f24d(*p_1, *p_2)).0,
             );
         }
     }

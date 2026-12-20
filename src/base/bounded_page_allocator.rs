@@ -102,9 +102,7 @@ impl BoundedPageAllocator {
         let ptr = address as *mut rt::c_void;
         // It's assumed that free regions are in kNoAccess/kNoAccessWillJitLater
         // state.
-        if access as i32 == PageAllocator::kNoAccess as i32
-            || access as i32 == PageAllocator::kNoAccessWillJitLater as i32
-        {
+        if access == PageAllocator::kNoAccess || access == PageAllocator::kNoAccessWillJitLater {
             (*this).allocation_status_ = bounded_page_allocator_allocation_status::kSuccess;
             return ptr;
         }

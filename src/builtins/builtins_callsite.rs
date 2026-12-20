@@ -134,7 +134,7 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetColumnNumber(
         )),
         LookupIterator::OWN_SKIP_INTERCEPTOR,
     );
-    if LookupIterator::state(&raw const it) as i32 != LookupIterator::DATA as i32 {
+    if LookupIterator::state(&raw const it) != LookupIterator::DATA {
         let isolate___2 = isolate;
         return Isolate::Throw(
             isolate___2,
@@ -219,7 +219,7 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetEnclosingColumnNumber(
         )),
         LookupIterator::OWN_SKIP_INTERCEPTOR,
     );
-    if LookupIterator::state(&raw const it) as i32 != LookupIterator::DATA as i32 {
+    if LookupIterator::state(&raw const it) != LookupIterator::DATA {
         let isolate___2 = isolate;
         return Isolate::Throw(
             isolate___2,
@@ -307,7 +307,7 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetEnclosingLineNumber(
         )),
         LookupIterator::OWN_SKIP_INTERCEPTOR,
     );
-    if LookupIterator::state(&raw const it) as i32 != LookupIterator::DATA as i32 {
+    if LookupIterator::state(&raw const it) != LookupIterator::DATA {
         let isolate___2 = isolate;
         return Isolate::Throw(
             isolate___2,
@@ -395,7 +395,7 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetEvalOrigin(
         )),
         LookupIterator::OWN_SKIP_INTERCEPTOR,
     );
-    if LookupIterator::state(&raw const it) as i32 != LookupIterator::DATA as i32 {
+    if LookupIterator::state(&raw const it) != LookupIterator::DATA {
         let isolate___2 = isolate;
         return Isolate::Throw(
             isolate___2,
@@ -489,7 +489,7 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetFileName(
         )),
         LookupIterator::OWN_SKIP_INTERCEPTOR,
     );
-    if LookupIterator::state(&raw const it) as i32 != LookupIterator::DATA as i32 {
+    if LookupIterator::state(&raw const it) != LookupIterator::DATA {
         let isolate___2 = isolate;
         return Isolate::Throw(
             isolate___2,
@@ -574,7 +574,7 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetFunction(
         )),
         LookupIterator::OWN_SKIP_INTERCEPTOR,
     );
-    if LookupIterator::state(&raw const it) as i32 != LookupIterator::DATA as i32 {
+    if LookupIterator::state(&raw const it) != LookupIterator::DATA {
         let isolate___2 = isolate;
         return Isolate::Throw(
             isolate___2,
@@ -717,7 +717,7 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetFunctionName(
         )),
         LookupIterator::OWN_SKIP_INTERCEPTOR,
     );
-    if LookupIterator::state(&raw const it) as i32 != LookupIterator::DATA as i32 {
+    if LookupIterator::state(&raw const it) != LookupIterator::DATA {
         let isolate___2 = isolate;
         return Isolate::Throw(
             isolate___2,
@@ -815,7 +815,7 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetLineNumber(
         )),
         LookupIterator::OWN_SKIP_INTERCEPTOR,
     );
-    if LookupIterator::state(&raw const it) as i32 != LookupIterator::DATA as i32 {
+    if LookupIterator::state(&raw const it) != LookupIterator::DATA {
         let isolate___2 = isolate;
         return Isolate::Throw(
             isolate___2,
@@ -900,7 +900,7 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetMethodName(
         )),
         LookupIterator::OWN_SKIP_INTERCEPTOR,
     );
-    if LookupIterator::state(&raw const it) as i32 != LookupIterator::DATA as i32 {
+    if LookupIterator::state(&raw const it) != LookupIterator::DATA {
         let isolate___2 = isolate;
         return Isolate::Throw(
             isolate___2,
@@ -985,7 +985,7 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetPosition(
         )),
         LookupIterator::OWN_SKIP_INTERCEPTOR,
     );
-    if LookupIterator::state(&raw const it) as i32 != LookupIterator::DATA as i32 {
+    if LookupIterator::state(&raw const it) != LookupIterator::DATA {
         let isolate___2 = isolate;
         return Isolate::Throw(
             isolate___2,
@@ -1072,7 +1072,7 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetPromiseIndex(
         )),
         LookupIterator::OWN_SKIP_INTERCEPTOR,
     );
-    if LookupIterator::state(&raw const it) as i32 != LookupIterator::DATA as i32 {
+    if LookupIterator::state(&raw const it) != LookupIterator::DATA {
         let isolate___2 = isolate;
         return Isolate::Throw(
             isolate___2,
@@ -1167,7 +1167,7 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetScriptHash(
         )),
         LookupIterator::OWN_SKIP_INTERCEPTOR,
     );
-    if LookupIterator::state(&raw const it) as i32 != LookupIterator::DATA as i32 {
+    if LookupIterator::state(&raw const it) != LookupIterator::DATA {
         let isolate___2 = isolate;
         return Isolate::Throw(
             isolate___2,
@@ -1254,7 +1254,7 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetScriptNameOrSourceURL(
         )),
         LookupIterator::OWN_SKIP_INTERCEPTOR,
     );
-    if LookupIterator::state(&raw const it) as i32 != LookupIterator::DATA as i32 {
+    if LookupIterator::state(&raw const it) != LookupIterator::DATA {
         let isolate___2 = isolate;
         return Isolate::Throw(
             isolate___2,
@@ -1332,7 +1332,7 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetThis(args: BuiltinArguments, isol
         )),
         LookupIterator::OWN_SKIP_INTERCEPTOR,
     );
-    if LookupIterator::state(&raw const it) as i32 != LookupIterator::DATA as i32 {
+    if LookupIterator::state(&raw const it) != LookupIterator::DATA {
         let isolate___2 = isolate;
         return Isolate::Throw(
             isolate___2,
@@ -1467,7 +1467,7 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetTypeName(
         )),
         LookupIterator::OWN_SKIP_INTERCEPTOR,
     );
-    if LookupIterator::state(&raw const it) as i32 != LookupIterator::DATA as i32 {
+    if LookupIterator::state(&raw const it) != LookupIterator::DATA {
         let isolate___2 = isolate;
         return Isolate::Throw(
             isolate___2,
@@ -1545,7 +1545,7 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeIsAsync(args: BuiltinArguments, isol
         )),
         LookupIterator::OWN_SKIP_INTERCEPTOR,
     );
-    if LookupIterator::state(&raw const it) as i32 != LookupIterator::DATA as i32 {
+    if LookupIterator::state(&raw const it) != LookupIterator::DATA {
         let isolate___2 = isolate;
         return Isolate::Throw(
             isolate___2,
@@ -1636,7 +1636,7 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeIsConstructor(
         )),
         LookupIterator::OWN_SKIP_INTERCEPTOR,
     );
-    if LookupIterator::state(&raw const it) as i32 != LookupIterator::DATA as i32 {
+    if LookupIterator::state(&raw const it) != LookupIterator::DATA {
         let isolate___2 = isolate;
         return Isolate::Throw(
             isolate___2,
@@ -1720,7 +1720,7 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeIsEval(args: BuiltinArguments, isola
         )),
         LookupIterator::OWN_SKIP_INTERCEPTOR,
     );
-    if LookupIterator::state(&raw const it) as i32 != LookupIterator::DATA as i32 {
+    if LookupIterator::state(&raw const it) != LookupIterator::DATA {
         let isolate___2 = isolate;
         return Isolate::Throw(
             isolate___2,
@@ -1804,7 +1804,7 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeIsNative(args: BuiltinArguments, iso
         )),
         LookupIterator::OWN_SKIP_INTERCEPTOR,
     );
-    if LookupIterator::state(&raw const it) as i32 != LookupIterator::DATA as i32 {
+    if LookupIterator::state(&raw const it) != LookupIterator::DATA {
         let isolate___2 = isolate;
         return Isolate::Throw(
             isolate___2,
@@ -1895,7 +1895,7 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeIsPromiseAll(
         )),
         LookupIterator::OWN_SKIP_INTERCEPTOR,
     );
-    if LookupIterator::state(&raw const it) as i32 != LookupIterator::DATA as i32 {
+    if LookupIterator::state(&raw const it) != LookupIterator::DATA {
         let isolate___2 = isolate;
         return Isolate::Throw(
             isolate___2,
@@ -1983,7 +1983,7 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeIsToplevel(args: BuiltinArguments, i
         )),
         LookupIterator::OWN_SKIP_INTERCEPTOR,
     );
-    if LookupIterator::state(&raw const it) as i32 != LookupIterator::DATA as i32 {
+    if LookupIterator::state(&raw const it) != LookupIterator::DATA {
         let isolate___2 = isolate;
         return Isolate::Throw(
             isolate___2,
@@ -2067,7 +2067,7 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeToString(args: BuiltinArguments, iso
         )),
         LookupIterator::OWN_SKIP_INTERCEPTOR,
     );
-    if LookupIterator::state(&raw const it) as i32 != LookupIterator::DATA as i32 {
+    if LookupIterator::state(&raw const it) != LookupIterator::DATA {
         let isolate___2 = isolate;
         return Isolate::Throw(
             isolate___2,

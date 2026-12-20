@@ -992,7 +992,7 @@ impl ConstantExpressionInterface {
             if !IsInBounds_usize(
                 offset as usize,
                 length as usize,
-                if (*elem_segment).status as i32 == WasmElemSegment::kStatusPassive as i32 {
+                if (*elem_segment).status == WasmElemSegment::kStatusPassive {
                     (*elem_segment).element_count
                 } else {
                     0u32

@@ -51,7 +51,7 @@ impl ProcessedFeedback {
     pub unsafe fn slot_kind(self) -> FeedbackSlotKind { self.slot_kind_ }
 
     #[inline]
-    pub unsafe fn IsInsufficient(self) -> bool { self.kind() as i32 == Self::kInsufficient as i32 }
+    pub unsafe fn IsInsufficient(self) -> bool { self.kind() == Self::kInsufficient }
 }
 
 #[repr(C)]

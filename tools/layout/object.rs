@@ -35,8 +35,9 @@ pub struct Definition<'a> {
     pub interface: &'a [u8],
     /// The code and its relocations, or nothing if it is data.
     pub code: Option<(&'a [u8], Vec<Relocation>)>,
-    /// How its data starts.
+    /// How its data starts, and where in `whole` that is.
     pub data: &'a [u8],
+    pub data_at: usize,
     /// All of it as it is in the file.
     pub whole: &'a [u8],
 }
@@ -128,7 +129,7 @@ impl<'a> Reader<'a> {
         let name = self.take(count);
         let count = self.u32() as usize;
         let interface = self.take(count);
-        let (mut code, mut data) = (None, &[][..]);
+        let (mut code, mut data, mut data_at) = (None, &[][..], 0);
         match self.u8() {
             0 => {
                 let count = self.u32() as usize;
@@ -139,9 +140,10 @@ impl<'a> Reader<'a> {
             1 | 2 => {
                 for _ in 0..self.count() {
                     let run = self.u64() as usize;
+                    let at = self.at - start;
                     let bytes = &self.take(run + 8)[..run];
                     if data.is_empty() {
-                        data = bytes;
+                        (data, data_at) = (bytes, at);
                     }
                 }
                 for _ in 0..self.count() {
@@ -155,7 +157,7 @@ impl<'a> Reader<'a> {
                 self.take(16);
             }
         }
-        Definition { symbol, name, interface, code, data, whole: &self.bytes[start..self.at] }
+        Definition { symbol, name, interface, code, data, data_at, whole: &self.bytes[start..self.at] }
     }
 }
 

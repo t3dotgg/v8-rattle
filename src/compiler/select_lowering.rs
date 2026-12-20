@@ -22,7 +22,7 @@ impl SelectLowering {
     pub unsafe fn dtor(this: *mut Self) { Reducer::dtor(this as *mut Reducer); }
 
     pub unsafe fn Reduce(this: *mut Self, node: *mut Node) -> Reduction {
-        if Node::opcode(node) as i32 != IrOpcode::kSelect as i32 {
+        if Node::opcode(node) != IrOpcode::kSelect {
             return Reducer::NoChange();
         }
         Self::LowerSelect(this, node)

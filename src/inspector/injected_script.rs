@@ -2838,7 +2838,7 @@ impl InjectedScript_Scope {
 
     pub unsafe fn installCommandLineAPI(this: *mut Self) {
         let session = V8InspectorImpl::sessionById((*this).m_inspector, (*this).m_contextGroupId, (*this).m_sessionId);
-        if V8InspectorSessionImpl::clientTrustLevel(session) as i32 != V8Inspector::kFullyTrusted as i32 {
+        if V8InspectorSessionImpl::clientTrustLevel(session) != V8Inspector::kFullyTrusted {
             return;
         }
         let p_1 = rt::operator_new(size_of::<V8Console_CommandLineAPIScope>()) as *mut V8Console_CommandLineAPIScope;
@@ -2864,7 +2864,7 @@ impl InjectedScript_Scope {
             return newState;
         }
         let presentState = V8Debugger::getPauseOnExceptionsState(V8InspectorImpl::debugger((*this).m_inspector));
-        if presentState as i32 != newState as i32 {
+        if presentState != newState {
             V8Debugger::setPauseOnExceptionsState(V8InspectorImpl::debugger((*this).m_inspector), newState);
         }
         presentState

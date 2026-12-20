@@ -14,7 +14,6 @@ use crate::lib::__utility::swap::swap_usize;
 use crate::src::copies::lib::__memory::allocate_at_least::__allocate_at_least_04df;
 use crate::src::copies::lib::__memory::allocator::allocator_HeapEntry_ptr;
 use crate::src::copies::lib::__memory::allocator_traits::allocator_traits_allocator_HeapEntry_ptr;
-use crate::src::copies::lib::__memory::pointer_traits::__to_address_HeapEntry_ptr;
 use crate::src::copies::lib::__utility::swap::swap_HeapEntry_ptr_ptr;
 use crate::src::copies::lib::__vector::vector::vector_i32;
 use crate::src::handles::handles::Handle_Name;
@@ -33,10 +32,6 @@ use crate::test_::shared::copies::lib::__memory::allocator::{
 use crate::test_::shared::copies::lib::__memory::allocator_traits::{
     allocator_traits_585c, allocator_traits_allocator_Chunk, allocator_traits_allocator_Handle_Name,
     allocator_traits_allocator_vector_i32, allocator_traits_beb2,
-};
-use crate::test_::shared::copies::lib::__memory::pointer_traits::{
-    __to_address_Chunk, __to_address_DirectHandleUnchecked_JSFunction, __to_address_Handle_Name,
-    __to_address_unique_ptr_WasmFunctionCompiler, __to_address_vector_i32,
 };
 use crate::test_::shared::copies::lib::__memory::uninitialized_algorithms::{
     __uninitialized_allocator_relocate_3a1d, __uninitialized_allocator_relocate_445b,
@@ -595,9 +590,9 @@ impl __split_buffer_size_layout_acf2 {
         let last: *mut unique_ptr_WasmFunctionCompiler = (*__first).add(*__n);
         __uninitialized_allocator_relocate_3a1d(
             this as *mut allocator_unique_ptr_WasmFunctionCompiler,
-            __to_address_unique_ptr_WasmFunctionCompiler(*__first),
-            __to_address_unique_ptr_WasmFunctionCompiler(last),
-            __to_address_unique_ptr_WasmFunctionCompiler(new_begin),
+            *__first,
+            last,
+            new_begin,
         );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
@@ -611,12 +606,7 @@ impl __split_buffer_size_layout_2541 {
     pub unsafe fn __relocate(this: *mut Self, __first: *mut *mut vector_i32, __n: *mut usize, __capacity: *mut usize) {
         let new_begin: *mut vector_i32 = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last: *mut vector_i32 = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_445b(
-            this as *mut allocator_vector_i32,
-            __to_address_vector_i32(*__first),
-            __to_address_vector_i32(last),
-            __to_address_vector_i32(new_begin),
-        );
+        __uninitialized_allocator_relocate_445b(this as *mut allocator_vector_i32, *__first, last, new_begin);
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -636,9 +626,9 @@ impl __split_buffer_size_layout_7621 {
         let last: *mut Collector_i8_Chunk = (*__first).add(*__n);
         __uninitialized_allocator_relocate_allocator_Chunk_Chunk_ptr(
             this as *mut allocator_Chunk,
-            __to_address_Chunk(*__first),
-            __to_address_Chunk(last),
-            __to_address_Chunk(new_begin),
+            *__first,
+            last,
+            new_begin,
         );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
@@ -659,9 +649,9 @@ impl __split_buffer_size_layout_be50 {
         let last: *mut DirectHandleUnchecked_JSFunction = (*__first).add(*__n);
         __uninitialized_allocator_relocate_8a0a(
             this as *mut allocator_DirectHandleUnchecked_JSFunction,
-            __to_address_DirectHandleUnchecked_JSFunction(*__first),
-            __to_address_DirectHandleUnchecked_JSFunction(last),
-            __to_address_DirectHandleUnchecked_JSFunction(new_begin),
+            *__first,
+            last,
+            new_begin,
         );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
@@ -675,12 +665,7 @@ impl __split_buffer_size_layout_beca {
     pub unsafe fn __relocate(this: *mut Self, __first: *mut *mut Handle_Name, __n: *mut usize, __capacity: *mut usize) {
         let new_begin: *mut Handle_Name = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last: *mut Handle_Name = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_e2c7(
-            this as *mut allocator_Handle_Name,
-            __to_address_Handle_Name(*__first),
-            __to_address_Handle_Name(last),
-            __to_address_Handle_Name(new_begin),
-        );
+        __uninitialized_allocator_relocate_e2c7(this as *mut allocator_Handle_Name, *__first, last, new_begin);
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -698,12 +683,7 @@ impl __split_buffer_size_layout_7807 {
     ) {
         let new_begin: *mut *mut HeapEntry = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last: *mut *mut HeapEntry = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_f937(
-            this as *mut allocator_HeapEntry_ptr,
-            __to_address_HeapEntry_ptr(*__first),
-            __to_address_HeapEntry_ptr(last),
-            __to_address_HeapEntry_ptr(new_begin),
-        );
+        __uninitialized_allocator_relocate_f937(this as *mut allocator_HeapEntry_ptr, *__first, last, new_begin);
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -1013,7 +993,7 @@ impl __split_buffer_4f96 {
         while tx.__pos_ != tx.__end_ {
             allocator_traits_585c::construct_bf31(
                 *__split_buffer_size_layout_be50::__get_allocator(this as *mut __split_buffer_size_layout_be50),
-                __to_address_DirectHandleUnchecked_JSFunction(tx.__pos_),
+                tx.__pos_,
             );
             tx.__pos_ = tx.__pos_.add(1);
         }
@@ -1033,7 +1013,7 @@ impl __split_buffer_6ca1 {
             end = end.sub(1);
             allocator_traits_beb2::destroy_1f8d(
                 *__split_buffer_size_layout_acf2::__get_allocator(this as *mut __split_buffer_size_layout_acf2),
-                __to_address_unique_ptr_WasmFunctionCompiler(end),
+                end,
             );
         }
         __split_buffer_size_layout_acf2::__set_sentinel(this as *mut __split_buffer_size_layout_acf2, end);
@@ -1049,7 +1029,7 @@ impl __split_buffer_vector_i32_efb5 {
             end = end.sub(1);
             allocator_traits_allocator_vector_i32::destroy_vector_i32_0(
                 *__split_buffer_size_layout_2541::__get_allocator(this as *mut __split_buffer_size_layout_2541),
-                __to_address_vector_i32(end),
+                end,
             );
         }
         __split_buffer_size_layout_2541::__set_sentinel(this as *mut __split_buffer_size_layout_2541, end);
@@ -1065,7 +1045,7 @@ impl __split_buffer_Chunk_dd2f {
             end = end.sub(1);
             allocator_traits_allocator_Chunk::destroy_Chunk_0(
                 *__split_buffer_size_layout_7621::__get_allocator(this as *mut __split_buffer_size_layout_7621),
-                __to_address_Chunk(end),
+                end,
             );
         }
         __split_buffer_size_layout_7621::__set_sentinel(this as *mut __split_buffer_size_layout_7621, end);

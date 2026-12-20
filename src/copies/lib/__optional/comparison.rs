@@ -101,7 +101,7 @@ pub unsafe fn op_eq_i32_i32_0_optional_i32_ref(__x: *const optional_i32, __v: *c
 #[inline]
 pub unsafe fn op_eq_Unit_Unit_0(__x: *const optional_Unit, __v: *const temporal_rs_Unit) -> bool {
     if (*__x).base.base.base.base.base.has_value() {
-        return (*optional_Unit::op_deref(__x)).to_Value() as i32 == (*__v).to_Value() as i32;
+        return (*optional_Unit::op_deref(__x)).to_Value() == (*__v).to_Value();
     }
     false
 }
@@ -109,7 +109,7 @@ pub unsafe fn op_eq_Unit_Unit_0(__x: *const optional_Unit, __v: *const temporal_
 #[inline]
 pub unsafe fn op_eq_Unit_Value_0(__x: *const optional_Unit, __v: *const Unit_Value) -> bool {
     if (*__x).base.base.base.base.base.has_value() {
-        return (*optional_Unit::op_deref(__x)).to_Value() as i32 == *__v as i32;
+        return (*optional_Unit::op_deref(__x)).to_Value() == *__v;
     }
     false
 }

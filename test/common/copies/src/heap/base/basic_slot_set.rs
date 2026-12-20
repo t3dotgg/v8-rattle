@@ -184,7 +184,7 @@ impl BasicSlotSet_8 {
             current_cell = 0;
         }
         while current_bucket < end_bucket {
-            if mode as i32 == Self::FREE_EMPTY_BUCKETS as i32 {
+            if mode == Self::FREE_EMPTY_BUCKETS {
                 Self::ReleaseBucket_0(this, current_bucket);
             } else {
                 bucket = Self::LoadBucket_0(this, current_bucket);
@@ -293,7 +293,7 @@ pub struct base_BasicSlotSet_8_Iterate_0_Lambda_Lambda_270_1fbcf {
 impl base_BasicSlotSet_8_Iterate_0_Lambda_Lambda_270_1fbcf {
     #[inline]
     pub unsafe fn call(this: *const Self, bucket_index: usize) {
-        if (*this).mode as i32 == BasicSlotSet_8::FREE_EMPTY_BUCKETS as i32 {
+        if (*this).mode == BasicSlotSet_8::FREE_EMPTY_BUCKETS {
             BasicSlotSet_8::ReleaseBucket_0((*this).this_, bucket_index);
         }
     }
@@ -302,7 +302,7 @@ impl base_BasicSlotSet_8_Iterate_0_Lambda_Lambda_270_1fbcf {
 impl base_BasicSlotSet_8_Iterate_0_Lambda_Lambda_270_47c57 {
     #[inline]
     pub unsafe fn call(this: *const Self, bucket_index: usize) {
-        if (*this).mode as i32 == BasicSlotSet_8::FREE_EMPTY_BUCKETS as i32 {
+        if (*this).mode == BasicSlotSet_8::FREE_EMPTY_BUCKETS {
             BasicSlotSet_8::ReleaseBucket_0((*this).this_, bucket_index);
         }
     }
@@ -394,8 +394,7 @@ impl BasicSlotSet_8 {
                             if BasicSlotSet_Iterate_Test_TestBody_Lambda::call(
                                 &raw const callback,
                                 chunk_start.wrapping_add(slot),
-                            ) as i32
-                                == KEEP_SLOT as i32
+                            ) == KEEP_SLOT
                             {
                                 in_bucket_count = in_bucket_count.wrapping_add(1);
                             } else {
@@ -451,8 +450,7 @@ impl BasicSlotSet_8 {
                             if BasicSlotSet_IterateFromHalfway_Test_TestBody_Lambda::call(
                                 &raw const callback,
                                 chunk_start.wrapping_add(slot),
-                            ) as i32
-                                == KEEP_SLOT as i32
+                            ) == KEEP_SLOT
                             {
                                 in_bucket_count = in_bucket_count.wrapping_add(1);
                             } else {

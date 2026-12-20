@@ -25,10 +25,6 @@ use crate::lib::__memory::pointer_traits::{
     __static_fancy_pointer_cast_eac4, __static_fancy_pointer_cast_ef5d, pointer_traits_1d14, pointer_traits_ee1e,
 };
 use crate::lib::__memory::unique_ptr::{unique_ptr_83a8, unique_ptr_f54b};
-use crate::lib::__type_traits::make_transparent::{
-    __as_transparent_Region_ptr_AddressEndOrder_0, __as_transparent_Region_ptr_SizeAddressOrder_0,
-    __as_transparent_string_fcb6,
-};
 use crate::lib::__utility::lazy_synth_three_way_comparator::{
     __lazy_compare_result_AddressEndOrder_40fc, __lazy_compare_result_SizeAddressOrder_1f28,
     __lazy_synth_three_way_comparator_AddressEndOrder_8c6d, __lazy_synth_three_way_comparator_SizeAddressOrder_5797,
@@ -1307,7 +1303,7 @@ impl __tree_Region_ptr_aff2___emplace_unique_Region_ptr_ref_Lambda_1078 {
         let mut r = __static_fancy_pointer_cast_dd08(*child);
         let mut inserted: bool = false;
         if (*child).is_null() {
-            let mut h = __tree_Region_ptr_aff2::__construct_node_Region_ptr_ref((*this).this_, __args2);
+            let mut h = __tree_Region_ptr_aff2::__construct_node_Region_ptr_ref((*this).this_, *__args2);
             let ___h = rt::guard(&raw mut h);
             __tree_Region_ptr_aff2::__insert_node_at(
                 (*this).this_,
@@ -1335,7 +1331,7 @@ impl __tree_Region_ptr_83a4___emplace_unique_Region_ptr_ref_Lambda_1078 {
         let mut r = __static_fancy_pointer_cast_dd08(*child);
         let mut inserted: bool = false;
         if (*child).is_null() {
-            let mut h = __tree_Region_ptr_83a4::__construct_node_Region_ptr_ref((*this).this_, __args2);
+            let mut h = __tree_Region_ptr_83a4::__construct_node_Region_ptr_ref((*this).this_, *__args2);
             let ___h = rt::guard(&raw mut h);
             __tree_Region_ptr_83a4::__insert_node_at(
                 (*this).this_,
@@ -1690,7 +1686,7 @@ impl __tree_ae29 {
             return pair_552f::new_3fdd(end, &raw mut (*end).__left_);
         }
         let mut node_ptr = Self::__root_ptr(this);
-        let transparent: *mut __map_value_compare_string_e632 = __as_transparent_string_fcb6(Self::value_comp(this));
+        let transparent: *mut __map_value_compare_string_e632 = Self::value_comp(this);
         let comp = __lazy_synth_three_way_comparator_eba7::new(transparent);
         loop {
             let comp_res =
@@ -1720,7 +1716,7 @@ impl __tree_ae29 {
             return pair_552f::new_3fdd(end, &raw mut (*end).__left_);
         }
         let mut node_ptr = Self::__root_ptr(this);
-        let transparent: *mut __map_value_compare_string_e632 = __as_transparent_string_fcb6(Self::value_comp(this));
+        let transparent: *mut __map_value_compare_string_e632 = Self::value_comp(this);
         let comp = __lazy_synth_three_way_comparator_5aa3::new(transparent);
         loop {
             let comp_res =
@@ -1752,8 +1748,7 @@ impl __tree_Region_ptr_aff2 {
             return pair_552f::new_3fdd(end, &raw mut (*end).__left_);
         }
         let mut node_ptr = Self::__root_ptr(this);
-        let transparent: *mut RegionAllocator_AddressEndOrder =
-            __as_transparent_Region_ptr_AddressEndOrder_0(Self::value_comp(this));
+        let transparent: *mut RegionAllocator_AddressEndOrder = Self::value_comp(this);
         let comp = __lazy_synth_three_way_comparator_AddressEndOrder_8c6d::new(transparent);
         loop {
             let comp_res = __lazy_synth_three_way_comparator_AddressEndOrder_8c6d::call(
@@ -1788,8 +1783,7 @@ impl __tree_Region_ptr_83a4 {
             return pair_552f::new_3fdd(end, &raw mut (*end).__left_);
         }
         let mut node_ptr = Self::__root_ptr(this);
-        let transparent: *mut RegionAllocator_SizeAddressOrder =
-            __as_transparent_Region_ptr_SizeAddressOrder_0(Self::value_comp(this));
+        let transparent: *mut RegionAllocator_SizeAddressOrder = Self::value_comp(this);
         let comp = __lazy_synth_three_way_comparator_SizeAddressOrder_5797::new(transparent);
         loop {
             let comp_res = __lazy_synth_three_way_comparator_SizeAddressOrder_5797::call(
@@ -1899,7 +1893,7 @@ impl __tree_ae29 {
 impl __tree_Region_ptr_aff2 {
     pub unsafe fn __construct_node_Region_ptr_ref(
         this: *mut Self,
-        __args: *const *mut RegionAllocator_Region,
+        __args: *mut RegionAllocator_Region,
     ) -> unique_ptr_f54b {
         let na: *mut allocator___tree_node_Region_ptr_void_ptr = Self::__node_alloc(this);
         let mut h = unique_ptr_f54b::new_9994(
@@ -1907,7 +1901,7 @@ impl __tree_Region_ptr_aff2 {
             __tree_node_destructor_a339::new(na, false),
         );
         let ___h = rt::guard(&raw mut h);
-        __construct_at_1891(unique_ptr_f54b::op_deref_c524(&raw const h), *na, *__args);
+        __construct_at_1891(unique_ptr_f54b::op_deref_c524(&raw const h), *na, __args);
         (*unique_ptr_f54b::get_deleter(&raw mut h)).__value_constructed = true;
         ___h.forget();
         h
@@ -1917,7 +1911,7 @@ impl __tree_Region_ptr_aff2 {
 impl __tree_Region_ptr_83a4 {
     pub unsafe fn __construct_node_Region_ptr_ref(
         this: *mut Self,
-        __args: *const *mut RegionAllocator_Region,
+        __args: *mut RegionAllocator_Region,
     ) -> unique_ptr_f54b {
         let na: *mut allocator___tree_node_Region_ptr_void_ptr = Self::__node_alloc(this);
         let mut h = unique_ptr_f54b::new_9994(
@@ -1925,7 +1919,7 @@ impl __tree_Region_ptr_83a4 {
             __tree_node_destructor_a339::new(na, false),
         );
         let ___h = rt::guard(&raw mut h);
-        __construct_at_1891(unique_ptr_f54b::op_deref_c524(&raw const h), *na, *__args);
+        __construct_at_1891(unique_ptr_f54b::op_deref_c524(&raw const h), *na, __args);
         (*unique_ptr_f54b::get_deleter(&raw mut h)).__value_constructed = true;
         ___h.forget();
         h

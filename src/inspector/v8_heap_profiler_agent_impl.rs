@@ -648,8 +648,7 @@ impl V8HeapProfilerAgentImpl_HeapSnapshotTask {
                 vector_HeapSnapshotTask_ptr::end(heapSnapshotTasks),
                 &{ this },
             );
-            let a_2 = vector_HeapSnapshotTask_ptr::end(heapSnapshotTasks);
-            if op_eq___wrap_iter_HeapSnapshotTask_ptr_ptr_ref(it, a_2) {
+            if op_eq___wrap_iter_HeapSnapshotTask_ptr_ptr_ref(it, vector_HeapSnapshotTask_ptr::end(heapSnapshotTasks)) {
                 // This task must have already been run. This can happen because the
                 // task was queued with PostNonNestableTask but then got run early by
                 // takePendingHeapSnapshots.
@@ -660,14 +659,14 @@ impl V8HeapProfilerAgentImpl_HeapSnapshotTask {
                 __wrap_iter_const_HeapSnapshotTask_ptr_ptr::new_HeapSnapshotTask_ptr_ptr_0(it),
             );
             {
-                rt::temp!(t_3, DispatchResponse);
+                rt::temp!(t_1, DispatchResponse);
                 V8HeapProfilerAgentImpl::takeHeapSnapshotNow(
-                    t_3.p(),
+                    t_1.p(),
                     (*this).m_agent,
                     &raw const (*this).m_protocolOptions,
                     stackState,
                 );
-                DispatchResponse::op_assign(&raw mut response, t_3.live())
+                DispatchResponse::op_assign(&raw mut response, t_1.live())
             };
         }
         // The rest of this function runs without the mutex, because Node expects to
@@ -677,11 +676,11 @@ impl V8HeapProfilerAgentImpl_HeapSnapshotTask {
         // uses weak pointers to avoid doing anything dangerous if other components
         // have been disposed (see DomainDispatcher::Callback::sendIfActive).
         if DispatchResponse::IsSuccess(&raw const response) {
-            let this_4 = (*this).m_callback.op_arrow();
-            TakeHeapSnapshotCallbackImpl::sendSuccess(this_4 as *mut TakeHeapSnapshotCallbackImpl);
+            let this_2 = (*this).m_callback.op_arrow();
+            TakeHeapSnapshotCallbackImpl::sendSuccess(this_2 as *mut TakeHeapSnapshotCallbackImpl);
         } else {
-            let this_5 = (*this).m_callback.op_arrow();
-            TakeHeapSnapshotCallbackImpl::sendFailure(this_5 as *mut TakeHeapSnapshotCallbackImpl, &raw const response);
+            let this_3 = (*this).m_callback.op_arrow();
+            TakeHeapSnapshotCallbackImpl::sendFailure(this_3 as *mut TakeHeapSnapshotCallbackImpl, &raw const response);
         }
     }
 }

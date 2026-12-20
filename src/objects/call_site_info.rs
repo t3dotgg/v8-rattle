@@ -1105,14 +1105,14 @@ impl CallSiteInfo {
                 key,
                 LookupIterator::PROTOTYPE_CHAIN_SKIP_INTERCEPTOR,
             );
-            if LookupIterator::state(&raw const it) as i32 == LookupIterator::DATA as i32 {
+            if LookupIterator::state(&raw const it) == LookupIterator::DATA {
                 if LookupIterator::GetDataValue(&raw const it, AllowAllocation::new(true))
                     .base
                     .is_identical_to_JSFunction(function)
                 {
                     return DirectHandle_Object::new_String_(name);
                 }
-            } else if LookupIterator::state(&raw const it) as i32 == LookupIterator::ACCESSOR as i32 {
+            } else if LookupIterator::state(&raw const it) == LookupIterator::ACCESSOR {
                 let accessors = LookupIterator::GetAccessors(&raw const it);
                 if IsAccessorPair(accessors.op_deref()) {
                     let pair = Cast_AccessorPair_Object_DirectHandle(accessors, SourceLocation::CurrentIfDebug());

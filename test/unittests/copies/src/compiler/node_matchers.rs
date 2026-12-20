@@ -256,8 +256,7 @@ impl BaseWithIndexAndDisplacement32Matcher {
             scale_expression = left;
             power_of_two_plus_one = Int32AddMatcher::power_of_two_plus_one(&raw const m);
             let mut match_found: bool = false;
-            if Node::opcode(right) as i32 == Int32AddMatcher::kSubOpcode as i32 && Self::OwnedByAddressingOperand(right)
-            {
+            if Node::opcode(right) == Int32AddMatcher::kSubOpcode && Self::OwnedByAddressingOperand(right) {
                 let mut right_matcher = rt::room!(Int32AddMatcher);
                 Int32AddMatcher::ctor(&raw mut right_matcher, right);
                 if (*Int32BinopMatcher::right(&raw const right_matcher.base)).base.HasResolvedValue() {
@@ -269,9 +268,7 @@ impl BaseWithIndexAndDisplacement32Matcher {
                 }
             }
             if !match_found {
-                if Node::opcode(right) as i32 == Int32AddMatcher::kAddOpcode as i32
-                    && Self::OwnedByAddressingOperand(right)
-                {
+                if Node::opcode(right) == Int32AddMatcher::kAddOpcode && Self::OwnedByAddressingOperand(right) {
                     let mut right_matcher = rt::room!(Int32AddMatcher);
                     Int32AddMatcher::ctor(&raw mut right_matcher, right);
                     if (*Int32BinopMatcher::right(&raw const right_matcher.base)).base.HasResolvedValue() {
@@ -292,7 +289,7 @@ impl BaseWithIndexAndDisplacement32Matcher {
             }
         } else {
             let mut match_found: bool = false;
-            if Node::opcode(left) as i32 == Int32AddMatcher::kSubOpcode as i32 && Self::OwnedByAddressingOperand(left) {
+            if Node::opcode(left) == Int32AddMatcher::kSubOpcode && Self::OwnedByAddressingOperand(left) {
                 let mut left_matcher = rt::room!(Int32AddMatcher);
                 Int32AddMatcher::ctor(&raw mut left_matcher, left);
                 let left_left: *mut Node = (*Int32BinopMatcher::left(&raw const left_matcher.base)).base.base.node();
@@ -320,9 +317,7 @@ impl BaseWithIndexAndDisplacement32Matcher {
                 }
             }
             if !match_found {
-                if Node::opcode(left) as i32 == Int32AddMatcher::kAddOpcode as i32
-                    && Self::OwnedByAddressingOperand(left)
-                {
+                if Node::opcode(left) == Int32AddMatcher::kAddOpcode && Self::OwnedByAddressingOperand(left) {
                     let mut left_matcher = rt::room!(Int32AddMatcher);
                     Int32AddMatcher::ctor(&raw mut left_matcher, left);
                     let left_left: *mut Node =
@@ -392,7 +387,7 @@ impl BaseWithIndexAndDisplacement32Matcher {
             }
         }
         if !displacement.is_null() {
-            if Node::opcode(displacement) as i32 == IrOpcode::kInt32Constant as i32 {
+            if Node::opcode(displacement) == IrOpcode::kInt32Constant {
                 if *OpParameter_i32(Node::op(displacement)) == 0 {
                     displacement = std::ptr::null_mut::<Node>();
                 }
@@ -468,8 +463,7 @@ impl BaseWithIndexAndDisplacement64Matcher {
             scale_expression = left;
             power_of_two_plus_one = Int64AddMatcher::power_of_two_plus_one(&raw const m);
             let mut match_found: bool = false;
-            if Node::opcode(right) as i32 == Int64AddMatcher::kSubOpcode as i32 && Self::OwnedByAddressingOperand(right)
-            {
+            if Node::opcode(right) == Int64AddMatcher::kSubOpcode && Self::OwnedByAddressingOperand(right) {
                 let mut right_matcher = rt::room!(Int64AddMatcher);
                 Int64AddMatcher::ctor(&raw mut right_matcher, right);
                 if ValueMatcher_isize_28::HasResolvedValue(
@@ -483,9 +477,7 @@ impl BaseWithIndexAndDisplacement64Matcher {
                 }
             }
             if !match_found {
-                if Node::opcode(right) as i32 == Int64AddMatcher::kAddOpcode as i32
-                    && Self::OwnedByAddressingOperand(right)
-                {
+                if Node::opcode(right) == Int64AddMatcher::kAddOpcode && Self::OwnedByAddressingOperand(right) {
                     let mut right_matcher = rt::room!(Int64AddMatcher);
                     Int64AddMatcher::ctor(&raw mut right_matcher, right);
                     if ValueMatcher_isize_28::HasResolvedValue(
@@ -510,7 +502,7 @@ impl BaseWithIndexAndDisplacement64Matcher {
             }
         } else {
             let mut match_found: bool = false;
-            if Node::opcode(left) as i32 == Int64AddMatcher::kSubOpcode as i32 && Self::OwnedByAddressingOperand(left) {
+            if Node::opcode(left) == Int64AddMatcher::kSubOpcode && Self::OwnedByAddressingOperand(left) {
                 let mut left_matcher = rt::room!(Int64AddMatcher);
                 Int64AddMatcher::ctor(&raw mut left_matcher, left);
                 let left_left: *mut Node = (*Int64BinopMatcher::left(&raw const left_matcher.base)).base.base.node();
@@ -540,9 +532,7 @@ impl BaseWithIndexAndDisplacement64Matcher {
                 }
             }
             if !match_found {
-                if Node::opcode(left) as i32 == Int64AddMatcher::kAddOpcode as i32
-                    && Self::OwnedByAddressingOperand(left)
-                {
+                if Node::opcode(left) == Int64AddMatcher::kAddOpcode && Self::OwnedByAddressingOperand(left) {
                     let mut left_matcher = rt::room!(Int64AddMatcher);
                     Int64AddMatcher::ctor(&raw mut left_matcher, left);
                     let left_left: *mut Node =
@@ -626,7 +616,7 @@ impl BaseWithIndexAndDisplacement64Matcher {
             }
         }
         if !displacement.is_null() {
-            if Node::opcode(displacement) as i32 == IrOpcode::kInt32Constant as i32 {
+            if Node::opcode(displacement) == IrOpcode::kInt32Constant {
                 if *OpParameter_i32(Node::op(displacement)) == 0 {
                     displacement = std::ptr::null_mut::<Node>();
                 }
@@ -681,13 +671,13 @@ impl BaseWithIndexAndDisplacement32Matcher {
                 }
                 IrOpcode::kInt32Sub => {
                     // If the subtrahend is not a constant, it is not an addressing use.
-                    if Node::opcode(Node::InputAt(from, 1)) as i32 != IrOpcode::kInt32Constant as i32 {
+                    if Node::opcode(Node::InputAt(from, 1)) != IrOpcode::kInt32Constant {
                         return false;
                     }
                 }
                 IrOpcode::kInt64Sub => {
                     // If the subtrahend is not a constant, it is not an addressing use.
-                    if Node::opcode(Node::InputAt(from, 1)) as i32 != IrOpcode::kInt64Constant as i32 {
+                    if Node::opcode(Node::InputAt(from, 1)) != IrOpcode::kInt64Constant {
                         return false;
                     }
                 }
@@ -728,13 +718,13 @@ impl BaseWithIndexAndDisplacement64Matcher {
                 }
                 IrOpcode::kInt32Sub => {
                     // If the subtrahend is not a constant, it is not an addressing use.
-                    if Node::opcode(Node::InputAt(from, 1)) as i32 != IrOpcode::kInt32Constant as i32 {
+                    if Node::opcode(Node::InputAt(from, 1)) != IrOpcode::kInt32Constant {
                         return false;
                     }
                 }
                 IrOpcode::kInt64Sub => {
                     // If the subtrahend is not a constant, it is not an addressing use.
-                    if Node::opcode(Node::InputAt(from, 1)) as i32 != IrOpcode::kInt64Constant as i32 {
+                    if Node::opcode(Node::InputAt(from, 1)) != IrOpcode::kInt64Constant {
                         return false;
                     }
                 }

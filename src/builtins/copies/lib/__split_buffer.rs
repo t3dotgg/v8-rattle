@@ -22,10 +22,6 @@ use crate::src::builtins::copies::lib::__memory::allocator_traits::{
     allocator_traits_8cad, allocator_traits_allocator_CodeAssemblerLabel_ptr,
     allocator_traits_allocator_unique_ptr_Block, allocator_traits_allocator_unique_ptr_Handler,
 };
-use crate::src::builtins::copies::lib::__memory::pointer_traits::{
-    __to_address_CodeAssemblerLabel_ptr, __to_address_unique_ptr_Block, __to_address_unique_ptr_CodeAssemblerLabel,
-    __to_address_unique_ptr_Handler,
-};
 use crate::src::builtins::copies::lib::__memory::uninitialized_algorithms::{
     __uninitialized_allocator_relocate_b0b6, __uninitialized_allocator_relocate_b3b2,
     __uninitialized_allocator_relocate_c012, __uninitialized_allocator_relocate_c58e,
@@ -43,7 +39,6 @@ use crate::src::compiler::code_assembler::CodeAssemblerLabel;
 use crate::src::copies::lib::__memory::allocate_at_least::__allocate_at_least_4d24;
 use crate::src::copies::lib::__memory::allocator::allocator_MachineRepresentation;
 use crate::src::copies::lib::__memory::allocator_traits::allocator_traits_allocator_MachineRepresentation;
-use crate::src::copies::lib::__memory::pointer_traits::__to_address_MachineRepresentation;
 use crate::src::copies::lib::__memory::unique_ptr::unique_ptr_TurbofanCompilationJob;
 use crate::src::copies::lib::__split_buffer::{__split_buffer_1a8e, __split_buffer_pointer_layout_2eb2};
 
@@ -536,9 +531,9 @@ impl __split_buffer_size_layout_dc73 {
         let last: *mut unique_ptr_CodeAssemblerLabel = (*__first).add(*__n);
         __uninitialized_allocator_relocate_c012(
             this as *mut allocator_unique_ptr_CodeAssemblerLabel,
-            __to_address_unique_ptr_CodeAssemblerLabel(*__first),
-            __to_address_unique_ptr_CodeAssemblerLabel(last),
-            __to_address_unique_ptr_CodeAssemblerLabel(new_begin),
+            *__first,
+            last,
+            new_begin,
         );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
@@ -557,12 +552,7 @@ impl __split_buffer_size_layout_83ff {
     ) {
         let new_begin: *mut unique_ptr_Block = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last: *mut unique_ptr_Block = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_b0b6(
-            this as *mut allocator_unique_ptr_Block,
-            __to_address_unique_ptr_Block(*__first),
-            __to_address_unique_ptr_Block(last),
-            __to_address_unique_ptr_Block(new_begin),
-        );
+        __uninitialized_allocator_relocate_b0b6(this as *mut allocator_unique_ptr_Block, *__first, last, new_begin);
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -580,12 +570,7 @@ impl __split_buffer_size_layout_8604 {
     ) {
         let new_begin: *mut unique_ptr_Handler = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last: *mut unique_ptr_Handler = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_c58e(
-            this as *mut allocator_unique_ptr_Handler,
-            __to_address_unique_ptr_Handler(*__first),
-            __to_address_unique_ptr_Handler(last),
-            __to_address_unique_ptr_Handler(new_begin),
-        );
+        __uninitialized_allocator_relocate_c58e(this as *mut allocator_unique_ptr_Handler, *__first, last, new_begin);
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -605,9 +590,9 @@ impl __split_buffer_size_layout_651d {
         let last: *mut MachineRepresentation = (*__first).add(*__n);
         __uninitialized_allocator_relocate_f513(
             this as *mut allocator_MachineRepresentation,
-            __to_address_MachineRepresentation(*__first),
-            __to_address_MachineRepresentation(last),
-            __to_address_MachineRepresentation(new_begin),
+            *__first,
+            last,
+            new_begin,
         );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
@@ -628,9 +613,9 @@ impl __split_buffer_size_layout_e0ff {
         let last: *mut *mut CodeAssemblerLabel = (*__first).add(*__n);
         __uninitialized_allocator_relocate_b3b2(
             this as *mut allocator_CodeAssemblerLabel_ptr,
-            __to_address_CodeAssemblerLabel_ptr(*__first),
-            __to_address_CodeAssemblerLabel_ptr(last),
-            __to_address_CodeAssemblerLabel_ptr(new_begin),
+            *__first,
+            last,
+            new_begin,
         );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
@@ -882,7 +867,7 @@ impl __split_buffer_92ab {
             end = end.sub(1);
             allocator_traits_8cad::destroy_unique_ptr_CodeAssemblerLabel_0(
                 *__split_buffer_size_layout_dc73::__get_allocator(this as *mut __split_buffer_size_layout_dc73),
-                __to_address_unique_ptr_CodeAssemblerLabel(end),
+                end,
             );
         }
         __split_buffer_size_layout_dc73::__set_sentinel(this as *mut __split_buffer_size_layout_dc73, end);
@@ -898,7 +883,7 @@ impl __split_buffer_unique_ptr_Block_a84d {
             end = end.sub(1);
             allocator_traits_allocator_unique_ptr_Block::destroy_unique_ptr_Block_0(
                 *__split_buffer_size_layout_83ff::__get_allocator(this as *mut __split_buffer_size_layout_83ff),
-                __to_address_unique_ptr_Block(end),
+                end,
             );
         }
         __split_buffer_size_layout_83ff::__set_sentinel(this as *mut __split_buffer_size_layout_83ff, end);
@@ -914,7 +899,7 @@ impl __split_buffer_8220 {
             end = end.sub(1);
             allocator_traits_allocator_unique_ptr_Handler::destroy_unique_ptr_Handler_0(
                 *__split_buffer_size_layout_8604::__get_allocator(this as *mut __split_buffer_size_layout_8604),
-                __to_address_unique_ptr_Handler(end),
+                end,
             );
         }
         __split_buffer_size_layout_8604::__set_sentinel(this as *mut __split_buffer_size_layout_8604, end);

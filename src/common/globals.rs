@@ -569,38 +569,34 @@ pub const FIRST_SWEEPABLE_SPACE: AllocationSpace = NEW_SPACE;
 pub const LAST_SWEEPABLE_SPACE: AllocationSpace = SHARED_TRUSTED_SPACE;
 
 #[inline]
-pub unsafe fn IsAnyCodeSpace(space: AllocationSpace) -> bool {
-    space as i32 == CODE_SPACE as i32 || space as i32 == CODE_LO_SPACE as i32
-}
+pub unsafe fn IsAnyCodeSpace(space: AllocationSpace) -> bool { space == CODE_SPACE || space == CODE_LO_SPACE }
 
 #[inline]
 pub unsafe fn IsAnyTrustedSpace(space: AllocationSpace) -> bool {
-    space as i32 == TRUSTED_SPACE as i32
-        || space as i32 == TRUSTED_LO_SPACE as i32
-        || space as i32 == SHARED_TRUSTED_SPACE as i32
-        || space as i32 == SHARED_TRUSTED_LO_SPACE as i32
+    space == TRUSTED_SPACE
+        || space == TRUSTED_LO_SPACE
+        || space == SHARED_TRUSTED_SPACE
+        || space == SHARED_TRUSTED_LO_SPACE
 }
 
 #[inline]
 pub unsafe fn IsAnyWritableSharedSpace(space: AllocationSpace) -> bool {
-    space as i32 == SHARED_SPACE as i32
-        || space as i32 == SHARED_LO_SPACE as i32
-        || space as i32 == SHARED_TRUSTED_SPACE as i32
-        || space as i32 == SHARED_TRUSTED_LO_SPACE as i32
+    space == SHARED_SPACE
+        || space == SHARED_LO_SPACE
+        || space == SHARED_TRUSTED_SPACE
+        || space == SHARED_TRUSTED_LO_SPACE
 }
 
 #[inline]
-pub unsafe fn IsAnyNewSpace(space: AllocationSpace) -> bool {
-    space as i32 == NEW_SPACE as i32 || space as i32 == NEW_LO_SPACE as i32
-}
+pub unsafe fn IsAnyNewSpace(space: AllocationSpace) -> bool { space == NEW_SPACE || space == NEW_LO_SPACE }
 
 #[inline]
 pub unsafe fn IsAnyLargeSpace(space: AllocationSpace) -> bool {
-    space as i32 == NEW_LO_SPACE as i32
-        || space as i32 == LO_SPACE as i32
-        || space as i32 == CODE_LO_SPACE as i32
-        || space as i32 == SHARED_LO_SPACE as i32
-        || space as i32 == TRUSTED_LO_SPACE as i32
+    space == NEW_LO_SPACE
+        || space == LO_SPACE
+        || space == CODE_LO_SPACE
+        || space == SHARED_LO_SPACE
+        || space == TRUSTED_LO_SPACE
 }
 
 #[inline]

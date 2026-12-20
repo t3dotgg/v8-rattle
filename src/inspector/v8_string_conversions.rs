@@ -422,7 +422,7 @@ pub unsafe fn UTF16ToUTF8(ret: *mut string, stringStart: *const u16, length: usi
         // Conversion fails when there is an unpaired surrogate.  Put
         // replacement character (U+FFFD) instead of the unpaired
         // surrogate.
-        if result as i32 != conversionOK as i32 {
+        if result != conversionOK {
             putUTF8Triple(&raw mut buffer, replacementCharacter);
             characters = characters.add(1);
         }
@@ -449,8 +449,7 @@ pub unsafe fn UTF8ToUTF16(ret: *mut u16string, stringStart: *const i8, length: u
         bufferCurrent.add(__Cr_vector_u16_c6c82::size(&raw const buffer)),
         std::ptr::null_mut::<bool>(),
         true,
-    ) as i32
-        != conversionOK as i32
+    ) != conversionOK
     {
         u16string::ctor(ret);
         return;

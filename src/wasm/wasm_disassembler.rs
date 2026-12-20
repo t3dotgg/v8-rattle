@@ -518,30 +518,30 @@ impl FunctionBodyDisassembler {
             let opcode = Self::GetOpcode(this);
             (*this).current_opcode_ = opcode;
             // Deal with indentation.
-            if opcode as i32 == kExprEnd as i32
-                || opcode as i32 == kExprElse as i32
-                || opcode as i32 == kExprCatch as i32
-                || opcode as i32 == kExprCatchAll as i32
-                || opcode as i32 == kExprDelegate as i32
+            if opcode == kExprEnd
+                || opcode == kExprElse
+                || opcode == kExprCatch
+                || opcode == kExprCatchAll
+                || opcode == kExprDelegate
             {
                 if Indentation::current(&raw mut indentation) >= base_indentation {
                     Indentation::decrease(&raw mut indentation);
                 }
             }
             op_shl_Indentation(out as *mut StringBuilder, indentation);
-            if opcode as i32 == kExprElse as i32
-                || opcode as i32 == kExprCatch as i32
-                || opcode as i32 == kExprCatchAll as i32
-                || opcode as i32 == kExprBlock as i32
-                || opcode as i32 == kExprIf as i32
-                || opcode as i32 == kExprLoop as i32
-                || opcode as i32 == kExprTry as i32
-                || opcode as i32 == kExprTryTable as i32
+            if opcode == kExprElse
+                || opcode == kExprCatch
+                || opcode == kExprCatchAll
+                || opcode == kExprBlock
+                || opcode == kExprIf
+                || opcode == kExprLoop
+                || opcode == kExprTry
+                || opcode == kExprTryTable
             {
                 Indentation::increase(&raw mut indentation);
             }
             // Print the opcode and its immediates.
-            if opcode as i32 == kExprEnd as i32 {
+            if opcode == kExprEnd {
                 if Indentation::current(&raw mut indentation) < base_indentation {
                     op_shl_i8_ptr(out as *mut StringBuilder, c";; Unexpected end byte".as_ptr());
                 } else if Indentation::current(&raw mut indentation) == base_indentation {
@@ -558,11 +558,11 @@ impl FunctionBodyDisassembler {
             } else {
                 op_shl_i8_ptr(out as *mut StringBuilder, WasmOpcodes::OpcodeName(opcode));
             }
-            if opcode as i32 == kExprBlock as i32
-                || opcode as i32 == kExprIf as i32
-                || opcode as i32 == kExprLoop as i32
-                || opcode as i32 == kExprTry as i32
-                || opcode as i32 == kExprTryTable as i32
+            if opcode == kExprBlock
+                || opcode == kExprIf
+                || opcode == kExprLoop
+                || opcode == kExprTry
+                || opcode == kExprTryTable
             {
                 // Create the LabelInfo now to get the correct offset, but only push it
                 // after printing the immediates because the immediates don't see the new
@@ -596,7 +596,7 @@ impl FunctionBodyDisassembler {
             let opcode = Self::GetOpcode(this);
             (*this).current_opcode_ = opcode;
             // Don't print the final "end".
-            if opcode as i32 == kExprEnd as i32 && (*this).base.base.pc_.add(1) == (*this).base.base.end_ {
+            if opcode == kExprEnd && (*this).base.base.pc_.add(1) == (*this).base.base.end_ {
                 break;
             }
             op_shl_i8_ptr(op_shl_i8_ptr(out, c" (".as_ptr()), WasmOpcodes::OpcodeName(opcode));
@@ -660,7 +660,7 @@ impl ImmediatesPrinter_FullValidationTag {
         op_shl_i8_ptr((*this).out_, c" ".as_ptr());
         let label_start_position = StringBuilder::length((*this).out_);
         let mut depth = imm_depth;
-        if (*(*this).owner_).current_opcode_ as i32 == kExprDelegate as i32 {
+        if (*(*this).owner_).current_opcode_ == kExprDelegate {
             depth = depth.wrapping_add(1);
         }
         // Be robust: if the module is invalid, print what we got.
@@ -781,7 +781,7 @@ impl ImmediatesPrinter_FullValidationTag {
                 Decoder::read_u8_FullValidationTag((*this).owner_ as *mut Decoder, pc, c"expected 1 byte".as_ptr());
             pc = pc.add(1);
             op_shl_i8_ptr(op_shl_i8_ptr((*this).out_, c" ".as_ptr()), Self::CatchKindToString(this, kind));
-            if kind as i32 == kCatch as i32 || kind as i32 == kCatchRef as i32 {
+            if kind == kCatch || kind == kCatchRef {
                 let mut parts =
                     Decoder::read_u32v_FullValidationTag((*this).owner_ as *mut Decoder, pc, c"LEB32".as_ptr());
                 let tag: *mut u32 = get_0_u32_u32(&raw mut parts);
@@ -815,7 +815,7 @@ impl ImmediatesPrinter_FullValidationTag {
             NamesProvider::PrintTagName(Self::names(this), (*this).out_, *tag, NamesProvider::kDontPrintIndex);
             op_shl_i8_ptr((*this).out_, c" ".as_ptr());
             pc = pc.offset(*length as isize);
-            if kind as i32 == kOnSuspend as i32 {
+            if kind == kOnSuspend {
                 let mut parts_2 =
                     Decoder::read_u32v_FullValidationTag((*this).owner_ as *mut Decoder, pc, c"LEB32".as_ptr());
                 let target: *mut u32 = get_0_u32_u32(&raw mut parts_2);
@@ -1119,7 +1119,7 @@ impl ImmediatesPrinter_FullValidationTag {
 
     #[inline]
     pub unsafe fn S128Const(this: *mut Self, imm: *mut Simd128Immediate) {
-        if (*(*this).owner_).current_opcode_ as i32 == kExprI8x16Shuffle as i32 {
+        if (*(*this).owner_).current_opcode_ == kExprI8x16Shuffle {
             for i in 0..16i32 {
                 op_shl_u32(
                     op_shl_i8_ptr((*this).out_, c" ".as_ptr()),
@@ -1815,9 +1815,9 @@ impl ModuleDisassembler {
                     i,
                     kIndicesAsComments,
                 );
-                if (*elem).status as i32 == WasmElemSegment::kStatusDeclarative as i32 {
+                if (*elem).status == WasmElemSegment::kStatusDeclarative {
                     op_shl_i8_ptr((*this).out_ as *mut StringBuilder, c" declare".as_ptr());
-                } else if (*elem).status as i32 == WasmElemSegment::kStatusActive as i32 {
+                } else if (*elem).status == WasmElemSegment::kStatusActive {
                     if (*elem).table_index != 0 {
                         op_shl_i8_ptr((*this).out_ as *mut StringBuilder, c" (table ".as_ptr());
                         NamesProvider::PrintTableName(

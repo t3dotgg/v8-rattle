@@ -34,7 +34,7 @@ pub unsafe fn __any_of_const_i32_ptr_79d9(
     __first: *const i32,
     __last: *const i32,
     __pred: *mut __all_of_const_i32_ptr_e180_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> bool {
     __find_if_const_i32_ptr_b916(__first, __last, __pred, __proj) != __last
 }
@@ -44,7 +44,7 @@ pub unsafe fn __any_of_ce96(
     __first: *const Float32,
     __last: *const Float32,
     __pred: *mut __all_of_9998_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> bool {
     __find_if_331d(__first, __last, __pred, __proj) != __last
 }
@@ -54,7 +54,7 @@ pub unsafe fn __any_of_d6e2(
     __first: *const Simd128,
     __last: *const Simd128,
     __pred: *mut __all_of_f1f7_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> bool {
     __find_if_1b21(__first, __last, __pred, __proj) != __last
 }
@@ -104,7 +104,7 @@ pub unsafe fn __any_of_93b4(
     __first: __wrap_iter_WasmCode_ptr_ptr,
     __last: __wrap_iter_WasmCode_ptr_ptr,
     __pred: *mut __all_of_5988_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> bool {
     !op_eq___wrap_iter_WasmCode_ptr_ptr_ref(__find_if_0472(__first, __last, __pred, __proj), __last)
 }
@@ -114,7 +114,7 @@ pub unsafe fn __any_of_CatchCase_ptr_064e(
     __first: *mut CatchCase,
     __last: *mut CatchCase,
     __pred: *mut WasmFullDecoder_c1a8_HasCatchAll_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> bool {
     __find_if_CatchCase_ptr_bbbe(__first, __last, __pred, __proj) != __last
 }
@@ -135,6 +135,6 @@ pub unsafe fn any_of_CatchCase_ptr_Lambda(
     __last: *mut CatchCase,
     mut __pred: WasmFullDecoder_c1a8_HasCatchAll_Lambda,
 ) -> bool {
-    let mut proj = rt::room!(__identity);
-    __any_of_CatchCase_ptr_064e(__first, __last, &raw mut __pred, &raw mut proj)
+    let proj = rt::room!(__identity);
+    __any_of_CatchCase_ptr_064e(__first, __last, &raw mut __pred, proj)
 }

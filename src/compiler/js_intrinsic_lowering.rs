@@ -54,7 +54,7 @@ impl JSIntrinsicLowering {
     }
 
     pub unsafe fn Reduce(this: *mut Self, node: *mut Node) -> Reduction {
-        if Node::opcode(node) as i32 != IrOpcode::kJSCallRuntime as i32 {
+        if Node::opcode(node) != IrOpcode::kJSCallRuntime {
             return Reducer::NoChange();
         }
         let f = Runtime::FunctionForId((*CallRuntimeParametersOf(Node::op(node))).id());
@@ -66,7 +66,7 @@ impl JSIntrinsicLowering {
             Runtime::kCheckTurboshaftTypeOf => return Self::ReduceCheckTurboshaftTypeOf(this, node),
             _ => {}
         }
-        if (*f).intrinsic_type as i32 != Runtime::INLINE as i32 {
+        if (*f).intrinsic_type != Runtime::INLINE {
             return Reducer::NoChange();
         }
         match (*f).function_id {
@@ -677,7 +677,7 @@ impl JSIntrinsicLowering {
         stack_parameter_count: i32,
         frame_state_flag: JSIntrinsicLowering_FrameStateFlag,
     ) -> Reduction {
-        let flags = base_Flags_Flag_u32_e813d::new_Flag(if frame_state_flag as i32 == Self::kNeedsFrameState as i32 {
+        let flags = base_Flags_Flag_u32_e813d::new_Flag(if frame_state_flag == Self::kNeedsFrameState {
             CallDescriptor::kNeedsFrameState
         } else {
             CallDescriptor::kNoFlags

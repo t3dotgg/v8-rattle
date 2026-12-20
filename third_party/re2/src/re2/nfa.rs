@@ -910,25 +910,17 @@ impl Prog {
         NFA::ctor(nfa, this);
         let _nfa = rt::guard(nfa);
         let mut sp = string_view::__Cr_new_41bb1();
-        if kind as i32 == Self::kFullMatch as i32 {
+        if kind == Self::kFullMatch {
             anchor = Self::kAnchored;
             if nmatch == 0 {
                 match_ = &raw mut sp;
                 nmatch = 1;
             }
         }
-        if !NFA::Search(
-            nfa,
-            text,
-            context,
-            anchor as i32 == Self::kAnchored as i32,
-            kind as i32 != Self::kFirstMatch as i32,
-            match_,
-            nmatch,
-        ) {
+        if !NFA::Search(nfa, text, context, anchor == Self::kAnchored, kind != Self::kFirstMatch, match_, nmatch) {
             return false;
         }
-        if kind as i32 == Self::kFullMatch as i32 && EndPtr(*match_.add(0)) != EndPtr(text) {
+        if kind == Self::kFullMatch && EndPtr(*match_.add(0)) != EndPtr(text) {
             return false;
         }
         true

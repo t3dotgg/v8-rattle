@@ -340,7 +340,7 @@ impl Assembler {
         mm: Assembler_LeadingOpcode,
         w: Assembler_VexW,
     ) {
-        if rm.high_bit() != 0 || mm as i32 != Self::k0F as i32 || w as i32 != Self::kW0 as i32 {
+        if rm.high_bit() != 0 || mm != Self::k0F || w != Self::kW0 {
             Self::emit_vex3_byte0(this);
             Self::emit_vex3_byte1_XMMRegister(this, reg, rm, mm);
             Self::emit_vex3_byte2(this, w, vreg, l, pp);
@@ -378,7 +378,7 @@ impl Assembler {
         mm: Assembler_LeadingOpcode,
         w: Assembler_VexW,
     ) {
-        if rm.rex() != 0 || mm as i32 != Self::k0F as i32 || w as i32 != Self::kW0 as i32 {
+        if rm.rex() != 0 || mm != Self::k0F || w != Self::kW0 {
             Self::emit_vex3_byte0(this);
             Self::emit_vex3_byte1(this, reg, rm, mm);
             Self::emit_vex3_byte2(this, w, vreg, l, pp);
@@ -519,7 +519,7 @@ impl Assembler {
         } else {
             WriteUnalignedValue_i32(pc, Self::relative_target_offset(target, pc));
         }
-        if icache_flush_mode as i32 != SKIP_ICACHE_FLUSH as i32 {
+        if icache_flush_mode != SKIP_ICACHE_FLUSH {
             FlushInstructionCache(pc, size_of::<i32>());
         }
     }
@@ -578,7 +578,7 @@ impl Assembler {
         } else {
             WriteUnalignedValue_u32(pc, new_constant);
         }
-        if icache_flush_mode as i32 != SKIP_ICACHE_FLUSH as i32 {
+        if icache_flush_mode != SKIP_ICACHE_FLUSH {
             FlushInstructionCache(pc, size_of::<u32>());
         }
     }
@@ -667,7 +667,7 @@ impl WritableRelocInfo {
     #[inline(always)]
     pub unsafe fn set_target_external_reference(this: *mut Self, target: usize, icache_flush_mode: ICacheFlushMode) {
         WritableJitAllocation::WriteUnalignedValue_usize((*this).jit_allocation_, (*this).base.pc_, target);
-        if icache_flush_mode as i32 != SKIP_ICACHE_FLUSH as i32 {
+        if icache_flush_mode != SKIP_ICACHE_FLUSH {
             FlushInstructionCache((*this).base.pc_, size_of::<usize>());
         }
     }
@@ -693,7 +693,7 @@ impl WritableRelocInfo {
         icache_flush_mode: ICacheFlushMode,
     ) {
         WritableJitAllocation::WriteUnalignedValue_u32((*this).jit_allocation_, (*this).base.pc_, target.value());
-        if icache_flush_mode as i32 != SKIP_ICACHE_FLUSH as i32 {
+        if icache_flush_mode != SKIP_ICACHE_FLUSH {
             FlushInstructionCache((*this).base.pc_, size_of::<usize>());
         }
     }
@@ -722,7 +722,7 @@ impl WritableRelocInfo {
                 target.base.ptr(),
             );
         }
-        if icache_flush_mode as i32 != SKIP_ICACHE_FLUSH as i32 {
+        if icache_flush_mode != SKIP_ICACHE_FLUSH {
             FlushInstructionCache((*this).base.pc_, size_of::<usize>());
         }
     }
@@ -992,13 +992,13 @@ impl ConstPool {
         if op_eq___map_iterator_0168_ref(existing, multimap_usize_i32::end(&raw mut (*this).entries_)) {
             multimap_usize_i32::insert_pair_usize_i32_0(
                 &raw mut (*this).entries_,
-                &mut make_pair_usize_ref_i32(data, offset.wrapping_add(Self::kMoveImm64Offset)),
+                make_pair_usize_ref_i32(data, offset.wrapping_add(Self::kMoveImm64Offset)),
             );
             return false;
         }
         multimap_usize_i32::insert_pair_usize_i32_0(
             &raw mut (*this).entries_,
-            &mut make_pair_usize_ref_i32(data, offset.wrapping_add(Self::kMoveRipRelativeDispOffset)),
+            make_pair_usize_ref_i32(data, offset.wrapping_add(Self::kMoveRipRelativeDispOffset)),
         );
         true
     }
@@ -2213,7 +2213,7 @@ impl Assembler {
                 Self::emit(this, (0x80 | cc) as u8);
                 Self::emitl(this, offs.wrapping_sub(long_size) as u32);
             }
-        } else if distance as i32 == Label::kNear as i32 {
+        } else if distance == Label::kNear {
             // 0111 tttn #8-bit disp
             Self::emit(this, (0x70 | cc) as u8);
             let mut disp: u8 = 0;
@@ -2315,7 +2315,7 @@ impl Assembler {
             return;
         }
         let ensure_space = EnsureSpace::new(this);
-        if distance as i32 == Label::kNear as i32 {
+        if distance == Label::kNear {
             Self::emit(this, 0xEB);
             let mut disp: u8 = 0;
             if (*L).is_near_linked() {
@@ -8285,7 +8285,7 @@ impl Assembler {
     // Used for JCC erratum performance mitigation.
     #[inline]
     pub unsafe fn aligned_jmp(this: *mut Self, L: *mut Label, distance: Label_Distance) {
-        let kInstLength: i32 = if distance as i32 == Label::kFar as i32 { 6 } else { 2 };
+        let kInstLength: i32 = if distance == Label::kFar { 6 } else { 2 };
         Self::AlignForJCCErratum(this, kInstLength);
         Self::jmp_Label_ptr(this, L, distance);
     }
@@ -8293,7 +8293,7 @@ impl Assembler {
     // Used for JCC erratum performance mitigation.
     #[inline]
     pub unsafe fn aligned_j(this: *mut Self, cc: Condition, L: *mut Label, distance: Label_Distance) {
-        let kInstLength: i32 = if distance as i32 == Label::kFar as i32 { 6 } else { 2 };
+        let kInstLength: i32 = if distance == Label::kFar { 6 } else { 2 };
         Self::AlignForJCCErratum(this, kInstLength);
         Self::j_Label_ptr(this, cc, L, distance);
     }
@@ -8306,7 +8306,7 @@ impl Assembler {
     #[inline]
     pub unsafe fn TupleTypeToN(tuple_type: Assembler_TupleType, w: Assembler_VexW, vlen: i32) -> u8 {
         // Element size for W-dependent tuples: 4 bytes (W0) or 8 bytes (W1).
-        let elt: i32 = if w as i32 == Self::kW0 as i32 { 4 } else { 8 };
+        let elt: i32 = if w == Self::kW0 { 4 } else { 8 };
         match tuple_type {
             Self::kFull | Self::kFullMem => vlen as u8,
             Self::kHalf | Self::kHalfMem => (vlen / 2) as u8,
@@ -15521,7 +15521,7 @@ impl Assembler {
     // and must be the last byte before the opcode.
     #[inline]
     pub unsafe fn emit_legacy_map_escape(this: *mut Self, m: Assembler_Rex2MapID) {
-        if m as i32 == Self::kRex2Map1 as i32 {
+        if m == Self::kRex2Map1 {
             Self::emit(this, 0x0F);
         }
     }

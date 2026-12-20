@@ -1859,11 +1859,7 @@ impl FastJSWasmCallTester_CompileRunWithJSWasmCallNodeObserver_Lambda_650 {
             let _cmp = CmpEQImpl_Value_i16(IrOpcode::kJSCall, ObservableNodeState::opcode(old_state));
             rt::check!(_cmp, V8_Fatal, c"compiler::IrOpcode::kJSCall == old_state.opcode()");
             let _cmp = CmpEQImpl_Value_Value(
-                if (*this).test_mode as i32 == kJSToWasmInliningEnabled as i32 {
-                    IrOpcode::kJSWasmCall
-                } else {
-                    IrOpcode::kCall
-                },
+                if (*this).test_mode == kJSToWasmInliningEnabled { IrOpcode::kJSWasmCall } else { IrOpcode::kCall },
                 Node::opcode(node),
             );
             rt::check!(_cmp, V8_Fatal, c"test_mode == kJSToWasmInliningEnabled ? compiler::IrOpcode::kJSWasmCall : compiler::IrOpcode::kCall == node->opcode()");

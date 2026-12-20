@@ -456,7 +456,7 @@ impl ThresholdRunner {
             Processor::platform((*this).processor_ as *mut Processor),
         );
         let _a_mem = rt::guard(&raw mut a_mem);
-        let b_mem_size: u32 = if which as i32 == Self::kNewton as i32 {
+        let b_mem_size: u32 = if which == Self::kNewton {
             InvertNewtonScratchSpace(2u32.wrapping_mul(max))
         } else {
             2u32.wrapping_mul(max)
@@ -489,7 +489,7 @@ impl ThresholdRunner {
         let mut size = min;
         while size <= max {
             let mut A = RWDigits::new(Storage::get(&raw mut a_mem), size.wrapping_mul(a_len_factor));
-            let b_len: u32 = if which as i32 == Self::kNewton as i32 { InvertNewtonScratchSpace(size) } else { size };
+            let b_len: u32 = if which == Self::kNewton { InvertNewtonScratchSpace(size) } else { size };
             let B = RWDigits::new(Storage::get(&raw mut b_mem), b_len);
             let Z = RWDigits::new(Storage::get(&raw mut z_mem), size.wrapping_mul(2).wrapping_add(1));
             let mut base_total: isize = 0;
@@ -499,7 +499,7 @@ impl ThresholdRunner {
                 && other_total < ThresholdRunner_Measure_kMinNs
                 && count < 1000
             {
-                if which as i32 == Self::kFromString as i32 {
+                if which == Self::kFromString {
                     let char_count: u32 = rt::f64_to_u32(rt::math::floor(
                         size.wrapping_mul(kDigitBits as u32) as f64 / *ThresholdRunner_Measure_kBitsPerDecimalDigit.p(),
                     ));
@@ -540,7 +540,7 @@ impl ThresholdRunner {
                     continue;
                 }
                 GenerateRandomBits((*this).rng_, A);
-                if which as i32 == Self::kToString as i32 {
+                if which == Self::kToString {
                     string_len = original_string_len;
                     let mut start = GetCurrentTimeNanos();
                     ProcessorImpl::ToStringImpl(
@@ -568,7 +568,7 @@ impl ThresholdRunner {
                     count = count.wrapping_add(1);
                     continue;
                 }
-                if which as i32 == Self::kNewton as i32 {
+                if which == Self::kNewton {
                     let shift = CountLeadingZeros_usize(Digits::msd(&raw mut A.base));
                     if shift != 0 {
                         LeftShift(A, A.base, shift);
@@ -801,12 +801,12 @@ impl Runner {
 
     #[inline]
     pub unsafe fn Run(this: *mut Self) -> i32 {
-        if (*this).op_ as i32 == kList as i32 {
+        if (*this).op_ == kList {
             Self::ListTests(this);
-        } else if (*this).op_ as i32 == kTest as i32 {
+        } else if (*this).op_ == kTest {
             Self::RunTest(this);
-        } else if (*this).op_ as i32 != kNoOp as i32 {
-            if (*this).op_ as i32 == kThresholds as i32 {
+        } else if (*this).op_ != kNoOp {
+            if (*this).op_ == kThresholds {
                 Self::RunThresholds(this);
             }
         }
@@ -1008,55 +1008,55 @@ impl Runner {
     #[inline]
     pub unsafe fn RunTest(this: *mut Self) -> i32 {
         let mut count: i32 = 0;
-        if (*this).test_ as i32 == kBarrett as i32 {
+        if (*this).test_ == kBarrett {
             let mut i: i32 = 0;
             while i < (*this).runs_ {
                 Self::TestBarrett(this, &raw mut count);
                 i = i.wrapping_add(1);
             }
-        } else if (*this).test_ as i32 == kBurnikel as i32 {
+        } else if (*this).test_ == kBurnikel {
             let mut i: i32 = 0;
             while i < (*this).runs_ {
                 Self::TestBurnikel(this, &raw mut count);
                 i = i.wrapping_add(1);
             }
-        } else if (*this).test_ as i32 == kCachedMod as i32 {
+        } else if (*this).test_ == kCachedMod {
             let mut i: i32 = 0;
             while i < (*this).runs_ {
                 Self::TestCachedMod(this, &raw mut count);
                 i = i.wrapping_add(1);
             }
-        } else if (*this).test_ as i32 == kFFT as i32 {
+        } else if (*this).test_ == kFFT {
             let mut i: i32 = 0;
             while i < (*this).runs_ {
                 Self::TestFFT(this, &raw mut count);
                 i = i.wrapping_add(1);
             }
-        } else if (*this).test_ as i32 == kFromString as i32 {
+        } else if (*this).test_ == kFromString {
             let mut i: i32 = 0;
             while i < (*this).runs_ {
                 Self::TestFromString(this, &raw mut count);
                 i = i.wrapping_add(1);
             }
-        } else if (*this).test_ as i32 == kFromStringBase2 as i32 {
+        } else if (*this).test_ == kFromStringBase2 {
             let mut i: i32 = 0;
             while i < (*this).runs_ {
                 Self::TestFromStringBase2(this, &raw mut count);
                 i = i.wrapping_add(1);
             }
-        } else if (*this).test_ as i32 == kKaratsuba as i32 {
+        } else if (*this).test_ == kKaratsuba {
             let mut i: i32 = 0;
             while i < (*this).runs_ {
                 Self::TestKaratsuba(this, &raw mut count);
                 i = i.wrapping_add(1);
             }
-        } else if (*this).test_ as i32 == kToom as i32 {
+        } else if (*this).test_ == kToom {
             let mut i: i32 = 0;
             while i < (*this).runs_ {
                 Self::TestToom(this, &raw mut count);
                 i = i.wrapping_add(1);
             }
-        } else if (*this).test_ as i32 == kToString as i32 {
+        } else if (*this).test_ == kToString {
             let mut i: i32 = 0;
             while i < (*this).runs_ {
                 Self::TestToString(this, &raw mut count);
@@ -1706,7 +1706,7 @@ impl Runner {
             }
             i = i.wrapping_add(1);
         }
-        if (*this).op_ as i32 == kNoOp as i32 {
+        if (*this).op_ == kNoOp {
             return PrintHelp(argv);
         }
         0

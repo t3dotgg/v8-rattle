@@ -1233,7 +1233,7 @@ pub unsafe fn Builtin_Impl_Uint8ArrayFromBase64(args: BuiltinArguments, isolate:
     );
     // 10. If result.[[Error]] is not none, then
     //    a. Throw result.[[Error]].
-    if simd_result.error as i32 != SUCCESS as i32 {
+    if simd_result.error != SUCCESS {
         let isolate___5 = isolate;
         return Isolate::Throw(
             isolate___5,
@@ -1461,7 +1461,7 @@ pub unsafe fn Builtin_Impl_Uint8ArrayPrototypeSetFromBase64(
     // the typed array length may be less than the required output length. In that
     // case, the result has written in typed array to the available length and
     // we should not throw here.
-    if simd_result.error as i32 != SUCCESS as i32 && simd_result.error as i32 != OUTPUT_BUFFER_TOO_SMALL as i32 {
+    if simd_result.error != SUCCESS && simd_result.error != OUTPUT_BUFFER_TOO_SMALL {
         let isolate___7 = isolate;
         return Isolate::Throw(
             isolate___7,

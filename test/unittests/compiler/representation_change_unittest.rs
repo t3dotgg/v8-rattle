@@ -344,9 +344,9 @@ impl RepresentationChangeTest {
         rt::check!(_cmp, V8_Fatal, c"expected == c->opcode()");
         let _cmp = CmpEQImpl_Node_ptr_Node_ptr(n, Node::InputAt(c, 0));
         rt::check!(_cmp, V8_Fatal, c"n == c->InputAt(0)");
-        if expected as i32 == IrOpcode::kCheckedFloat64ToInt32 as i32
-            || expected as i32 == IrOpcode::kCheckedFloat64ToInt64 as i32
-            || expected as i32 == IrOpcode::kCheckedTaggedToInt64 as i32
+        if expected == IrOpcode::kCheckedFloat64ToInt32
+            || expected == IrOpcode::kCheckedFloat64ToInt64
+            || expected == IrOpcode::kCheckedTaggedToInt64
         {
             let mode: CheckForMinusZeroMode = if Type::Maybe(&raw const from_type, Type::MinusZero()) {
                 UseInfo::minus_zero_check(&raw const use_info)
@@ -355,7 +355,7 @@ impl RepresentationChangeTest {
             };
             let _cmp = CmpEQImpl_5a22(mode, CheckMinusZeroParameters::mode(CheckMinusZeroParametersOf(Node::op(c))));
             rt::check!(_cmp, V8_Fatal, c"mode == CheckMinusZeroParametersOf(c->op()).mode()");
-        } else if expected as i32 == IrOpcode::kTruncateFloat64ToInt64 as i32 {
+        } else if expected == IrOpcode::kTruncateFloat64ToInt64 {
             rt::check!(
                 truncate_kind::kArchitectureDefault == *OpParameter_TruncateKind(Node::op(c)),
                 V8_Fatal,
@@ -421,9 +421,7 @@ impl RepresentationChangeTest {
         rt::check!(_cmp, V8_Fatal, c"c1 != n");
         let _cmp = CmpEQImpl_Value_Value(expected1, Node::opcode(c1));
         rt::check!(_cmp, V8_Fatal, c"expected1 == c1->opcode()");
-        if expected1 as i32 == IrOpcode::kCheckedFloat64ToInt32 as i32
-            || expected1 as i32 == IrOpcode::kCheckedFloat64ToInt64 as i32
-        {
+        if expected1 == IrOpcode::kCheckedFloat64ToInt32 || expected1 == IrOpcode::kCheckedFloat64ToInt64 {
             let mode: CheckForMinusZeroMode = if Type::Maybe(&raw const from_type, Type::MinusZero()) {
                 UseInfo::minus_zero_check(&raw const use_info)
             } else {
@@ -431,7 +429,7 @@ impl RepresentationChangeTest {
             };
             let _cmp = CmpEQImpl_5a22(mode, CheckMinusZeroParameters::mode(CheckMinusZeroParametersOf(Node::op(c1))));
             rt::check!(_cmp, V8_Fatal, c"mode == CheckMinusZeroParametersOf(c1->op()).mode()");
-        } else if expected1 as i32 == IrOpcode::kTruncateFloat64ToInt64 as i32 {
+        } else if expected1 == IrOpcode::kTruncateFloat64ToInt64 {
             rt::check!(
                 truncate_kind::kArchitectureDefault == *OpParameter_TruncateKind(Node::op(c1)),
                 V8_Fatal,

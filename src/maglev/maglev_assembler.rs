@@ -16475,7 +16475,7 @@ impl MaglevAssembler_CheckAndEmitDeferredWriteBarrier_0_Lambda {
         register_snapshot: RegisterSnapshot,
         value_type: MaglevAssembler_ValueIsCompressed,
     ) {
-        if PointerCompressionIsEnabled() && value_type as i32 == MaglevAssembler::kValueIsCompressed as i32 {
+        if PointerCompressionIsEnabled() && value_type == MaglevAssembler::kValueIsCompressed {
             MacroAssembler::DecompressTagged_Register(masm as *mut MacroAssembler, value, value);
         }
         {
@@ -16585,7 +16585,7 @@ impl MaglevAssembler_CheckAndEmitDeferredWriteBarrier_1_Lambda {
         register_snapshot: RegisterSnapshot,
         value_type: MaglevAssembler_ValueIsCompressed,
     ) {
-        if PointerCompressionIsEnabled() && value_type as i32 == MaglevAssembler::kValueIsCompressed as i32 {
+        if PointerCompressionIsEnabled() && value_type == MaglevAssembler::kValueIsCompressed {
             MacroAssembler::DecompressTagged_Register(masm as *mut MacroAssembler, value, value);
         }
         {

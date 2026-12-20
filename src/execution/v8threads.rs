@@ -183,7 +183,7 @@ impl ThreadState {
     }
 
     pub unsafe fn LinkInto(this: *mut Self, list: ThreadState_List) {
-        let flying_anchor: *mut Self = if list as i32 == Self::FREE_LIST as i32 {
+        let flying_anchor: *mut Self = if list == Self::FREE_LIST {
             (*(*this).thread_manager_).free_anchor_
         } else {
             (*(*this).thread_manager_).in_use_anchor_

@@ -348,7 +348,7 @@ impl JSONReporter {
                 c",\n".as_ptr(),
             )
         };
-        if CPUInfo::UNKNOWN as i32 != (*info).scaling as i32 {
+        if CPUInfo::UNKNOWN != (*info).scaling {
             {
                 rt::temp!(t_12, string);
                 rt::temp!(t_11, string);
@@ -366,7 +366,7 @@ impl JSONReporter {
                                     );
                                     t_12.live()
                                 },
-                                (*info).scaling as i32 == CPUInfo::ENABLED as i32,
+                                (*info).scaling == CPUInfo::ENABLED,
                             );
                             t_11.live()
                         },
@@ -520,67 +520,63 @@ impl JSONReporter {
             c"\"load_avg\": [".as_ptr(),
         );
         let mut it = vector_f64::begin_const(&raw const (*info).load_avg);
-        while !{
-            let a_26 = vector_f64::end_const(&raw const (*info).load_avg);
-            op_eq___wrap_iter_const_f64_ptr_ref(it, a_26)
-        } {
+        while !op_eq___wrap_iter_const_f64_ptr_ref(it, vector_f64::end_const(&raw const (*info).load_avg)) {
             ostream::op_shl_f64(out, *__wrap_iter_const_f64_ptr::op_post_inc(&raw mut it, 0).op_deref());
-            let a_28 = vector_f64::end_const(&raw const (*info).load_avg);
-            if !op_eq___wrap_iter_const_f64_ptr_ref(it, a_28) {
+            if !op_eq___wrap_iter_const_f64_ptr_ref(it, vector_f64::end_const(&raw const (*info).load_avg)) {
                 op_shl_char_traits_i8_i8_ptr(out, c",".as_ptr());
             }
         }
         op_shl_char_traits_i8_i8_ptr(out, c"],\n".as_ptr());
         {
-            rt::temp!(t_30, string);
-            rt::temp!(t_31, string);
-            rt::temp!(t_29, string);
+            rt::temp!(t_26, string);
+            rt::temp!(t_27, string);
+            rt::temp!(t_25, string);
             op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, &raw const indent), {
                 FormatKV_string_ref(
-                    t_29.p(),
+                    t_25.p(),
                     {
-                        string::ctor_0(t_30.p(), c"library_version".as_ptr(), rt::zeroed!(allocator_i8));
-                        t_30.live()
+                        string::ctor_0(t_26.p(), c"library_version".as_ptr(), rt::zeroed!(allocator_i8));
+                        t_26.live()
                     },
                     {
-                        GetBenchmarkVersion(t_31.p());
-                        t_31.live()
+                        GetBenchmarkVersion(t_27.p());
+                        t_27.live()
                     },
                 );
-                t_29.live()
+                t_25.live()
             })
         };
         op_shl_char_traits_i8_i8_ptr(out, c",\n".as_ptr());
         {
-            rt::temp!(t_33, string);
-            rt::temp!(t_32, string);
+            rt::temp!(t_29, string);
+            rt::temp!(t_28, string);
             op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, &raw const indent), {
                 FormatKV_i8_ptr(
-                    t_32.p(),
+                    t_28.p(),
                     {
-                        string::ctor_0(t_33.p(), c"library_build_type".as_ptr(), rt::zeroed!(allocator_i8));
-                        t_33.live()
+                        string::ctor_0(t_29.p(), c"library_build_type".as_ptr(), rt::zeroed!(allocator_i8));
+                        t_29.live()
                     },
                     JSONReporter_ReportContext_build_type.p() as *const i8,
                 );
-                t_32.live()
+                t_28.live()
             })
         };
         op_shl_char_traits_i8_i8_ptr(out, c",\n".as_ptr());
         // NOTE: our json schema is not strictly tied to the library version!
         {
-            rt::temp!(t_35, string);
-            rt::temp!(t_34, string);
+            rt::temp!(t_31, string);
+            rt::temp!(t_30, string);
             op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, &raw const indent), {
                 FormatKV_i32(
-                    t_34.p(),
+                    t_30.p(),
                     {
-                        string::ctor_0(t_35.p(), c"json_schema_version".as_ptr(), rt::zeroed!(allocator_i8));
-                        t_35.live()
+                        string::ctor_0(t_31.p(), c"json_schema_version".as_ptr(), rt::zeroed!(allocator_i8));
+                        t_31.live()
                     },
                     1,
                 );
-                t_34.live()
+                t_30.live()
             })
         };
         let global_context = *GetGlobalContext();
@@ -593,12 +589,12 @@ impl JSONReporter {
                     __map_iterator_5ad6::__Cr_op_deref_const_81bc3(&raw const begin_1);
                 op_shl_char_traits_i8_i8_ptr(out, c",\n".as_ptr());
                 {
-                    rt::temp!(t_36, string);
+                    rt::temp!(t_32, string);
                     op_shl_i8_char_traits_i8_allocator_i8(
                         op_shl_i8_char_traits_i8_allocator_i8(out, &raw const indent),
                         {
-                            FormatKV_string_ref(t_36.p(), &raw const (*kv).first, &raw const (*kv).second);
-                            t_36.live()
+                            FormatKV_string_ref(t_32.p(), &raw const (*kv).first, &raw const (*kv).second);
+                            t_32.live()
                         },
                     )
                 };
@@ -635,10 +631,7 @@ impl JSONReporter {
         }
         (*this).first_report_ = false;
         let mut it = vector_Run::begin_const(reports);
-        while !{
-            let a_2 = vector_Run::end_const(reports);
-            op_eq(it, a_2)
-        } {
+        while !op_eq(it, vector_Run::end_const(reports)) {
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_i8_char_traits_i8_allocator_i8(out, &raw const indent),
                 c"{\n".as_ptr(),
@@ -646,9 +639,9 @@ impl JSONReporter {
             Self::PrintRunData(this, it.op_deref());
             op_shl_char_traits_i8(op_shl_i8_char_traits_i8_allocator_i8(out, &raw const indent), b'}' as i8);
             let mut it_cp = it;
-            let p_3 = __wrap_iter_const_Run_ptr::op_inc(&raw mut it_cp) as *const __wrap_iter_const_Run_ptr;
-            let a_4 = vector_Run::end_const(reports);
-            if !op_eq(*p_3, a_4) {
+            let p_1 = __wrap_iter_const_Run_ptr::op_inc(&raw mut it_cp) as *const __wrap_iter_const_Run_ptr;
+            let a_2 = vector_Run::end_const(reports);
+            if !op_eq(*p_1, a_2) {
                 op_shl_char_traits_i8_i8_ptr(out, c",\n".as_ptr());
             }
             __wrap_iter_const_Run_ptr::op_inc(&raw mut it);
@@ -788,7 +781,7 @@ impl JSONReporter {
                 c",\n".as_ptr(),
             )
         };
-        if (*run).run_type as i32 != BenchmarkReporter_Run::RT_Aggregate as i32 {
+        if (*run).run_type != BenchmarkReporter_Run::RT_Aggregate {
             {
                 rt::temp!(t_17, string);
                 rt::temp!(t_16, string);
@@ -829,7 +822,7 @@ impl JSONReporter {
                 c",\n".as_ptr(),
             )
         };
-        if (*run).run_type as i32 == BenchmarkReporter_Run::RT_Aggregate as i32 {
+        if (*run).run_type == BenchmarkReporter_Run::RT_Aggregate {
             {
                 rt::temp!(t_21, string);
                 rt::temp!(t_20, string);
@@ -986,9 +979,7 @@ impl JSONReporter {
                     c",\n".as_ptr(),
                 )
             };
-            if (*run).run_type as i32 != BenchmarkReporter_Run::RT_Aggregate as i32
-                || (*run).aggregate_unit as i32 == kTime as i32
-            {
+            if (*run).run_type != BenchmarkReporter_Run::RT_Aggregate || (*run).aggregate_unit == kTime {
                 {
                     rt::temp!(t_36, string);
                     rt::temp!(t_35, string);

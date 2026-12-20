@@ -639,13 +639,13 @@ impl SamplingEventsProcessor {
             // or the ticks buffer is empty.
             loop {
                 result = Self::ProcessOneSample(this);
-                if result as i32 == ProfilerEventsProcessor::FoundSampleForNextCodeEvent as i32 {
+                if result == ProfilerEventsProcessor::FoundSampleForNextCodeEvent {
                     // All ticks of the current last_processed_code_event_id_ are
                     // processed, proceed to the next code event.
                     ProfilerEventsProcessor::ProcessCodeEvent(this as *mut ProfilerEventsProcessor);
                 }
                 now = TimeTicks::Now();
-                if !(result as i32 != ProfilerEventsProcessor::NoSamplesInQueue as i32
+                if !(result != ProfilerEventsProcessor::NoSamplesInQueue
                     && __Cr_op_lt_strong_ordering__CmpUnspecifiedParam_a8185(
                         now.base.op_cmp(nextSampleTime.base),
                         _CmpUnspecifiedParam { _empty: 0 },
@@ -685,7 +685,7 @@ impl SamplingEventsProcessor {
             let mut result: ProfilerEventsProcessor_SampleProcessingResult = 0;
             loop {
                 result = Self::ProcessOneSample(this);
-                if result as i32 != ProfilerEventsProcessor::OneSampleProcessed as i32 {
+                if result != ProfilerEventsProcessor::OneSampleProcessed {
                     break;
                 }
             }
@@ -856,12 +856,12 @@ impl CpuProfilersManager {
     }
 
     #[inline]
-    pub unsafe fn AddProfiler(this: *mut Self, mut isolate: *mut Isolate, mut profiler: *mut CpuProfiler) {
+    pub unsafe fn AddProfiler(this: *mut Self, isolate: *mut Isolate, profiler: *mut CpuProfiler) {
         let _lock = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
         unordered_multimap_Isolate_ptr_CpuProfiler_ptr::emplace_Isolate_ptr_ref_b4fd(
             &raw mut (*this).profilers_,
-            &raw mut isolate,
-            &raw mut profiler,
+            isolate,
+            profiler,
         );
     }
 
@@ -980,7 +980,7 @@ impl CpuProfiler {
         (*this).is_profiling_ = false;
         CpuProfilesCollection::set_cpu_profiler((*this).profiles_.op_arrow(), this);
         CpuProfilersManager::AddProfiler(GetProfilersManager(), isolate, this);
-        if logging_mode as i32 == kEagerLogging as i32 {
+        if logging_mode == kEagerLogging {
             Self::EnableLogging(this);
         }
     }
@@ -1341,7 +1341,7 @@ impl CpuProfiler {
         }
         let profile = CpuProfilesCollection::StopProfiling((*this).profiles_.op_arrow(), id);
         Self::AdjustSamplingInterval(this);
-        if last_profile && (*this).logging_mode_ as i32 == kLazyLogging as i32 {
+        if last_profile && (*this).logging_mode_ == kLazyLogging {
             Self::DisableLogging(this);
         }
         profile

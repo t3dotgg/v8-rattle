@@ -2928,7 +2928,7 @@ impl LiveRangeBuilder {
                 if move_.is_null() {
                     continue;
                 }
-                if *position as i32 == Instruction::END as i32 {
+                if *position == Instruction::END {
                     curr_position = curr_position.End();
                 } else {
                     curr_position = curr_position.Start();
@@ -7648,7 +7648,7 @@ impl UseIntervalVector {
         // Make space for the insertion.
         // Copy towards the end with more remaining space, such that over time
         // the data is roughly centered, which is beneficial in case of splitting.
-        if 1 == kFront as i32 || Self::space_at_front(this) >= Self::space_at_back(this) {
+        if 1 == kFront || Self::space_at_front(this) >= Self::space_at_back(this) {
             let copy_src_begin = (*this).data_begin_;
             let copy_src_end: *mut UseInterval = (*this).data_begin_.add(insert_index);
             (*this).data_begin_ = (*this).data_begin_.sub(1);
@@ -7679,7 +7679,7 @@ impl UsePositionVector {
         // Make space for the insertion.
         // Copy towards the end with more remaining space, such that over time
         // the data is roughly centered, which is beneficial in case of splitting.
-        if 0 == kFront as i32 || Self::space_at_front(this) >= Self::space_at_back(this) {
+        if 0 == kFront || Self::space_at_front(this) >= Self::space_at_back(this) {
             let copy_src_begin = (*this).data_begin_;
             let copy_src_end: *mut *mut UsePosition = (*this).data_begin_.add(insert_index);
             (*this).data_begin_ = (*this).data_begin_.sub(1);
@@ -7818,8 +7818,7 @@ impl UseIntervalVector {
         (*this).storage_begin_ = Zone::AllocateArray_UseInterval_UseInterval_array(zone, new_capacity);
         (*this).storage_end_ = (*this).storage_begin_.add(new_capacity);
         let remaining_capacity: usize = new_capacity.wrapping_sub(Self::size(&raw const old));
-        let remaining_capacity_front: usize =
-            if 0 == kFront as i32 { remaining_capacity } else { remaining_capacity / 2 };
+        let remaining_capacity_front: usize = if 0 == kFront { remaining_capacity } else { remaining_capacity / 2 };
         (*this).data_begin_ = (*this).storage_begin_.add(remaining_capacity_front);
         (*this).data_end_ = (*this).data_begin_.add(Self::size(&raw const old));
         copy_UseInterval_ptr_UseInterval_ptr(Self::begin(&raw mut old), Self::end(&raw mut old), (*this).data_begin_);
@@ -7832,8 +7831,7 @@ impl UseIntervalVector {
         (*this).storage_begin_ = Zone::AllocateArray_UseInterval_UseInterval_array(zone, new_capacity);
         (*this).storage_end_ = (*this).storage_begin_.add(new_capacity);
         let remaining_capacity: usize = new_capacity.wrapping_sub(Self::size(&raw const old));
-        let remaining_capacity_front: usize =
-            if 1 == kFront as i32 { remaining_capacity } else { remaining_capacity / 2 };
+        let remaining_capacity_front: usize = if 1 == kFront { remaining_capacity } else { remaining_capacity / 2 };
         (*this).data_begin_ = (*this).storage_begin_.add(remaining_capacity_front);
         (*this).data_end_ = (*this).data_begin_.add(Self::size(&raw const old));
         copy_UseInterval_ptr_UseInterval_ptr(Self::begin(&raw mut old), Self::end(&raw mut old), (*this).data_begin_);
@@ -7848,8 +7846,7 @@ impl UsePositionVector {
         (*this).storage_begin_ = Zone::AllocateArray_UsePosition_ptr_015f(zone, new_capacity);
         (*this).storage_end_ = (*this).storage_begin_.add(new_capacity);
         let remaining_capacity: usize = new_capacity.wrapping_sub(Self::size(&raw const old));
-        let remaining_capacity_front: usize =
-            if 0 == kFront as i32 { remaining_capacity } else { remaining_capacity / 2 };
+        let remaining_capacity_front: usize = if 0 == kFront { remaining_capacity } else { remaining_capacity / 2 };
         (*this).data_begin_ = (*this).storage_begin_.add(remaining_capacity_front);
         (*this).data_end_ = (*this).data_begin_.add(Self::size(&raw const old));
         copy_5a00(Self::begin(&raw mut old), Self::end(&raw mut old), (*this).data_begin_);
@@ -8114,7 +8111,7 @@ impl TopLevelLiveRange {
 
     #[inline]
     pub unsafe fn has_non_deferred_slot_use(this: *const Self) -> bool {
-        Self::slot_use_kind(this) as i32 == Self::kGeneralSlotUse as i32
+        Self::slot_use_kind(this) == Self::kGeneralSlotUse
     }
 
     #[inline]

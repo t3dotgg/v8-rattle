@@ -616,7 +616,7 @@ impl JSObject {
                 is_holey = true;
                 target_kind = GetHoleyElementsKind(target_kind);
             } else if IsUndefined(current) {
-                if mode as i32 == ALLOW_CONVERTED_DOUBLE_ELEMENTS as i32 {
+                if mode == ALLOW_CONVERTED_DOUBLE_ELEMENTS {
                     if IsSmiElementsKind(target_kind) {
                         target_kind = HOLEY_DOUBLE_ELEMENTS;
                     } else if target_kind == PACKED_DOUBLE_ELEMENTS {
@@ -630,7 +630,7 @@ impl JSObject {
                     target_kind = PACKED_ELEMENTS;
                 }
             } else if !HeapObject::IsSmi_Object(current) {
-                if mode as i32 == ALLOW_CONVERTED_DOUBLE_ELEMENTS as i32 && IsNumber(current) {
+                if mode == ALLOW_CONVERTED_DOUBLE_ELEMENTS && IsNumber(current) {
                     if IsSmiElementsKind(target_kind) {
                         if is_holey {
                             target_kind = HOLEY_DOUBLE_ELEMENTS;
@@ -670,7 +670,7 @@ impl JSObject {
                 is_holey = true;
                 target_kind = GetHoleyElementsKind(target_kind);
             } else if IsUndefined(current) {
-                if mode as i32 == ALLOW_CONVERTED_DOUBLE_ELEMENTS as i32 {
+                if mode == ALLOW_CONVERTED_DOUBLE_ELEMENTS {
                     if IsSmiElementsKind(target_kind) {
                         target_kind = HOLEY_DOUBLE_ELEMENTS;
                     } else if target_kind == PACKED_DOUBLE_ELEMENTS {
@@ -684,7 +684,7 @@ impl JSObject {
                     target_kind = PACKED_ELEMENTS;
                 }
             } else if !HeapObject::IsSmi_Object(current) {
-                if mode as i32 == ALLOW_CONVERTED_DOUBLE_ELEMENTS as i32 && IsNumber(current) {
+                if mode == ALLOW_CONVERTED_DOUBLE_ELEMENTS && IsNumber(current) {
                     if IsSmiElementsKind(target_kind) {
                         if is_holey {
                             target_kind = HOLEY_DOUBLE_ELEMENTS;
@@ -748,7 +748,7 @@ impl JSObject {
             .base
             .op_ne_1_usize(roots.fixed_double_array_map().base.base.base)
         {
-            if mode as i32 == ALLOW_COPIED_DOUBLE_ELEMENTS as i32 {
+            if mode == ALLOW_COPIED_DOUBLE_ELEMENTS {
                 mode = DONT_ALLOW_DOUBLE_ELEMENTS;
             }
             let objects = TaggedArrayBase_FixedArray_Object::RawFieldOfFirstElement(
@@ -1881,7 +1881,7 @@ impl JSReceiver {
         if attributes.IsEmpty() {
             return Nothing_bool();
         }
-        Just_bool_148(Maybe_PropertyAttributes::FromJust(&raw const attributes) as i32 != ABSENT as i32)
+        Just_bool_148(Maybe_PropertyAttributes::FromJust(&raw const attributes) != ABSENT)
     }
 
     #[inline]
@@ -2104,7 +2104,7 @@ impl JSReceiver {
                         if result.IsNothing() {
                             return Nothing_bool();
                         }
-                        if Maybe_PropertyAttributes::FromJust(&raw const result) as i32 != ABSENT as i32 {
+                        if Maybe_PropertyAttributes::FromJust(&raw const result) != ABSENT {
                             return Just_bool_148(true);
                         }
                         break 'next;
@@ -2117,9 +2117,7 @@ impl JSReceiver {
                         if result.IsNothing() {
                             return Nothing_bool();
                         }
-                        return Just_bool_148(
-                            Maybe_PropertyAttributes::FromJust(&raw const result) as i32 != ABSENT as i32,
-                        );
+                        return Just_bool_148(Maybe_PropertyAttributes::FromJust(&raw const result) != ABSENT);
                     }
                     LookupIterator::TYPED_ARRAY_INDEX_NOT_FOUND => {
                         // TypedArray out-of-bounds access.
@@ -2179,7 +2177,7 @@ impl JSReceiver {
         if attributes.IsEmpty() {
             return Nothing_bool();
         }
-        Just_bool_148(Maybe_PropertyAttributes::FromJust(&raw const attributes) as i32 != ABSENT as i32)
+        Just_bool_148(Maybe_PropertyAttributes::FromJust(&raw const attributes) != ABSENT)
     }
 
     pub unsafe fn GetDataProperty(it: *mut LookupIterator, allow_allocation: AllowAllocation) -> Handle_Object {
@@ -2432,7 +2430,7 @@ pub unsafe fn CheckIsExtensibleWithPrivate(it: *mut LookupIterator, should_throw
                 return Nothing_bool();
             }
             if !Maybe_bool::FromJust_const(&raw const is_extensible) {
-                if GetShouldThrow(isolate, should_throw) as i32 == kDontThrow as i32 {
+                if GetShouldThrow(isolate, should_throw) == kDontThrow {
                     return Just_bool_148(false);
                 } else {
                     Isolate::Throw(
@@ -2465,11 +2463,11 @@ pub unsafe fn CheckIsExtensibleWithPrivate(it: *mut LookupIterator, should_throw
     if Map::is_extensible(receiver_map.op_arrow()) {
         return Just_bool_148(true);
     }
-    if LookupIterator::state(it) as i32 == LookupIterator::NOT_FOUND as i32 {
+    if LookupIterator::state(it) == LookupIterator::NOT_FOUND {
         Isolate::CountUsage(isolate, crate::include::v8_isolate::Isolate::kExtendingNonExtensibleWithPrivate);
     }
     if (*v8_flags.p()).js_nonextensible_applies_to_private.to_bool() {
-        if GetShouldThrow(isolate, should_throw) as i32 == kDontThrow as i32 {
+        if GetShouldThrow(isolate, should_throw) == kDontThrow {
             return Just_bool_148(false);
         } else {
             Isolate::Throw(
@@ -2539,7 +2537,7 @@ impl JSReceiver {
                         break 'next;
                     }
                     LookupIterator::WASM_OBJECT => {
-                        if kThrowOnError as i32 == kDontThrow as i32 {
+                        if kThrowOnError == kDontThrow {
                             return Just_bool_148(false);
                         } else {
                             Isolate::Throw(
@@ -2564,7 +2562,7 @@ impl JSReceiver {
                             if CheckIsExtensibleWithPrivate(it, Nothing_ShouldThrow()).IsEmpty() {
                                 return Nothing_bool();
                             }
-                            if LookupIterator::state(it) as i32 == LookupIterator::DATA as i32 {
+                            if LookupIterator::state(it) == LookupIterator::DATA {
                                 let reinit_message: MessageTemplate = if Name::IsPrivateBrand(
                                     LookupIterator::GetName(it).op_arrow().op_arrow().op_arrow(),
                                 ) {
@@ -2572,7 +2570,7 @@ impl JSReceiver {
                                 } else {
                                     message_template::kInvalidPrivateFieldReinitialization
                                 };
-                                if GetShouldThrow(isolate, Nothing_ShouldThrow()) as i32 == kDontThrow as i32 {
+                                if GetShouldThrow(isolate, Nothing_ShouldThrow()) == kDontThrow {
                                     return Just_bool_148(false);
                                 } else {
                                     Isolate::Throw(
@@ -2595,10 +2593,10 @@ impl JSReceiver {
                             }
                             return Just_bool_148(true);
                         }
-                        if LookupIterator::state(it) as i32 == LookupIterator::DATA as i32 {
+                        if LookupIterator::state(it) == LookupIterator::DATA {
                             return Just_bool_148(true);
                         }
-                        if GetShouldThrow(isolate, Nothing_ShouldThrow()) as i32 == kDontThrow as i32 {
+                        if GetShouldThrow(isolate, Nothing_ShouldThrow()) == kDontThrow {
                             return Just_bool_148(false);
                         } else {
                             Isolate::Throw(
@@ -2714,7 +2712,7 @@ pub unsafe fn FastAssign(
                     ),
                     isolate,
                 );
-                if mode as i32 == kEnumerationOrder as i32 {
+                if mode == kEnumerationOrder {
                     if IsSymbol_Tagged_HeapObject(next_key.op_deref().base) {
                         has_symbol = true;
                         if !process_symbol_only {
@@ -2831,7 +2829,7 @@ pub unsafe fn FastAssign(
             }
             InternalIndex::op_inc(&raw mut begin_1);
         }
-        if mode as i32 == kEnumerationOrder as i32 {
+        if mode == kEnumerationOrder {
             if process_symbol_only || !has_symbol {
                 return Just_bool_148(true);
             }
@@ -3457,7 +3455,7 @@ impl JSReceiver {
                         if result.IsNothing() {
                             return result;
                         }
-                        if Maybe_PropertyAttributes::FromJust(&raw const result) as i32 != ABSENT as i32 {
+                        if Maybe_PropertyAttributes::FromJust(&raw const result) != ABSENT {
                             return result;
                         }
                         break 'next;
@@ -3659,7 +3657,7 @@ impl JSReceiver {
     pub unsafe fn DeleteProperty(it: *mut LookupIterator, language_mode: LanguageMode) -> Maybe_bool {
         LookupIterator::UpdateProtector(it, MaybeDirectHandle_Object::new(), MaybeDirectHandle_Object::new());
         let isolate = LookupIterator::isolate(it);
-        if LookupIterator::state(it) as i32 == LookupIterator::JSPROXY as i32 {
+        if LookupIterator::state(it) == LookupIterator::JSPROXY {
             return JSProxy::DeletePropertyOrElement(
                 LookupIterator::GetHolder_JSProxy(it),
                 LookupIterator::GetName(it),
@@ -3667,7 +3665,7 @@ impl JSReceiver {
             );
         }
         if IsJSProxy(LookupIterator::GetReceiver(it).op_deref().base) {
-            if LookupIterator::state(it) as i32 != LookupIterator::NOT_FOUND as i32 {
+            if LookupIterator::state(it) != LookupIterator::NOT_FOUND {
                 LookupIterator::Delete(it);
             }
             return Just_bool_148(true);
@@ -3681,7 +3679,7 @@ impl JSReceiver {
                         rt::fatal!(V8_Fatal, c"unreachable code");
                     }
                     LookupIterator::WASM_OBJECT => {
-                        if kThrowOnError as i32 == kDontThrow as i32 {
+                        if kThrowOnError == kDontThrow {
                             return Just_bool_148(false);
                         } else {
                             Isolate::Throw(
@@ -3725,7 +3723,7 @@ impl JSReceiver {
                         }
                         match result {
                             interceptor_result::kFalse => {
-                                if should_throw as i32 == kDontThrow as i32 {
+                                if should_throw == kDontThrow {
                                     return Just_bool_148(false);
                                 } else {
                                     Isolate::Throw(
@@ -3781,7 +3779,7 @@ impl JSReceiver {
                             // parameter with Maybe<ShouldThrow> and use GetShouldThrow() here.
                             let should_throw: ShouldThrow =
                                 if is_sloppy(language_mode) { kDontThrow } else { kThrowOnError };
-                            if should_throw as i32 == kDontThrow as i32 {
+                            if should_throw == kDontThrow {
                                 return Just_bool_148(false);
                             } else {
                                 Isolate::Throw(
@@ -4047,7 +4045,7 @@ impl JSReceiver {
             }
             let attrs = Maybe_PropertyAttributes::FromJust(&raw const maybe);
             // 7c. If propDesc is not undefined and propDesc.[[Enumerable]] is true:
-            if attrs as i32 == ABSENT as i32 {
+            if attrs == ABSENT {
                 continue;
             }
             if (attrs as i32 & DONT_ENUM as i32) != 0 {
@@ -4147,7 +4145,7 @@ impl JSReceiver {
             );
         }
         if IsWasmObject_Tagged_HeapObject(object.op_deref().base) {
-            if kThrowOnError as i32 == kDontThrow as i32 {
+            if kThrowOnError == kDontThrow {
                 return Just_bool_148(false);
             } else {
                 Isolate::Throw(
@@ -4439,7 +4437,7 @@ pub unsafe fn DefinePropertyWithInterceptorInternal(
 
 pub unsafe fn PerformAccessCheck(it: *mut LookupIterator) -> Maybe_bool {
     let isolate = LookupIterator::isolate(it);
-    while LookupIterator::state(it) as i32 == LookupIterator::ACCESS_CHECK as i32 {
+    while LookupIterator::state(it) == LookupIterator::ACCESS_CHECK {
         if !LookupIterator::HasAccess(it) {
             if Isolate::ReportFailedAccessCheck(isolate, LookupIterator::GetHolder_JSObject(it)).IsEmpty() {
                 return Nothing_bool();
@@ -4485,11 +4483,11 @@ impl JSReceiver {
         // - Accessors (which might change the holder's map)
         LookupIterator::Restart(&raw mut it);
         // Skip over the access check after restarting -- we've already checked it.
-        while LookupIterator::state(&raw const it) as i32 == LookupIterator::ACCESS_CHECK as i32 {
+        while LookupIterator::state(&raw const it) == LookupIterator::ACCESS_CHECK {
             LookupIterator::Next(&raw mut it);
         }
         // Handle interceptor.
-        if LookupIterator::state(&raw const it) as i32 == LookupIterator::INTERCEPTOR as i32 {
+        if LookupIterator::state(&raw const it) == LookupIterator::INTERCEPTOR {
             if LookupIterator::HolderIsReceiverOrHiddenPrototype(&raw const it) {
                 let mut result: InterceptorResult = 0;
                 if !Maybe_InterceptorResult::To(
@@ -4581,7 +4579,7 @@ impl JSReceiver {
         if PropertyDescriptor::is_empty(current) {
             // 2a. If extensible is false, return false.
             if !extensible {
-                if GetShouldThrow(isolate, should_throw) as i32 == kDontThrow as i32 {
+                if GetShouldThrow(isolate, should_throw) == kDontThrow {
                     return Just_bool_148(false);
                 } else {
                     Isolate::Throw(
@@ -4710,7 +4708,7 @@ impl JSReceiver {
             // 4a. If Desc.[[Configurable]] is present and its value is true, return
             // false.
             if PropertyDescriptor::has_configurable(desc) && PropertyDescriptor::configurable(desc) {
-                if GetShouldThrow(isolate, should_throw) as i32 == kDontThrow as i32 {
+                if GetShouldThrow(isolate, should_throw) == kDontThrow {
                     return Just_bool_148(false);
                 } else {
                     Isolate::Throw(
@@ -4737,7 +4735,7 @@ impl JSReceiver {
             if PropertyDescriptor::has_enumerable(desc)
                 && PropertyDescriptor::enumerable(desc) != PropertyDescriptor::enumerable(current)
             {
-                if GetShouldThrow(isolate, should_throw) as i32 == kDontThrow as i32 {
+                if GetShouldThrow(isolate, should_throw) == kDontThrow {
                     return Just_bool_148(false);
                 } else {
                     Isolate::Throw(
@@ -4766,7 +4764,7 @@ impl JSReceiver {
             if current_is_data_descriptor != desc_is_data_descriptor {
                 // 6a. If current.[[Configurable]] is false, return false.
                 if !PropertyDescriptor::configurable(current) {
-                    if GetShouldThrow(isolate, should_throw) as i32 == kDontThrow as i32 {
+                    if GetShouldThrow(isolate, should_throw) == kDontThrow {
                         return Just_bool_148(false);
                     } else {
                         Isolate::Throw(
@@ -4796,7 +4794,7 @@ impl JSReceiver {
                     // 7a i. If Desc.[[Writable]] is present and Desc.[[Writable]] is true,
                     // return false.
                     if PropertyDescriptor::has_writable(desc) && PropertyDescriptor::writable(desc) {
-                        if GetShouldThrow(isolate, should_throw) as i32 == kDontThrow as i32 {
+                        if GetShouldThrow(isolate, should_throw) == kDontThrow {
                             return Just_bool_148(false);
                         } else {
                             Isolate::Throw(
@@ -4829,7 +4827,7 @@ impl JSReceiver {
                         ) {
                             return Just_bool_148(true);
                         }
-                        if GetShouldThrow(isolate, should_throw) as i32 == kDontThrow as i32 {
+                        if GetShouldThrow(isolate, should_throw) == kDontThrow {
                             return Just_bool_148(false);
                         } else {
                             Isolate::Throw(
@@ -4862,7 +4860,7 @@ impl JSReceiver {
                             PropertyDescriptor::set(current).op_deref().base,
                         )
                     {
-                        if GetShouldThrow(isolate, should_throw) as i32 == kDontThrow as i32 {
+                        if GetShouldThrow(isolate, should_throw) == kDontThrow {
                             return Just_bool_148(false);
                         } else {
                             Isolate::Throw(
@@ -4891,7 +4889,7 @@ impl JSReceiver {
                             PropertyDescriptor::get(current).op_deref().base,
                         )
                     {
-                        if GetShouldThrow(isolate, should_throw) as i32 == kDontThrow as i32 {
+                        if GetShouldThrow(isolate, should_throw) == kDontThrow {
                             return Just_bool_148(false);
                         } else {
                             Isolate::Throw(
@@ -5089,7 +5087,7 @@ impl JSReceiver {
             'next: {
                 match LookupIterator::state(it) {
                     LookupIterator::WASM_OBJECT => {
-                        if kThrowOnError as i32 == kDontThrow as i32 {
+                        if kThrowOnError == kDontThrow {
                             return Just_bool_148(false);
                         } else {
                             Isolate::Throw(
@@ -5175,7 +5173,7 @@ pub unsafe fn GetPropertyDescriptorWithInterceptor(
     desc: *mut PropertyDescriptor,
 ) -> Maybe_bool {
     let mut interceptor = DirectHandle_InterceptorInfo::new();
-    while LookupIterator::state(it) as i32 == LookupIterator::ACCESS_CHECK as i32 {
+    while LookupIterator::state(it) == LookupIterator::ACCESS_CHECK {
         if LookupIterator::HasAccess(it) {
             LookupIterator::Next(it);
         } else {
@@ -5188,7 +5186,7 @@ pub unsafe fn GetPropertyDescriptorWithInterceptor(
             break;
         }
     }
-    if LookupIterator::state(it) as i32 == LookupIterator::INTERCEPTOR as i32 {
+    if LookupIterator::state(it) == LookupIterator::INTERCEPTOR {
         interceptor = LookupIterator::GetInterceptor(it);
     }
     if interceptor.is_null() {
@@ -5260,12 +5258,12 @@ impl JSReceiver {
             return Nothing_bool();
         }
         let attrs = Maybe_PropertyAttributes::FromJust(&raw const maybe);
-        if attrs as i32 == ABSENT as i32 {
+        if attrs == ABSENT {
             return Just_bool_148(false);
         }
         // 4. Let X be O's own property whose key is P.
         let mut accessors = DirectHandle_Object::new();
-        if LookupIterator::state(it) as i32 == LookupIterator::ACCESSOR as i32 {
+        if LookupIterator::state(it) == LookupIterator::ACCESSOR {
             accessors = LookupIterator::GetAccessors(it);
         }
         // 5. If X is a data property, then
@@ -5342,7 +5340,7 @@ impl JSReceiver {
                 if Maybe_bool::FromJust_const(&raw const test) {
                     return test;
                 }
-                if level_ as i32 == SEALED as i32 {
+                if level_ == SEALED {
                     return JSObject::PreventExtensionsWithTransition_4(isolate, object, should_throw);
                 } else {
                     return JSObject::PreventExtensionsWithTransition_5(isolate, object, should_throw);
@@ -5364,7 +5362,7 @@ impl JSReceiver {
         let keys_len = *SafeHeapObjectSize::base_value_a903e(&mut FixedArrayBase::ulength(
             &raw const (*keys.op_arrow().op_arrow().op_arrow()).base.base,
         ));
-        if level_ as i32 == SEALED as i32 {
+        if level_ == SEALED {
             for i in 0..keys_len {
                 let key = DirectHandle_Object::new_Tagged_Object_Isolate_ptr(
                     TaggedArrayBase_FixedArray_Object::get(
@@ -5453,7 +5451,7 @@ pub unsafe fn GenericTestIntegrityLevel(
             if PropertyDescriptor::configurable(&raw const current_desc) {
                 return Just_bool_148(false);
             }
-            if level_ as i32 == FROZEN as i32
+            if level_ == FROZEN
                 && PropertyDescriptor::IsDataDescriptor(&raw mut current_desc)
                 && PropertyDescriptor::writable(&raw const current_desc)
             {
@@ -5493,7 +5491,7 @@ impl JSReceiver {
             );
         }
         if IsWasmObject_Tagged_HeapObject(object.op_deref().base) {
-            if kThrowOnError as i32 == kDontThrow as i32 {
+            if kThrowOnError == kDontThrow {
                 return Just_bool_148(false);
             } else {
                 Isolate::Throw(
@@ -6002,7 +6000,7 @@ pub unsafe fn GetOwnValuesOrEntries(
     get_entries: bool,
 ) -> MaybeDirectHandle_FixedArray {
     let mut values_or_entries = Handle_FixedArray::new();
-    if try_fast_path && filter as i32 == ENUMERABLE_STRINGS as i32 {
+    if try_fast_path && filter == ENUMERABLE_STRINGS {
         let fast_values_or_entries =
             FastGetOwnValuesOrEntries(isolate, object, get_entries, &raw mut values_or_entries);
         if fast_values_or_entries.IsNothing() {
@@ -6144,7 +6142,7 @@ impl JSReceiver {
         should_throw: ShouldThrow,
     ) -> Maybe_bool {
         if IsWasmObject_Tagged_HeapObject(object.op_deref().base) {
-            if should_throw as i32 == kDontThrow as i32 {
+            if should_throw == kDontThrow {
                 return Just_bool_148(false);
             } else {
                 Isolate::Throw(
@@ -6163,7 +6161,7 @@ impl JSReceiver {
         }
         if IsJSProxy_Tagged_HeapObject(object.op_deref().base) {
             if !IsJSReceiver(value.op_deref()) && !IsNull(value.op_deref()) {
-                if should_throw as i32 == kDontThrow as i32 {
+                if should_throw == kDontThrow {
                     return Just_bool_148(false);
                 } else {
                     Isolate::Throw(
@@ -6869,7 +6867,7 @@ impl JSObject {
             if Isolate::has_exception(isolate) {
                 return Nothing_PropertyAttributes();
             }
-            if result.FromMaybe(&ABSENT) as i32 != ABSENT as i32 {
+            if result.FromMaybe(&ABSENT) != ABSENT {
                 return result;
             }
         }
@@ -6898,7 +6896,7 @@ impl JSObject {
             }
             match result {
                 interceptor_result::kFalse => {
-                    if GetShouldThrow(isolate, should_throw) as i32 == kDontThrow as i32 {
+                    if GetShouldThrow(isolate, should_throw) == kDontThrow {
                         return Just_bool_148(false);
                     } else {
                         Isolate::Throw(
@@ -8240,7 +8238,7 @@ impl JSObject {
                                 // An exception was thrown in the interceptor. Propagate.
                                 return Nothing_bool();
                             }
-                        } else if handling as i32 == Self::DONT_FORCE_FIELD as i32 {
+                        } else if handling == Self::DONT_FORCE_FIELD {
                             if !Maybe_InterceptorResult::To(
                                 &Self::SetPropertyWithInterceptor(it, should_throw, value),
                                 &raw mut result,
@@ -8307,12 +8305,12 @@ impl JSObject {
                         let accessors = LookupIterator::GetAccessors(it);
                         // Special handling for AccessorInfo, which behaves like a data
                         // property.
-                        if IsAccessorInfo(accessors.op_deref()) && handling as i32 == Self::DONT_FORCE_FIELD as i32 {
+                        if IsAccessorInfo(accessors.op_deref()) && handling == Self::DONT_FORCE_FIELD {
                             let current_attributes = LookupIterator::property_attributes(it);
                             // Ensure the context isn't changed after calling into accessors.
                             // Update the attributes before calling the setter. The setter may
                             // later change the shape of the property.
-                            if current_attributes as i32 != attributes as i32 {
+                            if current_attributes != attributes {
                                 if LookupIterator::TransitionToAccessorPair(it, accessors, attributes).IsEmpty() {
                                     return Maybe_bool::new_NullMaybeType(kNullMaybe);
                                 }
@@ -8337,7 +8335,7 @@ impl JSObject {
                     }
                     LookupIterator::DATA => {
                         // Regular property update if the attributes match.
-                        if LookupIterator::property_attributes(it) as i32 == attributes as i32 {
+                        if LookupIterator::property_attributes(it) == attributes {
                             return Object::SetDataProperty(it, value);
                         }
                         // Reconfigure the data property if the attributes mismatch.
@@ -8843,7 +8841,7 @@ pub unsafe fn TestDictionaryPropertiesIntegrityLevel_NameDictionary(
             if details.IsConfigurable() {
                 return false;
             }
-            if level_ as i32 == FROZEN as i32
+            if level_ == FROZEN
                 && (details.kind() == property_kind::kData
                     || IsAccessorInfo(Dictionary_NameDictionary_67b6::ValueAt(
                         &raw mut (*dict.op_arrow()).base.base,
@@ -8889,7 +8887,7 @@ pub unsafe fn TestDictionaryPropertiesIntegrityLevel_NumberDictionary(
             if details.IsConfigurable() {
                 return false;
             }
-            if level_ as i32 == FROZEN as i32
+            if level_ == FROZEN
                 && (details.kind() == property_kind::kData
                     || IsAccessorInfo(Dictionary_NumberDictionary_34b2::ValueAt(
                         dict.op_arrow() as *mut Dictionary_NumberDictionary_34b2,
@@ -8920,7 +8918,7 @@ pub unsafe fn TestFastPropertiesIntegrityLevel(map: Tagged_Map, level_: Property
             if details.IsConfigurable() {
                 return false;
             }
-            if level_ as i32 == FROZEN as i32
+            if level_ == FROZEN
                 && (details.kind() == property_kind::kData
                     || IsAccessorInfo(DescriptorArray::GetStrongValue(descriptors.op_arrow(), i)))
                 && !details.IsReadOnly()
@@ -8958,7 +8956,7 @@ pub unsafe fn TestElementsIntegrityLevel(
         );
     }
     if IsTypedArrayOrRabGsabTypedArrayElementsKind(kind) {
-        if level_ as i32 == FROZEN as i32
+        if level_ == FROZEN
             && JSArrayBufferView::byte_length(Cast_1058(object, SourceLocation::CurrentIfDebug()).op_arrow()) > 0
         {
             return false;
@@ -8968,10 +8966,10 @@ pub unsafe fn TestElementsIntegrityLevel(
     if IsFrozenElementsKind(kind) {
         return true;
     }
-    if IsSealedElementsKind(kind) && level_ as i32 != FROZEN as i32 {
+    if IsSealedElementsKind(kind) && level_ != FROZEN {
         return true;
     }
-    if IsNonextensibleElementsKind(kind) && level_ as i32 == NONE as i32 {
+    if IsNonextensibleElementsKind(kind) && level_ == NONE {
         return true;
     }
     let accessor = ElementsAccessor::ForKind(kind);
@@ -9061,7 +9059,7 @@ impl JSObject {
         ) || Map::has_indexed_interceptor(
             HeapObject::map(&raw const (*object.op_arrow().op_arrow().op_arrow()).base.base).op_arrow(),
         ) {
-            if should_throw as i32 == kDontThrow as i32 {
+            if should_throw == kDontThrow {
                 return Just_bool_148(false);
             } else {
                 Isolate::Throw(
@@ -9364,7 +9362,7 @@ impl JSObject {
             }
             rt::fatal!(V8_Fatal, c"unreachable code");
         }
-        if 4 == NONE as i32
+        if 4 == NONE
             && !Map::is_extensible(
                 HeapObject::map(&raw const (*object.op_arrow().op_arrow().op_arrow()).base.base).op_arrow(),
             )
@@ -9377,7 +9375,7 @@ impl JSObject {
         if IsFrozenElementsKind(old_elements_kind) {
             return Just_bool_148(true);
         }
-        if 4 != FROZEN as i32 && IsSealedElementsKind(old_elements_kind) {
+        if 4 != FROZEN && IsSealedElementsKind(old_elements_kind) {
             return Just_bool_148(true);
         }
         if IsJSGlobalProxy_Tagged_HeapObject(object.op_deref().base) {
@@ -9421,7 +9419,7 @@ impl JSObject {
                 }
                 _ => {}
             }
-            if should_throw as i32 == kDontThrow as i32 {
+            if should_throw == kDontThrow {
                 return Just_bool_148(false);
             } else {
                 Isolate::Throw(
@@ -9436,11 +9434,11 @@ impl JSObject {
             }
         }
         let mut transition_marker = DirectHandle_Symbol::new();
-        if 4 == NONE as i32 {
+        if 4 == NONE {
             transition_marker = DirectHandle_Symbol::new_Symbol(FactoryBase_Factory::nonextensible_symbol(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
             ));
-        } else if 4 == SEALED as i32 {
+        } else if 4 == SEALED {
             transition_marker = DirectHandle_Symbol::new_Symbol(FactoryBase_Factory::sealed_symbol(Isolate::factory(
                 isolate,
             )
@@ -9522,7 +9520,7 @@ impl JSObject {
                 Map::set_elements_kind(new_map.op_arrow().op_arrow().op_arrow(), new_kind);
             }
             Self::MigrateToMap(isolate, object, new_map, 0);
-            if 4 != NONE as i32 {
+            if 4 != NONE {
                 let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
                 if IsJSGlobalObject_Tagged_HeapObject(object.op_deref().base) {
                     let dictionary = DirectHandle_GlobalDictionary::new_Tagged_GlobalDictionary(
@@ -9555,7 +9553,7 @@ impl JSObject {
         // cannot be reconfigured; see
         // https://tc39.es/ecma262/#sec-typedarray-defineownproperty.
         if Self::HasTypedArrayOrRabGsabTypedArrayElements(object.op_arrow().op_arrow().op_arrow()) {
-            if 4 != NONE as i32
+            if 4 != NONE
                 && JSTypedArray::GetLength(
                     Cast_JSTypedArray_JSObject_Tagged(object.op_deref(), SourceLocation::CurrentIfDebug()).op_arrow(),
                 ) > 0
@@ -9565,7 +9563,7 @@ impl JSObject {
                     Tagged_Object::new_TaggedImpl_1_usize(
                         Factory::NewTypeError(
                             Isolate::factory(isolate),
-                            if 4 == SEALED as i32 {
+                            if 4 == SEALED {
                                 message_template::kCannotSealArrayBufferView
                             } else {
                                 message_template::kCannotFreezeArrayBufferView
@@ -9600,7 +9598,7 @@ impl JSObject {
             );
             // Make sure we never go back to the fast case
             Self::RequireSlowElements(object.op_arrow().op_arrow().op_arrow(), dictionary.op_deref());
-            if 4 != NONE as i32 {
+            if 4 != NONE {
                 Self::ApplyAttributesToDictionary_NumberDictionary(
                     isolate,
                     ReadOnlyRoots::new_Isolate_ptr(isolate),
@@ -9629,7 +9627,7 @@ impl JSObject {
             }
             rt::fatal!(V8_Fatal, c"unreachable code");
         }
-        if 5 == NONE as i32
+        if 5 == NONE
             && !Map::is_extensible(
                 HeapObject::map(&raw const (*object.op_arrow().op_arrow().op_arrow()).base.base).op_arrow(),
             )
@@ -9642,7 +9640,7 @@ impl JSObject {
         if IsFrozenElementsKind(old_elements_kind) {
             return Just_bool_148(true);
         }
-        if 5 != FROZEN as i32 && IsSealedElementsKind(old_elements_kind) {
+        if 5 != FROZEN && IsSealedElementsKind(old_elements_kind) {
             return Just_bool_148(true);
         }
         if IsJSGlobalProxy_Tagged_HeapObject(object.op_deref().base) {
@@ -9686,7 +9684,7 @@ impl JSObject {
                 }
                 _ => {}
             }
-            if should_throw as i32 == kDontThrow as i32 {
+            if should_throw == kDontThrow {
                 return Just_bool_148(false);
             } else {
                 Isolate::Throw(
@@ -9701,11 +9699,11 @@ impl JSObject {
             }
         }
         let mut transition_marker = DirectHandle_Symbol::new();
-        if 5 == NONE as i32 {
+        if 5 == NONE {
             transition_marker = DirectHandle_Symbol::new_Symbol(FactoryBase_Factory::nonextensible_symbol(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
             ));
-        } else if 5 == SEALED as i32 {
+        } else if 5 == SEALED {
             transition_marker = DirectHandle_Symbol::new_Symbol(FactoryBase_Factory::sealed_symbol(Isolate::factory(
                 isolate,
             )
@@ -9787,7 +9785,7 @@ impl JSObject {
                 Map::set_elements_kind(new_map.op_arrow().op_arrow().op_arrow(), new_kind);
             }
             Self::MigrateToMap(isolate, object, new_map, 0);
-            if 5 != NONE as i32 {
+            if 5 != NONE {
                 let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
                 if IsJSGlobalObject_Tagged_HeapObject(object.op_deref().base) {
                     let dictionary = DirectHandle_GlobalDictionary::new_Tagged_GlobalDictionary(
@@ -9820,7 +9818,7 @@ impl JSObject {
         // cannot be reconfigured; see
         // https://tc39.es/ecma262/#sec-typedarray-defineownproperty.
         if Self::HasTypedArrayOrRabGsabTypedArrayElements(object.op_arrow().op_arrow().op_arrow()) {
-            if 5 != NONE as i32
+            if 5 != NONE
                 && JSTypedArray::GetLength(
                     Cast_JSTypedArray_JSObject_Tagged(object.op_deref(), SourceLocation::CurrentIfDebug()).op_arrow(),
                 ) > 0
@@ -9830,7 +9828,7 @@ impl JSObject {
                     Tagged_Object::new_TaggedImpl_1_usize(
                         Factory::NewTypeError(
                             Isolate::factory(isolate),
-                            if 5 == SEALED as i32 {
+                            if 5 == SEALED {
                                 message_template::kCannotSealArrayBufferView
                             } else {
                                 message_template::kCannotFreezeArrayBufferView
@@ -9865,7 +9863,7 @@ impl JSObject {
             );
             // Make sure we never go back to the fast case
             Self::RequireSlowElements(object.op_arrow().op_arrow().op_arrow(), dictionary.op_deref());
-            if 5 != NONE as i32 {
+            if 5 != NONE {
                 Self::ApplyAttributesToDictionary_NumberDictionary(
                     isolate,
                     ReadOnlyRoots::new_Isolate_ptr(isolate),
@@ -9894,7 +9892,7 @@ impl JSObject {
             }
             rt::fatal!(V8_Fatal, c"unreachable code");
         }
-        if 0 == NONE as i32
+        if 0 == NONE
             && !Map::is_extensible(
                 HeapObject::map(&raw const (*object.op_arrow().op_arrow().op_arrow()).base.base).op_arrow(),
             )
@@ -9907,7 +9905,7 @@ impl JSObject {
         if IsFrozenElementsKind(old_elements_kind) {
             return Just_bool_148(true);
         }
-        if 0 != FROZEN as i32 && IsSealedElementsKind(old_elements_kind) {
+        if 0 != FROZEN && IsSealedElementsKind(old_elements_kind) {
             return Just_bool_148(true);
         }
         if IsJSGlobalProxy_Tagged_HeapObject(object.op_deref().base) {
@@ -9951,7 +9949,7 @@ impl JSObject {
                 }
                 _ => {}
             }
-            if should_throw as i32 == kDontThrow as i32 {
+            if should_throw == kDontThrow {
                 return Just_bool_148(false);
             } else {
                 Isolate::Throw(
@@ -9966,11 +9964,11 @@ impl JSObject {
             }
         }
         let mut transition_marker = DirectHandle_Symbol::new();
-        if 0 == NONE as i32 {
+        if 0 == NONE {
             transition_marker = DirectHandle_Symbol::new_Symbol(FactoryBase_Factory::nonextensible_symbol(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
             ));
-        } else if 0 == SEALED as i32 {
+        } else if 0 == SEALED {
             transition_marker = DirectHandle_Symbol::new_Symbol(FactoryBase_Factory::sealed_symbol(Isolate::factory(
                 isolate,
             )
@@ -10052,7 +10050,7 @@ impl JSObject {
                 Map::set_elements_kind(new_map.op_arrow().op_arrow().op_arrow(), new_kind);
             }
             Self::MigrateToMap(isolate, object, new_map, 0);
-            if 0 != NONE as i32 {
+            if 0 != NONE {
                 let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
                 if IsJSGlobalObject_Tagged_HeapObject(object.op_deref().base) {
                     let dictionary = DirectHandle_GlobalDictionary::new_Tagged_GlobalDictionary(
@@ -10085,7 +10083,7 @@ impl JSObject {
         // cannot be reconfigured; see
         // https://tc39.es/ecma262/#sec-typedarray-defineownproperty.
         if Self::HasTypedArrayOrRabGsabTypedArrayElements(object.op_arrow().op_arrow().op_arrow()) {
-            if 0 != NONE as i32
+            if 0 != NONE
                 && JSTypedArray::GetLength(
                     Cast_JSTypedArray_JSObject_Tagged(object.op_deref(), SourceLocation::CurrentIfDebug()).op_arrow(),
                 ) > 0
@@ -10095,7 +10093,7 @@ impl JSObject {
                     Tagged_Object::new_TaggedImpl_1_usize(
                         Factory::NewTypeError(
                             Isolate::factory(isolate),
-                            if 0 == SEALED as i32 {
+                            if 0 == SEALED {
                                 message_template::kCannotSealArrayBufferView
                             } else {
                                 message_template::kCannotFreezeArrayBufferView
@@ -10130,7 +10128,7 @@ impl JSObject {
             );
             // Make sure we never go back to the fast case
             Self::RequireSlowElements(object.op_arrow().op_arrow().op_arrow(), dictionary.op_deref());
-            if 0 != NONE as i32 {
+            if 0 != NONE {
                 Self::ApplyAttributesToDictionary_NumberDictionary(
                     isolate,
                     ReadOnlyRoots::new_Isolate_ptr(isolate),
@@ -10467,9 +10465,9 @@ impl JSObject {
             if attributes.IsEmpty() {
                 return Nothing_bool();
             }
-            if Maybe_PropertyAttributes::FromJust(&raw const attributes) as i32 != ABSENT as i32 {
+            if Maybe_PropertyAttributes::FromJust(&raw const attributes) != ABSENT {
                 if (Maybe_PropertyAttributes::FromJust(&raw const attributes) as i32 & DONT_DELETE as i32) != 0 {
-                    if GetShouldThrow(isolate, should_throw) as i32 == kDontThrow as i32 {
+                    if GetShouldThrow(isolate, should_throw) == kDontThrow {
                         return Just_bool_148(false);
                     } else {
                         Isolate::Throw(
@@ -10497,7 +10495,7 @@ impl JSObject {
             isolate,
             Cast_JSObject_JSAny_DirectHandle(LookupIterator::GetReceiver(it), SourceLocation::CurrentIfDebug()),
         ) {
-            if GetShouldThrow(isolate, should_throw) as i32 == kDontThrow as i32 {
+            if GetShouldThrow(isolate, should_throw) == kDontThrow {
                 return Just_bool_148(false);
             } else {
                 Isolate::Throw(
@@ -11098,7 +11096,7 @@ impl JSObject {
             } else {
                 msg = DirectHandle_Object::new_JSObject_DirectHandle_JSObject(object);
             }
-            if should_throw as i32 == kDontThrow as i32 {
+            if should_throw == kDontThrow {
                 return Just_bool_148(false);
             } else {
                 Isolate::Throw(
@@ -11127,7 +11125,7 @@ impl JSObject {
         //   unless V is the SameValue as the target's observed [[GetPrototypeOf]]
         //   value.
         if !all_extensible {
-            if should_throw as i32 == kDontThrow as i32 {
+            if should_throw == kDontThrow {
                 return Just_bool_148(false);
             } else {
                 Isolate::Throw(
@@ -11168,7 +11166,7 @@ impl JSObject {
                         .base
                         .op_eq_1_usize(object.op_deref().base.base)
                     {
-                        if should_throw as i32 == kDontThrow as i32 {
+                        if should_throw == kDontThrow {
                             return Just_bool_148(false);
                         } else {
                             Isolate::Throw(
@@ -11382,7 +11380,7 @@ impl JSObject {
         } else if IsStringWrapperElementsKind(kind) {
             dictionary_kind = SLOW_STRING_WRAPPER_ELEMENTS;
         }
-        if attributes as i32 != NONE as i32 {
+        if attributes != NONE {
             kind = dictionary_kind;
         } else if IsNumberDictionary_Tagged_HeapObject(elements.base) {
             kind = if ShouldConvertToFastElements(
@@ -11706,7 +11704,7 @@ impl JSObject {
         );
         let maybe_result = JSReceiver::GetPropertyAttributes(&raw mut it);
         if maybe_result.IsJust() {
-            Just_bool_148(LookupIterator::state(&raw const it) as i32 == LookupIterator::ACCESSOR as i32)
+            Just_bool_148(LookupIterator::state(&raw const it) == LookupIterator::ACCESSOR)
         } else {
             Nothing_bool()
         }
@@ -11875,11 +11873,11 @@ impl JSDate {
         }
         let local_time_ms = DateCache::ToLocal(date_cache, rt::f64_to_isize(time));
         let days = DateCache::DaysFromTime(local_time_ms);
-        if index as i32 == Self::kDays as i32 {
+        if index == Self::kDays {
             return Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(days).base);
         }
         let time_in_day_ms = DateCache::TimeInDay(local_time_ms, days);
-        if index as i32 == Self::kMillisecond as i32 {
+        if index == Self::kMillisecond {
             return Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(time_in_day_ms % 1000).base);
         }
         Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(time_in_day_ms).base)
@@ -11895,13 +11893,13 @@ impl JSDate {
             return Tagged_Object::new_TaggedImpl_1_usize(GetReadOnlyRoots().nan_value().base.base.base);
         }
         let time_ms: isize = rt::f64_to_isize(value);
-        if index as i32 == Self::kTimezoneOffset as i32 {
+        if index == Self::kTimezoneOffset {
             return Tagged_Object::new_TaggedImpl_1_usize(
                 Smi::FromInt(DateCache::TimezoneOffsetMs(date_cache, time_ms)).base,
             );
         }
         let days = DateCache::DaysFromTime(time_ms);
-        if index as i32 == Self::kWeekdayUTC as i32 {
+        if index == Self::kWeekdayUTC {
             return Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(DateCache::Weekday(date_cache, days)).base);
         }
         if index as i32 <= Self::kDayUTC as i32 {
@@ -11909,10 +11907,10 @@ impl JSDate {
             let mut month: i32 = 0;
             let mut day: i32 = 0;
             DateCache::YearMonthDayFromDays(date_cache, days, &raw mut year, &raw mut month, &raw mut day);
-            if index as i32 == Self::kYearUTC as i32 {
+            if index == Self::kYearUTC {
                 return Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(year).base);
             }
-            if index as i32 == Self::kMonthUTC as i32 {
+            if index == Self::kMonthUTC {
                 return Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(month).base);
             }
             return Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(day).base);

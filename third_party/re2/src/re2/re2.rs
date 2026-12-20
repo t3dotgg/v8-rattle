@@ -64,10 +64,10 @@ impl RE2 {
 impl RE2_Options {
     pub unsafe fn ctor(this: *mut Self, opt: RE2_CannedOptions) {
         (*this).max_mem_ = Self::kDefaultMaxMem as isize;
-        (*this).encoding_ = if opt as i32 == RE2::Latin1 as i32 { Self::EncodingLatin1 } else { Self::EncodingUTF8 };
-        (*this).posix_syntax_ = opt as i32 == RE2::POSIX as i32;
-        (*this).longest_match_ = opt as i32 == RE2::POSIX as i32;
-        (*this).log_errors_ = opt as i32 != RE2::Quiet as i32;
+        (*this).encoding_ = if opt == RE2::Latin1 { Self::EncodingLatin1 } else { Self::EncodingUTF8 };
+        (*this).posix_syntax_ = opt == RE2::POSIX;
+        (*this).longest_match_ = opt == RE2::POSIX;
+        (*this).log_errors_ = opt != RE2::Quiet;
         (*this).literal_ = false;
         (*this).never_nl_ = false;
         (*this).dot_nl_ = false;
@@ -704,8 +704,6 @@ impl RE2 {
         if !Self::Rewrite(re, &raw mut s, rewrite, &raw mut vec as *const string_view, nvec) {
             return false;
         }
-        while false {}
-        while false {}
         string::replace_usize_usize_string_ref(
             str_,
             rt::ptr_diff(vec[0].__Cr_data_const_6cc5d(), string::data(str_)) as usize,
@@ -758,7 +756,7 @@ impl RE2 {
                 //
                 // fullrune() takes int, not ptrdiff_t. However, it just looks
                 // at the leading byte and treats any length >= 4 the same.
-                if RE2_Options::encoding(Self::options(re)) as i32 == RE2_Options::EncodingUTF8 as i32
+                if RE2_Options::encoding(Self::options(re)) == RE2_Options::EncodingUTF8
                     && fullrune(p, rt::ptr_diff(ep, p).min(4) as i32) != 0
                 {
                     // re is in UTF-8 mode and there is enough left of str
@@ -1031,7 +1029,7 @@ impl RE2 {
         // so that we can potentially fall into a faster case below.
         if Prog::anchor_start((*this).prog_) && Prog::anchor_end((*this).prog_) {
             re_anchor = Self::ANCHOR_BOTH;
-        } else if Prog::anchor_start((*this).prog_) && re_anchor as i32 != Self::ANCHOR_BOTH as i32 {
+        } else if Prog::anchor_start((*this).prog_) && re_anchor != Self::ANCHOR_BOTH {
             re_anchor = Self::ANCHOR_START;
         }
         // Check for the required prefix, if any.
@@ -1063,7 +1061,7 @@ impl RE2 {
             }
             string_view::__Cr_remove_prefix_usize_12681(&raw mut subtext, prefixlen);
             // If there is a required prefix, the anchor must be at least ANCHOR_START.
-            if re_anchor as i32 != Self::ANCHOR_BOTH as i32 {
+            if re_anchor != Self::ANCHOR_BOTH {
                 re_anchor = Self::ANCHOR_START;
             }
         }
@@ -1316,7 +1314,7 @@ impl RE2 {
                 }
             }
             Self::ANCHOR_BOTH | Self::ANCHOR_START => 'switch: {
-                if re_anchor as i32 == Self::ANCHOR_BOTH as i32 {
+                if re_anchor == Self::ANCHOR_BOTH {
                     kind = Prog::kFullMatch;
                 }
                 anchor = Prog::kAnchored;
@@ -1444,7 +1442,7 @@ impl RE2 {
                 anchor = Prog::kAnchored;
                 kind = Prog::kFullMatch;
             }
-            if can_one_pass && anchor as i32 != Prog::kUnanchored as i32 {
+            if can_one_pass && anchor != Prog::kUnanchored {
                 if !Prog::SearchOnePass((*this).prog_, subtext1, text, anchor, kind, submatch, ncap) {
                     if !skipped_test && RE2_Options::log_errors(&raw const (*this).options_) {
                         {
@@ -2214,7 +2212,7 @@ impl RE2 {
 
     // Returns whether RE2 was created properly.
     #[inline]
-    pub unsafe fn ok(this: *const Self) -> bool { Self::error_code(this) as i32 == Self::NoError as i32 }
+    pub unsafe fn ok(this: *const Self) -> bool { Self::error_code(this) == Self::NoError }
 
     // If RE2 could not be created properly, returns an error string.
     // Else returns the empty string.

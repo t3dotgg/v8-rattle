@@ -10,7 +10,6 @@
 // From third_party/libc++/src/include/__bit_reference
 
 use crate::imports::__libcpp_verbose_abort_87ddb;
-use crate::lib::__memory::pointer_traits::__to_address_usize;
 use crate::src::copies::lib::__algorithm::copy::copy_usize_ptr_usize_ptr;
 use crate::src::copies::lib::__algorithm::fill_n::__fill_n_usize_ptr_usize_usize_0;
 use crate::src::copies::lib::__algorithm::in_out_result::__in_out_result_2832;
@@ -337,28 +336,18 @@ impl __specialized_algorithm___fill_n_2e3a {
         if __first.__ctz_ != 0 {
             let clz_f = (bits_per_word as u32).wrapping_sub(__first.__ctz_) as usize;
             let dn: usize = clz_f.min(__n);
-            __fill_masked_range_usize_ptr(
-                __to_address_usize(__first.__seg_),
-                clz_f.wrapping_sub(dn) as u32,
-                __first.__ctz_,
-                false,
-            );
+            __fill_masked_range_usize_ptr(__first.__seg_, clz_f.wrapping_sub(dn) as u32, __first.__ctz_, false);
             __n = __n.wrapping_sub(dn);
             __first.__seg_ = __first.__seg_.add(1);
         }
         // do middle whole words
         let nw: usize = __n / bits_per_word as usize;
-        __fill_n_usize_ptr_usize_usize_0(__to_address_usize(__first.__seg_), nw, &0);
+        __fill_n_usize_ptr_usize_usize_0(__first.__seg_, nw, &0);
         __n = __n.wrapping_sub(nw.wrapping_mul(bits_per_word as usize));
         // do last partial word
         if __n > 0 {
             __first.__seg_ = __first.__seg_.add(nw);
-            __fill_masked_range_usize_ptr(
-                __to_address_usize(__first.__seg_),
-                (bits_per_word as usize).wrapping_sub(__n) as u32,
-                0,
-                false,
-            );
+            __fill_masked_range_usize_ptr(__first.__seg_, (bits_per_word as usize).wrapping_sub(__n) as u32, 0, false);
         }
     }
 
@@ -369,28 +358,18 @@ impl __specialized_algorithm___fill_n_2e3a {
         if __first.__ctz_ != 0 {
             let clz_f = (bits_per_word as u32).wrapping_sub(__first.__ctz_) as usize;
             let dn: usize = clz_f.min(__n);
-            __fill_masked_range_usize_ptr(
-                __to_address_usize(__first.__seg_),
-                clz_f.wrapping_sub(dn) as u32,
-                __first.__ctz_,
-                true,
-            );
+            __fill_masked_range_usize_ptr(__first.__seg_, clz_f.wrapping_sub(dn) as u32, __first.__ctz_, true);
             __n = __n.wrapping_sub(dn);
             __first.__seg_ = __first.__seg_.add(1);
         }
         // do middle whole words
         let nw: usize = __n / bits_per_word as usize;
-        __fill_n_usize_ptr_usize_usize_0(__to_address_usize(__first.__seg_), nw, &usize::MAX);
+        __fill_n_usize_ptr_usize_usize_0(__first.__seg_, nw, &usize::MAX);
         __n = __n.wrapping_sub(nw.wrapping_mul(bits_per_word as usize));
         // do last partial word
         if __n > 0 {
             __first.__seg_ = __first.__seg_.add(nw);
-            __fill_masked_range_usize_ptr(
-                __to_address_usize(__first.__seg_),
-                (bits_per_word as usize).wrapping_sub(__n) as u32,
-                0,
-                true,
-            );
+            __fill_masked_range_usize_ptr(__first.__seg_, (bits_per_word as usize).wrapping_sub(__n) as u32, 0, true);
         }
     }
 }
@@ -403,28 +382,18 @@ impl __specialized_algorithm___fill_n_105e {
         if __first.__ctz_ != 0 {
             let clz_f = (bits_per_word as u32).wrapping_sub(__first.__ctz_) as usize;
             let dn: usize = clz_f.min(__n);
-            __fill_masked_range_usize_ptr(
-                __to_address_usize(__first.__seg_),
-                clz_f.wrapping_sub(dn) as u32,
-                __first.__ctz_,
-                false,
-            );
+            __fill_masked_range_usize_ptr(__first.__seg_, clz_f.wrapping_sub(dn) as u32, __first.__ctz_, false);
             __n = __n.wrapping_sub(dn);
             __first.__seg_ = __first.__seg_.add(1);
         }
         // do middle whole words
         let nw: usize = __n / bits_per_word as usize;
-        __fill_n_usize_ptr_usize_usize_0(__to_address_usize(__first.__seg_), nw, &0);
+        __fill_n_usize_ptr_usize_usize_0(__first.__seg_, nw, &0);
         __n = __n.wrapping_sub(nw.wrapping_mul(bits_per_word as usize));
         // do last partial word
         if __n > 0 {
             __first.__seg_ = __first.__seg_.add(nw);
-            __fill_masked_range_usize_ptr(
-                __to_address_usize(__first.__seg_),
-                (bits_per_word as usize).wrapping_sub(__n) as u32,
-                0,
-                false,
-            );
+            __fill_masked_range_usize_ptr(__first.__seg_, (bits_per_word as usize).wrapping_sub(__n) as u32, 0, false);
         }
     }
 
@@ -435,28 +404,18 @@ impl __specialized_algorithm___fill_n_105e {
         if __first.__ctz_ != 0 {
             let clz_f = (bits_per_word as u32).wrapping_sub(__first.__ctz_) as usize;
             let dn: usize = clz_f.min(__n);
-            __fill_masked_range_usize_ptr(
-                __to_address_usize(__first.__seg_),
-                clz_f.wrapping_sub(dn) as u32,
-                __first.__ctz_,
-                true,
-            );
+            __fill_masked_range_usize_ptr(__first.__seg_, clz_f.wrapping_sub(dn) as u32, __first.__ctz_, true);
             __n = __n.wrapping_sub(dn);
             __first.__seg_ = __first.__seg_.add(1);
         }
         // do middle whole words
         let nw: usize = __n / bits_per_word as usize;
-        __fill_n_usize_ptr_usize_usize_0(__to_address_usize(__first.__seg_), nw, &usize::MAX);
+        __fill_n_usize_ptr_usize_usize_0(__first.__seg_, nw, &usize::MAX);
         __n = __n.wrapping_sub(nw.wrapping_mul(bits_per_word as usize));
         // do last partial word
         if __n > 0 {
             __first.__seg_ = __first.__seg_.add(nw);
-            __fill_masked_range_usize_ptr(
-                __to_address_usize(__first.__seg_),
-                (bits_per_word as usize).wrapping_sub(__n) as u32,
-                0,
-                true,
-            );
+            __fill_masked_range_usize_ptr(__first.__seg_, (bits_per_word as usize).wrapping_sub(__n) as u32, 0, true);
         }
     }
 }
@@ -532,11 +491,7 @@ impl __specialized_algorithm___copy_e852 {
             // __first.__ctz_ == 0;
             // do middle words
             let nw = (n / bits_per_word as isize) as usize;
-            copy_usize_ptr_usize_ptr(
-                __to_address_usize(__first.__seg_),
-                __to_address_usize(__first.__seg_.add(nw)),
-                __to_address_usize(__result.__seg_),
-            );
+            copy_usize_ptr_usize_ptr(__first.__seg_, __first.__seg_.add(nw), __result.__seg_);
             n = (n as usize).wrapping_sub(nw.wrapping_mul(bits_per_word as usize)) as isize;
             __result.__seg_ = __result.__seg_.add(nw);
             // do last word

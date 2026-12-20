@@ -9,7 +9,6 @@
 //
 // From third_party/libc++/src/include/__iterator/wrap_iter.h
 
-use crate::lib::__memory::pointer_traits::{__Cr___to_address_const_i8_i8_ptr_141_8dbbd, __to_address_i8};
 use crate::lib::__utility::pair::pair_string_string;
 use crate::lib::string::string;
 use crate::src::base::platform::platform::OS_SharedLibraryAddress;
@@ -93,14 +92,12 @@ impl __wrap_iter_usize_ptr {
 
 impl __wrap_iter_i8_ptr {
     #[inline]
-    pub unsafe fn __Cr_op_arrow_const_db353(self) -> *mut i8 { __to_address_i8(self.__i_) }
+    pub unsafe fn __Cr_op_arrow_const_db353(self) -> *mut i8 { self.__i_ }
 }
 
 impl __wrap_iter_const_i8_ptr {
     #[inline]
-    pub unsafe fn __Cr_op_arrow_const_c5814(self) -> *const i8 {
-        __Cr___to_address_const_i8_i8_ptr_141_8dbbd(self.__i_)
-    }
+    pub unsafe fn __Cr_op_arrow_const_c5814(self) -> *const i8 { self.__i_ }
 
     #[inline]
     pub unsafe fn __Cr_op_inc_3af31(this: *mut Self) -> *mut Self {

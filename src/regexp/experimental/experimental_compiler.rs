@@ -323,7 +323,7 @@ impl CanBeHandledVisitor {
         // If `experimental_regexp_engine_capture_group_opt` is false, reject all
         // lookaheads or capturing lookbehinds.
         if !(*v8_flags.p()).experimental_regexp_engine_capture_group_opt.to_bool()
-            && (Lookaround::type_(node) as i32 == Lookaround::LOOKAHEAD as i32 || Lookaround::capture_count(node) > 0)
+            && (Lookaround::type_(node) == Lookaround::LOOKAHEAD || Lookaround::capture_count(node) > 0)
         {
             (*this).result_ = false;
             return std::ptr::null_mut::<rt::c_void>();
@@ -544,7 +544,7 @@ impl BytecodeAssembler {
     pub unsafe fn LabelledInstrImpl(this: *mut Self, op: Instruction_Opcode, target: *mut Label) {
         let mut result = rt::room!(Instruction);
         result.opcode = op;
-        if (*target).state_ as i32 == Label::BOUND as i32 {
+        if (*target).state_ == Label::BOUND {
             *result.payload.pc() = *(*target).bound_index_();
         } else {
             let new_list_begin = ZoneList_Instruction::length(&raw const (*this).code_);
@@ -1092,12 +1092,12 @@ impl CompileVisitor {
         );
         // If the lookaround is not anchored, we add a /.*?/ at its start, such
         // that the resulting automaton will run over the whole input.
-        if (Lookaround::type_(lookaround) as i32 == Lookaround::LOOKAHEAD as i32
+        if (Lookaround::type_(lookaround) == Lookaround::LOOKAHEAD
             && !{
                 let this_1 = Lookaround::body(lookaround);
                 ((**(this_1 as *const *const Tree_vtable)).IsCertainlyAnchoredAtEnd)(this_1, Node::kRecursionBudget)
             })
-            || (Lookaround::type_(lookaround) as i32 == Lookaround::LOOKBEHIND as i32
+            || (Lookaround::type_(lookaround) == Lookaround::LOOKBEHIND
                 && !{
                     let this_2 = Lookaround::body(lookaround);
                     ((**(this_2 as *const *const Tree_vtable)).IsCertainlyAnchoredAtStart)(
@@ -1111,7 +1111,7 @@ impl CompileVisitor {
                 &mut CompileVisitor_CompileLookaround_Lambda { this_: this },
             );
         }
-        (*this).reverse_ = Lookaround::type_(lookaround) as i32 == Lookaround::LOOKAHEAD as i32;
+        (*this).reverse_ = Lookaround::type_(lookaround) == Lookaround::LOOKAHEAD;
         (*this).ignore_captures_ = true;
         let this_3 = Lookaround::body(lookaround);
         ((**(this_3 as *const *const Tree_vtable)).Accept)(
@@ -1126,7 +1126,7 @@ impl CompileVisitor {
         );
         // Generate the second sections, reversed in the case of a lookbehind.
         if Lookaround::capture_count(lookaround) > 0 && Lookaround::is_positive(lookaround) {
-            (*this).reverse_ = Lookaround::type_(lookaround) as i32 == Lookaround::LOOKBEHIND as i32;
+            (*this).reverse_ = Lookaround::type_(lookaround) == Lookaround::LOOKBEHIND;
             (*this).ignore_lookarounds_ = true;
             let this_4 = Lookaround::body(lookaround);
             ((**(this_4 as *const *const Tree_vtable)).Accept)(

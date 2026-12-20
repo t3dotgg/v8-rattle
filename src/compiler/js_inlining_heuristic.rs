@@ -98,14 +98,14 @@ pub unsafe fn HasHeapNumberInputOrOutput(node: *mut Node) -> bool {
     let input_count = Node::InputCount(node);
     for j in 2..input_count {
         let input = Node::InputAt(node, j);
-        if Node::opcode(input) as i32 == IrOpcode::kNumberConstant as i32 {
+        if Node::opcode(input) == IrOpcode::kNumberConstant {
             let value = *OpParameter_f64(Node::op(input));
             if !IsSmiDouble(value) {
                 return true;
             }
-        } else if Node::opcode(input) as i32 == IrOpcode::kChangeFloat64HoleToTagged as i32 {
+        } else if Node::opcode(input) == IrOpcode::kChangeFloat64HoleToTagged {
             return true;
-        } else if Node::opcode(input) as i32 == IrOpcode::kLoadField as i32
+        } else if Node::opcode(input) == IrOpcode::kLoadField
             && (*FieldAccessOf(Node::op(input))).machine_type.representation() == machine_representation::kFloat64
         {
             return true;
@@ -240,7 +240,7 @@ pub unsafe fn CanConsiderForInlining_FeedbackCellRef(
         return false;
     }
     let inlineability = SharedFunctionInfoRef::GetInlineability(&raw const shared, code_kind::TURBOFAN_JS, broker);
-    if inlineability as i32 != SharedFunctionInfo::kIsInlineable as i32 {
+    if inlineability != SharedFunctionInfo::kIsInlineable {
         if (*v8_flags.p()).trace_turbo_inlining.to_bool() {
             {
                 rt::large_temp!(t_5, StdoutStream);
@@ -414,10 +414,8 @@ impl JSInliningHeuristic {
     }
 
     pub unsafe fn Reduce(this: *mut Self, node: *mut Node) -> Reduction {
-        if Self::mode(this) as i32 == Self::kWasmWrappersOnly as i32
-            || Self::mode(this) as i32 == Self::kWasmFullInlining as i32
-        {
-            if Node::opcode(node) as i32 == IrOpcode::kJSWasmCall as i32 {
+        if Self::mode(this) == Self::kWasmWrappersOnly || Self::mode(this) == Self::kWasmFullInlining {
+            if Node::opcode(node) == IrOpcode::kJSWasmCall {
                 return JSInliner::ReduceJSWasmCall(&raw mut (*this).inliner_, node);
             }
             return Reducer::NoChange();
@@ -527,7 +525,7 @@ impl JSInliningHeuristic {
             return Reducer::NoChange();
         }
         // Gather feedback on how often this call site has been hit before.
-        if Node::opcode(node) as i32 == IrOpcode::kJSCall as i32 {
+        if Node::opcode(node) == IrOpcode::kJSCall {
             let p = *CallParametersOf(Node::op(node));
             candidate.frequency = *CallParameters::frequency(&raw const p);
         } else {
@@ -650,7 +648,7 @@ pub unsafe fn CollectStateValuesOwnedUses(
     use_count: *mut usize,
     max_uses: usize,
 ) -> bool {
-    if Node::opcode(state_values) as i32 == IrOpcode::kDeadValue as i32 {
+    if Node::opcode(state_values) == IrOpcode::kDeadValue {
         return false;
     }
     // Only accumulate states that are not shared with other users.
@@ -660,7 +658,7 @@ pub unsafe fn CollectStateValuesOwnedUses(
     let mut i: i32 = 0;
     while i < Node::InputCount(state_values) {
         let input = Node::InputAt(state_values, i);
-        if Node::opcode(input) as i32 == IrOpcode::kStateValues as i32 {
+        if Node::opcode(input) == IrOpcode::kStateValues {
             if !CollectStateValuesOwnedUses(node, input, uses_buffer, use_count, max_uses) {
                 return false;
             }
@@ -684,7 +682,7 @@ impl JSInliningHeuristic {
         to: *mut Node,
         mode: JSInliningHeuristic_StateCloneMode,
     ) -> *mut Node {
-        let mut copy: *mut Node = if mode as i32 == Self::kChangeInPlace as i32 && Node::UseCount(state_values) <= 1 {
+        let mut copy: *mut Node = if mode == Self::kChangeInPlace && Node::UseCount(state_values) <= 1 {
             state_values
         } else {
             std::ptr::null_mut::<Node>()
@@ -693,7 +691,7 @@ impl JSInliningHeuristic {
         while i < Node::InputCount(state_values) {
             let input = Node::InputAt(state_values, i);
             let mut processed = std::ptr::null_mut::<Node>();
-            if Node::opcode(input) as i32 == IrOpcode::kStateValues as i32 {
+            if Node::opcode(input) == IrOpcode::kStateValues {
                 processed = Self::DuplicateStateValuesAndRename(this, input, from, to, mode);
             } else if input == from {
                 processed = to;
@@ -750,7 +748,7 @@ impl JSInliningHeuristic {
         if Node::UseCount(frame_state.base.base.op_arrow()) > 1 {
             return frame_state;
         }
-        let mut copy: *mut Node = if mode as i32 == Self::kChangeInPlace as i32 {
+        let mut copy: *mut Node = if mode == Self::kChangeInPlace {
             frame_state.base.base.to_Node_ptr()
         } else {
             std::ptr::null_mut::<Node>()
@@ -784,7 +782,7 @@ impl JSInliningHeuristic {
     ) -> bool {
         // Bailout if the call is not polymorphic anymore (other reducers might
         // have replaced the callee phi with a constant).
-        if Node::opcode(callee) as i32 != IrOpcode::kPhi as i32 {
+        if Node::opcode(callee) != IrOpcode::kPhi {
             return false;
         }
         // If there is a control node between the callee computation
@@ -799,14 +797,14 @@ impl JSInliningHeuristic {
         // checkpoint that the call can fall back to.
         let mut checkpoint: *mut Node = std::ptr::null_mut::<Node>();
         let mut effect = NodeProperties::GetEffectInput(node, 0);
-        if Node::opcode(effect) as i32 == IrOpcode::kCheckpoint as i32 {
+        if Node::opcode(effect) == IrOpcode::kCheckpoint {
             checkpoint = effect;
             if NodeProperties::GetControlInput(checkpoint, 0) != merge {
                 return false;
             }
             effect = NodeProperties::GetEffectInput(effect, 0);
         }
-        if Node::opcode(effect) as i32 != IrOpcode::kEffectPhi as i32 {
+        if Node::opcode(effect) != IrOpcode::kEffectPhi {
             return false;
         }
         if NodeProperties::GetControlInput(effect, 0) != merge {
@@ -846,7 +844,7 @@ impl JSInliningHeuristic {
             checkpoint_state = NodeProperties::GetFrameStateInput(checkpoint);
             // {checkpoint} may still be on the GraphReducer stack while its FrameState
             // input has already been replaced with DeadValue by DeadCodeElimination.
-            if Node::opcode(checkpoint_state) as i32 != IrOpcode::kFrameState as i32 {
+            if Node::opcode(checkpoint_state) != IrOpcode::kFrameState {
                 return false;
             }
             if !CollectFrameStateUniqueUses(
@@ -1031,7 +1029,7 @@ impl JSInliningHeuristic {
             // We also specialize the new.target of JSConstruct {node}s if it refers
             // to the same node as the {node}'s target input, so that we can later
             // properly inline the JSCreate operations.
-            if Node::opcode(node) as i32 == IrOpcode::kJSConstruct as i32 {
+            if Node::opcode(node) == IrOpcode::kJSConstruct {
                 // TODO(jgruber, v8:10675): This branch seems unreachable.
                 let n = JSConstructNode::new(node);
                 if *inputs.offset(JSConstructNode::TargetIndex() as isize)
@@ -1503,7 +1501,7 @@ impl JSInliningHeuristic {
             source_positions,
             node_origins,
             wasm_native_module,
-            mode as i32 == Self::kWasmFullInlining as i32,
+            mode == Self::kWasmFullInlining,
         );
         ZoneSet_Candidate_CandidateCompare::ctor(&raw mut (*this).candidates_, local_zone);
         ZoneSet_u32::ctor(&raw mut (*this).seen_, local_zone);

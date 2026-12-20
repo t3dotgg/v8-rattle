@@ -138,7 +138,7 @@ impl Scheduler {
 
     pub unsafe fn InitializePlacement(this: *mut Self, node: *mut Node) -> Scheduler_Placement {
         let data = Self::GetData(this, node);
-        if (*data).placement_ as i32 == Self::kFixed as i32 {
+        if (*data).placement_ == Self::kFixed {
             // Nothing to do for control nodes that have been already fixed in
             // the schedule.
             return (*data).placement_;
@@ -152,7 +152,7 @@ impl Scheduler {
                 // Phis and effect phis are fixed if their control inputs are, whereas
                 // otherwise they are coupled to a floating control node.
                 let p = Self::GetPlacement(this, NodeProperties::GetControlInput(node, 0));
-                (*data).placement_ = if p as i32 == Self::kFixed as i32 { Self::kFixed } else { Self::kCoupled };
+                (*data).placement_ = if p == Self::kFixed { Self::kFixed } else { Self::kCoupled };
             }
             _ => {
                 // Control nodes that were not control-reachable from end may float.
@@ -166,13 +166,11 @@ impl Scheduler {
         (*Self::GetData(this, node)).placement_
     }
 
-    pub unsafe fn IsLive(this: *mut Self, node: *mut Node) -> bool {
-        Self::GetPlacement(this, node) as i32 != Self::kUnknown as i32
-    }
+    pub unsafe fn IsLive(this: *mut Self, node: *mut Node) -> bool { Self::GetPlacement(this, node) != Self::kUnknown }
 
     pub unsafe fn UpdatePlacement(this: *mut Self, node: *mut Node, placement: Scheduler_Placement) {
         let data = Self::GetData(this, node);
-        if (*data).placement_ as i32 == Self::kUnknown as i32 {
+        if (*data).placement_ == Self::kUnknown {
             (*data).placement_ = placement;
             return;
         }
@@ -213,7 +211,7 @@ impl Scheduler {
                 let end_1: Node_Uses_const_iterator = range_1.end();
                 while begin_1.op_ne(end_1) {
                     let use_: *mut Node = begin_1.op_deref();
-                    if Self::GetPlacement(this, use_) as i32 == Self::kCoupled as i32 {
+                    if Self::GetPlacement(this, use_) == Self::kCoupled {
                         Self::UpdatePlacement(this, use_, placement);
                     }
                     Node_Uses_const_iterator::op_inc(&raw mut begin_1);
@@ -240,7 +238,7 @@ impl Scheduler {
 
     #[inline]
     pub unsafe fn GetCoupledControlEdge(this: *mut Self, node: *mut Node) -> optional_i32 {
-        if Self::GetPlacement(this, node) as i32 == Self::kCoupled as i32 {
+        if Self::GetPlacement(this, node) == Self::kCoupled {
             return optional_i32::__Cr_new_i32_0_i32_ref_389_cba67(NodeProperties::FirstControlIndex(node));
         }
         optional_i32::__Cr_new_c1160()
@@ -248,11 +246,11 @@ impl Scheduler {
 
     pub unsafe fn IncrementUnscheduledUseCount(this: *mut Self, mut node: *mut Node, from: *mut Node) {
         // Tracking use counts for fixed nodes is useless.
-        if Self::GetPlacement(this, node) as i32 == Self::kFixed as i32 {
+        if Self::GetPlacement(this, node) == Self::kFixed {
             return;
         }
         // Use count for coupled nodes is summed up on their control.
-        if Self::GetPlacement(this, node) as i32 == Self::kCoupled as i32 {
+        if Self::GetPlacement(this, node) == Self::kCoupled {
             node = NodeProperties::GetControlInput(node, 0);
         }
         let p_1 = &raw mut (*Self::GetData(this, node)).unscheduled_count_;
@@ -275,11 +273,11 @@ impl Scheduler {
 
     pub unsafe fn DecrementUnscheduledUseCount(this: *mut Self, mut node: *mut Node, from: *mut Node) {
         // Tracking use counts for fixed nodes is useless.
-        if Self::GetPlacement(this, node) as i32 == Self::kFixed as i32 {
+        if Self::GetPlacement(this, node) == Self::kFixed {
             return;
         }
         // Use count for coupled nodes is summed up on their control.
-        if Self::GetPlacement(this, node) as i32 == Self::kCoupled as i32 {
+        if Self::GetPlacement(this, node) == Self::kCoupled {
             node = NodeProperties::GetControlInput(node, 0);
         }
         let p_1 = &raw mut (*Self::GetData(this, node)).unscheduled_count_;
@@ -1001,8 +999,7 @@ impl CFGBuilder {
 
     #[inline]
     pub unsafe fn IsFinalMerge(this: *mut Self, node: *mut Node) -> bool {
-        Node::opcode(node) as i32 == IrOpcode::kMerge as i32
-            && node == Node::InputAt(TFGraph::end((*(*this).scheduler_).graph_), 0)
+        Node::opcode(node) == IrOpcode::kMerge && node == Node::InputAt(TFGraph::end((*(*this).scheduler_).graph_), 0)
     }
 
     #[inline]
@@ -1790,7 +1787,7 @@ impl PrepareUsesVisitor {
         if (*v8_flags.p()).trace_turbo_scheduler.to_bool() {
             PrintF(c"Pre #%d:%s\n".as_ptr(), rt::va!(Node::id(node), Operator::mnemonic(Node::op(node))));
         }
-        if Scheduler::InitializePlacement((*this).scheduler_, node) as i32 == Scheduler::kFixed as i32 {
+        if Scheduler::InitializePlacement((*this).scheduler_, node) == Scheduler::kFixed {
             // Fixed nodes are always roots for schedule late.
             internal_ZoneVector_Node_ptr_45226::internal_push_back_Node_ptr_ref_deb3f(
                 &raw mut (*(*this).scheduler_).schedule_root_nodes_,
@@ -1804,7 +1801,7 @@ impl PrepareUsesVisitor {
                     );
                 }
                 let opcode = Node::opcode(node);
-                let block: *mut BasicBlock = if opcode as i32 == IrOpcode::kParameter as i32 {
+                let block: *mut BasicBlock = if opcode == IrOpcode::kParameter {
                     Schedule::start((*this).schedule_)
                 } else {
                     Schedule::block((*this).schedule_, NodeProperties::GetControlInput(node, 0))
@@ -1915,7 +1912,7 @@ impl ScheduleEarlyNodeVisitor {
     pub unsafe fn VisitNode(this: *mut Self, node: *mut Node) {
         let data = Scheduler::GetData((*this).scheduler_, node);
         // Fixed nodes already know their schedule early position.
-        if Scheduler::GetPlacement((*this).scheduler_, node) as i32 == Scheduler::kFixed as i32 {
+        if Scheduler::GetPlacement((*this).scheduler_, node) == Scheduler::kFixed {
             (*data).minimum_block_ = Schedule::block((*this).schedule_, node);
             if (*v8_flags.p()).trace_turbo_scheduler.to_bool() {
                 PrintF(
@@ -1952,11 +1949,11 @@ impl ScheduleEarlyNodeVisitor {
     pub unsafe fn PropagateMinimumPositionToNode(this: *mut Self, block: *mut BasicBlock, node: *mut Node) {
         let data = Scheduler::GetData((*this).scheduler_, node);
         // No need to propagate to fixed node, it's guaranteed to be a root.
-        if Scheduler::GetPlacement((*this).scheduler_, node) as i32 == Scheduler::kFixed as i32 {
+        if Scheduler::GetPlacement((*this).scheduler_, node) == Scheduler::kFixed {
             return;
         }
         // Coupled nodes influence schedule early position of their control.
-        if Scheduler::GetPlacement((*this).scheduler_, node) as i32 == Scheduler::kCoupled as i32 {
+        if Scheduler::GetPlacement((*this).scheduler_, node) == Scheduler::kCoupled {
             let control = NodeProperties::GetControlInput(node, 0);
             Self::PropagateMinimumPositionToNode(this, block, control);
         }
@@ -2066,7 +2063,7 @@ impl ScheduleLateNodeVisitor {
             'next: {
                 let mut node: *mut Node = begin_1.op_deref();
                 // Don't schedule coupled nodes on their own.
-                if Scheduler::GetPlacement((*this).scheduler_, node) as i32 == Scheduler::kCoupled as i32 {
+                if Scheduler::GetPlacement((*this).scheduler_, node) == Scheduler::kCoupled {
                     node = NodeProperties::GetControlInput(node, 0);
                 }
                 // Test schedulability condition by looking at unscheduled use count.
@@ -2153,7 +2150,7 @@ impl ScheduleLateNodeVisitor {
         // Schedule the node or a floating control structure.
         if IrOpcode::IsMergeOpcode(Node::opcode(node)) {
             Self::ScheduleFloatingControl(this, block, node);
-        } else if Node::opcode(node) as i32 == IrOpcode::kFinishRegion as i32 {
+        } else if Node::opcode(node) == IrOpcode::kFinishRegion {
             Self::ScheduleRegion(this, block, node);
         } else {
             Self::ScheduleNode(this, block, node);
@@ -2193,7 +2190,7 @@ impl ScheduleLateNodeVisitor {
             return block;
         }
         // TODO(titzer): fix the special case of splitting of projections.
-        if Node::opcode(node) as i32 == IrOpcode::kProjection as i32 {
+        if Node::opcode(node) == IrOpcode::kProjection {
             return block;
         }
         if BasicBlock::SuccessorCount(block) < 2 {
@@ -2409,7 +2406,7 @@ impl ScheduleLateNodeVisitor {
         if IrOpcode::IsPhiOpcode(Node::opcode(use_)) {
             // If the use is from a coupled (i.e. floating) phi, compute the common
             // dominator of its uses. This will not recurse more than one level.
-            if Scheduler::GetPlacement((*this).scheduler_, use_) as i32 == Scheduler::kCoupled as i32 {
+            if Scheduler::GetPlacement((*this).scheduler_, use_) == Scheduler::kCoupled {
                 if (*v8_flags.p()).trace_turbo_scheduler.to_bool() {
                     PrintF(
                         c"  inspecting uses of coupled #%d:%s\n".as_ptr(),
@@ -2422,7 +2419,7 @@ impl ScheduleLateNodeVisitor {
             }
             // If the use is from a fixed (i.e. non-floating) phi, we use the
             // predecessor block of the corresponding control input to the merge.
-            if Scheduler::GetPlacement((*this).scheduler_, use_) as i32 == Scheduler::kFixed as i32 {
+            if Scheduler::GetPlacement((*this).scheduler_, use_) == Scheduler::kFixed {
                 if (*v8_flags.p()).trace_turbo_scheduler.to_bool() {
                     PrintF(
                         c"  input@%d into a fixed phi #%d:%s\n".as_ptr(),
@@ -2436,7 +2433,7 @@ impl ScheduleLateNodeVisitor {
         } else if IrOpcode::IsMergeOpcode(Node::opcode(use_)) {
             // If the use is from a fixed (i.e. non-floating) merge, we use the
             // predecessor block of the current input to the merge.
-            if Scheduler::GetPlacement((*this).scheduler_, use_) as i32 == Scheduler::kFixed as i32 {
+            if Scheduler::GetPlacement((*this).scheduler_, use_) == Scheduler::kFixed {
                 if (*v8_flags.p()).trace_turbo_scheduler.to_bool() {
                     PrintF(
                         c"  input@%d into a fixed merge #%d:%s\n".as_ptr(),
@@ -2471,7 +2468,7 @@ impl ScheduleLateNodeVisitor {
         Self::ScheduleNode(this, block, region_end);
         // Schedule the chain.
         let mut node = NodeProperties::GetEffectInput(region_end, 0);
-        while Node::opcode(node) as i32 != IrOpcode::kBeginRegion as i32 {
+        while Node::opcode(node) != IrOpcode::kBeginRegion {
             Self::ScheduleNode(this, block, node);
             node = NodeProperties::GetEffectInput(node, 0);
         }

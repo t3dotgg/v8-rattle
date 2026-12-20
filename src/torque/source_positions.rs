@@ -127,8 +127,7 @@ impl SourceFileMap {
 
     // static
     pub unsafe fn GetSourceId(path: *const string) -> SourceId {
-        let mut i: usize = 0;
-        while i < vector_string::__Cr_size_const_63bba(
+        for i in 0..vector_string::__Cr_size_const_63bba(
             &raw const (*ContextualVariable_SourceFileMap_SourceFileMap::Get()).sources_,
         ) {
             if op_eq_i8_char_traits_i8_allocator_i8_string_ref(
@@ -140,7 +139,6 @@ impl SourceFileMap {
             ) {
                 return SourceId::new(i as i32);
             }
-            i = i.wrapping_add(1);
         }
         SourceId::Invalid()
     }

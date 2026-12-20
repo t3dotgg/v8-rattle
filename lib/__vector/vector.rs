@@ -20,10 +20,6 @@ use crate::lib::__memory::allocator_traits::{
     allocator_traits_allocator_MemoryRegion, allocator_traits_allocator_SharedLibraryAddress,
     allocator_traits_allocator_pair_string_string, allocator_traits_allocator_string, allocator_traits_allocator_usize,
 };
-use crate::lib::__memory::pointer_traits::{
-    __to_address_MemoryRegion, __to_address_SharedLibraryAddress, __to_address_pair_string_string, __to_address_string,
-    __to_address_usize,
-};
 use crate::lib::__split_buffer::{
     __split_buffer_42a4, __split_buffer_MemoryRegion_1d53, __split_buffer_size_layout_1e79,
     __split_buffer_size_layout_4cbd, __split_buffer_size_layout_9e88, __split_buffer_usize_3b9e,
@@ -585,7 +581,7 @@ impl vector_usize {
     ) {
         let mut tx = vector_usize__ConstructTransaction::__Cr_new_vector_usize_ref_usize_fc87b(this, 1);
         let ___tx = rt::guard(&raw mut tx);
-        allocator_traits_allocator_usize::__Cr_construct_usize_usize_ref_0_allocator_usize_ref_usize_ptr_usize_ref_361_d73a9(*__vector_layout_usize_allocator_usize::__Cr___alloc_efdec(&raw mut (*this).__layout_), __to_address_usize(tx.__pos_), *__args);
+        allocator_traits_allocator_usize::__Cr_construct_usize_usize_ref_0_allocator_usize_ref_usize_ptr_usize_ref_361_d73a9(*__vector_layout_usize_allocator_usize::__Cr___alloc_efdec(&raw mut (*this).__layout_), tx.__pos_, *__args);
         tx.__pos_ = tx.__pos_.add(1);
     }
 }
@@ -597,7 +593,7 @@ impl vector_MemoryRegion {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_MemoryRegion::construct_MemoryRegion_MemoryRegion_0(
             *__vector_layout_MemoryRegion_e210::__alloc(&raw mut (*this).__layout_),
-            __to_address_MemoryRegion(tx.__pos_),
+            tx.__pos_,
             __args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -616,7 +612,7 @@ impl vector_SharedLibraryAddress {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_SharedLibraryAddress::construct_fe17(
             *__vector_layout_b587::__alloc(&raw mut (*this).__layout_),
-            __to_address_SharedLibraryAddress(tx.__pos_),
+            tx.__pos_,
             __args,
             __args_2,
             __args_3,
@@ -926,7 +922,7 @@ impl vector_pair_string_string {
         let mut soon_to_be_end = __vector_layout_3c0c::__Cr___end_ptr_f45b8(&raw mut (*this).__layout_);
         while __new_last != soon_to_be_end {
             soon_to_be_end = soon_to_be_end.sub(1);
-            allocator_traits_allocator_pair_string_string::__Cr_destroy_pair_string_string_0_allocator_pair_string_string_ref_pair_string_st_360b4(*__vector_layout_3c0c::__Cr___alloc_aef84(&raw mut (*this).__layout_), __to_address_pair_string_string(soon_to_be_end));
+            allocator_traits_allocator_pair_string_string::__Cr_destroy_pair_string_string_0_allocator_pair_string_string_ref_pair_string_st_360b4(*__vector_layout_3c0c::__Cr___alloc_aef84(&raw mut (*this).__layout_), soon_to_be_end);
         }
         __vector_layout_3c0c::__Cr___set_bound_using_pointer_pair_string_string_ptr_9ff18(
             &raw mut (*this).__layout_,
@@ -944,7 +940,7 @@ impl vector_string {
             soon_to_be_end = soon_to_be_end.sub(1);
             allocator_traits_allocator_string::__Cr_destroy_string_0_allocator_string_ref_string_ptr_372_d37c8(
                 *__vector_layout_string_allocator_string::__Cr___alloc_a3d42(&raw mut (*this).__layout_),
-                __to_address_string(soon_to_be_end),
+                soon_to_be_end,
             );
         }
         __vector_layout_string_allocator_string::__Cr___set_bound_using_pointer_string_ptr_bf539(
@@ -995,7 +991,7 @@ impl vector_SharedLibraryAddress {
             soon_to_be_end = soon_to_be_end.sub(1);
             allocator_traits_allocator_SharedLibraryAddress::destroy_SharedLibraryAddress_0(
                 *__vector_layout_b587::__alloc(&raw mut (*this).__layout_),
-                __to_address_SharedLibraryAddress(soon_to_be_end),
+                soon_to_be_end,
             );
         }
         __vector_layout_b587::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
@@ -1133,7 +1129,7 @@ impl vector_usize {
     #[inline]
     pub unsafe fn __Cr___emplace_back_slow_path_usize_ref_usize_ref_1053_36652(
         this: *mut Self,
-        __args: *const usize,
+        __args: usize,
     ) -> *mut usize {
         let mut v = rt::room!(__split_buffer_usize_3b9e);
         __split_buffer_usize_3b9e::__Cr_ctor_usize_usize_allocator_usize_ref_0f961(
@@ -1145,7 +1141,7 @@ impl vector_usize {
         let ___v = rt::guard(&raw mut v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_9e88::__Cr_end_33f47(&raw mut v.base);
-        allocator_traits_allocator_usize::__Cr_construct_usize_usize_ref_0_allocator_usize_ref_usize_ptr_usize_ref_361_d73a9(*__vector_layout_usize_allocator_usize::__Cr___alloc_efdec(&raw mut (*this).__layout_), __to_address_usize(end), *__args);
+        allocator_traits_allocator_usize::__Cr_construct_usize_usize_ref_0_allocator_usize_ref_usize_ptr_usize_ref_361_d73a9(*__vector_layout_usize_allocator_usize::__Cr___alloc_efdec(&raw mut (*this).__layout_), end, __args);
         end = end.add(1);
         __split_buffer_size_layout_9e88::__Cr___set_sentinel_usize_ptr_9525f(&raw mut v.base, end);
         __vector_layout_usize_allocator_usize::__Cr___relocate___split_buffer_usize_3b9e_ref_de451(
@@ -1174,7 +1170,7 @@ impl vector_MemoryRegion {
         let mut end = __split_buffer_size_layout_1e79::end(&raw mut v.base);
         allocator_traits_allocator_MemoryRegion::construct_MemoryRegion_MemoryRegion_0(
             *__vector_layout_MemoryRegion_e210::__alloc(&raw mut (*this).__layout_),
-            __to_address_MemoryRegion(end),
+            end,
             __args,
         );
         end = end.add(1);
@@ -1204,7 +1200,7 @@ impl vector_SharedLibraryAddress {
         let mut end = __split_buffer_size_layout_4cbd::end(&raw mut v.base);
         allocator_traits_allocator_SharedLibraryAddress::construct_fe17(
             *__vector_layout_b587::__alloc(&raw mut (*this).__layout_),
-            __to_address_SharedLibraryAddress(end),
+            end,
             __args,
             __args_2,
             __args_3,
@@ -1408,7 +1404,7 @@ impl vector_usize_emplace_back_usize_ref_Lambda_1092 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
         *(*this).__end =
-            vector_usize::__Cr___emplace_back_slow_path_usize_ref_usize_ref_1053_36652((*this).this_, (*this).__args);
+            vector_usize::__Cr___emplace_back_slow_path_usize_ref_usize_ref_1053_36652((*this).this_, *(*this).__args);
     }
 }
 

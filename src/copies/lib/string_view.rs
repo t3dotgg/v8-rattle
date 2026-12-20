@@ -14,7 +14,6 @@ use crate::lib::__compare::ordering::strong_ordering;
 use crate::lib::__iterator::wrap_iter::__wrap_iter_const_i8_ptr;
 use crate::lib::__string::char_traits::{char_traits_i8, char_traits_u16};
 use crate::lib::string_view::string_view;
-use crate::src::copies::lib::__memory::pointer_traits::to_address_i8;
 use crate::src::copies::lib::__string::char_traits::{
     __str_find_i8_usize_26d2, __str_find_i8_usize_d1d0, __str_rfind_i8_usize_4210, __str_rfind_i8_usize_bf41,
 };
@@ -48,7 +47,7 @@ impl u16string_view {
 impl string_view {
     #[inline]
     pub unsafe fn __Cr_new_i8_ptr_i8_ptr_i8_ptr_i8_ptr_340_0dac0(__begin: *mut i8, __end: *mut i8) -> Self {
-        let this = Self { __data_: to_address_i8(__begin), __size_: rt::ptr_diff(__end, __begin) as usize };
+        let this = Self { __data_: __begin, __size_: rt::ptr_diff(__end, __begin) as usize };
         rt::check!(rt::ptr_diff(__end, __begin) >= 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"string_view:343: libc++ Hardening assertion (__end - __begin) >= 0 failed: std::string_view::string_view(iterator, sentinel) received invalid range\n".as_ptr()));
         this
     }
@@ -152,10 +151,8 @@ impl string_view {
         __pos2: usize,
         __n2: usize,
     ) -> i32 {
-        Self::__Cr_compare_string_view_const_7c27c(
-            &self.__Cr_substr_usize_usize_const_620df(__pos1, __n1),
-            __sv.__Cr_substr_usize_usize_const_620df(__pos2, __n2),
-        )
+        self.__Cr_substr_usize_usize_const_620df(__pos1, __n1)
+            .__Cr_compare_string_view_const_7c27c(__sv.__Cr_substr_usize_usize_const_620df(__pos2, __n2))
     }
 
     // find
@@ -214,9 +211,8 @@ impl string_view {
     }
 
     #[inline]
-    pub unsafe fn __Cr_starts_with_i8_ptr_const_e23b3(this: *const Self, __s: *const i8) -> bool {
-        let a_1 = Self::__Cr_new_i8_ptr_1bb49(__s);
-        (*this).__Cr_starts_with_string_view_const_5617b(a_1)
+    pub unsafe fn __Cr_starts_with_i8_ptr_const_e23b3(self, __s: *const i8) -> bool {
+        self.__Cr_starts_with_string_view_const_5617b(Self::__Cr_new_i8_ptr_1bb49(__s))
     }
 }
 

@@ -1746,8 +1746,7 @@ impl ConservativeTracedHandlesNodeScanner {
             ConservativeTracedHandlesNodeScanner_TryFindNode_Lambda { _empty: 0 },
         );
         // Also checks emptiness as begin() == end() on empty bounds.
-        let a_2 = vector_035c::begin_const(&raw const (*this).traced_node_bounds_);
-        if op_eq___wrap_iter_56e2_ref(upper_it, a_2) {
+        if op_eq___wrap_iter_56e2_ref(upper_it, vector_035c::begin_const(&raw const (*this).traced_node_bounds_)) {
             return std::ptr::null_mut::<TracedNode>();
         }
         let bounds = next_725b(upper_it, -1);

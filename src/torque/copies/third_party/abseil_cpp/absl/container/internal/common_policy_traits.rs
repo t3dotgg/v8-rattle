@@ -45,9 +45,9 @@ impl common_policy_traits_e998 {
     pub unsafe fn construct_436f(
         alloc_: *mut allocator_e390,
         slot: *mut *mut pair_61bd,
-        args: *const piecewise_construct_t,
-        args_4: *mut tuple_pair_usize_Symbol_ptr_ref,
-        args_5: *mut tuple,
+        args: piecewise_construct_t,
+        args_4: tuple_pair_usize_Symbol_ptr_ref,
+        args_5: tuple,
     ) {
         node_slot_policy_9605::construct_8c98(alloc_, slot, args, args_4, args_5);
     }

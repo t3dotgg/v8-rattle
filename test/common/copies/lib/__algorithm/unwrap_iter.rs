@@ -13,7 +13,6 @@ use crate::include::v8_persistent_handle::Global_Context;
 use crate::lib::__filesystem::path::path;
 use crate::lib::__utility::pair::pair_i32_i32;
 use crate::src::copies::lib::__iterator::wrap_iter::{__wrap_iter_pair_i32_i32_ptr, __wrap_iter_pair_u32_u32_ptr};
-use crate::src::copies::lib::__memory::pointer_traits::__to_address_i8_ptr;
 use crate::src::copies::lib::__utility::pair::pair_u32_u32;
 use crate::src::copies::lib::map::__map_iterator_51cf;
 use crate::test_::common::copies::lib::__iterator::insert_iterator::{
@@ -26,13 +25,9 @@ use crate::test_::common::copies::lib::__iterator::wrap_iter::{
     __wrap_iter_Entry_ptr, __wrap_iter_Global_Context_ptr, __wrap_iter_TestInfo_ptr_ptr,
 };
 use crate::test_::common::copies::lib::__memory::pointer_traits::{
-    __to_address_EditType, __to_address_Global_Context, __to_address_TestEventListener_ptr, __to_address_TestInfo_ptr,
-    __to_address_TestSuite_ptr, __to_address_V8URLBreakpoint, __to_address___wrap_iter_Entry_ptr_0,
-    __to_address___wrap_iter_Global_Context_ptr_0, __to_address___wrap_iter_TestInfo_ptr_ptr_0,
-    __to_address___wrap_iter_pair_i32_i32_ptr_0, __to_address___wrap_iter_pair_u32_u32_ptr_0, __to_address_a5e6,
-    __to_address_const_EditType, __to_address_const_V8URLBreakpoint, __to_address_const_pair_WasmValue_WasmValue,
-    __to_address_const_path, __to_address_pair_WasmValue_WasmValue, __to_address_path,
-    __to_address_variant_WasmValue_PrintSymbol,
+    __to_address___wrap_iter_Entry_ptr_0, __to_address___wrap_iter_Global_Context_ptr_0,
+    __to_address___wrap_iter_TestInfo_ptr_ptr_0, __to_address___wrap_iter_pair_i32_i32_ptr_0,
+    __to_address___wrap_iter_pair_u32_u32_ptr_0,
 };
 use crate::test_::common::copies::lib::__utility::pair::pair_WasmValue_WasmValue;
 use crate::test_::common::copies::lib::variant::variant_WasmValue_PrintSymbol;
@@ -149,18 +144,6 @@ pub struct __unwrap_iter_impl_i8_ptr_ptr_1 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct __unwrap_iter_impl_const_path_ptr_1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __unwrap_iter_impl_16b3 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
 pub struct __unwrap_iter_impl_7e93 {
     pub _empty: u8,
 }
@@ -264,7 +247,7 @@ pub struct __unwrap_iter_impl_V8URLBreakpoint_ptr_1 {
 impl __unwrap_iter_impl_i8_ptr_ptr_1 {
     #[inline]
     pub unsafe fn __rewrap(__orig_iter: *mut *mut i8, __unwrapped_iter: *mut *mut i8) -> *mut *mut i8 {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_i8_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -274,14 +257,14 @@ impl __unwrap_iter_impl_7e93 {
         __orig_iter: *const variant_WasmValue_PrintSymbol,
         __unwrapped_iter: *const variant_WasmValue_PrintSymbol,
     ) -> *const variant_WasmValue_PrintSymbol {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_a5e6(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
 impl __unwrap_iter_impl_const_EditType_ptr_1 {
     #[inline]
     pub unsafe fn __rewrap(__orig_iter: *const EditType, __unwrapped_iter: *const EditType) -> *const EditType {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_const_EditType(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -291,7 +274,7 @@ impl __unwrap_iter_impl_const_V8URLBreakpoint_ptr_1 {
         __orig_iter: *const V8URLBreakpoint,
         __unwrapped_iter: *const V8URLBreakpoint,
     ) -> *const V8URLBreakpoint {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_const_V8URLBreakpoint(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -318,7 +301,7 @@ impl __unwrap_iter_impl___wrap_iter_Global_Context_ptr_1 {
 impl __unwrap_iter_impl_path_ptr_1 {
     #[inline]
     pub unsafe fn __rewrap(__orig_iter: *mut path, __unwrapped_iter: *mut path) -> *mut path {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_path(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -328,7 +311,7 @@ impl __unwrap_iter_impl_pair_WasmValue_WasmValue_ptr_1 {
         __orig_iter: *mut pair_WasmValue_WasmValue,
         __unwrapped_iter: *mut pair_WasmValue_WasmValue,
     ) -> *mut pair_WasmValue_WasmValue {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_pair_WasmValue_WasmValue(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -338,7 +321,7 @@ impl __unwrap_iter_impl_539b {
         __orig_iter: *mut variant_WasmValue_PrintSymbol,
         __unwrapped_iter: *mut variant_WasmValue_PrintSymbol,
     ) -> *mut variant_WasmValue_PrintSymbol {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_variant_WasmValue_PrintSymbol(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -348,7 +331,7 @@ impl __unwrap_iter_impl_TestEventListener_ptr_ptr_1 {
         __orig_iter: *mut *mut TestEventListener,
         __unwrapped_iter: *mut *mut TestEventListener,
     ) -> *mut *mut TestEventListener {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_TestEventListener_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -358,7 +341,7 @@ impl __unwrap_iter_impl_TestInfo_ptr_ptr_1 {
         __orig_iter: *mut *mut TestInfo,
         __unwrapped_iter: *mut *mut TestInfo,
     ) -> *mut *mut TestInfo {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_TestInfo_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -368,14 +351,14 @@ impl __unwrap_iter_impl_TestSuite_ptr_ptr_1 {
         __orig_iter: *mut *mut TestSuite,
         __unwrapped_iter: *mut *mut TestSuite,
     ) -> *mut *mut TestSuite {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_TestSuite_ptr(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
 impl __unwrap_iter_impl_EditType_ptr_1 {
     #[inline]
     pub unsafe fn __rewrap(__orig_iter: *mut EditType, __unwrapped_iter: *mut EditType) -> *mut EditType {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_EditType(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -385,7 +368,7 @@ impl __unwrap_iter_impl_Global_Context_ptr_1 {
         __orig_iter: *mut Global_Context,
         __unwrapped_iter: *mut Global_Context,
     ) -> *mut Global_Context {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_Global_Context(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -395,43 +378,7 @@ impl __unwrap_iter_impl_V8URLBreakpoint_ptr_1 {
         __orig_iter: *mut V8URLBreakpoint,
         __unwrapped_iter: *mut V8URLBreakpoint,
     ) -> *mut V8URLBreakpoint {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_V8URLBreakpoint(__orig_iter)))
-    }
-}
-
-impl __unwrap_iter_impl_i8_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *mut i8) -> *mut *mut i8 { __to_address_i8_ptr(__i) }
-}
-
-impl __unwrap_iter_impl_const_path_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const path) -> *const path { __to_address_const_path(__i) }
-}
-
-impl __unwrap_iter_impl_16b3 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const pair_WasmValue_WasmValue) -> *const pair_WasmValue_WasmValue {
-        __to_address_const_pair_WasmValue_WasmValue(__i)
-    }
-}
-
-impl __unwrap_iter_impl_7e93 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const variant_WasmValue_PrintSymbol) -> *const variant_WasmValue_PrintSymbol {
-        __to_address_a5e6(__i)
-    }
-}
-
-impl __unwrap_iter_impl_const_EditType_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const EditType) -> *const EditType { __to_address_const_EditType(__i) }
-}
-
-impl __unwrap_iter_impl_const_V8URLBreakpoint_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *const V8URLBreakpoint) -> *const V8URLBreakpoint {
-        __to_address_const_V8URLBreakpoint(__i)
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
@@ -470,86 +417,25 @@ impl __unwrap_iter_impl___wrap_iter_Entry_ptr_1 {
     }
 }
 
-impl __unwrap_iter_impl_path_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut path) -> *mut path { __to_address_path(__i) }
-}
-
-impl __unwrap_iter_impl_pair_WasmValue_WasmValue_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut pair_WasmValue_WasmValue) -> *mut pair_WasmValue_WasmValue {
-        __to_address_pair_WasmValue_WasmValue(__i)
-    }
-}
-
-impl __unwrap_iter_impl_539b {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut variant_WasmValue_PrintSymbol) -> *mut variant_WasmValue_PrintSymbol {
-        __to_address_variant_WasmValue_PrintSymbol(__i)
-    }
-}
-
-impl __unwrap_iter_impl_TestEventListener_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *mut TestEventListener) -> *mut *mut TestEventListener {
-        __to_address_TestEventListener_ptr(__i)
-    }
-}
-
-impl __unwrap_iter_impl_TestInfo_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *mut TestInfo) -> *mut *mut TestInfo { __to_address_TestInfo_ptr(__i) }
-}
-
-impl __unwrap_iter_impl_TestSuite_ptr_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut *mut TestSuite) -> *mut *mut TestSuite { __to_address_TestSuite_ptr(__i) }
-}
-
-impl __unwrap_iter_impl_EditType_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut EditType) -> *mut EditType { __to_address_EditType(__i) }
-}
-
-impl __unwrap_iter_impl_Global_Context_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut Global_Context) -> *mut Global_Context { __to_address_Global_Context(__i) }
-}
-
-impl __unwrap_iter_impl_V8URLBreakpoint_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut V8URLBreakpoint) -> *mut V8URLBreakpoint { __to_address_V8URLBreakpoint(__i) }
-}
+#[inline]
+pub unsafe fn __unwrap_iter_i8_ptr_ptr_ef16(__i: *mut *mut i8) -> *mut *mut i8 { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_i8_ptr_ptr_ef16(__i: *mut *mut i8) -> *mut *mut i8 {
-    __unwrap_iter_impl_i8_ptr_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_const_path_ptr_ca0c(__i: *const path) -> *const path { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_const_path_ptr_ca0c(__i: *const path) -> *const path {
-    __unwrap_iter_impl_const_path_ptr_1::__unwrap(__i)
-}
-
-#[inline]
-pub unsafe fn __unwrap_iter_7a84(__i: *const pair_WasmValue_WasmValue) -> *const pair_WasmValue_WasmValue {
-    __unwrap_iter_impl_16b3::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_7a84(__i: *const pair_WasmValue_WasmValue) -> *const pair_WasmValue_WasmValue { __i }
 
 #[inline]
 pub unsafe fn __unwrap_iter_4c5c(__i: *const variant_WasmValue_PrintSymbol) -> *const variant_WasmValue_PrintSymbol {
-    __unwrap_iter_impl_7e93::__unwrap(__i)
+    __i
 }
 
 #[inline]
-pub unsafe fn __unwrap_iter_1128(__i: *const EditType) -> *const EditType {
-    __unwrap_iter_impl_const_EditType_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_1128(__i: *const EditType) -> *const EditType { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_85b2(__i: *const V8URLBreakpoint) -> *const V8URLBreakpoint {
-    __unwrap_iter_impl_const_V8URLBreakpoint_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_85b2(__i: *const V8URLBreakpoint) -> *const V8URLBreakpoint { __i }
 
 #[inline]
 pub unsafe fn __unwrap_iter_3c30(__i: __map_iterator_51cf) -> __map_iterator_51cf {
@@ -582,7 +468,7 @@ pub unsafe fn __unwrap_iter_e64b(__i: __wrap_iter_Entry_ptr) -> *mut Instruction
 }
 
 #[inline]
-pub unsafe fn __unwrap_iter_path_ptr_c2e7(__i: *mut path) -> *mut path { __unwrap_iter_impl_path_ptr_1::__unwrap(__i) }
+pub unsafe fn __unwrap_iter_path_ptr_c2e7(__i: *mut path) -> *mut path { __i }
 
 #[inline]
 pub unsafe fn __unwrap_iter_16d0(__i: insert_iterator_unordered_set_string) -> insert_iterator_unordered_set_string {
@@ -595,9 +481,7 @@ pub unsafe fn __unwrap_iter_5d43(__i: insert_iterator_vector_string) -> insert_i
 }
 
 #[inline]
-pub unsafe fn __unwrap_iter_205a(__i: *mut pair_WasmValue_WasmValue) -> *mut pair_WasmValue_WasmValue {
-    __unwrap_iter_impl_pair_WasmValue_WasmValue_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_205a(__i: *mut pair_WasmValue_WasmValue) -> *mut pair_WasmValue_WasmValue { __i }
 
 #[inline]
 pub unsafe fn __unwrap_iter_2166(
@@ -612,39 +496,25 @@ pub unsafe fn __unwrap_iter_bd47(__i: reverse_iterator_TestInfo_ptr_ptr) -> reve
 }
 
 #[inline]
-pub unsafe fn __unwrap_iter_57eb(__i: *mut variant_WasmValue_PrintSymbol) -> *mut variant_WasmValue_PrintSymbol {
-    __unwrap_iter_impl_539b::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_57eb(__i: *mut variant_WasmValue_PrintSymbol) -> *mut variant_WasmValue_PrintSymbol { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_7b3b(__i: *mut *mut TestEventListener) -> *mut *mut TestEventListener {
-    __unwrap_iter_impl_TestEventListener_ptr_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_7b3b(__i: *mut *mut TestEventListener) -> *mut *mut TestEventListener { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_TestInfo_ptr_ptr_b1cb(__i: *mut *mut TestInfo) -> *mut *mut TestInfo {
-    __unwrap_iter_impl_TestInfo_ptr_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_TestInfo_ptr_ptr_b1cb(__i: *mut *mut TestInfo) -> *mut *mut TestInfo { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_1b64(__i: *mut *mut TestSuite) -> *mut *mut TestSuite {
-    __unwrap_iter_impl_TestSuite_ptr_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_1b64(__i: *mut *mut TestSuite) -> *mut *mut TestSuite { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_EditType_ptr_ef63(__i: *mut EditType) -> *mut EditType {
-    __unwrap_iter_impl_EditType_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_EditType_ptr_ef63(__i: *mut EditType) -> *mut EditType { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_fe7e(__i: *mut Global_Context) -> *mut Global_Context {
-    __unwrap_iter_impl_Global_Context_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_fe7e(__i: *mut Global_Context) -> *mut Global_Context { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_4768(__i: *mut V8URLBreakpoint) -> *mut V8URLBreakpoint {
-    __unwrap_iter_impl_V8URLBreakpoint_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_4768(__i: *mut V8URLBreakpoint) -> *mut V8URLBreakpoint { __i }
 
 #[inline]
 pub unsafe fn __rewrap_iter_i8_ptr_ptr_2fb9(__orig_iter: *mut *mut i8, __iter: *mut *mut i8) -> *mut *mut i8 {

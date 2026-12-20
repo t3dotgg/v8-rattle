@@ -1883,15 +1883,15 @@ impl MjsunitFunctionDis {
         let shift: i32 = if *prefixed > 0xFF { 12 } else { 8 };
         let opcode: WasmOpcode = (prefix as i32).wrapping_shl(shift as u32) as u32 | *prefixed;
         if *prefixed <= 0x7F {
-            if opcode as i32 != kExprS128Const as i32 {
+            if opcode != kExprS128Const {
                 op_shl_i8_ptr(op_shl_i8_ptr(out, PrefixName(prefix)), c", ".as_ptr());
                 op_shl_i8_ptr(op_shl_i8_ptr(out, RawOpcodeName(opcode)), c",".as_ptr());
             }
-            if opcode as i32 == kExprAtomicFence as i32 {
+            if opcode == kExprAtomicFence {
                 // Unused zero-byte.
                 op_shl_i8_ptr(out, c" 0,".as_ptr());
             }
-        } else if prefix as i32 == kSimdPrefix as i32 {
+        } else if prefix == kSimdPrefix {
             if *prefixed > 0xFF {
                 op_shl_i8_ptr(
                     op_shl_i8_ptr(op_shl_i8_ptr(out, c"kSimdPrefix, ...".as_ptr()), RawOpcodeName(opcode)),
@@ -1903,7 +1903,7 @@ impl MjsunitFunctionDis {
                     c"),".as_ptr(),
                 );
             }
-        } else if prefix as i32 == kGCPrefix as i32 {
+        } else if prefix == kGCPrefix {
             op_shl_i8_ptr(
                 op_shl_i8_ptr(op_shl_i8_ptr(out, c"...GCInstr(".as_ptr()), RawOpcodeName(opcode)),
                 c"),".as_ptr(),
@@ -2183,14 +2183,14 @@ impl MjsunitFunctionDis {
                 opcode = Self::PrintPrefixedOpcode(this, out, opcode);
             } else {
                 // Don't print the final "end".
-                if opcode as i32 == kExprEnd as i32 && (*this).base.base.pc_.add(1) == (*this).base.base.end_ {
+                if opcode == kExprEnd && (*this).base.base.pc_.add(1) == (*this).base.base.end_ {
                     break;
                 }
                 // Constants will decide whether to print the instruction.
-                if opcode as i32 != kExprI32Const as i32
-                    && opcode as i32 != kExprI64Const as i32
-                    && opcode as i32 != kExprF32Const as i32
-                    && opcode as i32 != kExprF64Const as i32
+                if opcode != kExprI32Const
+                    && opcode != kExprI64Const
+                    && opcode != kExprF32Const
+                    && opcode != kExprF64Const
                 {
                     op_shl_i8_ptr(op_shl_i8_ptr(out, RawOpcodeName(opcode)), c",".as_ptr());
                 }
@@ -2265,10 +2265,10 @@ impl MjsunitImmediatesPrinter_FullValidationTag {
 
     #[inline]
     pub unsafe fn ValueType(this: *mut Self, type_: ValueType) {
-        if (*(*this).owner_).current_opcode_ as i32 == kExprBrOnCast as i32
-            || (*(*this).owner_).current_opcode_ as i32 == kExprBrOnCastFail as i32
-            || (*(*this).owner_).current_opcode_ as i32 == kExprBrOnCastDescEq as i32
-            || (*(*this).owner_).current_opcode_ as i32 == kExprBrOnCastDescEqFail as i32
+        if (*(*this).owner_).current_opcode_ == kExprBrOnCast
+            || (*(*this).owner_).current_opcode_ == kExprBrOnCastFail
+            || (*(*this).owner_).current_opcode_ == kExprBrOnCastDescEq
+            || (*(*this).owner_).current_opcode_ == kExprBrOnCastDescEqFail
         {
             // We somewhat incorrectly use the {ValueType} callback rather than
             // {HeapType()} for br_on_cast[_desc][_fail], because that's convenient
@@ -2364,7 +2364,7 @@ impl MjsunitImmediatesPrinter_FullValidationTag {
                     op_shl_i32((*this).out_, kind as i32);
                 }
             }
-            if kind as i32 == kCatch as i32 || kind as i32 == kCatchRef as i32 {
+            if kind == kCatch || kind == kCatchRef {
                 let mut parts =
                     Decoder::read_u32v_FullValidationTag((*this).owner_ as *mut Decoder, pc, c"LEB32".as_ptr());
                 let tag: *mut u32 = get_0_u32_u32(&raw mut parts);
@@ -2396,7 +2396,7 @@ impl MjsunitImmediatesPrinter_FullValidationTag {
             let kind =
                 Decoder::read_u8_FullValidationTag((*this).owner_ as *mut Decoder, pc, c"expected 1 byte".as_ptr());
             pc = pc.add(1);
-            if kind as i32 == kOnSuspend as i32 {
+            if kind == kOnSuspend {
                 op_shl_i8_ptr((*this).out_, c"kOnSuspend, ".as_ptr());
                 let mut parts =
                     Decoder::read_u32v_FullValidationTag((*this).owner_ as *mut Decoder, pc, c"LEB32".as_ptr());
@@ -2623,7 +2623,7 @@ impl MjsunitImmediatesPrinter_FullValidationTag {
 
     #[inline]
     pub unsafe fn S128Const(this: *mut Self, imm: *mut Simd128Immediate) {
-        if (*(*this).owner_).current_opcode_ as i32 == kExprI8x16Shuffle as i32 {
+        if (*(*this).owner_).current_opcode_ == kExprI8x16Shuffle {
             for i in 0..16i32 {
                 op_shl_i8_ptr(
                     op_shl_u32(
@@ -3600,7 +3600,7 @@ impl MjsunitModuleDis {
                     vector_WasmElemSegment::op_index(&raw const (*(*this).module_).elem_segments, i as usize);
                 op_shl_i8_ptr((*this).out_ as *mut StringBuilder, c"let ".as_ptr());
                 MjsunitNamesProvider::PrintElementSegmentName(Self::names(this), (*this).out_ as *mut StringBuilder, i);
-                if (*segment).status as i32 == WasmElemSegment::kStatusActive as i32 {
+                if (*segment).status == WasmElemSegment::kStatusActive {
                     op_shl_i8_ptr((*this).out_ as *mut StringBuilder, c" = builder.addActiveElementSegment(".as_ptr());
                     MjsunitNamesProvider::PrintTableReference(
                         Self::names(this),
@@ -3610,7 +3610,7 @@ impl MjsunitModuleDis {
                     op_shl_i8_ptr((*this).out_ as *mut StringBuilder, c", ".as_ptr());
                     Self::DecodeAndAppendInitExpr(this, (*segment).offset, kWasmI32.to_ValueType());
                     op_shl_i8_ptr((*this).out_ as *mut StringBuilder, c", ".as_ptr());
-                } else if (*segment).status as i32 == WasmElemSegment::kStatusPassive as i32 {
+                } else if (*segment).status == WasmElemSegment::kStatusPassive {
                     op_shl_i8_ptr((*this).out_ as *mut StringBuilder, c" = builder.addPassiveElementSegment(".as_ptr());
                 } else {
                     op_shl_i8_ptr(
@@ -3647,7 +3647,7 @@ impl MjsunitModuleDis {
                         (*this).module_ as *mut WasmModule,
                         segment,
                     );
-                    if (*segment).element_type as i32 == WasmElemSegment::kExpressionElements as i32 {
+                    if (*segment).element_type == WasmElemSegment::kExpressionElements {
                         Self::DecodeAndAppendInitExpr(this, expr, (*segment).type_);
                     } else {
                         MjsunitNamesProvider::PrintFunctionReference(
@@ -3659,7 +3659,7 @@ impl MjsunitModuleDis {
                     j = j.wrapping_add(1);
                 }
                 op_shl_i8_ptr((*this).out_ as *mut StringBuilder, c"]".as_ptr());
-                if (*segment).element_type as i32 == WasmElemSegment::kExpressionElements as i32 {
+                if (*segment).element_type == WasmElemSegment::kExpressionElements {
                     op_shl_i8_ptr((*this).out_ as *mut StringBuilder, c", ".as_ptr());
                     MjsunitNamesProvider::PrintValueType(
                         Self::names(this),

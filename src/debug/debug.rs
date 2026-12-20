@@ -865,14 +865,14 @@ impl BreakIterator {
     pub unsafe fn BreakIndexFromPosition(this: *mut Self, source_position: i32) -> i32 {
         while !Self::Done(this) {
             'next: {
-                if Self::GetDebugBreakType(this) as i32 == DEBUG_BREAK_SLOT_AT_SUSPEND as i32 {
+                if Self::GetDebugBreakType(this) == DEBUG_BREAK_SLOT_AT_SUSPEND {
                     break 'next;
                 }
                 if source_position <= Self::position(this) {
                     let first_break = Self::break_index(this);
                     while !Self::Done(this) {
                         'next2: {
-                            if Self::GetDebugBreakType(this) as i32 == DEBUG_BREAK_SLOT_AT_SUSPEND as i32 {
+                            if Self::GetDebugBreakType(this) == DEBUG_BREAK_SLOT_AT_SUSPEND {
                                 break 'next2;
                             }
                             if source_position == Self::position(this) {
@@ -935,7 +935,7 @@ impl BreakIterator {
             );
             rt::check!(_cmp, V8_Fatal, c"bytecode_iterator_.current_offset() == code_offset()");
             let type_ = Self::GetDebugBreakType(this);
-            if type_ as i32 != NOT_DEBUG_BREAK as i32 {
+            if type_ != NOT_DEBUG_BREAK {
                 break;
             }
         }
@@ -1003,7 +1003,7 @@ impl BreakIterator {
         let type_ = Self::GetDebugBreakType(this);
         let mut generator_object_reg_index: i32 = -1;
         let mut generator_suspend_id: i32 = -1;
-        if type_ as i32 == DEBUG_BREAK_SLOT_AT_SUSPEND as i32 {
+        if type_ == DEBUG_BREAK_SLOT_AT_SUSPEND {
             let generator_obj_reg = BytecodeArrayIterator::GetRegisterOperand(&raw const (*this).bytecode_iterator_, 0);
             generator_object_reg_index = generator_obj_reg.index();
             // Also memorize the suspend ID, to be able to decide whether
@@ -1939,7 +1939,7 @@ impl Debug {
         id: *mut i32,
         kind: Debug_BreakPointKind,
     ) -> bool {
-        if kind as i32 == Self::kInstrumentation as i32 {
+        if kind == Self::kInstrumentation {
             *id = Self::kInstrumentationId;
         } else {
             (*this).thread_local_.last_breakpoint_id_ = (*this).thread_local_.last_breakpoint_id_.wrapping_add(1);
@@ -2142,7 +2142,7 @@ impl Debug {
     }
 
     pub unsafe fn ChangeBreakOnException(this: *mut Self, type_: ExceptionBreakType, enable: bool) {
-        if type_ as i32 == BreakUncaughtException as i32 {
+        if type_ == BreakUncaughtException {
             (*this).break_on_uncaught_exception_ = enable;
         } else {
             (*this).break_on_caught_exception_ = enable;
@@ -2150,7 +2150,7 @@ impl Debug {
     }
 
     pub unsafe fn IsBreakOnException(this: *mut Self, type_: ExceptionBreakType) -> bool {
-        if type_ as i32 == BreakUncaughtException as i32 {
+        if type_ == BreakUncaughtException {
             (*this).break_on_uncaught_exception_
         } else {
             (*this).break_on_caught_exception_
@@ -2893,13 +2893,11 @@ impl DiscardBaselineCodeVisitor {
                         break 'next;
                     }
                     let this_2 = JavaScriptStackFrameIterator::frame(&raw const it) as *const JavaScriptFrame;
-                    if ((**(this_2 as *const *const JavaScriptFrame_vtable)).type_)(this_2) as i32
-                        != StackFrame::BASELINE as i32
-                        && {
-                            let this_3 = JavaScriptStackFrameIterator::frame(&raw const it) as *const JavaScriptFrame;
-                            ((**(this_3 as *const *const JavaScriptFrame_vtable)).type_)(this_3)
-                        } as i32
-                            != StackFrame::INTERPRETED as i32
+                    if ((**(this_2 as *const *const JavaScriptFrame_vtable)).type_)(this_2) != StackFrame::BASELINE && {
+                        let this_3 = JavaScriptStackFrameIterator::frame(&raw const it) as *const JavaScriptFrame;
+                        ((**(this_3 as *const *const JavaScriptFrame_vtable)).type_)(this_3)
+                    }
+                        != StackFrame::INTERPRETED
                     {
                         break 'next;
                     }
@@ -3342,7 +3340,7 @@ pub unsafe fn FindBreakablePositions(
     BreakIterator::ctor(&raw mut it, debug_info);
     let _it = rt::guard(&raw mut it);
     while !BreakIterator::Done(&raw const it) {
-        if BreakIterator::GetDebugBreakType(&raw mut it) as i32 != DEBUG_BREAK_SLOT_AT_SUSPEND as i32
+        if BreakIterator::GetDebugBreakType(&raw mut it) != DEBUG_BREAK_SLOT_AT_SUSPEND
             && BreakIterator::position(&raw const it) >= start_position
             && BreakIterator::position(&raw const it) < end_position
         {
@@ -4103,9 +4101,7 @@ impl Debug {
                 this,
                 exception,
                 MaybeDirectHandle_JSPromise::new(),
-                if catch_type as i32 == Isolate::CAUGHT_BY_ASYNC_AWAIT as i32
-                    || catch_type as i32 == Isolate::CAUGHT_BY_PROMISE as i32
-                {
+                if catch_type == Isolate::CAUGHT_BY_ASYNC_AWAIT || catch_type == Isolate::CAUGHT_BY_PROMISE {
                     kPromiseRejection
                 } else {
                     kException
@@ -4727,7 +4723,7 @@ impl Debug {
                 // V8Debugger::nearHeapLimitCallback). This mirrors the inspector, where
                 // OOM breaks also override "skip all pauses".
                 let ignore_break: bool = !break_reasons.contains(break_reason::kOOM)
-                    && if ignore_break_mode as i32 == kIgnoreIfTopFrameBlackboxed as i32 {
+                    && if ignore_break_mode == kIgnoreIfTopFrameBlackboxed {
                         Self::IsBlackboxed(this, shared)
                     } else {
                         Self::AllFramesOnStackAreBlackboxed(this)
@@ -5216,7 +5212,7 @@ impl Debug {
         component: AccessorComponent,
     ) -> bool {
         // List of allowlisted internal accessors can be found in accessors.h.
-        let side_effect_type: SideEffectType = if component as i32 == ACCESSOR_SETTER as i32 {
+        let side_effect_type: SideEffectType = if component == ACCESSOR_SETTER {
             AccessorInfo::setter_side_effect_type(accessor_info.op_arrow().op_arrow().op_arrow())
         } else {
             AccessorInfo::getter_side_effect_type(accessor_info.op_arrow().op_arrow().op_arrow())
@@ -5235,7 +5231,7 @@ impl Debug {
         if (*v8_flags.p()).trace_side_effect_free_debug_evaluate.to_bool() {
             PrintF(
                 c"[debug-evaluate] API Native Accessor Callback (%s) '".as_ptr(),
-                rt::va!(if component as i32 == ACCESSOR_GETTER as i32 {
+                rt::va!(if component == ACCESSOR_GETTER {
                     c"getter".as_ptr() as *const [i8; 7]
                 } else {
                     c"setter".as_ptr() as *const [i8; 7]
@@ -5505,10 +5501,10 @@ impl BreakLocation {
     pub unsafe fn Invalid() -> Self { Self::new(-1, NOT_DEBUG_BREAK) }
 
     #[inline]
-    pub unsafe fn IsSuspend(this: *const Self) -> bool { (*this).type_ as i32 == DEBUG_BREAK_SLOT_AT_SUSPEND as i32 }
+    pub unsafe fn IsSuspend(this: *const Self) -> bool { (*this).type_ == DEBUG_BREAK_SLOT_AT_SUSPEND }
 
     #[inline]
-    pub unsafe fn IsReturn(this: *const Self) -> bool { (*this).type_ as i32 == DEBUG_BREAK_SLOT_AT_RETURN as i32 }
+    pub unsafe fn IsReturn(this: *const Self) -> bool { (*this).type_ == DEBUG_BREAK_SLOT_AT_RETURN }
 
     #[inline]
     pub unsafe fn IsReturnOrSuspend(this: *const Self) -> bool {
@@ -5516,16 +5512,16 @@ impl BreakLocation {
     }
 
     #[inline]
-    pub unsafe fn IsCall(this: *const Self) -> bool { (*this).type_ as i32 == DEBUG_BREAK_SLOT_AT_CALL as i32 }
+    pub unsafe fn IsCall(this: *const Self) -> bool { (*this).type_ == DEBUG_BREAK_SLOT_AT_CALL }
 
     #[inline]
     pub unsafe fn IsDebugBreakSlot(this: *const Self) -> bool { (*this).type_ as i32 >= DEBUG_BREAK_SLOT as i32 }
 
     #[inline]
-    pub unsafe fn IsDebuggerStatement(this: *const Self) -> bool { (*this).type_ as i32 == DEBUGGER_STATEMENT as i32 }
+    pub unsafe fn IsDebuggerStatement(this: *const Self) -> bool { (*this).type_ == DEBUGGER_STATEMENT }
 
     #[inline]
-    pub unsafe fn IsDebugBreakAtEntry(this: *const Self) -> bool { (*this).type_ as i32 == DEBUG_BREAK_AT_ENTRY as i32 }
+    pub unsafe fn IsDebugBreakAtEntry(this: *const Self) -> bool { (*this).type_ == DEBUG_BREAK_AT_ENTRY }
 
     #[inline]
     pub unsafe fn generator_suspend_id(this: *mut Self) -> i32 { (*this).generator_suspend_id_ }

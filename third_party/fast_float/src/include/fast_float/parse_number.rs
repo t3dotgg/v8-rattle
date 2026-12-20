@@ -11,10 +11,10 @@ use crate::third_party::fast_float::src::include::fast_float::decimal_to_binary:
 };
 use crate::third_party::fast_float::src::include::fast_float::digit_comparison::{digit_comp_f64_i8, digit_comp_f64_u16};
 use crate::third_party::fast_float::src::include::fast_float::float_common::{
-    adjust_for_feature_macros, basic_javascript_fmt, basic_json_fmt, binary_format_f64, chars_format, chars_format_,
-    cpp20_and_in_constexpr, fastfloat_strncasecmp_i8, fastfloat_strncasecmp_u16, from_chars_result,
-    from_chars_result_t_u16, is_space_i8, is_space_u16, op_and, parse_options, parse_options_t_u16, str_const_inf_i8,
-    str_const_inf_u16, str_const_nan_i8, str_const_nan_u16, to_float_f64,
+    basic_javascript_fmt, basic_json_fmt, binary_format_f64, chars_format, chars_format_, cpp20_and_in_constexpr,
+    fastfloat_strncasecmp_i8, fastfloat_strncasecmp_u16, from_chars_result, from_chars_result_t_u16, is_space_i8,
+    is_space_u16, op_and, parse_options, parse_options_t_u16, str_const_inf_i8, str_const_inf_u16, str_const_nan_i8,
+    str_const_nan_u16, to_float_f64,
 };
 
 // *
@@ -350,7 +350,7 @@ pub unsafe fn from_chars_float_javascript_f64_u16(
     value: *mut f64,
     options: parse_options_t_u16,
 ) -> from_chars_result_t_u16 {
-    let fmt = adjust_for_feature_macros(options.format);
+    let fmt = options.format;
     if op_and(fmt, chars_format_::skip_white_space) != 0 {
         while first != last && is_space_u16(*first) {
             first = first.add(1);
@@ -379,7 +379,7 @@ pub unsafe fn from_chars_float_javascript_f64_i8(
     value: *mut f64,
     options: parse_options,
 ) -> from_chars_result {
-    let fmt = adjust_for_feature_macros(options.format);
+    let fmt = options.format;
     if op_and(fmt, chars_format_::skip_white_space) != 0 {
         while first != last && is_space_i8(*first) {
             first = first.add(1);
@@ -408,7 +408,7 @@ pub unsafe fn from_chars_float_advanced_f64_u16(
     value: *mut f64,
     options: parse_options_t_u16,
 ) -> from_chars_result_t_u16 {
-    let fmt = adjust_for_feature_macros(options.format);
+    let fmt = options.format;
     if op_and(fmt, basic_javascript_fmt) != 0 {
         return from_chars_float_javascript_f64_u16(first, last, value, options);
     }
@@ -475,7 +475,7 @@ pub unsafe fn from_chars_float_advanced_f64_i8(
     value: *mut f64,
     options: parse_options,
 ) -> from_chars_result {
-    let fmt = adjust_for_feature_macros(options.format);
+    let fmt = options.format;
     if op_and(fmt, basic_javascript_fmt) != 0 {
         return from_chars_float_javascript_f64_i8(first, last, value, options);
     }

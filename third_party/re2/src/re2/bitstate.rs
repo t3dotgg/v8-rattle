@@ -499,7 +499,7 @@ impl Prog {
         // and then check that match[0] == text.
         // So make sure match[0] exists.
         let mut sp0 = string_view::__Cr_new_41bb1();
-        if kind as i32 == Self::kFullMatch as i32 {
+        if kind == Self::kFullMatch {
             anchor = Self::kAnchored;
             if nmatch < 1 {
                 match_ = &raw mut sp0;
@@ -510,12 +510,12 @@ impl Prog {
         let mut b = rt::room!(BitState);
         BitState::ctor(&raw mut b, this);
         let _b = rt::guard(&raw mut b);
-        let anchored: bool = anchor as i32 == Self::kAnchored as i32;
-        let longest: bool = kind as i32 != Self::kFirstMatch as i32;
+        let anchored: bool = anchor == Self::kAnchored;
+        let longest: bool = kind != Self::kFirstMatch;
         if !BitState::Search(&raw mut b, text, context, anchored, longest, match_, nmatch) {
             return false;
         }
-        if kind as i32 == Self::kFullMatch as i32 && EndPtr(*match_.add(0)) != EndPtr(text) {
+        if kind == Self::kFullMatch && EndPtr(*match_.add(0)) != EndPtr(text) {
             return false;
         }
         true

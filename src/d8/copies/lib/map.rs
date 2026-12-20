@@ -14,7 +14,7 @@ use crate::lib::__functional::operations::{less, less_string};
 use crate::lib::__utility::lazy_synth_three_way_comparator::{
     __eager_compare_result, __lazy_synth_three_way_comparator_less_string_string,
 };
-use crate::lib::__utility::piecewise_construct::piecewise_construct_;
+use crate::lib::__utility::piecewise_construct::{piecewise_construct, piecewise_construct_};
 use crate::lib::string::string;
 use crate::lib::tuple::forward_as_tuple;
 use crate::src::base::platform::time::TimeTicks;
@@ -934,9 +934,9 @@ impl map_u32_u32 {
         &raw mut (*__tree_iterator_ce59::op_arrow(
             &__tree_32b9::__emplace_unique_257a(
                 &raw mut (*this).__tree_,
-                piecewise_construct_.p(),
+                piecewise_construct,
                 &mut forward_as_tuple_u32(__k),
-                &mut forward_as_tuple(),
+                forward_as_tuple(),
             )
             .first,
         ))

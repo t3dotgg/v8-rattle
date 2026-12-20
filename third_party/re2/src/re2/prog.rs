@@ -206,7 +206,7 @@ pub unsafe fn ProgToString(ret: *mut string, prog: *mut Prog, q: *mut SparseSet)
             string::op_add_assign_string_ref(ret, t_1.live())
         };
         AddToQueue(q, Prog_Inst::out(ip));
-        if Prog_Inst::opcode(ip) as i32 == kInstAlt as i32 || Prog_Inst::opcode(ip) as i32 == kInstAltMatch as i32 {
+        if Prog_Inst::opcode(ip) == kInstAlt || Prog_Inst::opcode(ip) == kInstAltMatch {
             AddToQueue(q, Prog_Inst::out1(ip));
         }
         i = i.add(1);
@@ -371,21 +371,19 @@ impl Prog {
                 && Prog_Inst::opcode({
                     jp = Self::inst(this, j);
                     jp
-                }) as i32
-                    == kInstNop as i32
+                }) == kInstNop
             {
                 j = Prog_Inst::out(jp);
             }
             Prog_Inst::set_out(ip, j);
             AddToQueue(&raw mut q, Prog_Inst::out(ip));
-            if Prog_Inst::opcode(ip) as i32 == kInstAlt as i32 {
+            if Prog_Inst::opcode(ip) == kInstAlt {
                 j = Prog_Inst::out1(ip);
                 while j != 0
                     && Prog_Inst::opcode({
                         jp = Self::inst(this, j);
                         jp
-                    }) as i32
-                        == kInstNop as i32
+                    }) == kInstNop
                 {
                     j = Prog_Inst::out(jp);
                 }
@@ -409,13 +407,13 @@ impl Prog {
                 let id = *i;
                 let ip = Self::inst(this, id);
                 AddToQueue(&raw mut q, Prog_Inst::out(ip));
-                if Prog_Inst::opcode(ip) as i32 == kInstAlt as i32 {
+                if Prog_Inst::opcode(ip) == kInstAlt {
                     AddToQueue(&raw mut q, Prog_Inst::out1(ip));
                 }
-                if Prog_Inst::opcode(ip) as i32 == kInstAlt as i32 {
+                if Prog_Inst::opcode(ip) == kInstAlt {
                     let mut j = Self::inst(this, Prog_Inst::out(ip));
                     let k = Self::inst(this, Prog_Inst::out1(ip));
-                    if Prog_Inst::opcode(j) as i32 == kInstByteRange as i32
+                    if Prog_Inst::opcode(j) == kInstByteRange
                         && Prog_Inst::out(j) == id
                         && Prog_Inst::lo(j) == 0
                         && Prog_Inst::hi(j) == 0xFF
@@ -425,7 +423,7 @@ impl Prog {
                         break 'next;
                     }
                     if IsMatch(this, j)
-                        && Prog_Inst::opcode(k) as i32 == kInstByteRange as i32
+                        && Prog_Inst::opcode(k) == kInstByteRange
                         && Prog_Inst::out(k) == id
                         && Prog_Inst::lo(k) == 0
                         && Prog_Inst::hi(k) == 0xFF
@@ -537,10 +535,7 @@ impl ByteMapBuilder {
         let mut it = __wrap_iter_const_pair_i32_i32_ptr::new_pair_i32_i32_ptr_0(vector_pair_i32_i32::begin(
             &raw mut (*this).ranges_,
         ));
-        while !{
-            let a_2 = vector_pair_i32_i32::end(&raw mut (*this).ranges_);
-            op_eq_pair_i32_i32_ptr(it, a_2)
-        } {
+        while !op_eq_pair_i32_i32_ptr(it, vector_pair_i32_i32::end(&raw mut (*this).ranges_)) {
             let lo: i32 = (*it.op_arrow()).first.wrapping_sub(1);
             let hi = (*it.op_arrow()).second;
             if 0 <= lo && !Bitmap256::Test(&raw const (*this).splits_, lo) {
@@ -596,8 +591,7 @@ impl ByteMapBuilder {
             vector_pair_i32_i32::end(&raw mut (*this).colormap_),
             ByteMapBuilder_Recolor_Lambda { oldcolor },
         ));
-        let a_2 = vector_pair_i32_i32::end(&raw mut (*this).colormap_);
-        if !op_eq_pair_i32_i32_ptr(it, a_2) {
+        if !op_eq_pair_i32_i32_ptr(it, vector_pair_i32_i32::end(&raw mut (*this).colormap_)) {
             return (*it.op_arrow()).second;
         }
         let mut newcolor = (*this).nextcolor_;
@@ -640,7 +634,7 @@ impl Prog {
         while id < Self::size(this) {
             'next: {
                 let ip = Self::inst(this, id);
-                if Prog_Inst::opcode(ip) as i32 == kInstByteRange as i32 {
+                if Prog_Inst::opcode(ip) == kInstByteRange {
                     let lo = Prog_Inst::lo(ip);
                     let hi = Prog_Inst::hi(ip);
                     ByteMapBuilder::Mark(builder, lo, hi);
@@ -662,13 +656,13 @@ impl Prog {
                     // If this Inst is not the last Inst in its list AND the next Inst is
                     // also a ByteRange AND the Insts have the same out, defer the merge.
                     if Prog_Inst::last(ip) == 0
-                        && Prog_Inst::opcode(Self::inst(this, id.wrapping_add(1))) as i32 == kInstByteRange as i32
+                        && Prog_Inst::opcode(Self::inst(this, id.wrapping_add(1))) == kInstByteRange
                         && Prog_Inst::out(ip) == Prog_Inst::out(Self::inst(this, id.wrapping_add(1)))
                     {
                         break 'next;
                     }
                     ByteMapBuilder::Merge(builder);
-                } else if Prog_Inst::opcode(ip) as i32 == kInstEmptyWidth as i32 {
+                } else if Prog_Inst::opcode(ip) == kInstEmptyWidth {
                     if (Prog_Inst::empty(ip) as i32 & (kEmptyBeginLine as i32 | kEmptyEndLine as i32)) != 0
                         && !marked_line_boundaries
                     {
@@ -830,7 +824,7 @@ impl Prog {
         let mut id: i32 = 0;
         while id < vector_Inst::size(&raw const flat) as i32 {
             let ip = vector_Inst::op_index(&raw mut flat, id as usize);
-            if Prog_Inst::opcode(ip) as i32 != kInstAltMatch as i32 {
+            if Prog_Inst::opcode(ip) != kInstAltMatch {
                 Prog_Inst::set_out(ip, *vector_i32::op_index(&raw mut flatmap, Prog_Inst::out(ip) as usize));
             }
             let p_1 = (&raw mut (*this).inst_count_ as *mut i32).offset(Prog_Inst::opcode(ip) as isize);
@@ -1150,9 +1144,7 @@ impl Prog {
         let mut id = end;
         while id >= begin {
             'next: {
-                if id == end
-                    || Prog_Inst::opcode(vector_Inst::op_index(flat, id as usize)) as i32 != kInstByteRange as i32
-                {
+                if id == end || Prog_Inst::opcode(vector_Inst::op_index(flat, id as usize)) != kInstByteRange {
                     if dirty {
                         dirty = false;
                         Bitmap256::Clear(&raw mut splits);
@@ -1638,10 +1630,9 @@ impl Prog_Inst {
 
     #[inline]
     pub unsafe fn greedy(this: *mut Self, p: *mut Prog) -> bool {
-        Self::opcode(Prog::inst(p, Self::out(this))) as i32 == kInstByteRange as i32
-            || (Self::opcode(Prog::inst(p, Self::out(this))) as i32 == kInstNop as i32
-                && Self::opcode(Prog::inst(p, Self::out(Prog::inst(p, Self::out(this))))) as i32
-                    == kInstByteRange as i32)
+        Self::opcode(Prog::inst(p, Self::out(this))) == kInstByteRange
+            || (Self::opcode(Prog::inst(p, Self::out(this))) == kInstNop
+                && Self::opcode(Prog::inst(p, Self::out(Prog::inst(p, Self::out(this))))) == kInstByteRange)
     }
 
     // Does this inst (an kInstByteRange) match c?

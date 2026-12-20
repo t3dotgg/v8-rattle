@@ -288,7 +288,7 @@ impl hash_policy_traits_b286 {
     }
 
     #[inline]
-    pub unsafe fn apply_b940(f: *mut EqualElement_string_view_StringEq, ts: *mut pair_const_string_pair_fn_fn) -> bool {
+    pub unsafe fn apply_b940(f: EqualElement_string_view_StringEq, ts: *mut pair_const_string_pair_fn_fn) -> bool {
         FlatHashMapPolicyBase::apply_18e3(f, ts)
     }
 
@@ -300,7 +300,7 @@ impl hash_policy_traits_b286 {
 
 impl hash_policy_traits_9e95 {
     #[inline]
-    pub unsafe fn apply_1d33(f: *mut EqualElement_string_view_StringEq, ts: *mut pair_const_string_f1fd) -> bool {
+    pub unsafe fn apply_1d33(f: EqualElement_string_view_StringEq, ts: *mut pair_const_string_f1fd) -> bool {
         FlatHashMapPolicyBase::apply_4f63(f, ts)
     }
 
@@ -464,7 +464,7 @@ impl hash_policy_traits_FlatHashSetPolicy_string {
     }
 
     #[inline]
-    pub unsafe fn apply_f64c(f: *mut EqualElement_string_view_StringEq, ts: *mut string) -> bool {
+    pub unsafe fn apply_f64c(f: EqualElement_string_view_StringEq, ts: *mut string) -> bool {
         FlatHashSetPolicy_string::apply_28b7(f, ts)
     }
 

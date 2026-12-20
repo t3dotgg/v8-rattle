@@ -2,8 +2,8 @@
 
 use crate::lib::__iterator::distance::{__Cr_distance_const_u16_ptr_u16_ptr_u16_ptr_73_250fa, distance_const_i8_ptr};
 use crate::third_party::fast_float::src::include::fast_float::float_common::{
-    adjust_for_feature_macros, basic_fortran_fmt, basic_javascript_sloppy_fmt, chars_format_, cpp20_and_in_constexpr,
-    op_and, parse_options, parse_options_t_u16, span_const_i8, span_const_u16,
+    basic_fortran_fmt, basic_javascript_sloppy_fmt, chars_format_, cpp20_and_in_constexpr, op_and, parse_options,
+    parse_options_t_u16, span_const_i8, span_const_u16,
 };
 
 #[inline(always)]
@@ -35,15 +35,11 @@ pub unsafe fn is_integer_i8(c: i8) -> bool {
 // Read 8 UC into a u64. Truncates UC if not char.
 #[inline(always)]
 pub unsafe fn read8_to_u64_u16(mut chars: *const u16) -> usize {
-    if cpp20_and_in_constexpr() || true {
-        let mut val: usize = 0;
-        for i in 0..8i32 {
-            val |= (*chars as u8 as usize).wrapping_shl(i.wrapping_mul(8) as u32);
-            chars = chars.add(1);
-        }
-        return val;
+    let mut val: usize = 0;
+    for i in 0..8i32 {
+        val |= (*chars as u8 as usize).wrapping_shl(i.wrapping_mul(8) as u32);
+        chars = chars.add(1);
     }
-    let mut val: usize = (chars as *const usize).read_unaligned();
     val
 }
 
@@ -302,7 +298,7 @@ pub unsafe fn parse_number_string_impl_0_0_u16(
     options: parse_options_t_u16,
     store_spans: bool,
 ) -> parsed_number_string_t_u16 {
-    let fmt = adjust_for_feature_macros(options.format);
+    let fmt = options.format;
     let decimal_point = options.decimal_point;
     let mut answer = parsed_number_string_t_u16::new();
     answer.valid = false;
@@ -486,7 +482,7 @@ pub unsafe fn parse_number_string_impl_0_0_i8(
     options: parse_options,
     store_spans: bool,
 ) -> parsed_number_string {
-    let fmt = adjust_for_feature_macros(options.format);
+    let fmt = options.format;
     let decimal_point = options.decimal_point;
     let mut answer = parsed_number_string::new();
     answer.valid = false;
@@ -670,7 +666,7 @@ pub unsafe fn parse_number_string_impl_0_1_u16(
     options: parse_options_t_u16,
     store_spans: bool,
 ) -> parsed_number_string_t_u16 {
-    let fmt = adjust_for_feature_macros(options.format);
+    let fmt = options.format;
     let decimal_point = options.decimal_point;
     let mut answer = parsed_number_string_t_u16::new();
     answer.valid = false;
@@ -876,7 +872,7 @@ pub unsafe fn parse_number_string_impl_0_1_i8(
     options: parse_options,
     store_spans: bool,
 ) -> parsed_number_string {
-    let fmt = adjust_for_feature_macros(options.format);
+    let fmt = options.format;
     let decimal_point = options.decimal_point;
     let mut answer = parsed_number_string::new();
     answer.valid = false;
@@ -1082,7 +1078,7 @@ pub unsafe fn parse_number_string_impl_1_0_u16(
     options: parse_options_t_u16,
     store_spans: bool,
 ) -> parsed_number_string_t_u16 {
-    let fmt = adjust_for_feature_macros(options.format);
+    let fmt = options.format;
     let decimal_point = options.decimal_point;
     let mut answer = parsed_number_string_t_u16::new();
     answer.valid = false;
@@ -1274,7 +1270,7 @@ pub unsafe fn parse_number_string_impl_1_0_i8(
     options: parse_options,
     store_spans: bool,
 ) -> parsed_number_string {
-    let fmt = adjust_for_feature_macros(options.format);
+    let fmt = options.format;
     let decimal_point = options.decimal_point;
     let mut answer = parsed_number_string::new();
     answer.valid = false;

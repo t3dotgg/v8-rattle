@@ -449,13 +449,13 @@ pub unsafe fn __find_if_const_bool_ptr_e9c9(
     mut __first: *const bool,
     mut __last: *const bool,
     __pred: *mut __all_of_const_bool_ptr_cca4_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *const bool {
     __assume_valid_range_bool_ptr_ref_bool_ptr_ref(&raw mut __first, &raw mut __last);
     while __first != __last {
         if __Cr___invoke_Lambda_ref_bool_ref_Lambda_ref_bool_ref_88_2a292(
             __pred,
-            *__invoke___identity_ref_bool_ref(*__proj, __first),
+            *__invoke___identity_ref_bool_ref(__proj, __first),
         ) {
             break;
         }
@@ -469,7 +469,7 @@ pub unsafe fn __find_if_const_u16_ptr_b2b6(
     mut __first: *const u16,
     mut __last: *const u16,
     __pred: *mut __find_generic_const_u16_ptr_f076_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *const u16 {
     __Cr___assume_valid_range_u16_ptr_ref_u16_ptr_ref_u16_ptr_ref_u16_ptr_ref_56_c11cd(
         &raw mut __first,
@@ -478,7 +478,7 @@ pub unsafe fn __find_if_const_u16_ptr_b2b6(
     while __first != __last {
         if __Cr___invoke_Lambda_ref_u16_ref_Lambda_ref_u16_ref_88_fda9e(
             __pred,
-            *__Cr___invoke___identity_ref_u16_ref___identity_ref_u16_ref_88_c5b6f(*__proj, __first),
+            *__Cr___invoke___identity_ref_u16_ref___identity_ref_u16_ref_88_c5b6f(__proj, __first),
         ) {
             break;
         }
@@ -492,11 +492,11 @@ pub unsafe fn __find_if_8c69(
     mut __first: *const *const HeapObjectHeader,
     mut __last: *const *const HeapObjectHeader,
     __pred: *mut __find_generic_8d26_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *const *const HeapObjectHeader {
     __assume_valid_range_a88e(&raw mut __first, &raw mut __last);
     while __first != __last {
-        if __invoke_Lambda_ref_156e(__pred, *__invoke___identity_ref_d986(*__proj, __first)) {
+        if __invoke_Lambda_ref_156e(__pred, *__invoke___identity_ref_d986(__proj, __first)) {
             break;
         }
         __first = __first.add(1);
@@ -549,13 +549,13 @@ pub unsafe fn __find_if_const_u8_ptr_d3e0(
     mut __first: *const u8,
     mut __last: *const u8,
     __pred: *mut __all_of_const_u8_ptr_35f3_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *const u8 {
     __assume_valid_range_u8_ptr_ref_u8_ptr_ref(&raw mut __first, &raw mut __last);
     while __first != __last {
         if __Cr___invoke_Lambda_ref_u8_ref_Lambda_ref_u8_ref_88_8122a(
             __pred,
-            *__Cr___invoke___identity_ref_u8_ref___identity_ref_u8_ref_88_a63ef(*__proj, __first),
+            *__Cr___invoke___identity_ref_u8_ref___identity_ref_u8_ref_88_a63ef(__proj, __first),
         ) {
             break;
         }
@@ -569,13 +569,13 @@ pub unsafe fn __find_if_const_u8_ptr_fdf6(
     mut __first: *const u8,
     mut __last: *const u8,
     __pred: *mut __all_of_const_u8_ptr_54e0_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *const u8 {
     __assume_valid_range_u8_ptr_ref_u8_ptr_ref(&raw mut __first, &raw mut __last);
     while __first != __last {
         if __Cr___invoke_Lambda_ref_u8_ref_Lambda_ref_u8_ref_88_5f606(
             __pred,
-            *__Cr___invoke___identity_ref_u8_ref___identity_ref_u8_ref_88_a63ef(*__proj, __first),
+            *__Cr___invoke___identity_ref_u8_ref___identity_ref_u8_ref_88_a63ef(__proj, __first),
         ) {
             break;
         }
@@ -589,13 +589,13 @@ pub unsafe fn __find_if_const_u8_ptr_236c(
     mut __first: *const u8,
     mut __last: *const u8,
     __pred: *mut __find_generic_const_u8_ptr_2342_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *const u8 {
     __assume_valid_range_u8_ptr_ref_u8_ptr_ref(&raw mut __first, &raw mut __last);
     while __first != __last {
         if __Cr___invoke_Lambda_ref_u8_ref_Lambda_ref_u8_ref_88_8bbb5(
             __pred,
-            *__Cr___invoke___identity_ref_u8_ref___identity_ref_u8_ref_88_a63ef(*__proj, __first),
+            *__Cr___invoke___identity_ref_u8_ref___identity_ref_u8_ref_88_a63ef(__proj, __first),
         ) {
             break;
         }
@@ -609,7 +609,7 @@ pub unsafe fn __find_if_const_usize_ptr_4877(
     mut __first: *const usize,
     mut __last: *const usize,
     __pred: *mut __all_of_const_usize_ptr_c07f_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *const usize {
     __Cr___assume_valid_range_usize_ptr_ref_usize_ptr_ref_usize_ptr_ref_usize_ptr_ref_56_031ef(
         &raw mut __first,
@@ -618,7 +618,7 @@ pub unsafe fn __find_if_const_usize_ptr_4877(
     while __first != __last {
         if __Cr___invoke_Lambda_ref_usize_ref_Lambda_ref_usize_ref_88_899cb(
             __pred,
-            *__Cr___invoke___identity_ref_usize_ref___identity_ref_usize_ref_88_5a6cc(*__proj, __first),
+            *__Cr___invoke___identity_ref_usize_ref___identity_ref_usize_ref_88_5a6cc(__proj, __first),
         ) {
             break;
         }
@@ -632,7 +632,7 @@ pub unsafe fn __find_if_const_usize_ptr_ebe9(
     mut __first: *const usize,
     mut __last: *const usize,
     __pred: *mut __find_generic_const_usize_ptr_6fe7_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *const usize {
     __Cr___assume_valid_range_usize_ptr_ref_usize_ptr_ref_usize_ptr_ref_usize_ptr_ref_56_031ef(
         &raw mut __first,
@@ -641,7 +641,7 @@ pub unsafe fn __find_if_const_usize_ptr_ebe9(
     while __first != __last {
         if __Cr___invoke_Lambda_ref_usize_ref_Lambda_ref_usize_ref_88_eea70(
             __pred,
-            *__Cr___invoke___identity_ref_usize_ref___identity_ref_usize_ref_88_5a6cc(*__proj, __first),
+            *__Cr___invoke___identity_ref_usize_ref___identity_ref_usize_ref_88_5a6cc(__proj, __first),
         ) {
             break;
         }
@@ -724,7 +724,7 @@ pub unsafe fn __find_if_const_u16_ptr_a29e(
     mut __first: *const u16,
     mut __last: *const u16,
     __pred: *mut internal_Utf16CharacterStream_AdvanceUntilRange_Lambda_Lambda_Lambda_110_430e9,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *const u16 {
     __Cr___assume_valid_range_u16_ptr_ref_u16_ptr_ref_u16_ptr_ref_u16_ptr_ref_56_97d05(
         &raw mut __first,
@@ -733,7 +733,7 @@ pub unsafe fn __find_if_const_u16_ptr_a29e(
     while __first != __last {
         if __Cr___invoke_Lambda_ref_u16_ref_Lambda_ref_u16_ref_88_a71a7(
             __pred,
-            *__Cr___invoke___identity_ref_u16_ref___identity_ref_u16_ref_88_696ae(*__proj, __first),
+            *__Cr___invoke___identity_ref_u16_ref___identity_ref_u16_ref_88_696ae(__proj, __first),
         ) {
             break;
         }
@@ -747,7 +747,7 @@ pub unsafe fn __find_if_const_u16_ptr_3e91(
     mut __first: *const u16,
     mut __last: *const u16,
     __pred: *mut internal_Utf16CharacterStream_AdvanceUntil_Lambda_Lambda_80_5134a,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *const u16 {
     __Cr___assume_valid_range_u16_ptr_ref_u16_ptr_ref_u16_ptr_ref_u16_ptr_ref_56_97d05(
         &raw mut __first,
@@ -756,7 +756,7 @@ pub unsafe fn __find_if_const_u16_ptr_3e91(
     while __first != __last {
         if __Cr___invoke_Lambda_ref_u16_ref_Lambda_ref_u16_ref_88_6ca0d(
             __pred,
-            *__Cr___invoke___identity_ref_u16_ref___identity_ref_u16_ref_88_696ae(*__proj, __first),
+            *__Cr___invoke___identity_ref_u16_ref___identity_ref_u16_ref_88_696ae(__proj, __first),
         ) {
             break;
         }
@@ -770,7 +770,7 @@ pub unsafe fn __find_if_const_u16_ptr_fb32(
     mut __first: *const u16,
     mut __last: *const u16,
     __pred: *mut internal_Utf16CharacterStream_AdvanceUntil_Lambda_Lambda_80_ac2ff,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *const u16 {
     __Cr___assume_valid_range_u16_ptr_ref_u16_ptr_ref_u16_ptr_ref_u16_ptr_ref_56_97d05(
         &raw mut __first,
@@ -779,7 +779,7 @@ pub unsafe fn __find_if_const_u16_ptr_fb32(
     while __first != __last {
         if __Cr___invoke_Lambda_ref_u16_ref_Lambda_ref_u16_ref_88_ab839(
             __pred,
-            *__Cr___invoke___identity_ref_u16_ref___identity_ref_u16_ref_88_696ae(*__proj, __first),
+            *__Cr___invoke___identity_ref_u16_ref___identity_ref_u16_ref_88_696ae(__proj, __first),
         ) {
             break;
         }
@@ -816,7 +816,7 @@ pub unsafe fn __find_if_const_u16_ptr_4239(
     mut __first: *const u16,
     mut __last: *const u16,
     __pred: *mut internal_Utf16CharacterStream_AdvanceUntil_Lambda_Lambda_80_24c39,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *const u16 {
     __Cr___assume_valid_range_u16_ptr_ref_u16_ptr_ref_u16_ptr_ref_u16_ptr_ref_56_97d05(
         &raw mut __first,
@@ -825,7 +825,7 @@ pub unsafe fn __find_if_const_u16_ptr_4239(
     while __first != __last {
         if __Cr___invoke_Lambda_ref_u16_ref_Lambda_ref_u16_ref_88_66d04(
             __pred,
-            *__Cr___invoke___identity_ref_u16_ref___identity_ref_u16_ref_88_696ae(*__proj, __first),
+            *__Cr___invoke___identity_ref_u16_ref___identity_ref_u16_ref_88_696ae(__proj, __first),
         ) {
             break;
         }
@@ -839,7 +839,7 @@ pub unsafe fn __find_if_const_u16_ptr_6df3(
     mut __first: *const u16,
     mut __last: *const u16,
     __pred: *mut __find_generic_const_u16_ptr_0182_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *const u16 {
     __Cr___assume_valid_range_u16_ptr_ref_u16_ptr_ref_u16_ptr_ref_u16_ptr_ref_56_97d05(
         &raw mut __first,
@@ -848,7 +848,7 @@ pub unsafe fn __find_if_const_u16_ptr_6df3(
     while __first != __last {
         if __Cr___invoke_Lambda_ref_u16_ref_Lambda_ref_u16_ref_88_c3f85(
             __pred,
-            *__Cr___invoke___identity_ref_u16_ref___identity_ref_u16_ref_88_696ae(*__proj, __first),
+            *__Cr___invoke___identity_ref_u16_ref___identity_ref_u16_ref_88_696ae(__proj, __first),
         ) {
             break;
         }
@@ -862,11 +862,11 @@ pub unsafe fn __find_if_27dc(
     mut __first: *const ExternalPointerTag,
     mut __last: *const ExternalPointerTag,
     __pred: *mut __find_generic_8d5b_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *const ExternalPointerTag {
     __assume_valid_range_c46c(&raw mut __first, &raw mut __last);
     while __first != __last {
-        if __invoke_Lambda_ref_0f81(__pred, *__invoke___identity_ref_e88b(*__proj, __first)) {
+        if __invoke_Lambda_ref_0f81(__pred, *__invoke___identity_ref_e88b(__proj, __first)) {
             break;
         }
         __first = __first.add(1);
@@ -968,13 +968,13 @@ pub unsafe fn __find_if_dfed(
     mut __first: *const OpIndex,
     mut __last: *const OpIndex,
     __pred: *mut __all_of_818a_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *const OpIndex {
     __assume_valid_range_OpIndex_ptr_ref_OpIndex_ptr_ref(&raw mut __first, &raw mut __last);
     while __first != __last {
         if __Cr___invoke_Lambda_ref_OpIndex_ref_Lambda_ref_OpIndex_ref_88_54016(
             __pred,
-            *__invoke___identity_ref_OpIndex_ref(*__proj, __first),
+            *__invoke___identity_ref_OpIndex_ref(__proj, __first),
         ) {
             break;
         }
@@ -1248,13 +1248,13 @@ pub unsafe fn __find_if_8eee(
     mut __first: *const OpIndex,
     mut __last: *const OpIndex,
     __pred: *mut __find_generic_0c27_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *const OpIndex {
     __assume_valid_range_OpIndex_ptr_ref_OpIndex_ptr_ref(&raw mut __first, &raw mut __last);
     while __first != __last {
         if __Cr___invoke_Lambda_ref_OpIndex_ref_Lambda_ref_OpIndex_ref_88_9ff7b(
             __pred,
-            *__invoke___identity_ref_OpIndex_ref(*__proj, __first),
+            *__invoke___identity_ref_OpIndex_ref(__proj, __first),
         ) {
             break;
         }
@@ -1268,13 +1268,13 @@ pub unsafe fn __find_if_462c(
     mut __first: *const *const BasicBlock,
     mut __last: *const *const BasicBlock,
     __pred: *mut __find_generic_51b7_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *const *const BasicBlock {
     __assume_valid_range_89cd(&raw mut __first, &raw mut __last);
     while __first != __last {
         if __Cr___invoke_Lambda_ref_BasicBlock_ptr_ref_Lambda_ref_BasicBlock_ptr_ref_88_a7619(
             __pred,
-            *__invoke___identity_ref_05c9(*__proj, __first),
+            *__invoke___identity_ref_05c9(__proj, __first),
         ) {
             break;
         }
@@ -1288,13 +1288,13 @@ pub unsafe fn __find_if_d26f(
     mut __first: *const ValueType,
     mut __last: *const ValueType,
     __pred: *mut LiftoffCompiler_ReturnImpl_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *const ValueType {
     __assume_valid_range_ca39(&raw mut __first, &raw mut __last);
     while __first != __last {
         if __Cr___invoke_Lambda_ref_ValueType_ref_Lambda_ref_ValueType_ref_88_c7016(
             __pred,
-            *__invoke___identity_ref_ValueType_ref(*__proj, __first),
+            *__invoke___identity_ref_ValueType_ref(__proj, __first),
         ) {
             break;
         }
@@ -1308,13 +1308,13 @@ pub unsafe fn __find_if_b4bb(
     mut __first: *const ValueType,
     mut __last: *const ValueType,
     __pred: *mut __all_of_8dff_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *const ValueType {
     __assume_valid_range_ca39(&raw mut __first, &raw mut __last);
     while __first != __last {
         if __Cr___invoke_Lambda_ref_ValueType_ref_Lambda_ref_ValueType_ref_88_b1334(
             __pred,
-            *__invoke___identity_ref_ValueType_ref(*__proj, __first),
+            *__invoke___identity_ref_ValueType_ref(__proj, __first),
         ) {
             break;
         }
@@ -1328,13 +1328,13 @@ pub unsafe fn __find_if_b43d(
     mut __first: *const ValueType,
     mut __last: *const ValueType,
     __pred: *mut __all_of_7bf2_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *const ValueType {
     __assume_valid_range_ca39(&raw mut __first, &raw mut __last);
     while __first != __last {
         if __Cr___invoke_Lambda_ref_ValueType_ref_Lambda_ref_ValueType_ref_88_33cd5(
             __pred,
-            *__invoke___identity_ref_ValueType_ref(*__proj, __first),
+            *__invoke___identity_ref_ValueType_ref(__proj, __first),
         ) {
             break;
         }
@@ -1348,13 +1348,13 @@ pub unsafe fn __find_if_f7e3(
     mut __first: *const ValueType,
     mut __last: *const ValueType,
     __pred: *mut __all_of_0405_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *const ValueType {
     __assume_valid_range_ca39(&raw mut __first, &raw mut __last);
     while __first != __last {
         if __Cr___invoke_Lambda_ref_ValueType_ref_Lambda_ref_ValueType_ref_88_0d37a(
             __pred,
-            *__invoke___identity_ref_ValueType_ref(*__proj, __first),
+            *__invoke___identity_ref_ValueType_ref(__proj, __first),
         ) {
             break;
         }
@@ -1368,11 +1368,11 @@ pub unsafe fn __find_if_283a(
     mut __first: *const WasmModuleBuilder_WasmDataSegment,
     mut __last: *const WasmModuleBuilder_WasmDataSegment,
     __pred: *mut WasmModuleBuilder_WriteTo_Lambda_989,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *const WasmModuleBuilder_WasmDataSegment {
     __assume_valid_range_ff69(&raw mut __first, &raw mut __last);
     while __first != __last {
-        if __invoke_Lambda_ref_WasmDataSegment_ref(__pred, __invoke___identity_ref_e382(*__proj, __first)) {
+        if __invoke_Lambda_ref_WasmDataSegment_ref(__pred, __invoke___identity_ref_e382(__proj, __first)) {
             break;
         }
         __first = __first.add(1);
@@ -1385,13 +1385,13 @@ pub unsafe fn __find_if_6063(
     mut __first: *const *mut BasePage,
     mut __last: *const *mut BasePage,
     __pred: *mut __find_generic_1052_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *const *mut BasePage {
     __assume_valid_range_6e69(&raw mut __first, &raw mut __last);
     while __first != __last {
         if __Cr___invoke_Lambda_ref_BasePage_ptr_ref_Lambda_ref_BasePage_ptr_ref_88_d4c5d(
             __pred,
-            *__Cr___invoke___identity_ref_BasePage_ptr_ref___identity_ref_BasePage_ptr_ref_88_ae617(*__proj, __first),
+            *__Cr___invoke___identity_ref_BasePage_ptr_ref___identity_ref_BasePage_ptr_ref_88_ae617(__proj, __first),
         ) {
             break;
         }
@@ -1405,11 +1405,11 @@ pub unsafe fn __find_if_HeapBase_ptr_ptr_79ae(
     mut __first: *mut *mut HeapBase,
     mut __last: *mut *mut HeapBase,
     __pred: *mut __find_generic_HeapBase_ptr_ptr_c2a6_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut *mut HeapBase {
     __assume_valid_range_0bbd(&raw mut __first, &raw mut __last);
     while __first != __last {
-        if __invoke_Lambda_ref_HeapBase_ptr_ref(__pred, *__invoke___identity_ref_HeapBase_ptr_ref(*__proj, __first)) {
+        if __invoke_Lambda_ref_HeapBase_ptr_ref(__pred, *__invoke___identity_ref_HeapBase_ptr_ref(__proj, __first)) {
             break;
         }
         __first = __first.add(1);
@@ -1422,11 +1422,11 @@ pub unsafe fn __find_if_d9e1(
     mut __first: *mut *mut MoveListener,
     mut __last: *mut *mut MoveListener,
     __pred: *mut __find_generic_fd94_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut *mut MoveListener {
     __assume_valid_range_6eb4(&raw mut __first, &raw mut __last);
     while __first != __last {
-        if __invoke_Lambda_ref_MoveListener_ptr_ref(__pred, *__invoke___identity_ref_514a(*__proj, __first)) {
+        if __invoke_Lambda_ref_MoveListener_ptr_ref(__pred, *__invoke___identity_ref_514a(__proj, __first)) {
             break;
         }
         __first = __first.add(1);
@@ -1439,11 +1439,11 @@ pub unsafe fn __find_if_f319(
     mut __first: *mut *mut StatsCollector_AllocationObserver,
     mut __last: *mut *mut StatsCollector_AllocationObserver,
     __pred: *mut __find_generic_c35c_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut *mut StatsCollector_AllocationObserver {
     __assume_valid_range_f498(&raw mut __first, &raw mut __last);
     while __first != __last {
-        if __invoke_Lambda_ref_f180(__pred, *__invoke___identity_ref_5801(*__proj, __first)) {
+        if __invoke_Lambda_ref_f180(__pred, *__invoke___identity_ref_5801(__proj, __first)) {
             break;
         }
         __first = __first.add(1);
@@ -1456,11 +1456,11 @@ pub unsafe fn __find_if_d179(
     mut __first: *mut *mut StatsCollector_AllocationObserver,
     mut __last: *mut *mut StatsCollector_AllocationObserver,
     __pred: *mut __find_generic_b779_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut *mut StatsCollector_AllocationObserver {
     __assume_valid_range_f498(&raw mut __first, &raw mut __last);
     while __first != __last {
-        if __invoke_Lambda_ref_f1ec(__pred, *__invoke___identity_ref_5801(*__proj, __first)) {
+        if __invoke_Lambda_ref_f1ec(__pred, *__invoke___identity_ref_5801(__proj, __first)) {
             break;
         }
         __first = __first.add(1);
@@ -1473,11 +1473,11 @@ pub unsafe fn __find_if_bca5(
     mut __first: *mut *mut Sweeper_SweepingOnMutatorThreadObserver,
     mut __last: *mut *mut Sweeper_SweepingOnMutatorThreadObserver,
     __pred: *mut __find_generic_4c90_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut *mut Sweeper_SweepingOnMutatorThreadObserver {
     __assume_valid_range_633f(&raw mut __first, &raw mut __last);
     while __first != __last {
-        if __invoke_Lambda_ref_9604(__pred, *__invoke___identity_ref_df39(*__proj, __first)) {
+        if __invoke_Lambda_ref_9604(__pred, *__invoke___identity_ref_df39(__proj, __first)) {
             break;
         }
         __first = __first.add(1);
@@ -1589,12 +1589,12 @@ pub unsafe fn __find_if_3935(
     mut __first: __deque_iterator_CachedScript_11ce,
     __last: __deque_iterator_CachedScript_11ce,
     __pred: *mut V8DebuggerAgentImpl_getScriptSource_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> __deque_iterator_CachedScript_11ce {
     while !op_eq___deque_iterator_CachedScript_11ce_ref(__first, __last) {
         if __Cr___invoke_Lambda_ref_CachedScript_ref_Lambda_ref_CachedScript_ref_88_edee3(
             __pred,
-            __invoke___identity_ref_CachedScript_ref(*__proj, __first.op_deref()),
+            __invoke___identity_ref_CachedScript_ref(__proj, __first.op_deref()),
         ) {
             break;
         }
@@ -1608,12 +1608,12 @@ pub unsafe fn __find_if_bb14(
     mut __first: __deque_iterator_CachedScript_11ce,
     __last: __deque_iterator_CachedScript_11ce,
     __pred: *mut V8DebuggerAgentImpl_disassembleWasmModule_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> __deque_iterator_CachedScript_11ce {
     while !op_eq___deque_iterator_CachedScript_11ce_ref(__first, __last) {
         if __Cr___invoke_Lambda_ref_CachedScript_ref_Lambda_ref_CachedScript_ref_88_7828e(
             __pred,
-            __invoke___identity_ref_CachedScript_ref(*__proj, __first.op_deref()),
+            __invoke___identity_ref_CachedScript_ref(__proj, __first.op_deref()),
         ) {
             break;
         }
@@ -1766,13 +1766,13 @@ pub unsafe fn __find_if_96dc(
     mut __first: __wrap_iter_i8_ptr,
     mut __last: __wrap_iter_i8_ptr,
     __pred: *mut NormalizePhaseName_Lambda_61,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> __wrap_iter_i8_ptr {
     __assume_valid_range_ea9e(&raw mut __first, &raw mut __last);
     while !op_eq___wrap_iter_i8_ptr_ref(__first, __last) {
         if __invoke_Lambda_ref_i8_ref(
             __pred,
-            *__invoke___identity_ref_i8_ref(*__proj, __first.__Cr_op_deref_const_31ed8()),
+            *__invoke___identity_ref_i8_ref(__proj, __first.__Cr_op_deref_const_31ed8()),
         ) {
             break;
         }
@@ -1786,13 +1786,13 @@ pub unsafe fn __find_if_67d2(
     mut __first: __wrap_iter_const_u8_ptr,
     mut __last: __wrap_iter_const_u8_ptr,
     __pred: *mut GetWindows_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> __wrap_iter_const_u8_ptr {
     __assume_valid_range_63ea(&raw mut __first, &raw mut __last);
     while !op_eq___wrap_iter_const_u8_ptr_ref(__first, __last) {
         if __Cr___invoke_Lambda_ref_u8_ref_Lambda_ref_u8_ref_88_5213c(
             __pred,
-            *__Cr___invoke___identity_ref_u8_ref___identity_ref_u8_ref_88_a63ef(*__proj, __first.op_deref()),
+            *__Cr___invoke___identity_ref_u8_ref___identity_ref_u8_ref_88_a63ef(__proj, __first.op_deref()),
         ) {
             break;
         }
@@ -1806,13 +1806,13 @@ pub unsafe fn __find_if_de9e(
     mut __first: __wrap_iter_const_u8_ptr,
     mut __last: __wrap_iter_const_u8_ptr,
     __pred: *mut __all_of_590e_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> __wrap_iter_const_u8_ptr {
     __assume_valid_range_63ea(&raw mut __first, &raw mut __last);
     while !op_eq___wrap_iter_const_u8_ptr_ref(__first, __last) {
         if __Cr___invoke_Lambda_ref_u8_ref_Lambda_ref_u8_ref_88_1778b(
             __pred,
-            *__Cr___invoke___identity_ref_u8_ref___identity_ref_u8_ref_88_a63ef(*__proj, __first.op_deref()),
+            *__Cr___invoke___identity_ref_u8_ref___identity_ref_u8_ref_88_a63ef(__proj, __first.op_deref()),
         ) {
             break;
         }
@@ -1826,13 +1826,13 @@ pub unsafe fn __find_if_46dc(
     mut __first: __wrap_iter_const_u8_ptr,
     mut __last: __wrap_iter_const_u8_ptr,
     __pred: *mut __all_of_7852_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> __wrap_iter_const_u8_ptr {
     __assume_valid_range_63ea(&raw mut __first, &raw mut __last);
     while !op_eq___wrap_iter_const_u8_ptr_ref(__first, __last) {
         if __Cr___invoke_Lambda_ref_u8_ref_Lambda_ref_u8_ref_88_39f37(
             __pred,
-            *__Cr___invoke___identity_ref_u8_ref___identity_ref_u8_ref_88_a63ef(*__proj, __first.op_deref()),
+            *__Cr___invoke___identity_ref_u8_ref___identity_ref_u8_ref_88_a63ef(__proj, __first.op_deref()),
         ) {
             break;
         }
@@ -1846,13 +1846,13 @@ pub unsafe fn __find_if_2e1f(
     mut __first: __wrap_iter_const_u8_ptr,
     mut __last: __wrap_iter_const_u8_ptr,
     __pred: *mut __all_of_d50d_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> __wrap_iter_const_u8_ptr {
     __assume_valid_range_63ea(&raw mut __first, &raw mut __last);
     while !op_eq___wrap_iter_const_u8_ptr_ref(__first, __last) {
         if __Cr___invoke_Lambda_ref_u8_ref_Lambda_ref_u8_ref_88_f5fd4(
             __pred,
-            *__Cr___invoke___identity_ref_u8_ref___identity_ref_u8_ref_88_a63ef(*__proj, __first.op_deref()),
+            *__Cr___invoke___identity_ref_u8_ref___identity_ref_u8_ref_88_a63ef(__proj, __first.op_deref()),
         ) {
             break;
         }
@@ -1866,13 +1866,13 @@ pub unsafe fn __find_if_42d3(
     mut __first: __wrap_iter_const_u32_ptr,
     mut __last: __wrap_iter_const_u32_ptr,
     __pred: *mut __all_of_6fb8_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> __wrap_iter_const_u32_ptr {
     __assume_valid_range_70ce(&raw mut __first, &raw mut __last);
     while !op_eq___wrap_iter_const_u32_ptr_ref(__first, __last) {
         if __Cr___invoke_Lambda_ref_u32_ref_Lambda_ref_u32_ref_88_e7abe(
             __pred,
-            *__Cr___invoke___identity_ref_u32_ref___identity_ref_u32_ref_88_7eecb(*__proj, __first.op_deref()),
+            *__Cr___invoke___identity_ref_u32_ref___identity_ref_u32_ref_88_7eecb(__proj, __first.op_deref()),
         ) {
             break;
         }
@@ -1903,13 +1903,13 @@ pub unsafe fn __find_if_6d13(
     mut __first: __wrap_iter_const_WasmMemory_ptr,
     mut __last: __wrap_iter_const_WasmMemory_ptr,
     __pred: *mut WasmTrustedInstanceData_New_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> __wrap_iter_const_WasmMemory_ptr {
     __assume_valid_range_a8dc(&raw mut __first, &raw mut __last);
     while !op_eq___wrap_iter_const_WasmMemory_ptr_ref(__first, __last) {
         if __invoke_Lambda_ref_WasmMemory_ref(
             __pred,
-            __invoke___identity_ref_WasmMemory_ref(*__proj, __first.op_deref()),
+            __invoke___identity_ref_WasmMemory_ref(__proj, __first.op_deref()),
         ) {
             break;
         }
@@ -1966,11 +1966,11 @@ pub unsafe fn __find_if_d286(
     mut __first: __wrap_iter_eba5,
     mut __last: __wrap_iter_eba5,
     __pred: *mut Isolate_CompactMicrotaskQueues_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> __wrap_iter_eba5 {
     __assume_valid_range_ecc8(&raw mut __first, &raw mut __last);
     while !op_eq___wrap_iter_eba5_ref(__first, __last) {
-        if __invoke_Lambda_ref_d9f3(__pred, __invoke___identity_ref_085f(*__proj, __first.op_deref())) {
+        if __invoke_Lambda_ref_d9f3(__pred, __invoke___identity_ref_085f(__proj, __first.op_deref())) {
             break;
         }
         __wrap_iter_eba5::op_inc(&raw mut __first);
@@ -1983,13 +1983,13 @@ pub unsafe fn __find_if_0496(
     mut __first: __wrap_iter_const_Entry_ptr_ptr,
     mut __last: __wrap_iter_const_Entry_ptr_ptr,
     __pred: *mut __all_of_e494_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> __wrap_iter_const_Entry_ptr_ptr {
     __assume_valid_range_edeb(&raw mut __first, &raw mut __last);
     while !op_eq___wrap_iter_const_Entry_ptr_ptr_ref(__first, __last) {
         if __Cr___invoke_Lambda_ref_Entry_ptr_ref_Lambda_ref_Entry_ptr_ref_88_f61b3(
             __pred,
-            *__invoke___identity_ref_Entry_ptr_ref(*__proj, __first.op_deref()),
+            *__invoke___identity_ref_Entry_ptr_ref(__proj, __first.op_deref()),
         ) {
             break;
         }
@@ -2003,13 +2003,13 @@ pub unsafe fn __find_if_af63(
     mut __first: __wrap_iter_f64_ptr,
     mut __last: __wrap_iter_f64_ptr,
     __pred: *mut FloatOperationTyper_64_Set_Lambda_427,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> __wrap_iter_f64_ptr {
     __assume_valid_range_7020(&raw mut __first, &raw mut __last);
     while !op_eq___wrap_iter_f64_ptr_ref(__first, __last) {
         if __Cr___invoke_Lambda_ref_f64_ref_Lambda_ref_f64_ref_88_6503a(
             __pred,
-            *__invoke___identity_ref_f64_ref(*__proj, __first.op_deref()),
+            *__invoke___identity_ref_f64_ref(__proj, __first.op_deref()),
         ) {
             break;
         }
@@ -2023,13 +2023,13 @@ pub unsafe fn __find_if_b03b(
     mut __first: __wrap_iter_f64_ptr,
     mut __last: __wrap_iter_f64_ptr,
     __pred: *mut FloatOperationTyper_64_Set_Lambda_430,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> __wrap_iter_f64_ptr {
     __assume_valid_range_7020(&raw mut __first, &raw mut __last);
     while !op_eq___wrap_iter_f64_ptr_ref(__first, __last) {
         if __Cr___invoke_Lambda_ref_f64_ref_Lambda_ref_f64_ref_88_76e94(
             __pred,
-            *__invoke___identity_ref_f64_ref(*__proj, __first.op_deref()),
+            *__invoke___identity_ref_f64_ref(__proj, __first.op_deref()),
         ) {
             break;
         }
@@ -2043,13 +2043,13 @@ pub unsafe fn __find_if_947a(
     mut __first: __wrap_iter_f64_ptr,
     mut __last: __wrap_iter_f64_ptr,
     __pred: *mut FloatOperationTyper_64_ProductSet_Lambda_496,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> __wrap_iter_f64_ptr {
     __assume_valid_range_7020(&raw mut __first, &raw mut __last);
     while !op_eq___wrap_iter_f64_ptr_ref(__first, __last) {
         if __Cr___invoke_Lambda_ref_f64_ref_Lambda_ref_f64_ref_88_5ca21(
             __pred,
-            *__invoke___identity_ref_f64_ref(*__proj, __first.op_deref()),
+            *__invoke___identity_ref_f64_ref(__proj, __first.op_deref()),
         ) {
             break;
         }
@@ -2063,13 +2063,13 @@ pub unsafe fn __find_if_37e8(
     mut __first: __wrap_iter_f64_ptr,
     mut __last: __wrap_iter_f64_ptr,
     __pred: *mut FloatOperationTyper_64_ProductSet_Lambda_499,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> __wrap_iter_f64_ptr {
     __assume_valid_range_7020(&raw mut __first, &raw mut __last);
     while !op_eq___wrap_iter_f64_ptr_ref(__first, __last) {
         if __Cr___invoke_Lambda_ref_f64_ref_Lambda_ref_f64_ref_88_a64c8(
             __pred,
-            *__invoke___identity_ref_f64_ref(*__proj, __first.op_deref()),
+            *__invoke___identity_ref_f64_ref(__proj, __first.op_deref()),
         ) {
             break;
         }
@@ -2083,13 +2083,13 @@ pub unsafe fn __find_if_2178(
     mut __first: __wrap_iter_f32_ptr,
     mut __last: __wrap_iter_f32_ptr,
     __pred: *mut FloatOperationTyper_32_Set_Lambda_427,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> __wrap_iter_f32_ptr {
     __assume_valid_range_d403(&raw mut __first, &raw mut __last);
     while !op_eq___wrap_iter_f32_ptr_ref(__first, __last) {
         if __Cr___invoke_Lambda_ref_f32_ref_Lambda_ref_f32_ref_88_1bc37(
             __pred,
-            *__invoke___identity_ref_f32_ref(*__proj, __first.op_deref()),
+            *__invoke___identity_ref_f32_ref(__proj, __first.op_deref()),
         ) {
             break;
         }
@@ -2103,13 +2103,13 @@ pub unsafe fn __find_if_af47(
     mut __first: __wrap_iter_f32_ptr,
     mut __last: __wrap_iter_f32_ptr,
     __pred: *mut FloatOperationTyper_32_Set_Lambda_430,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> __wrap_iter_f32_ptr {
     __assume_valid_range_d403(&raw mut __first, &raw mut __last);
     while !op_eq___wrap_iter_f32_ptr_ref(__first, __last) {
         if __Cr___invoke_Lambda_ref_f32_ref_Lambda_ref_f32_ref_88_02b50(
             __pred,
-            *__invoke___identity_ref_f32_ref(*__proj, __first.op_deref()),
+            *__invoke___identity_ref_f32_ref(__proj, __first.op_deref()),
         ) {
             break;
         }
@@ -2123,13 +2123,13 @@ pub unsafe fn __find_if_9095(
     mut __first: __wrap_iter_f32_ptr,
     mut __last: __wrap_iter_f32_ptr,
     __pred: *mut FloatOperationTyper_32_ProductSet_Lambda_496,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> __wrap_iter_f32_ptr {
     __assume_valid_range_d403(&raw mut __first, &raw mut __last);
     while !op_eq___wrap_iter_f32_ptr_ref(__first, __last) {
         if __Cr___invoke_Lambda_ref_f32_ref_Lambda_ref_f32_ref_88_fdfd6(
             __pred,
-            *__invoke___identity_ref_f32_ref(*__proj, __first.op_deref()),
+            *__invoke___identity_ref_f32_ref(__proj, __first.op_deref()),
         ) {
             break;
         }
@@ -2143,13 +2143,13 @@ pub unsafe fn __find_if_f790(
     mut __first: __wrap_iter_f32_ptr,
     mut __last: __wrap_iter_f32_ptr,
     __pred: *mut FloatOperationTyper_32_ProductSet_Lambda_499,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> __wrap_iter_f32_ptr {
     __assume_valid_range_d403(&raw mut __first, &raw mut __last);
     while !op_eq___wrap_iter_f32_ptr_ref(__first, __last) {
         if __Cr___invoke_Lambda_ref_f32_ref_Lambda_ref_f32_ref_88_f30ab(
             __pred,
-            *__invoke___identity_ref_f32_ref(*__proj, __first.op_deref()),
+            *__invoke___identity_ref_f32_ref(__proj, __first.op_deref()),
         ) {
             break;
         }
@@ -2163,11 +2163,11 @@ pub unsafe fn __find_if_2f06(
     mut __first: __wrap_iter_2ed5,
     mut __last: __wrap_iter_2ed5,
     __pred: *mut PersistentRegionBase_Iterate_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> __wrap_iter_2ed5 {
     __assume_valid_range_9c70(&raw mut __first, &raw mut __last);
     while !op_eq___wrap_iter_2ed5_ref(__first, __last) {
-        if __invoke_Lambda_ref_637d(__pred, *__invoke___identity_ref_7291(*__proj, __first.op_deref())) {
+        if __invoke_Lambda_ref_637d(__pred, *__invoke___identity_ref_7291(__proj, __first.op_deref())) {
             break;
         }
         __wrap_iter_2ed5::op_inc(&raw mut __first);
@@ -2180,11 +2180,11 @@ pub unsafe fn __find_if_9b0d(
     mut __first: __wrap_iter_unique_ptr_CpuProfile_ptr,
     mut __last: __wrap_iter_unique_ptr_CpuProfile_ptr,
     __pred: *mut CpuProfilesCollection_RemoveProfile_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> __wrap_iter_unique_ptr_CpuProfile_ptr {
     __assume_valid_range_26b8(&raw mut __first, &raw mut __last);
     while !op_eq___wrap_iter_unique_ptr_CpuProfile_ptr_ref(__first, __last) {
-        if __invoke_Lambda_ref_d9c3(__pred, *__invoke___identity_ref_dbfc(*__proj, __first.op_deref())) {
+        if __invoke_Lambda_ref_d9c3(__pred, *__invoke___identity_ref_dbfc(__proj, __first.op_deref())) {
             break;
         }
         __wrap_iter_unique_ptr_CpuProfile_ptr::op_inc(&raw mut __first);
@@ -2197,11 +2197,11 @@ pub unsafe fn __find_if_b29e(
     mut __first: __wrap_iter_unique_ptr_HeapSnapshot_ptr,
     mut __last: __wrap_iter_unique_ptr_HeapSnapshot_ptr,
     __pred: *mut HeapProfiler_RemoveSnapshot_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> __wrap_iter_unique_ptr_HeapSnapshot_ptr {
     __assume_valid_range_3885(&raw mut __first, &raw mut __last);
     while !op_eq___wrap_iter_unique_ptr_HeapSnapshot_ptr_ref(__first, __last) {
-        if __invoke_Lambda_ref_7b1b(__pred, *__invoke___identity_ref_9179(*__proj, __first.op_deref())) {
+        if __invoke_Lambda_ref_7b1b(__pred, *__invoke___identity_ref_9179(__proj, __first.op_deref())) {
             break;
         }
         __wrap_iter_unique_ptr_HeapSnapshot_ptr::op_inc(&raw mut __first);
@@ -2231,13 +2231,13 @@ pub unsafe fn __find_if_b24b(
     mut __first: __wrap_iter_u8_ptr,
     mut __last: __wrap_iter_u8_ptr,
     __pred: *mut __all_of_7e2e_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> __wrap_iter_u8_ptr {
     __assume_valid_range_a7c6(&raw mut __first, &raw mut __last);
     while !op_eq___wrap_iter_u8_ptr_ref(__first, __last) {
         if __Cr___invoke_Lambda_ref_u8_ref_Lambda_ref_u8_ref_88_a49aa(
             __pred,
-            *__Cr___invoke___identity_ref_u8_ref___identity_ref_u8_ref_88_f37ee(*__proj, __first.op_deref()),
+            *__Cr___invoke___identity_ref_u8_ref___identity_ref_u8_ref_88_f37ee(__proj, __first.op_deref()),
         ) {
             break;
         }
@@ -2251,11 +2251,11 @@ pub unsafe fn __find_if_727b(
     mut __first: __wrap_iter_AllocationObserverCounter_ptr,
     mut __last: __wrap_iter_AllocationObserverCounter_ptr,
     __pred: *mut AllocationCounter_InvokeAllocationObservers_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> __wrap_iter_AllocationObserverCounter_ptr {
     __assume_valid_range_10d2(&raw mut __first, &raw mut __last);
     while !op_eq___wrap_iter_AllocationObserverCounter_ptr_ref(__first, __last) {
-        if __invoke_Lambda_ref_668d(__pred, __invoke___identity_ref_be5e(*__proj, __first.op_deref())) {
+        if __invoke_Lambda_ref_668d(__pred, __invoke___identity_ref_be5e(__proj, __first.op_deref())) {
             break;
         }
         __wrap_iter_AllocationObserverCounter_ptr::op_inc(&raw mut __first);
@@ -2268,11 +2268,11 @@ pub unsafe fn __find_if_efad(
     mut __first: __wrap_iter_AllocationObserverCounter_ptr,
     mut __last: __wrap_iter_AllocationObserverCounter_ptr,
     __pred: *mut AllocationCounter_RemoveAllocationObserver_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> __wrap_iter_AllocationObserverCounter_ptr {
     __assume_valid_range_10d2(&raw mut __first, &raw mut __last);
     while !op_eq___wrap_iter_AllocationObserverCounter_ptr_ref(__first, __last) {
-        if __invoke_Lambda_ref_ef50(__pred, __invoke___identity_ref_be5e(*__proj, __first.op_deref())) {
+        if __invoke_Lambda_ref_ef50(__pred, __invoke___identity_ref_be5e(__proj, __first.op_deref())) {
             break;
         }
         __wrap_iter_AllocationObserverCounter_ptr::op_inc(&raw mut __first);
@@ -2285,13 +2285,13 @@ pub unsafe fn __find_if_095b(
     mut __first: __wrap_iter_Cluster_ptr_ptr,
     mut __last: __wrap_iter_Cluster_ptr_ptr,
     __pred: *mut BuiltinsSorter_SortClusters_Lambda_150,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> __wrap_iter_Cluster_ptr_ptr {
     __assume_valid_range_4234(&raw mut __first, &raw mut __last);
     while !op_eq___wrap_iter_Cluster_ptr_ptr_ref(__first, __last) {
         if __invoke_Lambda_ref_Cluster_ptr_ref(
             __pred,
-            *__invoke___identity_ref_Cluster_ptr_ref(*__proj, __first.op_deref()),
+            *__invoke___identity_ref_Cluster_ptr_ref(__proj, __first.op_deref()),
         ) {
             break;
         }
@@ -2305,14 +2305,14 @@ pub unsafe fn __find_if_03b9(
     mut __first: __Cr___wrap_iter_CallbackData_ptr_855c7,
     mut __last: __Cr___wrap_iter_CallbackData_ptr_855c7,
     __pred: *mut GCCallbacks_FindCallback_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> __Cr___wrap_iter_CallbackData_ptr_855c7 {
     __assume_valid_range_cb6e(&raw mut __first, &raw mut __last);
     while !__Cr_op_eq___wrap_iter_CallbackData_ptr_ref___wrap_iter_Ca_e4d7c(__first, __last) {
         if __Cr___invoke_Lambda_ref_CallbackData_ref_Lambda_ref_CallbackData_ref_88_24bd8(
             __pred,
             __Cr___invoke___identity_ref_CallbackData_ref___identity_ref_CallbackData_ref_88_2c9fa(
-                *__proj,
+                __proj,
                 __first.op_deref(),
             ),
         ) {
@@ -2328,14 +2328,14 @@ pub unsafe fn __find_if_dc89(
     mut __first: __Cr___wrap_iter_CallbackData_ptr_f6f0e,
     mut __last: __Cr___wrap_iter_CallbackData_ptr_f6f0e,
     __pred: *mut GCCallbacksInSafepoint_FindCallback_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> __Cr___wrap_iter_CallbackData_ptr_f6f0e {
     __assume_valid_range_e091(&raw mut __first, &raw mut __last);
     while !__Cr_op_eq___wrap_iter_CallbackData_ptr_ref___wrap_iter_Ca_2d91e(__first, __last) {
         if __Cr___invoke_Lambda_ref_CallbackData_ref_Lambda_ref_CallbackData_ref_88_1d328(
             __pred,
             __Cr___invoke___identity_ref_CallbackData_ref___identity_ref_CallbackData_ref_88_f05bd(
-                *__proj,
+                __proj,
                 __first.op_deref(),
             ),
         ) {
@@ -2462,11 +2462,11 @@ pub unsafe fn __find_if_927a(
     mut __first: *mut pair_String16_5977,
     mut __last: *mut pair_String16_5977,
     __pred: *mut __find_generic_288f_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut pair_String16_5977 {
     __assume_valid_range_d5f2(&raw mut __first, &raw mut __last);
     while __first != __last {
-        if __invoke_Lambda_ref_5ac0(__pred, __invoke___identity_ref_6ae7(*__proj, __first)) {
+        if __invoke_Lambda_ref_5ac0(__pred, __invoke___identity_ref_6ae7(__proj, __first)) {
             break;
         }
         __first = __first.add(1);
@@ -2479,13 +2479,13 @@ pub unsafe fn __find_if_4e73(
     mut __first: *mut __Cr_pair_fn_void_ptr_b2c61,
     mut __last: *mut __Cr_pair_fn_void_ptr_b2c61,
     __pred: *mut __find_generic_0f90_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut __Cr_pair_fn_void_ptr_b2c61 {
     __assume_valid_range_eeca(&raw mut __first, &raw mut __last);
     while __first != __last {
         if __Cr___invoke_Lambda_ref_pair_fn_void_ptr_ref_Lambda_ref_pair_fn_void_ptr_ref_88_b2175(
             __pred,
-            *__invoke___identity_ref_de8c(*__proj, __first),
+            *__invoke___identity_ref_de8c(__proj, __first),
         ) {
             break;
         }
@@ -2499,13 +2499,13 @@ pub unsafe fn __find_if_14b2(
     mut __first: *mut __Cr_pair_fn_void_ptr_77475,
     mut __last: *mut __Cr_pair_fn_void_ptr_77475,
     __pred: *mut __find_generic_dc94_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut __Cr_pair_fn_void_ptr_77475 {
     __assume_valid_range_d676(&raw mut __first, &raw mut __last);
     while __first != __last {
         if __Cr___invoke_Lambda_ref_pair_fn_void_ptr_ref_Lambda_ref_pair_fn_void_ptr_ref_88_d6b6d(
             __pred,
-            *__invoke___identity_ref_5a70(*__proj, __first),
+            *__invoke___identity_ref_5a70(__proj, __first),
         ) {
             break;
         }
@@ -2570,11 +2570,11 @@ pub unsafe fn __find_if_143c(
     mut __first: *mut __Cr_shared_ptr_BackingStore_908c5,
     mut __last: *mut __Cr_shared_ptr_BackingStore_908c5,
     __pred: *mut __find_generic_715b_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut __Cr_shared_ptr_BackingStore_908c5 {
     __assume_valid_range_d296(&raw mut __first, &raw mut __last);
     while __first != __last {
-        if __invoke_Lambda_ref_cee3(__pred, *__invoke___identity_ref_599a(*__proj, __first)) {
+        if __invoke_Lambda_ref_cee3(__pred, *__invoke___identity_ref_599a(__proj, __first)) {
             break;
         }
         __first = __first.add(1);
@@ -2587,7 +2587,7 @@ pub unsafe fn __find_if_string_ptr_6307(
     mut __first: *mut string,
     mut __last: *mut string,
     __pred: *mut __find_generic_string_ptr_acbf_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut string {
     __Cr___assume_valid_range_string_ptr_ref_string_ptr_ref_string_ptr_ref_string_ptr_ref_56_146e3(
         &raw mut __first,
@@ -2596,7 +2596,7 @@ pub unsafe fn __find_if_string_ptr_6307(
     while __first != __last {
         if __invoke_Lambda_ref_string_ref(
             __pred,
-            __Cr___invoke___identity_ref_string_ref___identity_ref_string_ref_88_27335(*__proj, __first),
+            __Cr___invoke___identity_ref_string_ref___identity_ref_string_ref_88_27335(__proj, __first),
         ) {
             break;
         }
@@ -2610,13 +2610,13 @@ pub unsafe fn __find_if_u32_ptr_u32_ptr_8771(
     mut __first: *mut u32,
     mut __last: *mut u32,
     __pred: *mut __all_of_u32_ptr_u32_ptr_81b5_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut u32 {
     __assume_valid_range_u32_ptr_ref_u32_ptr_ref(&raw mut __first, &raw mut __last);
     while __first != __last {
         if __Cr___invoke_Lambda_ref_u32_ref_Lambda_ref_u32_ref_88_3c6e4(
             __pred,
-            *__Cr___invoke___identity_ref_u32_ref___identity_ref_u32_ref_88_5c1ac(*__proj, __first),
+            *__Cr___invoke___identity_ref_u32_ref___identity_ref_u32_ref_88_5c1ac(__proj, __first),
         ) {
             break;
         }
@@ -2630,13 +2630,13 @@ pub unsafe fn __find_if_u32_ptr_u32_ptr_fddb(
     mut __first: *mut u32,
     mut __last: *mut u32,
     __pred: *mut __all_of_u32_ptr_u32_ptr_1c1a_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut u32 {
     __assume_valid_range_u32_ptr_ref_u32_ptr_ref(&raw mut __first, &raw mut __last);
     while __first != __last {
         if __Cr___invoke_Lambda_ref_u32_ref_Lambda_ref_u32_ref_88_aa11c(
             __pred,
-            *__Cr___invoke___identity_ref_u32_ref___identity_ref_u32_ref_88_5c1ac(*__proj, __first),
+            *__Cr___invoke___identity_ref_u32_ref___identity_ref_u32_ref_88_5c1ac(__proj, __first),
         ) {
             break;
         }
@@ -2650,13 +2650,13 @@ pub unsafe fn __find_if_u32_ptr_u32_ptr_17f0(
     mut __first: *mut u32,
     mut __last: *mut u32,
     __pred: *mut __all_of_u32_ptr_u32_ptr_8956_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut u32 {
     __assume_valid_range_u32_ptr_ref_u32_ptr_ref(&raw mut __first, &raw mut __last);
     while __first != __last {
         if __Cr___invoke_Lambda_ref_u32_ref_Lambda_ref_u32_ref_88_9cd50(
             __pred,
-            *__Cr___invoke___identity_ref_u32_ref___identity_ref_u32_ref_88_5c1ac(*__proj, __first),
+            *__Cr___invoke___identity_ref_u32_ref___identity_ref_u32_ref_88_5c1ac(__proj, __first),
         ) {
             break;
         }
@@ -2670,7 +2670,7 @@ pub unsafe fn __find_if_usize_ptr_8324(
     mut __first: *mut usize,
     mut __last: *mut usize,
     __pred: *mut __all_of_usize_ptr_a582_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut usize {
     __Cr___assume_valid_range_usize_ptr_ref_usize_ptr_ref_usize_ptr_ref_usize_ptr_ref_56_d505b(
         &raw mut __first,
@@ -2679,7 +2679,7 @@ pub unsafe fn __find_if_usize_ptr_8324(
     while __first != __last {
         if __Cr___invoke_Lambda_ref_usize_ref_Lambda_ref_usize_ref_88_2a0e0(
             __pred,
-            *__Cr___invoke___identity_ref_usize_ref___identity_ref_usize_ref_88_6c0b9(*__proj, __first),
+            *__Cr___invoke___identity_ref_usize_ref___identity_ref_usize_ref_88_6c0b9(__proj, __first),
         ) {
             break;
         }
@@ -2693,7 +2693,7 @@ pub unsafe fn __find_if_usize_ptr_d384(
     mut __first: *mut usize,
     mut __last: *mut usize,
     __pred: *mut __find_generic_usize_ptr_9c99_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut usize {
     __Cr___assume_valid_range_usize_ptr_ref_usize_ptr_ref_usize_ptr_ref_usize_ptr_ref_56_d505b(
         &raw mut __first,
@@ -2702,7 +2702,7 @@ pub unsafe fn __find_if_usize_ptr_d384(
     while __first != __last {
         if __Cr___invoke_Lambda_ref_usize_ref_Lambda_ref_usize_ref_88_ffa9c(
             __pred,
-            *__Cr___invoke___identity_ref_usize_ref___identity_ref_usize_ref_88_6c0b9(*__proj, __first),
+            *__Cr___invoke___identity_ref_usize_ref___identity_ref_usize_ref_88_6c0b9(__proj, __first),
         ) {
             break;
         }
@@ -2716,11 +2716,11 @@ pub unsafe fn __find_if_6c6d(
     mut __first: *mut *mut GCRootsProvider,
     mut __last: *mut *mut GCRootsProvider,
     __pred: *mut __find_generic_18d6_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut *mut GCRootsProvider {
     __assume_valid_range_616d(&raw mut __first, &raw mut __last);
     while __first != __last {
-        if __invoke_Lambda_ref_a27c(__pred, *__invoke___identity_ref_4609(*__proj, __first)) {
+        if __invoke_Lambda_ref_a27c(__pred, *__invoke___identity_ref_4609(__proj, __first)) {
             break;
         }
         __first = __first.add(1);
@@ -2733,11 +2733,11 @@ pub unsafe fn __find_if_9c7b(
     mut __first: *mut *mut HeapObjectAllocationTracker,
     mut __last: *mut *mut HeapObjectAllocationTracker,
     __pred: *mut __find_generic_a597_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut *mut HeapObjectAllocationTracker {
     __assume_valid_range_3dce(&raw mut __first, &raw mut __last);
     while __first != __last {
-        if __invoke_Lambda_ref_f8fd(__pred, *__invoke___identity_ref_d3b7(*__proj, __first)) {
+        if __invoke_Lambda_ref_f8fd(__pred, *__invoke___identity_ref_d3b7(__proj, __first)) {
             break;
         }
         __first = __first.add(1);
@@ -2750,13 +2750,13 @@ pub unsafe fn __find_if_Isolate_ptr_ptr_0d9c(
     mut __first: *mut *mut Isolate,
     mut __last: *mut *mut Isolate,
     __pred: *mut __find_generic_Isolate_ptr_ptr_9993_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut *mut Isolate {
     __assume_valid_range_1531(&raw mut __first, &raw mut __last);
     while __first != __last {
         if __Cr___invoke_Lambda_ref_Isolate_ptr_ref_Lambda_ref_Isolate_ptr_ref_88_1d212(
             __pred,
-            *__Cr___invoke___identity_ref_Isolate_ptr_ref___identity_ref_Isolate_ptr_ref_88_e20ff(*__proj, __first),
+            *__Cr___invoke___identity_ref_Isolate_ptr_ref___identity_ref_Isolate_ptr_ref_88_e20ff(__proj, __first),
         ) {
             break;
         }
@@ -2770,11 +2770,11 @@ pub unsafe fn __find_if_Job_ptr_ptr_6501(
     mut __first: *mut *mut LazyCompileDispatcher_Job,
     mut __last: *mut *mut LazyCompileDispatcher_Job,
     __pred: *mut __find_generic_Job_ptr_ptr_aa6a_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut *mut LazyCompileDispatcher_Job {
     __assume_valid_range_Job_ptr_ptr_ref_Job_ptr_ptr_ref(&raw mut __first, &raw mut __last);
     while __first != __last {
-        if __invoke_Lambda_ref_Job_ptr_ref(__pred, *__invoke___identity_ref_Job_ptr_ref(*__proj, __first)) {
+        if __invoke_Lambda_ref_Job_ptr_ref(__pred, *__invoke___identity_ref_Job_ptr_ref(__proj, __first)) {
             break;
         }
         __first = __first.add(1);
@@ -2787,11 +2787,11 @@ pub unsafe fn __find_if_0107(
     mut __first: *mut *mut LogEventListener,
     mut __last: *mut *mut LogEventListener,
     __pred: *mut __find_generic_8c16_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut *mut LogEventListener {
     __assume_valid_range_e190(&raw mut __first, &raw mut __last);
     while __first != __last {
-        if __invoke_Lambda_ref_6e9b(__pred, *__invoke___identity_ref_8441(*__proj, __first)) {
+        if __invoke_Lambda_ref_6e9b(__pred, *__invoke___identity_ref_8441(__proj, __first)) {
             break;
         }
         __first = __first.add(1);
@@ -2804,11 +2804,11 @@ pub unsafe fn __find_if_af2a(
     mut __first: *mut *mut MutablePage,
     mut __last: *mut *mut MutablePage,
     __pred: *mut __find_generic_7cd6_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut *mut MutablePage {
     __assume_valid_range_af1e(&raw mut __first, &raw mut __last);
     while __first != __last {
-        if __invoke_Lambda_ref_MutablePage_ptr_ref(__pred, *__invoke___identity_ref_dfc3(*__proj, __first)) {
+        if __invoke_Lambda_ref_MutablePage_ptr_ref(__pred, *__invoke___identity_ref_dfc3(__proj, __first)) {
             break;
         }
         __first = __first.add(1);
@@ -2821,11 +2821,11 @@ pub unsafe fn __find_if_5f6a(
     mut __first: *mut *mut NormalPage,
     mut __last: *mut *mut NormalPage,
     __pred: *mut __find_generic_4597_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut *mut NormalPage {
     __assume_valid_range_883c(&raw mut __first, &raw mut __last);
     while __first != __last {
-        if __invoke_Lambda_ref_NormalPage_ptr_ref(__pred, *__invoke___identity_ref_eef7(*__proj, __first)) {
+        if __invoke_Lambda_ref_NormalPage_ptr_ref(__pred, *__invoke___identity_ref_eef7(__proj, __first)) {
             break;
         }
         __first = __first.add(1);
@@ -2838,11 +2838,11 @@ pub unsafe fn __find_if_Zone_ptr_ptr_5b61(
     mut __first: *mut *mut Zone,
     mut __last: *mut *mut Zone,
     __pred: *mut __find_generic_Zone_ptr_ptr_d928_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut *mut Zone {
     __assume_valid_range_Zone_ptr_ptr_ref_5257(&raw mut __first, &raw mut __last);
     while __first != __last {
-        if __invoke_Lambda_ref_Zone_ptr_ref(__pred, *__invoke___identity_ref_Zone_ptr_ref(*__proj, __first)) {
+        if __invoke_Lambda_ref_Zone_ptr_ref(__pred, *__invoke___identity_ref_Zone_ptr_ref(__proj, __first)) {
             break;
         }
         __first = __first.add(1);
@@ -3175,11 +3175,11 @@ pub unsafe fn __find_if_c8fd(
     mut __first: *mut *mut GraphDecorator,
     mut __last: *mut *mut GraphDecorator,
     __pred: *mut __find_generic_e422_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut *mut GraphDecorator {
     __assume_valid_range_9847(&raw mut __first, &raw mut __last);
     while __first != __last {
-        if __invoke_Lambda_ref_c38c(__pred, *__invoke___identity_ref_a63b(*__proj, __first)) {
+        if __invoke_Lambda_ref_c38c(__pred, *__invoke___identity_ref_a63b(__proj, __first)) {
             break;
         }
         __first = __first.add(1);
@@ -3192,11 +3192,11 @@ pub unsafe fn __find_if_d89f(
     mut __first: *mut InstructionOperand,
     mut __last: *mut InstructionOperand,
     __pred: *mut __find_generic_e70b_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut InstructionOperand {
     __assume_valid_range_0ce5(&raw mut __first, &raw mut __last);
     while __first != __last {
-        if __invoke_Lambda_ref_8795(__pred, __invoke___identity_ref_31de(*__proj, __first)) {
+        if __invoke_Lambda_ref_8795(__pred, __invoke___identity_ref_31de(__proj, __first)) {
             break;
         }
         __first = __first.add(1);
@@ -3209,11 +3209,11 @@ pub unsafe fn __find_if_3ac5(
     mut __first: *mut *mut InstructionScheduler_ScheduleGraphNode,
     mut __last: *mut *mut InstructionScheduler_ScheduleGraphNode,
     __pred: *mut __find_generic_63bb_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut *mut InstructionScheduler_ScheduleGraphNode {
     __assume_valid_range_0ef4(&raw mut __first, &raw mut __last);
     while __first != __last {
-        if __invoke_Lambda_ref_372d(__pred, *__invoke___identity_ref_e27e(*__proj, __first)) {
+        if __invoke_Lambda_ref_372d(__pred, *__invoke___identity_ref_e27e(__proj, __first)) {
             break;
         }
         __first = __first.add(1);
@@ -3268,11 +3268,11 @@ pub unsafe fn __find_if_RpoNumber_ptr_1ecc(
     mut __first: *mut RpoNumber,
     mut __last: *mut RpoNumber,
     __pred: *mut InstructionSequence_ComputeAssemblyOrder_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut RpoNumber {
     __assume_valid_range_b28b(&raw mut __first, &raw mut __last);
     while __first != __last {
-        if __invoke_Lambda_ref_RpoNumber_ref(__pred, *__invoke___identity_ref_RpoNumber_ref(*__proj, __first)) {
+        if __invoke_Lambda_ref_RpoNumber_ref(__pred, *__invoke___identity_ref_RpoNumber_ref(__proj, __first)) {
             break;
         }
         __first = __first.add(1);
@@ -3285,11 +3285,11 @@ pub unsafe fn __find_if_7e30(
     mut __first: *mut *mut SpillRange,
     mut __last: *mut *mut SpillRange,
     __pred: *mut OperandAssigner_AssignSpillSlots_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut *mut SpillRange {
     __assume_valid_range_dc48(&raw mut __first, &raw mut __last);
     while __first != __last {
-        if __invoke_Lambda_ref_SpillRange_ptr_ref(__pred, *__invoke___identity_ref_d7af(*__proj, __first)) {
+        if __invoke_Lambda_ref_SpillRange_ptr_ref(__pred, *__invoke___identity_ref_d7af(__proj, __first)) {
             break;
         }
         __first = __first.add(1);
@@ -3302,11 +3302,11 @@ pub unsafe fn __find_if_301a(
     mut __first: *mut *mut TopLevelLiveRange,
     mut __last: *mut *mut TopLevelLiveRange,
     __pred: *mut __find_generic_1ee7_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut *mut TopLevelLiveRange {
     __assume_valid_range_e58a(&raw mut __first, &raw mut __last);
     while __first != __last {
-        if __invoke_Lambda_ref_d7d2(__pred, *__invoke___identity_ref_516e(*__proj, __first)) {
+        if __invoke_Lambda_ref_d7d2(__pred, *__invoke___identity_ref_516e(__proj, __first)) {
             break;
         }
         __first = __first.add(1);
@@ -3319,13 +3319,13 @@ pub unsafe fn __find_if_UseInterval_ptr_f0e0(
     mut __first: *mut UseInterval,
     mut __last: *mut UseInterval,
     __pred: *mut LiveRange_NextEndAfter_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut UseInterval {
     __assume_valid_range_95c5(&raw mut __first, &raw mut __last);
     while __first != __last {
         if __Cr___invoke_Lambda_ref_UseInterval_ref_Lambda_ref_UseInterval_ref_88_c06a2(
             __pred,
-            *__Cr___invoke___identity_ref_UseInterval_ref___identity_ref_UseInterval_ref_88_d0839(*__proj, __first),
+            *__Cr___invoke___identity_ref_UseInterval_ref___identity_ref_UseInterval_ref_88_d0839(__proj, __first),
         ) {
             break;
         }
@@ -3339,13 +3339,13 @@ pub unsafe fn __find_if_UseInterval_ptr_761c(
     mut __first: *mut UseInterval,
     mut __last: *mut UseInterval,
     __pred: *mut LiveRange_NextStartAfter_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut UseInterval {
     __assume_valid_range_95c5(&raw mut __first, &raw mut __last);
     while __first != __last {
         if __Cr___invoke_Lambda_ref_UseInterval_ref_Lambda_ref_UseInterval_ref_88_b4d12(
             __pred,
-            *__Cr___invoke___identity_ref_UseInterval_ref___identity_ref_UseInterval_ref_88_d0839(*__proj, __first),
+            *__Cr___invoke___identity_ref_UseInterval_ref___identity_ref_UseInterval_ref_88_d0839(__proj, __first),
         ) {
             break;
         }
@@ -3359,13 +3359,13 @@ pub unsafe fn __find_if_c171(
     mut __first: *mut *mut UsePosition,
     mut __last: *mut *mut UsePosition,
     __pred: *mut TopLevelLiveRange_AddUsePosition_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut *mut UsePosition {
     __assume_valid_range_9957(&raw mut __first, &raw mut __last);
     while __first != __last {
         if __Cr___invoke_Lambda_ref_UsePosition_ptr_ref_Lambda_ref_UsePosition_ptr_ref_88_bce2f(
             __pred,
-            *__invoke___identity_ref_1045(*__proj, __first),
+            *__invoke___identity_ref_1045(__proj, __first),
         ) {
             break;
         }
@@ -3379,13 +3379,13 @@ pub unsafe fn __find_if_34b5(
     mut __first: *const *mut UsePosition,
     mut __last: *const *mut UsePosition,
     __pred: *mut LiveRange_NextUsePositionRegisterIsBeneficial_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *const *mut UsePosition {
     __assume_valid_range_2860(&raw mut __first, &raw mut __last);
     while __first != __last {
         if __Cr___invoke_Lambda_ref_UsePosition_ptr_ref_Lambda_ref_UsePosition_ptr_ref_88_795a5(
             __pred,
-            *__invoke___identity_ref_6b99(*__proj, __first),
+            *__invoke___identity_ref_6b99(__proj, __first),
         ) {
             break;
         }
@@ -3399,13 +3399,13 @@ pub unsafe fn __find_if_538c(
     mut __first: *const *mut UsePosition,
     mut __last: *const *mut UsePosition,
     __pred: *mut LiveRange_NextUsePositionSpillDetrimental_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *const *mut UsePosition {
     __assume_valid_range_2860(&raw mut __first, &raw mut __last);
     while __first != __last {
         if __Cr___invoke_Lambda_ref_UsePosition_ptr_ref_Lambda_ref_UsePosition_ptr_ref_88_cbb94(
             __pred,
-            *__invoke___identity_ref_6b99(*__proj, __first),
+            *__invoke___identity_ref_6b99(__proj, __first),
         ) {
             break;
         }
@@ -3419,13 +3419,13 @@ pub unsafe fn __find_if_1e11(
     mut __first: *const *mut UsePosition,
     mut __last: *const *mut UsePosition,
     __pred: *mut LiveRange_NextRegisterPosition_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *const *mut UsePosition {
     __assume_valid_range_2860(&raw mut __first, &raw mut __last);
     while __first != __last {
         if __Cr___invoke_Lambda_ref_UsePosition_ptr_ref_Lambda_ref_UsePosition_ptr_ref_88_45d60(
             __pred,
-            *__invoke___identity_ref_6b99(*__proj, __first),
+            *__invoke___identity_ref_6b99(__proj, __first),
         ) {
             break;
         }
@@ -3439,13 +3439,13 @@ pub unsafe fn __find_if_8f45(
     mut __first: *mut EffectHandler,
     mut __last: *mut EffectHandler,
     __pred: *mut Assembler_GraphVisitor_18f2_SplitEdge_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut EffectHandler {
     __assume_valid_range_6bdf(&raw mut __first, &raw mut __last);
     while __first != __last {
         if __Cr___invoke_Lambda_ref_EffectHandler_ref_Lambda_ref_EffectHandler_ref_88_51f7b(
             __pred,
-            __invoke___identity_ref_EffectHandler_ref(*__proj, __first),
+            __invoke___identity_ref_EffectHandler_ref(__proj, __first),
         ) {
             break;
         }
@@ -3459,13 +3459,13 @@ pub unsafe fn __find_if_d1a9(
     mut __first: *mut EffectHandler,
     mut __last: *mut EffectHandler,
     __pred: *mut Assembler_ee4f_SplitEdge_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut EffectHandler {
     __assume_valid_range_6bdf(&raw mut __first, &raw mut __last);
     while __first != __last {
         if __Cr___invoke_Lambda_ref_EffectHandler_ref_Lambda_ref_EffectHandler_ref_88_025e4(
             __pred,
-            __invoke___identity_ref_EffectHandler_ref(*__proj, __first),
+            __invoke___identity_ref_EffectHandler_ref(__proj, __first),
         ) {
             break;
         }
@@ -3479,13 +3479,13 @@ pub unsafe fn __find_if_042c(
     mut __first: *mut EffectHandler,
     mut __last: *mut EffectHandler,
     __pred: *mut Assembler_3cdf_SplitEdge_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut EffectHandler {
     __assume_valid_range_6bdf(&raw mut __first, &raw mut __last);
     while __first != __last {
         if __Cr___invoke_Lambda_ref_EffectHandler_ref_Lambda_ref_EffectHandler_ref_88_7f59b(
             __pred,
-            __invoke___identity_ref_EffectHandler_ref(*__proj, __first),
+            __invoke___identity_ref_EffectHandler_ref(__proj, __first),
         ) {
             break;
         }
@@ -3499,13 +3499,13 @@ pub unsafe fn __find_if_f197(
     mut __first: *mut EffectHandler,
     mut __last: *mut EffectHandler,
     __pred: *mut Assembler_GraphVisitor_a18e_SplitEdge_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut EffectHandler {
     __assume_valid_range_6bdf(&raw mut __first, &raw mut __last);
     while __first != __last {
         if __Cr___invoke_Lambda_ref_EffectHandler_ref_Lambda_ref_EffectHandler_ref_88_0e7dd(
             __pred,
-            __invoke___identity_ref_EffectHandler_ref(*__proj, __first),
+            __invoke___identity_ref_EffectHandler_ref(__proj, __first),
         ) {
             break;
         }
@@ -3519,13 +3519,13 @@ pub unsafe fn __find_if_dd29(
     mut __first: *mut EffectHandler,
     mut __last: *mut EffectHandler,
     __pred: *mut Assembler_GraphVisitor_83cf_SplitEdge_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut EffectHandler {
     __assume_valid_range_6bdf(&raw mut __first, &raw mut __last);
     while __first != __last {
         if __Cr___invoke_Lambda_ref_EffectHandler_ref_Lambda_ref_EffectHandler_ref_88_36f80(
             __pred,
-            __invoke___identity_ref_EffectHandler_ref(*__proj, __first),
+            __invoke___identity_ref_EffectHandler_ref(__proj, __first),
         ) {
             break;
         }
@@ -3539,13 +3539,13 @@ pub unsafe fn __find_if_9766(
     mut __first: *mut EffectHandler,
     mut __last: *mut EffectHandler,
     __pred: *mut Assembler_GraphVisitor_5b86_SplitEdge_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut EffectHandler {
     __assume_valid_range_6bdf(&raw mut __first, &raw mut __last);
     while __first != __last {
         if __Cr___invoke_Lambda_ref_EffectHandler_ref_Lambda_ref_EffectHandler_ref_88_b84c9(
             __pred,
-            __invoke___identity_ref_EffectHandler_ref(*__proj, __first),
+            __invoke___identity_ref_EffectHandler_ref(__proj, __first),
         ) {
             break;
         }
@@ -3559,13 +3559,13 @@ pub unsafe fn __find_if_20d0(
     mut __first: *mut EffectHandler,
     mut __last: *mut EffectHandler,
     __pred: *mut Assembler_GraphVisitor_8128_SplitEdge_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut EffectHandler {
     __assume_valid_range_6bdf(&raw mut __first, &raw mut __last);
     while __first != __last {
         if __Cr___invoke_Lambda_ref_EffectHandler_ref_Lambda_ref_EffectHandler_ref_88_441fc(
             __pred,
-            __invoke___identity_ref_EffectHandler_ref(*__proj, __first),
+            __invoke___identity_ref_EffectHandler_ref(__proj, __first),
         ) {
             break;
         }
@@ -3579,13 +3579,13 @@ pub unsafe fn __find_if_30d0(
     mut __first: *mut EffectHandler,
     mut __last: *mut EffectHandler,
     __pred: *mut Assembler_GraphVisitor_c1bf_SplitEdge_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut EffectHandler {
     __assume_valid_range_6bdf(&raw mut __first, &raw mut __last);
     while __first != __last {
         if __Cr___invoke_Lambda_ref_EffectHandler_ref_Lambda_ref_EffectHandler_ref_88_13c88(
             __pred,
-            __invoke___identity_ref_EffectHandler_ref(*__proj, __first),
+            __invoke___identity_ref_EffectHandler_ref(__proj, __first),
         ) {
             break;
         }
@@ -3599,13 +3599,13 @@ pub unsafe fn __find_if_cdb9(
     mut __first: *mut EffectHandler,
     mut __last: *mut EffectHandler,
     __pred: *mut Assembler_GraphVisitor_9720_SplitEdge_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut EffectHandler {
     __assume_valid_range_6bdf(&raw mut __first, &raw mut __last);
     while __first != __last {
         if __Cr___invoke_Lambda_ref_EffectHandler_ref_Lambda_ref_EffectHandler_ref_88_82d68(
             __pred,
-            __invoke___identity_ref_EffectHandler_ref(*__proj, __first),
+            __invoke___identity_ref_EffectHandler_ref(__proj, __first),
         ) {
             break;
         }
@@ -3619,13 +3619,13 @@ pub unsafe fn __find_if_88e9(
     mut __first: *mut EffectHandler,
     mut __last: *mut EffectHandler,
     __pred: *mut Assembler_GraphVisitor_bef9_SplitEdge_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut EffectHandler {
     __assume_valid_range_6bdf(&raw mut __first, &raw mut __last);
     while __first != __last {
         if __Cr___invoke_Lambda_ref_EffectHandler_ref_Lambda_ref_EffectHandler_ref_88_a3cfa(
             __pred,
-            __invoke___identity_ref_EffectHandler_ref(*__proj, __first),
+            __invoke___identity_ref_EffectHandler_ref(__proj, __first),
         ) {
             break;
         }
@@ -3639,13 +3639,13 @@ pub unsafe fn __find_if_1fc7(
     mut __first: *mut EffectHandler,
     mut __last: *mut EffectHandler,
     __pred: *mut Assembler_GraphVisitor_81c9_SplitEdge_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut EffectHandler {
     __assume_valid_range_6bdf(&raw mut __first, &raw mut __last);
     while __first != __last {
         if __Cr___invoke_Lambda_ref_EffectHandler_ref_Lambda_ref_EffectHandler_ref_88_5b6c7(
             __pred,
-            __invoke___identity_ref_EffectHandler_ref(*__proj, __first),
+            __invoke___identity_ref_EffectHandler_ref(__proj, __first),
         ) {
             break;
         }
@@ -3659,13 +3659,13 @@ pub unsafe fn __find_if_88e4(
     mut __first: *mut EffectHandler,
     mut __last: *mut EffectHandler,
     __pred: *mut Assembler_GraphVisitor_23d7_SplitEdge_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut EffectHandler {
     __assume_valid_range_6bdf(&raw mut __first, &raw mut __last);
     while __first != __last {
         if __Cr___invoke_Lambda_ref_EffectHandler_ref_Lambda_ref_EffectHandler_ref_88_ac5b9(
             __pred,
-            __invoke___identity_ref_EffectHandler_ref(*__proj, __first),
+            __invoke___identity_ref_EffectHandler_ref(__proj, __first),
         ) {
             break;
         }
@@ -3679,13 +3679,13 @@ pub unsafe fn __find_if_06a7(
     mut __first: *mut EffectHandler,
     mut __last: *mut EffectHandler,
     __pred: *mut Assembler_9a5c_SplitEdge_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut EffectHandler {
     __assume_valid_range_6bdf(&raw mut __first, &raw mut __last);
     while __first != __last {
         if __Cr___invoke_Lambda_ref_EffectHandler_ref_Lambda_ref_EffectHandler_ref_88_41a28(
             __pred,
-            __invoke___identity_ref_EffectHandler_ref(*__proj, __first),
+            __invoke___identity_ref_EffectHandler_ref(__proj, __first),
         ) {
             break;
         }
@@ -3699,13 +3699,13 @@ pub unsafe fn __find_if_5253(
     mut __first: *mut EffectHandler,
     mut __last: *mut EffectHandler,
     __pred: *mut Assembler_GraphVisitor_SplitEdge_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut EffectHandler {
     __assume_valid_range_6bdf(&raw mut __first, &raw mut __last);
     while __first != __last {
         if __Cr___invoke_Lambda_ref_EffectHandler_ref_Lambda_ref_EffectHandler_ref_88_e3351(
             __pred,
-            __invoke___identity_ref_EffectHandler_ref(*__proj, __first),
+            __invoke___identity_ref_EffectHandler_ref(__proj, __first),
         ) {
             break;
         }
@@ -3719,13 +3719,13 @@ pub unsafe fn __find_if_1e4c(
     mut __first: *mut EffectHandler,
     mut __last: *mut EffectHandler,
     __pred: *mut Assembler_GraphVisitor_WasmShuffleReducer_SplitEdge_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut EffectHandler {
     __assume_valid_range_6bdf(&raw mut __first, &raw mut __last);
     while __first != __last {
         if __Cr___invoke_Lambda_ref_EffectHandler_ref_Lambda_ref_EffectHandler_ref_88_b915d(
             __pred,
-            __invoke___identity_ref_EffectHandler_ref(*__proj, __first),
+            __invoke___identity_ref_EffectHandler_ref(__proj, __first),
         ) {
             break;
         }
@@ -3739,13 +3739,13 @@ pub unsafe fn __find_if_eb91(
     mut __first: *mut EffectHandler,
     mut __last: *mut EffectHandler,
     __pred: *mut Assembler_GraphVisitor_e513_SplitEdge_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut EffectHandler {
     __assume_valid_range_6bdf(&raw mut __first, &raw mut __last);
     while __first != __last {
         if __Cr___invoke_Lambda_ref_EffectHandler_ref_Lambda_ref_EffectHandler_ref_88_7982c(
             __pred,
-            __invoke___identity_ref_EffectHandler_ref(*__proj, __first),
+            __invoke___identity_ref_EffectHandler_ref(__proj, __first),
         ) {
             break;
         }
@@ -3759,13 +3759,13 @@ pub unsafe fn __find_if_9d7b(
     mut __first: *mut EffectHandler,
     mut __last: *mut EffectHandler,
     __pred: *mut Assembler_GraphVisitor_1865_SplitEdge_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut EffectHandler {
     __assume_valid_range_6bdf(&raw mut __first, &raw mut __last);
     while __first != __last {
         if __Cr___invoke_Lambda_ref_EffectHandler_ref_Lambda_ref_EffectHandler_ref_88_62901(
             __pred,
-            __invoke___identity_ref_EffectHandler_ref(*__proj, __first),
+            __invoke___identity_ref_EffectHandler_ref(__proj, __first),
         ) {
             break;
         }
@@ -3779,13 +3779,13 @@ pub unsafe fn __find_if_acfb(
     mut __first: *mut EffectHandler,
     mut __last: *mut EffectHandler,
     __pred: *mut Assembler_GraphVisitor_0103_SplitEdge_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut EffectHandler {
     __assume_valid_range_6bdf(&raw mut __first, &raw mut __last);
     while __first != __last {
         if __Cr___invoke_Lambda_ref_EffectHandler_ref_Lambda_ref_EffectHandler_ref_88_c8935(
             __pred,
-            __invoke___identity_ref_EffectHandler_ref(*__proj, __first),
+            __invoke___identity_ref_EffectHandler_ref(__proj, __first),
         ) {
             break;
         }
@@ -3799,13 +3799,13 @@ pub unsafe fn __find_if_a5ff(
     mut __first: *mut EffectHandler,
     mut __last: *mut EffectHandler,
     __pred: *mut Assembler_728f_SplitEdge_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut EffectHandler {
     __assume_valid_range_6bdf(&raw mut __first, &raw mut __last);
     while __first != __last {
         if __Cr___invoke_Lambda_ref_EffectHandler_ref_Lambda_ref_EffectHandler_ref_88_e6ed0(
             __pred,
-            __invoke___identity_ref_EffectHandler_ref(*__proj, __first),
+            __invoke___identity_ref_EffectHandler_ref(__proj, __first),
         ) {
             break;
         }
@@ -3819,13 +3819,13 @@ pub unsafe fn __find_if_1770(
     mut __first: *mut EffectHandler,
     mut __last: *mut EffectHandler,
     __pred: *mut Assembler_GraphVisitor_0a00_SplitEdge_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut EffectHandler {
     __assume_valid_range_6bdf(&raw mut __first, &raw mut __last);
     while __first != __last {
         if __Cr___invoke_Lambda_ref_EffectHandler_ref_Lambda_ref_EffectHandler_ref_88_99f07(
             __pred,
-            __invoke___identity_ref_EffectHandler_ref(*__proj, __first),
+            __invoke___identity_ref_EffectHandler_ref(__proj, __first),
         ) {
             break;
         }
@@ -3839,13 +3839,13 @@ pub unsafe fn __find_if_66ca(
     mut __first: *mut EffectHandler,
     mut __last: *mut EffectHandler,
     __pred: *mut Assembler_GraphVisitor_9ab6_SplitEdge_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut EffectHandler {
     __assume_valid_range_6bdf(&raw mut __first, &raw mut __last);
     while __first != __last {
         if __Cr___invoke_Lambda_ref_EffectHandler_ref_Lambda_ref_EffectHandler_ref_88_944af(
             __pred,
-            __invoke___identity_ref_EffectHandler_ref(*__proj, __first),
+            __invoke___identity_ref_EffectHandler_ref(__proj, __first),
         ) {
             break;
         }
@@ -3859,13 +3859,13 @@ pub unsafe fn __find_if_5695(
     mut __first: *mut EffectHandler,
     mut __last: *mut EffectHandler,
     __pred: *mut Assembler_GraphVisitor_ba3d_SplitEdge_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut EffectHandler {
     __assume_valid_range_6bdf(&raw mut __first, &raw mut __last);
     while __first != __last {
         if __Cr___invoke_Lambda_ref_EffectHandler_ref_Lambda_ref_EffectHandler_ref_88_13aac(
             __pred,
-            __invoke___identity_ref_EffectHandler_ref(*__proj, __first),
+            __invoke___identity_ref_EffectHandler_ref(__proj, __first),
         ) {
             break;
         }
@@ -3879,13 +3879,13 @@ pub unsafe fn __find_if_733b(
     mut __first: *mut EffectHandler,
     mut __last: *mut EffectHandler,
     __pred: *mut Assembler_GraphVisitor_c47c_SplitEdge_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut EffectHandler {
     __assume_valid_range_6bdf(&raw mut __first, &raw mut __last);
     while __first != __last {
         if __Cr___invoke_Lambda_ref_EffectHandler_ref_Lambda_ref_EffectHandler_ref_88_9af31(
             __pred,
-            __invoke___identity_ref_EffectHandler_ref(*__proj, __first),
+            __invoke___identity_ref_EffectHandler_ref(__proj, __first),
         ) {
             break;
         }
@@ -3899,13 +3899,13 @@ pub unsafe fn __find_if_a5d9(
     mut __first: *mut EffectHandler,
     mut __last: *mut EffectHandler,
     __pred: *mut Assembler_GraphVisitor_7bc5_SplitEdge_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut EffectHandler {
     __assume_valid_range_6bdf(&raw mut __first, &raw mut __last);
     while __first != __last {
         if __Cr___invoke_Lambda_ref_EffectHandler_ref_Lambda_ref_EffectHandler_ref_88_b13a8(
             __pred,
-            __invoke___identity_ref_EffectHandler_ref(*__proj, __first),
+            __invoke___identity_ref_EffectHandler_ref(__proj, __first),
         ) {
             break;
         }
@@ -3919,13 +3919,13 @@ pub unsafe fn __find_if_8491(
     mut __first: *mut EffectHandler,
     mut __last: *mut EffectHandler,
     __pred: *mut Assembler_GraphVisitor_242c_SplitEdge_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut EffectHandler {
     __assume_valid_range_6bdf(&raw mut __first, &raw mut __last);
     while __first != __last {
         if __Cr___invoke_Lambda_ref_EffectHandler_ref_Lambda_ref_EffectHandler_ref_88_183be(
             __pred,
-            __invoke___identity_ref_EffectHandler_ref(*__proj, __first),
+            __invoke___identity_ref_EffectHandler_ref(__proj, __first),
         ) {
             break;
         }
@@ -3939,13 +3939,13 @@ pub unsafe fn __find_if_5c15(
     mut __first: *mut EffectHandler,
     mut __last: *mut EffectHandler,
     __pred: *mut Assembler_GraphVisitor_WasmRevecReducer_SplitEdge_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut EffectHandler {
     __assume_valid_range_6bdf(&raw mut __first, &raw mut __last);
     while __first != __last {
         if __Cr___invoke_Lambda_ref_EffectHandler_ref_Lambda_ref_EffectHandler_ref_88_512f7(
             __pred,
-            __invoke___identity_ref_EffectHandler_ref(*__proj, __first),
+            __invoke___identity_ref_EffectHandler_ref(__proj, __first),
         ) {
             break;
         }
@@ -3959,13 +3959,13 @@ pub unsafe fn __find_if_a4ce(
     mut __first: *mut EffectHandler,
     mut __last: *mut EffectHandler,
     __pred: *mut Assembler_ReschedulingReducer_GraphVisitor_SplitEdge_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut EffectHandler {
     __assume_valid_range_6bdf(&raw mut __first, &raw mut __last);
     while __first != __last {
         if __Cr___invoke_Lambda_ref_EffectHandler_ref_Lambda_ref_EffectHandler_ref_88_d3751(
             __pred,
-            __invoke___identity_ref_EffectHandler_ref(*__proj, __first),
+            __invoke___identity_ref_EffectHandler_ref(__proj, __first),
         ) {
             break;
         }
@@ -3979,13 +3979,13 @@ pub unsafe fn __find_if_c4f8(
     mut __first: *mut EffectHandler,
     mut __last: *mut EffectHandler,
     __pred: *mut Assembler_GraphVisitor_46d9_SplitEdge_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut EffectHandler {
     __assume_valid_range_6bdf(&raw mut __first, &raw mut __last);
     while __first != __last {
         if __Cr___invoke_Lambda_ref_EffectHandler_ref_Lambda_ref_EffectHandler_ref_88_bda19(
             __pred,
-            __invoke___identity_ref_EffectHandler_ref(*__proj, __first),
+            __invoke___identity_ref_EffectHandler_ref(__proj, __first),
         ) {
             break;
         }
@@ -3999,13 +3999,13 @@ pub unsafe fn __find_if_73eb(
     mut __first: *mut EffectHandler,
     mut __last: *mut EffectHandler,
     __pred: *mut Assembler_GraphVisitor_a13d_SplitEdge_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut EffectHandler {
     __assume_valid_range_6bdf(&raw mut __first, &raw mut __last);
     while __first != __last {
         if __Cr___invoke_Lambda_ref_EffectHandler_ref_Lambda_ref_EffectHandler_ref_88_4ecba(
             __pred,
-            __invoke___identity_ref_EffectHandler_ref(*__proj, __first),
+            __invoke___identity_ref_EffectHandler_ref(__proj, __first),
         ) {
             break;
         }
@@ -4019,11 +4019,11 @@ pub unsafe fn __find_if_Case_ptr_c481(
     mut __first: *mut SwitchOp_Case,
     mut __last: *mut SwitchOp_Case,
     __pred: *mut IsUnlikelySuccessor_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut SwitchOp_Case {
     __assume_valid_range_Case_ptr_ref_Case_ptr_ref(&raw mut __first, &raw mut __last);
     while __first != __last {
-        if __invoke_Lambda_ref_Case_ref(__pred, *__invoke___identity_ref_Case_ref(*__proj, __first)) {
+        if __invoke_Lambda_ref_Case_ref(__pred, *__invoke___identity_ref_Case_ref(__proj, __first)) {
             break;
         }
         __first = __first.add(1);
@@ -4036,13 +4036,13 @@ pub unsafe fn __find_if_e206(
     mut __first: *mut *mut BasicBlock,
     mut __last: *mut *mut BasicBlock,
     __pred: *mut __find_generic_50fb_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut *mut BasicBlock {
     __assume_valid_range_3108(&raw mut __first, &raw mut __last);
     while __first != __last {
         if __Cr___invoke_Lambda_ref_BasicBlock_ptr_ref_Lambda_ref_BasicBlock_ptr_ref_88_db28a(
             __pred,
-            *__invoke___identity_ref_edfc(*__proj, __first),
+            *__invoke___identity_ref_edfc(__proj, __first),
         ) {
             break;
         }
@@ -4056,11 +4056,11 @@ pub unsafe fn __find_if_f33e(
     mut __first: *mut MaglevLoopPeelInfo,
     mut __last: *mut MaglevLoopPeelInfo,
     __pred: *mut MaglevLoopPeeler_ResolveLoopHeader_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut MaglevLoopPeelInfo {
     __assume_valid_range_ca85(&raw mut __first, &raw mut __last);
     while __first != __last {
-        if __invoke_Lambda_ref_1e95(__pred, __invoke___identity_ref_1492(*__proj, __first)) {
+        if __invoke_Lambda_ref_1e95(__pred, __invoke___identity_ref_1492(__proj, __first)) {
             break;
         }
         __first = __first.add(1);
@@ -4073,11 +4073,11 @@ pub unsafe fn __find_if_Node_ptr_ptr_dc04(
     mut __first: *mut *mut Node,
     mut __last: *mut *mut Node,
     __pred: *mut __find_generic_Node_ptr_ptr_3df7_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut *mut Node {
     __assume_valid_range_Node_ptr_ptr_ref_f883(&raw mut __first, &raw mut __last);
     while __first != __last {
-        if __invoke_Lambda_ref_Node_ptr_ref(__pred, *__invoke___identity_ref_Node_ptr_ref(*__proj, __first)) {
+        if __invoke_Lambda_ref_Node_ptr_ref(__pred, *__invoke___identity_ref_Node_ptr_ref(__proj, __first)) {
             break;
         }
         __first = __first.add(1);
@@ -4090,11 +4090,11 @@ pub unsafe fn __find_if_ffbf(
     mut __first: *mut *mut ValueNode,
     mut __last: *mut *mut ValueNode,
     __pred: *mut IsSmallFunction_Lambda,
-    __proj: *mut identity,
+    __proj: identity,
 ) -> *mut *mut ValueNode {
     __assume_valid_range_d7bb(&raw mut __first, &raw mut __last);
     while __first != __last {
-        if __invoke_Lambda_ref_ValueNode_ptr_ref(__pred, *__invoke_identity_ref_ValueNode_ptr_ref(*__proj, __first)) {
+        if __invoke_Lambda_ref_ValueNode_ptr_ref(__pred, *__invoke_identity_ref_ValueNode_ptr_ref(__proj, __first)) {
             break;
         }
         __first = __first.add(1);
@@ -4107,13 +4107,13 @@ pub unsafe fn __find_if_CatchCase_ptr_e664(
     mut __first: *mut CatchCase,
     mut __last: *mut CatchCase,
     __pred: *mut WasmFullDecoder_NoValidationTag_LiftoffCompiler_HasCatchAll_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut CatchCase {
     __assume_valid_range_577b(&raw mut __first, &raw mut __last);
     while __first != __last {
         if __Cr___invoke_Lambda_ref_CatchCase_ref_Lambda_ref_CatchCase_ref_88_b855f(
             __pred,
-            __invoke___identity_ref_CatchCase_ref(*__proj, __first),
+            __invoke___identity_ref_CatchCase_ref(__proj, __first),
         ) {
             break;
         }
@@ -4127,13 +4127,13 @@ pub unsafe fn __find_if_CatchCase_ptr_679c(
     mut __first: *mut CatchCase,
     mut __last: *mut CatchCase,
     __pred: *mut WasmFullDecoder_NoValidationTag_cbac_HasCatchAll_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut CatchCase {
     __assume_valid_range_577b(&raw mut __first, &raw mut __last);
     while __first != __last {
         if __Cr___invoke_Lambda_ref_CatchCase_ref_Lambda_ref_CatchCase_ref_88_7a48b(
             __pred,
-            __invoke___identity_ref_CatchCase_ref(*__proj, __first),
+            __invoke___identity_ref_CatchCase_ref(__proj, __first),
         ) {
             break;
         }
@@ -4147,13 +4147,13 @@ pub unsafe fn __find_if_CatchCase_ptr_3d0f(
     mut __first: *mut CatchCase,
     mut __last: *mut CatchCase,
     __pred: *mut WasmFullDecoder_FullValidationTag_EmptyInterface_HasCatchAll_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut CatchCase {
     __assume_valid_range_577b(&raw mut __first, &raw mut __last);
     while __first != __last {
         if __Cr___invoke_Lambda_ref_CatchCase_ref_Lambda_ref_CatchCase_ref_88_f7383(
             __pred,
-            __invoke___identity_ref_CatchCase_ref(*__proj, __first),
+            __invoke___identity_ref_CatchCase_ref(__proj, __first),
         ) {
             break;
         }
@@ -4167,13 +4167,13 @@ pub unsafe fn __find_if_CatchCase_ptr_9a72(
     mut __first: *mut CatchCase,
     mut __last: *mut CatchCase,
     __pred: *mut WasmFullDecoder_NoValidationTag_6328_HasCatchAll_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut CatchCase {
     __assume_valid_range_577b(&raw mut __first, &raw mut __last);
     while __first != __last {
         if __Cr___invoke_Lambda_ref_CatchCase_ref_Lambda_ref_CatchCase_ref_88_2a9a2(
             __pred,
-            __invoke___identity_ref_CatchCase_ref(*__proj, __first),
+            __invoke___identity_ref_CatchCase_ref(__proj, __first),
         ) {
             break;
         }
@@ -4187,11 +4187,11 @@ pub unsafe fn __find_if_Sampler_ptr_ptr_a713(
     mut __first: *mut *mut Sampler,
     mut __last: *mut *mut Sampler,
     __pred: *mut __find_generic_Sampler_ptr_ptr_fa7e_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut *mut Sampler {
     __assume_valid_range_f829(&raw mut __first, &raw mut __last);
     while __first != __last {
-        if __invoke_Lambda_ref_Sampler_ptr_ref(__pred, *__invoke___identity_ref_Sampler_ptr_ref(*__proj, __first)) {
+        if __invoke_Lambda_ref_Sampler_ptr_ref(__pred, *__invoke___identity_ref_Sampler_ptr_ref(__proj, __first)) {
             break;
         }
         __first = __first.add(1);
@@ -4204,11 +4204,11 @@ pub unsafe fn __find_if_String16_ptr_1340(
     mut __first: *mut String16,
     mut __last: *mut String16,
     __pred: *mut __find_generic_String16_ptr_3d0d_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut String16 {
     __assume_valid_range_String16_ptr_ref_af7f(&raw mut __first, &raw mut __last);
     while __first != __last {
-        if __invoke_Lambda_ref_String16_ref(__pred, __invoke___identity_ref_String16_ref(*__proj, __first)) {
+        if __invoke_Lambda_ref_String16_ref(__pred, __invoke___identity_ref_String16_ref(__proj, __first)) {
             break;
         }
         __first = __first.add(1);
@@ -4221,11 +4221,11 @@ pub unsafe fn __find_if_ffb8(
     mut __first: *mut *mut V8HeapProfilerAgentImpl_HeapSnapshotTask,
     mut __last: *mut *mut V8HeapProfilerAgentImpl_HeapSnapshotTask,
     __pred: *mut __find_generic_271c_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut *mut V8HeapProfilerAgentImpl_HeapSnapshotTask {
     __assume_valid_range_7300(&raw mut __first, &raw mut __last);
     while __first != __last {
-        if __invoke_Lambda_ref_6ac6(__pred, *__invoke___identity_ref_5643(*__proj, __first)) {
+        if __invoke_Lambda_ref_6ac6(__pred, *__invoke___identity_ref_5643(__proj, __first)) {
             break;
         }
         __first = __first.add(1);
@@ -4238,11 +4238,11 @@ pub unsafe fn __find_if_fn_ptr_fn_ptr_5321(
     mut __first: *mut Option<unsafe fn(*mut crate::include::v8_isolate::Isolate)>,
     mut __last: *mut Option<unsafe fn(*mut crate::include::v8_isolate::Isolate)>,
     __pred: *mut __find_generic_fn_ptr_fn_ptr_fn___identity_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut Option<unsafe fn(*mut crate::include::v8_isolate::Isolate)> {
     __assume_valid_range_fn_ptr_ref_fn_ptr_ref(&raw mut __first, &raw mut __last);
     while __first != __last {
-        if __invoke_Lambda_ref_fn_ref(__pred, *__invoke___identity_ref_fn_ref(*__proj, __first)) {
+        if __invoke_Lambda_ref_fn_ref(__pred, *__invoke___identity_ref_fn_ref(__proj, __first)) {
             break;
         }
         __first = __first.add(1);
@@ -4301,7 +4301,7 @@ pub unsafe fn __Cr_find_if_const_u16_ptr_Lambda_u16_ptr_u16_ptr_Lambda_37_b91a4(
     __last: *const u16,
     mut __pred: internal_Utf16CharacterStream_AdvanceUntilRange_Lambda_Lambda_Lambda_110_430e9,
 ) -> *const u16 {
-    __find_if_const_u16_ptr_a29e(__first, __last, &raw mut __pred, &mut rt::zeroed!(__identity))
+    __find_if_const_u16_ptr_a29e(__first, __last, &raw mut __pred, rt::zeroed!(__identity))
 }
 
 #[inline]
@@ -4310,7 +4310,7 @@ pub unsafe fn __Cr_find_if_const_u16_ptr_Lambda_u16_ptr_u16_ptr_Lambda_37_0ffc3(
     __last: *const u16,
     mut __pred: internal_Utf16CharacterStream_AdvanceUntil_Lambda_Lambda_80_5134a,
 ) -> *const u16 {
-    __find_if_const_u16_ptr_3e91(__first, __last, &raw mut __pred, &mut rt::zeroed!(__identity))
+    __find_if_const_u16_ptr_3e91(__first, __last, &raw mut __pred, rt::zeroed!(__identity))
 }
 
 #[inline]
@@ -4319,7 +4319,7 @@ pub unsafe fn __Cr_find_if_const_u16_ptr_Lambda_u16_ptr_u16_ptr_Lambda_37_9e6d5(
     __last: *const u16,
     mut __pred: internal_Utf16CharacterStream_AdvanceUntil_Lambda_Lambda_80_ac2ff,
 ) -> *const u16 {
-    __find_if_const_u16_ptr_fb32(__first, __last, &raw mut __pred, &mut rt::zeroed!(__identity))
+    __find_if_const_u16_ptr_fb32(__first, __last, &raw mut __pred, rt::zeroed!(__identity))
 }
 
 #[inline]
@@ -4337,7 +4337,7 @@ pub unsafe fn __Cr_find_if_const_u16_ptr_Lambda_u16_ptr_u16_ptr_Lambda_37_9beeb(
     __last: *const u16,
     mut __pred: internal_Utf16CharacterStream_AdvanceUntil_Lambda_Lambda_80_24c39,
 ) -> *const u16 {
-    __find_if_const_u16_ptr_4239(__first, __last, &raw mut __pred, &mut rt::zeroed!(__identity))
+    __find_if_const_u16_ptr_4239(__first, __last, &raw mut __pred, rt::zeroed!(__identity))
 }
 
 #[inline]
@@ -4400,7 +4400,7 @@ pub unsafe fn find_if_51a9(
     __last: __deque_iterator_CachedScript_11ce,
     mut __pred: V8DebuggerAgentImpl_getScriptSource_Lambda,
 ) -> __deque_iterator_CachedScript_11ce {
-    __find_if_3935(__first, __last, &raw mut __pred, &mut rt::zeroed!(__identity))
+    __find_if_3935(__first, __last, &raw mut __pred, rt::zeroed!(__identity))
 }
 
 #[inline]
@@ -4409,7 +4409,7 @@ pub unsafe fn find_if_f4b9(
     __last: __deque_iterator_CachedScript_11ce,
     mut __pred: V8DebuggerAgentImpl_disassembleWasmModule_Lambda,
 ) -> __deque_iterator_CachedScript_11ce {
-    __find_if_bb14(__first, __last, &raw mut __pred, &mut rt::zeroed!(__identity))
+    __find_if_bb14(__first, __last, &raw mut __pred, rt::zeroed!(__identity))
 }
 
 #[inline]
@@ -4418,7 +4418,7 @@ pub unsafe fn find_if___wrap_iter_i8_ptr_Lambda_ref(
     __last: __wrap_iter_i8_ptr,
     __pred: *mut NormalizePhaseName_Lambda_61,
 ) -> __wrap_iter_i8_ptr {
-    __find_if_96dc(__first, __last, __pred, &mut rt::zeroed!(__identity))
+    __find_if_96dc(__first, __last, __pred, rt::zeroed!(__identity))
 }
 
 #[inline]
@@ -4436,7 +4436,7 @@ pub unsafe fn find_if_f6fc(
     __last: __wrap_iter_eba5,
     __pred: *mut Isolate_CompactMicrotaskQueues_Lambda,
 ) -> __wrap_iter_eba5 {
-    __find_if_d286(__first, __last, __pred, &mut rt::zeroed!(__identity))
+    __find_if_d286(__first, __last, __pred, rt::zeroed!(__identity))
 }
 
 #[inline]
@@ -4445,7 +4445,7 @@ pub unsafe fn __Cr_find_if___wrap_iter_f64_ptr_Lambda_ref___wrap_iter_f64_ptr___
     __last: __wrap_iter_f64_ptr,
     __pred: *mut FloatOperationTyper_64_Set_Lambda_427,
 ) -> __wrap_iter_f64_ptr {
-    __find_if_af63(__first, __last, __pred, &mut rt::zeroed!(__identity))
+    __find_if_af63(__first, __last, __pred, rt::zeroed!(__identity))
 }
 
 #[inline]
@@ -4454,7 +4454,7 @@ pub unsafe fn __Cr_find_if___wrap_iter_f64_ptr_Lambda_ref___wrap_iter_f64_ptr___
     __last: __wrap_iter_f64_ptr,
     __pred: *mut FloatOperationTyper_64_Set_Lambda_430,
 ) -> __wrap_iter_f64_ptr {
-    __find_if_b03b(__first, __last, __pred, &mut rt::zeroed!(__identity))
+    __find_if_b03b(__first, __last, __pred, rt::zeroed!(__identity))
 }
 
 #[inline]
@@ -4463,7 +4463,7 @@ pub unsafe fn __Cr_find_if___wrap_iter_f64_ptr_Lambda_ref___wrap_iter_f64_ptr___
     __last: __wrap_iter_f64_ptr,
     __pred: *mut FloatOperationTyper_64_ProductSet_Lambda_496,
 ) -> __wrap_iter_f64_ptr {
-    __find_if_947a(__first, __last, __pred, &mut rt::zeroed!(__identity))
+    __find_if_947a(__first, __last, __pred, rt::zeroed!(__identity))
 }
 
 #[inline]
@@ -4472,7 +4472,7 @@ pub unsafe fn __Cr_find_if___wrap_iter_f64_ptr_Lambda_ref___wrap_iter_f64_ptr___
     __last: __wrap_iter_f64_ptr,
     __pred: *mut FloatOperationTyper_64_ProductSet_Lambda_499,
 ) -> __wrap_iter_f64_ptr {
-    __find_if_37e8(__first, __last, __pred, &mut rt::zeroed!(__identity))
+    __find_if_37e8(__first, __last, __pred, rt::zeroed!(__identity))
 }
 
 #[inline]
@@ -4481,7 +4481,7 @@ pub unsafe fn __Cr_find_if___wrap_iter_f32_ptr_Lambda_ref___wrap_iter_f32_ptr___
     __last: __wrap_iter_f32_ptr,
     __pred: *mut FloatOperationTyper_32_Set_Lambda_427,
 ) -> __wrap_iter_f32_ptr {
-    __find_if_2178(__first, __last, __pred, &mut rt::zeroed!(__identity))
+    __find_if_2178(__first, __last, __pred, rt::zeroed!(__identity))
 }
 
 #[inline]
@@ -4490,7 +4490,7 @@ pub unsafe fn __Cr_find_if___wrap_iter_f32_ptr_Lambda_ref___wrap_iter_f32_ptr___
     __last: __wrap_iter_f32_ptr,
     __pred: *mut FloatOperationTyper_32_Set_Lambda_430,
 ) -> __wrap_iter_f32_ptr {
-    __find_if_af47(__first, __last, __pred, &mut rt::zeroed!(__identity))
+    __find_if_af47(__first, __last, __pred, rt::zeroed!(__identity))
 }
 
 #[inline]
@@ -4499,7 +4499,7 @@ pub unsafe fn __Cr_find_if___wrap_iter_f32_ptr_Lambda_ref___wrap_iter_f32_ptr___
     __last: __wrap_iter_f32_ptr,
     __pred: *mut FloatOperationTyper_32_ProductSet_Lambda_496,
 ) -> __wrap_iter_f32_ptr {
-    __find_if_9095(__first, __last, __pred, &mut rt::zeroed!(__identity))
+    __find_if_9095(__first, __last, __pred, rt::zeroed!(__identity))
 }
 
 #[inline]
@@ -4508,7 +4508,7 @@ pub unsafe fn __Cr_find_if___wrap_iter_f32_ptr_Lambda_ref___wrap_iter_f32_ptr___
     __last: __wrap_iter_f32_ptr,
     __pred: *mut FloatOperationTyper_32_ProductSet_Lambda_499,
 ) -> __wrap_iter_f32_ptr {
-    __find_if_f790(__first, __last, __pred, &mut rt::zeroed!(__identity))
+    __find_if_f790(__first, __last, __pred, rt::zeroed!(__identity))
 }
 
 #[inline]
@@ -4517,7 +4517,7 @@ pub unsafe fn find_if_360a(
     __last: __wrap_iter_2ed5,
     __pred: *mut PersistentRegionBase_Iterate_Lambda,
 ) -> __wrap_iter_2ed5 {
-    __find_if_2f06(__first, __last, __pred, &mut rt::zeroed!(__identity))
+    __find_if_2f06(__first, __last, __pred, rt::zeroed!(__identity))
 }
 
 #[inline]
@@ -4526,7 +4526,7 @@ pub unsafe fn find_if_123e(
     __last: __wrap_iter_unique_ptr_CpuProfile_ptr,
     mut __pred: CpuProfilesCollection_RemoveProfile_Lambda,
 ) -> __wrap_iter_unique_ptr_CpuProfile_ptr {
-    __find_if_9b0d(__first, __last, &raw mut __pred, &mut rt::zeroed!(__identity))
+    __find_if_9b0d(__first, __last, &raw mut __pred, rt::zeroed!(__identity))
 }
 
 #[inline]
@@ -4535,7 +4535,7 @@ pub unsafe fn find_if_35e1(
     __last: __wrap_iter_unique_ptr_HeapSnapshot_ptr,
     mut __pred: HeapProfiler_RemoveSnapshot_Lambda,
 ) -> __wrap_iter_unique_ptr_HeapSnapshot_ptr {
-    __find_if_b29e(__first, __last, &raw mut __pred, &mut rt::zeroed!(__identity))
+    __find_if_b29e(__first, __last, &raw mut __pred, rt::zeroed!(__identity))
 }
 
 #[inline]
@@ -4553,7 +4553,7 @@ pub unsafe fn find_if_d043(
     __last: __wrap_iter_AllocationObserverCounter_ptr,
     __pred: *mut AllocationCounter_InvokeAllocationObservers_Lambda,
 ) -> __wrap_iter_AllocationObserverCounter_ptr {
-    __find_if_727b(__first, __last, __pred, &mut rt::zeroed!(__identity))
+    __find_if_727b(__first, __last, __pred, rt::zeroed!(__identity))
 }
 
 #[inline]
@@ -4562,7 +4562,7 @@ pub unsafe fn find_if_40c0(
     __last: __wrap_iter_AllocationObserverCounter_ptr,
     mut __pred: AllocationCounter_RemoveAllocationObserver_Lambda,
 ) -> __wrap_iter_AllocationObserverCounter_ptr {
-    __find_if_efad(__first, __last, &raw mut __pred, &mut rt::zeroed!(__identity))
+    __find_if_efad(__first, __last, &raw mut __pred, rt::zeroed!(__identity))
 }
 
 #[inline]
@@ -4571,7 +4571,7 @@ pub unsafe fn find_if_1878(
     __last: __wrap_iter_Cluster_ptr_ptr,
     __pred: *mut BuiltinsSorter_SortClusters_Lambda_150,
 ) -> __wrap_iter_Cluster_ptr_ptr {
-    __find_if_095b(__first, __last, __pred, &mut rt::zeroed!(__identity))
+    __find_if_095b(__first, __last, __pred, rt::zeroed!(__identity))
 }
 
 #[inline]
@@ -4580,7 +4580,7 @@ pub unsafe fn find_if_84a5(
     __last: __Cr___wrap_iter_CallbackData_ptr_855c7,
     mut __pred: GCCallbacks_FindCallback_Lambda,
 ) -> __Cr___wrap_iter_CallbackData_ptr_855c7 {
-    __find_if_03b9(__first, __last, &raw mut __pred, &mut rt::zeroed!(__identity))
+    __find_if_03b9(__first, __last, &raw mut __pred, rt::zeroed!(__identity))
 }
 
 #[inline]
@@ -4589,7 +4589,7 @@ pub unsafe fn find_if_4326(
     __last: __Cr___wrap_iter_CallbackData_ptr_f6f0e,
     mut __pred: GCCallbacksInSafepoint_FindCallback_Lambda,
 ) -> __Cr___wrap_iter_CallbackData_ptr_f6f0e {
-    __find_if_dc89(__first, __last, &raw mut __pred, &mut rt::zeroed!(__identity))
+    __find_if_dc89(__first, __last, &raw mut __pred, rt::zeroed!(__identity))
 }
 
 #[inline]
@@ -4688,7 +4688,7 @@ pub unsafe fn find_if_SpillRange_ptr_ptr_Lambda_ref(
     __last: *mut *mut SpillRange,
     __pred: *mut OperandAssigner_AssignSpillSlots_Lambda,
 ) -> *mut *mut SpillRange {
-    __find_if_7e30(__first, __last, __pred, &mut rt::zeroed!(__identity))
+    __find_if_7e30(__first, __last, __pred, rt::zeroed!(__identity))
 }
 
 #[inline]
@@ -4697,7 +4697,7 @@ pub unsafe fn __Cr_find_if_UseInterval_ptr_Lambda_UseInterval_ptr_UseInterval_pt
     __last: *mut UseInterval,
     mut __pred: LiveRange_NextEndAfter_Lambda,
 ) -> *mut UseInterval {
-    __find_if_UseInterval_ptr_f0e0(__first, __last, &raw mut __pred, &mut rt::zeroed!(__identity))
+    __find_if_UseInterval_ptr_f0e0(__first, __last, &raw mut __pred, rt::zeroed!(__identity))
 }
 
 #[inline]
@@ -4706,7 +4706,7 @@ pub unsafe fn __Cr_find_if_UseInterval_ptr_Lambda_UseInterval_ptr_UseInterval_pt
     __last: *mut UseInterval,
     mut __pred: LiveRange_NextStartAfter_Lambda,
 ) -> *mut UseInterval {
-    __find_if_UseInterval_ptr_761c(__first, __last, &raw mut __pred, &mut rt::zeroed!(__identity))
+    __find_if_UseInterval_ptr_761c(__first, __last, &raw mut __pred, rt::zeroed!(__identity))
 }
 
 #[inline]
@@ -4715,7 +4715,7 @@ pub unsafe fn find_if_UsePosition_ptr_ptr_Lambda(
     __last: *mut *mut UsePosition,
     mut __pred: TopLevelLiveRange_AddUsePosition_Lambda,
 ) -> *mut *mut UsePosition {
-    __find_if_c171(__first, __last, &raw mut __pred, &mut rt::zeroed!(__identity))
+    __find_if_c171(__first, __last, &raw mut __pred, rt::zeroed!(__identity))
 }
 
 #[inline]
@@ -4724,7 +4724,7 @@ pub unsafe fn __Cr_find_if_const_UsePosition_ptr_ptr_Lambda_UsePosition_ptr_ptr_
     __last: *const *mut UsePosition,
     mut __pred: LiveRange_NextUsePositionRegisterIsBeneficial_Lambda,
 ) -> *const *mut UsePosition {
-    __find_if_34b5(__first, __last, &raw mut __pred, &mut rt::zeroed!(__identity))
+    __find_if_34b5(__first, __last, &raw mut __pred, rt::zeroed!(__identity))
 }
 
 #[inline]
@@ -4733,7 +4733,7 @@ pub unsafe fn __Cr_find_if_const_UsePosition_ptr_ptr_Lambda_UsePosition_ptr_ptr_
     __last: *const *mut UsePosition,
     mut __pred: LiveRange_NextUsePositionSpillDetrimental_Lambda,
 ) -> *const *mut UsePosition {
-    __find_if_538c(__first, __last, &raw mut __pred, &mut rt::zeroed!(__identity))
+    __find_if_538c(__first, __last, &raw mut __pred, rt::zeroed!(__identity))
 }
 
 #[inline]
@@ -4742,7 +4742,7 @@ pub unsafe fn __Cr_find_if_const_UsePosition_ptr_ptr_Lambda_UsePosition_ptr_ptr_
     __last: *const *mut UsePosition,
     mut __pred: LiveRange_NextRegisterPosition_Lambda,
 ) -> *const *mut UsePosition {
-    __find_if_1e11(__first, __last, &raw mut __pred, &mut rt::zeroed!(__identity))
+    __find_if_1e11(__first, __last, &raw mut __pred, rt::zeroed!(__identity))
 }
 
 #[inline]
@@ -4751,7 +4751,7 @@ pub unsafe fn __Cr_find_if_EffectHandler_ptr_Lambda_EffectHandler_ptr_EffectHand
     __last: *mut EffectHandler,
     mut __pred: Assembler_GraphVisitor_18f2_SplitEdge_Lambda,
 ) -> *mut EffectHandler {
-    __find_if_8f45(__first, __last, &raw mut __pred, &mut rt::zeroed!(__identity))
+    __find_if_8f45(__first, __last, &raw mut __pred, rt::zeroed!(__identity))
 }
 
 #[inline]
@@ -4760,7 +4760,7 @@ pub unsafe fn __Cr_find_if_EffectHandler_ptr_Lambda_EffectHandler_ptr_EffectHand
     __last: *mut EffectHandler,
     mut __pred: Assembler_ee4f_SplitEdge_Lambda,
 ) -> *mut EffectHandler {
-    __find_if_d1a9(__first, __last, &raw mut __pred, &mut rt::zeroed!(__identity))
+    __find_if_d1a9(__first, __last, &raw mut __pred, rt::zeroed!(__identity))
 }
 
 #[inline]
@@ -4769,7 +4769,7 @@ pub unsafe fn __Cr_find_if_EffectHandler_ptr_Lambda_EffectHandler_ptr_EffectHand
     __last: *mut EffectHandler,
     mut __pred: Assembler_3cdf_SplitEdge_Lambda,
 ) -> *mut EffectHandler {
-    __find_if_042c(__first, __last, &raw mut __pred, &mut rt::zeroed!(__identity))
+    __find_if_042c(__first, __last, &raw mut __pred, rt::zeroed!(__identity))
 }
 
 #[inline]
@@ -4778,7 +4778,7 @@ pub unsafe fn __Cr_find_if_EffectHandler_ptr_Lambda_EffectHandler_ptr_EffectHand
     __last: *mut EffectHandler,
     mut __pred: Assembler_GraphVisitor_a18e_SplitEdge_Lambda,
 ) -> *mut EffectHandler {
-    __find_if_f197(__first, __last, &raw mut __pred, &mut rt::zeroed!(__identity))
+    __find_if_f197(__first, __last, &raw mut __pred, rt::zeroed!(__identity))
 }
 
 #[inline]
@@ -4787,7 +4787,7 @@ pub unsafe fn __Cr_find_if_EffectHandler_ptr_Lambda_EffectHandler_ptr_EffectHand
     __last: *mut EffectHandler,
     mut __pred: Assembler_GraphVisitor_83cf_SplitEdge_Lambda,
 ) -> *mut EffectHandler {
-    __find_if_dd29(__first, __last, &raw mut __pred, &mut rt::zeroed!(__identity))
+    __find_if_dd29(__first, __last, &raw mut __pred, rt::zeroed!(__identity))
 }
 
 #[inline]
@@ -4796,7 +4796,7 @@ pub unsafe fn __Cr_find_if_EffectHandler_ptr_Lambda_EffectHandler_ptr_EffectHand
     __last: *mut EffectHandler,
     mut __pred: Assembler_GraphVisitor_5b86_SplitEdge_Lambda,
 ) -> *mut EffectHandler {
-    __find_if_9766(__first, __last, &raw mut __pred, &mut rt::zeroed!(__identity))
+    __find_if_9766(__first, __last, &raw mut __pred, rt::zeroed!(__identity))
 }
 
 #[inline]
@@ -4805,7 +4805,7 @@ pub unsafe fn __Cr_find_if_EffectHandler_ptr_Lambda_EffectHandler_ptr_EffectHand
     __last: *mut EffectHandler,
     mut __pred: Assembler_GraphVisitor_8128_SplitEdge_Lambda,
 ) -> *mut EffectHandler {
-    __find_if_20d0(__first, __last, &raw mut __pred, &mut rt::zeroed!(__identity))
+    __find_if_20d0(__first, __last, &raw mut __pred, rt::zeroed!(__identity))
 }
 
 #[inline]
@@ -4814,7 +4814,7 @@ pub unsafe fn __Cr_find_if_EffectHandler_ptr_Lambda_EffectHandler_ptr_EffectHand
     __last: *mut EffectHandler,
     mut __pred: Assembler_GraphVisitor_c1bf_SplitEdge_Lambda,
 ) -> *mut EffectHandler {
-    __find_if_30d0(__first, __last, &raw mut __pred, &mut rt::zeroed!(__identity))
+    __find_if_30d0(__first, __last, &raw mut __pred, rt::zeroed!(__identity))
 }
 
 #[inline]
@@ -4823,7 +4823,7 @@ pub unsafe fn __Cr_find_if_EffectHandler_ptr_Lambda_EffectHandler_ptr_EffectHand
     __last: *mut EffectHandler,
     mut __pred: Assembler_GraphVisitor_9720_SplitEdge_Lambda,
 ) -> *mut EffectHandler {
-    __find_if_cdb9(__first, __last, &raw mut __pred, &mut rt::zeroed!(__identity))
+    __find_if_cdb9(__first, __last, &raw mut __pred, rt::zeroed!(__identity))
 }
 
 #[inline]
@@ -4832,7 +4832,7 @@ pub unsafe fn __Cr_find_if_EffectHandler_ptr_Lambda_EffectHandler_ptr_EffectHand
     __last: *mut EffectHandler,
     mut __pred: Assembler_GraphVisitor_bef9_SplitEdge_Lambda,
 ) -> *mut EffectHandler {
-    __find_if_88e9(__first, __last, &raw mut __pred, &mut rt::zeroed!(__identity))
+    __find_if_88e9(__first, __last, &raw mut __pred, rt::zeroed!(__identity))
 }
 
 #[inline]
@@ -4841,7 +4841,7 @@ pub unsafe fn __Cr_find_if_EffectHandler_ptr_Lambda_EffectHandler_ptr_EffectHand
     __last: *mut EffectHandler,
     mut __pred: Assembler_GraphVisitor_81c9_SplitEdge_Lambda,
 ) -> *mut EffectHandler {
-    __find_if_1fc7(__first, __last, &raw mut __pred, &mut rt::zeroed!(__identity))
+    __find_if_1fc7(__first, __last, &raw mut __pred, rt::zeroed!(__identity))
 }
 
 #[inline]
@@ -4850,7 +4850,7 @@ pub unsafe fn __Cr_find_if_EffectHandler_ptr_Lambda_EffectHandler_ptr_EffectHand
     __last: *mut EffectHandler,
     mut __pred: Assembler_GraphVisitor_23d7_SplitEdge_Lambda,
 ) -> *mut EffectHandler {
-    __find_if_88e4(__first, __last, &raw mut __pred, &mut rt::zeroed!(__identity))
+    __find_if_88e4(__first, __last, &raw mut __pred, rt::zeroed!(__identity))
 }
 
 #[inline]
@@ -4859,7 +4859,7 @@ pub unsafe fn __Cr_find_if_EffectHandler_ptr_Lambda_EffectHandler_ptr_EffectHand
     __last: *mut EffectHandler,
     mut __pred: Assembler_9a5c_SplitEdge_Lambda,
 ) -> *mut EffectHandler {
-    __find_if_06a7(__first, __last, &raw mut __pred, &mut rt::zeroed!(__identity))
+    __find_if_06a7(__first, __last, &raw mut __pred, rt::zeroed!(__identity))
 }
 
 #[inline]
@@ -4868,7 +4868,7 @@ pub unsafe fn __Cr_find_if_EffectHandler_ptr_Lambda_EffectHandler_ptr_EffectHand
     __last: *mut EffectHandler,
     mut __pred: Assembler_GraphVisitor_SplitEdge_Lambda,
 ) -> *mut EffectHandler {
-    __find_if_5253(__first, __last, &raw mut __pred, &mut rt::zeroed!(__identity))
+    __find_if_5253(__first, __last, &raw mut __pred, rt::zeroed!(__identity))
 }
 
 #[inline]
@@ -4877,7 +4877,7 @@ pub unsafe fn __Cr_find_if_EffectHandler_ptr_Lambda_EffectHandler_ptr_EffectHand
     __last: *mut EffectHandler,
     mut __pred: Assembler_GraphVisitor_WasmShuffleReducer_SplitEdge_Lambda,
 ) -> *mut EffectHandler {
-    __find_if_1e4c(__first, __last, &raw mut __pred, &mut rt::zeroed!(__identity))
+    __find_if_1e4c(__first, __last, &raw mut __pred, rt::zeroed!(__identity))
 }
 
 #[inline]
@@ -4886,7 +4886,7 @@ pub unsafe fn __Cr_find_if_EffectHandler_ptr_Lambda_EffectHandler_ptr_EffectHand
     __last: *mut EffectHandler,
     mut __pred: Assembler_GraphVisitor_e513_SplitEdge_Lambda,
 ) -> *mut EffectHandler {
-    __find_if_eb91(__first, __last, &raw mut __pred, &mut rt::zeroed!(__identity))
+    __find_if_eb91(__first, __last, &raw mut __pred, rt::zeroed!(__identity))
 }
 
 #[inline]
@@ -4895,7 +4895,7 @@ pub unsafe fn __Cr_find_if_EffectHandler_ptr_Lambda_EffectHandler_ptr_EffectHand
     __last: *mut EffectHandler,
     mut __pred: Assembler_GraphVisitor_1865_SplitEdge_Lambda,
 ) -> *mut EffectHandler {
-    __find_if_9d7b(__first, __last, &raw mut __pred, &mut rt::zeroed!(__identity))
+    __find_if_9d7b(__first, __last, &raw mut __pred, rt::zeroed!(__identity))
 }
 
 #[inline]
@@ -4904,7 +4904,7 @@ pub unsafe fn __Cr_find_if_EffectHandler_ptr_Lambda_EffectHandler_ptr_EffectHand
     __last: *mut EffectHandler,
     mut __pred: Assembler_GraphVisitor_0103_SplitEdge_Lambda,
 ) -> *mut EffectHandler {
-    __find_if_acfb(__first, __last, &raw mut __pred, &mut rt::zeroed!(__identity))
+    __find_if_acfb(__first, __last, &raw mut __pred, rt::zeroed!(__identity))
 }
 
 #[inline]
@@ -4913,7 +4913,7 @@ pub unsafe fn __Cr_find_if_EffectHandler_ptr_Lambda_EffectHandler_ptr_EffectHand
     __last: *mut EffectHandler,
     mut __pred: Assembler_728f_SplitEdge_Lambda,
 ) -> *mut EffectHandler {
-    __find_if_a5ff(__first, __last, &raw mut __pred, &mut rt::zeroed!(__identity))
+    __find_if_a5ff(__first, __last, &raw mut __pred, rt::zeroed!(__identity))
 }
 
 #[inline]
@@ -4922,7 +4922,7 @@ pub unsafe fn __Cr_find_if_EffectHandler_ptr_Lambda_EffectHandler_ptr_EffectHand
     __last: *mut EffectHandler,
     mut __pred: Assembler_GraphVisitor_0a00_SplitEdge_Lambda,
 ) -> *mut EffectHandler {
-    __find_if_1770(__first, __last, &raw mut __pred, &mut rt::zeroed!(__identity))
+    __find_if_1770(__first, __last, &raw mut __pred, rt::zeroed!(__identity))
 }
 
 #[inline]
@@ -4931,7 +4931,7 @@ pub unsafe fn __Cr_find_if_EffectHandler_ptr_Lambda_EffectHandler_ptr_EffectHand
     __last: *mut EffectHandler,
     mut __pred: Assembler_GraphVisitor_9ab6_SplitEdge_Lambda,
 ) -> *mut EffectHandler {
-    __find_if_66ca(__first, __last, &raw mut __pred, &mut rt::zeroed!(__identity))
+    __find_if_66ca(__first, __last, &raw mut __pred, rt::zeroed!(__identity))
 }
 
 #[inline]
@@ -4940,7 +4940,7 @@ pub unsafe fn __Cr_find_if_EffectHandler_ptr_Lambda_EffectHandler_ptr_EffectHand
     __last: *mut EffectHandler,
     mut __pred: Assembler_GraphVisitor_ba3d_SplitEdge_Lambda,
 ) -> *mut EffectHandler {
-    __find_if_5695(__first, __last, &raw mut __pred, &mut rt::zeroed!(__identity))
+    __find_if_5695(__first, __last, &raw mut __pred, rt::zeroed!(__identity))
 }
 
 #[inline]
@@ -4949,7 +4949,7 @@ pub unsafe fn __Cr_find_if_EffectHandler_ptr_Lambda_EffectHandler_ptr_EffectHand
     __last: *mut EffectHandler,
     mut __pred: Assembler_GraphVisitor_c47c_SplitEdge_Lambda,
 ) -> *mut EffectHandler {
-    __find_if_733b(__first, __last, &raw mut __pred, &mut rt::zeroed!(__identity))
+    __find_if_733b(__first, __last, &raw mut __pred, rt::zeroed!(__identity))
 }
 
 #[inline]
@@ -4958,7 +4958,7 @@ pub unsafe fn __Cr_find_if_EffectHandler_ptr_Lambda_EffectHandler_ptr_EffectHand
     __last: *mut EffectHandler,
     mut __pred: Assembler_GraphVisitor_7bc5_SplitEdge_Lambda,
 ) -> *mut EffectHandler {
-    __find_if_a5d9(__first, __last, &raw mut __pred, &mut rt::zeroed!(__identity))
+    __find_if_a5d9(__first, __last, &raw mut __pred, rt::zeroed!(__identity))
 }
 
 #[inline]
@@ -4967,7 +4967,7 @@ pub unsafe fn __Cr_find_if_EffectHandler_ptr_Lambda_EffectHandler_ptr_EffectHand
     __last: *mut EffectHandler,
     mut __pred: Assembler_GraphVisitor_242c_SplitEdge_Lambda,
 ) -> *mut EffectHandler {
-    __find_if_8491(__first, __last, &raw mut __pred, &mut rt::zeroed!(__identity))
+    __find_if_8491(__first, __last, &raw mut __pred, rt::zeroed!(__identity))
 }
 
 #[inline]
@@ -4976,7 +4976,7 @@ pub unsafe fn __Cr_find_if_EffectHandler_ptr_Lambda_EffectHandler_ptr_EffectHand
     __last: *mut EffectHandler,
     mut __pred: Assembler_GraphVisitor_WasmRevecReducer_SplitEdge_Lambda,
 ) -> *mut EffectHandler {
-    __find_if_5c15(__first, __last, &raw mut __pred, &mut rt::zeroed!(__identity))
+    __find_if_5c15(__first, __last, &raw mut __pred, rt::zeroed!(__identity))
 }
 
 #[inline]
@@ -4985,7 +4985,7 @@ pub unsafe fn __Cr_find_if_EffectHandler_ptr_Lambda_EffectHandler_ptr_EffectHand
     __last: *mut EffectHandler,
     mut __pred: Assembler_ReschedulingReducer_GraphVisitor_SplitEdge_Lambda,
 ) -> *mut EffectHandler {
-    __find_if_a4ce(__first, __last, &raw mut __pred, &mut rt::zeroed!(__identity))
+    __find_if_a4ce(__first, __last, &raw mut __pred, rt::zeroed!(__identity))
 }
 
 #[inline]
@@ -4994,7 +4994,7 @@ pub unsafe fn __Cr_find_if_EffectHandler_ptr_Lambda_EffectHandler_ptr_EffectHand
     __last: *mut EffectHandler,
     mut __pred: Assembler_GraphVisitor_46d9_SplitEdge_Lambda,
 ) -> *mut EffectHandler {
-    __find_if_c4f8(__first, __last, &raw mut __pred, &mut rt::zeroed!(__identity))
+    __find_if_c4f8(__first, __last, &raw mut __pred, rt::zeroed!(__identity))
 }
 
 #[inline]
@@ -5003,7 +5003,7 @@ pub unsafe fn __Cr_find_if_EffectHandler_ptr_Lambda_EffectHandler_ptr_EffectHand
     __last: *mut EffectHandler,
     mut __pred: Assembler_GraphVisitor_a13d_SplitEdge_Lambda,
 ) -> *mut EffectHandler {
-    __find_if_73eb(__first, __last, &raw mut __pred, &mut rt::zeroed!(__identity))
+    __find_if_73eb(__first, __last, &raw mut __pred, rt::zeroed!(__identity))
 }
 
 #[inline]
@@ -5012,7 +5012,7 @@ pub unsafe fn find_if_Case_ptr_Lambda(
     __last: *mut SwitchOp_Case,
     mut __pred: IsUnlikelySuccessor_Lambda,
 ) -> *mut SwitchOp_Case {
-    __find_if_Case_ptr_c481(__first, __last, &raw mut __pred, &mut rt::zeroed!(__identity))
+    __find_if_Case_ptr_c481(__first, __last, &raw mut __pred, rt::zeroed!(__identity))
 }
 
 #[inline]
@@ -5021,5 +5021,5 @@ pub unsafe fn find_if_MaglevLoopPeelInfo_ptr_Lambda(
     __last: *mut MaglevLoopPeelInfo,
     mut __pred: MaglevLoopPeeler_ResolveLoopHeader_Lambda,
 ) -> *mut MaglevLoopPeelInfo {
-    __find_if_f33e(__first, __last, &raw mut __pred, &mut rt::zeroed!(__identity))
+    __find_if_f33e(__first, __last, &raw mut __pred, rt::zeroed!(__identity))
 }

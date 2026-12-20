@@ -124,8 +124,7 @@ impl SharedHeapSerializer {
             let existing_cache_size = vector_Tagged_Object::size(existing_cache);
             if checked_cast_usize_CheckOnFailure_i32(cache_index) == existing_cache_size.wrapping_sub(1) {
                 let roots = ReadOnlyRoots::new_Isolate_ptr(Serializer::isolate(this as *const Serializer));
-                let a_1 = obj.op_deref().base;
-                Tagged_Object::op_assign(vector_Tagged_Object::back(existing_cache), a_1);
+                Tagged_Object::op_assign(vector_Tagged_Object::back(existing_cache), obj.op_deref().base);
                 vector_Tagged_Object::push_back(
                     existing_cache,
                     &mut Tagged_Object::new_TaggedImpl_1_usize(roots.undefined_value().base.base.base),

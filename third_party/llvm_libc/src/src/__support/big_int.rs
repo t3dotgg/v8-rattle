@@ -15,7 +15,6 @@ use crate::third_party::llvm_libc::src::src::__support::CPP::bit::{
     bit_cast_array_usize_2_u128, bit_cast_u128_array_usize_2, countl_zero_usize,
 };
 use crate::third_party::llvm_libc::src::src::__support::CPP::limits::numeric_limits_impl_usize_1;
-use crate::third_party::llvm_libc::src::src::__support::macros::optimization::expects_bool_condition_bool;
 use crate::third_party::llvm_libc::src::src::__support::math_extras::{add_with_carry_usize, sub_with_borrow_usize};
 
 // An array of two elements that can be used in multiword operations.
@@ -311,7 +310,7 @@ pub unsafe fn shift_0_0_usize_2(array: array_usize_2, offset: usize) -> array_us
 #[inline]
 pub unsafe fn shift_0_0_usize_4(mut array: array_usize_4, offset: usize) -> array_usize_4 {
     let WORD_BITS = numeric_limits_impl_usize_1::digits as usize;
-    if expects_bool_condition_bool(offset == 0) {
+    if offset == 0 {
         return array;
     }
     let at = shift_0_0_usize_4_Lambda_328 { _empty: 0 };
@@ -349,7 +348,7 @@ pub unsafe fn shift_1_0_usize_2(array: array_usize_2, offset: usize) -> array_us
 #[inline]
 pub unsafe fn shift_1_0_usize_4(mut array: array_usize_4, offset: usize) -> array_usize_4 {
     let WORD_BITS = numeric_limits_impl_usize_1::digits as usize;
-    if expects_bool_condition_bool(offset == 0) {
+    if offset == 0 {
         return array;
     }
     let at = shift_1_0_usize_4_Lambda_328 { _empty: 0 };

@@ -996,16 +996,12 @@ pub unsafe fn AddPrivateNames(body: *const ClassBody, outer: bool, names: *mut v
                 vector_PrivateName::end(names),
                 AddPrivateNames_Lambda { entry: &raw mut entry },
             );
-            let a_2 = vector_PrivateName::end(names);
-            if op_eq___wrap_iter_PrivateName_ptr_ref(same, a_2) {
+            if op_eq___wrap_iter_PrivateName_ptr_ref(same, vector_PrivateName::end(names)) {
                 vector_PrivateName::push_back(names, &raw const entry);
-            } else {
-                let a_4 = vector_PrivateName::begin(names);
-                if op_sub_PrivateName_ptr(same, a_4) as usize >= inner {
-                    // The other accessor of a pair.
-                    (*same.op_arrow()).readable = (*same.op_arrow()).readable || entry.readable;
-                    (*same.op_arrow()).writable = (*same.op_arrow()).writable || entry.writable;
-                }
+            } else if op_sub_PrivateName_ptr(same, vector_PrivateName::begin(names)) as usize >= inner {
+                // The other accessor of a pair.
+                (*same.op_arrow()).readable = (*same.op_arrow()).readable || entry.readable;
+                (*same.op_arrow()).writable = (*same.op_arrow()).writable || entry.writable;
             }
         }
         __wrap_iter_const_Node_ptr_ptr::op_inc(&raw mut begin_1);
@@ -1457,10 +1453,10 @@ impl Builder {
                 if op_eq_i8_char_traits_i8_1(name, string_view { __data_: c"Number".as_ptr(), __size_: 6 }) {
                     return js_type::kObject;
                 }
-                if name.__Cr_size_const_ed89c() > 5 && string_view::ends_with(&raw const name, c"Array".as_ptr()) {
+                if name.__Cr_size_const_ed89c() > 5 && name.ends_with(c"Array".as_ptr()) {
                     return js_type::kTypedArray;
                 }
-                if name.__Cr_size_const_ed89c() > 5 && string_view::ends_with(&raw const name, c"Error".as_ptr()) {
+                if name.__Cr_size_const_ed89c() > 5 && name.ends_with(c"Error".as_ptr()) {
                     return js_type::kError;
                 }
                 js_type::kObject

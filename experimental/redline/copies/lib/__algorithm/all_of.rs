@@ -20,7 +20,7 @@ pub unsafe fn __all_of_4965(
     __first: __wrap_iter_const_i8_ptr,
     __last: __wrap_iter_const_i8_ptr,
     __pred: *mut IsIndexName_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> bool {
     let mut negated_pred = __all_of_4965_Lambda { __pred };
     !__any_of_fa85(__first, __last, &raw mut negated_pred, __proj)
@@ -45,6 +45,6 @@ pub unsafe fn all_of___wrap_iter_const_i8_ptr_Lambda(
     __last: __wrap_iter_const_i8_ptr,
     mut __pred: IsIndexName_Lambda,
 ) -> bool {
-    let mut proj = rt::room!(__identity);
-    __all_of_4965(__first, __last, &raw mut __pred, &raw mut proj)
+    let proj = rt::room!(__identity);
+    __all_of_4965(__first, __last, &raw mut __pred, proj)
 }

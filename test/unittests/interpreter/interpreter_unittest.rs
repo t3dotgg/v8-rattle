@@ -2206,7 +2206,7 @@ impl InterpreterTest_InterpreterBinaryOpsBigInt_Test {
                             bytecode_offset,
                             2,
                         );
-                        rt::check!(BinaryOperationFeedback::kBigInt64 as i32 == embedded_feedback as i32 || BinaryOperationFeedback::kBigInt as i32 == embedded_feedback as i32, V8_Fatal, c"BinaryOperationFeedback::kBigInt64 == embedded_feedback || BinaryOperationFeedback::kBigInt == embedded_feedback");
+                        rt::check!(BinaryOperationFeedback::kBigInt64 == embedded_feedback || BinaryOperationFeedback::kBigInt == embedded_feedback, V8_Fatal, c"BinaryOperationFeedback::kBigInt64 == embedded_feedback || BinaryOperationFeedback::kBigInt == embedded_feedback");
                     }
                     o = o.wrapping_add(1);
                 }
@@ -7839,7 +7839,7 @@ impl InterpreterTest_InterpreterSmiComparisons_Test {
                             2,
                         );
                         rt::check!(
-                            CompareOperationFeedback::kSignedSmall as i32 == embedded_feedback as i32,
+                            CompareOperationFeedback::kSignedSmall == embedded_feedback,
                             V8_Fatal,
                             c"CompareOperationFeedback::kSignedSmall == embedded_feedback"
                         );
@@ -8042,7 +8042,7 @@ impl InterpreterTest_InterpreterHeapNumberComparisons_Test {
                             2,
                         );
                         rt::check!(
-                            CompareOperationFeedback::kNumber as i32 == embedded_feedback as i32,
+                            CompareOperationFeedback::kNumber == embedded_feedback,
                             V8_Fatal,
                             c"CompareOperationFeedback::kNumber == embedded_feedback"
                         );
@@ -8239,7 +8239,7 @@ impl InterpreterTest_InterpreterBigIntComparisons_Test {
                             comparison_bytecode_offset,
                             2,
                         );
-                        rt::check!(CompareOperationFeedback::kBigInt as i32 == embedded_feedback as i32 || CompareOperationFeedback::kBigInt64 as i32 == embedded_feedback as i32, V8_Fatal, c"CompareOperationFeedback::kBigInt == embedded_feedback || CompareOperationFeedback::kBigInt64 == embedded_feedback");
+                        rt::check!(CompareOperationFeedback::kBigInt == embedded_feedback || CompareOperationFeedback::kBigInt64 == embedded_feedback, V8_Fatal, c"CompareOperationFeedback::kBigInt == embedded_feedback || CompareOperationFeedback::kBigInt64 == embedded_feedback");
                     }
                     j = j.wrapping_add(1);
                 }
@@ -8671,12 +8671,12 @@ impl InterpreterTest_InterpreterMixedComparisons_Test {
                                     let lhs_reg = BytecodeRegisterAllocator::NewRegister(
                                         BytecodeArrayBuilder::register_allocator(builder),
                                     );
-                                    if which_side as i32 == kRhsIsString as i32 {
+                                    if which_side == kRhsIsString {
                                         BytecodeArrayBuilder::StoreAccumulatorInRegister(
                                             BytecodeArrayBuilder::LoadLiteral(builder, lhs),
                                             lhs_reg,
                                         );
-                                        if string_type as i32 == kInternalizedStringConstant as i32 {
+                                        if string_type == kInternalizedStringConstant {
                                             // rhs string is internalized.
                                             BytecodeArrayBuilder::LoadLiteral_AstRawString_ptr(
                                                 builder,
@@ -8691,7 +8691,7 @@ impl InterpreterTest_InterpreterMixedComparisons_Test {
                                     } else {
                                         let _cmp = CmpEQImpl_WhichSideString_WhichSideString(which_side, kLhsIsString);
                                         rt::check!(_cmp, V8_Fatal, c"which_side == kLhsIsString");
-                                        if string_type as i32 == kInternalizedStringConstant as i32 {
+                                        if string_type == kInternalizedStringConstant {
                                             // lhs string is internalized
                                             BytecodeArrayBuilder::LoadLiteral_AstRawString_ptr(
                                                 builder,

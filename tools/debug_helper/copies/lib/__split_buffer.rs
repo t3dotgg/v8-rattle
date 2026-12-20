@@ -25,10 +25,6 @@ use crate::tools::debug_helper::copies::lib::__memory::allocator_traits::{
     allocator_traits_allocator_ObjectProperty_ptr, allocator_traits_allocator_StructProperty_ptr,
     allocator_traits_allocator_TypedObject,
 };
-use crate::tools::debug_helper::copies::lib::__memory::pointer_traits::{
-    __to_address_InstanceType, __to_address_ObjectProperty_ptr, __to_address_StructProperty_ptr,
-    __to_address_TypedObject, __to_address_unique_ptr_ObjectProperty, __to_address_unique_ptr_StructProperty,
-};
 use crate::tools::debug_helper::copies::lib::__memory::uninitialized_algorithms::{
     __uninitialized_allocator_relocate_23f2, __uninitialized_allocator_relocate_274f,
     __uninitialized_allocator_relocate_7d4e, __uninitialized_allocator_relocate_a96a,
@@ -598,9 +594,9 @@ impl __split_buffer_size_layout_1534 {
         let last: *mut unique_ptr_ObjectProperty = (*__first).add(*__n);
         __uninitialized_allocator_relocate_f5f6(
             this as *mut allocator_unique_ptr_ObjectProperty,
-            __to_address_unique_ptr_ObjectProperty(*__first),
-            __to_address_unique_ptr_ObjectProperty(last),
-            __to_address_unique_ptr_ObjectProperty(new_begin),
+            *__first,
+            last,
+            new_begin,
         );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
@@ -621,9 +617,9 @@ impl __split_buffer_size_layout_ecee {
         let last: *mut unique_ptr_StructProperty = (*__first).add(*__n);
         __uninitialized_allocator_relocate_23f2(
             this as *mut allocator_unique_ptr_StructProperty,
-            __to_address_unique_ptr_StructProperty(*__first),
-            __to_address_unique_ptr_StructProperty(last),
-            __to_address_unique_ptr_StructProperty(new_begin),
+            *__first,
+            last,
+            new_begin,
         );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
@@ -642,12 +638,7 @@ impl __split_buffer_size_layout_d70c {
     ) {
         let new_begin: *mut *mut ObjectProperty = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last: *mut *mut ObjectProperty = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_274f(
-            this as *mut allocator_ObjectProperty_ptr,
-            __to_address_ObjectProperty_ptr(*__first),
-            __to_address_ObjectProperty_ptr(last),
-            __to_address_ObjectProperty_ptr(new_begin),
-        );
+        __uninitialized_allocator_relocate_274f(this as *mut allocator_ObjectProperty_ptr, *__first, last, new_begin);
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -665,12 +656,7 @@ impl __split_buffer_size_layout_2839 {
     ) {
         let new_begin: *mut *mut StructProperty = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last: *mut *mut StructProperty = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_a96a(
-            this as *mut allocator_StructProperty_ptr,
-            __to_address_StructProperty_ptr(*__first),
-            __to_address_StructProperty_ptr(last),
-            __to_address_StructProperty_ptr(new_begin),
-        );
+        __uninitialized_allocator_relocate_a96a(this as *mut allocator_StructProperty_ptr, *__first, last, new_begin);
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -688,12 +674,7 @@ impl __split_buffer_size_layout_5572 {
     ) {
         let new_begin: *mut InstanceType = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last: *mut InstanceType = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_c72b(
-            this as *mut allocator_InstanceType,
-            __to_address_InstanceType(*__first),
-            __to_address_InstanceType(last),
-            __to_address_InstanceType(new_begin),
-        );
+        __uninitialized_allocator_relocate_c72b(this as *mut allocator_InstanceType, *__first, last, new_begin);
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -706,12 +687,7 @@ impl __split_buffer_size_layout_95c8 {
     pub unsafe fn __relocate(this: *mut Self, __first: *mut *mut TypedObject, __n: *mut usize, __capacity: *mut usize) {
         let new_begin: *mut TypedObject = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last: *mut TypedObject = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_7d4e(
-            this as *mut allocator_TypedObject,
-            __to_address_TypedObject(*__first),
-            __to_address_TypedObject(last),
-            __to_address_TypedObject(new_begin),
-        );
+        __uninitialized_allocator_relocate_7d4e(this as *mut allocator_TypedObject, *__first, last, new_begin);
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -983,7 +959,7 @@ impl __split_buffer_9dcd {
             end = end.sub(1);
             allocator_traits_1329::destroy_unique_ptr_ObjectProperty_0(
                 *__split_buffer_size_layout_1534::__get_allocator(this as *mut __split_buffer_size_layout_1534),
-                __to_address_unique_ptr_ObjectProperty(end),
+                end,
             );
         }
         __split_buffer_size_layout_1534::__set_sentinel(this as *mut __split_buffer_size_layout_1534, end);
@@ -1003,7 +979,7 @@ impl __split_buffer_574b {
             end = end.sub(1);
             allocator_traits_7979::destroy_unique_ptr_StructProperty_0(
                 *__split_buffer_size_layout_ecee::__get_allocator(this as *mut __split_buffer_size_layout_ecee),
-                __to_address_unique_ptr_StructProperty(end),
+                end,
             );
         }
         __split_buffer_size_layout_ecee::__set_sentinel(this as *mut __split_buffer_size_layout_ecee, end);
@@ -1049,7 +1025,7 @@ impl __split_buffer_TypedObject_11b7 {
             end = end.sub(1);
             allocator_traits_allocator_TypedObject::destroy_TypedObject_0(
                 *__split_buffer_size_layout_95c8::__get_allocator(this as *mut __split_buffer_size_layout_95c8),
-                __to_address_TypedObject(end),
+                end,
             );
         }
         __split_buffer_size_layout_95c8::__set_sentinel(this as *mut __split_buffer_size_layout_95c8, end);

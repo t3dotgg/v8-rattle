@@ -327,18 +327,16 @@ impl Regexp {
 
     pub unsafe fn StarPlusOrQuest(op: RegexpOp, sub: *mut Self, flags: Regexp_ParseFlags) -> *mut Self {
         // Squash **, ++ and ??.
-        if op as i32 == Self::op(sub) as i32 && flags as i32 == Self::parse_flags(sub) as i32 {
+        if op == Self::op(sub) && flags == Self::parse_flags(sub) {
             return sub;
         }
         // Squash *+, *?, +*, +?, ?* and ?+. They all squash to *, so because
         // op is Star/Plus/Quest, we just have to check that sub->op() is too.
-        if (Self::op(sub) as i32 == kRegexpStar as i32
-            || Self::op(sub) as i32 == kRegexpPlus as i32
-            || Self::op(sub) as i32 == kRegexpQuest as i32)
-            && flags as i32 == Self::parse_flags(sub) as i32
+        if (Self::op(sub) == kRegexpStar || Self::op(sub) == kRegexpPlus || Self::op(sub) == kRegexpQuest)
+            && flags == Self::parse_flags(sub)
         {
             // If sub is Star, no need to rewrite it.
-            if Self::op(sub) as i32 == kRegexpStar as i32 {
+            if Self::op(sub) == kRegexpStar {
                 return sub;
             }
             // Rewrite sub to Star.
@@ -379,7 +377,7 @@ impl Regexp {
             return *sub.add(0);
         }
         if nsub == 0 {
-            if op as i32 == kRegexpAlternate as i32 {
+            if op == kRegexpAlternate {
                 let p_1 = rt::operator_new(size_of::<Self>()) as *mut Self;
                 Self::ctor(p_1, kRegexpNoMatch, flags);
                 return p_1;
@@ -391,7 +389,7 @@ impl Regexp {
         }
         let mut subcopy = PODArray_Regexp_ptr::new();
         let _subcopy = rt::guard(&raw mut subcopy);
-        if op as i32 == kRegexpAlternate as i32 && can_factor {
+        if op == kRegexpAlternate && can_factor {
             // Going to edit sub; make a copy so we don't step on caller.
             PODArray_Regexp_ptr::op_assign(&raw mut subcopy, &mut rt::scoped(PODArray_Regexp_ptr::new_i32(nsub)).0);
             rt::memmove(
@@ -518,7 +516,7 @@ impl Regexp {
 
 // Tests equality of all top-level structure but not subregexps.
 pub unsafe fn TopEqual(a: *mut Regexp, b: *mut Regexp) -> bool {
-    if Regexp::op(a) as i32 != Regexp::op(b) as i32 {
+    if Regexp::op(a) != Regexp::op(b) {
         return false;
     }
     match Regexp::op(a) {
@@ -534,15 +532,15 @@ pub unsafe fn TopEqual(a: *mut Regexp, b: *mut Regexp) -> bool {
         kRegexpEndText => {
             // The parse flags remember whether it's \z or (?-m:$),
             // which matters when testing against PCRE.
-            return op_and(op_xor(Regexp::parse_flags(a), Regexp::parse_flags(b)), Regexp::WasDollar) as i32 == 0;
+            return op_and(op_xor(Regexp::parse_flags(a), Regexp::parse_flags(b)), Regexp::WasDollar) == 0;
         }
         kRegexpLiteral => {
             return Regexp::rune(a) == Regexp::rune(b)
-                && op_and(op_xor(Regexp::parse_flags(a), Regexp::parse_flags(b)), Regexp::FoldCase) as i32 == 0;
+                && op_and(op_xor(Regexp::parse_flags(a), Regexp::parse_flags(b)), Regexp::FoldCase) == 0;
         }
         kRegexpLiteralString => {
             return Regexp::nrunes(a) == Regexp::nrunes(b)
-                && op_and(op_xor(Regexp::parse_flags(a), Regexp::parse_flags(b)), Regexp::FoldCase) as i32 == 0
+                && op_and(op_xor(Regexp::parse_flags(a), Regexp::parse_flags(b)), Regexp::FoldCase) == 0
                 && rt::memcmp(
                     Regexp::runes(a) as *const rt::c_void,
                     Regexp::runes(b) as *const rt::c_void,
@@ -551,10 +549,10 @@ pub unsafe fn TopEqual(a: *mut Regexp, b: *mut Regexp) -> bool {
         }
         kRegexpAlternate | kRegexpConcat => return Regexp::nsub(a) == Regexp::nsub(b),
         kRegexpStar | kRegexpPlus | kRegexpQuest => {
-            return op_and(op_xor(Regexp::parse_flags(a), Regexp::parse_flags(b)), Regexp::NonGreedy) as i32 == 0;
+            return op_and(op_xor(Regexp::parse_flags(a), Regexp::parse_flags(b)), Regexp::NonGreedy) == 0;
         }
         kRegexpRepeat => {
-            return op_and(op_xor(Regexp::parse_flags(a), Regexp::parse_flags(b)), Regexp::NonGreedy) as i32 == 0
+            return op_and(op_xor(Regexp::parse_flags(a), Regexp::parse_flags(b)), Regexp::NonGreedy) == 0
                 && Regexp::min(a) == Regexp::min(b)
                 && Regexp::max(a) == Regexp::max(b);
         }
@@ -781,7 +779,7 @@ impl NumCapturesWalker {
 
     #[inline]
     pub unsafe fn PreVisit(this: *mut Self, re: *mut Regexp, ignored: i32, stop: *mut bool) -> i32 {
-        if Regexp::op(re) as i32 == kRegexpCapture as i32 {
+        if Regexp::op(re) == kRegexpCapture {
             (*this).ncapture_ = (*this).ncapture_.wrapping_add(1);
         }
         ignored
@@ -887,7 +885,7 @@ impl NamedCapturesWalker {
 
     #[inline]
     pub unsafe fn PreVisit(this: *mut Self, re: *mut Regexp, ignored: i32, stop: *mut bool) -> i32 {
-        if Regexp::op(re) as i32 == kRegexpCapture as i32 && !Regexp::name(re).is_null() {
+        if Regexp::op(re) == kRegexpCapture && !Regexp::name(re).is_null() {
             // Allocate map once we find a name.
             if (*this).map_.is_null() {
                 let p_1 = rt::operator_new(size_of::<map_string_i32>()) as *mut map_string_i32;
@@ -1012,7 +1010,7 @@ impl CaptureNamesWalker {
 
     #[inline]
     pub unsafe fn PreVisit(this: *mut Self, re: *mut Regexp, ignored: i32, stop: *mut bool) -> i32 {
-        if Regexp::op(re) as i32 == kRegexpCapture as i32 && !Regexp::name(re).is_null() {
+        if Regexp::op(re) == kRegexpCapture && !Regexp::name(re).is_null() {
             // Allocate map once we find a name.
             if (*this).map_.is_null() {
                 let p_1 = rt::operator_new(size_of::<map_i32_string>()) as *mut map_i32_string;
@@ -1122,11 +1120,11 @@ impl Regexp {
             Self::ctor(p_1, kRegexpEmptyMatch, Self::parse_flags(this));
             *suffix = p_1;
         }
-        let latin1: bool = op_and(Self::parse_flags(re), Self::Latin1) as i32 != 0;
+        let latin1: bool = op_and(Self::parse_flags(re), Self::Latin1) != 0;
         let runes: *mut i32 = if (*re).op_ as i32 == kRegexpLiteral as i32 { (*re).rune_() } else { *(*re).runes_() };
         let nrunes: i32 = if (*re).op_ as i32 == kRegexpLiteral as i32 { 1 } else { *(*re).nrunes_() };
         ConvertRunesToBytes(latin1, runes, nrunes, prefix);
-        *foldcase = op_and(Self::parse_flags(re), Self::FoldCase) as i32 != 0;
+        *foldcase = op_and(Self::parse_flags(re), Self::FoldCase) != 0;
         true
     }
 
@@ -1153,11 +1151,11 @@ impl Regexp {
         if (*re).op_ as i32 != kRegexpLiteral as i32 && (*re).op_ as i32 != kRegexpLiteralString as i32 {
             return false;
         }
-        let latin1: bool = op_and(Self::parse_flags(re), Self::Latin1) as i32 != 0;
+        let latin1: bool = op_and(Self::parse_flags(re), Self::Latin1) != 0;
         let runes: *mut i32 = if (*re).op_ as i32 == kRegexpLiteral as i32 { (*re).rune_() } else { *(*re).runes_() };
         let nrunes: i32 = if (*re).op_ as i32 == kRegexpLiteral as i32 { 1 } else { *(*re).nrunes_() };
         ConvertRunesToBytes(latin1, runes, nrunes, prefix);
-        *foldcase = op_and(Self::parse_flags(re), Self::FoldCase) as i32 != 0;
+        *foldcase = op_and(Self::parse_flags(re), Self::FoldCase) != 0;
         true
     }
 }

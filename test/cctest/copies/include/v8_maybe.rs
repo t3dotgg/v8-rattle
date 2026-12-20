@@ -158,7 +158,7 @@ impl Maybe_PropertyAttribute {
     #[inline(always)]
     pub unsafe fn op_eq(this: *const Self, other: *const Self) -> bool {
         (*this).IsJust() == (*other).IsJust()
-            && (!(*this).IsJust() || Self::FromJust_const(this) as i32 == Self::FromJust_const(other) as i32)
+            && (!(*this).IsJust() || Self::FromJust_const(this) == Self::FromJust_const(other))
     }
 }
 

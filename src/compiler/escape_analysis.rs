@@ -294,7 +294,7 @@ impl VariableTracker_Scope {
     #[inline]
     pub unsafe fn Get(this: *mut Self, var: Variable) -> Maybe_Node_ptr {
         let node = VariableTracker_State::Get(&raw const (*this).current_state_, var);
-        if !node.is_null() && Node::opcode(node) as i32 == IrOpcode::kDead as i32 {
+        if !node.is_null() && Node::opcode(node) == IrOpcode::kDead {
             // TODO(turbofan): We use {Dead} as a sentinel for uninitialized memory.
             // Reading uninitialized memory can only happen in unreachable code. In
             // this case, we have to mark the object as escaping to avoid dead nodes
@@ -489,9 +489,7 @@ impl EscapeAnalysisTracker_Scope {
                     // These nodes only cause eager deopts.
                 }
                 _ => 'switch: {
-                    if Node::opcode(use_) as i32 == IrOpcode::kFrameState as i32
-                        && !Self::FrameStateMightLazyDeopt(this, use_)
-                    {
+                    if Node::opcode(use_) == IrOpcode::kFrameState && !Self::FrameStateMightLazyDeopt(this, use_) {
                         break 'switch;
                     }
                     let p_1 = unordered_map_Node_ptr_bool_2f43::op_index(
@@ -751,7 +749,7 @@ impl VariableTracker {
     pub unsafe fn MergeInputs(this: *mut Self, effect_phi: *mut Node) -> VariableTracker_State {
         let arity = Operator::EffectInputCount(Node::op(effect_phi));
         let control = NodeProperties::GetControlInput(effect_phi, 0);
-        let is_loop: bool = Node::opcode(control) as i32 == IrOpcode::kLoop as i32;
+        let is_loop: bool = Node::opcode(control) == IrOpcode::kLoop;
         internal_ZoneVector_Node_ptr_45226::reserve(&raw mut (*this).buffer_, arity.wrapping_add(1) as usize);
         let first_input =
             *SparseSidetable_State::Get(&raw const (*this).table_, NodeProperties::GetEffectInput(effect_phi, 0));
@@ -795,7 +793,7 @@ impl VariableTracker {
                 if !old_value.is_null() {}
                 // Reuse a previously created phi node if possible.
                 if !old_value.is_null()
-                    && Node::opcode(old_value) as i32 == IrOpcode::kPhi as i32
+                    && Node::opcode(old_value) == IrOpcode::kPhi
                     && NodeProperties::GetControlInput(old_value, 0) == control
                 {
                     // Since a phi node can never dominate its control node,
@@ -1009,7 +1007,7 @@ pub unsafe fn ReduceNode(op: *const Operator, current: *mut EscapeAnalysisTracke
             let mut value = EscapeAnalysisTracker_Scope::ValueInput(current, 1);
             let vobject = EscapeAnalysisTracker_Scope::GetVirtualObject(current, object);
             let mut var = Variable::new();
-            if Node::opcode(value) as i32 == IrOpcode::kTrustedHeapConstant as i32 {
+            if Node::opcode(value) == IrOpcode::kTrustedHeapConstant {
                 // TODO(dmercadier): enable escaping objects containing
                 // TrustedHeapConstants. This is currently disabled because it leads to
                 // bugs when Trusted HeapConstant and regular HeapConstant flow into the

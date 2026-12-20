@@ -3315,7 +3315,7 @@ impl TryTableIterator_FullValidationTag {
             *v_1.empty() = 0;
             v_1
         };
-        if kind as i32 == kCatch as i32 || kind as i32 == kCatchRef as i32 {
+        if kind == kCatch || kind == kCatchRef {
             {
                 let mut t_2 = rt::room!(TagIndexImmediate);
                 TagIndexImmediate::ctor_FullValidationTag(
@@ -3355,7 +3355,7 @@ impl TryTableIterator_NoValidationTag {
             *v_1.empty() = 0;
             v_1
         };
-        if kind as i32 == kCatch as i32 || kind as i32 == kCatchRef as i32 {
+        if kind == kCatch || kind == kCatchRef {
             {
                 let mut t_2 = rt::room!(TagIndexImmediate);
                 TagIndexImmediate::ctor_NoValidationTag(
@@ -3739,7 +3739,7 @@ impl MemoryAccessImmediate {
                     pc,
                     c"invalid memory ordering: acquire-release requires --wasm-acquire-release flag".as_ptr(),
                 );
-            } else if kind as i32 == Self::kNonAtomic as i32 {
+            } else if kind == Self::kNonAtomic {
                 DecodeError_FullValidationTag_u8_ptr(
                     decoder,
                     pc,
@@ -3753,7 +3753,7 @@ impl MemoryAccessImmediate {
                     c"memory order".as_ptr(),
                 );
                 (*this).length = (*this).length.wrapping_add(1);
-                if kind as i32 == Self::kAtomicRMW as i32 {
+                if kind == Self::kAtomicRMW {
                     let read_order: u8 = order_imm & 0x0F;
                     let write_order = (order_imm as i32 >> 4) as u8;
                     if !(!Decoder_FullValidationTag::validate || read_order == write_order) {
@@ -3849,7 +3849,7 @@ impl MemoryAccessImmediate {
                     pc,
                     c"invalid memory ordering: acquire-release requires --wasm-acquire-release flag".as_ptr(),
                 );
-            } else if kind as i32 == Self::kNonAtomic as i32 {
+            } else if kind == Self::kNonAtomic {
                 DecodeError_NoValidationTag_u8_ptr(
                     decoder,
                     pc,
@@ -3863,7 +3863,7 @@ impl MemoryAccessImmediate {
                     Decoder_NoName::new(c"memory order".as_ptr()),
                 );
                 (*this).length = (*this).length.wrapping_add(1);
-                if kind as i32 == Self::kAtomicRMW as i32 {
+                if kind == Self::kAtomicRMW {
                     let read_order: u8 = order_imm & 0x0F;
                     let write_order = (order_imm as i32 >> 4) as u8;
                     if !(!Decoder_NoValidationTag::validate || read_order == write_order) {
@@ -9365,7 +9365,7 @@ impl WasmDecoder_FullValidationTag_1 {
             );
             return false;
         }
-        if 1 == kFunctionBody as i32
+        if 1 == kFunctionBody
             && !(!Decoder_FullValidationTag::validate
                 || (*vector_WasmFunction::op_index_const(
                     &raw const (*(*this).module_).functions,
@@ -9398,7 +9398,7 @@ impl WasmDecoder_FullValidationTag {
             );
             return false;
         }
-        if 0 == kFunctionBody as i32
+        if 0 == kFunctionBody
             && !(!Decoder_FullValidationTag::validate
                 || (*vector_WasmFunction::op_index_const(
                     &raw const (*(*this).module_).functions,
@@ -9431,7 +9431,7 @@ impl WasmDecoder_NoValidationTag {
             );
             return false;
         }
-        if 0 == kFunctionBody as i32
+        if 0 == kFunctionBody
             && !(!Decoder_NoValidationTag::validate
                 || (*vector_WasmFunction::op_index_const(
                     &raw const (*(*this).module_).functions,
@@ -10849,7 +10849,7 @@ impl WasmDecoder_FullValidationTag {
                             c"segment index".as_ptr(),
                             Self::validate,
                         );
-                        if opcode as i32 == kExprArrayNewData as i32 || opcode as i32 == kExprArrayInitData as i32 {}
+                        if opcode == kExprArrayNewData || opcode == kExprArrayInitData {}
                         return length.wrapping_add(array_imm.base.length).wrapping_add(data_imm.length);
                     }
                     kExprRefCast
@@ -12815,7 +12815,7 @@ impl WasmDecoder_FullValidationTag {
                             Self::validate,
                         );
                         ImmediatesPrinter_FullValidationTag::TypeIndex(ios, &raw mut array_imm.base);
-                        if opcode as i32 == kExprArrayNewData as i32 || opcode as i32 == kExprArrayInitData as i32 {
+                        if opcode == kExprArrayNewData || opcode == kExprArrayInitData {
                             ImmediatesPrinter_FullValidationTag::DataSegmentIndex(ios, &raw mut data_imm);
                         } else {
                             ImmediatesPrinter_FullValidationTag::ElemSegmentIndex(ios, &raw mut data_imm);
@@ -14693,7 +14693,7 @@ impl WasmDecoder_NoValidationTag {
                             c"segment index".as_ptr(),
                             Self::validate,
                         );
-                        if opcode as i32 == kExprArrayNewData as i32 || opcode as i32 == kExprArrayInitData as i32 {}
+                        if opcode == kExprArrayNewData || opcode == kExprArrayInitData {}
                         return length.wrapping_add(array_imm.base.length).wrapping_add(data_imm.length);
                     }
                     kExprRefCast
@@ -17260,9 +17260,9 @@ impl WasmFullDecoder_a2bc {
                 // appears to be the sweet spot.
                 // Handling _all_ opcodes via a giant switch-statement has been tried
                 // and found to be slower than calling through the handler table.
-                if opcode as i32 == kExprLocalGet as i32 {
+                if opcode == kExprLocalGet {
                     len = Self::DecodeLocalGet(this, opcode);
-                } else if opcode as i32 == kExprI32Const as i32 {
+                } else if opcode == kExprI32Const {
                     len = Self::DecodeI32Const(this, opcode);
                 } else {
                     let handler = Self::GetOpcodeHandler(this, first_byte);
@@ -17368,9 +17368,9 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                 // appears to be the sweet spot.
                 // Handling _all_ opcodes via a giant switch-statement has been tried
                 // and found to be slower than calling through the handler table.
-                if opcode as i32 == kExprLocalGet as i32 {
+                if opcode == kExprLocalGet {
                     len = Self::DecodeLocalGet(this, opcode);
-                } else if opcode as i32 == kExprI32Const as i32 {
+                } else if opcode == kExprI32Const {
                     len = Self::DecodeI32Const(this, opcode);
                 } else {
                     let handler = Self::GetOpcodeHandler(this, first_byte);
@@ -17478,9 +17478,9 @@ impl WasmFullDecoder_NoValidationTag_6328 {
                 // appears to be the sweet spot.
                 // Handling _all_ opcodes via a giant switch-statement has been tried
                 // and found to be slower than calling through the handler table.
-                if opcode as i32 == kExprLocalGet as i32 {
+                if opcode == kExprLocalGet {
                     len = Self::DecodeLocalGet(this, opcode);
-                } else if opcode as i32 == kExprI32Const as i32 {
+                } else if opcode == kExprI32Const {
                     len = Self::DecodeI32Const(this, opcode);
                 } else {
                     let handler = Self::GetOpcodeHandler(this, first_byte);
@@ -17594,9 +17594,9 @@ impl WasmFullDecoder_NoValidationTag_LiftoffCompiler {
                 // appears to be the sweet spot.
                 // Handling _all_ opcodes via a giant switch-statement has been tried
                 // and found to be slower than calling through the handler table.
-                if opcode as i32 == kExprLocalGet as i32 {
+                if opcode == kExprLocalGet {
                     len = Self::DecodeLocalGet(this, opcode);
-                } else if opcode as i32 == kExprI32Const as i32 {
+                } else if opcode == kExprI32Const {
                     len = Self::DecodeI32Const(this, opcode);
                 } else {
                     let handler = Self::GetOpcodeHandler(this, first_byte);
@@ -17708,9 +17708,9 @@ impl WasmFullDecoder_NoValidationTag_cbac {
                 // appears to be the sweet spot.
                 // Handling _all_ opcodes via a giant switch-statement has been tried
                 // and found to be slower than calling through the handler table.
-                if opcode as i32 == kExprLocalGet as i32 {
+                if opcode == kExprLocalGet {
                     len = Self::DecodeLocalGet(this, opcode);
-                } else if opcode as i32 == kExprI32Const as i32 {
+                } else if opcode == kExprI32Const {
                     len = Self::DecodeI32Const(this, opcode);
                 } else {
                     let handler = Self::GetOpcodeHandler(this, first_byte);
@@ -40256,7 +40256,7 @@ impl WasmFullDecoder_a2bc {
         let opcode_length: *mut u32 = get_1_WasmOpcode_u32(&raw mut parts);
         // If we are validating we could have read an illegal opcode. Handle that
         // separately.
-        if !(!Decoder_FullValidationTag::validate || *full_opcode as i32 != 0) {
+        if !(!Decoder_FullValidationTag::validate || *full_opcode != 0) {
             0
         } else if *full_opcode as i32 >= kExprStringNewUtf8 as i32 {
             if !(!Decoder_FullValidationTag::validate || (*this).base.enabled_.has_stringref()) {
@@ -40298,7 +40298,7 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
         let opcode_length: *mut u32 = get_1_WasmOpcode_u32(&raw mut parts);
         // If we are validating we could have read an illegal opcode. Handle that
         // separately.
-        if !(!Decoder_FullValidationTag::validate || *full_opcode as i32 != 0) {
+        if !(!Decoder_FullValidationTag::validate || *full_opcode != 0) {
             0
         } else if *full_opcode as i32 >= kExprStringNewUtf8 as i32 {
             if !(!Decoder_FullValidationTag::validate || (*this).base.enabled_.has_stringref()) {
@@ -40340,7 +40340,7 @@ impl WasmFullDecoder_NoValidationTag_6328 {
         let opcode_length: *mut u32 = get_1_WasmOpcode_u32(&raw mut parts);
         // If we are validating we could have read an illegal opcode. Handle that
         // separately.
-        if !(!Decoder_NoValidationTag::validate || *full_opcode as i32 != 0) {
+        if !(!Decoder_NoValidationTag::validate || *full_opcode != 0) {
             0
         } else if *full_opcode as i32 >= kExprStringNewUtf8 as i32 {
             if !(!Decoder_NoValidationTag::validate || (*this).base.enabled_.has_stringref()) {
@@ -40382,7 +40382,7 @@ impl WasmFullDecoder_NoValidationTag_LiftoffCompiler {
         let opcode_length: *mut u32 = get_1_WasmOpcode_u32(&raw mut parts);
         // If we are validating we could have read an illegal opcode. Handle that
         // separately.
-        if !(!Decoder_NoValidationTag::validate || *full_opcode as i32 != 0) {
+        if !(!Decoder_NoValidationTag::validate || *full_opcode != 0) {
             0
         } else if *full_opcode as i32 >= kExprStringNewUtf8 as i32 {
             if !(!Decoder_NoValidationTag::validate || (*this).base.enabled_.has_stringref()) {
@@ -40424,7 +40424,7 @@ impl WasmFullDecoder_NoValidationTag_cbac {
         let opcode_length: *mut u32 = get_1_WasmOpcode_u32(&raw mut parts);
         // If we are validating we could have read an illegal opcode. Handle that
         // separately.
-        if !(!Decoder_NoValidationTag::validate || *full_opcode as i32 != 0) {
+        if !(!Decoder_NoValidationTag::validate || *full_opcode != 0) {
             0
         } else if *full_opcode as i32 >= kExprStringNewUtf8 as i32 {
             if !(!Decoder_NoValidationTag::validate || (*this).base.enabled_.has_stringref()) {
@@ -45028,7 +45028,7 @@ impl WasmFullDecoder_a2bc {
     #[inline]
     pub unsafe fn DecodeSimdOpcode(this: *mut Self, opcode: WasmOpcode, opcode_length: u32) -> u32 {
         // Currently, only s128.const is allowed in constant expressions.
-        if opcode as i32 != kExprS128Const as i32 {
+        if opcode != kExprS128Const {
             WasmDecoder_FullValidationTag_1::DecodeError_const_i8_ptr_const_i8_ptr(
                 this as *mut WasmDecoder_FullValidationTag_1,
                 c"opcode %s is not allowed in constant expressions".as_ptr(),
@@ -46260,7 +46260,7 @@ impl WasmFullDecoder_a2bc {
                 ) {
                     return 0;
                 }
-                let descriptor = Self::PopDescriptor(this, imm.base.index, opcode as i32 == kExprStructNewDesc as i32);
+                let descriptor = Self::PopDescriptor(this, imm.base.index, opcode == kExprStructNewDesc);
                 rt::large!(args, base_SmallVector_Value_8_1d1bc);
                 Self::PopArgs(args, this, imm.struct_type);
                 let _args = rt::guard(args);
@@ -46321,8 +46321,7 @@ impl WasmFullDecoder_a2bc {
                         i = i.wrapping_add(1);
                     }
                 }
-                let descriptor =
-                    Self::PopDescriptor(this, imm.base.index, opcode as i32 == kExprStructNewDefaultDesc as i32);
+                let descriptor = Self::PopDescriptor(this, imm.base.index, opcode == kExprStructNewDefaultDesc);
                 let value = Self::Push_ValueType(
                     this,
                     ValueType::Ref(StructIndexImmediate::heap_type(&raw const imm))
@@ -46786,7 +46785,7 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                 ) {
                     return 0;
                 }
-                let descriptor = Self::PopDescriptor(this, imm.base.index, opcode as i32 == kExprStructNewDesc as i32);
+                let descriptor = Self::PopDescriptor(this, imm.base.index, opcode == kExprStructNewDesc);
                 let args = Self::PopArgs(this, imm.struct_type);
                 let value = Self::Push(
                     this,
@@ -46836,8 +46835,7 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                         i = i.wrapping_add(1);
                     }
                 }
-                let descriptor =
-                    Self::PopDescriptor(this, imm.base.index, opcode as i32 == kExprStructNewDefaultDesc as i32);
+                let descriptor = Self::PopDescriptor(this, imm.base.index, opcode == kExprStructNewDefaultDesc);
                 let value = Self::Push(
                     this,
                     ValueType::Ref(StructIndexImmediate::heap_type(&raw const imm))
@@ -47804,7 +47802,7 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                 let desc = Self::Pop_ValueType(this, expected_desc_type);
                 let expected_obj_type = ValueType::Generic(generic_kind::kAny, kNullable, imm.type_.base.is_shared());
                 let obj = Self::Pop_ValueType(this, expected_obj_type);
-                let null_succeeds: bool = opcode as i32 == kExprRefCastDescEqNull as i32;
+                let null_succeeds: bool = opcode == kExprRefCastDescEqNull;
                 let target_type =
                     ValueType::RefMaybeNull(imm.type_, if null_succeeds { kNullable } else { kNonNullable });
                 let value = Self::Push(this, target_type);
@@ -47897,7 +47895,7 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                     }
                     return 0;
                 }
-                let null_succeeds: bool = opcode as i32 == kExprRefCastNull as i32;
+                let null_succeeds: bool = opcode == kExprRefCastNull;
                 let value = Self::Push(
                     this,
                     ValueType::RefMaybeNull(target_type, if null_succeeds { kNullable } else { kNonNullable }),
@@ -48007,7 +48005,7 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                     }
                     return 0;
                 }
-                let null_succeeds: bool = opcode as i32 == kExprRefTestNull as i32;
+                let null_succeeds: bool = opcode == kExprRefTestNull;
                 if (*this).current_code_reachable_and_ok_ {
                     // This logic ensures that code generation can assume that functions
                     // can only be cast to function types, and data objects to data types.
@@ -48161,8 +48159,7 @@ impl WasmFullDecoder_NoValidationTag_6328 {
                 ) {
                     return 0;
                 }
-                let mut descriptor =
-                    Self::PopDescriptor(this, imm.base.index, opcode as i32 == kExprStructNewDesc as i32);
+                let mut descriptor = Self::PopDescriptor(this, imm.base.index, opcode == kExprStructNewDesc);
                 let args = Self::PopArgs(this, imm.struct_type);
                 let mut value = Self::Push_ValueType(
                     this,
@@ -48221,8 +48218,7 @@ impl WasmFullDecoder_NoValidationTag_6328 {
                         i = i.wrapping_add(1);
                     }
                 }
-                let mut descriptor =
-                    Self::PopDescriptor(this, imm.base.index, opcode as i32 == kExprStructNewDefaultDesc as i32);
+                let mut descriptor = Self::PopDescriptor(this, imm.base.index, opcode == kExprStructNewDefaultDesc);
                 let mut value = Self::Push_ValueType(
                     this,
                     ValueType::Ref(StructIndexImmediate::heap_type(&raw const imm))
@@ -48333,7 +48329,7 @@ impl WasmFullDecoder_NoValidationTag_6328 {
                         this,
                         struct_obj,
                         &raw const field,
-                        opcode as i32 == kExprStructGetS as i32,
+                        opcode == kExprStructGetS,
                         value,
                     );
                 }
@@ -48858,7 +48854,7 @@ impl WasmFullDecoder_NoValidationTag_6328 {
                         *array_obj,
                         &raw const imm,
                         index,
-                        opcode as i32 == kExprArrayGetS as i32,
+                        opcode == kExprArrayGetS,
                         value,
                     );
                 }
@@ -49372,7 +49368,7 @@ impl WasmFullDecoder_NoValidationTag_6328 {
                 let mut desc = Self::Pop_ValueType(this, expected_desc_type);
                 let expected_obj_type = ValueType::Generic(generic_kind::kAny, kNullable, imm.type_.base.is_shared());
                 let mut obj = Self::Pop_ValueType(this, expected_obj_type);
-                let mut null_succeeds: bool = opcode as i32 == kExprRefCastDescEqNull as i32;
+                let mut null_succeeds: bool = opcode == kExprRefCastDescEqNull;
                 let mut target_type =
                     ValueType::RefMaybeNull(imm.type_, if null_succeeds { kNullable } else { kNonNullable });
                 let mut value = Self::Push_ValueType(this, target_type);
@@ -49473,7 +49469,7 @@ impl WasmFullDecoder_NoValidationTag_6328 {
                     }
                     return 0;
                 }
-                let mut null_succeeds: bool = opcode as i32 == kExprRefCastNull as i32;
+                let mut null_succeeds: bool = opcode == kExprRefCastNull;
                 let mut value = Self::Push_ValueType(
                     this,
                     ValueType::RefMaybeNull(target_type, if null_succeeds { kNullable } else { kNonNullable }),
@@ -49615,7 +49611,7 @@ impl WasmFullDecoder_NoValidationTag_6328 {
                     }
                     return 0;
                 }
-                let mut null_succeeds: bool = opcode as i32 == kExprRefTestNull as i32;
+                let mut null_succeeds: bool = opcode == kExprRefTestNull;
                 if (*this).current_code_reachable_and_ok_ {
                     // This logic ensures that code generation can assume that functions
                     // can only be cast to function types, and data objects to data types.
@@ -49815,7 +49811,7 @@ impl WasmFullDecoder_NoValidationTag_LiftoffCompiler {
                 ) {
                     return 0;
                 }
-                let descriptor = Self::PopDescriptor(this, imm.base.index, opcode as i32 == kExprStructNewDesc as i32);
+                let descriptor = Self::PopDescriptor(this, imm.base.index, opcode == kExprStructNewDesc);
                 let args = Self::PopArgs(this, imm.struct_type);
                 let value = Self::Push(
                     this,
@@ -49874,8 +49870,7 @@ impl WasmFullDecoder_NoValidationTag_LiftoffCompiler {
                         i = i.wrapping_add(1);
                     }
                 }
-                let descriptor =
-                    Self::PopDescriptor(this, imm.base.index, opcode as i32 == kExprStructNewDefaultDesc as i32);
+                let descriptor = Self::PopDescriptor(this, imm.base.index, opcode == kExprStructNewDefaultDesc);
                 let value = Self::Push(
                     this,
                     ValueType::Ref(StructIndexImmediate::heap_type(&raw const imm))
@@ -49986,7 +49981,7 @@ impl WasmFullDecoder_NoValidationTag_LiftoffCompiler {
                         this,
                         &raw const struct_obj,
                         &raw const field,
-                        opcode as i32 == kExprStructGetS as i32,
+                        opcode == kExprStructGetS,
                         value,
                     );
                 }
@@ -50511,7 +50506,7 @@ impl WasmFullDecoder_NoValidationTag_LiftoffCompiler {
                         array_obj,
                         &raw const imm,
                         index,
-                        opcode as i32 == kExprArrayGetS as i32,
+                        opcode == kExprArrayGetS,
                         value,
                     );
                 }
@@ -51005,7 +51000,7 @@ impl WasmFullDecoder_NoValidationTag_LiftoffCompiler {
                 let desc = Self::Pop_ValueType(this, expected_desc_type);
                 let expected_obj_type = ValueType::Generic(generic_kind::kAny, kNullable, imm.type_.base.is_shared());
                 let mut obj = Self::Pop_ValueType(this, expected_obj_type);
-                let null_succeeds: bool = opcode as i32 == kExprRefCastDescEqNull as i32;
+                let null_succeeds: bool = opcode == kExprRefCastDescEqNull;
                 let target_type =
                     ValueType::RefMaybeNull(imm.type_, if null_succeeds { kNullable } else { kNonNullable });
                 let value = Self::Push(this, target_type);
@@ -51106,7 +51101,7 @@ impl WasmFullDecoder_NoValidationTag_LiftoffCompiler {
                     }
                     return 0;
                 }
-                let null_succeeds: bool = opcode as i32 == kExprRefCastNull as i32;
+                let null_succeeds: bool = opcode == kExprRefCastNull;
                 let value = Self::Push(
                     this,
                     ValueType::RefMaybeNull(target_type, if null_succeeds { kNullable } else { kNonNullable }),
@@ -51241,7 +51236,7 @@ impl WasmFullDecoder_NoValidationTag_LiftoffCompiler {
                     }
                     return 0;
                 }
-                let null_succeeds: bool = opcode as i32 == kExprRefTestNull as i32;
+                let null_succeeds: bool = opcode == kExprRefTestNull;
                 if (*this).current_code_reachable_and_ok_ {
                     // This logic ensures that code generation can assume that functions
                     // can only be cast to function types, and data objects to data types.
@@ -51441,7 +51436,7 @@ impl WasmFullDecoder_NoValidationTag_cbac {
                 ) {
                     return 0;
                 }
-                let descriptor = Self::PopDescriptor(this, imm.base.index, opcode as i32 == kExprStructNewDesc as i32);
+                let descriptor = Self::PopDescriptor(this, imm.base.index, opcode == kExprStructNewDesc);
                 rt::large!(args, base_SmallVector_Value_8_9a684);
                 Self::PopArgs(args, this, imm.struct_type);
                 let _args = rt::guard(args);
@@ -51502,8 +51497,7 @@ impl WasmFullDecoder_NoValidationTag_cbac {
                         i = i.wrapping_add(1);
                     }
                 }
-                let descriptor =
-                    Self::PopDescriptor(this, imm.base.index, opcode as i32 == kExprStructNewDefaultDesc as i32);
+                let descriptor = Self::PopDescriptor(this, imm.base.index, opcode == kExprStructNewDefaultDesc);
                 let value = Self::Push_ValueType(
                     this,
                     ValueType::Ref(StructIndexImmediate::heap_type(&raw const imm))
@@ -51614,7 +51608,7 @@ impl WasmFullDecoder_NoValidationTag_cbac {
                         this,
                         struct_obj,
                         &raw const field,
-                        opcode as i32 == kExprStructGetS as i32,
+                        opcode == kExprStructGetS,
                         value,
                     );
                 }
@@ -52157,7 +52151,7 @@ impl WasmFullDecoder_NoValidationTag_cbac {
                         array_obj,
                         &raw const imm,
                         index,
-                        opcode as i32 == kExprArrayGetS as i32,
+                        opcode == kExprArrayGetS,
                         value,
                     );
                 }
@@ -52667,7 +52661,7 @@ impl WasmFullDecoder_NoValidationTag_cbac {
                 let desc = Self::Pop_ValueType(this, expected_desc_type);
                 let expected_obj_type = ValueType::Generic(generic_kind::kAny, kNullable, imm.type_.base.is_shared());
                 let mut obj = Self::Pop_ValueType(this, expected_obj_type);
-                let null_succeeds: bool = opcode as i32 == kExprRefCastDescEqNull as i32;
+                let null_succeeds: bool = opcode == kExprRefCastDescEqNull;
                 let target_type =
                     ValueType::RefMaybeNull(imm.type_, if null_succeeds { kNullable } else { kNonNullable });
                 let value = Self::Push_ValueType(this, target_type);
@@ -52768,7 +52762,7 @@ impl WasmFullDecoder_NoValidationTag_cbac {
                     }
                     return 0;
                 }
-                let null_succeeds: bool = opcode as i32 == kExprRefCastNull as i32;
+                let null_succeeds: bool = opcode == kExprRefCastNull;
                 let value = Self::Push_ValueType(
                     this,
                     ValueType::RefMaybeNull(target_type, if null_succeeds { kNullable } else { kNonNullable }),
@@ -52910,7 +52904,7 @@ impl WasmFullDecoder_NoValidationTag_cbac {
                     }
                     return 0;
                 }
-                let null_succeeds: bool = opcode as i32 == kExprRefTestNull as i32;
+                let null_succeeds: bool = opcode == kExprRefTestNull;
                 if (*this).current_code_reachable_and_ok_ {
                     // This logic ensures that code generation can assume that functions
                     // can only be cast to function types, and data objects to data types.
@@ -53273,7 +53267,7 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
             return 0;
         }
         let mut descriptor = ValueBase_FullValidationTag::new(std::ptr::null::<u8>(), kWasmVoid.base.to_ValueType());
-        if opcode as i32 == kExprBrOnCastDescEq as i32 || opcode as i32 == kExprBrOnCastDescEqFail as i32 {
+        if opcode == kExprBrOnCastDescEq || opcode == kExprBrOnCastDescEqFail {
             if !(!Decoder_FullValidationTag::validate || target_imm.type_.base.has_index()) {
                 {
                     rt::temp!(t_7, string);
@@ -53322,12 +53316,12 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
             );
             return 0;
         }
-        if opcode as i32 == kExprBrOnCast as i32 || opcode as i32 == kExprBrOnCastDescEq as i32 {
+        if opcode == kExprBrOnCast || opcode == kExprBrOnCastDescEq {
             let value_on_branch = Self::Push(this, target_type);
             if !(!Decoder_FullValidationTag::validate || Self::TypeCheckBranch_1_1(this, c)) {
                 return 0;
             }
-            if (*this).current_code_reachable_and_ok_ && opcode as i32 == kExprBrOnCastDescEq as i32 {
+            if (*this).current_code_reachable_and_ok_ && opcode == kExprBrOnCastDescEq {
                 (*ControlBase_b6fb::br_merge(c)).reached = true;
             } else if (*this).current_code_reachable_and_ok_ {
                 // This logic ensures that code generation can assume that functions
@@ -53365,7 +53359,7 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                 return 0;
             }
             let result_on_fallthrough = Self::CreateValue(this, target_type);
-            if (*this).current_code_reachable_and_ok_ && opcode as i32 == kExprBrOnCastDescEqFail as i32 {
+            if (*this).current_code_reachable_and_ok_ && opcode == kExprBrOnCastDescEqFail {
                 (*ControlBase_b6fb::br_merge(c)).reached = true;
             } else if (*this).current_code_reachable_and_ok_ {
                 // This logic ensures that code generation can assume that functions
@@ -53552,7 +53546,7 @@ impl WasmFullDecoder_NoValidationTag_6328 {
             return 0;
         }
         let mut descriptor = Value::new_mutrtcvoid_8c40(&mut std::ptr::null_mut::<rt::c_void>(), kWasmVoid);
-        if opcode as i32 == kExprBrOnCastDescEq as i32 || opcode as i32 == kExprBrOnCastDescEqFail as i32 {
+        if opcode == kExprBrOnCastDescEq || opcode == kExprBrOnCastDescEqFail {
             if !(!Decoder_NoValidationTag::validate || target_imm.type_.base.has_index()) {
                 {
                     rt::temp!(t_7, string);
@@ -53601,12 +53595,12 @@ impl WasmFullDecoder_NoValidationTag_6328 {
             );
             return 0;
         }
-        if opcode as i32 == kExprBrOnCast as i32 || opcode as i32 == kExprBrOnCastDescEq as i32 {
+        if opcode == kExprBrOnCast || opcode == kExprBrOnCastDescEq {
             let mut value_on_branch = Self::Push_ValueType(this, target_type);
             if !(!Decoder_NoValidationTag::validate || Self::TypeCheckBranch_1_1(this, c)) {
                 return 0;
             }
-            if (*this).current_code_reachable_and_ok_ && opcode as i32 == kExprBrOnCastDescEq as i32 {
+            if (*this).current_code_reachable_and_ok_ && opcode == kExprBrOnCastDescEq {
                 WasmInJsInliningInterface_f3d6::BrOnCastDescEq_HeapType_ref_c4a2(
                     &raw mut (*this).interface_,
                     this,
@@ -53708,7 +53702,7 @@ impl WasmFullDecoder_NoValidationTag_6328 {
                 return 0;
             }
             let mut result_on_fallthrough = Self::CreateValue(this, target_type);
-            if (*this).current_code_reachable_and_ok_ && opcode as i32 == kExprBrOnCastDescEqFail as i32 {
+            if (*this).current_code_reachable_and_ok_ && opcode == kExprBrOnCastDescEqFail {
                 WasmInJsInliningInterface_f3d6::BrOnCastDescEqFail_HeapType_ref_365d(
                     &raw mut (*this).interface_,
                     this,
@@ -53951,7 +53945,7 @@ impl WasmFullDecoder_NoValidationTag_LiftoffCompiler {
             return 0;
         }
         let mut descriptor = ValueBase_NoValidationTag::new(std::ptr::null::<u8>(), kWasmVoid.base.to_ValueType());
-        if opcode as i32 == kExprBrOnCastDescEq as i32 || opcode as i32 == kExprBrOnCastDescEqFail as i32 {
+        if opcode == kExprBrOnCastDescEq || opcode == kExprBrOnCastDescEqFail {
             if !(!Decoder_NoValidationTag::validate || target_imm.type_.base.has_index()) {
                 {
                     rt::temp!(t_7, string);
@@ -54000,12 +53994,12 @@ impl WasmFullDecoder_NoValidationTag_LiftoffCompiler {
             );
             return 0;
         }
-        if opcode as i32 == kExprBrOnCast as i32 || opcode as i32 == kExprBrOnCastDescEq as i32 {
+        if opcode == kExprBrOnCast || opcode == kExprBrOnCastDescEq {
             let value_on_branch = Self::Push(this, target_type);
             if !(!Decoder_NoValidationTag::validate || Self::TypeCheckBranch_1_1(this, c)) {
                 return 0;
             }
-            if (*this).current_code_reachable_and_ok_ && opcode as i32 == kExprBrOnCastDescEq as i32 {
+            if (*this).current_code_reachable_and_ok_ && opcode == kExprBrOnCastDescEq {
                 LiftoffCompiler::BrOnCastDescEq(
                     &raw mut (*this).interface_,
                     this,
@@ -54083,7 +54077,7 @@ impl WasmFullDecoder_NoValidationTag_LiftoffCompiler {
                 return 0;
             }
             let mut result_on_fallthrough = Self::CreateValue(this, target_type);
-            if (*this).current_code_reachable_and_ok_ && opcode as i32 == kExprBrOnCastDescEqFail as i32 {
+            if (*this).current_code_reachable_and_ok_ && opcode == kExprBrOnCastDescEqFail {
                 LiftoffCompiler::BrOnCastDescEqFail(
                     &raw mut (*this).interface_,
                     this,
@@ -54312,7 +54306,7 @@ impl WasmFullDecoder_NoValidationTag_cbac {
             &mut std::ptr::null_mut::<rt::c_void>(),
             kWasmVoid,
         );
-        if opcode as i32 == kExprBrOnCastDescEq as i32 || opcode as i32 == kExprBrOnCastDescEqFail as i32 {
+        if opcode == kExprBrOnCastDescEq || opcode == kExprBrOnCastDescEqFail {
             if !(!Decoder_NoValidationTag::validate || target_imm.type_.base.has_index()) {
                 {
                     rt::temp!(t_7, string);
@@ -54366,12 +54360,12 @@ impl WasmFullDecoder_NoValidationTag_cbac {
             );
             return 0;
         }
-        if opcode as i32 == kExprBrOnCast as i32 || opcode as i32 == kExprBrOnCastDescEq as i32 {
+        if opcode == kExprBrOnCast || opcode == kExprBrOnCastDescEq {
             let value_on_branch = Self::Push_ValueType(this, target_type);
             if !(!Decoder_NoValidationTag::validate || Self::TypeCheckBranch_1_1(this, c)) {
                 return 0;
             }
-            if (*this).current_code_reachable_and_ok_ && opcode as i32 == kExprBrOnCastDescEq as i32 {
+            if (*this).current_code_reachable_and_ok_ && opcode == kExprBrOnCastDescEq {
                 TurboshaftGraphBuildingInterface::BrOnCastDescEq(
                     &raw mut (*this).interface_,
                     this,
@@ -54483,7 +54477,7 @@ impl WasmFullDecoder_NoValidationTag_cbac {
                 return 0;
             }
             let mut result_on_fallthrough = Self::CreateValue(this, target_type);
-            if (*this).current_code_reachable_and_ok_ && opcode as i32 == kExprBrOnCastDescEqFail as i32 {
+            if (*this).current_code_reachable_and_ok_ && opcode == kExprBrOnCastDescEqFail {
                 TurboshaftGraphBuildingInterface::BrOnCastDescEqFail(
                     &raw mut (*this).interface_,
                     this,
@@ -57398,7 +57392,7 @@ impl WasmFullDecoder_a2bc {
             return 0;
         }
         // Currently, only waitqueue.new is allowed in constant expressions.
-        if opcode as i32 != kExprWaitqueueNew as i32 {
+        if opcode != kExprWaitqueueNew {
             WasmDecoder_FullValidationTag_1::DecodeError_const_i8_ptr_const_i8_ptr(
                 this as *mut WasmDecoder_FullValidationTag_1,
                 c"opcode %s is not allowed in constant expressions".as_ptr(),
@@ -58643,7 +58637,7 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                 if !(!Decoder_FullValidationTag::validate
                     || (kWasmI32.op_eq(field_type)
                         || kWasmI64.op_eq(field_type)
-                        || (opcode as i32 == kExprStructAtomicExchange as i32
+                        || (opcode == kExprStructAtomicExchange
                             && IsSubtypeOf_ValueType_ValueType_WasmModule_ptr(
                                 field_type.AsNonShared(),
                                 kWasmAnyRef.base.to_ValueType(),
@@ -59278,7 +59272,7 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                 if !(!Decoder_FullValidationTag::validate
                     || (kWasmI32.op_eq(element_type)
                         || kWasmI64.op_eq(element_type)
-                        || (opcode as i32 == kExprArrayAtomicExchange as i32
+                        || (opcode == kExprArrayAtomicExchange
                             && IsSubtypeOf_ValueType_ValueType_WasmModule_ptr(
                                 element_type.AsNonShared(),
                                 kWasmAnyRef.base.to_ValueType(),
@@ -59827,7 +59821,7 @@ impl WasmFullDecoder_NoValidationTag_6328 {
                     ValueType::RefNull(StructIndexImmediate::heap_type(&raw const field.struct_imm)),
                 );
                 let mut value = Self::Push_ValueType(this, field_type.Unpacked());
-                let is_signed: bool = opcode as i32 == kExprStructAtomicGetS as i32;
+                let is_signed: bool = opcode == kExprStructAtomicGetS;
                 if *SharedFlag::to_bool_ref(&struct_obj.base.type_.base.is_shared()) {
                     if (*this).current_code_reachable_and_ok_ {
                         WasmInJsInliningInterface_f3d6::StructAtomicGet_Value_ref_40f0(
@@ -60108,7 +60102,7 @@ impl WasmFullDecoder_NoValidationTag_6328 {
                 if !(!Decoder_NoValidationTag::validate
                     || (kWasmI32.op_eq(field_type)
                         || kWasmI64.op_eq(field_type)
-                        || (opcode as i32 == kExprStructAtomicExchange as i32
+                        || (opcode == kExprStructAtomicExchange
                             && IsSubtypeOf_ValueType_ValueType_WasmModule_ptr(
                                 field_type.AsNonShared(),
                                 kWasmAnyRef.base.to_ValueType(),
@@ -60673,7 +60667,7 @@ impl WasmFullDecoder_NoValidationTag_6328 {
                 let array_obj: *mut Value = __Cr_get_0_Value_2_array_Value_2_ref_548_7b469(&raw mut parts_8);
                 let index: *mut Value = __Cr_get_1_Value_2_array_Value_2_ref_548_0b979(&raw mut parts_8);
                 let mut value = Self::Push_ValueType(this, element_type.Unpacked());
-                let is_signed: bool = opcode as i32 == kExprArrayAtomicGetS as i32;
+                let is_signed: bool = opcode == kExprArrayAtomicGetS;
                 if *SharedFlag::to_bool_ref(&(*array_obj).base.type_.base.is_shared()) {
                     if (*this).current_code_reachable_and_ok_ {
                         WasmInJsInliningInterface_f3d6::ArrayAtomicGet_Value_ref_5b46(
@@ -60858,7 +60852,7 @@ impl WasmFullDecoder_NoValidationTag_6328 {
                 if !(!Decoder_NoValidationTag::validate
                     || (kWasmI32.op_eq(element_type)
                         || kWasmI64.op_eq(element_type)
-                        || (opcode as i32 == kExprArrayAtomicExchange as i32
+                        || (opcode == kExprArrayAtomicExchange
                             && IsSubtypeOf_ValueType_ValueType_WasmModule_ptr(
                                 element_type.AsNonShared(),
                                 kWasmAnyRef.base.to_ValueType(),
@@ -61434,7 +61428,7 @@ impl WasmFullDecoder_NoValidationTag_LiftoffCompiler {
                     ValueType::RefNull(StructIndexImmediate::heap_type(&raw const field.struct_imm)),
                 );
                 let value = Self::Push(this, field_type.Unpacked());
-                let is_signed: bool = opcode as i32 == kExprStructAtomicGetS as i32;
+                let is_signed: bool = opcode == kExprStructAtomicGetS;
                 if *SharedFlag::to_bool_ref(&struct_obj.type_.base.is_shared()) {
                     if (*this).current_code_reachable_and_ok_ {
                         LiftoffCompiler::StructAtomicGet(
@@ -61715,7 +61709,7 @@ impl WasmFullDecoder_NoValidationTag_LiftoffCompiler {
                 if !(!Decoder_NoValidationTag::validate
                     || (kWasmI32.op_eq(field_type)
                         || kWasmI64.op_eq(field_type)
-                        || (opcode as i32 == kExprStructAtomicExchange as i32
+                        || (opcode == kExprStructAtomicExchange
                             && IsSubtypeOf_ValueType_ValueType_WasmModule_ptr(
                                 field_type.AsNonShared(),
                                 kWasmAnyRef.base.to_ValueType(),
@@ -62269,7 +62263,7 @@ impl WasmFullDecoder_NoValidationTag_LiftoffCompiler {
                 let array_obj: *mut ValueBase_NoValidationTag = get_0_ValueBase_NoValidationTag_2(&raw mut parts_8);
                 let index: *mut ValueBase_NoValidationTag = get_1_ValueBase_NoValidationTag_2(&raw mut parts_8);
                 let value = Self::Push(this, element_type.Unpacked());
-                let is_signed: bool = opcode as i32 == kExprArrayAtomicGetS as i32;
+                let is_signed: bool = opcode == kExprArrayAtomicGetS;
                 if *SharedFlag::to_bool_ref(&(*array_obj).type_.base.is_shared()) {
                     if (*this).current_code_reachable_and_ok_ {
                         LiftoffCompiler::ArrayAtomicGet(
@@ -62454,7 +62448,7 @@ impl WasmFullDecoder_NoValidationTag_LiftoffCompiler {
                 if !(!Decoder_NoValidationTag::validate
                     || (kWasmI32.op_eq(element_type)
                         || kWasmI64.op_eq(element_type)
-                        || (opcode as i32 == kExprArrayAtomicExchange as i32
+                        || (opcode == kExprArrayAtomicExchange
                             && IsSubtypeOf_ValueType_ValueType_WasmModule_ptr(
                                 element_type.AsNonShared(),
                                 kWasmAnyRef.base.to_ValueType(),
@@ -63031,7 +63025,7 @@ impl WasmFullDecoder_NoValidationTag_cbac {
                     ValueType::RefNull(StructIndexImmediate::heap_type(&raw const field.struct_imm)),
                 );
                 let value = Self::Push_ValueType(this, field_type.Unpacked());
-                let is_signed: bool = opcode as i32 == kExprStructAtomicGetS as i32;
+                let is_signed: bool = opcode == kExprStructAtomicGetS;
                 if *SharedFlag::to_bool_ref(&struct_obj.base.type_.base.is_shared()) {
                     if (*this).current_code_reachable_and_ok_ {
                         TurboshaftGraphBuildingInterface::StructAtomicGet(
@@ -63314,7 +63308,7 @@ impl WasmFullDecoder_NoValidationTag_cbac {
                 if !(!Decoder_NoValidationTag::validate
                     || (kWasmI32.op_eq(field_type)
                         || kWasmI64.op_eq(field_type)
-                        || (opcode as i32 == kExprStructAtomicExchange as i32
+                        || (opcode == kExprStructAtomicExchange
                             && IsSubtypeOf_ValueType_ValueType_WasmModule_ptr(
                                 field_type.AsNonShared(),
                                 kWasmAnyRef.base.to_ValueType(),
@@ -63891,7 +63885,7 @@ impl WasmFullDecoder_NoValidationTag_cbac {
                 let index: *mut crate::src::wasm::turboshaft_graph_interface::Value =
                     __Cr_get_1_Value_2_array_Value_2_ref_548_0813d(&raw mut parts_8);
                 let value = Self::Push_ValueType(this, element_type.Unpacked());
-                let is_signed: bool = opcode as i32 == kExprArrayAtomicGetS as i32;
+                let is_signed: bool = opcode == kExprArrayAtomicGetS;
                 if *SharedFlag::to_bool_ref(&(*array_obj).base.type_.base.is_shared()) {
                     if (*this).current_code_reachable_and_ok_ {
                         TurboshaftGraphBuildingInterface::ArrayAtomicGet(
@@ -64079,7 +64073,7 @@ impl WasmFullDecoder_NoValidationTag_cbac {
                 if !(!Decoder_NoValidationTag::validate
                     || (kWasmI32.op_eq(element_type)
                         || kWasmI64.op_eq(element_type)
-                        || (opcode as i32 == kExprArrayAtomicExchange as i32
+                        || (opcode == kExprArrayAtomicExchange
                             && IsSubtypeOf_ValueType_ValueType_WasmModule_ptr(
                                 element_type.AsNonShared(),
                                 kWasmAnyRef.base.to_ValueType(),
@@ -66949,7 +66943,7 @@ impl WasmFullDecoder_a2bc {
         if wasm_FastZoneVector_Value_d1f84::size(&raw const (*this).stack_) <= limit.wrapping_add(depth as u32) {
             // Peeking past the current control start in reachable code.
             if !(!Decoder_FullValidationTag::validate
-                || (1 == kFunctionBody as i32
+                || (1 == kFunctionBody
                     && ControlBase_Value_FullValidationTag::unreachable(FastZoneVector_6ef9::back(
                         &raw mut (*this).control_,
                     ))))
@@ -66975,7 +66969,7 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
         {
             // Peeking past the current control start in reachable code.
             if !(!Decoder_FullValidationTag::validate
-                || (0 == kFunctionBody as i32
+                || (0 == kFunctionBody
                     && ControlBase_b6fb::unreachable(FastZoneVector_dae2::back(&raw mut (*this).control_))))
             {
                 Self::NotEnoughArgumentsError(
@@ -67000,7 +66994,7 @@ impl WasmFullDecoder_NoValidationTag_6328 {
         if wasm_FastZoneVector_Value_49e4d::size(&raw const (*this).stack_) <= limit.wrapping_add(depth as u32) {
             // Peeking past the current control start in reachable code.
             if !(!Decoder_NoValidationTag::validate
-                || (0 == kFunctionBody as i32
+                || (0 == kFunctionBody
                     && wasm_ControlBase_Value_NoValidationTag_db012::unreachable(FastZoneVector_ed74::back(
                         &raw mut (*this).control_,
                     ))))
@@ -67025,7 +67019,7 @@ impl WasmFullDecoder_NoValidationTag_LiftoffCompiler {
         {
             // Peeking past the current control start in reachable code.
             if !(!Decoder_NoValidationTag::validate
-                || (0 == kFunctionBody as i32
+                || (0 == kFunctionBody
                     && ControlBase_2dd8::unreachable(
                         wasm_FastZoneVector_Control_0a7e9::back(&raw mut (*this).control_) as *const ControlBase_2dd8,
                     )))
@@ -67052,7 +67046,7 @@ impl WasmFullDecoder_NoValidationTag_cbac {
         if wasm_FastZoneVector_Value_73ada::size(&raw const (*this).stack_) <= limit.wrapping_add(depth as u32) {
             // Peeking past the current control start in reachable code.
             if !(!Decoder_NoValidationTag::validate
-                || (0 == kFunctionBody as i32
+                || (0 == kFunctionBody
                     && wasm_ControlBase_Value_NoValidationTag_9f549::unreachable(
                         wasm_FastZoneVector_Control_fbb05::back(&raw mut (*this).control_)
                             as *const wasm_ControlBase_Value_NoValidationTag_9f549,
@@ -73599,7 +73593,7 @@ impl WasmFullDecoder_a2bc {
             .wrapping_sub((*FastZoneVector_6ef9::back(&raw mut (*this).control_)).stack_depth);
         // Here we have to check for !unreachable(), because we need to typecheck as
         // if the current code is reachable even if it is spec-only reachable.
-        if 1 == kConstantExpression as i32
+        if 1 == kConstantExpression
             || !ControlBase_Value_FullValidationTag::unreachable(FastZoneVector_6ef9::back(&raw mut (*this).control_))
         {
             if actual != arity {
@@ -73672,7 +73666,7 @@ impl WasmFullDecoder_a2bc {
             .wrapping_sub((*FastZoneVector_6ef9::back(&raw mut (*this).control_)).stack_depth);
         // Here we have to check for !unreachable(), because we need to typecheck as
         // if the current code is reachable even if it is spec-only reachable.
-        if 1 == kConstantExpression as i32
+        if 1 == kConstantExpression
             || !ControlBase_Value_FullValidationTag::unreachable(FastZoneVector_6ef9::back(&raw mut (*this).control_))
         {
             if actual != arity {
@@ -73765,7 +73759,7 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
             .wrapping_sub((*FastZoneVector_dae2::back(&raw mut (*this).control_)).stack_depth);
         // Here we have to check for !unreachable(), because we need to typecheck as
         // if the current code is reachable even if it is spec-only reachable.
-        if 0 == kConstantExpression as i32
+        if 0 == kConstantExpression
             || !ControlBase_b6fb::unreachable(FastZoneVector_dae2::back(&raw mut (*this).control_))
         {
             if actual < arity {
@@ -73832,7 +73826,7 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
             .wrapping_sub((*FastZoneVector_dae2::back(&raw mut (*this).control_)).stack_depth);
         // Here we have to check for !unreachable(), because we need to typecheck as
         // if the current code is reachable even if it is spec-only reachable.
-        if 0 == kConstantExpression as i32
+        if 0 == kConstantExpression
             || !ControlBase_b6fb::unreachable(FastZoneVector_dae2::back(&raw mut (*this).control_))
         {
             if actual < arity {
@@ -73899,7 +73893,7 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
             .wrapping_sub((*FastZoneVector_dae2::back(&raw mut (*this).control_)).stack_depth);
         // Here we have to check for !unreachable(), because we need to typecheck as
         // if the current code is reachable even if it is spec-only reachable.
-        if 0 == kConstantExpression as i32
+        if 0 == kConstantExpression
             || !ControlBase_b6fb::unreachable(FastZoneVector_dae2::back(&raw mut (*this).control_))
         {
             if actual < arity {
@@ -73982,7 +73976,7 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
             .wrapping_sub((*FastZoneVector_dae2::back(&raw mut (*this).control_)).stack_depth);
         // Here we have to check for !unreachable(), because we need to typecheck as
         // if the current code is reachable even if it is spec-only reachable.
-        if 0 == kConstantExpression as i32
+        if 0 == kConstantExpression
             || !ControlBase_b6fb::unreachable(FastZoneVector_dae2::back(&raw mut (*this).control_))
         {
             if actual < arity {
@@ -74072,7 +74066,7 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
             .wrapping_sub((*FastZoneVector_dae2::back(&raw mut (*this).control_)).stack_depth);
         // Here we have to check for !unreachable(), because we need to typecheck as
         // if the current code is reachable even if it is spec-only reachable.
-        if 0 == kConstantExpression as i32
+        if 0 == kConstantExpression
             || !ControlBase_b6fb::unreachable(FastZoneVector_dae2::back(&raw mut (*this).control_))
         {
             if actual != arity {
@@ -74149,7 +74143,7 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
             .wrapping_sub((*FastZoneVector_dae2::back(&raw mut (*this).control_)).stack_depth);
         // Here we have to check for !unreachable(), because we need to typecheck as
         // if the current code is reachable even if it is spec-only reachable.
-        if 0 == kConstantExpression as i32
+        if 0 == kConstantExpression
             || !ControlBase_b6fb::unreachable(FastZoneVector_dae2::back(&raw mut (*this).control_))
         {
             if actual != arity {
@@ -74241,7 +74235,7 @@ impl WasmFullDecoder_NoValidationTag_6328 {
             .wrapping_sub((*FastZoneVector_ed74::back(&raw mut (*this).control_)).stack_depth);
         // Here we have to check for !unreachable(), because we need to typecheck as
         // if the current code is reachable even if it is spec-only reachable.
-        if 0 == kConstantExpression as i32
+        if 0 == kConstantExpression
             || !wasm_ControlBase_Value_NoValidationTag_db012::unreachable(FastZoneVector_ed74::back(
                 &raw mut (*this).control_,
             ))
@@ -74310,7 +74304,7 @@ impl WasmFullDecoder_NoValidationTag_6328 {
             .wrapping_sub((*FastZoneVector_ed74::back(&raw mut (*this).control_)).stack_depth);
         // Here we have to check for !unreachable(), because we need to typecheck as
         // if the current code is reachable even if it is spec-only reachable.
-        if 0 == kConstantExpression as i32
+        if 0 == kConstantExpression
             || !wasm_ControlBase_Value_NoValidationTag_db012::unreachable(FastZoneVector_ed74::back(
                 &raw mut (*this).control_,
             ))
@@ -74379,7 +74373,7 @@ impl WasmFullDecoder_NoValidationTag_6328 {
             .wrapping_sub((*FastZoneVector_ed74::back(&raw mut (*this).control_)).stack_depth);
         // Here we have to check for !unreachable(), because we need to typecheck as
         // if the current code is reachable even if it is spec-only reachable.
-        if 0 == kConstantExpression as i32
+        if 0 == kConstantExpression
             || !wasm_ControlBase_Value_NoValidationTag_db012::unreachable(FastZoneVector_ed74::back(
                 &raw mut (*this).control_,
             ))
@@ -74464,7 +74458,7 @@ impl WasmFullDecoder_NoValidationTag_6328 {
             .wrapping_sub((*FastZoneVector_ed74::back(&raw mut (*this).control_)).stack_depth);
         // Here we have to check for !unreachable(), because we need to typecheck as
         // if the current code is reachable even if it is spec-only reachable.
-        if 0 == kConstantExpression as i32
+        if 0 == kConstantExpression
             || !wasm_ControlBase_Value_NoValidationTag_db012::unreachable(FastZoneVector_ed74::back(
                 &raw mut (*this).control_,
             ))
@@ -74551,7 +74545,7 @@ impl WasmFullDecoder_NoValidationTag_6328 {
             .wrapping_sub((*FastZoneVector_ed74::back(&raw mut (*this).control_)).stack_depth);
         // Here we have to check for !unreachable(), because we need to typecheck as
         // if the current code is reachable even if it is spec-only reachable.
-        if 0 == kConstantExpression as i32
+        if 0 == kConstantExpression
             || !wasm_ControlBase_Value_NoValidationTag_db012::unreachable(FastZoneVector_ed74::back(
                 &raw mut (*this).control_,
             ))
@@ -74630,7 +74624,7 @@ impl WasmFullDecoder_NoValidationTag_6328 {
             .wrapping_sub((*FastZoneVector_ed74::back(&raw mut (*this).control_)).stack_depth);
         // Here we have to check for !unreachable(), because we need to typecheck as
         // if the current code is reachable even if it is spec-only reachable.
-        if 0 == kConstantExpression as i32
+        if 0 == kConstantExpression
             || !wasm_ControlBase_Value_NoValidationTag_db012::unreachable(FastZoneVector_ed74::back(
                 &raw mut (*this).control_,
             ))
@@ -74730,7 +74724,7 @@ impl WasmFullDecoder_NoValidationTag_LiftoffCompiler {
             .wrapping_sub((*wasm_FastZoneVector_Control_0a7e9::back(&raw mut (*this).control_)).base.stack_depth);
         // Here we have to check for !unreachable(), because we need to typecheck as
         // if the current code is reachable even if it is spec-only reachable.
-        if 0 == kConstantExpression as i32
+        if 0 == kConstantExpression
             || !ControlBase_2dd8::unreachable(
                 wasm_FastZoneVector_Control_0a7e9::back(&raw mut (*this).control_) as *const ControlBase_2dd8
             )
@@ -74799,7 +74793,7 @@ impl WasmFullDecoder_NoValidationTag_LiftoffCompiler {
             .wrapping_sub((*wasm_FastZoneVector_Control_0a7e9::back(&raw mut (*this).control_)).base.stack_depth);
         // Here we have to check for !unreachable(), because we need to typecheck as
         // if the current code is reachable even if it is spec-only reachable.
-        if 0 == kConstantExpression as i32
+        if 0 == kConstantExpression
             || !ControlBase_2dd8::unreachable(
                 wasm_FastZoneVector_Control_0a7e9::back(&raw mut (*this).control_) as *const ControlBase_2dd8
             )
@@ -74868,7 +74862,7 @@ impl WasmFullDecoder_NoValidationTag_LiftoffCompiler {
             .wrapping_sub((*wasm_FastZoneVector_Control_0a7e9::back(&raw mut (*this).control_)).base.stack_depth);
         // Here we have to check for !unreachable(), because we need to typecheck as
         // if the current code is reachable even if it is spec-only reachable.
-        if 0 == kConstantExpression as i32
+        if 0 == kConstantExpression
             || !ControlBase_2dd8::unreachable(
                 wasm_FastZoneVector_Control_0a7e9::back(&raw mut (*this).control_) as *const ControlBase_2dd8
             )
@@ -74953,7 +74947,7 @@ impl WasmFullDecoder_NoValidationTag_LiftoffCompiler {
             .wrapping_sub((*wasm_FastZoneVector_Control_0a7e9::back(&raw mut (*this).control_)).base.stack_depth);
         // Here we have to check for !unreachable(), because we need to typecheck as
         // if the current code is reachable even if it is spec-only reachable.
-        if 0 == kConstantExpression as i32
+        if 0 == kConstantExpression
             || !ControlBase_2dd8::unreachable(
                 wasm_FastZoneVector_Control_0a7e9::back(&raw mut (*this).control_) as *const ControlBase_2dd8
             )
@@ -75040,7 +75034,7 @@ impl WasmFullDecoder_NoValidationTag_LiftoffCompiler {
             .wrapping_sub((*wasm_FastZoneVector_Control_0a7e9::back(&raw mut (*this).control_)).base.stack_depth);
         // Here we have to check for !unreachable(), because we need to typecheck as
         // if the current code is reachable even if it is spec-only reachable.
-        if 0 == kConstantExpression as i32
+        if 0 == kConstantExpression
             || !ControlBase_2dd8::unreachable(
                 wasm_FastZoneVector_Control_0a7e9::back(&raw mut (*this).control_) as *const ControlBase_2dd8
             )
@@ -75119,7 +75113,7 @@ impl WasmFullDecoder_NoValidationTag_LiftoffCompiler {
             .wrapping_sub((*wasm_FastZoneVector_Control_0a7e9::back(&raw mut (*this).control_)).base.stack_depth);
         // Here we have to check for !unreachable(), because we need to typecheck as
         // if the current code is reachable even if it is spec-only reachable.
-        if 0 == kConstantExpression as i32
+        if 0 == kConstantExpression
             || !ControlBase_2dd8::unreachable(
                 wasm_FastZoneVector_Control_0a7e9::back(&raw mut (*this).control_) as *const ControlBase_2dd8
             )
@@ -75213,7 +75207,7 @@ impl WasmFullDecoder_NoValidationTag_cbac {
             .wrapping_sub((*wasm_FastZoneVector_Control_fbb05::back(&raw mut (*this).control_)).base.stack_depth);
         // Here we have to check for !unreachable(), because we need to typecheck as
         // if the current code is reachable even if it is spec-only reachable.
-        if 0 == kConstantExpression as i32
+        if 0 == kConstantExpression
             || !wasm_ControlBase_Value_NoValidationTag_9f549::unreachable(wasm_FastZoneVector_Control_fbb05::back(
                 &raw mut (*this).control_,
             )
@@ -75284,7 +75278,7 @@ impl WasmFullDecoder_NoValidationTag_cbac {
             .wrapping_sub((*wasm_FastZoneVector_Control_fbb05::back(&raw mut (*this).control_)).base.stack_depth);
         // Here we have to check for !unreachable(), because we need to typecheck as
         // if the current code is reachable even if it is spec-only reachable.
-        if 0 == kConstantExpression as i32
+        if 0 == kConstantExpression
             || !wasm_ControlBase_Value_NoValidationTag_9f549::unreachable(wasm_FastZoneVector_Control_fbb05::back(
                 &raw mut (*this).control_,
             )
@@ -75355,7 +75349,7 @@ impl WasmFullDecoder_NoValidationTag_cbac {
             .wrapping_sub((*wasm_FastZoneVector_Control_fbb05::back(&raw mut (*this).control_)).base.stack_depth);
         // Here we have to check for !unreachable(), because we need to typecheck as
         // if the current code is reachable even if it is spec-only reachable.
-        if 0 == kConstantExpression as i32
+        if 0 == kConstantExpression
             || !wasm_ControlBase_Value_NoValidationTag_9f549::unreachable(wasm_FastZoneVector_Control_fbb05::back(
                 &raw mut (*this).control_,
             )
@@ -75442,7 +75436,7 @@ impl WasmFullDecoder_NoValidationTag_cbac {
             .wrapping_sub((*wasm_FastZoneVector_Control_fbb05::back(&raw mut (*this).control_)).base.stack_depth);
         // Here we have to check for !unreachable(), because we need to typecheck as
         // if the current code is reachable even if it is spec-only reachable.
-        if 0 == kConstantExpression as i32
+        if 0 == kConstantExpression
             || !wasm_ControlBase_Value_NoValidationTag_9f549::unreachable(wasm_FastZoneVector_Control_fbb05::back(
                 &raw mut (*this).control_,
             )
@@ -75531,7 +75525,7 @@ impl WasmFullDecoder_NoValidationTag_cbac {
             .wrapping_sub((*wasm_FastZoneVector_Control_fbb05::back(&raw mut (*this).control_)).base.stack_depth);
         // Here we have to check for !unreachable(), because we need to typecheck as
         // if the current code is reachable even if it is spec-only reachable.
-        if 0 == kConstantExpression as i32
+        if 0 == kConstantExpression
             || !wasm_ControlBase_Value_NoValidationTag_9f549::unreachable(wasm_FastZoneVector_Control_fbb05::back(
                 &raw mut (*this).control_,
             )
@@ -75612,7 +75606,7 @@ impl WasmFullDecoder_NoValidationTag_cbac {
             .wrapping_sub((*wasm_FastZoneVector_Control_fbb05::back(&raw mut (*this).control_)).base.stack_depth);
         // Here we have to check for !unreachable(), because we need to typecheck as
         // if the current code is reachable even if it is spec-only reachable.
-        if 0 == kConstantExpression as i32
+        if 0 == kConstantExpression
             || !wasm_ControlBase_Value_NoValidationTag_9f549::unreachable(wasm_FastZoneVector_Control_fbb05::back(
                 &raw mut (*this).control_,
             )

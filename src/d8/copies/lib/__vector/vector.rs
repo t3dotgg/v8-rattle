@@ -30,7 +30,6 @@ use crate::src::copies::lib::__memory::allocate_at_least::__allocate_at_least_c6
 use crate::src::copies::lib::__memory::allocator_traits::{
     allocator_traits_3ff8, allocator_traits_allocator_Global_ArrayBuffer,
 };
-use crate::src::copies::lib::__memory::pointer_traits::{__to_address_Global_ArrayBuffer, __to_address_string};
 use crate::src::copies::lib::__split_buffer::{__split_buffer_97bf, __split_buffer_size_layout_86cf};
 use crate::src::copies::lib::__vector::layout::{__vector_layout_0198, __vector_layout_66e9, __vector_layout_fd44};
 use crate::src::copies::lib::__vector::vector::{
@@ -53,12 +52,6 @@ use crate::src::d8::copies::lib::__memory::allocator_traits::{
     allocator_traits_1eb9, allocator_traits_5125, allocator_traits_706b, allocator_traits_7474, allocator_traits_81c8,
     allocator_traits_9496, allocator_traits_allocator_BundlePart, allocator_traits_allocator_ExecutionItem,
     allocator_traits_allocator_Realm, allocator_traits_be4d, allocator_traits_f8da,
-};
-use crate::src::d8::copies::lib::__memory::pointer_traits::{
-    __to_address_2844, __to_address_49cd, __to_address_BundlePart, __to_address_ExecutionItem,
-    __to_address_Global_SharedArrayBuffer, __to_address_Global_WasmModuleObject, __to_address_Realm, __to_address_d4de,
-    __to_address_pair_string_Counter_ptr, __to_address_shared_ptr_AsyncHooksWrap,
-    __to_address_unique_ptr_SerializationData,
 };
 use crate::src::d8::copies::lib::__memory::shared_ptr::shared_ptr_AsyncHooksWrap;
 use crate::src::d8::copies::lib::__memory::uninitialized_algorithms::{
@@ -1502,7 +1495,7 @@ impl vector_ExecutionItem {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_ExecutionItem::construct_ExecutionItem_ExecutionItem_0(
             *__vector_layout_ExecutionItem_c1da::__alloc(&raw mut (*this).__layout_),
-            __to_address_ExecutionItem(tx.__pos_),
+            tx.__pos_,
             __args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -1516,7 +1509,7 @@ impl vector_3d68 {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_1eb9::construct_5b3f(
             *__vector_layout_77d9::__alloc(&raw mut (*this).__layout_),
-            __to_address_2844(tx.__pos_),
+            tx.__pos_,
             *__args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -1534,7 +1527,7 @@ impl vector_85a0 {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_9496::construct_fde1(
             *__vector_layout_fd03::__alloc(&raw mut (*this).__layout_),
-            __to_address_d4de(tx.__pos_),
+            tx.__pos_,
             __args,
             __args_2,
         );
@@ -1552,7 +1545,7 @@ impl vector_shared_ptr_AsyncHooksWrap {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_7474::construct_d72f(
             *__vector_layout_a774::__alloc(&raw mut (*this).__layout_),
-            __to_address_shared_ptr_AsyncHooksWrap(tx.__pos_),
+            tx.__pos_,
             __args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -1567,7 +1560,7 @@ impl vector_string {
     ) {
         let mut tx = vector_string__ConstructTransaction::__Cr_new_vector_string_ref_usize_58953(this, 1);
         let ___tx = rt::guard(&raw mut tx);
-        allocator_traits_allocator_string::__Cr_construct_string_string_ref_0_allocator_string_ref_string_ptr_string_ref_361_19ab0(*__vector_layout_string_allocator_string::__Cr___alloc_24f59(&raw mut (*this).__layout_), __to_address_string(tx.__pos_), __args);
+        allocator_traits_allocator_string::__Cr_construct_string_string_ref_0_allocator_string_ref_string_ptr_string_ref_361_19ab0(*__vector_layout_string_allocator_string::__Cr___alloc_24f59(&raw mut (*this).__layout_), tx.__pos_, __args);
         tx.__pos_ = tx.__pos_.add(1);
     }
 }
@@ -1584,7 +1577,7 @@ impl vector_3df2 {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_706b::construct_4045(
             *__vector_layout_e631::__alloc(&raw mut (*this).__layout_),
-            __to_address_49cd(tx.__pos_),
+            tx.__pos_,
             __args,
             __args_2,
             __args_3,
@@ -1603,7 +1596,7 @@ impl vector_unique_ptr_SerializationData {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_81c8::construct_83a0(
             *__vector_layout_7820::__alloc(&raw mut (*this).__layout_),
-            __to_address_unique_ptr_SerializationData(tx.__pos_),
+            tx.__pos_,
             __args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -1617,7 +1610,7 @@ impl vector_BundlePart {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_BundlePart::construct_BundlePart_BundlePart_0(
             *__vector_layout_BundlePart_allocator_BundlePart::__alloc(&raw mut (*this).__layout_),
-            __to_address_BundlePart(tx.__pos_),
+            tx.__pos_,
             __args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -1635,7 +1628,7 @@ impl vector_Global_ArrayBuffer {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_Global_ArrayBuffer::construct_97ff(
             *__vector_layout_fd44::__alloc(&raw mut (*this).__layout_),
-            __to_address_Global_ArrayBuffer(tx.__pos_),
+            tx.__pos_,
             *__args,
             *__args_2,
         );
@@ -1654,7 +1647,7 @@ impl vector_Global_SharedArrayBuffer {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_5125::construct_b692(
             *__vector_layout_4ddb::__alloc(&raw mut (*this).__layout_),
-            __to_address_Global_SharedArrayBuffer(tx.__pos_),
+            tx.__pos_,
             *__args,
             *__args_2,
         );
@@ -1673,7 +1666,7 @@ impl vector_Global_WasmModuleObject {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_be4d::construct_26af(
             *__vector_layout_4fcc::__alloc(&raw mut (*this).__layout_),
-            __to_address_Global_WasmModuleObject(tx.__pos_),
+            tx.__pos_,
             *__args,
             *__args_2,
         );
@@ -1692,7 +1685,7 @@ impl vector_Realm {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_Realm::construct_Realm_bc8c(
             *__vector_layout_Realm_allocator_Realm::__alloc(&raw mut (*this).__layout_),
-            __to_address_Realm(tx.__pos_),
+            tx.__pos_,
             *__args,
             __args_2,
         );
@@ -1709,7 +1702,7 @@ impl vector_Realm {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_Realm::construct_Realm_7a42(
             *__vector_layout_Realm_allocator_Realm::__alloc(&raw mut (*this).__layout_),
-            __to_address_Realm(tx.__pos_),
+            tx.__pos_,
             *__args,
             *__args_2,
         );
@@ -2415,7 +2408,7 @@ impl vector_ExecutionItem {
             soon_to_be_end = soon_to_be_end.sub(1);
             allocator_traits_allocator_ExecutionItem::destroy_ExecutionItem_0(
                 *__vector_layout_ExecutionItem_c1da::__alloc(&raw mut (*this).__layout_),
-                __to_address_ExecutionItem(soon_to_be_end),
+                soon_to_be_end,
             );
         }
         __vector_layout_ExecutionItem_c1da::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
@@ -2439,7 +2432,7 @@ impl vector_pair_string_Counter_ptr {
             soon_to_be_end = soon_to_be_end.sub(1);
             allocator_traits_f8da::destroy_pair_string_Counter_ptr_0(
                 *__vector_layout_f39e::__alloc(&raw mut (*this).__layout_),
-                __to_address_pair_string_Counter_ptr(soon_to_be_end),
+                soon_to_be_end,
             );
         }
         __vector_layout_f39e::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
@@ -2454,7 +2447,7 @@ impl vector_85a0 {
             soon_to_be_end = soon_to_be_end.sub(1);
             allocator_traits_9496::destroy_f15a(
                 *__vector_layout_fd03::__alloc(&raw mut (*this).__layout_),
-                __to_address_d4de(soon_to_be_end),
+                soon_to_be_end,
             );
         }
         __vector_layout_fd03::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
@@ -2469,7 +2462,7 @@ impl vector_shared_ptr_AsyncHooksWrap {
             soon_to_be_end = soon_to_be_end.sub(1);
             allocator_traits_7474::destroy_shared_ptr_AsyncHooksWrap_0(
                 *__vector_layout_a774::__alloc(&raw mut (*this).__layout_),
-                __to_address_shared_ptr_AsyncHooksWrap(soon_to_be_end),
+                soon_to_be_end,
             );
         }
         __vector_layout_a774::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
@@ -2484,7 +2477,7 @@ impl vector_3df2 {
             soon_to_be_end = soon_to_be_end.sub(1);
             allocator_traits_706b::destroy_02e5(
                 *__vector_layout_e631::__alloc(&raw mut (*this).__layout_),
-                __to_address_49cd(soon_to_be_end),
+                soon_to_be_end,
             );
         }
         __vector_layout_e631::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
@@ -2499,7 +2492,7 @@ impl vector_unique_ptr_SerializationData {
             soon_to_be_end = soon_to_be_end.sub(1);
             allocator_traits_81c8::destroy_unique_ptr_SerializationData_0(
                 *__vector_layout_7820::__alloc(&raw mut (*this).__layout_),
-                __to_address_unique_ptr_SerializationData(soon_to_be_end),
+                soon_to_be_end,
             );
         }
         __vector_layout_7820::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
@@ -2514,7 +2507,7 @@ impl vector_BundlePart {
             soon_to_be_end = soon_to_be_end.sub(1);
             allocator_traits_allocator_BundlePart::destroy_BundlePart_0(
                 *__vector_layout_BundlePart_allocator_BundlePart::__alloc(&raw mut (*this).__layout_),
-                __to_address_BundlePart(soon_to_be_end),
+                soon_to_be_end,
             );
         }
         __vector_layout_BundlePart_allocator_BundlePart::__set_bound_using_pointer(
@@ -2532,7 +2525,7 @@ impl vector_Global_SharedArrayBuffer {
             soon_to_be_end = soon_to_be_end.sub(1);
             allocator_traits_5125::destroy_Global_SharedArrayBuffer_0(
                 *__vector_layout_4ddb::__alloc(&raw mut (*this).__layout_),
-                __to_address_Global_SharedArrayBuffer(soon_to_be_end),
+                soon_to_be_end,
             );
         }
         __vector_layout_4ddb::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
@@ -2547,7 +2540,7 @@ impl vector_Global_WasmModuleObject {
             soon_to_be_end = soon_to_be_end.sub(1);
             allocator_traits_be4d::destroy_Global_WasmModuleObject_0(
                 *__vector_layout_4fcc::__alloc(&raw mut (*this).__layout_),
-                __to_address_Global_WasmModuleObject(soon_to_be_end),
+                soon_to_be_end,
             );
         }
         __vector_layout_4fcc::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
@@ -2562,7 +2555,7 @@ impl vector_Realm {
             soon_to_be_end = soon_to_be_end.sub(1);
             allocator_traits_allocator_Realm::destroy_Realm_0(
                 *__vector_layout_Realm_allocator_Realm::__alloc(&raw mut (*this).__layout_),
-                __to_address_Realm(soon_to_be_end),
+                soon_to_be_end,
             );
         }
         __vector_layout_Realm_allocator_Realm::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
@@ -2978,7 +2971,7 @@ impl vector_ExecutionItem {
         let mut end = __split_buffer_size_layout_5f7f::end(&raw mut v.base);
         allocator_traits_allocator_ExecutionItem::construct_ExecutionItem_ExecutionItem_0(
             *__vector_layout_ExecutionItem_c1da::__alloc(&raw mut (*this).__layout_),
-            __to_address_ExecutionItem(end),
+            end,
             __args,
         );
         end = end.add(1);
@@ -2992,7 +2985,7 @@ impl vector_3d68 {
     #[inline]
     pub unsafe fn __emplace_back_slow_path_cde6(
         this: *mut Self,
-        __args: *const __map_iterator_fbf0,
+        __args: __map_iterator_fbf0,
     ) -> *mut __map_iterator_fbf0 {
         let mut v = rt::room!(__split_buffer_9a72);
         __split_buffer_9a72::ctor(
@@ -3004,11 +2997,7 @@ impl vector_3d68 {
         let ___v = rt::guard(&raw mut v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_88ca::end(&raw mut v.base);
-        allocator_traits_1eb9::construct_5b3f(
-            *__vector_layout_77d9::__alloc(&raw mut (*this).__layout_),
-            __to_address_2844(end),
-            *__args,
-        );
+        allocator_traits_1eb9::construct_5b3f(*__vector_layout_77d9::__alloc(&raw mut (*this).__layout_), end, __args);
         end = end.add(1);
         __split_buffer_size_layout_88ca::__set_sentinel(&raw mut v.base, end);
         __vector_layout_77d9::__relocate(&raw mut (*this).__layout_, &raw mut v);
@@ -3035,7 +3024,7 @@ impl vector_85a0 {
         let mut end = __split_buffer_size_layout_89b6::end(&raw mut v.base);
         allocator_traits_9496::construct_fde1(
             *__vector_layout_fd03::__alloc(&raw mut (*this).__layout_),
-            __to_address_d4de(end),
+            end,
             __args,
             __args_2,
         );
@@ -3062,11 +3051,7 @@ impl vector_shared_ptr_AsyncHooksWrap {
         let ___v = rt::guard(&raw mut v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_86a2::end(&raw mut v.base);
-        allocator_traits_7474::construct_d72f(
-            *__vector_layout_a774::__alloc(&raw mut (*this).__layout_),
-            __to_address_shared_ptr_AsyncHooksWrap(end),
-            __args,
-        );
+        allocator_traits_7474::construct_d72f(*__vector_layout_a774::__alloc(&raw mut (*this).__layout_), end, __args);
         end = end.add(1);
         __split_buffer_size_layout_86a2::__set_sentinel(&raw mut v.base, end);
         __vector_layout_a774::__relocate(&raw mut (*this).__layout_, &raw mut v);
@@ -3090,7 +3075,7 @@ impl vector_string {
         let ___v = rt::guard(&raw mut v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_fe78::__Cr_end_73f61(&raw mut v.base);
-        allocator_traits_allocator_string::__Cr_construct_string_string_ref_0_allocator_string_ref_string_ptr_string_ref_361_19ab0(*__vector_layout_string_allocator_string::__Cr___alloc_24f59(&raw mut (*this).__layout_), __to_address_string(end), __args);
+        allocator_traits_allocator_string::__Cr_construct_string_string_ref_0_allocator_string_ref_string_ptr_string_ref_361_19ab0(*__vector_layout_string_allocator_string::__Cr___alloc_24f59(&raw mut (*this).__layout_), end, __args);
         end = end.add(1);
         __split_buffer_size_layout_fe78::__Cr___set_sentinel_string_ptr_babc2(&raw mut v.base, end);
         __vector_layout_string_allocator_string::__Cr___relocate___split_buffer_string_a8b6_ref_7ac0a(
@@ -3121,7 +3106,7 @@ impl vector_3df2 {
         let mut end = __split_buffer_size_layout_7a5a::end(&raw mut v.base);
         allocator_traits_706b::construct_4045(
             *__vector_layout_e631::__alloc(&raw mut (*this).__layout_),
-            __to_address_49cd(end),
+            end,
             __args,
             __args_2,
             __args_3,
@@ -3149,11 +3134,7 @@ impl vector_unique_ptr_SerializationData {
         let ___v = rt::guard(&raw mut v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_03ac::end(&raw mut v.base);
-        allocator_traits_81c8::construct_83a0(
-            *__vector_layout_7820::__alloc(&raw mut (*this).__layout_),
-            __to_address_unique_ptr_SerializationData(end),
-            __args,
-        );
+        allocator_traits_81c8::construct_83a0(*__vector_layout_7820::__alloc(&raw mut (*this).__layout_), end, __args);
         end = end.add(1);
         __split_buffer_size_layout_03ac::__set_sentinel(&raw mut v.base, end);
         __vector_layout_7820::__relocate(&raw mut (*this).__layout_, &raw mut v);
@@ -3176,7 +3157,7 @@ impl vector_BundlePart {
         let mut end = __split_buffer_size_layout_a3cf::end(&raw mut v.base);
         allocator_traits_allocator_BundlePart::construct_BundlePart_BundlePart_0(
             *__vector_layout_BundlePart_allocator_BundlePart::__alloc(&raw mut (*this).__layout_),
-            __to_address_BundlePart(end),
+            end,
             __args,
         );
         end = end.add(1);
@@ -3205,7 +3186,7 @@ impl vector_Global_ArrayBuffer {
         let mut end = __split_buffer_size_layout_86cf::end(&raw mut v.base);
         allocator_traits_allocator_Global_ArrayBuffer::construct_97ff(
             *__vector_layout_fd44::__alloc(&raw mut (*this).__layout_),
-            __to_address_Global_ArrayBuffer(end),
+            end,
             *__args,
             *__args_2,
         );
@@ -3235,7 +3216,7 @@ impl vector_Global_SharedArrayBuffer {
         let mut end = __split_buffer_size_layout_4337::end(&raw mut v.base);
         allocator_traits_5125::construct_b692(
             *__vector_layout_4ddb::__alloc(&raw mut (*this).__layout_),
-            __to_address_Global_SharedArrayBuffer(end),
+            end,
             *__args,
             *__args_2,
         );
@@ -3265,7 +3246,7 @@ impl vector_Global_WasmModuleObject {
         let mut end = __split_buffer_size_layout_6982::end(&raw mut v.base);
         allocator_traits_be4d::construct_26af(
             *__vector_layout_4fcc::__alloc(&raw mut (*this).__layout_),
-            __to_address_Global_WasmModuleObject(end),
+            end,
             *__args,
             *__args_2,
         );
@@ -3295,7 +3276,7 @@ impl vector_Realm {
         let mut end = __split_buffer_size_layout_d764::end(&raw mut v.base);
         allocator_traits_allocator_Realm::construct_Realm_bc8c(
             *__vector_layout_Realm_allocator_Realm::__alloc(&raw mut (*this).__layout_),
-            __to_address_Realm(end),
+            end,
             *__args,
             __args_2,
         );
@@ -3323,7 +3304,7 @@ impl vector_Realm {
         let mut end = __split_buffer_size_layout_d764::end(&raw mut v.base);
         allocator_traits_allocator_Realm::construct_Realm_7a42(
             *__vector_layout_Realm_allocator_Realm::__alloc(&raw mut (*this).__layout_),
-            __to_address_Realm(end),
+            end,
             *__args,
             *__args_2,
         );
@@ -4198,7 +4179,7 @@ impl vector_ExecutionItem_emplace_back_ExecutionItem_Lambda_1092 {
 impl vector_3d68_emplace_back_4b25_Lambda_1092 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        *(*this).__end = vector_3d68::__emplace_back_slow_path_cde6((*this).this_, (*this).__args);
+        *(*this).__end = vector_3d68::__emplace_back_slow_path_cde6((*this).this_, *(*this).__args);
     }
 }
 
@@ -4320,10 +4301,8 @@ impl vector_Realm_emplace_back_Isolate_ptr_ref_85c8_Lambda_1092 {
 impl vector_3df2 {
     #[inline]
     pub unsafe fn erase(this: *mut Self, __position: __wrap_iter_e6a0) -> __wrap_iter_6365 {
-        let a_2 = Self::end(this);
-        rt::check!(!op_eq_9fab(__position, a_2), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"vector.h:1104: libc++ Hardening assertion __position != end() failed: vector::erase(iterator) called with a non-dereferenceable iterator\n".as_ptr()));
-        let a_4 = Self::cbegin(this);
-        let ps: isize = op_sub_2028(__position, a_4);
+        rt::check!(!op_eq_9fab(__position, Self::end(this)), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"vector.h:1104: libc++ Hardening assertion __position != end() failed: vector::erase(iterator) called with a non-dereferenceable iterator\n".as_ptr()));
+        let ps = op_sub_2028(__position, Self::cbegin(this));
         let p: *mut tuple_Global_Promise_67ea =
             __vector_layout_e631::__begin_ptr(&raw mut (*this).__layout_).offset(ps);
         Self::__destruct_at_end(
@@ -4337,10 +4316,8 @@ impl vector_3df2 {
 impl vector_unique_ptr_SerializationData {
     #[inline]
     pub unsafe fn erase(this: *mut Self, __position: __wrap_iter_9936) -> __wrap_iter_unique_ptr_SerializationData_ptr {
-        let a_2 = Self::end(this);
-        rt::check!(!op_eq_unique_ptr_SerializationData_ptr(__position, a_2), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"vector.h:1104: libc++ Hardening assertion __position != end() failed: vector::erase(iterator) called with a non-dereferenceable iterator\n".as_ptr()));
-        let a_4 = Self::cbegin(this);
-        let ps: isize = op_sub_d148(__position, a_4);
+        rt::check!(!op_eq_unique_ptr_SerializationData_ptr(__position, Self::end(this)), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"vector.h:1104: libc++ Hardening assertion __position != end() failed: vector::erase(iterator) called with a non-dereferenceable iterator\n".as_ptr()));
+        let ps = op_sub_d148(__position, Self::cbegin(this));
         let p: *mut unique_ptr_SerializationData =
             __vector_layout_7820::__begin_ptr(&raw mut (*this).__layout_).offset(ps);
         Self::__destruct_at_end(

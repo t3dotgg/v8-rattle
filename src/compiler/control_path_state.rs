@@ -96,14 +96,14 @@ impl ControlPathState_NodeWithType_1 {
 impl ControlPathState_BranchCondition_0 {
     #[inline]
     pub unsafe fn depth(this: *mut Self, depth_if_multiple_instances: usize) -> usize {
-        if 0 == kMultipleInstances as i32 { depth_if_multiple_instances } else { 0 }
+        if 0 == kMultipleInstances { depth_if_multiple_instances } else { 0 }
     }
 }
 
 impl ControlPathState_NodeWithType_1 {
     #[inline]
     pub unsafe fn depth(this: *mut Self, depth_if_multiple_instances: usize) -> usize {
-        if 1 == kMultipleInstances as i32 { depth_if_multiple_instances } else { 0 }
+        if 1 == kMultipleInstances { depth_if_multiple_instances } else { 0 }
     }
 }
 
@@ -265,7 +265,7 @@ impl AdvancedReducerWithControlPathState_NodeWithType_1 {
 
 impl ControlPathState_BranchCondition_0 {
     pub unsafe fn LookupState(this: *const Self, node: *mut Node) -> BranchCondition {
-        if 0 == kUniqueInstance as i32 {
+        if 0 == kUniqueInstance {
             return *PersistentMap_71cd::Get(
                 &raw const (*this).states_,
                 &pair_Node_ptr_usize::new_Node_ptr_ref_i32_0(node, 0),
@@ -288,7 +288,7 @@ impl ControlPathState_BranchCondition_0 {
 
 impl ControlPathState_NodeWithType_1 {
     pub unsafe fn LookupState(this: *const Self, node: *mut Node) -> NodeWithType {
-        if 1 == kUniqueInstance as i32 {
+        if 1 == kUniqueInstance {
             return *PersistentMap_pair_Node_ptr_usize_NodeWithType::Get(
                 &raw const (*this).states_,
                 &pair_Node_ptr_usize::new_Node_ptr_ref_i32_0(node, 0),
@@ -312,7 +312,7 @@ impl ControlPathState_NodeWithType_1 {
 impl ControlPathState_BranchCondition_0 {
     pub unsafe fn AddState(this: *mut Self, zone: *mut Zone, node: *mut Node, state: BranchCondition, hint: Self) {
         let mut previous_state = Self::LookupState(this, node);
-        if if 0 == kUniqueInstance as i32 {
+        if if 0 == kUniqueInstance {
             BranchCondition::IsSet(&raw mut previous_state)
         } else {
             BranchCondition::op_eq(&raw const previous_state, &raw const state)
@@ -343,7 +343,7 @@ impl ControlPathState_BranchCondition_0 {
 impl ControlPathState_NodeWithType_1 {
     pub unsafe fn AddState(this: *mut Self, zone: *mut Zone, node: *mut Node, state: NodeWithType, hint: Self) {
         let mut previous_state = Self::LookupState(this, node);
-        if if 1 == kUniqueInstance as i32 {
+        if if 1 == kUniqueInstance {
             NodeWithType::IsSet(&raw mut previous_state)
         } else {
             NodeWithType::op_eq(&raw const previous_state, &raw const state)
@@ -375,7 +375,7 @@ impl ControlPathState_BranchCondition_0 {
     pub unsafe fn AddStateInNewBlock(this: *mut Self, zone: *mut Zone, node: *mut Node, state: BranchCondition) {
         let mut new_block = FunctionalList_BranchCondition::new();
         let mut previous_state = Self::LookupState(this, node);
-        if if 0 == kUniqueInstance as i32 {
+        if if 0 == kUniqueInstance {
             !BranchCondition::IsSet(&raw mut previous_state)
         } else {
             BranchCondition::op_ne(&raw const previous_state, &raw const state)
@@ -398,7 +398,7 @@ impl ControlPathState_NodeWithType_1 {
     pub unsafe fn AddStateInNewBlock(this: *mut Self, zone: *mut Zone, node: *mut Node, state: NodeWithType) {
         let mut new_block = FunctionalList_NodeWithType::new();
         let mut previous_state = Self::LookupState(this, node);
-        if if 1 == kUniqueInstance as i32 {
+        if if 1 == kUniqueInstance {
             !NodeWithType::IsSet(&raw mut previous_state)
         } else {
             NodeWithType::op_ne(&raw const previous_state, &raw const state)

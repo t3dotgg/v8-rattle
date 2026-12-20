@@ -3994,7 +3994,7 @@ pub unsafe fn HasICQuery_u32_64(name: u32, info: *const PropertyCallbackInfo_Int
         PropertyCallbackInfo_Integer::GetIsolate(info),
     );
     rt::check!(_cmp, V8_Fatal, c"isolate == info.GetIsolate()");
-    if 64 != ABSENT as i32 {
+    if 64 != ABSENT {
         // Side effects are allowed only when the property is present or throws.
         ApiTestFuzzer::Fuzz();
         ReturnValue_Integer::Set(&mut PropertyCallbackInfo_Integer::GetReturnValue(info), 64);
@@ -4010,7 +4010,7 @@ pub unsafe fn HasICQuery_u32_0(name: u32, info: *const PropertyCallbackInfo_Inte
         PropertyCallbackInfo_Integer::GetIsolate(info),
     );
     rt::check!(_cmp, V8_Fatal, c"isolate == info.GetIsolate()");
-    if 0 != ABSENT as i32 {
+    if 0 != ABSENT {
         // Side effects are allowed only when the property is present or throws.
         ApiTestFuzzer::Fuzz();
         ReturnValue_Integer::Set(&mut PropertyCallbackInfo_Integer::GetReturnValue(info), 0);
@@ -4026,7 +4026,7 @@ pub unsafe fn HasICQuery_Local_Name_64(name: Local_Name, info: *const PropertyCa
         PropertyCallbackInfo_Integer::GetIsolate(info),
     );
     rt::check!(_cmp, V8_Fatal, c"isolate == info.GetIsolate()");
-    if 64 != ABSENT as i32 {
+    if 64 != ABSENT {
         // Side effects are allowed only when the property is present or throws.
         ApiTestFuzzer::Fuzz();
         ReturnValue_Integer::Set(&mut PropertyCallbackInfo_Integer::GetReturnValue(info), 64);
@@ -4046,7 +4046,7 @@ pub unsafe fn HasICQuery_Local_Name_0(name: Local_Name, info: *const PropertyCal
         PropertyCallbackInfo_Integer::GetIsolate(info),
     );
     rt::check!(_cmp, V8_Fatal, c"isolate == info.GetIsolate()");
-    if 0 != ABSENT as i32 {
+    if 0 != ABSENT {
         // Side effects are allowed only when the property is present or throws.
         ApiTestFuzzer::Fuzz();
         ReturnValue_Integer::Set(&mut PropertyCallbackInfo_Integer::GetReturnValue(info), 0);
@@ -4105,7 +4105,7 @@ pub unsafe fn HasICQuerySideEffect_Local_Name_64(
     name: Local_Name,
     info: *const PropertyCallbackInfo_Integer,
 ) -> Intercepted {
-    if 64 != ABSENT as i32 {
+    if 64 != ABSENT {
         // Side effects are allowed only when the property is present or throws.
         ApiTestFuzzer::Fuzz();
     }
@@ -4116,7 +4116,7 @@ pub unsafe fn HasICQuerySideEffect_Local_Name_64(
     );
     rt::check!(_cmp, V8_Fatal, c"isolate == info.GetIsolate()");
     CompileRun(c"interceptor_query_side_effect()".as_ptr());
-    if 64 != ABSENT as i32 {
+    if 64 != ABSENT {
         ReturnValue_Integer::Set(&mut PropertyCallbackInfo_Integer::GetReturnValue(info), 64);
         return intercepted::kYes;
     }
@@ -4134,7 +4134,7 @@ pub unsafe fn HasICQuerySideEffect_Local_Name_0(
     name: Local_Name,
     info: *const PropertyCallbackInfo_Integer,
 ) -> Intercepted {
-    if 0 != ABSENT as i32 {
+    if 0 != ABSENT {
         // Side effects are allowed only when the property is present or throws.
         ApiTestFuzzer::Fuzz();
     }
@@ -4145,7 +4145,7 @@ pub unsafe fn HasICQuerySideEffect_Local_Name_0(
     );
     rt::check!(_cmp, V8_Fatal, c"isolate == info.GetIsolate()");
     CompileRun(c"interceptor_query_side_effect()".as_ptr());
-    if 0 != ABSENT as i32 {
+    if 0 != ABSENT {
         ReturnValue_Integer::Set(&mut PropertyCallbackInfo_Integer::GetReturnValue(info), 0);
         return intercepted::kYes;
     }
@@ -6724,14 +6724,12 @@ pub unsafe fn CheckPropertyDefinerCallbackInDefineNamedOwnIC(context: Local_Cont
             vector_string::__Cr_size_const_b1cb9(definer_calls.p()),
         );
         rt::check!(_cmp, V8_Fatal, c"config.intercepted_defines.size() == definer_calls.size()");
-        let mut i: usize = 0;
-        while i < vector_string::__Cr_size_const_b1cb9(&raw const (*config).intercepted_defines) {
+        for i in 0..vector_string::__Cr_size_const_b1cb9(&raw const (*config).intercepted_defines) {
             let _cmp = CmpEQImpl_string_ref_string_ref(
                 vector_string::__Cr_op_index_usize_63c67(&raw mut (*config).intercepted_defines, i),
                 vector_string::__Cr_op_index_usize_63c67(definer_calls.p(), i),
             );
             rt::check!(_cmp, V8_Fatal, c"config.intercepted_defines[i] == definer_calls[i]");
-            i = i.wrapping_add(1);
         }
     }
 }
@@ -16479,8 +16477,7 @@ impl ArrayLike {
         let begin: __wrap_iter_i32_ptr = vector_i32::begin(data).op_add(start_index as isize);
         let end: __wrap_iter_i32_ptr = vector_i32::begin(data).op_add(end_index as isize);
         let iter = find___wrap_iter_i32_ptr_i32(begin, end, needle);
-        let a_2 = vector_i32::end(data);
-        if op_eq___wrap_iter_i32_ptr_ref(iter, a_2) {
+        if op_eq___wrap_iter_i32_ptr_ref(iter, vector_i32::end(data)) {
             return kMaxUInt32;
         }
         distance___wrap_iter_i32_ptr(vector_i32::begin(data), iter) as u32

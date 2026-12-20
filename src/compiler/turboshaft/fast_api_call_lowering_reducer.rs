@@ -29,7 +29,7 @@ use crate::src::compiler::operator::Operator;
 use crate::src::compiler::turboshaft::assembler::{
     AssemblerOpInterface_3260, AssemblerOpInterface_5af8, Assembler_3cdf, Assembler_GraphVisitor_bef9,
     ConditionWithHint, Label, LabelBase_0, LabelBase_0_Float64, LabelBase_0_HeapObject, LabelBase_0_Word32,
-    LabelBase_0_Word64, Label_Float64, Label_HeapObject, Label_Word32, Label_Word64, SuppressUnusedWarning,
+    LabelBase_0_Word64, Label_Float64, Label_HeapObject, Label_Word32, Label_Word64,
 };
 use crate::src::compiler::turboshaft::builtin_call_descriptors::{
     BuiltinCallDescriptor_Descriptor_WasmPropagateException, BuiltinCallDescriptor_WasmPropagateException,
@@ -323,7 +323,7 @@ impl FastApiCallLoweringReducer_e5ed {
             SourceLocation::CurrentIfDebug(),
         );
         let is_bound_147: *mut bool = get_0_bool_1102(&raw mut parts_2);
-        if SuppressUnusedWarning(*is_bound_147) {
+        if *is_bound_147 {
             VariableReducer_3786::SetVariable(
                 &raw mut (*Self::Asm(this)).base_SelectLoweringReducer_a2e4.base.base.base,
                 result,
@@ -891,7 +891,7 @@ impl FastApiCallLoweringReducer_1201 {
             SourceLocation::CurrentIfDebug(),
         );
         let is_bound_147: *mut bool = get_0_bool_1102(&raw mut parts_2);
-        if SuppressUnusedWarning(*is_bound_147) {
+        if *is_bound_147 {
             VariableReducer_7ccb::SetVariable(
                 &raw mut (*Self::Asm(this)).base_GraphVisitor_cc5f.base.base,
                 result,

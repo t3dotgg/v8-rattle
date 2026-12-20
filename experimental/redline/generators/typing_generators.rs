@@ -619,7 +619,7 @@ pub unsafe fn PatternProperty(ctx: *mut GenContext, name: string_view, value: *m
     if IsIdentifierName(name) {
         return Prop(t, name, value);
     }
-    if string_view::__Cr_starts_with_i8_ptr_const_e23b3(&raw const name, c"Symbol.".as_ptr()) {
+    if name.__Cr_starts_with_i8_ptr_const_e23b3(c"Symbol.".as_ptr()) {
         return Prop_Expression_ptr(
             t,
             Member(

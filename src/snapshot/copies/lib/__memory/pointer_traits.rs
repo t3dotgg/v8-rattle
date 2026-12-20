@@ -11,11 +11,10 @@
 
 use crate::lib::__memory::pointer_traits::{pointer_traits___tree_node_base_void_ptr_ptr, pointer_traits_ee1e};
 use crate::lib::__tree::{__tree_end_node___tree_node_base_void_ptr_ptr, __tree_node_base_void_ptr};
-use crate::src::snapshot::copies::lib::__hash_table::{__hash_node_base_9c0e, __hash_node_e202};
+use crate::src::snapshot::copies::lib::__hash_table::__hash_node_base_9c0e;
 use crate::src::snapshot::copies::lib::__tree::__tree_node_8a31;
 use crate::src::snapshot::copies::lib::__utility::pair::{pair_const_RootIndex_string, pair_const_u32_list_RootIndex};
 use crate::src::snapshot::copies::lib::list::{__list_node_RootIndex_void_ptr, __list_node_base_RootIndex_void_ptr};
-use crate::src::snapshot::embedded::embedded_file_writer_interface::LabelInfo;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -86,18 +85,6 @@ impl pointer_traits_pair_const_RootIndex_string_ptr {
     #[inline]
     pub unsafe fn pointer_to(__r: *mut pair_const_RootIndex_string) -> *mut pair_const_RootIndex_string { __r }
 }
-
-#[inline]
-pub unsafe fn __to_address_const_LabelInfo(__p: *const LabelInfo) -> *const LabelInfo { __p }
-
-#[inline]
-pub unsafe fn __to_address_1f69(__p: *mut __hash_node_e202) -> *mut __hash_node_e202 { __p }
-
-#[inline]
-pub unsafe fn __to_address_f360(__p: *mut *mut __hash_node_base_9c0e) -> *mut *mut __hash_node_base_9c0e { __p }
-
-#[inline]
-pub unsafe fn __to_address_LabelInfo(__p: *mut LabelInfo) -> *mut LabelInfo { __p }
 
 // This function ensures safe conversions between fancy pointers at compile-time, where we avoid casts from/to
 // `__void_pointer` by obtaining the underlying raw pointer from the fancy pointer using `std::to_address`,

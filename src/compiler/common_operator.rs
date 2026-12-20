@@ -320,9 +320,7 @@ pub unsafe fn op_eq_RelocatablePtrConstantInfo_ref(
     lhs: *const RelocatablePtrConstantInfo,
     rhs: *const RelocatablePtrConstantInfo,
 ) -> bool {
-    (*lhs).rmode() == (*rhs).rmode()
-        && (*lhs).value() == (*rhs).value()
-        && (*lhs).type_() as i32 == (*rhs).type_() as i32
+    (*lhs).rmode() == (*rhs).rmode() && (*lhs).value() == (*rhs).value() && (*lhs).type_() == (*rhs).type_()
 }
 
 pub unsafe fn op_ne_RelocatablePtrConstantInfo_ref(

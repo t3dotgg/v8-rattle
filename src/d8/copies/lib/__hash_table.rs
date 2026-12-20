@@ -49,7 +49,6 @@ use crate::src::d8::copies::lib::__memory::construct_at::{
     __destroy_at_8fd0, __destroy_at_91e0, __destroy_at_9d31, __destroy_at_edf1,
 };
 use crate::src::d8::copies::lib::__memory::pointer_traits::{
-    __to_address_3231, __to_address_3739, __to_address_5bf4, __to_address_7e70, __to_address_ab36, __to_address_bf70,
     pointer_traits_19b1, pointer_traits_441a, pointer_traits_5244, pointer_traits_6b0e, pointer_traits_6d21,
     pointer_traits_7773, pointer_traits_9070, pointer_traits_a291, pointer_traits_d06d,
     pointer_traits_pair_const_string_f64_ptr, pointer_traits_pair_const_void_ptr_void_ptr_ptr,
@@ -2443,8 +2442,13 @@ impl __hash_table_1193___emplace_unique_84ce_Lambda_792 {
                 }
             }
             {
-                let mut h =
-                    __hash_table_1193::__construct_node_hash_a647((*this).this_, hash, __args2, __args2_3, __args2_4);
+                let mut h = __hash_table_1193::__construct_node_hash_a647(
+                    (*this).this_,
+                    hash,
+                    *__args2,
+                    *__args2_3,
+                    *__args2_4,
+                );
                 let ___h = rt::guard(&raw mut h);
                 if (*__hash_table_1193::size((*this).this_)).wrapping_add(1) as f32
                     > bc as f32 * *__hash_table_1193::max_load_factor((*this).this_)
@@ -2624,7 +2628,7 @@ impl __hash_table_d8ad___emplace_unique_DynamicImportData_ptr_ref_Lambda_792 {
             }
             {
                 let mut h =
-                    __hash_table_d8ad::__construct_node_hash_DynamicImportData_ptr_ref((*this).this_, hash, __args2);
+                    __hash_table_d8ad::__construct_node_hash_DynamicImportData_ptr_ref((*this).this_, hash, *__args2);
                 let ___h = rt::guard(&raw mut h);
                 if (*__hash_table_d8ad::size((*this).this_)).wrapping_add(1) as f32
                     > bc as f32 * *__hash_table_d8ad::max_load_factor((*this).this_)
@@ -2843,7 +2847,7 @@ impl __hash_table_ac44 {
     pub unsafe fn __deallocate_node(this: *mut Self, __nd: *mut __hash_node_590e) {
         let alloc_: *mut allocator_dcd4 = Self::__node_alloc(this);
         allocator_traits_8b00::destroy_pair_const_string_f64_0(*alloc_, __hash_node_590e::__get_value(__nd));
-        __destroy_at_9d31(__to_address_7e70(__nd));
+        __destroy_at_9d31(__nd);
         allocator_traits_8b00::deallocate(alloc_, __nd, 1);
     }
 }
@@ -2853,7 +2857,7 @@ impl __hash_table_67aa {
     pub unsafe fn __Cr___deallocate_node___hash_node_459f_ptr_b36e3(this: *mut Self, __nd: *mut __hash_node_459f) {
         let alloc_: *mut allocator_0e5e = Self::__Cr___node_alloc_48fe7(this);
         allocator_traits_b7ad::__Cr_destroy_pair_const_string_string_0_allocator_0e5e_ref_pair_const_string_string_ptr_9597a(*alloc_, __hash_node_459f::__Cr___get_value_d52a3(__nd));
-        __destroy_at_edf1(__to_address_ab36(__nd));
+        __destroy_at_edf1(__nd);
         allocator_traits_b7ad::__Cr_deallocate_allocator_0e5e_ref___hash_node_459f_ptr_usize_11959(alloc_, __nd, 1);
     }
 }
@@ -2863,7 +2867,7 @@ impl __hash_table_302c {
     pub unsafe fn __deallocate_node(this: *mut Self, __nd: *mut __hash_node_53bb) {
         let alloc_: *mut allocator_8adb = Self::__node_alloc(this);
         allocator_traits_d6c7::destroy_pair_const_string_Counter_ptr_0(*alloc_, __hash_node_53bb::__get_value(__nd));
-        __destroy_at_91e0(__to_address_5bf4(__nd));
+        __destroy_at_91e0(__nd);
         allocator_traits_d6c7::deallocate(alloc_, __nd, 1);
     }
 }
@@ -2873,7 +2877,7 @@ impl __hash_table_bf6b {
     pub unsafe fn __deallocate_node(this: *mut Self, __nd: *mut __hash_node_b4a9) {
         let alloc_: *mut allocator_c5a5 = Self::__node_alloc(this);
         allocator_traits_ed38::destroy_4047(*alloc_, __hash_node_b4a9::__get_value(__nd));
-        __destroy_at_450b(__to_address_3739(__nd));
+        __destroy_at_450b(__nd);
         allocator_traits_ed38::deallocate(alloc_, __nd, 1);
     }
 }
@@ -2883,7 +2887,7 @@ impl __hash_table_0933 {
     pub unsafe fn __deallocate_node(this: *mut Self, __nd: *mut __hash_node_e68e) {
         let alloc_: *mut allocator_dd20 = Self::__node_alloc(this);
         allocator_traits_0eec::destroy_fa99(*alloc_, __hash_node_e68e::__get_value(__nd));
-        __destroy_at_8fd0(__to_address_3231(__nd));
+        __destroy_at_8fd0(__nd);
         allocator_traits_0eec::deallocate(alloc_, __nd, 1);
     }
 }
@@ -2904,7 +2908,7 @@ impl __hash_table_6f07 {
             *alloc_,
             __hash_node_shared_ptr_Worker_void_ptr::__get_value(__nd),
         );
-        __destroy_at_5621(__to_address_bf70(__nd));
+        __destroy_at_5621(__nd);
         allocator_traits_2b32::deallocate(alloc_, __nd, 1);
     }
 }
@@ -4256,9 +4260,9 @@ impl __hash_table_1193 {
     pub unsafe fn __construct_node_hash_a647(
         this: *mut Self,
         __hash: usize,
-        __args: *const piecewise_construct_t,
-        __args_3: *mut tuple_void_ptr_ref,
-        __args_4: *mut tuple,
+        __args: piecewise_construct_t,
+        __args_3: tuple_void_ptr_ref,
+        __args_4: tuple,
     ) -> unique_ptr_e2e3 {
         let na: *mut allocator_1bf4 = Self::__node_alloc(this);
         let mut h = unique_ptr_e2e3::new_2db9(
@@ -4266,7 +4270,7 @@ impl __hash_table_1193 {
             __hash_node_destructor_c2f3::new(na, false),
         );
         let ___h = rt::guard(&raw mut h);
-        __construct_at_4713(unique_ptr_e2e3::op_deref_47f7(&raw const h), __hash, *na, *__args, *__args_3, *__args_4);
+        __construct_at_4713(unique_ptr_e2e3::op_deref_47f7(&raw const h), __hash, *na, __args, __args_3, __args_4);
         (*unique_ptr_e2e3::get_deleter(&raw mut h)).__value_constructed = true;
         ___h.forget();
         h
@@ -4296,7 +4300,7 @@ impl __hash_table_d8ad {
     pub unsafe fn __construct_node_hash_DynamicImportData_ptr_ref(
         this: *mut Self,
         __hash: usize,
-        __args: *const *mut DynamicImportData,
+        __args: *mut DynamicImportData,
     ) -> unique_ptr_4ffa {
         let na: *mut allocator_3778 = Self::__node_alloc(this);
         let mut h = unique_ptr_4ffa::new_2f9e(
@@ -4304,7 +4308,7 @@ impl __hash_table_d8ad {
             __hash_node_destructor_38be::new(na, false),
         );
         let ___h = rt::guard(&raw mut h);
-        __construct_at_26a7(unique_ptr_4ffa::op_deref_2bdc(&raw const h), __hash, *na, *__args);
+        __construct_at_26a7(unique_ptr_4ffa::op_deref_2bdc(&raw const h), __hash, *na, __args);
         (*unique_ptr_4ffa::get_deleter(&raw mut h)).__value_constructed = true;
         ___h.forget();
         h

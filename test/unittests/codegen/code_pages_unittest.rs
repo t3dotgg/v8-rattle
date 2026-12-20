@@ -114,8 +114,7 @@ pub unsafe fn PagesHasExactPage(pages: *mut vector_MemoryRange, search_page: usi
         vector_MemoryRange::end(pages),
         PagesHasExactPage_Lambda_64 { addr },
     );
-    let a_2 = vector_MemoryRange::end(pages);
-    !op_eq___wrap_iter_MemoryRange_ptr_ref(it, a_2)
+    !op_eq___wrap_iter_MemoryRange_ptr_ref(it, vector_MemoryRange::end(pages))
 }
 
 #[repr(C)]
@@ -136,8 +135,7 @@ pub unsafe fn PagesHasExactPage_usize(pages: *mut vector_MemoryRange, search_pag
         vector_MemoryRange::end(pages),
         PagesHasExactPage_Lambda_72 { addr, size },
     );
-    let a_2 = vector_MemoryRange::end(pages);
-    !op_eq___wrap_iter_MemoryRange_ptr_ref(it, a_2)
+    !op_eq___wrap_iter_MemoryRange_ptr_ref(it, vector_MemoryRange::end(pages))
 }
 
 #[repr(C)]
@@ -161,8 +159,7 @@ pub unsafe fn PagesContainsRange(pages: *mut vector_MemoryRange, search_address:
         vector_MemoryRange::end(pages),
         PagesContainsRange_Lambda { addr, size },
     );
-    let a_2 = vector_MemoryRange::end(pages);
-    !op_eq___wrap_iter_MemoryRange_ptr_ref(it, a_2)
+    !op_eq___wrap_iter_MemoryRange_ptr_ref(it, vector_MemoryRange::end(pages))
 }
 
 #[repr(C)]

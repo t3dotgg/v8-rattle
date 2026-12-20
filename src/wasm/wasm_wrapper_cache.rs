@@ -4,7 +4,7 @@
 //
 // From src/wasm/wasm-wrapper-cache-inl.h, src/wasm/wasm-wrapper-cache.cc, src/wasm/wasm-wrapper-cache.h
 
-use crate::include::v8_internal::kNullAddress_;
+use crate::include::v8_internal::kNullAddress;
 use crate::lib::__algorithm::sort::{sort_5054, sort_f64d};
 use crate::lib::__atomic::memory_order::{memory_order_acquire, memory_order_release};
 use crate::lib::__memory::shared_ptr::{make_shared_6fcd, shared_ptr_WasmWrapperHandle, weak_ptr_WasmWrapperHandle};
@@ -542,11 +542,7 @@ impl WasmWrapperCache_ImportWrapperCacheKey {
             if !wrapper_handle.to_bool() {
                 shared_ptr_WasmWrapperHandle::op_assign(
                     &raw mut wrapper_handle,
-                    &mut rt::scoped(make_shared_6fcd(
-                        kNullAddress_.p(),
-                        &mut CanonicalSig::signature_hash(cache_key.sig),
-                    ))
-                    .0,
+                    &mut rt::scoped(make_shared_6fcd(kNullAddress, CanonicalSig::signature_hash(cache_key.sig))).0,
                 );
                 weak_ptr_WasmWrapperHandle::op_assign_WasmWrapperHandle_0(
                     unordered_map_a457::op_index(&raw mut (*this).entry_map_, &raw const cache_key),
@@ -618,11 +614,7 @@ impl WasmWrapperCache_StackEntryWrapperCacheKey {
             if !wrapper_handle.to_bool() {
                 shared_ptr_WasmWrapperHandle::op_assign(
                     &raw mut wrapper_handle,
-                    &mut rt::scoped(make_shared_6fcd(
-                        kNullAddress_.p(),
-                        &mut CanonicalSig::signature_hash(cache_key.sig),
-                    ))
-                    .0,
+                    &mut rt::scoped(make_shared_6fcd(kNullAddress, CanonicalSig::signature_hash(cache_key.sig))).0,
                 );
                 weak_ptr_WasmWrapperHandle::op_assign_WasmWrapperHandle_0(
                     unordered_map_8abc::op_index(&raw mut (*this).entry_map_, &raw const cache_key),

@@ -16,16 +16,12 @@ use crate::third_party::llvm_libc::src::src::__support::CPP::bit::{
     bit_cast_f64_usize, bit_cast_usize_f64, countl_zero_usize, countr_zero_usize, has_single_bit_u32,
 };
 use crate::third_party::llvm_libc::src::src::__support::CPP::optional::{nullopt, optional_f64};
-use crate::third_party::llvm_libc::src::src::__support::FPUtil::FEnvImpl::{
-    raise_except_if_required, set_errno_if_required,
-};
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::{
     FPBits_f64, FPLayout_2, FPRepSem_2_FPBits_f64, FPStorage_2,
 };
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::except_value_utils::{set_overflow_f64, set_underflow_f64};
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::is_integer::{is_integer_f64, is_odd_integer_f64};
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::sqrt::sqrt_f64_f64;
-use crate::third_party::llvm_libc::src::src::__support::macros::optimization::expects_bool_condition_bool;
 use crate::third_party::llvm_libc::src::src::__support::math::exp10_double_eval::exp10;
 use crate::third_party::llvm_libc::src::src::__support::math::exp2_double_eval::exp2;
 use crate::third_party::llvm_libc::src::src::__support::number_pair::NumberPair_f64;
@@ -213,8 +209,8 @@ pub unsafe fn ziv_test_denorm_0(hi: i32, mid: f64, lo: f64, mut err: f64, is_neg
     let lo_l: f64 = lo_scaled - err_scaled;
     let upper: f64 = extra_factor + (mid_hi + lo_u);
     let lower: f64 = extra_factor + (mid_hi + lo_l);
-    if expects_bool_condition_bool(upper == lower) {
-        return optional_f64::cpp_new_f64_ref_246da(&mut bit_cast_f64_usize(
+    if upper == lower {
+        return optional_f64::cpp_new_f64_ref_246da(bit_cast_f64_usize(
             &bit_cast_usize_f64(&raw const upper).wrapping_sub(scale_down),
         ));
     }
@@ -238,7 +234,7 @@ pub const Y_UPPER_BOUND: usize = 0x43d7_4910_d52d_3052;
 pub const Y_LOWER_BOUND: usize = 0x3bee_829f_39ae_f509;
 
 #[inline(always)]
-pub unsafe fn check_special_inputs(mut x: f64, mut y: f64) -> optional_f64 {
+pub unsafe fn check_special_inputs(x: f64, y: f64) -> optional_f64 {
     let xbits = FPBits_f64::new_f64_0(x);
     let ybits = FPBits_f64::new_f64_0(y);
     let x_sign = op_eq(xbits.base.base.base.sign(), Sign::NEG);
@@ -248,24 +244,23 @@ pub unsafe fn check_special_inputs(mut x: f64, mut y: f64) -> optional_f64 {
     let x_u: usize = xbits.base.uintval();
     let y_u: usize = ybits.base.uintval();
     let y_a: usize = y_abs.base.uintval();
-    if expects_bool_condition_bool((x_u & 0x0003_FFFF_FFFF_FFFF) == 0) || (y_u & 0x000F_FFFF_FFFF_FFFF) == 0 {
+    if (x_u & 0x0003_FFFF_FFFF_FFFF) == 0 || (y_u & 0x000F_FFFF_FFFF_FFFF) == 0 {
         // If x or y is signaling NaN
         if x_abs.base.base.is_signaling_nan() || y_abs.base.base.is_signaling_nan() {
-            raise_except_if_required(1);
-            return optional_f64::cpp_new_f64_ref_246da(&mut FPBits_f64::get_val(&FPRepSem_2_FPBits_f64::quiet_nan(
+            return optional_f64::cpp_new_f64_ref_246da(FPBits_f64::get_val(&FPRepSem_2_FPBits_f64::quiet_nan(
                 Sign::POS,
                 0,
             )));
         }
         if x == 1.0 || y == 0.0 {
-            return optional_f64::cpp_new_f64_ref_246da(&mut 1.0);
+            return optional_f64::cpp_new_f64_ref_246da(1.0);
         }
         if x == 0.0 {
             if y_abs.base.base.is_nan() {
-                return optional_f64::cpp_new_f64_ref_246da(&raw mut y);
+                return optional_f64::cpp_new_f64_ref_246da(y);
             }
             if y_abs.base.base.is_inf() {
-                return optional_f64::cpp_new_f64_ref_246da(&mut if y_sign {
+                return optional_f64::cpp_new_f64_ref_246da(if y_sign {
                     FPBits_f64::get_val(&FPRepSem_2_FPBits_f64::inf(Sign::POS))
                 } else {
                     0.0
@@ -274,29 +269,27 @@ pub unsafe fn check_special_inputs(mut x: f64, mut y: f64) -> optional_f64 {
             let out_is_neg: bool = x_sign && is_odd_integer_f64(y);
             if y_sign {
                 // pow(0, negative number) = inf
-                set_errno_if_required(33);
-                raise_except_if_required(4);
-                return optional_f64::cpp_new_f64_ref_246da(&mut FPBits_f64::get_val(&FPRepSem_2_FPBits_f64::inf(
+                return optional_f64::cpp_new_f64_ref_246da(FPBits_f64::get_val(&FPRepSem_2_FPBits_f64::inf(
                     if out_is_neg { Sign::NEG } else { Sign::POS },
                 )));
             }
             // pow(0, positive number) = 0
-            return optional_f64::cpp_new_f64_ref_246da(&mut if out_is_neg { -0.0 } else { 0.0 });
+            return optional_f64::cpp_new_f64_ref_246da(if out_is_neg { -0.0 } else { 0.0 });
         }
         if y == 1.0 {
-            return optional_f64::cpp_new_f64_ref_246da(&raw mut x);
+            return optional_f64::cpp_new_f64_ref_246da(x);
         }
         if y == 2.0 {
-            return optional_f64::cpp_new_f64_ref_246da(&mut (x * x));
+            return optional_f64::cpp_new_f64_ref_246da(x * x);
         }
         if y == 0.5 && !x_sign {
-            return optional_f64::cpp_new_f64_ref_246da(&mut sqrt_f64_f64(x));
+            return optional_f64::cpp_new_f64_ref_246da(sqrt_f64_f64(x));
         }
         if x == 2.0 {
-            return optional_f64::cpp_new_f64_ref_246da(&mut exp2(y));
+            return optional_f64::cpp_new_f64_ref_246da(exp2(y));
         }
         if x == 10.0 {
-            return optional_f64::cpp_new_f64_ref_246da(&mut exp10(y));
+            return optional_f64::cpp_new_f64_ref_246da(exp10(y));
         }
         // For x = 2^(+- 2^n):
         //   x^y = 2^(+- 2^n * y).
@@ -311,13 +304,13 @@ pub unsafe fn check_special_inputs(mut x: f64, mut y: f64) -> optional_f64 {
             if has_single_bit_u32(abs_e) {
                 let hi: f64 = e_x as f64 * y;
                 if hi >= 1024.0 {
-                    return optional_f64::cpp_new_f64_ref_246da(&mut set_overflow_f64(Sign::POS));
+                    return optional_f64::cpp_new_f64_ref_246da(set_overflow_f64(Sign::POS));
                 }
                 if hi < -1075.0 {
-                    return optional_f64::cpp_new_f64_ref_246da(&mut set_underflow_f64(Sign::POS));
+                    return optional_f64::cpp_new_f64_ref_246da(set_underflow_f64(Sign::POS));
                 }
                 if hi >= -1022.0 {
-                    return optional_f64::cpp_new_f64_ref_246da(&mut exp2(hi));
+                    return optional_f64::cpp_new_f64_ref_246da(exp2(hi));
                 }
             }
         }
@@ -345,8 +338,7 @@ pub unsafe fn check_exceptional_cases(
     let y_a: usize = y_abs.base.uintval();
     // If x or y is signaling NaN
     if x_abs.base.base.is_signaling_nan() || y_abs.base.base.is_signaling_nan() {
-        raise_except_if_required(1);
-        return optional_f64::cpp_new_f64_ref_246da(&mut FPBits_f64::get_val(&FPRepSem_2_FPBits_f64::quiet_nan(
+        return optional_f64::cpp_new_f64_ref_246da(FPBits_f64::get_val(&FPRepSem_2_FPBits_f64::quiet_nan(
             Sign::POS,
             0,
         )));
@@ -359,29 +351,28 @@ pub unsafe fn check_exceptional_cases(
                 // y is NaN
                 // pow(1, NaN) = 1 is already dealt with.
                 // pow(x, NaN) = NaN
-                return optional_f64::cpp_new_f64_ref_52aad(y);
+                return optional_f64::cpp_new_f64_ref_52aad(*y);
             }
             // Now y is +-Inf
             if x_abs.base.base.is_nan() {
                 // pow(NaN, +-Inf) = NaN
-                return optional_f64::cpp_new_f64_ref_52aad(x);
+                return optional_f64::cpp_new_f64_ref_52aad(*x);
             }
             if x_a == FPRepSem_2_FPBits_f64::one(Sign::POS).base.uintval() {
                 // pow(+-1, +-Inf) = 1.0
-                return optional_f64::cpp_new_f64_ref_246da(&mut 1.0);
+                return optional_f64::cpp_new_f64_ref_246da(1.0);
             }
             // pow (|x| < 1, -inf) = +inf
             // pow (|x| < 1, +inf) = 0.0
             // pow (|x| > 1, -inf) = 0.0
             // pow (|x| > 1, +inf) = +inf
-            return optional_f64::cpp_new_f64_ref_246da(&mut if (x_a
-                < FPRepSem_2_FPBits_f64::one(Sign::POS).base.uintval())
-                == y_sign
-            {
-                FPBits_f64::get_val(&FPRepSem_2_FPBits_f64::inf(Sign::POS))
-            } else {
-                0.0
-            });
+            return optional_f64::cpp_new_f64_ref_246da(
+                if (x_a < FPRepSem_2_FPBits_f64::one(Sign::POS).base.uintval()) == y_sign {
+                    FPBits_f64::get_val(&FPRepSem_2_FPBits_f64::inf(Sign::POS))
+                } else {
+                    0.0
+                },
+            );
         }
         // x^y will overflow / underflow in double precision.  Set y to a
         // large enough exponent but not too large, so that the computations
@@ -392,7 +383,7 @@ pub unsafe fn check_exceptional_cases(
     if x_a > FPRepSem_2_FPBits_f64::inf(Sign::POS).base.uintval() {
         // x is NaN.
         // pow (aNaN, 0) is already taken care above.
-        return optional_f64::cpp_new_f64_ref_52aad(x);
+        return optional_f64::cpp_new_f64_ref_52aad(*x);
     }
     if x_sign {
         if is_integer_f64(*y) {
@@ -403,9 +394,7 @@ pub unsafe fn check_exceptional_cases(
             }
         } else if *x != 0.0 && x_a < FPRepSem_2_FPBits_f64::inf(Sign::POS).base.uintval() {
             // pow( negative, non-integer ) = NaN
-            set_errno_if_required(33);
-            raise_except_if_required(1);
-            return optional_f64::cpp_new_f64_ref_246da(&mut FPBits_f64::get_val(&FPRepSem_2_FPBits_f64::quiet_nan(
+            return optional_f64::cpp_new_f64_ref_246da(FPBits_f64::get_val(&FPRepSem_2_FPBits_f64::quiet_nan(
                 Sign::POS,
                 0,
             )));
@@ -413,16 +402,16 @@ pub unsafe fn check_exceptional_cases(
     }
     if x_a == FPRepSem_2_FPBits_f64::inf(Sign::POS).base.uintval() {
         if y_sign {
-            return optional_f64::cpp_new_f64_ref_246da(&mut if *is_neg { -0.0 } else { 0.0 });
+            return optional_f64::cpp_new_f64_ref_246da(if *is_neg { -0.0 } else { 0.0 });
         }
-        return optional_f64::cpp_new_f64_ref_246da(&mut if *is_neg {
+        return optional_f64::cpp_new_f64_ref_246da(if *is_neg {
             -FPBits_f64::get_val(&FPRepSem_2_FPBits_f64::inf(Sign::POS))
         } else {
             FPBits_f64::get_val(&FPRepSem_2_FPBits_f64::inf(Sign::POS))
         });
     }
     if y_a <= Y_LOWER_BOUND {
-        return optional_f64::cpp_new_f64_ref_246da(&mut 1.0);
+        return optional_f64::cpp_new_f64_ref_246da(1.0);
     }
     // Normalize denormal inputs.
     if x_a < FPRepSem_2_FPBits_f64::min_normal(Sign::POS).base.uintval() {
@@ -438,7 +427,7 @@ pub unsafe fn is_exact_rounding_boundary(x: f64, y: f64, exact_m: *mut usize, ex
     let xbits = FPBits_f64::new_f64_0(x);
     let mut x_e: i32 = 0;
     let mut x_mant: usize = xbits.base.get_mantissa();
-    if expects_bool_condition_bool(xbits.base.get_biased_exponent() == 0) {
+    if xbits.base.get_biased_exponent() == 0 {
         if x_mant != 0 {
             let shift: i32 = countl_zero_usize(x_mant).wrapping_sub(11);
             x_mant = x_mant.wrapping_shl(shift as u32) & FPStorage_2::FRACTION_MASK;

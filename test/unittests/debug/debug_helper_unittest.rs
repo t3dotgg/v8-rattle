@@ -256,12 +256,10 @@ pub unsafe fn FindStructField(property: *const ObjectProperty, name: *const i8) 
 }
 
 pub unsafe fn FindProp(props: *const ObjectPropertiesResult, name: *mut string) -> *const ObjectProperty {
-    let mut i: usize = 0;
-    while i < (*props).num_properties {
+    for i in 0..(*props).num_properties {
         if op_eq_i8_char_traits_i8_allocator_i8(name, (**(*props).properties.add(i)).base.name) {
             return *(*props).properties.add(i);
         }
-        i = i.wrapping_add(1);
     }
     {
         rt::temp!(t_2, string);
@@ -1641,8 +1639,7 @@ pub unsafe fn FrameIterationCheck(name: Local_Name, info: *const PropertyCallbac
         {
             let frame = StackFrameIterator::frame(&raw const iter);
             rt::check!(
-                i != 0
-                    || ((**(frame as *const *const StackFrame_vtable)).type_)(frame) as i32 == StackFrame::EXIT as i32,
+                i != 0 || ((**(frame as *const *const StackFrame_vtable)).type_)(frame) == StackFrame::EXIT,
                 V8_Fatal,
                 c"i != 0 || (frame->type() == i::StackFrame::EXIT)"
             );

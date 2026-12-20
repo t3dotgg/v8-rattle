@@ -220,14 +220,14 @@ impl InnerPointerToCodeCache_Entry {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        if (*this).safepoint_kind as i32 == Self::kSafepoint as i32 {
+        if (*this).safepoint_kind == Self::kSafepoint {
             SafepointEntry::dtor(&raw mut (*this).safepoint_entry);
         }
     }
 
     #[inline]
     pub unsafe fn safepoint_is_initialized(this: *const Self) -> bool {
-        if (*this).safepoint_kind as i32 == Self::kSafepoint as i32 {
+        if (*this).safepoint_kind == Self::kSafepoint {
             (*this).safepoint_entry.base.is_initialized()
         } else {
             (*(*this).maglev_safepoint_entry()).base.is_initialized()
@@ -236,7 +236,7 @@ impl InnerPointerToCodeCache_Entry {
 
     #[inline]
     pub unsafe fn ToSafepoint(this: *mut Self) {
-        if (*this).safepoint_kind as i32 == Self::kSafepoint as i32 {
+        if (*this).safepoint_kind == Self::kSafepoint {
             return;
         }
         rt::new_at(&raw mut (*this).safepoint_entry, SafepointEntry::new());
@@ -245,7 +245,7 @@ impl InnerPointerToCodeCache_Entry {
 
     #[inline]
     pub unsafe fn ToMaglevSafepoint(this: *mut Self) {
-        if (*this).safepoint_kind as i32 == Self::kMaglevSafepoint as i32 {
+        if (*this).safepoint_kind == Self::kMaglevSafepoint {
             return;
         }
         SafepointEntry::dtor(&raw mut (*this).safepoint_entry);
@@ -255,7 +255,7 @@ impl InnerPointerToCodeCache_Entry {
 
     #[inline]
     pub unsafe fn ResetSafepoint(this: *mut Self) {
-        if (*this).safepoint_kind as i32 == Self::kSafepoint as i32 {
+        if (*this).safepoint_kind == Self::kSafepoint {
             SafepointEntryBase::Reset(&raw mut (*this).safepoint_entry.base);
         } else {
             SafepointEntryBase::Reset((*this).maglev_safepoint_entry() as *mut SafepointEntryBase);
@@ -275,7 +275,7 @@ impl InnerPointerToCodeCache {
     #[inline]
     pub unsafe fn Flush(this: *mut Self) {
         for slot in rt::each_in(&raw mut (*this).cache_) {
-            if (*slot).safepoint_kind as i32 == InnerPointerToCodeCache_Entry::kSafepoint as i32 {
+            if (*slot).safepoint_kind == InnerPointerToCodeCache_Entry::kSafepoint {
                 SafepointEntry::ReleaseData(&raw mut (*slot).safepoint_entry);
                 SafepointEntryBase::Reset(&raw mut (*slot).safepoint_entry.base);
             } else {
@@ -341,9 +341,7 @@ impl StackFrame {
 
     // static
     #[inline]
-    pub unsafe fn unauthenticated_pc_usize_ptr(pc_address: *mut usize) -> usize {
-        PointerAuthentication::StripPAC(*pc_address)
-    }
+    pub unsafe fn unauthenticated_pc_usize_ptr(pc_address: *mut usize) -> usize { *pc_address }
 
     #[inline]
     pub unsafe fn maybe_unauthenticated_pc(this: *const Self) -> usize {
@@ -957,13 +955,13 @@ impl StackFrameIteratorForProfiler {
     #[inline]
     pub unsafe fn IsValidFrameType(type_: StackFrame_Type) -> bool {
         StackFrame::IsJavaScript(type_)
-            || type_ as i32 == StackFrame::EXIT as i32
-            || type_ as i32 == StackFrame::BUILTIN_EXIT as i32
-            || type_ as i32 == StackFrame::API_NAMED_ACCESSOR_EXIT as i32
-            || type_ as i32 == StackFrame::API_CALLBACK_EXIT as i32
-            || type_ as i32 == StackFrame::WASM as i32
-            || type_ as i32 == StackFrame::WASM_TO_JS as i32
-            || type_ as i32 == StackFrame::JS_TO_WASM as i32
+            || type_ == StackFrame::EXIT
+            || type_ == StackFrame::BUILTIN_EXIT
+            || type_ == StackFrame::API_NAMED_ACCESSOR_EXIT
+            || type_ == StackFrame::API_CALLBACK_EXIT
+            || type_ == StackFrame::WASM
+            || type_ == StackFrame::WASM_TO_JS
+            || type_ == StackFrame::JS_TO_WASM
     }
 
     #[inline]
@@ -1071,13 +1069,13 @@ impl StackFrameIterator {
         let mut state = StackFrame_State::new();
         let mut type_: StackFrame_Type = 0;
         state.iteration_depth = StackFrame::iteration_depth((*this).base.frame_).wrapping_add(1);
-        if ((((**((*this).base.frame_ as *const *const StackFrame_vtable)).type_)((*this).base.frame_) as i32
-            == StackFrame::WASM_JSPI as i32
+        if ((((**((*this).base.frame_ as *const *const StackFrame_vtable)).type_)((*this).base.frame_)
+            == StackFrame::WASM_JSPI
             && *Memory_usize(
                 StackFrame::fp((*this).base.frame_).wrapping_add(CommonFrameConstants::kCallerFPOffset as usize),
             ) == kNullAddress)
-            || ((**((*this).base.frame_ as *const *const StackFrame_vtable)).type_)((*this).base.frame_) as i32
-                == StackFrame::WASM_STACK_ENTRY as i32)
+            || ((**((*this).base.frame_ as *const *const StackFrame_vtable)).type_)((*this).base.frame_)
+                == StackFrame::WASM_STACK_ENTRY)
             && !(*this).base.first_stack_only_
         {
             // Handle stack switches here.
@@ -1110,12 +1108,12 @@ impl StackFrameIterator {
         // to higher addresses as we iterate the stack. This breaks with
         // stack-switching, so only unwind the stack handlers for frames that are
         // known to use them.
-        if ((**((*this).base.frame_ as *const *const StackFrame_vtable)).type_)((*this).base.frame_) as i32
-            == StackFrame::ENTRY as i32
-            || ((**((*this).base.frame_ as *const *const StackFrame_vtable)).type_)((*this).base.frame_) as i32
-                == StackFrame::CONSTRUCT_ENTRY as i32
-            || ((**((*this).base.frame_ as *const *const StackFrame_vtable)).type_)((*this).base.frame_) as i32
-                == StackFrame::C_WASM_ENTRY as i32
+        if ((**((*this).base.frame_ as *const *const StackFrame_vtable)).type_)((*this).base.frame_)
+            == StackFrame::ENTRY
+            || ((**((*this).base.frame_ as *const *const StackFrame_vtable)).type_)((*this).base.frame_)
+                == StackFrame::CONSTRUCT_ENTRY
+            || ((**((*this).base.frame_ as *const *const StackFrame_vtable)).type_)((*this).base.frame_)
+                == StackFrame::C_WASM_ENTRY
         {
             let mut it = StackHandlerIterator::new((*this).base.frame_, (*this).base.handler_);
             while !StackHandlerIterator::done(&raw mut it) {
@@ -1557,9 +1555,7 @@ impl StackFrameIteratorForProfiler {
             return false;
         }
         let marker = *Memory_isize(frame_type_address);
-        if StackFrame::IsTypeMarker(marker as usize)
-            && StackFrame::MarkerToType(marker) as i32 == StackFrame::STUB as i32
-        {
+        if StackFrame::IsTypeMarker(marker as usize) && StackFrame::MarkerToType(marker) == StackFrame::STUB {
             // Bytecode handler built a frame.
             return false;
         }
@@ -2208,7 +2204,7 @@ impl ExitFrame {
             return StackFrame::NO_FRAME_TYPE;
         }
         let type_ = Self::ComputeFrameType(fp);
-        let sp: usize = if type_ as i32 == StackFrame::WASM_EXIT as i32 {
+        let sp: usize = if type_ == StackFrame::WASM_EXIT {
             WasmExitFrame::ComputeStackPointer(fp)
         } else {
             Self::ComputeStackPointer(fp)
@@ -2425,7 +2421,7 @@ impl ApiAccessorExitFrame {
 pub unsafe fn PrintIndex(accumulator: *mut StringStream, mode: StackFrame_PrintMode, index: i32) {
     StringStream::Add_i32(
         accumulator,
-        string_view::__Cr_new_i8_ptr_1bb49(if mode as i32 == StackFrame::OVERVIEW as i32 {
+        string_view::__Cr_new_i8_ptr_1bb49(if mode == StackFrame::OVERVIEW {
             c"%5d: ".as_ptr()
         } else {
             c"[%d]: ".as_ptr()
@@ -2955,8 +2951,8 @@ impl WasmFrame {
         let spill_space_end =
             FullObjectSlot::new_usize(frame_header_base.base.address().wrapping_sub(spill_slot_space as usize));
         // Visit the rest of the parameters if they are tagged.
-        let has_tagged_outgoing_params: bool = WasmCode::kind(wasm_code) as i32 != WasmCode::kWasmFunction as i32
-            && WasmCode::kind(wasm_code) as i32 != WasmCode::kWasmToCapiWrapper as i32;
+        let has_tagged_outgoing_params: bool = WasmCode::kind(wasm_code) != WasmCode::kWasmFunction
+            && WasmCode::kind(wasm_code) != WasmCode::kWasmToCapiWrapper;
         if !StackFrame::InFastCCall(this as *const StackFrame) {
             if has_tagged_outgoing_params {
                 let parameters_base =
@@ -2968,7 +2964,7 @@ impl WasmFrame {
                     rt::same_bytes(parameters_base),
                     rt::same_bytes(parameters_limit),
                 );
-            } else if WasmCode::kind(wasm_code) as i32 == WasmCode::kWasmFunction as i32
+            } else if WasmCode::kind(wasm_code) == WasmCode::kWasmFunction
                 && StackFrame::callee_pc(this as *const StackFrame) != kNullAddress
             {
                 // If a Wasm function calls a builtin with tagged stack parameters,
@@ -4728,11 +4724,11 @@ impl OptimizedJSFrame {
                     &mut rt::scoped(FrameSummary::new_JavaScriptFrameSummary(summary)).0,
                 );
                 is_constructor = false;
-            } else if TranslatedFrame::kind(it) as i32 == TranslatedFrame::kConstructCreateStub as i32
-                || TranslatedFrame::kind(it) as i32 == TranslatedFrame::kConstructInvokeStub as i32
+            } else if TranslatedFrame::kind(it) == TranslatedFrame::kConstructCreateStub
+                || TranslatedFrame::kind(it) == TranslatedFrame::kConstructInvokeStub
             {
                 is_constructor = true;
-            } else if TranslatedFrame::kind(it) as i32 == TranslatedFrame::kWasmInlinedIntoJS as i32 {
+            } else if TranslatedFrame::kind(it) == TranslatedFrame::kWasmInlinedIntoJS {
                 let shared_info = TranslatedFrame::shared_info(it);
                 let function_data =
                     SharedFunctionInfo::wasm_exported_function_data(shared_info.op_arrow().op_arrow().op_arrow());
@@ -5131,7 +5127,7 @@ impl TypedFrame {
             && (*state).fp != kNullAddress
             && *(*state).pc_address != kNullAddress
         {
-            let mut raw_pc = PointerAuthentication::StripPAC(*(*state).pc_address);
+            let mut raw_pc = *(*state).pc_address;
             let trampoline =
                 Builtins::EntryOf(builtin::WasmReturnFromSegment, StackFrame::isolate(this as *const StackFrame));
             let mut current_fp = StackFrame::fp(this as *const StackFrame);
@@ -5145,7 +5141,7 @@ impl TypedFrame {
                 (*state).pc_address = StackFrame::ResolveReturnAddressLocation(
                     old_fp.wrapping_add(CommonFrameConstants::kCallerPCOffset as usize) as *mut usize,
                 );
-                raw_pc = PointerAuthentication::StripPAC(*(*state).pc_address);
+                raw_pc = *(*state).pc_address;
                 current_fp = old_fp;
             }
             if current_fp != StackFrame::fp(this as *const StackFrame) {
@@ -5224,7 +5220,7 @@ impl WasmFrame {
                     .base,
             ) as *mut rt::c_void,
         );
-        if mode as i32 != StackFrame::OVERVIEW as i32 {
+        if mode != StackFrame::OVERVIEW {
             StringStream::Add(accumulator, string_view { __data_: c"\n".as_ptr(), __size_: 1 });
         }
     }
@@ -5442,7 +5438,7 @@ impl WasmDebugBreakFrame {
     ) {
         PrintIndex(accumulator, mode, index);
         StringStream::Add(accumulator, string_view { __data_: c"WasmDebugBreak".as_ptr(), __size_: 14 });
-        if mode as i32 != StackFrame::OVERVIEW as i32 {
+        if mode != StackFrame::OVERVIEW {
             StringStream::Add(accumulator, string_view { __data_: c"\n".as_ptr(), __size_: 1 });
         }
     }
@@ -5785,7 +5781,7 @@ impl JavaScriptFrame {
             );
         }
         StringStream::Add(accumulator, string_view { __data_: c")".as_ptr(), __size_: 1 });
-        if mode as i32 == StackFrame::OVERVIEW as i32 {
+        if mode == StackFrame::OVERVIEW {
             StringStream::Add(accumulator, string_view { __data_: c"\n".as_ptr(), __size_: 1 });
             return;
         }
@@ -6337,17 +6333,17 @@ impl StackFrame {
     // Type testers.
     #[inline]
     pub unsafe fn is_entry(this: *const Self) -> bool {
-        ((**(this as *const *const StackFrame_vtable)).type_)(this) as i32 == Self::ENTRY as i32
+        ((**(this as *const *const StackFrame_vtable)).type_)(this) == Self::ENTRY
     }
 
     #[inline]
     pub unsafe fn is_construct_entry(this: *const Self) -> bool {
-        ((**(this as *const *const StackFrame_vtable)).type_)(this) as i32 == Self::CONSTRUCT_ENTRY as i32
+        ((**(this as *const *const StackFrame_vtable)).type_)(this) == Self::CONSTRUCT_ENTRY
     }
 
     #[inline]
     pub unsafe fn is_exit(this: *const Self) -> bool {
-        ((**(this as *const *const StackFrame_vtable)).type_)(this) as i32 == Self::EXIT as i32
+        ((**(this as *const *const StackFrame_vtable)).type_)(this) == Self::EXIT
     }
 
     #[inline]
@@ -6370,77 +6366,77 @@ impl StackFrame {
 
     #[inline]
     pub unsafe fn is_interpreted(this: *const Self) -> bool {
-        ((**(this as *const *const StackFrame_vtable)).type_)(this) as i32 == Self::INTERPRETED as i32
+        ((**(this as *const *const StackFrame_vtable)).type_)(this) == Self::INTERPRETED
     }
 
     #[inline]
     pub unsafe fn is_baseline(this: *const Self) -> bool {
-        ((**(this as *const *const StackFrame_vtable)).type_)(this) as i32 == Self::BASELINE as i32
+        ((**(this as *const *const StackFrame_vtable)).type_)(this) == Self::BASELINE
     }
 
     #[inline]
     pub unsafe fn is_maglev(this: *const Self) -> bool {
-        ((**(this as *const *const StackFrame_vtable)).type_)(this) as i32 == Self::MAGLEV as i32
+        ((**(this as *const *const StackFrame_vtable)).type_)(this) == Self::MAGLEV
     }
 
     #[inline]
     pub unsafe fn is_turbofan_js(this: *const Self) -> bool {
-        ((**(this as *const *const StackFrame_vtable)).type_)(this) as i32 == Self::TURBOFAN_JS as i32
+        ((**(this as *const *const StackFrame_vtable)).type_)(this) == Self::TURBOFAN_JS
     }
 
     #[inline]
     pub unsafe fn is_wasm(this: *const Self) -> bool {
-        ((**(this as *const *const StackFrame_vtable)).type_)(this) as i32 == Self::WASM as i32
+        ((**(this as *const *const StackFrame_vtable)).type_)(this) == Self::WASM
     }
 
     #[inline]
     pub unsafe fn is_c_wasm_entry(this: *const Self) -> bool {
-        ((**(this as *const *const StackFrame_vtable)).type_)(this) as i32 == Self::C_WASM_ENTRY as i32
+        ((**(this as *const *const StackFrame_vtable)).type_)(this) == Self::C_WASM_ENTRY
     }
 
     #[inline]
     pub unsafe fn is_wasm_debug_break(this: *const Self) -> bool {
-        ((**(this as *const *const StackFrame_vtable)).type_)(this) as i32 == Self::WASM_DEBUG_BREAK as i32
+        ((**(this as *const *const StackFrame_vtable)).type_)(this) == Self::WASM_DEBUG_BREAK
     }
 
     #[inline]
     pub unsafe fn is_wasm_to_js(this: *const Self) -> bool {
-        ((**(this as *const *const StackFrame_vtable)).type_)(this) as i32 == Self::WASM_TO_JS as i32
+        ((**(this as *const *const StackFrame_vtable)).type_)(this) == Self::WASM_TO_JS
     }
 
     #[inline]
     pub unsafe fn is_js_to_wasm(this: *const Self) -> bool {
-        ((**(this as *const *const StackFrame_vtable)).type_)(this) as i32 == Self::JS_TO_WASM as i32
+        ((**(this as *const *const StackFrame_vtable)).type_)(this) == Self::JS_TO_WASM
     }
 
     #[inline]
     pub unsafe fn is_construct(this: *const Self) -> bool {
-        ((**(this as *const *const StackFrame_vtable)).type_)(this) as i32 == Self::CONSTRUCT as i32
+        ((**(this as *const *const StackFrame_vtable)).type_)(this) == Self::CONSTRUCT
     }
 
     #[inline]
     pub unsafe fn is_fast_construct(this: *const Self) -> bool {
-        ((**(this as *const *const StackFrame_vtable)).type_)(this) as i32 == Self::FAST_CONSTRUCT as i32
+        ((**(this as *const *const StackFrame_vtable)).type_)(this) == Self::FAST_CONSTRUCT
     }
 
     #[inline]
     pub unsafe fn is_builtin_exit(this: *const Self) -> bool {
-        ((**(this as *const *const StackFrame_vtable)).type_)(this) as i32 == Self::BUILTIN_EXIT as i32
+        ((**(this as *const *const StackFrame_vtable)).type_)(this) == Self::BUILTIN_EXIT
     }
 
     #[inline]
     pub unsafe fn is_api_named_accessor_exit(this: *const Self) -> bool {
-        ((**(this as *const *const StackFrame_vtable)).type_)(this) as i32 == Self::API_NAMED_ACCESSOR_EXIT as i32
+        ((**(this as *const *const StackFrame_vtable)).type_)(this) == Self::API_NAMED_ACCESSOR_EXIT
     }
 
     #[inline]
     pub unsafe fn is_api_indexed_accessor_exit(this: *const Self) -> bool {
-        ((**(this as *const *const StackFrame_vtable)).type_)(this) as i32 == Self::API_INDEXED_ACCESSOR_EXIT as i32
+        ((**(this as *const *const StackFrame_vtable)).type_)(this) == Self::API_INDEXED_ACCESSOR_EXIT
     }
 
     #[inline]
     pub unsafe fn is_api_callback_exit(this: *const Self) -> bool {
-        ((**(this as *const *const StackFrame_vtable)).type_)(this) as i32 == Self::API_CALLBACK_EXIT as i32
+        ((**(this as *const *const StackFrame_vtable)).type_)(this) == Self::API_CALLBACK_EXIT
     }
 
     #[inline]
@@ -6737,20 +6733,16 @@ impl FrameSummary {
     }
 
     #[inline]
-    pub unsafe fn IsBuiltin(this: *const Self) -> bool { (*(*this).base_()).kind() as i32 == Self::BUILTIN as i32 }
+    pub unsafe fn IsBuiltin(this: *const Self) -> bool { (*(*this).base_()).kind() == Self::BUILTIN }
 
     #[inline]
-    pub unsafe fn IsJavaScript(this: *const Self) -> bool {
-        (*(*this).base_()).kind() as i32 == Self::JAVASCRIPT as i32
-    }
+    pub unsafe fn IsJavaScript(this: *const Self) -> bool { (*(*this).base_()).kind() == Self::JAVASCRIPT }
 
     #[inline]
-    pub unsafe fn IsWasm(this: *const Self) -> bool { (*(*this).base_()).kind() as i32 == Self::WASM as i32 }
+    pub unsafe fn IsWasm(this: *const Self) -> bool { (*(*this).base_()).kind() == Self::WASM }
 
     #[inline]
-    pub unsafe fn IsWasmInlined(this: *const Self) -> bool {
-        (*(*this).base_()).kind() as i32 == Self::WASM_INLINED as i32
-    }
+    pub unsafe fn IsWasmInlined(this: *const Self) -> bool { (*(*this).base_()).kind() == Self::WASM_INLINED }
 }
 
 // FrameSummaries represents a collection of summarized frames

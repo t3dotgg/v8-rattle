@@ -294,7 +294,7 @@ impl HeapObject {
         mode: WriteBarrierMode,
     ) {
         Self::set_map_word(this, value, kRelaxedStore);
-        if mode as i32 != SKIP_WRITE_BARRIER as i32 {
+        if mode != SKIP_WRITE_BARRIER {
             WriteBarrier::ForValue_Map_CompressedMaybeObjectSlot(
                 this,
                 CompressedMaybeObjectSlot::new_CompressedObjectSlot(Self::map_slot(this).base),
@@ -312,7 +312,7 @@ impl HeapObject {
         mode: WriteBarrierMode,
     ) {
         Self::set_map_word(this, value, kRelaxedStore);
-        if mode as i32 != SKIP_WRITE_BARRIER as i32 {
+        if mode != SKIP_WRITE_BARRIER {
             WriteBarrier::ForValue_Map_CompressedMaybeObjectSlot(
                 this,
                 CompressedMaybeObjectSlot::new_CompressedObjectSlot(Self::map_slot(this).base),

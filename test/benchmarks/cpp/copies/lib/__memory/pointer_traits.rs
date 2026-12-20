@@ -11,9 +11,7 @@
 
 use crate::lib::__memory::pointer_traits::{pointer_traits___tree_node_base_void_ptr_ptr, pointer_traits_ee1e};
 use crate::lib::__tree::{__tree_end_node___tree_node_base_void_ptr_ptr, __tree_node_base_void_ptr};
-use crate::src::copies::lib::__vector::vector::vector_isize;
 use crate::test_::benchmarks::cpp::copies::lib::__iterator::wrap_iter::{__wrap_iter_Run_ptr, __wrap_iter_const_Run_ptr};
-use crate::test_::benchmarks::cpp::copies::lib::__memory::unique_ptr::unique_ptr_Benchmark;
 use crate::test_::benchmarks::cpp::copies::lib::__tree::{
     __tree_node_1bea, __tree_node_3459, __tree_node_8d61, __tree_node_d867,
 };
@@ -21,10 +19,6 @@ use crate::test_::benchmarks::cpp::copies::lib::__utility::pair::{
     pair_6126, pair_const_i32_PerFamilyRunReports, pair_const_string_Counter, pair_const_string_CounterStat,
 };
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::reporter::BenchmarkReporter_Run;
-use crate::third_party::google_benchmark_chrome::src::include::benchmark::statistics::{BigO, Statistics};
-use crate::third_party::google_benchmark_chrome::src::include::benchmark::sysinfo::CPUInfo_CacheInfo;
-use crate::third_party::google_benchmark_chrome::src::src::benchmark_api_internal::BenchmarkInstance;
-use crate::third_party::google_benchmark_chrome::src::src::benchmark_runner::BenchmarkRunner;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -128,43 +122,13 @@ impl pointer_traits_pair_const_string_Counter_ptr {
 }
 
 #[inline]
-pub unsafe fn __to_address_Run(__p: *mut BenchmarkReporter_Run) -> *mut BenchmarkReporter_Run { __p }
-
-#[inline]
-pub unsafe fn __to_address_BigO(__p: *mut BigO) -> *mut BigO { __p }
-
-#[inline]
-pub unsafe fn __to_address_CacheInfo(__p: *mut CPUInfo_CacheInfo) -> *mut CPUInfo_CacheInfo { __p }
-
-#[inline]
-pub unsafe fn __to_address_BenchmarkInstance(__p: *mut BenchmarkInstance) -> *mut BenchmarkInstance { __p }
-
-#[inline]
-pub unsafe fn __to_address_BenchmarkRunner(__p: *mut BenchmarkRunner) -> *mut BenchmarkRunner { __p }
-
-#[inline]
-pub unsafe fn __to_address_Statistics(__p: *mut Statistics) -> *mut Statistics { __p }
-
-#[inline]
-pub unsafe fn __to_address_const_Run(__p: *const BenchmarkReporter_Run) -> *const BenchmarkReporter_Run { __p }
-
-#[inline]
-pub unsafe fn __to_address_const_BigO(__p: *const BigO) -> *const BigO { __p }
-
-#[inline]
-pub unsafe fn __to_address_unique_ptr_Benchmark(__p: *mut unique_ptr_Benchmark) -> *mut unique_ptr_Benchmark { __p }
-
-#[inline]
-pub unsafe fn __to_address_vector_isize(__p: *mut vector_isize) -> *mut vector_isize { __p }
-
-#[inline]
 pub unsafe fn __to_address___wrap_iter_Run_ptr_0(__p: __wrap_iter_Run_ptr) -> *mut BenchmarkReporter_Run {
-    __to_address_Run(__p.op_arrow())
+    __p.op_arrow()
 }
 
 #[inline]
 pub unsafe fn __to_address___wrap_iter_const_Run_ptr_0(__p: __wrap_iter_const_Run_ptr) -> *const BenchmarkReporter_Run {
-    __to_address_const_Run(__p.op_arrow())
+    __p.op_arrow()
 }
 
 // This function ensures safe conversions between fancy pointers at compile-time, where we avoid casts from/to

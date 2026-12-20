@@ -21,10 +21,7 @@ use crate::imports::{
 use crate::lib::__memory::allocator::allocator_i8;
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
-use crate::lib::third_party::abseil_cpp::absl::base::casts::implicit_cast_const_i8_ptr;
-use crate::lib::third_party::abseil_cpp::absl::log::internal::check_op::{
-    Check_EQImpl, Check_GTImpl, GetReferenceableValue,
-};
+use crate::lib::third_party::abseil_cpp::absl::log::internal::check_op::{Check_EQImpl, Check_GTImpl};
 use crate::lib::third_party::abseil_cpp::absl::log::internal::log_message::{LogMessage, LogMessageFatal};
 use crate::lib::third_party::abseil_cpp::absl::log::internal::voidify::Voidify;
 use crate::lib::third_party::abseil_cpp::absl::strings::internal::stringify_sink::StringifySink;
@@ -127,11 +124,8 @@ impl GetBazelTestShard_Lambda {
                 }
             }
             loop {
-                let absl_log_internal_check_op_result = Check_GTImpl(
-                    GetReferenceableValue(test_shard.total_shards),
-                    GetReferenceableValue(0),
-                    c"test_shard.total_shards > 0".as_ptr(),
-                );
+                let absl_log_internal_check_op_result =
+                    Check_GTImpl(test_shard.total_shards, 0, c"test_shard.total_shards > 0".as_ptr());
                 if absl_log_internal_check_op_result.is_null() {
                     break;
                 }
@@ -141,7 +135,7 @@ impl GetBazelTestShard_Lambda {
                         t_2.p(),
                         c"../../third_party/fuzztest/src/common/bazel.cc".as_ptr(),
                         59,
-                        implicit_cast_const_i8_ptr(absl_log_internal_check_op_result),
+                        absl_log_internal_check_op_result,
                     );
                     rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_42(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
@@ -232,15 +226,14 @@ pub unsafe fn VerifyBazelHasEnoughTimeToRunTest(
         let suggested_timeout =
             op_mul_i32(required_test_time, rt::div(fuzz_test_count.wrapping_sub(1), shard_count).wrapping_add(1));
         {
-            rt::temp!(t_2, StringifySink);
+            rt::temp!(t_1, StringifySink);
             absl_StrAppend_string_ptr_AlphaNum_ref_AlphaNum_ref_AlphaNum_r_b68f7(
                 &raw mut error,
                 &AlphaNum::new(c"set the `timeout` to ".as_ptr()),
-                &{
-                    StringifySink::ctor(t_2.p());
-                    let a_3 = t_2.live();
-                    AlphaNum::new_Duration_void(suggested_timeout, a_3)
-                },
+                &AlphaNum::new_Duration_void(suggested_timeout, {
+                    StringifySink::ctor(t_1.p());
+                    t_1.live()
+                }),
                 &AlphaNum::new(c" or reduce the fuzzing time, ".as_ptr()),
             );
         }
@@ -253,76 +246,73 @@ pub unsafe fn VerifyBazelHasEnoughTimeToRunTest(
         if suggested_tests_per_shard > executed_tests_in_shard {
             loop {
                 let absl_log_internal_check_op_result = Check_EQImpl(
-                    GetReferenceableValue(suggested_shard_count),
-                    GetReferenceableValue(kMaxShardCount),
+                    suggested_shard_count,
+                    kMaxShardCount,
                     c"suggested_shard_count == kMaxShardCount".as_ptr(),
                 );
                 if absl_log_internal_check_op_result.is_null() {
                     break;
                 }
                 {
-                    rt::temp!(t_4, LogMessageFatal);
+                    rt::temp!(t_2, LogMessageFatal);
                     ctor_i8_ptr_i32_i8_ptr(
-                        t_4.p(),
+                        t_2.p(),
                         c"../../third_party/fuzztest/src/common/bazel.cc".as_ptr(),
                         107,
-                        implicit_cast_const_i8_ptr(absl_log_internal_check_op_result),
+                        absl_log_internal_check_op_result,
                     );
                     rt::zeroed!(Voidify)
-                        .op_land_LogMessage_ref(LogMessage::InternalStream(t_4.live() as *mut LogMessage));
+                        .op_land_LogMessage_ref(LogMessage::InternalStream(t_2.live() as *mut LogMessage));
                 }
             }
             {
-                rt::large!(t_5, AlphaNum);
-                rt::large!(t_6, AlphaNum);
+                rt::large!(t_3, AlphaNum);
+                rt::large!(t_4, AlphaNum);
                 StrAppend_i8_array(
                     &raw mut error,
                     &AlphaNum::new(
                         c"split the fuzz tests into several test binaries where each binary has at most ".as_ptr(),
                     ),
                     {
-                        AlphaNum::ctor(t_5, executed_tests_in_shard.wrapping_mul(kMaxShardCount));
-                        t_5
+                        AlphaNum::ctor(t_3, executed_tests_in_shard.wrapping_mul(kMaxShardCount));
+                        t_3
                     },
                     &AlphaNum::new(c"tests ".as_ptr()),
                     &AlphaNum::new(c"with `shard_count` = ".as_ptr()),
                     {
-                        AlphaNum::ctor(t_6, kMaxShardCount);
-                        t_6
+                        AlphaNum::ctor(t_4, kMaxShardCount);
+                        t_4
                     },
                     c", ".as_ptr() as *const [i8; 3],
                 );
             }
         } else {
             loop {
-                let absl_log_internal_check_op_result = Check_GTImpl(
-                    GetReferenceableValue(suggested_shard_count),
-                    GetReferenceableValue(shard_count),
-                    c"suggested_shard_count > shard_count".as_ptr(),
-                );
+                let absl_log_internal_check_op_result =
+                    Check_GTImpl(suggested_shard_count, shard_count, c"suggested_shard_count > shard_count".as_ptr());
                 if absl_log_internal_check_op_result.is_null() {
                     break;
                 }
                 {
-                    rt::temp!(t_7, LogMessageFatal);
+                    rt::temp!(t_5, LogMessageFatal);
                     ctor_i8_ptr_i32_i8_ptr(
-                        t_7.p(),
+                        t_5.p(),
                         c"../../third_party/fuzztest/src/common/bazel.cc".as_ptr(),
                         117,
-                        implicit_cast_const_i8_ptr(absl_log_internal_check_op_result),
+                        absl_log_internal_check_op_result,
                     );
                     rt::zeroed!(Voidify)
-                        .op_land_LogMessage_ref(LogMessage::InternalStream(t_7.live() as *mut LogMessage));
+                        .op_land_LogMessage_ref(LogMessage::InternalStream(t_5.live() as *mut LogMessage));
                 }
             }
             {
-                rt::large!(t_8, AlphaNum);
+                rt::large!(t_6, AlphaNum);
                 absl_StrAppend_string_ptr_AlphaNum_ref_AlphaNum_ref_AlphaNum_r_b68f7(
                     &raw mut error,
                     &AlphaNum::new(c"increase the `shard_count` to ".as_ptr()),
                     {
-                        AlphaNum::ctor(t_8, suggested_shard_count);
-                        t_8
+                        AlphaNum::ctor(t_6, suggested_shard_count);
+                        t_6
                     },
                     &AlphaNum::new(c", ".as_ptr()),
                 );

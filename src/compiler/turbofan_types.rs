@@ -2596,7 +2596,7 @@ impl Type {
             return false;
         }
         let base: *const TypeBase = self.ToTypeBase();
-        (*base).kind() as i32 == kind as i32
+        (*base).kind() == kind
     }
 
     #[inline]

@@ -1380,7 +1380,7 @@ impl JSFunctionOrBoundFunctionOrWrappedFunction {
             LookupIterator::OWN,
         );
         if !IsJSFunction_Tagged_HeapObject(target.op_deref().base)
-            || LookupIterator::state(&raw const length_lookup) as i32 != LookupIterator::ACCESSOR as i32
+            || LookupIterator::state(&raw const length_lookup) != LookupIterator::ACCESSOR
             || !LookupIterator::GetAccessors(&raw const length_lookup)
                 .is_identical_to_AccessorInfo(function_length_accessor)
         {
@@ -1392,7 +1392,7 @@ impl JSFunctionOrBoundFunctionOrWrappedFunction {
             if attributes.IsNothing() {
                 return Nothing_bool();
             }
-            if Maybe_PropertyAttributes::FromJust(&raw const attributes) as i32 != ABSENT as i32 {
+            if Maybe_PropertyAttributes::FromJust(&raw const attributes) != ABSENT {
                 let mut target_length = DirectHandle_Object::new();
                 if !Object::GetProperty(&raw mut length_lookup, false)
                     .To_Object_DirectHandle_Object_ptr(&raw mut target_length)
@@ -1452,7 +1452,7 @@ impl JSFunctionOrBoundFunctionOrWrappedFunction {
             LookupIterator::DEFAULT,
         );
         if !IsJSFunction_Tagged_HeapObject(target.op_deref().base)
-            || LookupIterator::state(&raw const name_lookup) as i32 != LookupIterator::ACCESSOR as i32
+            || LookupIterator::state(&raw const name_lookup) != LookupIterator::ACCESSOR
             || !LookupIterator::GetAccessors(&raw const name_lookup)
                 .is_identical_to_AccessorInfo(function_name_accessor)
             || (LookupIterator::IsFound(&raw const name_lookup)

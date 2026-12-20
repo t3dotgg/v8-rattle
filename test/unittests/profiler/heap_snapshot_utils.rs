@@ -76,7 +76,7 @@ pub unsafe fn GetEntryByName(
         let entry: *const HeapEntry = begin_1.op_deref();
         if strcmp(HeapEntry::name(entry), name) == 0
             && (!type_.base.base.base.base.base.has_value()
-                || HeapEntry::type_(entry) as i32 == *__Cr_optional_Type_c62f1::value(&raw mut type_) as i32)
+                || HeapEntry::type_(entry) == *__Cr_optional_Type_c62f1::value(&raw mut type_))
         {
             return entry;
         }
@@ -90,13 +90,13 @@ pub unsafe fn HasNamedEdge(entry: *const HeapEntry, name: *const i8) -> bool { !
 pub unsafe fn GetIntEdge(node: *const HeapEntry, name: *const i8) -> optional_i32 {
     let edge = GetNamedEdge(node, name);
     if edge.is_null()
-        || HeapEntry::type_(HeapGraphEdge::to(edge)) as i32 != HeapEntry::kHeapNumber as i32
+        || HeapEntry::type_(HeapGraphEdge::to(edge)) != HeapEntry::kHeapNumber
         || strcmp(c"int".as_ptr(), HeapEntry::name(HeapGraphEdge::to(edge))) != 0
     {
         return optional_i32::__Cr_new_nullopt_t_c84d6(nullopt);
     }
     let value_edge = GetNamedEdge(HeapGraphEdge::to(edge), c"value".as_ptr());
-    if value_edge.is_null() || HeapEntry::type_(HeapGraphEdge::to(value_edge)) as i32 != HeapEntry::kString as i32 {
+    if value_edge.is_null() || HeapEntry::type_(HeapGraphEdge::to(value_edge)) != HeapEntry::kString {
         return optional_i32::__Cr_new_nullopt_t_c84d6(nullopt);
     }
     {
@@ -109,13 +109,13 @@ pub unsafe fn GetIntEdge(node: *const HeapEntry, name: *const i8) -> optional_i3
 pub unsafe fn GetBoolEdge(node: *const HeapEntry, name: *const i8) -> optional_bool {
     let edge = GetNamedEdge(node, name);
     if edge.is_null()
-        || HeapEntry::type_(HeapGraphEdge::to(edge)) as i32 != HeapEntry::kHeapNumber as i32
+        || HeapEntry::type_(HeapGraphEdge::to(edge)) != HeapEntry::kHeapNumber
         || strcmp(c"bool".as_ptr(), HeapEntry::name(HeapGraphEdge::to(edge))) != 0
     {
         return optional_bool::new_nullopt_t(nullopt);
     }
     let value_edge = GetNamedEdge(HeapGraphEdge::to(edge), c"value".as_ptr());
-    if value_edge.is_null() || HeapEntry::type_(HeapGraphEdge::to(value_edge)) as i32 != HeapEntry::kString as i32 {
+    if value_edge.is_null() || HeapEntry::type_(HeapGraphEdge::to(value_edge)) != HeapEntry::kString {
         return optional_bool::new_nullopt_t(nullopt);
     }
     let value_name = HeapEntry::name(HeapGraphEdge::to(value_edge));

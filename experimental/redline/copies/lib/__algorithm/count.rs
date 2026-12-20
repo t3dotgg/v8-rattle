@@ -45,13 +45,13 @@ pub unsafe fn __count_3377(
     mut __first: __wrap_iter_string_ptr,
     __last: __wrap_iter_string_ptr,
     __value: *const [i8; 18],
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> isize {
     let mut r: isize = 0;
     while !op_eq___wrap_iter_string_ptr_ref(__first, __last) {
         if op_eq_i8_char_traits_i8_allocator_i8(
             __Cr___invoke___identity_ref_string_ref___identity_ref_string_ref_88_27335(
-                *__proj,
+                __proj,
                 __first.__Cr_op_deref_const_52dff(),
             ),
             __value as *const i8,
@@ -79,6 +79,6 @@ pub unsafe fn count___wrap_iter_string_ptr_i8_array(
     __last: __wrap_iter_string_ptr,
     __value: *const [i8; 18],
 ) -> isize {
-    let mut proj = rt::room!(__identity);
-    __count_3377(__first, __last, __value, &raw mut proj)
+    let proj = rt::room!(__identity);
+    __count_3377(__first, __last, __value, proj)
 }

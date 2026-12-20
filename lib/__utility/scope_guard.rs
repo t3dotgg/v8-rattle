@@ -51,24 +51,10 @@ pub struct __Cr___scope_guard___annotate_new_size_e0b5f {
     pub __func_: string___annotate_new_size,
 }
 
-impl rt::Destroy for __Cr___scope_guard___annotate_new_size_e0b5f {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut __Cr___scope_guard___annotate_new_size_e0b5f) {
-        __Cr___scope_guard___annotate_new_size_e0b5f::dtor(this)
-    }
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __Cr___scope_guard___annotate_new_size_b3044 {
     pub __func_: wstring___annotate_new_size,
-}
-
-impl rt::Destroy for __Cr___scope_guard___annotate_new_size_b3044 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut __Cr___scope_guard___annotate_new_size_b3044) {
-        __Cr___scope_guard___annotate_new_size_b3044::dtor(this)
-    }
 }
 
 impl __Cr___scope_guard_Lambda_800d1 {
@@ -104,16 +90,6 @@ impl __Cr___scope_guard___annotate_new_size_e0b5f {
 impl __Cr___scope_guard___annotate_new_size_b3044 {
     #[inline]
     pub unsafe fn new(__func: wstring___annotate_new_size) -> Self { Self { __func_: __func } }
-}
-
-impl __Cr___scope_guard___annotate_new_size_e0b5f {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string___annotate_new_size::call(&raw mut (*this).__func_); }
-}
-
-impl __Cr___scope_guard___annotate_new_size_b3044 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { wstring___annotate_new_size::call(&raw mut (*this).__func_); }
 }
 
 #[inline]

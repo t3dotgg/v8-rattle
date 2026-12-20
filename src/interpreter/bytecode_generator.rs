@@ -311,7 +311,7 @@ impl BytecodeGenerator_ControlScope {
 
     #[inline]
     pub unsafe fn CommandUsesAccumulator(command: BytecodeGenerator_ControlScope_Command) -> bool {
-        command as i32 != Self::CMD_BREAK as i32 && command as i32 != Self::CMD_CONTINUE as i32
+        command != Self::CMD_BREAK && command != Self::CMD_CONTINUE
     }
 
     #[inline]
@@ -406,7 +406,7 @@ impl BytecodeGenerator_ControlScope_DeferredCommands {
             // Smi token value is just as good, and by reusing it we save a bytecode.
             BytecodeArrayBuilder::StoreAccumulatorInRegister(Self::builder(this), (*this).result_register_);
         }
-        if command as i32 == BytecodeGenerator_ControlScope::CMD_RETHROW as i32 {
+        if command == BytecodeGenerator_ControlScope::CMD_RETHROW {
             // Clear message object as we enter the catch block. It will be restored
             // if we rethrow.
             BytecodeArrayBuilder::StoreAccumulatorInRegister(
@@ -447,7 +447,7 @@ impl BytecodeGenerator_ControlScope_DeferredCommands {
         this: *mut Self,
         entry: *const BytecodeGenerator_ControlScope_DeferredCommands_Entry,
     ) {
-        if (*entry).command as i32 == BytecodeGenerator_ControlScope::CMD_RETHROW as i32 {
+        if (*entry).command == BytecodeGenerator_ControlScope::CMD_RETHROW {
             // Pending message object is restored on exit.
             BytecodeArrayBuilder::SetPendingMessage(BytecodeArrayBuilder::LoadAccumulatorWithRegister(
                 Self::builder(this),
@@ -1244,7 +1244,7 @@ impl BytecodeGenerator_ControlScopeForDerivedConstructor {
         statement: *mut Statement,
         source_position: i32,
     ) -> bool {
-        if command as i32 == BytecodeGenerator_ControlScope::CMD_RETURN as i32 {
+        if command == BytecodeGenerator_ControlScope::CMD_RETURN {
             BytecodeGenerator_ControlScope::PopContextToExpectedDepth(this as *mut BytecodeGenerator_ControlScope);
             BytecodeArrayBuilder::SetStatementPosition(
                 BytecodeGenerator::builder(BytecodeGenerator_ControlScope::generator(
@@ -10124,7 +10124,7 @@ impl BytecodeGenerator {
         Self::BuildSuspendPoint(this, (*expr).base.base.base.position());
         // TODO(caitp): remove once yield* desugaring for async generators is handled
         // in BytecodeGenerator.
-        if (*expr).base.on_abrupt_resume() as i32 == Suspend::kNoControl as i32 {
+        if (*expr).base.on_abrupt_resume() == Suspend::kNoControl {
             return;
         }
         let input = BytecodeRegisterAllocator::NewRegister(Self::register_allocator(this));
@@ -11158,7 +11158,7 @@ impl BytecodeGenerator_VisitOptionalChain_Lambda {
 impl BytecodeGenerator {
     pub unsafe fn VisitProperty(this: *mut Self, expr: *mut Property) {
         let property_kind = Property::GetAssignType(expr);
-        if property_kind as i32 != NAMED_SUPER_PROPERTY as i32 && property_kind as i32 != KEYED_SUPER_PROPERTY as i32 {
+        if property_kind != NAMED_SUPER_PROPERTY && property_kind != KEYED_SUPER_PROPERTY {
             let obj = Self::VisitForRegisterValue(this, Property::obj(expr));
             Self::VisitPropertyLoad(this, obj, expr);
         } else {
@@ -11179,7 +11179,7 @@ impl BytecodeGenerator {
     pub unsafe fn VisitCall(this: *mut Self, mut expr: *mut Call) {
         let callee_expr = CallBase::expression(expr as *const CallBase);
         let call_type = Call::GetCallType(expr);
-        if call_type as i32 == Call::SUPER_CALL as i32 {
+        if call_type == Call::SUPER_CALL {
             Self::VisitCallSuper(this, expr);
             return;
         }
@@ -11197,11 +11197,10 @@ impl BytecodeGenerator {
         // For direct eval calls with a final spread like eval(...iter), we also use
         // %reflect_apply so we can extract the first argument for eval resolution.
         let spread_position = CallBase::spread_position(expr as *const CallBase);
-        let eval_with_final_spread: bool = spread_position as i32 == CallBase::kHasFinalSpread as i32
+        let eval_with_final_spread: bool = spread_position == CallBase::kHasFinalSpread
             && Call::is_possibly_eval(expr)
             && ZoneList_Expression_ptr::length(CallBase::arguments(expr as *const CallBase)) > 0;
-        let use_reflect_apply: bool =
-            spread_position as i32 == CallBase::kHasNonFinalSpread as i32 || eval_with_final_spread;
+        let use_reflect_apply: bool = spread_position == CallBase::kHasNonFinalSpread || eval_with_final_spread;
         // Grow the args list as we visit receiver / arguments to avoid allocating all
         // the registers up-front. Otherwise these registers are unavailable during
         // receiver / argument visiting and we can end up with memory leaks due to
@@ -11222,7 +11221,7 @@ impl BytecodeGenerator {
             }
             Call::GLOBAL_CALL => {
                 // Receiver is undefined for global calls.
-                if spread_position as i32 == CallBase::kNoSpread as i32 {
+                if spread_position == CallBase::kNoSpread {
                     implicit_undefined_receiver = true;
                 } else {
                     // TODO(leszeks): There's no special bytecode for tail calls or spread
@@ -11272,7 +11271,7 @@ impl BytecodeGenerator {
             }
             Call::OTHER_CALL => {
                 // Receiver is undefined for other calls.
-                if spread_position as i32 == CallBase::kNoSpread as i32 {
+                if spread_position == CallBase::kNoSpread {
                     implicit_undefined_receiver = true;
                 } else {
                     // TODO(leszeks): There's no special bytecode for tail calls or spread
@@ -11440,16 +11439,14 @@ impl BytecodeGenerator {
         BytecodeArrayBuilder::SetExpressionPosition_Expression_ptr(Self::builder(this), &raw mut (*expr).base.base);
         if use_reflect_apply {
             BytecodeArrayBuilder::CallJSRuntime(Self::builder(this), Context::REFLECT_APPLY_INDEX as i32, args);
-        } else if spread_position as i32 == CallBase::kHasFinalSpread as i32 {
+        } else if spread_position == CallBase::kHasFinalSpread {
             BytecodeArrayBuilder::CallWithSpread(
                 Self::builder(this),
                 callee,
                 args,
                 Self::feedback_index(this, FeedbackVectorSpec::AddCallICSlot(Self::feedback_spec(this))),
             );
-        } else if call_type as i32 == Call::NAMED_PROPERTY_CALL as i32
-            || call_type as i32 == Call::KEYED_PROPERTY_CALL as i32
-        {
+        } else if call_type == Call::NAMED_PROPERTY_CALL || call_type == Call::KEYED_PROPERTY_CALL {
             BytecodeArrayBuilder::CallProperty(
                 Self::builder(this),
                 callee,
@@ -11535,7 +11532,7 @@ impl BytecodeGenerator {
         // the instance or the constructor into the same register.
         let constructor_then_instance = BytecodeRegisterAllocator::NewRegister(Self::register_allocator(this));
         let mut super_ctor_call_done = BytecodeLabel::new();
-        if spread_position as i32 == CallBase::kHasNonFinalSpread as i32 {
+        if spread_position == CallBase::kHasNonFinalSpread {
             let _inner_register_scope = rt::scoped(BytecodeGenerator_RegisterAllocationScope::new(this));
             let mut construct_args = RegisterList::new_Register(constructor_then_instance);
             let constructor: *const Register = &raw const constructor_then_instance;
@@ -11588,7 +11585,7 @@ impl BytecodeGenerator {
             BytecodeArrayBuilder::SetExpressionPosition_Expression_ptr(Self::builder(this), &raw mut (*expr).base.base);
             let feedback_slot_index =
                 Self::feedback_index(this, FeedbackVectorSpec::AddCallICSlot(Self::feedback_spec(this)));
-            if spread_position as i32 == CallBase::kHasFinalSpread as i32 {
+            if spread_position == CallBase::kHasFinalSpread {
                 BytecodeArrayBuilder::ConstructWithSpread(
                     Self::builder(this),
                     *constructor,
@@ -11730,7 +11727,7 @@ impl BytecodeGenerator {
         // to
         //     %reflect_construct(ctor, [1, ...x, 2])
         let spread_position = CallBase::spread_position(expr as *const CallBase);
-        if spread_position as i32 == CallBase::kHasNonFinalSpread as i32 {
+        if spread_position == CallBase::kHasNonFinalSpread {
             Self::BuildCreateArrayLiteral(
                 this,
                 CallBase::arguments(expr as *const CallBase),
@@ -11756,7 +11753,7 @@ impl BytecodeGenerator {
         BytecodeArrayBuilder::LoadAccumulatorWithRegister(Self::builder(this), constructor);
         let feedback_slot_index =
             Self::feedback_index(this, FeedbackVectorSpec::AddCallICSlot(Self::feedback_spec(this)));
-        if spread_position as i32 == CallBase::kHasFinalSpread as i32 {
+        if spread_position == CallBase::kHasFinalSpread {
             BytecodeArrayBuilder::ConstructWithSpread(Self::builder(this), constructor, args, feedback_slot_index);
         } else {
             BytecodeArrayBuilder::Construct(Self::builder(this), constructor, args, feedback_slot_index);

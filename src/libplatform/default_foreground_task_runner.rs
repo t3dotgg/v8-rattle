@@ -224,7 +224,7 @@ impl DefaultForegroundTaskRunner {
             it,
             deque_pair_Nestability_unique_ptr_Task::cend(&raw const (*this).task_queue_),
         ) {
-            if (*it.op_arrow()).first as i32 == Self::kNestable as i32 {
+            if (*it.op_arrow()).first == Self::kNestable {
                 return true;
             }
             __deque_iterator_eb47::op_post_inc(&raw mut it, 0);
@@ -288,7 +288,7 @@ impl DefaultForegroundTaskRunner {
         ) {
             // When the task queue is nested (i.e. popping a task from the queue from
             // within a task), only nestable tasks may run. Otherwise, any task may run.
-            if (*this).nesting_depth_ == 0 || (*it.op_arrow()).first as i32 == Self::kNestable as i32 {
+            if (*this).nesting_depth_ == 0 || (*it.op_arrow()).first == Self::kNestable {
                 break;
             }
             __deque_iterator_fe89::op_post_inc(&raw mut it, 0);

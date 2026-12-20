@@ -1082,7 +1082,7 @@ impl CallDescriptor {
         (*this).runtime_function_id_ = optional_FunctionId::new();
         (*this).gp_param_count_ = optional_usize::new();
         (*this).fp_param_count_ = optional_usize::new();
-        if kind as i32 == Self::kCallWasmFunctionIndirect as i32 {
+        if kind == Self::kCallWasmFunctionIndirect {
             let _cmp = CmpNEImpl_usize_usize(signature_hash, kInvalidWasmSignatureHash);
             rt::check!(_cmp, V8_Fatal, c"signature_hash != kInvalidWasmSignatureHash");
         }
@@ -1105,28 +1105,26 @@ impl CallDescriptor {
 
     // Returns {true} if this descriptor is a call to a Code object.
     #[inline]
-    pub unsafe fn IsCodeObjectCall(this: *const Self) -> bool { (*this).kind_ as i32 == Self::kCallCodeObject as i32 }
+    pub unsafe fn IsCodeObjectCall(this: *const Self) -> bool { (*this).kind_ == Self::kCallCodeObject }
 
     // Returns {true} if this descriptor is a call to a C function.
     #[inline]
-    pub unsafe fn IsCFunctionCall(this: *const Self) -> bool { (*this).kind_ as i32 == Self::kCallAddress as i32 }
+    pub unsafe fn IsCFunctionCall(this: *const Self) -> bool { (*this).kind_ == Self::kCallAddress }
 
     // Returns {true} if this descriptor is a call to a JSFunction.
     #[inline]
-    pub unsafe fn IsJSFunctionCall(this: *const Self) -> bool { (*this).kind_ as i32 == Self::kCallJSFunction as i32 }
+    pub unsafe fn IsJSFunctionCall(this: *const Self) -> bool { (*this).kind_ == Self::kCallJSFunction }
 
     // Returns {true} if this descriptor is a direct call to a WebAssembly
     // function.
     #[inline]
-    pub unsafe fn IsDirectWasmFunctionCall(this: *const Self) -> bool {
-        (*this).kind_ as i32 == Self::kCallWasmFunction as i32
-    }
+    pub unsafe fn IsDirectWasmFunctionCall(this: *const Self) -> bool { (*this).kind_ == Self::kCallWasmFunction }
 
     // Returns {true} if this descriptor is a indirect call to a WebAssembly
     // function.
     #[inline]
     pub unsafe fn IsIndirectWasmFunctionCall(this: *const Self) -> bool {
-        (*this).kind_ as i32 == Self::kCallWasmFunctionIndirect as i32
+        (*this).kind_ == Self::kCallWasmFunctionIndirect
     }
 
     // Returns {true} if this descriptor is either a direct or an indirect call to
@@ -1138,20 +1136,14 @@ impl CallDescriptor {
 
     // Returns {true} if this descriptor is a call to a WebAssembly function.
     #[inline]
-    pub unsafe fn IsWasmImportWrapper(this: *const Self) -> bool {
-        (*this).kind_ as i32 == Self::kCallWasmImportWrapper as i32
-    }
+    pub unsafe fn IsWasmImportWrapper(this: *const Self) -> bool { (*this).kind_ == Self::kCallWasmImportWrapper }
 
     // Returns {true} if this descriptor is a call to a Wasm C API function.
     #[inline]
-    pub unsafe fn IsWasmCapiFunction(this: *const Self) -> bool {
-        (*this).kind_ as i32 == Self::kCallWasmCapiFunction as i32
-    }
+    pub unsafe fn IsWasmCapiFunction(this: *const Self) -> bool { (*this).kind_ == Self::kCallWasmCapiFunction }
 
     #[inline]
-    pub unsafe fn IsBuiltinPointerCall(this: *const Self) -> bool {
-        (*this).kind_ as i32 == Self::kCallBuiltinPointer as i32
-    }
+    pub unsafe fn IsBuiltinPointerCall(this: *const Self) -> bool { (*this).kind_ == Self::kCallBuiltinPointer }
 
     #[inline]
     pub unsafe fn RequiresFrameAsIncoming(this: *const Self) -> bool {

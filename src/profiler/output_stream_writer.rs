@@ -263,8 +263,7 @@ impl OutputStreamWriter {
             (*this).stream_,
             UniqueArray_i8::begin(&raw const (*this).chunk_),
             (*this).chunk_pos_,
-        ) as i32
-            == OutputStream::kAbort as i32
+        ) == OutputStream::kAbort
         {
             (*this).aborted_ = true;
         }

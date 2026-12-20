@@ -320,7 +320,7 @@ pub struct internal_SlotSet_Iterate_0_Lambda_Lambda_159_7be3e {
 impl internal_SlotSet_Iterate_0_Lambda_Lambda_159_ab997 {
     #[inline]
     pub unsafe fn call(this: *const Self, bucket_index: usize) {
-        if (*this).mode as i32 == BasicSlotSet_4::FREE_EMPTY_BUCKETS as i32 {
+        if (*this).mode == BasicSlotSet_4::FREE_EMPTY_BUCKETS {
             BasicSlotSet_4::ReleaseBucket_0((*this).this_ as *mut BasicSlotSet_4, bucket_index);
         }
     }
@@ -329,7 +329,7 @@ impl internal_SlotSet_Iterate_0_Lambda_Lambda_159_ab997 {
 impl internal_SlotSet_Iterate_0_Lambda_Lambda_159_9acab {
     #[inline]
     pub unsafe fn call(this: *const Self, bucket_index: usize) {
-        if (*this).mode as i32 == BasicSlotSet_4::FREE_EMPTY_BUCKETS as i32 {
+        if (*this).mode == BasicSlotSet_4::FREE_EMPTY_BUCKETS {
             BasicSlotSet_4::ReleaseBucket_0((*this).this_ as *mut BasicSlotSet_4, bucket_index);
         }
     }
@@ -338,7 +338,7 @@ impl internal_SlotSet_Iterate_0_Lambda_Lambda_159_9acab {
 impl internal_SlotSet_Iterate_0_Lambda_Lambda_159_f3e11 {
     #[inline]
     pub unsafe fn call(this: *const Self, bucket_index: usize) {
-        if (*this).mode as i32 == BasicSlotSet_4::FREE_EMPTY_BUCKETS as i32 {
+        if (*this).mode == BasicSlotSet_4::FREE_EMPTY_BUCKETS {
             BasicSlotSet_4::ReleaseBucket_0((*this).this_ as *mut BasicSlotSet_4, bucket_index);
         }
     }
@@ -347,7 +347,7 @@ impl internal_SlotSet_Iterate_0_Lambda_Lambda_159_f3e11 {
 impl internal_SlotSet_Iterate_0_Lambda_Lambda_159_72b81 {
     #[inline]
     pub unsafe fn call(this: *const Self, bucket_index: usize) {
-        if (*this).mode as i32 == BasicSlotSet_4::FREE_EMPTY_BUCKETS as i32 {
+        if (*this).mode == BasicSlotSet_4::FREE_EMPTY_BUCKETS {
             BasicSlotSet_4::ReleaseBucket_0((*this).this_ as *mut BasicSlotSet_4, bucket_index);
         }
     }
@@ -356,7 +356,7 @@ impl internal_SlotSet_Iterate_0_Lambda_Lambda_159_72b81 {
 impl internal_SlotSet_Iterate_0_Lambda_Lambda_159_7be3e {
     #[inline]
     pub unsafe fn call(this: *const Self, bucket_index: usize) {
-        if (*this).mode as i32 == BasicSlotSet_4::FREE_EMPTY_BUCKETS as i32 {
+        if (*this).mode == BasicSlotSet_4::FREE_EMPTY_BUCKETS {
             BasicSlotSet_4::ReleaseBucket_0((*this).this_ as *mut BasicSlotSet_4, bucket_index);
         }
     }
@@ -365,7 +365,7 @@ impl internal_SlotSet_Iterate_0_Lambda_Lambda_159_7be3e {
 impl internal_SlotSet_Iterate_0_Lambda_Lambda_159_c9da3 {
     #[inline]
     pub unsafe fn call(this: *const Self, bucket_index: usize) {
-        if (*this).mode as i32 == BasicSlotSet_4::FREE_EMPTY_BUCKETS as i32 {
+        if (*this).mode == BasicSlotSet_4::FREE_EMPTY_BUCKETS {
             BasicSlotSet_4::ReleaseBucket_0((*this).this_ as *mut BasicSlotSet_4, bucket_index);
         }
     }
@@ -374,7 +374,7 @@ impl internal_SlotSet_Iterate_0_Lambda_Lambda_159_c9da3 {
 impl internal_SlotSet_Iterate_0_Lambda_Lambda_159_c90e2 {
     #[inline]
     pub unsafe fn call(this: *const Self, bucket_index: usize) {
-        if (*this).mode as i32 == BasicSlotSet_4::FREE_EMPTY_BUCKETS as i32 {
+        if (*this).mode == BasicSlotSet_4::FREE_EMPTY_BUCKETS {
             BasicSlotSet_4::ReleaseBucket_0((*this).this_ as *mut BasicSlotSet_4, bucket_index);
         }
     }
@@ -409,8 +409,7 @@ impl TypedSlotSet {
                     let offset = BitField_i32_0_29::decode((*slot).type_and_offset) as u32;
                     let addr: usize = (*this).page_start_.wrapping_add(offset as usize);
                     if TypedSlotSet_ClearInvalidSlots_Test_TestBody_Lambda::call(&raw const callback, type_, addr)
-                        as i32
-                        == KEEP_SLOT as i32
+                        == KEEP_SLOT
                     {
                         new_count = new_count.wrapping_add(1);
                         empty = false;
@@ -420,7 +419,7 @@ impl TypedSlotSet {
                 }
             }
             let next = (*chunk).next;
-            if mode as i32 == Self::FREE_EMPTY_CHUNKS as i32 && empty {
+            if mode == Self::FREE_EMPTY_CHUNKS && empty {
                 // We remove the chunk from the list but let it still point its next
                 // chunk to allow concurrent iteration.
                 if !previous.is_null() {
@@ -457,8 +456,7 @@ impl TypedSlotSet {
                 if type_ != slot_type::kCleared {
                     let offset = BitField_i32_0_29::decode((*slot).type_and_offset) as u32;
                     let addr: usize = (*this).page_start_.wrapping_add(offset as usize);
-                    if TypedSlotSet_Merge_Test_TestBody_Lambda_139::call(&raw const callback, type_, addr) as i32
-                        == KEEP_SLOT as i32
+                    if TypedSlotSet_Merge_Test_TestBody_Lambda_139::call(&raw const callback, type_, addr) == KEEP_SLOT
                     {
                         new_count = new_count.wrapping_add(1);
                         empty = false;
@@ -468,7 +466,7 @@ impl TypedSlotSet {
                 }
             }
             let next = (*chunk).next;
-            if mode as i32 == Self::FREE_EMPTY_CHUNKS as i32 && empty {
+            if mode == Self::FREE_EMPTY_CHUNKS && empty {
                 // We remove the chunk from the list but let it still point its next
                 // chunk to allow concurrent iteration.
                 if !previous.is_null() {
@@ -505,8 +503,7 @@ impl TypedSlotSet {
                 if type_ != slot_type::kCleared {
                     let offset = BitField_i32_0_29::decode((*slot).type_and_offset) as u32;
                     let addr: usize = (*this).page_start_.wrapping_add(offset as usize);
-                    if TypedSlotSet_Merge_Test_TestBody_Lambda_151::call(&raw const callback, type_, addr) as i32
-                        == KEEP_SLOT as i32
+                    if TypedSlotSet_Merge_Test_TestBody_Lambda_151::call(&raw const callback, type_, addr) == KEEP_SLOT
                     {
                         new_count = new_count.wrapping_add(1);
                         empty = false;
@@ -516,7 +513,7 @@ impl TypedSlotSet {
                 }
             }
             let next = (*chunk).next;
-            if mode as i32 == Self::FREE_EMPTY_CHUNKS as i32 && empty {
+            if mode == Self::FREE_EMPTY_CHUNKS && empty {
                 // We remove the chunk from the list but let it still point its next
                 // chunk to allow concurrent iteration.
                 if !previous.is_null() {
@@ -553,8 +550,7 @@ impl TypedSlotSet {
                 if type_ != slot_type::kCleared {
                     let offset = BitField_i32_0_29::decode((*slot).type_and_offset) as u32;
                     let addr: usize = (*this).page_start_.wrapping_add(offset as usize);
-                    if TypedSlotSet_Iterate_Test_TestBody_Lambda_77::call(&raw const callback, type_, addr) as i32
-                        == KEEP_SLOT as i32
+                    if TypedSlotSet_Iterate_Test_TestBody_Lambda_77::call(&raw const callback, type_, addr) == KEEP_SLOT
                     {
                         new_count = new_count.wrapping_add(1);
                         empty = false;
@@ -564,7 +560,7 @@ impl TypedSlotSet {
                 }
             }
             let next = (*chunk).next;
-            if mode as i32 == Self::FREE_EMPTY_CHUNKS as i32 && empty {
+            if mode == Self::FREE_EMPTY_CHUNKS && empty {
                 // We remove the chunk from the list but let it still point its next
                 // chunk to allow concurrent iteration.
                 if !previous.is_null() {
@@ -601,8 +597,7 @@ impl TypedSlotSet {
                 if type_ != slot_type::kCleared {
                     let offset = BitField_i32_0_29::decode((*slot).type_and_offset) as u32;
                     let addr: usize = (*this).page_start_.wrapping_add(offset as usize);
-                    if TypedSlotSet_Iterate_Test_TestBody_Lambda_89::call(&raw const callback, type_, addr) as i32
-                        == KEEP_SLOT as i32
+                    if TypedSlotSet_Iterate_Test_TestBody_Lambda_89::call(&raw const callback, type_, addr) == KEEP_SLOT
                     {
                         new_count = new_count.wrapping_add(1);
                         empty = false;
@@ -612,7 +607,7 @@ impl TypedSlotSet {
                 }
             }
             let next = (*chunk).next;
-            if mode as i32 == Self::FREE_EMPTY_CHUNKS as i32 && empty {
+            if mode == Self::FREE_EMPTY_CHUNKS && empty {
                 // We remove the chunk from the list but let it still point its next
                 // chunk to allow concurrent iteration.
                 if !previous.is_null() {

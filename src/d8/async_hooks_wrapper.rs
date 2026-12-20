@@ -286,7 +286,7 @@ impl AsyncHooks {
     }
 
     pub unsafe fn CreateHook(this: *mut Self, info: *const FunctionCallbackInfo_Value) -> Local_Object {
-        let mut v8_isolate = FunctionCallbackInfo_Value::GetIsolate(info);
+        let v8_isolate = FunctionCallbackInfo_Value::GetIsolate(info);
         let mut handle_scope = rt::room!(EscapableHandleScope);
         EscapableHandleScope::ctor(&raw mut handle_scope, v8_isolate);
         let _handle_scope = rt::guard(&raw mut handle_scope);
@@ -300,7 +300,7 @@ impl AsyncHooks {
             Isolate::ThrowError_39(v8_isolate, c"Invalid arguments passed to createHook".as_ptr() as *const [i8; 39]);
             return Local_Object::new();
         }
-        let mut wrap = make_shared_AsyncHooksWrap_Isolate_ptr_ref_0(&raw mut v8_isolate);
+        let mut wrap = make_shared_AsyncHooksWrap_Isolate_ptr_ref_0(v8_isolate);
         let _wrap = rt::guard(&raw mut wrap);
         let fn_obj: Local_Object = FunctionCallbackInfo_Value::op_index(info, 0).As_Object();
         let mut try_catch = rt::room!(TryCatch);

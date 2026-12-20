@@ -30,9 +30,8 @@ use crate::experimental::redline::copies::lib::__memory::construct_at::{
     __destroy_at_fd00,
 };
 use crate::experimental::redline::copies::lib::__memory::pointer_traits::{
-    __to_address_78cb, __to_address_aa5f, __to_address_f429, pointer_traits_0355, pointer_traits_56c4,
-    pointer_traits_d162, pointer_traits_e0a1, pointer_traits_e6ec, pointer_traits_fb33,
-    pointer_traits_pair_const_string_Action_ptr, pointer_traits_pair_const_u32_i32_ptr,
+    pointer_traits_0355, pointer_traits_56c4, pointer_traits_d162, pointer_traits_e0a1, pointer_traits_e6ec,
+    pointer_traits_fb33, pointer_traits_pair_const_string_Action_ptr, pointer_traits_pair_const_u32_i32_ptr,
     pointer_traits_pair_const_u32_vector_usize_ptr,
 };
 use crate::experimental::redline::copies::lib::__memory::unique_ptr::{
@@ -1723,7 +1722,7 @@ impl __hash_table_fb29___emplace_unique_Identifier_ptr_ref_Lambda_792 {
                 }
             }
             {
-                let mut h = __hash_table_fb29::__construct_node_hash_Identifier_ptr_ref((*this).this_, hash, __args2);
+                let mut h = __hash_table_fb29::__construct_node_hash_Identifier_ptr_ref((*this).this_, hash, *__args2);
                 let ___h = rt::guard(&raw mut h);
                 if (*__hash_table_fb29::size((*this).this_)).wrapping_add(1) as f32
                     > bc as f32 * *__hash_table_fb29::max_load_factor((*this).this_)
@@ -1809,7 +1808,7 @@ impl __hash_table_Statement_ptr_1078___emplace_unique_Statement_ptr_ref_Lambda_7
                 let mut h = __hash_table_Statement_ptr_1078::__construct_node_hash_Statement_ptr_ref(
                     (*this).this_,
                     hash,
-                    __args2,
+                    *__args2,
                 );
                 let ___h = rt::guard(&raw mut h);
                 if (*__hash_table_Statement_ptr_1078::size((*this).this_)).wrapping_add(1) as f32
@@ -2073,8 +2072,13 @@ impl __hash_table_4fd5___emplace_unique_689c_Lambda_792 {
                 }
             }
             {
-                let mut h =
-                    __hash_table_4fd5::__construct_node_hash_1ffa((*this).this_, hash, __args2, __args2_3, __args2_4);
+                let mut h = __hash_table_4fd5::__construct_node_hash_1ffa(
+                    (*this).this_,
+                    hash,
+                    *__args2,
+                    *__args2_3,
+                    *__args2_4,
+                );
                 let ___h = rt::guard(&raw mut h);
                 if (*__hash_table_4fd5::size((*this).this_)).wrapping_add(1) as f32
                     > bc as f32 * *__hash_table_4fd5::max_load_factor((*this).this_)
@@ -2249,8 +2253,13 @@ impl __hash_table_6d31___emplace_unique_b220_Lambda_792 {
                 }
             }
             {
-                let mut h =
-                    __hash_table_6d31::__construct_node_hash_0a98((*this).this_, hash, __args2, __args2_3, __args2_4);
+                let mut h = __hash_table_6d31::__construct_node_hash_0a98(
+                    (*this).this_,
+                    hash,
+                    *__args2,
+                    *__args2_3,
+                    *__args2_4,
+                );
                 let ___h = rt::guard(&raw mut h);
                 if (*__hash_table_6d31::size((*this).this_)).wrapping_add(1) as f32
                     > bc as f32 * *__hash_table_6d31::max_load_factor((*this).this_)
@@ -2335,8 +2344,11 @@ impl __hash_table_ecbd___emplace_unique_vector_Statement_ptr_ptr_ref_Lambda_792 
                 }
             }
             {
-                let mut h =
-                    __hash_table_ecbd::__construct_node_hash_vector_Statement_ptr_ptr_ref((*this).this_, hash, __args2);
+                let mut h = __hash_table_ecbd::__construct_node_hash_vector_Statement_ptr_ptr_ref(
+                    (*this).this_,
+                    hash,
+                    *__args2,
+                );
                 let ___h = rt::guard(&raw mut h);
                 if (*__hash_table_ecbd::size((*this).this_)).wrapping_add(1) as f32
                     > bc as f32 * *__hash_table_ecbd::max_load_factor((*this).this_)
@@ -2555,7 +2567,7 @@ impl __hash_table_458e {
     pub unsafe fn __deallocate_node(this: *mut Self, __nd: *mut __hash_node_2135) {
         let alloc_: *mut allocator_e982 = Self::__node_alloc(this);
         allocator_traits_5da0::destroy_pair_const_string_Action_0(*alloc_, __hash_node_2135::__get_value(__nd));
-        __destroy_at_1cd0(__to_address_f429(__nd));
+        __destroy_at_1cd0(__nd);
         allocator_traits_5da0::deallocate(alloc_, __nd, 1);
     }
 }
@@ -2565,7 +2577,7 @@ impl __hash_table_87be {
     pub unsafe fn __deallocate_node(this: *mut Self, __nd: *mut __hash_node_bf56) {
         let alloc_: *mut allocator_5b20 = Self::__node_alloc(this);
         allocator_traits_d695::destroy_82ee(*alloc_, __hash_node_bf56::__get_value(__nd));
-        __destroy_at_fd00(__to_address_78cb(__nd));
+        __destroy_at_fd00(__nd);
         allocator_traits_d695::deallocate(alloc_, __nd, 1);
     }
 }
@@ -2583,7 +2595,7 @@ impl __hash_table_1623 {
     pub unsafe fn __deallocate_node(this: *mut Self, __nd: *mut __hash_node_b13c) {
         let alloc_: *mut allocator_62ed = Self::__node_alloc(this);
         allocator_traits_4ca0::destroy_pair_const_u32_vector_usize_0(*alloc_, __hash_node_b13c::__get_value(__nd));
-        __destroy_at_d0a1(__to_address_aa5f(__nd));
+        __destroy_at_d0a1(__nd);
         allocator_traits_4ca0::deallocate(alloc_, __nd, 1);
     }
 }
@@ -3581,7 +3593,7 @@ impl __hash_table_fb29 {
     pub unsafe fn __construct_node_hash_Identifier_ptr_ref(
         this: *mut Self,
         __hash: usize,
-        __args: *const *const Identifier,
+        __args: *const Identifier,
     ) -> unique_ptr_63d1 {
         let na: *mut allocator_2a07 = Self::__node_alloc(this);
         let mut h = unique_ptr_63d1::new_af38(
@@ -3589,7 +3601,7 @@ impl __hash_table_fb29 {
             __hash_node_destructor_d7b8::new(na, false),
         );
         let ___h = rt::guard(&raw mut h);
-        __construct_at_760e(unique_ptr_63d1::op_deref_0032(&raw const h), __hash, *na, *__args);
+        __construct_at_760e(unique_ptr_63d1::op_deref_0032(&raw const h), __hash, *na, __args);
         (*unique_ptr_63d1::get_deleter(&raw mut h)).__value_constructed = true;
         ___h.forget();
         h
@@ -3600,7 +3612,7 @@ impl __hash_table_Statement_ptr_1078 {
     pub unsafe fn __construct_node_hash_Statement_ptr_ref(
         this: *mut Self,
         __hash: usize,
-        __args: *const *mut Statement,
+        __args: *mut Statement,
     ) -> unique_ptr_9e5e {
         let na: *mut allocator_a2b0 = Self::__node_alloc(this);
         let mut h = unique_ptr_9e5e::new_b20e(
@@ -3608,7 +3620,7 @@ impl __hash_table_Statement_ptr_1078 {
             __hash_node_destructor_5682::new(na, false),
         );
         let ___h = rt::guard(&raw mut h);
-        __construct_at_e5b1(unique_ptr_9e5e::op_deref_f908(&raw const h), __hash, *na, *__args);
+        __construct_at_e5b1(unique_ptr_9e5e::op_deref_f908(&raw const h), __hash, *na, __args);
         (*unique_ptr_9e5e::get_deleter(&raw mut h)).__value_constructed = true;
         ___h.forget();
         h
@@ -3661,9 +3673,9 @@ impl __hash_table_4fd5 {
     pub unsafe fn __construct_node_hash_1ffa(
         this: *mut Self,
         __hash: usize,
-        __args: *const piecewise_construct_t,
-        __args_3: *mut __Cr_tuple_u32_ref_08377,
-        __args_4: *mut tuple,
+        __args: piecewise_construct_t,
+        __args_3: __Cr_tuple_u32_ref_08377,
+        __args_4: tuple,
     ) -> unique_ptr_a91a {
         let na: *mut allocator_a261 = Self::__node_alloc(this);
         let mut h = unique_ptr_a91a::new_410b(
@@ -3671,7 +3683,7 @@ impl __hash_table_4fd5 {
             __hash_node_destructor_b018::new(na, false),
         );
         let ___h = rt::guard(&raw mut h);
-        __construct_at_9dbe(unique_ptr_a91a::op_deref_dd71(&raw const h), __hash, *na, *__args, *__args_3, *__args_4);
+        __construct_at_9dbe(unique_ptr_a91a::op_deref_dd71(&raw const h), __hash, *na, __args, __args_3, __args_4);
         (*unique_ptr_a91a::get_deleter(&raw mut h)).__value_constructed = true;
         ___h.forget();
         h
@@ -3703,9 +3715,9 @@ impl __hash_table_6d31 {
     pub unsafe fn __construct_node_hash_0a98(
         this: *mut Self,
         __hash: usize,
-        __args: *const piecewise_construct_t,
-        __args_3: *mut __Cr_tuple_u32_ref_08377,
-        __args_4: *mut tuple,
+        __args: piecewise_construct_t,
+        __args_3: __Cr_tuple_u32_ref_08377,
+        __args_4: tuple,
     ) -> unique_ptr_968b {
         let na: *mut allocator_be7e = Self::__node_alloc(this);
         let mut h = unique_ptr_968b::new_9fd5(
@@ -3713,7 +3725,7 @@ impl __hash_table_6d31 {
             __hash_node_destructor_041f::new(na, false),
         );
         let ___h = rt::guard(&raw mut h);
-        __construct_at_c7a9(unique_ptr_968b::op_deref_fa04(&raw const h), __hash, *na, *__args, *__args_3, *__args_4);
+        __construct_at_c7a9(unique_ptr_968b::op_deref_fa04(&raw const h), __hash, *na, __args, __args_3, __args_4);
         (*unique_ptr_968b::get_deleter(&raw mut h)).__value_constructed = true;
         ___h.forget();
         h
@@ -3724,7 +3736,7 @@ impl __hash_table_ecbd {
     pub unsafe fn __construct_node_hash_vector_Statement_ptr_ptr_ref(
         this: *mut Self,
         __hash: usize,
-        __args: *const *mut vector_Statement_ptr,
+        __args: *mut vector_Statement_ptr,
     ) -> unique_ptr_523b {
         let na: *mut allocator_2a91 = Self::__node_alloc(this);
         let mut h = unique_ptr_523b::new_4774(
@@ -3732,7 +3744,7 @@ impl __hash_table_ecbd {
             __hash_node_destructor_05f0::new(na, false),
         );
         let ___h = rt::guard(&raw mut h);
-        __construct_at_3a4b(unique_ptr_523b::op_deref_bf31(&raw const h), __hash, *na, *__args);
+        __construct_at_3a4b(unique_ptr_523b::op_deref_bf31(&raw const h), __hash, *na, __args);
         (*unique_ptr_523b::get_deleter(&raw mut h)).__value_constructed = true;
         ___h.forget();
         h

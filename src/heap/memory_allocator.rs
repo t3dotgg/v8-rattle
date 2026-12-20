@@ -143,7 +143,7 @@ pub unsafe fn HandleAllocationFailure(heap: *mut Heap, executable: Executability
     if !Heap::deserialization_complete(heap) {
         Heap::FatalProcessOutOfMemory(
             heap,
-            if executable as i32 == EXECUTABLE as i32 {
+            if executable == EXECUTABLE {
                 c"Executable MemoryChunk allocation failed during deserialization.".as_ptr()
             } else {
                 c"MemoryChunk allocation failed during deserialization.".as_ptr()
@@ -167,7 +167,7 @@ impl MemoryAllocator {
         hint: AllocationHint,
     ) -> usize {
         let page_allocator = Self::page_allocator(this, space);
-        let permissions: PageAllocator_Permission = if executable as i32 == EXECUTABLE as i32 {
+        let permissions: PageAllocator_Permission = if executable == EXECUTABLE {
             MutablePage::GetCodeModificationPermission()
         } else {
             PageAllocator::kReadWrite
@@ -231,7 +231,7 @@ impl MemoryAllocator {
         // Re-mark committed heap chunks as dumpable so crash investigations still
         // see live objects. Harmless no-op for chunks outside the sandbox.
         madvise(base as *mut rt::c_void, chunk_size, 17);
-        if executable as i32 == EXECUTABLE as i32 {
+        if executable == EXECUTABLE {
             ThreadIsolation::RegisterJitPage(base, chunk_size);
         }
         Self::UpdateAllocatedSpaceLimits(this, base, base.wrapping_add(chunk_size), executable);
@@ -278,14 +278,14 @@ impl MemoryAllocator {
         }
         __atomic_base_usize_1::op_add_assign(&raw mut (*this).size_.base, VirtualMemory::size(&raw const reservation));
         // Update executable memory size.
-        if executable as i32 == EXECUTABLE as i32 {
+        if executable == EXECUTABLE {
             __atomic_base_usize_1::op_add_assign(
                 &raw mut (*this).size_executable_.base,
                 VirtualMemory::size(&raw const reservation),
             );
         }
         if ShouldZapGarbage() {
-            if executable as i32 == EXECUTABLE as i32 {
+            if executable == EXECUTABLE {
                 let mut memory_write_scope = rt::room!(CodePageMemoryModificationScopeForDebugging);
                 CodePageMemoryModificationScopeForDebugging::ctor_Heap_ptr(
                     &raw mut memory_write_scope,
@@ -661,7 +661,7 @@ impl MemoryAllocator {
 
 pub unsafe fn IsPagePoolSupportedForLargeSpace(space: *mut LargeObjectSpace) -> bool {
     let identity = BaseSpace::identity(space as *const BaseSpace);
-    identity as i32 == NEW_LO_SPACE as i32 || identity as i32 == LO_SPACE as i32
+    identity == NEW_LO_SPACE || identity == LO_SPACE
 }
 
 impl MemoryAllocator {

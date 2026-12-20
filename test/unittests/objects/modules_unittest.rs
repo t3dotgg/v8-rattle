@@ -7941,7 +7941,7 @@ pub static deferred_rejections_reported: rt::Global<i32> = rt::Global::new(0);
 // enters a no-exception API scope and captures a stack trace over the frames
 // that are still live -- here, including the API callback below.
 pub unsafe fn RecordRejectionAndBuildError(message: PromiseRejectMessage) {
-    if PromiseRejectMessage::GetEvent(&raw const message) as i32 != kPromiseRejectWithNoHandler as i32 {
+    if PromiseRejectMessage::GetEvent(&raw const message) != kPromiseRejectWithNoHandler {
         return;
     }
     *deferred_rejections_reported.p() = (*deferred_rejections_reported.p()).wrapping_add(1);
@@ -8201,9 +8201,9 @@ pub unsafe fn ResolveErroredSyntheticDependency_plain(p0: usize, p1: usize, p2: 
 pub static synthetic_unhandled_rejections: rt::Global<i32> = rt::Global::new(0);
 
 pub unsafe fn CountSyntheticUnhandledRejections(message: PromiseRejectMessage) {
-    if PromiseRejectMessage::GetEvent(&raw const message) as i32 == kPromiseRejectWithNoHandler as i32 {
+    if PromiseRejectMessage::GetEvent(&raw const message) == kPromiseRejectWithNoHandler {
         *synthetic_unhandled_rejections.p() = (*synthetic_unhandled_rejections.p()).wrapping_add(1);
-    } else if PromiseRejectMessage::GetEvent(&raw const message) as i32 == kPromiseHandlerAddedAfterReject as i32 {
+    } else if PromiseRejectMessage::GetEvent(&raw const message) == kPromiseHandlerAddedAfterReject {
         *synthetic_unhandled_rejections.p() = (*synthetic_unhandled_rejections.p()).wrapping_sub(1);
     }
 }

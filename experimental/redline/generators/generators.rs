@@ -6097,7 +6097,7 @@ pub unsafe fn GenLazyDeopt(ctx: *mut GenContext, cg: *mut CodeGen, mut out: *mut
     let mode = Random::Index(r, 3) as GenLazyDeopt_Mode;
     let gated = Random::Chance(r, Tunable::call(kLazyDeoptGateChance.p()));
     let mut counter = string_view::__Cr_new_41bb1();
-    if mode as i32 == kRecursive as i32 || gated {
+    if mode == kRecursive || gated {
         counter = Builder::FreshName((*ctx).builder, string_view { __data_: c"c".as_ptr(), __size_: 1 });
         Push(out, Let(t, counter, Num(t, 0.0) as *mut Expression) as *mut Statement);
         // Mark the counter constant so that generated statements do not change it.
@@ -6115,7 +6115,7 @@ pub unsafe fn GenLazyDeopt(ctx: *mut GenContext, cg: *mut CodeGen, mut out: *mut
     let mut obj_name = string_view::__Cr_new_41bb1();
     let mut string_coercion: bool = false;
     let mut max_depth: isize = 0;
-    if mode as i32 == kCallback as i32 {
+    if mode == kCallback {
         // A callback function that requests a deoptimization of the outer frame.
         trig_name = Builder::FreshName((*ctx).builder, string_view { __data_: c"trig".as_ptr(), __size_: 4 });
         rt::large!(trig_ctx, GenContext);
@@ -6218,7 +6218,7 @@ pub unsafe fn GenLazyDeopt(ctx: *mut GenContext, cg: *mut CodeGen, mut out: *mut
                 )
             };
         }
-    } else if mode as i32 == kCoercion as i32 {
+    } else if mode == kCoercion {
         // An object whose coercion method requests a deoptimization of the caller.
         obj_name = Builder::FreshName((*ctx).builder, string_view { __data_: c"o".as_ptr(), __size_: 1 });
         Push(out, Let(t, obj_name, CodeGen::ObjectLiteral(cg, 1)) as *mut Statement);
@@ -6302,7 +6302,7 @@ pub unsafe fn GenLazyDeopt(ctx: *mut GenContext, cg: *mut CodeGen, mut out: *mut
     GenContext::Declare(
         f_ctx,
         first_param,
-        if mode as i32 == kCallback as i32 { js_type::kFunction } else { js_type::kUnknown },
+        if mode == kCallback { js_type::kFunction } else { js_type::kUnknown },
         false,
     );
     let extra_params = Random::Range(r, 0, Tunable::AsInt(kLazyDeoptMaxParams.p()) as isize) as i32;
@@ -6328,7 +6328,7 @@ pub unsafe fn GenLazyDeopt(ctx: *mut GenContext, cg: *mut CodeGen, mut out: *mut
     let mut body = rt::room!(vector_Statement_ptr);
     CodeGen::Body(&raw mut body, &raw mut f_cg, f_ctx, GenLazyDeopt_Lambda_2406::call(&raw const statements));
     let _body = rt::guard(&raw mut body);
-    if mode as i32 == kCallback as i32 {
+    if mode == kCallback {
         let callee = Id(t, *if !gated || Random::Coin(r) { &raw mut first_param } else { &raw mut trig_name })
             as *mut Expression;
         let mut call: *mut Expression = std::ptr::null_mut::<Expression>();
@@ -6398,7 +6398,7 @@ pub unsafe fn GenLazyDeopt(ctx: *mut GenContext, cg: *mut CodeGen, mut out: *mut
                 string_view { __data_: c"v".as_ptr(), __size_: 1 },
             ),
         );
-    } else if mode as i32 == kCoercion as i32 {
+    } else if mode == kCoercion {
         let operand = Id(t, first_param) as *mut Expression;
         let mut coerced: *mut Expression = std::ptr::null_mut::<Expression>();
         if string_coercion {
@@ -6611,8 +6611,8 @@ pub unsafe fn GenLazyDeopt(ctx: *mut GenContext, cg: *mut CodeGen, mut out: *mut
     vector_JsType::op_assign_initializer_list_JsType(
         signature,
         initializer_list_JsType {
-            __begin_: &[if mode as i32 == kCallback as i32 { js_type::kFunction } else { js_type::kUnknown }]
-                as *const [JsType; 1] as *const JsType,
+            __begin_: &[if mode == kCallback { js_type::kFunction } else { js_type::kUnknown }] as *const [JsType; 1]
+                as *const JsType,
             __size_: 1,
         },
     );
@@ -6862,7 +6862,7 @@ pub struct GenLazyDeopt_Lambda_2601 {
 impl GenLazyDeopt_Lambda_2601 {
     #[inline]
     pub unsafe fn call(this: *const Self, trigger_active: bool) {
-        if *(*this).mode as i32 == kRecursive as i32 {
+        if *(*this).mode == kRecursive {
             Push(
                 *(*this).out,
                 CodeGen::Stmt(
@@ -6877,7 +6877,7 @@ impl GenLazyDeopt_Lambda_2601 {
             );
         }
         let mut first_arg: *mut Expression = std::ptr::null_mut::<Expression>();
-        if *(*this).mode as i32 == kCallback as i32 {
+        if *(*this).mode == kCallback {
             {
                 rt::temp!(t_1, vector_string_view);
                 first_arg = if trigger_active || *(*this).gated {
@@ -6894,7 +6894,7 @@ impl GenLazyDeopt_Lambda_2601 {
                     ) as *mut Expression
                 };
             }
-        } else if *(*this).mode as i32 == kCoercion as i32 {
+        } else if *(*this).mode == kCoercion {
             first_arg = if trigger_active || *(*this).gated {
                 Id(*(*this).t, *(*this).obj_name) as *mut Expression
             } else if *(*this).string_coercion {
@@ -11710,19 +11710,19 @@ pub unsafe fn GenIntlOps(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut vecto
                     __begin_: &[
                         pair_string_view_i32::__Cr_new_i8_array_ref_Enum_0_i8_array_ref_Enum_ref_155_30f62(
                             c"format".as_ptr() as *const [i8; 7],
-                            &mut kNumberArg,
+                            kNumberArg,
                         ),
                         pair_string_view_i32::__Cr_new_i8_array_ref_Enum_0_i8_array_ref_Enum_ref_155_1ebbf(
                             c"formatToParts".as_ptr() as *const [i8; 14],
-                            &mut kNumberArg,
+                            kNumberArg,
                         ),
                         pair_string_view_i32::__Cr_new_i8_array_ref_Enum_0_i8_array_ref_Enum_ref_155_f9250(
                             c"formatRange".as_ptr() as *const [i8; 12],
-                            &mut kTwoNumbers,
+                            kTwoNumbers,
                         ),
                         pair_string_view_i32::__Cr_new_i8_array_ref_Enum_0_i8_array_ref_Enum_ref_155_299b9(
                             c"resolvedOptions".as_ptr() as *const [i8; 16],
-                            &mut kNone,
+                            kNone,
                         ),
                     ] as *const [pair_string_view_i32; 4] as *const pair_string_view_i32,
                     __size_: 4,
@@ -11833,23 +11833,23 @@ pub unsafe fn GenIntlOps(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut vecto
                     __begin_: &[
                         pair_string_view_i32::__Cr_new_i8_array_ref_Enum_0_i8_array_ref_Enum_ref_155_30f62(
                             c"format".as_ptr() as *const [i8; 7],
-                            &mut kDateArg,
+                            kDateArg,
                         ),
                         pair_string_view_i32::__Cr_new_i8_array_ref_Enum_0_i8_array_ref_Enum_ref_155_1ebbf(
                             c"formatToParts".as_ptr() as *const [i8; 14],
-                            &mut kDateArg,
+                            kDateArg,
                         ),
                         pair_string_view_i32::__Cr_new_i8_array_ref_Enum_0_i8_array_ref_Enum_ref_155_f9250(
                             c"formatRange".as_ptr() as *const [i8; 12],
-                            &mut kTwoDates,
+                            kTwoDates,
                         ),
                         pair_string_view_i32::__Cr_new_i8_array_ref_Enum_0_i8_array_ref_Enum_ref_155_3d4c9(
                             c"formatRangeToParts".as_ptr() as *const [i8; 19],
-                            &mut kTwoDates,
+                            kTwoDates,
                         ),
                         pair_string_view_i32::__Cr_new_i8_array_ref_Enum_0_i8_array_ref_Enum_ref_155_299b9(
                             c"resolvedOptions".as_ptr() as *const [i8; 16],
-                            &mut kNone,
+                            kNone,
                         ),
                     ] as *const [pair_string_view_i32; 5] as *const pair_string_view_i32,
                     __size_: 5,
@@ -11903,11 +11903,11 @@ pub unsafe fn GenIntlOps(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut vecto
                     __begin_: &[
                         pair_string_view_i32::__Cr_new_i8_array_ref_Enum_0_i8_array_ref_Enum_ref_155_cc4ff(
                             c"compare".as_ptr() as *const [i8; 8],
-                            &mut kTwoStrings,
+                            kTwoStrings,
                         ),
                         pair_string_view_i32::__Cr_new_i8_array_ref_Enum_0_i8_array_ref_Enum_ref_155_299b9(
                             c"resolvedOptions".as_ptr() as *const [i8; 16],
-                            &mut kNone,
+                            kNone,
                         ),
                     ] as *const [pair_string_view_i32; 2] as *const pair_string_view_i32,
                     __size_: 2,
@@ -11931,15 +11931,15 @@ pub unsafe fn GenIntlOps(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut vecto
                     __begin_: &[
                         pair_string_view_i32::__Cr_new_i8_array_ref_Enum_0_i8_array_ref_Enum_ref_155_30f62(
                             c"select".as_ptr() as *const [i8; 7],
-                            &mut kNumberArg,
+                            kNumberArg,
                         ),
                         pair_string_view_i32::__Cr_new_i8_array_ref_Enum_0_i8_array_ref_Enum_ref_155_f9250(
                             c"selectRange".as_ptr() as *const [i8; 12],
-                            &mut kTwoNumbers,
+                            kTwoNumbers,
                         ),
                         pair_string_view_i32::__Cr_new_i8_array_ref_Enum_0_i8_array_ref_Enum_ref_155_299b9(
                             c"resolvedOptions".as_ptr() as *const [i8; 16],
-                            &mut kNone,
+                            kNone,
                         ),
                     ] as *const [pair_string_view_i32; 3] as *const pair_string_view_i32,
                     __size_: 3,
@@ -11973,15 +11973,15 @@ pub unsafe fn GenIntlOps(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut vecto
                     __begin_: &[
                         pair_string_view_i32::__Cr_new_i8_array_ref_Enum_0_i8_array_ref_Enum_ref_155_30f62(
                             c"format".as_ptr() as *const [i8; 7],
-                            &mut kUnit,
+                            kUnit,
                         ),
                         pair_string_view_i32::__Cr_new_i8_array_ref_Enum_0_i8_array_ref_Enum_ref_155_1ebbf(
                             c"formatToParts".as_ptr() as *const [i8; 14],
-                            &mut kUnit,
+                            kUnit,
                         ),
                         pair_string_view_i32::__Cr_new_i8_array_ref_Enum_0_i8_array_ref_Enum_ref_155_299b9(
                             c"resolvedOptions".as_ptr() as *const [i8; 16],
-                            &mut kNone,
+                            kNone,
                         ),
                     ] as *const [pair_string_view_i32; 3] as *const pair_string_view_i32,
                     __size_: 3,
@@ -12016,15 +12016,15 @@ pub unsafe fn GenIntlOps(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut vecto
                     __begin_: &[
                         pair_string_view_i32::__Cr_new_i8_array_ref_Enum_0_i8_array_ref_Enum_ref_155_30f62(
                             c"format".as_ptr() as *const [i8; 7],
-                            &mut kStringList,
+                            kStringList,
                         ),
                         pair_string_view_i32::__Cr_new_i8_array_ref_Enum_0_i8_array_ref_Enum_ref_155_1ebbf(
                             c"formatToParts".as_ptr() as *const [i8; 14],
-                            &mut kStringList,
+                            kStringList,
                         ),
                         pair_string_view_i32::__Cr_new_i8_array_ref_Enum_0_i8_array_ref_Enum_ref_155_299b9(
                             c"resolvedOptions".as_ptr() as *const [i8; 16],
-                            &mut kNone,
+                            kNone,
                         ),
                     ] as *const [pair_string_view_i32; 3] as *const pair_string_view_i32,
                     __size_: 3,
@@ -12064,11 +12064,11 @@ pub unsafe fn GenIntlOps(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut vecto
                     __begin_: &[
                         pair_string_view_i32::__Cr_new_i8_array_ref_Enum_0_i8_array_ref_Enum_ref_155_6fe9e(
                             c"of".as_ptr() as *const [i8; 3],
-                            &mut kStringArg,
+                            kStringArg,
                         ),
                         pair_string_view_i32::__Cr_new_i8_array_ref_Enum_0_i8_array_ref_Enum_ref_155_299b9(
                             c"resolvedOptions".as_ptr() as *const [i8; 16],
-                            &mut kNone,
+                            kNone,
                         ),
                     ] as *const [pair_string_view_i32; 2] as *const pair_string_view_i32,
                     __size_: 2,
@@ -12093,11 +12093,11 @@ pub unsafe fn GenIntlOps(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut vecto
                     __begin_: &[
                         pair_string_view_i32::__Cr_new_i8_array_ref_Enum_0_i8_array_ref_Enum_ref_155_cc4ff(
                             c"segment".as_ptr() as *const [i8; 8],
-                            &mut kStringArg,
+                            kStringArg,
                         ),
                         pair_string_view_i32::__Cr_new_i8_array_ref_Enum_0_i8_array_ref_Enum_ref_155_299b9(
                             c"resolvedOptions".as_ptr() as *const [i8; 16],
-                            &mut kNone,
+                            kNone,
                         ),
                     ] as *const [pair_string_view_i32; 2] as *const pair_string_view_i32,
                     __size_: 2,
@@ -12122,15 +12122,15 @@ pub unsafe fn GenIntlOps(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut vecto
                     __begin_: &[
                         pair_string_view_i32::__Cr_new_i8_array_ref_Enum_0_i8_array_ref_Enum_ref_155_30f62(
                             c"format".as_ptr() as *const [i8; 7],
-                            &mut kNone,
+                            kNone,
                         ),
                         pair_string_view_i32::__Cr_new_i8_array_ref_Enum_0_i8_array_ref_Enum_ref_155_1ebbf(
                             c"formatToParts".as_ptr() as *const [i8; 14],
-                            &mut kNone,
+                            kNone,
                         ),
                         pair_string_view_i32::__Cr_new_i8_array_ref_Enum_0_i8_array_ref_Enum_ref_155_299b9(
                             c"resolvedOptions".as_ptr() as *const [i8; 16],
-                            &mut kNone,
+                            kNone,
                         ),
                     ] as *const [pair_string_view_i32; 3] as *const pair_string_view_i32,
                     __size_: 3,
@@ -14802,9 +14802,9 @@ pub unsafe fn GenWrapperChain(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut 
     GenContext::Declare(
         ctx,
         w,
-        if kind as i32 == kBind as i32 {
+        if kind == kBind {
             js_type::kFunction
-        } else if kind as i32 == kString as i32 {
+        } else if kind == kString {
             js_type::kString
         } else {
             js_type::kObject

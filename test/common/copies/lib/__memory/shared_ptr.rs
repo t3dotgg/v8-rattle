@@ -39,8 +39,8 @@ use crate::test_::common::copies::lib::__memory::allocator_traits::{
     allocator_traits_db7a, allocator_traits_f9c6,
 };
 use crate::test_::common::copies::lib::__memory::pointer_traits::{
-    __to_address_6f18, __to_address_92e5, __to_address_ce9e, __to_address_cfcb, pointer_traits_3537,
-    pointer_traits_45c8, pointer_traits_9e68, pointer_traits_af34, pointer_traits_c78a, pointer_traits_f2c8,
+    pointer_traits_3537, pointer_traits_45c8, pointer_traits_9e68, pointer_traits_af34, pointer_traits_c78a,
+    pointer_traits_f2c8,
 };
 use crate::test_::common::copies::lib::__memory::unique_ptr::{
     default_delete_Expectation, default_delete_const_CardinalityInterface, unique_ptr_Expectation,
@@ -1336,141 +1336,139 @@ pub struct shared_ptr_Expectation___shared_ptr_default_delete_Expectation_Expect
 }
 
 pub unsafe fn __allocate_shared_impl_3fb8(
-    __alloc: *const allocator_FrontendChannelImpl,
-    __args: *mut *mut TaskRunner,
-    __args_3: *mut i32,
-    __args_4: *mut *mut Isolate,
-    __args_5: *mut Local_Function,
+    __alloc: allocator_FrontendChannelImpl,
+    __args: *mut TaskRunner,
+    __args_3: i32,
+    __args_4: *mut Isolate,
+    __args_5: Local_Function,
 ) -> shared_ptr_FrontendChannelImpl {
     let mut guard = rt::room!(__allocation_guard_92ce);
-    __allocation_guard_92ce::ctor_allocator_FrontendChannelImpl(&raw mut guard, *__alloc, 1);
+    __allocation_guard_92ce::ctor_allocator_FrontendChannelImpl(&raw mut guard, __alloc, 1);
     let ___guard = rt::guard(&raw mut guard);
     let p_1 = __allocation_guard_92ce::__get(&raw const guard);
-    __shared_ptr_emplace_ddb2::ctor_TaskRunner_ptr_3f4e(p_1, *__alloc, *__args, *__args_3, *__args_4, *__args_5);
+    __shared_ptr_emplace_ddb2::ctor_TaskRunner_ptr_3f4e(p_1, __alloc, __args, __args_3, __args_4, __args_5);
     p_1;
     let control_block = __allocation_guard_92ce::__release_ptr(&raw mut guard);
     shared_ptr_FrontendChannelImpl::__create_with_control_block_6ae3(
         __shared_ptr_emplace_ddb2::__get_elem(control_block),
-        __to_address_ce9e(control_block),
+        control_block,
     )
 }
 
 pub unsafe fn __allocate_shared_impl_b4c8(
-    __alloc: *const allocator_TestResolver,
-    __args: *mut *mut crate::src::execution::isolate::Isolate,
+    __alloc: allocator_TestResolver,
+    __args: *mut crate::src::execution::isolate::Isolate,
 ) -> shared_ptr_TestResolver {
     let mut guard = rt::room!(__allocation_guard_edcf);
-    __allocation_guard_edcf::ctor_allocator_TestResolver(&raw mut guard, *__alloc, 1);
+    __allocation_guard_edcf::ctor_allocator_TestResolver(&raw mut guard, __alloc, 1);
     let ___guard = rt::guard(&raw mut guard);
     let p_1 = __allocation_guard_edcf::__get(&raw const guard);
-    __shared_ptr_emplace_TestResolver_7f9d::ctor_Isolate_ptr_ref(p_1, *__alloc, *__args);
+    __shared_ptr_emplace_TestResolver_7f9d::ctor_Isolate_ptr_ref(p_1, __alloc, __args);
     p_1;
     let control_block = __allocation_guard_edcf::__release_ptr(&raw mut guard);
     shared_ptr_TestResolver::__create_with_control_block_TestResolver_c873(
         __shared_ptr_emplace_TestResolver_7f9d::__get_elem(control_block),
-        __to_address_92e5(control_block),
+        control_block,
     )
 }
 
 pub unsafe fn __allocate_shared_impl_8998(
-    __alloc: *const allocator_FuncData,
-    __args: *mut *mut Store,
-    __args_3: *mut *const FuncType,
-    __args_4: *mut FuncData_Kind,
+    __alloc: allocator_FuncData,
+    __args: *mut Store,
+    __args_3: *const FuncType,
+    __args_4: FuncData_Kind,
 ) -> shared_ptr_FuncData {
     let mut guard = rt::room!(__allocation_guard_abbc);
-    __allocation_guard_abbc::ctor_allocator_FuncData(&raw mut guard, *__alloc, 1);
+    __allocation_guard_abbc::ctor_allocator_FuncData(&raw mut guard, __alloc, 1);
     let ___guard = rt::guard(&raw mut guard);
     let p_1 = __allocation_guard_abbc::__get(&raw const guard);
-    __shared_ptr_emplace_FuncData_allocator_FuncData::ctor_Store_ptr_ref_ef33(
-        p_1, *__alloc, *__args, *__args_3, *__args_4,
-    );
+    __shared_ptr_emplace_FuncData_allocator_FuncData::ctor_Store_ptr_ref_ef33(p_1, __alloc, __args, __args_3, __args_4);
     p_1;
     let control_block = __allocation_guard_abbc::__release_ptr(&raw mut guard);
     shared_ptr_FuncData::__create_with_control_block_FuncData_0e8a(
         __shared_ptr_emplace_FuncData_allocator_FuncData::__get_elem(control_block),
-        __to_address_cfcb(control_block),
+        control_block,
     )
 }
 
 pub unsafe fn __allocate_shared_impl_5c6f(
-    __alloc: *const allocator_ManagedData,
-    __args: *mut *mut rt::c_void,
-    __args_3: *mut Option<unsafe fn(*mut rt::c_void)>,
+    __alloc: allocator_ManagedData,
+    __args: *mut rt::c_void,
+    __args_3: Option<unsafe fn(*mut rt::c_void)>,
 ) -> shared_ptr_ManagedData {
     let mut guard = rt::room!(__allocation_guard_8f39);
-    __allocation_guard_8f39::ctor_allocator_ManagedData(&raw mut guard, *__alloc, 1);
+    __allocation_guard_8f39::ctor_allocator_ManagedData(&raw mut guard, __alloc, 1);
     let ___guard = rt::guard(&raw mut guard);
     let p_1 = __allocation_guard_8f39::__get(&raw const guard);
-    __shared_ptr_emplace_ManagedData_b81a::ctor_void_ptr_ref_fn_ref(p_1, *__alloc, *__args, *__args_3);
+    __shared_ptr_emplace_ManagedData_b81a::ctor_void_ptr_ref_fn_ref(p_1, __alloc, __args, __args_3);
     p_1;
     let control_block = __allocation_guard_8f39::__release_ptr(&raw mut guard);
     shared_ptr_ManagedData::__create_with_control_block_ManagedData_6179(
         __shared_ptr_emplace_ManagedData_b81a::__get_elem(control_block),
-        __to_address_6f18(control_block),
+        control_block,
     )
 }
 
 pub unsafe fn allocate_shared_acee(
     __a: allocator_FrontendChannelImpl,
-    __args: *mut *mut TaskRunner,
-    __args_3: *mut i32,
-    __args_4: *mut *mut Isolate,
-    __args_5: *mut Local_Function,
+    __args: *mut TaskRunner,
+    __args_3: i32,
+    __args_4: *mut Isolate,
+    __args_5: Local_Function,
 ) -> shared_ptr_FrontendChannelImpl {
-    __allocate_shared_impl_3fb8(&{ __a }, __args, __args_3, __args_4, __args_5)
+    __allocate_shared_impl_3fb8(__a, __args, __args_3, __args_4, __args_5)
 }
 
 pub unsafe fn allocate_shared_TestResolver_0b32(
     __a: allocator_TestResolver,
-    __args: *mut *mut crate::src::execution::isolate::Isolate,
+    __args: *mut crate::src::execution::isolate::Isolate,
 ) -> shared_ptr_TestResolver {
-    __allocate_shared_impl_b4c8(&{ __a }, __args)
+    __allocate_shared_impl_b4c8(__a, __args)
 }
 
 pub unsafe fn allocate_shared_FuncData_a6fe(
     __a: allocator_FuncData,
-    __args: *mut *mut Store,
-    __args_3: *mut *const FuncType,
-    __args_4: *mut FuncData_Kind,
+    __args: *mut Store,
+    __args_3: *const FuncType,
+    __args_4: FuncData_Kind,
 ) -> shared_ptr_FuncData {
-    __allocate_shared_impl_8998(&{ __a }, __args, __args_3, __args_4)
+    __allocate_shared_impl_8998(__a, __args, __args_3, __args_4)
 }
 
 pub unsafe fn allocate_shared_ManagedData_e02a(
     __a: allocator_ManagedData,
-    __args: *mut *mut rt::c_void,
-    __args_3: *mut Option<unsafe fn(*mut rt::c_void)>,
+    __args: *mut rt::c_void,
+    __args_3: Option<unsafe fn(*mut rt::c_void)>,
 ) -> shared_ptr_ManagedData {
-    __allocate_shared_impl_5c6f(&{ __a }, __args, __args_3)
+    __allocate_shared_impl_5c6f(__a, __args, __args_3)
 }
 
 pub unsafe fn make_shared_e741(
-    __args: *mut *mut TaskRunner,
-    __args_2: *mut i32,
-    __args_3: *mut *mut Isolate,
-    __args_4: *mut Local_Function,
+    __args: *mut TaskRunner,
+    __args_2: i32,
+    __args_3: *mut Isolate,
+    __args_4: Local_Function,
 ) -> shared_ptr_FrontendChannelImpl {
     allocate_shared_acee(rt::zeroed!(allocator_FrontendChannelImpl), __args, __args_2, __args_3, __args_4)
 }
 
 pub unsafe fn make_shared_TestResolver_Isolate_ptr_ref_0(
-    __args: *mut *mut crate::src::execution::isolate::Isolate,
+    __args: *mut crate::src::execution::isolate::Isolate,
 ) -> shared_ptr_TestResolver {
     allocate_shared_TestResolver_0b32(rt::zeroed!(allocator_TestResolver), __args)
 }
 
 pub unsafe fn make_shared_FuncData_2bcc(
-    __args: *mut *mut Store,
-    __args_2: *mut *const FuncType,
-    __args_3: *mut FuncData_Kind,
+    __args: *mut Store,
+    __args_2: *const FuncType,
+    __args_3: FuncData_Kind,
 ) -> shared_ptr_FuncData {
     allocate_shared_FuncData_a6fe(rt::zeroed!(allocator_FuncData), __args, __args_2, __args_3)
 }
 
 pub unsafe fn make_shared_ManagedData_6e50(
-    __args: *mut *mut rt::c_void,
-    __args_2: *mut Option<unsafe fn(*mut rt::c_void)>,
+    __args: *mut rt::c_void,
+    __args_2: Option<unsafe fn(*mut rt::c_void)>,
 ) -> shared_ptr_ManagedData {
     allocate_shared_ManagedData_e02a(rt::zeroed!(allocator_ManagedData), __args, __args_2)
 }

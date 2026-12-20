@@ -327,9 +327,9 @@ impl GraphReducer {
             let mut edge: Edge = begin_1.op_deref();
             let user: *mut Node = edge.from();
             if NodeProperties::IsControlEdge(edge) {
-                if Node::opcode(user) as i32 == IrOpcode::kIfSuccess as i32 {
+                if Node::opcode(user) == IrOpcode::kIfSuccess {
                     Self::Replace(this, user, control);
-                } else if Node::opcode(user) as i32 == IrOpcode::kIfException as i32 {
+                } else if Node::opcode(user) == IrOpcode::kIfException {
                     Edge::UpdateTo(&raw mut edge, (*this).dead_);
                     Self::Revisit(this, user);
                 } else {

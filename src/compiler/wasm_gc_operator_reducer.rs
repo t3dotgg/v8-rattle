@@ -80,8 +80,8 @@ impl WasmGCOperatorReducer {
 }
 
 pub unsafe fn InDeadBranch(node: *mut Node) -> bool {
-    Node::opcode(node) as i32 == IrOpcode::kDead as i32
-        || Node::opcode(node) as i32 == IrOpcode::kDeadValue as i32
+    Node::opcode(node) == IrOpcode::kDead
+        || Node::opcode(node) == IrOpcode::kDeadValue
         || Type::AsWasm(&NodeProperties::GetType(node)).type_.base.is_uninhabited()
 }
 
@@ -159,9 +159,7 @@ impl WasmGCOperatorReducer {
         control: *mut Node,
         allow_non_wasm: bool,
     ) -> TypeInModule {
-        if Node::opcode(object) as i32 == IrOpcode::kDead as i32
-            || Node::opcode(object) as i32 == IrOpcode::kDeadValue as i32
-        {
+        if Node::opcode(object) == IrOpcode::kDead || Node::opcode(object) == IrOpcode::kDeadValue {
             return TypeInModule::new();
         }
         if !AdvancedReducerWithControlPathState_NodeWithType_1::IsReduced(
@@ -184,9 +182,7 @@ impl WasmGCOperatorReducer {
         );
         let mut type_from_state = ControlPathState_NodeWithType_1::LookupState(&raw const state, object);
         // We manually resolve TypeGuard aliases in the state.
-        while Node::opcode(object) as i32 == IrOpcode::kTypeGuard as i32
-            && !NodeWithType::IsSet(&raw mut type_from_state)
-        {
+        while Node::opcode(object) == IrOpcode::kTypeGuard && !NodeWithType::IsSet(&raw mut type_from_state) {
             object = NodeProperties::GetValueInput(object, 0);
             type_from_state = ControlPathState_NodeWithType_1::LookupState(&raw const state, object);
         }
@@ -213,7 +209,7 @@ impl WasmGCOperatorReducer {
             // If the object is known to be non-nullable in the context, remove the null
             // check.
             let op_params = *OpParameter_WasmFieldInfo(Node::op(node));
-            let new_op: *const Operator = if Node::opcode(node) as i32 == IrOpcode::kWasmStructGet as i32 {
+            let new_op: *const Operator = if Node::opcode(node) == IrOpcode::kWasmStructGet {
                 SimplifiedOperatorBuilder::WasmStructGet(
                     Self::simplified(this),
                     op_params.type_,
@@ -283,7 +279,7 @@ impl WasmGCOperatorReducer {
     // state.
     pub unsafe fn ReduceIf(this: *mut Self, node: *mut Node, condition: bool) -> Reduction {
         let branch = NodeProperties::GetControlInput(node, 0);
-        if Node::opcode(branch) as i32 == IrOpcode::kDead as i32 {
+        if Node::opcode(branch) == IrOpcode::kDead {
             return Reducer::NoChange();
         }
         if !AdvancedReducerWithControlPathState_NodeWithType_1::IsReduced(
@@ -321,7 +317,7 @@ impl WasmGCOperatorReducer {
                 }
                 // If the checked value is null, narrow the type to the corresponding
                 // null type, otherwise to a non-null reference.
-                let is_null: bool = condition == (Node::opcode(condition_node) as i32 == IrOpcode::kIsNull as i32);
+                let is_null: bool = condition == (Node::opcode(condition_node) == IrOpcode::kIsNull);
                 object_type.type_ = if is_null { ToNullSentinel(object_type) } else { object_type.type_.AsNonNull() };
                 return Self::UpdateNodeAndAliasesTypes(this, node, parent_state, object, object_type, true);
             }
@@ -425,7 +421,7 @@ impl WasmGCOperatorReducer {
                     this,
                     GraphAssembler::Int32Constant(
                         &raw mut (*this).gasm_.base,
-                        if Node::opcode(node) as i32 == IrOpcode::kIsNull as i32 { 0 } else { 1 },
+                        if Node::opcode(node) == IrOpcode::kIsNull { 0 } else { 1 },
                     ),
                     kWasmI32.to_ValueType(),
                 ),
@@ -436,7 +432,7 @@ impl WasmGCOperatorReducer {
             return AdvancedReducer::Replace(object);
         }
         // Optimize the check away if the argument is known to be null.
-        if Node::opcode(object) as i32 == IrOpcode::kNull as i32 {
+        if Node::opcode(object) == IrOpcode::kNull {
             AdvancedReducer::ReplaceWithValue(
                 this as *mut AdvancedReducer,
                 node,
@@ -444,7 +440,7 @@ impl WasmGCOperatorReducer {
                     this,
                     GraphAssembler::Int32Constant(
                         &raw mut (*this).gasm_.base,
-                        if Node::opcode(node) as i32 == IrOpcode::kIsNull as i32 { 1 } else { 0 },
+                        if Node::opcode(node) == IrOpcode::kIsNull { 1 } else { 0 },
                     ),
                     kWasmI32.to_ValueType(),
                 ),
@@ -460,15 +456,13 @@ impl WasmGCOperatorReducer {
     pub unsafe fn ReduceWasmAnyConvertExtern(this: *mut Self, node: *mut Node) -> Reduction {
         // Remove redundant any.convert_extern(extern.convert_any(...)) pattern.
         let mut input = NodeProperties::GetValueInput(node, 0);
-        while Node::opcode(input) as i32 == IrOpcode::kTypeGuard as i32 {
+        while Node::opcode(input) == IrOpcode::kTypeGuard {
             input = NodeProperties::GetValueInput(input, 0);
         }
-        if Node::opcode(input) as i32 == IrOpcode::kDead as i32
-            || Node::opcode(input) as i32 == IrOpcode::kDeadValue as i32
-        {
+        if Node::opcode(input) == IrOpcode::kDead || Node::opcode(input) == IrOpcode::kDeadValue {
             return Reducer::NoChange();
         }
-        if Node::opcode(input) as i32 == IrOpcode::kWasmExternConvertAny as i32 {
+        if Node::opcode(input) == IrOpcode::kWasmExternConvertAny {
             // "Skip" the extern.convert_any which doesn't have an effect on the value.
             input = NodeProperties::GetValueInput(input, 0);
             AdvancedReducer::ReplaceWithValue(

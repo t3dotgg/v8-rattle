@@ -232,7 +232,7 @@ pub unsafe fn ReadFilesFromDirectory_function_fn(
     *ret = vector_tuple_string::new();
     let _out = rt::guard(ret);
     let mut fs_dir = rt::room!(path);
-    path::ctor_string_view_void(&raw mut fs_dir, &raw const dir, path::auto_format);
+    path::ctor_string_view_void(&raw mut fs_dir, dir, path::auto_format);
     let _fs_dir = rt::guard(&raw mut fs_dir);
     {
         rt::temp!(t_1, LogMessageFatal);
@@ -498,7 +498,7 @@ pub unsafe fn ReadDictionaryFromFile(ret: *mut vector_string, dictionary_file: s
     {
         rt::temp!(t_1, path);
         rt::temp!(t_2, LogMessageFatal);
-        path::ctor_string_view_void(t_1.p(), &raw const dictionary_file, path::auto_format);
+        path::ctor_string_view_void(t_1.p(), dictionary_file, path::auto_format);
         if is_directory(t_1.live()) {
             ctor_i8_ptr_i32_i8_ptr(
                 t_2.p(),
@@ -519,7 +519,7 @@ pub unsafe fn ReadDictionaryFromFile(ret: *mut vector_string, dictionary_file: s
         }
     }
     let mut fs_path = rt::room!(path);
-    path::ctor_string_view_void(&raw mut fs_path, &raw const dictionary_file, path::auto_format);
+    path::ctor_string_view_void(&raw mut fs_path, dictionary_file, path::auto_format);
     let _fs_path = rt::guard(&raw mut fs_path);
     rt::large!(stream, ifstream);
     ifstream::ctor_path_void(stream, &raw const fs_path, ios_base::in_);

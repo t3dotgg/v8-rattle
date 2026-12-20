@@ -512,9 +512,9 @@ impl WasmFullDecoder_c1a8 {
                 // appears to be the sweet spot.
                 // Handling _all_ opcodes via a giant switch-statement has been tried
                 // and found to be slower than calling through the handler table.
-                if opcode as i32 == kExprLocalGet as i32 {
+                if opcode == kExprLocalGet {
                     len = Self::DecodeLocalGet(this, opcode);
-                } else if opcode as i32 == kExprI32Const as i32 {
+                } else if opcode == kExprI32Const {
                     len = Self::DecodeI32Const(this, opcode);
                 } else {
                     let handler = Self::GetOpcodeHandler(this, first_byte);
@@ -5670,7 +5670,7 @@ impl WasmFullDecoder_c1a8 {
         let opcode_length: *mut u32 = get_1_WasmOpcode_u32(&raw mut parts);
         // If we are validating we could have read an illegal opcode. Handle that
         // separately.
-        if !(!Decoder_FullValidationTag::validate || *full_opcode as i32 != 0) {
+        if !(!Decoder_FullValidationTag::validate || *full_opcode != 0) {
             0
         } else if *full_opcode as i32 >= kExprStringNewUtf8 as i32 {
             if !(!Decoder_FullValidationTag::validate || (*this).base.enabled_.has_stringref()) {
@@ -6904,7 +6904,7 @@ impl WasmFullDecoder_c1a8 {
                 ) {
                     return 0;
                 }
-                let descriptor = Self::PopDescriptor(this, imm.base.index, opcode as i32 == kExprStructNewDesc as i32);
+                let descriptor = Self::PopDescriptor(this, imm.base.index, opcode == kExprStructNewDesc);
                 let args = Self::PopArgs(this, imm.struct_type);
                 let value = Self::Push(
                     this,
@@ -6954,8 +6954,7 @@ impl WasmFullDecoder_c1a8 {
                         i = i.wrapping_add(1);
                     }
                 }
-                let descriptor =
-                    Self::PopDescriptor(this, imm.base.index, opcode as i32 == kExprStructNewDefaultDesc as i32);
+                let descriptor = Self::PopDescriptor(this, imm.base.index, opcode == kExprStructNewDefaultDesc);
                 let value = Self::Push(
                     this,
                     ValueType::Ref(StructIndexImmediate::heap_type(&raw const imm))
@@ -7922,7 +7921,7 @@ impl WasmFullDecoder_c1a8 {
                 let desc = Self::Pop_ValueType(this, expected_desc_type);
                 let expected_obj_type = ValueType::Generic(generic_kind::kAny, kNullable, imm.type_.base.is_shared());
                 let obj = Self::Pop_ValueType(this, expected_obj_type);
-                let null_succeeds: bool = opcode as i32 == kExprRefCastDescEqNull as i32;
+                let null_succeeds: bool = opcode == kExprRefCastDescEqNull;
                 let target_type =
                     ValueType::RefMaybeNull(imm.type_, if null_succeeds { kNullable } else { kNonNullable });
                 let value = Self::Push(this, target_type);
@@ -8015,7 +8014,7 @@ impl WasmFullDecoder_c1a8 {
                     }
                     return 0;
                 }
-                let null_succeeds: bool = opcode as i32 == kExprRefCastNull as i32;
+                let null_succeeds: bool = opcode == kExprRefCastNull;
                 let value = Self::Push(
                     this,
                     ValueType::RefMaybeNull(target_type, if null_succeeds { kNullable } else { kNonNullable }),
@@ -8125,7 +8124,7 @@ impl WasmFullDecoder_c1a8 {
                     }
                     return 0;
                 }
-                let null_succeeds: bool = opcode as i32 == kExprRefTestNull as i32;
+                let null_succeeds: bool = opcode == kExprRefTestNull;
                 if (*this).current_code_reachable_and_ok_ {
                     // This logic ensures that code generation can assume that functions
                     // can only be cast to function types, and data objects to data types.
@@ -8424,7 +8423,7 @@ impl WasmFullDecoder_c1a8 {
             return 0;
         }
         let mut descriptor = ValueBase_FullValidationTag::new(std::ptr::null::<u8>(), kWasmVoid.base.to_ValueType());
-        if opcode as i32 == kExprBrOnCastDescEq as i32 || opcode as i32 == kExprBrOnCastDescEqFail as i32 {
+        if opcode == kExprBrOnCastDescEq || opcode == kExprBrOnCastDescEqFail {
             if !(!Decoder_FullValidationTag::validate || target_imm.type_.base.has_index()) {
                 {
                     rt::temp!(t_7, string);
@@ -8473,12 +8472,12 @@ impl WasmFullDecoder_c1a8 {
             );
             return 0;
         }
-        if opcode as i32 == kExprBrOnCast as i32 || opcode as i32 == kExprBrOnCastDescEq as i32 {
+        if opcode == kExprBrOnCast || opcode == kExprBrOnCastDescEq {
             let value_on_branch = Self::Push(this, target_type);
             if !(!Decoder_FullValidationTag::validate || Self::TypeCheckBranch_1_1(this, c)) {
                 return 0;
             }
-            if (*this).current_code_reachable_and_ok_ && opcode as i32 == kExprBrOnCastDescEq as i32 {
+            if (*this).current_code_reachable_and_ok_ && opcode == kExprBrOnCastDescEq {
                 (*ControlBase_b6fb::br_merge(c)).reached = true;
             } else if (*this).current_code_reachable_and_ok_ {
                 // This logic ensures that code generation can assume that functions
@@ -8516,7 +8515,7 @@ impl WasmFullDecoder_c1a8 {
                 return 0;
             }
             let result_on_fallthrough = Self::CreateValue(this, target_type);
-            if (*this).current_code_reachable_and_ok_ && opcode as i32 == kExprBrOnCastDescEqFail as i32 {
+            if (*this).current_code_reachable_and_ok_ && opcode == kExprBrOnCastDescEqFail {
                 (*ControlBase_b6fb::br_merge(c)).reached = true;
             } else if (*this).current_code_reachable_and_ok_ {
                 // This logic ensures that code generation can assume that functions
@@ -9572,7 +9571,7 @@ impl WasmFullDecoder_c1a8 {
                 if !(!Decoder_FullValidationTag::validate
                     || (kWasmI32.op_eq(field_type)
                         || kWasmI64.op_eq(field_type)
-                        || (opcode as i32 == kExprStructAtomicExchange as i32
+                        || (opcode == kExprStructAtomicExchange
                             && IsSubtypeOf_ValueType_ValueType_WasmModule_ptr(
                                 field_type.AsNonShared(),
                                 kWasmAnyRef.base.to_ValueType(),
@@ -10209,7 +10208,7 @@ impl WasmFullDecoder_c1a8 {
                 if !(!Decoder_FullValidationTag::validate
                     || (kWasmI32.op_eq(element_type)
                         || kWasmI64.op_eq(element_type)
-                        || (opcode as i32 == kExprArrayAtomicExchange as i32
+                        || (opcode == kExprArrayAtomicExchange
                             && IsSubtypeOf_ValueType_ValueType_WasmModule_ptr(
                                 element_type.AsNonShared(),
                                 kWasmAnyRef.base.to_ValueType(),
@@ -10912,7 +10911,7 @@ impl WasmFullDecoder_c1a8 {
         {
             // Peeking past the current control start in reachable code.
             if !(!Decoder_FullValidationTag::validate
-                || (0 == kFunctionBody as i32
+                || (0 == kFunctionBody
                     && ControlBase_b6fb::unreachable(FastZoneVector_dae2::back(&raw mut (*this).control_))))
             {
                 Self::NotEnoughArgumentsError(
@@ -12455,7 +12454,7 @@ impl WasmFullDecoder_c1a8 {
             .wrapping_sub((*FastZoneVector_dae2::back(&raw mut (*this).control_)).stack_depth);
         // Here we have to check for !unreachable(), because we need to typecheck as
         // if the current code is reachable even if it is spec-only reachable.
-        if 0 == kConstantExpression as i32
+        if 0 == kConstantExpression
             || !ControlBase_b6fb::unreachable(FastZoneVector_dae2::back(&raw mut (*this).control_))
         {
             if actual < arity {
@@ -12522,7 +12521,7 @@ impl WasmFullDecoder_c1a8 {
             .wrapping_sub((*FastZoneVector_dae2::back(&raw mut (*this).control_)).stack_depth);
         // Here we have to check for !unreachable(), because we need to typecheck as
         // if the current code is reachable even if it is spec-only reachable.
-        if 0 == kConstantExpression as i32
+        if 0 == kConstantExpression
             || !ControlBase_b6fb::unreachable(FastZoneVector_dae2::back(&raw mut (*this).control_))
         {
             if actual < arity {
@@ -12589,7 +12588,7 @@ impl WasmFullDecoder_c1a8 {
             .wrapping_sub((*FastZoneVector_dae2::back(&raw mut (*this).control_)).stack_depth);
         // Here we have to check for !unreachable(), because we need to typecheck as
         // if the current code is reachable even if it is spec-only reachable.
-        if 0 == kConstantExpression as i32
+        if 0 == kConstantExpression
             || !ControlBase_b6fb::unreachable(FastZoneVector_dae2::back(&raw mut (*this).control_))
         {
             if actual < arity {
@@ -12672,7 +12671,7 @@ impl WasmFullDecoder_c1a8 {
             .wrapping_sub((*FastZoneVector_dae2::back(&raw mut (*this).control_)).stack_depth);
         // Here we have to check for !unreachable(), because we need to typecheck as
         // if the current code is reachable even if it is spec-only reachable.
-        if 0 == kConstantExpression as i32
+        if 0 == kConstantExpression
             || !ControlBase_b6fb::unreachable(FastZoneVector_dae2::back(&raw mut (*this).control_))
         {
             if actual < arity {
@@ -12762,7 +12761,7 @@ impl WasmFullDecoder_c1a8 {
             .wrapping_sub((*FastZoneVector_dae2::back(&raw mut (*this).control_)).stack_depth);
         // Here we have to check for !unreachable(), because we need to typecheck as
         // if the current code is reachable even if it is spec-only reachable.
-        if 0 == kConstantExpression as i32
+        if 0 == kConstantExpression
             || !ControlBase_b6fb::unreachable(FastZoneVector_dae2::back(&raw mut (*this).control_))
         {
             if actual != arity {
@@ -12839,7 +12838,7 @@ impl WasmFullDecoder_c1a8 {
             .wrapping_sub((*FastZoneVector_dae2::back(&raw mut (*this).control_)).stack_depth);
         // Here we have to check for !unreachable(), because we need to typecheck as
         // if the current code is reachable even if it is spec-only reachable.
-        if 0 == kConstantExpression as i32
+        if 0 == kConstantExpression
             || !ControlBase_b6fb::unreachable(FastZoneVector_dae2::back(&raw mut (*this).control_))
         {
             if actual != arity {

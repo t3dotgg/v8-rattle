@@ -9,9 +9,6 @@
 // From third_party/llvm-libc/src/src/__support/math/log.h
 
 use crate::third_party::llvm_libc::src::src::__support::CPP::array::array_usize_2;
-use crate::third_party::llvm_libc::src::src::__support::FPUtil::FEnvImpl::{
-    raise_except_if_required, set_errno_if_required,
-};
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::{
     FPBits_f64, FPRepSem_2_FPBits_f64, FPStorage_2, op_eq_FPRepImpl_2_FPBits_f64,
 };
@@ -22,7 +19,6 @@ use crate::third_party::llvm_libc::src::src::__support::FPUtil::dyadic_float::{
 };
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::multiply_add::multiply_add;
 use crate::third_party::llvm_libc::src::src::__support::big_int::BigInt_128_0;
-use crate::third_party::llvm_libc::src::src::__support::macros::optimization::expects_bool_condition_bool;
 use crate::third_party::llvm_libc::src::src::__support::math::common_constants::{
     LOG_2_HI, LOG_2_LO, LOG_COEFFS, LOG_R_DD, RD,
 };
@@ -3151,24 +3147,18 @@ pub unsafe fn log(x: f64) -> f64 {
     let mut xbits = FPBits_f64::new_f64_0(x);
     let mut x_u: usize = xbits.base.uintval();
     let mut x_e: i32 = -FPStorage_2::EXP_BIAS;
-    if expects_bool_condition_bool(op_eq_FPRepImpl_2_FPBits_f64(xbits.base, FPRepSem_2_FPBits_f64::one(Sign::POS).base))
-    {
+    if op_eq_FPRepImpl_2_FPBits_f64(xbits.base, FPRepSem_2_FPBits_f64::one(Sign::POS).base) {
         // log(1.0) = +0.0
         return 0.0;
     }
-    if expects_bool_condition_bool(
-        xbits.base.uintval() < FPRepSem_2_FPBits_f64::min_normal(Sign::POS).base.uintval()
-            || xbits.base.uintval() > FPRepSem_2_FPBits_f64::max_normal(Sign::POS).base.uintval(),
-    ) {
+    if xbits.base.uintval() < FPRepSem_2_FPBits_f64::min_normal(Sign::POS).base.uintval()
+        || xbits.base.uintval() > FPRepSem_2_FPBits_f64::max_normal(Sign::POS).base.uintval()
+    {
         if x == 0.0 {
             // return -Inf and raise FE_DIVBYZERO.
-            set_errno_if_required(34);
-            raise_except_if_required(4);
             return FPBits_f64::get_val(&FPRepSem_2_FPBits_f64::inf(Sign::NEG));
         }
         if xbits.base.is_neg() && !xbits.base.base.is_nan() {
-            set_errno_if_required(33);
-            raise_except_if_required(1);
             return FPBits_f64::get_val(&FPRepSem_2_FPBits_f64::quiet_nan(Sign::POS, 0));
         }
         if xbits.base.is_inf_or_nan() {

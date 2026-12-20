@@ -28,7 +28,7 @@ pub unsafe fn __any_of_aa0c(
     __first: __wrap_iter_const_i8_ptr,
     __last: __wrap_iter_const_i8_ptr,
     __pred: *mut ExpressionKey_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> bool {
     !op_eq___wrap_iter_const_i8_ptr_ref(__find_if_733b(__first, __last, __pred, __proj), __last)
 }
@@ -38,7 +38,7 @@ pub unsafe fn __any_of_ff12(
     __first: __wrap_iter_const_i8_ptr,
     __last: __wrap_iter_const_i8_ptr,
     __pred: *mut ContainsUpperCase_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> bool {
     !op_eq___wrap_iter_const_i8_ptr_ref(__find_if_345d(__first, __last, __pred, __proj), __last)
 }
@@ -48,7 +48,7 @@ pub unsafe fn __any_of_43e1(
     __first: __wrap_iter_ExternMacro_ptr_ptr,
     __last: __wrap_iter_ExternMacro_ptr_ptr,
     __pred: *mut NameOverloads_Lambda_1469,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> bool {
     !op_eq___wrap_iter_ExternMacro_ptr_ptr_ref(__find_if_a270(__first, __last, __pred, __proj), __last)
 }
@@ -69,8 +69,8 @@ pub unsafe fn any_of___wrap_iter_const_i8_ptr_Lambda(
     __last: __wrap_iter_const_i8_ptr,
     mut __pred: ContainsUpperCase_Lambda,
 ) -> bool {
-    let mut proj = rt::room!(__identity);
-    __any_of_ff12(__first, __last, &raw mut __pred, &raw mut proj)
+    let proj = rt::room!(__identity);
+    __any_of_ff12(__first, __last, &raw mut __pred, proj)
 }
 
 #[inline]

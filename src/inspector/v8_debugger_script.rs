@@ -236,8 +236,8 @@ impl V8DebuggerScript {
                     __Cr_vector_BreakLocation_10815::op_index(&raw mut allLocations, i) as *const Location
                 ) == Location::GetColumnNumber(&raw const current.base)
             {
-                if (*__Cr_vector_BreakLocation_10815::op_index(&raw mut allLocations, i)).type_() as i32
-                    != kCommonBreakLocation as i32
+                if (*__Cr_vector_BreakLocation_10815::op_index(&raw mut allLocations, i)).type_()
+                    != kCommonBreakLocation
                 {
                     // debugger can returns more then one break location at the same
                     // source location, e.g. foo() - in this case there are two break

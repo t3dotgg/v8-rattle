@@ -1508,8 +1508,10 @@ impl TableOfRecentlyComparedBuffers_GetMatchingContainerDictionaryEntries_string
             let a_2 = string::end_const((*this).val);
             op_eq___wrap_iter_const_i8_ptr_ref(*p_1, a_2)
         } {
-            let a_4 = string::begin_const((*this).val);
-            vector_usize::__Cr_push_back_usize_ref_dc848(ret, &mut (op_sub_const_i8_ptr(it, a_4) as usize));
+            vector_usize::__Cr_push_back_usize_ref_dc848(
+                ret,
+                &mut (op_sub_const_i8_ptr(it, string::begin_const((*this).val)) as usize),
+            );
             __wrap_iter_const_i8_ptr::__Cr_op_inc_3af31(&raw mut it);
         }
         _offsets.forget();
@@ -1528,8 +1530,10 @@ impl TableOfRecentlyComparedBuffers_GetMatchingContainerDictionaryEntries_vector
             let a_2 = vector_i32::end_const((*this).val);
             op_eq___wrap_iter_const_i32_ptr_ref(*p_1, a_2)
         } {
-            let a_4 = vector_i32::begin_const((*this).val);
-            vector_usize::__Cr_push_back_usize_ref_dc848(ret, &mut (op_sub_const_i32_ptr(it, a_4) as usize));
+            vector_usize::__Cr_push_back_usize_ref_dc848(
+                ret,
+                &mut (op_sub_const_i32_ptr(it, vector_i32::begin_const((*this).val)) as usize),
+            );
             __wrap_iter_const_i32_ptr::op_inc(&raw mut it);
         }
         _offsets.forget();
@@ -1548,8 +1552,10 @@ impl TableOfRecentlyComparedBuffers_GetMatchingContainerDictionaryEntries_vector
             let a_2 = vector_u8::end_const((*this).val);
             op_eq___wrap_iter_const_u8_ptr_ref(*p_1, a_2)
         } {
-            let a_4 = vector_u8::begin_const((*this).val);
-            vector_usize::__Cr_push_back_usize_ref_dc848(ret, &mut (op_sub_const_u8_ptr(it, a_4) as usize));
+            vector_usize::__Cr_push_back_usize_ref_dc848(
+                ret,
+                &mut (op_sub_const_u8_ptr(it, vector_u8::begin_const((*this).val)) as usize),
+            );
             __wrap_iter_const_u8_ptr::op_inc(&raw mut it);
         }
         _offsets.forget();
@@ -1573,8 +1579,10 @@ impl TableOfRecentlyComparedBuffers_GetMatchingContainerDictionaryEntries_vector
             let a_2 = __Cr_vector_u16_afb8d::end_const((*this).val);
             __Cr_op_eq___wrap_iter_const_u16_ptr_ref___wrap_iter_const_8addc(*p_1, a_2)
         } {
-            let a_4 = __Cr_vector_u16_afb8d::begin_const((*this).val);
-            vector_usize::__Cr_push_back_usize_ref_dc848(ret, &mut (op_sub_const_u16_ptr(it, a_4) as usize));
+            vector_usize::__Cr_push_back_usize_ref_dc848(
+                ret,
+                &mut (op_sub_const_u16_ptr(it, __Cr_vector_u16_afb8d::begin_const((*this).val)) as usize),
+            );
             __Cr___wrap_iter_const_u16_ptr_b8fd7::op_inc(&raw mut it);
         }
         _offsets.forget();

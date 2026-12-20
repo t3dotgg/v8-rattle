@@ -173,8 +173,7 @@ impl InstructionSequenceTest {
         let mut result: *mut Instruction = std::ptr::null_mut::<Instruction>();
         if (*this).block_returns_ {
             rt::check!(
-                completion.type_ as i32 == Self::kBlockEnd as i32
-                    || completion.type_ as i32 == Self::kFallThrough as i32,
+                completion.type_ == Self::kBlockEnd || completion.type_ == Self::kFallThrough,
                 V8_Fatal,
                 c"completion.type_ == kBlockEnd || completion.type_ == kFallThrough"
             );
@@ -356,7 +355,7 @@ impl InstructionSequenceTest {
 pub unsafe fn CountInputs(size: usize, inputs: *mut InstructionSequenceTest_TestOperand) -> usize {
     let mut i: usize = 0;
     while i < size {
-        if (*inputs.add(i)).type_ as i32 == InstructionSequenceTest::kInvalid as i32 {
+        if (*inputs.add(i)).type_ == InstructionSequenceTest::kInvalid {
             break;
         }
         i = i.wrapping_add(1);
@@ -654,7 +653,7 @@ impl InstructionSequenceTest {
     }
 
     pub unsafe fn ConvertInputOp(this: *mut Self, op: InstructionSequenceTest_TestOperand) -> InstructionOperand {
-        if op.type_ as i32 == Self::kImmediate as i32 {
+        if op.type_ == Self::kImmediate {
             let _cmp = CmpEQImpl_i32_i32(op.vreg_.value_, Self::kNoValue);
             rt::check!(_cmp, V8_Fatal, c"op.vreg_.value_ == kNoValue");
             return ImmediateOperand::new(ImmediateOperand::INLINE_INT32, op.value_).base;

@@ -2109,7 +2109,7 @@ impl TurboshaftGraphBuildingInterface {
 
     #[inline]
     pub unsafe fn StartFunction(this: *mut Self, decoder: *mut WasmFullDecoder_NoValidationTag_cbac) {
-        if (*this).mode_ as i32 == Self::kRegular as i32 {
+        if (*this).mode_ == Self::kRegular {
             Assembler_9a5c::Bind(
                 WasmGraphBuilderBase_a1a2::Asm(this as *mut WasmGraphBuilderBase_a1a2),
                 Assembler_9a5c::NewBlock(WasmGraphBuilderBase_a1a2::Asm(this as *mut WasmGraphBuilderBase_a1a2)),
@@ -2126,7 +2126,7 @@ impl TurboshaftGraphBuildingInterface {
         );
         let mut index: u32 = 0;
         let mut trusted_instance_data = V_WasmTrustedInstanceData::new();
-        if (*this).mode_ as i32 == Self::kRegular as i32 {
+        if (*this).mode_ == Self::kRegular {
             trusted_instance_data = AssemblerOpInterface_14cc::WasmInstanceData(
                 &raw mut (*WasmGraphBuilderBase_a1a2::Asm(this as *mut WasmGraphBuilderBase_a1a2))
                     .base_SelectLoweringReducer_49ed
@@ -2234,7 +2234,7 @@ impl TurboshaftGraphBuildingInterface {
             }
         }
         if (*v8_flags.p()).wasm_inlining.to_bool() {
-            if (*this).mode_ as i32 == Self::kRegular as i32 {
+            if (*this).mode_ == Self::kRegular {
                 if (*v8_flags.p()).liftoff.to_bool()
                     || ((*v8_flags.p()).wasm_compilation_hints.to_bool()
                         && !map_u32_vector_pair_u32_u8::empty(
@@ -2373,7 +2373,7 @@ impl TurboshaftGraphBuildingInterface {
                 }
             }
         }
-        if (*this).mode_ as i32 == Self::kRegular as i32 {
+        if (*this).mode_ == Self::kRegular {
             Self::StackCheck(this, js_stack_check_op_kind::kFunctionEntry);
             TurboshaftGraphBuildingInterface_InstanceCache::Initialize(
                 (*this).instance_cache_,
@@ -2453,7 +2453,7 @@ impl TurboshaftGraphBuildingInterface {
             && InliningTree::feedback_found((*this).inlining_decisions_)
             && InliningTree::mode((*this).inlining_decisions_) == inlining_tree_mode::kVector
         {}
-        if (*this).mode_ as i32 == Self::kRegular as i32 {
+        if (*this).mode_ == Self::kRegular {
             GrowingOpIndexSidetable_SourcePosition::op_index(
                 Graph::source_positions(Assembler_9a5c::output_graph(WasmGraphBuilderBase_a1a2::Asm(
                     this as *mut WasmGraphBuilderBase_a1a2,
@@ -2548,7 +2548,7 @@ impl TurboshaftGraphBuildingInterface {
                 (*this).inlining_id_ as i32,
             ),
         );
-        if (*v8_flags.p()).wasm_code_coverage.to_bool() && opcode as i32 != kExprLoop as i32 {
+        if (*v8_flags.p()).wasm_code_coverage.to_bool() && opcode != kExprLoop {
             Self::EmitCoverageInstrumentationIfReachable(this, decoder, opcode);
         }
     }
@@ -3771,7 +3771,7 @@ impl TurboshaftGraphBuildingInterface {
                 CanThrow::new(true),
             );
         }
-        if (*this).mode_ as i32 == Self::kRegular as i32 || (*this).mode_ as i32 == Self::kInlinedTailCall as i32 {
+        if (*this).mode_ == Self::kRegular || (*this).mode_ == Self::kInlinedTailCall {
             AssemblerOpInterface_14cc::Return(
                 &raw mut (*WasmGraphBuilderBase_a1a2::Asm(this as *mut WasmGraphBuilderBase_a1a2))
                     .base_SelectLoweringReducer_49ed
@@ -3869,7 +3869,7 @@ impl TurboshaftGraphBuildingInterface {
                 .base,
             lhs_val.get_Word64(),
             rhs_val.get_Word64(),
-            if opcode as i32 == kExprI64MulWideS as i32 {
+            if opcode == kExprI64MulWideS {
                 word64_mul_wide_op_kind::kSigned
             } else {
                 word64_mul_wide_op_kind::kUnsigned
@@ -9366,11 +9366,7 @@ impl TurboshaftGraphBuildingInterface {
                         c"[function %d%s: inlining direct call #%d to function %d]\n".as_ptr(),
                         rt::va!(
                             (*this).func_index_,
-                            if (*this).mode_ as i32 == Self::kRegular as i32 {
-                                rt::EMPTY.as_ptr()
-                            } else {
-                                c" (inlined)".as_ptr()
-                            },
+                            if (*this).mode_ == Self::kRegular { rt::EMPTY.as_ptr() } else { c" (inlined)".as_ptr() },
                             (*this).feedback_slot_,
                             (*imm).base.index
                         ),
@@ -9424,18 +9420,14 @@ impl TurboshaftGraphBuildingInterface {
                     &mut std::ptr::null_mut::<rt::c_void>(),
                     FunctionSig::GetReturn((*imm).sig, 0),
                 );
-                let check_for_exception: TurboshaftGraphBuildingInterface_CheckForException = if (*this).mode_ as i32
-                    == Self::kRegular as i32
-                    || (*this).mode_ as i32 == Self::kInlinedTailCall as i32
-                {
-                    turboshaft_graph_building_interface_check_for_exception::kNo
-                } else {
-                    turboshaft_graph_building_interface_check_for_exception::kCatchInParentFrame
-                };
+                let check_for_exception: TurboshaftGraphBuildingInterface_CheckForException =
+                    if (*this).mode_ == Self::kRegular || (*this).mode_ == Self::kInlinedTailCall {
+                        turboshaft_graph_building_interface_check_for_exception::kNo
+                    } else {
+                        turboshaft_graph_building_interface_check_for_exception::kCatchInParentFrame
+                    };
                 if Self::HandleWellKnownImport(this, decoder, imm, args, &raw mut wki_return, check_for_exception) {
-                    if (*this).mode_ as i32 == Self::kRegular as i32
-                        || (*this).mode_ as i32 == Self::kInlinedTailCall as i32
-                    {
+                    if (*this).mode_ == Self::kRegular || (*this).mode_ == Self::kInlinedTailCall {
                         AssemblerOpInterface_14cc::Return(
                             &raw mut (*WasmGraphBuilderBase_a1a2::Asm(this as *mut WasmGraphBuilderBase_a1a2))
                                 .base_SelectLoweringReducer_49ed
@@ -9515,11 +9507,7 @@ impl TurboshaftGraphBuildingInterface {
                         c"[function %d%s: inlining direct tail call #%d to function %d]\n".as_ptr(),
                         rt::va!(
                             (*this).func_index_,
-                            if (*this).mode_ as i32 == Self::kRegular as i32 {
-                                rt::EMPTY.as_ptr()
-                            } else {
-                                c" (inlined)".as_ptr()
-                            },
+                            if (*this).mode_ == Self::kRegular { rt::EMPTY.as_ptr() } else { c" (inlined)".as_ptr() },
                             (*this).feedback_slot_,
                             (*imm).base.index
                         ),
@@ -9642,7 +9630,7 @@ impl TurboshaftGraphBuildingInterface {
                 let mut use_deopt_slowpath = Self::deopts_enabled(this);
                 if use_deopt_slowpath && Self::GetHasNonInlinableTargets(this, decoder) {
                     if (*v8_flags.p()).trace_wasm_inlining.to_bool() {
-                        PrintF(c"[function %d%s: Not emitting deopt slow-path for call_indirect #%d as feedback contains non-inlineable targets]\n".as_ptr(), rt::va!((*this).func_index_, if (*this).mode_ as i32 == Self::kRegular as i32 { rt::EMPTY.as_ptr() } else { c" (inlined)".as_ptr() }, (*this).feedback_slot_));
+                        PrintF(c"[function %d%s: Not emitting deopt slow-path for call_indirect #%d as feedback contains non-inlineable targets]\n".as_ptr(), rt::va!((*this).func_index_, if (*this).mode_ == Self::kRegular { rt::EMPTY.as_ptr() } else { c" (inlined)".as_ptr() }, (*this).feedback_slot_));
                     }
                     use_deopt_slowpath = false;
                 }
@@ -9731,7 +9719,7 @@ impl TurboshaftGraphBuildingInterface {
                                 c"[function %d%s: Will not inline function %d: wrong signature.%s]\n".as_ptr(),
                                 rt::va!(
                                     (*this).func_index_,
-                                    if (*this).mode_ as i32 == Self::kRegular as i32 {
+                                    if (*this).mode_ == Self::kRegular {
                                         rt::EMPTY.as_ptr()
                                     } else {
                                         c" (inlined)".as_ptr()
@@ -9844,7 +9832,7 @@ impl TurboshaftGraphBuildingInterface {
                                 .as_ptr(),
                             rt::va!(
                                 (*this).func_index_,
-                                if (*this).mode_ as i32 == Self::kRegular as i32 {
+                                if (*this).mode_ == Self::kRegular {
                                     rt::EMPTY.as_ptr()
                                 } else {
                                     c" (inlined)".as_ptr()
@@ -10151,7 +10139,7 @@ impl TurboshaftGraphBuildingInterface {
                                 c"[function %d%s: Will not inline function %d: wrong signature.%s]\n".as_ptr(),
                                 rt::va!(
                                     (*this).func_index_,
-                                    if (*this).mode_ as i32 == Self::kRegular as i32 {
+                                    if (*this).mode_ == Self::kRegular {
                                         rt::EMPTY.as_ptr()
                                     } else {
                                         c" (inlined)".as_ptr()
@@ -10227,7 +10215,7 @@ impl TurboshaftGraphBuildingInterface {
                         SourceLocation::CurrentIfDebug(),
                     );
                     if (*v8_flags.p()).trace_wasm_inlining.to_bool() {
-                        PrintF(c"[function %d%s: Speculatively inlining return_call_indirect #%d, case #%zu, to function %d]\n".as_ptr(), rt::va!((*this).func_index_, if (*this).mode_ as i32 == Self::kRegular as i32 { rt::EMPTY.as_ptr() } else { c" (inlined)".as_ptr() }, (*this).feedback_slot_, i, inlined_index));
+                        PrintF(c"[function %d%s: Speculatively inlining return_call_indirect #%d, case #%zu, to function %d]\n".as_ptr(), rt::va!((*this).func_index_, if (*this).mode_ == Self::kRegular { rt::EMPTY.as_ptr() } else { c" (inlined)".as_ptr() }, (*this).feedback_slot_, i, inlined_index));
                     }
                     Self::InlineWasmCall(
                         this,
@@ -10368,7 +10356,7 @@ impl TurboshaftGraphBuildingInterface {
                                 c"[function %d%s: Ignoring inlining hint to function %d: wrong signature]\n".as_ptr(),
                                 rt::va!(
                                     (*this).func_index_,
-                                    if (*this).mode_ as i32 == Self::kRegular as i32 {
+                                    if (*this).mode_ == Self::kRegular {
                                         rt::EMPTY.as_ptr()
                                     } else {
                                         c" (inlined)".as_ptr()
@@ -10411,7 +10399,7 @@ impl TurboshaftGraphBuildingInterface {
                 if use_deopt_slowpath && is_last_feedback_case {
                     if Self::GetHasNonInlinableTargets(this, decoder) {
                         if (*v8_flags.p()).trace_wasm_inlining.to_bool() {
-                            PrintF(c"[function %d%s: Not emitting deopt slow-path for call_ref #%d as feedback contains non-inlineable targets]\n".as_ptr(), rt::va!((*this).func_index_, if (*this).mode_ as i32 == Self::kRegular as i32 { rt::EMPTY.as_ptr() } else { c" (inlined)".as_ptr() }, (*this).feedback_slot_));
+                            PrintF(c"[function %d%s: Not emitting deopt slow-path for call_ref #%d as feedback contains non-inlineable targets]\n".as_ptr(), rt::va!((*this).func_index_, if (*this).mode_ == Self::kRegular { rt::EMPTY.as_ptr() } else { c" (inlined)".as_ptr() }, (*this).feedback_slot_));
                         }
                         use_deopt_slowpath = false;
                     }
@@ -10492,11 +10480,7 @@ impl TurboshaftGraphBuildingInterface {
                         c"[function %d%s: Speculatively inlining call_ref #%d, case #%zu, to function %d]\n".as_ptr(),
                         rt::va!(
                             (*this).func_index_,
-                            if (*this).mode_ as i32 == Self::kRegular as i32 {
-                                rt::EMPTY.as_ptr()
-                            } else {
-                                c" (inlined)".as_ptr()
-                            },
+                            if (*this).mode_ == Self::kRegular { rt::EMPTY.as_ptr() } else { c" (inlined)".as_ptr() },
                             (*this).feedback_slot_,
                             i,
                             inlined_index
@@ -10749,7 +10733,7 @@ impl TurboshaftGraphBuildingInterface {
                                 c"[function %d%s: Ignoring inlining hint to function %d: wrong signature]\n".as_ptr(),
                                 rt::va!(
                                     (*this).func_index_,
-                                    if (*this).mode_ as i32 == Self::kRegular as i32 {
+                                    if (*this).mode_ == Self::kRegular {
                                         rt::EMPTY.as_ptr()
                                     } else {
                                         c" (inlined)".as_ptr()
@@ -10826,11 +10810,7 @@ impl TurboshaftGraphBuildingInterface {
                             .as_ptr(),
                         rt::va!(
                             (*this).func_index_,
-                            if (*this).mode_ as i32 == Self::kRegular as i32 {
-                                rt::EMPTY.as_ptr()
-                            } else {
-                                c" (inlined)".as_ptr()
-                            },
+                            if (*this).mode_ == Self::kRegular { rt::EMPTY.as_ptr() } else { c" (inlined)".as_ptr() },
                             (*this).feedback_slot_,
                             i,
                             inlined_index
@@ -15653,7 +15633,7 @@ impl TurboshaftGraphBuildingInterface {
     ) {
         if Self::deopts_enabled(this) {
             if (*v8_flags.p()).trace_wasm_inlining.to_bool() {
-                PrintF(c"[function %d%s: Disabling deoptimizations for speculative inlining due to legacy exception handling usage]\n".as_ptr(), rt::va!((*this).func_index_, if (*this).mode_ as i32 == Self::kRegular as i32 { rt::EMPTY.as_ptr() } else { c" (inlined)".as_ptr() }));
+                PrintF(c"[function %d%s: Disabling deoptimizations for speculative inlining due to legacy exception handling usage]\n".as_ptr(), rt::va!((*this).func_index_, if (*this).mode_ == Self::kRegular { rt::EMPTY.as_ptr() } else { c" (inlined)".as_ptr() }));
             }
             Self::disable_deopts(this);
         }
@@ -16101,7 +16081,7 @@ impl TurboshaftGraphBuildingInterface {
             &raw mut (*block).exception as *mut OpIndex,
         );
         if depth == WasmFullDecoder_NoValidationTag_cbac::control_depth(decoder).wrapping_sub(1) {
-            if (*this).mode_ as i32 == Self::kInlinedWithCatch as i32 {
+            if (*this).mode_ == Self::kInlinedWithCatch {
                 if (*block).exception.base.valid() {
                     TurboshaftGraphBuildingInterface_BlockPhis::AddIncomingException(
                         (*this).return_phis_,
@@ -16175,7 +16155,7 @@ impl TurboshaftGraphBuildingInterface {
                 // The difficulty is the handling of the exception which is handled as a
                 // value on the value stack in Liftoff but handled very differently in
                 // Turboshaft (and it would need to be passed on in the FrameState).
-                PrintF(c"[function %d%s: Disabling deoptimizations for speculative inlining due to legacy exception handling usage]\n".as_ptr(), rt::va!((*this).func_index_, if (*this).mode_ as i32 == Self::kRegular as i32 { rt::EMPTY.as_ptr() } else { c" (inlined)".as_ptr() }));
+                PrintF(c"[function %d%s: Disabling deoptimizations for speculative inlining due to legacy exception handling usage]\n".as_ptr(), rt::va!((*this).func_index_, if (*this).mode_ == Self::kRegular { rt::EMPTY.as_ptr() } else { c" (inlined)".as_ptr() }));
             }
             Self::disable_deopts(this);
         }
@@ -18365,11 +18345,7 @@ impl TurboshaftGraphBuildingInterface {
         let mut t_2: pair_V_Word64_BoundsCheckResult = Self::BoundsCheckMem(
             this,
             (*imm).memory,
-            if opcode as i32 == kExprI32AtomicWait as i32 {
-                MemoryRepresentation::Int32()
-            } else {
-                MemoryRepresentation::Int64()
-            },
+            if opcode == kExprI32AtomicWait { MemoryRepresentation::Int32() } else { MemoryRepresentation::Int64() },
             index,
             (*imm).offset,
             kNeedsBoundsCheck,
@@ -18397,7 +18373,7 @@ impl TurboshaftGraphBuildingInterface {
             timeout,
             kStubMode,
         );
-        if opcode as i32 == kExprI32AtomicWait as i32 {
+        if opcode == kExprI32AtomicWait {
             (*result).op = V_Any::new_Word32(Self::CallBuiltinThroughJumptable_WasmI32AtomicWait_0(
                 this,
                 decoder,
@@ -18467,11 +18443,11 @@ impl TurboshaftGraphBuildingInterface {
         imm: *const MemoryAccessImmediate,
         result: *mut Value,
     ) {
-        if opcode as i32 == kExprAtomicNotify as i32 {
+        if opcode == kExprAtomicNotify {
             Self::AtomicNotify(this, decoder, imm, (*args.add(0)).get_Word32().base, (*args.add(1)).op.base, result);
             return;
         }
-        if opcode as i32 == kExprI32AtomicWait as i32 || opcode as i32 == kExprI64AtomicWait as i32 {
+        if opcode == kExprI32AtomicWait || opcode == kExprI64AtomicWait {
             Self::AtomicWait(
                 this,
                 decoder,
@@ -18507,7 +18483,7 @@ impl TurboshaftGraphBuildingInterface {
         } else {
             memory_access_kind::kNormal
         };
-        if info.op_type as i32 == kBinop as i32 {
+        if info.op_type == kBinop {
             if info.bin_op == atomic_rmw_op_bin_op::kCompareExchange {
                 (*result).op = V_Any::new_OpIndex(AssemblerOpInterface_14cc::AtomicCompareExchange(
                     &raw mut (*WasmGraphBuilderBase_a1a2::Asm(this as *mut WasmGraphBuilderBase_a1a2))
@@ -18549,7 +18525,7 @@ impl TurboshaftGraphBuildingInterface {
             ));
             return;
         }
-        if info.op_type as i32 == kStore as i32 {
+        if info.op_type == kStore {
             let mut value = (*args.add(1)).op.base;
             if op_eq_MaybeRegisterRepresentation(info.in_out_rep.base, RegisterRepresentation::Word64().base)
                 && op_ne(info.memory_rep, MemoryRepresentation::Uint64())
@@ -26666,7 +26642,7 @@ impl TurboshaftGraphBuildingInterface {
         let mut liftoff_frame_size = Self::GetLiftoffFrameSize(this, decoder);
         if liftoff_frame_size == FunctionTypeFeedback::kUninitializedLiftoffFrameSize {
             if (*v8_flags.p()).trace_wasm_inlining.to_bool() {
-                PrintF(c"[function %d%s: Disabling deoptimizations for speculative inlining as Liftoff failed to compile (cannot compute its frame size)]\n".as_ptr(), rt::va!((*this).func_index_, if (*this).mode_ as i32 == Self::kRegular as i32 { rt::EMPTY.as_ptr() } else { c" (inlined)".as_ptr() }));
+                PrintF(c"[function %d%s: Disabling deoptimizations for speculative inlining as Liftoff failed to compile (cannot compute its frame size)]\n".as_ptr(), rt::va!((*this).func_index_, if (*this).mode_ == Self::kRegular { rt::EMPTY.as_ptr() } else { c" (inlined)".as_ptr() }));
             }
             // Disable deopts for the rest of the function, as liftoff compilation
             // will fail again.
@@ -26705,7 +26681,7 @@ impl TurboshaftGraphBuildingInterface {
         // platforms.
         if FrameStateData_Builder::Inputs(builder).size() >= max_deopt_input_count {
             if (*v8_flags.p()).trace_wasm_inlining.to_bool() {
-                PrintF(c"[function %d%s: Disabling deoptimizations for speculative inlining as the deoptimization FrameState takes too many inputs (%zu vs. %zu)]\n".as_ptr(), rt::va!((*this).func_index_, if (*this).mode_ as i32 == Self::kRegular as i32 { rt::EMPTY.as_ptr() } else { c" (inlined)".as_ptr() }, FrameStateData_Builder::Inputs(builder).size(), max_deopt_input_count));
+                PrintF(c"[function %d%s: Disabling deoptimizations for speculative inlining as the deoptimization FrameState takes too many inputs (%zu vs. %zu)]\n".as_ptr(), rt::va!((*this).func_index_, if (*this).mode_ == Self::kRegular { rt::EMPTY.as_ptr() } else { c" (inlined)".as_ptr() }, FrameStateData_Builder::Inputs(builder).size(), max_deopt_input_count));
             }
             // If there are too many inputs, disable deopts completely for the rest of
             // the function as the FrameState could be needed by other deoptimization
@@ -35719,7 +35695,7 @@ impl TurboshaftGraphBuildingInterface {
         args: *const Value,
         call_kind: WasmCallKind,
     ) {
-        if (*this).mode_ as i32 == Self::kRegular as i32 || (*this).mode_ as i32 == Self::kInlinedTailCall as i32 {
+        if (*this).mode_ == Self::kRegular || (*this).mode_ == Self::kInlinedTailCall {
             let descriptor = TSCallDescriptor::Create(
                 GetWasmCallDescriptor_ValueType(
                     Assembler_9a5c::graph_zone(WasmGraphBuilderBase_a1a2::Asm(this as *mut WasmGraphBuilderBase_a1a2)),
@@ -38954,7 +38930,7 @@ impl TurboshaftGraphBuildingInterface {
         let handled_in_this_frame: bool = !decoder.is_null()
             && WasmFullDecoder_NoValidationTag_cbac::current_catch(decoder) != -1
             && check_for_exception == turboshaft_graph_building_interface_check_for_exception::kCatchInThisFrame;
-        if !handled_in_this_frame && (*this).mode_ as i32 != Self::kInlinedWithCatch as i32 {
+        if !handled_in_this_frame && (*this).mode_ != Self::kInlinedWithCatch {
             let mut call = AssemblerOpInterface_14cc::Call_AnyOrNone_OptionalV_LazyFrameState(
                 &raw mut (*WasmGraphBuilderBase_a1a2::Asm(this as *mut WasmGraphBuilderBase_a1a2))
                     .base_SelectLoweringReducer_49ed
@@ -38981,7 +38957,7 @@ impl TurboshaftGraphBuildingInterface {
                 WasmFullDecoder_NoValidationTag_cbac::control_depth_of_current_catch(decoder),
             );
             catch_block = (*current_catch).false_or_loop_or_catch_block;
-        } else if (*this).mode_ as i32 == Self::kInlinedWithCatch as i32 {
+        } else if (*this).mode_ == Self::kInlinedWithCatch {
             catch_block = (*this).return_catch_block_;
         }
         let success_block =
@@ -39049,7 +39025,7 @@ impl TurboshaftGraphBuildingInterface {
                     V_Object::new_OpIndex(exception),
                     std::ptr::null_mut::<wasm_Merge_Value_10396>(),
                 );
-            } else if (*this).mode_ as i32 == Self::kInlinedWithCatch as i32 {
+            } else if (*this).mode_ == Self::kInlinedWithCatch {
                 if exception.valid() {
                     TurboshaftGraphBuildingInterface_BlockPhis::AddIncomingException((*this).return_phis_, exception);
                 }
@@ -39113,7 +39089,7 @@ impl TurboshaftGraphBuildingInterface {
                 WasmFullDecoder_NoValidationTag_cbac::control_depth_of_current_catch(decoder),
             );
             catch_block = (*current_catch).false_or_loop_or_catch_block;
-        } else if (*this).mode_ as i32 == Self::kInlinedWithCatch as i32 {
+        } else if (*this).mode_ == Self::kInlinedWithCatch {
             catch_block = (*this).return_catch_block_;
         }
         let success_block =
@@ -39181,7 +39157,7 @@ impl TurboshaftGraphBuildingInterface {
                     V_Object::new_OpIndex(exception),
                     std::ptr::null_mut::<wasm_Merge_Value_10396>(),
                 );
-            } else if (*this).mode_ as i32 == Self::kInlinedWithCatch as i32 {
+            } else if (*this).mode_ == Self::kInlinedWithCatch {
                 if exception.valid() {
                     TurboshaftGraphBuildingInterface_BlockPhis::AddIncomingException((*this).return_phis_, exception);
                 }
@@ -40924,7 +40900,7 @@ impl TurboshaftGraphBuildingInterface {
         // `CompileWithLiftoffAndGetDeoptInfo` on the root function to invalidate
         // its optimized code, which fails Liftoff compilation and crashes in
         // `native_module->AddCompiledCode(result)`.
-        if Self::deopts_enabled(this) && (*this).mode_ as i32 == Self::kRegular as i32 && is_tail_call {
+        if Self::deopts_enabled(this) && (*this).mode_ == Self::kRegular && is_tail_call {
             if Self::GetLiftoffFrameSize(this, decoder) == FunctionTypeFeedback::kUninitializedLiftoffFrameSize {
                 Self::disable_deopts(this);
             }
@@ -41019,7 +40995,7 @@ impl TurboshaftGraphBuildingInterface {
         let mut callee_return_block = std::ptr::null_mut::<Block>();
         let mut inlinee_return_phis = std::ptr::null_mut::<TurboshaftGraphBuildingInterface_BlockPhis>();
         if is_tail_call {
-            if (*this).mode_ as i32 == Self::kInlinedTailCall as i32 || (*this).mode_ as i32 == Self::kRegular as i32 {
+            if (*this).mode_ == Self::kInlinedTailCall || (*this).mode_ == Self::kRegular {
                 inlinee_mode = Self::kInlinedTailCall;
                 callee_return_block = std::ptr::null_mut::<Block>();
                 inlinee_return_phis = std::ptr::null_mut::<TurboshaftGraphBuildingInterface_BlockPhis>();
@@ -41029,13 +41005,13 @@ impl TurboshaftGraphBuildingInterface {
                 inlinee_mode = (*this).mode_;
                 callee_return_block = (*this).return_block_;
                 inlinee_return_phis = (*this).return_phis_;
-                if (*this).mode_ as i32 == Self::kInlinedWithCatch as i32 {
+                if (*this).mode_ == Self::kInlinedWithCatch {
                     callee_catch_block = (*this).return_catch_block_;
                 }
             }
         } else {
             // Regular call (i.e. not a tail call).
-            if (*this).mode_ as i32 == Self::kInlinedWithCatch as i32
+            if (*this).mode_ == Self::kInlinedWithCatch
                 || WasmFullDecoder_NoValidationTag_cbac::current_catch(decoder) != -1
             {
                 inlinee_mode = Self::kInlinedWithCatch;
@@ -41146,7 +41122,7 @@ impl TurboshaftGraphBuildingInterface {
         }
         WasmFullDecoder_NoValidationTag_cbac::Decode(inlinee_decoder);
         if !is_tail_call
-            && inlinee_mode as i32 == Self::kInlinedWithCatch as i32
+            && inlinee_mode == Self::kInlinedWithCatch
             && !TurboshaftGraphBuildingInterface_BlockPhis::incoming_exceptions(inlinee_return_phis).empty()
         {
             Assembler_9a5c::Bind(
@@ -41363,7 +41339,7 @@ impl TurboshaftGraphBuildingInterface {
                 {
                     (*this).deopts_enabled_ = optional_bool::new_bool_0(false);
                     if (*v8_flags.p()).trace_wasm_inlining.to_bool() {
-                        PrintF(c"[function %d%s: Disabling deoptimizations for speculative inlining as the deoptimization limit (%u) for this function is reached or exceeded (%zu)]\n".as_ptr(), rt::va!((*this).func_index_, if (*this).mode_ as i32 == Self::kRegular as i32 { rt::EMPTY.as_ptr() } else { c" (inlined)".as_ptr() }, (*iter.op_arrow()).second, (*v8_flags.p()).wasm_deopts_per_function_limit.value()));
+                        PrintF(c"[function %d%s: Disabling deoptimizations for speculative inlining as the deoptimization limit (%u) for this function is reached or exceeded (%zu)]\n".as_ptr(), rt::va!((*this).func_index_, if (*this).mode_ == Self::kRegular { rt::EMPTY.as_ptr() } else { c" (inlined)".as_ptr() }, (*iter.op_arrow()).second, (*v8_flags.p()).wasm_deopts_per_function_limit.value()));
                     }
                 }
             }

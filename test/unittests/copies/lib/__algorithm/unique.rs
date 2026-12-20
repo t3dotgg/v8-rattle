@@ -52,8 +52,8 @@ pub unsafe fn __unique_cbb2(
     __last: __wrap_iter_string_ptr,
     __pred: *mut __equal_to,
 ) -> pair_a803 {
-    let mut proj = rt::room!(__identity);
-    __first = __adjacent_find_5070(__first, __last, __pred, &raw mut proj);
+    let proj = rt::room!(__identity);
+    __first = __adjacent_find_5070(__first, __last, *__pred, proj);
     if !op_eq___wrap_iter_string_ptr_ref(__first, __last) {
         // ...  a  a  ?  ...
         //      f     i

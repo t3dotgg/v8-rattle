@@ -3791,7 +3791,7 @@ impl WriteBarrier {
         handle: u32,
         mode: WriteBarrierMode,
     ) {
-        if mode as i32 == SKIP_WRITE_BARRIER as i32 {
+        if mode == SKIP_WRITE_BARRIER {
             return;
         }
         Self::Marking_IsolateForSandbox(isolate, host, slot, handle);
@@ -3805,7 +3805,7 @@ impl WriteBarrier {
         value: Tagged_HeapObject,
         mode: WriteBarrierMode,
     ) {
-        if mode as i32 == SKIP_WRITE_BARRIER as i32 {
+        if mode == SKIP_WRITE_BARRIER {
             return;
         }
         // Objects referenced via indirect pointers are currently never allocated in
@@ -4005,7 +4005,7 @@ impl WriteBarrier {
         handle: JSDispatchHandle,
         mode: WriteBarrierMode,
     ) {
-        if mode as i32 == SKIP_WRITE_BARRIER as i32 {
+        if mode == SKIP_WRITE_BARRIER {
             return;
         }
         Self::Marking(host, handle);
@@ -4025,7 +4025,7 @@ impl WriteBarrier {
         value: Tagged_TrustedObject,
         mode: WriteBarrierMode,
     ) {
-        if mode as i32 == SKIP_WRITE_BARRIER as i32 {
+        if mode == SKIP_WRITE_BARRIER {
             return;
         }
         if MemoryChunk::InWritableSharedSpace(MemoryChunk::FromHeapObject_TrustedObject(value)) {
@@ -4461,7 +4461,7 @@ impl WriteBarrier {
         }
         let page = BasePage::FromHeapObject(host.base);
         let space_id = BasePage::owner_identity(page);
-        if space_id as i32 == NEW_SPACE as i32 || space_id as i32 == NEW_LO_SPACE as i32 {
+        if space_id == NEW_SPACE || space_id == NEW_LO_SPACE {
             return;
         }
         Self::GenerationalBarrierForCppHeapPointerSlow(heap, host, value);
@@ -4702,10 +4702,8 @@ impl WriteBarrier {
         let chunk = MemoryChunk::FromHeapObject_HeapObject(object);
         if !FlagValues::sticky_mark_bits.to_bool() {
             let identity = BaseSpace::identity(BasePage::owner(metadata));
-            let _cmp = CmpEQImpl_bool_bool(
-                identity as i32 == NEW_SPACE as i32 || identity as i32 == NEW_LO_SPACE as i32,
-                (*chunk).InYoungGeneration(),
-            );
+            let _cmp =
+                CmpEQImpl_bool_bool(identity == NEW_SPACE || identity == NEW_LO_SPACE, (*chunk).InYoungGeneration());
             rt::check!(
                 _cmp,
                 V8_Fatal,
@@ -4859,7 +4857,7 @@ pub unsafe fn ForRangeImpl_1_CompressedMaybeObjectSlot(
             // If we *only* need the generational or shared WB, we can skip objects
             // residing on uninteresting pages.
             let mut compressed_page: u32 = 0;
-            if 1 == kDoGenerationalOrShared as i32 {
+            if 1 == kDoGenerationalOrShared {
                 let tagged_value = *slot.base.location();
                 if (tagged_value as isize & kSmiTagMask) == kSmiTag as isize {
                     break 'next;
@@ -4885,7 +4883,7 @@ pub unsafe fn ForRangeImpl_1_CompressedMaybeObjectSlot(
                         source_page_metadata,
                         MemoryChunk::Offset(source_chunk, slot.base.address()),
                     );
-                } else if 1 == kDoGenerationalOrShared as i32 {
+                } else if 1 == kDoGenerationalOrShared {
                     cached_uninteresting_page = compressed_page;
                 }
             }
@@ -4928,7 +4926,7 @@ pub unsafe fn ForRangeImpl_1_CompressedObjectSlot(
             // If we *only* need the generational or shared WB, we can skip objects
             // residing on uninteresting pages.
             let mut compressed_page: u32 = 0;
-            if 1 == kDoGenerationalOrShared as i32 {
+            if 1 == kDoGenerationalOrShared {
                 let tagged_value = *slot.base.location();
                 if (tagged_value as isize & kSmiTagMask) == kSmiTag as isize {
                     break 'next;
@@ -4954,7 +4952,7 @@ pub unsafe fn ForRangeImpl_1_CompressedObjectSlot(
                         source_page_metadata,
                         MemoryChunk::Offset(source_chunk, slot.base.address()),
                     );
-                } else if 1 == kDoGenerationalOrShared as i32 {
+                } else if 1 == kDoGenerationalOrShared {
                     cached_uninteresting_page = compressed_page;
                 }
             }
@@ -4997,7 +4995,7 @@ pub unsafe fn ForRangeImpl_2_CompressedMaybeObjectSlot(
             // If we *only* need the generational or shared WB, we can skip objects
             // residing on uninteresting pages.
             let mut compressed_page: u32 = 0;
-            if 2 == kDoGenerationalOrShared as i32 {
+            if 2 == kDoGenerationalOrShared {
                 let tagged_value = *slot.base.location();
                 if (tagged_value as isize & kSmiTagMask) == kSmiTag as isize {
                     break 'next;
@@ -5023,7 +5021,7 @@ pub unsafe fn ForRangeImpl_2_CompressedMaybeObjectSlot(
                         source_page_metadata,
                         MemoryChunk::Offset(source_chunk, slot.base.address()),
                     );
-                } else if 2 == kDoGenerationalOrShared as i32 {
+                } else if 2 == kDoGenerationalOrShared {
                     cached_uninteresting_page = compressed_page;
                 }
             }
@@ -5066,7 +5064,7 @@ pub unsafe fn ForRangeImpl_2_CompressedObjectSlot(
             // If we *only* need the generational or shared WB, we can skip objects
             // residing on uninteresting pages.
             let mut compressed_page: u32 = 0;
-            if 2 == kDoGenerationalOrShared as i32 {
+            if 2 == kDoGenerationalOrShared {
                 let tagged_value = *slot.base.location();
                 if (tagged_value as isize & kSmiTagMask) == kSmiTag as isize {
                     break 'next;
@@ -5092,7 +5090,7 @@ pub unsafe fn ForRangeImpl_2_CompressedObjectSlot(
                         source_page_metadata,
                         MemoryChunk::Offset(source_chunk, slot.base.address()),
                     );
-                } else if 2 == kDoGenerationalOrShared as i32 {
+                } else if 2 == kDoGenerationalOrShared {
                     cached_uninteresting_page = compressed_page;
                 }
             }
@@ -5135,7 +5133,7 @@ pub unsafe fn ForRangeImpl_3_CompressedMaybeObjectSlot(
             // If we *only* need the generational or shared WB, we can skip objects
             // residing on uninteresting pages.
             let mut compressed_page: u32 = 0;
-            if 3 == kDoGenerationalOrShared as i32 {
+            if 3 == kDoGenerationalOrShared {
                 let tagged_value = *slot.base.location();
                 if (tagged_value as isize & kSmiTagMask) == kSmiTag as isize {
                     break 'next;
@@ -5161,7 +5159,7 @@ pub unsafe fn ForRangeImpl_3_CompressedMaybeObjectSlot(
                         source_page_metadata,
                         MemoryChunk::Offset(source_chunk, slot.base.address()),
                     );
-                } else if 3 == kDoGenerationalOrShared as i32 {
+                } else if 3 == kDoGenerationalOrShared {
                     cached_uninteresting_page = compressed_page;
                 }
             }
@@ -5204,7 +5202,7 @@ pub unsafe fn ForRangeImpl_3_CompressedObjectSlot(
             // If we *only* need the generational or shared WB, we can skip objects
             // residing on uninteresting pages.
             let mut compressed_page: u32 = 0;
-            if 3 == kDoGenerationalOrShared as i32 {
+            if 3 == kDoGenerationalOrShared {
                 let tagged_value = *slot.base.location();
                 if (tagged_value as isize & kSmiTagMask) == kSmiTag as isize {
                     break 'next;
@@ -5230,7 +5228,7 @@ pub unsafe fn ForRangeImpl_3_CompressedObjectSlot(
                         source_page_metadata,
                         MemoryChunk::Offset(source_chunk, slot.base.address()),
                     );
-                } else if 3 == kDoGenerationalOrShared as i32 {
+                } else if 3 == kDoGenerationalOrShared {
                     cached_uninteresting_page = compressed_page;
                 }
             }
@@ -5273,7 +5271,7 @@ pub unsafe fn ForRangeImpl_6_CompressedMaybeObjectSlot(
             // If we *only* need the generational or shared WB, we can skip objects
             // residing on uninteresting pages.
             let mut compressed_page: u32 = 0;
-            if 6 == kDoGenerationalOrShared as i32 {
+            if 6 == kDoGenerationalOrShared {
                 let tagged_value = *slot.base.location();
                 if (tagged_value as isize & kSmiTagMask) == kSmiTag as isize {
                     break 'next;
@@ -5299,7 +5297,7 @@ pub unsafe fn ForRangeImpl_6_CompressedMaybeObjectSlot(
                         source_page_metadata,
                         MemoryChunk::Offset(source_chunk, slot.base.address()),
                     );
-                } else if 6 == kDoGenerationalOrShared as i32 {
+                } else if 6 == kDoGenerationalOrShared {
                     cached_uninteresting_page = compressed_page;
                 }
             }
@@ -5342,7 +5340,7 @@ pub unsafe fn ForRangeImpl_6_CompressedObjectSlot(
             // If we *only* need the generational or shared WB, we can skip objects
             // residing on uninteresting pages.
             let mut compressed_page: u32 = 0;
-            if 6 == kDoGenerationalOrShared as i32 {
+            if 6 == kDoGenerationalOrShared {
                 let tagged_value = *slot.base.location();
                 if (tagged_value as isize & kSmiTagMask) == kSmiTag as isize {
                     break 'next;
@@ -5368,7 +5366,7 @@ pub unsafe fn ForRangeImpl_6_CompressedObjectSlot(
                         source_page_metadata,
                         MemoryChunk::Offset(source_chunk, slot.base.address()),
                     );
-                } else if 6 == kDoGenerationalOrShared as i32 {
+                } else if 6 == kDoGenerationalOrShared {
                     cached_uninteresting_page = compressed_page;
                 }
             }
@@ -5411,7 +5409,7 @@ pub unsafe fn ForRangeImpl_7_CompressedMaybeObjectSlot(
             // If we *only* need the generational or shared WB, we can skip objects
             // residing on uninteresting pages.
             let mut compressed_page: u32 = 0;
-            if 7 == kDoGenerationalOrShared as i32 {
+            if 7 == kDoGenerationalOrShared {
                 let tagged_value = *slot.base.location();
                 if (tagged_value as isize & kSmiTagMask) == kSmiTag as isize {
                     break 'next;
@@ -5437,7 +5435,7 @@ pub unsafe fn ForRangeImpl_7_CompressedMaybeObjectSlot(
                         source_page_metadata,
                         MemoryChunk::Offset(source_chunk, slot.base.address()),
                     );
-                } else if 7 == kDoGenerationalOrShared as i32 {
+                } else if 7 == kDoGenerationalOrShared {
                     cached_uninteresting_page = compressed_page;
                 }
             }
@@ -5480,7 +5478,7 @@ pub unsafe fn ForRangeImpl_7_CompressedObjectSlot(
             // If we *only* need the generational or shared WB, we can skip objects
             // residing on uninteresting pages.
             let mut compressed_page: u32 = 0;
-            if 7 == kDoGenerationalOrShared as i32 {
+            if 7 == kDoGenerationalOrShared {
                 let tagged_value = *slot.base.location();
                 if (tagged_value as isize & kSmiTagMask) == kSmiTag as isize {
                     break 'next;
@@ -5506,7 +5504,7 @@ pub unsafe fn ForRangeImpl_7_CompressedObjectSlot(
                         source_page_metadata,
                         MemoryChunk::Offset(source_chunk, slot.base.address()),
                     );
-                } else if 7 == kDoGenerationalOrShared as i32 {
+                } else if 7 == kDoGenerationalOrShared {
                     cached_uninteresting_page = compressed_page;
                 }
             }

@@ -3448,7 +3448,7 @@ pub unsafe fn TestTransitionLookup() {
         if (i & 2) == 0 {
             for j in 0..ATTRS_COUNT {
                 let attributes = PropertyAttributesFromInt(j);
-                if attributes as i32 == base_attributes as i32 {
+                if attributes == base_attributes {
                     continue;
                 }
                 // Don't add private symbols with enumerable attributes.

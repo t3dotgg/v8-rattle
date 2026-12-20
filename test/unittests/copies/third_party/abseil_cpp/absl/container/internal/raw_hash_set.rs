@@ -6677,7 +6677,7 @@ impl raw_hash_set_e872 {
         slot: *mut map_slot_type_string_pair_fn_fn,
     ) -> bool {
         hash_policy_traits_b286::apply_b940(
-            &mut {
+            {
                 let mut v_1 = rt::room!(EqualElement_string_view_StringEq);
                 v_1.rhs = key;
                 _ = *Self::eq_ref(this);
@@ -6696,7 +6696,7 @@ impl raw_hash_set_79d1 {
         slot: *mut map_slot_type_string_unique_ptr_MoveOnlyAny,
     ) -> bool {
         hash_policy_traits_9e95::apply_1d33(
-            &mut {
+            {
                 let mut v_1 = rt::room!(EqualElement_string_view_StringEq);
                 v_1.rhs = key;
                 _ = *Self::eq_ref(this);
@@ -6864,7 +6864,7 @@ impl raw_hash_set_FlatHashSetPolicy_string {
     #[inline(always)]
     pub unsafe fn equal_to_string_view(this: *const Self, key: string_view, slot: *mut string) -> bool {
         hash_policy_traits_FlatHashSetPolicy_string::apply_f64c(
-            &mut {
+            {
                 let mut v_1 = rt::room!(EqualElement_string_view_StringEq);
                 v_1.rhs = key;
                 _ = *Self::eq_ref(this);

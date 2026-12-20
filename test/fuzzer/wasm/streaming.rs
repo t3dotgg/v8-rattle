@@ -201,7 +201,7 @@ pub unsafe fn CompileStreaming(
     config: u8,
 ) {
     let isolate = FuzzerSupport::GetIsolate(support);
-    let mut i_isolate = isolate as *mut Isolate;
+    let i_isolate = isolate as *mut Isolate;
     let mut result = rt::room!(CompilationResult);
     CompilationResult::ctor(&raw mut result);
     let _result = rt::guard(&raw mut result);
@@ -209,7 +209,7 @@ pub unsafe fn CompileStreaming(
     let _weak_native_module = rt::guard(&raw mut weak_native_module);
     {
         let _handle_scope = rt::scoped(HandleScope::new(i_isolate));
-        let mut resolver = make_shared_TestResolver_Isolate_ptr_ref_0(&raw mut i_isolate);
+        let mut resolver = make_shared_TestResolver_Isolate_ptr_ref_0(i_isolate);
         let _resolver = rt::guard(&raw mut resolver);
         let mut stream: shared_ptr_StreamingDecoder = {
             rt::temp!(t_1, CompileTimeImports);

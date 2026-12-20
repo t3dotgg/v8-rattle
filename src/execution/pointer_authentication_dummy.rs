@@ -14,9 +14,6 @@ impl PointerAuthentication {
     pub unsafe fn AuthenticatePC(pc_address: *mut usize, p2: u32) -> usize { *pc_address }
 
     #[inline(always)]
-    pub unsafe fn StripPAC(pc: usize) -> usize { pc }
-
-    #[inline(always)]
     pub unsafe fn ReplacePC(pc_address: *mut usize, new_pc: usize, p3: i32, p4: i32) { *pc_address = new_pc; }
 
     #[inline(always)]

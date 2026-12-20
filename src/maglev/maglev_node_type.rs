@@ -416,7 +416,7 @@ pub unsafe fn NodeTypeCanBeForPrinting(type_: NodeType, to_check: NodeType) -> b
 #[inline]
 pub unsafe fn IsEmptyNodeType(type_: NodeType) -> bool {
     // No bits are set.
-    type_ as i32 == 0
+    type_ == 0
 }
 
 #[inline]

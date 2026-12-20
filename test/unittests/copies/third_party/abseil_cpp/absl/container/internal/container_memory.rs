@@ -297,29 +297,20 @@ pub unsafe fn DecomposePair_1345(f: *mut EqualElement_string_StringEq, p: *mut p
     )
 }
 
-pub unsafe fn DecomposePair_39ba(
-    f: *mut EqualElement_string_view_StringEq,
-    p: *mut pair_const_string_pair_fn_fn,
-) -> bool {
+pub unsafe fn DecomposePair_39ba(f: EqualElement_string_view_StringEq, p: *mut pair_const_string_pair_fn_fn) -> bool {
     // The code here is tricky because a naive std::forward<Pair>(p).second would
     // incorrectly turn into an lvalue when second_type is an rvalue reference.
-    EqualElement_string_view_StringEq::call_string_string_ref_pair_fn_fn_ref(
-        f,
+    f.call_string_string_ref_pair_fn_fn_ref(
         PairConstFirst_const_string_pair_fn_fn(p),
         &raw const (*p).first,
         &raw mut (*p).second,
     )
 }
 
-pub unsafe fn DecomposePair_e793(f: *mut EqualElement_string_view_StringEq, p: *mut pair_const_string_f1fd) -> bool {
+pub unsafe fn DecomposePair_e793(f: EqualElement_string_view_StringEq, p: *mut pair_const_string_f1fd) -> bool {
     // The code here is tricky because a naive std::forward<Pair>(p).second would
     // incorrectly turn into an lvalue when second_type is an rvalue reference.
-    EqualElement_string_view_StringEq::call_string_9db5(
-        f,
-        PairConstFirst_const_string_7823(p),
-        &raw const (*p).first,
-        &raw mut (*p).second,
-    )
+    f.call_string_9db5(PairConstFirst_const_string_7823(p), &raw const (*p).first, &raw mut (*p).second)
 }
 
 pub unsafe fn DecomposePair_f1c6(f: *mut EqualElement_usize_equal_to_usize, p: *mut pair_const_usize_i32) -> bool {
@@ -507,9 +498,9 @@ pub unsafe fn DecomposeValue_d083(f: *mut EqualElement_string_StringEq, arg: *mu
     EqualElement_string_StringEq::call_string_string_ref(f, key, arg)
 }
 
-pub unsafe fn DecomposeValue_ea22(f: *mut EqualElement_string_view_StringEq, arg: *mut string) -> bool {
+pub unsafe fn DecomposeValue_ea22(f: EqualElement_string_view_StringEq, arg: *mut string) -> bool {
     let key: *const string = arg;
-    EqualElement_string_view_StringEq::call_string_string_ref(f, key, arg)
+    f.call_string_string_ref(key, arg)
 }
 
 pub unsafe fn DecomposeValue_bf72(f: *mut EqualElement_u8_equal_to_u8, arg: *mut u8) -> bool {
@@ -1849,7 +1840,7 @@ impl HashElement_StringHash_1_0 {
         // TODO(b/384509507): resolve `no header providing
         // "absl::hash_internal::SupportsHashWithSeed" is directly included`.
         // Maybe we should make "internal/hash.h" be a separate library.
-        rt::zeroed!(HashWithSeed).hash_StringHash_string(this as *const StringHash, key, (*this).seed)
+        rt::zeroed!(HashWithSeed).hash_StringHash_string(*(this as *const StringHash), key, (*this).seed)
     }
 
     #[inline]
@@ -1862,7 +1853,7 @@ impl HashElement_StringHash_1_0 {
         // TODO(b/384509507): resolve `no header providing
         // "absl::hash_internal::SupportsHashWithSeed" is directly included`.
         // Maybe we should make "internal/hash.h" be a separate library.
-        rt::zeroed!(HashWithSeed).hash_StringHash_string(this as *const StringHash, key, (*this).seed)
+        rt::zeroed!(HashWithSeed).hash_StringHash_string(*(this as *const StringHash), key, (*this).seed)
     }
 
     #[inline]
@@ -1870,7 +1861,7 @@ impl HashElement_StringHash_1_0 {
         // TODO(b/384509507): resolve `no header providing
         // "absl::hash_internal::SupportsHashWithSeed" is directly included`.
         // Maybe we should make "internal/hash.h" be a separate library.
-        rt::zeroed!(HashWithSeed).hash_StringHash_string(this as *const StringHash, key, (*this).seed)
+        rt::zeroed!(HashWithSeed).hash_StringHash_string(*(this as *const StringHash), key, (*this).seed)
     }
 }
 
@@ -2661,46 +2652,39 @@ impl EqualElement_string_StringEq {
         p2: *const string,
         p3: *mut pair_fn_fn,
     ) -> bool {
-        let a_1 = string::to_string_view(lhs);
-        let a_2 = string::to_string_view((*this).rhs);
-        (*(this as *const StringEq)).call(a_1, a_2)
+        (*(this as *const StringEq)).call(string::to_string_view(lhs), string::to_string_view((*this).rhs))
     }
 
     #[inline]
     pub unsafe fn call_string_string_ref(this: *const Self, lhs: *const string, p2: *mut string) -> bool {
-        let a_1 = string::to_string_view(lhs);
-        let a_2 = string::to_string_view((*this).rhs);
-        (*(this as *const StringEq)).call(a_1, a_2)
+        (*(this as *const StringEq)).call(string::to_string_view(lhs), string::to_string_view((*this).rhs))
     }
 }
 
 impl EqualElement_string_view_StringEq {
     #[inline]
     pub unsafe fn call_string_string_ref_pair_fn_fn_ref(
-        this: *const Self,
+        mut self,
         lhs: *const string,
         p2: *const string,
         p3: *mut pair_fn_fn,
     ) -> bool {
-        let a_1 = string::to_string_view(lhs);
-        (*(this as *const StringEq)).call(a_1, (*this).rhs)
+        (*(&raw mut self as *const StringEq)).call(string::to_string_view(lhs), self.rhs)
     }
 
     #[inline]
     pub unsafe fn call_string_9db5(
-        this: *const Self,
+        mut self,
         lhs: *const string,
         p2: *const string,
         p3: *mut unique_ptr_MoveOnlyAny,
     ) -> bool {
-        let a_1 = string::to_string_view(lhs);
-        (*(this as *const StringEq)).call(a_1, (*this).rhs)
+        (*(&raw mut self as *const StringEq)).call(string::to_string_view(lhs), self.rhs)
     }
 
     #[inline]
-    pub unsafe fn call_string_string_ref(this: *const Self, lhs: *const string, p2: *mut string) -> bool {
-        let a_1 = string::to_string_view(lhs);
-        (*(this as *const StringEq)).call(a_1, (*this).rhs)
+    pub unsafe fn call_string_string_ref(mut self, lhs: *const string, p2: *mut string) -> bool {
+        (*(&raw mut self as *const StringEq)).call(string::to_string_view(lhs), self.rhs)
     }
 }
 

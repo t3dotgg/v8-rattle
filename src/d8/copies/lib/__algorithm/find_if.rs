@@ -20,11 +20,11 @@ pub unsafe fn __find_if_a307(
     mut __first: *mut Global_ArrayBuffer,
     mut __last: *mut Global_ArrayBuffer,
     __pred: *mut __find_generic_ac3d_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut Global_ArrayBuffer {
     __assume_valid_range_29ba(&raw mut __first, &raw mut __last);
     while __first != __last {
-        if __invoke_Lambda_ref_1c04(__pred, __invoke___identity_ref_0a2c(*__proj, __first)) {
+        if __invoke_Lambda_ref_1c04(__pred, __invoke___identity_ref_0a2c(__proj, __first)) {
             break;
         }
         __first = __first.add(1);

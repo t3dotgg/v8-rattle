@@ -157,8 +157,7 @@ impl BaseJsonAccessor {
     pub unsafe fn IsNull(this: *const Self, property: *const string) -> bool {
         Self::HasProperty(this, property)
             && (*JsonObject::at(((**(this as *const *const BaseJsonAccessor_vtable)).object)(this), property)).tag
-                as i32
-                == JsonValue::IS_NULL as i32
+                == JsonValue::IS_NULL
     }
 
     #[inline]
@@ -311,7 +310,7 @@ impl Message {
         *(this as *mut BaseJsonAccessor) = BaseJsonAccessor::new();
         (*this).base.vptr = &raw const Message_VTABLE.0.0.slots as *const rt::Table;
         JsonValue::ctor_JsonValue_ref(&raw mut (*this).value_, value);
-        rt::check!((*this).value_.tag as i32 == JsonValue::OBJECT as i32, V8_Fatal, c"value_.tag == JsonValue::OBJECT");
+        rt::check!((*this).value_.tag == JsonValue::OBJECT, V8_Fatal, c"value_.tag == JsonValue::OBJECT");
     }
 
     #[inline]

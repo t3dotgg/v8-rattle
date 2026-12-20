@@ -43,7 +43,7 @@ impl Prefilter {
         string::ctor(&raw mut (*this).atom_);
         (*this).op_ = op;
         (*this).subs_ = std::ptr::null_mut::<vector_Prefilter_ptr>();
-        if (*this).op_ as i32 == Self::AND as i32 || (*this).op_ as i32 == Self::OR as i32 {
+        if (*this).op_ == Self::AND || (*this).op_ == Self::OR {
             (*this).subs_ = rt::new_at(
                 rt::operator_new(size_of::<vector_Prefilter_ptr>()) as *mut vector_Prefilter_ptr,
                 vector_Prefilter_ptr::new(),
@@ -74,12 +74,12 @@ impl Prefilter {
 
     // Simplify if the node is an empty Or or And.
     pub unsafe fn Simplify(this: *mut Self) -> *mut Self {
-        if (*this).op_ as i32 != Self::AND as i32 && (*this).op_ as i32 != Self::OR as i32 {
+        if (*this).op_ != Self::AND && (*this).op_ != Self::OR {
             return this;
         }
         // Nothing left in the AND/OR.
         if vector_Prefilter_ptr::empty((*this).subs_) {
-            if (*this).op_ as i32 == Self::AND as i32 {
+            if (*this).op_ == Self::AND {
                 (*this).op_ = Self::ALL;
             } else {
                 (*this).op_ = Self::NONE;
@@ -119,10 +119,8 @@ impl Prefilter {
         //    NONE AND b = NONE
         // Don't need to look at b, because of canonicalization above.
         // ALL and NONE are smallest opcodes.
-        if Self::op(a) as i32 == Self::ALL as i32 || Self::op(a) as i32 == Self::NONE as i32 {
-            if (Self::op(a) as i32 == Self::ALL as i32 && op as i32 == Self::AND as i32)
-                || (Self::op(a) as i32 == Self::NONE as i32 && op as i32 == Self::OR as i32)
-            {
+        if Self::op(a) == Self::ALL || Self::op(a) == Self::NONE {
+            if (Self::op(a) == Self::ALL && op == Self::AND) || (Self::op(a) == Self::NONE && op == Self::OR) {
                 if !a.is_null() {
                     Self::dtor(a);
                     rt::operator_delete(a as *mut rt::c_void);
@@ -137,7 +135,7 @@ impl Prefilter {
             }
         }
         // If a and b match op, merge their contents.
-        if Self::op(a) as i32 == op as i32 && Self::op(b) as i32 == op as i32 {
+        if Self::op(a) == op && Self::op(b) == op {
             let mut i: usize = 0;
             while i < vector_Prefilter_ptr::size(Self::subs(b)) {
                 let bb = *vector_Prefilter_ptr::op_index(Self::subs(b), i);
@@ -153,12 +151,12 @@ impl Prefilter {
         }
         // If a already has the same op as the op that is under construction
         // add in b (similarly if b already has the same op, add in a).
-        if Self::op(b) as i32 == op as i32 {
+        if Self::op(b) == op {
             let t = a;
             a = b;
             b = t;
         }
-        if Self::op(a) as i32 == op as i32 {
+        if Self::op(a) == op {
             vector_Prefilter_ptr::push_back(Self::subs(a), &raw const b);
             return a;
         }
@@ -734,7 +732,7 @@ impl Prefilter {
                 ));
             }
         }
-        let latin1: bool = op_and(Regexp::parse_flags(re), Regexp::Latin1) as i32 != 0;
+        let latin1: bool = op_and(Regexp::parse_flags(re), Regexp::Latin1) != 0;
         let mut w = Prefilter_Info_Walker::new(latin1);
         let _w = rt::guard(&raw mut w);
         let info = Regexp_Walker_Info_ptr::WalkExponential(
@@ -1080,9 +1078,9 @@ impl Prefilter {
 #[inline]
 pub unsafe fn AbslHashValue_MixingHashState(mut h: MixingHashState, a: *const Prefilter) -> MixingHashState {
     h = HashStateBase_MixingHashState::combine_Op(h, &raw const (*a).op_);
-    if (*a).op_ as i32 == Prefilter::ATOM as i32 {
+    if (*a).op_ == Prefilter::ATOM {
         h = HashStateBase_MixingHashState::combine_string(h, &raw const (*a).atom_);
-    } else if (*a).op_ as i32 == Prefilter::AND as i32 || (*a).op_ as i32 == Prefilter::OR as i32 {
+    } else if (*a).op_ == Prefilter::AND || (*a).op_ == Prefilter::OR {
         h = HashStateBase_MixingHashState::combine_usize(h, &vector_Prefilter_ptr::size((*a).subs_));
         let mut i: usize = 0;
         while i < vector_Prefilter_ptr::size((*a).subs_) {
@@ -1101,14 +1099,14 @@ pub unsafe fn op_eq(a: *const Prefilter, b: *const Prefilter) -> bool {
     if a == b {
         return true;
     }
-    if (*a).op_ as i32 != (*b).op_ as i32 {
+    if (*a).op_ != (*b).op_ {
         return false;
     }
-    if (*a).op_ as i32 == Prefilter::ATOM as i32 {
+    if (*a).op_ == Prefilter::ATOM {
         if !op_eq_i8_char_traits_i8_allocator_i8_string_ref(&raw const (*a).atom_, &raw const (*b).atom_) {
             return false;
         }
-    } else if (*a).op_ as i32 == Prefilter::AND as i32 || (*a).op_ as i32 == Prefilter::OR as i32 {
+    } else if (*a).op_ == Prefilter::AND || (*a).op_ == Prefilter::OR {
         if vector_Prefilter_ptr::size((*a).subs_) != vector_Prefilter_ptr::size((*b).subs_) {
             return false;
         }

@@ -8,7 +8,6 @@
 //
 // From third_party/llvm-libc/src/src/__support/math/atan.h
 
-use crate::third_party::llvm_libc::src::src::__support::FPUtil::FEnvImpl::raise_except_if_required;
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::{
     FPBits_f64, FPLayout_2, FPRepSem_2_FPBits_f64, FPStorage_2,
 };
@@ -17,7 +16,6 @@ use crate::third_party::llvm_libc::src::src::__support::FPUtil::double_double::{
 };
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::multiply_add::multiply_add;
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::x86_64::nearest_integer::nearest_integer;
-use crate::third_party::llvm_libc::src::src::__support::macros::optimization::expects_bool_condition_bool;
 use crate::third_party::llvm_libc::src::src::__support::math::atan_utils::{ATAN_I, atan_eval};
 use crate::third_party::llvm_libc::src::src::__support::number_pair::NumberPair_f64;
 use crate::third_party::llvm_libc::src::src::__support::sign::Sign;
@@ -33,7 +31,7 @@ pub unsafe fn atan(x: f64) -> f64 {
     let x_exp: i32 = (x_abs.wrapping_shr(FPLayout_2::FRACTION_LEN as u32) as i32).wrapping_sub(FPStorage_2::EXP_BIAS);
     // |x| < 1.
     if x_exp < 0 {
-        if expects_bool_condition_bool(x_exp < -26) {
+        if x_exp < -26 {
             if x == 0.0 {
                 return x;
             }
@@ -65,11 +63,10 @@ pub unsafe fn atan(x: f64) -> f64 {
         return r;
     }
     // |x| >= 2^53 or x is NaN.
-    if expects_bool_condition_bool(x_exp >= 53) {
+    if x_exp >= 53 {
         // x is nan
         if xbits.base.base.is_nan() {
             if xbits.base.base.is_signaling_nan() {
-                raise_except_if_required(1);
                 return FPBits_f64::get_val(&FPRepSem_2_FPBits_f64::quiet_nan(Sign::POS, 0));
             }
             return x;

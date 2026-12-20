@@ -248,7 +248,7 @@ impl StringStream {
         } else if IsAnyHole(o) || IsNumber(o) || IsOddball(o) {
             return;
         }
-        if IsHeapObject(o) && (*this).object_print_mode_ as i32 == Self::kPrintObjectVerbose as i32 {
+        if IsHeapObject(o) && (*this).object_print_mode_ == Self::kPrintObjectVerbose {
             // TODO(delphick): Consider whether we can get the isolate without using
             // TLS.
             let isolate = Isolate::Current();
@@ -484,7 +484,7 @@ impl StringStream {
     }
 
     pub unsafe fn PrintMentionedObjectCache(this: *mut Self, isolate: *mut Isolate) {
-        if (*this).object_print_mode_ as i32 == Self::kPrintObjectConcise as i32 {
+        if (*this).object_print_mode_ == Self::kPrintObjectConcise {
             return;
         }
         let debug_object_cache = Isolate::string_stream_debug_object_cache(isolate);

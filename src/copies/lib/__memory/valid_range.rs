@@ -11,7 +11,6 @@
 use crate::include::v8_internal::ExternalPointerTag;
 use crate::lib::__algorithm::comp::__less;
 use crate::lib::__iterator::wrap_iter::{__wrap_iter_const_string_ptr, __wrap_iter_i8_ptr};
-use crate::lib::__memory::pointer_traits::__to_address_usize;
 use crate::lib::__memory::shared_ptr::__Cr_shared_ptr_BackingStore_908c5;
 use crate::lib::string::string;
 use crate::src::compiler::backend::instruction::{InstructionOperand, RpoNumber};
@@ -32,35 +31,15 @@ use crate::src::copies::lib::__iterator::wrap_iter::{
     __wrap_iter_u8_ptr, __wrap_iter_unique_ptr_CpuProfile_ptr, __wrap_iter_unique_ptr_HeapSnapshot_ptr,
 };
 use crate::src::copies::lib::__memory::pointer_traits::{
-    __Cr___to_address_BasicBlock_ptr_BasicBlock_ptr_ptr_141_bc232, __Cr___to_address_CatchCase_CatchCase_ptr_141_159ae,
-    __Cr___to_address_Node_ptr_Node_ptr_ptr_141_7b589, __Cr___to_address_NormalPage_ptr_NormalPage_ptr_ptr_141_66ccc,
     __Cr___to_address___wrap_iter_CallbackData_ptr_0___wrap_iter_CallbackData_ptr_ref_170_3b8a7,
-    __Cr___to_address___wrap_iter_CallbackData_ptr_0___wrap_iter_CallbackData_ptr_ref_170_47c2e,
-    __Cr___to_address_const_BasicBlock_ptr_BasicBlock_ptr_ptr_141_90f6f,
-    __Cr___to_address_const_HeapObjectHeader_ptr_HeapObjectHeader_ptr_ptr_141_8316c,
-    __Cr___to_address_const_u16_u16_ptr_141_9444a, __Cr___to_address_const_u16_u16_ptr_141_a1ae0,
-    __Cr___to_address_pair_fn_void_ptr_pair_fn_void_ptr_ptr_141_12fc8,
-    __Cr___to_address_pair_fn_void_ptr_pair_fn_void_ptr_ptr_141_86382,
-    __Cr___to_address_shared_ptr_BackingStore_shared_ptr_BackingStore_ptr_141_53bfd, __to_address_0186,
-    __to_address_0892, __to_address_1337, __to_address_33bb, __to_address_34b7, __to_address_3615, __to_address_3895,
-    __to_address_51cf, __to_address_6a1a, __to_address_6ddd, __to_address_AllocationObserver_ptr, __to_address_Case,
-    __to_address_EffectHandler, __to_address_GCRootsProvider_ptr, __to_address_GraphDecorator_ptr,
-    __to_address_HeapBase_ptr, __to_address_HeapObjectAllocationTracker_ptr, __to_address_HeapSnapshotTask_ptr,
-    __to_address_InstructionOperand, __to_address_Isolate_ptr, __to_address_Job_ptr, __to_address_LogEventListener_ptr,
-    __to_address_MaglevLoopPeelInfo, __to_address_MapRef, __to_address_MoveListener_ptr, __to_address_MutablePage_ptr,
-    __to_address_RpoNumber, __to_address_Sampler_ptr, __to_address_ScheduleGraphNode_ptr, __to_address_SpillRange_ptr,
-    __to_address_String16, __to_address_TopLevelLiveRange_ptr, __to_address_UseInterval, __to_address_UsePosition_ptr,
-    __to_address_ValueNode_ptr, __to_address_Zone_ptr, __to_address___wrap_iter_BasePage_ptr_ptr_0,
-    __to_address___wrap_iter_Cluster_ptr_ptr_0, __to_address___wrap_iter_LargePage_ptr_ptr_0,
-    __to_address___wrap_iter_PooledPage_ptr_0, __to_address___wrap_iter_SweepingState_ptr_0,
-    __to_address___wrap_iter_const_string_ptr_0, __to_address___wrap_iter_const_u32_ptr_0,
-    __to_address___wrap_iter_const_u8_ptr_0, __to_address___wrap_iter_f32_ptr_0, __to_address___wrap_iter_f64_ptr_0,
-    __to_address___wrap_iter_i8_ptr_0, __to_address___wrap_iter_u8_ptr_0, __to_address_a628, __to_address_bcc0,
-    __to_address_const_BasePage_ptr, __to_address_const_ExternalPointerTag, __to_address_const_MapRef,
-    __to_address_const_OpIndex, __to_address_const_UsePosition_ptr, __to_address_const_ValueType,
-    __to_address_const_WasmDataSegment, __to_address_const_bool, __to_address_const_string, __to_address_const_u8,
-    __to_address_const_usize, __to_address_db0e, __to_address_fn, __to_address_pair_InstanceType_MapRef,
-    __to_address_string, __to_address_u32,
+    __Cr___to_address___wrap_iter_CallbackData_ptr_0___wrap_iter_CallbackData_ptr_ref_170_47c2e, __to_address_0186,
+    __to_address_1337, __to_address_33bb, __to_address_34b7, __to_address_3895, __to_address_51cf, __to_address_6a1a,
+    __to_address_6ddd, __to_address___wrap_iter_BasePage_ptr_ptr_0, __to_address___wrap_iter_Cluster_ptr_ptr_0,
+    __to_address___wrap_iter_LargePage_ptr_ptr_0, __to_address___wrap_iter_PooledPage_ptr_0,
+    __to_address___wrap_iter_SweepingState_ptr_0, __to_address___wrap_iter_const_string_ptr_0,
+    __to_address___wrap_iter_const_u32_ptr_0, __to_address___wrap_iter_const_u8_ptr_0,
+    __to_address___wrap_iter_f32_ptr_0, __to_address___wrap_iter_f64_ptr_0, __to_address___wrap_iter_i8_ptr_0,
+    __to_address___wrap_iter_u8_ptr_0, __to_address_a628, __to_address_bcc0, __to_address_db0e,
 };
 use crate::src::copies::lib::__utility::pair::{
     __Cr_pair_fn_void_ptr_77475, __Cr_pair_fn_void_ptr_b2c61, pair_InstanceType_MapRef, pair_String16_5977,
@@ -111,8 +90,8 @@ pub unsafe fn __is_valid_range_u8(__first: *const u8, __last: *const u8) -> bool
 // clang-based compilers) to auto-vectorize algorithms that contain early returns.
 #[inline]
 pub unsafe fn __assume_valid_range_bool_ptr_ref_bool_ptr_ref(__first: *mut *const bool, __last: *mut *const bool) {
-    std::convert::identity(__to_address_const_bool(*__first));
-    std::convert::identity(__to_address_const_bool(*__last));
+    std::convert::identity(*__first);
+    std::convert::identity(*__last);
 }
 
 #[inline]
@@ -120,8 +99,8 @@ pub unsafe fn __Cr___assume_valid_range_u16_ptr_ref_u16_ptr_ref_u16_ptr_ref_u16_
     __first: *mut *const u16,
     __last: *mut *const u16,
 ) {
-    std::convert::identity(__Cr___to_address_const_u16_u16_ptr_141_9444a(*__first));
-    std::convert::identity(__Cr___to_address_const_u16_u16_ptr_141_9444a(*__last));
+    std::convert::identity(*__first);
+    std::convert::identity(*__last);
 }
 
 #[inline]
@@ -129,8 +108,8 @@ pub unsafe fn __assume_valid_range_a88e(
     __first: *mut *const *const HeapObjectHeader,
     __last: *mut *const *const HeapObjectHeader,
 ) {
-    std::convert::identity(__Cr___to_address_const_HeapObjectHeader_ptr_HeapObjectHeader_ptr_ptr_141_8316c(*__first));
-    std::convert::identity(__Cr___to_address_const_HeapObjectHeader_ptr_HeapObjectHeader_ptr_ptr_141_8316c(*__last));
+    std::convert::identity(*__first);
+    std::convert::identity(*__last);
 }
 
 #[inline]
@@ -138,14 +117,14 @@ pub unsafe fn __Cr___assume_valid_range_string_ptr_ref_string_ptr_ref_string_ptr
     __first: *mut *const string,
     __last: *mut *const string,
 ) {
-    std::convert::identity(__to_address_const_string(*__first));
-    std::convert::identity(__to_address_const_string(*__last));
+    std::convert::identity(*__first);
+    std::convert::identity(*__last);
 }
 
 #[inline]
 pub unsafe fn __assume_valid_range_u8_ptr_ref_u8_ptr_ref(__first: *mut *const u8, __last: *mut *const u8) {
-    std::convert::identity(__to_address_const_u8(*__first));
-    std::convert::identity(__to_address_const_u8(*__last));
+    std::convert::identity(*__first);
+    std::convert::identity(*__last);
 }
 
 #[inline]
@@ -153,8 +132,8 @@ pub unsafe fn __Cr___assume_valid_range_usize_ptr_ref_usize_ptr_ref_usize_ptr_re
     __first: *mut *const usize,
     __last: *mut *const usize,
 ) {
-    std::convert::identity(__to_address_const_usize(*__first));
-    std::convert::identity(__to_address_const_usize(*__last));
+    std::convert::identity(*__first);
+    std::convert::identity(*__last);
 }
 
 #[inline]
@@ -162,8 +141,8 @@ pub unsafe fn __Cr___assume_valid_range_u16_ptr_ref_u16_ptr_ref_u16_ptr_ref_u16_
     __first: *mut *const u16,
     __last: *mut *const u16,
 ) {
-    std::convert::identity(__Cr___to_address_const_u16_u16_ptr_141_a1ae0(*__first));
-    std::convert::identity(__Cr___to_address_const_u16_u16_ptr_141_a1ae0(*__last));
+    std::convert::identity(*__first);
+    std::convert::identity(*__last);
 }
 
 #[inline]
@@ -171,8 +150,8 @@ pub unsafe fn __assume_valid_range_c46c(
     __first: *mut *const ExternalPointerTag,
     __last: *mut *const ExternalPointerTag,
 ) {
-    std::convert::identity(__to_address_const_ExternalPointerTag(*__first));
-    std::convert::identity(__to_address_const_ExternalPointerTag(*__last));
+    std::convert::identity(*__first);
+    std::convert::identity(*__last);
 }
 
 #[inline]
@@ -180,8 +159,8 @@ pub unsafe fn __Cr___assume_valid_range_MapRef_ptr_ref_MapRef_ptr_ref_MapRef_ptr
     __first: *mut *const MapRef,
     __last: *mut *const MapRef,
 ) {
-    std::convert::identity(__to_address_const_MapRef(*__first));
-    std::convert::identity(__to_address_const_MapRef(*__last));
+    std::convert::identity(*__first);
+    std::convert::identity(*__last);
 }
 
 #[inline]
@@ -189,20 +168,20 @@ pub unsafe fn __assume_valid_range_OpIndex_ptr_ref_OpIndex_ptr_ref(
     __first: *mut *const OpIndex,
     __last: *mut *const OpIndex,
 ) {
-    std::convert::identity(__to_address_const_OpIndex(*__first));
-    std::convert::identity(__to_address_const_OpIndex(*__last));
+    std::convert::identity(*__first);
+    std::convert::identity(*__last);
 }
 
 #[inline]
 pub unsafe fn __assume_valid_range_89cd(__first: *mut *const *const BasicBlock, __last: *mut *const *const BasicBlock) {
-    std::convert::identity(__Cr___to_address_const_BasicBlock_ptr_BasicBlock_ptr_ptr_141_90f6f(*__first));
-    std::convert::identity(__Cr___to_address_const_BasicBlock_ptr_BasicBlock_ptr_ptr_141_90f6f(*__last));
+    std::convert::identity(*__first);
+    std::convert::identity(*__last);
 }
 
 #[inline]
 pub unsafe fn __assume_valid_range_ca39(__first: *mut *const ValueType, __last: *mut *const ValueType) {
-    std::convert::identity(__to_address_const_ValueType(*__first));
-    std::convert::identity(__to_address_const_ValueType(*__last));
+    std::convert::identity(*__first);
+    std::convert::identity(*__last);
 }
 
 #[inline]
@@ -210,26 +189,26 @@ pub unsafe fn __assume_valid_range_ff69(
     __first: *mut *const WasmModuleBuilder_WasmDataSegment,
     __last: *mut *const WasmModuleBuilder_WasmDataSegment,
 ) {
-    std::convert::identity(__to_address_const_WasmDataSegment(*__first));
-    std::convert::identity(__to_address_const_WasmDataSegment(*__last));
+    std::convert::identity(*__first);
+    std::convert::identity(*__last);
 }
 
 #[inline]
 pub unsafe fn __assume_valid_range_6e69(__first: *mut *const *mut BasePage, __last: *mut *const *mut BasePage) {
-    std::convert::identity(__to_address_const_BasePage_ptr(*__first));
-    std::convert::identity(__to_address_const_BasePage_ptr(*__last));
+    std::convert::identity(*__first);
+    std::convert::identity(*__last);
 }
 
 #[inline]
 pub unsafe fn __assume_valid_range_0bbd(__first: *mut *mut *mut HeapBase, __last: *mut *mut *mut HeapBase) {
-    std::convert::identity(__to_address_HeapBase_ptr(*__first));
-    std::convert::identity(__to_address_HeapBase_ptr(*__last));
+    std::convert::identity(*__first);
+    std::convert::identity(*__last);
 }
 
 #[inline]
 pub unsafe fn __assume_valid_range_6eb4(__first: *mut *mut *mut MoveListener, __last: *mut *mut *mut MoveListener) {
-    std::convert::identity(__to_address_MoveListener_ptr(*__first));
-    std::convert::identity(__to_address_MoveListener_ptr(*__last));
+    std::convert::identity(*__first);
+    std::convert::identity(*__last);
 }
 
 #[inline]
@@ -237,8 +216,8 @@ pub unsafe fn __assume_valid_range_f498(
     __first: *mut *mut *mut StatsCollector_AllocationObserver,
     __last: *mut *mut *mut StatsCollector_AllocationObserver,
 ) {
-    std::convert::identity(__to_address_AllocationObserver_ptr(*__first));
-    std::convert::identity(__to_address_AllocationObserver_ptr(*__last));
+    std::convert::identity(*__first);
+    std::convert::identity(*__last);
 }
 
 #[inline]
@@ -246,8 +225,8 @@ pub unsafe fn __assume_valid_range_633f(
     __first: *mut *mut *mut Sweeper_SweepingOnMutatorThreadObserver,
     __last: *mut *mut *mut Sweeper_SweepingOnMutatorThreadObserver,
 ) {
-    std::convert::identity(__to_address_0892(*__first));
-    std::convert::identity(__to_address_0892(*__last));
+    std::convert::identity(*__first);
+    std::convert::identity(*__last);
 }
 
 #[inline]
@@ -464,14 +443,14 @@ pub unsafe fn __assume_valid_range_7686(
     __first: *mut *mut pair_InstanceType_MapRef,
     __last: *mut *mut pair_InstanceType_MapRef,
 ) {
-    std::convert::identity(__to_address_pair_InstanceType_MapRef(*__first));
-    std::convert::identity(__to_address_pair_InstanceType_MapRef(*__last));
+    std::convert::identity(*__first);
+    std::convert::identity(*__last);
 }
 
 #[inline]
 pub unsafe fn __assume_valid_range_d5f2(__first: *mut *mut pair_String16_5977, __last: *mut *mut pair_String16_5977) {
-    std::convert::identity(__to_address_3615(*__first));
-    std::convert::identity(__to_address_3615(*__last));
+    std::convert::identity(*__first);
+    std::convert::identity(*__last);
 }
 
 #[inline]
@@ -479,8 +458,8 @@ pub unsafe fn __assume_valid_range_eeca(
     __first: *mut *mut __Cr_pair_fn_void_ptr_b2c61,
     __last: *mut *mut __Cr_pair_fn_void_ptr_b2c61,
 ) {
-    std::convert::identity(__Cr___to_address_pair_fn_void_ptr_pair_fn_void_ptr_ptr_141_12fc8(*__first));
-    std::convert::identity(__Cr___to_address_pair_fn_void_ptr_pair_fn_void_ptr_ptr_141_12fc8(*__last));
+    std::convert::identity(*__first);
+    std::convert::identity(*__last);
 }
 
 #[inline]
@@ -488,8 +467,8 @@ pub unsafe fn __assume_valid_range_d676(
     __first: *mut *mut __Cr_pair_fn_void_ptr_77475,
     __last: *mut *mut __Cr_pair_fn_void_ptr_77475,
 ) {
-    std::convert::identity(__Cr___to_address_pair_fn_void_ptr_pair_fn_void_ptr_ptr_141_86382(*__first));
-    std::convert::identity(__Cr___to_address_pair_fn_void_ptr_pair_fn_void_ptr_ptr_141_86382(*__last));
+    std::convert::identity(*__first);
+    std::convert::identity(*__last);
 }
 
 #[inline]
@@ -497,8 +476,8 @@ pub unsafe fn __assume_valid_range_d296(
     __first: *mut *mut __Cr_shared_ptr_BackingStore_908c5,
     __last: *mut *mut __Cr_shared_ptr_BackingStore_908c5,
 ) {
-    std::convert::identity(__Cr___to_address_shared_ptr_BackingStore_shared_ptr_BackingStore_ptr_141_53bfd(*__first));
-    std::convert::identity(__Cr___to_address_shared_ptr_BackingStore_shared_ptr_BackingStore_ptr_141_53bfd(*__last));
+    std::convert::identity(*__first);
+    std::convert::identity(*__last);
 }
 
 #[inline]
@@ -506,14 +485,14 @@ pub unsafe fn __Cr___assume_valid_range_string_ptr_ref_string_ptr_ref_string_ptr
     __first: *mut *mut string,
     __last: *mut *mut string,
 ) {
-    std::convert::identity(__to_address_string(*__first));
-    std::convert::identity(__to_address_string(*__last));
+    std::convert::identity(*__first);
+    std::convert::identity(*__last);
 }
 
 #[inline]
 pub unsafe fn __assume_valid_range_u32_ptr_ref_u32_ptr_ref(__first: *mut *mut u32, __last: *mut *mut u32) {
-    std::convert::identity(__to_address_u32(*__first));
-    std::convert::identity(__to_address_u32(*__last));
+    std::convert::identity(*__first);
+    std::convert::identity(*__last);
 }
 
 #[inline]
@@ -521,8 +500,8 @@ pub unsafe fn __Cr___assume_valid_range_usize_ptr_ref_usize_ptr_ref_usize_ptr_re
     __first: *mut *mut usize,
     __last: *mut *mut usize,
 ) {
-    std::convert::identity(__to_address_usize(*__first));
-    std::convert::identity(__to_address_usize(*__last));
+    std::convert::identity(*__first);
+    std::convert::identity(*__last);
 }
 
 #[inline]
@@ -530,8 +509,8 @@ pub unsafe fn __assume_valid_range_616d(
     __first: *mut *mut *mut GCRootsProvider,
     __last: *mut *mut *mut GCRootsProvider,
 ) {
-    std::convert::identity(__to_address_GCRootsProvider_ptr(*__first));
-    std::convert::identity(__to_address_GCRootsProvider_ptr(*__last));
+    std::convert::identity(*__first);
+    std::convert::identity(*__last);
 }
 
 #[inline]
@@ -539,14 +518,14 @@ pub unsafe fn __assume_valid_range_3dce(
     __first: *mut *mut *mut HeapObjectAllocationTracker,
     __last: *mut *mut *mut HeapObjectAllocationTracker,
 ) {
-    std::convert::identity(__to_address_HeapObjectAllocationTracker_ptr(*__first));
-    std::convert::identity(__to_address_HeapObjectAllocationTracker_ptr(*__last));
+    std::convert::identity(*__first);
+    std::convert::identity(*__last);
 }
 
 #[inline]
 pub unsafe fn __assume_valid_range_1531(__first: *mut *mut *mut Isolate, __last: *mut *mut *mut Isolate) {
-    std::convert::identity(__to_address_Isolate_ptr(*__first));
-    std::convert::identity(__to_address_Isolate_ptr(*__last));
+    std::convert::identity(*__first);
+    std::convert::identity(*__last);
 }
 
 #[inline]
@@ -554,8 +533,8 @@ pub unsafe fn __assume_valid_range_Job_ptr_ptr_ref_Job_ptr_ptr_ref(
     __first: *mut *mut *mut LazyCompileDispatcher_Job,
     __last: *mut *mut *mut LazyCompileDispatcher_Job,
 ) {
-    std::convert::identity(__to_address_Job_ptr(*__first));
-    std::convert::identity(__to_address_Job_ptr(*__last));
+    std::convert::identity(*__first);
+    std::convert::identity(*__last);
 }
 
 #[inline]
@@ -563,38 +542,38 @@ pub unsafe fn __assume_valid_range_e190(
     __first: *mut *mut *mut LogEventListener,
     __last: *mut *mut *mut LogEventListener,
 ) {
-    std::convert::identity(__to_address_LogEventListener_ptr(*__first));
-    std::convert::identity(__to_address_LogEventListener_ptr(*__last));
+    std::convert::identity(*__first);
+    std::convert::identity(*__last);
 }
 
 #[inline]
 pub unsafe fn __assume_valid_range_af1e(__first: *mut *mut *mut MutablePage, __last: *mut *mut *mut MutablePage) {
-    std::convert::identity(__to_address_MutablePage_ptr(*__first));
-    std::convert::identity(__to_address_MutablePage_ptr(*__last));
+    std::convert::identity(*__first);
+    std::convert::identity(*__last);
 }
 
 #[inline]
 pub unsafe fn __assume_valid_range_883c(__first: *mut *mut *mut NormalPage, __last: *mut *mut *mut NormalPage) {
-    std::convert::identity(__Cr___to_address_NormalPage_ptr_NormalPage_ptr_ptr_141_66ccc(*__first));
-    std::convert::identity(__Cr___to_address_NormalPage_ptr_NormalPage_ptr_ptr_141_66ccc(*__last));
+    std::convert::identity(*__first);
+    std::convert::identity(*__last);
 }
 
 #[inline]
 pub unsafe fn __assume_valid_range_Zone_ptr_ptr_ref_5257(__first: *mut *mut *mut Zone, __last: *mut *mut *mut Zone) {
-    std::convert::identity(__to_address_Zone_ptr(*__first));
-    std::convert::identity(__to_address_Zone_ptr(*__last));
+    std::convert::identity(*__first);
+    std::convert::identity(*__last);
 }
 
 #[inline]
 pub unsafe fn __assume_valid_range_9847(__first: *mut *mut *mut GraphDecorator, __last: *mut *mut *mut GraphDecorator) {
-    std::convert::identity(__to_address_GraphDecorator_ptr(*__first));
-    std::convert::identity(__to_address_GraphDecorator_ptr(*__last));
+    std::convert::identity(*__first);
+    std::convert::identity(*__last);
 }
 
 #[inline]
 pub unsafe fn __assume_valid_range_0ce5(__first: *mut *mut InstructionOperand, __last: *mut *mut InstructionOperand) {
-    std::convert::identity(__to_address_InstructionOperand(*__first));
-    std::convert::identity(__to_address_InstructionOperand(*__last));
+    std::convert::identity(*__first);
+    std::convert::identity(*__last);
 }
 
 #[inline]
@@ -602,8 +581,8 @@ pub unsafe fn __assume_valid_range_0ef4(
     __first: *mut *mut *mut InstructionScheduler_ScheduleGraphNode,
     __last: *mut *mut *mut InstructionScheduler_ScheduleGraphNode,
 ) {
-    std::convert::identity(__to_address_ScheduleGraphNode_ptr(*__first));
-    std::convert::identity(__to_address_ScheduleGraphNode_ptr(*__last));
+    std::convert::identity(*__first);
+    std::convert::identity(*__last);
 }
 
 #[inline]
@@ -611,20 +590,20 @@ pub unsafe fn __Cr___assume_valid_range_MapRef_ptr_ref_MapRef_ptr_ref_MapRef_ptr
     __first: *mut *mut MapRef,
     __last: *mut *mut MapRef,
 ) {
-    std::convert::identity(__to_address_MapRef(*__first));
-    std::convert::identity(__to_address_MapRef(*__last));
+    std::convert::identity(*__first);
+    std::convert::identity(*__last);
 }
 
 #[inline]
 pub unsafe fn __assume_valid_range_b28b(__first: *mut *mut RpoNumber, __last: *mut *mut RpoNumber) {
-    std::convert::identity(__to_address_RpoNumber(*__first));
-    std::convert::identity(__to_address_RpoNumber(*__last));
+    std::convert::identity(*__first);
+    std::convert::identity(*__last);
 }
 
 #[inline]
 pub unsafe fn __assume_valid_range_dc48(__first: *mut *mut *mut SpillRange, __last: *mut *mut *mut SpillRange) {
-    std::convert::identity(__to_address_SpillRange_ptr(*__first));
-    std::convert::identity(__to_address_SpillRange_ptr(*__last));
+    std::convert::identity(*__first);
+    std::convert::identity(*__last);
 }
 
 #[inline]
@@ -632,32 +611,32 @@ pub unsafe fn __assume_valid_range_e58a(
     __first: *mut *mut *mut TopLevelLiveRange,
     __last: *mut *mut *mut TopLevelLiveRange,
 ) {
-    std::convert::identity(__to_address_TopLevelLiveRange_ptr(*__first));
-    std::convert::identity(__to_address_TopLevelLiveRange_ptr(*__last));
+    std::convert::identity(*__first);
+    std::convert::identity(*__last);
 }
 
 #[inline]
 pub unsafe fn __assume_valid_range_95c5(__first: *mut *mut UseInterval, __last: *mut *mut UseInterval) {
-    std::convert::identity(__to_address_UseInterval(*__first));
-    std::convert::identity(__to_address_UseInterval(*__last));
+    std::convert::identity(*__first);
+    std::convert::identity(*__last);
 }
 
 #[inline]
 pub unsafe fn __assume_valid_range_9957(__first: *mut *mut *mut UsePosition, __last: *mut *mut *mut UsePosition) {
-    std::convert::identity(__to_address_UsePosition_ptr(*__first));
-    std::convert::identity(__to_address_UsePosition_ptr(*__last));
+    std::convert::identity(*__first);
+    std::convert::identity(*__last);
 }
 
 #[inline]
 pub unsafe fn __assume_valid_range_2860(__first: *mut *const *mut UsePosition, __last: *mut *const *mut UsePosition) {
-    std::convert::identity(__to_address_const_UsePosition_ptr(*__first));
-    std::convert::identity(__to_address_const_UsePosition_ptr(*__last));
+    std::convert::identity(*__first);
+    std::convert::identity(*__last);
 }
 
 #[inline]
 pub unsafe fn __assume_valid_range_6bdf(__first: *mut *mut EffectHandler, __last: *mut *mut EffectHandler) {
-    std::convert::identity(__to_address_EffectHandler(*__first));
-    std::convert::identity(__to_address_EffectHandler(*__last));
+    std::convert::identity(*__first);
+    std::convert::identity(*__last);
 }
 
 #[inline]
@@ -665,50 +644,50 @@ pub unsafe fn __assume_valid_range_Case_ptr_ref_Case_ptr_ref(
     __first: *mut *mut SwitchOp_Case,
     __last: *mut *mut SwitchOp_Case,
 ) {
-    std::convert::identity(__to_address_Case(*__first));
-    std::convert::identity(__to_address_Case(*__last));
+    std::convert::identity(*__first);
+    std::convert::identity(*__last);
 }
 
 #[inline]
 pub unsafe fn __assume_valid_range_3108(__first: *mut *mut *mut BasicBlock, __last: *mut *mut *mut BasicBlock) {
-    std::convert::identity(__Cr___to_address_BasicBlock_ptr_BasicBlock_ptr_ptr_141_bc232(*__first));
-    std::convert::identity(__Cr___to_address_BasicBlock_ptr_BasicBlock_ptr_ptr_141_bc232(*__last));
+    std::convert::identity(*__first);
+    std::convert::identity(*__last);
 }
 
 #[inline]
 pub unsafe fn __assume_valid_range_ca85(__first: *mut *mut MaglevLoopPeelInfo, __last: *mut *mut MaglevLoopPeelInfo) {
-    std::convert::identity(__to_address_MaglevLoopPeelInfo(*__first));
-    std::convert::identity(__to_address_MaglevLoopPeelInfo(*__last));
+    std::convert::identity(*__first);
+    std::convert::identity(*__last);
 }
 
 #[inline]
 pub unsafe fn __assume_valid_range_Node_ptr_ptr_ref_f883(__first: *mut *mut *mut Node, __last: *mut *mut *mut Node) {
-    std::convert::identity(__Cr___to_address_Node_ptr_Node_ptr_ptr_141_7b589(*__first));
-    std::convert::identity(__Cr___to_address_Node_ptr_Node_ptr_ptr_141_7b589(*__last));
+    std::convert::identity(*__first);
+    std::convert::identity(*__last);
 }
 
 #[inline]
 pub unsafe fn __assume_valid_range_d7bb(__first: *mut *mut *mut ValueNode, __last: *mut *mut *mut ValueNode) {
-    std::convert::identity(__to_address_ValueNode_ptr(*__first));
-    std::convert::identity(__to_address_ValueNode_ptr(*__last));
+    std::convert::identity(*__first);
+    std::convert::identity(*__last);
 }
 
 #[inline]
 pub unsafe fn __assume_valid_range_577b(__first: *mut *mut CatchCase, __last: *mut *mut CatchCase) {
-    std::convert::identity(__Cr___to_address_CatchCase_CatchCase_ptr_141_159ae(*__first));
-    std::convert::identity(__Cr___to_address_CatchCase_CatchCase_ptr_141_159ae(*__last));
+    std::convert::identity(*__first);
+    std::convert::identity(*__last);
 }
 
 #[inline]
 pub unsafe fn __assume_valid_range_f829(__first: *mut *mut *mut Sampler, __last: *mut *mut *mut Sampler) {
-    std::convert::identity(__to_address_Sampler_ptr(*__first));
-    std::convert::identity(__to_address_Sampler_ptr(*__last));
+    std::convert::identity(*__first);
+    std::convert::identity(*__last);
 }
 
 #[inline]
 pub unsafe fn __assume_valid_range_String16_ptr_ref_af7f(__first: *mut *mut String16, __last: *mut *mut String16) {
-    std::convert::identity(__to_address_String16(*__first));
-    std::convert::identity(__to_address_String16(*__last));
+    std::convert::identity(*__first);
+    std::convert::identity(*__last);
 }
 
 #[inline]
@@ -716,8 +695,8 @@ pub unsafe fn __assume_valid_range_7300(
     __first: *mut *mut *mut V8HeapProfilerAgentImpl_HeapSnapshotTask,
     __last: *mut *mut *mut V8HeapProfilerAgentImpl_HeapSnapshotTask,
 ) {
-    std::convert::identity(__to_address_HeapSnapshotTask_ptr(*__first));
-    std::convert::identity(__to_address_HeapSnapshotTask_ptr(*__last));
+    std::convert::identity(*__first);
+    std::convert::identity(*__last);
 }
 
 #[inline]
@@ -725,6 +704,6 @@ pub unsafe fn __assume_valid_range_fn_ptr_ref_fn_ptr_ref(
     __first: *mut *mut Option<unsafe fn(*mut crate::include::v8_isolate::Isolate)>,
     __last: *mut *mut Option<unsafe fn(*mut crate::include::v8_isolate::Isolate)>,
 ) {
-    std::convert::identity(__to_address_fn(*__first));
-    std::convert::identity(__to_address_fn(*__last));
+    std::convert::identity(*__first);
+    std::convert::identity(*__last);
 }

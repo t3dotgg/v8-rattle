@@ -25,10 +25,3 @@ impl pointer_traits_4e5c {
         __r
     }
 }
-
-#[inline]
-pub unsafe fn __to_address_6aae(
-    __p: *mut __shared_ptr_emplace_DefaultPlatform_7fc4,
-) -> *mut __shared_ptr_emplace_DefaultPlatform_7fc4 {
-    __p
-}

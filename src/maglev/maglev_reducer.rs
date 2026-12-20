@@ -72183,7 +72183,7 @@ impl MaglevReducer_MaglevGraphBuilder {
         }
         let inlineability =
             SharedFunctionInfoRef::GetInlineability(&raw const shared, code_kind::MAGLEV, Self::broker(this));
-        if inlineability as i32 != SharedFunctionInfo::kIsInlineable as i32 {
+        if inlineability != SharedFunctionInfo::kIsInlineable {
             if (*MaglevCompilationInfo::flags(Tracer::info(&raw const tracer_))).trace_inlining
                 && Tracer::IsEnabled(&raw const tracer_)
             {
@@ -72369,7 +72369,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
         }
         let inlineability =
             SharedFunctionInfoRef::GetInlineability(&raw const shared, code_kind::MAGLEV, Self::broker(this));
-        if inlineability as i32 != SharedFunctionInfo::kIsInlineable as i32 {
+        if inlineability != SharedFunctionInfo::kIsInlineable {
             if (*MaglevCompilationInfo::flags(Tracer::info(&raw const tracer_))).trace_inlining
                 && Tracer::IsEnabled(&raw const tracer_)
             {
@@ -74452,13 +74452,12 @@ impl MaglevReducer_MaglevGraphBuilder {
         prototype: HeapObjectRef,
     ) -> MaybeReduceResult {
         let in_prototype_chain = Self::InferHasInPrototypeChain(this, object, prototype);
-        if in_prototype_chain as i32 == Self::kMayBeInPrototypeChain as i32 {
+        if in_prototype_chain == Self::kMayBeInPrototypeChain {
             return MaybeReduceResult::new();
         }
-        MaybeReduceResult::new_Node_ptr(Self::GetBooleanConstant(
-            this,
-            in_prototype_chain as i32 == Self::kIsInPrototypeChain as i32,
-        ) as *mut Node)
+        MaybeReduceResult::new_Node_ptr(
+            Self::GetBooleanConstant(this, in_prototype_chain == Self::kIsInPrototypeChain) as *mut Node
+        )
     }
 }
 
@@ -74469,13 +74468,12 @@ impl MaglevReducer_MaglevGraphOptimizer {
         prototype: HeapObjectRef,
     ) -> MaybeReduceResult {
         let in_prototype_chain = Self::InferHasInPrototypeChain(this, object, prototype);
-        if in_prototype_chain as i32 == Self::kMayBeInPrototypeChain as i32 {
+        if in_prototype_chain == Self::kMayBeInPrototypeChain {
             return MaybeReduceResult::new();
         }
-        MaybeReduceResult::new_Node_ptr(Self::GetBooleanConstant(
-            this,
-            in_prototype_chain as i32 == Self::kIsInPrototypeChain as i32,
-        ) as *mut Node)
+        MaybeReduceResult::new_Node_ptr(
+            Self::GetBooleanConstant(this, in_prototype_chain == Self::kIsInPrototypeChain) as *mut Node
+        )
     }
 }
 
@@ -96777,7 +96775,7 @@ impl MaglevReducer_MaglevGraphBuilder {
                     &raw mut (*MaglevGraphBuilder::loop_effects((*this).base_)).keys_cleared.base,
                     &raw const key,
                 );
-                if key.type_() as i32 == PropertyKey::kName as i32 {
+                if key.type_() == PropertyKey::kName {
                     // Also mark the double-field HeapNumber box key as cleared.
                     set_PropertyKey_060a::__Cr_insert_PropertyKey_ref_11115(
                         &raw mut (*MaglevGraphBuilder::loop_effects((*this).base_)).keys_cleared.base,
@@ -105064,7 +105062,7 @@ impl MaglevReducer_MaglevGraphBuilder {
         target: JSFunctionRef,
         args: *mut CallArguments,
     ) -> MaybeReduceResult {
-        if CallArguments::mode(args) as i32 != CallArguments::kDefault as i32 {
+        if CallArguments::mode(args) != CallArguments::kDefault {
             return MaybeReduceResult::new();
         }
         let undefined_value = Self::GetRootConstant(this, root_index::kUndefinedValue) as *mut ValueNode;
@@ -105085,7 +105083,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
         target: JSFunctionRef,
         args: *mut CallArguments,
     ) -> MaybeReduceResult {
-        if CallArguments::mode(args) as i32 != CallArguments::kDefault as i32 {
+        if CallArguments::mode(args) != CallArguments::kDefault {
             return MaybeReduceResult::new();
         }
         let undefined_value = Self::GetRootConstant(this, root_index::kUndefinedValue) as *mut ValueNode;
@@ -105106,7 +105104,7 @@ impl MaglevReducer_MaglevGraphBuilder {
         target: JSFunctionRef,
         args: *mut CallArguments,
     ) -> MaybeReduceResult {
-        if CallArguments::mode(args) as i32 != CallArguments::kDefault as i32 {
+        if CallArguments::mode(args) != CallArguments::kDefault {
             return MaybeReduceResult::new();
         }
         let undefined_value = Self::GetRootConstant(this, root_index::kUndefinedValue) as *mut ValueNode;
@@ -105131,7 +105129,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
         target: JSFunctionRef,
         args: *mut CallArguments,
     ) -> MaybeReduceResult {
-        if CallArguments::mode(args) as i32 != CallArguments::kDefault as i32 {
+        if CallArguments::mode(args) != CallArguments::kDefault {
             return MaybeReduceResult::new();
         }
         let undefined_value = Self::GetRootConstant(this, root_index::kUndefinedValue) as *mut ValueNode;
@@ -105924,7 +105922,7 @@ impl MaglevReducer_MaglevGraphBuilder {
         // "then" property (which also rules out JSPromise values), produces a
         // fresh fulfilled promise. Allocate it inline instead of going through
         // the PromiseResolveTrampoline and PromiseResolve builtins.
-        if CallArguments::mode(args) as i32 != CallArguments::kDefault as i32 {
+        if CallArguments::mode(args) != CallArguments::kDefault {
             return MaybeReduceResult::new();
         }
         if CallArguments::receiver_mode(args) == convert_receiver_mode::kNullOrUndefined {
@@ -106055,7 +106053,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
         // "then" property (which also rules out JSPromise values), produces a
         // fresh fulfilled promise. Allocate it inline instead of going through
         // the PromiseResolveTrampoline and PromiseResolve builtins.
-        if CallArguments::mode(args) as i32 != CallArguments::kDefault as i32 {
+        if CallArguments::mode(args) != CallArguments::kDefault {
             return MaybeReduceResult::new();
         }
         if CallArguments::receiver_mode(args) == convert_receiver_mode::kNullOrUndefined {
@@ -108149,7 +108147,7 @@ impl MaglevReducer_MaglevGraphBuilder {
         args: *mut CallArguments,
         feedback_source: *const FeedbackSource,
     ) -> MaybeReduceResult {
-        if CallArguments::mode(args) as i32 != CallArguments::kDefault as i32 {
+        if CallArguments::mode(args) != CallArguments::kDefault {
             // TODO(victorgomes): Maybe inline the spread stub? Or call known function
             // directly if arguments list is an array.
             return MaybeReduceResult::new();
@@ -108454,7 +108452,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
         args: *mut CallArguments,
         feedback_source: *const FeedbackSource,
     ) -> MaybeReduceResult {
-        if CallArguments::mode(args) as i32 != CallArguments::kDefault as i32 {
+        if CallArguments::mode(args) != CallArguments::kDefault {
             // TODO(victorgomes): Maybe inline the spread stub? Or call known function
             // directly if arguments list is an array.
             return MaybeReduceResult::new();
@@ -109310,7 +109308,7 @@ impl MaybeReduceResult {
 
     #[inline]
     pub unsafe fn HasValue(self) -> bool {
-        if self.kind() as i32 == Self::kDoneWithPayload as i32 {
+        if self.kind() == Self::kDoneWithPayload {
             let value: *mut Node = self.payload_.GetPointerWithKnownPayload(Self::kDoneWithPayload);
             return NodeBase::Is_ValueNode(value as *const NodeBase);
         }
@@ -109326,7 +109324,7 @@ impl MaybeReduceResult {
 
     // MaybeReduceResult failed.
     #[inline]
-    pub unsafe fn IsFail(self) -> bool { self.kind() as i32 == Self::kFail as i32 }
+    pub unsafe fn IsFail(self) -> bool { self.kind() == Self::kFail }
 
     // Done with a ValueNode.
     #[inline]
@@ -109334,16 +109332,16 @@ impl MaybeReduceResult {
 
     // Done with a Node.
     #[inline]
-    pub unsafe fn IsDoneWithPayload(self) -> bool { self.kind() as i32 == Self::kDoneWithPayload as i32 }
+    pub unsafe fn IsDoneWithPayload(self) -> bool { self.kind() == Self::kDoneWithPayload }
 
     // Done without producing a Node.
     #[inline]
-    pub unsafe fn IsDoneWithoutPayload(self) -> bool { self.kind() as i32 == Self::kDoneWithoutPayload as i32 }
+    pub unsafe fn IsDoneWithoutPayload(self) -> bool { self.kind() == Self::kDoneWithoutPayload }
 
     // Done with an abort (unconditional deopt, infinite loop in an inlined
     // function, etc)
     #[inline]
-    pub unsafe fn IsDoneWithAbort(self) -> bool { self.kind() as i32 == Self::kDoneWithAbort as i32 }
+    pub unsafe fn IsDoneWithAbort(self) -> bool { self.kind() == Self::kDoneWithAbort }
 
     // Done and not aborting.
     #[inline]

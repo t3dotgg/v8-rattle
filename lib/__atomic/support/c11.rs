@@ -11,9 +11,6 @@
 use crate::lib::__atomic::clear_padding::{
     __atomic_cas_with_clear_padding_b353, __atomic_cas_with_clear_padding_fn_fn_Lambda_0,
     __atomic_cas_with_clear_padding_u32_u32_Lambda_0, __atomic_cas_with_clear_padding_u8_u8_Lambda_0,
-    __clear_padding_if_needed_HashtablezInfo_ptr_0, __clear_padding_if_needed_bool_0, __clear_padding_if_needed_fn_0,
-    __clear_padding_if_needed_i32_0, __clear_padding_if_needed_isize_0, __clear_padding_if_needed_u32_0,
-    __clear_padding_if_needed_usize_0,
 };
 use crate::lib::__atomic::memory_order::{
     memory_order, memory_order_acq_rel, memory_order_acquire, memory_order_relaxed, memory_order_release,
@@ -129,51 +126,37 @@ pub struct __cxx_atomic_base_impl_void_ptr {
 
 impl __cxx_atomic_base_impl_HashtablezInfo_ptr {
     #[inline]
-    pub unsafe fn new(mut __value: *mut HashtablezInfo) -> Self {
-        Self { __a_value: *__clear_padding_if_needed_HashtablezInfo_ptr_0(&raw mut __value) }
-    }
+    pub unsafe fn new(__value: *mut HashtablezInfo) -> Self { Self { __a_value: __value } }
 }
 
 impl __cxx_atomic_base_impl_bool {
     #[inline]
-    pub unsafe fn new(mut __value: bool) -> Self {
-        Self { __a_value: *__clear_padding_if_needed_bool_0(&raw mut __value) }
-    }
+    pub unsafe fn new(__value: bool) -> Self { Self { __a_value: __value } }
 }
 
 impl __cxx_atomic_base_impl_i32 {
     #[inline]
-    pub unsafe fn new(mut __value: i32) -> Self {
-        Self { __a_value: *__clear_padding_if_needed_i32_0(&raw mut __value) }
-    }
+    pub unsafe fn new(__value: i32) -> Self { Self { __a_value: __value } }
 }
 
 impl __cxx_atomic_base_impl_isize {
     #[inline]
-    pub unsafe fn new(mut __value: isize) -> Self {
-        Self { __a_value: *__clear_padding_if_needed_isize_0(&raw mut __value) }
-    }
+    pub unsafe fn new(__value: isize) -> Self { Self { __a_value: __value } }
 }
 
 impl __cxx_atomic_base_impl_u32 {
     #[inline]
-    pub unsafe fn new(mut __value: u32) -> Self {
-        Self { __a_value: *__clear_padding_if_needed_u32_0(&raw mut __value) }
-    }
+    pub unsafe fn new(__value: u32) -> Self { Self { __a_value: __value } }
 }
 
 impl __cxx_atomic_base_impl_usize {
     #[inline]
-    pub unsafe fn new(mut __value: usize) -> Self {
-        Self { __a_value: *__clear_padding_if_needed_usize_0(&raw mut __value) }
-    }
+    pub unsafe fn new(__value: usize) -> Self { Self { __a_value: __value } }
 }
 
 impl __Cr___cxx_atomic_base_impl_fn_3efbc {
     #[inline]
-    pub unsafe fn new(mut __value: Option<unsafe fn(*const HashtablezInfo)>) -> Self {
-        Self { __a_value: *__clear_padding_if_needed_fn_0(&raw mut __value) }
-    }
+    pub unsafe fn new(__value: Option<unsafe fn(*const HashtablezInfo)>) -> Self { Self { __a_value: __value } }
 }
 
 #[inline]

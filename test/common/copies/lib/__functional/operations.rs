@@ -28,7 +28,7 @@ pub struct equal_to_WasmOpcode {
 
 impl equal_to_WasmOpcode {
     #[inline]
-    pub unsafe fn call(self, __x: WasmOpcode, __y: WasmOpcode) -> bool { __x as i32 == __y as i32 }
+    pub unsafe fn call(self, __x: WasmOpcode, __y: WasmOpcode) -> bool { __x == __y }
 }
 
 impl equal_to {

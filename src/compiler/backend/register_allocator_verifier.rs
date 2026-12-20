@@ -149,7 +149,7 @@ impl RegisterAllocatorVerifier {
             let mut i: usize = 0;
             while i < Instruction::OutputCount(instr) {
                 Self::BuildConstraint(this, Instruction::OutputAt_const(instr, i), op_constraints.add(count));
-                if (*op_constraints.add(count)).type_ as i32 == Self::kSameAsInput as i32 {
+                if (*op_constraints.add(count)).type_ == Self::kSameAsInput {
                     let input_index = (*op_constraints.add(count)).value_;
                     let _cmp = CmpLTImpl_i32_usize(input_index, Instruction::InputCount(instr));
                     rt::check!(_cmp, V8_Fatal, c"input_index < instr->InputCount()");
@@ -172,7 +172,7 @@ impl RegisterAllocatorVerifier {
     pub unsafe fn VerifyInput(constraint: *const RegisterAllocatorVerifier_OperandConstraint) {
         let _cmp = CmpNEImpl_ConstraintType_ConstraintType(Self::kSameAsInput, (*constraint).type_);
         rt::check!(_cmp, V8_Fatal, c"kSameAsInput != constraint.type_");
-        if (*constraint).type_ as i32 != Self::kImmediate as i32 {
+        if (*constraint).type_ != Self::kImmediate {
             let _cmp = CmpNEImpl_i32_i32(InstructionOperand::kInvalidVirtualRegister, (*constraint).virtual_register_);
             rt::check!(_cmp, V8_Fatal, c"InstructionOperand::kInvalidVirtualRegister != constraint.virtual_register_");
         }
@@ -260,7 +260,7 @@ impl RegisterAllocatorVerifier {
             let unallocated = UnallocatedOperand::compiler_cast_InstructionOperand_ptr_e45dd(op);
             let vreg: i32 = (*unallocated).virtual_register();
             (*constraint).virtual_register_ = vreg;
-            if (*unallocated).basic_policy() as i32 == UnallocatedOperand::FIXED_SLOT as i32 {
+            if (*unallocated).basic_policy() == UnallocatedOperand::FIXED_SLOT {
                 (*constraint).type_ = Self::kFixedSlot;
                 (*constraint).value_ = (*unallocated).fixed_slot_index();
             } else {
@@ -641,7 +641,7 @@ impl BlockAssessments {
                 op_shl_InstructionOperand_ref(os as *mut ostream, &raw const op),
                 c" : ".as_ptr(),
             );
-            if Assessment::kind(assessment) as i32 == Final as i32 {
+            if Assessment::kind(assessment) == Final {
                 ostream::op_shl_i32(
                     op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c"v".as_ptr()),
                     FinalAssessment::virtual_register(FinalAssessment::cast(assessment)),
@@ -975,7 +975,7 @@ impl RegisterAllocatorVerifier {
                 let mut i: usize = 0;
                 while i < Instruction::InputCount(instr) {
                     'next: {
-                        if (*op_constraints.add(count)).type_ as i32 == Self::kImmediate as i32 {
+                        if (*op_constraints.add(count)).type_ == Self::kImmediate {
                             break 'next;
                         }
                         let virtual_register = (*op_constraints.add(count)).virtual_register_;
@@ -1011,7 +1011,7 @@ impl RegisterAllocatorVerifier {
                         *Instruction::OutputAt_const(instr, i),
                         virtual_register,
                     );
-                    if (*op_constraints.add(count)).type_ as i32 == Self::kRegisterAndSlot as i32 {
+                    if (*op_constraints.add(count)).type_ == Self::kRegisterAndSlot {
                         let reg_op = AllocatedOperand::compiler_cast_InstructionOperand_ptr_fcd24(
                             Instruction::OutputAt_const(instr, i),
                         );
@@ -1146,7 +1146,7 @@ impl PendingAssessment {
 
     #[inline]
     pub unsafe fn cast(assessment: *mut Assessment) -> *mut Self {
-        rt::check!(Assessment::kind(assessment) as i32 == Pending as i32, V8_Fatal, c"assessment->kind() == Pending");
+        rt::check!(Assessment::kind(assessment) == Pending, V8_Fatal, c"assessment->kind() == Pending");
         assessment as *mut Self
     }
 
@@ -1187,7 +1187,7 @@ impl FinalAssessment {
 
     #[inline]
     pub unsafe fn cast(assessment: *const Assessment) -> *const Self {
-        rt::check!(Assessment::kind(assessment) as i32 == Final as i32, V8_Fatal, c"assessment->kind() == Final");
+        rt::check!(Assessment::kind(assessment) == Final, V8_Fatal, c"assessment->kind() == Final");
         assessment as *const Self
     }
 }

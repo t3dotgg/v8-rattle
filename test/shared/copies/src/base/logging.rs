@@ -88,11 +88,11 @@ pub unsafe fn CmpEQImpl_u32_f64(lhs: u32, rhs: f64) -> bool { lhs as f64 == rhs 
 
 #[inline(always)]
 pub unsafe fn CmpEQImpl_GCCallbackFlags_GCCallbackFlags(lhs: GCCallbackFlags, rhs: GCCallbackFlags) -> bool {
-    lhs as i32 == rhs as i32
+    lhs == rhs
 }
 
 #[inline(always)]
-pub unsafe fn CmpEQImpl_Status_Status(lhs: Module_Status, rhs: Module_Status) -> bool { lhs as i32 == rhs as i32 }
+pub unsafe fn CmpEQImpl_Status_Status(lhs: Module_Status, rhs: Module_Status) -> bool { lhs == rhs }
 
 #[inline(always)]
 pub unsafe fn CmpEQImpl_34ac(lhs: ScriptCompiler_InMemoryCacheResult, rhs: ScriptCompiler_InMemoryCacheResult) -> bool {

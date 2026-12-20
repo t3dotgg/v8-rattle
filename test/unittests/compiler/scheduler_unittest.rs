@@ -197,7 +197,7 @@ impl SchedulerTest {
             internal_ZoneVector_BasicBlock_ptr_6b328::end_const(range_1),
         ) {
             node_count = node_count.wrapping_add(BasicBlock::NodeCount(block));
-            if BasicBlock::control(block) as i32 != BasicBlock::kNone as i32 {
+            if BasicBlock::control(block) != BasicBlock::kNone {
                 node_count = node_count.wrapping_add(1);
             }
         }

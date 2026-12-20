@@ -38,7 +38,6 @@ use crate::lib::__iterator::wrap_iter::{
     __wrap_iter_const_i8_ptr, __wrap_iter_const_pair_string_string_ptr, __wrap_iter_const_string_ptr,
     __wrap_iter_i8_ptr, __wrap_iter_pair_string_string_ptr, __wrap_iter_string_ptr, __wrap_iter_usize_ptr,
 };
-use crate::lib::__memory::pointer_traits::__to_address_usize;
 use crate::lib::__memory::shared_ptr::{
     __Cr_shared_ptr_BackingStore_908c5, __Cr_shared_ptr_BackingStore_e6e27, shared_ptr_AsyncStackTrace,
     shared_ptr_Global_Value, shared_ptr_NativeModule, shared_ptr_SectionBuffer, shared_ptr_StackFrame,
@@ -86,49 +85,6 @@ use crate::src::compiler::turboshaft::operations::{Simd128BinopOp_Kind, Simd128U
 use crate::src::compiler::turboshaft::turbolev_graph_builder::GraphBuildingNodeProcessor_GeneratorSplitEdge;
 use crate::src::compiler::zone_stats::ZoneStats_StatsScope;
 use crate::src::compiler_dispatcher::lazy_compile_dispatcher::LazyCompileDispatcher_Job;
-use crate::src::copies::lib::__memory::pointer_traits::{
-    __Cr___to_address_BreakLocation_BreakLocation_ptr_141_14a55,
-    __Cr___to_address_CallbackData_CallbackData_ptr_141_06675,
-    __Cr___to_address_CallbackData_CallbackData_ptr_141_72738, __Cr___to_address_Entry_Entry_ptr_141_3e5c4,
-    __Cr___to_address_NormalPage_ptr_NormalPage_ptr_ptr_141_66ccc, __Cr___to_address_Value_Value_ptr_141_8056b,
-    __Cr___to_address_Variable_ptr_Variable_ptr_ptr_141_b96f7,
-    __Cr___to_address_const_HeapObjectHeader_ptr_HeapObjectHeader_ptr_ptr_141_8316c,
-    __Cr___to_address_const_Kind_Kind_ptr_141_2ac3f, __Cr___to_address_const_Kind_Kind_ptr_141_f246f,
-    __Cr___to_address_const_Value_Value_ptr_141_596dc,
-    __Cr___to_address_const_pair_span_const_u8_member_pair_span_const_u8_member_ptr_141_13fc1,
-    __Cr___to_address_const_pair_span_const_u8_member_pair_span_const_u8_member_ptr_141_413bc,
-    __Cr___to_address_const_pair_span_const_u8_member_pair_span_const_u8_member_ptr_141_77e8c,
-    __Cr___to_address_const_pair_span_const_u8_member_pair_span_const_u8_member_ptr_141_81c4b,
-    __Cr___to_address_const_pair_span_const_u8_member_pair_span_const_u8_member_ptr_141_c2fa6,
-    __Cr___to_address_const_pair_span_const_u8_member_pair_span_const_u8_member_ptr_141_de40b,
-    __Cr___to_address_const_u16_u16_ptr_141_a1ae0, __Cr___to_address_i8_i8_ptr_141_45058,
-    __Cr___to_address_pair_fn_void_ptr_pair_fn_void_ptr_ptr_141_12fc8,
-    __Cr___to_address_pair_fn_void_ptr_pair_fn_void_ptr_ptr_141_86382,
-    __Cr___to_address_shared_ptr_BackingStore_shared_ptr_BackingStore_ptr_141_53bfd, __to_address_0238,
-    __to_address_0892, __to_address_16f2, __to_address_1ae0, __to_address_276a, __to_address_3615, __to_address_58d2,
-    __to_address_7d77, __to_address_9a5c, __to_address_AddressRegion, __to_address_AllocationObserverCounter,
-    __to_address_AllocationObserver_ptr, __to_address_BasePage_ptr, __to_address_BuiltinDensitySlot,
-    __to_address_CachedDebuggingCode, __to_address_CaseInfo, __to_address_Cluster_ptr, __to_address_CodeCommentEntry,
-    __to_address_CoverageBlock, __to_address_HeapBase_ptr, __to_address_HeapObjectAllocationTracker_ptr,
-    __to_address_HeapSnapshotTask_ptr, __to_address_Isolate_ptr, __to_address_Job_ptr, __to_address_JumpTableInfoEntry,
-    __to_address_LargePage_ptr, __to_address_LiftoffVarState, __to_address_LogEventListener_ptr,
-    __to_address_MeasureUnit, __to_address_MemoryRange, __to_address_MoveListener_ptr, __to_address_MutablePage_ptr,
-    __to_address_NewCompiledDataForCachedSfi, __to_address_NumberFormatSpan, __to_address_ObjectData,
-    __to_address_PooledPage, __to_address_PooledVirtualMemory, __to_address_Sampler_ptr,
-    __to_address_SharedFunctionInfoAndCount, __to_address_SpillSlotInfo, __to_address_String16,
-    __to_address_SweepingState, __to_address_Tagged_HeapObject, __to_address_WasmCode_ptr,
-    __to_address_WasmCompilationUnit, __to_address_WasmExport, __to_address_WeakScriptHandle, __to_address_Zone_ptr,
-    __to_address_b1ba, __to_address_cbe7, __to_address_const_BasePage_ptr, __to_address_const_BytecodeArgumentCheck,
-    __to_address_const_CompilationDependency_ptr, __to_address_const_ContextWorklistPair, __to_address_const_Entry,
-    __to_address_const_Entry_ptr, __to_address_const_ExternalPointerTag, __to_address_const_ValueNode_ptr,
-    __to_address_const_WasmMemory, __to_address_const_i32, __to_address_const_shared_ptr_StackFrame,
-    __to_address_const_string, __to_address_const_string_view, __to_address_const_u32, __to_address_const_u8,
-    __to_address_const_usize, __to_address_f272, __to_address_f32, __to_address_f35d, __to_address_f64,
-    __to_address_fn, __to_address_i32, __to_address_pair_i32_usize, __to_address_pair_span_const_u8_span_const_u8,
-    __to_address_pair_usize_NormalPage_ptr, __to_address_pair_usize_u32, __to_address_pair_usize_usize,
-    __to_address_string, __to_address_u32, __to_address_u8, __to_address_unique_ptr_CpuProfile,
-    __to_address_unique_ptr_HeapSnapshot, __to_address_unique_ptr_WasmCode,
-};
 use crate::src::copies::lib::__memory::unique_ptr::{
     __Cr_unique_ptr_CallFrame_2b440, __Cr_unique_ptr_CallFrame_bd9ae, __Cr_unique_ptr_Domain_886c1,
     __Cr_unique_ptr_Domain_c2cac, __Cr_unique_ptr_PropertyDescriptor_dfb65, __Cr_unique_ptr_RemoteObject_46b3c,
@@ -4849,596 +4805,532 @@ impl __wrap_iter_String16_ptr {
 
 impl __Cr___wrap_iter_Entry_ptr_8e023 {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut FastIterateArray_Entry {
-        __Cr___to_address_Entry_Entry_ptr_141_3e5c4(self.__i_)
-    }
+    pub unsafe fn op_arrow(self) -> *mut FastIterateArray_Entry { self.__i_ }
 }
 
 impl __wrap_iter_i8_ptr {
     #[inline]
-    pub unsafe fn __Cr_op_arrow_const_d15b7(self) -> *mut i8 { __Cr___to_address_i8_i8_ptr_141_45058(self.__i_) }
+    pub unsafe fn __Cr_op_arrow_const_d15b7(self) -> *mut i8 { self.__i_ }
 }
 
 impl __wrap_iter_const_HeapObjectHeader_ptr_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *const *const HeapObjectHeader {
-        __Cr___to_address_const_HeapObjectHeader_ptr_HeapObjectHeader_ptr_ptr_141_8316c(self.__i_)
-    }
+    pub unsafe fn op_arrow(self) -> *const *const HeapObjectHeader { self.__i_ }
 }
 
 impl __wrap_iter_const_i32_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *const i32 { __to_address_const_i32(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *const i32 { self.__i_ }
 }
 
 impl __wrap_iter_56e2 {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *const pair_const_void_ptr_const_void_ptr { __to_address_cbe7(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *const pair_const_void_ptr_const_void_ptr { self.__i_ }
 }
 
 impl __wrap_iter_6549 {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *const pair_span_const_u8_span_const_u8 { __to_address_1ae0(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *const pair_span_const_u8_span_const_u8 { self.__i_ }
 }
 
 impl __wrap_iter_bf30 {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *const pair_span_const_u8_f2cd { __to_address_b1ba(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *const pair_span_const_u8_f2cd { self.__i_ }
 }
 
 impl __wrap_iter_5547 {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *const __Cr_pair_span_const_u8_member_5423f {
-        __Cr___to_address_const_pair_span_const_u8_member_pair_span_const_u8_member_ptr_141_de40b(self.__i_)
-    }
+    pub unsafe fn op_arrow(self) -> *const __Cr_pair_span_const_u8_member_5423f { self.__i_ }
 }
 
 impl __wrap_iter_1158 {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *const __Cr_pair_span_const_u8_member_1a949 {
-        __Cr___to_address_const_pair_span_const_u8_member_pair_span_const_u8_member_ptr_141_c2fa6(self.__i_)
-    }
+    pub unsafe fn op_arrow(self) -> *const __Cr_pair_span_const_u8_member_1a949 { self.__i_ }
 }
 
 impl __wrap_iter_7cd1 {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *const __Cr_pair_span_const_u8_member_f376f {
-        __Cr___to_address_const_pair_span_const_u8_member_pair_span_const_u8_member_ptr_141_13fc1(self.__i_)
-    }
+    pub unsafe fn op_arrow(self) -> *const __Cr_pair_span_const_u8_member_f376f { self.__i_ }
 }
 
 impl __wrap_iter_90f4 {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *const __Cr_pair_span_const_u8_member_220ec {
-        __Cr___to_address_const_pair_span_const_u8_member_pair_span_const_u8_member_ptr_141_77e8c(self.__i_)
-    }
+    pub unsafe fn op_arrow(self) -> *const __Cr_pair_span_const_u8_member_220ec { self.__i_ }
 }
 
 impl __wrap_iter_93dc {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *const __Cr_pair_span_const_u8_member_1bc98 {
-        __Cr___to_address_const_pair_span_const_u8_member_pair_span_const_u8_member_ptr_141_81c4b(self.__i_)
-    }
+    pub unsafe fn op_arrow(self) -> *const __Cr_pair_span_const_u8_member_1bc98 { self.__i_ }
 }
 
 impl __wrap_iter_9fa1 {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *const __Cr_pair_span_const_u8_member_022b3 {
-        __Cr___to_address_const_pair_span_const_u8_member_pair_span_const_u8_member_ptr_141_413bc(self.__i_)
-    }
+    pub unsafe fn op_arrow(self) -> *const __Cr_pair_span_const_u8_member_022b3 { self.__i_ }
 }
 
 impl __wrap_iter_const_shared_ptr_StackFrame_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *const shared_ptr_StackFrame { __to_address_const_shared_ptr_StackFrame(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *const shared_ptr_StackFrame { self.__i_ }
 }
 
 impl __wrap_iter_const_string_ptr {
     #[inline]
-    pub unsafe fn __Cr_op_arrow_const_19336(self) -> *const string { __to_address_const_string(self.__i_) }
+    pub unsafe fn __Cr_op_arrow_const_19336(self) -> *const string { self.__i_ }
 }
 
 impl __wrap_iter_const_string_view_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *const string_view { __to_address_const_string_view(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *const string_view { self.__i_ }
 }
 
 impl __wrap_iter_const_u8_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *const u8 { __to_address_const_u8(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *const u8 { self.__i_ }
 }
 
 impl __wrap_iter_const_u32_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *const u32 { __to_address_const_u32(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *const u32 { self.__i_ }
 }
 
 impl __wrap_iter_const_usize_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *const usize { __to_address_const_usize(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *const usize { self.__i_ }
 }
 
 impl __Cr___wrap_iter_const_u16_ptr_b8fd7 {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *const u16 { __Cr___to_address_const_u16_u16_ptr_141_a1ae0(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *const u16 { self.__i_ }
 }
 
 impl __wrap_iter_769d {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *const DiscriminatedUnion_f0d8 { __to_address_16f2(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *const DiscriminatedUnion_f0d8 { self.__i_ }
 }
 
 impl __wrap_iter_e13a {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut *const TemplateHashMapEntry_d008 { __to_address_58d2(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut *const TemplateHashMapEntry_d008 { self.__i_ }
 }
 
 impl __wrap_iter_const_ContextWorklistPair_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *const ContextWorklistPair { __to_address_const_ContextWorklistPair(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *const ContextWorklistPair { self.__i_ }
 }
 
 impl __wrap_iter_const_ExternalPointerTag_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *const ExternalPointerTag { __to_address_const_ExternalPointerTag(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *const ExternalPointerTag { self.__i_ }
 }
 
 impl __wrap_iter_CompilationDependency_ptr_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut *const CompilationDependency {
-        __to_address_const_CompilationDependency_ptr(self.__i_)
-    }
+    pub unsafe fn op_arrow(self) -> *mut *const CompilationDependency { self.__i_ }
 }
 
 impl __Cr___wrap_iter_const_Kind_ptr_15281 {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *const Simd128BinopOp_Kind {
-        __Cr___to_address_const_Kind_Kind_ptr_141_2ac3f(self.__i_)
-    }
+    pub unsafe fn op_arrow(self) -> *const Simd128BinopOp_Kind { self.__i_ }
 }
 
 impl __Cr___wrap_iter_const_Kind_ptr_d300a {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *const Simd128UnaryOp_Kind {
-        __Cr___to_address_const_Kind_Kind_ptr_141_f246f(self.__i_)
-    }
+    pub unsafe fn op_arrow(self) -> *const Simd128UnaryOp_Kind { self.__i_ }
 }
 
 impl __wrap_iter_const_BytecodeArgumentCheck_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *const BytecodeArgumentCheck { __to_address_const_BytecodeArgumentCheck(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *const BytecodeArgumentCheck { self.__i_ }
 }
 
 impl __wrap_iter_const_Entry_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *const DebugSideTable_Entry { __to_address_const_Entry(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *const DebugSideTable_Entry { self.__i_ }
 }
 
 impl __Cr___wrap_iter_const_Value_ptr_6149b {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *const DebugSideTable_Entry_Value {
-        __Cr___to_address_const_Value_Value_ptr_141_596dc(self.__i_)
-    }
+    pub unsafe fn op_arrow(self) -> *const DebugSideTable_Entry_Value { self.__i_ }
 }
 
 impl __wrap_iter_const_WasmMemory_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *const WasmMemory { __to_address_const_WasmMemory(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *const WasmMemory { self.__i_ }
 }
 
 impl __wrap_iter_SweepingState_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut SweepingState { __to_address_SweepingState(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut SweepingState { self.__i_ }
 }
 
 impl __wrap_iter_BasePage_ptr_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut *mut BasePage { __to_address_BasePage_ptr(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut *mut BasePage { self.__i_ }
 }
 
 impl __wrap_iter_const_BasePage_ptr_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *const *mut BasePage { __to_address_const_BasePage_ptr(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *const *mut BasePage { self.__i_ }
 }
 
 impl __wrap_iter_eba5 {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut BasicPersistent_MicrotaskQueue_1c92 { __to_address_9a5c(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut BasicPersistent_MicrotaskQueue_1c92 { self.__i_ }
 }
 
 impl __wrap_iter_const_Entry_ptr_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *const *mut FreeList_Entry { __to_address_const_Entry_ptr(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *const *mut FreeList_Entry { self.__i_ }
 }
 
 impl __wrap_iter_HeapBase_ptr_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut *mut HeapBase { __to_address_HeapBase_ptr(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut *mut HeapBase { self.__i_ }
 }
 
 impl __wrap_iter_MoveListener_ptr_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut *mut MoveListener { __to_address_MoveListener_ptr(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut *mut MoveListener { self.__i_ }
 }
 
 impl __wrap_iter_AllocationObserver_ptr_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut *mut StatsCollector_AllocationObserver {
-        __to_address_AllocationObserver_ptr(self.__i_)
-    }
+    pub unsafe fn op_arrow(self) -> *mut *mut StatsCollector_AllocationObserver { self.__i_ }
 }
 
 impl __wrap_iter_9cd7 {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut *mut Sweeper_SweepingOnMutatorThreadObserver { __to_address_0892(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut *mut Sweeper_SweepingOnMutatorThreadObserver { self.__i_ }
 }
 
 impl __wrap_iter_f64_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut f64 { __to_address_f64(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut f64 { self.__i_ }
 }
 
 impl __wrap_iter_f32_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut f32 { __to_address_f32(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut f32 { self.__i_ }
 }
 
 impl __wrap_iter_MeasureUnit_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut MeasureUnit { __to_address_MeasureUnit(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut MeasureUnit { self.__i_ }
 }
 
 impl __wrap_iter_i32_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut i32 { __to_address_i32(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut i32 { self.__i_ }
 }
 
 impl __wrap_iter_14cf {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut pair_const_void_ptr_const_void_ptr { __to_address_f35d(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut pair_const_void_ptr_const_void_ptr { self.__i_ }
 }
 
 impl __wrap_iter_pair_i32_usize_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut pair_i32_usize { __to_address_pair_i32_usize(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut pair_i32_usize { self.__i_ }
 }
 
 impl __wrap_iter_0d59 {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut pair_span_const_u8_span_const_u8 {
-        __to_address_pair_span_const_u8_span_const_u8(self.__i_)
-    }
+    pub unsafe fn op_arrow(self) -> *mut pair_span_const_u8_span_const_u8 { self.__i_ }
 }
 
 impl __wrap_iter_ed40 {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut pair_span_const_u8_f2cd { __to_address_7d77(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut pair_span_const_u8_f2cd { self.__i_ }
 }
 
 impl __wrap_iter_pair_usize_u32_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut pair_usize_u32 { __to_address_pair_usize_u32(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut pair_usize_u32 { self.__i_ }
 }
 
 impl __wrap_iter_pair_usize_usize_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut pair_usize_usize { __to_address_pair_usize_usize(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut pair_usize_usize { self.__i_ }
 }
 
 impl __wrap_iter_pair_usize_NormalPage_ptr_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut pair_usize_NormalPage_ptr { __to_address_pair_usize_NormalPage_ptr(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut pair_usize_NormalPage_ptr { self.__i_ }
 }
 
 impl __wrap_iter_2cb0 {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut pair_String16_5977 { __to_address_3615(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut pair_String16_5977 { self.__i_ }
 }
 
 impl __Cr___wrap_iter_pair_fn_void_ptr_ptr_11321 {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut __Cr_pair_fn_void_ptr_b2c61 {
-        __Cr___to_address_pair_fn_void_ptr_pair_fn_void_ptr_ptr_141_12fc8(self.__i_)
-    }
+    pub unsafe fn op_arrow(self) -> *mut __Cr_pair_fn_void_ptr_b2c61 { self.__i_ }
 }
 
 impl __Cr___wrap_iter_pair_fn_void_ptr_ptr_49f63 {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut __Cr_pair_fn_void_ptr_77475 {
-        __Cr___to_address_pair_fn_void_ptr_pair_fn_void_ptr_ptr_141_86382(self.__i_)
-    }
+    pub unsafe fn op_arrow(self) -> *mut __Cr_pair_fn_void_ptr_77475 { self.__i_ }
 }
 
 impl __Cr___wrap_iter_shared_ptr_BackingStore_ptr_c2a86 {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut __Cr_shared_ptr_BackingStore_908c5 {
-        __Cr___to_address_shared_ptr_BackingStore_shared_ptr_BackingStore_ptr_141_53bfd(self.__i_)
-    }
+    pub unsafe fn op_arrow(self) -> *mut __Cr_shared_ptr_BackingStore_908c5 { self.__i_ }
 }
 
 impl __wrap_iter_string_ptr {
     #[inline]
-    pub unsafe fn __Cr_op_arrow_const_88e19(self) -> *mut string { __to_address_string(self.__i_) }
+    pub unsafe fn __Cr_op_arrow_const_88e19(self) -> *mut string { self.__i_ }
 }
 
 impl __wrap_iter_2ed5 {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut unique_ptr_array_PersistentNode_256 { __to_address_0238(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut unique_ptr_array_PersistentNode_256 { self.__i_ }
 }
 
 impl __wrap_iter_unique_ptr_CpuProfile_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut unique_ptr_CpuProfile { __to_address_unique_ptr_CpuProfile(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut unique_ptr_CpuProfile { self.__i_ }
 }
 
 impl __wrap_iter_unique_ptr_HeapSnapshot_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut unique_ptr_HeapSnapshot { __to_address_unique_ptr_HeapSnapshot(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut unique_ptr_HeapSnapshot { self.__i_ }
 }
 
 impl __wrap_iter_a013 {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut unique_ptr_CompilationEventCallback { __to_address_276a(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut unique_ptr_CompilationEventCallback { self.__i_ }
 }
 
 impl __wrap_iter_unique_ptr_WasmCode_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut unique_ptr_WasmCode { __to_address_unique_ptr_WasmCode(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut unique_ptr_WasmCode { self.__i_ }
 }
 
 impl __wrap_iter_545b {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut variant_HistogramUpdate_4b84 { __to_address_f272(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut variant_HistogramUpdate_4b84 { self.__i_ }
 }
 
 impl __wrap_iter_u8_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut u8 { __to_address_u8(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut u8 { self.__i_ }
 }
 
 impl __wrap_iter_u32_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut u32 { __to_address_u32(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut u32 { self.__i_ }
 }
 
 impl __wrap_iter_usize_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut usize { __to_address_usize(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut usize { self.__i_ }
 }
 
 impl __wrap_iter_MemoryRange_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut MemoryRange { __to_address_MemoryRange(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut MemoryRange { self.__i_ }
 }
 
 impl __wrap_iter_AddressRegion_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut AddressRegion { __to_address_AddressRegion(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut AddressRegion { self.__i_ }
 }
 
 impl __wrap_iter_SharedFunctionInfoAndCount_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut SharedFunctionInfoAndCount {
-        __to_address_SharedFunctionInfoAndCount(self.__i_)
-    }
+    pub unsafe fn op_arrow(self) -> *mut SharedFunctionInfoAndCount { self.__i_ }
 }
 
 impl __wrap_iter_AllocationObserverCounter_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut AllocationCounter_AllocationObserverCounter {
-        __to_address_AllocationObserverCounter(self.__i_)
-    }
+    pub unsafe fn op_arrow(self) -> *mut AllocationCounter_AllocationObserverCounter { self.__i_ }
 }
 
 impl __wrap_iter_NewCompiledDataForCachedSfi_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut BackgroundMergeTask_NewCompiledDataForCachedSfi {
-        __to_address_NewCompiledDataForCachedSfi(self.__i_)
-    }
+    pub unsafe fn op_arrow(self) -> *mut BackgroundMergeTask_NewCompiledDataForCachedSfi { self.__i_ }
 }
 
 impl __Cr___wrap_iter_BreakLocation_ptr_0e1bb {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut BreakLocation {
-        __Cr___to_address_BreakLocation_BreakLocation_ptr_141_14a55(self.__i_)
-    }
+    pub unsafe fn op_arrow(self) -> *mut BreakLocation { self.__i_ }
 }
 
 impl __wrap_iter_BuiltinDensitySlot_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut BuiltinsSorter_BuiltinDensitySlot {
-        __to_address_BuiltinDensitySlot(self.__i_)
-    }
+    pub unsafe fn op_arrow(self) -> *mut BuiltinsSorter_BuiltinDensitySlot { self.__i_ }
 }
 
 impl __wrap_iter_Cluster_ptr_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut *mut Cluster { __to_address_Cluster_ptr(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut *mut Cluster { self.__i_ }
 }
 
 impl __wrap_iter_CodeCommentEntry_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut CodeCommentEntry { __to_address_CodeCommentEntry(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut CodeCommentEntry { self.__i_ }
 }
 
 impl __wrap_iter_CoverageBlock_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut CoverageBlock { __to_address_CoverageBlock(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut CoverageBlock { self.__i_ }
 }
 
 impl __Cr___wrap_iter_CallbackData_ptr_855c7 {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut GCCallbacks_CallbackData {
-        __Cr___to_address_CallbackData_CallbackData_ptr_141_06675(self.__i_)
-    }
+    pub unsafe fn op_arrow(self) -> *mut GCCallbacks_CallbackData { self.__i_ }
 }
 
 impl __Cr___wrap_iter_CallbackData_ptr_f6f0e {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut GCCallbacksInSafepoint_CallbackData {
-        __Cr___to_address_CallbackData_CallbackData_ptr_141_72738(self.__i_)
-    }
+    pub unsafe fn op_arrow(self) -> *mut GCCallbacksInSafepoint_CallbackData { self.__i_ }
 }
 
 impl __wrap_iter_dceb {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut *mut HeapObjectAllocationTracker {
-        __to_address_HeapObjectAllocationTracker_ptr(self.__i_)
-    }
+    pub unsafe fn op_arrow(self) -> *mut *mut HeapObjectAllocationTracker { self.__i_ }
 }
 
 impl __wrap_iter_Isolate_ptr_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut *mut Isolate { __to_address_Isolate_ptr(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut *mut Isolate { self.__i_ }
 }
 
 impl __wrap_iter_JumpTableInfoEntry_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut JumpTableInfoEntry { __to_address_JumpTableInfoEntry(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut JumpTableInfoEntry { self.__i_ }
 }
 
 impl __wrap_iter_LargePage_ptr_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut *mut LargePage { __to_address_LargePage_ptr(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut *mut LargePage { self.__i_ }
 }
 
 impl __wrap_iter_Job_ptr_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut *mut LazyCompileDispatcher_Job { __to_address_Job_ptr(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut *mut LazyCompileDispatcher_Job { self.__i_ }
 }
 
 impl __wrap_iter_LogEventListener_ptr_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut *mut LogEventListener { __to_address_LogEventListener_ptr(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut *mut LogEventListener { self.__i_ }
 }
 
 impl __wrap_iter_PooledVirtualMemory_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut MemoryPool_PooledVirtualMemory { __to_address_PooledVirtualMemory(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut MemoryPool_PooledVirtualMemory { self.__i_ }
 }
 
 impl __wrap_iter_MutablePage_ptr_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut *mut MutablePage { __to_address_MutablePage_ptr(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut *mut MutablePage { self.__i_ }
 }
 
 impl __Cr___wrap_iter_NormalPage_ptr_ptr_63c2d {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut *mut crate::src::heap::normal_page::NormalPage {
-        __Cr___to_address_NormalPage_ptr_NormalPage_ptr_ptr_141_66ccc(self.__i_)
-    }
+    pub unsafe fn op_arrow(self) -> *mut *mut crate::src::heap::normal_page::NormalPage { self.__i_ }
 }
 
 impl __wrap_iter_NumberFormatSpan_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut NumberFormatSpan { __to_address_NumberFormatSpan(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut NumberFormatSpan { self.__i_ }
 }
 
 impl __wrap_iter_ObjectData_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut ObjectStats_ObjectData { __to_address_ObjectData(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut ObjectStats_ObjectData { self.__i_ }
 }
 
 impl __wrap_iter_PooledPage_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut PooledPage { __to_address_PooledPage(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut PooledPage { self.__i_ }
 }
 
 impl __wrap_iter_Tagged_HeapObject_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut Tagged_HeapObject { __to_address_Tagged_HeapObject(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut Tagged_HeapObject { self.__i_ }
 }
 
 impl __wrap_iter_Variable_ptr_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut *mut Variable {
-        __Cr___to_address_Variable_ptr_Variable_ptr_ptr_141_b96f7(self.__i_)
-    }
+    pub unsafe fn op_arrow(self) -> *mut *mut Variable { self.__i_ }
 }
 
 impl __wrap_iter_Zone_ptr_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut *mut Zone { __to_address_Zone_ptr(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut *mut Zone { self.__i_ }
 }
 
 impl __wrap_iter_CaseInfo_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut CaseInfo { __to_address_CaseInfo(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut CaseInfo { self.__i_ }
 }
 
 impl __wrap_iter_SpillSlotInfo_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut StraightForwardRegisterAllocator_SpillSlotInfo {
-        __to_address_SpillSlotInfo(self.__i_)
-    }
+    pub unsafe fn op_arrow(self) -> *mut StraightForwardRegisterAllocator_SpillSlotInfo { self.__i_ }
 }
 
 impl __wrap_iter_const_ValueNode_ptr_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *const *mut ValueNode { __to_address_const_ValueNode_ptr(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *const *mut ValueNode { self.__i_ }
 }
 
 impl __wrap_iter_WeakScriptHandle_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut WeakScriptHandle { __to_address_WeakScriptHandle(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut WeakScriptHandle { self.__i_ }
 }
 
 impl __wrap_iter_CachedDebuggingCode_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut DebugInfoImpl_CachedDebuggingCode {
-        __to_address_CachedDebuggingCode(self.__i_)
-    }
+    pub unsafe fn op_arrow(self) -> *mut DebugInfoImpl_CachedDebuggingCode { self.__i_ }
 }
 
 impl __wrap_iter_Value_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut DebugSideTable_Entry_Value {
-        __Cr___to_address_Value_Value_ptr_141_8056b(self.__i_)
-    }
+    pub unsafe fn op_arrow(self) -> *mut DebugSideTable_Entry_Value { self.__i_ }
 }
 
 impl __wrap_iter_LiftoffVarState_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut LiftoffVarState { __to_address_LiftoffVarState(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut LiftoffVarState { self.__i_ }
 }
 
 impl __wrap_iter_WasmCode_ptr_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut *mut WasmCode { __to_address_WasmCode_ptr(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut *mut WasmCode { self.__i_ }
 }
 
 impl __wrap_iter_WasmCompilationUnit_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut WasmCompilationUnit { __to_address_WasmCompilationUnit(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut WasmCompilationUnit { self.__i_ }
 }
 
 impl __wrap_iter_WasmExport_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut WasmExport { __to_address_WasmExport(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut WasmExport { self.__i_ }
 }
 
 impl __wrap_iter_Sampler_ptr_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut *mut Sampler { __to_address_Sampler_ptr(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut *mut Sampler { self.__i_ }
 }
 
 impl __wrap_iter_String16_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut String16 { __to_address_String16(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut String16 { self.__i_ }
 }
 
 impl __wrap_iter_HeapSnapshotTask_ptr_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut *mut V8HeapProfilerAgentImpl_HeapSnapshotTask {
-        __to_address_HeapSnapshotTask_ptr(self.__i_)
-    }
+    pub unsafe fn op_arrow(self) -> *mut *mut V8HeapProfilerAgentImpl_HeapSnapshotTask { self.__i_ }
 }
 
 impl __wrap_iter_fn_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut Option<unsafe fn(*mut crate::include::v8_isolate::Isolate)> {
-        __to_address_fn(self.__i_)
-    }
+    pub unsafe fn op_arrow(self) -> *mut Option<unsafe fn(*mut crate::include::v8_isolate::Isolate)> { self.__i_ }
 }
 
 impl __wrap_iter_i8_ptr {

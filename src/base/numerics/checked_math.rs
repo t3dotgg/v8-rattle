@@ -151,7 +151,7 @@ impl CheckedNumeric_i32 {
             && CheckedNumeric_i32_Wrapper_i32::is_valid(rhs)
             && CheckedAddOp_i32_i32::Do_i32(
                 CheckedNumeric_i32_Wrapper_CheckedNumeric_i32::value(lhs),
-                CheckedNumeric_i32_Wrapper_i32::value(rhs),
+                rhs,
                 &raw mut result,
             );
         Self::new_i32_bool(result, is_valid)
@@ -164,7 +164,7 @@ impl CheckedNumeric_i32 {
             && CheckedNumeric_i32_Wrapper_i32::is_valid(rhs)
             && CheckedLshOp_i32_i32::Do_i32(
                 CheckedNumeric_i32_Wrapper_CheckedNumeric_i32::value(lhs),
-                CheckedNumeric_i32_Wrapper_i32::value(rhs),
+                rhs,
                 &raw mut result,
             );
         Self::new_i32_bool(result, is_valid)
@@ -177,7 +177,7 @@ impl CheckedNumeric_i32 {
             && CheckedNumeric_i32_Wrapper_i32::is_valid(rhs)
             && CheckedMulOp_i32_i32::Do_i32(
                 CheckedNumeric_i32_Wrapper_CheckedNumeric_i32::value(lhs),
-                CheckedNumeric_i32_Wrapper_i32::value(rhs),
+                rhs,
                 &raw mut result,
             );
         Self::new_i32_bool(result, is_valid)
@@ -190,11 +190,7 @@ impl CheckedNumeric_usize {
         let mut result: usize = 0;
         let is_valid: bool = CheckedNumeric_usize_Wrapper_usize::is_valid(lhs)
             && CheckedNumeric_usize_Wrapper_usize::is_valid(rhs)
-            && CheckedMulOp_usize_usize::Do_usize(
-                CheckedNumeric_usize_Wrapper_usize::value(lhs),
-                CheckedNumeric_usize_Wrapper_usize::value(rhs),
-                &raw mut result,
-            );
+            && CheckedMulOp_usize_usize::Do_usize(lhs, rhs, &raw mut result);
         Self::new_usize(result, is_valid)
     }
 }
@@ -206,11 +202,7 @@ impl CheckedNumeric_i32 {
         let mut result: i32 = 0;
         let is_valid: bool = (*this).state_.is_valid()
             && CheckedNumeric_i32_Wrapper_i32::is_valid(rhs)
-            && CheckedAddOp_i32_i32::Do_i32(
-                (*this).state_.value(),
-                CheckedNumeric_i32_Wrapper_i32::value(rhs),
-                &raw mut result,
-            );
+            && CheckedAddOp_i32_i32::Do_i32((*this).state_.value(), rhs, &raw mut result);
         *this = Self::new_i32_bool(result, is_valid);
         this
     }
@@ -220,11 +212,7 @@ impl CheckedNumeric_i32 {
         let mut result: i32 = 0;
         let is_valid: bool = (*this).state_.is_valid()
             && CheckedNumeric_i32_Wrapper_u32::is_valid(rhs)
-            && CheckedAddOp_i32_u32::Do_i32(
-                (*this).state_.value(),
-                CheckedNumeric_i32_Wrapper_u32::value(rhs),
-                &raw mut result,
-            );
+            && CheckedAddOp_i32_u32::Do_i32((*this).state_.value(), rhs, &raw mut result);
         *this = Self::new_i32_bool(result, is_valid);
         this
     }
@@ -236,11 +224,7 @@ impl CheckedNumeric_u32 {
         let mut result: u32 = 0;
         let is_valid: bool = (*this).state_.is_valid()
             && CheckedNumeric_u32_Wrapper_usize::is_valid(rhs)
-            && CheckedMulOp_u32_usize::Do_u32(
-                (*this).state_.value(),
-                CheckedNumeric_u32_Wrapper_usize::value(rhs),
-                &raw mut result,
-            );
+            && CheckedMulOp_u32_usize::Do_u32((*this).state_.value(), rhs, &raw mut result);
         *this = Self::new_u32_bool(result, is_valid);
         this
     }
@@ -311,26 +295,6 @@ impl CheckedNumeric_u32_Wrapper_usize {
 impl CheckedNumeric_usize_Wrapper_usize {
     #[inline]
     pub unsafe fn is_valid(p1: usize) -> bool { true }
-}
-
-impl CheckedNumeric_i32_Wrapper_i32 {
-    #[inline]
-    pub unsafe fn value(value: i32) -> i32 { value }
-}
-
-impl CheckedNumeric_i32_Wrapper_u32 {
-    #[inline]
-    pub unsafe fn value(value: u32) -> u32 { value }
-}
-
-impl CheckedNumeric_u32_Wrapper_usize {
-    #[inline]
-    pub unsafe fn value(value: usize) -> usize { value }
-}
-
-impl CheckedNumeric_usize_Wrapper_usize {
-    #[inline]
-    pub unsafe fn value(value: usize) -> usize { value }
 }
 
 #[repr(C)]

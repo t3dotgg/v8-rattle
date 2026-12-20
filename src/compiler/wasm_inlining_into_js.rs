@@ -218,11 +218,8 @@ impl WasmIntoJSInlinerImpl {
                     WasmIntoJSInlinerImpl_Value::op_assign(SmallVector_Value_4::back(stack), &raw mut t_4);
                 }
                 kExprRefCast | kExprRefCastNull => {
-                    let mut t_6: WasmIntoJSInlinerImpl_Value = Self::ParseRefCast(
-                        this,
-                        *SmallVector_Value_4::back(stack),
-                        opcode as i32 == kExprRefCastNull as i32,
-                    );
+                    let mut t_6: WasmIntoJSInlinerImpl_Value =
+                        Self::ParseRefCast(this, *SmallVector_Value_4::back(stack), opcode == kExprRefCastNull);
                     WasmIntoJSInlinerImpl_Value::op_assign(SmallVector_Value_4::back(stack), &raw mut t_6);
                 }
                 kExprArrayLen => {
@@ -357,7 +354,7 @@ impl WasmIntoJSInlinerImpl {
                 type_: kWasmBottom.base.to_ValueType(),
             };
         }
-        let is_signed: bool = opcode as i32 == kExprStructGetS as i32;
+        let is_signed: bool = opcode == kExprStructGetS;
         let member = WasmGraphAssembler::StructGet(
             &raw mut (*this).gasm_,
             struct_val.node,
@@ -497,7 +494,7 @@ impl WasmIntoJSInlinerImpl {
                 type_: kWasmBottom.base.to_ValueType(),
             };
         }
-        let is_signed: bool = opcode as i32 == kExprArrayGetS as i32;
+        let is_signed: bool = opcode == kExprArrayGetS;
         // Perform bounds check.
         let length = WasmGraphAssembler::ArrayLength(&raw mut (*this).gasm_, array.node, array.null_check());
         Self::SetSourcePosition(this, length);

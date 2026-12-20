@@ -8,7 +8,6 @@ use crate::include::v8_unwinder::{JSEntryStubs, MemoryRange, RegisterState, Unwi
 use crate::src::copies::lib::__algorithm::upper_bound::upper_bound_521c;
 use crate::src::diagnostics::x64::unwinder_x64::GetCalleeSavedRegistersFromEntryFrame;
 use crate::src::execution::frame_constants::CommonFrameConstants;
-use crate::src::execution::pointer_authentication::PointerAuthentication;
 
 pub unsafe fn Load(address: usize) -> usize { *(address as *mut usize) }
 
@@ -78,7 +77,7 @@ pub unsafe fn GetReturnAddressFromFP(
 ) -> *mut rt::c_void {
     let caller_pc_offset: i32 = CommonFrameConstants::kCallerPCOffset;
     let ret_addr = Load((fp as usize).wrapping_add(caller_pc_offset as usize));
-    PointerAuthentication::StripPAC(ret_addr) as *mut rt::c_void
+    ret_addr as *mut rt::c_void
 }
 
 pub unsafe fn GetCallerFPFromFP(

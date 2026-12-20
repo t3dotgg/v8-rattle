@@ -47,13 +47,13 @@ impl FrameElider {
                 let instr = Self::InstructionAt(this, i) as *const Instruction;
                 if Instruction::IsCall(instr)
                     || Instruction::IsDeoptimizeCall(instr)
-                    || Instruction::arch_opcode(instr) as i32 == kArchStackPointerGreaterThan as i32
-                    || Instruction::arch_opcode(instr) as i32 == kArchFramePointer as i32
+                    || Instruction::arch_opcode(instr) == kArchStackPointerGreaterThan
+                    || Instruction::arch_opcode(instr) == kArchFramePointer
                 {
                     InstructionBlock::mark_needs_frame(block);
                     break;
                 }
-                if Instruction::arch_opcode(instr) as i32 == kArchStackSlot as i32
+                if Instruction::arch_opcode(instr) == kArchStackSlot
                     && (((*Instruction::InputAt_const(instr, 0)).IsImmediate()
                         && InstructionSequence::GetImmediate(
                             (*this).code_,

@@ -23316,9 +23316,8 @@ pub unsafe fn CountMemoryReads(s: *const TurboshaftInstructionSelectorTest_Strea
     let mut memory_reads: usize = 0;
     let mut i: usize = 0;
     while i < TurboshaftInstructionSelectorTest_Stream::size(s) {
-        if Instruction::arch_opcode(TurboshaftInstructionSelectorTest_Stream::op_index(s, i)) as i32 != kX64Lea as i32
-            && Instruction::arch_opcode(TurboshaftInstructionSelectorTest_Stream::op_index(s, i)) as i32
-                != kX64Lea32 as i32
+        if Instruction::arch_opcode(TurboshaftInstructionSelectorTest_Stream::op_index(s, i)) != kX64Lea
+            && Instruction::arch_opcode(TurboshaftInstructionSelectorTest_Stream::op_index(s, i)) != kX64Lea32
             && Instruction::addressing_mode(TurboshaftInstructionSelectorTest_Stream::op_index(s, i)) != kMode_None
         {
             memory_reads = memory_reads.wrapping_add(1);
@@ -24144,8 +24143,7 @@ impl TurboshaftInstructionSelectorTest_SingleUseLoadMemoryOperandFoldingPreserve
             let mut memory_adds: usize = 0;
             let mut i: usize = 0;
             while i < TurboshaftInstructionSelectorTest_Stream::size(s) {
-                if Instruction::arch_opcode(TurboshaftInstructionSelectorTest_Stream::op_index(s, i)) as i32
-                    == kX64Add as i32
+                if Instruction::arch_opcode(TurboshaftInstructionSelectorTest_Stream::op_index(s, i)) == kX64Add
                     && Instruction::addressing_mode(TurboshaftInstructionSelectorTest_Stream::op_index(s, i))
                         != kMode_None
                 {
@@ -37172,8 +37170,8 @@ pub unsafe fn FindFusedCcmpBranch(s: *const TurboshaftInstructionSelectorTest_St
     let mut found: *const Instruction = std::ptr::null::<Instruction>();
     let mut i: usize = 0;
     while i < TurboshaftInstructionSelectorTest_Stream::size(s) {
-        if Instruction::flags_mode(TurboshaftInstructionSelectorTest_Stream::op_index(s, i)) as i32
-            == kFlags_conditional_branch as i32
+        if Instruction::flags_mode(TurboshaftInstructionSelectorTest_Stream::op_index(s, i))
+            == kFlags_conditional_branch
         {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);

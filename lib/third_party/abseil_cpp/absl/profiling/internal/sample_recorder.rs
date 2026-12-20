@@ -29,7 +29,6 @@ use crate::lib::__atomic::atomic::{
     __atomic_base_usize_1, atomic_HashtablezInfo_ptr, atomic_usize,
 };
 use crate::lib::__atomic::memory_order::{memory_order_acquire, memory_order_relaxed, memory_order_release};
-use crate::lib::third_party::abseil_cpp::absl::base::thread_annotations::ts_unchecked_read_HashtablezInfo_ptr;
 use crate::lib::third_party::abseil_cpp::absl::synchronization::mutex::{Mutex, MutexLock};
 use crate::third_party::abseil_cpp::absl::container::internal::hashtablez_sampler::HashtablezInfo;
 
@@ -159,7 +158,7 @@ impl HashtablezSampler {
             if sample == &raw mut (*this).graveyard_ {
                 return std::ptr::null_mut::<HashtablezInfo>();
             }
-            (*this).graveyard_.base.dead = *ts_unchecked_read_HashtablezInfo_ptr(&raw mut (*sample).base.dead);
+            (*this).graveyard_.base.dead = (*sample).base.dead;
         }
         // `sample` is detached from the graveyard and will not be used in PopDead.
         // SampleRecorder<T>::Iterate will acquire per sample lock, so there will be

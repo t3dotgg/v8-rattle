@@ -58601,7 +58601,7 @@ impl WasmOpcodeLengthTest {
         } else {
             bytes[0] = opcode as u8;
             // Special case: select_with_type insists on a {1} immediate.
-            if opcode as i32 == kExprSelectWithType as i32 {
+            if opcode == kExprSelectWithType {
                 bytes[1] = 1;
                 bytes[2] = kAnyRefCode;
             }

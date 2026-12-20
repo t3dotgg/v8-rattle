@@ -428,7 +428,7 @@ pub unsafe fn DecodeFunctionNames(wire_bytes: Vector_const_u8, names: *mut NameM
         if !Decoder::checkAvailable(&raw mut decoder, name_payload_len) {
             break;
         }
-        if name_type as i32 != kFunctionCode as i32 {
+        if name_type != kFunctionCode {
             Decoder::consume_bytes(&raw mut decoder, name_payload_len, c"name subsection payload".as_ptr());
             continue;
         }
@@ -476,7 +476,7 @@ pub unsafe fn DecodeCanonicalTypeNames(
         if !Decoder::checkAvailable(&raw mut decoder, name_payload_len) {
             break;
         }
-        if name_type as i32 == kTypeCode as i32 {
+        if name_type == kTypeCode {
             if types_done {
                 Decoder::consume_bytes(&raw mut decoder, name_payload_len, c"name subsection payload".as_ptr());
                 continue;
@@ -518,7 +518,7 @@ pub unsafe fn DecodeCanonicalTypeNames(
                 };
                 *total_allocated_size = (*total_allocated_size).wrapping_add(length as usize);
             }
-        } else if name_type as i32 == kFieldCode as i32 {
+        } else if name_type == kFieldCode {
             if fields_done {
                 Decoder::consume_bytes(&raw mut decoder, name_payload_len, c"name subsection payload".as_ptr());
                 continue;

@@ -8191,14 +8191,13 @@ impl JSCallReducer {
         //
         // Looking through {JSToObject(receiver)} is only valid when {receiver} is a
         // JSReceiver; for primitives, {JSToObject} allocates a distinct wrapper.
-        if Node::opcode(name) as i32 == IrOpcode::kJSForInNext as i32 {
+        if Node::opcode(name) == IrOpcode::kJSForInNext {
             let n = JSForInNextNode::new(name);
             if ForInParameters::mode(n.Parameters()) != for_in_mode::kGeneric {
                 let mut object: *mut Node = n.receiver().to_Node_ptr();
                 let cache_type: *mut Node = n.cache_type().to_Node_ptr();
                 let mut check_receiver: bool = false;
-                if Node::opcode(object) as i32 == IrOpcode::kJSToObject as i32
-                    && NodeProperties::GetValueInput(object, 0) == receiver
+                if Node::opcode(object) == IrOpcode::kJSToObject && NodeProperties::GetValueInput(object, 0) == receiver
                 {
                     if !NodeProperties::CanBePrimitive(Self::broker(this), receiver, effect) {
                         object = receiver;
@@ -8270,7 +8269,7 @@ impl JSCallReducer {
                     );
                     return AdvancedReducer::Replace(value);
                 }
-                if Node::opcode(receiver) as i32 == IrOpcode::kHeapConstant as i32 {
+                if Node::opcode(receiver) == IrOpcode::kHeapConstant {
                     let mut inference = rt::room!(MapInference);
                     MapInference::ctor(&raw mut inference, Self::broker(this), receiver, effect);
                     let _inference = rt::guard(&raw mut inference);
@@ -9685,7 +9684,7 @@ impl JSCallReducer {
                     Self::broker(this),
                     first_receiver_map,
                 );
-                if api_holder.lookup as i32 == CallOptimization::kHolderNotFound as i32 {
+                if api_holder.lookup == CallOptimization::kHolderNotFound {
                     return MapInference::NoChange(&raw mut inference);
                 }
                 rt::check!(
@@ -9707,10 +9706,10 @@ impl JSCallReducer {
                         Self::broker(this),
                         receiver_map,
                     );
-                    if api_holder.lookup as i32 != holder_i.lookup as i32 {
+                    if api_holder.lookup != holder_i.lookup {
                         return MapInference::NoChange(&raw mut inference);
                     }
-                    if holder_i.lookup as i32 == CallOptimization::kHolderFound as i32 {
+                    if holder_i.lookup == CallOptimization::kHolderFound {
                         if !ObjectRef::equals(
                             &raw const (*OptionalJSObjectRef_ArrowOperatorHelper::op_arrow(
                                 &mut api_holder.holder.op_arrow(),
@@ -9949,8 +9948,7 @@ pub unsafe fn IsSafeArgumentsElements(node: *mut Node) -> bool {
             if !NodeProperties::IsValueEdge(edge) {
                 break 'next;
             }
-            if Node::opcode(edge.from()) as i32 != IrOpcode::kLoadField as i32
-                && Node::opcode(edge.from()) as i32 != IrOpcode::kLoadElement as i32
+            if Node::opcode(edge.from()) != IrOpcode::kLoadField && Node::opcode(edge.from()) != IrOpcode::kLoadElement
             {
                 return false;
             }
@@ -9961,13 +9959,11 @@ pub unsafe fn IsSafeArgumentsElements(node: *mut Node) -> bool {
 }
 
 pub unsafe fn IsCallOrConstructWithSpread(node: *mut Node) -> bool {
-    Node::opcode(node) as i32 == IrOpcode::kJSCallWithSpread as i32
-        || Node::opcode(node) as i32 == IrOpcode::kJSConstructWithSpread as i32
+    Node::opcode(node) == IrOpcode::kJSCallWithSpread || Node::opcode(node) == IrOpcode::kJSConstructWithSpread
 }
 
 pub unsafe fn IsCallWithArrayLikeOrSpread(node: *mut Node) -> bool {
-    Node::opcode(node) as i32 == IrOpcode::kJSCallWithArrayLike as i32
-        || Node::opcode(node) as i32 == IrOpcode::kJSCallWithSpread as i32
+    Node::opcode(node) == IrOpcode::kJSCallWithArrayLike || Node::opcode(node) == IrOpcode::kJSCallWithSpread
 }
 
 impl JSCallReducer {
@@ -10103,9 +10099,7 @@ pub unsafe fn ShouldUseCallICFeedback(node: *mut Node) -> bool {
     } else if m.base.base.IsPhi() {
         // Protect against endless loops here.
         let control = NodeProperties::GetControlInput(node, 0);
-        if Node::opcode(control) as i32 == IrOpcode::kLoop as i32
-            || Node::opcode(control) as i32 == IrOpcode::kDead as i32
-        {
+        if Node::opcode(control) == IrOpcode::kLoop || Node::opcode(control) == IrOpcode::kDead {
             return true;
         }
         // Check if {node} is a Phi of nodes which shouldn't
@@ -10249,7 +10243,7 @@ impl JSCallReducer {
         // some other function (and same for the {arguments_list}).
         let type_ = *CreateArgumentsTypeOf(Node::op(arguments_list));
         let frame_state_node = NodeProperties::GetFrameStateInput(arguments_list);
-        if Node::opcode(frame_state_node) as i32 == IrOpcode::kDeadValue as i32 {
+        if Node::opcode(frame_state_node) == IrOpcode::kDeadValue {
             // {arguments_list} may still be on the GraphReducer stack while its
             // FrameState input has already been replaced with DeadValue by
             // DeadCodeElimination.
@@ -10291,7 +10285,7 @@ impl JSCallReducer {
         let mut argc: i32 = arraylike_or_spread_index.wrapping_sub(JSCallOrConstructNode::FirstArgumentIndex());
         // Check if are spreading to inlined arguments or to the arguments of
         // the outermost function.
-        if Node::opcode(frame_state.outer_frame_state()) as i32 != IrOpcode::kFrameState as i32 {
+        if Node::opcode(frame_state.outer_frame_state()) != IrOpcode::kFrameState {
             // Remove the {arguments_list} input from the {node}.
             Node::RemoveInput(node, arraylike_or_spread_index);
             let mut op = std::ptr::null::<Operator>();
@@ -10325,7 +10319,7 @@ impl JSCallReducer {
             // Need to take the parameters from the inlined extra arguments frame state.
             frame_state = outer_state;
         }
-        if Node::opcode(frame_state.parameters()) as i32 == IrOpcode::kDeadValue as i32 {
+        if Node::opcode(frame_state.parameters()) == IrOpcode::kDeadValue {
             return Reducer::NoChange();
         }
         // Remove the {arguments_list} input from the {node}.
@@ -10408,7 +10402,7 @@ impl JSCallReducer {
             }
         }
         let arguments_list = NodeProperties::GetValueInput(node, arraylike_or_spread_index);
-        if Node::opcode(arguments_list) as i32 == IrOpcode::kJSCreateArguments as i32 {
+        if Node::opcode(arguments_list) == IrOpcode::kJSCreateArguments {
             return Self::ReduceCallOrConstructWithArrayLikeOrSpreadOfCreateArguments(
                 this,
                 node,
@@ -10432,9 +10426,9 @@ impl JSCallReducer {
             return Reducer::NoChange();
         }
         // Only optimize with array literals and heap constant arrays.
-        if Node::opcode(arguments_list) as i32 != IrOpcode::kJSCreateLiteralArray as i32
-            && Node::opcode(arguments_list) as i32 != IrOpcode::kJSCreateEmptyLiteralArray as i32
-            && Node::opcode(arguments_list) as i32 != IrOpcode::kHeapConstant as i32
+        if Node::opcode(arguments_list) != IrOpcode::kJSCreateLiteralArray
+            && Node::opcode(arguments_list) != IrOpcode::kJSCreateEmptyLiteralArray
+            && Node::opcode(arguments_list) != IrOpcode::kHeapConstant
         {
             return Reducer::NoChange();
         }
@@ -10446,7 +10440,7 @@ impl JSCallReducer {
                 return Reducer::NoChange();
             }
         }
-        if Node::opcode(arguments_list) as i32 == IrOpcode::kJSCreateEmptyLiteralArray as i32 {
+        if Node::opcode(arguments_list) == IrOpcode::kJSCreateEmptyLiteralArray {
             if unordered_set_Node_ptr::count(
                 &raw const (*this).generated_calls_with_array_like_or_spread_,
                 &raw const node,
@@ -10466,7 +10460,7 @@ impl JSCallReducer {
         }
         let mut array_length: i32 = 0;
         let mut array_map = optional_MapRef::new();
-        if Node::opcode(arguments_list) as i32 == IrOpcode::kHeapConstant as i32 {
+        if Node::opcode(arguments_list) == IrOpcode::kHeapConstant {
             let m = HeapObjectMatcher::new(arguments_list);
             if !ValueMatcher_Handle_HeapObject_25::HasResolvedValue(&raw const m.base)
                 || !ObjectRef::IsJSArray(&HeapObjectMatcher::Ref(&raw const m, Self::broker(this)).base)
@@ -10764,14 +10758,14 @@ impl JSCallReducer {
         // since TurboFan generally doesn't inline cross-context, and hence
         // the {target} must have the same native context as the call site.
         // Same if the {target} is the result of a CheckClosure operation.
-        if Node::opcode(target) as i32 == IrOpcode::kJSCreateClosure as i32 {
+        if Node::opcode(target) == IrOpcode::kJSCreateClosure {
             let mut res =
                 Self::ReduceJSCall_SharedFunctionInfoRef(this, node, JSCreateClosureNode::new(target).shared_info());
             if !res.Changed() {
                 return JSCallReducer_ReduceJSCall_Lambda::call(&raw const NoChangeOrSoftDeopt);
             }
             return res;
-        } else if Node::opcode(target) as i32 == IrOpcode::kCheckClosure as i32 {
+        } else if Node::opcode(target) == IrOpcode::kCheckClosure {
             let cell = MakeRef_FeedbackCell(Self::broker(this), FeedbackCellOf(Node::op(target)));
             let shared = FeedbackCellRef::shared_function_info(&raw const cell, Self::broker(this));
             if !shared.has_value() {
@@ -10797,7 +10791,7 @@ impl JSCallReducer {
         // If {target} is the result of a JSCreateBoundFunction operation,
         // we can just fold the construction and call the bound target
         // function directly instead.
-        if Node::opcode(target) as i32 == IrOpcode::kJSCreateBoundFunction as i32 {
+        if Node::opcode(target) == IrOpcode::kJSCreateBoundFunction {
             let bound_target_function = NodeProperties::GetValueInput(target, 0);
             let bound_this = NodeProperties::GetValueInput(target, 1);
             let bound_arguments_length = (*CreateBoundFunctionParametersOf(Node::op(target))).arity() as u32;
@@ -11710,10 +11704,10 @@ pub unsafe fn TargetIsClassConstructor(node: *mut Node, broker: *mut JSHeapBroke
                 broker,
             ));
         }
-    } else if Node::opcode(target) as i32 == IrOpcode::kJSCreateClosure as i32 {
+    } else if Node::opcode(target) == IrOpcode::kJSCreateClosure {
         shared =
             OptionalSharedFunctionInfoRef::new_SharedFunctionInfoRef(JSCreateClosureNode::new(target).shared_info());
-    } else if Node::opcode(target) as i32 == IrOpcode::kCheckClosure as i32 {
+    } else if Node::opcode(target) == IrOpcode::kCheckClosure {
         let cell = MakeRef_FeedbackCell(broker, FeedbackCellOf(Node::op(target)));
         shared = FeedbackCellRef::shared_function_info(&raw const cell, broker);
     }
@@ -12107,7 +12101,7 @@ impl JSCallReducer {
         // If {target} is the result of a JSCreateBoundFunction operation,
         // we can just fold the construction and construct the bound target
         // function directly instead.
-        if Node::opcode(target) as i32 == IrOpcode::kJSCreateBoundFunction as i32 {
+        if Node::opcode(target) == IrOpcode::kJSCreateBoundFunction {
             let bound_target_function = NodeProperties::GetValueInput(target, 0);
             let bound_arguments_length = (*CreateBoundFunctionParametersOf(Node::op(target))).arity() as u32;
             // Patch the {node} to use [[BoundTargetFunction]].
@@ -12568,7 +12562,7 @@ impl JSCallReducer {
         // If this frame is not being inlined, JSConstructForwardAllArgs will be
         // lowered later in JSGenericLowering to a builtin call.
         let mut frame_state: FrameState = n.base.base.frame_state();
-        if Node::opcode(frame_state.outer_frame_state()) as i32 != IrOpcode::kFrameState as i32 {
+        if Node::opcode(frame_state.outer_frame_state()) != IrOpcode::kFrameState {
             return Reducer::NoChange();
         }
         // Hook up the arguments directly when forwarding arguments of inlined frames.
@@ -12577,7 +12571,7 @@ impl JSCallReducer {
         if FrameStateInfo::type_(&raw const outer_info) == frame_state_type::kInlinedExtraArguments {
             frame_state = outer_state;
         }
-        if Node::opcode(frame_state.parameters()) as i32 == IrOpcode::kDeadValue as i32 {
+        if Node::opcode(frame_state.parameters()) == IrOpcode::kDeadValue {
             return Reducer::NoChange();
         }
         let mut argc: i32 = 0;
@@ -14426,7 +14420,7 @@ impl JSCallReducer {
         if CallParameters::speculation_mode(p) != speculation_mode::kAllowSpeculation {
             return Reducer::NoChange();
         }
-        if Node::opcode(iterator) as i32 != IrOpcode::kJSCreateArrayIterator as i32 {
+        if Node::opcode(iterator) != IrOpcode::kJSCreateArrayIterator {
             return Reducer::NoChange();
         }
         let iteration_kind: IterationKind = (*CreateArrayIteratorParametersOf(Node::op(iterator))).kind();
@@ -18731,10 +18725,7 @@ impl JSCallReducer {
         )
         .to_Node_ptr();
         let mut value: *mut Node = std::ptr::null_mut::<Node>();
-        if !Is64()
-            && (element_type as i32 == kExternalBigInt64Array as i32
-                || element_type as i32 == kExternalBigUint64Array as i32)
-        {
+        if !Is64() && (element_type == kExternalBigInt64Array || element_type == kExternalBigUint64Array) {
             return Reducer::NoChange();
         }
         if access == js_call_reducer_data_view_access::kSet {
@@ -18848,9 +18839,7 @@ impl JSCallReducer {
         );
         // Coerce {value} to Number.
         if access == js_call_reducer_data_view_access::kSet {
-            if element_type as i32 == kExternalBigInt64Array as i32
-                || element_type as i32 == kExternalBigUint64Array as i32
-            {
+            if element_type == kExternalBigInt64Array || element_type == kExternalBigUint64Array {
                 value = Effect::op_assign(
                     &raw mut effect,
                     TFGraph::NewNode_Node_ptr_Effect_Control(
@@ -19641,8 +19630,8 @@ impl JSCallReducer {
         // IrOpcode::kJSCreateEmptyLiteralArray is not included, since arguments_list
         // for Math.min/min is not likely to keep empty.
         let arguments_list: *mut Node = JSCallOrConstructNode::Argument(&raw const n.base, 0).to_Node_ptr();
-        if Node::opcode(arguments_list) as i32 == IrOpcode::kJSCreateLiteralArray as i32
-            || Node::opcode(arguments_list) as i32 == IrOpcode::kJSCreateArguments as i32
+        if Node::opcode(arguments_list) == IrOpcode::kJSCreateLiteralArray
+            || Node::opcode(arguments_list) == IrOpcode::kJSCreateArguments
         {
             return optional_Reduction::new(nullopt);
         }

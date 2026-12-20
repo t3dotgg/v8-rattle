@@ -67,7 +67,7 @@ pub unsafe fn UnrollLoop(
         internal_ZoneVector_Node_ptr_45226::end(&raw mut copies),
     ) {
         if IrOpcode::IsGraphTerminator(Node::opcode(node))
-            && Node::opcode(node) as i32 != IrOpcode::kTerminate as i32
+            && Node::opcode(node) != IrOpcode::kTerminate
             && Node::UseCount(node) == 0
         {
             NodeProperties::MergeControlToEnd(graph, common, node);
@@ -83,7 +83,7 @@ pub unsafe fn UnrollLoop(
                 // ** Step 1: Remove stack checks from all but the first iteration of the
                 // loop. **
                 let stack_check = Node::InputAt(node, 0);
-                if Node::opcode(stack_check) as i32 != IrOpcode::kStackPointerGreaterThan as i32 {
+                if Node::opcode(stack_check) != IrOpcode::kStackPointerGreaterThan {
                     break 'switch;
                 }
                 for i in 0..unrolling_count {
@@ -145,7 +145,7 @@ pub unsafe fn UnrollLoop(
                             // LoopExitValues. We need to create a phi from all loop
                             // iterations. Its merge will be the merge node for LoopExits.
                             let mut phi_operator = std::ptr::null::<Operator>();
-                            if Node::opcode(use_) as i32 == IrOpcode::kLoopExitEffect as i32 {
+                            if Node::opcode(use_) == IrOpcode::kLoopExitEffect {
                                 phi_operator = CommonOperatorBuilder::EffectPhi(common, iteration_count as i32);
                             } else {
                                 phi_operator = CommonOperatorBuilder::Phi(
@@ -230,7 +230,7 @@ pub unsafe fn UnrollLoop(
     while begin_5.op_ne(end_5) {
         let use_: *mut Node = begin_5.op_deref();
         if NodeProperties::IsPhi(use_) {
-            let count: i32 = if Node::opcode(use_) as i32 == IrOpcode::kPhi as i32 {
+            let count: i32 = if Node::opcode(use_) == IrOpcode::kPhi {
                 Operator::ValueInputCount(Node::op(use_))
             } else {
                 Operator::EffectInputCount(Node::op(use_))
@@ -270,7 +270,7 @@ pub unsafe fn UnrollLoop(
             }
         }
         // Loop exits should point to the loop header.
-        if Node::opcode(use_) as i32 == IrOpcode::kLoopExit as i32 {
+        if Node::opcode(use_) == IrOpcode::kLoopExit {
             for i in 0..unrolling_count {
                 Node::ReplaceInput(NodeCopier::map_u32(&raw mut copier, use_, i), 1, loop_node);
             }

@@ -180,7 +180,6 @@ use crate::third_party::googletest::src::googlemock::include::gmock::gmock_actio
     testing_Action_fn_ac875, testing_OnceAction_fn_0502b, testing_OnceAction_fn_4ad44, testing_OnceAction_fn_4c147,
     testing_OnceAction_fn_9f2f6, testing_OnceAction_fn_b5201,
 };
-use crate::third_party::googletest::src::googlemock::include::gmock::gmock_function_mocker::ThisRefAdjuster_i32;
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::unused__;
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_spec_builders::UntypedFunctionMockerBase;
 use crate::third_party::googletest::src::googlemock::include::gmock::internal::gmock_internal_utils::WithoutMatchers;
@@ -38509,10 +38508,8 @@ impl ValueSerializerTestWithHostObject_SerializerDelegate {
     ) {
         {
             rt::temp!(t_1, Matcher_Isolate_ptr);
-            Self::gmock_HasCustomHostObject(ret, ThisRefAdjuster_i32::Adjust_SerializerDelegate(this), {
-                A_Isolate_ptr(t_1.p());
-                t_1.live()
-            });
+            A_Isolate_ptr(t_1.p());
+            Self::gmock_HasCustomHostObject(ret, this as *mut Self, t_1.live());
         }
     }
 
@@ -38557,18 +38554,11 @@ impl ValueSerializerTestWithHostObject_SerializerDelegate {
         {
             rt::temp!(t_1, Matcher_Isolate_ptr);
             rt::temp!(t_2, Matcher_Local_Object);
-            Self::gmock_IsHostObject(
-                ret,
-                ThisRefAdjuster_i32::Adjust_SerializerDelegate(this),
-                {
-                    A_Isolate_ptr(t_1.p());
-                    t_1.live()
-                },
-                {
-                    A_Local_Object(t_2.p());
-                    t_2.live()
-                },
-            );
+            A_Isolate_ptr(t_1.p());
+            Self::gmock_IsHostObject(ret, this as *mut Self, t_1.live(), {
+                A_Local_Object(t_2.p());
+                t_2.live()
+            });
         }
     }
 

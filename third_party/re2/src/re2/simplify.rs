@@ -308,7 +308,7 @@ impl CoalesceWalker {
         if Regexp::nsub(re) == 0 {
             return Regexp::Incref(re);
         }
-        if Regexp::op(re) as i32 != kRegexpConcat as i32 {
+        if Regexp::op(re) != kRegexpConcat {
             if !ChildArgsChanged(re, child_args) {
                 return Regexp::Incref(re);
             }
@@ -323,10 +323,10 @@ impl CoalesceWalker {
                 i = i.wrapping_add(1);
             }
             // Repeats and Captures have additional data that must be copied.
-            if Regexp::op(re) as i32 == kRegexpRepeat as i32 {
+            if Regexp::op(re) == kRegexpRepeat {
                 *(*nre).min_() = Regexp::min(re);
                 *(*nre).max_() = Regexp::max(re);
-            } else if Regexp::op(re) as i32 == kRegexpCapture as i32 {
+            } else if Regexp::op(re) == kRegexpCapture {
                 *(*nre).cap_() = Regexp::cap(re);
             }
             return nre;
@@ -370,7 +370,7 @@ impl CoalesceWalker {
         // Determine how many empty matches were left by DoCoalesce.
         let mut n: i32 = 0;
         for i in n..Regexp::nsub(re) {
-            if Regexp::op(*child_args.offset(i as isize)) as i32 == kRegexpEmptyMatch as i32 {
+            if Regexp::op(*child_args.offset(i as isize)) == kRegexpEmptyMatch {
                 n = n.wrapping_add(1);
             }
         }
@@ -383,7 +383,7 @@ impl CoalesceWalker {
         let mut j: i32 = 0;
         while i < Regexp::nsub(re) {
             'next: {
-                if Regexp::op(*child_args.offset(i as isize)) as i32 == kRegexpEmptyMatch as i32 {
+                if Regexp::op(*child_args.offset(i as isize)) == kRegexpEmptyMatch {
                     Regexp::Decref(*child_args.offset(i as isize));
                     break 'next;
                 }
@@ -398,24 +398,24 @@ impl CoalesceWalker {
     pub unsafe fn CanCoalesce(r1: *mut Regexp, r2: *mut Regexp) -> bool {
         // r1 must be a star/plus/quest/repeat of a literal, char class, any char or
         // any byte.
-        if (Regexp::op(r1) as i32 == kRegexpStar as i32
-            || Regexp::op(r1) as i32 == kRegexpPlus as i32
-            || Regexp::op(r1) as i32 == kRegexpQuest as i32
-            || Regexp::op(r1) as i32 == kRegexpRepeat as i32)
-            && (Regexp::op(*Regexp::sub(r1).add(0)) as i32 == kRegexpLiteral as i32
-                || Regexp::op(*Regexp::sub(r1).add(0)) as i32 == kRegexpCharClass as i32
-                || Regexp::op(*Regexp::sub(r1).add(0)) as i32 == kRegexpAnyChar as i32
-                || Regexp::op(*Regexp::sub(r1).add(0)) as i32 == kRegexpAnyByte as i32)
+        if (Regexp::op(r1) == kRegexpStar
+            || Regexp::op(r1) == kRegexpPlus
+            || Regexp::op(r1) == kRegexpQuest
+            || Regexp::op(r1) == kRegexpRepeat)
+            && (Regexp::op(*Regexp::sub(r1).add(0)) == kRegexpLiteral
+                || Regexp::op(*Regexp::sub(r1).add(0)) == kRegexpCharClass
+                || Regexp::op(*Regexp::sub(r1).add(0)) == kRegexpAnyChar
+                || Regexp::op(*Regexp::sub(r1).add(0)) == kRegexpAnyByte)
         {
             // r2 must be a star/plus/quest/repeat of the same literal, char class,
             // any char or any byte.
-            if (Regexp::op(r2) as i32 == kRegexpStar as i32
-                || Regexp::op(r2) as i32 == kRegexpPlus as i32
-                || Regexp::op(r2) as i32 == kRegexpQuest as i32
-                || Regexp::op(r2) as i32 == kRegexpRepeat as i32)
+            if (Regexp::op(r2) == kRegexpStar
+                || Regexp::op(r2) == kRegexpPlus
+                || Regexp::op(r2) == kRegexpQuest
+                || Regexp::op(r2) == kRegexpRepeat)
                 && Regexp::Equal(*Regexp::sub(r1).add(0), *Regexp::sub(r2).add(0))
-                && op_and(Regexp::parse_flags(r1), Regexp::NonGreedy) as i32
-                    == op_and(Regexp::parse_flags(r2), Regexp::NonGreedy) as i32
+                && op_and(Regexp::parse_flags(r1), Regexp::NonGreedy)
+                    == op_and(Regexp::parse_flags(r2), Regexp::NonGreedy)
             {
                 return true;
             }
@@ -424,11 +424,11 @@ impl CoalesceWalker {
                 return true;
             }
             // ... OR a literal string that begins with that literal.
-            if Regexp::op(*Regexp::sub(r1).add(0)) as i32 == kRegexpLiteral as i32
-                && Regexp::op(r2) as i32 == kRegexpLiteralString as i32
+            if Regexp::op(*Regexp::sub(r1).add(0)) == kRegexpLiteral
+                && Regexp::op(r2) == kRegexpLiteralString
                 && *Regexp::runes(r2).add(0) == Regexp::rune(*Regexp::sub(r1).add(0))
-                && op_and(Regexp::parse_flags(*Regexp::sub(r1).add(0)), Regexp::FoldCase) as i32
-                    == op_and(Regexp::parse_flags(r2), Regexp::FoldCase) as i32
+                && op_and(Regexp::parse_flags(*Regexp::sub(r1).add(0)), Regexp::FoldCase)
+                    == op_and(Regexp::parse_flags(r2), Regexp::FoldCase)
             {
                 return true;
             }
@@ -711,7 +711,7 @@ impl SimplifyWalker {
                 let newsub = *child_args.add(0);
                 // Special case: repeat the empty string as much as
                 // you want, but it's still the empty string.
-                if Regexp::op(newsub) as i32 == kRegexpEmptyMatch as i32 {
+                if Regexp::op(newsub) == kRegexpEmptyMatch {
                     return newsub;
                 }
                 // These are simple as long as the subpiece is simple.
@@ -721,9 +721,7 @@ impl SimplifyWalker {
                     return Regexp::Incref(re);
                 }
                 // These are also idempotent if flags are constant.
-                if Regexp::op(re) as i32 == Regexp::op(newsub) as i32
-                    && Regexp::parse_flags(re) as i32 == Regexp::parse_flags(newsub) as i32
-                {
+                if Regexp::op(re) == Regexp::op(newsub) && Regexp::parse_flags(re) == Regexp::parse_flags(newsub) {
                     return newsub;
                 }
                 let nre: *mut Regexp = rt::operator_new(size_of::<Regexp>()) as *mut Regexp;
@@ -737,7 +735,7 @@ impl SimplifyWalker {
                 let newsub = *child_args.add(0);
                 // Special case: repeat the empty string as much as
                 // you want, but it's still the empty string.
-                if Regexp::op(newsub) as i32 == kRegexpEmptyMatch as i32 {
+                if Regexp::op(newsub) == kRegexpEmptyMatch {
                     return newsub;
                 }
                 let nre = Self::SimplifyRepeat(newsub, *(*re).min_(), *(*re).max_(), Regexp::parse_flags(re));
@@ -781,12 +779,12 @@ impl SimplifyWalker {
 
 // Returns true if re is an empty-width op.
 pub unsafe fn IsEmptyOp(re: *mut Regexp) -> bool {
-    Regexp::op(re) as i32 == kRegexpBeginLine as i32
-        || Regexp::op(re) as i32 == kRegexpEndLine as i32
-        || Regexp::op(re) as i32 == kRegexpWordBoundary as i32
-        || Regexp::op(re) as i32 == kRegexpNoWordBoundary as i32
-        || Regexp::op(re) as i32 == kRegexpBeginText as i32
-        || Regexp::op(re) as i32 == kRegexpEndText as i32
+    Regexp::op(re) == kRegexpBeginLine
+        || Regexp::op(re) == kRegexpEndLine
+        || Regexp::op(re) == kRegexpWordBoundary
+        || Regexp::op(re) == kRegexpNoWordBoundary
+        || Regexp::op(re) == kRegexpBeginText
+        || Regexp::op(re) == kRegexpEndText
 }
 
 impl SimplifyWalker {
@@ -800,7 +798,7 @@ impl SimplifyWalker {
         // For an empty-width op OR a concatenation or alternation of empty-width
         // ops, cap the repetition count at 1.
         if IsEmptyOp(re)
-            || ((Regexp::op(re) as i32 == kRegexpConcat as i32 || Regexp::op(re) as i32 == kRegexpAlternate as i32)
+            || ((Regexp::op(re) == kRegexpConcat || Regexp::op(re) == kRegexpAlternate)
                 && all_of_Regexp_ptr_ptr_fn(
                     Regexp::sub(re),
                     Regexp::sub(re).offset(Regexp::nsub(re) as isize),

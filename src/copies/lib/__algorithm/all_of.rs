@@ -138,7 +138,7 @@ pub unsafe fn __all_of_const_bool_ptr_cca4(
     __first: *const bool,
     __last: *const bool,
     __pred: *mut all_of_Vector_const_bool_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> bool {
     let mut negated_pred = __all_of_const_bool_ptr_cca4_Lambda { __pred };
     !__any_of_const_bool_ptr_2f0c(__first, __last, &raw mut negated_pred, __proj)
@@ -149,7 +149,7 @@ pub unsafe fn __all_of_const_u8_ptr_35f3(
     __first: *const u8,
     __last: *const u8,
     __pred: *mut LiftoffCompiler_S128Const_Lambda_6114,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> bool {
     let mut negated_pred = __all_of_const_u8_ptr_35f3_Lambda { __pred };
     !__any_of_const_u8_ptr_a65d(__first, __last, &raw mut negated_pred, __proj)
@@ -160,7 +160,7 @@ pub unsafe fn __all_of_const_u8_ptr_54e0(
     __first: *const u8,
     __last: *const u8,
     __pred: *mut LiftoffCompiler_S128Const_Lambda_6116,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> bool {
     let mut negated_pred = __all_of_const_u8_ptr_54e0_Lambda { __pred };
     !__any_of_const_u8_ptr_ae76(__first, __last, &raw mut negated_pred, __proj)
@@ -171,7 +171,7 @@ pub unsafe fn __all_of_const_usize_ptr_c07f(
     __first: *const usize,
     __last: *const usize,
     __pred: *mut SparseBitVector_Segment_empty_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> bool {
     let mut negated_pred = __all_of_const_usize_ptr_c07f_Lambda { __pred };
     !__any_of_const_usize_ptr_83a7(__first, __last, &raw mut negated_pred, __proj)
@@ -182,7 +182,7 @@ pub unsafe fn __all_of_818a(
     __first: *const OpIndex,
     __last: *const OpIndex,
     __pred: *mut all_equal_Vector_const_OpIndex_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> bool {
     let mut negated_pred = __all_of_818a_Lambda { __pred };
     !__any_of_b124(__first, __last, &raw mut negated_pred, __proj)
@@ -336,7 +336,7 @@ pub unsafe fn __all_of_7bf2(
     __first: *const ValueType,
     __last: *const ValueType,
     __pred: *mut BodyGen_new_object_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> bool {
     let mut negated_pred = __all_of_7bf2_Lambda { __pred };
     !__any_of_4051(__first, __last, &raw mut negated_pred, __proj)
@@ -347,7 +347,7 @@ pub unsafe fn __all_of_0405(
     __first: *const ValueType,
     __last: *const ValueType,
     __pred: *mut BodyGen_GenerateRef_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> bool {
     let mut negated_pred = __all_of_0405_Lambda { __pred };
     !__any_of_1e0c(__first, __last, &raw mut negated_pred, __proj)
@@ -358,7 +358,7 @@ pub unsafe fn __all_of_8dff(
     __first: *const ValueType,
     __last: *const ValueType,
     __pred: *mut GenerateStructNewInitExpr_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> bool {
     let mut negated_pred = __all_of_8dff_Lambda { __pred };
     !__any_of_4eeb(__first, __last, &raw mut negated_pred, __proj)
@@ -402,7 +402,7 @@ pub unsafe fn __all_of_7852(
     __first: __wrap_iter_const_u8_ptr,
     __last: __wrap_iter_const_u8_ptr,
     __pred: *mut GetWindows_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> bool {
     let mut negated_pred = __all_of_7852_Lambda { __pred };
     !__any_of_1824(__first, __last, &raw mut negated_pred, __proj)
@@ -413,7 +413,7 @@ pub unsafe fn __all_of_d50d(
     __first: __wrap_iter_const_u8_ptr,
     __last: __wrap_iter_const_u8_ptr,
     __pred: *mut JSONEncoder_vector_u8_HandleString8_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> bool {
     let mut negated_pred = __all_of_d50d_Lambda { __pred };
     !__any_of_8d29(__first, __last, &raw mut negated_pred, __proj)
@@ -424,7 +424,7 @@ pub unsafe fn __all_of_590e(
     __first: __wrap_iter_const_u8_ptr,
     __last: __wrap_iter_const_u8_ptr,
     __pred: *mut JSONEncoder_string_HandleString8_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> bool {
     let mut negated_pred = __all_of_590e_Lambda { __pred };
     !__any_of_df36(__first, __last, &raw mut negated_pred, __proj)
@@ -435,7 +435,7 @@ pub unsafe fn __all_of_6fb8(
     __first: __wrap_iter_const_u32_ptr,
     __last: __wrap_iter_const_u32_ptr,
     __pred: *mut op_shl_Lambda_286,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> bool {
     let mut negated_pred = __all_of_6fb8_Lambda { __pred };
     !__any_of_5892(__first, __last, &raw mut negated_pred, __proj)
@@ -457,7 +457,7 @@ pub unsafe fn __all_of_e494(
     __first: __wrap_iter_const_Entry_ptr_ptr,
     __last: __wrap_iter_const_Entry_ptr_ptr,
     __pred: *mut FreeList_IsEmpty_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> bool {
     let mut negated_pred = __all_of_e494_Lambda { __pred };
     !__any_of_5245(__first, __last, &raw mut negated_pred, __proj)
@@ -468,7 +468,7 @@ pub unsafe fn __all_of_7e2e(
     __first: __wrap_iter_u8_ptr,
     __last: __wrap_iter_u8_ptr,
     __pred: *mut SimdSwizzle_AllInRangeOrTopBitSet_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> bool {
     let mut negated_pred = __all_of_7e2e_Lambda { __pred };
     !__any_of_dd60(__first, __last, &raw mut negated_pred, __proj)
@@ -479,7 +479,7 @@ pub unsafe fn __all_of_u32_ptr_u32_ptr_81b5(
     __first: *mut u32,
     __last: *mut u32,
     __pred: *mut SetupSimd256ImmediateInRegister_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> bool {
     let mut negated_pred = __all_of_u32_ptr_u32_ptr_81b5_Lambda { __pred };
     !__any_of_u32_ptr_u32_ptr_c448(__first, __last, &raw mut negated_pred, __proj)
@@ -490,7 +490,7 @@ pub unsafe fn __all_of_u32_ptr_u32_ptr_1c1a(
     __first: *mut u32,
     __last: *mut u32,
     __pred: *mut InstructionSelector_VisitS256Const_Lambda_1226,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> bool {
     let mut negated_pred = __all_of_u32_ptr_u32_ptr_1c1a_Lambda { __pred };
     !__any_of_u32_ptr_u32_ptr_92c7(__first, __last, &raw mut negated_pred, __proj)
@@ -501,7 +501,7 @@ pub unsafe fn __all_of_u32_ptr_u32_ptr_8956(
     __first: *mut u32,
     __last: *mut u32,
     __pred: *mut InstructionSelector_VisitS256Const_Lambda_1231,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> bool {
     let mut negated_pred = __all_of_u32_ptr_u32_ptr_8956_Lambda { __pred };
     !__any_of_u32_ptr_u32_ptr_b868(__first, __last, &raw mut negated_pred, __proj)
@@ -512,7 +512,7 @@ pub unsafe fn __all_of_usize_ptr_a582(
     __first: *mut usize,
     __last: *mut usize,
     __pred: *mut logical_not_usize,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> bool {
     let mut negated_pred = __all_of_usize_ptr_a582_Lambda { __pred };
     !__any_of_usize_ptr_91a6(__first, __last, &raw mut negated_pred, __proj)
@@ -1195,8 +1195,8 @@ pub unsafe fn all_of_const_bool_ptr_Lambda(
     __last: *const bool,
     mut __pred: all_of_Vector_const_bool_Lambda,
 ) -> bool {
-    let mut proj = rt::room!(__identity);
-    __all_of_const_bool_ptr_cca4(__first, __last, &raw mut __pred, &raw mut proj)
+    let proj = rt::room!(__identity);
+    __all_of_const_bool_ptr_cca4(__first, __last, &raw mut __pred, proj)
 }
 
 #[inline]
@@ -1205,8 +1205,8 @@ pub unsafe fn __Cr_all_of_const_u8_ptr_Lambda_u8_ptr_u8_ptr_Lambda_39_8b87c(
     __last: *const u8,
     mut __pred: LiftoffCompiler_S128Const_Lambda_6114,
 ) -> bool {
-    let mut proj = rt::room!(__identity);
-    __all_of_const_u8_ptr_35f3(__first, __last, &raw mut __pred, &raw mut proj)
+    let proj = rt::room!(__identity);
+    __all_of_const_u8_ptr_35f3(__first, __last, &raw mut __pred, proj)
 }
 
 #[inline]
@@ -1215,8 +1215,8 @@ pub unsafe fn __Cr_all_of_const_u8_ptr_Lambda_u8_ptr_u8_ptr_Lambda_39_5c460(
     __last: *const u8,
     mut __pred: LiftoffCompiler_S128Const_Lambda_6116,
 ) -> bool {
-    let mut proj = rt::room!(__identity);
-    __all_of_const_u8_ptr_54e0(__first, __last, &raw mut __pred, &raw mut proj)
+    let proj = rt::room!(__identity);
+    __all_of_const_u8_ptr_54e0(__first, __last, &raw mut __pred, proj)
 }
 
 #[inline]
@@ -1225,8 +1225,8 @@ pub unsafe fn all_of_const_usize_ptr_Lambda(
     __last: *const usize,
     mut __pred: SparseBitVector_Segment_empty_Lambda,
 ) -> bool {
-    let mut proj = rt::room!(__identity);
-    __all_of_const_usize_ptr_c07f(__first, __last, &raw mut __pred, &raw mut proj)
+    let proj = rt::room!(__identity);
+    __all_of_const_usize_ptr_c07f(__first, __last, &raw mut __pred, proj)
 }
 
 #[inline]
@@ -1235,8 +1235,8 @@ pub unsafe fn __Cr_all_of_const_OpIndex_ptr_Lambda_OpIndex_ptr_OpIndex_ptr_Lambd
     __last: *const OpIndex,
     mut __pred: all_equal_Vector_const_OpIndex_Lambda,
 ) -> bool {
-    let mut proj = rt::room!(__identity);
-    __all_of_818a(__first, __last, &raw mut __pred, &raw mut proj)
+    let proj = rt::room!(__identity);
+    __all_of_818a(__first, __last, &raw mut __pred, proj)
 }
 
 #[inline]
@@ -1375,8 +1375,8 @@ pub unsafe fn __Cr_all_of_const_ValueType_ptr_Lambda_ValueType_ptr_ValueType_ptr
     __last: *const ValueType,
     mut __pred: BodyGen_new_object_Lambda,
 ) -> bool {
-    let mut proj = rt::room!(__identity);
-    __all_of_7bf2(__first, __last, &raw mut __pred, &raw mut proj)
+    let proj = rt::room!(__identity);
+    __all_of_7bf2(__first, __last, &raw mut __pred, proj)
 }
 
 #[inline]
@@ -1385,8 +1385,8 @@ pub unsafe fn __Cr_all_of_const_ValueType_ptr_Lambda_ValueType_ptr_ValueType_ptr
     __last: *const ValueType,
     mut __pred: BodyGen_GenerateRef_Lambda,
 ) -> bool {
-    let mut proj = rt::room!(__identity);
-    __all_of_0405(__first, __last, &raw mut __pred, &raw mut proj)
+    let proj = rt::room!(__identity);
+    __all_of_0405(__first, __last, &raw mut __pred, proj)
 }
 
 #[inline]
@@ -1395,8 +1395,8 @@ pub unsafe fn __Cr_all_of_const_ValueType_ptr_Lambda_ValueType_ptr_ValueType_ptr
     __last: *const ValueType,
     mut __pred: GenerateStructNewInitExpr_Lambda,
 ) -> bool {
-    let mut proj = rt::room!(__identity);
-    __all_of_8dff(__first, __last, &raw mut __pred, &raw mut proj)
+    let proj = rt::room!(__identity);
+    __all_of_8dff(__first, __last, &raw mut __pred, proj)
 }
 
 #[inline]
@@ -1435,8 +1435,8 @@ pub unsafe fn __Cr_all_of___wrap_iter_const_u8_ptr_Lambda___wrap_iter_const_u8_p
     __last: __wrap_iter_const_u8_ptr,
     mut __pred: GetWindows_Lambda,
 ) -> bool {
-    let mut proj = rt::room!(__identity);
-    __all_of_7852(__first, __last, &raw mut __pred, &raw mut proj)
+    let proj = rt::room!(__identity);
+    __all_of_7852(__first, __last, &raw mut __pred, proj)
 }
 
 #[inline]
@@ -1445,8 +1445,8 @@ pub unsafe fn __Cr_all_of___wrap_iter_const_u8_ptr_Lambda___wrap_iter_const_u8_p
     __last: __wrap_iter_const_u8_ptr,
     mut __pred: JSONEncoder_vector_u8_HandleString8_Lambda,
 ) -> bool {
-    let mut proj = rt::room!(__identity);
-    __all_of_d50d(__first, __last, &raw mut __pred, &raw mut proj)
+    let proj = rt::room!(__identity);
+    __all_of_d50d(__first, __last, &raw mut __pred, proj)
 }
 
 #[inline]
@@ -1455,8 +1455,8 @@ pub unsafe fn __Cr_all_of___wrap_iter_const_u8_ptr_Lambda___wrap_iter_const_u8_p
     __last: __wrap_iter_const_u8_ptr,
     mut __pred: JSONEncoder_string_HandleString8_Lambda,
 ) -> bool {
-    let mut proj = rt::room!(__identity);
-    __all_of_590e(__first, __last, &raw mut __pred, &raw mut proj)
+    let proj = rt::room!(__identity);
+    __all_of_590e(__first, __last, &raw mut __pred, proj)
 }
 
 #[inline]
@@ -1465,8 +1465,8 @@ pub unsafe fn all_of___wrap_iter_const_u32_ptr_Lambda(
     __last: __wrap_iter_const_u32_ptr,
     mut __pred: op_shl_Lambda_286,
 ) -> bool {
-    let mut proj = rt::room!(__identity);
-    __all_of_6fb8(__first, __last, &raw mut __pred, &raw mut proj)
+    let proj = rt::room!(__identity);
+    __all_of_6fb8(__first, __last, &raw mut __pred, proj)
 }
 
 #[inline]
@@ -1485,8 +1485,8 @@ pub unsafe fn all_of_3fb6(
     __last: __wrap_iter_const_Entry_ptr_ptr,
     mut __pred: FreeList_IsEmpty_Lambda,
 ) -> bool {
-    let mut proj = rt::room!(__identity);
-    __all_of_e494(__first, __last, &raw mut __pred, &raw mut proj)
+    let proj = rt::room!(__identity);
+    __all_of_e494(__first, __last, &raw mut __pred, proj)
 }
 
 #[inline]
@@ -1495,8 +1495,8 @@ pub unsafe fn all_of___wrap_iter_u8_ptr_Lambda(
     __last: __wrap_iter_u8_ptr,
     mut __pred: SimdSwizzle_AllInRangeOrTopBitSet_Lambda,
 ) -> bool {
-    let mut proj = rt::room!(__identity);
-    __all_of_7e2e(__first, __last, &raw mut __pred, &raw mut proj)
+    let proj = rt::room!(__identity);
+    __all_of_7e2e(__first, __last, &raw mut __pred, proj)
 }
 
 #[inline]
@@ -1505,8 +1505,8 @@ pub unsafe fn __Cr_all_of_u32_ptr_Lambda_u32_ptr_u32_ptr_Lambda_39_ab50b(
     __last: *mut u32,
     mut __pred: SetupSimd256ImmediateInRegister_Lambda,
 ) -> bool {
-    let mut proj = rt::room!(__identity);
-    __all_of_u32_ptr_u32_ptr_81b5(__first, __last, &raw mut __pred, &raw mut proj)
+    let proj = rt::room!(__identity);
+    __all_of_u32_ptr_u32_ptr_81b5(__first, __last, &raw mut __pred, proj)
 }
 
 #[inline]
@@ -1515,8 +1515,8 @@ pub unsafe fn __Cr_all_of_u32_ptr_Lambda_u32_ptr_u32_ptr_Lambda_39_c654e(
     __last: *mut u32,
     mut __pred: InstructionSelector_VisitS256Const_Lambda_1226,
 ) -> bool {
-    let mut proj = rt::room!(__identity);
-    __all_of_u32_ptr_u32_ptr_1c1a(__first, __last, &raw mut __pred, &raw mut proj)
+    let proj = rt::room!(__identity);
+    __all_of_u32_ptr_u32_ptr_1c1a(__first, __last, &raw mut __pred, proj)
 }
 
 #[inline]
@@ -1525,8 +1525,8 @@ pub unsafe fn __Cr_all_of_u32_ptr_Lambda_u32_ptr_u32_ptr_Lambda_39_e43a5(
     __last: *mut u32,
     mut __pred: InstructionSelector_VisitS256Const_Lambda_1231,
 ) -> bool {
-    let mut proj = rt::room!(__identity);
-    __all_of_u32_ptr_u32_ptr_8956(__first, __last, &raw mut __pred, &raw mut proj)
+    let proj = rt::room!(__identity);
+    __all_of_u32_ptr_u32_ptr_8956(__first, __last, &raw mut __pred, proj)
 }
 
 #[inline]
@@ -1535,8 +1535,8 @@ pub unsafe fn all_of_usize_ptr_logical_not_usize(
     __last: *mut usize,
     mut __pred: logical_not_usize,
 ) -> bool {
-    let mut proj = rt::room!(__identity);
-    __all_of_usize_ptr_a582(__first, __last, &raw mut __pred, &raw mut proj)
+    let proj = rt::room!(__identity);
+    __all_of_usize_ptr_a582(__first, __last, &raw mut __pred, proj)
 }
 
 #[inline]

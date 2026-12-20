@@ -46,10 +46,10 @@ impl format_parse_context {
 
     #[inline]
     pub unsafe fn next_arg_id(this: *mut Self) -> usize {
-        if (*this).__indexing_ as i32 == Self::__manual as i32 {
+        if (*this).__indexing_ == Self::__manual {
             __throw_format_error(c"Using automatic argument numbering in manual argument numbering mode".as_ptr());
         }
-        if (*this).__indexing_ as i32 == Self::__unknown as i32 {
+        if (*this).__indexing_ == Self::__unknown {
             (*this).__indexing_ = Self::__automatic;
         }
         // Throws an exception to make the expression a non core constant
@@ -67,10 +67,10 @@ impl format_parse_context {
 
     #[inline]
     pub unsafe fn check_arg_id(this: *mut Self, __id: usize) {
-        if (*this).__indexing_ as i32 == Self::__automatic as i32 {
+        if (*this).__indexing_ == Self::__automatic {
             __throw_format_error(c"Using manual argument numbering in automatic argument numbering mode".as_ptr());
         }
-        if (*this).__indexing_ as i32 == Self::__unknown as i32 {
+        if (*this).__indexing_ == Self::__unknown {
             (*this).__indexing_ = Self::__manual;
         }
         // Throws an exception to make the expression a non core constant

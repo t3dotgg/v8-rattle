@@ -16,7 +16,6 @@ use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::{FPBits_
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::except_value_utils::{
     round_result_slightly_up_f64, set_overflow_f64,
 };
-use crate::third_party::llvm_libc::src::src::__support::macros::optimization::expects_bool_condition_bool;
 use crate::third_party::llvm_libc::src::src::__support::math::sinhcosh_utils::exp_pm_eval;
 use crate::third_party::llvm_libc::src::src::__support::sign::Sign;
 
@@ -33,7 +32,7 @@ pub unsafe fn cosh_exceptional(x: f64) -> f64 {
     // so cosh(x) rounds to 1.0 + 2^-52 when rounding mode is FE_UPWARD and to
     // 1.0 otherwise, with FE_INEXACT raised for all x != 0.
     if xbits.base.abs().base.uintval() <= COSH_TINY_BOUND {
-        if expects_bool_condition_bool(x == 0.0) {
+        if x == 0.0 {
             return 1.0;
         }
         return round_result_slightly_up_f64(1.0);
@@ -51,7 +50,7 @@ pub unsafe fn cosh_exceptional(x: f64) -> f64 {
 pub unsafe fn cosh(x: f64) -> f64 {
     let xbits = FPBits_f64::new_f64_0(x);
     let x_abs: usize = xbits.base.abs().base.uintval();
-    if expects_bool_condition_bool(x_abs <= COSH_TINY_BOUND || x_abs >= COSH_OVERFLOW_BOUND) {
+    if x_abs <= COSH_TINY_BOUND || x_abs >= COSH_OVERFLOW_BOUND {
         return cosh_exceptional(x);
     }
     exp_pm_eval(FPBits_f64::get_val(&xbits.base.abs()), false)

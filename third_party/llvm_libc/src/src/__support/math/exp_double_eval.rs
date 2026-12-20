@@ -16,7 +16,6 @@ use crate::third_party::llvm_libc::src::src::__support::CPP::bit::bit_cast_usize
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::FPBits_f64;
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::fp_bitwise::fp_and_f64;
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::multiply_add::multiply_add;
-use crate::third_party::llvm_libc::src::src::__support::macros::optimization::expects_bool_condition_bool;
 use crate::third_party::llvm_libc::src::src::__support::math::exp2_accurate_128::LOG2_E_192;
 use crate::third_party::llvm_libc::src::src::__support::math::exp_utils::{
     EXP_ERR_D, EXP_MASK, EXP_N_BITS, ROUND_BIAS, ROUND_MASK, ROUND_SHIFT, exp2_eval, set_exceptional,
@@ -43,10 +42,10 @@ pub unsafe fn exp(x: f64) -> f64 {
     //   > round(log(2^-1075), D, RN) = -0x1.74910d52d3052p+9
     let UNDERFLOW_BOUND: usize = 0xc087_4910_d52d_3052;
     // Normal range: 2^-53 <= |x| < 0x1.62e42fefa39f0p+9.
-    if expects_bool_condition_bool(x_abs.wrapping_sub(TINY_BOUND) >= OVERFLOW_BOUND.wrapping_sub(TINY_BOUND)) {
+    if x_abs.wrapping_sub(TINY_BOUND) >= OVERFLOW_BOUND.wrapping_sub(TINY_BOUND) {
         // Exclude non-underflowing negative inputs in
         // (UNDERFLOW_BOUND, NEG_OVERFLOW_BOUND].
-        if expects_bool_condition_bool(x_u < NEG_OVERFLOW_BOUND || x_u >= UNDERFLOW_BOUND) {
+        if x_u < NEG_OVERFLOW_BOUND || x_u >= UNDERFLOW_BOUND {
             return set_exceptional(x);
         }
     }

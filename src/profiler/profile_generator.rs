@@ -220,8 +220,10 @@ impl SourcePositionTable {
                 inlining_id: SourcePosition::kNotInlined,
             },
         );
-        let a_2 = vector_SourcePositionTuple::begin(&raw const (*this).pc_offsets_to_lines_);
-        if !op_eq___wrap_iter_const_SourcePositionTuple_ptr_ref(it, a_2) {
+        if !op_eq___wrap_iter_const_SourcePositionTuple_ptr_ref(
+            it,
+            vector_SourcePositionTuple::begin(&raw const (*this).pc_offsets_to_lines_),
+        ) {
             __wrap_iter_const_SourcePositionTuple_ptr::op_dec(&raw mut it);
         }
         it.op_deref()
@@ -969,7 +971,7 @@ impl ProfileTree {
                 }
                 last_entry = (*parts).code_entry;
                 node = ProfileNode::FindOrAddChild(node, (*parts).code_entry, parent_pos);
-                parent_pos = if mode as i32 == kCallerLineNumbers as i32 {
+                parent_pos = if mode == kCallerLineNumbers {
                     (*parts).line_and_column
                 } else {
                     LineAndColumn {
@@ -1785,11 +1787,11 @@ impl InstructionStreamMap {
         multimap_usize_CodeEntryMapInfo::clear(&raw mut (*this).code_map_);
     }
 
-    pub unsafe fn AddCode(this: *mut Self, mut addr: usize, entry: *mut CodeEntry, size: u32) {
+    pub unsafe fn AddCode(this: *mut Self, addr: usize, entry: *mut CodeEntry, size: u32) {
         multimap_usize_CodeEntryMapInfo::emplace_usize_ref_CodeEntryMapInfo(
             &raw mut (*this).code_map_,
-            &raw mut addr,
-            &mut InstructionStreamMap_CodeEntryMapInfo { entry, size },
+            addr,
+            InstructionStreamMap_CodeEntryMapInfo { entry, size },
         );
         CodeEntry::set_instruction_start(entry, addr);
     }
@@ -1863,7 +1865,7 @@ impl InstructionStreamMap {
         ret_
     }
 
-    pub unsafe fn MoveCode(this: *mut Self, from: usize, mut to: usize) {
+    pub unsafe fn MoveCode(this: *mut Self, from: usize, to: usize) {
         if from == to {
             return;
         }
@@ -1884,8 +1886,8 @@ impl InstructionStreamMap {
             CodeEntry::set_instruction_start((*info).entry, to);
             multimap_usize_CodeEntryMapInfo::emplace_usize_ref_CodeEntryMapInfo_ref(
                 &raw mut (*this).code_map_,
-                &raw mut to,
-                info,
+                to,
+                *info,
             );
             __map_iterator_3409::op_post_inc(&raw mut it, 0);
         }
@@ -2040,8 +2042,7 @@ impl CpuProfilesCollection {
             vector_unique_ptr_CpuProfile::rend(&raw mut (*this).current_profiles_),
             CpuProfilesCollection_StopProfiling_Lambda { id },
         );
-        let a_2 = vector_unique_ptr_CpuProfile::rend(&raw mut (*this).current_profiles_);
-        if op_ne_8ef3(it, a_2) {
+        if op_ne_8ef3(it, vector_unique_ptr_CpuProfile::rend(&raw mut (*this).current_profiles_)) {
             CpuProfile::FinishProfile((*it.op_deref()).op_arrow());
             profile = (*it.op_arrow()).get();
             vector_unique_ptr_CpuProfile::push_back(&raw mut (*this).finished_profiles_, it.op_deref());
@@ -2084,8 +2085,7 @@ impl CpuProfilesCollection {
             vector_unique_ptr_CpuProfile::rend(&raw mut (*this).current_profiles_),
             CpuProfilesCollection_Lookup_Lambda { empty_title: &raw const empty_title, title: &raw mut title },
         );
-        let a_2 = vector_unique_ptr_CpuProfile::rend(&raw mut (*this).current_profiles_);
-        if op_ne_8ef3(it, a_2) {
+        if op_ne_8ef3(it, vector_unique_ptr_CpuProfile::rend(&raw mut (*this).current_profiles_)) {
             return (*it.op_arrow()).get();
         }
         std::ptr::null_mut::<CpuProfile>()

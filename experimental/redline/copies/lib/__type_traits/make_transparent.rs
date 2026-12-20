@@ -16,16 +16,6 @@ use crate::experimental::redline::copies::lib::map::{
     __map_value_compare_usize_521d, __map_value_compare_usize_e81b, __map_value_compare_usize_ea94,
     __map_value_compare_usize_f128,
 };
-use crate::lib::__functional::operations::less;
-use crate::lib::map::__map_value_compare_string_d2b3;
-
-pub unsafe fn __as_transparent_string_fee6(
-    __comp: *mut __map_value_compare_string_d2b3,
-) -> *mut __map_value_compare_string_d2b3 {
-    __comp
-}
-
-pub unsafe fn __as_transparent_string_less_0(__comp: *mut less) -> *mut less { __comp }
 
 pub unsafe fn __as_transparent_string_fdaf(p1: __map_value_compare_string_3c3c) -> __map_value_compare_string_514d {
     __map_value_compare_string_514d::new()

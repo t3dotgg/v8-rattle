@@ -4994,7 +4994,7 @@ impl DebugWasmScopeIterator {
     }
 
     #[inline]
-    pub unsafe fn Done(this: *mut Self) -> bool { (*this).type_ as i32 == ScopeIterator::ScopeTypeWith as i32 }
+    pub unsafe fn Done(this: *mut Self) -> bool { (*this).type_ == ScopeIterator::ScopeTypeWith }
 
     #[inline]
     pub unsafe fn Advance(this: *mut Self) {

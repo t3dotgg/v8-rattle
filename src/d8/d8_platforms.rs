@@ -418,7 +418,7 @@ impl DelayedTasksPlatform {
             // Create a new {DelayedTaskRunner} and keep a weak reference in our map.
             shared_ptr_DelayedTaskRunner::op_assign(
                 &raw mut delayed_runner,
-                &mut rt::scoped(make_shared_9017(&raw mut runner, &mut { this })).0,
+                &mut rt::scoped(make_shared_9017(runner, &mut { this })).0,
             );
             weak_ptr_DelayedTaskRunner::op_assign_DelayedTaskRunner_0(weak_delayed_runner, delayed_runner);
         }

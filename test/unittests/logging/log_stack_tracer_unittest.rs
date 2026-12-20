@@ -157,7 +157,7 @@ pub unsafe fn construct_call(info: *const FunctionCallbackInfo_Value) {
     );
     StackFrameIterator::Advance(&raw mut frame_iterator);
     let this_1 = StackFrameIterator::frame(&raw const frame_iterator) as *const StackFrame;
-    if ((**(this_1 as *const *const StackFrame_vtable)).type_)(this_1) as i32 == StackFrame::STUB as i32 {
+    if ((**(this_1 as *const *const StackFrame_vtable)).type_)(this_1) == StackFrame::STUB {
         // Skip over bytecode handler frame.
         StackFrameIterator::Advance(&raw mut frame_iterator);
     }

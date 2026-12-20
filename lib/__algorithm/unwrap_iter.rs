@@ -10,10 +10,6 @@
 
 use crate::lib::__hash_table::__hash_const_iterator___hash_node_usize_void_ptr_ptr;
 use crate::lib::__iterator::ostreambuf_iterator::ostreambuf_iterator_i8;
-use crate::lib::__memory::pointer_traits::{
-    __Cr___to_address_const_i8_i8_ptr_141_4d832, __Cr___to_address_const_i8_i8_ptr_141_8dbbd, __to_address_i8,
-    __to_address_usize,
-};
 
 // Default case - we can't unwrap anything
 #[repr(C)]
@@ -88,12 +84,6 @@ pub struct __unwrap_iter_impl_const_i8_ptr_ptr_1 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct __unwrap_iter_impl_const_pair_string_string_ptr_1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
 pub struct __unwrap_iter_impl_const_string_ptr_1 {
     pub _empty: u8,
 }
@@ -137,65 +127,37 @@ pub struct __unwrap_iter_impl_usize_ptr_1 {
 impl __unwrap_iter_impl_i8_ptr_1 {
     #[inline]
     pub unsafe fn __Cr___rewrap_i8_ptr_i8_ptr_64dbf(__orig_iter: *mut i8, __unwrapped_iter: *mut i8) -> *mut i8 {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_i8(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
 impl __unwrap_iter_impl_const_i8_ptr_1 {
     #[inline]
     pub unsafe fn __Cr___rewrap_i8_ptr_i8_ptr_64d9b(__orig_iter: *const i8, __unwrapped_iter: *const i8) -> *const i8 {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __Cr___to_address_const_i8_i8_ptr_141_4d832(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 
     #[inline]
     pub unsafe fn __Cr___rewrap_i8_ptr_i8_ptr_0966e(__orig_iter: *const i8, __unwrapped_iter: *const i8) -> *const i8 {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __Cr___to_address_const_i8_i8_ptr_141_8dbbd(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
 impl __unwrap_iter_impl_usize_ptr_1 {
     #[inline]
     pub unsafe fn __rewrap(__orig_iter: *mut usize, __unwrapped_iter: *mut usize) -> *mut usize {
-        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __to_address_usize(__orig_iter)))
+        __orig_iter.offset(rt::ptr_diff(__unwrapped_iter, __orig_iter))
     }
 }
 
-impl __unwrap_iter_impl_i8_ptr_1 {
-    #[inline]
-    pub unsafe fn __Cr___unwrap_i8_ptr_931b5(__i: *mut i8) -> *mut i8 { __to_address_i8(__i) }
-}
-
-impl __unwrap_iter_impl_const_i8_ptr_1 {
-    #[inline]
-    pub unsafe fn __Cr___unwrap_i8_ptr_70d6b(__i: *const i8) -> *const i8 {
-        __Cr___to_address_const_i8_i8_ptr_141_4d832(__i)
-    }
-
-    #[inline]
-    pub unsafe fn __Cr___unwrap_i8_ptr_fd8a9(__i: *const i8) -> *const i8 {
-        __Cr___to_address_const_i8_i8_ptr_141_8dbbd(__i)
-    }
-}
-
-impl __unwrap_iter_impl_usize_ptr_1 {
-    #[inline]
-    pub unsafe fn __unwrap(__i: *mut usize) -> *mut usize { __to_address_usize(__i) }
-}
+#[inline]
+pub unsafe fn __unwrap_iter_i8_ptr_e0e1(__i: *mut i8) -> *mut i8 { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_i8_ptr_e0e1(__i: *mut i8) -> *mut i8 {
-    __unwrap_iter_impl_i8_ptr_1::__Cr___unwrap_i8_ptr_931b5(__i)
-}
+pub unsafe fn __unwrap_iter_const_i8_ptr_e0fc(__i: *const i8) -> *const i8 { __i }
 
 #[inline]
-pub unsafe fn __unwrap_iter_const_i8_ptr_e0fc(__i: *const i8) -> *const i8 {
-    __unwrap_iter_impl_const_i8_ptr_1::__Cr___unwrap_i8_ptr_70d6b(__i)
-}
-
-#[inline]
-pub unsafe fn __unwrap_iter_const_i8_ptr_cc25(__i: *const i8) -> *const i8 {
-    __unwrap_iter_impl_const_i8_ptr_1::__Cr___unwrap_i8_ptr_fd8a9(__i)
-}
+pub unsafe fn __unwrap_iter_const_i8_ptr_cc25(__i: *const i8) -> *const i8 { __i }
 
 #[inline]
 pub unsafe fn __unwrap_iter_d85f(
@@ -215,9 +177,7 @@ pub unsafe fn __unwrap_iter_5f42(__i: ostreambuf_iterator_i8) -> ostreambuf_iter
 }
 
 #[inline]
-pub unsafe fn __unwrap_iter_usize_ptr_4586(__i: *mut usize) -> *mut usize {
-    __unwrap_iter_impl_usize_ptr_1::__unwrap(__i)
-}
+pub unsafe fn __unwrap_iter_usize_ptr_4586(__i: *mut usize) -> *mut usize { __i }
 
 #[inline]
 pub unsafe fn __rewrap_iter_i8_ptr_i8_ptr_3380(__orig_iter: *mut i8, __iter: *mut i8) -> *mut i8 {

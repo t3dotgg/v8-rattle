@@ -9641,7 +9641,7 @@ impl String_ {
                     if !((**(match_ as *const *const String__Match_vtable)).GetNamedCapture)(match_, rt::same_bytes(capture_name), &raw mut capture_state).To_String_(&raw mut capture) {
                         return MaybeDirectHandle_String_::new_NullMaybeType(kNullMaybe);
                     }
-                    if capture_state as i32 == String__Match::MATCHED as i32 {
+                    if capture_state == String__Match::MATCHED {
                         IncrementalStringBuilder::AppendString_DirectHandle_String_(&raw mut builder, capture);
                     }
                     continue_from_ix = closing_bracket_ix.wrapping_add(1);
@@ -10714,11 +10714,11 @@ impl String__FlatContent {
 impl String__FlatContent {
     // Returns true if the structure contains one-byte content.
     #[inline]
-    pub unsafe fn IsOneByte(this: *const Self) -> bool { (*this).state_ as i32 == Self::ONE_BYTE as i32 }
+    pub unsafe fn IsOneByte(this: *const Self) -> bool { (*this).state_ == Self::ONE_BYTE }
 
     // Returns true if the structure contains two-byte content.
     #[inline]
-    pub unsafe fn IsTwoByte(this: *const Self) -> bool { (*this).state_ as i32 == Self::TWO_BYTE as i32 }
+    pub unsafe fn IsTwoByte(this: *const Self) -> bool { (*this).state_ == Self::TWO_BYTE }
 
     // Return the one byte content of the string. Only use if IsOneByte()
     // returns true.
@@ -10736,7 +10736,7 @@ impl String__FlatContent {
 
     #[inline]
     pub unsafe fn Get(this: *const Self, i: u32) -> u16 {
-        if (*this).state_ as i32 == Self::ONE_BYTE as i32 {
+        if (*this).state_ == Self::ONE_BYTE {
             return *(*this).onebyte_start.offset(i as isize) as u16;
         }
         *(*(*this).twobyte_start()).offset(i as isize)

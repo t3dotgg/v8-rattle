@@ -3709,7 +3709,7 @@ pub unsafe fn AllocateWithHandle_0_2_20(mut isolate: *mut Isolate, state: *mut S
 }
 
 pub unsafe fn InvokeGC(space: AllocationSpace, isolate: *mut Isolate) {
-    if space as i32 == NEW_SPACE as i32 {
+    if space == NEW_SPACE {
         InvokeMinorGC(isolate);
     } else {
         InvokeMajorGC(isolate);

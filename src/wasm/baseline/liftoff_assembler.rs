@@ -976,7 +976,7 @@ impl LiftoffAssembler {
             && (*target).cached_instance_data.base.op_ne(no_reg.base)
         {
             // On forward jumps, just reset the cached register in the target state.
-            if jump_direction as i32 == Self::kForwardJump as i32 {
+            if jump_direction == Self::kForwardJump {
                 LiftoffAssembler_CacheState::ClearCachedInstanceRegister(target);
             } else if (*this).cache_state_.cached_instance_data.base.op_ne(no_reg.base) {
                 // If the source has the instance cached but in the wrong register,
@@ -998,7 +998,7 @@ impl LiftoffAssembler {
             && (*target).cached_mem_start.base.op_ne(no_reg.base)
         {
             // On forward jumps, just reset the cached register in the target state.
-            if jump_direction as i32 == Self::kForwardJump as i32 {
+            if jump_direction == Self::kForwardJump {
                 LiftoffAssembler_CacheState::ClearCachedMemStartRegister(target);
             } else if (*this).cache_state_.cached_mem_index == (*target).cached_mem_index {
                 // If the source has the content but in the wrong register, execute a

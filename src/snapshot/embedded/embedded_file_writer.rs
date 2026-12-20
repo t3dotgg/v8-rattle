@@ -153,8 +153,8 @@ impl EmbeddedFileWriter {
         } else {
             SourcePositionTableIterator::code_offset(&raw const positions) as u32
         };
-        let a_2 = vector_LabelInfo::end(current_labels);
-        let mut next_label_offset: u32 = if op_eq(label, a_2) { size } else { (*label.op_arrow()).offset as u32 };
+        let mut next_label_offset: u32 =
+            if op_eq(label, vector_LabelInfo::end(current_labels)) { size } else { (*label.op_arrow()).offset as u32 };
         let mut next_cmt_offset: u32 = if optional_CodeCommentsIterator::to_bool(&raw const cmt_it)
             && CodeCommentsIterator::HasCurrent(optional_CodeCommentsIterator::op_arrow(&raw mut cmt_it))
         {
@@ -186,13 +186,16 @@ impl EmbeddedFileWriter {
             }
             if i == next_label_offset {
                 {
-                    rt::temp!(t_3, string);
-                    string::__Cr_ctor_string_ref_366d5(t_3.p(), &raw const (*label.op_arrow()).name);
-                    Self::WriteBuiltinLabels(this, w, t_3.live());
+                    rt::temp!(t_1, string);
+                    string::__Cr_ctor_string_ref_366d5(t_1.p(), &raw const (*label.op_arrow()).name);
+                    Self::WriteBuiltinLabels(this, w, t_1.live());
                 }
                 __wrap_iter_const_LabelInfo_ptr::op_post_inc(&raw mut label, 0);
-                let a_5 = vector_LabelInfo::end(current_labels);
-                next_label_offset = if op_eq(label, a_5) { size } else { (*label.op_arrow()).offset as u32 };
+                next_label_offset = if op_eq(label, vector_LabelInfo::end(current_labels)) {
+                    size
+                } else {
+                    (*label.op_arrow()).offset as u32
+                };
                 let _cmp = CmpGEImpl_u32_u32(next_label_offset, i);
                 rt::check!(_cmp, V8_Fatal, c"next_label_offset >= i");
             }
@@ -206,9 +209,9 @@ impl EmbeddedFileWriter {
                     let pos = string::find_i8_ptr_usize_const(&raw const dir, c" - ".as_ptr(), 0);
                     if pos != usize::MAX {
                         {
-                            rt::temp!(t_6, string);
-                            string::substr(t_6.p(), &raw const dir, 0, pos);
-                            string::__Cr_op_assign_string_ref_7549b(&raw mut dir, t_6.live())
+                            rt::temp!(t_2, string);
+                            string::substr(t_2.p(), &raw const dir, 0, pos);
+                            string::__Cr_op_assign_string_ref_7549b(&raw mut dir, t_2.live())
                         };
                     }
                     rt::fprintf(

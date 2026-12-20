@@ -2170,7 +2170,7 @@ impl InterpreterAssembler {
         let function = Self::LoadFunctionClosure(this);
         CodeAssembler::CallRuntime_Object_TNode_JSFunction(
             this as *mut CodeAssembler,
-            if stack_check_behavior as i32 == Self::kEnableStackCheck as i32 {
+            if stack_check_behavior == Self::kEnableStackCheck {
                 Runtime::kBytecodeBudgetInterruptWithStackCheck_Ignition
             } else {
                 Runtime::kBytecodeBudgetInterrupt_Ignition
@@ -2739,7 +2739,7 @@ impl InterpreterAssembler {
         CodeAssembler::Goto(this as *mut CodeAssembler, &raw mut baseline);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, &raw mut baseline);
         // Case 3).
-        if params as i32 == Self::kBaselineCodeIsCached as i32 {
+        if params == Self::kBaselineCodeIsCached {
             CodeAssembler::Goto(this as *mut CodeAssembler, &raw mut osr_to_sparkplug);
         } else {
             let sfi = CodeStubAssembler::LoadObjectField_SharedFunctionInfo(

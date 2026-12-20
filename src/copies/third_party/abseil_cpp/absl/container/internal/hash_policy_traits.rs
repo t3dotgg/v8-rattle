@@ -1044,18 +1044,12 @@ impl hash_policy_traits_a681 {
 
 impl hash_policy_traits_57ed {
     #[inline]
-    pub unsafe fn apply_8b5d(
-        f: *mut EqualElement_const_i8_ptr_StringEq,
-        ts: *mut pair_const_string_HeapEntry_ptr,
-    ) -> bool {
+    pub unsafe fn apply_8b5d(f: EqualElement_const_i8_ptr_StringEq, ts: *mut pair_const_string_HeapEntry_ptr) -> bool {
         FlatHashMapPolicyBase::apply_1879(f, ts)
     }
 
     #[inline]
-    pub unsafe fn apply_29d9(
-        f: *mut EqualElement_string_view_StringEq,
-        ts: *mut pair_const_string_HeapEntry_ptr,
-    ) -> bool {
+    pub unsafe fn apply_29d9(f: EqualElement_string_view_StringEq, ts: *mut pair_const_string_HeapEntry_ptr) -> bool {
         FlatHashMapPolicyBase::apply_a9da(f, ts)
     }
 

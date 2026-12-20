@@ -2055,7 +2055,7 @@ pub unsafe fn InitializeModuleEmbedderData(context: Local_Context) -> CppGCManag
         CppGCManaged_ModuleEmbedderData::Create(
             i_isolate,
             kModuleEmbedderDataEstimate,
-            make_shared_ModuleEmbedderData_Isolate_ptr_0(&mut (i_isolate as *mut Isolate)),
+            make_shared_ModuleEmbedderData_Isolate_ptr_0(i_isolate as *mut Isolate),
             allocation_type::kYoung,
         ),
     );
@@ -2320,12 +2320,10 @@ impl Shell {
         if (*v8_flags.p()).parse_only.to_bool()
             || ShellOptions_DisallowReassignment_CodeCacheOptions_1::to_CodeCacheOptions(
                 &raw const (*Shell_options.p()).code_cache_options,
-            ) as i32
-                == ShellOptions::kProduceCache as i32
+            ) == ShellOptions::kProduceCache
             || ShellOptions_DisallowReassignment_CodeCacheOptions_1::to_CodeCacheOptions(
                 &raw const (*Shell_options.p()).code_cache_options,
-            ) as i32
-                == ShellOptions::kProduceCacheAfterExecute as i32
+            ) == ShellOptions::kProduceCacheAfterExecute
         {
             if !MaybeLocal_String_::ToLocal_String_(
                 &Shell_Source::ConvertToString(source, isolate),
@@ -2443,8 +2441,7 @@ impl Shell {
         };
         if ShellOptions_DisallowReassignment_CodeCacheOptions_1::to_CodeCacheOptions(
             &raw const (*Shell_options.p()).code_cache_options,
-        ) as i32
-            == ShellOptions::kProduceCache as i32
+        ) == ShellOptions::kProduceCache
         {
             // Serialize and store it in memory for the next execution.
             let cached_data = ScriptCompiler::CreateCodeCache(Script::GetUnboundScript(
@@ -2500,8 +2497,7 @@ impl Shell {
         let maybe_result = Script::Run(v8_Local_Script_c65f6::op_arrow(&raw const script), realm);
         if ShellOptions_DisallowReassignment_CodeCacheOptions_1::to_CodeCacheOptions(
             &raw const (*Shell_options.p()).code_cache_options,
-        ) as i32
-            == ShellOptions::kProduceCacheAfterExecute as i32
+        ) == ShellOptions::kProduceCacheAfterExecute
             && !Isolate::IsExecutionTerminating(isolate)
         {
             // Serialize and store it in memory for the next execution.
@@ -3054,8 +3050,7 @@ impl Shell {
             }
             if ShellOptions_DisallowReassignment_CodeCacheOptions_1::to_CodeCacheOptions(
                 &raw const (*Shell_options.p()).code_cache_options,
-            ) as i32
-                == ShellOptions::kProduceCache as i32
+            ) == ShellOptions::kProduceCache
             {
                 let cached_data = ScriptCompiler::CreateCodeCache_Local_UnboundModuleScript(
                     Module::GetUnboundModuleScript(Local_Module::op_arrow(&raw const module)),
@@ -3072,8 +3067,7 @@ impl Shell {
                 }
             } else if ShellOptions_DisallowReassignment_CodeCacheOptions_1::to_CodeCacheOptions(
                 &raw const (*Shell_options.p()).code_cache_options,
-            ) as i32
-                == ShellOptions::kProduceCacheAfterExecute as i32
+            ) == ShellOptions::kProduceCacheAfterExecute
             {
                 vector_85a0::emplace_back_Global_String__Global_Module(
                     &raw mut (*CppGCManaged_ModuleEmbedderData_Ptr::op_arrow(&raw mut module_data))
@@ -4086,8 +4080,7 @@ impl Shell {
     pub unsafe fn ProduceModuleCodeCacheAfterExecute(isolate: *mut Isolate) {
         if ShellOptions_DisallowReassignment_CodeCacheOptions_1::to_CodeCacheOptions(
             &raw const (*Shell_options.p()).code_cache_options,
-        ) as i32
-            != ShellOptions::kProduceCacheAfterExecute as i32
+        ) != ShellOptions::kProduceCacheAfterExecute
             || Isolate::IsExecutionTerminating(isolate)
         {
             return;
@@ -4251,8 +4244,8 @@ impl Shell {
         // Loop until module execution finishes
         while !TryCatch::HasTerminated(&raw const try_catch)
             && (Isolate::HasPendingBackgroundTasks(isolate)
-                || (Promise::State(ValueHelper::HandleAsValue_Global_Promise(&raw const global_result_promise)) as i32
-                    == Promise::kPending as i32
+                || (Promise::State(ValueHelper::HandleAsValue_Global_Promise(&raw const global_result_promise))
+                    == Promise::kPending
                     && crate::src::execution::microtask_queue::MicrotaskQueue::size(
                         crate::src::execution::isolate::Isolate::default_microtask_queue(
                             isolate as *const crate::src::execution::isolate::Isolate,
@@ -4271,7 +4264,7 @@ impl Shell {
         {
             let result_promise = PersistentBase_Promise::Get(&raw const global_result_promise.base, isolate);
             let mut root_module = PersistentBase_Module::Get(&raw const global_root_module.base, isolate);
-            if Promise::State(Local_Promise::op_arrow(&raw const result_promise)) as i32 == Promise::kRejected as i32 {
+            if Promise::State(Local_Promise::op_arrow(&raw const result_promise)) == Promise::kRejected {
                 // If the exception has been caught by the promise pipeline, we rethrow
                 // here in order to ReportException.
                 // TODO(cbruni): Clean this up after we create a new API for the case
@@ -4307,10 +4300,7 @@ impl Shell {
 
     // Treat every line as a JSON value and parse it.
     pub unsafe fn LoadJSON(isolate: *mut Isolate, file_name: *const i8) -> bool {
-        if string_view::__Cr_starts_with_i8_ptr_const_e23b3(
-            &string_view::__Cr_new_i8_ptr_1bb49(file_name),
-            c"data:".as_ptr(),
-        ) {
+        if string_view::__Cr_new_i8_ptr_1bb49(file_name).__Cr_starts_with_i8_ptr_const_e23b3(c"data:".as_ptr()) {
             rt::printf(c"d8: --json does not support data URLs\n".as_ptr(), rt::va!());
             OS::ExitProcess(1);
         }
@@ -4451,10 +4441,7 @@ impl PerIsolateData {
             return;
         }
         let mut it = vector_3df2::begin(&raw mut (*this).unhandled_promises_);
-        while !{
-            let a_2 = vector_3df2::end(&raw mut (*this).unhandled_promises_);
-            op_eq___wrap_iter_6365_ref(it, a_2)
-        } {
+        while !op_eq___wrap_iter_6365_ref(it, vector_3df2::end(&raw mut (*this).unhandled_promises_)) {
             let unhandled_promise = PersistentBase_Promise::Get(
                 get_0_Global_Promise_0ea1(it.op_deref()) as *const PersistentBase_Promise,
                 (*this).isolate_,
@@ -6946,7 +6933,7 @@ impl Shell {
     }
 
     pub unsafe fn WorkerNew(info: *const FunctionCallbackInfo_Value) {
-        let mut isolate = FunctionCallbackInfo_Value::GetIsolate(info);
+        let isolate = FunctionCallbackInfo_Value::GetIsolate(info);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         if FunctionCallbackInfo_Value::Length(info) < 1
             || (!Value::IsString(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0)))
@@ -7005,10 +6992,8 @@ impl Shell {
             // The C++ worker object's lifetime is shared between the
             // CppGCManaged<Worker> object on the heap, which the JavaScript object
             // points to, and an internal std::shared_ptr in the worker thread itself.
-            let mut worker = make_shared_Worker_Isolate_ptr_ref_i8_ptr_0(
-                &raw mut isolate,
-                &mut String__Utf8Value::op_deref(&raw mut script),
-            );
+            let mut worker =
+                make_shared_Worker_Isolate_ptr_ref_i8_ptr_0(isolate, String__Utf8Value::op_deref(&raw mut script));
             let _worker = rt::guard(&raw mut worker);
             let i_isolate = isolate as *mut crate::src::execution::isolate::Isolate;
             let kWorkerSizeEstimate = (4i32 * 1024 * 1024) as usize;
@@ -9837,7 +9822,7 @@ impl Shell {
         let promise = PromiseRejectMessage::GetPromise(&raw const data);
         let isolate = Isolate::GetCurrent();
         let isolate_data = PerIsolateData::Get(isolate);
-        if PromiseRejectMessage::GetEvent(&raw const data) as i32 == kPromiseHandlerAddedAfterReject as i32 {
+        if PromiseRejectMessage::GetEvent(&raw const data) == kPromiseHandlerAddedAfterReject {
             PerIsolateData::RemoveUnhandledPromise(isolate_data, promise);
             return;
         }
@@ -12068,7 +12053,7 @@ pub unsafe fn TryExecuteBundle(
         vector_ExecutionItem::end(&raw mut execution_order).__i_,
     ) {
         Shell::set_script_executed();
-        if (*item).type_ as i32 == TryExecuteBundle_ExecutionItem::kScript as i32 {
+        if (*item).type_ == TryExecuteBundle_ExecutionItem::kScript {
             let source = MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromUtf8(
                 isolate,
                 string::c_str(&raw const (*item).content_or_name),
@@ -12084,7 +12069,7 @@ pub unsafe fn TryExecuteBundle(
             ) {
                 *out_success = false;
             }
-        } else if (*item).type_ as i32 == TryExecuteBundle_ExecutionItem::kModuleEntrypoint as i32 {
+        } else if (*item).type_ == TryExecuteBundle_ExecutionItem::kModuleEntrypoint {
             if !Shell::ExecuteModule(isolate, string::c_str(&raw const (*item).content_or_name)) {
                 *out_success = false;
             }
@@ -14040,8 +14025,7 @@ impl Shell {
         if (*Shell_options.p()).compile_only.to_bool()
             && ShellOptions_DisallowReassignment_CodeCacheOptions_1::to_CodeCacheOptions(
                 &raw const (*Shell_options.p()).code_cache_options,
-            ) as i32
-                == ShellOptions::kProduceCacheAfterExecute as i32
+            ) == ShellOptions::kProduceCacheAfterExecute
         {
             rt::fprintf(*stderr.p(), c"Flag --compile-only is incompatible with --cache=after-execute:\n  --compile-only: Only parse and compile; do not execute.\n  --cache=after-execute: Execute first, then serialize and cache the post-execution state.\n".as_ptr(), rt::va!());
             return false;
@@ -15540,8 +15524,7 @@ impl Shell {
         // modify v8_flags.hash_seed (below).
         if ShellOptions_DisallowReassignment_CodeCacheOptions_1::to_CodeCacheOptions(
             &raw const (*Shell_options.p()).code_cache_options,
-        ) as i32
-            != ShellOptions::kNoProduceCache as i32
+        ) != ShellOptions::kNoProduceCache
         {
             FlagValue_bool::Set(&raw mut (*v8_flags.p()).freeze_flags_after_init, false);
         }
@@ -15559,7 +15542,7 @@ impl Shell {
         }
         crate::include::v8_initialization::V8::SetInSandboxAllocator(
             __Cr_shared_ptr_Allocator_aebb4::new_PAInSandboxAllocator_0(
-                &mut rt::scoped(make_shared_ca0d(&mut Sandbox::current())).0,
+                &mut rt::scoped(make_shared_ca0d(Sandbox::current())).0,
             ),
         );
         let mut result: i32 = 0;
@@ -15758,8 +15741,7 @@ impl Shell {
                     }
                 } else if ShellOptions_DisallowReassignment_CodeCacheOptions_1::to_CodeCacheOptions(
                     &raw const (*Shell_options.p()).code_cache_options,
-                ) as i32
-                    != ShellOptions::kNoProduceCache as i32
+                ) != ShellOptions::kNoProduceCache
                 {
                     // Park the main thread here in case the new isolate wants to perform
                     // a shared GC to prevent a deadlock.
@@ -17193,7 +17175,7 @@ impl ShellOptions_DisallowReassignment_CompileOptions_1 {
     #[inline]
     pub unsafe fn op_assign(this: *mut Self, value: ScriptCompiler_CompileOptions) -> *mut Self {
         if *check_d8_flag_contradictions.p() {
-            if (*this).specified_ && (*this).value_ as i32 != value as i32 {
+            if (*this).specified_ && (*this).value_ != value {
                 ReportFlagError(c"Contradictory values for d8 flag --%s".as_ptr(), (*this).name_);
             }
         }
@@ -17207,7 +17189,7 @@ impl ShellOptions_DisallowReassignment_CodeCacheOptions_1 {
     #[inline]
     pub unsafe fn op_assign(this: *mut Self, value: ShellOptions_CodeCacheOptions) -> *mut Self {
         if *check_d8_flag_contradictions.p() {
-            if (*this).specified_ && (*this).value_ as i32 != value as i32 {
+            if (*this).specified_ && (*this).value_ != value {
                 ReportFlagError(c"Contradictory values for d8 flag --%s".as_ptr(), (*this).name_);
             }
         }

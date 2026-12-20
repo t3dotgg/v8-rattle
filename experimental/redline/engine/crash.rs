@@ -257,8 +257,7 @@ pub unsafe fn ShortFunctionName(ret: *mut string, symbol: *const string) {
     // separates the two, except for "operator new"/"operator delete".
     let mut depth: i32 = 0;
     let mut last_space: usize = usize::MAX;
-    let mut i: usize = 0;
-    while i < string::size(ret) {
+    for i in 0..string::size(ret) {
         if *string::op_index(ret, i) as u8 == b'<' {
             depth = depth.wrapping_add(1);
         }
@@ -268,7 +267,6 @@ pub unsafe fn ShortFunctionName(ret: *mut string, symbol: *const string) {
         if *string::op_index(ret, i) as u8 == b' ' && depth == 0 {
             last_space = i;
         }
-        i = i.wrapping_add(1);
     }
     if last_space != usize::MAX && string::find_i8_ptr_usize_const(ret, c"operator ".as_ptr(), 0) == usize::MAX {
         string::erase_usize(ret, 0, last_space.wrapping_add(1));

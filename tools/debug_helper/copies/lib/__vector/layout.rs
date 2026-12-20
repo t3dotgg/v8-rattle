@@ -14,9 +14,6 @@ use crate::tools::debug_helper::copies::lib::__memory::allocator::{
     allocator_InstanceType, allocator_ObjectProperty_ptr, allocator_StructProperty_ptr, allocator_TypedObject,
     allocator_unique_ptr_ObjectProperty, allocator_unique_ptr_StructProperty,
 };
-use crate::tools::debug_helper::copies::lib::__memory::pointer_traits::{
-    __to_address_ObjectProperty_ptr, __to_address_StructProperty_ptr,
-};
 use crate::tools::debug_helper::copies::lib::__memory::unique_ptr::{unique_ptr_ObjectProperty, unique_ptr_StructProperty};
 use crate::tools::debug_helper::copies::lib::__split_buffer::{
     __split_buffer_4704, __split_buffer_574b, __split_buffer_9dcd, __split_buffer_InstanceType_9379,
@@ -313,16 +310,12 @@ impl __vector_layout_TypedObject_9409 {
 impl __vector_layout_b478 {
     // Returns a built-in pointer to the beginning of the buffer.
     #[inline]
-    pub unsafe fn __data(this: *mut Self) -> *mut *mut ObjectProperty {
-        __to_address_ObjectProperty_ptr((*this).__begin_)
-    }
+    pub unsafe fn __data(this: *mut Self) -> *mut *mut ObjectProperty { (*this).__begin_ }
 }
 
 impl __vector_layout_eb90 {
     #[inline]
-    pub unsafe fn __data(this: *mut Self) -> *mut *mut StructProperty {
-        __to_address_StructProperty_ptr((*this).__begin_)
-    }
+    pub unsafe fn __data(this: *mut Self) -> *mut *mut StructProperty { (*this).__begin_ }
 }
 
 impl __vector_layout_f68f {

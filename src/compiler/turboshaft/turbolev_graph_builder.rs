@@ -10681,8 +10681,8 @@ impl GraphBuildingNodeProcessor {
         node: *mut BuiltinStringPrototypeCharCodeOrCodePointAt,
         state: *const ProcessingState,
     ) -> ProcessResult {
-        if BuiltinStringPrototypeCharCodeOrCodePointAt::mode(node) as i32
-            == BuiltinStringPrototypeCharCodeOrCodePointAt::kCharCodeAt as i32
+        if BuiltinStringPrototypeCharCodeOrCodePointAt::mode(node)
+            == BuiltinStringPrototypeCharCodeOrCodePointAt::kCharCodeAt
         {
             Self::SetMap(
                 this,
@@ -10893,7 +10893,7 @@ impl GraphBuildingNodeProcessor {
                     bound
                 } != 0
                 {
-                    if ToString::mode(node) as i32 == ToString::kConvertSymbol as i32 {
+                    if ToString::mode(node) == ToString::kConvertSymbol {
                         let map = AssemblerOpInterface_62f8::LoadMapField(
                             &raw mut (*Self::Asm(this))
                                 .base_BlockOriginTrackingReducer_7550
@@ -14242,7 +14242,7 @@ impl GraphBuildingNodeProcessor {
             is_little_endian,
             LoadDoubleDataViewElement::external_array_type(node),
         ));
-        if LoadDoubleDataViewElement::external_array_type(node) as i32 == kExternalFloat32Array as i32 {
+        if LoadDoubleDataViewElement::external_array_type(node) == kExternalFloat32Array {
             value = V_Float::new_Float64(AssemblerOpInterface_62f8::ChangeFloat32ToFloat64(
                 &raw mut (*Self::Asm(this))
                     .base_BlockOriginTrackingReducer_7550
@@ -14337,7 +14337,7 @@ impl GraphBuildingNodeProcessor {
             truncate_js_primitive_to_untagged_op_input_assumptions::kObject,
         );
         let mut value = Self::Map_Float64(this, StoreDoubleDataViewElement::ValueInput(node), true).base;
-        if StoreDoubleDataViewElement::external_array_type(node) as i32 == kExternalFloat32Array as i32 {
+        if StoreDoubleDataViewElement::external_array_type(node) == kExternalFloat32Array {
             value = AssemblerOpInterface_62f8::TruncateFloat64ToFloat32(
                 &raw mut (*Self::Asm(this))
                     .base_BlockOriginTrackingReducer_7550

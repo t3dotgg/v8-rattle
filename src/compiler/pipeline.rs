@@ -123,7 +123,7 @@ use crate::src::compiler::turbofan_graph_visualizer::{
     op_shl_AsRPO_ref, op_shl_AsScheduledGraph_ref, op_shl_GraphAsJSON_ref,
 };
 use crate::src::compiler::turbofan_typer::Typer;
-use crate::src::compiler::turboshaft::fast_hash::fast_hash_combine_usize_usize;
+use crate::src::compiler::turboshaft::fast_hash::fast_hash_combine_usize;
 use crate::src::compiler::turboshaft::graph::{Graph, Graph_OperationIterator_const_Operation_const_Graph, graph_origin};
 use crate::src::compiler::turboshaft::operations::{
     AbortCSADcheckOp, AllocateOp, AnyConvertExternOp, ArgumentsLengthOp, ArrayAtomicRMWOp, ArrayGetOp, ArrayLengthOp,
@@ -1424,7 +1424,7 @@ impl PipelineCompilationJob {
                 stats,
                 local_isolate,
             });
-        if status as i32 != CompilationJob::SUCCEEDED as i32 {
+        if status != CompilationJob::SUCCEEDED {
             {
                 let mut unparked_scope = rt::room!(UnparkedScopeIfNeeded);
                 UnparkedScopeIfNeeded::ctor_LocalIsolate_ptr(&raw mut unparked_scope, local_isolate, true);
@@ -4062,7 +4062,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4070,7 +4070,7 @@ impl HashGraphForPGO_Lambda {
     pub unsafe fn call_AllocateOp(this: *const Self, derived: *const AllocateOp) {
         let op_hash =
             OperationT_AllocateOp::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4080,7 +4080,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4090,7 +4090,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4100,7 +4100,7 @@ impl HashGraphForPGO_Lambda {
             derived as *const OperationT_ArrayAtomicRMWOp,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4108,7 +4108,7 @@ impl HashGraphForPGO_Lambda {
     pub unsafe fn call_ArrayGetOp(this: *const Self, derived: *const ArrayGetOp) {
         let op_hash =
             OperationT_ArrayGetOp::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4118,7 +4118,7 @@ impl HashGraphForPGO_Lambda {
             derived as *const OperationT_ArrayLengthOp,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4126,7 +4126,7 @@ impl HashGraphForPGO_Lambda {
     pub unsafe fn call_ArraySetOp(this: *const Self, derived: *const ArraySetOp) {
         let op_hash =
             OperationT_ArraySetOp::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4136,7 +4136,7 @@ impl HashGraphForPGO_Lambda {
             derived as *const OperationT_AssertNotNullOp,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4144,7 +4144,7 @@ impl HashGraphForPGO_Lambda {
     pub unsafe fn call_AssumeMapOp(this: *const Self, derived: *const AssumeMapOp) {
         let op_hash =
             OperationT_AssumeMapOp::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4154,7 +4154,7 @@ impl HashGraphForPGO_Lambda {
             derived as *const OperationT_AtomicRMWOp,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4164,7 +4164,7 @@ impl HashGraphForPGO_Lambda {
             derived as *const OperationT_AtomicWord32PairOp,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4174,7 +4174,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4184,7 +4184,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4194,7 +4194,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4204,21 +4204,21 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
     #[inline]
     pub unsafe fn call_BranchOp(this: *const Self, derived: *const BranchOp) {
         let op_hash = BranchOp::hash_value(derived, hashing_strategy::kMakeSnapshotStable);
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
     #[inline]
     pub unsafe fn call_CallOp(this: *const Self, derived: *const CallOp) {
         let op_hash = CallOp::hash_value(derived, hashing_strategy::kMakeSnapshotStable);
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4228,7 +4228,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4236,7 +4236,7 @@ impl HashGraphForPGO_Lambda {
     pub unsafe fn call_ChangeOp(this: *const Self, derived: *const ChangeOp) {
         let op_hash =
             OperationT_ChangeOp::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4246,7 +4246,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4259,14 +4259,14 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
     #[inline]
     pub unsafe fn call_CheckExceptionOp(this: *const Self, derived: *const CheckExceptionOp) {
         let op_hash = CheckExceptionOp::hash_value(derived, hashing_strategy::kMakeSnapshotStable);
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4276,7 +4276,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4286,7 +4286,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4296,7 +4296,7 @@ impl HashGraphForPGO_Lambda {
             derived as *const OperationT_CheckMapsOp,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4306,7 +4306,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4316,7 +4316,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4324,7 +4324,7 @@ impl HashGraphForPGO_Lambda {
     pub unsafe fn call_CommentOp(this: *const Self, derived: *const CommentOp) {
         let op_hash =
             OperationT_CommentOp::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4334,7 +4334,7 @@ impl HashGraphForPGO_Lambda {
             derived as *const OperationT_CompareMapsOp,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4342,14 +4342,14 @@ impl HashGraphForPGO_Lambda {
     pub unsafe fn call_ComparisonOp(this: *const Self, derived: *const ComparisonOp) {
         let op_hash =
             OperationT_ComparisonOp::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
     #[inline]
     pub unsafe fn call_ConstantOp(this: *const Self, derived: *const ConstantOp) {
         let op_hash = ConstantOp::hash_value(derived, hashing_strategy::kMakeSnapshotStable);
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4359,7 +4359,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4372,7 +4372,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4380,7 +4380,7 @@ impl HashGraphForPGO_Lambda {
     pub unsafe fn call_38b1(this: *const Self, derived: *const ConvertJSPrimitiveToUntaggedOrDeoptOp) {
         let op_hash =
             OperationT_83b8::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4388,7 +4388,7 @@ impl HashGraphForPGO_Lambda {
     pub unsafe fn call_ConvertOp(this: *const Self, derived: *const ConvertOp) {
         let op_hash =
             OperationT_ConvertOp::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4401,7 +4401,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4411,7 +4411,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4419,7 +4419,7 @@ impl HashGraphForPGO_Lambda {
     pub unsafe fn call_DeadOp(this: *const Self, derived: *const DeadOp) {
         let op_hash =
             OperationT_DeadOp::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4427,7 +4427,7 @@ impl HashGraphForPGO_Lambda {
     pub unsafe fn call_DebugBreakOp(this: *const Self, derived: *const DebugBreakOp) {
         let op_hash =
             OperationT_DebugBreakOp::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4437,14 +4437,14 @@ impl HashGraphForPGO_Lambda {
             derived as *const OperationT_DebugPrintOp,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
     #[inline]
     pub unsafe fn call_DeoptimizeIfOp(this: *const Self, derived: *const DeoptimizeIfOp) {
         let op_hash = DeoptimizeIfOp::hash_value(derived, hashing_strategy::kMakeSnapshotStable);
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4452,7 +4452,7 @@ impl HashGraphForPGO_Lambda {
     pub unsafe fn call_DeoptimizeOp(this: *const Self, derived: *const DeoptimizeOp) {
         let op_hash =
             OperationT_DeoptimizeOp::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4460,7 +4460,7 @@ impl HashGraphForPGO_Lambda {
     pub unsafe fn call_DidntThrowOp(this: *const Self, derived: *const DidntThrowOp) {
         let op_hash =
             OperationT_DidntThrowOp::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4470,7 +4470,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4480,7 +4480,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4490,7 +4490,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4500,7 +4500,7 @@ impl HashGraphForPGO_Lambda {
             derived as *const OperationT_FastApiCallOp,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4510,7 +4510,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4520,7 +4520,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4528,7 +4528,7 @@ impl HashGraphForPGO_Lambda {
     pub unsafe fn call_FloatBinopOp(this: *const Self, derived: *const FloatBinopOp) {
         let op_hash =
             OperationT_FloatBinopOp::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4536,7 +4536,7 @@ impl HashGraphForPGO_Lambda {
     pub unsafe fn call_FloatIsOp(this: *const Self, derived: *const FloatIsOp) {
         let op_hash =
             OperationT_FloatIsOp::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4544,7 +4544,7 @@ impl HashGraphForPGO_Lambda {
     pub unsafe fn call_FloatUnaryOp(this: *const Self, derived: *const FloatUnaryOp) {
         let op_hash =
             OperationT_FloatUnaryOp::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4554,14 +4554,14 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
     #[inline]
     pub unsafe fn call_FrameStateOp(this: *const Self, derived: *const FrameStateOp) {
         let op_hash = FrameStateOp::hash_value(derived, hashing_strategy::kMakeSnapshotStable);
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4571,7 +4571,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4581,7 +4581,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4589,7 +4589,7 @@ impl HashGraphForPGO_Lambda {
     pub unsafe fn call_d345(this: *const Self, derived: *const GetContinuationPreservedEmbedderDataOp) {
         let op_hash =
             OperationT_b460::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4597,7 +4597,7 @@ impl HashGraphForPGO_Lambda {
     pub unsafe fn call_GlobalGetOp(this: *const Self, derived: *const GlobalGetOp) {
         let op_hash =
             OperationT_GlobalGetOp::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4605,14 +4605,14 @@ impl HashGraphForPGO_Lambda {
     pub unsafe fn call_GlobalSetOp(this: *const Self, derived: *const GlobalSetOp) {
         let op_hash =
             OperationT_GlobalSetOp::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
     #[inline]
     pub unsafe fn call_GotoOp(this: *const Self, derived: *const GotoOp) {
         let op_hash = GotoOp::hash_value(derived, hashing_strategy::kMakeSnapshotStable);
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4620,7 +4620,7 @@ impl HashGraphForPGO_Lambda {
     pub unsafe fn call_IsNullOp(this: *const Self, derived: *const IsNullOp) {
         let op_hash =
             OperationT_IsNullOp::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4630,7 +4630,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4640,7 +4640,7 @@ impl HashGraphForPGO_Lambda {
             derived as *const OperationT_JSStackCheckOp,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4650,7 +4650,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4660,7 +4660,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4670,7 +4670,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4680,7 +4680,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4690,7 +4690,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4698,7 +4698,7 @@ impl HashGraphForPGO_Lambda {
     pub unsafe fn call_LoadOp(this: *const Self, derived: *const LoadOp) {
         let op_hash =
             OperationT_LoadOp::hash_value(derived as *const OperationT_LoadOp, hashing_strategy::kMakeSnapshotStable);
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4708,7 +4708,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4718,7 +4718,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4728,7 +4728,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4738,7 +4738,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4748,7 +4748,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4758,7 +4758,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4768,7 +4768,7 @@ impl HashGraphForPGO_Lambda {
             derived as *const OperationT_MakeTupleOp,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4778,7 +4778,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4788,7 +4788,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4796,7 +4796,7 @@ impl HashGraphForPGO_Lambda {
     pub unsafe fn call_MemoryCopyOp(this: *const Self, derived: *const MemoryCopyOp) {
         let op_hash =
             OperationT_MemoryCopyOp::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4804,7 +4804,7 @@ impl HashGraphForPGO_Lambda {
     pub unsafe fn call_MemoryFillOp(this: *const Self, derived: *const MemoryFillOp) {
         let op_hash =
             OperationT_MemoryFillOp::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4814,7 +4814,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4822,7 +4822,7 @@ impl HashGraphForPGO_Lambda {
     pub unsafe fn call_NewArrayOp(this: *const Self, derived: *const NewArrayOp) {
         let op_hash =
             OperationT_NewArrayOp::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4832,7 +4832,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4840,7 +4840,7 @@ impl HashGraphForPGO_Lambda {
     pub unsafe fn call_NullOp(this: *const Self, derived: *const NullOp) {
         let op_hash =
             OperationT_NullOp::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4850,7 +4850,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4858,7 +4858,7 @@ impl HashGraphForPGO_Lambda {
     pub unsafe fn call_ObjectIsOp(this: *const Self, derived: *const ObjectIsOp) {
         let op_hash =
             OperationT_ObjectIsOp::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4866,7 +4866,7 @@ impl HashGraphForPGO_Lambda {
     pub unsafe fn call_OsrValueOp(this: *const Self, derived: *const OsrValueOp) {
         let op_hash =
             OperationT_OsrValueOp::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4876,7 +4876,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4886,7 +4886,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4894,7 +4894,7 @@ impl HashGraphForPGO_Lambda {
     pub unsafe fn call_ParameterOp(this: *const Self, derived: *const ParameterOp) {
         let op_hash =
             OperationT_ParameterOp::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4902,7 +4902,7 @@ impl HashGraphForPGO_Lambda {
     pub unsafe fn call_PauseOp(this: *const Self, derived: *const PauseOp) {
         let op_hash =
             OperationT_PauseOp::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4912,7 +4912,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4920,7 +4920,7 @@ impl HashGraphForPGO_Lambda {
     pub unsafe fn call_PhiOp(this: *const Self, derived: *const PhiOp) {
         let op_hash =
             OperationT_PhiOp::hash_value(derived as *const OperationT_PhiOp, hashing_strategy::kMakeSnapshotStable);
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4930,7 +4930,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4940,7 +4940,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4948,7 +4948,7 @@ impl HashGraphForPGO_Lambda {
     pub unsafe fn call_ProjectionOp(this: *const Self, derived: *const ProjectionOp) {
         let op_hash =
             OperationT_ProjectionOp::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4956,7 +4956,7 @@ impl HashGraphForPGO_Lambda {
     pub unsafe fn call_RetainOp(this: *const Self, derived: *const RetainOp) {
         let op_hash =
             OperationT_RetainOp::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4966,7 +4966,7 @@ impl HashGraphForPGO_Lambda {
             derived as *const OperationT_ReturnOp,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4976,7 +4976,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4984,7 +4984,7 @@ impl HashGraphForPGO_Lambda {
     pub unsafe fn call_RttCanonOp(this: *const Self, derived: *const RttCanonOp) {
         let op_hash =
             OperationT_RttCanonOp::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -4994,7 +4994,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5002,7 +5002,7 @@ impl HashGraphForPGO_Lambda {
     pub unsafe fn call_SameValueOp(this: *const Self, derived: *const SameValueOp) {
         let op_hash =
             OperationT_SameValueOp::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5010,7 +5010,7 @@ impl HashGraphForPGO_Lambda {
     pub unsafe fn call_SelectOp(this: *const Self, derived: *const SelectOp) {
         let op_hash =
             OperationT_SelectOp::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5018,7 +5018,7 @@ impl HashGraphForPGO_Lambda {
     pub unsafe fn call_30a2(this: *const Self, derived: *const SetContinuationPreservedEmbedderDataOp) {
         let op_hash =
             OperationT_ce60::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5028,7 +5028,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5036,7 +5036,7 @@ impl HashGraphForPGO_Lambda {
     pub unsafe fn call_ShiftOp(this: *const Self, derived: *const ShiftOp) {
         let op_hash =
             OperationT_ShiftOp::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5046,7 +5046,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5056,7 +5056,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5066,7 +5066,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5076,7 +5076,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5086,7 +5086,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5096,7 +5096,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5106,7 +5106,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5116,7 +5116,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5126,7 +5126,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5136,7 +5136,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5146,7 +5146,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5156,7 +5156,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5166,7 +5166,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5176,7 +5176,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5186,7 +5186,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5196,7 +5196,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5206,7 +5206,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5216,7 +5216,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5226,7 +5226,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5236,7 +5236,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5246,7 +5246,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5256,7 +5256,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5266,7 +5266,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5276,7 +5276,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5286,7 +5286,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5296,7 +5296,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5306,7 +5306,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5316,7 +5316,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5324,7 +5324,7 @@ impl HashGraphForPGO_Lambda {
     pub unsafe fn call_StackSlotOp(this: *const Self, derived: *const StackSlotOp) {
         let op_hash =
             OperationT_StackSlotOp::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5334,7 +5334,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5344,7 +5344,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5354,7 +5354,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5362,7 +5362,7 @@ impl HashGraphForPGO_Lambda {
     pub unsafe fn call_StoreOp(this: *const Self, derived: *const StoreOp) {
         let op_hash =
             OperationT_StoreOp::hash_value(derived as *const OperationT_StoreOp, hashing_strategy::kMakeSnapshotStable);
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5372,7 +5372,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5382,7 +5382,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5390,7 +5390,7 @@ impl HashGraphForPGO_Lambda {
     pub unsafe fn call_StringAtOp(this: *const Self, derived: *const StringAtOp) {
         let op_hash =
             OperationT_StringAtOp::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5400,7 +5400,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5410,7 +5410,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5420,7 +5420,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5430,7 +5430,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5440,7 +5440,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5450,7 +5450,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5460,7 +5460,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5470,7 +5470,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5480,7 +5480,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5490,7 +5490,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5500,7 +5500,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5510,7 +5510,7 @@ impl HashGraphForPGO_Lambda {
             derived as *const OperationT_StructAtomicRMWOp,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5520,7 +5520,7 @@ impl HashGraphForPGO_Lambda {
             derived as *const OperationT_StructGetOp,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5530,14 +5530,14 @@ impl HashGraphForPGO_Lambda {
             derived as *const OperationT_StructSetOp,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
     #[inline]
     pub unsafe fn call_SwitchOp(this: *const Self, derived: *const SwitchOp) {
         let op_hash = SwitchOp::hash_value(derived, hashing_strategy::kMakeSnapshotStable);
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5547,7 +5547,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5557,7 +5557,7 @@ impl HashGraphForPGO_Lambda {
             derived as *const OperationT_TailCallOp,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5567,7 +5567,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5580,7 +5580,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5590,7 +5590,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5598,7 +5598,7 @@ impl HashGraphForPGO_Lambda {
     pub unsafe fn call_ea97(this: *const Self, derived: *const TransitionElementsKindOrCheckMapOp) {
         let op_hash =
             OperationT_f9dd::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5608,7 +5608,7 @@ impl HashGraphForPGO_Lambda {
             derived as *const OperationT_TrapIfOp,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5621,7 +5621,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5629,7 +5629,7 @@ impl HashGraphForPGO_Lambda {
     pub unsafe fn call_d0ab(this: *const Self, derived: *const TruncateJSPrimitiveToWord32OrDeoptOp) {
         let op_hash =
             OperationT_8435::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5637,7 +5637,7 @@ impl HashGraphForPGO_Lambda {
     pub unsafe fn call_TryChangeOp(this: *const Self, derived: *const TryChangeOp) {
         let op_hash =
             OperationT_TryChangeOp::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5647,7 +5647,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5657,7 +5657,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5667,7 +5667,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5677,7 +5677,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5687,7 +5687,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5697,7 +5697,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5707,7 +5707,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5717,7 +5717,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5727,7 +5727,7 @@ impl HashGraphForPGO_Lambda {
             derived as *const OperationT_WasmTrapOp,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5737,7 +5737,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5747,7 +5747,7 @@ impl HashGraphForPGO_Lambda {
             derived as *const OperationT_WasmTypeCastOp,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5757,7 +5757,7 @@ impl HashGraphForPGO_Lambda {
             derived as *const OperationT_WasmTypeCheckOp,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5767,7 +5767,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5777,7 +5777,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5785,7 +5785,7 @@ impl HashGraphForPGO_Lambda {
     pub unsafe fn call_Word64Add3Op(this: *const Self, derived: *const Word64Add3Op) {
         let op_hash =
             OperationT_Word64Add3Op::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5795,7 +5795,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5805,7 +5805,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5815,7 +5815,7 @@ impl HashGraphForPGO_Lambda {
             &raw const (*derived).base.base,
             hashing_strategy::kMakeSnapshotStable,
         );
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5823,7 +5823,7 @@ impl HashGraphForPGO_Lambda {
     pub unsafe fn call_WordBinopOp(this: *const Self, derived: *const WordBinopOp) {
         let op_hash =
             OperationT_WordBinopOp::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
@@ -5831,7 +5831,7 @@ impl HashGraphForPGO_Lambda {
     pub unsafe fn call_WordUnaryOp(this: *const Self, derived: *const WordUnaryOp) {
         let op_hash =
             OperationT_WordUnaryOp::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
-        *(*this).hash = fast_hash_combine_usize_usize(*(*this).hash, op_hash);
+        *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 }

@@ -308,7 +308,7 @@ impl Block {
         }
         // Recursively printing the children of this node.
         rt::large!(children, SmallVector_Block_ptr_8);
-        DominatorForwardTreeNode_Block::Children(children, this as *const DominatorForwardTreeNode_Block);
+        DominatorForwardTreeNode_Block::Children(children, (*this).base.base);
         let _children = rt::guard(children);
         for child in rt::values(SmallVector_Block_ptr_8::begin(children), SmallVector_Block_ptr_8::end(children)) {
             {
@@ -632,10 +632,10 @@ impl DominatorForwardTreeNode_Block {
     pub unsafe fn NeighboringChild(self) -> *mut Block { self.neighboring_child_ }
 
     #[inline]
-    pub unsafe fn Children(ret: *mut SmallVector_Block_ptr_8, this: *const Self) {
+    pub unsafe fn Children(ret: *mut SmallVector_Block_ptr_8, this: Self) {
         SmallVector_Block_ptr_8::ctor(ret);
         let _result = rt::guard(ret);
-        let mut child = (*this).last_child_;
+        let mut child = this.last_child_;
         while !child.is_null() {
             SmallVector_Block_ptr_8::push_back(ret, child);
             child = (*child).base.base.neighboring_child_;

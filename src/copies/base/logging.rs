@@ -394,26 +394,24 @@ pub unsafe fn CmpEQImpl_c72d(lhs: ModuleImportPhase, rhs: ModuleImportPhase) -> 
 
 #[inline(always)]
 pub unsafe fn CmpEQImpl_PromiseState_PromiseState(lhs: Promise_PromiseState, rhs: Promise_PromiseState) -> bool {
-    lhs as i32 == rhs as i32
+    lhs == rhs
 }
 
 #[inline(always)]
-pub unsafe fn CmpEQImpl_Encoding_Encoding(lhs: String__Encoding, rhs: String__Encoding) -> bool {
-    lhs as i32 == rhs as i32
-}
+pub unsafe fn CmpEQImpl_Encoding_Encoding(lhs: String__Encoding, rhs: String__Encoding) -> bool { lhs == rhs }
 
 #[inline(always)]
-pub unsafe fn CmpEQImpl_Builtin_Builtin(lhs: Builtin, rhs: Builtin) -> bool { lhs as i32 == rhs as i32 }
+pub unsafe fn CmpEQImpl_Builtin_Builtin(lhs: Builtin, rhs: Builtin) -> bool { lhs == rhs }
 
 #[inline(always)]
 pub unsafe fn CmpEQImpl_bc2e(lhs: FastCloneObjectMode, rhs: FastCloneObjectMode) -> bool { lhs == rhs }
 
 #[inline(always)]
-pub unsafe fn CmpEQImpl_StorageKind_u8(lhs: StorageKind, rhs: u8) -> bool { lhs as i32 == rhs as i32 }
+pub unsafe fn CmpEQImpl_StorageKind_u8(lhs: StorageKind, rhs: u8) -> bool { lhs == rhs }
 
 #[inline(always)]
 pub unsafe fn CmpEQImpl_AllocationSpace_AllocationSpace(lhs: AllocationSpace, rhs: AllocationSpace) -> bool {
-    lhs as i32 == rhs as i32
+    lhs == rhs
 }
 
 #[inline(always)]
@@ -434,9 +432,7 @@ pub unsafe fn CmpEQImpl_6a02(lhs: CodeEntrypointTag, rhs: CodeEntrypointTag) -> 
 pub unsafe fn CmpEQImpl_CodeKind_CodeKind(lhs: CodeKind, rhs: CodeKind) -> bool { lhs == rhs }
 
 #[inline(always)]
-pub unsafe fn CmpEQImpl_Status_Status(lhs: CompilationJob_Status, rhs: CompilationJob_Status) -> bool {
-    lhs as i32 == rhs as i32
-}
+pub unsafe fn CmpEQImpl_Status_Status(lhs: CompilationJob_Status, rhs: CompilationJob_Status) -> bool { lhs == rhs }
 
 #[inline(always)]
 pub unsafe fn CmpEQImpl_DeoptimizeKind_DeoptimizeKind(lhs: DeoptimizeKind, rhs: DeoptimizeKind) -> bool { lhs == rhs }
@@ -445,14 +441,14 @@ pub unsafe fn CmpEQImpl_DeoptimizeKind_DeoptimizeKind(lhs: DeoptimizeKind, rhs: 
 pub unsafe fn CmpEQImpl_ElementsKind_ElementsKind(lhs: ElementsKind, rhs: ElementsKind) -> bool { lhs == rhs }
 
 #[inline(always)]
-pub unsafe fn CmpEQImpl_3948(lhs: ExternalArrayType, rhs: ExternalArrayType) -> bool { lhs as i32 == rhs as i32 }
+pub unsafe fn CmpEQImpl_3948(lhs: ExternalArrayType, rhs: ExternalArrayType) -> bool { lhs == rhs }
 
 #[inline(always)]
 pub unsafe fn base_CmpEQImpl_State_State_State_State_424_75f30(
     lhs: FeedbackIterator_State,
     rhs: FeedbackIterator_State,
 ) -> bool {
-    lhs as i32 == rhs as i32
+    lhs == rhs
 }
 
 #[inline(always)]
@@ -462,9 +458,7 @@ pub unsafe fn CmpEQImpl_FunctionKind_FunctionKind(lhs: FunctionKind, rhs: Functi
 pub unsafe fn CmpEQImpl_3f9d(lhs: FunctionSyntaxKind, rhs: FunctionSyntaxKind) -> bool { lhs == rhs }
 
 #[inline(always)]
-pub unsafe fn CmpEQImpl_HeapState_HeapState(lhs: Heap_HeapState, rhs: Heap_HeapState) -> bool {
-    lhs as i32 == rhs as i32
-}
+pub unsafe fn CmpEQImpl_HeapState_HeapState(lhs: Heap_HeapState, rhs: Heap_HeapState) -> bool { lhs == rhs }
 
 #[inline(always)]
 pub unsafe fn CmpEQImpl_InlineCacheState_609f(lhs: InlineCacheState, rhs: InlineCacheState) -> bool { lhs == rhs }
@@ -493,7 +487,7 @@ pub unsafe fn base_CmpEQImpl_State_State_State_State_424_ec6b3(
     lhs: LookupIterator_State,
     rhs: LookupIterator_State,
 ) -> bool {
-    lhs as i32 == rhs as i32
+    lhs == rhs
 }
 
 #[inline(always)]
@@ -509,7 +503,7 @@ pub unsafe fn CmpEQImpl_ManagedTypeId_ManagedTypeId(lhs: ManagedTypeId, rhs: Man
 
 #[inline(always)]
 pub unsafe fn base_CmpEQImpl_State_State_State_State_424_aa97b(lhs: MapUpdater_State, rhs: MapUpdater_State) -> bool {
-    lhs as i32 == rhs as i32
+    lhs == rhs
 }
 
 #[inline(always)]
@@ -552,7 +546,7 @@ pub unsafe fn CmpEQImpl_ScopeLookupMode_ScopeLookupMode(
     lhs: Scope_ScopeLookupMode,
     rhs: Scope_ScopeLookupMode,
 ) -> bool {
-    lhs as i32 == rhs as i32
+    lhs == rhs
 }
 
 #[inline(always)]
@@ -570,7 +564,7 @@ pub unsafe fn CmpEQImpl_Inlineability_d30f(
 pub unsafe fn CmpEQImpl_SnapshotSpace_SnapshotSpace(lhs: SnapshotSpace, rhs: SnapshotSpace) -> bool { lhs == rhs }
 
 #[inline(always)]
-pub unsafe fn CmpEQImpl_Type_Type(lhs: StackFrame_Type, rhs: StackFrame_Type) -> bool { lhs as i32 == rhs as i32 }
+pub unsafe fn CmpEQImpl_Type_Type(lhs: StackFrame_Type, rhs: StackFrame_Type) -> bool { lhs == rhs }
 
 #[inline(always)]
 pub unsafe fn CmpEQImpl_1867(lhs: ThreadIsolation_JitAllocationType, rhs: ThreadIsolation_JitAllocationType) -> bool {
@@ -582,7 +576,7 @@ pub unsafe fn CmpEQImpl_HandleState_HandleState(
     lhs: TranslatedFrame_HandleState,
     rhs: TranslatedFrame_HandleState,
 ) -> bool {
-    lhs as i32 == rhs as i32
+    lhs == rhs
 }
 
 #[inline(always)]
@@ -590,7 +584,7 @@ pub unsafe fn base_CmpEQImpl_Kind_Kind_Kind_Kind_424_e9a96(
     lhs: TranslatedFrame_Kind,
     rhs: TranslatedFrame_Kind,
 ) -> bool {
-    lhs as i32 == rhs as i32
+    lhs == rhs
 }
 
 #[inline(always)]
@@ -622,9 +616,7 @@ pub unsafe fn CmpEQImpl_5d94(lhs: TrustedPointerTag, rhs: TrustedPointerTag) -> 
 pub unsafe fn CmpEQImpl_BasicBlock_ptr_BasicBlock_ptr(lhs: *mut BasicBlock, rhs: *mut BasicBlock) -> bool { lhs == rhs }
 
 #[inline(always)]
-pub unsafe fn CmpEQImpl_Control_Control(lhs: BasicBlock_Control, rhs: BasicBlock_Control) -> bool {
-    lhs as i32 == rhs as i32
-}
+pub unsafe fn CmpEQImpl_Control_Control(lhs: BasicBlock_Control, rhs: BasicBlock_Control) -> bool { lhs == rhs }
 
 #[inline(always)]
 pub unsafe fn CmpEQImpl_BranchSemantics_BranchSemantics(lhs: BranchSemantics, rhs: BranchSemantics) -> bool {
@@ -636,15 +628,15 @@ pub unsafe fn CmpEQImpl_CodeGenResult_CodeGenResult(
     lhs: CodeGenerator_CodeGenResult,
     rhs: CodeGenerator_CodeGenResult,
 ) -> bool {
-    lhs as i32 == rhs as i32
+    lhs == rhs
 }
 
 #[inline(always)]
-pub unsafe fn CmpEQImpl_Value_Value(lhs: IrOpcode_Value, rhs: IrOpcode_Value) -> bool { lhs as i32 == rhs as i32 }
+pub unsafe fn CmpEQImpl_Value_Value(lhs: IrOpcode_Value, rhs: IrOpcode_Value) -> bool { lhs == rhs }
 
 #[inline(always)]
 pub unsafe fn CmpEQImpl_BrokerMode_BrokerMode(lhs: JSHeapBroker_BrokerMode, rhs: JSHeapBroker_BrokerMode) -> bool {
-    lhs as i32 == rhs as i32
+    lhs == rhs
 }
 
 #[inline(always)]
@@ -658,7 +650,7 @@ pub unsafe fn base_CmpEQImpl_Kind_Kind_Kind_Kind_424_e19e8(
     lhs: ProcessedFeedback_Kind,
     rhs: ProcessedFeedback_Kind,
 ) -> bool {
-    lhs as i32 == rhs as i32
+    lhs == rhs
 }
 
 #[inline(always)]
@@ -719,7 +711,7 @@ pub unsafe fn CmpEQImpl_2c4b(lhs: ValueRepresentation, rhs: ValueRepresentation)
 pub unsafe fn CmpEQImpl_FieldType_FieldType(lhs: FieldType, rhs: FieldType) -> bool { lhs == rhs }
 
 #[inline(always)]
-pub unsafe fn CmpEQImpl_Action_Action(lhs: EndNode_Action, rhs: EndNode_Action) -> bool { lhs as i32 == rhs as i32 }
+pub unsafe fn CmpEQImpl_Action_Action(lhs: EndNode_Action, rhs: EndNode_Action) -> bool { lhs == rhs }
 
 #[inline(always)]
 pub unsafe fn CmpEQImpl_StackState_StackState(lhs: JumpBuffer_StackState, rhs: JumpBuffer_StackState) -> bool {
@@ -731,7 +723,7 @@ pub unsafe fn CmpEQImpl_StreamState_StreamState(
     lhs: StreamingDecoder_StreamState,
     rhs: StreamingDecoder_StreamState,
 ) -> bool {
-    lhs as i32 == rhs as i32
+    lhs == rhs
 }
 
 #[inline(always)]
@@ -747,7 +739,7 @@ pub unsafe fn CmpEQImpl_ValueKind_ValueKind(lhs: ValueKind, rhs: ValueKind) -> b
 
 #[inline(always)]
 pub unsafe fn base_CmpEQImpl_Kind_Kind_Kind_Kind_424_84097(lhs: WasmCode_Kind, rhs: WasmCode_Kind) -> bool {
-    lhs as i32 == rhs as i32
+    lhs == rhs
 }
 
 #[inline(always)]
@@ -832,7 +824,7 @@ pub unsafe fn CmpNEImpl_Encoding_Encoding(
     lhs: ScriptCompiler_StreamedSource_Encoding,
     rhs: ScriptCompiler_StreamedSource_Encoding,
 ) -> bool {
-    lhs as i32 != rhs as i32
+    lhs != rhs
 }
 
 #[inline(always)]
@@ -858,9 +850,7 @@ pub unsafe fn CmpNEImpl_Builtin_Builtin(
 pub unsafe fn CmpNEImpl_CodeKind_CodeKind(lhs: CodeKind, rhs: CodeKind) -> bool { lhs != rhs }
 
 #[inline(always)]
-pub unsafe fn CmpNEImpl_Status_Status(lhs: CompilationJob_Status, rhs: CompilationJob_Status) -> bool {
-    lhs as i32 != rhs as i32
-}
+pub unsafe fn CmpNEImpl_Status_Status(lhs: CompilationJob_Status, rhs: CompilationJob_Status) -> bool { lhs != rhs }
 
 #[inline(always)]
 pub unsafe fn CmpNEImpl_37ee(lhs: DeoptimizationLiteralKind, rhs: DeoptimizationLiteralKind) -> bool { lhs != rhs }
@@ -872,9 +862,7 @@ pub unsafe fn CmpNEImpl_ElementsKind_ElementsKind(lhs: ElementsKind, rhs: Elemen
 pub unsafe fn CmpNEImpl_SetBy_SetBy(lhs: Flag_SetBy, rhs: Flag_SetBy) -> bool { lhs != rhs }
 
 #[inline(always)]
-pub unsafe fn CmpNEImpl_State_State(lhs: LookupIterator_State, rhs: LookupIterator_State) -> bool {
-    lhs as i32 != rhs as i32
-}
+pub unsafe fn CmpNEImpl_State_State(lhs: LookupIterator_State, rhs: LookupIterator_State) -> bool { lhs != rhs }
 
 #[inline(always)]
 pub unsafe fn CmpNEImpl_PropertyCellType_46f0(lhs: PropertyCellType, rhs: PropertyCellType) -> bool { lhs != rhs }
@@ -886,7 +874,7 @@ pub unsafe fn CmpNEImpl_Mode_Mode(lhs: SandboxTesting_Mode, rhs: SandboxTesting_
 pub unsafe fn CmpNEImpl_ScopeType_ScopeType(lhs: ScopeType, rhs: ScopeType) -> bool { lhs != rhs }
 
 #[inline(always)]
-pub unsafe fn CmpNEImpl_Type_Type(lhs: StackFrame_Type, rhs: StackFrame_Type) -> bool { lhs as i32 != rhs as i32 }
+pub unsafe fn CmpNEImpl_Type_Type(lhs: StackFrame_Type, rhs: StackFrame_Type) -> bool { lhs != rhs }
 
 #[inline(always)]
 pub unsafe fn CmpNEImpl_c985(
@@ -897,12 +885,10 @@ pub unsafe fn CmpNEImpl_c985(
 }
 
 #[inline(always)]
-pub unsafe fn CmpNEImpl_Control_Control(lhs: BasicBlock_Control, rhs: BasicBlock_Control) -> bool {
-    lhs as i32 != rhs as i32
-}
+pub unsafe fn CmpNEImpl_Control_Control(lhs: BasicBlock_Control, rhs: BasicBlock_Control) -> bool { lhs != rhs }
 
 #[inline(always)]
-pub unsafe fn CmpNEImpl_Value_Value(lhs: IrOpcode_Value, rhs: IrOpcode_Value) -> bool { lhs as i32 != rhs as i32 }
+pub unsafe fn CmpNEImpl_Value_Value(lhs: IrOpcode_Value, rhs: IrOpcode_Value) -> bool { lhs != rhs }
 
 #[inline(always)]
 pub unsafe fn CmpNEImpl_Node_ptr_Node_ptr(
@@ -917,7 +903,7 @@ pub unsafe fn CmpNEImpl_ConstraintType_ConstraintType(
     lhs: RegisterAllocatorVerifier_ConstraintType,
     rhs: RegisterAllocatorVerifier_ConstraintType,
 ) -> bool {
-    lhs as i32 != rhs as i32
+    lhs != rhs
 }
 
 #[inline(always)]
@@ -950,7 +936,7 @@ pub unsafe fn CmpNEImpl_StreamState_StreamState(
     lhs: StreamingDecoder_StreamState,
     rhs: StreamingDecoder_StreamState,
 ) -> bool {
-    lhs as i32 != rhs as i32
+    lhs != rhs
 }
 
 #[inline(always)]

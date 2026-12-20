@@ -662,17 +662,12 @@ pub unsafe fn PairConstFirst_0431(p: *const pair_a4f4) -> *const *mut ValueNode 
 
 // A helper function for implementing apply() in map policies.
 pub unsafe fn DecomposePair_088f(
-    f: *mut EqualElement_const_i8_ptr_StringEq,
+    f: EqualElement_const_i8_ptr_StringEq,
     p: *mut pair_const_string_HeapEntry_ptr,
 ) -> bool {
     // The code here is tricky because a naive std::forward<Pair>(p).second would
     // incorrectly turn into an lvalue when second_type is an rvalue reference.
-    EqualElement_const_i8_ptr_StringEq::call_string_4960(
-        f,
-        PairConstFirst_const_string_HeapEntry_ptr(p),
-        &raw const (*p).first,
-        &raw mut (*p).second,
-    )
+    f.call_string_4960(PairConstFirst_const_string_HeapEntry_ptr(p), &raw const (*p).first, &raw mut (*p).second)
 }
 
 pub unsafe fn DecomposePair_248d(f: *mut EqualElement_const_HeapObjectHeader_ptr_Eq, p: *mut pair_b2d4) -> bool {
@@ -891,17 +886,12 @@ pub unsafe fn DecomposePair_d7e6(f: *mut EqualElement_pair_OpIndex_i32_c3a8, p: 
 }
 
 pub unsafe fn DecomposePair_e238(
-    f: *mut EqualElement_string_view_StringEq,
+    f: EqualElement_string_view_StringEq,
     p: *mut pair_const_string_HeapEntry_ptr,
 ) -> bool {
     // The code here is tricky because a naive std::forward<Pair>(p).second would
     // incorrectly turn into an lvalue when second_type is an rvalue reference.
-    EqualElement_string_view_StringEq::call_string_383d(
-        f,
-        PairConstFirst_const_string_HeapEntry_ptr(p),
-        &raw const (*p).first,
-        &raw mut (*p).second,
-    )
+    f.call_string_383d(PairConstFirst_const_string_HeapEntry_ptr(p), &raw const (*p).first, &raw mut (*p).second)
 }
 
 pub unsafe fn DecomposePair_b375(f: *mut EqualElement_u32_equal_to_u32, p: *mut pair_const_u32_u32) -> bool {
@@ -24500,11 +24490,11 @@ impl container_internal_HashElement_Hash_1_0_fbe20 {
 
 impl HashElement_StringHash_1_0 {
     #[inline]
-    pub unsafe fn call_const_i8_ptr(this: *const Self, key: *const *const i8) -> usize {
+    pub unsafe fn call_const_i8_ptr(this: *const Self, key: *const i8) -> usize {
         // TODO(b/384509507): resolve `no header providing
         // "absl::hash_internal::SupportsHashWithSeed" is directly included`.
         // Maybe we should make "internal/hash.h" be a separate library.
-        rt::zeroed!(HashWithSeed).hash_StringHash_const_i8_ptr(this as *const StringHash, *key, (*this).seed)
+        rt::zeroed!(HashWithSeed).hash_StringHash_const_i8_ptr(*(this as *const StringHash), key, (*this).seed)
     }
 
     #[inline]
@@ -24517,7 +24507,7 @@ impl HashElement_StringHash_1_0 {
         // TODO(b/384509507): resolve `no header providing
         // "absl::hash_internal::SupportsHashWithSeed" is directly included`.
         // Maybe we should make "internal/hash.h" be a separate library.
-        rt::zeroed!(HashWithSeed).hash_StringHash_string(this as *const StringHash, key, (*this).seed)
+        rt::zeroed!(HashWithSeed).hash_StringHash_string(*(this as *const StringHash), key, (*this).seed)
     }
 
     #[inline]
@@ -24525,7 +24515,7 @@ impl HashElement_StringHash_1_0 {
         // TODO(b/384509507): resolve `no header providing
         // "absl::hash_internal::SupportsHashWithSeed" is directly included`.
         // Maybe we should make "internal/hash.h" be a separate library.
-        rt::zeroed!(HashWithSeed).hash_StringHash_string(this as *const StringHash, key, (*this).seed)
+        rt::zeroed!(HashWithSeed).hash_StringHash_string(*(this as *const StringHash), key, (*this).seed)
     }
 
     #[inline]
@@ -31636,7 +31626,7 @@ impl HashKey_StringHash_const_i8_ptr_1_0 {
     pub unsafe fn call(this: *const Self, seed: usize) -> usize {
         HashElement_StringHash_1_0::call_const_i8_ptr(
             &HashElement_StringHash_1_0::new(*(this as *const StringHash), seed),
-            &raw const (*this).key,
+            (*this).key,
         )
     }
 }
@@ -36477,15 +36467,9 @@ pub struct EqualElement_WeakMapPrototypeGet_ptr_Eq {
 
 impl EqualElement_const_i8_ptr_StringEq {
     #[inline]
-    pub unsafe fn call_string_4960(
-        this: *const Self,
-        lhs: *const string,
-        p2: *const string,
-        p3: *mut *mut HeapEntry,
-    ) -> bool {
-        let a_1 = string::to_string_view(lhs);
-        let a_2 = string_view::__Cr_new_i8_ptr_1bb49((*this).rhs);
-        (*(this as *const StringEq)).call(a_1, a_2)
+    pub unsafe fn call_string_4960(mut self, lhs: *const string, p2: *const string, p3: *mut *mut HeapEntry) -> bool {
+        (*(&raw mut self as *const StringEq))
+            .call(string::to_string_view(lhs), string_view::__Cr_new_i8_ptr_1bb49(self.rhs))
     }
 }
 
@@ -36737,14 +36721,8 @@ impl EqualElement_pair_OpIndex_i32_c3a8 {
 
 impl EqualElement_string_view_StringEq {
     #[inline]
-    pub unsafe fn call_string_383d(
-        this: *const Self,
-        lhs: *const string,
-        p2: *const string,
-        p3: *mut *mut HeapEntry,
-    ) -> bool {
-        let a_1 = string::to_string_view(lhs);
-        (*(this as *const StringEq)).call(a_1, (*this).rhs)
+    pub unsafe fn call_string_383d(mut self, lhs: *const string, p2: *const string, p3: *mut *mut HeapEntry) -> bool {
+        (*(&raw mut self as *const StringEq)).call(string::to_string_view(lhs), self.rhs)
     }
 }
 

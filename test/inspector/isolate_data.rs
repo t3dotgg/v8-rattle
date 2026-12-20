@@ -282,13 +282,13 @@ impl InspectorIsolateData {
         let _handle_scope = rt::scoped(HandleScope::new((*this).isolate_.get()));
         let global_template = ObjectTemplate::New((*this).isolate_.get(), Local_FunctionTemplate::new());
         let mut it = vector_unique_ptr_SetupGlobalTask::begin(&raw mut (*this).setup_global_tasks_);
-        while !{
-            let a_2 = vector_unique_ptr_SetupGlobalTask::end(&raw mut (*this).setup_global_tasks_);
-            op_eq___wrap_iter_unique_ptr_SetupGlobalTask_ptr_ref(it, a_2)
-        } {
-            let this_3 = (*it.op_deref()).op_arrow();
-            ((**(this_3 as *const *const InspectorIsolateData_SetupGlobalTask_vtable)).Run)(
-                this_3,
+        while !op_eq___wrap_iter_unique_ptr_SetupGlobalTask_ptr_ref(
+            it,
+            vector_unique_ptr_SetupGlobalTask::end(&raw mut (*this).setup_global_tasks_),
+        ) {
+            let this_1 = (*it.op_deref()).op_arrow();
+            ((**(this_1 as *const *const InspectorIsolateData_SetupGlobalTask_vtable)).Run)(
+                this_1,
                 (*this).isolate_.get(),
                 rt::same_bytes(global_template),
             );
@@ -810,7 +810,7 @@ impl InspectorIsolateData {
             isolate,
             String_::NewFromUtf8Literal_3(isolate, c"id".as_ptr() as *const [i8; 3], new_string_type::kNormal),
         );
-        if PromiseRejectMessage::GetEvent(&raw const data) as i32 == kPromiseHandlerAddedAfterReject as i32 {
+        if PromiseRejectMessage::GetEvent(&raw const data) == kPromiseHandlerAddedAfterReject {
             let mut id = Local_Value::new();
             if !MaybeLocal_Value::ToLocal_Value(
                 &Object::GetPrivate(Local_Promise::op_arrow(&raw const promise) as *mut Object, context, id_private),

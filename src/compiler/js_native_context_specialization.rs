@@ -560,7 +560,7 @@ impl JSNativeContextSpecialization {
             // All strings are safe to be read on the main thread.
             return true;
         }
-        if Node::opcode(node) as i32 == IrOpcode::kNumberConstant as i32 {
+        if Node::opcode(node) == IrOpcode::kNumberConstant {
             // If {node} is a number constant, then {str} is the stringification of this
             // number which we must have created ourselves.
             return true;
@@ -1041,7 +1041,7 @@ impl JSNativeContextSpecialization {
     ) -> JSNativeContextSpecialization_InferHasInPrototypeChainResult {
         let mut receiver_maps = ZoneCompactSet_MapRef::new();
         let result = NodeProperties::InferMapsUnsafe(Self::broker(this), receiver, effect, &raw mut receiver_maps);
-        if result as i32 == NodeProperties::kNoMaps as i32 {
+        if result == NodeProperties::kNoMaps {
             return Self::kMayBeInPrototypeChain;
         }
         let mut receiver_map_refs = ZoneVector_MapRef::new(Self::zone(this));
@@ -1055,7 +1055,7 @@ impl JSNativeContextSpecialization {
         while begin_1.op_ne(end_1) {
             let mut map: MapRef = begin_1.op_deref();
             ZoneVector_MapRef::internal_push_back_MapRef_ref_6dcae(&raw mut receiver_map_refs, &raw const map);
-            if result as i32 == NodeProperties::kUnreliableMaps as i32 && !MapRef::is_stable(&raw const map) {
+            if result == NodeProperties::kUnreliableMaps && !MapRef::is_stable(&raw const map) {
                 return Self::kMayBeInPrototypeChain;
             }
             loop {
@@ -1102,7 +1102,7 @@ impl JSNativeContextSpecialization {
             last_prototype = OptionalJSObjectRef::new_JSObjectRef(ObjectRef::AsJSObject(&raw const prototype.base));
         }
         let start: WhereToStart =
-            if result as i32 == NodeProperties::kUnreliableMaps as i32 { kStartAtReceiver } else { kStartAtPrototype };
+            if result == NodeProperties::kUnreliableMaps { kStartAtReceiver } else { kStartAtPrototype };
         CompilationDependencies::DependOnStablePrototypeChains(
             Self::dependencies(this),
             &raw const receiver_map_refs,
@@ -1126,10 +1126,9 @@ impl JSNativeContextSpecialization {
                 effect,
                 HeapObjectMatcher::Ref(&raw const m, Self::broker(this)),
             );
-            if result as i32 != Self::kMayBeInPrototypeChain as i32 {
+            if result != Self::kMayBeInPrototypeChain {
                 let result_in_chain: *mut Node =
-                    JSGraph::BooleanConstant(Self::jsgraph(this), result as i32 == Self::kIsInPrototypeChain as i32)
-                        .to_Node_ptr();
+                    JSGraph::BooleanConstant(Self::jsgraph(this), result == Self::kIsInPrototypeChain).to_Node_ptr();
                 AdvancedReducer::ReplaceWithValue(
                     this as *mut AdvancedReducer,
                     node,
@@ -2033,7 +2032,7 @@ impl JSNativeContextSpecialization {
         let mut receiver = NodeProperties::GetValueInput(node, 0);
         // lookup_start_object = the object where we start looking for the property.
         let mut lookup_start_object = std::ptr::null_mut::<Node>();
-        if Node::opcode(node) as i32 == IrOpcode::kJSLoadNamedFromSuper as i32 {
+        if Node::opcode(node) == IrOpcode::kJSLoadNamedFromSuper {
             let n = JSLoadNamedFromSuperNode::new(node);
             // Lookup start object is the __proto__ of the home object.
             lookup_start_object = Effect::op_assign(
@@ -2758,7 +2757,7 @@ impl JSNativeContextSpecialization {
         let mut effect = NodeProperties::GetEffectInput(node, 0);
         let control = NodeProperties::GetControlInput(node, 0);
         let mut lookup_start_object = std::ptr::null_mut::<Node>();
-        if Node::opcode(node) as i32 == IrOpcode::kJSLoadNamedFromSuper as i32 {
+        if Node::opcode(node) == IrOpcode::kJSLoadNamedFromSuper {
             let n = JSLoadNamedFromSuperNode::new(node);
             effect = Self::BuildLoadPrototypeFromObject(this, n.home_object().to_Node_ptr(), effect, control);
             lookup_start_object = effect;
@@ -3607,12 +3606,12 @@ impl JSNativeContextSpecialization {
             Self::TryRefineElementAccessFeedback(this, feedback, receiver, effect);
         let mut language_mode: LanguageMode = language_mode::kSloppy;
         // Only stores (via Proxy) care about strict mode.
-        if Node::opcode(node) as i32 == IrOpcode::kJSSetKeyedProperty as i32 {
+        if Node::opcode(node) == IrOpcode::kJSSetKeyedProperty {
             language_mode = PropertyAccess::language_mode(JSSetKeyedPropertyNode::new(node).Parameters());
         }
         let access_mode = KeyedAccessMode::access_mode(&ElementAccessFeedback::keyed_mode(refined_feedback));
         if (access_mode == access_mode::kLoad || access_mode == access_mode::kHas)
-            && Node::opcode(receiver) as i32 == IrOpcode::kHeapConstant as i32
+            && Node::opcode(receiver) == IrOpcode::kHeapConstant
         {
             let reduction = Self::ReduceElementLoadFromHeapConstant(
                 this,
@@ -4154,7 +4153,7 @@ impl JSNativeContextSpecialization {
             static_name,
             (*v8_flags.p()).homomorphic_ic.to_bool(),
         );
-        if (*feedback).kind() as i32 == ProcessedFeedback::kElementAccess as i32
+        if (*feedback).kind() == ProcessedFeedback::kElementAccess
             && ZoneVector_ZoneVector_MapRef::empty(ElementAccessFeedback::transition_groups(
                 ProcessedFeedback::AsElementAccess(feedback),
             ))
@@ -4269,9 +4268,7 @@ impl JSNativeContextSpecialization {
         let cache_type: *mut Node = name.cache_type().to_Node_ptr();
         let index: *mut Node = name.index().to_Node_ptr();
         let mut check_receiver: bool = false;
-        if Node::opcode(object) as i32 == IrOpcode::kJSToObject as i32
-            && NodeProperties::GetValueInput(object, 0) == receiver
-        {
+        if Node::opcode(object) == IrOpcode::kJSToObject && NodeProperties::GetValueInput(object, 0) == receiver {
             if !NodeProperties::CanBePrimitive(Self::broker(this), receiver, Effect::new(effect)) {
                 object = receiver;
             } else if ToObjectModeOf(Node::op(object)) == to_object_mode::kForInOrWith {
@@ -4306,7 +4303,7 @@ impl JSNativeContextSpecialization {
             // keyed load that had never been reached. In either case, we can check
             // the map of the receiver and use the enum cache if the map match the
             // {cache_type}.
-            if (*feedback).kind() as i32 != ProcessedFeedback::kInsufficient as i32 {
+            if (*feedback).kind() != ProcessedFeedback::kInsufficient {
                 return Reducer::NoChange();
             }
             // Ensure that {receiver} is a HeapObject.
@@ -4458,7 +4455,7 @@ impl JSNativeContextSpecialization {
         let n = JSLoadPropertyNode::new(node);
         let p: *const PropertyAccess = n.Parameters();
         let name: *mut Node = n.key().to_Node_ptr();
-        if Node::opcode(name) as i32 == IrOpcode::kJSForInNext as i32 {
+        if Node::opcode(name) == IrOpcode::kJSForInNext {
             let reduction = Self::ReduceJSLoadPropertyWithEnumeratedKey(this, node);
             if reduction.Changed() {
                 return reduction;
@@ -7076,7 +7073,7 @@ impl JSNativeContextSpecialization {
         match KeyedAccessMode::access_mode(keyed_mode) {
             access_mode::kLoad => {
                 // Check if we can return undefined for out-of-bounds loads.
-                if situation as i32 == kHandleOOB_SmiAndRangeCheckComputed as i32 {
+                if situation == kHandleOOB_SmiAndRangeCheckComputed {
                     let branch = TFGraph::NewNode_TNode_BoolT_Node_ptr(
                         Self::graph(this),
                         CommonOperatorBuilder::Branch(
@@ -7187,9 +7184,7 @@ impl JSNativeContextSpecialization {
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             access_mode::kStore => {
-                if external_array_type as i32 == kExternalBigInt64Array as i32
-                    || external_array_type as i32 == kExternalBigUint64Array as i32
-                {
+                if external_array_type == kExternalBigInt64Array || external_array_type == kExternalBigUint64Array {
                     {
                         let mut t_20 = rt::room!(FeedbackSource);
                         effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
@@ -7235,14 +7230,14 @@ impl JSNativeContextSpecialization {
                 // only need to do this for ClamedUint8Array {receiver}s, as the
                 // other truncations are implicit in the StoreTypedElement, but we
                 // might want to change that at some point.
-                if external_array_type as i32 == kExternalUint8ClampedArray as i32 {
+                if external_array_type == kExternalUint8ClampedArray {
                     value = TFGraph::NewNode_Node_ptr(
                         Self::graph(this),
                         SimplifiedOperatorBuilder::NumberToUint8Clamped(Self::simplified(this)),
                         value,
                     );
                 }
-                if situation as i32 == kHandleOOB_SmiAndRangeCheckComputed as i32 {
+                if situation == kHandleOOB_SmiAndRangeCheckComputed {
                     let branch = TFGraph::NewNode_TNode_BoolT_Node_ptr(
                         Self::graph(this),
                         CommonOperatorBuilder::Branch(
@@ -7341,7 +7336,7 @@ impl JSNativeContextSpecialization {
                 }
             }
             access_mode::kHas => {
-                if situation as i32 == kHandleOOB_SmiAndRangeCheckComputed as i32 {
+                if situation == kHandleOOB_SmiAndRangeCheckComputed {
                     rt::large!(assembler, JSGraphAssembler);
                     {
                         let mut t_24 = rt::room!(JSNativeContextSpecialization_BuildElementAccessForTypedArrayOrRabGsabTypedArray_Lambda_4336);
@@ -7961,7 +7956,7 @@ impl JSNativeContextSpecialization {
     ) -> bool {
         let mut map_set = ZoneCompactSet_MapRef::new();
         let result = NodeProperties::InferMapsUnsafe(Self::broker(this), object, effect, &raw mut map_set);
-        if result as i32 == NodeProperties::kReliableMaps as i32 {
+        if result == NodeProperties::kReliableMaps {
             let mut begin_1 = ZoneCompactSet_MapRef::begin(&raw const map_set);
             let end_1 = ZoneCompactSet_MapRef::end(&raw const map_set);
             while begin_1.op_ne(end_1) {
@@ -7970,7 +7965,7 @@ impl JSNativeContextSpecialization {
                 ZoneCompactSet_MapRef_const_iterator::op_inc(&raw mut begin_1);
             }
             return true;
-        } else if result as i32 == NodeProperties::kUnreliableMaps as i32 {
+        } else if result == NodeProperties::kUnreliableMaps {
             // For untrusted maps, we can still use the information
             // if the maps are stable.
             let mut begin_2 = ZoneCompactSet_MapRef::begin(&raw const map_set);

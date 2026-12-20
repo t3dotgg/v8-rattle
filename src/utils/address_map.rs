@@ -99,7 +99,7 @@ impl PointerToIndexHashMap_Tagged_HeapObject {
 impl PointerToIndexHashMap_usize {
     #[inline]
     pub unsafe fn Set(this: *mut Self, value: usize, index: u32) {
-        let key = Self::Key(value);
+        let key = value;
         (*TemplateHashMapImpl_usize_u32_07f9::LookupOrInsert(
             this as *mut TemplateHashMapImpl_usize_u32_07f9,
             &raw const key,
@@ -125,7 +125,7 @@ impl PointerToIndexHashMap_Tagged_HeapObject {
 impl PointerToIndexHashMap_usize {
     #[inline]
     pub unsafe fn Get(this: *const Self, value: usize) -> Maybe_u32 {
-        let key = Self::Key(value);
+        let key = value;
         let entry = TemplateHashMapImpl_usize_u32_07f9::Lookup(
             this as *const TemplateHashMapImpl_usize_u32_07f9,
             &raw const key,
@@ -162,14 +162,7 @@ impl PointerToIndexHashMap_usize {
 impl PointerToIndexHashMap_Tagged_HeapObject {
     #[inline]
     pub unsafe fn Hash(key: usize) -> u32 { key as u32 }
-}
 
-impl PointerToIndexHashMap_usize {
-    #[inline]
-    pub unsafe fn Key(value: usize) -> usize { value }
-}
-
-impl PointerToIndexHashMap_Tagged_HeapObject {
     #[inline]
     pub unsafe fn Key(value: Tagged_HeapObject) -> usize { value.base.ptr() }
 }

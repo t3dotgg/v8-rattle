@@ -1082,9 +1082,9 @@ pub unsafe fn __try_key_extraction_impl_i32_73bf(
     p1: __priority_tag_1,
     __with_key: __tree_b4ae___emplace_unique_1a62_Lambda_1078,
     p3: __tree_b4ae___emplace_unique_1a62_Lambda_1090,
-    __pc: *const piecewise_construct_t,
+    __pc: piecewise_construct_t,
     __tuple1: *mut __Cr_tuple_i32_ref_42602,
-    __tuple2: *mut tuple,
+    __tuple2: tuple,
 ) -> pair_d6ca {
     __tree_b4ae___emplace_unique_1a62_Lambda_1078::call(
         &raw const __with_key,
@@ -1099,7 +1099,7 @@ pub unsafe fn __try_key_extraction_impl_i32_0854(
     p1: __priority_tag_1,
     __with_key: __tree_b4ae___emplace_unique_8a04_Lambda_1078,
     p3: __tree_b4ae___emplace_unique_8a04_Lambda_1090,
-    __pc: *const piecewise_construct_t,
+    __pc: piecewise_construct_t,
     __tuple1: *mut __Cr_tuple_i32_ref_42602,
     __tuple2: *mut __Cr_tuple_i32_ref_2c637,
 ) -> pair_d6ca {
@@ -1116,7 +1116,7 @@ pub unsafe fn __try_key_extraction_impl_i32_6c83(
     p1: __priority_tag_1,
     __with_key: __tree_b4ae___emplace_unique_1cb6_Lambda_1078,
     p3: __tree_b4ae___emplace_unique_1cb6_Lambda_1090,
-    __pc: *const piecewise_construct_t,
+    __pc: piecewise_construct_t,
     __tuple1: *mut __Cr_tuple_i32_ref_7cb02,
     __tuple2: *mut __Cr_tuple_i32_ref_42602,
 ) -> pair_d6ca {
@@ -1167,9 +1167,9 @@ pub unsafe fn __try_key_extraction_impl_i32_a210(
     p1: __priority_tag_1,
     __with_key: __tree_0a7e___emplace_unique_a656_Lambda_1078,
     p3: __tree_0a7e___emplace_unique_a656_Lambda_1090,
-    __pc: *const piecewise_construct_t,
+    __pc: piecewise_construct_t,
     __tuple1: *mut __Cr_tuple_i32_ref_42602,
-    __tuple2: *mut tuple,
+    __tuple2: tuple,
 ) -> pair_e23f {
     __tree_0a7e___emplace_unique_a656_Lambda_1078::call(
         &raw const __with_key,
@@ -1184,9 +1184,9 @@ pub unsafe fn __try_key_extraction_impl_i32_2c6f(
     p1: __priority_tag_1,
     __with_key: __tree_5374___emplace_unique_6ff2_Lambda_1078,
     p3: __tree_5374___emplace_unique_6ff2_Lambda_1090,
-    __pc: *const piecewise_construct_t,
+    __pc: piecewise_construct_t,
     __tuple1: *mut __Cr_tuple_i32_ref_42602,
-    __tuple2: *mut tuple,
+    __tuple2: tuple,
 ) -> pair_562a {
     __tree_5374___emplace_unique_6ff2_Lambda_1078::call(
         &raw const __with_key,
@@ -1201,9 +1201,9 @@ pub unsafe fn __try_key_extraction_impl_i32_30ea(
     p1: __priority_tag_1,
     __with_key: __tree_7d21___emplace_unique_5c52_Lambda_1078,
     p3: __tree_7d21___emplace_unique_5c52_Lambda_1090,
-    __pc: *const piecewise_construct_t,
+    __pc: piecewise_construct_t,
     __tuple1: *mut __Cr_tuple_i32_ref_42602,
-    __tuple2: *mut tuple,
+    __tuple2: tuple,
 ) -> pair_d6c9 {
     __tree_7d21___emplace_unique_5c52_Lambda_1078::call(
         &raw const __with_key,
@@ -1337,9 +1337,9 @@ pub unsafe fn __try_key_extraction_impl_u32_105e(
     p1: __priority_tag_1,
     __with_key: __tree_dc5d___emplace_unique_fca6_Lambda_1078,
     p3: __tree_dc5d___emplace_unique_fca6_Lambda_1090,
-    __pc: *const piecewise_construct_t,
+    __pc: piecewise_construct_t,
     __tuple1: *mut __Cr_tuple_u32_ref_e6c8d,
-    __tuple2: *mut tuple,
+    __tuple2: tuple,
 ) -> pair_c924 {
     __tree_dc5d___emplace_unique_fca6_Lambda_1078::call(
         &raw const __with_key,
@@ -1354,9 +1354,9 @@ pub unsafe fn __try_key_extraction_impl_usize_d27c(
     p1: __priority_tag_1,
     __with_key: __tree_cd45___emplace_unique_7b15_Lambda_1078,
     p3: __tree_cd45___emplace_unique_7b15_Lambda_1090,
-    __pc: *const piecewise_construct_t,
+    __pc: piecewise_construct_t,
     __tuple1: *mut tuple_usize_ref,
-    __tuple2: *mut tuple,
+    __tuple2: tuple,
 ) -> pair_39a9 {
     __tree_cd45___emplace_unique_7b15_Lambda_1078::call(
         &raw const __with_key,
@@ -1371,9 +1371,9 @@ pub unsafe fn __try_key_extraction_impl_usize_bd2f(
     p1: __priority_tag_1,
     __with_key: __tree_cd45___emplace_unique_09e0_Lambda_1078,
     p3: __tree_cd45___emplace_unique_09e0_Lambda_1090,
-    __pc: *const piecewise_construct_t,
+    __pc: piecewise_construct_t,
     __tuple1: *mut __Cr_tuple_usize_ref_70780,
-    __tuple2: *mut tuple,
+    __tuple2: tuple,
 ) -> pair_39a9 {
     __tree_cd45___emplace_unique_09e0_Lambda_1078::call(
         &raw const __with_key,
@@ -1388,9 +1388,9 @@ pub unsafe fn __try_key_extraction_impl_ded9(
     p1: __priority_tag_1,
     __with_key: __tree_461a___emplace_unique_49ca_Lambda_1078,
     p3: __tree_461a___emplace_unique_49ca_Lambda_1090,
-    __pc: *const piecewise_construct_t,
+    __pc: piecewise_construct_t,
     __tuple1: *mut tuple_UseCounterFeature_ref,
-    __tuple2: *mut tuple,
+    __tuple2: tuple,
 ) -> pair_d47a {
     __tree_461a___emplace_unique_49ca_Lambda_1078::call(
         &raw const __with_key,
@@ -1456,9 +1456,9 @@ pub unsafe fn __try_key_extraction_impl_Key_cccf(
     p1: __priority_tag_1,
     __with_key: __tree_2a69___emplace_unique_a716_Lambda_1078,
     p3: __tree_2a69___emplace_unique_a716_Lambda_1090,
-    __pc: *const piecewise_construct_t,
+    __pc: piecewise_construct_t,
     __tuple1: *mut tuple_Key_ref,
-    __tuple2: *mut tuple,
+    __tuple2: tuple,
 ) -> pair_1d2b {
     __tree_2a69___emplace_unique_a716_Lambda_1078::call(
         &raw const __with_key,
@@ -1473,9 +1473,9 @@ pub unsafe fn __try_key_extraction_impl_ShuffleKey_cbea(
     p1: __priority_tag_1,
     __with_key: __tree_b22f___emplace_unique_3ea4_Lambda_1078,
     p3: __tree_b22f___emplace_unique_3ea4_Lambda_1090,
-    __pc: *const piecewise_construct_t,
+    __pc: piecewise_construct_t,
     __tuple1: *mut tuple_ShuffleKey_ref,
-    __tuple2: *mut tuple,
+    __tuple2: tuple,
 ) -> pair_adc8 {
     __tree_b22f___emplace_unique_3ea4_Lambda_1078::call(
         &raw const __with_key,
@@ -1642,9 +1642,9 @@ pub unsafe fn __Cr___try_key_extraction_i32_Lambda_Lambda_i32_ref_Lambda_Lambda_
 pub unsafe fn __try_key_extraction_i32_Lambda_71a1(
     __with_key: __tree_7d21___emplace_unique_5c52_Lambda_1078,
     __without_key: __tree_7d21___emplace_unique_5c52_Lambda_1090,
-    __args: *const piecewise_construct_t,
+    __args: piecewise_construct_t,
     __args_4: *mut __Cr_tuple_i32_ref_42602,
-    __args_5: *mut tuple,
+    __args_5: tuple,
 ) -> pair_d6c9 {
     __try_key_extraction_impl_i32_30ea(
         rt::zeroed!(__priority_tag_1),
@@ -1676,9 +1676,9 @@ pub unsafe fn __try_key_extraction_i32_Lambda_2e2f(
 pub unsafe fn __try_key_extraction_i32_Lambda_e7c4(
     __with_key: __tree_5374___emplace_unique_6ff2_Lambda_1078,
     __without_key: __tree_5374___emplace_unique_6ff2_Lambda_1090,
-    __args: *const piecewise_construct_t,
+    __args: piecewise_construct_t,
     __args_4: *mut __Cr_tuple_i32_ref_42602,
-    __args_5: *mut tuple,
+    __args_5: tuple,
 ) -> pair_562a {
     __try_key_extraction_impl_i32_2c6f(
         rt::zeroed!(__priority_tag_1),
@@ -1693,9 +1693,9 @@ pub unsafe fn __try_key_extraction_i32_Lambda_e7c4(
 pub unsafe fn __try_key_extraction_i32_Lambda_8e8d(
     __with_key: __tree_0a7e___emplace_unique_a656_Lambda_1078,
     __without_key: __tree_0a7e___emplace_unique_a656_Lambda_1090,
-    __args: *const piecewise_construct_t,
+    __args: piecewise_construct_t,
     __args_4: *mut __Cr_tuple_i32_ref_42602,
-    __args_5: *mut tuple,
+    __args_5: tuple,
 ) -> pair_e23f {
     __try_key_extraction_impl_i32_a210(
         rt::zeroed!(__priority_tag_1),
@@ -1710,9 +1710,9 @@ pub unsafe fn __try_key_extraction_i32_Lambda_8e8d(
 pub unsafe fn __try_key_extraction_i32_Lambda_817a(
     __with_key: __tree_b4ae___emplace_unique_1a62_Lambda_1078,
     __without_key: __tree_b4ae___emplace_unique_1a62_Lambda_1090,
-    __args: *const piecewise_construct_t,
+    __args: piecewise_construct_t,
     __args_4: *mut __Cr_tuple_i32_ref_42602,
-    __args_5: *mut tuple,
+    __args_5: tuple,
 ) -> pair_d6ca {
     __try_key_extraction_impl_i32_73bf(
         rt::zeroed!(__priority_tag_1),
@@ -1727,7 +1727,7 @@ pub unsafe fn __try_key_extraction_i32_Lambda_817a(
 pub unsafe fn __try_key_extraction_i32_Lambda_52fc(
     __with_key: __tree_b4ae___emplace_unique_8a04_Lambda_1078,
     __without_key: __tree_b4ae___emplace_unique_8a04_Lambda_1090,
-    __args: *const piecewise_construct_t,
+    __args: piecewise_construct_t,
     __args_4: *mut __Cr_tuple_i32_ref_42602,
     __args_5: *mut __Cr_tuple_i32_ref_2c637,
 ) -> pair_d6ca {
@@ -1761,7 +1761,7 @@ pub unsafe fn __try_key_extraction_i32_Lambda_1767(
 pub unsafe fn __try_key_extraction_i32_Lambda_99a6(
     __with_key: __tree_b4ae___emplace_unique_1cb6_Lambda_1078,
     __without_key: __tree_b4ae___emplace_unique_1cb6_Lambda_1090,
-    __args: *const piecewise_construct_t,
+    __args: piecewise_construct_t,
     __args_4: *mut __Cr_tuple_i32_ref_7cb02,
     __args_5: *mut __Cr_tuple_i32_ref_42602,
 ) -> pair_d6ca {
@@ -2167,9 +2167,9 @@ pub unsafe fn __try_key_extraction_u32_Lambda_b117(
 pub unsafe fn __try_key_extraction_u32_Lambda_e30d(
     __with_key: __tree_dc5d___emplace_unique_fca6_Lambda_1078,
     __without_key: __tree_dc5d___emplace_unique_fca6_Lambda_1090,
-    __args: *const piecewise_construct_t,
+    __args: piecewise_construct_t,
     __args_4: *mut __Cr_tuple_u32_ref_e6c8d,
-    __args_5: *mut tuple,
+    __args_5: tuple,
 ) -> pair_c924 {
     __try_key_extraction_impl_u32_105e(
         rt::zeroed!(__priority_tag_1),
@@ -2208,9 +2208,9 @@ pub unsafe fn __try_key_extraction_usize_Lambda_390f(
 pub unsafe fn __try_key_extraction_usize_Lambda_8056(
     __with_key: __tree_cd45___emplace_unique_7b15_Lambda_1078,
     __without_key: __tree_cd45___emplace_unique_7b15_Lambda_1090,
-    __args: *const piecewise_construct_t,
+    __args: piecewise_construct_t,
     __args_4: *mut tuple_usize_ref,
-    __args_5: *mut tuple,
+    __args_5: tuple,
 ) -> pair_39a9 {
     __try_key_extraction_impl_usize_d27c(
         rt::zeroed!(__priority_tag_1),
@@ -2225,9 +2225,9 @@ pub unsafe fn __try_key_extraction_usize_Lambda_8056(
 pub unsafe fn __try_key_extraction_usize_Lambda_8c02(
     __with_key: __tree_cd45___emplace_unique_09e0_Lambda_1078,
     __without_key: __tree_cd45___emplace_unique_09e0_Lambda_1090,
-    __args: *const piecewise_construct_t,
+    __args: piecewise_construct_t,
     __args_4: *mut __Cr_tuple_usize_ref_70780,
-    __args_5: *mut tuple,
+    __args_5: tuple,
 ) -> pair_39a9 {
     __try_key_extraction_impl_usize_bd2f(
         rt::zeroed!(__priority_tag_1),
@@ -2291,9 +2291,9 @@ pub unsafe fn __try_key_extraction_u16_Lambda_Lambda_u16_ref(
 pub unsafe fn __try_key_extraction_311d(
     __with_key: __tree_461a___emplace_unique_49ca_Lambda_1078,
     __without_key: __tree_461a___emplace_unique_49ca_Lambda_1090,
-    __args: *const piecewise_construct_t,
+    __args: piecewise_construct_t,
     __args_4: *mut tuple_UseCounterFeature_ref,
-    __args_5: *mut tuple,
+    __args_5: tuple,
 ) -> pair_d47a {
     __try_key_extraction_impl_ded9(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4, __args_5)
 }
@@ -2429,9 +2429,9 @@ pub unsafe fn __try_key_extraction_6f8d(
 pub unsafe fn __try_key_extraction_Key_Lambda_83ab(
     __with_key: __tree_2a69___emplace_unique_a716_Lambda_1078,
     __without_key: __tree_2a69___emplace_unique_a716_Lambda_1090,
-    __args: *const piecewise_construct_t,
+    __args: piecewise_construct_t,
     __args_4: *mut tuple_Key_ref,
-    __args_5: *mut tuple,
+    __args_5: tuple,
 ) -> pair_1d2b {
     __try_key_extraction_impl_Key_cccf(
         rt::zeroed!(__priority_tag_1),
@@ -2510,9 +2510,9 @@ pub unsafe fn __try_key_extraction_4889(
 pub unsafe fn __try_key_extraction_ShuffleKey_4a5a(
     __with_key: __tree_b22f___emplace_unique_3ea4_Lambda_1078,
     __without_key: __tree_b22f___emplace_unique_3ea4_Lambda_1090,
-    __args: *const piecewise_construct_t,
+    __args: piecewise_construct_t,
     __args_4: *mut tuple_ShuffleKey_ref,
-    __args_5: *mut tuple,
+    __args_5: tuple,
 ) -> pair_adc8 {
     __try_key_extraction_impl_ShuffleKey_cbea(
         rt::zeroed!(__priority_tag_1),

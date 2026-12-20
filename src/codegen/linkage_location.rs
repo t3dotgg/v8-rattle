@@ -101,7 +101,7 @@ impl LinkageLocation {
 
     #[inline]
     pub unsafe fn IsRegister(self) -> bool {
-        BitField_LocationType_0_1::decode(self.bit_field_ as u32) as i32 == Self::REGISTER as i32
+        BitField_LocationType_0_1::decode(self.bit_field_ as u32) == Self::REGISTER
     }
 
     #[inline]

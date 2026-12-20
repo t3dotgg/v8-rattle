@@ -2285,14 +2285,14 @@ impl __bracket_expression_i8_regex_traits_i8 {
                                     (&raw mut ch2.first).add(2),
                                 );
                                 let ___s2 = rt::guard(&raw mut s2);
-                                let mut i: usize = 0;
-                                while i < vector_pair_string_string::__Cr_size_const_14178(&raw const (*this).__ranges_)
+                                for __i in
+                                    0..vector_pair_string_string::__Cr_size_const_14178(&raw const (*this).__ranges_)
                                 {
                                     if __Cr_op_le_strong_ordering__CmpUnspecifiedParam_20143(
                                         op_cmp_i8_char_traits_i8_allocator_i8_string_ref(
                                             &raw const (*vector_pair_string_string::op_index(
                                                 &raw const (*this).__ranges_,
-                                                i,
+                                                __i,
                                             ))
                                             .first,
                                             &raw const s2,
@@ -2303,7 +2303,7 @@ impl __bracket_expression_i8_regex_traits_i8 {
                                             &raw const s2,
                                             &raw const (*vector_pair_string_string::op_index(
                                                 &raw const (*this).__ranges_,
-                                                i,
+                                                __i,
                                             ))
                                             .second,
                                         ),
@@ -2312,7 +2312,6 @@ impl __bracket_expression_i8_regex_traits_i8 {
                                         found = true;
                                         break '__exit;
                                     }
-                                    i = i.wrapping_add(1);
                                 }
                             }
                             if !vector_string::__Cr_empty_const_18faa(&raw const (*this).__equivalences_) {
@@ -2324,19 +2323,17 @@ impl __bracket_expression_i8_regex_traits_i8 {
                                     (&raw mut ch2.first).add(2),
                                 );
                                 let ___s2_2 = rt::guard(&raw mut s2_2);
-                                let mut i_2: usize = 0;
-                                while i_2 < vector_string::__Cr_size_const_b1cb9(&raw const (*this).__equivalences_) {
+                                for __i in 0..vector_string::__Cr_size_const_b1cb9(&raw const (*this).__equivalences_) {
                                     if op_eq_i8_char_traits_i8_allocator_i8_string_ref(
                                         &raw const s2_2,
                                         vector_string::__Cr_op_index_usize_const_b1690(
                                             &raw const (*this).__equivalences_,
-                                            i_2,
+                                            __i,
                                         ),
                                     ) {
                                         found = true;
                                         break '__exit;
                                     }
-                                    i_2 = i_2.wrapping_add(1);
                                 }
                             }
                             if regex_traits_i8::isctype(&raw const (*this).__traits_, ch2.first, (*this).__mask_)
@@ -2407,11 +2404,10 @@ impl __bracket_expression_i8_regex_traits_i8 {
                         string::ctor_0_usize(&raw mut s2_3, 1, ch, rt::zeroed!(allocator_i8));
                     }
                     let ___s2_3 = rt::guard(&raw mut s2_3);
-                    let mut i_3: usize = 0;
-                    while i_3 < vector_pair_string_string::__Cr_size_const_14178(&raw const (*this).__ranges_) {
+                    for __i in 0..vector_pair_string_string::__Cr_size_const_14178(&raw const (*this).__ranges_) {
                         if __Cr_op_le_strong_ordering__CmpUnspecifiedParam_20143(
                             op_cmp_i8_char_traits_i8_allocator_i8_string_ref(
-                                &raw const (*vector_pair_string_string::op_index(&raw const (*this).__ranges_, i_3))
+                                &raw const (*vector_pair_string_string::op_index(&raw const (*this).__ranges_, __i))
                                     .first,
                                 &raw const s2_3,
                             ),
@@ -2419,7 +2415,7 @@ impl __bracket_expression_i8_regex_traits_i8 {
                         ) && __Cr_op_le_strong_ordering__CmpUnspecifiedParam_20143(
                             op_cmp_i8_char_traits_i8_allocator_i8_string_ref(
                                 &raw const s2_3,
-                                &raw const (*vector_pair_string_string::op_index(&raw const (*this).__ranges_, i_3))
+                                &raw const (*vector_pair_string_string::op_index(&raw const (*this).__ranges_, __i))
                                     .second,
                             ),
                             _CmpUnspecifiedParam { _empty: 0 },
@@ -2427,7 +2423,6 @@ impl __bracket_expression_i8_regex_traits_i8 {
                             found = true;
                             break '__exit;
                         }
-                        i_3 = i_3.wrapping_add(1);
                     }
                 }
                 if !vector_string::__Cr_empty_const_18faa(&raw const (*this).__equivalences_) {
@@ -2439,16 +2434,14 @@ impl __bracket_expression_i8_regex_traits_i8 {
                         (&raw mut ch).add(1),
                     );
                     let ___s2_4 = rt::guard(&raw mut s2_4);
-                    let mut i_4: usize = 0;
-                    while i_4 < vector_string::__Cr_size_const_b1cb9(&raw const (*this).__equivalences_) {
+                    for __i in 0..vector_string::__Cr_size_const_b1cb9(&raw const (*this).__equivalences_) {
                         if op_eq_i8_char_traits_i8_allocator_i8_string_ref(
                             &raw const s2_4,
-                            vector_string::__Cr_op_index_usize_const_b1690(&raw const (*this).__equivalences_, i_4),
+                            vector_string::__Cr_op_index_usize_const_b1690(&raw const (*this).__equivalences_, __i),
                         ) {
                             found = true;
                             break '__exit;
                         }
-                        i_4 = i_4.wrapping_add(1);
                     }
                 }
                 if regex_traits_i8::isctype(&raw const (*this).__traits_, ch, (*this).__mask_) {
@@ -2551,7 +2544,7 @@ impl regex {
 
     #[inline]
     pub unsafe fn __use_multiline(this: *const Self) -> bool {
-        __get_grammar((*this).__flags_) as i32 == 512 && op_and_syntax_option_type((*this).__flags_, 1024) != 0
+        __get_grammar((*this).__flags_) == 512 && op_and_syntax_option_type((*this).__flags_, 1024) != 0
     }
 
     #[inline]
@@ -2670,7 +2663,7 @@ impl __lookahead_i8_regex_traits_i8 {
 
 impl regex {
     pub unsafe fn __init_const_i8_ptr(this: *mut Self, __first: *const i8, __last: *const i8) {
-        if __get_grammar((*this).__flags_) as i32 == 0 {
+        if __get_grammar((*this).__flags_) == 0 {
             op_or_assign_syntax_option_type_ref(&raw mut (*this).__flags_, ECMAScript);
         }
         let temp = Self::__parse_const_i8_ptr(this, __first, __last);
@@ -3108,7 +3101,7 @@ impl regex {
                             __first = temp;
                         }
                         _ => {
-                            if __get_grammar((*this).__flags_) as i32 == 64 {
+                            if __get_grammar((*this).__flags_) == 64 {
                                 __first = __first.add(1);
                                 __first = Self::__parse_awk_escape_const_i8_ptr(
                                     this,
@@ -3363,7 +3356,7 @@ impl regex {
             if __first == __last {
                 __throw_regex_error_5();
             }
-            if __get_grammar((*this).__flags_) as i32 != 512 && *__first as u8 == b']' {
+            if __get_grammar((*this).__flags_) != 512 && *__first as u8 == b']' {
                 __bracket_expression_i8_regex_traits_i8::__add_char(ml, b']' as i8);
                 __first = __first.add(1);
             }
@@ -5387,7 +5380,7 @@ impl regex {
         __flags: match_flag_type,
         __at_first: bool,
     ) -> bool {
-        if __get_grammar((*this).__flags_) as i32 == 512 {
+        if __get_grammar((*this).__flags_) == 512 {
             return Self::__match_at_start_ecma_allocator_csub_match(this, __first, __last, __m, __flags, __at_first);
         }
         if Self::mark_count(this) == 0 {
@@ -5548,7 +5541,7 @@ impl sregex_iterator {
         op_eq___wrap_iter_const_i8_ptr_ref((*this).__begin_, (*__x).__begin_)
             && op_eq___wrap_iter_const_i8_ptr_ref((*this).__end_, (*__x).__end_)
             && (*this).__pregex_ == (*__x).__pregex_
-            && (*this).__flags_ as i32 == (*__x).__flags_ as i32
+            && (*this).__flags_ == (*__x).__flags_
             && op_eq___wrap_iter_const_i8_ptr(
                 smatch::op_index(&raw const (*this).__match_, 0),
                 smatch::op_index(&raw const (*__x).__match_, 0),

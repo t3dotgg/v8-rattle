@@ -393,7 +393,7 @@ pub unsafe fn main_(argc: i32, argv: *mut *const i8) -> i32 {
         );
         exit(1);
     }
-    if string_view::ends_with(&string_view::__Cr_new_i8_ptr_1bb49(*argv.add(1)), c".rs".as_ptr()) {
+    if string_view::__Cr_new_i8_ptr_1bb49(*argv.add(1)).ends_with(c".rs".as_ptr()) {
         WriteRust(*argv.add(1));
     } else {
         WriteHeader(*argv.add(1));

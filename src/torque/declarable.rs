@@ -635,53 +635,45 @@ impl Declarable {
     pub unsafe fn kind(this: *const Self) -> Declarable_Kind { (*this).kind_ }
 
     #[inline]
-    pub unsafe fn IsNamespace(this: *const Self) -> bool { Self::kind(this) as i32 == Self::kNamespace as i32 }
+    pub unsafe fn IsNamespace(this: *const Self) -> bool { Self::kind(this) == Self::kNamespace }
 
     #[inline]
     pub unsafe fn IsMacro(this: *const Self) -> bool { Self::IsTorqueMacro(this) || Self::IsExternMacro(this) }
 
     #[inline]
     pub unsafe fn IsTorqueMacro(this: *const Self) -> bool {
-        Self::kind(this) as i32 == Self::kTorqueMacro as i32 || Self::IsMethod(this)
+        Self::kind(this) == Self::kTorqueMacro || Self::IsMethod(this)
     }
 
     #[inline]
-    pub unsafe fn IsMethod(this: *const Self) -> bool { Self::kind(this) as i32 == Self::kMethod as i32 }
+    pub unsafe fn IsMethod(this: *const Self) -> bool { Self::kind(this) == Self::kMethod }
 
     #[inline]
-    pub unsafe fn IsExternMacro(this: *const Self) -> bool { Self::kind(this) as i32 == Self::kExternMacro as i32 }
+    pub unsafe fn IsExternMacro(this: *const Self) -> bool { Self::kind(this) == Self::kExternMacro }
 
     #[inline]
-    pub unsafe fn IsIntrinsic(this: *const Self) -> bool { Self::kind(this) as i32 == Self::kIntrinsic as i32 }
+    pub unsafe fn IsIntrinsic(this: *const Self) -> bool { Self::kind(this) == Self::kIntrinsic }
 
     #[inline]
-    pub unsafe fn IsBuiltin(this: *const Self) -> bool { Self::kind(this) as i32 == Self::kBuiltin as i32 }
+    pub unsafe fn IsBuiltin(this: *const Self) -> bool { Self::kind(this) == Self::kBuiltin }
 
     #[inline]
-    pub unsafe fn IsRuntimeFunction(this: *const Self) -> bool {
-        Self::kind(this) as i32 == Self::kRuntimeFunction as i32
-    }
+    pub unsafe fn IsRuntimeFunction(this: *const Self) -> bool { Self::kind(this) == Self::kRuntimeFunction }
 
     #[inline]
-    pub unsafe fn IsGenericCallable(this: *const Self) -> bool {
-        Self::kind(this) as i32 == Self::kGenericCallable as i32
-    }
+    pub unsafe fn IsGenericCallable(this: *const Self) -> bool { Self::kind(this) == Self::kGenericCallable }
 
     #[inline]
-    pub unsafe fn IsGenericType(this: *const Self) -> bool { Self::kind(this) as i32 == Self::kGenericType as i32 }
+    pub unsafe fn IsGenericType(this: *const Self) -> bool { Self::kind(this) == Self::kGenericType }
 
     #[inline]
-    pub unsafe fn IsTypeAlias(this: *const Self) -> bool { Self::kind(this) as i32 == Self::kTypeAlias as i32 }
+    pub unsafe fn IsTypeAlias(this: *const Self) -> bool { Self::kind(this) == Self::kTypeAlias }
 
     #[inline]
-    pub unsafe fn IsExternConstant(this: *const Self) -> bool {
-        Self::kind(this) as i32 == Self::kExternConstant as i32
-    }
+    pub unsafe fn IsExternConstant(this: *const Self) -> bool { Self::kind(this) == Self::kExternConstant }
 
     #[inline]
-    pub unsafe fn IsNamespaceConstant(this: *const Self) -> bool {
-        Self::kind(this) as i32 == Self::kNamespaceConstant as i32
-    }
+    pub unsafe fn IsNamespaceConstant(this: *const Self) -> bool { Self::kind(this) == Self::kNamespaceConstant }
 
     #[inline]
     pub unsafe fn IsValue(this: *const Self) -> bool { Self::IsExternConstant(this) || Self::IsNamespaceConstant(this) }
@@ -2220,17 +2212,13 @@ impl Builtin {
     }
 
     #[inline]
-    pub unsafe fn IsStub(this: *const Self) -> bool { (*this).kind_ as i32 == Self::kStub as i32 }
+    pub unsafe fn IsStub(this: *const Self) -> bool { (*this).kind_ == Self::kStub }
 
     #[inline]
-    pub unsafe fn IsVarArgsJavaScript(this: *const Self) -> bool {
-        (*this).kind_ as i32 == Self::kVarArgsJavaScript as i32
-    }
+    pub unsafe fn IsVarArgsJavaScript(this: *const Self) -> bool { (*this).kind_ == Self::kVarArgsJavaScript }
 
     #[inline]
-    pub unsafe fn IsFixedArgsJavaScript(this: *const Self) -> bool {
-        (*this).kind_ as i32 == Self::kFixedArgsJavaScript as i32
-    }
+    pub unsafe fn IsFixedArgsJavaScript(this: *const Self) -> bool { (*this).kind_ == Self::kFixedArgsJavaScript }
 
     #[inline]
     pub unsafe fn IsJavaScript(this: *const Self) -> bool {

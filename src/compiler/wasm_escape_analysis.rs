@@ -29,11 +29,10 @@ impl WasmEscapeAnalysis {
         while begin_1.op_ne(end_1) {
             let edge: Edge = begin_1.op_deref();
             if NodeProperties::IsValueEdge(edge) {
-                if (Node::opcode(edge.from()) as i32 == IrOpcode::kPhi as i32
-                    && Node_UseEdges::empty(&Node::use_edges(edge.from())))
+                if (Node::opcode(edge.from()) == IrOpcode::kPhi && Node_UseEdges::empty(&Node::use_edges(edge.from())))
                     || (edge.index() == 0
-                        && (Node::opcode(edge.from()) as i32 == IrOpcode::kStoreToObject as i32
-                            || Node::opcode(edge.from()) as i32 == IrOpcode::kInitializeImmutableInObject as i32))
+                        && (Node::opcode(edge.from()) == IrOpcode::kStoreToObject
+                            || Node::opcode(edge.from()) == IrOpcode::kInitializeImmutableInObject))
                 {
                     // StoreToObject, InitializeImmutableInObject and phis without uses can
                     // be replaced and do not require the allocation.
@@ -51,7 +50,7 @@ impl WasmEscapeAnalysis {
             __Cr_vector_Edge_bf4dd::end(&raw mut value_edges).__i_,
         ) {
             let use_: *mut Node = edge.from();
-            if Node::opcode(use_) as i32 == IrOpcode::kPhi as i32 {
+            if Node::opcode(use_) == IrOpcode::kPhi {
                 // Useless phi. Kill it.
                 Node::Kill(use_);
             } else {

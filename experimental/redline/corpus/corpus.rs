@@ -1235,8 +1235,9 @@ impl RarityState {
             vector_usize::__Cr_end_cc3a1(favored),
             RarityState_AddFavored_Lambda { cost: &raw const cost, this_: this, candidates },
         );
-        let a_2 = vector_usize::__Cr_end_cc3a1(favored);
-        if op_eq(at, a_2) && vector_usize::__Cr_size_const_9a6d6(favored) >= (*this).params_.target_favored as usize {
+        if op_eq(at, vector_usize::__Cr_end_cc3a1(favored))
+            && vector_usize::__Cr_size_const_9a6d6(favored) >= (*this).params_.target_favored as usize
+        {
             return;
         }
         vector_usize::insert(favored, __wrap_iter_const_usize_ptr::new_usize_ptr_0(at), &raw const index);

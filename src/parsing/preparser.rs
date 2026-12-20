@@ -697,16 +697,16 @@ impl PreParserExpression {
     }
 
     #[inline]
-    pub unsafe fn IsNull(self) -> bool { base_BitField_Type_0_3_f1c92::decode(self.code_) as i32 == Self::kNull as i32 }
+    pub unsafe fn IsNull(self) -> bool { base_BitField_Type_0_3_f1c92::decode(self.code_) == Self::kNull }
 
     #[inline]
     pub unsafe fn IsFailureExpression(self) -> bool {
-        base_BitField_Type_0_3_f1c92::decode(self.code_) as i32 == Self::kFailure as i32
+        base_BitField_Type_0_3_f1c92::decode(self.code_) == Self::kFailure
     }
 
     #[inline]
     pub unsafe fn IsIdentifier(self) -> bool {
-        base_BitField_Type_0_3_f1c92::decode(self.code_) as i32 == Self::kIdentifierExpression as i32
+        base_BitField_Type_0_3_f1c92::decode(self.code_) == Self::kIdentifierExpression
     }
 
     #[inline]
@@ -716,71 +716,67 @@ impl PreParserExpression {
 
     #[inline]
     pub unsafe fn IsAssignment(self) -> bool {
-        base_BitField_Type_0_3_f1c92::decode(self.code_) as i32 == Self::kExpression as i32
-            && BitField_ExpressionType_4_4::decode(self.code_) as i32 == Self::kAssignment as i32
+        base_BitField_Type_0_3_f1c92::decode(self.code_) == Self::kExpression
+            && BitField_ExpressionType_4_4::decode(self.code_) == Self::kAssignment
     }
 
     #[inline]
     pub unsafe fn IsPattern(self) -> bool {
-        base_BitField_Type_0_3_f1c92::decode(self.code_) as i32 == Self::kArrayOrObjectLiteralExpression as i32
+        base_BitField_Type_0_3_f1c92::decode(self.code_) == Self::kArrayOrObjectLiteralExpression
     }
 
     #[inline]
     pub unsafe fn IsStringLiteral(self) -> bool {
-        base_BitField_Type_0_3_f1c92::decode(self.code_) as i32 == Self::kStringLiteralExpression as i32
+        base_BitField_Type_0_3_f1c92::decode(self.code_) == Self::kStringLiteralExpression
     }
 
     #[inline]
     pub unsafe fn IsThis(self) -> bool {
-        base_BitField_Type_0_3_f1c92::decode(self.code_) as i32 == Self::kExpression as i32
-            && BitField_ExpressionType_4_4::decode(self.code_) as i32 == Self::kThisExpression as i32
+        base_BitField_Type_0_3_f1c92::decode(self.code_) == Self::kExpression
+            && BitField_ExpressionType_4_4::decode(self.code_) == Self::kThisExpression
     }
 
     #[inline]
     pub unsafe fn IsThisProperty(self) -> bool {
-        base_BitField_Type_0_3_f1c92::decode(self.code_) as i32 == Self::kExpression as i32
-            && (BitField_ExpressionType_4_4::decode(self.code_) as i32 == Self::kThisPropertyExpression as i32
-                || BitField_ExpressionType_4_4::decode(self.code_) as i32
-                    == Self::kThisPrivateReferenceExpression as i32)
+        base_BitField_Type_0_3_f1c92::decode(self.code_) == Self::kExpression
+            && (BitField_ExpressionType_4_4::decode(self.code_) == Self::kThisPropertyExpression
+                || BitField_ExpressionType_4_4::decode(self.code_) == Self::kThisPrivateReferenceExpression)
     }
 
     #[inline]
     pub unsafe fn IsProperty(self) -> bool {
-        base_BitField_Type_0_3_f1c92::decode(self.code_) as i32 == Self::kExpression as i32
-            && (BitField_ExpressionType_4_4::decode(self.code_) as i32 == Self::kPropertyExpression as i32
-                || BitField_ExpressionType_4_4::decode(self.code_) as i32 == Self::kThisPropertyExpression as i32
-                || BitField_ExpressionType_4_4::decode(self.code_) as i32 == Self::kPrivateReferenceExpression as i32
-                || BitField_ExpressionType_4_4::decode(self.code_) as i32
-                    == Self::kThisPrivateReferenceExpression as i32)
+        base_BitField_Type_0_3_f1c92::decode(self.code_) == Self::kExpression
+            && (BitField_ExpressionType_4_4::decode(self.code_) == Self::kPropertyExpression
+                || BitField_ExpressionType_4_4::decode(self.code_) == Self::kThisPropertyExpression
+                || BitField_ExpressionType_4_4::decode(self.code_) == Self::kPrivateReferenceExpression
+                || BitField_ExpressionType_4_4::decode(self.code_) == Self::kThisPrivateReferenceExpression)
     }
 
     #[inline]
     pub unsafe fn IsPrivateReference(self) -> bool {
-        base_BitField_Type_0_3_f1c92::decode(self.code_) as i32 == Self::kExpression as i32
-            && (BitField_ExpressionType_4_4::decode(self.code_) as i32 == Self::kPrivateReferenceExpression as i32
-                || BitField_ExpressionType_4_4::decode(self.code_) as i32
-                    == Self::kThisPrivateReferenceExpression as i32
-                || BitField_ExpressionType_4_4::decode(self.code_) as i32
-                    == Self::kOptionalChainPrivateReferenceExpression as i32)
+        base_BitField_Type_0_3_f1c92::decode(self.code_) == Self::kExpression
+            && (BitField_ExpressionType_4_4::decode(self.code_) == Self::kPrivateReferenceExpression
+                || BitField_ExpressionType_4_4::decode(self.code_) == Self::kThisPrivateReferenceExpression
+                || BitField_ExpressionType_4_4::decode(self.code_) == Self::kOptionalChainPrivateReferenceExpression)
     }
 
     #[inline]
     pub unsafe fn IsCall(self) -> bool {
-        base_BitField_Type_0_3_f1c92::decode(self.code_) as i32 == Self::kExpression as i32
-            && (BitField_ExpressionType_4_4::decode(self.code_) as i32 == Self::kCallExpression as i32
-                || BitField_ExpressionType_4_4::decode(self.code_) as i32 == Self::kCallEvalExpression as i32)
+        base_BitField_Type_0_3_f1c92::decode(self.code_) == Self::kExpression
+            && (BitField_ExpressionType_4_4::decode(self.code_) == Self::kCallExpression
+                || BitField_ExpressionType_4_4::decode(self.code_) == Self::kCallEvalExpression)
     }
 
     #[inline]
     pub unsafe fn IsSuperCallReference(self) -> bool {
-        base_BitField_Type_0_3_f1c92::decode(self.code_) as i32 == Self::kExpression as i32
-            && BitField_ExpressionType_4_4::decode(self.code_) as i32 == Self::kSuperCallReference as i32
+        base_BitField_Type_0_3_f1c92::decode(self.code_) == Self::kExpression
+            && BitField_ExpressionType_4_4::decode(self.code_) == Self::kSuperCallReference
     }
 
     #[inline]
     pub unsafe fn IsImportCallExpression(self) -> bool {
-        base_BitField_Type_0_3_f1c92::decode(self.code_) as i32 == Self::kExpression as i32
-            && BitField_ExpressionType_4_4::decode(self.code_) as i32 == Self::kImportCallExpression as i32
+        base_BitField_Type_0_3_f1c92::decode(self.code_) == Self::kExpression
+            && BitField_ExpressionType_4_4::decode(self.code_) == Self::kImportCallExpression
     }
 
     // At the moment PreParser doesn't track these expression types.
@@ -914,20 +910,16 @@ impl PreParserStatement {
     }
 
     #[inline]
-    pub unsafe fn IsStringLiteral(this: *mut Self) -> bool {
-        (*this).code_ as i32 == Self::kStringLiteralExpressionStatement as i32
-    }
+    pub unsafe fn IsStringLiteral(this: *mut Self) -> bool { (*this).code_ == Self::kStringLiteralExpressionStatement }
 
     #[inline]
-    pub unsafe fn IsJumpStatement(this: *mut Self) -> bool { (*this).code_ as i32 == Self::kJumpStatement as i32 }
+    pub unsafe fn IsJumpStatement(this: *mut Self) -> bool { (*this).code_ == Self::kJumpStatement }
 
     #[inline]
-    pub unsafe fn IsNull(this: *mut Self) -> bool { (*this).code_ as i32 == Self::kNullStatement as i32 }
+    pub unsafe fn IsNull(this: *mut Self) -> bool { (*this).code_ == Self::kNullStatement }
 
     #[inline]
-    pub unsafe fn IsIterationStatement(this: *mut Self) -> bool {
-        (*this).code_ as i32 == Self::kIterationStatement as i32
-    }
+    pub unsafe fn IsIterationStatement(this: *mut Self) -> bool { (*this).code_ == Self::kIterationStatement }
 
     #[inline]
     pub unsafe fn IsEmptyStatement(this: *mut Self) -> bool { false }

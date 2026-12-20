@@ -550,7 +550,7 @@ pub unsafe fn ShouldEmitStackTraceForResultType(type_: TestPartResult_Type) -> b
     // Suppress emission of the stack trace for SUCCEED() since it likely never
     // requires investigation, and GTEST_SKIP() since skipping is an intentional
     // act by the developer rather than a failure requiring investigation.
-    type_ as i32 != TestPartResult::kSuccess as i32 && type_ as i32 != TestPartResult::kSkip as i32
+    type_ != TestPartResult::kSuccess && type_ != TestPartResult::kSkip
 }
 
 impl AssertHelper {
@@ -1516,7 +1516,7 @@ impl ScopedFakeTestPartResultReporter {
 
     pub unsafe fn Init(this: *mut Self) {
         let impl_ = GetUnitTestImpl();
-        if (*this).intercept_mode_ as i32 == Self::INTERCEPT_ALL_THREADS as i32 {
+        if (*this).intercept_mode_ == Self::INTERCEPT_ALL_THREADS {
             (*this).old_reporter_ = UnitTestImpl::GetGlobalTestPartResultReporter(impl_);
             UnitTestImpl::SetGlobalTestPartResultReporter(impl_, this as *mut TestPartResultReporterInterface);
         } else {
@@ -1533,7 +1533,7 @@ impl ScopedFakeTestPartResultReporter {
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const ScopedFakeTestPartResultReporter_VTABLE.0.0.slots as *const rt::Table;
         let impl_ = GetUnitTestImpl();
-        if (*this).intercept_mode_ as i32 == Self::INTERCEPT_ALL_THREADS as i32 {
+        if (*this).intercept_mode_ == Self::INTERCEPT_ALL_THREADS {
             UnitTestImpl::SetGlobalTestPartResultReporter(impl_, (*this).old_reporter_);
         } else {
             UnitTestImpl::SetTestPartResultReporterForCurrentThread(impl_, (*this).old_reporter_);
@@ -1580,7 +1580,7 @@ pub unsafe fn HasOneFailure(
     let mut expected = rt::room!(string);
     string::ctor_0(
         &raw mut expected,
-        if type_ as i32 == TestPartResult::kFatalFailure as i32 {
+        if type_ == TestPartResult::kFatalFailure {
             c"1 fatal failure".as_ptr()
         } else {
             c"1 non-fatal failure".as_ptr()
@@ -1627,7 +1627,7 @@ pub unsafe fn HasOneFailure(
         return;
     }
     let r: *const TestPartResult = TestPartResultArray::GetTestPartResult(results, 0);
-    if TestPartResult::type_(r) as i32 != type_ as i32 {
+    if TestPartResult::type_(r) != type_ {
         {
             rt::temp!(t_3, AssertionResult);
             AssertionFailure(t_3.p());
@@ -2143,8 +2143,8 @@ pub unsafe fn CalculateOptimalEdits(ret: *mut vector_EditType, left: *const vect
     while l_i > 0 || r_i > 0 {
         let move_ = *vector_EditType::op_index(vector_vector_EditType::op_index(&raw mut best_move, l_i), r_i);
         vector_EditType::push_back(ret, &raw const move_);
-        l_i = l_i.wrapping_sub((move_ as i32 != kAdd as i32) as usize);
-        r_i = r_i.wrapping_sub((move_ as i32 != kRemove as i32) as usize);
+        l_i = l_i.wrapping_sub((move_ != kAdd) as usize);
+        r_i = r_i.wrapping_sub((move_ != kRemove) as usize);
     }
     reverse___wrap_iter_EditType_ptr(vector_EditType::begin(ret), vector_EditType::end(ret));
     _best_path.forget();
@@ -2388,7 +2388,7 @@ pub unsafe fn CreateUnifiedDiff(
     while edit_i < vector_EditType::size(&raw const edits) {
         // Find first edit.
         while edit_i < vector_EditType::size(&raw const edits)
-            && *vector_EditType::op_index_const(&raw const edits, edit_i) as i32 == kMatch as i32
+            && *vector_EditType::op_index_const(&raw const edits, edit_i) == kMatch
         {
             l_i = l_i.wrapping_add(1);
             r_i = r_i.wrapping_add(1);
@@ -2420,19 +2420,13 @@ pub unsafe fn CreateUnifiedDiff(
                 // Continue only if the next hunk is very close.
                 let mut it: __wrap_iter_const_EditType_ptr =
                     vector_EditType::begin_const(&raw const edits).op_add(edit_i as i32 as isize);
-                while !{
-                    let a_2 = vector_EditType::end_const(&raw const edits);
-                    op_eq___wrap_iter_const_EditType_ptr_ref(it, a_2)
-                } && *it.op_deref() as i32 == kMatch as i32
+                while !op_eq___wrap_iter_const_EditType_ptr_ref(it, vector_EditType::end_const(&raw const edits))
+                    && *it.op_deref() == kMatch
                 {
                     __wrap_iter_const_EditType_ptr::op_inc(&raw mut it);
                 }
-                let a_4 = vector_EditType::end_const(&raw const edits);
-                if op_eq___wrap_iter_const_EditType_ptr_ref(it, a_4)
-                    || ({
-                        let a_6 = vector_EditType::begin_const(&raw const edits);
-                        op_sub_const_EditType_ptr(it, a_6)
-                    } as usize)
+                if op_eq___wrap_iter_const_EditType_ptr_ref(it, vector_EditType::end_const(&raw const edits))
+                    || (op_sub_const_EditType_ptr(it, vector_EditType::begin_const(&raw const edits)) as usize)
                         .wrapping_sub(edit_i)
                         >= context
                 {
@@ -2442,15 +2436,15 @@ pub unsafe fn CreateUnifiedDiff(
             }
             let edit = *vector_EditType::op_index_const(&raw const edits, edit_i);
             // Reset count when a non match is found.
-            n_suffix = if edit as i32 == kMatch as i32 { n_suffix.wrapping_add(1) } else { 0 };
-            if edit as i32 == kMatch as i32 || edit as i32 == kRemove as i32 || edit as i32 == kReplace as i32 {
+            n_suffix = if edit == kMatch { n_suffix.wrapping_add(1) } else { 0 };
+            if edit == kMatch || edit == kRemove || edit == kReplace {
                 Hunk::PushLine(
                     &raw mut hunk,
-                    if edit as i32 == kMatch as i32 { b' ' as i8 } else { b'-' as i8 },
+                    if edit == kMatch { b' ' as i8 } else { b'-' as i8 },
                     string::c_str(vector_string::__Cr_op_index_usize_const_b1690(left, l_i)),
                 );
             }
-            if edit as i32 == kAdd as i32 || edit as i32 == kReplace as i32 {
+            if edit == kAdd || edit == kReplace {
                 Hunk::PushLine(
                     &raw mut hunk,
                     b'+' as i8,
@@ -2458,8 +2452,8 @@ pub unsafe fn CreateUnifiedDiff(
                 );
             }
             // Advance indices, depending on edit type.
-            l_i = l_i.wrapping_add((edit as i32 != kAdd as i32) as usize);
-            r_i = r_i.wrapping_add((edit as i32 != kRemove as i32) as usize);
+            l_i = l_i.wrapping_add((edit != kAdd) as usize);
+            r_i = r_i.wrapping_add((edit != kRemove) as usize);
             edit_i = edit_i.wrapping_add(1);
         }
         if !Hunk::has_edits(&raw const hunk) {
@@ -3685,8 +3679,10 @@ impl TestResult {
                 },
             )
         };
-        let a_4 = vector_TestProperty::end(&raw mut (*this).test_properties_);
-        if op_eq___wrap_iter_TestProperty_ptr_ref(property_with_matching_key, a_4) {
+        if op_eq___wrap_iter_TestProperty_ptr_ref(
+            property_with_matching_key,
+            vector_TestProperty::end(&raw mut (*this).test_properties_),
+        ) {
             vector_TestProperty::push_back(&raw mut (*this).test_properties_, test_property);
             return;
         }
@@ -6302,10 +6298,7 @@ impl XmlUnitTestResultPrinter {
         let _output = rt::guard(ret);
         string::reserve(ret, string::size(str_));
         let mut it = string::begin_const(str_);
-        while !{
-            let a_2 = string::end_const(str_);
-            op_eq___wrap_iter_const_i8_ptr_ref(it, a_2)
-        } {
+        while !op_eq___wrap_iter_const_i8_ptr_ref(it, string::end_const(str_)) {
             if Self::IsValidXmlCharacter(*it.__Cr_op_deref_const_ec9da() as u8) {
                 string::push_back(ret, *it.__Cr_op_deref_const_ec9da());
             }
@@ -9658,7 +9651,7 @@ impl UnitTest {
             this_3,
             &raw const result,
         );
-        if result_type as i32 != TestPartResult::kSuccess as i32 && result_type as i32 != TestPartResult::kSkip as i32 {
+        if result_type != TestPartResult::kSuccess && result_type != TestPartResult::kSkip {
             // gtest_break_on_failure takes precedence over
             // gtest_throw_on_failure.  This allows a user to set the latter
             // in the code (perhaps in order to use Google Test assertions
@@ -10348,7 +10341,7 @@ impl UnitTestImpl {
                     let mut j: i32 = 0;
                     while j < TestResult::total_part_count(test_result) {
                         let test_part_result: *const TestPartResult = TestResult::GetTestPartResult(test_result, j);
-                        if TestPartResult::type_(test_part_result) as i32 == TestPartResult::kSkip as i32 {
+                        if TestPartResult::type_(test_part_result) == TestPartResult::kSkip {
                             let mut result = rt::room!(string);
                             string::ctor_0(
                                 &raw mut result,
@@ -10718,9 +10711,9 @@ impl UnitTestImpl {
     // . Returns the number of tests that should run.
     pub unsafe fn FilterTests(this: *mut Self, shard_tests: UnitTestImpl_ReactionToSharding) -> i32 {
         let total_shards: i32 =
-            if shard_tests as i32 == Self::HONOR_SHARDING_PROTOCOL as i32 { *FLAGS_gtest_total_shards.p() } else { -1 };
+            if shard_tests == Self::HONOR_SHARDING_PROTOCOL { *FLAGS_gtest_total_shards.p() } else { -1 };
         let shard_index: i32 =
-            if shard_tests as i32 == Self::HONOR_SHARDING_PROTOCOL as i32 { *FLAGS_gtest_shard_index.p() } else { -1 };
+            if shard_tests == Self::HONOR_SHARDING_PROTOCOL { *FLAGS_gtest_shard_index.p() } else { -1 };
         let mut gtest_flag_filter = rt::room!(PositiveAndNegativeUnitTestFilter);
         PositiveAndNegativeUnitTestFilter::ctor(&raw mut gtest_flag_filter, FLAGS_gtest_filter.p());
         let _gtest_flag_filter = rt::guard(&raw mut gtest_flag_filter);
@@ -10760,7 +10753,7 @@ impl UnitTestImpl {
                 );
                 (*test_info).matches_filter_ = matches_filter;
                 let is_runnable: bool = (*FLAGS_gtest_also_run_disabled_tests.p() || !is_disabled) && matches_filter;
-                let is_in_another_shard: bool = shard_tests as i32 != Self::IGNORE_SHARDING_PROTOCOL as i32
+                let is_in_another_shard: bool = shard_tests != Self::IGNORE_SHARDING_PROTOCOL
                     && !ShouldRunTestOnShard(total_shards, shard_index, num_runnable_tests);
                 (*test_info).is_in_another_shard_ = is_in_another_shard;
                 let is_selected: bool = is_runnable && !is_in_another_shard;

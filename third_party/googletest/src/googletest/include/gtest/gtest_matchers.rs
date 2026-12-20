@@ -1779,28 +1779,25 @@ impl ComparisonBase_EqMatcher_string_string_equal_to {
 
     #[inline]
     pub unsafe fn MatchAndExplain_string(this: *const Self, lhs: *const string, p2: *mut ostream) -> bool {
-        rt::zeroed!(equal_to).call_string_ref_string_ref(lhs, Self::Unwrap_string(&raw const (*this).rhs_))
+        rt::zeroed!(equal_to).call_string_ref_string_ref(lhs, &raw const (*this).rhs_)
     }
 
     #[inline]
     pub unsafe fn MatchAndExplain_string_view(this: *const Self, lhs: string_view, p2: *mut ostream) -> bool {
-        rt::zeroed!(equal_to).call_string_view_ref_string_ref(lhs, Self::Unwrap_string(&raw const (*this).rhs_))
+        rt::zeroed!(equal_to).call_string_view_ref_string_ref(lhs, &raw const (*this).rhs_)
     }
 
     #[inline]
     pub unsafe fn DescribeTo(this: *const Self, os: *mut ostream) {
         op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(os, EqMatcher_string::Desc()), c" ".as_ptr());
-        UniversalPrint_string(Self::Unwrap_string(&raw const (*this).rhs_), os);
+        UniversalPrint_string(&raw const (*this).rhs_, os);
     }
 
     #[inline]
     pub unsafe fn DescribeNegationTo(this: *const Self, os: *mut ostream) {
         op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(os, EqMatcher_string::NegatedDesc()), c" ".as_ptr());
-        UniversalPrint_string(Self::Unwrap_string(&raw const (*this).rhs_), os);
+        UniversalPrint_string(&raw const (*this).rhs_, os);
     }
-
-    #[inline]
-    pub unsafe fn Unwrap_string(v: *const string) -> *const string { v }
 }
 
 #[repr(C)]

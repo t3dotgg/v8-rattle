@@ -280,7 +280,7 @@ impl IncrementalStringBuilder {
 
     #[inline(always)]
     pub unsafe fn AppendCharacter(this: *mut Self, c: u8) {
-        if (*this).encoding_ as i32 == String_::ONE_BYTE_ENCODING as i32 {
+        if (*this).encoding_ == String_::ONE_BYTE_ENCODING {
             Self::Append_u8_u8(this, c);
         } else {
             Self::Append_u8_u16(this, c);
@@ -295,7 +295,7 @@ impl IncrementalStringBuilder {
             Self::AppendCharacter(this, (*literal)[0] as u8);
             return;
         }
-        if (*this).encoding_ as i32 == String_::ONE_BYTE_ENCODING as i32 && Self::CurrentPartCanFit(this, 10) {
+        if (*this).encoding_ == String_::ONE_BYTE_ENCODING && Self::CurrentPartCanFit(this, 10) {
             let chars = literal as *const u8;
             SeqOneByteString::SeqOneByteStringSetChars(
                 Cast_SeqOneByteString_String__Tagged(
@@ -324,7 +324,7 @@ impl IncrementalStringBuilder {
             Self::AppendCharacter(this, (*literal)[0] as u8);
             return;
         }
-        if (*this).encoding_ as i32 == String_::ONE_BYTE_ENCODING as i32 && Self::CurrentPartCanFit(this, 11) {
+        if (*this).encoding_ == String_::ONE_BYTE_ENCODING && Self::CurrentPartCanFit(this, 11) {
             let chars = literal as *const u8;
             SeqOneByteString::SeqOneByteStringSetChars(
                 Cast_SeqOneByteString_String__Tagged(
@@ -353,7 +353,7 @@ impl IncrementalStringBuilder {
             Self::AppendCharacter(this, (*literal)[0] as u8);
             return;
         }
-        if (*this).encoding_ as i32 == String_::ONE_BYTE_ENCODING as i32 && Self::CurrentPartCanFit(this, 12) {
+        if (*this).encoding_ == String_::ONE_BYTE_ENCODING && Self::CurrentPartCanFit(this, 12) {
             let chars = literal as *const u8;
             SeqOneByteString::SeqOneByteStringSetChars(
                 Cast_SeqOneByteString_String__Tagged(
@@ -382,7 +382,7 @@ impl IncrementalStringBuilder {
             Self::AppendCharacter(this, (*literal)[0] as u8);
             return;
         }
-        if (*this).encoding_ as i32 == String_::ONE_BYTE_ENCODING as i32 && Self::CurrentPartCanFit(this, 15) {
+        if (*this).encoding_ == String_::ONE_BYTE_ENCODING && Self::CurrentPartCanFit(this, 15) {
             let chars = literal as *const u8;
             SeqOneByteString::SeqOneByteStringSetChars(
                 Cast_SeqOneByteString_String__Tagged(
@@ -411,7 +411,7 @@ impl IncrementalStringBuilder {
             Self::AppendCharacter(this, (*literal)[0] as u8);
             return;
         }
-        if (*this).encoding_ as i32 == String_::ONE_BYTE_ENCODING as i32 && Self::CurrentPartCanFit(this, 16) {
+        if (*this).encoding_ == String_::ONE_BYTE_ENCODING && Self::CurrentPartCanFit(this, 16) {
             let chars = literal as *const u8;
             SeqOneByteString::SeqOneByteStringSetChars(
                 Cast_SeqOneByteString_String__Tagged(
@@ -440,7 +440,7 @@ impl IncrementalStringBuilder {
             Self::AppendCharacter(this, (*literal)[0] as u8);
             return;
         }
-        if (*this).encoding_ as i32 == String_::ONE_BYTE_ENCODING as i32 && Self::CurrentPartCanFit(this, 19) {
+        if (*this).encoding_ == String_::ONE_BYTE_ENCODING && Self::CurrentPartCanFit(this, 19) {
             let chars = literal as *const u8;
             SeqOneByteString::SeqOneByteStringSetChars(
                 Cast_SeqOneByteString_String__Tagged(
@@ -469,7 +469,7 @@ impl IncrementalStringBuilder {
             Self::AppendCharacter(this, (*literal)[0] as u8);
             return;
         }
-        if (*this).encoding_ as i32 == String_::ONE_BYTE_ENCODING as i32 && Self::CurrentPartCanFit(this, 21) {
+        if (*this).encoding_ == String_::ONE_BYTE_ENCODING && Self::CurrentPartCanFit(this, 21) {
             let chars = literal as *const u8;
             SeqOneByteString::SeqOneByteStringSetChars(
                 Cast_SeqOneByteString_String__Tagged(
@@ -498,7 +498,7 @@ impl IncrementalStringBuilder {
             Self::AppendCharacter(this, (*literal)[0] as u8);
             return;
         }
-        if (*this).encoding_ as i32 == String_::ONE_BYTE_ENCODING as i32 && Self::CurrentPartCanFit(this, 22) {
+        if (*this).encoding_ == String_::ONE_BYTE_ENCODING && Self::CurrentPartCanFit(this, 22) {
             let chars = literal as *const u8;
             SeqOneByteString::SeqOneByteStringSetChars(
                 Cast_SeqOneByteString_String__Tagged(
@@ -527,7 +527,7 @@ impl IncrementalStringBuilder {
             Self::AppendCharacter(this, (*literal)[0] as u8);
             return;
         }
-        if (*this).encoding_ as i32 == String_::ONE_BYTE_ENCODING as i32 && Self::CurrentPartCanFit(this, 29) {
+        if (*this).encoding_ == String_::ONE_BYTE_ENCODING && Self::CurrentPartCanFit(this, 29) {
             let chars = literal as *const u8;
             SeqOneByteString::SeqOneByteStringSetChars(
                 Cast_SeqOneByteString_String__Tagged(
@@ -556,7 +556,7 @@ impl IncrementalStringBuilder {
             Self::AppendCharacter(this, (*literal)[0] as u8);
             return;
         }
-        if (*this).encoding_ as i32 == String_::ONE_BYTE_ENCODING as i32 && Self::CurrentPartCanFit(this, 2) {
+        if (*this).encoding_ == String_::ONE_BYTE_ENCODING && Self::CurrentPartCanFit(this, 2) {
             let chars = literal as *const u8;
             SeqOneByteString::SeqOneByteStringSetChars(
                 Cast_SeqOneByteString_String__Tagged(
@@ -585,7 +585,7 @@ impl IncrementalStringBuilder {
             Self::AppendCharacter(this, (*literal)[0] as u8);
             return;
         }
-        if (*this).encoding_ as i32 == String_::ONE_BYTE_ENCODING as i32 && Self::CurrentPartCanFit(this, 37) {
+        if (*this).encoding_ == String_::ONE_BYTE_ENCODING && Self::CurrentPartCanFit(this, 37) {
             let chars = literal as *const u8;
             SeqOneByteString::SeqOneByteStringSetChars(
                 Cast_SeqOneByteString_String__Tagged(
@@ -614,7 +614,7 @@ impl IncrementalStringBuilder {
             Self::AppendCharacter(this, (*literal)[0] as u8);
             return;
         }
-        if (*this).encoding_ as i32 == String_::ONE_BYTE_ENCODING as i32 && Self::CurrentPartCanFit(this, 3) {
+        if (*this).encoding_ == String_::ONE_BYTE_ENCODING && Self::CurrentPartCanFit(this, 3) {
             let chars = literal as *const u8;
             SeqOneByteString::SeqOneByteStringSetChars(
                 Cast_SeqOneByteString_String__Tagged(
@@ -643,7 +643,7 @@ impl IncrementalStringBuilder {
             Self::AppendCharacter(this, (*literal)[0] as u8);
             return;
         }
-        if (*this).encoding_ as i32 == String_::ONE_BYTE_ENCODING as i32 && Self::CurrentPartCanFit(this, 4) {
+        if (*this).encoding_ == String_::ONE_BYTE_ENCODING && Self::CurrentPartCanFit(this, 4) {
             let chars = literal as *const u8;
             SeqOneByteString::SeqOneByteStringSetChars(
                 Cast_SeqOneByteString_String__Tagged(
@@ -672,7 +672,7 @@ impl IncrementalStringBuilder {
             Self::AppendCharacter(this, (*literal)[0] as u8);
             return;
         }
-        if (*this).encoding_ as i32 == String_::ONE_BYTE_ENCODING as i32 && Self::CurrentPartCanFit(this, 5) {
+        if (*this).encoding_ == String_::ONE_BYTE_ENCODING && Self::CurrentPartCanFit(this, 5) {
             let chars = literal as *const u8;
             SeqOneByteString::SeqOneByteStringSetChars(
                 Cast_SeqOneByteString_String__Tagged(
@@ -701,7 +701,7 @@ impl IncrementalStringBuilder {
             Self::AppendCharacter(this, (*literal)[0] as u8);
             return;
         }
-        if (*this).encoding_ as i32 == String_::ONE_BYTE_ENCODING as i32 && Self::CurrentPartCanFit(this, 6) {
+        if (*this).encoding_ == String_::ONE_BYTE_ENCODING && Self::CurrentPartCanFit(this, 6) {
             let chars = literal as *const u8;
             SeqOneByteString::SeqOneByteStringSetChars(
                 Cast_SeqOneByteString_String__Tagged(
@@ -730,7 +730,7 @@ impl IncrementalStringBuilder {
             Self::AppendCharacter(this, (*literal)[0] as u8);
             return;
         }
-        if (*this).encoding_ as i32 == String_::ONE_BYTE_ENCODING as i32 && Self::CurrentPartCanFit(this, 7) {
+        if (*this).encoding_ == String_::ONE_BYTE_ENCODING && Self::CurrentPartCanFit(this, 7) {
             let chars = literal as *const u8;
             SeqOneByteString::SeqOneByteStringSetChars(
                 Cast_SeqOneByteString_String__Tagged(
@@ -759,7 +759,7 @@ impl IncrementalStringBuilder {
             Self::AppendCharacter(this, (*literal)[0] as u8);
             return;
         }
-        if (*this).encoding_ as i32 == String_::ONE_BYTE_ENCODING as i32 && Self::CurrentPartCanFit(this, 8) {
+        if (*this).encoding_ == String_::ONE_BYTE_ENCODING && Self::CurrentPartCanFit(this, 8) {
             let chars = literal as *const u8;
             SeqOneByteString::SeqOneByteStringSetChars(
                 Cast_SeqOneByteString_String__Tagged(
@@ -788,7 +788,7 @@ impl IncrementalStringBuilder {
             Self::AppendCharacter(this, (*literal)[0] as u8);
             return;
         }
-        if (*this).encoding_ as i32 == String_::ONE_BYTE_ENCODING as i32 && Self::CurrentPartCanFit(this, 9) {
+        if (*this).encoding_ == String_::ONE_BYTE_ENCODING && Self::CurrentPartCanFit(this, 9) {
             let chars = literal as *const u8;
             SeqOneByteString::SeqOneByteStringSetChars(
                 Cast_SeqOneByteString_String__Tagged(
@@ -811,7 +811,7 @@ impl IncrementalStringBuilder {
 
     #[inline(always)]
     pub unsafe fn AppendCString_i8(this: *mut Self, mut s: *const i8) {
-        if (*this).encoding_ as i32 == String_::ONE_BYTE_ENCODING as i32 {
+        if (*this).encoding_ == String_::ONE_BYTE_ENCODING {
             while *s != 0 {
                 Self::Append_i8_u8(this, *s);
                 s = s.add(1);
@@ -827,8 +827,7 @@ impl IncrementalStringBuilder {
     #[inline(always)]
     pub unsafe fn AppendString(this: *mut Self, str_: string_view) {
         let length = str_.length() as u32;
-        if (*this).encoding_ as i32 == String_::ONE_BYTE_ENCODING as i32 && Self::CurrentPartCanFit(this, length as i32)
-        {
+        if (*this).encoding_ == String_::ONE_BYTE_ENCODING && Self::CurrentPartCanFit(this, length as i32) {
             SeqOneByteString::SeqOneByteStringSetChars(
                 Cast_SeqOneByteString_String__Tagged(
                     (*this).current_part_.op_deref(),
@@ -1291,7 +1290,7 @@ impl IncrementalStringBuilder {
             (*this).part_length_ = (*this).part_length_.wrapping_mul(Self::kPartLengthGrowthFactor);
         }
         let mut new_part = DirectHandle_String_::new();
-        if (*this).encoding_ as i32 == String_::ONE_BYTE_ENCODING as i32 {
+        if (*this).encoding_ == String_::ONE_BYTE_ENCODING {
             new_part = DirectHandle_String_::new_SeqOneByteString(
                 FactoryBase_Factory::NewRawOneByteString(
                     Self::factory(this) as *mut FactoryBase_Factory,
@@ -1321,7 +1320,7 @@ impl IncrementalStringBuilder {
         Self::ShrinkCurrentPart(this);
         Self::Accumulate(this, Self::current_part(this));
         if (*this).overflowed_ {
-            if should_throw as i32 == kThrowOnError as i32 {
+            if should_throw == kThrowOnError {
                 let isolate__ = (*this).isolate_;
                 Isolate::Throw(
                     isolate__,
@@ -1347,7 +1346,7 @@ impl IncrementalStringBuilder {
     // the incoming string to have one byte representation "underneath" (The
     // one byte check requires the string to be flat).
     pub unsafe fn CanAppendByCopy(this: *mut Self, string: DirectHandle_String_) -> bool {
-        let representation_ok: bool = (*this).encoding_ as i32 == String_::TWO_BYTE_ENCODING as i32
+        let representation_ok: bool = (*this).encoding_ == String_::TWO_BYTE_ENCODING
             || (String_::IsFlat(string.op_arrow().op_arrow().op_arrow())
                 && String_::IsOneByteRepresentationUnderneath(string.op_deref()));
         representation_ok
@@ -1356,7 +1355,7 @@ impl IncrementalStringBuilder {
 
     pub unsafe fn AppendStringByCopy(this: *mut Self, string: DirectHandle_String_) {
         let no_gc = DisallowGarbageCollection::new();
-        if (*this).encoding_ as i32 == String_::ONE_BYTE_ENCODING as i32 {
+        if (*this).encoding_ == String_::ONE_BYTE_ENCODING {
             String_::WriteToFlat_u8(
                 string.op_deref(),
                 SeqOneByteString::GetChars(

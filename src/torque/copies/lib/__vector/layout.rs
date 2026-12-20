@@ -9,7 +9,6 @@
 // From third_party/libc++/src/include/__vector/layout.h
 
 use crate::lib::__memory::allocator::{allocator_pair_string_string, allocator_string, allocator_usize};
-use crate::lib::__memory::pointer_traits::__to_address_string;
 use crate::lib::__split_buffer::{
     __split_buffer_511f, __split_buffer_size_layout_9e88, __split_buffer_size_layout_a64d,
     __split_buffer_size_layout_fe78, __split_buffer_string_a8b6, __split_buffer_usize_3b9e,
@@ -49,7 +48,6 @@ use crate::src::torque::copies::lib::__memory::allocator::{
     allocator_unique_ptr_Namespace, allocator_unique_ptr_Rule, allocator_unique_ptr_Symbol, allocator_unique_ptr_Type,
     allocator_vector_Declaration_ptr, allocator_vector_string,
 };
-use crate::src::torque::copies::lib::__memory::pointer_traits::__Cr___to_address_const_Type_ptr_Type_ptr_ptr_141_dcb69;
 use crate::src::torque::copies::lib::__memory::unique_ptr::{
     unique_ptr_AggregateType, unique_ptr_AstNode, unique_ptr_Binding_LocalLabel, unique_ptr_Binding_LocalValue,
     unique_ptr_BitFieldStructType, unique_ptr_Declarable, unique_ptr_InstanceTypeTree, unique_ptr_Namespace,
@@ -3120,19 +3118,15 @@ impl __vector_layout_JsonValue_allocator_JsonValue {
 impl __vector_layout_const_Type_ptr_081d {
     // Returns a built-in pointer to the beginning of the buffer.
     #[inline]
-    pub unsafe fn __data(this: *mut Self) -> *mut *const Type {
-        __Cr___to_address_const_Type_ptr_Type_ptr_ptr_141_dcb69((*this).__begin_)
-    }
+    pub unsafe fn __data(this: *mut Self) -> *mut *const Type { (*this).__begin_ }
 
     #[inline]
-    pub unsafe fn __data_const(this: *const Self) -> *const *const Type {
-        __Cr___to_address_const_Type_ptr_Type_ptr_ptr_141_dcb69((*this).__begin_)
-    }
+    pub unsafe fn __data_const(this: *const Self) -> *const *const Type { (*this).__begin_ }
 }
 
 impl __vector_layout_string_allocator_string {
     #[inline]
-    pub unsafe fn __Cr___data_const_affa7(this: *const Self) -> *const string { __to_address_string((*this).__begin_) }
+    pub unsafe fn __Cr___data_const_affa7(this: *const Self) -> *const string { (*this).__begin_ }
 }
 
 impl __vector_layout_56dd {

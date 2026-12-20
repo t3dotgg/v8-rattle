@@ -2593,111 +2593,11 @@ pub static __base___visit_alt_Lambda_f239___fmatrix: rt::Const<__Cr___farray_fn_
 
 impl __visitation___base {
     #[inline]
-    pub unsafe fn __visitation___at_fn_fn_ref_520_0ea54(
-        __elem: *const Option<
-            unsafe fn(*mut __dtor_217f___destroy_Lambda, *mut __base_1_Ok__string_Err__TemporalError),
-        >,
-    ) -> *const Option<unsafe fn(*mut __dtor_217f___destroy_Lambda, *mut __base_1_Ok__string_Err__TemporalError)> {
-        __elem
-    }
-
-    #[inline]
-    pub unsafe fn __visitation___at_fn_fn_ref_520_e543f(
-        __elem: *const Option<unsafe fn(*mut __dtor_e400___destroy_Lambda, *mut __base_1_35f7)>,
-    ) -> *const Option<unsafe fn(*mut __dtor_e400___destroy_Lambda, *mut __base_1_35f7)> {
-        __elem
-    }
-
-    #[inline]
-    pub unsafe fn __visitation___at_fn_fn_ref_520_e7ccb(
-        __elem: *const Option<unsafe fn(*mut __dtor_9a8d___destroy_Lambda, *mut __base_1_a0c7)>,
-    ) -> *const Option<unsafe fn(*mut __dtor_9a8d___destroy_Lambda, *mut __base_1_a0c7)> {
-        __elem
-    }
-
-    #[inline]
-    pub unsafe fn __visitation___at_fn_fn_ref_520_68640(
-        __elem: *const Option<unsafe fn(*mut __dtor_7ffd___destroy_Lambda, *mut __base_1_6b92)>,
-    ) -> *const Option<unsafe fn(*mut __dtor_7ffd___destroy_Lambda, *mut __base_1_6b92)> {
-        __elem
-    }
-
-    #[inline]
-    pub unsafe fn __visitation___at_fn_fn_ref_520_797e7(
-        __elem: *const Option<unsafe fn(*mut __dtor_8d8c___destroy_Lambda, *mut __base_1_ffd6)>,
-    ) -> *const Option<unsafe fn(*mut __dtor_8d8c___destroy_Lambda, *mut __base_1_ffd6)> {
-        __elem
-    }
-
-    #[inline]
-    pub unsafe fn __visitation___at_fn_fn_ref_520_f063b(
-        __elem: *const Option<unsafe fn(*mut __dtor_f6d5___destroy_Lambda, *mut __base_1_3fdb)>,
-    ) -> *const Option<unsafe fn(*mut __dtor_f6d5___destroy_Lambda, *mut __base_1_3fdb)> {
-        __elem
-    }
-
-    #[inline]
-    pub unsafe fn __visitation___at_fn_fn_ref_520_afba1(
-        __elem: *const Option<unsafe fn(*mut __dtor_2379___destroy_Lambda, *mut __base_1_09c9)>,
-    ) -> *const Option<unsafe fn(*mut __dtor_2379___destroy_Lambda, *mut __base_1_09c9)> {
-        __elem
-    }
-
-    #[inline]
-    pub unsafe fn __visitation___at_fn_fn_ref_520_9ea43(
-        __elem: *const Option<unsafe fn(*mut __dtor_fdb0___destroy_Lambda, *mut __base_1_c10e)>,
-    ) -> *const Option<unsafe fn(*mut __dtor_fdb0___destroy_Lambda, *mut __base_1_c10e)> {
-        __elem
-    }
-
-    #[inline]
-    pub unsafe fn __visitation___at_fn_fn_ref_520_fbbca(
-        __elem: *const Option<unsafe fn(*mut __dtor_18ac___destroy_Lambda, *mut __base_1_d2eb)>,
-    ) -> *const Option<unsafe fn(*mut __dtor_18ac___destroy_Lambda, *mut __base_1_d2eb)> {
-        __elem
-    }
-
-    #[inline]
-    pub unsafe fn __visitation___at_fn_fn_ref_520_c017e(
-        __elem: *const Option<unsafe fn(*mut __dtor_5192___destroy_Lambda, *mut __base_1_bf79)>,
-    ) -> *const Option<unsafe fn(*mut __dtor_5192___destroy_Lambda, *mut __base_1_bf79)> {
-        __elem
-    }
-
-    #[inline]
-    pub unsafe fn __visitation___at_fn_fn_ref_520_1f341(
-        __elem: *const Option<unsafe fn(*mut __dtor_92ab___destroy_Lambda, *mut __base_1_bb6b)>,
-    ) -> *const Option<unsafe fn(*mut __dtor_92ab___destroy_Lambda, *mut __base_1_bb6b)> {
-        __elem
-    }
-
-    #[inline]
-    pub unsafe fn __visitation___at_fn_fn_ref_520_51e0d(
-        __elem: *const Option<unsafe fn(*mut __dtor_208a___destroy_Lambda, *mut __base_1_022d)>,
-    ) -> *const Option<unsafe fn(*mut __dtor_208a___destroy_Lambda, *mut __base_1_022d)> {
-        __elem
-    }
-
-    #[inline]
-    pub unsafe fn __visitation___at_fn_fn_ref_520_d7f90(
-        __elem: *const Option<unsafe fn(*mut __dtor_9234___destroy_Lambda, *mut __base_1_556e)>,
-    ) -> *const Option<unsafe fn(*mut __dtor_9234___destroy_Lambda, *mut __base_1_556e)> {
-        __elem
-    }
-
-    #[inline]
-    pub unsafe fn __visitation___at_fn_fn_ref_520_d59b5(
-        __elem: *const Option<unsafe fn(*mut __dtor_37d9___destroy_Lambda, *mut __base_1_5b56)>,
-    ) -> *const Option<unsafe fn(*mut __dtor_37d9___destroy_Lambda, *mut __base_1_5b56)> {
-        __elem
-    }
-
-    #[inline]
     pub unsafe fn __visitation___at_fn_2___farray_fn_2_ref_usize_526_892f3(
         __elems: *const __Cr___farray_fn_2_132ec,
         __index: usize,
     ) -> *const Option<unsafe fn(*mut __dtor_217f___destroy_Lambda, *mut __base_1_Ok__string_Err__TemporalError)> {
-        Self::__visitation___at_fn_fn_ref_520_0ea54(__Cr___farray_fn_2_132ec::op_index(__elems, __index))
+        __Cr___farray_fn_2_132ec::op_index(__elems, __index)
     }
 
     #[inline]
@@ -2705,7 +2605,7 @@ impl __visitation___base {
         __elems: *const __Cr___farray_fn_2_e7153,
         __index: usize,
     ) -> *const Option<unsafe fn(*mut __dtor_e400___destroy_Lambda, *mut __base_1_35f7)> {
-        Self::__visitation___at_fn_fn_ref_520_e543f(__Cr___farray_fn_2_e7153::op_index(__elems, __index))
+        __Cr___farray_fn_2_e7153::op_index(__elems, __index)
     }
 
     #[inline]
@@ -2713,7 +2613,7 @@ impl __visitation___base {
         __elems: *const __Cr___farray_fn_2_5a2ba,
         __index: usize,
     ) -> *const Option<unsafe fn(*mut __dtor_9a8d___destroy_Lambda, *mut __base_1_a0c7)> {
-        Self::__visitation___at_fn_fn_ref_520_e7ccb(__Cr___farray_fn_2_5a2ba::op_index(__elems, __index))
+        __Cr___farray_fn_2_5a2ba::op_index(__elems, __index)
     }
 
     #[inline]
@@ -2721,7 +2621,7 @@ impl __visitation___base {
         __elems: *const __Cr___farray_fn_2_ba7f4,
         __index: usize,
     ) -> *const Option<unsafe fn(*mut __dtor_7ffd___destroy_Lambda, *mut __base_1_6b92)> {
-        Self::__visitation___at_fn_fn_ref_520_68640(__Cr___farray_fn_2_ba7f4::op_index(__elems, __index))
+        __Cr___farray_fn_2_ba7f4::op_index(__elems, __index)
     }
 
     #[inline]
@@ -2729,7 +2629,7 @@ impl __visitation___base {
         __elems: *const __Cr___farray_fn_2_499a3,
         __index: usize,
     ) -> *const Option<unsafe fn(*mut __dtor_8d8c___destroy_Lambda, *mut __base_1_ffd6)> {
-        Self::__visitation___at_fn_fn_ref_520_797e7(__Cr___farray_fn_2_499a3::op_index(__elems, __index))
+        __Cr___farray_fn_2_499a3::op_index(__elems, __index)
     }
 
     #[inline]
@@ -2737,7 +2637,7 @@ impl __visitation___base {
         __elems: *const __Cr___farray_fn_2_bfe84,
         __index: usize,
     ) -> *const Option<unsafe fn(*mut __dtor_f6d5___destroy_Lambda, *mut __base_1_3fdb)> {
-        Self::__visitation___at_fn_fn_ref_520_f063b(__Cr___farray_fn_2_bfe84::op_index(__elems, __index))
+        __Cr___farray_fn_2_bfe84::op_index(__elems, __index)
     }
 
     #[inline]
@@ -2745,7 +2645,7 @@ impl __visitation___base {
         __elems: *const __Cr___farray_fn_2_326ac,
         __index: usize,
     ) -> *const Option<unsafe fn(*mut __dtor_2379___destroy_Lambda, *mut __base_1_09c9)> {
-        Self::__visitation___at_fn_fn_ref_520_afba1(__Cr___farray_fn_2_326ac::op_index(__elems, __index))
+        __Cr___farray_fn_2_326ac::op_index(__elems, __index)
     }
 
     #[inline]
@@ -2753,7 +2653,7 @@ impl __visitation___base {
         __elems: *const __Cr___farray_fn_2_79d45,
         __index: usize,
     ) -> *const Option<unsafe fn(*mut __dtor_fdb0___destroy_Lambda, *mut __base_1_c10e)> {
-        Self::__visitation___at_fn_fn_ref_520_9ea43(__Cr___farray_fn_2_79d45::op_index(__elems, __index))
+        __Cr___farray_fn_2_79d45::op_index(__elems, __index)
     }
 
     #[inline]
@@ -2761,7 +2661,7 @@ impl __visitation___base {
         __elems: *const __Cr___farray_fn_2_74d38,
         __index: usize,
     ) -> *const Option<unsafe fn(*mut __dtor_18ac___destroy_Lambda, *mut __base_1_d2eb)> {
-        Self::__visitation___at_fn_fn_ref_520_fbbca(__Cr___farray_fn_2_74d38::op_index(__elems, __index))
+        __Cr___farray_fn_2_74d38::op_index(__elems, __index)
     }
 
     #[inline]
@@ -2769,7 +2669,7 @@ impl __visitation___base {
         __elems: *const __Cr___farray_fn_2_a7292,
         __index: usize,
     ) -> *const Option<unsafe fn(*mut __dtor_5192___destroy_Lambda, *mut __base_1_bf79)> {
-        Self::__visitation___at_fn_fn_ref_520_c017e(__Cr___farray_fn_2_a7292::op_index(__elems, __index))
+        __Cr___farray_fn_2_a7292::op_index(__elems, __index)
     }
 
     #[inline]
@@ -2777,7 +2677,7 @@ impl __visitation___base {
         __elems: *const __Cr___farray_fn_2_22a14,
         __index: usize,
     ) -> *const Option<unsafe fn(*mut __dtor_92ab___destroy_Lambda, *mut __base_1_bb6b)> {
-        Self::__visitation___at_fn_fn_ref_520_1f341(__Cr___farray_fn_2_22a14::op_index(__elems, __index))
+        __Cr___farray_fn_2_22a14::op_index(__elems, __index)
     }
 
     #[inline]
@@ -2785,7 +2685,7 @@ impl __visitation___base {
         __elems: *const __Cr___farray_fn_2_ff6e6,
         __index: usize,
     ) -> *const Option<unsafe fn(*mut __dtor_208a___destroy_Lambda, *mut __base_1_022d)> {
-        Self::__visitation___at_fn_fn_ref_520_51e0d(__Cr___farray_fn_2_ff6e6::op_index(__elems, __index))
+        __Cr___farray_fn_2_ff6e6::op_index(__elems, __index)
     }
 
     #[inline]
@@ -2793,7 +2693,7 @@ impl __visitation___base {
         __elems: *const __Cr___farray_fn_2_2b30f,
         __index: usize,
     ) -> *const Option<unsafe fn(*mut __dtor_9234___destroy_Lambda, *mut __base_1_556e)> {
-        Self::__visitation___at_fn_fn_ref_520_d7f90(__Cr___farray_fn_2_2b30f::op_index(__elems, __index))
+        __Cr___farray_fn_2_2b30f::op_index(__elems, __index)
     }
 
     #[inline]
@@ -2801,7 +2701,7 @@ impl __visitation___base {
         __elems: *const __Cr___farray_fn_2_4b293,
         __index: usize,
     ) -> *const Option<unsafe fn(*mut __dtor_37d9___destroy_Lambda, *mut __base_1_5b56)> {
-        Self::__visitation___at_fn_fn_ref_520_d59b5(__Cr___farray_fn_2_4b293::op_index(__elems, __index))
+        __Cr___farray_fn_2_4b293::op_index(__elems, __index)
     }
 }
 

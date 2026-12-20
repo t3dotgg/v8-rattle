@@ -301,10 +301,10 @@ impl ZoneCompactSet_MapRef {
     pub const kListTag: ZoneCompactSet_MapRef_Tag = 2;
 
     #[inline]
-    pub unsafe fn is_singleton(self) -> bool { self.data_.GetPayload() as i32 == Self::kSingletonTag as i32 }
+    pub unsafe fn is_singleton(self) -> bool { self.data_.GetPayload() == Self::kSingletonTag }
 
     #[inline]
-    pub unsafe fn is_list(self) -> bool { self.data_.GetPayload() as i32 == Self::kListTag as i32 }
+    pub unsafe fn is_list(self) -> bool { self.data_.GetPayload() == Self::kListTag }
 
     #[inline]
     pub unsafe fn list(self) -> *const Vector_ObjectData_ptr {

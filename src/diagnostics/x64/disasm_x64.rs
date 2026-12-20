@@ -6046,7 +6046,7 @@ impl DisassemblerX64 {
                 }
                 SHORT_IMMEDIATE_INSTR => {
                     let mut imm: i32 = 0;
-                    if Self::operand_size(this) as i32 == Self::OPERAND_WORD_SIZE as i32 {
+                    if Self::operand_size(this) == Self::OPERAND_WORD_SIZE {
                         imm = Imm16(data.add(1)) as i32;
                         data = data.add(3);
                     } else {
@@ -6171,7 +6171,7 @@ impl DisassemblerX64 {
                     } else {
                         Self::AppendToBuffer(this, c"mov%c ".as_ptr(), rt::va!(Self::operand_size_code(this) as i32));
                         data = data.offset(Self::PrintRightOperand(this, data) as isize);
-                        if Self::operand_size(this) as i32 == Self::OPERAND_WORD_SIZE as i32 {
+                        if Self::operand_size(this) == Self::OPERAND_WORD_SIZE {
                             Self::AppendToBuffer(this, c",0x%x".as_ptr(), rt::va!(Imm16(data) as i32));
                             data = data.add(2);
                         } else {

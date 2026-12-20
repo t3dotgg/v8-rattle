@@ -2293,7 +2293,7 @@ pub unsafe fn HandleDateTimeTemporalGeneric_JSTemporalPlainDate(
     )));
     let mut throw_mismatch_calendar: bool =
         !CalendarEquals(calendar_kind, Managed_SimpleDateFormat_Ptr::op_deref(&raw mut icu_date_format));
-    throw_mismatch_calendar &= calendar_kind.to_Value() as i32 != temporal_rs_AnyCalendarKind::Iso as i32;
+    throw_mismatch_calendar &= calendar_kind.to_Value() != temporal_rs_AnyCalendarKind::Iso;
     if throw_mismatch_calendar {
         let isolate__ = isolate;
         Isolate::Throw(
@@ -2342,7 +2342,7 @@ pub unsafe fn HandleDateTimeTemporalGeneric_JSTemporalPlainDateTime(
     )));
     let mut throw_mismatch_calendar: bool =
         !CalendarEquals(calendar_kind, Managed_SimpleDateFormat_Ptr::op_deref(&raw mut icu_date_format));
-    throw_mismatch_calendar &= calendar_kind.to_Value() as i32 != temporal_rs_AnyCalendarKind::Iso as i32;
+    throw_mismatch_calendar &= calendar_kind.to_Value() != temporal_rs_AnyCalendarKind::Iso;
     if throw_mismatch_calendar {
         let isolate__ = isolate;
         Isolate::Throw(
@@ -2929,13 +2929,13 @@ pub unsafe fn GetDateTimeFormat(
     UnicodeString::ctor(format_options);
     let _format_options = rt::guard(format_options);
     // 11. If inherit is all, then
-    if inherit as i32 == kAll as i32 {
+    if inherit == kAll {
         // a. Let formatOptions be a copy of options.
         icu_78_op_assign_UnicodeString_ref_5ecf9(format_options, options);
     } else {
         //  a. Let formatOptions be a new Record.
         // b. If required is one of date, year-month, or any, then
-        if era_op as i32 == kCopyEra as i32 {
+        if era_op == kCopyEra {
             //    i. Set formatOptions.[[era]] to options.[[era]].
             let mut i: i32 = 0;
             while i < UnicodeString::length(options) {
@@ -2947,7 +2947,7 @@ pub unsafe fn GetDateTimeFormat(
             }
         }
         // c. If required is time or any, then
-        if hour_cycle_op as i32 == kCopyHourCycle as i32 {
+        if hour_cycle_op == kCopyHourCycle {
             //    i. Set formatOptions.[[hourCycle]] to options.[[hourCycle]].
             let mut i: i32 = 0;
             while i < UnicodeString::length(options) {
@@ -3021,7 +3021,7 @@ pub unsafe fn GetDateTimeFormat(
     // 17. If needDefaults is true, then
     if need_defaults {
         // a. If anyPresent is true and inherit is relevant, return null.
-        if any_present && inherit as i32 == kRelevant as i32 {
+        if any_present && inherit == kRelevant {
             icu_78_ctor_i8_ptr_e511e(ret, rt::EMPTY.as_ptr());
             return;
         }
@@ -4244,7 +4244,7 @@ impl JSDateTimeFormat {
         let calendar_kind = Calendar::kind(ZonedDateTime::calendar(CppGCManaged_ZonedDateTime_Ptr::op_arrow(
             &mut rt::scoped(JSTemporalZonedDateTime::wrapped_rust(zdt.op_arrow().op_arrow().op_arrow())).0,
         )));
-        if calendar_kind.to_Value() as i32 != temporal_rs_AnyCalendarKind::Iso as i32 {
+        if calendar_kind.to_Value() != temporal_rs_AnyCalendarKind::Iso {
             let no_gc = DisallowGarbageCollection::new();
             let equals: bool = CalendarEquals(
                 calendar_kind,

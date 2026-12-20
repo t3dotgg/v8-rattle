@@ -15,7 +15,6 @@ use crate::src::copies::lib::__iterator::wrap_iter::{
     __wrap_iter_const_f64_ptr, __wrap_iter_const_i8_ptr_ptr, __wrap_iter_f64_ptr, __wrap_iter_isize_ptr,
 };
 use crate::src::copies::lib::__vector::vector::vector_isize;
-use crate::test_::benchmarks::cpp::copies::lib::__memory::pointer_traits::{__to_address_Run, __to_address_const_Run};
 use crate::test_::benchmarks::cpp::copies::lib::__memory::unique_ptr::unique_ptr_Benchmark;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::reporter::BenchmarkReporter_Run;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::statistics::{BigO, Statistics};
@@ -123,12 +122,12 @@ impl __wrap_iter_const_vector_isize_ptr {
 
 impl __wrap_iter_Run_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut BenchmarkReporter_Run { __to_address_Run(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut BenchmarkReporter_Run { self.__i_ }
 }
 
 impl __wrap_iter_const_Run_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *const BenchmarkReporter_Run { __to_address_const_Run(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *const BenchmarkReporter_Run { self.__i_ }
 }
 
 impl __wrap_iter_Run_ptr {

@@ -558,7 +558,7 @@ impl NfaInterpreter_u8 {
                         type_: (*(*inst).payload.lookaround()).type_(),
                     },
                 );
-                if (*(*inst).payload.lookaround()).type_() as i32 == Lookaround::LOOKAHEAD as i32 {
+                if (*(*inst).payload.lookaround()).type_() == Lookaround::LOOKAHEAD {
                     (*this).only_captureless_lookbehinds_ = false;
                 }
             }
@@ -747,7 +747,7 @@ impl NfaInterpreter_u16 {
                         type_: (*(*inst).payload.lookaround()).type_(),
                     },
                 );
-                if (*(*inst).payload.lookaround()).type_() as i32 == Lookaround::LOOKAHEAD as i32 {
+                if (*(*inst).payload.lookaround()).type_() == Lookaround::LOOKAHEAD {
                     (*this).only_captureless_lookbehinds_ = false;
                 }
             }
@@ -1145,8 +1145,7 @@ impl NfaInterpreter_u8 {
             internal_ZoneList_InterpreterThread_1c8d5::Rewind(&raw mut (*this).active_threads_, 0);
             (*this).current_lookaround_ = i;
             (*this).reverse_ = (*internal_ZoneList_LookaroundInfo_19102::at(&raw const (*this).lookarounds_, i)).type_
-                as i32
-                == Lookaround::LOOKAHEAD as i32;
+                == Lookaround::LOOKAHEAD;
             (*this).input_index_ = if (*this).reverse_ { (*this).input_.length() } else { 0 };
             internal_ZoneList_InterpreterThread_1c8d5::Add(
                 &raw mut (*this).active_threads_,
@@ -1201,8 +1200,7 @@ impl NfaInterpreter_u16 {
             internal_ZoneList_InterpreterThread_de46f::Rewind(&raw mut (*this).active_threads_, 0);
             (*this).current_lookaround_ = i;
             (*this).reverse_ = (*internal_ZoneList_LookaroundInfo_3d639::at(&raw const (*this).lookarounds_, i)).type_
-                as i32
-                == Lookaround::LOOKAHEAD as i32;
+                == Lookaround::LOOKAHEAD;
             (*this).input_index_ = if (*this).reverse_ { (*this).input_.length() } else { 0 };
             internal_ZoneList_InterpreterThread_de46f::Add(
                 &raw mut (*this).active_threads_,
@@ -1268,7 +1266,7 @@ impl NfaInterpreter_u8 {
                 }
                 internal_ZoneList_InterpreterThread_1c8d5::Rewind(&raw mut (*this).active_threads_, 0);
                 __Cr_optional_InterpreterThread_2d018::op_assign(&raw mut (*this).best_match_thread_, nullopt);
-                (*this).reverse_ = (*lookaround).type_ as i32 == Lookaround::LOOKBEHIND as i32;
+                (*this).reverse_ = (*lookaround).type_ == Lookaround::LOOKBEHIND;
                 (*this).input_index_ = *Self::GetLookaroundMatchIndexArray(this, *main_thread).op_index(i as usize);
                 // We reuse the same thread as initial thread, to avoid having to merge
                 // the new `best_match_thread_` with the previous results.
@@ -1338,7 +1336,7 @@ impl NfaInterpreter_u16 {
                 }
                 internal_ZoneList_InterpreterThread_de46f::Rewind(&raw mut (*this).active_threads_, 0);
                 __Cr_optional_InterpreterThread_81481::op_assign(&raw mut (*this).best_match_thread_, nullopt);
-                (*this).reverse_ = (*lookaround).type_ as i32 == Lookaround::LOOKBEHIND as i32;
+                (*this).reverse_ = (*lookaround).type_ == Lookaround::LOOKBEHIND;
                 (*this).input_index_ = *Self::GetLookaroundMatchIndexArray(this, *main_thread).op_index(i as usize);
                 // We reuse the same thread as initial thread, to avoid having to merge
                 // the new `best_match_thread_` with the previous results.

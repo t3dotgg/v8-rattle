@@ -310,7 +310,6 @@ use crate::tools::debug_helper::debug_helper::{
     property_kind, type_check_result,
 };
 use crate::tools::debug_helper::debug_helper_internal::{
-    CheckTypeName_TaggedMember_String_, CheckTypeName_Tagged_JSFunction, CheckTypeName_Tagged_Object,
     EnsureDecompressed, IsPointerCompressed, ObjectPropertiesResult, ObjectPropertiesResultExtended, ObjectProperty,
     StackFrameResultExtended, TqObject, TqObject_vtable, Value_BasePageTableEntry, Value_i32, Value_i8, Value_u32,
     Value_usize, debug_helper_internal_Value_u16_76bb2,
@@ -8576,7 +8575,7 @@ pub unsafe fn GetStackFrame(
                 &raw mut props,
                 &mut rt::scoped(make_unique_ObjectProperty_9ade(
                     c"currently_executing_jsfunction".as_ptr() as *const [i8; 31],
-                    &mut CheckTypeName_Tagged_JSFunction(c"v8::internal::Tagged<v8::internal::JSFunction>".as_ptr()),
+                    &mut c"v8::internal::Tagged<v8::internal::JSFunction>".as_ptr(),
                     &mut frame_pointer.wrapping_add(StandardFrameConstants::kFunctionOffset as usize),
                     &mut 1,
                     &mut size_of::<JSFunction>(),
@@ -8691,9 +8690,7 @@ pub unsafe fn GetStackFrame(
                                     &raw mut props,
                                     &mut rt::scoped(make_unique_ObjectProperty_0304(
                                         c"context_local_names".as_ptr() as *const [i8; 20],
-                                        &mut CheckTypeName_TaggedMember_String_(
-                                            c"v8::internal::TaggedMember<v8::internal::String>".as_ptr(),
-                                        ),
+                                        &mut c"v8::internal::TaggedMember<v8::internal::String>".as_ptr(),
                                         &mut scope_info_address
                                             .wrapping_sub(kHeapObjectTag as usize)
                                             .wrapping_add(context_local_names_offset),
@@ -8819,7 +8816,7 @@ pub unsafe fn GetStackFrame(
                 &raw mut props,
                 &mut rt::scoped(make_unique_ObjectProperty_0f06(
                     c"receiver".as_ptr() as *const [i8; 9],
-                    &mut CheckTypeName_Tagged_Object(c"v8::internal::Tagged<v8::internal::Object>".as_ptr()),
+                    &mut c"v8::internal::Tagged<v8::internal::Object>".as_ptr(),
                     &mut frame_pointer.wrapping_add(CommonFrameConstants::kCallerSPOffset as usize),
                     &mut 1,
                     kSystemPointerSize_.p(),
@@ -8853,7 +8850,7 @@ pub unsafe fn GetStackFrame(
                 &raw mut props,
                 &mut rt::scoped(make_unique_ObjectProperty_ceb9(
                     c"arguments".as_ptr() as *const [i8; 10],
-                    &mut CheckTypeName_Tagged_Object(c"v8::internal::Tagged<v8::internal::Object>".as_ptr()),
+                    &mut c"v8::internal::Tagged<v8::internal::Object>".as_ptr(),
                     &mut frame_pointer
                         .wrapping_add(CommonFrameConstants::kCallerSPOffset as usize)
                         .wrapping_add(kSystemPointerSize as usize),

@@ -370,7 +370,7 @@ impl RegExpMacroAssembler {
     }
 
     pub unsafe fn UnanchoredAdvance(this: *mut Self, unicode: bool, on_failure: *mut Label) {
-        if unicode && Self::mode(this) as i32 == Self::UC16 as i32 {
+        if unicode && Self::mode(this) == Self::UC16 {
             // 2-byte Unicode mode: Step forward by 1 code point dynamically.
             let mut is_lead_surrogate = Label::new();
             let mut advance_1_char = Label::new();
@@ -776,7 +776,7 @@ impl RegExpMacroAssembler {
             // The emitted code for generic character classes is good enough.
             return false;
         }
-        if character_set == standard_character_set::kWhitespace && Self::mode(this) as i32 != Self::LATIN1 as i32 {
+        if character_set == standard_character_set::kWhitespace && Self::mode(this) != Self::LATIN1 {
             // TODO(pthier): Support \s for 2-byte inputs.
             return false;
         }
@@ -1554,17 +1554,15 @@ impl RegExpMacroAssembler {
     }
 
     #[inline]
-    pub unsafe fn global(this: *const Self) -> bool { (*this).global_mode_ as i32 != Self::NOT_GLOBAL as i32 }
+    pub unsafe fn global(this: *const Self) -> bool { (*this).global_mode_ != Self::NOT_GLOBAL }
 
     #[inline]
     pub unsafe fn global_with_zero_length_check(this: *const Self) -> bool {
-        (*this).global_mode_ as i32 == Self::GLOBAL as i32 || (*this).global_mode_ as i32 == Self::GLOBAL_UNICODE as i32
+        (*this).global_mode_ == Self::GLOBAL || (*this).global_mode_ == Self::GLOBAL_UNICODE
     }
 
     #[inline]
-    pub unsafe fn global_unicode(this: *const Self) -> bool {
-        (*this).global_mode_ as i32 == Self::GLOBAL_UNICODE as i32
-    }
+    pub unsafe fn global_unicode(this: *const Self) -> bool { (*this).global_mode_ == Self::GLOBAL_UNICODE }
 
     #[inline]
     pub unsafe fn word_character_map_address() -> usize {
@@ -1587,9 +1585,7 @@ impl RegExpMacroAssembler {
     pub unsafe fn char_size(this: *const Self) -> i32 { Self::mode(this) as i32 }
 
     #[inline]
-    pub unsafe fn char_mask(this: *const Self) -> u32 {
-        if Self::mode(this) as i32 == Self::LATIN1 as i32 { 0xff } else { 0xffff }
-    }
+    pub unsafe fn char_mask(this: *const Self) -> u32 { if Self::mode(this) == Self::LATIN1 { 0xff } else { 0xffff } }
 
     #[inline]
     pub unsafe fn backtrack_limit(this: *const Self) -> u32 { (*this).backtrack_limit_ }

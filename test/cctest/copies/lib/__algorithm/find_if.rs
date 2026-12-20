@@ -22,11 +22,11 @@ pub unsafe fn __find_if_c94d(
     mut __first: __wrap_iter_SymbolVectorElem_ptr,
     mut __last: __wrap_iter_SymbolVectorElem_ptr,
     __pred: *mut RegexParser_ProcessSymbol_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> __wrap_iter_SymbolVectorElem_ptr {
     __assume_valid_range_4dc9(&raw mut __first, &raw mut __last);
     while !op_eq(__first, __last) {
-        if __invoke_Lambda_ref_SymbolVectorElem_ref(__pred, __invoke___identity_ref_3b13(*__proj, __first.op_deref())) {
+        if __invoke_Lambda_ref_SymbolVectorElem_ref(__pred, __invoke___identity_ref_3b13(__proj, __first.op_deref())) {
             break;
         }
         __wrap_iter_SymbolVectorElem_ptr::op_inc(&raw mut __first);
@@ -40,5 +40,5 @@ pub unsafe fn find_if_d616(
     __last: __wrap_iter_SymbolVectorElem_ptr,
     __pred: *mut RegexParser_ProcessSymbol_Lambda,
 ) -> __wrap_iter_SymbolVectorElem_ptr {
-    __find_if_c94d(__first, __last, __pred, &mut rt::zeroed!(__identity))
+    __find_if_c94d(__first, __last, __pred, rt::zeroed!(__identity))
 }

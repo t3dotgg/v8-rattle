@@ -10,18 +10,15 @@
 // From third_party/libc++/src/include/__memory/pointer_traits.h
 
 use crate::lib::__hash_table::{
-    __hash_node_459f, __hash_node_base_9383, __hash_node_base___hash_node_string_void_ptr_ptr,
-    __hash_node_base___hash_node_usize_void_ptr_ptr, __hash_node_base_db03, __hash_node_string_void_ptr,
+    __hash_node_base_9383, __hash_node_base___hash_node_string_void_ptr_ptr,
+    __hash_node_base___hash_node_usize_void_ptr_ptr, __hash_node_base_db03,
 };
 use crate::lib::__iterator::wrap_iter::{__wrap_iter_const_i8_ptr, __wrap_iter_i8_ptr};
 use crate::lib::__tree::{
     __tree_end_node___tree_node_base_void_ptr_ptr, __tree_node_2ade, __tree_node_6122, __tree_node_7f6d,
     __tree_node_Region_ptr_void_ptr, __tree_node_base_void_ptr, __tree_node_string_void_ptr,
 };
-use crate::lib::__utility::pair::{pair_const_string_4bbf, pair_const_usize_usize, pair_string_string};
-use crate::lib::string::string;
-use crate::src::base::platform::platform::OS_SharedLibraryAddress;
-use crate::src::base::platform::platform_linux::MemoryRegion;
+use crate::lib::__utility::pair::{pair_const_string_4bbf, pair_const_usize_usize};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -285,69 +282,12 @@ impl pointer_traits_i32_ptr {
 }
 
 #[inline]
-pub unsafe fn __to_address_i8(__p: *mut i8) -> *mut i8 { __p }
-
-#[inline]
-pub unsafe fn __Cr___to_address_const_i8_i8_ptr_141_4d832(__p: *const i8) -> *const i8 { __p }
-
-#[inline]
-pub unsafe fn __Cr___to_address_const_i8_i8_ptr_141_8dbbd(__p: *const i8) -> *const i8 { __p }
-
-#[inline]
-pub unsafe fn __to_address_const_i32(__p: *const i32) -> *const i32 { __p }
-
-#[inline]
-pub unsafe fn __to_address_5b81(__p: *mut __hash_node_459f) -> *mut __hash_node_459f { __p }
-
-#[inline]
-pub unsafe fn __to_address___hash_node_string_void_ptr(
-    __p: *mut __hash_node_string_void_ptr,
-) -> *mut __hash_node_string_void_ptr {
-    __p
-}
-
-#[inline]
-pub unsafe fn __to_address_e366(__p: *mut *mut __hash_node_base_9383) -> *mut *mut __hash_node_base_9383 { __p }
-
-#[inline]
-pub unsafe fn __to_address_8637(
-    __p: *mut *mut __hash_node_base___hash_node_usize_void_ptr_ptr,
-) -> *mut *mut __hash_node_base___hash_node_usize_void_ptr_ptr {
-    __p
-}
-
-#[inline]
-pub unsafe fn __to_address_pair_string_string(__p: *mut pair_string_string) -> *mut pair_string_string { __p }
-
-#[inline]
-pub unsafe fn __to_address_string(__p: *mut string) -> *mut string { __p }
-
-#[inline]
-pub unsafe fn __to_address_usize(__p: *mut usize) -> *mut usize { __p }
-
-#[inline]
-pub unsafe fn __to_address_MemoryRegion(__p: *mut MemoryRegion) -> *mut MemoryRegion { __p }
-
-#[inline]
-pub unsafe fn __to_address_SharedLibraryAddress(__p: *mut OS_SharedLibraryAddress) -> *mut OS_SharedLibraryAddress {
-    __p
-}
-
-#[inline]
-pub unsafe fn __to_address_i32(__p: *mut i32) -> *mut i32 { __p }
-
-#[inline]
-pub unsafe fn __to_address___wrap_iter_i8_ptr_0(__p: __wrap_iter_i8_ptr) -> *mut i8 {
-    __to_address_i8(__p.__Cr_op_arrow_const_db353())
-}
+pub unsafe fn __to_address___wrap_iter_i8_ptr_0(__p: __wrap_iter_i8_ptr) -> *mut i8 { __p.__Cr_op_arrow_const_db353() }
 
 #[inline]
 pub unsafe fn __to_address___wrap_iter_const_i8_ptr_0(__p: __wrap_iter_const_i8_ptr) -> *const i8 {
-    __Cr___to_address_const_i8_i8_ptr_141_8dbbd(__p.__Cr_op_arrow_const_c5814())
+    __p.__Cr_op_arrow_const_c5814()
 }
-
-#[inline]
-pub unsafe fn to_address_i8(__p: *mut i8) -> *mut i8 { __to_address_i8(__p) }
 
 // This function ensures safe conversions between fancy pointers at compile-time, where we avoid casts from/to
 // `__void_pointer` by obtaining the underlying raw pointer from the fancy pointer using `std::to_address`,

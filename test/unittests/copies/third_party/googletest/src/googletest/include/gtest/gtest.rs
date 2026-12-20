@@ -16742,7 +16742,7 @@ pub unsafe fn CmpHelperEQ_PromiseState_PromiseState(
     lhs: *const Promise_PromiseState,
     rhs: *const Promise_PromiseState,
 ) {
-    if *lhs as i32 == *rhs as i32 {
+    if *lhs == *rhs {
         AssertionSuccess(ret);
         return;
     }
@@ -17252,7 +17252,7 @@ pub unsafe fn CmpHelperEQ_AllocationSpace_AllocationSpace(
     lhs: *const AllocationSpace,
     rhs: *const AllocationSpace,
 ) {
-    if *lhs as i32 == *rhs as i32 {
+    if *lhs == *rhs {
         AssertionSuccess(ret);
         return;
     }
@@ -17356,7 +17356,7 @@ pub unsafe fn CmpHelperEQ_DwarfEncodingSpecifiers_u8(
     lhs: *const EhFrameConstants_DwarfEncodingSpecifiers,
     rhs: *const u8,
 ) {
-    if *lhs as i32 == *rhs as i32 {
+    if *lhs == *rhs {
         AssertionSuccess(ret);
         return;
     }
@@ -17454,7 +17454,7 @@ pub unsafe fn internal_CmpHelperEQ_Type_Type_i8_ptr_i8_ptr_Type_ref_Type_ref_139
     lhs: *const HeapEntry_Type,
     rhs: *const HeapEntry_Type,
 ) {
-    if *lhs as i32 == *rhs as i32 {
+    if *lhs == *rhs {
         AssertionSuccess(ret);
         return;
     }
@@ -17474,7 +17474,7 @@ pub unsafe fn internal_CmpHelperEQ_Type_Type_i8_ptr_i8_ptr_Type_ref_Type_ref_139
     lhs: *const HeapGraphEdge_Type,
     rhs: *const HeapGraphEdge_Type,
 ) {
-    if *lhs as i32 == *rhs as i32 {
+    if *lhs == *rhs {
         AssertionSuccess(ret);
         return;
     }
@@ -17592,7 +17592,7 @@ pub unsafe fn CmpHelperEQ_Id_Id(
     lhs: *const MemoryReducer_Id,
     rhs: *const MemoryReducer_Id,
 ) {
-    if *lhs as i32 == *rhs as i32 {
+    if *lhs == *rhs {
         AssertionSuccess(ret);
         return;
     }
@@ -18222,7 +18222,7 @@ pub unsafe fn CmpHelperEQ_ArchOpcode_ArchOpcode(
     lhs: *const ArchOpcode,
     rhs: *const ArchOpcode,
 ) {
-    if *lhs as i32 == *rhs as i32 {
+    if *lhs == *rhs {
         AssertionSuccess(ret);
         return;
     }
@@ -18270,7 +18270,7 @@ pub unsafe fn CmpHelperEQ_DisplacementMode_9ba1(
     lhs: *const DisplacementMode,
     rhs: *const DisplacementMode,
 ) {
-    if *lhs as i32 == *rhs as i32 {
+    if *lhs == *rhs {
         AssertionSuccess(ret);
         return;
     }
@@ -18312,7 +18312,7 @@ pub unsafe fn CmpHelperEQ_FlagsMode_FlagsMode(
     lhs: *const FlagsMode,
     rhs: *const FlagsMode,
 ) {
-    if *lhs as i32 == *rhs as i32 {
+    if *lhs == *rhs {
         AssertionSuccess(ret);
         return;
     }
@@ -18354,7 +18354,7 @@ pub unsafe fn internal_CmpHelperEQ_Kind_Kind_i8_ptr_i8_ptr_Kind_ref_Kind_ref_139
     lhs: *const InstructionOperand_Kind,
     rhs: *const InstructionOperand_Kind,
 ) {
-    if *lhs as i32 == *rhs as i32 {
+    if *lhs == *rhs {
         AssertionSuccess(ret);
         return;
     }
@@ -18388,7 +18388,7 @@ pub unsafe fn CmpHelperEQ_Value_Value(
     lhs: *const IrOpcode_Value,
     rhs: *const IrOpcode_Value,
 ) {
-    if *lhs as i32 == *rhs as i32 {
+    if *lhs == *rhs {
         AssertionSuccess(ret);
         return;
     }
@@ -19016,7 +19016,7 @@ pub unsafe fn CmpHelperEQ_Enum_Enum(
     lhs: *const JsonValue_Enum,
     rhs: *const JsonValue_Enum,
 ) {
-    if *lhs as i32 == *rhs as i32 {
+    if *lhs == *rhs {
         AssertionSuccess(ret);
         return;
     }
@@ -19156,7 +19156,7 @@ pub unsafe fn internal_CmpHelperEQ_Type_Type_i8_ptr_i8_ptr_Type_ref_Type_ref_139
     lhs: *const WasmDebugSymbols_Type,
     rhs: *const WasmDebugSymbols_Type,
 ) {
-    if *lhs as i32 == *rhs as i32 {
+    if *lhs == *rhs {
         AssertionSuccess(ret);
         return;
     }
@@ -19176,7 +19176,7 @@ pub unsafe fn CmpHelperEQ_WasmOpcode_WasmOpcode(
     lhs: *const WasmOpcode,
     rhs: *const WasmOpcode,
 ) {
-    if *lhs as i32 == *rhs as i32 {
+    if *lhs == *rhs {
         AssertionSuccess(ret);
         return;
     }
@@ -33598,7 +33598,7 @@ pub unsafe fn CmpHelperNE_Kind_Kind(
     val1: *const InstructionOperand_Kind,
     val2: *const InstructionOperand_Kind,
 ) {
-    if *val1 as i32 != *val2 as i32 {
+    if *val1 != *val2 {
         AssertionSuccess(ret);
     } else {
         CmpHelperOpFailure_Kind_Kind(ret, expr1, expr2, val1, val2, c"!=".as_ptr());

@@ -44,7 +44,6 @@ use crate::test_::common::copies::lib::__memory::unique_ptr::{
     unique_ptr_Trap_destroyer,
 };
 use crate::test_::unittests::heap::base::worklist_unittest::SomeObject;
-use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_port::ImplicitCast__const_void_ptr;
 use crate::third_party::googletest::src::googletest::src::gtest_printers::{
     PrintBytesInObjectTo, PrintStringTo, PrintWideStringTo, internal_PrintTo_u8_ostream_ptr_f6d5c,
 };
@@ -53,8 +52,6 @@ use crate::third_party::wasm_api::wasm::{ExternKind, Frame, Func, Instance, Modu
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest_printers::{
     PrintToString_i8_ptr, PrintTo_const_void_ptr,
 };
-#[cfg(feature = "unittests")]
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_port::ImplicitCast__const_i8_ptr;
 
 // Used to print an STL-style container when the user doesn't define
 // a PrintTo() for it.
@@ -1395,25 +1392,21 @@ pub unsafe fn PrintTo_f64(d: f64, os: *mut ostream) {
     ios_base::precision_isize(rt::virtual_base::<ostream, ios_base>(os, -3), old_precision);
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn PrintTo_i8_ptr(s: *mut i8, os: *mut ostream) {
-    crate::third_party::googletest::src::googletest::src::gtest_printers::PrintTo_i8_ptr(
-        ImplicitCast__const_i8_ptr(s),
-        os,
-    );
+    crate::third_party::googletest::src::googletest::src::gtest_printers::PrintTo_i8_ptr(s, os);
 }
 
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_PrintTo_u8_ptr_ostream_ptr_fe65d(s: *const u8, os: *mut ostream) {
-    PrintTo_const_void_ptr(ImplicitCast__const_void_ptr(s as *const rt::c_void), os);
+    PrintTo_const_void_ptr(s as *const rt::c_void, os);
 }
 
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_PrintTo_u8_ptr_ostream_ptr_d578b(s: *mut u8, os: *mut ostream) {
-    PrintTo_const_void_ptr(ImplicitCast__const_void_ptr(s as *const rt::c_void), os);
+    PrintTo_const_void_ptr(s as *const rt::c_void, os);
 }
 
 #[inline]
@@ -1432,9 +1425,6 @@ pub unsafe fn PrintTo_mutrtcvoid(p1: *mut rt::c_void, os: *mut ostream) {
     op_shl_char_traits_i8_i8_ptr(os, c"(nullptr)".as_ptr());
 }
 
-#[inline]
-pub unsafe fn VoidifyPointer(p: *const rt::c_void) -> *const rt::c_void { p }
-
 pub unsafe fn PrintSmartPointer_Frame_d59d(ptr: *const unique_ptr_Frame_destroyer, os: *mut ostream, p3: i32) {
     if op_eq_Frame_destroyer(*ptr, std::ptr::null_mut::<rt::c_void>()) {
         op_shl_char_traits_i8_i8_ptr(os, c"(nullptr)".as_ptr());
@@ -1442,7 +1432,7 @@ pub unsafe fn PrintSmartPointer_Frame_d59d(ptr: *const unique_ptr_Frame_destroye
         op_shl_char_traits_i8_i8_ptr(
             ostream::op_shl_void_ptr(
                 op_shl_char_traits_i8_i8_ptr(os, c"(ptr = ".as_ptr()),
-                VoidifyPointer((*ptr).get() as *const rt::c_void),
+                (*ptr).get() as *const rt::c_void,
             ),
             c", value = ".as_ptr(),
         );
@@ -1458,7 +1448,7 @@ pub unsafe fn PrintSmartPointer_Func_f854(ptr: *const unique_ptr_Func_destroyer,
         op_shl_char_traits_i8_i8_ptr(
             ostream::op_shl_void_ptr(
                 op_shl_char_traits_i8_i8_ptr(os, c"(ptr = ".as_ptr()),
-                VoidifyPointer((*ptr).get() as *const rt::c_void),
+                (*ptr).get() as *const rt::c_void,
             ),
             c", value = ".as_ptr(),
         );
@@ -1474,7 +1464,7 @@ pub unsafe fn PrintSmartPointer_Instance_7192(ptr: *const unique_ptr_Instance_de
         op_shl_char_traits_i8_i8_ptr(
             ostream::op_shl_void_ptr(
                 op_shl_char_traits_i8_i8_ptr(os, c"(ptr = ".as_ptr()),
-                VoidifyPointer((*ptr).get() as *const rt::c_void),
+                (*ptr).get() as *const rt::c_void,
             ),
             c", value = ".as_ptr(),
         );
@@ -1490,7 +1480,7 @@ pub unsafe fn PrintSmartPointer_Ref_4cc2(ptr: *const unique_ptr_Ref_destroyer, o
         op_shl_char_traits_i8_i8_ptr(
             ostream::op_shl_void_ptr(
                 op_shl_char_traits_i8_i8_ptr(os, c"(ptr = ".as_ptr()),
-                VoidifyPointer((*ptr).get() as *const rt::c_void),
+                (*ptr).get() as *const rt::c_void,
             ),
             c", value = ".as_ptr(),
         );
@@ -1506,7 +1496,7 @@ pub unsafe fn PrintSmartPointer_Trap_36fd(ptr: *const unique_ptr_Trap_destroyer,
         op_shl_char_traits_i8_i8_ptr(
             ostream::op_shl_void_ptr(
                 op_shl_char_traits_i8_i8_ptr(os, c"(ptr = ".as_ptr()),
-                VoidifyPointer((*ptr).get() as *const rt::c_void),
+                (*ptr).get() as *const rt::c_void,
             ),
             c", value = ".as_ptr(),
         );

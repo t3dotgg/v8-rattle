@@ -19,7 +19,7 @@ use crate::lib::__utility::lazy_synth_three_way_comparator::{
     __lazy_synth_three_way_comparator_less_string_string, __lazy_synth_three_way_comparator_less_string_string_string,
 };
 use crate::lib::__utility::pair::{get_0_8344, get_1_a892};
-use crate::lib::__utility::piecewise_construct::piecewise_construct_;
+use crate::lib::__utility::piecewise_construct::{piecewise_construct, piecewise_construct_};
 use crate::lib::stdexcept::__Cr___throw_out_of_range_i8_ptr_e8486;
 use crate::lib::string::string;
 use crate::lib::tuple::{forward_as_tuple, forward_as_tuple_string};
@@ -3982,7 +3982,7 @@ impl map_i32_i32 {
     pub unsafe fn try_emplace_i32_ref(this: *mut Self, __k: *const i32, __args: *mut i32) -> pair_b5d2 {
         pair_b5d2::new_d301(__tree_b4ae::__emplace_unique_8a04(
             &raw mut (*this).__tree_,
-            piecewise_construct_.p(),
+            piecewise_construct,
             &mut __Cr_forward_as_tuple_i32_ref_i32_ref_1154_3ff6e(__k),
             &mut __Cr_forward_as_tuple_i32_ref_i32_ref_1154_da72c(__args),
         ))
@@ -3992,7 +3992,7 @@ impl map_i32_i32 {
     pub unsafe fn try_emplace_i32_ref_1251(this: *mut Self, __k: *mut i32, __args: *const i32) -> pair_b5d2 {
         pair_b5d2::new_d301(__tree_b4ae::__emplace_unique_1cb6(
             &raw mut (*this).__tree_,
-            piecewise_construct_.p(),
+            piecewise_construct,
             &mut forward_as_tuple_i32(__k),
             &mut __Cr_forward_as_tuple_i32_ref_i32_ref_1154_3ff6e(__args),
         ))
@@ -4256,9 +4256,9 @@ impl map_i32_i32 {
         &raw mut (*__tree_iterator_730f::op_arrow(
             &__tree_b4ae::__emplace_unique_1a62(
                 &raw mut (*this).__tree_,
-                piecewise_construct_.p(),
+                piecewise_construct,
                 &mut __Cr_forward_as_tuple_i32_ref_i32_ref_1154_3ff6e(__k),
-                &mut forward_as_tuple(),
+                forward_as_tuple(),
             )
             .first,
         ))
@@ -4286,9 +4286,9 @@ impl map_i32_MoveOnlyType_i32 {
         &raw mut (*__tree_iterator_5447::op_arrow(
             &__tree_0a7e::__emplace_unique_a656(
                 &raw mut (*this).__tree_,
-                piecewise_construct_.p(),
+                piecewise_construct,
                 &mut __Cr_forward_as_tuple_i32_ref_i32_ref_1154_3ff6e(__k),
-                &mut forward_as_tuple(),
+                forward_as_tuple(),
             )
             .first,
         ))
@@ -4301,9 +4301,9 @@ impl map_i32_MutablePage_ptr {
         &raw mut (*__tree_iterator_94fa::op_arrow(
             &__tree_5374::__emplace_unique_6ff2(
                 &raw mut (*this).__tree_,
-                piecewise_construct_.p(),
+                piecewise_construct,
                 &mut __Cr_forward_as_tuple_i32_ref_i32_ref_1154_3ff6e(__k),
-                &mut forward_as_tuple(),
+                forward_as_tuple(),
             )
             .first,
         ))
@@ -4316,9 +4316,9 @@ impl map_i32_Block_ptr {
         &raw mut (*__tree_iterator_00d9::op_arrow(
             &__tree_7d21::__emplace_unique_5c52(
                 &raw mut (*this).__tree_,
-                piecewise_construct_.p(),
+                piecewise_construct,
                 &mut __Cr_forward_as_tuple_i32_ref_i32_ref_1154_3ff6e(__k),
-                &mut forward_as_tuple(),
+                forward_as_tuple(),
             )
             .first,
         ))
@@ -4346,9 +4346,9 @@ impl map_usize_bool {
         &raw mut (*__tree_iterator_5d76::op_arrow(
             &__tree_cd45::__emplace_unique_7b15(
                 &raw mut (*this).__tree_,
-                piecewise_construct_.p(),
+                piecewise_construct,
                 &mut __Cr_forward_as_tuple_usize_ref_usize_ref_1154_19b4e(__k),
-                &mut forward_as_tuple(),
+                forward_as_tuple(),
             )
             .first,
         ))
@@ -4361,9 +4361,9 @@ impl map_UseCounterFeature_i32 {
         &raw mut (*__tree_iterator_dbbf::op_arrow(
             &__tree_461a::__emplace_unique_49ca(
                 &raw mut (*this).__tree_,
-                piecewise_construct_.p(),
+                piecewise_construct,
                 &mut forward_as_tuple_UseCounterFeature_ref(__k),
-                &mut forward_as_tuple(),
+                forward_as_tuple(),
             )
             .first,
         ))
@@ -4481,9 +4481,9 @@ impl CompilationPriorities {
         &raw mut (*__tree_iterator_e863::op_arrow(
             &__tree_dc5d::__emplace_unique_fca6(
                 &raw mut (*this).__tree_,
-                piecewise_construct_.p(),
+                piecewise_construct,
                 &mut forward_as_tuple_u32(__k),
-                &mut forward_as_tuple(),
+                forward_as_tuple(),
             )
             .first,
         ))
@@ -4496,9 +4496,9 @@ impl map_usize_bool {
         &raw mut (*__tree_iterator_5d76::op_arrow(
             &__tree_cd45::__emplace_unique_09e0(
                 &raw mut (*this).__tree_,
-                piecewise_construct_.p(),
+                piecewise_construct,
                 &mut forward_as_tuple_usize(__k),
-                &mut forward_as_tuple(),
+                forward_as_tuple(),
             )
             .first,
         ))
@@ -4511,9 +4511,9 @@ impl map_Key_Key {
         &raw mut (*__tree_iterator_42c5::op_arrow(
             &__tree_2a69::__emplace_unique_a716(
                 &raw mut (*this).__tree_,
-                piecewise_construct_.p(),
+                piecewise_construct,
                 &mut forward_as_tuple_Key(__k),
-                &mut forward_as_tuple(),
+                forward_as_tuple(),
             )
             .first,
         ))
@@ -4526,9 +4526,9 @@ impl ShuffleMap {
         &raw const (*__tree_iterator_33c5::op_arrow(
             &__tree_b22f::__emplace_unique_3ea4(
                 &raw mut (*this).__tree_,
-                piecewise_construct_.p(),
+                piecewise_construct,
                 &mut forward_as_tuple_ShuffleKey(__k),
-                &mut forward_as_tuple(),
+                forward_as_tuple(),
             )
             .first,
         ))

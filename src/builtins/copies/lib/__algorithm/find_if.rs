@@ -21,11 +21,11 @@ pub unsafe fn __find_if_3d67(
     mut __first: *mut EffectHandler,
     mut __last: *mut EffectHandler,
     __pred: *mut Assembler_e670_SplitEdge_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut EffectHandler {
     __assume_valid_range_6bdf(&raw mut __first, &raw mut __last);
     while __first != __last {
-        if __invoke_Lambda_ref_EffectHandler_ref(__pred, __invoke___identity_ref_EffectHandler_ref(*__proj, __first)) {
+        if __invoke_Lambda_ref_EffectHandler_ref(__pred, __invoke___identity_ref_EffectHandler_ref(__proj, __first)) {
             break;
         }
         __first = __first.add(1);
@@ -39,5 +39,5 @@ pub unsafe fn find_if_EffectHandler_ptr_Lambda(
     __last: *mut EffectHandler,
     mut __pred: Assembler_e670_SplitEdge_Lambda,
 ) -> *mut EffectHandler {
-    __find_if_3d67(__first, __last, &raw mut __pred, &mut rt::zeroed!(__identity))
+    __find_if_3d67(__first, __last, &raw mut __pred, rt::zeroed!(__identity))
 }

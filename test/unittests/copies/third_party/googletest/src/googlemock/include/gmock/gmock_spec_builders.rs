@@ -1142,7 +1142,7 @@ impl internal_OnCallSpec_fn_75868 {
     pub unsafe fn GetAction(this: *const Self) -> *const testing_Action_fn_ac875 {
         {
             rt::temp!(t_1, string);
-            let a_2 = (*this).base.last_clause_ as i32 == UntypedOnCallSpecBase::kWillByDefault as i32;
+            let a_2 = (*this).base.last_clause_ == UntypedOnCallSpecBase::kWillByDefault;
             string::ctor_0(
                 t_1.p(),
                 c".WillByDefault() must appear exactly once in an ON_CALL().".as_ptr(),
@@ -1160,7 +1160,7 @@ impl internal_OnCallSpec_fn_c77c6 {
     pub unsafe fn GetAction(this: *const Self) -> *const testing_Action_fn_5a672 {
         {
             rt::temp!(t_1, string);
-            let a_2 = (*this).base.last_clause_ as i32 == UntypedOnCallSpecBase::kWillByDefault as i32;
+            let a_2 = (*this).base.last_clause_ == UntypedOnCallSpecBase::kWillByDefault;
             string::ctor_0(
                 t_1.p(),
                 c".WillByDefault() must appear exactly once in an ON_CALL().".as_ptr(),
@@ -1178,7 +1178,7 @@ impl internal_OnCallSpec_fn_f1aeb {
     pub unsafe fn GetAction(this: *const Self) -> *const testing_Action_fn_873d6 {
         {
             rt::temp!(t_1, string);
-            let a_2 = (*this).base.last_clause_ as i32 == UntypedOnCallSpecBase::kWillByDefault as i32;
+            let a_2 = (*this).base.last_clause_ == UntypedOnCallSpecBase::kWillByDefault;
             string::ctor_0(
                 t_1.p(),
                 c".WillByDefault() must appear exactly once in an ON_CALL().".as_ptr(),
@@ -1196,7 +1196,7 @@ impl internal_OnCallSpec_fn_8a91a {
     pub unsafe fn GetAction(this: *const Self) -> *const testing_Action_fn_ac04e {
         {
             rt::temp!(t_1, string);
-            let a_2 = (*this).base.last_clause_ as i32 == UntypedOnCallSpecBase::kWillByDefault as i32;
+            let a_2 = (*this).base.last_clause_ == UntypedOnCallSpecBase::kWillByDefault;
             string::ctor_0(
                 t_1.p(),
                 c".WillByDefault() must appear exactly once in an ON_CALL().".as_ptr(),
@@ -1214,7 +1214,7 @@ impl internal_OnCallSpec_fn_68677 {
     pub unsafe fn GetAction(this: *const Self) -> *const testing_Action_fn_1387d {
         {
             rt::temp!(t_1, string);
-            let a_2 = (*this).base.last_clause_ as i32 == UntypedOnCallSpecBase::kWillByDefault as i32;
+            let a_2 = (*this).base.last_clause_ == UntypedOnCallSpecBase::kWillByDefault;
             string::ctor_0(
                 t_1.p(),
                 c".WillByDefault() must appear exactly once in an ON_CALL().".as_ptr(),
@@ -1232,7 +1232,7 @@ impl internal_OnCallSpec_fn_ee30a {
     pub unsafe fn GetAction(this: *const Self) -> *const testing_Action_fn_9d0a5 {
         {
             rt::temp!(t_1, string);
-            let a_2 = (*this).base.last_clause_ as i32 == UntypedOnCallSpecBase::kWillByDefault as i32;
+            let a_2 = (*this).base.last_clause_ == UntypedOnCallSpecBase::kWillByDefault;
             string::ctor_0(
                 t_1.p(),
                 c".WillByDefault() must appear exactly once in an ON_CALL().".as_ptr(),
@@ -1250,7 +1250,7 @@ impl internal_OnCallSpec_fn_b8747 {
     pub unsafe fn GetAction(this: *const Self) -> *const testing_Action_fn_a220a {
         {
             rt::temp!(t_1, string);
-            let a_2 = (*this).base.last_clause_ as i32 == UntypedOnCallSpecBase::kWillByDefault as i32;
+            let a_2 = (*this).base.last_clause_ == UntypedOnCallSpecBase::kWillByDefault;
             string::ctor_0(
                 t_1.p(),
                 c".WillByDefault() must appear exactly once in an ON_CALL().".as_ptr(),
@@ -1268,7 +1268,7 @@ impl internal_OnCallSpec_fn_973a4 {
     pub unsafe fn GetAction(this: *const Self) -> *const testing_Action_fn_33082 {
         {
             rt::temp!(t_1, string);
-            let a_2 = (*this).base.last_clause_ as i32 == UntypedOnCallSpecBase::kWillByDefault as i32;
+            let a_2 = (*this).base.last_clause_ == UntypedOnCallSpecBase::kWillByDefault;
             string::ctor_0(
                 t_1.p(),
                 c".WillByDefault() must appear exactly once in an ON_CALL().".as_ptr(),
@@ -1286,7 +1286,7 @@ impl internal_OnCallSpec_fn_80b09 {
     pub unsafe fn GetAction(this: *const Self) -> *const testing_Action_fn_4617d {
         {
             rt::temp!(t_1, string);
-            let a_2 = (*this).base.last_clause_ as i32 == UntypedOnCallSpecBase::kWillByDefault as i32;
+            let a_2 = (*this).base.last_clause_ == UntypedOnCallSpecBase::kWillByDefault;
             string::ctor_0(
                 t_1.p(),
                 c".WillByDefault() must appear exactly once in an ON_CALL().".as_ptr(),
@@ -1304,7 +1304,7 @@ impl internal_OnCallSpec_fn_e6235 {
     pub unsafe fn GetAction(this: *const Self) -> *const testing_Action_fn_84647 {
         {
             rt::temp!(t_1, string);
-            let a_2 = (*this).base.last_clause_ as i32 == UntypedOnCallSpecBase::kWillByDefault as i32;
+            let a_2 = (*this).base.last_clause_ == UntypedOnCallSpecBase::kWillByDefault;
             string::ctor_0(
                 t_1.p(),
                 c".WillByDefault() must appear exactly once in an ON_CALL().".as_ptr(),
@@ -1322,7 +1322,7 @@ impl internal_OnCallSpec_fn_3a1ff {
     pub unsafe fn GetAction(this: *const Self) -> *const testing_Action_fn_800e0 {
         {
             rt::temp!(t_1, string);
-            let a_2 = (*this).base.last_clause_ as i32 == UntypedOnCallSpecBase::kWillByDefault as i32;
+            let a_2 = (*this).base.last_clause_ == UntypedOnCallSpecBase::kWillByDefault;
             string::ctor_0(
                 t_1.p(),
                 c".WillByDefault() must appear exactly once in an ON_CALL().".as_ptr(),
@@ -1340,7 +1340,7 @@ impl internal_OnCallSpec_fn_171b6 {
     pub unsafe fn GetAction(this: *const Self) -> *const testing_Action_fn_e9b61 {
         {
             rt::temp!(t_1, string);
-            let a_2 = (*this).base.last_clause_ as i32 == UntypedOnCallSpecBase::kWillByDefault as i32;
+            let a_2 = (*this).base.last_clause_ == UntypedOnCallSpecBase::kWillByDefault;
             string::ctor_0(
                 t_1.p(),
                 c".WillByDefault() must appear exactly once in an ON_CALL().".as_ptr(),
@@ -1358,7 +1358,7 @@ impl internal_OnCallSpec_fn_f178b {
     pub unsafe fn GetAction(this: *const Self) -> *const testing_Action_fn_724bb {
         {
             rt::temp!(t_1, string);
-            let a_2 = (*this).base.last_clause_ as i32 == UntypedOnCallSpecBase::kWillByDefault as i32;
+            let a_2 = (*this).base.last_clause_ == UntypedOnCallSpecBase::kWillByDefault;
             string::ctor_0(
                 t_1.p(),
                 c".WillByDefault() must appear exactly once in an ON_CALL().".as_ptr(),
@@ -1376,7 +1376,7 @@ impl internal_OnCallSpec_fn_fd7a1 {
     pub unsafe fn GetAction(this: *const Self) -> *const testing_Action_fn_dd7b1 {
         {
             rt::temp!(t_1, string);
-            let a_2 = (*this).base.last_clause_ as i32 == UntypedOnCallSpecBase::kWillByDefault as i32;
+            let a_2 = (*this).base.last_clause_ == UntypedOnCallSpecBase::kWillByDefault;
             string::ctor_0(
                 t_1.p(),
                 c".WillByDefault() must appear exactly once in an ON_CALL().".as_ptr(),
@@ -1394,7 +1394,7 @@ impl internal_OnCallSpec_fn_8ce2f {
     pub unsafe fn GetAction(this: *const Self) -> *const testing_Action_fn_c55fc {
         {
             rt::temp!(t_1, string);
-            let a_2 = (*this).base.last_clause_ as i32 == UntypedOnCallSpecBase::kWillByDefault as i32;
+            let a_2 = (*this).base.last_clause_ == UntypedOnCallSpecBase::kWillByDefault;
             string::ctor_0(
                 t_1.p(),
                 c".WillByDefault() must appear exactly once in an ON_CALL().".as_ptr(),
@@ -1412,7 +1412,7 @@ impl internal_OnCallSpec_fn_ef10f {
     pub unsafe fn GetAction(this: *const Self) -> *const testing_Action_fn_2edde {
         {
             rt::temp!(t_1, string);
-            let a_2 = (*this).base.last_clause_ as i32 == UntypedOnCallSpecBase::kWillByDefault as i32;
+            let a_2 = (*this).base.last_clause_ == UntypedOnCallSpecBase::kWillByDefault;
             string::ctor_0(
                 t_1.p(),
                 c".WillByDefault() must appear exactly once in an ON_CALL().".as_ptr(),
@@ -1430,7 +1430,7 @@ impl internal_OnCallSpec_fn_8da9f {
     pub unsafe fn GetAction(this: *const Self) -> *const testing_Action_fn_d815e {
         {
             rt::temp!(t_1, string);
-            let a_2 = (*this).base.last_clause_ as i32 == UntypedOnCallSpecBase::kWillByDefault as i32;
+            let a_2 = (*this).base.last_clause_ == UntypedOnCallSpecBase::kWillByDefault;
             string::ctor_0(
                 t_1.p(),
                 c".WillByDefault() must appear exactly once in an ON_CALL().".as_ptr(),
@@ -1448,7 +1448,7 @@ impl internal_OnCallSpec_fn_a8351 {
     pub unsafe fn GetAction(this: *const Self) -> *const testing_Action_fn_54fd6 {
         {
             rt::temp!(t_1, string);
-            let a_2 = (*this).base.last_clause_ as i32 == UntypedOnCallSpecBase::kWillByDefault as i32;
+            let a_2 = (*this).base.last_clause_ == UntypedOnCallSpecBase::kWillByDefault;
             string::ctor_0(
                 t_1.p(),
                 c".WillByDefault() must appear exactly once in an ON_CALL().".as_ptr(),
@@ -1466,7 +1466,7 @@ impl internal_OnCallSpec_fn_88a5d {
     pub unsafe fn GetAction(this: *const Self) -> *const testing_Action_fn_b56b2 {
         {
             rt::temp!(t_1, string);
-            let a_2 = (*this).base.last_clause_ as i32 == UntypedOnCallSpecBase::kWillByDefault as i32;
+            let a_2 = (*this).base.last_clause_ == UntypedOnCallSpecBase::kWillByDefault;
             string::ctor_0(
                 t_1.p(),
                 c".WillByDefault() must appear exactly once in an ON_CALL().".as_ptr(),
@@ -1484,7 +1484,7 @@ impl internal_OnCallSpec_fn_73fad {
     pub unsafe fn GetAction(this: *const Self) -> *const testing_Action_fn_558c8 {
         {
             rt::temp!(t_1, string);
-            let a_2 = (*this).base.last_clause_ as i32 == UntypedOnCallSpecBase::kWillByDefault as i32;
+            let a_2 = (*this).base.last_clause_ == UntypedOnCallSpecBase::kWillByDefault;
             string::ctor_0(
                 t_1.p(),
                 c".WillByDefault() must appear exactly once in an ON_CALL().".as_ptr(),
@@ -1502,7 +1502,7 @@ impl internal_OnCallSpec_fn_52142 {
     pub unsafe fn GetAction(this: *const Self) -> *const testing_Action_fn_00112 {
         {
             rt::temp!(t_1, string);
-            let a_2 = (*this).base.last_clause_ as i32 == UntypedOnCallSpecBase::kWillByDefault as i32;
+            let a_2 = (*this).base.last_clause_ == UntypedOnCallSpecBase::kWillByDefault;
             string::ctor_0(
                 t_1.p(),
                 c".WillByDefault() must appear exactly once in an ON_CALL().".as_ptr(),
@@ -1520,7 +1520,7 @@ impl internal_OnCallSpec_fn_f3915 {
     pub unsafe fn GetAction(this: *const Self) -> *const testing_Action_fn_899ee {
         {
             rt::temp!(t_1, string);
-            let a_2 = (*this).base.last_clause_ as i32 == UntypedOnCallSpecBase::kWillByDefault as i32;
+            let a_2 = (*this).base.last_clause_ == UntypedOnCallSpecBase::kWillByDefault;
             string::ctor_0(
                 t_1.p(),
                 c".WillByDefault() must appear exactly once in an ON_CALL().".as_ptr(),
@@ -1538,7 +1538,7 @@ impl internal_OnCallSpec_fn_ae9c5 {
     pub unsafe fn GetAction(this: *const Self) -> *const testing_Action_fn_a3fdb {
         {
             rt::temp!(t_1, string);
-            let a_2 = (*this).base.last_clause_ as i32 == UntypedOnCallSpecBase::kWillByDefault as i32;
+            let a_2 = (*this).base.last_clause_ == UntypedOnCallSpecBase::kWillByDefault;
             string::ctor_0(
                 t_1.p(),
                 c".WillByDefault() must appear exactly once in an ON_CALL().".as_ptr(),
@@ -2496,14 +2496,14 @@ impl internal_TypedExpectation_fn_0a38c {
         let mut it = __Cr___wrap_iter_const_void_ptr_ptr_7ee15::new_void_ptr_ptr_0(vector_const_void_ptr::begin(
             &raw mut (*this).base.untyped_actions_,
         ));
-        while !{
-            let a_2 = vector_const_void_ptr::end(&raw mut (*this).base.untyped_actions_);
-            __Cr_op_eq_void_ptr_ptr___wrap_iter_const_void_ptr_ptr_ref___wrap_iter__a2331(it, a_2)
-        } {
-            let p_3 = *it.op_deref() as *mut testing_Action_fn_ac875;
-            if !p_3.is_null() {
-                testing_Action_fn_ac875::dtor(p_3);
-                rt::operator_delete(p_3 as *mut rt::c_void);
+        while !__Cr_op_eq_void_ptr_ptr___wrap_iter_const_void_ptr_ptr_ref___wrap_iter__a2331(
+            it,
+            vector_const_void_ptr::end(&raw mut (*this).base.untyped_actions_),
+        ) {
+            let p_1 = *it.op_deref() as *mut testing_Action_fn_ac875;
+            if !p_1.is_null() {
+                testing_Action_fn_ac875::dtor(p_1);
+                rt::operator_delete(p_1 as *mut rt::c_void);
             }
             __Cr___wrap_iter_const_void_ptr_ptr_7ee15::op_inc(&raw mut it);
         }
@@ -2524,14 +2524,14 @@ impl internal_TypedExpectation_fn_4ad7a {
         let mut it = __Cr___wrap_iter_const_void_ptr_ptr_7ee15::new_void_ptr_ptr_0(vector_const_void_ptr::begin(
             &raw mut (*this).base.untyped_actions_,
         ));
-        while !{
-            let a_2 = vector_const_void_ptr::end(&raw mut (*this).base.untyped_actions_);
-            __Cr_op_eq_void_ptr_ptr___wrap_iter_const_void_ptr_ptr_ref___wrap_iter__a2331(it, a_2)
-        } {
-            let p_3 = *it.op_deref() as *mut testing_Action_fn_9d0a5;
-            if !p_3.is_null() {
-                testing_Action_fn_9d0a5::dtor(p_3);
-                rt::operator_delete(p_3 as *mut rt::c_void);
+        while !__Cr_op_eq_void_ptr_ptr___wrap_iter_const_void_ptr_ptr_ref___wrap_iter__a2331(
+            it,
+            vector_const_void_ptr::end(&raw mut (*this).base.untyped_actions_),
+        ) {
+            let p_1 = *it.op_deref() as *mut testing_Action_fn_9d0a5;
+            if !p_1.is_null() {
+                testing_Action_fn_9d0a5::dtor(p_1);
+                rt::operator_delete(p_1 as *mut rt::c_void);
             }
             __Cr___wrap_iter_const_void_ptr_ptr_7ee15::op_inc(&raw mut it);
         }
@@ -2551,14 +2551,14 @@ impl internal_TypedExpectation_fn_40b6e {
         let mut it = __Cr___wrap_iter_const_void_ptr_ptr_7ee15::new_void_ptr_ptr_0(vector_const_void_ptr::begin(
             &raw mut (*this).base.untyped_actions_,
         ));
-        while !{
-            let a_2 = vector_const_void_ptr::end(&raw mut (*this).base.untyped_actions_);
-            __Cr_op_eq_void_ptr_ptr___wrap_iter_const_void_ptr_ptr_ref___wrap_iter__a2331(it, a_2)
-        } {
-            let p_3 = *it.op_deref() as *mut testing_Action_fn_a220a;
-            if !p_3.is_null() {
-                testing_Action_fn_a220a::dtor(p_3);
-                rt::operator_delete(p_3 as *mut rt::c_void);
+        while !__Cr_op_eq_void_ptr_ptr___wrap_iter_const_void_ptr_ptr_ref___wrap_iter__a2331(
+            it,
+            vector_const_void_ptr::end(&raw mut (*this).base.untyped_actions_),
+        ) {
+            let p_1 = *it.op_deref() as *mut testing_Action_fn_a220a;
+            if !p_1.is_null() {
+                testing_Action_fn_a220a::dtor(p_1);
+                rt::operator_delete(p_1 as *mut rt::c_void);
             }
             __Cr___wrap_iter_const_void_ptr_ptr_7ee15::op_inc(&raw mut it);
         }
@@ -2579,14 +2579,14 @@ impl internal_TypedExpectation_fn_bd0b6 {
         let mut it = __Cr___wrap_iter_const_void_ptr_ptr_7ee15::new_void_ptr_ptr_0(vector_const_void_ptr::begin(
             &raw mut (*this).base.untyped_actions_,
         ));
-        while !{
-            let a_2 = vector_const_void_ptr::end(&raw mut (*this).base.untyped_actions_);
-            __Cr_op_eq_void_ptr_ptr___wrap_iter_const_void_ptr_ptr_ref___wrap_iter__a2331(it, a_2)
-        } {
-            let p_3 = *it.op_deref() as *mut testing_Action_fn_33082;
-            if !p_3.is_null() {
-                testing_Action_fn_33082::dtor(p_3);
-                rt::operator_delete(p_3 as *mut rt::c_void);
+        while !__Cr_op_eq_void_ptr_ptr___wrap_iter_const_void_ptr_ptr_ref___wrap_iter__a2331(
+            it,
+            vector_const_void_ptr::end(&raw mut (*this).base.untyped_actions_),
+        ) {
+            let p_1 = *it.op_deref() as *mut testing_Action_fn_33082;
+            if !p_1.is_null() {
+                testing_Action_fn_33082::dtor(p_1);
+                rt::operator_delete(p_1 as *mut rt::c_void);
             }
             __Cr___wrap_iter_const_void_ptr_ptr_7ee15::op_inc(&raw mut it);
         }
@@ -2607,14 +2607,14 @@ impl internal_TypedExpectation_fn_e88a1 {
         let mut it = __Cr___wrap_iter_const_void_ptr_ptr_7ee15::new_void_ptr_ptr_0(vector_const_void_ptr::begin(
             &raw mut (*this).base.untyped_actions_,
         ));
-        while !{
-            let a_2 = vector_const_void_ptr::end(&raw mut (*this).base.untyped_actions_);
-            __Cr_op_eq_void_ptr_ptr___wrap_iter_const_void_ptr_ptr_ref___wrap_iter__a2331(it, a_2)
-        } {
-            let p_3 = *it.op_deref() as *mut testing_Action_fn_4617d;
-            if !p_3.is_null() {
-                testing_Action_fn_4617d::dtor(p_3);
-                rt::operator_delete(p_3 as *mut rt::c_void);
+        while !__Cr_op_eq_void_ptr_ptr___wrap_iter_const_void_ptr_ptr_ref___wrap_iter__a2331(
+            it,
+            vector_const_void_ptr::end(&raw mut (*this).base.untyped_actions_),
+        ) {
+            let p_1 = *it.op_deref() as *mut testing_Action_fn_4617d;
+            if !p_1.is_null() {
+                testing_Action_fn_4617d::dtor(p_1);
+                rt::operator_delete(p_1 as *mut rt::c_void);
             }
             __Cr___wrap_iter_const_void_ptr_ptr_7ee15::op_inc(&raw mut it);
         }
@@ -2635,14 +2635,14 @@ impl internal_TypedExpectation_fn_51e9f {
         let mut it = __Cr___wrap_iter_const_void_ptr_ptr_7ee15::new_void_ptr_ptr_0(vector_const_void_ptr::begin(
             &raw mut (*this).base.untyped_actions_,
         ));
-        while !{
-            let a_2 = vector_const_void_ptr::end(&raw mut (*this).base.untyped_actions_);
-            __Cr_op_eq_void_ptr_ptr___wrap_iter_const_void_ptr_ptr_ref___wrap_iter__a2331(it, a_2)
-        } {
-            let p_3 = *it.op_deref() as *mut testing_Action_fn_84647;
-            if !p_3.is_null() {
-                testing_Action_fn_84647::dtor(p_3);
-                rt::operator_delete(p_3 as *mut rt::c_void);
+        while !__Cr_op_eq_void_ptr_ptr___wrap_iter_const_void_ptr_ptr_ref___wrap_iter__a2331(
+            it,
+            vector_const_void_ptr::end(&raw mut (*this).base.untyped_actions_),
+        ) {
+            let p_1 = *it.op_deref() as *mut testing_Action_fn_84647;
+            if !p_1.is_null() {
+                testing_Action_fn_84647::dtor(p_1);
+                rt::operator_delete(p_1 as *mut rt::c_void);
             }
             __Cr___wrap_iter_const_void_ptr_ptr_7ee15::op_inc(&raw mut it);
         }
@@ -2663,14 +2663,14 @@ impl internal_TypedExpectation_fn_e2b09 {
         let mut it = __Cr___wrap_iter_const_void_ptr_ptr_7ee15::new_void_ptr_ptr_0(vector_const_void_ptr::begin(
             &raw mut (*this).base.untyped_actions_,
         ));
-        while !{
-            let a_2 = vector_const_void_ptr::end(&raw mut (*this).base.untyped_actions_);
-            __Cr_op_eq_void_ptr_ptr___wrap_iter_const_void_ptr_ptr_ref___wrap_iter__a2331(it, a_2)
-        } {
-            let p_3 = *it.op_deref() as *mut testing_Action_fn_800e0;
-            if !p_3.is_null() {
-                testing_Action_fn_800e0::dtor(p_3);
-                rt::operator_delete(p_3 as *mut rt::c_void);
+        while !__Cr_op_eq_void_ptr_ptr___wrap_iter_const_void_ptr_ptr_ref___wrap_iter__a2331(
+            it,
+            vector_const_void_ptr::end(&raw mut (*this).base.untyped_actions_),
+        ) {
+            let p_1 = *it.op_deref() as *mut testing_Action_fn_800e0;
+            if !p_1.is_null() {
+                testing_Action_fn_800e0::dtor(p_1);
+                rt::operator_delete(p_1 as *mut rt::c_void);
             }
             __Cr___wrap_iter_const_void_ptr_ptr_7ee15::op_inc(&raw mut it);
         }
@@ -2691,14 +2691,14 @@ impl internal_TypedExpectation_fn_f1f5f {
         let mut it = __Cr___wrap_iter_const_void_ptr_ptr_7ee15::new_void_ptr_ptr_0(vector_const_void_ptr::begin(
             &raw mut (*this).base.untyped_actions_,
         ));
-        while !{
-            let a_2 = vector_const_void_ptr::end(&raw mut (*this).base.untyped_actions_);
-            __Cr_op_eq_void_ptr_ptr___wrap_iter_const_void_ptr_ptr_ref___wrap_iter__a2331(it, a_2)
-        } {
-            let p_3 = *it.op_deref() as *mut testing_Action_fn_e9b61;
-            if !p_3.is_null() {
-                testing_Action_fn_e9b61::dtor(p_3);
-                rt::operator_delete(p_3 as *mut rt::c_void);
+        while !__Cr_op_eq_void_ptr_ptr___wrap_iter_const_void_ptr_ptr_ref___wrap_iter__a2331(
+            it,
+            vector_const_void_ptr::end(&raw mut (*this).base.untyped_actions_),
+        ) {
+            let p_1 = *it.op_deref() as *mut testing_Action_fn_e9b61;
+            if !p_1.is_null() {
+                testing_Action_fn_e9b61::dtor(p_1);
+                rt::operator_delete(p_1 as *mut rt::c_void);
             }
             __Cr___wrap_iter_const_void_ptr_ptr_7ee15::op_inc(&raw mut it);
         }
@@ -2718,14 +2718,14 @@ impl internal_TypedExpectation_fn_a107c {
         let mut it = __Cr___wrap_iter_const_void_ptr_ptr_7ee15::new_void_ptr_ptr_0(vector_const_void_ptr::begin(
             &raw mut (*this).base.untyped_actions_,
         ));
-        while !{
-            let a_2 = vector_const_void_ptr::end(&raw mut (*this).base.untyped_actions_);
-            __Cr_op_eq_void_ptr_ptr___wrap_iter_const_void_ptr_ptr_ref___wrap_iter__a2331(it, a_2)
-        } {
-            let p_3 = *it.op_deref() as *mut testing_Action_fn_dd7b1;
-            if !p_3.is_null() {
-                testing_Action_fn_dd7b1::dtor(p_3);
-                rt::operator_delete(p_3 as *mut rt::c_void);
+        while !__Cr_op_eq_void_ptr_ptr___wrap_iter_const_void_ptr_ptr_ref___wrap_iter__a2331(
+            it,
+            vector_const_void_ptr::end(&raw mut (*this).base.untyped_actions_),
+        ) {
+            let p_1 = *it.op_deref() as *mut testing_Action_fn_dd7b1;
+            if !p_1.is_null() {
+                testing_Action_fn_dd7b1::dtor(p_1);
+                rt::operator_delete(p_1 as *mut rt::c_void);
             }
             __Cr___wrap_iter_const_void_ptr_ptr_7ee15::op_inc(&raw mut it);
         }
@@ -2746,14 +2746,14 @@ impl internal_TypedExpectation_fn_93854 {
         let mut it = __Cr___wrap_iter_const_void_ptr_ptr_7ee15::new_void_ptr_ptr_0(vector_const_void_ptr::begin(
             &raw mut (*this).base.untyped_actions_,
         ));
-        while !{
-            let a_2 = vector_const_void_ptr::end(&raw mut (*this).base.untyped_actions_);
-            __Cr_op_eq_void_ptr_ptr___wrap_iter_const_void_ptr_ptr_ref___wrap_iter__a2331(it, a_2)
-        } {
-            let p_3 = *it.op_deref() as *mut testing_Action_fn_c55fc;
-            if !p_3.is_null() {
-                testing_Action_fn_c55fc::dtor(p_3);
-                rt::operator_delete(p_3 as *mut rt::c_void);
+        while !__Cr_op_eq_void_ptr_ptr___wrap_iter_const_void_ptr_ptr_ref___wrap_iter__a2331(
+            it,
+            vector_const_void_ptr::end(&raw mut (*this).base.untyped_actions_),
+        ) {
+            let p_1 = *it.op_deref() as *mut testing_Action_fn_c55fc;
+            if !p_1.is_null() {
+                testing_Action_fn_c55fc::dtor(p_1);
+                rt::operator_delete(p_1 as *mut rt::c_void);
             }
             __Cr___wrap_iter_const_void_ptr_ptr_7ee15::op_inc(&raw mut it);
         }
@@ -2774,14 +2774,14 @@ impl internal_TypedExpectation_fn_288ca {
         let mut it = __Cr___wrap_iter_const_void_ptr_ptr_7ee15::new_void_ptr_ptr_0(vector_const_void_ptr::begin(
             &raw mut (*this).base.untyped_actions_,
         ));
-        while !{
-            let a_2 = vector_const_void_ptr::end(&raw mut (*this).base.untyped_actions_);
-            __Cr_op_eq_void_ptr_ptr___wrap_iter_const_void_ptr_ptr_ref___wrap_iter__a2331(it, a_2)
-        } {
-            let p_3 = *it.op_deref() as *mut testing_Action_fn_d815e;
-            if !p_3.is_null() {
-                testing_Action_fn_d815e::dtor(p_3);
-                rt::operator_delete(p_3 as *mut rt::c_void);
+        while !__Cr_op_eq_void_ptr_ptr___wrap_iter_const_void_ptr_ptr_ref___wrap_iter__a2331(
+            it,
+            vector_const_void_ptr::end(&raw mut (*this).base.untyped_actions_),
+        ) {
+            let p_1 = *it.op_deref() as *mut testing_Action_fn_d815e;
+            if !p_1.is_null() {
+                testing_Action_fn_d815e::dtor(p_1);
+                rt::operator_delete(p_1 as *mut rt::c_void);
             }
             __Cr___wrap_iter_const_void_ptr_ptr_7ee15::op_inc(&raw mut it);
         }
@@ -2802,14 +2802,14 @@ impl internal_TypedExpectation_fn_94e9d {
         let mut it = __Cr___wrap_iter_const_void_ptr_ptr_7ee15::new_void_ptr_ptr_0(vector_const_void_ptr::begin(
             &raw mut (*this).base.untyped_actions_,
         ));
-        while !{
-            let a_2 = vector_const_void_ptr::end(&raw mut (*this).base.untyped_actions_);
-            __Cr_op_eq_void_ptr_ptr___wrap_iter_const_void_ptr_ptr_ref___wrap_iter__a2331(it, a_2)
-        } {
-            let p_3 = *it.op_deref() as *mut testing_Action_fn_b56b2;
-            if !p_3.is_null() {
-                testing_Action_fn_b56b2::dtor(p_3);
-                rt::operator_delete(p_3 as *mut rt::c_void);
+        while !__Cr_op_eq_void_ptr_ptr___wrap_iter_const_void_ptr_ptr_ref___wrap_iter__a2331(
+            it,
+            vector_const_void_ptr::end(&raw mut (*this).base.untyped_actions_),
+        ) {
+            let p_1 = *it.op_deref() as *mut testing_Action_fn_b56b2;
+            if !p_1.is_null() {
+                testing_Action_fn_b56b2::dtor(p_1);
+                rt::operator_delete(p_1 as *mut rt::c_void);
             }
             __Cr___wrap_iter_const_void_ptr_ptr_7ee15::op_inc(&raw mut it);
         }
@@ -2830,14 +2830,14 @@ impl internal_TypedExpectation_fn_466db {
         let mut it = __Cr___wrap_iter_const_void_ptr_ptr_7ee15::new_void_ptr_ptr_0(vector_const_void_ptr::begin(
             &raw mut (*this).base.untyped_actions_,
         ));
-        while !{
-            let a_2 = vector_const_void_ptr::end(&raw mut (*this).base.untyped_actions_);
-            __Cr_op_eq_void_ptr_ptr___wrap_iter_const_void_ptr_ptr_ref___wrap_iter__a2331(it, a_2)
-        } {
-            let p_3 = *it.op_deref() as *mut testing_Action_fn_558c8;
-            if !p_3.is_null() {
-                testing_Action_fn_558c8::dtor(p_3);
-                rt::operator_delete(p_3 as *mut rt::c_void);
+        while !__Cr_op_eq_void_ptr_ptr___wrap_iter_const_void_ptr_ptr_ref___wrap_iter__a2331(
+            it,
+            vector_const_void_ptr::end(&raw mut (*this).base.untyped_actions_),
+        ) {
+            let p_1 = *it.op_deref() as *mut testing_Action_fn_558c8;
+            if !p_1.is_null() {
+                testing_Action_fn_558c8::dtor(p_1);
+                rt::operator_delete(p_1 as *mut rt::c_void);
             }
             __Cr___wrap_iter_const_void_ptr_ptr_7ee15::op_inc(&raw mut it);
         }
@@ -2858,14 +2858,14 @@ impl internal_TypedExpectation_fn_d81f1 {
         let mut it = __Cr___wrap_iter_const_void_ptr_ptr_7ee15::new_void_ptr_ptr_0(vector_const_void_ptr::begin(
             &raw mut (*this).base.untyped_actions_,
         ));
-        while !{
-            let a_2 = vector_const_void_ptr::end(&raw mut (*this).base.untyped_actions_);
-            __Cr_op_eq_void_ptr_ptr___wrap_iter_const_void_ptr_ptr_ref___wrap_iter__a2331(it, a_2)
-        } {
-            let p_3 = *it.op_deref() as *mut testing_Action_fn_00112;
-            if !p_3.is_null() {
-                testing_Action_fn_00112::dtor(p_3);
-                rt::operator_delete(p_3 as *mut rt::c_void);
+        while !__Cr_op_eq_void_ptr_ptr___wrap_iter_const_void_ptr_ptr_ref___wrap_iter__a2331(
+            it,
+            vector_const_void_ptr::end(&raw mut (*this).base.untyped_actions_),
+        ) {
+            let p_1 = *it.op_deref() as *mut testing_Action_fn_00112;
+            if !p_1.is_null() {
+                testing_Action_fn_00112::dtor(p_1);
+                rt::operator_delete(p_1 as *mut rt::c_void);
             }
             __Cr___wrap_iter_const_void_ptr_ptr_7ee15::op_inc(&raw mut it);
         }
@@ -2886,14 +2886,14 @@ impl internal_TypedExpectation_fn_2d598 {
         let mut it = __Cr___wrap_iter_const_void_ptr_ptr_7ee15::new_void_ptr_ptr_0(vector_const_void_ptr::begin(
             &raw mut (*this).base.untyped_actions_,
         ));
-        while !{
-            let a_2 = vector_const_void_ptr::end(&raw mut (*this).base.untyped_actions_);
-            __Cr_op_eq_void_ptr_ptr___wrap_iter_const_void_ptr_ptr_ref___wrap_iter__a2331(it, a_2)
-        } {
-            let p_3 = *it.op_deref() as *mut testing_Action_fn_a3fdb;
-            if !p_3.is_null() {
-                testing_Action_fn_a3fdb::dtor(p_3);
-                rt::operator_delete(p_3 as *mut rt::c_void);
+        while !__Cr_op_eq_void_ptr_ptr___wrap_iter_const_void_ptr_ptr_ref___wrap_iter__a2331(
+            it,
+            vector_const_void_ptr::end(&raw mut (*this).base.untyped_actions_),
+        ) {
+            let p_1 = *it.op_deref() as *mut testing_Action_fn_a3fdb;
+            if !p_1.is_null() {
+                testing_Action_fn_a3fdb::dtor(p_1);
+                rt::operator_delete(p_1 as *mut rt::c_void);
             }
             __Cr___wrap_iter_const_void_ptr_ptr_7ee15::op_inc(&raw mut it);
         }
@@ -3485,7 +3485,7 @@ impl internal_TypedExpectation_fn_4ad7a {
     // Implements the .WillRepeatedly() clause.
     #[inline]
     pub unsafe fn WillRepeatedly(this: *mut Self, action: *const testing_Action_fn_9d0a5) -> *mut Self {
-        if (*this).base.last_clause_ as i32 == ExpectationBase::kWillRepeatedly as i32 {
+        if (*this).base.last_clause_ == ExpectationBase::kWillRepeatedly {
             {
                 rt::temp!(t_1, string);
                 string::ctor_0(
@@ -3531,7 +3531,7 @@ impl internal_TypedExpectation_fn_4ad7a {
 impl internal_TypedExpectation_fn_40b6e {
     #[inline]
     pub unsafe fn WillRepeatedly(this: *mut Self, action: *const testing_Action_fn_a220a) -> *mut Self {
-        if (*this).base.last_clause_ as i32 == ExpectationBase::kWillRepeatedly as i32 {
+        if (*this).base.last_clause_ == ExpectationBase::kWillRepeatedly {
             {
                 rt::temp!(t_1, string);
                 string::ctor_0(
@@ -3577,7 +3577,7 @@ impl internal_TypedExpectation_fn_40b6e {
 impl internal_TypedExpectation_fn_bd0b6 {
     #[inline]
     pub unsafe fn WillRepeatedly(this: *mut Self, action: *const testing_Action_fn_33082) -> *mut Self {
-        if (*this).base.last_clause_ as i32 == ExpectationBase::kWillRepeatedly as i32 {
+        if (*this).base.last_clause_ == ExpectationBase::kWillRepeatedly {
             {
                 rt::temp!(t_1, string);
                 string::ctor_0(
@@ -3623,7 +3623,7 @@ impl internal_TypedExpectation_fn_bd0b6 {
 impl internal_TypedExpectation_fn_e88a1 {
     #[inline]
     pub unsafe fn WillRepeatedly(this: *mut Self, action: *const testing_Action_fn_4617d) -> *mut Self {
-        if (*this).base.last_clause_ as i32 == ExpectationBase::kWillRepeatedly as i32 {
+        if (*this).base.last_clause_ == ExpectationBase::kWillRepeatedly {
             {
                 rt::temp!(t_1, string);
                 string::ctor_0(
@@ -3669,7 +3669,7 @@ impl internal_TypedExpectation_fn_e88a1 {
 impl internal_TypedExpectation_fn_51e9f {
     #[inline]
     pub unsafe fn WillRepeatedly(this: *mut Self, action: *const testing_Action_fn_84647) -> *mut Self {
-        if (*this).base.last_clause_ as i32 == ExpectationBase::kWillRepeatedly as i32 {
+        if (*this).base.last_clause_ == ExpectationBase::kWillRepeatedly {
             {
                 rt::temp!(t_1, string);
                 string::ctor_0(
@@ -13164,10 +13164,7 @@ impl internal_FunctionMocker_fn_a438d {
         args: *const tuple_Isolate_ptr,
     ) -> *const internal_OnCallSpec_fn_75868 {
         let mut it = vector_const_void_ptr::rbegin(&raw const (*this).base.untyped_on_call_specs_);
-        while {
-            let a_2 = vector_const_void_ptr::rend(&raw const (*this).base.untyped_on_call_specs_);
-            op_ne_5cbe(it, a_2)
-        } {
+        while op_ne_5cbe(it, vector_const_void_ptr::rend(&raw const (*this).base.untyped_on_call_specs_)) {
             let spec_ = *it.op_deref() as *const internal_OnCallSpec_fn_75868;
             if internal_OnCallSpec_fn_75868::Matches(spec_, args) {
                 return spec_;
@@ -13185,10 +13182,7 @@ impl internal_FunctionMocker_fn_68340 {
         args: *const tuple_FunctionRef_fn,
     ) -> *const internal_OnCallSpec_fn_c77c6 {
         let mut it = vector_const_void_ptr::rbegin(&raw const (*this).base.untyped_on_call_specs_);
-        while {
-            let a_2 = vector_const_void_ptr::rend(&raw const (*this).base.untyped_on_call_specs_);
-            op_ne_5cbe(it, a_2)
-        } {
+        while op_ne_5cbe(it, vector_const_void_ptr::rend(&raw const (*this).base.untyped_on_call_specs_)) {
             let spec_ = *it.op_deref() as *const internal_OnCallSpec_fn_c77c6;
             if internal_OnCallSpec_fn_c77c6::Matches(spec_, args) {
                 return spec_;
@@ -13203,10 +13197,7 @@ impl internal_FunctionMocker_fn_dad0e {
     #[inline]
     pub unsafe fn FindOnCallSpec(this: *const Self, args: *const tuple) -> *const internal_OnCallSpec_fn_f1aeb {
         let mut it = vector_const_void_ptr::rbegin(&raw const (*this).base.untyped_on_call_specs_);
-        while {
-            let a_2 = vector_const_void_ptr::rend(&raw const (*this).base.untyped_on_call_specs_);
-            op_ne_5cbe(it, a_2)
-        } {
+        while op_ne_5cbe(it, vector_const_void_ptr::rend(&raw const (*this).base.untyped_on_call_specs_)) {
             let spec_ = *it.op_deref() as *const internal_OnCallSpec_fn_f1aeb;
             if internal_OnCallSpec_fn_f1aeb::Matches(spec_, args) {
                 return spec_;
@@ -13221,10 +13212,7 @@ impl internal_FunctionMocker_fn_491d5 {
     #[inline]
     pub unsafe fn FindOnCallSpec(this: *const Self, args: *const tuple) -> *const internal_OnCallSpec_fn_8a91a {
         let mut it = vector_const_void_ptr::rbegin(&raw const (*this).base.untyped_on_call_specs_);
-        while {
-            let a_2 = vector_const_void_ptr::rend(&raw const (*this).base.untyped_on_call_specs_);
-            op_ne_5cbe(it, a_2)
-        } {
+        while op_ne_5cbe(it, vector_const_void_ptr::rend(&raw const (*this).base.untyped_on_call_specs_)) {
             let spec_ = *it.op_deref() as *const internal_OnCallSpec_fn_8a91a;
             if internal_OnCallSpec_fn_8a91a::Matches(spec_, args) {
                 return spec_;
@@ -13239,10 +13227,7 @@ impl internal_FunctionMocker_fn_be2e8 {
     #[inline]
     pub unsafe fn FindOnCallSpec(this: *const Self, args: *const tuple) -> *const internal_OnCallSpec_fn_68677 {
         let mut it = vector_const_void_ptr::rbegin(&raw const (*this).base.untyped_on_call_specs_);
-        while {
-            let a_2 = vector_const_void_ptr::rend(&raw const (*this).base.untyped_on_call_specs_);
-            op_ne_5cbe(it, a_2)
-        } {
+        while op_ne_5cbe(it, vector_const_void_ptr::rend(&raw const (*this).base.untyped_on_call_specs_)) {
             let spec_ = *it.op_deref() as *const internal_OnCallSpec_fn_68677;
             if internal_OnCallSpec_fn_68677::Matches(spec_, args) {
                 return spec_;
@@ -13257,10 +13242,7 @@ impl internal_FunctionMocker_fn_8cdf7 {
     #[inline]
     pub unsafe fn FindOnCallSpec(this: *const Self, args: *const tuple) -> *const internal_OnCallSpec_fn_ee30a {
         let mut it = vector_const_void_ptr::rbegin(&raw const (*this).base.untyped_on_call_specs_);
-        while {
-            let a_2 = vector_const_void_ptr::rend(&raw const (*this).base.untyped_on_call_specs_);
-            op_ne_5cbe(it, a_2)
-        } {
+        while op_ne_5cbe(it, vector_const_void_ptr::rend(&raw const (*this).base.untyped_on_call_specs_)) {
             let spec_ = *it.op_deref() as *const internal_OnCallSpec_fn_ee30a;
             if internal_OnCallSpec_fn_ee30a::Matches(spec_, args) {
                 return spec_;
@@ -13278,10 +13260,7 @@ impl internal_FunctionMocker_fn_ea801 {
         args: *const tuple_Isolate_ptr_Local_Object,
     ) -> *const internal_OnCallSpec_fn_b8747 {
         let mut it = vector_const_void_ptr::rbegin(&raw const (*this).base.untyped_on_call_specs_);
-        while {
-            let a_2 = vector_const_void_ptr::rend(&raw const (*this).base.untyped_on_call_specs_);
-            op_ne_5cbe(it, a_2)
-        } {
+        while op_ne_5cbe(it, vector_const_void_ptr::rend(&raw const (*this).base.untyped_on_call_specs_)) {
             let spec_ = *it.op_deref() as *const internal_OnCallSpec_fn_b8747;
             if internal_OnCallSpec_fn_b8747::Matches(spec_, args) {
                 return spec_;
@@ -13299,10 +13278,7 @@ impl internal_FunctionMocker_fn_d82d7 {
         args: *const tuple_Isolate_ptr_8b82,
     ) -> *const internal_OnCallSpec_fn_973a4 {
         let mut it = vector_const_void_ptr::rbegin(&raw const (*this).base.untyped_on_call_specs_);
-        while {
-            let a_2 = vector_const_void_ptr::rend(&raw const (*this).base.untyped_on_call_specs_);
-            op_ne_5cbe(it, a_2)
-        } {
+        while op_ne_5cbe(it, vector_const_void_ptr::rend(&raw const (*this).base.untyped_on_call_specs_)) {
             let spec_ = *it.op_deref() as *const internal_OnCallSpec_fn_973a4;
             if internal_OnCallSpec_fn_973a4::Matches(spec_, args) {
                 return spec_;
@@ -13320,10 +13296,7 @@ impl internal_FunctionMocker_fn_a5607 {
         args: *const tuple_Isolate_ptr,
     ) -> *const internal_OnCallSpec_fn_80b09 {
         let mut it = vector_const_void_ptr::rbegin(&raw const (*this).base.untyped_on_call_specs_);
-        while {
-            let a_2 = vector_const_void_ptr::rend(&raw const (*this).base.untyped_on_call_specs_);
-            op_ne_5cbe(it, a_2)
-        } {
+        while op_ne_5cbe(it, vector_const_void_ptr::rend(&raw const (*this).base.untyped_on_call_specs_)) {
             let spec_ = *it.op_deref() as *const internal_OnCallSpec_fn_80b09;
             if internal_OnCallSpec_fn_80b09::Matches(spec_, args) {
                 return spec_;
@@ -13341,10 +13314,7 @@ impl internal_FunctionMocker_fn_9ae63 {
         args: *const tuple_Isolate_ptr_u32,
     ) -> *const internal_OnCallSpec_fn_e6235 {
         let mut it = vector_const_void_ptr::rbegin(&raw const (*this).base.untyped_on_call_specs_);
-        while {
-            let a_2 = vector_const_void_ptr::rend(&raw const (*this).base.untyped_on_call_specs_);
-            op_ne_5cbe(it, a_2)
-        } {
+        while op_ne_5cbe(it, vector_const_void_ptr::rend(&raw const (*this).base.untyped_on_call_specs_)) {
             let spec_ = *it.op_deref() as *const internal_OnCallSpec_fn_e6235;
             if internal_OnCallSpec_fn_e6235::Matches(spec_, args) {
                 return spec_;
@@ -13362,10 +13332,7 @@ impl internal_FunctionMocker_fn_ca478 {
         args: *const tuple_Node_ptr,
     ) -> *const internal_OnCallSpec_fn_3a1ff {
         let mut it = vector_const_void_ptr::rbegin(&raw const (*this).base.untyped_on_call_specs_);
-        while {
-            let a_2 = vector_const_void_ptr::rend(&raw const (*this).base.untyped_on_call_specs_);
-            op_ne_5cbe(it, a_2)
-        } {
+        while op_ne_5cbe(it, vector_const_void_ptr::rend(&raw const (*this).base.untyped_on_call_specs_)) {
             let spec_ = *it.op_deref() as *const internal_OnCallSpec_fn_3a1ff;
             if internal_OnCallSpec_fn_3a1ff::Matches(spec_, args) {
                 return spec_;
@@ -13380,10 +13347,7 @@ impl internal_FunctionMocker_fn_0e7dd {
     #[inline]
     pub unsafe fn FindOnCallSpec(this: *const Self, args: *const tuple) -> *const internal_OnCallSpec_fn_171b6 {
         let mut it = vector_const_void_ptr::rbegin(&raw const (*this).base.untyped_on_call_specs_);
-        while {
-            let a_2 = vector_const_void_ptr::rend(&raw const (*this).base.untyped_on_call_specs_);
-            op_ne_5cbe(it, a_2)
-        } {
+        while op_ne_5cbe(it, vector_const_void_ptr::rend(&raw const (*this).base.untyped_on_call_specs_)) {
             let spec_ = *it.op_deref() as *const internal_OnCallSpec_fn_171b6;
             if internal_OnCallSpec_fn_171b6::Matches(spec_, args) {
                 return spec_;
@@ -13401,10 +13365,7 @@ impl internal_FunctionMocker_fn_539a5 {
         args: *const tuple_EmbedderStackState,
     ) -> *const internal_OnCallSpec_fn_f178b {
         let mut it = vector_const_void_ptr::rbegin(&raw const (*this).base.untyped_on_call_specs_);
-        while {
-            let a_2 = vector_const_void_ptr::rend(&raw const (*this).base.untyped_on_call_specs_);
-            op_ne_5cbe(it, a_2)
-        } {
+        while op_ne_5cbe(it, vector_const_void_ptr::rend(&raw const (*this).base.untyped_on_call_specs_)) {
             let spec_ = *it.op_deref() as *const internal_OnCallSpec_fn_f178b;
             if internal_OnCallSpec_fn_f178b::Matches(spec_, args) {
                 return spec_;
@@ -13422,10 +13383,7 @@ impl internal_FunctionMocker_fn_b7364 {
         args: *const tuple_GCConfig,
     ) -> *const internal_OnCallSpec_fn_fd7a1 {
         let mut it = vector_const_void_ptr::rbegin(&raw const (*this).base.untyped_on_call_specs_);
-        while {
-            let a_2 = vector_const_void_ptr::rend(&raw const (*this).base.untyped_on_call_specs_);
-            op_ne_5cbe(it, a_2)
-        } {
+        while op_ne_5cbe(it, vector_const_void_ptr::rend(&raw const (*this).base.untyped_on_call_specs_)) {
             let spec_ = *it.op_deref() as *const internal_OnCallSpec_fn_fd7a1;
             if internal_OnCallSpec_fn_fd7a1::Matches(spec_, args) {
                 return spec_;
@@ -13440,10 +13398,7 @@ impl internal_FunctionMocker_fn_311ec {
     #[inline]
     pub unsafe fn FindOnCallSpec(this: *const Self, args: *const tuple_f64) -> *const internal_OnCallSpec_fn_8ce2f {
         let mut it = vector_const_void_ptr::rbegin(&raw const (*this).base.untyped_on_call_specs_);
-        while {
-            let a_2 = vector_const_void_ptr::rend(&raw const (*this).base.untyped_on_call_specs_);
-            op_ne_5cbe(it, a_2)
-        } {
+        while op_ne_5cbe(it, vector_const_void_ptr::rend(&raw const (*this).base.untyped_on_call_specs_)) {
             let spec_ = *it.op_deref() as *const internal_OnCallSpec_fn_8ce2f;
             if internal_OnCallSpec_fn_8ce2f::Matches(spec_, args) {
                 return spec_;
@@ -13458,10 +13413,7 @@ impl internal_FunctionMocker_fn_de577 {
     #[inline]
     pub unsafe fn FindOnCallSpec(this: *const Self, args: *const tuple_122e) -> *const internal_OnCallSpec_fn_ef10f {
         let mut it = vector_const_void_ptr::rbegin(&raw const (*this).base.untyped_on_call_specs_);
-        while {
-            let a_2 = vector_const_void_ptr::rend(&raw const (*this).base.untyped_on_call_specs_);
-            op_ne_5cbe(it, a_2)
-        } {
+        while op_ne_5cbe(it, vector_const_void_ptr::rend(&raw const (*this).base.untyped_on_call_specs_)) {
             let spec_ = *it.op_deref() as *const internal_OnCallSpec_fn_ef10f;
             if internal_OnCallSpec_fn_ef10f::Matches(spec_, args) {
                 return spec_;
@@ -13479,10 +13431,7 @@ impl internal_FunctionMocker_fn_1a817 {
         args: *const tuple_unique_ptr_Task_e724,
     ) -> *const internal_OnCallSpec_fn_8da9f {
         let mut it = vector_const_void_ptr::rbegin(&raw const (*this).base.untyped_on_call_specs_);
-        while {
-            let a_2 = vector_const_void_ptr::rend(&raw const (*this).base.untyped_on_call_specs_);
-            op_ne_5cbe(it, a_2)
-        } {
+        while op_ne_5cbe(it, vector_const_void_ptr::rend(&raw const (*this).base.untyped_on_call_specs_)) {
             let spec_ = *it.op_deref() as *const internal_OnCallSpec_fn_8da9f;
             if internal_OnCallSpec_fn_8da9f::Matches(spec_, args) {
                 return spec_;
@@ -13500,10 +13449,7 @@ impl internal_FunctionMocker_fn_e71e1 {
         args: *const tuple_unique_ptr_Task_cb6d,
     ) -> *const internal_OnCallSpec_fn_a8351 {
         let mut it = vector_const_void_ptr::rbegin(&raw const (*this).base.untyped_on_call_specs_);
-        while {
-            let a_2 = vector_const_void_ptr::rend(&raw const (*this).base.untyped_on_call_specs_);
-            op_ne_5cbe(it, a_2)
-        } {
+        while op_ne_5cbe(it, vector_const_void_ptr::rend(&raw const (*this).base.untyped_on_call_specs_)) {
             let spec_ = *it.op_deref() as *const internal_OnCallSpec_fn_a8351;
             if internal_OnCallSpec_fn_a8351::Matches(spec_, args) {
                 return spec_;
@@ -13518,10 +13464,7 @@ impl internal_FunctionMocker_fn_9a531 {
     #[inline]
     pub unsafe fn FindOnCallSpec(this: *const Self, args: *const tuple_usize) -> *const internal_OnCallSpec_fn_88a5d {
         let mut it = vector_const_void_ptr::rbegin(&raw const (*this).base.untyped_on_call_specs_);
-        while {
-            let a_2 = vector_const_void_ptr::rend(&raw const (*this).base.untyped_on_call_specs_);
-            op_ne_5cbe(it, a_2)
-        } {
+        while op_ne_5cbe(it, vector_const_void_ptr::rend(&raw const (*this).base.untyped_on_call_specs_)) {
             let spec_ = *it.op_deref() as *const internal_OnCallSpec_fn_88a5d;
             if internal_OnCallSpec_fn_88a5d::Matches(spec_, args) {
                 return spec_;
@@ -13539,10 +13482,7 @@ impl internal_FunctionMocker_fn_a79f7 {
         args: *const tuple_Node_ptr,
     ) -> *const internal_OnCallSpec_fn_73fad {
         let mut it = vector_const_void_ptr::rbegin(&raw const (*this).base.untyped_on_call_specs_);
-        while {
-            let a_2 = vector_const_void_ptr::rend(&raw const (*this).base.untyped_on_call_specs_);
-            op_ne_5cbe(it, a_2)
-        } {
+        while op_ne_5cbe(it, vector_const_void_ptr::rend(&raw const (*this).base.untyped_on_call_specs_)) {
             let spec_ = *it.op_deref() as *const internal_OnCallSpec_fn_73fad;
             if internal_OnCallSpec_fn_73fad::Matches(spec_, args) {
                 return spec_;
@@ -13560,10 +13500,7 @@ impl internal_FunctionMocker_fn_8182f {
         args: *const tuple_Node_ptr_Node_ptr,
     ) -> *const internal_OnCallSpec_fn_52142 {
         let mut it = vector_const_void_ptr::rbegin(&raw const (*this).base.untyped_on_call_specs_);
-        while {
-            let a_2 = vector_const_void_ptr::rend(&raw const (*this).base.untyped_on_call_specs_);
-            op_ne_5cbe(it, a_2)
-        } {
+        while op_ne_5cbe(it, vector_const_void_ptr::rend(&raw const (*this).base.untyped_on_call_specs_)) {
             let spec_ = *it.op_deref() as *const internal_OnCallSpec_fn_52142;
             if internal_OnCallSpec_fn_52142::Matches(spec_, args) {
                 return spec_;
@@ -13581,10 +13518,7 @@ impl internal_FunctionMocker_fn_75714 {
         args: *const tuple_Node_ptr_Node_ptr_u32,
     ) -> *const internal_OnCallSpec_fn_f3915 {
         let mut it = vector_const_void_ptr::rbegin(&raw const (*this).base.untyped_on_call_specs_);
-        while {
-            let a_2 = vector_const_void_ptr::rend(&raw const (*this).base.untyped_on_call_specs_);
-            op_ne_5cbe(it, a_2)
-        } {
+        while op_ne_5cbe(it, vector_const_void_ptr::rend(&raw const (*this).base.untyped_on_call_specs_)) {
             let spec_ = *it.op_deref() as *const internal_OnCallSpec_fn_f3915;
             if internal_OnCallSpec_fn_f3915::Matches(spec_, args) {
                 return spec_;
@@ -13602,10 +13536,7 @@ impl internal_FunctionMocker_fn_bd149 {
         args: *const tuple_Node_ptr_458a,
     ) -> *const internal_OnCallSpec_fn_ae9c5 {
         let mut it = vector_const_void_ptr::rbegin(&raw const (*this).base.untyped_on_call_specs_);
-        while {
-            let a_2 = vector_const_void_ptr::rend(&raw const (*this).base.untyped_on_call_specs_);
-            op_ne_5cbe(it, a_2)
-        } {
+        while op_ne_5cbe(it, vector_const_void_ptr::rend(&raw const (*this).base.untyped_on_call_specs_)) {
             let spec_ = *it.op_deref() as *const internal_OnCallSpec_fn_ae9c5;
             if internal_OnCallSpec_fn_ae9c5::Matches(spec_, args) {
                 return spec_;
@@ -14173,14 +14104,14 @@ impl internal_FunctionMocker_fn_a438d {
         let mut it = __Cr___wrap_iter_const_void_ptr_ptr_7ee15::new_void_ptr_ptr_0(vector_const_void_ptr::begin(
             &raw mut specs_to_delete,
         ));
-        while !{
-            let a_2 = vector_const_void_ptr::end(&raw mut specs_to_delete);
-            __Cr_op_eq_void_ptr_ptr___wrap_iter_const_void_ptr_ptr_ref___wrap_iter__a2331(it, a_2)
-        } {
-            let p_3 = *it.op_deref() as *mut internal_OnCallSpec_fn_75868;
-            if !p_3.is_null() {
-                internal_OnCallSpec_fn_75868::dtor(p_3);
-                rt::operator_delete(p_3 as *mut rt::c_void);
+        while !__Cr_op_eq_void_ptr_ptr___wrap_iter_const_void_ptr_ptr_ref___wrap_iter__a2331(
+            it,
+            vector_const_void_ptr::end(&raw mut specs_to_delete),
+        ) {
+            let p_1 = *it.op_deref() as *mut internal_OnCallSpec_fn_75868;
+            if !p_1.is_null() {
+                internal_OnCallSpec_fn_75868::dtor(p_1);
+                rt::operator_delete(p_1 as *mut rt::c_void);
             }
             __Cr___wrap_iter_const_void_ptr_ptr_7ee15::op_inc(&raw mut it);
         }
@@ -14208,14 +14139,14 @@ impl internal_FunctionMocker_fn_68340 {
         let mut it = __Cr___wrap_iter_const_void_ptr_ptr_7ee15::new_void_ptr_ptr_0(vector_const_void_ptr::begin(
             &raw mut specs_to_delete,
         ));
-        while !{
-            let a_2 = vector_const_void_ptr::end(&raw mut specs_to_delete);
-            __Cr_op_eq_void_ptr_ptr___wrap_iter_const_void_ptr_ptr_ref___wrap_iter__a2331(it, a_2)
-        } {
-            let p_3 = *it.op_deref() as *mut internal_OnCallSpec_fn_c77c6;
-            if !p_3.is_null() {
-                internal_OnCallSpec_fn_c77c6::dtor(p_3);
-                rt::operator_delete(p_3 as *mut rt::c_void);
+        while !__Cr_op_eq_void_ptr_ptr___wrap_iter_const_void_ptr_ptr_ref___wrap_iter__a2331(
+            it,
+            vector_const_void_ptr::end(&raw mut specs_to_delete),
+        ) {
+            let p_1 = *it.op_deref() as *mut internal_OnCallSpec_fn_c77c6;
+            if !p_1.is_null() {
+                internal_OnCallSpec_fn_c77c6::dtor(p_1);
+                rt::operator_delete(p_1 as *mut rt::c_void);
             }
             __Cr___wrap_iter_const_void_ptr_ptr_7ee15::op_inc(&raw mut it);
         }
@@ -14243,14 +14174,14 @@ impl internal_FunctionMocker_fn_dad0e {
         let mut it = __Cr___wrap_iter_const_void_ptr_ptr_7ee15::new_void_ptr_ptr_0(vector_const_void_ptr::begin(
             &raw mut specs_to_delete,
         ));
-        while !{
-            let a_2 = vector_const_void_ptr::end(&raw mut specs_to_delete);
-            __Cr_op_eq_void_ptr_ptr___wrap_iter_const_void_ptr_ptr_ref___wrap_iter__a2331(it, a_2)
-        } {
-            let p_3 = *it.op_deref() as *mut internal_OnCallSpec_fn_f1aeb;
-            if !p_3.is_null() {
-                internal_OnCallSpec_fn_f1aeb::dtor(p_3);
-                rt::operator_delete(p_3 as *mut rt::c_void);
+        while !__Cr_op_eq_void_ptr_ptr___wrap_iter_const_void_ptr_ptr_ref___wrap_iter__a2331(
+            it,
+            vector_const_void_ptr::end(&raw mut specs_to_delete),
+        ) {
+            let p_1 = *it.op_deref() as *mut internal_OnCallSpec_fn_f1aeb;
+            if !p_1.is_null() {
+                internal_OnCallSpec_fn_f1aeb::dtor(p_1);
+                rt::operator_delete(p_1 as *mut rt::c_void);
             }
             __Cr___wrap_iter_const_void_ptr_ptr_7ee15::op_inc(&raw mut it);
         }
@@ -14278,14 +14209,14 @@ impl internal_FunctionMocker_fn_491d5 {
         let mut it = __Cr___wrap_iter_const_void_ptr_ptr_7ee15::new_void_ptr_ptr_0(vector_const_void_ptr::begin(
             &raw mut specs_to_delete,
         ));
-        while !{
-            let a_2 = vector_const_void_ptr::end(&raw mut specs_to_delete);
-            __Cr_op_eq_void_ptr_ptr___wrap_iter_const_void_ptr_ptr_ref___wrap_iter__a2331(it, a_2)
-        } {
-            let p_3 = *it.op_deref() as *mut internal_OnCallSpec_fn_8a91a;
-            if !p_3.is_null() {
-                internal_OnCallSpec_fn_8a91a::dtor(p_3);
-                rt::operator_delete(p_3 as *mut rt::c_void);
+        while !__Cr_op_eq_void_ptr_ptr___wrap_iter_const_void_ptr_ptr_ref___wrap_iter__a2331(
+            it,
+            vector_const_void_ptr::end(&raw mut specs_to_delete),
+        ) {
+            let p_1 = *it.op_deref() as *mut internal_OnCallSpec_fn_8a91a;
+            if !p_1.is_null() {
+                internal_OnCallSpec_fn_8a91a::dtor(p_1);
+                rt::operator_delete(p_1 as *mut rt::c_void);
             }
             __Cr___wrap_iter_const_void_ptr_ptr_7ee15::op_inc(&raw mut it);
         }
@@ -14313,14 +14244,14 @@ impl internal_FunctionMocker_fn_be2e8 {
         let mut it = __Cr___wrap_iter_const_void_ptr_ptr_7ee15::new_void_ptr_ptr_0(vector_const_void_ptr::begin(
             &raw mut specs_to_delete,
         ));
-        while !{
-            let a_2 = vector_const_void_ptr::end(&raw mut specs_to_delete);
-            __Cr_op_eq_void_ptr_ptr___wrap_iter_const_void_ptr_ptr_ref___wrap_iter__a2331(it, a_2)
-        } {
-            let p_3 = *it.op_deref() as *mut internal_OnCallSpec_fn_68677;
-            if !p_3.is_null() {
-                internal_OnCallSpec_fn_68677::dtor(p_3);
-                rt::operator_delete(p_3 as *mut rt::c_void);
+        while !__Cr_op_eq_void_ptr_ptr___wrap_iter_const_void_ptr_ptr_ref___wrap_iter__a2331(
+            it,
+            vector_const_void_ptr::end(&raw mut specs_to_delete),
+        ) {
+            let p_1 = *it.op_deref() as *mut internal_OnCallSpec_fn_68677;
+            if !p_1.is_null() {
+                internal_OnCallSpec_fn_68677::dtor(p_1);
+                rt::operator_delete(p_1 as *mut rt::c_void);
             }
             __Cr___wrap_iter_const_void_ptr_ptr_7ee15::op_inc(&raw mut it);
         }
@@ -14348,14 +14279,14 @@ impl internal_FunctionMocker_fn_8cdf7 {
         let mut it = __Cr___wrap_iter_const_void_ptr_ptr_7ee15::new_void_ptr_ptr_0(vector_const_void_ptr::begin(
             &raw mut specs_to_delete,
         ));
-        while !{
-            let a_2 = vector_const_void_ptr::end(&raw mut specs_to_delete);
-            __Cr_op_eq_void_ptr_ptr___wrap_iter_const_void_ptr_ptr_ref___wrap_iter__a2331(it, a_2)
-        } {
-            let p_3 = *it.op_deref() as *mut internal_OnCallSpec_fn_ee30a;
-            if !p_3.is_null() {
-                internal_OnCallSpec_fn_ee30a::dtor(p_3);
-                rt::operator_delete(p_3 as *mut rt::c_void);
+        while !__Cr_op_eq_void_ptr_ptr___wrap_iter_const_void_ptr_ptr_ref___wrap_iter__a2331(
+            it,
+            vector_const_void_ptr::end(&raw mut specs_to_delete),
+        ) {
+            let p_1 = *it.op_deref() as *mut internal_OnCallSpec_fn_ee30a;
+            if !p_1.is_null() {
+                internal_OnCallSpec_fn_ee30a::dtor(p_1);
+                rt::operator_delete(p_1 as *mut rt::c_void);
             }
             __Cr___wrap_iter_const_void_ptr_ptr_7ee15::op_inc(&raw mut it);
         }
@@ -14383,14 +14314,14 @@ impl internal_FunctionMocker_fn_ea801 {
         let mut it = __Cr___wrap_iter_const_void_ptr_ptr_7ee15::new_void_ptr_ptr_0(vector_const_void_ptr::begin(
             &raw mut specs_to_delete,
         ));
-        while !{
-            let a_2 = vector_const_void_ptr::end(&raw mut specs_to_delete);
-            __Cr_op_eq_void_ptr_ptr___wrap_iter_const_void_ptr_ptr_ref___wrap_iter__a2331(it, a_2)
-        } {
-            let p_3 = *it.op_deref() as *mut internal_OnCallSpec_fn_b8747;
-            if !p_3.is_null() {
-                internal_OnCallSpec_fn_b8747::dtor(p_3);
-                rt::operator_delete(p_3 as *mut rt::c_void);
+        while !__Cr_op_eq_void_ptr_ptr___wrap_iter_const_void_ptr_ptr_ref___wrap_iter__a2331(
+            it,
+            vector_const_void_ptr::end(&raw mut specs_to_delete),
+        ) {
+            let p_1 = *it.op_deref() as *mut internal_OnCallSpec_fn_b8747;
+            if !p_1.is_null() {
+                internal_OnCallSpec_fn_b8747::dtor(p_1);
+                rt::operator_delete(p_1 as *mut rt::c_void);
             }
             __Cr___wrap_iter_const_void_ptr_ptr_7ee15::op_inc(&raw mut it);
         }
@@ -14418,14 +14349,14 @@ impl internal_FunctionMocker_fn_d82d7 {
         let mut it = __Cr___wrap_iter_const_void_ptr_ptr_7ee15::new_void_ptr_ptr_0(vector_const_void_ptr::begin(
             &raw mut specs_to_delete,
         ));
-        while !{
-            let a_2 = vector_const_void_ptr::end(&raw mut specs_to_delete);
-            __Cr_op_eq_void_ptr_ptr___wrap_iter_const_void_ptr_ptr_ref___wrap_iter__a2331(it, a_2)
-        } {
-            let p_3 = *it.op_deref() as *mut internal_OnCallSpec_fn_973a4;
-            if !p_3.is_null() {
-                internal_OnCallSpec_fn_973a4::dtor(p_3);
-                rt::operator_delete(p_3 as *mut rt::c_void);
+        while !__Cr_op_eq_void_ptr_ptr___wrap_iter_const_void_ptr_ptr_ref___wrap_iter__a2331(
+            it,
+            vector_const_void_ptr::end(&raw mut specs_to_delete),
+        ) {
+            let p_1 = *it.op_deref() as *mut internal_OnCallSpec_fn_973a4;
+            if !p_1.is_null() {
+                internal_OnCallSpec_fn_973a4::dtor(p_1);
+                rt::operator_delete(p_1 as *mut rt::c_void);
             }
             __Cr___wrap_iter_const_void_ptr_ptr_7ee15::op_inc(&raw mut it);
         }
@@ -14453,14 +14384,14 @@ impl internal_FunctionMocker_fn_a5607 {
         let mut it = __Cr___wrap_iter_const_void_ptr_ptr_7ee15::new_void_ptr_ptr_0(vector_const_void_ptr::begin(
             &raw mut specs_to_delete,
         ));
-        while !{
-            let a_2 = vector_const_void_ptr::end(&raw mut specs_to_delete);
-            __Cr_op_eq_void_ptr_ptr___wrap_iter_const_void_ptr_ptr_ref___wrap_iter__a2331(it, a_2)
-        } {
-            let p_3 = *it.op_deref() as *mut internal_OnCallSpec_fn_80b09;
-            if !p_3.is_null() {
-                internal_OnCallSpec_fn_80b09::dtor(p_3);
-                rt::operator_delete(p_3 as *mut rt::c_void);
+        while !__Cr_op_eq_void_ptr_ptr___wrap_iter_const_void_ptr_ptr_ref___wrap_iter__a2331(
+            it,
+            vector_const_void_ptr::end(&raw mut specs_to_delete),
+        ) {
+            let p_1 = *it.op_deref() as *mut internal_OnCallSpec_fn_80b09;
+            if !p_1.is_null() {
+                internal_OnCallSpec_fn_80b09::dtor(p_1);
+                rt::operator_delete(p_1 as *mut rt::c_void);
             }
             __Cr___wrap_iter_const_void_ptr_ptr_7ee15::op_inc(&raw mut it);
         }
@@ -14488,14 +14419,14 @@ impl internal_FunctionMocker_fn_9ae63 {
         let mut it = __Cr___wrap_iter_const_void_ptr_ptr_7ee15::new_void_ptr_ptr_0(vector_const_void_ptr::begin(
             &raw mut specs_to_delete,
         ));
-        while !{
-            let a_2 = vector_const_void_ptr::end(&raw mut specs_to_delete);
-            __Cr_op_eq_void_ptr_ptr___wrap_iter_const_void_ptr_ptr_ref___wrap_iter__a2331(it, a_2)
-        } {
-            let p_3 = *it.op_deref() as *mut internal_OnCallSpec_fn_e6235;
-            if !p_3.is_null() {
-                internal_OnCallSpec_fn_e6235::dtor(p_3);
-                rt::operator_delete(p_3 as *mut rt::c_void);
+        while !__Cr_op_eq_void_ptr_ptr___wrap_iter_const_void_ptr_ptr_ref___wrap_iter__a2331(
+            it,
+            vector_const_void_ptr::end(&raw mut specs_to_delete),
+        ) {
+            let p_1 = *it.op_deref() as *mut internal_OnCallSpec_fn_e6235;
+            if !p_1.is_null() {
+                internal_OnCallSpec_fn_e6235::dtor(p_1);
+                rt::operator_delete(p_1 as *mut rt::c_void);
             }
             __Cr___wrap_iter_const_void_ptr_ptr_7ee15::op_inc(&raw mut it);
         }
@@ -14523,14 +14454,14 @@ impl internal_FunctionMocker_fn_ca478 {
         let mut it = __Cr___wrap_iter_const_void_ptr_ptr_7ee15::new_void_ptr_ptr_0(vector_const_void_ptr::begin(
             &raw mut specs_to_delete,
         ));
-        while !{
-            let a_2 = vector_const_void_ptr::end(&raw mut specs_to_delete);
-            __Cr_op_eq_void_ptr_ptr___wrap_iter_const_void_ptr_ptr_ref___wrap_iter__a2331(it, a_2)
-        } {
-            let p_3 = *it.op_deref() as *mut internal_OnCallSpec_fn_3a1ff;
-            if !p_3.is_null() {
-                internal_OnCallSpec_fn_3a1ff::dtor(p_3);
-                rt::operator_delete(p_3 as *mut rt::c_void);
+        while !__Cr_op_eq_void_ptr_ptr___wrap_iter_const_void_ptr_ptr_ref___wrap_iter__a2331(
+            it,
+            vector_const_void_ptr::end(&raw mut specs_to_delete),
+        ) {
+            let p_1 = *it.op_deref() as *mut internal_OnCallSpec_fn_3a1ff;
+            if !p_1.is_null() {
+                internal_OnCallSpec_fn_3a1ff::dtor(p_1);
+                rt::operator_delete(p_1 as *mut rt::c_void);
             }
             __Cr___wrap_iter_const_void_ptr_ptr_7ee15::op_inc(&raw mut it);
         }
@@ -14558,14 +14489,14 @@ impl internal_FunctionMocker_fn_0e7dd {
         let mut it = __Cr___wrap_iter_const_void_ptr_ptr_7ee15::new_void_ptr_ptr_0(vector_const_void_ptr::begin(
             &raw mut specs_to_delete,
         ));
-        while !{
-            let a_2 = vector_const_void_ptr::end(&raw mut specs_to_delete);
-            __Cr_op_eq_void_ptr_ptr___wrap_iter_const_void_ptr_ptr_ref___wrap_iter__a2331(it, a_2)
-        } {
-            let p_3 = *it.op_deref() as *mut internal_OnCallSpec_fn_171b6;
-            if !p_3.is_null() {
-                internal_OnCallSpec_fn_171b6::dtor(p_3);
-                rt::operator_delete(p_3 as *mut rt::c_void);
+        while !__Cr_op_eq_void_ptr_ptr___wrap_iter_const_void_ptr_ptr_ref___wrap_iter__a2331(
+            it,
+            vector_const_void_ptr::end(&raw mut specs_to_delete),
+        ) {
+            let p_1 = *it.op_deref() as *mut internal_OnCallSpec_fn_171b6;
+            if !p_1.is_null() {
+                internal_OnCallSpec_fn_171b6::dtor(p_1);
+                rt::operator_delete(p_1 as *mut rt::c_void);
             }
             __Cr___wrap_iter_const_void_ptr_ptr_7ee15::op_inc(&raw mut it);
         }
@@ -14593,14 +14524,14 @@ impl internal_FunctionMocker_fn_539a5 {
         let mut it = __Cr___wrap_iter_const_void_ptr_ptr_7ee15::new_void_ptr_ptr_0(vector_const_void_ptr::begin(
             &raw mut specs_to_delete,
         ));
-        while !{
-            let a_2 = vector_const_void_ptr::end(&raw mut specs_to_delete);
-            __Cr_op_eq_void_ptr_ptr___wrap_iter_const_void_ptr_ptr_ref___wrap_iter__a2331(it, a_2)
-        } {
-            let p_3 = *it.op_deref() as *mut internal_OnCallSpec_fn_f178b;
-            if !p_3.is_null() {
-                internal_OnCallSpec_fn_f178b::dtor(p_3);
-                rt::operator_delete(p_3 as *mut rt::c_void);
+        while !__Cr_op_eq_void_ptr_ptr___wrap_iter_const_void_ptr_ptr_ref___wrap_iter__a2331(
+            it,
+            vector_const_void_ptr::end(&raw mut specs_to_delete),
+        ) {
+            let p_1 = *it.op_deref() as *mut internal_OnCallSpec_fn_f178b;
+            if !p_1.is_null() {
+                internal_OnCallSpec_fn_f178b::dtor(p_1);
+                rt::operator_delete(p_1 as *mut rt::c_void);
             }
             __Cr___wrap_iter_const_void_ptr_ptr_7ee15::op_inc(&raw mut it);
         }
@@ -14628,14 +14559,14 @@ impl internal_FunctionMocker_fn_b7364 {
         let mut it = __Cr___wrap_iter_const_void_ptr_ptr_7ee15::new_void_ptr_ptr_0(vector_const_void_ptr::begin(
             &raw mut specs_to_delete,
         ));
-        while !{
-            let a_2 = vector_const_void_ptr::end(&raw mut specs_to_delete);
-            __Cr_op_eq_void_ptr_ptr___wrap_iter_const_void_ptr_ptr_ref___wrap_iter__a2331(it, a_2)
-        } {
-            let p_3 = *it.op_deref() as *mut internal_OnCallSpec_fn_fd7a1;
-            if !p_3.is_null() {
-                internal_OnCallSpec_fn_fd7a1::dtor(p_3);
-                rt::operator_delete(p_3 as *mut rt::c_void);
+        while !__Cr_op_eq_void_ptr_ptr___wrap_iter_const_void_ptr_ptr_ref___wrap_iter__a2331(
+            it,
+            vector_const_void_ptr::end(&raw mut specs_to_delete),
+        ) {
+            let p_1 = *it.op_deref() as *mut internal_OnCallSpec_fn_fd7a1;
+            if !p_1.is_null() {
+                internal_OnCallSpec_fn_fd7a1::dtor(p_1);
+                rt::operator_delete(p_1 as *mut rt::c_void);
             }
             __Cr___wrap_iter_const_void_ptr_ptr_7ee15::op_inc(&raw mut it);
         }
@@ -14663,14 +14594,14 @@ impl internal_FunctionMocker_fn_311ec {
         let mut it = __Cr___wrap_iter_const_void_ptr_ptr_7ee15::new_void_ptr_ptr_0(vector_const_void_ptr::begin(
             &raw mut specs_to_delete,
         ));
-        while !{
-            let a_2 = vector_const_void_ptr::end(&raw mut specs_to_delete);
-            __Cr_op_eq_void_ptr_ptr___wrap_iter_const_void_ptr_ptr_ref___wrap_iter__a2331(it, a_2)
-        } {
-            let p_3 = *it.op_deref() as *mut internal_OnCallSpec_fn_8ce2f;
-            if !p_3.is_null() {
-                internal_OnCallSpec_fn_8ce2f::dtor(p_3);
-                rt::operator_delete(p_3 as *mut rt::c_void);
+        while !__Cr_op_eq_void_ptr_ptr___wrap_iter_const_void_ptr_ptr_ref___wrap_iter__a2331(
+            it,
+            vector_const_void_ptr::end(&raw mut specs_to_delete),
+        ) {
+            let p_1 = *it.op_deref() as *mut internal_OnCallSpec_fn_8ce2f;
+            if !p_1.is_null() {
+                internal_OnCallSpec_fn_8ce2f::dtor(p_1);
+                rt::operator_delete(p_1 as *mut rt::c_void);
             }
             __Cr___wrap_iter_const_void_ptr_ptr_7ee15::op_inc(&raw mut it);
         }
@@ -14698,14 +14629,14 @@ impl internal_FunctionMocker_fn_de577 {
         let mut it = __Cr___wrap_iter_const_void_ptr_ptr_7ee15::new_void_ptr_ptr_0(vector_const_void_ptr::begin(
             &raw mut specs_to_delete,
         ));
-        while !{
-            let a_2 = vector_const_void_ptr::end(&raw mut specs_to_delete);
-            __Cr_op_eq_void_ptr_ptr___wrap_iter_const_void_ptr_ptr_ref___wrap_iter__a2331(it, a_2)
-        } {
-            let p_3 = *it.op_deref() as *mut internal_OnCallSpec_fn_ef10f;
-            if !p_3.is_null() {
-                internal_OnCallSpec_fn_ef10f::dtor(p_3);
-                rt::operator_delete(p_3 as *mut rt::c_void);
+        while !__Cr_op_eq_void_ptr_ptr___wrap_iter_const_void_ptr_ptr_ref___wrap_iter__a2331(
+            it,
+            vector_const_void_ptr::end(&raw mut specs_to_delete),
+        ) {
+            let p_1 = *it.op_deref() as *mut internal_OnCallSpec_fn_ef10f;
+            if !p_1.is_null() {
+                internal_OnCallSpec_fn_ef10f::dtor(p_1);
+                rt::operator_delete(p_1 as *mut rt::c_void);
             }
             __Cr___wrap_iter_const_void_ptr_ptr_7ee15::op_inc(&raw mut it);
         }
@@ -14733,14 +14664,14 @@ impl internal_FunctionMocker_fn_1a817 {
         let mut it = __Cr___wrap_iter_const_void_ptr_ptr_7ee15::new_void_ptr_ptr_0(vector_const_void_ptr::begin(
             &raw mut specs_to_delete,
         ));
-        while !{
-            let a_2 = vector_const_void_ptr::end(&raw mut specs_to_delete);
-            __Cr_op_eq_void_ptr_ptr___wrap_iter_const_void_ptr_ptr_ref___wrap_iter__a2331(it, a_2)
-        } {
-            let p_3 = *it.op_deref() as *mut internal_OnCallSpec_fn_8da9f;
-            if !p_3.is_null() {
-                internal_OnCallSpec_fn_8da9f::dtor(p_3);
-                rt::operator_delete(p_3 as *mut rt::c_void);
+        while !__Cr_op_eq_void_ptr_ptr___wrap_iter_const_void_ptr_ptr_ref___wrap_iter__a2331(
+            it,
+            vector_const_void_ptr::end(&raw mut specs_to_delete),
+        ) {
+            let p_1 = *it.op_deref() as *mut internal_OnCallSpec_fn_8da9f;
+            if !p_1.is_null() {
+                internal_OnCallSpec_fn_8da9f::dtor(p_1);
+                rt::operator_delete(p_1 as *mut rt::c_void);
             }
             __Cr___wrap_iter_const_void_ptr_ptr_7ee15::op_inc(&raw mut it);
         }
@@ -14768,14 +14699,14 @@ impl internal_FunctionMocker_fn_e71e1 {
         let mut it = __Cr___wrap_iter_const_void_ptr_ptr_7ee15::new_void_ptr_ptr_0(vector_const_void_ptr::begin(
             &raw mut specs_to_delete,
         ));
-        while !{
-            let a_2 = vector_const_void_ptr::end(&raw mut specs_to_delete);
-            __Cr_op_eq_void_ptr_ptr___wrap_iter_const_void_ptr_ptr_ref___wrap_iter__a2331(it, a_2)
-        } {
-            let p_3 = *it.op_deref() as *mut internal_OnCallSpec_fn_a8351;
-            if !p_3.is_null() {
-                internal_OnCallSpec_fn_a8351::dtor(p_3);
-                rt::operator_delete(p_3 as *mut rt::c_void);
+        while !__Cr_op_eq_void_ptr_ptr___wrap_iter_const_void_ptr_ptr_ref___wrap_iter__a2331(
+            it,
+            vector_const_void_ptr::end(&raw mut specs_to_delete),
+        ) {
+            let p_1 = *it.op_deref() as *mut internal_OnCallSpec_fn_a8351;
+            if !p_1.is_null() {
+                internal_OnCallSpec_fn_a8351::dtor(p_1);
+                rt::operator_delete(p_1 as *mut rt::c_void);
             }
             __Cr___wrap_iter_const_void_ptr_ptr_7ee15::op_inc(&raw mut it);
         }
@@ -14803,14 +14734,14 @@ impl internal_FunctionMocker_fn_9a531 {
         let mut it = __Cr___wrap_iter_const_void_ptr_ptr_7ee15::new_void_ptr_ptr_0(vector_const_void_ptr::begin(
             &raw mut specs_to_delete,
         ));
-        while !{
-            let a_2 = vector_const_void_ptr::end(&raw mut specs_to_delete);
-            __Cr_op_eq_void_ptr_ptr___wrap_iter_const_void_ptr_ptr_ref___wrap_iter__a2331(it, a_2)
-        } {
-            let p_3 = *it.op_deref() as *mut internal_OnCallSpec_fn_88a5d;
-            if !p_3.is_null() {
-                internal_OnCallSpec_fn_88a5d::dtor(p_3);
-                rt::operator_delete(p_3 as *mut rt::c_void);
+        while !__Cr_op_eq_void_ptr_ptr___wrap_iter_const_void_ptr_ptr_ref___wrap_iter__a2331(
+            it,
+            vector_const_void_ptr::end(&raw mut specs_to_delete),
+        ) {
+            let p_1 = *it.op_deref() as *mut internal_OnCallSpec_fn_88a5d;
+            if !p_1.is_null() {
+                internal_OnCallSpec_fn_88a5d::dtor(p_1);
+                rt::operator_delete(p_1 as *mut rt::c_void);
             }
             __Cr___wrap_iter_const_void_ptr_ptr_7ee15::op_inc(&raw mut it);
         }
@@ -14838,14 +14769,14 @@ impl internal_FunctionMocker_fn_a79f7 {
         let mut it = __Cr___wrap_iter_const_void_ptr_ptr_7ee15::new_void_ptr_ptr_0(vector_const_void_ptr::begin(
             &raw mut specs_to_delete,
         ));
-        while !{
-            let a_2 = vector_const_void_ptr::end(&raw mut specs_to_delete);
-            __Cr_op_eq_void_ptr_ptr___wrap_iter_const_void_ptr_ptr_ref___wrap_iter__a2331(it, a_2)
-        } {
-            let p_3 = *it.op_deref() as *mut internal_OnCallSpec_fn_73fad;
-            if !p_3.is_null() {
-                internal_OnCallSpec_fn_73fad::dtor(p_3);
-                rt::operator_delete(p_3 as *mut rt::c_void);
+        while !__Cr_op_eq_void_ptr_ptr___wrap_iter_const_void_ptr_ptr_ref___wrap_iter__a2331(
+            it,
+            vector_const_void_ptr::end(&raw mut specs_to_delete),
+        ) {
+            let p_1 = *it.op_deref() as *mut internal_OnCallSpec_fn_73fad;
+            if !p_1.is_null() {
+                internal_OnCallSpec_fn_73fad::dtor(p_1);
+                rt::operator_delete(p_1 as *mut rt::c_void);
             }
             __Cr___wrap_iter_const_void_ptr_ptr_7ee15::op_inc(&raw mut it);
         }
@@ -14873,14 +14804,14 @@ impl internal_FunctionMocker_fn_8182f {
         let mut it = __Cr___wrap_iter_const_void_ptr_ptr_7ee15::new_void_ptr_ptr_0(vector_const_void_ptr::begin(
             &raw mut specs_to_delete,
         ));
-        while !{
-            let a_2 = vector_const_void_ptr::end(&raw mut specs_to_delete);
-            __Cr_op_eq_void_ptr_ptr___wrap_iter_const_void_ptr_ptr_ref___wrap_iter__a2331(it, a_2)
-        } {
-            let p_3 = *it.op_deref() as *mut internal_OnCallSpec_fn_52142;
-            if !p_3.is_null() {
-                internal_OnCallSpec_fn_52142::dtor(p_3);
-                rt::operator_delete(p_3 as *mut rt::c_void);
+        while !__Cr_op_eq_void_ptr_ptr___wrap_iter_const_void_ptr_ptr_ref___wrap_iter__a2331(
+            it,
+            vector_const_void_ptr::end(&raw mut specs_to_delete),
+        ) {
+            let p_1 = *it.op_deref() as *mut internal_OnCallSpec_fn_52142;
+            if !p_1.is_null() {
+                internal_OnCallSpec_fn_52142::dtor(p_1);
+                rt::operator_delete(p_1 as *mut rt::c_void);
             }
             __Cr___wrap_iter_const_void_ptr_ptr_7ee15::op_inc(&raw mut it);
         }
@@ -14908,14 +14839,14 @@ impl internal_FunctionMocker_fn_75714 {
         let mut it = __Cr___wrap_iter_const_void_ptr_ptr_7ee15::new_void_ptr_ptr_0(vector_const_void_ptr::begin(
             &raw mut specs_to_delete,
         ));
-        while !{
-            let a_2 = vector_const_void_ptr::end(&raw mut specs_to_delete);
-            __Cr_op_eq_void_ptr_ptr___wrap_iter_const_void_ptr_ptr_ref___wrap_iter__a2331(it, a_2)
-        } {
-            let p_3 = *it.op_deref() as *mut internal_OnCallSpec_fn_f3915;
-            if !p_3.is_null() {
-                internal_OnCallSpec_fn_f3915::dtor(p_3);
-                rt::operator_delete(p_3 as *mut rt::c_void);
+        while !__Cr_op_eq_void_ptr_ptr___wrap_iter_const_void_ptr_ptr_ref___wrap_iter__a2331(
+            it,
+            vector_const_void_ptr::end(&raw mut specs_to_delete),
+        ) {
+            let p_1 = *it.op_deref() as *mut internal_OnCallSpec_fn_f3915;
+            if !p_1.is_null() {
+                internal_OnCallSpec_fn_f3915::dtor(p_1);
+                rt::operator_delete(p_1 as *mut rt::c_void);
             }
             __Cr___wrap_iter_const_void_ptr_ptr_7ee15::op_inc(&raw mut it);
         }
@@ -14943,14 +14874,14 @@ impl internal_FunctionMocker_fn_bd149 {
         let mut it = __Cr___wrap_iter_const_void_ptr_ptr_7ee15::new_void_ptr_ptr_0(vector_const_void_ptr::begin(
             &raw mut specs_to_delete,
         ));
-        while !{
-            let a_2 = vector_const_void_ptr::end(&raw mut specs_to_delete);
-            __Cr_op_eq_void_ptr_ptr___wrap_iter_const_void_ptr_ptr_ref___wrap_iter__a2331(it, a_2)
-        } {
-            let p_3 = *it.op_deref() as *mut internal_OnCallSpec_fn_ae9c5;
-            if !p_3.is_null() {
-                internal_OnCallSpec_fn_ae9c5::dtor(p_3);
-                rt::operator_delete(p_3 as *mut rt::c_void);
+        while !__Cr_op_eq_void_ptr_ptr___wrap_iter_const_void_ptr_ptr_ref___wrap_iter__a2331(
+            it,
+            vector_const_void_ptr::end(&raw mut specs_to_delete),
+        ) {
+            let p_1 = *it.op_deref() as *mut internal_OnCallSpec_fn_ae9c5;
+            if !p_1.is_null() {
+                internal_OnCallSpec_fn_ae9c5::dtor(p_1);
+                rt::operator_delete(p_1 as *mut rt::c_void);
             }
             __Cr___wrap_iter_const_void_ptr_ptr_7ee15::op_inc(&raw mut it);
         }
@@ -17907,10 +17838,7 @@ impl internal_FunctionMocker_fn_a438d {
         // See the definition of untyped_expectations_ for why access to
         // it is unprotected here.
         let mut it = vector_shared_ptr_ExpectationBase::rbegin(&raw const (*this).base.untyped_expectations_);
-        while {
-            let a_2 = vector_shared_ptr_ExpectationBase::rend(&raw const (*this).base.untyped_expectations_);
-            op_ne_5d7c(it, a_2)
-        } {
+        while op_ne_5d7c(it, vector_shared_ptr_ExpectationBase::rend(&raw const (*this).base.untyped_expectations_)) {
             let exp = (*it.op_arrow()).get() as *mut internal_TypedExpectation_fn_0a38c;
             if internal_TypedExpectation_fn_0a38c::ShouldHandleArguments(exp, args) {
                 return exp;
@@ -17931,10 +17859,7 @@ impl internal_FunctionMocker_fn_68340 {
         // See the definition of untyped_expectations_ for why access to
         // it is unprotected here.
         let mut it = vector_shared_ptr_ExpectationBase::rbegin(&raw const (*this).base.untyped_expectations_);
-        while {
-            let a_2 = vector_shared_ptr_ExpectationBase::rend(&raw const (*this).base.untyped_expectations_);
-            op_ne_5d7c(it, a_2)
-        } {
+        while op_ne_5d7c(it, vector_shared_ptr_ExpectationBase::rend(&raw const (*this).base.untyped_expectations_)) {
             let exp = (*it.op_arrow()).get() as *mut internal_TypedExpectation_fn_ee398;
             if internal_TypedExpectation_fn_ee398::ShouldHandleArguments(exp, args) {
                 return exp;
@@ -17955,10 +17880,7 @@ impl internal_FunctionMocker_fn_dad0e {
         // See the definition of untyped_expectations_ for why access to
         // it is unprotected here.
         let mut it = vector_shared_ptr_ExpectationBase::rbegin(&raw const (*this).base.untyped_expectations_);
-        while {
-            let a_2 = vector_shared_ptr_ExpectationBase::rend(&raw const (*this).base.untyped_expectations_);
-            op_ne_5d7c(it, a_2)
-        } {
+        while op_ne_5d7c(it, vector_shared_ptr_ExpectationBase::rend(&raw const (*this).base.untyped_expectations_)) {
             let exp = (*it.op_arrow()).get() as *mut internal_TypedExpectation_fn_73b12;
             if internal_TypedExpectation_fn_73b12::ShouldHandleArguments(exp, args) {
                 return exp;
@@ -17979,10 +17901,7 @@ impl internal_FunctionMocker_fn_491d5 {
         // See the definition of untyped_expectations_ for why access to
         // it is unprotected here.
         let mut it = vector_shared_ptr_ExpectationBase::rbegin(&raw const (*this).base.untyped_expectations_);
-        while {
-            let a_2 = vector_shared_ptr_ExpectationBase::rend(&raw const (*this).base.untyped_expectations_);
-            op_ne_5d7c(it, a_2)
-        } {
+        while op_ne_5d7c(it, vector_shared_ptr_ExpectationBase::rend(&raw const (*this).base.untyped_expectations_)) {
             let exp = (*it.op_arrow()).get() as *mut internal_TypedExpectation_fn_f9d31;
             if internal_TypedExpectation_fn_f9d31::ShouldHandleArguments(exp, args) {
                 return exp;
@@ -18003,10 +17922,7 @@ impl internal_FunctionMocker_fn_be2e8 {
         // See the definition of untyped_expectations_ for why access to
         // it is unprotected here.
         let mut it = vector_shared_ptr_ExpectationBase::rbegin(&raw const (*this).base.untyped_expectations_);
-        while {
-            let a_2 = vector_shared_ptr_ExpectationBase::rend(&raw const (*this).base.untyped_expectations_);
-            op_ne_5d7c(it, a_2)
-        } {
+        while op_ne_5d7c(it, vector_shared_ptr_ExpectationBase::rend(&raw const (*this).base.untyped_expectations_)) {
             let exp = (*it.op_arrow()).get() as *mut internal_TypedExpectation_fn_ee164;
             if internal_TypedExpectation_fn_ee164::ShouldHandleArguments(exp, args) {
                 return exp;
@@ -18027,10 +17943,7 @@ impl internal_FunctionMocker_fn_8cdf7 {
         // See the definition of untyped_expectations_ for why access to
         // it is unprotected here.
         let mut it = vector_shared_ptr_ExpectationBase::rbegin(&raw const (*this).base.untyped_expectations_);
-        while {
-            let a_2 = vector_shared_ptr_ExpectationBase::rend(&raw const (*this).base.untyped_expectations_);
-            op_ne_5d7c(it, a_2)
-        } {
+        while op_ne_5d7c(it, vector_shared_ptr_ExpectationBase::rend(&raw const (*this).base.untyped_expectations_)) {
             let exp = (*it.op_arrow()).get() as *mut internal_TypedExpectation_fn_4ad7a;
             if internal_TypedExpectation_fn_4ad7a::ShouldHandleArguments(exp, args) {
                 return exp;
@@ -18051,10 +17964,7 @@ impl internal_FunctionMocker_fn_ea801 {
         // See the definition of untyped_expectations_ for why access to
         // it is unprotected here.
         let mut it = vector_shared_ptr_ExpectationBase::rbegin(&raw const (*this).base.untyped_expectations_);
-        while {
-            let a_2 = vector_shared_ptr_ExpectationBase::rend(&raw const (*this).base.untyped_expectations_);
-            op_ne_5d7c(it, a_2)
-        } {
+        while op_ne_5d7c(it, vector_shared_ptr_ExpectationBase::rend(&raw const (*this).base.untyped_expectations_)) {
             let exp = (*it.op_arrow()).get() as *mut internal_TypedExpectation_fn_40b6e;
             if internal_TypedExpectation_fn_40b6e::ShouldHandleArguments(exp, args) {
                 return exp;
@@ -18075,10 +17985,7 @@ impl internal_FunctionMocker_fn_d82d7 {
         // See the definition of untyped_expectations_ for why access to
         // it is unprotected here.
         let mut it = vector_shared_ptr_ExpectationBase::rbegin(&raw const (*this).base.untyped_expectations_);
-        while {
-            let a_2 = vector_shared_ptr_ExpectationBase::rend(&raw const (*this).base.untyped_expectations_);
-            op_ne_5d7c(it, a_2)
-        } {
+        while op_ne_5d7c(it, vector_shared_ptr_ExpectationBase::rend(&raw const (*this).base.untyped_expectations_)) {
             let exp = (*it.op_arrow()).get() as *mut internal_TypedExpectation_fn_bd0b6;
             if internal_TypedExpectation_fn_bd0b6::ShouldHandleArguments(exp, args) {
                 return exp;
@@ -18099,10 +18006,7 @@ impl internal_FunctionMocker_fn_a5607 {
         // See the definition of untyped_expectations_ for why access to
         // it is unprotected here.
         let mut it = vector_shared_ptr_ExpectationBase::rbegin(&raw const (*this).base.untyped_expectations_);
-        while {
-            let a_2 = vector_shared_ptr_ExpectationBase::rend(&raw const (*this).base.untyped_expectations_);
-            op_ne_5d7c(it, a_2)
-        } {
+        while op_ne_5d7c(it, vector_shared_ptr_ExpectationBase::rend(&raw const (*this).base.untyped_expectations_)) {
             let exp = (*it.op_arrow()).get() as *mut internal_TypedExpectation_fn_e88a1;
             if internal_TypedExpectation_fn_e88a1::ShouldHandleArguments(exp, args) {
                 return exp;
@@ -18123,10 +18027,7 @@ impl internal_FunctionMocker_fn_9ae63 {
         // See the definition of untyped_expectations_ for why access to
         // it is unprotected here.
         let mut it = vector_shared_ptr_ExpectationBase::rbegin(&raw const (*this).base.untyped_expectations_);
-        while {
-            let a_2 = vector_shared_ptr_ExpectationBase::rend(&raw const (*this).base.untyped_expectations_);
-            op_ne_5d7c(it, a_2)
-        } {
+        while op_ne_5d7c(it, vector_shared_ptr_ExpectationBase::rend(&raw const (*this).base.untyped_expectations_)) {
             let exp = (*it.op_arrow()).get() as *mut internal_TypedExpectation_fn_51e9f;
             if internal_TypedExpectation_fn_51e9f::ShouldHandleArguments(exp, args) {
                 return exp;
@@ -18147,10 +18048,7 @@ impl internal_FunctionMocker_fn_ca478 {
         // See the definition of untyped_expectations_ for why access to
         // it is unprotected here.
         let mut it = vector_shared_ptr_ExpectationBase::rbegin(&raw const (*this).base.untyped_expectations_);
-        while {
-            let a_2 = vector_shared_ptr_ExpectationBase::rend(&raw const (*this).base.untyped_expectations_);
-            op_ne_5d7c(it, a_2)
-        } {
+        while op_ne_5d7c(it, vector_shared_ptr_ExpectationBase::rend(&raw const (*this).base.untyped_expectations_)) {
             let exp = (*it.op_arrow()).get() as *mut internal_TypedExpectation_fn_e2b09;
             if internal_TypedExpectation_fn_e2b09::ShouldHandleArguments(exp, args) {
                 return exp;
@@ -18171,10 +18069,7 @@ impl internal_FunctionMocker_fn_0e7dd {
         // See the definition of untyped_expectations_ for why access to
         // it is unprotected here.
         let mut it = vector_shared_ptr_ExpectationBase::rbegin(&raw const (*this).base.untyped_expectations_);
-        while {
-            let a_2 = vector_shared_ptr_ExpectationBase::rend(&raw const (*this).base.untyped_expectations_);
-            op_ne_5d7c(it, a_2)
-        } {
+        while op_ne_5d7c(it, vector_shared_ptr_ExpectationBase::rend(&raw const (*this).base.untyped_expectations_)) {
             let exp = (*it.op_arrow()).get() as *mut internal_TypedExpectation_fn_f1f5f;
             if internal_TypedExpectation_fn_f1f5f::ShouldHandleArguments(exp, args) {
                 return exp;
@@ -18195,10 +18090,7 @@ impl internal_FunctionMocker_fn_539a5 {
         // See the definition of untyped_expectations_ for why access to
         // it is unprotected here.
         let mut it = vector_shared_ptr_ExpectationBase::rbegin(&raw const (*this).base.untyped_expectations_);
-        while {
-            let a_2 = vector_shared_ptr_ExpectationBase::rend(&raw const (*this).base.untyped_expectations_);
-            op_ne_5d7c(it, a_2)
-        } {
+        while op_ne_5d7c(it, vector_shared_ptr_ExpectationBase::rend(&raw const (*this).base.untyped_expectations_)) {
             let exp = (*it.op_arrow()).get() as *mut internal_TypedExpectation_fn_feda6;
             if internal_TypedExpectation_fn_feda6::ShouldHandleArguments(exp, args) {
                 return exp;
@@ -18219,10 +18111,7 @@ impl internal_FunctionMocker_fn_b7364 {
         // See the definition of untyped_expectations_ for why access to
         // it is unprotected here.
         let mut it = vector_shared_ptr_ExpectationBase::rbegin(&raw const (*this).base.untyped_expectations_);
-        while {
-            let a_2 = vector_shared_ptr_ExpectationBase::rend(&raw const (*this).base.untyped_expectations_);
-            op_ne_5d7c(it, a_2)
-        } {
+        while op_ne_5d7c(it, vector_shared_ptr_ExpectationBase::rend(&raw const (*this).base.untyped_expectations_)) {
             let exp = (*it.op_arrow()).get() as *mut internal_TypedExpectation_fn_a107c;
             if internal_TypedExpectation_fn_a107c::ShouldHandleArguments(exp, args) {
                 return exp;
@@ -18243,10 +18132,7 @@ impl internal_FunctionMocker_fn_311ec {
         // See the definition of untyped_expectations_ for why access to
         // it is unprotected here.
         let mut it = vector_shared_ptr_ExpectationBase::rbegin(&raw const (*this).base.untyped_expectations_);
-        while {
-            let a_2 = vector_shared_ptr_ExpectationBase::rend(&raw const (*this).base.untyped_expectations_);
-            op_ne_5d7c(it, a_2)
-        } {
+        while op_ne_5d7c(it, vector_shared_ptr_ExpectationBase::rend(&raw const (*this).base.untyped_expectations_)) {
             let exp = (*it.op_arrow()).get() as *mut internal_TypedExpectation_fn_93854;
             if internal_TypedExpectation_fn_93854::ShouldHandleArguments(exp, args) {
                 return exp;
@@ -18267,10 +18153,7 @@ impl internal_FunctionMocker_fn_de577 {
         // See the definition of untyped_expectations_ for why access to
         // it is unprotected here.
         let mut it = vector_shared_ptr_ExpectationBase::rbegin(&raw const (*this).base.untyped_expectations_);
-        while {
-            let a_2 = vector_shared_ptr_ExpectationBase::rend(&raw const (*this).base.untyped_expectations_);
-            op_ne_5d7c(it, a_2)
-        } {
+        while op_ne_5d7c(it, vector_shared_ptr_ExpectationBase::rend(&raw const (*this).base.untyped_expectations_)) {
             let exp = (*it.op_arrow()).get() as *mut internal_TypedExpectation_fn_2de1a;
             if internal_TypedExpectation_fn_2de1a::ShouldHandleArguments(exp, args) {
                 return exp;
@@ -18291,10 +18174,7 @@ impl internal_FunctionMocker_fn_1a817 {
         // See the definition of untyped_expectations_ for why access to
         // it is unprotected here.
         let mut it = vector_shared_ptr_ExpectationBase::rbegin(&raw const (*this).base.untyped_expectations_);
-        while {
-            let a_2 = vector_shared_ptr_ExpectationBase::rend(&raw const (*this).base.untyped_expectations_);
-            op_ne_5d7c(it, a_2)
-        } {
+        while op_ne_5d7c(it, vector_shared_ptr_ExpectationBase::rend(&raw const (*this).base.untyped_expectations_)) {
             let exp = (*it.op_arrow()).get() as *mut internal_TypedExpectation_fn_288ca;
             if internal_TypedExpectation_fn_288ca::ShouldHandleArguments(exp, args) {
                 return exp;
@@ -18315,10 +18195,7 @@ impl internal_FunctionMocker_fn_e71e1 {
         // See the definition of untyped_expectations_ for why access to
         // it is unprotected here.
         let mut it = vector_shared_ptr_ExpectationBase::rbegin(&raw const (*this).base.untyped_expectations_);
-        while {
-            let a_2 = vector_shared_ptr_ExpectationBase::rend(&raw const (*this).base.untyped_expectations_);
-            op_ne_5d7c(it, a_2)
-        } {
+        while op_ne_5d7c(it, vector_shared_ptr_ExpectationBase::rend(&raw const (*this).base.untyped_expectations_)) {
             let exp = (*it.op_arrow()).get() as *mut internal_TypedExpectation_fn_3916f;
             if internal_TypedExpectation_fn_3916f::ShouldHandleArguments(exp, args) {
                 return exp;
@@ -18339,10 +18216,7 @@ impl internal_FunctionMocker_fn_9a531 {
         // See the definition of untyped_expectations_ for why access to
         // it is unprotected here.
         let mut it = vector_shared_ptr_ExpectationBase::rbegin(&raw const (*this).base.untyped_expectations_);
-        while {
-            let a_2 = vector_shared_ptr_ExpectationBase::rend(&raw const (*this).base.untyped_expectations_);
-            op_ne_5d7c(it, a_2)
-        } {
+        while op_ne_5d7c(it, vector_shared_ptr_ExpectationBase::rend(&raw const (*this).base.untyped_expectations_)) {
             let exp = (*it.op_arrow()).get() as *mut internal_TypedExpectation_fn_94e9d;
             if internal_TypedExpectation_fn_94e9d::ShouldHandleArguments(exp, args) {
                 return exp;
@@ -18363,10 +18237,7 @@ impl internal_FunctionMocker_fn_a79f7 {
         // See the definition of untyped_expectations_ for why access to
         // it is unprotected here.
         let mut it = vector_shared_ptr_ExpectationBase::rbegin(&raw const (*this).base.untyped_expectations_);
-        while {
-            let a_2 = vector_shared_ptr_ExpectationBase::rend(&raw const (*this).base.untyped_expectations_);
-            op_ne_5d7c(it, a_2)
-        } {
+        while op_ne_5d7c(it, vector_shared_ptr_ExpectationBase::rend(&raw const (*this).base.untyped_expectations_)) {
             let exp = (*it.op_arrow()).get() as *mut internal_TypedExpectation_fn_466db;
             if internal_TypedExpectation_fn_466db::ShouldHandleArguments(exp, args) {
                 return exp;
@@ -18387,10 +18258,7 @@ impl internal_FunctionMocker_fn_8182f {
         // See the definition of untyped_expectations_ for why access to
         // it is unprotected here.
         let mut it = vector_shared_ptr_ExpectationBase::rbegin(&raw const (*this).base.untyped_expectations_);
-        while {
-            let a_2 = vector_shared_ptr_ExpectationBase::rend(&raw const (*this).base.untyped_expectations_);
-            op_ne_5d7c(it, a_2)
-        } {
+        while op_ne_5d7c(it, vector_shared_ptr_ExpectationBase::rend(&raw const (*this).base.untyped_expectations_)) {
             let exp = (*it.op_arrow()).get() as *mut internal_TypedExpectation_fn_d81f1;
             if internal_TypedExpectation_fn_d81f1::ShouldHandleArguments(exp, args) {
                 return exp;
@@ -18411,10 +18279,7 @@ impl internal_FunctionMocker_fn_75714 {
         // See the definition of untyped_expectations_ for why access to
         // it is unprotected here.
         let mut it = vector_shared_ptr_ExpectationBase::rbegin(&raw const (*this).base.untyped_expectations_);
-        while {
-            let a_2 = vector_shared_ptr_ExpectationBase::rend(&raw const (*this).base.untyped_expectations_);
-            op_ne_5d7c(it, a_2)
-        } {
+        while op_ne_5d7c(it, vector_shared_ptr_ExpectationBase::rend(&raw const (*this).base.untyped_expectations_)) {
             let exp = (*it.op_arrow()).get() as *mut internal_TypedExpectation_fn_4099d;
             if internal_TypedExpectation_fn_4099d::ShouldHandleArguments(exp, args) {
                 return exp;
@@ -18435,10 +18300,7 @@ impl internal_FunctionMocker_fn_bd149 {
         // See the definition of untyped_expectations_ for why access to
         // it is unprotected here.
         let mut it = vector_shared_ptr_ExpectationBase::rbegin(&raw const (*this).base.untyped_expectations_);
-        while {
-            let a_2 = vector_shared_ptr_ExpectationBase::rend(&raw const (*this).base.untyped_expectations_);
-            op_ne_5d7c(it, a_2)
-        } {
+        while op_ne_5d7c(it, vector_shared_ptr_ExpectationBase::rend(&raw const (*this).base.untyped_expectations_)) {
             let exp = (*it.op_arrow()).get() as *mut internal_TypedExpectation_fn_2d598;
             if internal_TypedExpectation_fn_2d598::ShouldHandleArguments(exp, args) {
                 return exp;
@@ -20646,9 +20508,9 @@ impl internal_FunctionMocker_fn_a438d {
             // True if and only if we need to print this call's arguments and return
             // value.  This definition must be kept in sync with
             // the behavior of ReportUninterestingCall().
-            let need_to_report_uninteresting_call: bool = if reaction as i32 == kAllow as i32 {
+            let need_to_report_uninteresting_call: bool = if reaction == kAllow {
                 LogIsVisible(kInfo)
-            } else if reaction as i32 == kWarn as i32 {
+            } else if reaction == kWarn {
                 LogIsVisible(kWarning)
             } else {
                 true
@@ -20797,9 +20659,9 @@ impl internal_FunctionMocker_fn_68340 {
             // True if and only if we need to print this call's arguments and return
             // value.  This definition must be kept in sync with
             // the behavior of ReportUninterestingCall().
-            let need_to_report_uninteresting_call: bool = if reaction as i32 == kAllow as i32 {
+            let need_to_report_uninteresting_call: bool = if reaction == kAllow {
                 LogIsVisible(kInfo)
-            } else if reaction as i32 == kWarn as i32 {
+            } else if reaction == kWarn {
                 LogIsVisible(kWarning)
             } else {
                 true
@@ -20948,9 +20810,9 @@ impl internal_FunctionMocker_fn_dad0e {
             // True if and only if we need to print this call's arguments and return
             // value.  This definition must be kept in sync with
             // the behavior of ReportUninterestingCall().
-            let need_to_report_uninteresting_call: bool = if reaction as i32 == kAllow as i32 {
+            let need_to_report_uninteresting_call: bool = if reaction == kAllow {
                 LogIsVisible(kInfo)
-            } else if reaction as i32 == kWarn as i32 {
+            } else if reaction == kWarn {
                 LogIsVisible(kWarning)
             } else {
                 true
@@ -21099,9 +20961,9 @@ impl internal_FunctionMocker_fn_491d5 {
             // True if and only if we need to print this call's arguments and return
             // value.  This definition must be kept in sync with
             // the behavior of ReportUninterestingCall().
-            let need_to_report_uninteresting_call: bool = if reaction as i32 == kAllow as i32 {
+            let need_to_report_uninteresting_call: bool = if reaction == kAllow {
                 LogIsVisible(kInfo)
-            } else if reaction as i32 == kWarn as i32 {
+            } else if reaction == kWarn {
                 LogIsVisible(kWarning)
             } else {
                 true
@@ -21250,9 +21112,9 @@ impl internal_FunctionMocker_fn_be2e8 {
             // True if and only if we need to print this call's arguments and return
             // value.  This definition must be kept in sync with
             // the behavior of ReportUninterestingCall().
-            let need_to_report_uninteresting_call: bool = if reaction as i32 == kAllow as i32 {
+            let need_to_report_uninteresting_call: bool = if reaction == kAllow {
                 LogIsVisible(kInfo)
-            } else if reaction as i32 == kWarn as i32 {
+            } else if reaction == kWarn {
                 LogIsVisible(kWarning)
             } else {
                 true
@@ -21401,9 +21263,9 @@ impl internal_FunctionMocker_fn_8cdf7 {
             // True if and only if we need to print this call's arguments and return
             // value.  This definition must be kept in sync with
             // the behavior of ReportUninterestingCall().
-            let need_to_report_uninteresting_call: bool = if reaction as i32 == kAllow as i32 {
+            let need_to_report_uninteresting_call: bool = if reaction == kAllow {
                 LogIsVisible(kInfo)
-            } else if reaction as i32 == kWarn as i32 {
+            } else if reaction == kWarn {
                 LogIsVisible(kWarning)
             } else {
                 true
@@ -21552,9 +21414,9 @@ impl internal_FunctionMocker_fn_ea801 {
             // True if and only if we need to print this call's arguments and return
             // value.  This definition must be kept in sync with
             // the behavior of ReportUninterestingCall().
-            let need_to_report_uninteresting_call: bool = if reaction as i32 == kAllow as i32 {
+            let need_to_report_uninteresting_call: bool = if reaction == kAllow {
                 LogIsVisible(kInfo)
-            } else if reaction as i32 == kWarn as i32 {
+            } else if reaction == kWarn {
                 LogIsVisible(kWarning)
             } else {
                 true
@@ -21703,9 +21565,9 @@ impl internal_FunctionMocker_fn_d82d7 {
             // True if and only if we need to print this call's arguments and return
             // value.  This definition must be kept in sync with
             // the behavior of ReportUninterestingCall().
-            let need_to_report_uninteresting_call: bool = if reaction as i32 == kAllow as i32 {
+            let need_to_report_uninteresting_call: bool = if reaction == kAllow {
                 LogIsVisible(kInfo)
-            } else if reaction as i32 == kWarn as i32 {
+            } else if reaction == kWarn {
                 LogIsVisible(kWarning)
             } else {
                 true
@@ -21854,9 +21716,9 @@ impl internal_FunctionMocker_fn_a5607 {
             // True if and only if we need to print this call's arguments and return
             // value.  This definition must be kept in sync with
             // the behavior of ReportUninterestingCall().
-            let need_to_report_uninteresting_call: bool = if reaction as i32 == kAllow as i32 {
+            let need_to_report_uninteresting_call: bool = if reaction == kAllow {
                 LogIsVisible(kInfo)
-            } else if reaction as i32 == kWarn as i32 {
+            } else if reaction == kWarn {
                 LogIsVisible(kWarning)
             } else {
                 true
@@ -22005,9 +21867,9 @@ impl internal_FunctionMocker_fn_9ae63 {
             // True if and only if we need to print this call's arguments and return
             // value.  This definition must be kept in sync with
             // the behavior of ReportUninterestingCall().
-            let need_to_report_uninteresting_call: bool = if reaction as i32 == kAllow as i32 {
+            let need_to_report_uninteresting_call: bool = if reaction == kAllow {
                 LogIsVisible(kInfo)
-            } else if reaction as i32 == kWarn as i32 {
+            } else if reaction == kWarn {
                 LogIsVisible(kWarning)
             } else {
                 true
@@ -22156,9 +22018,9 @@ impl internal_FunctionMocker_fn_ca478 {
             // True if and only if we need to print this call's arguments and return
             // value.  This definition must be kept in sync with
             // the behavior of ReportUninterestingCall().
-            let need_to_report_uninteresting_call: bool = if reaction as i32 == kAllow as i32 {
+            let need_to_report_uninteresting_call: bool = if reaction == kAllow {
                 LogIsVisible(kInfo)
-            } else if reaction as i32 == kWarn as i32 {
+            } else if reaction == kWarn {
                 LogIsVisible(kWarning)
             } else {
                 true
@@ -22307,9 +22169,9 @@ impl internal_FunctionMocker_fn_0e7dd {
             // True if and only if we need to print this call's arguments and return
             // value.  This definition must be kept in sync with
             // the behavior of ReportUninterestingCall().
-            let need_to_report_uninteresting_call: bool = if reaction as i32 == kAllow as i32 {
+            let need_to_report_uninteresting_call: bool = if reaction == kAllow {
                 LogIsVisible(kInfo)
-            } else if reaction as i32 == kWarn as i32 {
+            } else if reaction == kWarn {
                 LogIsVisible(kWarning)
             } else {
                 true
@@ -22461,9 +22323,9 @@ impl internal_FunctionMocker_fn_539a5 {
             // True if and only if we need to print this call's arguments and return
             // value.  This definition must be kept in sync with
             // the behavior of ReportUninterestingCall().
-            let need_to_report_uninteresting_call: bool = if reaction as i32 == kAllow as i32 {
+            let need_to_report_uninteresting_call: bool = if reaction == kAllow {
                 LogIsVisible(kInfo)
-            } else if reaction as i32 == kWarn as i32 {
+            } else if reaction == kWarn {
                 LogIsVisible(kWarning)
             } else {
                 true
@@ -22615,9 +22477,9 @@ impl internal_FunctionMocker_fn_b7364 {
             // True if and only if we need to print this call's arguments and return
             // value.  This definition must be kept in sync with
             // the behavior of ReportUninterestingCall().
-            let need_to_report_uninteresting_call: bool = if reaction as i32 == kAllow as i32 {
+            let need_to_report_uninteresting_call: bool = if reaction == kAllow {
                 LogIsVisible(kInfo)
-            } else if reaction as i32 == kWarn as i32 {
+            } else if reaction == kWarn {
                 LogIsVisible(kWarning)
             } else {
                 true
@@ -22769,9 +22631,9 @@ impl internal_FunctionMocker_fn_311ec {
             // True if and only if we need to print this call's arguments and return
             // value.  This definition must be kept in sync with
             // the behavior of ReportUninterestingCall().
-            let need_to_report_uninteresting_call: bool = if reaction as i32 == kAllow as i32 {
+            let need_to_report_uninteresting_call: bool = if reaction == kAllow {
                 LogIsVisible(kInfo)
-            } else if reaction as i32 == kWarn as i32 {
+            } else if reaction == kWarn {
                 LogIsVisible(kWarning)
             } else {
                 true
@@ -22923,9 +22785,9 @@ impl internal_FunctionMocker_fn_de577 {
             // True if and only if we need to print this call's arguments and return
             // value.  This definition must be kept in sync with
             // the behavior of ReportUninterestingCall().
-            let need_to_report_uninteresting_call: bool = if reaction as i32 == kAllow as i32 {
+            let need_to_report_uninteresting_call: bool = if reaction == kAllow {
                 LogIsVisible(kInfo)
-            } else if reaction as i32 == kWarn as i32 {
+            } else if reaction == kWarn {
                 LogIsVisible(kWarning)
             } else {
                 true
@@ -23077,9 +22939,9 @@ impl internal_FunctionMocker_fn_1a817 {
             // True if and only if we need to print this call's arguments and return
             // value.  This definition must be kept in sync with
             // the behavior of ReportUninterestingCall().
-            let need_to_report_uninteresting_call: bool = if reaction as i32 == kAllow as i32 {
+            let need_to_report_uninteresting_call: bool = if reaction == kAllow {
                 LogIsVisible(kInfo)
-            } else if reaction as i32 == kWarn as i32 {
+            } else if reaction == kWarn {
                 LogIsVisible(kWarning)
             } else {
                 true
@@ -23231,9 +23093,9 @@ impl internal_FunctionMocker_fn_e71e1 {
             // True if and only if we need to print this call's arguments and return
             // value.  This definition must be kept in sync with
             // the behavior of ReportUninterestingCall().
-            let need_to_report_uninteresting_call: bool = if reaction as i32 == kAllow as i32 {
+            let need_to_report_uninteresting_call: bool = if reaction == kAllow {
                 LogIsVisible(kInfo)
-            } else if reaction as i32 == kWarn as i32 {
+            } else if reaction == kWarn {
                 LogIsVisible(kWarning)
             } else {
                 true
@@ -23385,9 +23247,9 @@ impl internal_FunctionMocker_fn_9a531 {
             // True if and only if we need to print this call's arguments and return
             // value.  This definition must be kept in sync with
             // the behavior of ReportUninterestingCall().
-            let need_to_report_uninteresting_call: bool = if reaction as i32 == kAllow as i32 {
+            let need_to_report_uninteresting_call: bool = if reaction == kAllow {
                 LogIsVisible(kInfo)
-            } else if reaction as i32 == kWarn as i32 {
+            } else if reaction == kWarn {
                 LogIsVisible(kWarning)
             } else {
                 true
@@ -23539,9 +23401,9 @@ impl internal_FunctionMocker_fn_a79f7 {
             // True if and only if we need to print this call's arguments and return
             // value.  This definition must be kept in sync with
             // the behavior of ReportUninterestingCall().
-            let need_to_report_uninteresting_call: bool = if reaction as i32 == kAllow as i32 {
+            let need_to_report_uninteresting_call: bool = if reaction == kAllow {
                 LogIsVisible(kInfo)
-            } else if reaction as i32 == kWarn as i32 {
+            } else if reaction == kWarn {
                 LogIsVisible(kWarning)
             } else {
                 true
@@ -23693,9 +23555,9 @@ impl internal_FunctionMocker_fn_8182f {
             // True if and only if we need to print this call's arguments and return
             // value.  This definition must be kept in sync with
             // the behavior of ReportUninterestingCall().
-            let need_to_report_uninteresting_call: bool = if reaction as i32 == kAllow as i32 {
+            let need_to_report_uninteresting_call: bool = if reaction == kAllow {
                 LogIsVisible(kInfo)
-            } else if reaction as i32 == kWarn as i32 {
+            } else if reaction == kWarn {
                 LogIsVisible(kWarning)
             } else {
                 true
@@ -23847,9 +23709,9 @@ impl internal_FunctionMocker_fn_75714 {
             // True if and only if we need to print this call's arguments and return
             // value.  This definition must be kept in sync with
             // the behavior of ReportUninterestingCall().
-            let need_to_report_uninteresting_call: bool = if reaction as i32 == kAllow as i32 {
+            let need_to_report_uninteresting_call: bool = if reaction == kAllow {
                 LogIsVisible(kInfo)
-            } else if reaction as i32 == kWarn as i32 {
+            } else if reaction == kWarn {
                 LogIsVisible(kWarning)
             } else {
                 true
@@ -24001,9 +23863,9 @@ impl internal_FunctionMocker_fn_bd149 {
             // True if and only if we need to print this call's arguments and return
             // value.  This definition must be kept in sync with
             // the behavior of ReportUninterestingCall().
-            let need_to_report_uninteresting_call: bool = if reaction as i32 == kAllow as i32 {
+            let need_to_report_uninteresting_call: bool = if reaction == kAllow {
                 LogIsVisible(kInfo)
-            } else if reaction as i32 == kWarn as i32 {
+            } else if reaction == kWarn {
                 LogIsVisible(kWarning)
             } else {
                 true

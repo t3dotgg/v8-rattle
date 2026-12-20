@@ -217,8 +217,7 @@ impl CompilationDependencies_CompilationDependencyEqual {
         lhs: *const CompilationDependency,
         rhs: *const CompilationDependency,
     ) -> bool {
-        (*lhs).kind as i32 == (*rhs).kind as i32
-            && ((**(lhs as *const *const CompilationDependency_vtable)).Equals)(lhs, rhs)
+        (*lhs).kind == (*rhs).kind && ((**(lhs as *const *const CompilationDependency_vtable)).Equals)(lhs, rhs)
     }
 }
 
@@ -3012,7 +3011,7 @@ impl CompilationDependencies {
             );
             receiver_map = JSFunctionRef::initial_map(&constructor.value(), (*this).broker_);
         }
-        if start as i32 == kStartAtReceiver as i32 {
+        if start == kStartAtReceiver {
             Self::DependOnStableMap(this, receiver_map);
         }
         let mut map = receiver_map;

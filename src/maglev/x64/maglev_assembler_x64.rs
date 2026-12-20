@@ -4124,7 +4124,7 @@ impl MaglevAssembler {
         Self::SeqOneByteStringCharCodeAt(this, result, string, index);
         Assembler::jmp_Label_ptr(this as *mut Assembler, result_fits_one_byte, Label::kFar);
         Assembler::bind(this as *mut Assembler, &raw mut two_byte_string);
-        if mode as i32 == BuiltinStringPrototypeCharCodeOrCodePointAt::kCharCodeAt as i32 {
+        if mode == BuiltinStringPrototypeCharCodeOrCodePointAt::kCharCodeAt {
             Assembler::movzxwl_Register_Operand(
                 this as *mut Assembler,
                 result,
@@ -4276,7 +4276,7 @@ impl MaglevAssembler_StringCharCodeOrCodePointAt_Lambda {
                 Handle_HeapObject::new_NativeContext(NativeContextRef::object(&MaglevAssembler::native_context(masm))),
             );
             // This call does not throw nor can deopt.
-            if mode as i32 == BuiltinStringPrototypeCharCodeOrCodePointAt::kCodePointAt as i32 {
+            if mode == BuiltinStringPrototypeCharCodeOrCodePointAt::kCodePointAt {
                 MaglevAssembler::CallRuntime(masm, Runtime::kStringCodePointAt);
             } else {
                 MaglevAssembler::CallRuntime(masm, Runtime::kStringCharCodeAt);

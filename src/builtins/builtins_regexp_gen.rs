@@ -1450,8 +1450,7 @@ impl RegExpBuiltinsAssembler {
         var_string_start: *mut TypedCodeAssemblerVariable_RawPtrT,
         var_string_end: *mut TypedCodeAssemblerVariable_RawPtrT,
     ) {
-        let kind: ElementsKind =
-            if encoding as i32 == String_::ONE_BYTE_ENCODING as i32 { UINT8_ELEMENTS } else { UINT16_ELEMENTS };
+        let kind: ElementsKind = if encoding == String_::ONE_BYTE_ENCODING { UINT8_ELEMENTS } else { UINT16_ELEMENTS };
         let from_offset = CodeStubAssembler::ElementOffsetFromIndex_IntPtrT(
             this as *mut CodeStubAssembler,
             CodeAssembler::IntPtrAdd_TNode_IntPtrT(&raw mut (*this).base.base_CodeAssembler, offset, last_index),

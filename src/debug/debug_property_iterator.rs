@@ -150,7 +150,7 @@ impl DebugPropertyIterator {
     }
 
     pub unsafe fn raw_name(this: *const Self) -> DirectHandle_Name {
-        if (*this).stage_ as i32 == Self::kExoticIndices as i32 {
+        if (*this).stage_ == Self::kExoticIndices {
             DirectHandle_Name::new_String_(Factory::SizeToString(
                 Isolate::factory((*this).isolate_),
                 (*this).current_key_index_,
@@ -236,7 +236,7 @@ impl DebugPropertyIterator {
     pub unsafe fn is_own(this: *mut Self) -> bool { (*this).is_own_ }
 
     pub unsafe fn is_array_index(this: *mut Self) -> bool {
-        if (*this).stage_ as i32 == Self::kExoticIndices as i32 {
+        if (*this).stage_ == Self::kExoticIndices {
             return true;
         }
         let mut key = rt::room!(PropertyKey);
@@ -254,7 +254,7 @@ impl DebugPropertyIterator {
         }
         let receiver =
             PrototypeIterator::GetCurrent_JSReceiver_PrototypeIterator_ref(&raw const (*this).prototype_iterator_);
-        if (*this).stage_ as i32 == Self::kExoticIndices as i32 {
+        if (*this).stage_ == Self::kExoticIndices {
             if (*this).skip_indices_ || !IsJSTypedArray_Tagged_HeapObject(receiver.op_deref().base) {
                 return true;
             }
@@ -280,7 +280,7 @@ impl DebugPropertyIterator {
             return true;
         }
         let filter: PropertyFilter =
-            if (*this).stage_ as i32 == Self::kEnumerableStrings as i32 { ENUMERABLE_STRINGS } else { ALL_PROPERTIES };
+            if (*this).stage_ == Self::kEnumerableStrings { ENUMERABLE_STRINGS } else { ALL_PROPERTIES };
         if KeyAccumulator::GetKeys_Isolate_ptr(
             (*this).isolate_,
             receiver,
@@ -326,7 +326,7 @@ pub unsafe fn GetNativeAccessorDescriptorInternal(
     if !LookupIterator::IsFound(&raw const it) {
         return Flags_NativeAccessorType_i32::new_NativeAccessorType(native_accessor_type::None_);
     }
-    if LookupIterator::state(&raw const it) as i32 != LookupIterator::ACCESSOR as i32 {
+    if LookupIterator::state(&raw const it) != LookupIterator::ACCESSOR {
         return Flags_NativeAccessorType_i32::new_NativeAccessorType(native_accessor_type::None_);
     }
     let structure = LookupIterator::GetAccessors(&raw const it);
@@ -447,7 +447,7 @@ impl DebugPropertyIterator {
         if (*this).calculated_native_accessor_flags_ {
             return;
         }
-        if (*this).stage_ as i32 == Self::kExoticIndices as i32 {
+        if (*this).stage_ == Self::kExoticIndices {
             (*this).native_accessor_flags_ = 0;
         } else {
             let receiver =

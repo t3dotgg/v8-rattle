@@ -33,7 +33,7 @@ use crate::src::compiler::turboshaft::assembler::{
     ConditionWithHint, Label, LabelBase_0, LabelBase_0_BigInt, LabelBase_0_Boolean, LabelBase_0_Float64,
     LabelBase_0_Number, LabelBase_0_String_, LabelBase_0_Union_HeapNumber_Undefined, LabelBase_0_Word32, Label_BigInt,
     Label_Boolean, Label_Float64, Label_Number, Label_String_, Label_Union_HeapNumber_Undefined, Label_Word32,
-    SuppressUnusedWarning, Uninitialized_SeqTwoByteString,
+    Uninitialized_SeqTwoByteString,
 };
 use crate::src::compiler::turboshaft::index::{
     ConstOrV_Float32_f32, ConstOrV_Float64_f64, ConstOrV_Word32_u32, ConstOrV_Word64_usize, OptionalOpIndex,
@@ -1199,7 +1199,7 @@ impl MachineLoweringReducer_43c5 {
                             SourceLocation::CurrentIfDebug(),
                         );
                         let is_bound_979: *mut bool = get_0_bool_1102(&raw mut parts_2);
-                        if SuppressUnusedWarning(*is_bound_979) {
+                        if *is_bound_979 {
                             AssemblerOpInterface_4a7d::ControlFlowHelper_Goto_Label_Number(
                                 &raw mut (*Self::Asm(this))
                                     .base_NumberBuiltinsReducer_5626
@@ -1447,7 +1447,7 @@ impl MachineLoweringReducer_43c5 {
                             SourceLocation::CurrentIfDebug(),
                         );
                         let is_bound_1016: *mut bool = get_0_bool_1102(&raw mut parts_5);
-                        if SuppressUnusedWarning(*is_bound_1016) {
+                        if *is_bound_1016 {
                             AssemblerOpInterface_4a7d::ControlFlowHelper_Goto_Label_Number(
                                 &raw mut (*Self::Asm(this))
                                     .base_NumberBuiltinsReducer_5626
@@ -1815,7 +1815,7 @@ impl MachineLoweringReducer_43c5 {
                         SourceLocation::CurrentIfDebug(),
                     );
                     let is_bound_1062: *mut bool = get_0_bool_1102(&raw mut parts_8);
-                    if SuppressUnusedWarning(*is_bound_1062) {
+                    if *is_bound_1062 {
                         AssemblerOpInterface_4a7d::ControlFlowHelper_Goto_Label_Number(
                             &raw mut (*Self::Asm(this))
                                 .base_NumberBuiltinsReducer_5626

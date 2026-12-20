@@ -680,7 +680,7 @@ impl Binary {
 
     #[inline]
     pub unsafe fn fromSpan(span: span_const_u8) -> Self {
-        Self::new_shared_ptr_vector_u8(make_shared_vector_u8_447d(&mut span.begin(), &mut span.end()))
+        Self::new_shared_ptr_vector_u8(make_shared_vector_u8_447d(span.begin(), span.end()))
     }
 
     #[inline]

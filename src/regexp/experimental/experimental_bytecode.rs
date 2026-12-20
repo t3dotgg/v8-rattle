@@ -196,11 +196,7 @@ pub unsafe fn op_shl_LookaroundPayload_ref(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_char_traits_i8_i8_ptr(ostream::op_shl_u32(os, (*payload).index()), c" (".as_ptr()),
-                    if (*payload).type_() as i32 == Lookaround::LOOKAHEAD as i32 {
-                        c"ahead".as_ptr()
-                    } else {
-                        c"behind".as_ptr()
-                    },
+                    if (*payload).type_() == Lookaround::LOOKAHEAD { c"ahead".as_ptr() } else { c"behind".as_ptr() },
                 ),
                 c", ".as_ptr(),
             ),

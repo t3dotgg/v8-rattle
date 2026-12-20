@@ -61,7 +61,7 @@ impl SerializerReference {
 
     #[inline]
     pub unsafe fn is_attached_reference(self) -> bool {
-        BitField_SpecialValueType_0_2::decode(self.bit_field_) as i32 == Self::kAttachedReference as i32
+        BitField_SpecialValueType_0_2::decode(self.bit_field_) == Self::kAttachedReference
     }
 
     #[inline]

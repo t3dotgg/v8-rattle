@@ -1549,8 +1549,7 @@ impl ModuleGraphTest {
                         );
                         if Module::GetStatus(Local_Module::op_arrow(&raw const m0)) as i32
                             >= Module::kInstantiated as i32
-                            && Module::GetStatus(Local_Module::op_arrow(&raw const m0)) as i32
-                                != Module::kEvaluating as i32
+                            && Module::GetStatus(Local_Module::op_arrow(&raw const m0)) != Module::kEvaluating
                         {
                             let ns = Module::GetModuleNamespace(
                                 Local_Module::op_arrow(&raw const m0),
@@ -3562,7 +3561,7 @@ impl ModuleGraphTest {
             let status = Module::GetStatus(Local_Module::op_arrow(&raw const mod_));
             let _cmp = CmpNEImpl_Status_Status(status, Module::kInstantiating);
             rt::check!(_cmp, V8_Fatal, c"status != v8::Module::kInstantiating");
-            if status as i32 == Module::kErrored as i32 {
+            if status == Module::kErrored {
                 rt::check!(
                     !Module::GetException(Local_Module::op_arrow(&raw const mod_)).base.base.IsEmpty(),
                     V8_Fatal,

@@ -21,7 +21,7 @@ impl CheckpointElimination {
 
 pub unsafe fn GetFunctionInfo(checkpoint: *mut Node) -> *const FrameStateFunctionInfo {
     let frame_state = NodeProperties::GetFrameStateInput(checkpoint);
-    if Node::opcode(frame_state) as i32 == IrOpcode::kFrameState as i32 {
+    if Node::opcode(frame_state) == IrOpcode::kFrameState {
         FrameStateInfo::function_info(FrameStateInfoOf(Node::op(frame_state)))
     } else {
         std::ptr::null::<FrameStateFunctionInfo>()
@@ -48,7 +48,7 @@ pub unsafe fn IsRedundantCheckpoint(node: *mut Node) -> bool {
     while Operator::HasProperty(Node::op(effect), Operator::kNoWrite)
         && Operator::EffectInputCount(Node::op(effect)) == 1
     {
-        if Node::opcode(effect) as i32 == IrOpcode::kCheckpoint as i32 {
+        if Node::opcode(effect) == IrOpcode::kCheckpoint {
             return GetFunctionInfo(effect) == function_info;
         }
         effect = NodeProperties::GetEffectInput(effect, 0);

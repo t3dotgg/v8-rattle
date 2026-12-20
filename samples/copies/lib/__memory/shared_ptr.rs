@@ -20,7 +20,7 @@ use crate::samples::copies::lib::__memory::allocator::{allocator_51e4, allocator
 use crate::samples::copies::lib::__memory::allocator_traits::{
     allocator_traits_2342, allocator_traits_allocator_DefaultPlatform,
 };
-use crate::samples::copies::lib::__memory::pointer_traits::{__to_address_6aae, pointer_traits_4e5c};
+use crate::samples::copies::lib::__memory::pointer_traits::pointer_traits_4e5c;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -171,22 +171,22 @@ impl shared_ptr_DefaultPlatform {
     }
 }
 
-pub unsafe fn __allocate_shared_impl_0d52(__alloc: *const allocator_DefaultPlatform) -> shared_ptr_DefaultPlatform {
+pub unsafe fn __allocate_shared_impl_0d52(__alloc: allocator_DefaultPlatform) -> shared_ptr_DefaultPlatform {
     let mut guard = rt::room!(__allocation_guard_5112);
-    __allocation_guard_5112::ctor_allocator_DefaultPlatform(&raw mut guard, *__alloc, 1);
+    __allocation_guard_5112::ctor_allocator_DefaultPlatform(&raw mut guard, __alloc, 1);
     let ___guard = rt::guard(&raw mut guard);
     let p_1 = __allocation_guard_5112::__get(&raw const guard);
-    __shared_ptr_emplace_DefaultPlatform_7fc4::ctor(p_1, *__alloc);
+    __shared_ptr_emplace_DefaultPlatform_7fc4::ctor(p_1, __alloc);
     p_1;
     let control_block = __allocation_guard_5112::__release_ptr(&raw mut guard);
     shared_ptr_DefaultPlatform::__create_with_control_block_DefaultPlatform_66a9(
         __shared_ptr_emplace_DefaultPlatform_7fc4::__get_elem(control_block),
-        __to_address_6aae(control_block),
+        control_block,
     )
 }
 
 pub unsafe fn allocate_shared_DefaultPlatform_85d8(__a: allocator_DefaultPlatform) -> shared_ptr_DefaultPlatform {
-    __allocate_shared_impl_0d52(&{ __a })
+    __allocate_shared_impl_0d52(__a)
 }
 
 pub unsafe fn make_shared_DefaultPlatform_0() -> shared_ptr_DefaultPlatform {

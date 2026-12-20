@@ -115,7 +115,7 @@ impl JSSegmentIterator {
 
     // https://tc39.es/ecma402/#sec-createsegmentiterator
     pub unsafe fn Create(
-        mut isolate: *mut Isolate,
+        isolate: *mut Isolate,
         mut input_string: DirectHandle_String_,
         incoming_break_iterator: *const BreakIterator,
         granularity: JSSegmenter_Granularity,
@@ -128,8 +128,7 @@ impl JSSegmentIterator {
             ((**(incoming_break_iterator as *const *const BreakIterator_vtable)).clone)(incoming_break_iterator),
         );
         let _cloned_iterator = rt::guard(&raw mut cloned_iterator);
-        let mut iterator_with_text =
-            make_shared_adca(&raw mut isolate, &raw mut cloned_iterator, &raw mut input_string);
+        let mut iterator_with_text = make_shared_adca(isolate, &raw mut cloned_iterator, &raw mut input_string);
         let _iterator_with_text = rt::guard(&raw mut iterator_with_text);
         let managed = DirectHandle_c2b5::new_4863(CppGCManaged_IcuBreakIteratorWithText::Create(
             isolate,

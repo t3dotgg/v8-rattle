@@ -372,9 +372,7 @@ impl ScopeIterator {
             Tagged_Object::new_TaggedImpl_1_usize(scope_object.op_deref().base.base),
             TaggedArrayBase_FixedArray_Object::kDefaultMode,
         );
-        if Self::Type(this) as i32 == Self::ScopeTypeGlobal as i32
-            || Self::Type(this) as i32 == Self::ScopeTypeScript as i32
-        {
+        if Self::Type(this) == Self::ScopeTypeGlobal || Self::Type(this) == Self::ScopeTypeScript {
             return DirectHandle_JSObject::new_JSArray(Factory::NewJSArrayWithElements(
                 Isolate::factory((*this).isolate_),
                 DirectHandle_FixedArrayBase::new_FixedArray_DirectHandle_FixedArray(details),
@@ -446,10 +444,10 @@ impl ScopeIterator {
 
     pub unsafe fn DeclaresLocals(this: *const Self, mode: ScopeIterator_Mode) -> bool {
         let type_ = Self::Type(this);
-        if type_ as i32 == Self::ScopeTypeWith as i32 {
+        if type_ == Self::ScopeTypeWith {
             return mode == scope_iterator_mode::ALL;
         }
-        if type_ as i32 == Self::ScopeTypeGlobal as i32 {
+        if type_ == Self::ScopeTypeGlobal {
             return mode == scope_iterator_mode::ALL;
         }
         let mut declares_local: bool = false;
@@ -487,7 +485,7 @@ impl ScopeIterator {
         let type_ = Self::Type(this);
         // `with` and global scopes are backed by arbitrary objects. Consistent with
         // DeclaresLocals(), we treat them as having available variables.
-        if type_ as i32 == Self::ScopeTypeWith as i32 || type_ as i32 == Self::ScopeTypeGlobal as i32 {
+        if type_ == Self::ScopeTypeWith || type_ == Self::ScopeTypeGlobal {
             return if mode == scope_iterator_mode::ALL {
                 scope_iterator_variable_info::kAvailable
             } else {
@@ -535,7 +533,7 @@ impl ScopeIterator {
         // Empty scopes are reported (e.g. so that they can be matched against
         // source maps), except for an empty script scope or eval scope. The latter
         // is also the root scope of wrapped functions and Function() functions.
-        (Self::Type(this) as i32 == Self::ScopeTypeScript as i32
+        (Self::Type(this) == Self::ScopeTypeScript
             || (Self::HasScope(this) && DebugScriptScope::scope_type(&Self::current_scope(this)) == EVAL_SCOPE))
             && !Self::DeclaresLocals(this, scope_iterator_mode::ALL)
     }
@@ -722,12 +720,12 @@ impl ScopeIterator {
 
     pub unsafe fn Next(this: *mut Self) {
         let scope_type = Self::Type(this);
-        if scope_type as i32 == Self::ScopeTypeGlobal as i32 {
+        if scope_type == Self::ScopeTypeGlobal {
             (*this).context_ = Handle_Context::new();
             return;
         }
         let leaving_closure: bool = (*this).current_scope_index_ == (*this).closure_scope_index_;
-        if scope_type as i32 == Self::ScopeTypeScript as i32 {
+        if scope_type == Self::ScopeTypeScript {
             (*this).seen_script_scope_ = true;
             if Context::IsScriptContext((*this).context_.op_arrow().op_arrow()) {
                 (*this).context_ =
@@ -792,13 +790,13 @@ impl ScopeIterator {
 
     pub unsafe fn ScopeObject(this: *mut Self, mode: ScopeIterator_Mode) -> Handle_JSObject {
         let type_ = Self::Type(this);
-        if type_ as i32 == Self::ScopeTypeGlobal as i32 {
+        if type_ == Self::ScopeTypeGlobal {
             return Handle_JSObject::new_JSGlobalProxy(handle_JSGlobalProxy(
                 Context::global_proxy((*this).context_.op_arrow().op_arrow()),
                 (*this).isolate_,
             ));
         }
-        if type_ as i32 == Self::ScopeTypeWith as i32 {
+        if type_ == Self::ScopeTypeWith {
             return Self::WithContextExtension(this);
         }
         let scope = Factory::NewSlowJSObjectWithNullProto(Isolate::factory((*this).isolate_));
@@ -838,7 +836,7 @@ impl ScopeIterator_ScopeObject_Lambda {
             )
             .Check();
         } else if IsTdzHole(value.op_deref()) {
-            let is_overriden_repl_let: bool = scope_type as i32 == ScopeIterator::ScopeTypeScript as i32
+            let is_overriden_repl_let: bool = scope_type == ScopeIterator::ScopeTypeScript
                 && JSReceiver::HasOwnProperty_DirectHandle_Name(
                     (*(*this).this_).isolate_,
                     DirectHandle_JSReceiver::new_JSObject((*this).scope),
@@ -917,7 +915,7 @@ impl ScopeIterator {
                         return true;
                     }
                 } else {
-                    if Self::Type(this) as i32 == Self::ScopeTypeModule as i32
+                    if Self::Type(this) == Self::ScopeTypeModule
                         && Self::SetModuleVariableValue(this, DirectHandle_String_::new_String_(name), value)
                     {
                         return true;
@@ -1452,7 +1450,7 @@ impl ScopeIterator {
             if Self::VisitLocals(this, visitor, mode, scope_type) {
                 return;
             }
-            if mode == scope_iterator_mode::STACK && Self::Type(this) as i32 == Self::ScopeTypeLocal as i32 {
+            if mode == scope_iterator_mode::STACK && Self::Type(this) == Self::ScopeTypeLocal {
                 // Hide |this| in arrow functions that may be embedded in other functions
                 // but don't force |this| to be context-allocated. Otherwise we'd find the
                 // wrong |this| value.
@@ -1914,8 +1912,7 @@ impl ScopeIterator {
             std::ptr::null_mut::<i32>(),
         );
         // Setting imports is currently not supported.
-        if SourceTextModuleDescriptor::GetCellIndexKind(cell_index) as i32 != SourceTextModuleDescriptor::kExport as i32
-        {
+        if SourceTextModuleDescriptor::GetCellIndexKind(cell_index) != SourceTextModuleDescriptor::kExport {
             return false;
         }
         let module = DirectHandle_SourceTextModule::new_Tagged_SourceTextModule(

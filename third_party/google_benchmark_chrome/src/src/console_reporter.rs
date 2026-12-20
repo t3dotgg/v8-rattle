@@ -237,9 +237,7 @@ impl ConsoleReporter {
                 c"%10.0f %-4s %10.0f %-4s ".as_ptr(),
                 rt::va!(real_time * 1e02, c"%".as_ptr(), cpu_time * 1e02, c"%".as_ptr()),
             );
-        } else if (*result).run_type as i32 != BenchmarkReporter_Run::RT_Aggregate as i32
-            || (*result).aggregate_unit as i32 == kTime as i32
-        {
+        } else if (*result).run_type != BenchmarkReporter_Run::RT_Aggregate || (*result).aggregate_unit == kTime {
             let timeLabel = GetTimeUnitString((*result).time_unit);
             rt::known(printer)(
                 Out,
@@ -278,8 +276,7 @@ impl ConsoleReporter {
                 string::ctor(&raw mut s);
                 let _s = rt::guard(&raw mut s);
                 let mut unit: *const i8 = rt::EMPTY.as_ptr();
-                if (*result).run_type as i32 == BenchmarkReporter_Run::RT_Aggregate as i32
-                    && (*result).aggregate_unit as i32 == kPercentage as i32
+                if (*result).run_type == BenchmarkReporter_Run::RT_Aggregate && (*result).aggregate_unit == kPercentage
                 {
                     {
                         rt::temp!(t_2, string);

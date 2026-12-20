@@ -13,9 +13,7 @@ use crate::lib::__bit_reference::{
     __bit_const_reference_vector_bool, __bit_iterator_vector_bool_0, __bit_reference_vector_bool_1,
     __leading_mask_usize, __middle_mask_usize, __specialized_algorithm___fill_n_105e, __trailing_mask_usize,
 };
-use crate::lib::__memory::pointer_traits::__to_address_usize;
 use crate::src::copies::lib::__algorithm::copy::copy_const_usize_ptr_usize_ptr;
-use crate::src::copies::lib::__memory::pointer_traits::__to_address_const_usize;
 use crate::test_::unittests::copies::lib::__algorithm::in_out_result::__in_out_result_9b43;
 
 #[repr(C)]
@@ -192,11 +190,7 @@ impl __specialized_algorithm___copy_14b5 {
             // __first.__ctz_ == 0;
             // do middle words
             let nw = (n / bits_per_word as isize) as usize;
-            copy_const_usize_ptr_usize_ptr(
-                __to_address_const_usize(__first.__seg_),
-                __to_address_const_usize(__first.__seg_.add(nw)),
-                __to_address_usize(__result.__seg_),
-            );
+            copy_const_usize_ptr_usize_ptr(__first.__seg_, __first.__seg_.add(nw), __result.__seg_);
             n = (n as usize).wrapping_sub(nw.wrapping_mul(bits_per_word as usize)) as isize;
             __result.__seg_ = __result.__seg_.add(nw);
             // do last word

@@ -141,10 +141,7 @@ impl __handle_replacement_field_c8a5_Lambda {
                 __formatter_string_i8::parse_format_parse_context(&raw mut formatter.base, (*this).__parse_ctx),
             );
         }
-        format_context::advance_to(
-            (*this).__ctx,
-            formatter_const_i8_ptr::format_format_context(&raw const formatter, __arg, (*this).__ctx),
-        );
+        format_context::advance_to((*this).__ctx, formatter.format_format_context(__arg, (*this).__ctx));
     }
 
     #[inline]

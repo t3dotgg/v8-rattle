@@ -114,9 +114,7 @@ impl FieldIndex {
     pub unsafe fn is_inobject(self) -> bool { BitField_bool_13_1_usize::decode(self.bit_field_) }
 
     #[inline]
-    pub unsafe fn is_double(self) -> bool {
-        BitField_Encoding_14_2_usize::decode(self.bit_field_) as i32 == Self::kDouble as i32
-    }
+    pub unsafe fn is_double(self) -> bool { BitField_Encoding_14_2_usize::decode(self.bit_field_) == Self::kDouble }
 
     // Offset from beginning of the storage object. This is the JSObject for
     // in-object properties (is_inobject == true) and the PropertyArray for

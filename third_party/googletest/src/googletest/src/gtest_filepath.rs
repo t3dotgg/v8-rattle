@@ -119,8 +119,7 @@ impl FilePath {
         if !op_eq___wrap_iter_const_i8_ptr_ref(s, end) && IsPathSeparator(*s.__Cr_op_deref_const_ec9da()) {
             __wrap_iter_const_i8_ptr::__Cr_op_inc_3af31(&raw mut s);
         }
-        let a_2 = string::begin_const(path);
-        op_sub_const_i8_ptr(s, a_2) as usize
+        op_sub_const_i8_ptr(s, string::begin_const(path)) as usize
     }
 
     // Returns a copy of the FilePath with the directory part removed.
@@ -442,20 +441,14 @@ impl FilePath {
     pub unsafe fn Normalize(this: *mut Self) {
         let mut out = string::begin(&raw mut (*this).pathname_);
         let mut i = string::cbegin(&raw const (*this).pathname_);
-        while !{
-            let a_2 = string::end(&raw mut (*this).pathname_);
-            op_eq_i8_ptr(i, a_2)
-        } {
+        while !op_eq_i8_ptr(i, string::end(&raw mut (*this).pathname_)) {
             let character = *i.__Cr_op_deref_const_ec9da();
             if !IsPathSeparator(character) {
                 *__wrap_iter_i8_ptr::op_post_inc(&raw mut out, 0).__Cr_op_deref_const_31ed8() = character;
-            } else {
-                let a_4 = string::begin(&raw mut (*this).pathname_);
-                if op_eq___wrap_iter_i8_ptr_ref(out, a_4)
-                    || *prev___wrap_iter_i8_ptr_0(out).__Cr_op_deref_const_31ed8() != kPathSeparator
-                {
-                    *__wrap_iter_i8_ptr::op_post_inc(&raw mut out, 0).__Cr_op_deref_const_31ed8() = kPathSeparator;
-                }
+            } else if op_eq___wrap_iter_i8_ptr_ref(out, string::begin(&raw mut (*this).pathname_))
+                || *prev___wrap_iter_i8_ptr_0(out).__Cr_op_deref_const_31ed8() != kPathSeparator
+            {
+                *__wrap_iter_i8_ptr::op_post_inc(&raw mut out, 0).__Cr_op_deref_const_31ed8() = kPathSeparator;
             }
             __wrap_iter_const_i8_ptr::__Cr_op_inc_3af31(&raw mut i);
         }

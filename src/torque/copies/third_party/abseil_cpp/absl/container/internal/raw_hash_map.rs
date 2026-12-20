@@ -14,7 +14,7 @@
 //
 // From third_party/abseil-cpp/absl/container/internal/raw_hash_map.h
 
-use crate::lib::__utility::piecewise_construct::piecewise_construct_;
+use crate::lib::__utility::piecewise_construct::piecewise_construct;
 use crate::src::torque::copies::lib::__utility::pair::{__Cr_pair_iterator_bool_3ea02, pair_usize_Symbol_ptr};
 use crate::src::torque::copies::lib::set::set_const_Item_ptr;
 use crate::src::torque::copies::lib::tuple::{forward_as_tuple, forward_as_tuple_pair_usize_Symbol_ptr};
@@ -71,9 +71,9 @@ impl raw_hash_map_b601 {
             raw_hash_set_e039::emplace_at_a228(
                 this as *mut raw_hash_set_e039,
                 res.first,
-                piecewise_construct_.p(),
-                &mut forward_as_tuple_pair_usize_Symbol_ptr(k),
-                &mut forward_as_tuple(),
+                piecewise_construct,
+                forward_as_tuple_pair_usize_Symbol_ptr(k),
+                forward_as_tuple(),
             );
         }
         __Cr_pair_iterator_bool_3ea02::new_iterator_bool_ref_0(

@@ -1271,8 +1271,7 @@ impl SmallMap_bc8d {
         if Self::UsingFullMap(this) {
             return SmallMap_bc8d_iterator::new(map_string_unique_ptr_Calendar::find(Self::map(this), key));
         }
-        let mut i: usize = 0;
-        while i < (*this).size_ {
+        for i in 0..(*this).size_ {
             if compare.__Cr_call_string_ref_string_ref_const_d583a(
                 &raw const (*(&raw mut (*this).array_ as *mut pair_const_string_unique_ptr_Calendar).add(i)).first,
                 key,
@@ -1281,7 +1280,6 @@ impl SmallMap_bc8d {
                     (&raw mut (*this).array_ as *mut pair_const_string_unique_ptr_Calendar).add(i),
                 );
             }
-            i = i.wrapping_add(1);
         }
         SmallMap_bc8d_iterator::new_pair_const_string_unique_ptr_Calendar_ptr(
             (&raw mut (*this).array_ as *mut pair_const_string_unique_ptr_Calendar).add((*this).size_),
@@ -1296,8 +1294,7 @@ impl SmallMap_abde {
         if Self::UsingFullMap(this) {
             return SmallMap_abde_iterator::new(map_string_41f4::find(Self::map(this), key));
         }
-        let mut i: usize = 0;
-        while i < (*this).size_ {
+        for i in 0..(*this).size_ {
             if compare.__Cr_call_string_ref_string_ref_const_d583a(
                 &raw const (*(&raw mut (*this).array_ as *mut pair_const_string_d470).add(i)).first,
                 key,
@@ -1306,7 +1303,6 @@ impl SmallMap_abde {
                     (&raw mut (*this).array_ as *mut pair_const_string_d470).add(i),
                 );
             }
-            i = i.wrapping_add(1);
         }
         SmallMap_abde_iterator::new_pair_const_string_d470_ptr(
             (&raw mut (*this).array_ as *mut pair_const_string_d470).add((*this).size_),
@@ -1321,8 +1317,7 @@ impl SmallMap_6129 {
         if Self::UsingFullMap(this) {
             return SmallMap_6129_iterator::new(map_string_7210::find(Self::map(this), key));
         }
-        let mut i: usize = 0;
-        while i < (*this).size_ {
+        for i in 0..(*this).size_ {
             if compare.__Cr_call_string_ref_string_ref_const_d583a(
                 &raw const (*(&raw mut (*this).array_ as *mut pair_const_string_efc8).add(i)).first,
                 key,
@@ -1331,7 +1326,6 @@ impl SmallMap_6129 {
                     (&raw mut (*this).array_ as *mut pair_const_string_efc8).add(i),
                 );
             }
-            i = i.wrapping_add(1);
         }
         SmallMap_6129_iterator::new_pair_const_string_efc8_ptr(
             (&raw mut (*this).array_ as *mut pair_const_string_efc8).add((*this).size_),

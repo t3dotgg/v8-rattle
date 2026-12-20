@@ -750,7 +750,7 @@ impl Sweeper_LocalSweeper {
                 page,
                 free_space_treatment_mode,
                 sweeping_mode,
-                if identity as i32 == NEW_SPACE as i32 {
+                if identity == NEW_SPACE {
                     false
                 } else {
                     Sweeper_SweepingState_1::should_reduce_memory(&raw const (*(*this).sweeper_).major_sweeping_state_)
@@ -1756,7 +1756,7 @@ pub struct Sweeper_FinishMajorJobs_Lambda_928 {
 impl Sweeper_FinishMajorJobs_Lambda_928 {
     #[inline]
     pub unsafe fn call(this: *const Self, space: AllocationSpace) {
-        if space as i32 == NEW_SPACE as i32 {
+        if space == NEW_SPACE {
             return;
         }
         Sweeper_LocalSweeper::ParallelSweepSpace(
@@ -1778,7 +1778,7 @@ pub struct Sweeper_FinishMajorJobs_Lambda_940 {
 impl Sweeper_FinishMajorJobs_Lambda_940 {
     #[inline]
     pub unsafe fn call(this: *const Self, space: AllocationSpace) {
-        if space as i32 == NEW_SPACE as i32 {
+        if space == NEW_SPACE {
             return;
         }
         rt::check!(
@@ -2422,8 +2422,7 @@ impl Sweeper {
             __Cr_vector_NormalPage_ptr_f8e8a::end(sweeping_list),
             &raw const page,
         );
-        let a_2 = __Cr_vector_NormalPage_ptr_f8e8a::end(sweeping_list);
-        if op_eq___wrap_iter_NormalPage_ptr_ptr_ref(position, a_2) {
+        if op_eq___wrap_iter_NormalPage_ptr_ptr_ref(position, __Cr_vector_NormalPage_ptr_f8e8a::end(sweeping_list)) {
             return false;
         }
         __Cr_vector_NormalPage_ptr_f8e8a::erase(
@@ -2448,8 +2447,10 @@ impl Sweeper {
             vector_MutablePage_ptr::end(&raw mut (*this).sweeping_list_for_promoted_page_iteration_),
             &raw const chunk,
         );
-        let a_2 = vector_MutablePage_ptr::end(&raw mut (*this).sweeping_list_for_promoted_page_iteration_);
-        if op_eq___wrap_iter_MutablePage_ptr_ptr_ref(position, a_2) {
+        if op_eq___wrap_iter_MutablePage_ptr_ptr_ref(
+            position,
+            vector_MutablePage_ptr::end(&raw mut (*this).sweeping_list_for_promoted_page_iteration_),
+        ) {
             return false;
         }
         vector_MutablePage_ptr::erase(
@@ -2513,7 +2514,7 @@ impl Sweeper {
             mutable_page_concurrent_sweeping_state::kPendingSweeping,
         );
         let mut paged_space = std::ptr::null_mut::<PagedSpaceBase>();
-        if space as i32 == NEW_SPACE as i32 {
+        if space == NEW_SPACE {
             paged_space = PagedNewSpace::paged_space(Heap::paged_new_space((*this).heap_)) as *mut PagedSpaceBase;
         } else {
             paged_space = Heap::paged_space((*this).heap_, space as i32) as *mut PagedSpaceBase;
@@ -2583,7 +2584,7 @@ impl Sweeper {
         space: AllocationSpace,
         is_joining_thread: bool,
     ) -> GCTracer_Scope_ScopeId {
-        if space as i32 == NEW_SPACE as i32 {
+        if space == NEW_SPACE {
             return if is_joining_thread {
                 GCTracer_Scope::MINOR_MS_SWEEP
             } else {
@@ -2781,7 +2782,7 @@ impl Sweeper {
 
     #[inline]
     pub unsafe fn sweeping_in_progress_for_space(this: *const Self, space: AllocationSpace) -> bool {
-        if space as i32 == NEW_SPACE as i32 {
+        if space == NEW_SPACE {
             return Self::minor_sweeping_in_progress(this);
         }
         Self::major_sweeping_in_progress(this)

@@ -22,11 +22,11 @@ pub unsafe fn __find_if_d1c6(
     mut __first: __wrap_iter_const_Run_ptr,
     mut __last: __wrap_iter_const_Run_ptr,
     __pred: *mut ComputeStats_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> __wrap_iter_const_Run_ptr {
     __assume_valid_range_d1a1(&raw mut __first, &raw mut __last);
     while !op_eq(__first, __last) {
-        if __invoke_Lambda_ref_Run_ref(__pred, __invoke___identity_ref_Run_ref(*__proj, __first.op_deref())) {
+        if __invoke_Lambda_ref_Run_ref(__pred, __invoke___identity_ref_Run_ref(__proj, __first.op_deref())) {
             break;
         }
         __wrap_iter_const_Run_ptr::op_inc(&raw mut __first);
@@ -40,5 +40,5 @@ pub unsafe fn find_if___wrap_iter_const_Run_ptr_Lambda(
     __last: __wrap_iter_const_Run_ptr,
     mut __pred: ComputeStats_Lambda,
 ) -> __wrap_iter_const_Run_ptr {
-    __find_if_d1c6(__first, __last, &raw mut __pred, &mut rt::zeroed!(__identity))
+    __find_if_d1c6(__first, __last, &raw mut __pred, rt::zeroed!(__identity))
 }

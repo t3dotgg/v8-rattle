@@ -74,9 +74,8 @@ impl string_view {
     }
 
     #[inline]
-    pub unsafe fn __Cr_starts_with_i8_ptr_const_2fdc0(this: *const Self, __s: *const i8) -> bool {
-        let a_1 = Self::__Cr_new_i8_ptr_5b92d(__s);
-        (*this).__Cr_starts_with_string_view_const_2b1d5(a_1)
+    pub unsafe fn __Cr_starts_with_i8_ptr_const_2fdc0(self, __s: *const i8) -> bool {
+        self.__Cr_starts_with_string_view_const_2b1d5(Self::__Cr_new_i8_ptr_5b92d(__s))
     }
 }
 
@@ -87,5 +86,5 @@ pub unsafe fn op_eq_i8_char_traits_i8_1(__lhs: string_view, __rhs: string_view) 
     if __lhs.__Cr_size_const_0a016() != __rhs.__Cr_size_const_0a016() {
         return false;
     }
-    string_view::__Cr_compare_string_view_const_96d59(&raw const __lhs, __rhs) == 0
+    __lhs.__Cr_compare_string_view_const_96d59(__rhs) == 0
 }

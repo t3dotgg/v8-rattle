@@ -515,7 +515,7 @@ impl Sandbox {
         );
         __Cr_shared_ptr_Allocator_aebb4::op_assign_DefaultInSandboxAllocator_0(
             &raw mut (*this).in_sandbox_allocator_,
-            &mut rt::scoped(make_shared_2b21(&mut { this })).0,
+            &mut rt::scoped(make_shared_2b21(this)).0,
         );
         if use_guard_regions {
             let front = (*this).reservation_base_;
@@ -613,7 +613,7 @@ impl Sandbox {
         );
         __Cr_shared_ptr_Allocator_aebb4::op_assign_DefaultInSandboxAllocator_0(
             &raw mut (*this).in_sandbox_allocator_,
-            &mut rt::scoped(make_shared_2b21(&mut { this })).0,
+            &mut rt::scoped(make_shared_2b21(this)).0,
         );
         Self::FinishInitialization(this, platform);
         true

@@ -25,7 +25,7 @@ pub unsafe fn __find_generic_const_string_ptr_6678(
     __first: *const string,
     __last: *const string,
     __value: *const string,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *const string {
     __find_if_const_string_ptr_d895(
         __first,
@@ -40,7 +40,7 @@ pub unsafe fn __find_generic_2fd1(
     __first: *mut Global_Context,
     __last: *mut Global_Context,
     __value: *const Local_Context,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut Global_Context {
     __find_if_0b99(__first, __last, &mut __find_generic_2fd1_Lambda { __value }, __proj)
 }
@@ -76,7 +76,7 @@ pub unsafe fn __find_const_string_ptr_30fa(
     __first: *const string,
     __last: *const string,
     __value: *const string,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *const string {
     __find_generic_const_string_ptr_6678(__first, __last, __value, __proj)
 }
@@ -86,7 +86,7 @@ pub unsafe fn __find_0557(
     __first: *mut Global_Context,
     __last: *mut Global_Context,
     __value: *const Local_Context,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> *mut Global_Context {
     __find_generic_2fd1(__first, __last, __value, __proj)
 }
@@ -98,10 +98,10 @@ pub unsafe fn find_583e(
     __last: __wrap_iter_const_string_ptr,
     __value: *const string,
 ) -> __wrap_iter_const_string_ptr {
-    let mut proj = rt::room!(__identity);
+    let proj = rt::room!(__identity);
     __rewrap_iter_a1d4(
         __first,
-        __find_const_string_ptr_30fa(__unwrap_iter_bcc3(__first), __unwrap_iter_bcc3(__last), __value, &raw mut proj),
+        __find_const_string_ptr_30fa(__unwrap_iter_bcc3(__first), __unwrap_iter_bcc3(__last), __value, proj),
     )
 }
 
@@ -111,9 +111,6 @@ pub unsafe fn find_6101(
     __last: __wrap_iter_Global_Context_ptr,
     __value: *const Local_Context,
 ) -> __wrap_iter_Global_Context_ptr {
-    let mut proj = rt::room!(__identity);
-    __rewrap_iter_4cd7(
-        __first,
-        __find_0557(__unwrap_iter_8ce5(__first), __unwrap_iter_8ce5(__last), __value, &raw mut proj),
-    )
+    let proj = rt::room!(__identity);
+    __rewrap_iter_4cd7(__first, __find_0557(__unwrap_iter_8ce5(__first), __unwrap_iter_8ce5(__last), __value, proj))
 }

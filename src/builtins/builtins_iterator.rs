@@ -15,7 +15,7 @@ use crate::src::base::memory::{
 };
 use crate::src::base::numerics::safe_conversions::{
     strict_cast_f64_f32_f32, strict_cast_f64_f64_f64, strict_cast_f64_u32_u32, strict_cast_i32_i16_i16,
-    strict_cast_i32_i32_i32, strict_cast_i32_i8_i8, strict_cast_i32_u16_u16, strict_cast_i32_u8_u8,
+    strict_cast_i32_i8_i8, strict_cast_i32_u16_u16, strict_cast_i32_u8_u8,
 };
 use crate::src::base::vector::Vector_const_DirectHandle_Object;
 use crate::src::builtins::builtins::Builtins;
@@ -2762,7 +2762,7 @@ impl internal_IterableForEach_0_Lambda_Lambda_Lambda_Lambda_343_ca44d {
 
 impl internal_IterableForEach_0_Lambda_Lambda_Lambda_Lambda_343_9e5c5 {
     #[inline]
-    pub unsafe fn call_i32(this: *const Self, v: i32) -> i32 { strict_cast_i32_i32_i32(v) }
+    pub unsafe fn call_i32(this: *const Self, v: i32) -> i32 { v }
 }
 
 impl internal_IterableForEach_0_Lambda_Lambda_Lambda_Lambda_343_a3f0b {
@@ -2807,7 +2807,7 @@ impl internal_IterableForEach_1_Lambda_Lambda_Lambda_Lambda_343_43fcd {
 
 impl internal_IterableForEach_1_Lambda_Lambda_Lambda_Lambda_343_533d1 {
     #[inline]
-    pub unsafe fn call_i32(this: *const Self, v: i32) -> i32 { strict_cast_i32_i32_i32(v) }
+    pub unsafe fn call_i32(this: *const Self, v: i32) -> i32 { v }
 }
 
 impl internal_IterableForEach_1_Lambda_Lambda_Lambda_Lambda_343_d34ab {

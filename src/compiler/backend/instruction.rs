@@ -315,7 +315,7 @@ pub unsafe fn op_shl_InstructionOperand_ref(os: *mut ostream, op: *const Instruc
         InstructionOperand::UNALLOCATED => {
             let unalloc = UnallocatedOperand::compiler_cast_InstructionOperand_ptr_e45dd(op);
             ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(os, c"v".as_ptr()), (*unalloc).virtual_register());
-            if (*unalloc).basic_policy() as i32 == UnallocatedOperand::FIXED_SLOT as i32 {
+            if (*unalloc).basic_policy() == UnallocatedOperand::FIXED_SLOT {
                 return op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
                         op_shl_char_traits_i8_i8_ptr(os, c"(=".as_ptr()),
@@ -1466,7 +1466,7 @@ pub unsafe fn op_shl_Instruction_ref(os: *mut ostream, instr: *const Instruction
         );
     }
     let fm = FlagsModeField::decode(Instruction::opcode(instr));
-    if fm as i32 != kFlags_none as i32 {
+    if fm != kFlags_none {
         op_shl_FlagsCondition_ref(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_FlagsMode_ref(op_shl_char_traits_i8_i8_ptr(os, c" && ".as_ptr()), &raw const fm),
@@ -1495,9 +1495,9 @@ impl Constant {
 
     pub unsafe fn ctor_RelocatablePtrConstantInfo(this: *mut Self, info: RelocatablePtrConstantInfo) {
         (*this).rmode_ = RelocInfo::NO_INFO;
-        if info.type_() as i32 == RelocatablePtrConstantInfo::kInt32 as i32 {
+        if info.type_() == RelocatablePtrConstantInfo::kInt32 {
             (*this).type_ = Self::kInt32;
-        } else if info.type_() as i32 == RelocatablePtrConstantInfo::kInt64 as i32 {
+        } else if info.type_() == RelocatablePtrConstantInfo::kInt64 {
             (*this).type_ = Self::kInt64;
         } else {
             rt::fatal!(V8_Fatal, c"unreachable code");
@@ -1640,8 +1640,8 @@ pub unsafe fn GetLoopEndRpo(block: *const Block) -> RpoNumber {
 }
 
 pub unsafe fn InstructionBlockFor(mut zone: *mut Zone, block: *const BasicBlock) -> *mut InstructionBlock {
-    let mut is_handler: bool = !BasicBlock::empty(block)
-        && Node::opcode(*BasicBlock::front_const(block)) as i32 == IrOpcode::kIfException as i32;
+    let mut is_handler: bool =
+        !BasicBlock::empty(block) && Node::opcode(*BasicBlock::front_const(block)) == IrOpcode::kIfException;
     let instr_block = Zone::New_InstructionBlock_29e6(
         zone,
         &raw mut zone,
@@ -2642,22 +2642,22 @@ impl InstructionOperand {
     pub unsafe fn kind(self) -> InstructionOperand_Kind { BitField_Kind_0_3_usize::decode(self.value_) }
 
     #[inline]
-    pub unsafe fn IsInvalid(self) -> bool { self.kind() as i32 == Self::INVALID as i32 }
+    pub unsafe fn IsInvalid(self) -> bool { self.kind() == Self::INVALID }
 
     #[inline]
-    pub unsafe fn IsUnallocated(self) -> bool { self.kind() as i32 == Self::UNALLOCATED as i32 }
+    pub unsafe fn IsUnallocated(self) -> bool { self.kind() == Self::UNALLOCATED }
 
     #[inline]
-    pub unsafe fn IsConstant(self) -> bool { self.kind() as i32 == Self::CONSTANT as i32 }
+    pub unsafe fn IsConstant(self) -> bool { self.kind() == Self::CONSTANT }
 
     #[inline]
-    pub unsafe fn IsImmediate(self) -> bool { self.kind() as i32 == Self::IMMEDIATE as i32 }
+    pub unsafe fn IsImmediate(self) -> bool { self.kind() == Self::IMMEDIATE }
 
     #[inline]
-    pub unsafe fn IsPending(self) -> bool { self.kind() as i32 == Self::PENDING as i32 }
+    pub unsafe fn IsPending(self) -> bool { self.kind() == Self::PENDING }
 
     #[inline]
-    pub unsafe fn IsAllocated(self) -> bool { self.kind() as i32 == Self::ALLOCATED as i32 }
+    pub unsafe fn IsAllocated(self) -> bool { self.kind() == Self::ALLOCATED }
 
     #[inline]
     pub unsafe fn New_AllocatedOperand(zone: *mut Zone, op: *const AllocatedOperand) -> *mut AllocatedOperand {
@@ -2817,60 +2817,53 @@ impl UnallocatedOperand {
     // Predicates for the operand policy.
     #[inline]
     pub unsafe fn HasRegisterOrSlotPolicy(self) -> bool {
-        self.basic_policy() as i32 == Self::EXTENDED_POLICY as i32
-            && self.extended_policy() as i32 == Self::REGISTER_OR_SLOT as i32
+        self.basic_policy() == Self::EXTENDED_POLICY && self.extended_policy() == Self::REGISTER_OR_SLOT
     }
 
     #[inline]
     pub unsafe fn HasRegisterOrSlotOrConstantPolicy(self) -> bool {
-        self.basic_policy() as i32 == Self::EXTENDED_POLICY as i32
-            && self.extended_policy() as i32 == Self::REGISTER_OR_SLOT_OR_CONSTANT as i32
+        self.basic_policy() == Self::EXTENDED_POLICY && self.extended_policy() == Self::REGISTER_OR_SLOT_OR_CONSTANT
     }
 
     #[inline]
     pub unsafe fn HasFixedPolicy(self) -> bool {
-        self.basic_policy() as i32 == Self::FIXED_SLOT as i32
-            || self.extended_policy() as i32 == Self::FIXED_REGISTER as i32
-            || self.extended_policy() as i32 == Self::FIXED_FP_REGISTER as i32
+        self.basic_policy() == Self::FIXED_SLOT
+            || self.extended_policy() == Self::FIXED_REGISTER
+            || self.extended_policy() == Self::FIXED_FP_REGISTER
     }
 
     #[inline]
     pub unsafe fn HasRegisterPolicy(self) -> bool {
-        self.basic_policy() as i32 == Self::EXTENDED_POLICY as i32
-            && self.extended_policy() as i32 == Self::MUST_HAVE_REGISTER as i32
+        self.basic_policy() == Self::EXTENDED_POLICY && self.extended_policy() == Self::MUST_HAVE_REGISTER
     }
 
     #[inline]
     pub unsafe fn HasSlotPolicy(self) -> bool {
-        self.basic_policy() as i32 == Self::EXTENDED_POLICY as i32
-            && self.extended_policy() as i32 == Self::MUST_HAVE_SLOT as i32
+        self.basic_policy() == Self::EXTENDED_POLICY && self.extended_policy() == Self::MUST_HAVE_SLOT
     }
 
     #[inline]
     pub unsafe fn HasSameAsInputPolicy(self) -> bool {
-        self.basic_policy() as i32 == Self::EXTENDED_POLICY as i32
-            && self.extended_policy() as i32 == Self::SAME_AS_INPUT as i32
+        self.basic_policy() == Self::EXTENDED_POLICY && self.extended_policy() == Self::SAME_AS_INPUT
     }
 
     #[inline]
-    pub unsafe fn HasFixedSlotPolicy(self) -> bool { self.basic_policy() as i32 == Self::FIXED_SLOT as i32 }
+    pub unsafe fn HasFixedSlotPolicy(self) -> bool { self.basic_policy() == Self::FIXED_SLOT }
 
     #[inline]
     pub unsafe fn HasFixedRegisterPolicy(self) -> bool {
-        self.basic_policy() as i32 == Self::EXTENDED_POLICY as i32
-            && self.extended_policy() as i32 == Self::FIXED_REGISTER as i32
+        self.basic_policy() == Self::EXTENDED_POLICY && self.extended_policy() == Self::FIXED_REGISTER
     }
 
     #[inline]
     pub unsafe fn HasFixedFPRegisterPolicy(self) -> bool {
-        self.basic_policy() as i32 == Self::EXTENDED_POLICY as i32
-            && self.extended_policy() as i32 == Self::FIXED_FP_REGISTER as i32
+        self.basic_policy() == Self::EXTENDED_POLICY && self.extended_policy() == Self::FIXED_FP_REGISTER
     }
 
     #[inline]
     pub unsafe fn HasSecondaryStorage(self) -> bool {
-        self.basic_policy() as i32 == Self::EXTENDED_POLICY as i32
-            && self.extended_policy() as i32 == Self::FIXED_REGISTER as i32
+        self.basic_policy() == Self::EXTENDED_POLICY
+            && self.extended_policy() == Self::FIXED_REGISTER
             && BitField_bool_40_1_usize::decode(self.base.value_)
     }
 
@@ -2909,8 +2902,8 @@ impl UnallocatedOperand {
     // [lifetime]: Only for non-FIXED_SLOT.
     #[inline]
     pub unsafe fn IsUsedAtStart(self) -> bool {
-        self.basic_policy() as i32 == Self::EXTENDED_POLICY as i32
-            && BitField_Lifetime_39_1_usize::decode(self.base.value_) as i32 == Self::USED_AT_START as i32
+        self.basic_policy() == Self::EXTENDED_POLICY
+            && BitField_Lifetime_39_1_usize::decode(self.base.value_) == Self::USED_AT_START
     }
 
     #[inline]
@@ -3185,8 +3178,8 @@ impl InstructionOperand {
     #[inline]
     pub unsafe fn IsAnyRegister(this: *const Self) -> bool {
         (*this).IsAnyLocationOperand()
-            && (*LocationOperand::compiler_cast_InstructionOperand_ptr_def07(this)).location_kind() as i32
-                == LocationOperand::REGISTER as i32
+            && (*LocationOperand::compiler_cast_InstructionOperand_ptr_def07(this)).location_kind()
+                == LocationOperand::REGISTER
     }
 
     #[inline]
@@ -3245,8 +3238,8 @@ impl InstructionOperand {
     #[inline]
     pub unsafe fn IsAnyStackSlot(this: *const Self) -> bool {
         (*this).IsAnyLocationOperand()
-            && (*LocationOperand::compiler_cast_InstructionOperand_ptr_def07(this)).location_kind() as i32
-                == LocationOperand::STACK_SLOT as i32
+            && (*LocationOperand::compiler_cast_InstructionOperand_ptr_def07(this)).location_kind()
+                == LocationOperand::STACK_SLOT
     }
 
     #[inline]
@@ -3264,8 +3257,8 @@ impl InstructionOperand {
     #[inline]
     pub unsafe fn IsFloatStackSlot(this: *const Self) -> bool {
         (*this).IsAnyLocationOperand()
-            && (*LocationOperand::compiler_cast_InstructionOperand_ptr_def07(this)).location_kind() as i32
-                == LocationOperand::STACK_SLOT as i32
+            && (*LocationOperand::compiler_cast_InstructionOperand_ptr_def07(this)).location_kind()
+                == LocationOperand::STACK_SLOT
             && (*LocationOperand::compiler_cast_InstructionOperand_ptr_def07(this)).representation()
                 == machine_representation::kFloat32
     }
@@ -3273,8 +3266,8 @@ impl InstructionOperand {
     #[inline]
     pub unsafe fn IsDoubleStackSlot(this: *const Self) -> bool {
         (*this).IsAnyLocationOperand()
-            && (*LocationOperand::compiler_cast_InstructionOperand_ptr_def07(this)).location_kind() as i32
-                == LocationOperand::STACK_SLOT as i32
+            && (*LocationOperand::compiler_cast_InstructionOperand_ptr_def07(this)).location_kind()
+                == LocationOperand::STACK_SLOT
             && (*LocationOperand::compiler_cast_InstructionOperand_ptr_def07(this)).representation()
                 == machine_representation::kFloat64
     }
@@ -3282,8 +3275,8 @@ impl InstructionOperand {
     #[inline]
     pub unsafe fn IsSimd128StackSlot(this: *const Self) -> bool {
         (*this).IsAnyLocationOperand()
-            && (*LocationOperand::compiler_cast_InstructionOperand_ptr_def07(this)).location_kind() as i32
-                == LocationOperand::STACK_SLOT as i32
+            && (*LocationOperand::compiler_cast_InstructionOperand_ptr_def07(this)).location_kind()
+                == LocationOperand::STACK_SLOT
             && (*LocationOperand::compiler_cast_InstructionOperand_ptr_def07(this)).representation()
                 == machine_representation::kSimd128
     }
@@ -3291,8 +3284,8 @@ impl InstructionOperand {
     #[inline]
     pub unsafe fn IsSimd256StackSlot(this: *const Self) -> bool {
         (*this).IsAnyLocationOperand()
-            && (*LocationOperand::compiler_cast_InstructionOperand_ptr_def07(this)).location_kind() as i32
-                == LocationOperand::STACK_SLOT as i32
+            && (*LocationOperand::compiler_cast_InstructionOperand_ptr_def07(this)).location_kind()
+                == LocationOperand::STACK_SLOT
             && (*LocationOperand::compiler_cast_InstructionOperand_ptr_def07(this)).representation()
                 == machine_representation::kSimd256
     }
@@ -3677,29 +3670,26 @@ impl Instruction {
     }
 
     #[inline]
-    pub unsafe fn IsNop(this: *const Self) -> bool { Self::arch_opcode(this) as i32 == kArchNop as i32 }
+    pub unsafe fn IsNop(this: *const Self) -> bool { Self::arch_opcode(this) == kArchNop }
 
     #[inline]
     pub unsafe fn IsDeoptimizeCall(this: *const Self) -> bool {
-        Self::arch_opcode(this) as i32 == kArchDeoptimize as i32
-            || FlagsModeField::decode(Self::opcode(this)) as i32 == kFlags_deoptimize as i32
+        Self::arch_opcode(this) == kArchDeoptimize || FlagsModeField::decode(Self::opcode(this)) == kFlags_deoptimize
     }
 
     #[inline]
-    pub unsafe fn IsTrap(this: *const Self) -> bool {
-        FlagsModeField::decode(Self::opcode(this)) as i32 == kFlags_trap as i32
-    }
+    pub unsafe fn IsTrap(this: *const Self) -> bool { FlagsModeField::decode(Self::opcode(this)) == kFlags_trap }
 
     #[inline]
     pub unsafe fn IsConditionalTrap(this: *const Self) -> bool {
-        FlagsModeField::decode(Self::opcode(this)) as i32 == kFlags_conditional_trap as i32
+        FlagsModeField::decode(Self::opcode(this)) == kFlags_conditional_trap
     }
 
     #[inline]
-    pub unsafe fn IsJump(this: *const Self) -> bool { Self::arch_opcode(this) as i32 == kArchJmp as i32 }
+    pub unsafe fn IsJump(this: *const Self) -> bool { Self::arch_opcode(this) == kArchJmp }
 
     #[inline]
-    pub unsafe fn IsRet(this: *const Self) -> bool { Self::arch_opcode(this) as i32 == kArchRet as i32 }
+    pub unsafe fn IsRet(this: *const Self) -> bool { Self::arch_opcode(this) == kArchRet }
 
     #[inline]
     pub unsafe fn IsTailCall(this: *const Self) -> bool {
@@ -3937,7 +3927,7 @@ impl Constant {
 
     #[inline]
     pub unsafe fn FitsInInt32(self) -> bool {
-        if self.type_() as i32 == Self::kInt32 as i32 {
+        if self.type_() == Self::kInt32 {
             return true;
         }
         self.value_ >= i32::MIN as isize && self.value_ <= i32::MAX as isize
@@ -3951,7 +3941,7 @@ impl Constant {
 
     #[inline]
     pub unsafe fn ToInt64(self) -> isize {
-        if self.type_() as i32 == Self::kInt32 as i32 {
+        if self.type_() == Self::kInt32 {
             return self.ToInt32() as isize;
         }
         self.value_
@@ -4840,7 +4830,7 @@ impl InstructionSequence {
     #[inline]
     pub unsafe fn AddImmediate(this: *mut Self, constant: *const Constant) -> ImmediateOperand {
         if RelocInfo::IsNoInfo((*constant).rmode()) {
-            if (*constant).type_() as i32 == Constant::kRpoNumber as i32 {
+            if (*constant).type_() == Constant::kRpoNumber {
                 // Ideally we would inline RPO numbers into the operand, however jump-
                 // threading modifies RPO values and so we indirect through a vector
                 // of rpo_immediates to enable rewriting. We keep this separate from the
@@ -4849,9 +4839,9 @@ impl InstructionSequence {
                 let rpo_number: RpoNumber = (*constant).ToRpoNumber();
                 *ZoneVector_RpoNumber::op_index(Self::rpo_immediates(this), rpo_number.ToSize()) = rpo_number;
                 return ImmediateOperand::new(ImmediateOperand::INDEXED_RPO, rpo_number.ToInt());
-            } else if (*constant).type_() as i32 == Constant::kInt32 as i32 {
+            } else if (*constant).type_() == Constant::kInt32 {
                 return ImmediateOperand::new(ImmediateOperand::INLINE_INT32, (*constant).ToInt32());
-            } else if (*constant).type_() as i32 == Constant::kInt64 as i32 && (*constant).FitsInInt32() {
+            } else if (*constant).type_() == Constant::kInt64 && (*constant).FitsInInt32() {
                 return ImmediateOperand::new(ImmediateOperand::INLINE_INT64, (*constant).ToInt32());
             }
         }

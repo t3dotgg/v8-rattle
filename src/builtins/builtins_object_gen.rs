@@ -432,7 +432,7 @@ impl ObjectEntriesValuesBuiltinsAssembler {
         );
         CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut if_call_runtime_with_fast_path);
         // In slow case, we simply call runtime.
-        if collect_type as i32 == Self::kEntries as i32 {
+        if collect_type == Self::kEntries {
             CodeAssembler::Return_TNode_Object(
                 &raw mut (*this).base.base.base_CodeAssembler,
                 CodeAssembler::CallRuntime_Object_TNode_JSObject(
@@ -455,7 +455,7 @@ impl ObjectEntriesValuesBuiltinsAssembler {
         }
         CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut if_call_runtime);
         // In slow case, we simply call runtime.
-        if collect_type as i32 == Self::kEntries as i32 {
+        if collect_type == Self::kEntries {
             CodeAssembler::Return_TNode_Object(
                 &raw mut (*this).base.base.base_CodeAssembler,
                 CodeAssembler::CallRuntime_Object_TNode_JSReceiver(
@@ -712,7 +712,7 @@ impl ObjectEntriesValuesBuiltinsAssembler {
                 );
                 // If kind is "value", append value to properties.
                 let mut value = TypedCodeAssemblerVariable_Object::value(&raw const var_property_value);
-                if collect_type as i32 == Self::kEntries as i32 {
+                if collect_type == Self::kEntries {
                     // Let entry be CreateArrayFromList(« key, value »).
                     let mut array = TNode_JSArray::new();
                     let mut elements = TNode_FixedArrayBase::new();

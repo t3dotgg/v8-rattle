@@ -11642,7 +11642,7 @@ impl JSHeapBroker {
     pub unsafe fn GetFeedbackForCall(this: *mut Self, source: *const FeedbackSource) -> *const ProcessedFeedback {
         if Self::HasFeedback(this, source) {
             let feedback: *const ProcessedFeedback = Self::GetFeedback(this, source);
-            if (*feedback).kind() as i32 == ProcessedFeedback::kProxy as i32 {
+            if (*feedback).kind() == ProcessedFeedback::kProxy {
                 let proxy: *const ProxyFeedback = ProcessedFeedback::AsProxy(feedback);
                 return Zone::New_CallFeedback_8e33(
                     Self::zone(this),

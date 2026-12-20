@@ -396,7 +396,7 @@ pub unsafe fn DateParseLegacyCounterCallback(
     isolate: *mut crate::include::v8_isolate::Isolate,
     feature: Isolate_UseCounterFeature,
 ) {
-    if feature as i32 == crate::include::v8_isolate::Isolate::kLegacyDateParser as i32 {
+    if feature == crate::include::v8_isolate::Isolate::kLegacyDateParser {
         *legacy_parse_count.p() = (*legacy_parse_count.p()).wrapping_add(1);
     }
 }

@@ -480,7 +480,7 @@ pub unsafe fn IsUnicodeVariantSubtag(value: string_view) -> bool {
 pub unsafe fn IsExtensionSingleton(value: string_view) -> bool { IsAlphanum(value, 1, 1) }
 
 pub unsafe fn weekdayFromEDaysOfWeek(eDaysOfWeek: Calendar_EDaysOfWeek) -> i32 {
-    if eDaysOfWeek as i32 == Calendar::SUNDAY as i32 { 7 } else { (eDaysOfWeek as i32).wrapping_sub(1) }
+    if eDaysOfWeek == Calendar::SUNDAY { 7 } else { (eDaysOfWeek as i32).wrapping_sub(1) }
 }
 
 impl JSLocale {
@@ -1925,8 +1925,8 @@ impl JSLocale {
         while i <= 7 {
             let day: UCalendarDaysOfWeek = if i == 7 { UCAL_SUNDAY } else { i.wrapping_add(1) as UCalendarDaysOfWeek };
             let this_3 = calendar.op_arrow() as *const Calendar;
-            if UCAL_WEEKDAY as i32
-                != ((**(this_3 as *const *const Calendar_vtable)).getDayOfWeekType)(this_3, day, &raw mut status) as i32
+            if UCAL_WEEKDAY
+                != ((**(this_3 as *const *const Calendar_vtable)).getDayOfWeekType)(this_3, day, &raw mut status)
             {
                 TaggedArrayBase_FixedArray_Object::set_Object_enable_if_0(
                     wi.op_arrow().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,

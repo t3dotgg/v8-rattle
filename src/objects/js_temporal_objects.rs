@@ -6496,7 +6496,7 @@ impl TimeRecord {
     ) -> Maybe_PartialTime {
         let mut partial = *kNullPartialTime.p();
         // 1. If overflow is constrain, then
-        if overflow.to_Value() as i32 == temporal_rs_ArithmeticOverflow::Constrain as i32 {
+        if overflow.to_Value() == temporal_rs_ArithmeticOverflow::Constrain {
             // a. Set hour to the result of clamping hour between 0 and 23.
             if (*this).hour.base.base.base.base.base.has_value() {
                 partial.hour = optional_u8::new_u8_0(ClampIntegralDouble_u8(
@@ -7341,7 +7341,7 @@ pub unsafe fn ToTemporalTimeRecord(
     // 3. Else,
     // a. Let result be a new TemporalTimeLike Record with each field set to
     // unset.
-    let mut result: TimeRecord = if completeness as i32 == kPartial as i32 {
+    let mut result: TimeRecord = if completeness == kPartial {
         TimeRecord {
             hour: optional_f64::new_nullopt_t(nullopt),
             minute: optional_f64::new_nullopt_t(nullopt),
@@ -7542,7 +7542,7 @@ impl DateRecord {
         }
         partial.calendar = (*this).calendar;
         // 1. If overflow is constrain, then
-        if overflow.to_Value() as i32 == temporal_rs_ArithmeticOverflow::Constrain as i32 {
+        if overflow.to_Value() == temporal_rs_ArithmeticOverflow::Constrain {
             if (*this).year.base.base.base.base.base.has_value() {
                 partial.year = optional_i32::__Cr_new_i32_0_i32_ref_389_cba67(ClampIntegralDoubleToRange_i32(
                     *optional_f64::__Cr_value_e1b60(&raw mut (*this).year),
@@ -7916,9 +7916,9 @@ pub unsafe fn PrepareCalendarFields(
     // This may change, but is unlikely to.
     //
     // https://tc39.es/proposal-intl-era-monthcode/#sec-temporal-calendarsupportsera
-    let calendarUsesEras: bool = kind.to_Value() as i32 != temporal_rs_AnyCalendarKind::Iso as i32
-        && kind.to_Value() as i32 != temporal_rs_AnyCalendarKind::Chinese as i32
-        && kind.to_Value() as i32 != temporal_rs_AnyCalendarKind::Dangi as i32;
+    let calendarUsesEras: bool = kind.to_Value() != temporal_rs_AnyCalendarKind::Iso
+        && kind.to_Value() != temporal_rs_AnyCalendarKind::Chinese
+        && kind.to_Value() != temporal_rs_AnyCalendarKind::Dangi;
     // 6. Let result be a Calendar Fields Record with all fields equal to unset.
     rt::large!(result, CombinedRecord);
     CombinedRecord::ctor(result);
@@ -10713,9 +10713,8 @@ pub unsafe fn GenericDifferenceTemporal_JSTemporalPlainDate(
     // and Instant)
     // 2. If CalendarEquals(temporalDate.[[Calendar]], other.[[Calendar]]) is
     // false, throw a RangeError exception.
-    if Calendar::kind(PlainDate::calendar(CppGCManaged_PlainDate_Ptr::op_arrow(&raw mut this_rust))).to_Value() as i32
+    if Calendar::kind(PlainDate::calendar(CppGCManaged_PlainDate_Ptr::op_arrow(&raw mut this_rust))).to_Value()
         != Calendar::kind(PlainDate::calendar(CppGCManaged_PlainDate_Ptr::op_arrow(&raw mut other_rust))).to_Value()
-            as i32
     {
         let isolate__ = isolate;
         Isolate::Throw(
@@ -10787,9 +10786,8 @@ pub unsafe fn GenericDifferenceTemporal_JSTemporalPlainDateTime(
     // 2. If CalendarEquals(temporalDate.[[Calendar]], other.[[Calendar]]) is
     // false, throw a RangeError exception.
     if Calendar::kind(PlainDateTime::calendar(CppGCManaged_PlainDateTime_Ptr::op_arrow(&raw mut this_rust))).to_Value()
-        as i32
         != Calendar::kind(PlainDateTime::calendar(CppGCManaged_PlainDateTime_Ptr::op_arrow(&raw mut other_rust)))
-            .to_Value() as i32
+            .to_Value()
     {
         let isolate__ = isolate;
         Isolate::Throw(
@@ -10907,9 +10905,9 @@ pub unsafe fn GenericDifferenceTemporal_JSTemporalPlainYearMonth(
     // 2. If CalendarEquals(temporalDate.[[Calendar]], other.[[Calendar]]) is
     // false, throw a RangeError exception.
     if Calendar::kind(PlainYearMonth::calendar(CppGCManaged_PlainYearMonth_Ptr::op_arrow(&raw mut this_rust)))
-        .to_Value() as i32
+        .to_Value()
         != Calendar::kind(PlainYearMonth::calendar(CppGCManaged_PlainYearMonth_Ptr::op_arrow(&raw mut other_rust)))
-            .to_Value() as i32
+            .to_Value()
     {
         let isolate__ = isolate;
         Isolate::Throw(
@@ -10977,9 +10975,8 @@ pub unsafe fn GenericDifferenceTemporal_JSTemporalZonedDateTime_Provider(
     // 2. If CalendarEquals(temporalDate.[[Calendar]], other.[[Calendar]]) is
     // false, throw a RangeError exception.
     if Calendar::kind(ZonedDateTime::calendar(CppGCManaged_ZonedDateTime_Ptr::op_arrow(&raw mut this_rust))).to_Value()
-        as i32
         != Calendar::kind(ZonedDateTime::calendar(CppGCManaged_ZonedDateTime_Ptr::op_arrow(&raw mut other_rust)))
-            .to_Value() as i32
+            .to_Value()
     {
         let isolate__ = isolate;
         Isolate::Throw(

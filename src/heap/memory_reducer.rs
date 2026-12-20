@@ -139,11 +139,11 @@ impl MemoryReducer_TimerTask {
 
 impl MemoryReducer {
     pub unsafe fn NotifyTimer(this: *mut Self, event: *const MemoryReducer_Event) {
-        if MemoryReducer_State::id(&raw const (*this).state_) as i32 != Self::kWait as i32 {
+        if MemoryReducer_State::id(&raw const (*this).state_) != Self::kWait {
             return;
         }
         (*this).state_ = Self::Step(&raw const (*this).state_, event);
-        if MemoryReducer_State::id(&raw const (*this).state_) as i32 == Self::kRun as i32 {
+        if MemoryReducer_State::id(&raw const (*this).state_) == Self::kRun {
             if (*v8_flags.p()).trace_memory_reducer.to_bool() {
                 Isolate::PrintWithTimestamp(
                     Heap::isolate(MemoryReducerBase::heap(this as *mut MemoryReducerBase)),
@@ -159,7 +159,7 @@ impl MemoryReducer {
                 garbage_collector::MARK_COMPACTOR,
                 c"missing reason".as_ptr(),
             );
-        } else if MemoryReducer_State::id(&raw const (*this).state_) as i32 == Self::kWait as i32 {
+        } else if MemoryReducer_State::id(&raw const (*this).state_) == Self::kWait {
             // Re-schedule the timer.
             Self::ScheduleTimer(
                 this,
@@ -194,21 +194,20 @@ impl MemoryReducer {
         };
         let old_state = (*this).state_;
         (*this).state_ = Self::Step(&raw const (*this).state_, &raw const event);
-        if MemoryReducer_State::id(&raw const old_state) as i32 != Self::kWait as i32
-            && MemoryReducer_State::id(&raw const (*this).state_) as i32 == Self::kWait as i32
+        if MemoryReducer_State::id(&raw const old_state) != Self::kWait
+            && MemoryReducer_State::id(&raw const (*this).state_) == Self::kWait
         {
             // If we are transitioning to the WAIT state, start the timer.
             Self::ScheduleTimer(this, MemoryReducer_State::next_gc_start_ms(&raw const (*this).state_) - event.time_ms);
         }
-        if MemoryReducer_State::id(&raw const old_state) as i32 == Self::kRun as i32
-            && (*v8_flags.p()).trace_memory_reducer.to_bool()
+        if MemoryReducer_State::id(&raw const old_state) == Self::kRun && (*v8_flags.p()).trace_memory_reducer.to_bool()
         {
             Isolate::PrintWithTimestamp(
                 Heap::isolate(MemoryReducerBase::heap(this as *mut MemoryReducerBase)),
                 c"Memory reducer: finished GC #%d (%s)\n".as_ptr(),
                 rt::va!(
                     MemoryReducer_State::started_gcs(&raw const old_state),
-                    if MemoryReducer_State::id(&raw const (*this).state_) as i32 == Self::kWait as i32 {
+                    if MemoryReducer_State::id(&raw const (*this).state_) == Self::kWait {
                         c"will do more".as_ptr()
                     } else {
                         c"done".as_ptr()
@@ -232,9 +231,7 @@ impl MemoryReducer {
         };
         let old_action = MemoryReducer_State::id(&raw const (*this).state_);
         (*this).state_ = Self::Step(&raw const (*this).state_, &raw const event);
-        if old_action as i32 != Self::kWait as i32
-            && MemoryReducer_State::id(&raw const (*this).state_) as i32 == Self::kWait as i32
-        {
+        if old_action != Self::kWait && MemoryReducer_State::id(&raw const (*this).state_) == Self::kWait {
             // If we are transitioning to the WAIT state, start the timer.
             Self::ScheduleTimer(this, MemoryReducer_State::next_gc_start_ms(&raw const (*this).state_) - event.time_ms);
         }
@@ -252,9 +249,9 @@ impl MemoryReducer {
         let on_1 = MemoryReducer_State::id(state);
         match on_1 {
             Self::kUninit | Self::kDone => {
-                if (*event).type_ as i32 == Self::kTimer as i32 {
+                if (*event).type_ == Self::kTimer {
                     return *state;
-                } else if (*event).type_ as i32 == Self::kMarkCompact as i32 {
+                } else if (*event).type_ == Self::kMarkCompact {
                     if (*event).committed_memory
                         < rt::f64_to_usize(
                             MemoryReducer_State::committed_memory_at_last_run(state) as f64
@@ -323,7 +320,7 @@ impl MemoryReducer {
                 }
                 let _cmp = CmpLEImpl_i32_i32(MemoryReducer_State::started_gcs(state), Self::MaxNumberOfGCs());
                 rt::check!(_cmp, V8_Fatal, c"state.started_gcs() <= MaxNumberOfGCs()");
-                if (*event).type_ as i32 == Self::kMarkCompact as i32 {
+                if (*event).type_ == Self::kMarkCompact {
                     if MemoryReducer_State::started_gcs(state) < Self::MaxNumberOfGCs()
                         && ((*event).next_gc_likely_to_collect_more || MemoryReducer_State::started_gcs(state) == 1)
                     {
@@ -729,7 +726,7 @@ pub struct MemoryReducer_Event {
 impl MemoryReducer {
     #[inline]
     pub unsafe fn ShouldGrowHeapSlowly(this: *mut Self) -> bool {
-        MemoryReducer_State::id(&raw const (*this).state_) as i32 == Self::kDone as i32
+        MemoryReducer_State::id(&raw const (*this).state_) == Self::kDone
     }
 }
 

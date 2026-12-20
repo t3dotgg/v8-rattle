@@ -71,10 +71,7 @@ impl CodeCommentsWriter {
     pub unsafe fn Emit(this: *mut Self, assm: *mut Assembler) {
         Assembler::dd(assm, Self::section_size(this));
         let mut i = vector_CodeCommentEntry::begin(&raw mut (*this).comments_);
-        while !{
-            let a_2 = vector_CodeCommentEntry::end(&raw mut (*this).comments_);
-            op_eq___wrap_iter_CodeCommentEntry_ptr_ref(i, a_2)
-        } {
+        while !op_eq___wrap_iter_CodeCommentEntry_ptr_ref(i, vector_CodeCommentEntry::end(&raw mut (*this).comments_)) {
             Assembler::dd(assm, (*i.op_arrow()).pc_offset);
             Assembler::dd(assm, CodeCommentEntry::comment_length(i.op_arrow()));
             let range_1: *mut string = &raw mut (*i.op_arrow()).comment;

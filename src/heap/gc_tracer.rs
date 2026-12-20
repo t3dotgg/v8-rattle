@@ -113,9 +113,7 @@ impl GCTracer_Scope {
     pub unsafe fn dtor(this: *mut Self) {
         let duration: TimeDelta = TimeTicks::Now().base.op_sub_TimeTicks((*this).start_time_);
         GCTracer::AddScopeSample((*this).tracer_, (*this).scope_, duration);
-        if (*this).scope_ as i32 == Self::MC_INCREMENTAL as i32
-            || (*this).scope_ as i32 == Self::MC_INCREMENTAL_START as i32
-        {
+        if (*this).scope_ == Self::MC_INCREMENTAL || (*this).scope_ == Self::MC_INCREMENTAL_START {
             let long_task_stats = Isolate::GetCurrentLongTaskStats((*(*(*this).tracer_).heap_).isolate_);
             let v_1 = TimeDelta::InMicroseconds(&raw const duration);
             (*long_task_stats).gc_full_incremental_wall_clock_duration_us =

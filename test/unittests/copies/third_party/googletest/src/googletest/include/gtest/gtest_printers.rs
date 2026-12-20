@@ -327,8 +327,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_print
     PrintTo_i8_ptr, PrintTo_string_view, RawBytesPrinter, StreamPrinter, UniversalPrint_i32, UniversalPrint_nullopt_t,
     UniversalPrint_string, UniversalPrint_void_ptr, UniversalPrinter_bool, UniversalPrinter_f64, UniversalPrinter_i32,
     UniversalTersePrinter_const_i8_ptr, UniversalTersePrinter_f32, UniversalTersePrinter_f64,
-    UniversalTersePrinter_i32, VoidifyPointer, internal_PrintTo_u8_ptr_ostream_ptr_d578b,
-    internal_PrintTo_u8_ptr_ostream_ptr_fe65d,
+    UniversalTersePrinter_i32, internal_PrintTo_u8_ptr_ostream_ptr_d578b, internal_PrintTo_u8_ptr_ostream_ptr_fe65d,
 };
 use crate::third_party::googletest::src::googletest::src::gtest_printers::{
     PrintBytesInObjectTo, internal_PrintTo_u8_ostream_ptr_f6d5c,
@@ -21308,7 +21307,7 @@ pub unsafe fn PrintSmartPointer_const_WasmModule_132a(
         op_shl_char_traits_i8_i8_ptr(
             ostream::op_shl_void_ptr(
                 op_shl_char_traits_i8_i8_ptr(os, c"(ptr = ".as_ptr()),
-                VoidifyPointer((*ptr).get() as *const rt::c_void),
+                (*ptr).get() as *const rt::c_void,
             ),
             c", value = ".as_ptr(),
         );
@@ -21324,7 +21323,7 @@ pub unsafe fn PrintSmartPointer_i32_unique_ptr_i32_void(ptr: *const unique_ptr_i
         op_shl_char_traits_i8_i8_ptr(
             ostream::op_shl_void_ptr(
                 op_shl_char_traits_i8_i8_ptr(os, c"(ptr = ".as_ptr()),
-                VoidifyPointer((*ptr).get() as *const rt::c_void),
+                (*ptr).get() as *const rt::c_void,
             ),
             c", value = ".as_ptr(),
         );
@@ -21340,7 +21339,7 @@ pub unsafe fn PrintSmartPointer_IdleTask_6665(ptr: *const unique_ptr_IdleTask, o
         op_shl_char_traits_i8_i8_ptr(
             ostream::op_shl_void_ptr(
                 op_shl_char_traits_i8_i8_ptr(os, c"(ptr = ".as_ptr()),
-                VoidifyPointer((*ptr).get() as *const rt::c_void),
+                (*ptr).get() as *const rt::c_void,
             ),
             c", value = ".as_ptr(),
         );
@@ -21360,7 +21359,7 @@ pub unsafe fn PrintSmartPointer_Task_unique_ptr_Task_void(
         op_shl_char_traits_i8_i8_ptr(
             ostream::op_shl_void_ptr(
                 op_shl_char_traits_i8_i8_ptr(os, c"(ptr = ".as_ptr()),
-                VoidifyPointer((*ptr).get() as *const rt::c_void),
+                (*ptr).get() as *const rt::c_void,
             ),
             c", value = ".as_ptr(),
         );
@@ -21380,7 +21379,7 @@ pub unsafe fn PrintSmartPointer_PropertyIterator_2805(
         op_shl_char_traits_i8_i8_ptr(
             ostream::op_shl_void_ptr(
                 op_shl_char_traits_i8_i8_ptr(os, c"(ptr = ".as_ptr()),
-                VoidifyPointer((*ptr).get() as *const rt::c_void),
+                (*ptr).get() as *const rt::c_void,
             ),
             c", value = ".as_ptr(),
         );
@@ -21400,7 +21399,7 @@ pub unsafe fn PrintSmartPointer_BackingStore_15d9(
         op_shl_char_traits_i8_i8_ptr(
             ostream::op_shl_void_ptr(
                 op_shl_char_traits_i8_i8_ptr(os, c"(ptr = ".as_ptr()),
-                VoidifyPointer((*ptr).get() as *const rt::c_void),
+                (*ptr).get() as *const rt::c_void,
             ),
             c", value = ".as_ptr(),
         );

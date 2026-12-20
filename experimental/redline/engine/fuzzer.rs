@@ -741,15 +741,14 @@ impl Worker {
             (*this).history_bytes_ = 0;
         }
         deque_string::__Cr_push_back_string_ref_85029(&raw mut (*this).history_, source);
-        let v_1 = string::size(source);
-        (*this).history_bytes_ = (*this).history_bytes_.wrapping_add(v_1);
+        (*this).history_bytes_ = (*this).history_bytes_.wrapping_add(string::size(source));
         while deque_string::__Cr_size_const_43995(&raw const (*this).history_)
             > (*Self::config(this)).crash_history as usize
             || ((*this).history_bytes_ > Self::kHistoryBytes
                 && deque_string::__Cr_size_const_43995(&raw const (*this).history_) > 1)
         {
-            let v_2 = string::size(deque_string::front(&raw mut (*this).history_));
-            (*this).history_bytes_ = (*this).history_bytes_.wrapping_sub(v_2);
+            (*this).history_bytes_ =
+                (*this).history_bytes_.wrapping_sub(string::size(deque_string::front(&raw mut (*this).history_)));
             deque_string::pop_front(&raw mut (*this).history_);
         }
     }

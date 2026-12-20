@@ -74,10 +74,7 @@ impl Execution {
         let mut signature = rt::room!(string);
         Self::ExceptionSignature(&raw mut signature, this);
         let _signature = rt::guard(&raw mut signature);
-        if !string_view::__Cr_starts_with_i8_ptr_const_e23b3(
-            &string::to_string_view(&raw const signature),
-            c"SyntaxError".as_ptr(),
-        ) {
+        if !string::to_string_view(&raw const signature).__Cr_starts_with_i8_ptr_const_e23b3(c"SyntaxError".as_ptr()) {
             return false;
         }
         {

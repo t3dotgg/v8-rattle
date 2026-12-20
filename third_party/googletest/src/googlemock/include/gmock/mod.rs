@@ -1,8 +1,6 @@
 #[cfg(feature = "unittests")]
 pub mod gmock_actions;
 pub mod gmock_cardinalities;
-#[cfg(feature = "unittests")]
-pub mod gmock_function_mocker;
 pub mod gmock_matchers;
 #[cfg(feature = "unittests")]
 pub mod gmock_more_matchers;

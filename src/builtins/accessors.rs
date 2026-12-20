@@ -165,7 +165,7 @@ impl Accessors {
         }
         // Skip any access checks we might hit. This accessor should never hit in a
         // situation where the caller does not have access.
-        while LookupIterator::state(&raw const it) as i32 == LookupIterator::ACCESS_CHECK as i32 {
+        while LookupIterator::state(&raw const it) == LookupIterator::ACCESS_CHECK {
             rt::check!(LookupIterator::HasAccess(&raw const it), V8_Fatal, c"it.HasAccess()");
             LookupIterator::Next(&raw mut it);
         }

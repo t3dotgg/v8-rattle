@@ -653,7 +653,7 @@ pub unsafe fn AppendVector_MapRef(dst: *mut ZoneVector_MapRef, src: *const ZoneV
 
 impl PropertyAccessInfo {
     pub unsafe fn Merge(this: *mut Self, that: *const Self, access_mode: AccessMode, zone: *mut Zone) -> bool {
-        if (*this).kind_ as i32 != (*that).kind_ as i32 {
+        if (*this).kind_ != (*that).kind_ {
             return false;
         }
         if !OptionalRefEquals_JSObjectRef((*this).holder_, (*that).holder_) {
@@ -1468,7 +1468,7 @@ pub unsafe fn AccessorAccessInfoHelper(
                 &raw mut holder_lookup,
             ),
         );
-        if holder_lookup as i32 == CallOptimization::kHolderNotFound as i32 {
+        if holder_lookup == CallOptimization::kHolderNotFound {
             PropertyAccessInfo::Invalid(ret, zone);
             return;
         }
@@ -1783,7 +1783,7 @@ impl AccessInfoFactory {
                     }
                 }
                 if IsDefiningStore(access_mode) {
-                    if details.attributes() as i32 != NONE as i32 || details.kind() != property_kind::kData {
+                    if details.attributes() != NONE || details.kind() != property_kind::kData {
                         // We should store the property with WEC attributes, but that's not
                         // the attributes of the property that we found. We just bail out and
                         // let the runtime figure out what to do (which probably requires
@@ -2665,50 +2665,40 @@ impl PropertyAccessInfo {
     pub const kTypedArrayLength: PropertyAccessInfo_Kind = 11;
 
     #[inline]
-    pub unsafe fn IsInvalid(this: *const Self) -> bool { Self::kind(this) as i32 == Self::kInvalid as i32 }
+    pub unsafe fn IsInvalid(this: *const Self) -> bool { Self::kind(this) == Self::kInvalid }
 
     #[inline]
-    pub unsafe fn IsNotFound(this: *const Self) -> bool { Self::kind(this) as i32 == Self::kNotFound as i32 }
+    pub unsafe fn IsNotFound(this: *const Self) -> bool { Self::kind(this) == Self::kNotFound }
 
     #[inline]
-    pub unsafe fn IsFastDataConstant(this: *const Self) -> bool {
-        Self::kind(this) as i32 == Self::kFastDataConstant as i32
-    }
+    pub unsafe fn IsFastDataConstant(this: *const Self) -> bool { Self::kind(this) == Self::kFastDataConstant }
 
     #[inline]
-    pub unsafe fn IsFastAccessorConstant(this: *const Self) -> bool {
-        Self::kind(this) as i32 == Self::kFastAccessorConstant as i32
-    }
+    pub unsafe fn IsFastAccessorConstant(this: *const Self) -> bool { Self::kind(this) == Self::kFastAccessorConstant }
 
     #[inline]
-    pub unsafe fn IsModuleExport(this: *const Self) -> bool { Self::kind(this) as i32 == Self::kModuleExport as i32 }
+    pub unsafe fn IsModuleExport(this: *const Self) -> bool { Self::kind(this) == Self::kModuleExport }
 
     #[inline]
-    pub unsafe fn IsStringLength(this: *const Self) -> bool { Self::kind(this) as i32 == Self::kStringLength as i32 }
+    pub unsafe fn IsStringLength(this: *const Self) -> bool { Self::kind(this) == Self::kStringLength }
 
     #[inline]
-    pub unsafe fn IsStringWrapperLength(this: *const Self) -> bool {
-        Self::kind(this) as i32 == Self::kStringWrapperLength as i32
-    }
+    pub unsafe fn IsStringWrapperLength(this: *const Self) -> bool { Self::kind(this) == Self::kStringWrapperLength }
 
     #[inline]
-    pub unsafe fn IsTypedArrayLength(this: *const Self) -> bool {
-        Self::kind(this) as i32 == Self::kTypedArrayLength as i32
-    }
+    pub unsafe fn IsTypedArrayLength(this: *const Self) -> bool { Self::kind(this) == Self::kTypedArrayLength }
 
     #[inline]
-    pub unsafe fn IsDictionaryDataField(this: *const Self) -> bool {
-        Self::kind(this) as i32 == Self::kDictionaryDataField as i32
-    }
+    pub unsafe fn IsDictionaryDataField(this: *const Self) -> bool { Self::kind(this) == Self::kDictionaryDataField }
 
     #[inline]
     pub unsafe fn IsDictionaryProtoDataConstant(this: *const Self) -> bool {
-        Self::kind(this) as i32 == Self::kDictionaryProtoDataConstant as i32
+        Self::kind(this) == Self::kDictionaryProtoDataConstant
     }
 
     #[inline]
     pub unsafe fn IsDictionaryProtoAccessorConstant(this: *const Self) -> bool {
-        Self::kind(this) as i32 == Self::kDictionaryProtoAccessorConstant as i32
+        Self::kind(this) == Self::kDictionaryProtoAccessorConstant
     }
 
     #[inline]
@@ -2716,9 +2706,9 @@ impl PropertyAccessInfo {
 
     #[inline]
     pub unsafe fn HasDictionaryHolder(this: *const Self) -> bool {
-        (*this).kind_ as i32 == Self::kDictionaryDataField as i32
-            || (*this).kind_ as i32 == Self::kDictionaryProtoDataConstant as i32
-            || (*this).kind_ as i32 == Self::kDictionaryProtoAccessorConstant as i32
+        (*this).kind_ == Self::kDictionaryDataField
+            || (*this).kind_ == Self::kDictionaryProtoDataConstant
+            || (*this).kind_ == Self::kDictionaryProtoAccessorConstant
     }
 
     #[inline]

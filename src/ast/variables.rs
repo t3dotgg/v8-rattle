@@ -298,7 +298,7 @@ impl Variable {
 
     #[inline]
     pub unsafe fn IsHoleInitializationForced(this: *const Self) -> bool {
-        Self::force_hole_initialization_flag_field(this) as i32 != Self::kHoleInitializationNotForced as i32
+        Self::force_hole_initialization_flag_field(this) != Self::kHoleInitializationNotForced
     }
 
     #[inline]

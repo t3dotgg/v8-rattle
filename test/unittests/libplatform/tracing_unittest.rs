@@ -702,14 +702,12 @@ impl PlatformTracingTest_TestTraceBufferRingBuffer_Test {
             vector_string::__Cr_size_const_b1cb9(&raw const events),
         );
         rt::check!(_cmp, V8_Fatal, c"TraceBufferChunk::kChunkSize + 1 == events.size()");
-        let mut i: usize = TraceBufferChunk::kChunkSize;
-        while i < vector_usize::__Cr_size_const_9a6d6(&raw const handles) {
+        for i in TraceBufferChunk::kChunkSize..vector_usize::__Cr_size_const_9a6d6(&raw const handles) {
             let _cmp = CmpEQImpl_string_ref_string_ref(
                 (names as *mut string).add(i),
                 vector_string::__Cr_op_index_usize_63c67(&raw mut events, i.wrapping_sub(TraceBufferChunk::kChunkSize)),
             );
             rt::check!(_cmp, V8_Fatal, c"names[i] == events[i - TraceBufferChunk::kChunkSize]");
-            i = i.wrapping_add(1);
         }
         if !ring_buffer.is_null() {
             ((**(ring_buffer as *const *const TraceBuffer_vtable)).delete)(ring_buffer);

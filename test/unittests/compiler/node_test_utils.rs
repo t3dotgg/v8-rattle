@@ -1147,7 +1147,7 @@ impl TestNodeMatcher {
             );
             return false;
         }
-        if Node::opcode(node) as i32 != (*this).opcode_ as i32 {
+        if Node::opcode(node) != (*this).opcode_ {
             MatchResultListener::op_shl_const_i8_ptr(
                 MatchResultListener::testing_op_shl_i8_array_i8_array_ref_84_8529f(
                     MatchResultListener::op_shl_const_i8_ptr(
@@ -4647,7 +4647,7 @@ impl IsLoadMatcher {
         if NodeProperties::FirstControlIndex(node) < Node::InputCount(node) {
             control_node = NodeProperties::GetControlInput(node, 0);
         }
-        let rep: MachineType = if IrOpcode::kLoadFromObject as i32 == Node::opcode(node) as i32 {
+        let rep: MachineType = if IrOpcode::kLoadFromObject == Node::opcode(node) {
             (*ObjectAccessOf(Node::op(node))).machine_type
         } else {
             LoadRepresentationOf(Node::op(node))
@@ -4802,7 +4802,7 @@ impl IsUnalignedLoadMatcher {
         if NodeProperties::FirstControlIndex(node) < Node::InputCount(node) {
             control_node = NodeProperties::GetControlInput(node, 0);
         }
-        let rep: MachineType = if IrOpcode::kLoadFromObject as i32 == Node::opcode(node) as i32 {
+        let rep: MachineType = if IrOpcode::kLoadFromObject == Node::opcode(node) {
             (*ObjectAccessOf(Node::op(node))).machine_type
         } else {
             LoadRepresentationOf(Node::op(node))
@@ -4957,7 +4957,7 @@ impl IsLoadFromObjectMatcher {
         if NodeProperties::FirstControlIndex(node) < Node::InputCount(node) {
             control_node = NodeProperties::GetControlInput(node, 0);
         }
-        let rep: MachineType = if IrOpcode::kLoadFromObject as i32 == Node::opcode(node) as i32 {
+        let rep: MachineType = if IrOpcode::kLoadFromObject == Node::opcode(node) {
             (*ObjectAccessOf(Node::op(node))).machine_type
         } else {
             LoadRepresentationOf(Node::op(node))

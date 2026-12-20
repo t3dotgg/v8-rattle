@@ -34,12 +34,8 @@ use crate::include::v8_maybe::{Maybe_bool, Maybe_u32};
 use crate::lib::__functional::function::__Cr_function_fn_d0930;
 use crate::lib::__optional::optional::optional_i32;
 use crate::lib::__utility::integer_sequence::integer_sequence_usize_0;
-use crate::lib::__vector::vector::vector_string;
 use crate::lib::tuple::tuple;
-use crate::src::base::vector::{Vector_const_i32, Vector_i32};
 use crate::src::compiler::graph_reducer::Reduction;
-use crate::src::compiler::node::{Node_Inputs, Node_Uses};
-use crate::src::compiler::schedule::BasicBlock;
 use crate::src::copies::lib::__functional::function::{
     __Cr_function_fn_0d7c3, __Cr_function_fn_44e11, __Cr_function_fn_93622,
 };
@@ -48,11 +44,7 @@ use crate::src::copies::lib::__optional::optional::optional_EmbedderStackState;
 use crate::src::copies::lib::__utility::integer_sequence::{
     integer_sequence_usize, integer_sequence_usize_0_1, integer_sequence_usize_0_1_2, integer_sequence_usize_0_1_2_3,
 };
-use crate::src::copies::lib::__vector::vector::{__Cr_vector_u16_afb8d, vector_i32, vector_u8};
-use crate::src::copies::lib::span::{span_const_i32, span_i32};
 use crate::src::copies::lib::tuple::{tuple_Node_ptr_Node_ptr, tuple_usize};
-use crate::src::objects::swiss_hash_table_helpers::BitMask_u32_16;
-use crate::src::zone::zone_containers::{internal_ZoneVector_BasicBlock_ptr_6b328, internal_ZoneVector_Node_ptr_45226};
 use crate::test_::unittests::copies::lib::__functional::function::{
     __Cr_function_fn_0dc22, __Cr_function_fn_1027a, __Cr_function_fn_19cb2, __Cr_function_fn_1b0d8,
     __Cr_function_fn_28431, __Cr_function_fn_32119, __Cr_function_fn_3eedd, __Cr_function_fn_5b4b3,
@@ -60,7 +52,6 @@ use crate::test_::unittests::copies::lib::__functional::function::{
     __Cr_function_fn_9bdde, __Cr_function_fn_af1d5, __Cr_function_fn_c3995, __Cr_function_fn_ccfbc,
     __Cr_function_fn_d6036, __Cr_function_fn_e17d7, __Cr_function_fn_f1fea,
 };
-use crate::test_::unittests::copies::lib::map::map_UseCounterFeature_i32;
 use crate::test_::unittests::copies::lib::tuple::{
     get_0_470f, get_0_5180, get_0_7912, get_0_EmbedderStackState_1102, get_0_FunctionRef_fn_1102, get_0_GCConfig_1102,
     get_0_Isolate_ptr_1102, get_0_Isolate_ptr_7475, get_0_Isolate_ptr_Local_Object_1102, get_0_Isolate_ptr_u32_1102,
@@ -72,211 +63,8 @@ use crate::test_::unittests::copies::lib::tuple::{
     tuple_Isolate_ptr_8b82, tuple_Isolate_ptr_Local_Object, tuple_Isolate_ptr_u32, tuple_Node_ptr, tuple_Node_ptr_458a,
     tuple_Node_ptr_Node_ptr_u32, tuple_f64, tuple_unique_ptr_Task_cb6d, tuple_unique_ptr_Task_e724,
 };
-use crate::test_::unittests::copies::src::objects::swiss_hash_table_helpers::BitMask_usize_8_3;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::NativeArray_u32;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::RelationToSourceReference;
-
-// Given a raw type (i.e. having no top-level reference or const
-// modifier) RawContainer that's either an STL-style container or a
-// native array, class StlContainerView<RawContainer> has the
-// following members:
-//
-//   - type is a type that provides an STL-style container view to
-//     (i.e. implements the STL container concept for) RawContainer;
-//   - const_reference is a type that provides a reference to a const
-//     RawContainer;
-//   - ConstReference(raw_container) returns a const reference to an STL-style
-//     container view to raw_container, which is a RawContainer.
-//   - Copy(raw_container) returns an STL-style container view of a
-//     copy of raw_container, which is a RawContainer.
-//
-// This generic version is used when RawContainer itself is already an
-// STL-style container.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StlContainerView_map_UseCounterFeature_i32 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StlContainerView_span_const_i32 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StlContainerView_span_i32 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StlContainerView_vector_i32 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StlContainerView_vector_string {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StlContainerView_vector_u8 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StlContainerView_vector_u16 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StlContainerView_Vector_const_i32 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StlContainerView_Vector_i32 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StlContainerView_ZoneVector_BasicBlock_ptr {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StlContainerView_ZoneVector_Node_ptr {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StlContainerView_BasicBlock {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StlContainerView_Inputs {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StlContainerView_Uses {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StlContainerView_BitMask_u32_16 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StlContainerView_BitMask_usize_8_3 {
-    pub _empty: u8,
-}
-
-impl StlContainerView_map_UseCounterFeature_i32 {
-    #[inline]
-    pub unsafe fn ConstReference(container: *const map_UseCounterFeature_i32) -> *const map_UseCounterFeature_i32 {
-        container
-    }
-}
-
-impl StlContainerView_span_const_i32 {
-    #[inline]
-    pub unsafe fn ConstReference(container: *const span_const_i32) -> *const span_const_i32 { container }
-}
-
-impl StlContainerView_span_i32 {
-    #[inline]
-    pub unsafe fn ConstReference(container: *const span_i32) -> *const span_i32 { container }
-}
-
-impl StlContainerView_vector_i32 {
-    #[inline]
-    pub unsafe fn ConstReference(container: *const vector_i32) -> *const vector_i32 { container }
-}
-
-impl StlContainerView_vector_string {
-    #[inline]
-    pub unsafe fn ConstReference(container: *const vector_string) -> *const vector_string { container }
-}
-
-impl StlContainerView_vector_u8 {
-    #[inline]
-    pub unsafe fn ConstReference(container: *const vector_u8) -> *const vector_u8 { container }
-}
-
-impl StlContainerView_vector_u16 {
-    #[inline]
-    pub unsafe fn ConstReference(container: *const __Cr_vector_u16_afb8d) -> *const __Cr_vector_u16_afb8d { container }
-}
-
-impl StlContainerView_Vector_const_i32 {
-    #[inline]
-    pub unsafe fn ConstReference(container: *const Vector_const_i32) -> *const Vector_const_i32 { container }
-}
-
-impl StlContainerView_Vector_i32 {
-    #[inline]
-    pub unsafe fn ConstReference(container: *const Vector_i32) -> *const Vector_i32 { container }
-}
-
-impl StlContainerView_ZoneVector_BasicBlock_ptr {
-    #[inline]
-    pub unsafe fn ConstReference(
-        container: *const internal_ZoneVector_BasicBlock_ptr_6b328,
-    ) -> *const internal_ZoneVector_BasicBlock_ptr_6b328 {
-        container
-    }
-}
-
-impl StlContainerView_ZoneVector_Node_ptr {
-    #[inline]
-    pub unsafe fn ConstReference(
-        container: *const internal_ZoneVector_Node_ptr_45226,
-    ) -> *const internal_ZoneVector_Node_ptr_45226 {
-        container
-    }
-}
-
-impl StlContainerView_BasicBlock {
-    #[inline]
-    pub unsafe fn ConstReference(container: *const BasicBlock) -> *const BasicBlock { container }
-}
-
-impl StlContainerView_Inputs {
-    #[inline]
-    pub unsafe fn ConstReference(container: *const Node_Inputs) -> *const Node_Inputs { container }
-}
-
-impl StlContainerView_Uses {
-    #[inline]
-    pub unsafe fn ConstReference(container: *const Node_Uses) -> *const Node_Uses { container }
-}
-
-impl StlContainerView_BitMask_u32_16 {
-    #[inline]
-    pub unsafe fn ConstReference(container: *const BitMask_u32_16) -> *const BitMask_u32_16 { container }
-}
-
-impl StlContainerView_BitMask_usize_8_3 {
-    #[inline]
-    pub unsafe fn ConstReference(container: *const BitMask_usize_8_3) -> *const BitMask_usize_8_3 { container }
-}
 
 // This specialization is used when RawContainer is a native array type.
 #[repr(C)]

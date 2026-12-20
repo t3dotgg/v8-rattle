@@ -129,21 +129,17 @@ impl BenchmarkReporter {
         if !vector_f64::empty(&raw const (*info).load_avg) {
             op_shl_char_traits_i8_i8_ptr(Out, c"Load Average: ".as_ptr());
             let mut It = vector_f64::begin_const(&raw const (*info).load_avg);
-            while !{
-                let a_3 = vector_f64::end_const(&raw const (*info).load_avg);
-                op_eq___wrap_iter_const_f64_ptr_ref(It, a_3)
-            } {
+            while !op_eq___wrap_iter_const_f64_ptr_ref(It, vector_f64::end_const(&raw const (*info).load_avg)) {
                 {
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_2, string);
                     StrFormat(
-                        t_4.p(),
+                        t_2.p(),
                         c"%.2f".as_ptr(),
                         rt::va!(*__wrap_iter_const_f64_ptr::op_post_inc(&raw mut It, 0).op_deref()),
                     );
-                    op_shl_i8_char_traits_i8_allocator_i8(Out, t_4.live())
+                    op_shl_i8_char_traits_i8_allocator_i8(Out, t_2.live())
                 };
-                let a_6 = vector_f64::end_const(&raw const (*info).load_avg);
-                if !op_eq___wrap_iter_const_f64_ptr_ref(It, a_6) {
+                if !op_eq___wrap_iter_const_f64_ptr_ref(It, vector_f64::end_const(&raw const (*info).load_avg)) {
                     op_shl_char_traits_i8_i8_ptr(Out, c", ".as_ptr());
                 }
             }
@@ -170,7 +166,7 @@ impl BenchmarkReporter {
                 __map_iterator_5ad6::__Cr_op_inc_cbe74(&raw mut begin_2);
             }
         }
-        if CPUInfo::ENABLED as i32 == (*info).scaling as i32 {
+        if CPUInfo::ENABLED == (*info).scaling {
             op_shl_char_traits_i8_i8_ptr(Out, c"***WARNING*** CPU scaling is enabled, the benchmark real time measurements may be noisy and will incur extra overhead.\n".as_ptr());
         }
         let sysinfo: *const SystemInfo = (*context).sys_info;
@@ -198,7 +194,7 @@ impl BenchmarkReporter_Run {
     pub unsafe fn benchmark_name(ret: *mut string, this: *const Self) {
         BenchmarkName::str_(ret, &raw const (*this).run_name);
         let _name = rt::guard(ret);
-        if (*this).run_type as i32 == Self::RT_Aggregate as i32 {
+        if (*this).run_type == Self::RT_Aggregate {
             {
                 rt::temp!(t_1, string);
                 op_add_i8_char_traits_i8_allocator_i8(t_1.p(), c"_".as_ptr(), &raw const (*this).aggregate_name);

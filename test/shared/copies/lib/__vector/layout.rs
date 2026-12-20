@@ -11,7 +11,6 @@
 use crate::lib::__vector::layout::__vector_layout_string_allocator_string;
 use crate::lib::string::string;
 use crate::src::copies::lib::__memory::allocator::allocator_HeapEntry_ptr;
-use crate::src::copies::lib::__memory::pointer_traits::__to_address_string;
 use crate::src::copies::lib::__vector::layout::{
     __vector_layout_Handle_Object_091b, __vector_layout_vector_u16_allocator_vector_u16,
 };
@@ -299,7 +298,7 @@ impl __vector_layout_vector_u16_allocator_vector_u16 {
 impl __vector_layout_string_allocator_string {
     // Returns a built-in pointer to the beginning of the buffer.
     #[inline]
-    pub unsafe fn __data(this: *mut Self) -> *mut string { __to_address_string((*this).__begin_) }
+    pub unsafe fn __data(this: *mut Self) -> *mut string { (*this).__begin_ }
 }
 
 impl __vector_layout_dcd4 {

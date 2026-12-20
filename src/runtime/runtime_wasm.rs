@@ -373,15 +373,15 @@ pub unsafe fn DetermineTrapHandlerMessage(isolate: *mut Isolate) -> MessageTempl
     let wire_bytes = NativeModule::wire_bytes(WasmCode::native_module(WasmFrame::wasm_code(frame)));
     let mut op = *wire_bytes.at(pos as usize) as WasmOpcode;
     let mut message: MessageTemplate = message_template::kWasmTrapMemOutOfBounds;
-    if op as i32 == kGCPrefix as i32
-        || op as i32 == kExprRefAsNonNull as i32
-        || op as i32 == kExprCallRef as i32
-        || op as i32 == kExprReturnCallRef as i32
-        || op as i32 == kExprCallFunction as i32
-        || op as i32 == kExprReturnCall as i32
+    if op == kGCPrefix
+        || op == kExprRefAsNonNull
+        || op == kExprCallRef
+        || op == kExprReturnCallRef
+        || op == kExprCallFunction
+        || op == kExprReturnCall
     {
         message = message_template::kWasmTrapNullDereference;
-    } else if op as i32 == kAtomicPrefix as i32 {
+    } else if op == kAtomicPrefix {
         {
             rt::temp!(t_1, Decoder);
             Decoder::ctor(t_1.p(), wire_bytes, 0);
@@ -393,7 +393,7 @@ pub unsafe fn DetermineTrapHandlerMessage(isolate: *mut Isolate) -> MessageTempl
             .first;
         }
         // shared-everything atomic instructions.
-        if op as i32 >= 0xFE4F || op as i32 == kExprArrayWait as i32 {
+        if op as i32 >= 0xFE4F || op == kExprArrayWait {
             message = message_template::kWasmTrapNullDereference;
         }
     }

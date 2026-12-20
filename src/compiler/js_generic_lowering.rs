@@ -758,14 +758,13 @@ pub unsafe fn ShouldUseMegamorphicAccessBuiltin(
 ) -> bool {
     let feedback: *const ProcessedFeedback =
         JSHeapBroker::GetFeedbackForPropertyAccess(broker, source, mode, name, false);
-    if (*feedback).kind() as i32 == ProcessedFeedback::kElementAccess as i32 {
+    if (*feedback).kind() == ProcessedFeedback::kElementAccess {
         return ZoneVector_ZoneVector_MapRef::empty(ElementAccessFeedback::transition_groups(
             ProcessedFeedback::AsElementAccess(feedback),
         ));
-    } else if (*feedback).kind() as i32 == ProcessedFeedback::kNamedAccess as i32 {
+    } else if (*feedback).kind() == ProcessedFeedback::kNamedAccess {
         return ZoneVector_MapRef::empty(NamedAccessFeedback::maps(ProcessedFeedback::AsNamedAccess(feedback)));
-    } else if (*feedback).kind() as i32 == ProcessedFeedback::kInsufficient as i32
-        || (*feedback).kind() as i32 == ProcessedFeedback::kProxy as i32
+    } else if (*feedback).kind() == ProcessedFeedback::kInsufficient || (*feedback).kind() == ProcessedFeedback::kProxy
     {
         return false;
     }
@@ -808,7 +807,7 @@ impl JSGenericLowering {
         let p: *const PropertyAccess = n.Parameters();
         let frame_state: FrameState = n.base.frame_state();
         let outer_state: *mut Node = frame_state.outer_frame_state();
-        if Node::opcode(outer_state) as i32 != IrOpcode::kFrameState as i32 {
+        if Node::opcode(outer_state) != IrOpcode::kFrameState {
             Node::RemoveInput(n.base.base.op_arrow(), JSLoadPropertyNode::FeedbackVectorIndex());
             Node::InsertInput(
                 n.base.base.op_arrow(),
@@ -878,7 +877,7 @@ impl JSGenericLowering {
                 ),
             );
             Self::ReplaceWithBuiltinCall(this, node, builtin::GetProperty);
-        } else if Node::opcode(outer_state) as i32 != IrOpcode::kFrameState as i32 {
+        } else if Node::opcode(outer_state) != IrOpcode::kFrameState {
             Node::RemoveInput(n.base.base.op_arrow(), JSLoadNamedNode::FeedbackVectorIndex());
             Node::InsertInput(
                 node,
@@ -1012,7 +1011,7 @@ impl JSGenericLowering {
         let flags = FrameStateFlagForCall(node);
         let frame_state: FrameState = n.base.frame_state();
         let outer_state: *mut Node = frame_state.outer_frame_state();
-        if Node::opcode(outer_state) as i32 != IrOpcode::kFrameState as i32 {
+        if Node::opcode(outer_state) != IrOpcode::kFrameState {
             Node::RemoveInput(n.base.base.op_arrow(), JSLoadGlobalNode::FeedbackVectorIndex());
             Node::InsertInput(
                 node,
@@ -1082,7 +1081,7 @@ impl JSGenericLowering {
         let p: *const PropertyAccess = n.Parameters();
         let frame_state: FrameState = n.base.frame_state();
         let outer_state: *mut Node = frame_state.outer_frame_state();
-        if Node::opcode(outer_state) as i32 != IrOpcode::kFrameState as i32 {
+        if Node::opcode(outer_state) != IrOpcode::kFrameState {
             Node::RemoveInput(n.base.base.op_arrow(), JSSetKeyedPropertyNode::FeedbackVectorIndex());
             Node::InsertInput(
                 node,
@@ -1144,7 +1143,7 @@ impl JSGenericLowering {
         let p: *const PropertyAccess = n.Parameters();
         let frame_state: FrameState = n.base.frame_state();
         let outer_state: *mut Node = frame_state.outer_frame_state();
-        if Node::opcode(outer_state) as i32 != IrOpcode::kFrameState as i32 {
+        if Node::opcode(outer_state) != IrOpcode::kFrameState {
             Node::RemoveInput(n.base.base.op_arrow(), JSDefineKeyedOwnPropertyNode::FeedbackVectorIndex());
             Node::InsertInput(
                 node,
@@ -1188,7 +1187,7 @@ impl JSGenericLowering {
                 ),
             );
             Self::ReplaceWithRuntimeCall(this, node, Runtime::kSetNamedProperty, -1);
-        } else if Node::opcode(outer_state) as i32 != IrOpcode::kFrameState as i32 {
+        } else if Node::opcode(outer_state) != IrOpcode::kFrameState {
             Node::RemoveInput(n.base.base.op_arrow(), JSSetNamedPropertyNode::FeedbackVectorIndex());
             Node::InsertInput(
                 node,
@@ -1271,7 +1270,7 @@ impl JSGenericLowering {
         let p: *const DefineNamedOwnPropertyParameters = n.Parameters();
         let frame_state: FrameState = n.base.frame_state();
         let outer_state: *mut Node = frame_state.outer_frame_state();
-        if Node::opcode(outer_state) as i32 != IrOpcode::kFrameState as i32 {
+        if Node::opcode(outer_state) != IrOpcode::kFrameState {
             Node::RemoveInput(n.base.base.op_arrow(), JSDefineNamedOwnPropertyNode::FeedbackVectorIndex());
             Node::InsertInput(
                 node,
@@ -1332,7 +1331,7 @@ impl JSGenericLowering {
         let p: *const StoreGlobalParameters = n.Parameters();
         let frame_state: FrameState = n.base.frame_state();
         let outer_state: *mut Node = frame_state.outer_frame_state();
-        if Node::opcode(outer_state) as i32 != IrOpcode::kFrameState as i32 {
+        if Node::opcode(outer_state) != IrOpcode::kFrameState {
             Node::RemoveInput(n.base.base.op_arrow(), JSStoreGlobalNode::FeedbackVectorIndex());
             Node::InsertInput(
                 node,

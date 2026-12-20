@@ -1968,8 +1968,8 @@ pub unsafe fn __RT_impl_Runtime_SetPrototypeProperties(args: RuntimeArguments, i
                 LookupIterator::PROTOTYPE_CHAIN,
             );
             let it_state = LookupIterator::state(&raw const it);
-            if it_state as i32 != LookupIterator::NOT_FOUND as i32
-                && (it_state as i32 != LookupIterator::DATA as i32 || LookupIterator::IsReadOnly(&raw const it))
+            if it_state != LookupIterator::NOT_FOUND
+                && (it_state != LookupIterator::DATA || LookupIterator::IsReadOnly(&raw const it))
             {
                 let mut result___6 = DirectHandle_Object::new();
                 let isolate___7 = isolate;
@@ -1990,9 +1990,7 @@ pub unsafe fn __RT_impl_Runtime_SetPrototypeProperties(args: RuntimeArguments, i
                 }
                 return result___6.op_deref();
             }
-            if it_state as i32 == LookupIterator::DATA as i32
-                && LookupIterator::HolderIsReceiverOrHiddenPrototype(&raw const it)
-            {
+            if it_state == LookupIterator::DATA && LookupIterator::HolderIsReceiverOrHiddenPrototype(&raw const it) {
                 let mut shared = DirectHandle_SharedFunctionInfo::new();
                 if TryCast_4502(value, &raw mut shared) {
                     // If we were to set an existing property to a SharedFunctionInfo,

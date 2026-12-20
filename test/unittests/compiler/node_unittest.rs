@@ -4266,7 +4266,7 @@ pub unsafe fn CheckUseChain(node: *mut Node, uses: *mut *mut Node, use_count: i3
     multiset_Node_ptr::ctor(&raw mut expect_set);
     let _expect_set = rt::guard(&raw mut expect_set);
     for i in 0..use_count {
-        multiset_Node_ptr::__Cr_insert_Node_ptr_ref_61a45(&raw mut expect_set, uses.offset(i as isize));
+        multiset_Node_ptr::__Cr_insert_Node_ptr_ref_61a45(&raw mut expect_set, *uses.offset(i as isize));
     }
     {
         // Check that iterating over the uses gives the right counts.
@@ -4278,7 +4278,7 @@ pub unsafe fn CheckUseChain(node: *mut Node, uses: *mut *mut Node, use_count: i3
         let end_1: Node_Uses_const_iterator = range_1.end();
         while begin_1.op_ne(end_1) {
             let use_: *mut Node = begin_1.op_deref();
-            multiset_Node_ptr::__Cr_insert_Node_ptr_ref_61a45(&raw mut use_set, &raw const use_);
+            multiset_Node_ptr::__Cr_insert_Node_ptr_ref_61a45(&raw mut use_set, use_);
             Node_Uses_const_iterator::op_inc(&raw mut begin_1);
         }
         rt::check!(op_eq_Node_ptr_b462(&raw const expect_set, &raw const use_set), V8_Fatal, c"expect_set == use_set");
@@ -4298,7 +4298,7 @@ pub unsafe fn CheckUseChain(node: *mut Node, uses: *mut *mut Node, use_count: i3
             rt::check!(_cmp, V8_Fatal, c"node == edge.to()");
             let _cmp = CmpEQImpl_Node_ptr_Node_ptr(node, Node::InputAt(edge.from(), edge.index()));
             rt::check!(_cmp, V8_Fatal, c"node == edge.from()->InputAt(edge.index())");
-            multiset_Node_ptr::__Cr_insert_Node_ptr_ref_a089d(&raw mut use_set, &mut edge.from());
+            multiset_Node_ptr::__Cr_insert_Node_ptr_ref_a089d(&raw mut use_set, edge.from());
             Node_UseEdges_iterator::op_inc(&raw mut begin_2);
         }
         rt::check!(op_eq_Node_ptr_b462(&raw const expect_set, &raw const use_set), V8_Fatal, c"expect_set == use_set");

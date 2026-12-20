@@ -36,7 +36,6 @@ use crate::experimental::redline::copies::lib::__memory::allocator::{
     allocator_vector_Expression_ptr, allocator_vector_Statement_ptr, allocator_vector_Statement_ptr_ptr,
     allocator_vector_usize,
 };
-use crate::experimental::redline::copies::lib::__memory::pointer_traits::__to_address_ArgSpec;
 use crate::experimental::redline::copies::lib::__memory::shared_ptr::ProgramPtr;
 use crate::experimental::redline::copies::lib::__memory::unique_ptr::{
     unique_ptr_Generator, unique_ptr_Mutator, unique_ptr_Reducer, unique_ptr_Worker,
@@ -3395,7 +3394,7 @@ impl __vector_layout_8281 {
 impl __vector_layout_ArgSpec_allocator_ArgSpec {
     // Returns a built-in pointer to the beginning of the buffer.
     #[inline]
-    pub unsafe fn __data(this: *mut Self) -> *mut ArgSpec { __to_address_ArgSpec((*this).__begin_) }
+    pub unsafe fn __data(this: *mut Self) -> *mut ArgSpec { (*this).__begin_ }
 }
 
 impl __vector_layout_Rule_allocator_Rule {

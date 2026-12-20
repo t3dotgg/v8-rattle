@@ -27,8 +27,8 @@ pub unsafe fn none_of_82ff(
     __last: __wrap_iter_const_ParamSpec_ptr,
     mut __pred: FlagsStrategy_Read_Lambda,
 ) -> bool {
-    let mut proj = rt::room!(__identity);
-    !__any_of_b625(__first, __last, &raw mut __pred, &raw mut proj)
+    let proj = rt::room!(__identity);
+    !__any_of_b625(__first, __last, &raw mut __pred, proj)
 }
 
 #[inline]
@@ -37,8 +37,8 @@ pub unsafe fn none_of_10ac(
     __last: __wrap_iter_const_PrivateName_ptr,
     mut __pred: FreePrivateName_6_Lambda,
 ) -> bool {
-    let mut proj = rt::room!(__identity);
-    !__any_of_1dce(__first, __last, &raw mut __pred, &raw mut proj)
+    let proj = rt::room!(__identity);
+    !__any_of_1dce(__first, __last, &raw mut __pred, proj)
 }
 
 #[inline]
@@ -47,8 +47,8 @@ pub unsafe fn none_of_87a1(
     __last: __wrap_iter_const_PrivateName_ptr,
     mut __pred: FreePrivateName_4_Lambda,
 ) -> bool {
-    let mut proj = rt::room!(__identity);
-    !__any_of_ddcf(__first, __last, &raw mut __pred, &raw mut proj)
+    let proj = rt::room!(__identity);
+    !__any_of_ddcf(__first, __last, &raw mut __pred, proj)
 }
 
 #[inline]
@@ -57,8 +57,8 @@ pub unsafe fn none_of_563e(
     __last: __wrap_iter_const_PrivateName_ptr,
     mut __pred: ScopedPrivateNames_ctor_Lambda,
 ) -> bool {
-    let mut proj = rt::room!(__identity);
-    !__any_of_4052(__first, __last, &raw mut __pred, &raw mut proj)
+    let proj = rt::room!(__identity);
+    !__any_of_4052(__first, __last, &raw mut __pred, proj)
 }
 
 #[inline]
@@ -67,6 +67,6 @@ pub unsafe fn none_of___wrap_iter_KnownKey_ptr_Lambda(
     __last: __wrap_iter_KnownKey_ptr,
     mut __pred: RecordClassKeys_Lambda,
 ) -> bool {
-    let mut proj = rt::room!(__identity);
-    !__any_of_54e7(__first, __last, &raw mut __pred, &raw mut proj)
+    let proj = rt::room!(__identity);
+    !__any_of_54e7(__first, __last, &raw mut __pred, proj)
 }

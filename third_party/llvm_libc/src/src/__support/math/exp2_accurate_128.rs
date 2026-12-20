@@ -17,7 +17,6 @@ use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::FPBits_f
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::dyadic_float::DyadicFloat_128;
 use crate::third_party::llvm_libc::src::src::__support::big_int::{BigInt_128_0, BigInt_192_0, BigInt_256_0, BigInt_64_0};
 use crate::third_party::llvm_libc::src::src::__support::frac128::Frac128;
-use crate::third_party::llvm_libc::src::src::__support::macros::optimization::expects_bool_condition_bool;
 use crate::third_party::llvm_libc::src::src::__support::sign::Sign;
 
 pub static EXP2_MID_FRAC128: rt::Const<[Frac128; 16]> = rt::Const::new([
@@ -107,7 +106,7 @@ pub unsafe fn exp2_df128(z: *const DyadicFloat_128, lo: usize) -> DyadicFloat_12
     let shift: i32 = (*z).exponent.wrapping_add(132);
     let mut k: i32 = 0;
     let mut frac = rt::room!(BigInt_128_0);
-    if expects_bool_condition_bool(shift > 0) {
+    if shift > 0 {
         // |z| >= 2^-5 (all |z| >= 2^-4, plus 2^-5 <= |z| < 2^-4 with k = 0 when
         // bit 127 of z.mantissa is 0): split
         //   |z| = k * 2^-4 + frac * 2^-132.
@@ -133,7 +132,7 @@ pub unsafe fn exp2_df128(z: *const DyadicFloat_128, lo: usize) -> DyadicFloat_12
         frac = (*z).mantissa.op_shr(shift.wrapping_neg() as usize);
     }
     if (*z).sign.is_neg() {
-        if expects_bool_condition_bool(BigInt_128_0::is_zero(&raw const frac)) {
+        if BigInt_128_0::is_zero(&raw const frac) {
             k = k.wrapping_neg();
         } else {
             // One's-complement negation on frac (differs from two's-complement by

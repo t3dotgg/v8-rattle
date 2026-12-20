@@ -723,7 +723,7 @@ impl TFPipelineData {
     pub unsafe fn InitializeOsrHelper(this: *mut Self) {
         shared_ptr_OsrHelper::op_assign(
             &raw mut (*this).osr_helper_,
-            &mut rt::scoped(make_shared_OsrHelper_d9a6(&mut Self::info(this))).0,
+            &mut rt::scoped(make_shared_OsrHelper_d9a6(Self::info(this))).0,
         );
     }
 

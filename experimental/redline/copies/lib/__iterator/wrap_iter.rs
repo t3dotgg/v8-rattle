@@ -12,16 +12,6 @@
 use crate::experimental::redline::base::json_parser::JsonValue;
 use crate::experimental::redline::commands::roundtrip_command::FileResult;
 use crate::experimental::redline::commands::selftest_selection::FakeComponent;
-use crate::experimental::redline::copies::lib::__memory::pointer_traits::{
-    __Cr___to_address_const_Tunable_ptr_Tunable_ptr_ptr_141_6d5f2,
-    __Cr___to_address_const_Tunable_ptr_Tunable_ptr_ptr_141_824f8, __to_address_Binding_ptr,
-    __to_address_BuiltinFunction, __to_address_Destructor, __to_address_Expression_ptr, __to_address_Generator_ptr,
-    __to_address_Identifier_ptr, __to_address_JsType, __to_address_KnownKey, __to_address_Node_ptr,
-    __to_address_PrivateName, __to_address_Statement_ptr, __to_address_SwitchCase_ptr, __to_address_TargetFlagEntry,
-    __to_address_Variable, __to_address_VariableDeclarator_ptr, __to_address_WasmType, __to_address_const_Member,
-    __to_address_const_ParamSpec, __to_address_const_PrivateName, __to_address_const_Statement_ptr,
-    __to_address_pair_Slot_Statement_ptr, __to_address_vector_usize,
-};
 use crate::experimental::redline::copies::lib::__memory::shared_ptr::ProgramPtr;
 use crate::experimental::redline::copies::lib::__memory::unique_ptr::{
     unique_ptr_Generator, unique_ptr_Mutator, unique_ptr_Reducer, unique_ptr_Worker,
@@ -76,7 +66,6 @@ use crate::src::copies::lib::__iterator::wrap_iter::{
     __wrap_iter_const_string_view_ptr, __wrap_iter_const_usize_ptr, __wrap_iter_pair_string_f64_ptr,
     __wrap_iter_string_view_ptr, __wrap_iter_thread_ptr, __wrap_iter_u32_ptr,
 };
-use crate::src::copies::lib::__memory::pointer_traits::__to_address_string_view;
 use crate::src::copies::lib::__utility::pair::pair_string_f64;
 
 #[repr(C)]
@@ -1072,131 +1061,127 @@ impl __wrap_iter_8725 {
 
 impl __wrap_iter_const_Member_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *const ClassMemberPlan_Member { __to_address_const_Member(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *const ClassMemberPlan_Member { self.__i_ }
 }
 
 impl __wrap_iter_const_ParamSpec_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *const ParamSpec { __to_address_const_ParamSpec(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *const ParamSpec { self.__i_ }
 }
 
 impl __wrap_iter_const_PrivateName_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *const PrivateName { __to_address_const_PrivateName(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *const PrivateName { self.__i_ }
 }
 
 impl __Cr___wrap_iter_Tunable_ptr_ptr_cd559 {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut *const Tunable {
-        __Cr___to_address_const_Tunable_ptr_Tunable_ptr_ptr_141_824f8(self.__i_)
-    }
+    pub unsafe fn op_arrow(self) -> *mut *const Tunable { self.__i_ }
 }
 
 impl __wrap_iter_BuiltinFunction_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut BuiltinFunction { __to_address_BuiltinFunction(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut BuiltinFunction { self.__i_ }
 }
 
 impl __wrap_iter_TargetFlagEntry_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut Fuzzer_TargetFlagEntry { __to_address_TargetFlagEntry(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut Fuzzer_TargetFlagEntry { self.__i_ }
 }
 
 impl __wrap_iter_Generator_ptr_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut *mut Generator { __to_address_Generator_ptr(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut *mut Generator { self.__i_ }
 }
 
 impl __wrap_iter_JsType_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut JsType { __to_address_JsType(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut JsType { self.__i_ }
 }
 
 impl __wrap_iter_KnownKey_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut KnownKey { __to_address_KnownKey(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut KnownKey { self.__i_ }
 }
 
 impl __wrap_iter_PrivateName_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut PrivateName { __to_address_PrivateName(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut PrivateName { self.__i_ }
 }
 
 impl __wrap_iter_const_Tunable_ptr_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *const *mut Tunable {
-        __Cr___to_address_const_Tunable_ptr_Tunable_ptr_ptr_141_6d5f2(self.__i_)
-    }
+    pub unsafe fn op_arrow(self) -> *const *mut Tunable { self.__i_ }
 }
 
 impl __wrap_iter_Variable_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut Variable { __to_address_Variable(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut Variable { self.__i_ }
 }
 
 impl __wrap_iter_WasmType_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut WasmType { __to_address_WasmType(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut WasmType { self.__i_ }
 }
 
 impl __wrap_iter_Destructor_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut Arena_Destructor { __to_address_Destructor(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut Arena_Destructor { self.__i_ }
 }
 
 impl __wrap_iter_Binding_ptr_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut *mut Binding { __to_address_Binding_ptr(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut *mut Binding { self.__i_ }
 }
 
 impl __wrap_iter_Expression_ptr_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut *mut Expression { __to_address_Expression_ptr(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut *mut Expression { self.__i_ }
 }
 
 impl __wrap_iter_Identifier_ptr_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut *mut Identifier { __to_address_Identifier_ptr(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut *mut Identifier { self.__i_ }
 }
 
 impl __wrap_iter_Node_ptr_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut *mut Node { __to_address_Node_ptr(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut *mut Node { self.__i_ }
 }
 
 impl __wrap_iter_Statement_ptr_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut *mut Statement { __to_address_Statement_ptr(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut *mut Statement { self.__i_ }
 }
 
 impl __wrap_iter_const_Statement_ptr_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *const *mut Statement { __to_address_const_Statement_ptr(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *const *mut Statement { self.__i_ }
 }
 
 impl __wrap_iter_SwitchCase_ptr_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut *mut SwitchCase { __to_address_SwitchCase_ptr(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut *mut SwitchCase { self.__i_ }
 }
 
 impl __wrap_iter_VariableDeclarator_ptr_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut *mut VariableDeclarator { __to_address_VariableDeclarator_ptr(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut *mut VariableDeclarator { self.__i_ }
 }
 
 impl __wrap_iter_pair_Slot_Statement_ptr_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut pair_Slot_Statement_ptr { __to_address_pair_Slot_Statement_ptr(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut pair_Slot_Statement_ptr { self.__i_ }
 }
 
 impl __wrap_iter_string_view_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut string_view { __to_address_string_view(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut string_view { self.__i_ }
 }
 
 impl __wrap_iter_vector_usize_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut vector_usize { __to_address_vector_usize(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut vector_usize { self.__i_ }
 }
 
 impl __wrap_iter_const_Member_ptr {

@@ -97,27 +97,11 @@ use crate::src::compiler::turboshaft::assembler::{
     LabelBase_0_Union_HeapNumber_Undefined_BlockData, LabelBase_0_Union_HeapNumber_Undefined_Likelyness,
     LabelBase_0_Word32, LabelBase_0_Word32_BlockData, LabelBase_0_Word32_Likelyness, LabelBase_1,
     LabelBase_1_BlockData, Label_BigInt, Label_Boolean, Label_Float64, Label_Number, Label_Object, Label_String_,
-    Label_Union_HeapNumber_Undefined, Label_Word32, LoopLabel, MakeShadowy, MakeShadowy_1865,
-    MakeShadowy_AllocationAlignment_ref, MakeShadowy_AllocationType_ref, MakeShadowy_Any,
-    MakeShadowy_Any_Vector_const_V_Any, MakeShadowy_Assumption_ref, MakeShadowy_Block_ptr_ref,
-    MakeShadowy_BranchHint_ref, MakeShadowy_CallTarget, MakeShadowy_ExternalPointerTag_ref,
-    MakeShadowy_ExternalReference_ref, MakeShadowy_FixedArray, MakeShadowy_Float, MakeShadowy_Float32,
-    MakeShadowy_Float32_ref, MakeShadowy_Float64, MakeShadowy_Float64_ref, MakeShadowy_FloatRepresentation_ref,
-    MakeShadowy_FrameStateData_ptr_ref, MakeShadowy_MemoryRepresentation_ref, MakeShadowy_ModuleTypeIndex_ref,
-    MakeShadowy_OpEffects_ref, MakeShadowy_OptionalOpIndex_ref, MakeShadowy_OptionalV_LazyFrameState_ref,
-    MakeShadowy_RegisterRepresentation_ref, MakeShadowy_Storage_ref, MakeShadowy_TSCallDescriptor_ptr_ref,
-    MakeShadowy_Tagged_Smi_ref, MakeShadowy_TrustedPointerTag_ref, MakeShadowy_Vector_EffectHandler_ref,
-    MakeShadowy_Vector_const_OpIndex, MakeShadowy_Word, MakeShadowy_Word32, MakeShadowy_Word64,
-    MakeShadowy_WordRepresentation_ref, MakeShadowy_WriteBarrierKind_ref, MakeShadowy_bool_ref, MakeShadowy_i32_ref,
-    MakeShadowy_i8_ptr_ref, MakeShadowy_optional_AtomicMemoryOrder_ref, MakeShadowy_u16_ref, MakeShadowy_u8_ref,
-    MakeShadowy_usize_ref, Uninitialized_FreshlyAllocatedBigInt, Uninitialized_HeapNumber,
-    Uninitialized_SeqTwoByteString, detail_MakeShadowy_Kind_ref_Kind_ref_1163_023b8,
-    detail_MakeShadowy_Kind_ref_Kind_ref_1163_12ca1, detail_MakeShadowy_Kind_ref_Kind_ref_1163_14bbd,
-    detail_MakeShadowy_Kind_ref_Kind_ref_1163_2e208, detail_MakeShadowy_Kind_ref_Kind_ref_1163_323e1,
-    detail_MakeShadowy_Kind_ref_Kind_ref_1163_59113, detail_MakeShadowy_Kind_ref_Kind_ref_1163_7c37c,
-    detail_MakeShadowy_Kind_ref_Kind_ref_1163_7c977, detail_MakeShadowy_Kind_ref_Kind_ref_1163_aa255,
-    detail_MakeShadowy_Kind_ref_Kind_ref_1163_e81d8, detail_MakeShadowy_Kind_ref_Kind_ref_1163_ff332, kBranch,
-    kGotoDestination,
+    Label_Union_HeapNumber_Undefined, Label_Word32, LoopLabel, MakeShadowy, MakeShadowy_Any,
+    MakeShadowy_Any_Vector_const_V_Any, MakeShadowy_CallTarget, MakeShadowy_FixedArray, MakeShadowy_Float,
+    MakeShadowy_Float32, MakeShadowy_Float64, MakeShadowy_Vector_const_OpIndex, MakeShadowy_Word, MakeShadowy_Word32,
+    MakeShadowy_Word64, Uninitialized_FreshlyAllocatedBigInt, Uninitialized_HeapNumber, Uninitialized_SeqTwoByteString,
+    kBranch, kGotoDestination,
 };
 use crate::src::compiler::turboshaft::builtin_call_descriptors::{
     builtin_NonNumberToNumeric, builtin_NonNumberToNumeric_Arguments,
@@ -599,10 +583,10 @@ impl LabelBase_0_BigInt {
         (*this).has_incoming_jump_ = true;
         let current_block = Assembler_e670::current_block(assembler);
         // We give the block likelyness a preference here.
-        if (*this).data_.likelyness as i32 == Self::kLikely as i32 {
+        if (*this).data_.likelyness == Self::kLikely {
             hint = branch_hint::kTrue;
         }
-        if (*this).data_.likelyness as i32 == Self::kUnlikely as i32 {
+        if (*this).data_.likelyness == Self::kUnlikely {
             hint = branch_hint::kFalse;
         }
         if (AssemblerOpInterface_4a7d::GotoIf(
@@ -634,10 +618,10 @@ impl LabelBase_0_String_ {
         (*this).has_incoming_jump_ = true;
         let current_block = Assembler_e670::current_block(assembler);
         // We give the block likelyness a preference here.
-        if (*this).data_.likelyness as i32 == Self::kLikely as i32 {
+        if (*this).data_.likelyness == Self::kLikely {
             hint = branch_hint::kTrue;
         }
-        if (*this).data_.likelyness as i32 == Self::kUnlikely as i32 {
+        if (*this).data_.likelyness == Self::kUnlikely {
             hint = branch_hint::kFalse;
         }
         if (AssemblerOpInterface_4a7d::GotoIf(
@@ -669,10 +653,10 @@ impl LabelBase_0_Union_HeapNumber_Undefined {
         (*this).has_incoming_jump_ = true;
         let current_block = Assembler_e670::current_block(assembler);
         // We give the block likelyness a preference here.
-        if (*this).data_.likelyness as i32 == Self::kLikely as i32 {
+        if (*this).data_.likelyness == Self::kLikely {
             hint = branch_hint::kTrue;
         }
-        if (*this).data_.likelyness as i32 == Self::kUnlikely as i32 {
+        if (*this).data_.likelyness == Self::kUnlikely {
             hint = branch_hint::kFalse;
         }
         if (AssemblerOpInterface_4a7d::GotoIf(
@@ -704,10 +688,10 @@ impl LabelBase_0_Number {
         (*this).has_incoming_jump_ = true;
         let current_block = Assembler_e670::current_block(assembler);
         // We give the block likelyness a preference here.
-        if (*this).data_.likelyness as i32 == Self::kLikely as i32 {
+        if (*this).data_.likelyness == Self::kLikely {
             hint = branch_hint::kTrue;
         }
-        if (*this).data_.likelyness as i32 == Self::kUnlikely as i32 {
+        if (*this).data_.likelyness == Self::kUnlikely {
             hint = branch_hint::kFalse;
         }
         if (AssemblerOpInterface_4a7d::GotoIf(
@@ -739,10 +723,10 @@ impl LabelBase_0_Float64 {
         (*this).has_incoming_jump_ = true;
         let current_block = Assembler_e670::current_block(assembler);
         // We give the block likelyness a preference here.
-        if (*this).data_.likelyness as i32 == Self::kLikely as i32 {
+        if (*this).data_.likelyness == Self::kLikely {
             hint = branch_hint::kTrue;
         }
-        if (*this).data_.likelyness as i32 == Self::kUnlikely as i32 {
+        if (*this).data_.likelyness == Self::kUnlikely {
             hint = branch_hint::kFalse;
         }
         if (AssemblerOpInterface_4a7d::GotoIf(
@@ -774,10 +758,10 @@ impl LabelBase_0_Word32 {
         (*this).has_incoming_jump_ = true;
         let current_block = Assembler_e670::current_block(assembler);
         // We give the block likelyness a preference here.
-        if (*this).data_.likelyness as i32 == Self::kLikely as i32 {
+        if (*this).data_.likelyness == Self::kLikely {
             hint = branch_hint::kTrue;
         }
-        if (*this).data_.likelyness as i32 == Self::kUnlikely as i32 {
+        if (*this).data_.likelyness == Self::kUnlikely {
             hint = branch_hint::kFalse;
         }
         if (AssemblerOpInterface_4a7d::GotoIf(
@@ -809,10 +793,10 @@ impl LabelBase_0 {
         (*this).has_incoming_jump_ = true;
         let current_block = Assembler_e670::current_block(assembler);
         // We give the block likelyness a preference here.
-        if (*this).data_.likelyness as i32 == Self::kLikely as i32 {
+        if (*this).data_.likelyness == Self::kLikely {
             hint = branch_hint::kTrue;
         }
-        if (*this).data_.likelyness as i32 == Self::kUnlikely as i32 {
+        if (*this).data_.likelyness == Self::kUnlikely {
             hint = branch_hint::kFalse;
         }
         if (AssemblerOpInterface_4a7d::GotoIf(
@@ -844,10 +828,10 @@ impl LabelBase_0_Float64 {
         (*this).has_incoming_jump_ = true;
         let current_block = Assembler_e670::current_block(assembler);
         // We give the block likelyness a preference here.
-        if (*this).data_.likelyness as i32 == Self::kLikely as i32 {
+        if (*this).data_.likelyness == Self::kLikely {
             hint = branch_hint::kFalse;
         }
-        if (*this).data_.likelyness as i32 == Self::kUnlikely as i32 {
+        if (*this).data_.likelyness == Self::kUnlikely {
             hint = branch_hint::kTrue;
         }
         if (AssemblerOpInterface_4a7d::GotoIfNot(
@@ -879,10 +863,10 @@ impl LabelBase_0_Word32 {
         (*this).has_incoming_jump_ = true;
         let current_block = Assembler_e670::current_block(assembler);
         // We give the block likelyness a preference here.
-        if (*this).data_.likelyness as i32 == Self::kLikely as i32 {
+        if (*this).data_.likelyness == Self::kLikely {
             hint = branch_hint::kFalse;
         }
-        if (*this).data_.likelyness as i32 == Self::kUnlikely as i32 {
+        if (*this).data_.likelyness == Self::kUnlikely {
             hint = branch_hint::kTrue;
         }
         if (AssemblerOpInterface_4a7d::GotoIfNot(
@@ -914,10 +898,10 @@ impl LabelBase_0 {
         (*this).has_incoming_jump_ = true;
         let current_block = Assembler_e670::current_block(assembler);
         // We give the block likelyness a preference here.
-        if (*this).data_.likelyness as i32 == Self::kLikely as i32 {
+        if (*this).data_.likelyness == Self::kLikely {
             hint = branch_hint::kFalse;
         }
-        if (*this).data_.likelyness as i32 == Self::kUnlikely as i32 {
+        if (*this).data_.likelyness == Self::kUnlikely {
             hint = branch_hint::kTrue;
         }
         if (AssemblerOpInterface_4a7d::GotoIfNot(
@@ -5092,50 +5076,39 @@ impl GraphEmitter_b11c {
     pub unsafe fn ReduceAllocate_V_Word64_020c(
         this: *mut Self,
         args: V_Word64,
-        mut args_2: AllocationType,
-        mut args_3: AllocationAlignment,
+        args_2: AllocationType,
+        args_3: AllocationAlignment,
     ) -> OpIndex {
-        Self::Emit_AllocateOp_ffe1(
-            this,
-            MakeShadowy_Word64(args),
-            *MakeShadowy_AllocationType_ref(&raw mut args_2),
-            *MakeShadowy_AllocationAlignment_ref(&raw mut args_3),
-        )
+        Self::Emit_AllocateOp_ffe1(this, MakeShadowy_Word64(args), args_2, args_3)
     }
 
     #[inline]
     pub unsafe fn ReduceBranch_V_Word32_f40e(
         this: *mut Self,
         args: V_Word32,
-        mut args_2: *mut Block,
-        mut args_3: *mut Block,
-        mut args_4: BranchHint,
+        args_2: *mut Block,
+        args_3: *mut Block,
+        args_4: BranchHint,
     ) -> OpIndex {
-        Self::Emit_BranchOp_de02(
-            this,
-            MakeShadowy_Word32(args),
-            *MakeShadowy_Block_ptr_ref(&raw mut args_2),
-            *MakeShadowy_Block_ptr_ref(&raw mut args_3),
-            *MakeShadowy_BranchHint_ref(&raw mut args_4),
-        )
+        Self::Emit_BranchOp_de02(this, MakeShadowy_Word32(args), args_2, args_3, args_4)
     }
 
     #[inline]
     pub unsafe fn ReduceCall_V_CallTarget_2938(
         this: *mut Self,
         args: V_CallTarget,
-        mut args_2: OptionalV_LazyFrameState,
+        args_2: OptionalV_LazyFrameState,
         args_3: Vector_const_OpIndex,
-        mut args_4: *const TSCallDescriptor,
-        mut args_5: OpEffects,
+        args_4: *const TSCallDescriptor,
+        args_5: OpEffects,
     ) -> OpIndex {
         Self::Emit_CallOp_2001(
             this,
             MakeShadowy_CallTarget(args),
-            *MakeShadowy_OptionalV_LazyFrameState_ref(&raw mut args_2),
+            args_2,
             MakeShadowy_Vector_const_OpIndex(args_3),
-            *MakeShadowy_TSCallDescriptor_ptr_ref(&raw mut args_4),
-            *MakeShadowy_OpEffects_ref(&raw mut args_5),
+            args_4,
+            args_5,
         )
     }
 
@@ -5146,117 +5119,76 @@ impl GraphEmitter_b11c {
     pub unsafe fn ReduceChange_V_Float64_Kind_a250(
         this: *mut Self,
         args: V_Float64,
-        mut args_2: ChangeOp_Kind,
-        mut args_3: ChangeOp_Assumption,
-        mut args_4: FloatRepresentation,
-        mut args_5: WordRepresentation,
+        args_2: ChangeOp_Kind,
+        args_3: ChangeOp_Assumption,
+        args_4: FloatRepresentation,
+        args_5: WordRepresentation,
     ) -> OpIndex {
-        Self::Emit_ChangeOp_dd43(
-            this,
-            MakeShadowy_Float64(args),
-            *detail_MakeShadowy_Kind_ref_Kind_ref_1163_2e208(&raw mut args_2),
-            *MakeShadowy_Assumption_ref(&raw mut args_3),
-            *MakeShadowy_FloatRepresentation_ref(&raw mut args_4),
-            *MakeShadowy_WordRepresentation_ref(&raw mut args_5),
-        )
+        Self::Emit_ChangeOp_dd43(this, MakeShadowy_Float64(args), args_2, args_3, args_4, args_5)
     }
 
     #[inline]
     pub unsafe fn ReduceChange_V_Word32_Kind_8941(
         this: *mut Self,
         args: V_Word32,
-        mut args_2: ChangeOp_Kind,
-        mut args_3: ChangeOp_Assumption,
-        mut args_4: WordRepresentation,
-        mut args_5: FloatRepresentation,
+        args_2: ChangeOp_Kind,
+        args_3: ChangeOp_Assumption,
+        args_4: WordRepresentation,
+        args_5: FloatRepresentation,
     ) -> OpIndex {
-        Self::Emit_ChangeOp_798a(
-            this,
-            MakeShadowy_Word32(args),
-            *detail_MakeShadowy_Kind_ref_Kind_ref_1163_2e208(&raw mut args_2),
-            *MakeShadowy_Assumption_ref(&raw mut args_3),
-            *MakeShadowy_WordRepresentation_ref(&raw mut args_4),
-            *MakeShadowy_FloatRepresentation_ref(&raw mut args_5),
-        )
+        Self::Emit_ChangeOp_798a(this, MakeShadowy_Word32(args), args_2, args_3, args_4, args_5)
     }
 
     #[inline]
     pub unsafe fn ReduceChange_V_Word32_Kind_84ee(
         this: *mut Self,
         args: V_Word32,
-        mut args_2: ChangeOp_Kind,
-        mut args_3: ChangeOp_Assumption,
-        mut args_4: WordRepresentation,
-        mut args_5: WordRepresentation,
+        args_2: ChangeOp_Kind,
+        args_3: ChangeOp_Assumption,
+        args_4: WordRepresentation,
+        args_5: WordRepresentation,
     ) -> OpIndex {
-        Self::Emit_ChangeOp_7221(
-            this,
-            MakeShadowy_Word32(args),
-            *detail_MakeShadowy_Kind_ref_Kind_ref_1163_2e208(&raw mut args_2),
-            *MakeShadowy_Assumption_ref(&raw mut args_3),
-            *MakeShadowy_WordRepresentation_ref(&raw mut args_4),
-            *MakeShadowy_WordRepresentation_ref(&raw mut args_5),
-        )
+        Self::Emit_ChangeOp_7221(this, MakeShadowy_Word32(args), args_2, args_3, args_4, args_5)
     }
 
     #[inline]
     pub unsafe fn ReduceChange_V_Word64_Kind_9814(
         this: *mut Self,
         args: V_Word64,
-        mut args_2: ChangeOp_Kind,
-        mut args_3: ChangeOp_Assumption,
-        mut args_4: WordRepresentation,
-        mut args_5: FloatRepresentation,
+        args_2: ChangeOp_Kind,
+        args_3: ChangeOp_Assumption,
+        args_4: WordRepresentation,
+        args_5: FloatRepresentation,
     ) -> OpIndex {
-        Self::Emit_ChangeOp_798a(
-            this,
-            MakeShadowy_Word64(args),
-            *detail_MakeShadowy_Kind_ref_Kind_ref_1163_2e208(&raw mut args_2),
-            *MakeShadowy_Assumption_ref(&raw mut args_3),
-            *MakeShadowy_WordRepresentation_ref(&raw mut args_4),
-            *MakeShadowy_FloatRepresentation_ref(&raw mut args_5),
-        )
+        Self::Emit_ChangeOp_798a(this, MakeShadowy_Word64(args), args_2, args_3, args_4, args_5)
     }
 
     #[inline]
     pub unsafe fn ReduceChange_V_Word64_Kind_6219(
         this: *mut Self,
         args: V_Word64,
-        mut args_2: ChangeOp_Kind,
-        mut args_3: ChangeOp_Assumption,
-        mut args_4: WordRepresentation,
-        mut args_5: WordRepresentation,
+        args_2: ChangeOp_Kind,
+        args_3: ChangeOp_Assumption,
+        args_4: WordRepresentation,
+        args_5: WordRepresentation,
     ) -> OpIndex {
-        Self::Emit_ChangeOp_7221(
-            this,
-            MakeShadowy_Word64(args),
-            *detail_MakeShadowy_Kind_ref_Kind_ref_1163_2e208(&raw mut args_2),
-            *MakeShadowy_Assumption_ref(&raw mut args_3),
-            *MakeShadowy_WordRepresentation_ref(&raw mut args_4),
-            *MakeShadowy_WordRepresentation_ref(&raw mut args_5),
-        )
+        Self::Emit_ChangeOp_7221(this, MakeShadowy_Word64(args), args_2, args_3, args_4, args_5)
     }
 
     #[inline]
     pub unsafe fn ReduceCheckException_V_Any_Block_ptr_20d4(
         this: *mut Self,
         args: V_Any,
-        mut args_2: *mut Block,
-        mut args_3: *mut Block,
-        mut args_4: Vector_EffectHandler,
+        args_2: *mut Block,
+        args_3: *mut Block,
+        args_4: Vector_EffectHandler,
     ) -> OpIndex {
-        Self::Emit_CheckExceptionOp_ef81(
-            this,
-            MakeShadowy_Any(args),
-            *MakeShadowy_Block_ptr_ref(&raw mut args_2),
-            *MakeShadowy_Block_ptr_ref(&raw mut args_3),
-            *MakeShadowy_Vector_EffectHandler_ref(&raw mut args_4),
-        )
+        Self::Emit_CheckExceptionOp_ef81(this, MakeShadowy_Any(args), args_2, args_3, args_4)
     }
 
     #[inline]
-    pub unsafe fn ReduceComment_const_i8_ptr(this: *mut Self, mut args: *const i8) -> OpIndex {
-        Self::Emit_CommentOp_const_i8_ptr(this, *MakeShadowy_i8_ptr_ref(&raw mut args))
+    pub unsafe fn ReduceComment_const_i8_ptr(this: *mut Self, args: *const i8) -> OpIndex {
+        Self::Emit_CommentOp_const_i8_ptr(this, args)
     }
 
     #[inline]
@@ -5264,16 +5196,10 @@ impl GraphEmitter_b11c {
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
-        mut args_3: ComparisonOp_Kind,
-        mut args_4: RegisterRepresentation,
+        args_3: ComparisonOp_Kind,
+        args_4: RegisterRepresentation,
     ) -> OpIndex {
-        Self::Emit_ComparisonOp_e8c3(
-            this,
-            MakeShadowy(args),
-            MakeShadowy(args_2),
-            *detail_MakeShadowy_Kind_ref_Kind_ref_1163_14bbd(&raw mut args_3),
-            *MakeShadowy_RegisterRepresentation_ref(&raw mut args_4),
-        )
+        Self::Emit_ComparisonOp_e8c3(this, MakeShadowy(args), MakeShadowy(args_2), args_3, args_4)
     }
 
     #[inline]
@@ -5281,16 +5207,10 @@ impl GraphEmitter_b11c {
         this: *mut Self,
         args: V_Float32,
         args_2: V_Float32,
-        mut args_3: ComparisonOp_Kind,
-        mut args_4: FloatRepresentation,
+        args_3: ComparisonOp_Kind,
+        args_4: FloatRepresentation,
     ) -> OpIndex {
-        Self::Emit_ComparisonOp_017c(
-            this,
-            MakeShadowy_Float32(args),
-            MakeShadowy_Float32(args_2),
-            *detail_MakeShadowy_Kind_ref_Kind_ref_1163_14bbd(&raw mut args_3),
-            *MakeShadowy_FloatRepresentation_ref(&raw mut args_4),
-        )
+        Self::Emit_ComparisonOp_017c(this, MakeShadowy_Float32(args), MakeShadowy_Float32(args_2), args_3, args_4)
     }
 
     #[inline]
@@ -5298,16 +5218,10 @@ impl GraphEmitter_b11c {
         this: *mut Self,
         args: V_Float64,
         args_2: V_Float64,
-        mut args_3: ComparisonOp_Kind,
-        mut args_4: FloatRepresentation,
+        args_3: ComparisonOp_Kind,
+        args_4: FloatRepresentation,
     ) -> OpIndex {
-        Self::Emit_ComparisonOp_017c(
-            this,
-            MakeShadowy_Float64(args),
-            MakeShadowy_Float64(args_2),
-            *detail_MakeShadowy_Kind_ref_Kind_ref_1163_14bbd(&raw mut args_3),
-            *MakeShadowy_FloatRepresentation_ref(&raw mut args_4),
-        )
+        Self::Emit_ComparisonOp_017c(this, MakeShadowy_Float64(args), MakeShadowy_Float64(args_2), args_3, args_4)
     }
 
     #[inline]
@@ -5315,16 +5229,10 @@ impl GraphEmitter_b11c {
         this: *mut Self,
         args: V_Word32,
         args_2: V_Word32,
-        mut args_3: ComparisonOp_Kind,
-        mut args_4: WordRepresentation,
+        args_3: ComparisonOp_Kind,
+        args_4: WordRepresentation,
     ) -> OpIndex {
-        Self::Emit_ComparisonOp_f8fc(
-            this,
-            MakeShadowy_Word32(args),
-            MakeShadowy_Word32(args_2),
-            *detail_MakeShadowy_Kind_ref_Kind_ref_1163_14bbd(&raw mut args_3),
-            *MakeShadowy_WordRepresentation_ref(&raw mut args_4),
-        )
+        Self::Emit_ComparisonOp_f8fc(this, MakeShadowy_Word32(args), MakeShadowy_Word32(args_2), args_3, args_4)
     }
 
     #[inline]
@@ -5332,107 +5240,63 @@ impl GraphEmitter_b11c {
         this: *mut Self,
         args: V_Word64,
         args_2: V_Word64,
-        mut args_3: ComparisonOp_Kind,
-        mut args_4: WordRepresentation,
+        args_3: ComparisonOp_Kind,
+        args_4: WordRepresentation,
     ) -> OpIndex {
-        Self::Emit_ComparisonOp_f8fc(
-            this,
-            MakeShadowy_Word64(args),
-            MakeShadowy_Word64(args_2),
-            *detail_MakeShadowy_Kind_ref_Kind_ref_1163_14bbd(&raw mut args_3),
-            *MakeShadowy_WordRepresentation_ref(&raw mut args_4),
-        )
+        Self::Emit_ComparisonOp_f8fc(this, MakeShadowy_Word64(args), MakeShadowy_Word64(args_2), args_3, args_4)
     }
 
     #[inline]
-    pub unsafe fn ReduceConstant_Kind_usize(this: *mut Self, mut args: ConstantOp_Kind, mut args_2: usize) -> OpIndex {
-        Self::Emit_ConstantOp_Kind_usize(
-            this,
-            *detail_MakeShadowy_Kind_ref_Kind_ref_1163_aa255(&raw mut args),
-            *MakeShadowy_usize_ref(&raw mut args_2),
-        )
+    pub unsafe fn ReduceConstant_Kind_usize(this: *mut Self, args: ConstantOp_Kind, args_2: usize) -> OpIndex {
+        Self::Emit_ConstantOp_Kind_usize(this, args, args_2)
     }
 
     #[inline]
     pub unsafe fn ReduceConstant_Kind_ExternalReference(
         this: *mut Self,
-        mut args: ConstantOp_Kind,
-        mut args_2: ExternalReference,
+        args: ConstantOp_Kind,
+        args_2: ExternalReference,
     ) -> OpIndex {
-        Self::Emit_ConstantOp_Kind_f91a(
-            this,
-            *detail_MakeShadowy_Kind_ref_Kind_ref_1163_aa255(&raw mut args),
-            *MakeShadowy_ExternalReference_ref(&raw mut args_2),
-        )
+        Self::Emit_ConstantOp_Kind_f91a(this, args, args_2)
     }
 
     #[inline]
-    pub unsafe fn ReduceConstant_Kind_Float32(
-        this: *mut Self,
-        mut args: ConstantOp_Kind,
-        mut args_2: Float32,
-    ) -> OpIndex {
-        Self::Emit_ConstantOp_Kind_Float32(
-            this,
-            *detail_MakeShadowy_Kind_ref_Kind_ref_1163_aa255(&raw mut args),
-            *MakeShadowy_Float32_ref(&raw mut args_2),
-        )
+    pub unsafe fn ReduceConstant_Kind_Float32(this: *mut Self, args: ConstantOp_Kind, args_2: Float32) -> OpIndex {
+        Self::Emit_ConstantOp_Kind_Float32(this, args, args_2)
     }
 
     #[inline]
-    pub unsafe fn ReduceConstant_Kind_Float64(
-        this: *mut Self,
-        mut args: ConstantOp_Kind,
-        mut args_2: Float64,
-    ) -> OpIndex {
-        Self::Emit_ConstantOp_Kind_Float64(
-            this,
-            *detail_MakeShadowy_Kind_ref_Kind_ref_1163_aa255(&raw mut args),
-            *MakeShadowy_Float64_ref(&raw mut args_2),
-        )
+    pub unsafe fn ReduceConstant_Kind_Float64(this: *mut Self, args: ConstantOp_Kind, args_2: Float64) -> OpIndex {
+        Self::Emit_ConstantOp_Kind_Float64(this, args, args_2)
     }
 
     #[inline]
     pub unsafe fn ReduceConstant_Kind_Tagged_Smi(
         this: *mut Self,
-        mut args: ConstantOp_Kind,
-        mut args_2: Tagged_Smi,
+        args: ConstantOp_Kind,
+        args_2: Tagged_Smi,
     ) -> OpIndex {
-        Self::Emit_ConstantOp_Kind_Tagged_Smi(
-            this,
-            *detail_MakeShadowy_Kind_ref_Kind_ref_1163_aa255(&raw mut args),
-            *MakeShadowy_Tagged_Smi_ref(&raw mut args_2),
-        )
+        Self::Emit_ConstantOp_Kind_Tagged_Smi(this, args, args_2)
     }
 
     #[inline]
     pub unsafe fn ReduceConstant_Kind_Storage(
         this: *mut Self,
-        mut args: ConstantOp_Kind,
-        mut args_2: ConstantOp_Storage,
+        args: ConstantOp_Kind,
+        args_2: ConstantOp_Storage,
     ) -> OpIndex {
-        Self::Emit_ConstantOp_Kind_Storage(
-            this,
-            *detail_MakeShadowy_Kind_ref_Kind_ref_1163_aa255(&raw mut args),
-            *MakeShadowy_Storage_ref(&raw mut args_2),
-        )
+        Self::Emit_ConstantOp_Kind_Storage(this, args, args_2)
     }
 
     #[inline]
     pub unsafe fn ReduceDidntThrow_V_Any_bool_5262(
         this: *mut Self,
         args: V_Any,
-        mut args_2: bool,
-        mut args_3: *const Vector_const_RegisterRepresentation,
-        mut args_4: OpEffects,
+        args_2: bool,
+        args_3: *const Vector_const_RegisterRepresentation,
+        args_4: OpEffects,
     ) -> OpIndex {
-        Self::Emit_DidntThrowOp_5459(
-            this,
-            MakeShadowy_Any(args),
-            *MakeShadowy_bool_ref(&raw mut args_2),
-            *MakeShadowy_1865(&raw mut args_3),
-            *MakeShadowy_OpEffects_ref(&raw mut args_4),
-        )
+        Self::Emit_DidntThrowOp_5459(this, MakeShadowy_Any(args), args_2, args_3, args_4)
     }
 
     #[inline]
@@ -5440,16 +5304,10 @@ impl GraphEmitter_b11c {
         this: *mut Self,
         args: V_Float32,
         args_2: V_Float32,
-        mut args_3: FloatBinopOp_Kind,
-        mut args_4: FloatRepresentation,
+        args_3: FloatBinopOp_Kind,
+        args_4: FloatRepresentation,
     ) -> OpIndex {
-        Self::Emit_FloatBinopOp_d583(
-            this,
-            MakeShadowy_Float32(args),
-            MakeShadowy_Float32(args_2),
-            *detail_MakeShadowy_Kind_ref_Kind_ref_1163_12ca1(&raw mut args_3),
-            *MakeShadowy_FloatRepresentation_ref(&raw mut args_4),
-        )
+        Self::Emit_FloatBinopOp_d583(this, MakeShadowy_Float32(args), MakeShadowy_Float32(args_2), args_3, args_4)
     }
 
     #[inline]
@@ -5457,92 +5315,63 @@ impl GraphEmitter_b11c {
         this: *mut Self,
         args: V_Float64,
         args_2: V_Float64,
-        mut args_3: FloatBinopOp_Kind,
-        mut args_4: FloatRepresentation,
+        args_3: FloatBinopOp_Kind,
+        args_4: FloatRepresentation,
     ) -> OpIndex {
-        Self::Emit_FloatBinopOp_d583(
-            this,
-            MakeShadowy_Float64(args),
-            MakeShadowy_Float64(args_2),
-            *detail_MakeShadowy_Kind_ref_Kind_ref_1163_12ca1(&raw mut args_3),
-            *MakeShadowy_FloatRepresentation_ref(&raw mut args_4),
-        )
+        Self::Emit_FloatBinopOp_d583(this, MakeShadowy_Float64(args), MakeShadowy_Float64(args_2), args_3, args_4)
     }
 
     #[inline]
     pub unsafe fn ReduceFloatUnary_V_Float_Kind_FloatRepresentation(
         this: *mut Self,
         args: V_Float,
-        mut args_2: FloatUnaryOp_Kind,
-        mut args_3: FloatRepresentation,
+        args_2: FloatUnaryOp_Kind,
+        args_3: FloatRepresentation,
     ) -> OpIndex {
-        Self::Emit_FloatUnaryOp_b339(
-            this,
-            MakeShadowy_Float(args),
-            *detail_MakeShadowy_Kind_ref_Kind_ref_1163_323e1(&raw mut args_2),
-            *MakeShadowy_FloatRepresentation_ref(&raw mut args_3),
-        )
+        Self::Emit_FloatUnaryOp_b339(this, MakeShadowy_Float(args), args_2, args_3)
     }
 
     #[inline]
-    pub unsafe fn ReduceFrameConstant_Kind(this: *mut Self, mut args: FrameConstantOp_Kind) -> OpIndex {
-        Self::Emit_FrameConstantOp_Kind(this, *detail_MakeShadowy_Kind_ref_Kind_ref_1163_7c977(&raw mut args))
+    pub unsafe fn ReduceFrameConstant_Kind(this: *mut Self, args: FrameConstantOp_Kind) -> OpIndex {
+        Self::Emit_FrameConstantOp_Kind(this, args)
     }
 
     #[inline]
     pub unsafe fn ReduceFrameState_d4d0(
         this: *mut Self,
         args: Vector_const_OpIndex,
-        mut args_2: bool,
-        mut args_3: *const FrameStateData,
+        args_2: bool,
+        args_3: *const FrameStateData,
     ) -> OpIndex {
-        Self::Emit_FrameStateOp_27d2(
-            this,
-            MakeShadowy_Vector_const_OpIndex(args),
-            *MakeShadowy_bool_ref(&raw mut args_2),
-            *MakeShadowy_FrameStateData_ptr_ref(&raw mut args_3),
-        )
+        Self::Emit_FrameStateOp_27d2(this, MakeShadowy_Vector_const_OpIndex(args), args_2, args_3)
     }
 
     #[inline]
-    pub unsafe fn ReduceGoto_Block_ptr_bool(this: *mut Self, mut args: *mut Block, mut args_2: bool) -> OpIndex {
-        Self::Emit_GotoOp_Block_ptr_bool(
-            this,
-            *MakeShadowy_Block_ptr_ref(&raw mut args),
-            *MakeShadowy_bool_ref(&raw mut args_2),
-        )
+    pub unsafe fn ReduceGoto_Block_ptr_bool(this: *mut Self, args: *mut Block, args_2: bool) -> OpIndex {
+        Self::Emit_GotoOp_Block_ptr_bool(this, args, args_2)
     }
 
     #[inline]
     pub unsafe fn ReduceLoad_OpIndex_e3be(
         this: *mut Self,
         args: OpIndex,
-        mut args_2: OptionalOpIndex,
-        mut args_3: LoadOp_Kind,
-        mut args_4: MemoryRepresentation,
-        mut args_5: RegisterRepresentation,
-        mut args_6: i32,
-        mut args_7: u8,
+        args_2: OptionalOpIndex,
+        args_3: LoadOp_Kind,
+        args_4: MemoryRepresentation,
+        args_5: RegisterRepresentation,
+        args_6: i32,
+        args_7: u8,
     ) -> OpIndex {
-        Self::Emit_LoadOp_0e8a(
-            this,
-            MakeShadowy(args),
-            *MakeShadowy_OptionalOpIndex_ref(&raw mut args_2),
-            *detail_MakeShadowy_Kind_ref_Kind_ref_1163_59113(&raw mut args_3),
-            *MakeShadowy_MemoryRepresentation_ref(&raw mut args_4),
-            *MakeShadowy_RegisterRepresentation_ref(&raw mut args_5),
-            *MakeShadowy_i32_ref(&raw mut args_6),
-            *MakeShadowy_u8_ref(&raw mut args_7),
-        )
+        Self::Emit_LoadOp_0e8a(this, MakeShadowy(args), args_2, args_3, args_4, args_5, args_6, args_7)
     }
 
     #[inline]
     pub unsafe fn ReduceLoadExternalPointer_V_Word32_ExternalPointerTag(
         this: *mut Self,
         args: V_Word32,
-        mut args_2: ExternalPointerTag,
+        args_2: ExternalPointerTag,
     ) -> OpIndex {
-        Self::Emit_ae0b(this, MakeShadowy_Word32(args), *MakeShadowy_ExternalPointerTag_ref(&raw mut args_2))
+        Self::Emit_ae0b(this, MakeShadowy_Word32(args), args_2)
     }
 
     #[inline]
@@ -5558,85 +5387,57 @@ impl GraphEmitter_b11c {
         this: *mut Self,
         args: V_Word32,
         args_2: V_Word32,
-        mut args_3: OverflowCheckedBinopOp_Kind,
-        mut args_4: WordRepresentation,
+        args_3: OverflowCheckedBinopOp_Kind,
+        args_4: WordRepresentation,
     ) -> OpIndex {
-        Self::Emit_42b4(
-            this,
-            MakeShadowy_Word32(args),
-            MakeShadowy_Word32(args_2),
-            *detail_MakeShadowy_Kind_ref_Kind_ref_1163_023b8(&raw mut args_3),
-            *MakeShadowy_WordRepresentation_ref(&raw mut args_4),
-        )
+        Self::Emit_42b4(this, MakeShadowy_Word32(args), MakeShadowy_Word32(args_2), args_3, args_4)
     }
 
     #[inline]
     pub unsafe fn ReduceParameter_i32_55d0(
         this: *mut Self,
-        mut args: i32,
-        mut args_2: RegisterRepresentation,
-        mut args_3: *const i8,
+        args: i32,
+        args_2: RegisterRepresentation,
+        args_3: *const i8,
     ) -> OpIndex {
-        Self::Emit_ParameterOp_i32_1275(
-            this,
-            *MakeShadowy_i32_ref(&raw mut args),
-            *MakeShadowy_RegisterRepresentation_ref(&raw mut args_2),
-            *MakeShadowy_i8_ptr_ref(&raw mut args_3),
-        )
+        Self::Emit_ParameterOp_i32_1275(this, args, args_2, args_3)
     }
 
     #[inline]
     pub unsafe fn ReducePendingLoopPhi_OpIndex_RegisterRepresentation(
         this: *mut Self,
         args: OpIndex,
-        mut args_2: RegisterRepresentation,
+        args_2: RegisterRepresentation,
     ) -> OpIndex {
-        Self::Emit_PendingLoopPhiOp_354d(
-            this,
-            MakeShadowy(args),
-            *MakeShadowy_RegisterRepresentation_ref(&raw mut args_2),
-        )
+        Self::Emit_PendingLoopPhiOp_354d(this, MakeShadowy(args), args_2)
     }
 
     #[inline]
     pub unsafe fn ReducePhi_e705(
         this: *mut Self,
         args: Vector_const_OpIndex,
-        mut args_2: RegisterRepresentation,
+        args_2: RegisterRepresentation,
     ) -> OpIndex {
-        Self::Emit_PhiOp_7e00(
-            this,
-            MakeShadowy_Vector_const_OpIndex(args),
-            *MakeShadowy_RegisterRepresentation_ref(&raw mut args_2),
-        )
+        Self::Emit_PhiOp_7e00(this, MakeShadowy_Vector_const_OpIndex(args), args_2)
     }
 
     #[inline]
     pub unsafe fn ReduceProjection_V_Any_u16_RegisterRepresentation(
         this: *mut Self,
         args: V_Any,
-        mut args_2: u16,
-        mut args_3: RegisterRepresentation,
+        args_2: u16,
+        args_3: RegisterRepresentation,
     ) -> OpIndex {
-        Self::Emit_ProjectionOp_3671(
-            this,
-            MakeShadowy_Any(args),
-            *MakeShadowy_u16_ref(&raw mut args_2),
-            *MakeShadowy_RegisterRepresentation_ref(&raw mut args_3),
-        )
+        Self::Emit_ProjectionOp_3671(this, MakeShadowy_Any(args), args_2, args_3)
     }
 
     #[inline]
     pub unsafe fn ReduceRttCanon_V_FixedArray_ModuleTypeIndex(
         this: *mut Self,
         args: V_FixedArray,
-        mut args_2: ModuleTypeIndex,
+        args_2: ModuleTypeIndex,
     ) -> OpIndex {
-        Self::Emit_RttCanonOp_a3f1(
-            this,
-            MakeShadowy_FixedArray(args),
-            *MakeShadowy_ModuleTypeIndex_ref(&raw mut args_2),
-        )
+        Self::Emit_RttCanonOp_a3f1(this, MakeShadowy_FixedArray(args), args_2)
     }
 
     #[inline]
@@ -5644,16 +5445,10 @@ impl GraphEmitter_b11c {
         this: *mut Self,
         args: V_Word,
         args_2: V_Word32,
-        mut args_3: ShiftOp_Kind,
-        mut args_4: WordRepresentation,
+        args_3: ShiftOp_Kind,
+        args_4: WordRepresentation,
     ) -> OpIndex {
-        Self::Emit_ShiftOp_4fbf(
-            this,
-            MakeShadowy_Word(args),
-            MakeShadowy_Word32(args_2),
-            *detail_MakeShadowy_Kind_ref_Kind_ref_1163_e81d8(&raw mut args_3),
-            *MakeShadowy_WordRepresentation_ref(&raw mut args_4),
-        )
+        Self::Emit_ShiftOp_4fbf(this, MakeShadowy_Word(args), MakeShadowy_Word32(args_2), args_3, args_4)
     }
 
     #[inline]
@@ -5661,16 +5456,10 @@ impl GraphEmitter_b11c {
         this: *mut Self,
         args: V_Word32,
         args_2: V_Word32,
-        mut args_3: ShiftOp_Kind,
-        mut args_4: WordRepresentation,
+        args_3: ShiftOp_Kind,
+        args_4: WordRepresentation,
     ) -> OpIndex {
-        Self::Emit_ShiftOp_4fbf(
-            this,
-            MakeShadowy_Word32(args),
-            MakeShadowy_Word32(args_2),
-            *detail_MakeShadowy_Kind_ref_Kind_ref_1163_e81d8(&raw mut args_3),
-            *MakeShadowy_WordRepresentation_ref(&raw mut args_4),
-        )
+        Self::Emit_ShiftOp_4fbf(this, MakeShadowy_Word32(args), MakeShadowy_Word32(args_2), args_3, args_4)
     }
 
     #[inline]
@@ -5678,46 +5467,40 @@ impl GraphEmitter_b11c {
         this: *mut Self,
         args: V_Word64,
         args_2: V_Word32,
-        mut args_3: ShiftOp_Kind,
-        mut args_4: WordRepresentation,
+        args_3: ShiftOp_Kind,
+        args_4: WordRepresentation,
     ) -> OpIndex {
-        Self::Emit_ShiftOp_4fbf(
-            this,
-            MakeShadowy_Word64(args),
-            MakeShadowy_Word32(args_2),
-            *detail_MakeShadowy_Kind_ref_Kind_ref_1163_e81d8(&raw mut args_3),
-            *MakeShadowy_WordRepresentation_ref(&raw mut args_4),
-        )
+        Self::Emit_ShiftOp_4fbf(this, MakeShadowy_Word64(args), MakeShadowy_Word32(args_2), args_3, args_4)
     }
 
     #[inline]
     pub unsafe fn ReduceStore_OpIndex_7c0b(
         this: *mut Self,
         args: OpIndex,
-        mut args_2: OptionalOpIndex,
+        args_2: OptionalOpIndex,
         args_3: OpIndex,
-        mut args_4: LoadOp_Kind,
-        mut args_5: MemoryRepresentation,
-        mut args_6: WriteBarrierKind,
-        mut args_7: optional_AtomicMemoryOrder,
-        mut args_8: i32,
-        mut args_9: u8,
-        mut args_10: bool,
-        mut args_11: TrustedPointerTag,
+        args_4: LoadOp_Kind,
+        args_5: MemoryRepresentation,
+        args_6: WriteBarrierKind,
+        args_7: optional_AtomicMemoryOrder,
+        args_8: i32,
+        args_9: u8,
+        args_10: bool,
+        args_11: TrustedPointerTag,
     ) -> OpIndex {
         Self::Emit_StoreOp_dcfb(
             this,
             MakeShadowy(args),
-            *MakeShadowy_OptionalOpIndex_ref(&raw mut args_2),
+            args_2,
             MakeShadowy(args_3),
-            *detail_MakeShadowy_Kind_ref_Kind_ref_1163_59113(&raw mut args_4),
-            *MakeShadowy_MemoryRepresentation_ref(&raw mut args_5),
-            *MakeShadowy_WriteBarrierKind_ref(&raw mut args_6),
-            *MakeShadowy_optional_AtomicMemoryOrder_ref(&raw mut args_7),
-            *MakeShadowy_i32_ref(&raw mut args_8),
-            *MakeShadowy_u8_ref(&raw mut args_9),
-            *MakeShadowy_bool_ref(&raw mut args_10),
-            *MakeShadowy_TrustedPointerTag_ref(&raw mut args_11),
+            args_4,
+            args_5,
+            args_6,
+            args_7,
+            args_8,
+            args_9,
+            args_10,
+            args_11,
         )
     }
 
@@ -5725,17 +5508,11 @@ impl GraphEmitter_b11c {
     pub unsafe fn ReduceTaggedBitcast_OpIndex_e074(
         this: *mut Self,
         args: OpIndex,
-        mut args_2: RegisterRepresentation,
-        mut args_3: RegisterRepresentation,
-        mut args_4: TaggedBitcastOp_Kind,
+        args_2: RegisterRepresentation,
+        args_3: RegisterRepresentation,
+        args_4: TaggedBitcastOp_Kind,
     ) -> OpIndex {
-        Self::Emit_TaggedBitcastOp_1faa(
-            this,
-            MakeShadowy(args),
-            *MakeShadowy_RegisterRepresentation_ref(&raw mut args_2),
-            *MakeShadowy_RegisterRepresentation_ref(&raw mut args_3),
-            *detail_MakeShadowy_Kind_ref_Kind_ref_1163_ff332(&raw mut args_4),
-        )
+        Self::Emit_TaggedBitcastOp_1faa(this, MakeShadowy(args), args_2, args_3, args_4)
     }
 
     #[inline]
@@ -5743,14 +5520,9 @@ impl GraphEmitter_b11c {
         this: *mut Self,
         args: V_CallTarget,
         args_2: Vector_const_OpIndex,
-        mut args_3: *const TSCallDescriptor,
+        args_3: *const TSCallDescriptor,
     ) -> OpIndex {
-        Self::Emit_TailCallOp_afa2(
-            this,
-            MakeShadowy_CallTarget(args),
-            MakeShadowy_Vector_const_OpIndex(args_2),
-            *MakeShadowy_TSCallDescriptor_ptr_ref(&raw mut args_3),
-        )
+        Self::Emit_TailCallOp_afa2(this, MakeShadowy_CallTarget(args), MakeShadowy_Vector_const_OpIndex(args_2), args_3)
     }
 
     #[inline]
@@ -5761,16 +5533,10 @@ impl GraphEmitter_b11c {
         this: *mut Self,
         args: V_Word32,
         args_2: V_Word32,
-        mut args_3: WordBinopOp_Kind,
-        mut args_4: WordRepresentation,
+        args_3: WordBinopOp_Kind,
+        args_4: WordRepresentation,
     ) -> OpIndex {
-        Self::Emit_WordBinopOp_0eaf(
-            this,
-            MakeShadowy_Word32(args),
-            MakeShadowy_Word32(args_2),
-            *detail_MakeShadowy_Kind_ref_Kind_ref_1163_7c37c(&raw mut args_3),
-            *MakeShadowy_WordRepresentation_ref(&raw mut args_4),
-        )
+        Self::Emit_WordBinopOp_0eaf(this, MakeShadowy_Word32(args), MakeShadowy_Word32(args_2), args_3, args_4)
     }
 
     #[inline]
@@ -5778,16 +5544,10 @@ impl GraphEmitter_b11c {
         this: *mut Self,
         args: V_Word64,
         args_2: V_Word64,
-        mut args_3: WordBinopOp_Kind,
-        mut args_4: WordRepresentation,
+        args_3: WordBinopOp_Kind,
+        args_4: WordRepresentation,
     ) -> OpIndex {
-        Self::Emit_WordBinopOp_0eaf(
-            this,
-            MakeShadowy_Word64(args),
-            MakeShadowy_Word64(args_2),
-            *detail_MakeShadowy_Kind_ref_Kind_ref_1163_7c37c(&raw mut args_3),
-            *MakeShadowy_WordRepresentation_ref(&raw mut args_4),
-        )
+        Self::Emit_WordBinopOp_0eaf(this, MakeShadowy_Word64(args), MakeShadowy_Word64(args_2), args_3, args_4)
     }
 }
 

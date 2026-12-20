@@ -255,7 +255,7 @@ impl RawMachineAssembler {
                     // merge. This is not really useful on it's own since graph construction
                     // has the same effect, but combining blocks improves the pattern-match on
                     // their structure below.
-                    if BasicBlock::control(block) as i32 == BasicBlock::kGoto as i32 {
+                    if BasicBlock::control(block) == BasicBlock::kGoto {
                         let successor = BasicBlock::SuccessorAt(block, 0);
                         if BasicBlock::PredecessorCount(successor) == 1 {
                             let range_1: *mut BasicBlock = successor;
@@ -284,11 +284,9 @@ impl RawMachineAssembler {
                     // node and a branch on that phi. This just duplicates the branch block
                     // for each predecessor, replacing the phi node with the corresponding phi
                     // input.
-                    if BasicBlock::control(block) as i32 == BasicBlock::kBranch as i32
-                        && BasicBlock::NodeCount(block) == 1
-                    {
+                    if BasicBlock::control(block) == BasicBlock::kBranch && BasicBlock::NodeCount(block) == 1 {
                         let phi = BasicBlock::NodeAt(block, 0);
-                        if Node::opcode(phi) as i32 != IrOpcode::kPhi as i32 {
+                        if Node::opcode(phi) != IrOpcode::kPhi {
                             break 'next;
                         }
                         let branch = BasicBlock::control_input(block);
@@ -581,7 +579,7 @@ impl RawMachineAssembler {
             Node::ReplaceInput((*loop_header).effect_phi, 1, effect_backedge);
             let range_4: *mut BasicBlock = block;
             for node in rt::values(BasicBlock::begin(range_4), BasicBlock::end(range_4)) {
-                if Node::opcode(node) as i32 == IrOpcode::kPhi as i32 {
+                if Node::opcode(node) == IrOpcode::kPhi {
                     Self::MakePhiBinary(
                         this,
                         node,
@@ -1292,9 +1290,9 @@ impl RawMachineAssembler {
         }
         let range_1: *mut BasicBlock = (*this).current_block_;
         for node in rt::values(BasicBlock::begin(range_1), BasicBlock::end(range_1)) {
-            if Node::opcode(node) as i32 == IrOpcode::kCall as i32
-                || Node::opcode(node) as i32 == IrOpcode::kAllocate as i32
-                || Node::opcode(node) as i32 == IrOpcode::kAllocateRaw as i32
+            if Node::opcode(node) == IrOpcode::kCall
+                || Node::opcode(node) == IrOpcode::kAllocate
+                || Node::opcode(node) == IrOpcode::kAllocateRaw
             {
                 return false;
             }
@@ -1528,7 +1526,7 @@ impl RawMachineAssembler {
             return true;
         }
         // Test if `node` is a `Phi(Int64Constant(0))`
-        if Node::opcode(node) as i32 == IrOpcode::kPhi as i32 {
+        if Node::opcode(node) == IrOpcode::kPhi {
             let range_1 = Node::inputs(node);
             let mut begin_1: Node_Inputs_const_iterator = range_1.begin();
             let end_1: Node_Inputs_const_iterator = range_1.end();
@@ -4223,7 +4221,7 @@ impl RawMachineLabel {
             block_: std::ptr::null_mut::<BasicBlock>(),
             used_: false,
             bound_: false,
-            deferred_: type_ as i32 == Self::kDeferred as i32,
+            deferred_: type_ == Self::kDeferred,
         }
     }
 }

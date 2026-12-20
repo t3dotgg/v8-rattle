@@ -18337,7 +18337,7 @@ impl MaglevGraphBuilder {
             maybe_assigned,
         );
         let aliased_slots: *mut SmallZoneVector_tuple_ValueNode_ptr_i32_8 = &raw mut (*result).aliased_slots;
-        let added_to_cache: bool = (*result).type_ as i32 == KnownNodeAspects_ContextStoreResult::kSetNewValue as i32;
+        let added_to_cache: bool = (*result).type_ == KnownNodeAspects_ContextStoreResult::kSetNewValue;
         // Update loop effect state.
         let key = tuple_ValueNode_ptr_i32::new_ValueNode_ptr_ref_i32_ref_0(context, offset);
         if Self::is_loop_effect_tracking(this) {
@@ -31051,7 +31051,7 @@ impl MaglevGraphBuilder {
                 // always hits the enum cache, or a keyed load that had never been
                 // reached. In either case, we can check the map of the receiver and use
                 // the enum cache if the map match the {cache_type}.
-                if (*processed_feedback).kind() as i32 != ProcessedFeedback::kInsufficient as i32 {
+                if (*processed_feedback).kind() != ProcessedFeedback::kInsufficient {
                     return MaybeReduceResult::Fail();
                 }
                 if Self::BuildCheckHeapObject(this, object).base.IsDoneWithAbort() {
@@ -31264,7 +31264,7 @@ impl MaglevGraphBuilder {
             OptionalNameRef::new_nullopt_t(nullopt),
             false,
         );
-        if (*processed_feedback).kind() as i32 == ProcessedFeedback::kElementAccess as i32
+        if (*processed_feedback).kind() == ProcessedFeedback::kElementAccess
             && ZoneVector_ZoneVector_MapRef::empty(ElementAccessFeedback::transition_groups(
                 ProcessedFeedback::AsElementAccess(processed_feedback),
             ))
@@ -32865,7 +32865,7 @@ impl MaglevGraphBuilder {
             && Self::inlining_depth(this) <= (*this).flags_.max_inline_depth
             && BytecodeArrayRef::length(&raw const bytecode)
                 < (*this).flags_.max_inlined_bytecode_size_small_with_heapnum_in_out
-            && CallArguments::mode(args) as i32 == CallArguments::kDefault as i32
+            && CallArguments::mode(args) == CallArguments::kDefault
         {
             let mut has_float_arg: bool = false;
             for i in 1..CallArguments::count_with_receiver(args) {
@@ -41092,7 +41092,7 @@ impl MaglevGraphBuilder {
         ) {
             return MaybeReduceResult::new();
         }
-        if CallArguments::mode(args) as i32 != CallArguments::kDefault as i32 {
+        if CallArguments::mode(args) != CallArguments::kDefault {
             // TODO(victorgomes): Maybe inline the spread stub? Or call known function
             // directly if arguments list is an array.
             return MaybeReduceResult::new();
@@ -41762,7 +41762,7 @@ impl MaglevGraphBuilder {
             // TODO(jgruber): Support this case.
             return MaybeReduceResult::new();
         }
-        if CallArguments::mode(args) as i32 != CallArguments::kDefault as i32 {
+        if CallArguments::mode(args) != CallArguments::kDefault {
             // TODO(victorgomes): Maybe inline the spread stub? Or call known function
             // directly if arguments list is an array.
             return MaybeReduceResult::new();
@@ -42252,7 +42252,7 @@ impl MaglevGraphBuilder {
         args: *mut CallArguments,
         feedback_source: *const FeedbackSource,
     ) -> MaybeReduceResult {
-        if CallArguments::mode(args) as i32 == CallArguments::kDefault as i32
+        if CallArguments::mode(args) == CallArguments::kDefault
             && SharedFunctionInfo::CanOnlyAccessFixedFormalParameters(
                 SharedFunctionInfoRef::object(&raw const shared).op_arrow().op_arrow(),
             )
@@ -42653,7 +42653,7 @@ impl MaglevGraphBuilder {
         args: *mut CallArguments,
         feedback_source: *const FeedbackSource,
     ) -> MaybeReduceResult {
-        if CallArguments::mode(args) as i32 != CallArguments::kDefault as i32 {
+        if CallArguments::mode(args) != CallArguments::kDefault {
             // TODO(victorgomes): Maybe inline the spread stub? Or call known function
             // directly if arguments list is an array.
             return MaybeReduceResult::new();
@@ -42709,7 +42709,7 @@ impl MaglevGraphBuilder {
             Self::broker(this),
             first_receiver_map,
         );
-        if api_holder.lookup as i32 == CallOptimization::kHolderNotFound as i32 {
+        if api_holder.lookup == CallOptimization::kHolderNotFound {
             // Can't infer API holder.
             return optional_HolderLookupResult::new_const_HolderLookupResult_0(not_found);
         }
@@ -42734,11 +42734,11 @@ impl MaglevGraphBuilder {
                 Self::broker(this),
                 receiver_map,
             );
-            if api_holder.lookup as i32 != holder_i.lookup as i32 {
+            if api_holder.lookup != holder_i.lookup {
                 // Different API holders, dynamic lookup is required.
                 return optional_HolderLookupResult::new_const_HolderLookupResult_0(not_found);
             }
-            if holder_i.lookup as i32 == CallOptimization::kHolderFound as i32 {
+            if holder_i.lookup == CallOptimization::kHolderFound {
                 if !ObjectRef::equals(
                     &raw const (*OptionalJSObjectRef_ArrowOperatorHelper::op_arrow(&mut api_holder.holder.op_arrow()))
                         .base
@@ -42799,7 +42799,7 @@ impl MaglevGraphBuilder {
         args: *mut CallArguments,
         feedback_source: *const FeedbackSource,
     ) -> MaybeReduceResult {
-        if CallArguments::mode(args) as i32 != CallArguments::kDefault as i32 {
+        if CallArguments::mode(args) != CallArguments::kDefault {
             // TODO(victorgomes): Maybe inline the spread stub? Or call known function
             // directly if arguments list is an array.
             return MaybeReduceResult::new();
@@ -42839,7 +42839,7 @@ impl MaglevGraphBuilder {
         args: *mut CallArguments,
         feedback_source: *const FeedbackSource,
     ) -> MaybeReduceResult {
-        if CallArguments::mode(args) as i32 != CallArguments::kDefault as i32 {
+        if CallArguments::mode(args) != CallArguments::kDefault {
             return MaybeReduceResult::new();
         }
         let mut function = Self::GetValueOrUndefined(this, CallArguments::receiver(args));
@@ -43064,7 +43064,7 @@ impl MaglevGraphBuilder {
             } else if ObjectRef::IsFeedbackCell(OptionalHeapObjectRef_ArrowOperatorHelper::op_arrow(
                 &mut CallFeedback::target(call_feedback).op_arrow(),
             ) as *const ObjectRef)
-                && CallArguments::mode(args) as i32 == CallArguments::kDefault as i32
+                && CallArguments::mode(args) == CallArguments::kDefault
             {
                 let feedback_cell = ObjectRef::AsFeedbackCell(OptionalHeapObjectRef_ArrowOperatorHelper::op_arrow(
                     &mut CallFeedback::target(call_feedback).op_arrow(),
@@ -44066,10 +44066,10 @@ impl MaglevGraphBuilder {
         if JSHeapBroker::StackHasOverflowed(Self::broker(this)) {
             return Self::BuildGenericCall(this, target_node, call_target_type::kAny, args, feedback_source);
         }
-        if CallArguments::mode(args) as i32 == CallArguments::kWithArrayLike as i32 {
+        if CallArguments::mode(args) == CallArguments::kWithArrayLike {
             return Self::ReduceCallWithArrayLike(this, target_node, args, feedback_source);
         }
-        if CallArguments::mode(args) as i32 == CallArguments::kWithSpread as i32 {
+        if CallArguments::mode(args) == CallArguments::kWithSpread {
             return Self::ReduceCallWithSpread(this, target_node, args, feedback_source);
         }
         let maybe_constant = Self::TryGetConstant_JSFunction(this, target_node, std::ptr::null_mut::<*mut ValueNode>());
@@ -46543,7 +46543,7 @@ impl MaglevGraphBuilder {
         ) {
             return MaybeReduceResult::new();
         }
-        if CallArguments::mode(args) as i32 != CallArguments::kDefault as i32 {
+        if CallArguments::mode(args) != CallArguments::kDefault {
             // TODO(victorgomes): Maybe inline the spread stub? Or call known
             // target_function directly if arguments list is an array.
             return MaybeReduceResult::new();
@@ -46574,7 +46574,7 @@ impl MaglevGraphBuilder {
         }
         // Enable feedback-based speculation.
         let _saved = rt::scoped(MaglevGraphBuilder_SaveCallSpeculationScope::new(this, *feedback_source));
-        if CallArguments::mode(args) as i32 == CallArguments::kWithSpread as i32 {
+        if CallArguments::mode(args) == CallArguments::kWithSpread {
             let mut arguments_object = Self::TryGetNonEscapingArgumentsOrArray(this, CallArguments::spread(args));
             if arguments_object.to_bool() {
                 let mut res = Self::TryReduceConstructWithSpreadForArgumentsObject(
@@ -52696,7 +52696,7 @@ impl MaglevGraphBuilder {
             OptionalNameRef::new_SymbolRef(JSHeapBroker::iterator_symbol(Self::broker(this))),
             true,
         );
-        if (*iterated_feedback).kind() as i32 != ProcessedFeedback::kNamedAccess as i32 {
+        if (*iterated_feedback).kind() != ProcessedFeedback::kNamedAccess {
             return MaybeReduceResult::new();
         }
         let named_feedback: *const NamedAccessFeedback = ProcessedFeedback::AsNamedAccess(iterated_feedback);

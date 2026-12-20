@@ -1977,10 +1977,10 @@ impl ConditionalSelectGen_u32_f64 {
         } else {
             fval
         };
-        if Self::config(this) as i32 == kTwoUsesTwoBlocks as i32 && res >= tval {
+        if Self::config(this) == kTwoUsesTwoBlocks && res >= tval {
             return res;
         }
-        if Self::config(this) as i32 != kOneUse as i32 {
+        if Self::config(this) != kOneUse {
             res += bin_node_res as f64;
         }
         res
@@ -1998,10 +1998,10 @@ impl ConditionalSelectGen_u32_f32 {
         } else {
             fval
         };
-        if Self::config(this) as i32 == kTwoUsesTwoBlocks as i32 && res >= tval {
+        if Self::config(this) == kTwoUsesTwoBlocks && res >= tval {
             return res;
         }
-        if Self::config(this) as i32 != kOneUse as i32 {
+        if Self::config(this) != kOneUse {
             res += bin_node_res as f32;
         }
         res
@@ -2019,10 +2019,10 @@ impl ConditionalSelectGen_u32_u32 {
         } else {
             fval
         };
-        if Self::config(this) as i32 == kTwoUsesTwoBlocks as i32 && res >= tval {
+        if Self::config(this) == kTwoUsesTwoBlocks && res >= tval {
             return res;
         }
-        if Self::config(this) as i32 != kOneUse as i32 {
+        if Self::config(this) != kOneUse {
             res = res.wrapping_add(bin_node_res);
         }
         res
@@ -2041,10 +2041,10 @@ impl ConditionalSelectGen_u32_usize {
         } else {
             fval
         };
-        if Self::config(this) as i32 == kTwoUsesTwoBlocks as i32 && res >= tval {
+        if Self::config(this) == kTwoUsesTwoBlocks && res >= tval {
             return res;
         }
-        if Self::config(this) as i32 != kOneUse as i32 {
+        if Self::config(this) != kOneUse {
             res = res.wrapping_add(bin_node_res as usize);
         }
         res
@@ -2062,10 +2062,10 @@ impl ConditionalSelectGen_usize_f64 {
         } else {
             fval
         };
-        if Self::config(this) as i32 == kTwoUsesTwoBlocks as i32 && res >= tval {
+        if Self::config(this) == kTwoUsesTwoBlocks && res >= tval {
             return res;
         }
-        if Self::config(this) as i32 != kOneUse as i32 {
+        if Self::config(this) != kOneUse {
             res += bin_node_res as f64;
         }
         res
@@ -2083,10 +2083,10 @@ impl ConditionalSelectGen_usize_f32 {
         } else {
             fval
         };
-        if Self::config(this) as i32 == kTwoUsesTwoBlocks as i32 && res >= tval {
+        if Self::config(this) == kTwoUsesTwoBlocks && res >= tval {
             return res;
         }
-        if Self::config(this) as i32 != kOneUse as i32 {
+        if Self::config(this) != kOneUse {
             res += bin_node_res as f32;
         }
         res
@@ -2104,10 +2104,10 @@ impl ConditionalSelectGen_usize_u32 {
         } else {
             fval
         };
-        if Self::config(this) as i32 == kTwoUsesTwoBlocks as i32 && res >= tval {
+        if Self::config(this) == kTwoUsesTwoBlocks && res >= tval {
             return res;
         }
-        if Self::config(this) as i32 != kOneUse as i32 {
+        if Self::config(this) != kOneUse {
             res = res.wrapping_add(bin_node_res as u32);
         }
         res
@@ -2126,10 +2126,10 @@ impl ConditionalSelectGen_usize_usize {
         } else {
             fval
         };
-        if Self::config(this) as i32 == kTwoUsesTwoBlocks as i32 && res >= tval {
+        if Self::config(this) == kTwoUsesTwoBlocks && res >= tval {
             return res;
         }
-        if Self::config(this) as i32 != kOneUse as i32 {
+        if Self::config(this) != kOneUse {
             res = res.wrapping_add(bin_node_res);
         }
         res

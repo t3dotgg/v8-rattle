@@ -425,9 +425,9 @@ impl JSRelativeTimeFormat {
         // Ref: https://github.com/tc39/proposal-intl-relative-time/issues/11
         let mut icu_formatter = make_shared_5f73(
             icu_locale,
-            &raw mut number_format,
-            &mut toIcuStyle(style_enum),
-            &mut UDISPCTX_CAPITALIZATION_NONE,
+            number_format,
+            toIcuStyle(style_enum),
+            UDISPCTX_CAPITALIZATION_NONE,
             &raw mut status,
         );
         let _icu_formatter = rt::guard(&raw mut icu_formatter);

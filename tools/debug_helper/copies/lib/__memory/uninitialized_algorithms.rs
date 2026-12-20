@@ -16,10 +16,6 @@ use crate::tools::debug_helper::copies::lib::__memory::allocator::{
 };
 use crate::tools::debug_helper::copies::lib::__memory::allocator_traits::allocator_traits_allocator_TypedObject;
 use crate::tools::debug_helper::copies::lib::__memory::destroy::__allocator_destroy_6f92;
-use crate::tools::debug_helper::copies::lib::__memory::pointer_traits::{
-    __to_address_InstanceType, __to_address_ObjectProperty_ptr, __to_address_StructProperty_ptr,
-    __to_address_TypedObject, __to_address_unique_ptr_ObjectProperty, __to_address_unique_ptr_StructProperty,
-};
 use crate::tools::debug_helper::copies::lib::__memory::unique_ptr::{unique_ptr_ObjectProperty, unique_ptr_StructProperty};
 use crate::tools::debug_helper::copies::lib::__utility::exception_guard::{
     __exception_guard_noexceptions_c333, __make_exception_guard_6dc8,
@@ -67,8 +63,8 @@ pub unsafe fn __uninitialized_allocator_relocate_f5f6(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_unique_ptr_ObjectProperty(__result) as *mut rt::c_void,
-        __to_address_unique_ptr_ObjectProperty(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<unique_ptr_ObjectProperty>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -82,8 +78,8 @@ pub unsafe fn __uninitialized_allocator_relocate_23f2(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_unique_ptr_StructProperty(__result) as *mut rt::c_void,
-        __to_address_unique_ptr_StructProperty(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<unique_ptr_StructProperty>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -97,8 +93,8 @@ pub unsafe fn __uninitialized_allocator_relocate_274f(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_ObjectProperty_ptr(__result) as *mut rt::c_void,
-        __to_address_ObjectProperty_ptr(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<*mut ObjectProperty>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -112,8 +108,8 @@ pub unsafe fn __uninitialized_allocator_relocate_a96a(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_StructProperty_ptr(__result) as *mut rt::c_void,
-        __to_address_StructProperty_ptr(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<*mut StructProperty>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -127,8 +123,8 @@ pub unsafe fn __uninitialized_allocator_relocate_c72b(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_InstanceType(__result) as *mut rt::c_void,
-        __to_address_InstanceType(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<InstanceType>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -149,11 +145,7 @@ pub unsafe fn __uninitialized_allocator_relocate_7d4e(
         );
         let mut iter = __first;
         while iter != __last {
-            allocator_traits_allocator_TypedObject::construct_TypedObject_TypedObject_0(
-                *__alloc,
-                __to_address_TypedObject(__result),
-                iter,
-            );
+            allocator_traits_allocator_TypedObject::construct_TypedObject_TypedObject_0(*__alloc, __result, iter);
             iter = iter.add(1);
             __result = __result.add(1);
         }

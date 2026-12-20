@@ -36,7 +36,7 @@ pub unsafe fn BignumDtoa(
     // The requested digits correspond to the digits after the point. If the
     // number is much too small, then there is no need in trying to get any
     // digits.
-    if mode as i32 == BIGNUM_DTOA_FIXED as i32 && estimated_power.wrapping_neg().wrapping_sub(1) > requested_digits {
+    if mode == BIGNUM_DTOA_FIXED && estimated_power.wrapping_neg().wrapping_sub(1) > requested_digits {
         *buffer.op_index(0) = 0;
         *length = 0;
         // Set decimal-point to -requested_digits. This is what Gay does.
@@ -53,7 +53,7 @@ pub unsafe fn BignumDtoa(
     Bignum::ctor(delta_minus);
     rt::large!(delta_plus, Bignum);
     Bignum::ctor(delta_plus);
-    let need_boundary_deltas: bool = mode as i32 == BIGNUM_DTOA_SHORTEST as i32;
+    let need_boundary_deltas: bool = mode == BIGNUM_DTOA_SHORTEST;
     InitialScaledStartValues(v, estimated_power, need_boundary_deltas, numerator, denominator, delta_minus, delta_plus);
     // We now have v = (numerator / denominator) * 10^estimated_power.
     FixupMultiply10(estimated_power, is_even, decimal_point, numerator, denominator, delta_minus, delta_plus);

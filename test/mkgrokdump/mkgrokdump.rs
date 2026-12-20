@@ -6721,7 +6721,7 @@ pub unsafe fn DumpHeapConstants(out: *mut _IO_FILE, argv0: *const i8) -> i32 {
                     PagedSpaceObjectIterator::ctor(&raw mut it, heap, s as *const PagedSpaceBase);
                     let _it = rt::guard(&raw mut it);
                     // Code objects are generally platform-dependent.
-                    if BaseSpace::identity(s as *const BaseSpace) as i32 == CODE_SPACE as i32 {
+                    if BaseSpace::identity(s as *const BaseSpace) == CODE_SPACE {
                         break 'next;
                     }
                     let sname = ToString_AllocationSpace(BaseSpace::identity(s as *const BaseSpace));
@@ -6752,12 +6752,12 @@ pub unsafe fn DumpHeapConstants(out: *mut _IO_FILE, argv0: *const i8) -> i32 {
         while !s.is_null() {
             'next: {
                 // Code page is different on Windows vs Linux (bug v8:9844), so skip it.
-                if BaseSpace::identity(s as *const BaseSpace) as i32 == CODE_SPACE as i32 {
+                if BaseSpace::identity(s as *const BaseSpace) == CODE_SPACE {
                     break 'next;
                 }
                 // Trusted space is allocated in a different part of the address space,
                 // so skip it as well.
-                if BaseSpace::identity(s as *const BaseSpace) as i32 == TRUSTED_SPACE as i32 {
+                if BaseSpace::identity(s as *const BaseSpace) == TRUSTED_SPACE {
                     break 'next;
                 }
                 if !PagedSpaceBase::first_page(s as *mut PagedSpaceBase).is_null() {

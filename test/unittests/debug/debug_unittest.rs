@@ -19035,9 +19035,7 @@ impl DebugTest_DebugGetPossibleBreakpointsReturnLocations_Test {
         }, V8_Fatal, c"scripts[0].Get(isolate)->GetPossibleBreakpoints( v8::debug::Location(0, 17), v8::debug::Location(), true, &locations)");
         let mut returns_count: i32 = 0;
         for i in 0..__Cr_vector_BreakLocation_10815::size(&raw const locations) {
-            if (*__Cr_vector_BreakLocation_10815::op_index(&raw mut locations, i)).type_() as i32
-                == kReturnBreakLocation as i32
-            {
+            if (*__Cr_vector_BreakLocation_10815::op_index(&raw mut locations, i)).type_() == kReturnBreakLocation {
                 returns_count = returns_count.wrapping_add(1);
             }
         }
@@ -23536,10 +23534,10 @@ impl SetTerminateOnResumeDelegate {
         (*this).break_count_ = (*this).break_count_.wrapping_add(1);
         let isolate = Isolate::GetCurrent();
         SetTerminateOnResume(isolate);
-        if (*this).options_ as i32 == Self::kPerformMicrotaskCheckpointAtBreakpoint as i32 {
+        if (*this).options_ == Self::kPerformMicrotaskCheckpointAtBreakpoint {
             MicrotasksScope::PerformCheckpoint(isolate);
         }
-        if (*this).options_ as i32 == Self::kRunJavaScriptAtBreakpoint as i32 {
+        if (*this).options_ == Self::kRunJavaScriptAtBreakpoint {
             CompileRun(c"globalVariable = globalVariable + 1".as_ptr());
         }
     }

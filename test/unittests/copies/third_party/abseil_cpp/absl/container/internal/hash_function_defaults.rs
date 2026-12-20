@@ -51,19 +51,6 @@ use crate::third_party::abseil_cpp::absl::hash::internal::hash::HashWithSeed;
 use crate::third_party::re2::src::re2::dfa::DFA_State;
 use crate::third_party::re2::src::re2::regexp::Regexp;
 
-// Supports heterogeneous lookup for pointers and smart pointers.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HashEq_State_ptr {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HashEq_Regexp_ptr {
-    pub _empty: u8,
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HashEq_State_ptr_Hash {
@@ -79,14 +66,14 @@ pub struct HashEq_Regexp_ptr_Hash {
 impl HashEq_State_ptr_Hash {
     #[inline]
     pub unsafe fn hash_with_seed_State_ptr(self, ptr: *mut DFA_State, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_cf59(Hash_const_State_ptr { _empty: 0 }, HashEq_State_ptr::ToPtr(ptr), seed)
+        rt::zeroed!(HashWithSeed).hash_cf59(Hash_const_State_ptr { _empty: 0 }, ptr, seed)
     }
 }
 
 impl HashEq_Regexp_ptr_Hash {
     #[inline]
     pub unsafe fn hash_with_seed_Regexp_ptr(self, ptr: *mut Regexp, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_7bf7(Hash_const_Regexp_ptr { _empty: 0 }, HashEq_Regexp_ptr::ToPtr(ptr), seed)
+        rt::zeroed!(HashWithSeed).hash_7bf7(Hash_const_Regexp_ptr { _empty: 0 }, ptr, seed)
     }
 }
 
@@ -105,23 +92,13 @@ pub struct HashEq_Regexp_ptr_Eq {
 impl HashEq_State_ptr_Eq {
     #[inline]
     pub unsafe fn call_State_ptr_State_ptr(self, a: *mut DFA_State, b: *mut DFA_State) -> bool {
-        HashEq_State_ptr::ToPtr(a) == HashEq_State_ptr::ToPtr(b)
+        a as *const DFA_State == b as *const DFA_State
     }
 }
 
 impl HashEq_Regexp_ptr_Eq {
     #[inline]
     pub unsafe fn call_Regexp_ptr_Regexp_ptr(self, a: *mut Regexp, b: *mut Regexp) -> bool {
-        HashEq_Regexp_ptr::ToPtr(a) == HashEq_Regexp_ptr::ToPtr(b)
+        a as *const Regexp == b as *const Regexp
     }
-}
-
-impl HashEq_State_ptr {
-    #[inline]
-    pub unsafe fn ToPtr(ptr: *const DFA_State) -> *const DFA_State { ptr }
-}
-
-impl HashEq_Regexp_ptr {
-    #[inline]
-    pub unsafe fn ToPtr(ptr: *const Regexp) -> *const Regexp { ptr }
 }

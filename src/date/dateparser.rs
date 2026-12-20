@@ -91,12 +91,12 @@ impl DateParser {
                 // Parse a "word" (sequence of chars. >= 'A').
                 let type_ = DateParser_DateToken::keyword_type(&raw mut token);
                 let value = DateParser_DateToken::keyword_value(&raw mut token);
-                if type_ as i32 == Self::AM_PM as i32 && !DateParser_TimeComposer::IsEmpty(&raw const time) {
+                if type_ == Self::AM_PM && !DateParser_TimeComposer::IsEmpty(&raw const time) {
                     DateParser_TimeComposer::SetHourOffset(&raw mut time, value);
-                } else if type_ as i32 == Self::MONTH_NAME as i32 {
+                } else if type_ == Self::MONTH_NAME {
                     DateParser_DayComposer::SetNamedMonth(&raw mut day, value);
                     DateParser_DateStringTokenizer_const_u8::SkipSymbol(&raw mut scanner, b'-' as i8);
-                } else if type_ as i32 == Self::TIME_ZONE_NAME as i32 && has_read_number {
+                } else if type_ == Self::TIME_ZONE_NAME && has_read_number {
                     DateParser_TimeZoneComposer::Set(&raw mut tz, value);
                 } else {
                     // Garbage words are illegal if a number has been read.
@@ -244,12 +244,12 @@ impl DateParser {
                 // Parse a "word" (sequence of chars. >= 'A').
                 let type_ = DateParser_DateToken::keyword_type(&raw mut token);
                 let value = DateParser_DateToken::keyword_value(&raw mut token);
-                if type_ as i32 == Self::AM_PM as i32 && !DateParser_TimeComposer::IsEmpty(&raw const time) {
+                if type_ == Self::AM_PM && !DateParser_TimeComposer::IsEmpty(&raw const time) {
                     DateParser_TimeComposer::SetHourOffset(&raw mut time, value);
-                } else if type_ as i32 == Self::MONTH_NAME as i32 {
+                } else if type_ == Self::MONTH_NAME {
                     DateParser_DayComposer::SetNamedMonth(&raw mut day, value);
                     DateParser_DateStringTokenizer_const_u16::SkipSymbol(&raw mut scanner, b'-' as i8);
-                } else if type_ as i32 == Self::TIME_ZONE_NAME as i32 && has_read_number {
+                } else if type_ == Self::TIME_ZONE_NAME && has_read_number {
                     DateParser_TimeZoneComposer::Set(&raw mut tz, value);
                 } else {
                     // Garbage words are illegal if a number has been read.

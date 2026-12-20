@@ -13,9 +13,6 @@
 //
 // From third_party/llvm-libc/src/src/__support/math/tanh_double_eval.h
 use crate::third_party::llvm_libc::src::src::__support::CPP::bit::bit_cast_usize_f64;
-use crate::third_party::llvm_libc::src::src::__support::FPUtil::FEnvImpl::{
-    raise_underflow_except_if_required_f64, set_errno_if_required,
-};
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::FPBits_f64;
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::double_double::{exact_add_1_f64, exact_sub_1_f64};
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::except_value_utils::{
@@ -23,7 +20,6 @@ use crate::third_party::llvm_libc::src::src::__support::FPUtil::except_value_uti
 };
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::fp_bitwise::{fp_and_f64, fp_xor_f64, scale_exp2_f64};
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::multiply_add::multiply_add;
-use crate::third_party::llvm_libc::src::src::__support::macros::optimization::expects_bool_condition_bool;
 use crate::third_party::llvm_libc::src::src::__support::math::exp_utils::{
     EXP2_MID, EXP_MASK, EXP_N_BITS, MLOG_2_EXP2_HI, MLOG_2_EXP2_MID, ROUND_BIAS, ROUND_MASK, ROUND_SHIFT, exp_poly,
 };
@@ -147,7 +143,7 @@ pub unsafe fn tanh_eval(x: f64) -> f64 {
     // Ziv's rounding test in the current rounding mode:
     let upper: f64 = r_hi + lo_u;
     let lower: f64 = r_hi + lo_l;
-    if expects_bool_condition_bool(upper == lower) {
+    if upper == lower {
         return upper;
     }
     tanh_accurate_128(x)
@@ -155,16 +151,13 @@ pub unsafe fn tanh_eval(x: f64) -> f64 {
 
 #[inline]
 pub unsafe fn tanh_small_eval(x: f64, x_abs: usize) -> f64 {
-    if expects_bool_condition_bool(x_abs <= 0x3e40_0000_0000_0000) {
-        if expects_bool_condition_bool(x_abs == 0) {
+    if x_abs <= 0x3e40_0000_0000_0000 {
+        if x_abs == 0 {
             return x;
         }
         let res = multiply_add(x, -2.7755575615628914e-17, x);
-        if expects_bool_condition_bool(x_abs <= 0x0010_0000_0000_0000) {
-            if FPBits_f64::new_f64_0(res).base.abs().base.uintval() < 0x0010_0000_0000_0000 {
-                set_errno_if_required(34);
-                raise_underflow_except_if_required_f64();
-            }
+        if x_abs <= 0x0010_0000_0000_0000 {
+            if FPBits_f64::new_f64_0(res).base.abs().base.uintval() < 0x0010_0000_0000_0000 {}
         }
         return res;
     }
@@ -204,7 +197,7 @@ pub unsafe fn tanh_small_eval(x: f64, x_abs: usize) -> f64 {
     // Ziv's rounding test in the current rounding mode:
     let upper: f64 = r.hi + lo_u;
     let lower: f64 = r.hi + lo_l;
-    if expects_bool_condition_bool(upper == lower) {
+    if upper == lower {
         return upper;
     }
     tanh_small_accurate_128(x)
@@ -234,7 +227,7 @@ pub unsafe fn tanh(x: f64) -> f64 {
     //   > round(tanh(0x1.30fc1931f09c9p+4), D, RN)   = 0x1.fffffffffffffp-1
     //   > round(tanh(0x1.30fc1931f09cap+4), D, RN)   = 0x1.0p+0
     let OVERFLOW_BOUND: usize = 0x4033_0fc1_931f_09ca;
-    if expects_bool_condition_bool(x_abs < SMALL_BOUND || x_abs >= OVERFLOW_BOUND) {
+    if x_abs < SMALL_BOUND || x_abs >= OVERFLOW_BOUND {
         if x_abs < SMALL_BOUND {
             return tanh_small_eval(x, x_abs);
         }

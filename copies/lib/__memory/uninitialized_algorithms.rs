@@ -23,9 +23,6 @@ use crate::lib::__memory::allocator_traits::{
     allocator_traits_allocator_SharedLibraryAddress, allocator_traits_allocator_usize,
 };
 use crate::lib::__memory::destroy::__allocator_destroy_b468;
-use crate::lib::__memory::pointer_traits::{
-    __to_address_MemoryRegion, __to_address_SharedLibraryAddress, __to_address_usize,
-};
 use crate::lib::__utility::exception_guard::{
     __exception_guard_noexceptions_19c7, __exception_guard_noexceptions_fcbf, __make_exception_guard_3732,
     __make_exception_guard_8a3b,
@@ -107,7 +104,7 @@ pub unsafe fn __uninitialized_allocator_copy_impl_allocator_usize_e238(
         ),
     );
     while op_ne___hash_const_iterator___hash_node_usize_void_ptr_ptr_ref(__first1, __last1) {
-        allocator_traits_allocator_usize::__Cr_construct_usize_usize_ref_0_allocator_usize_ref_usize_ptr_usize_ref_361_d73a9(*__alloc, __to_address_usize(__first2), *__first1.op_deref());
+        allocator_traits_allocator_usize::__Cr_construct_usize_usize_ref_0_allocator_usize_ref_usize_ptr_usize_ref_361_d73a9(*__alloc, __first2, *__first1.op_deref());
         __hash_const_iterator___hash_node_usize_void_ptr_ptr::op_inc(&raw mut __first1);
         __first2 = __first2.add(1);
     }
@@ -153,8 +150,8 @@ pub unsafe fn __uninitialized_allocator_relocate_allocator_usize_usize_ptr(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_usize(__result) as *mut rt::c_void,
-        __to_address_usize(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<usize>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -168,8 +165,8 @@ pub unsafe fn __uninitialized_allocator_relocate_9fb1(
 ) {
     // Casting to void* to suppress clang complaining that this is technically UB.
     rt::memcpy(
-        __to_address_MemoryRegion(__result) as *mut rt::c_void,
-        __to_address_MemoryRegion(__first) as *const rt::c_void,
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
         size_of::<MemoryRegion>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
@@ -190,11 +187,7 @@ pub unsafe fn __uninitialized_allocator_relocate_921f(
         );
         let mut iter = __first;
         while iter != __last {
-            allocator_traits_allocator_SharedLibraryAddress::construct_1d10(
-                *__alloc,
-                __to_address_SharedLibraryAddress(__result),
-                iter,
-            );
+            allocator_traits_allocator_SharedLibraryAddress::construct_1d10(*__alloc, __result, iter);
             iter = iter.add(1);
             __result = __result.add(1);
         }

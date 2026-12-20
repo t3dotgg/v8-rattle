@@ -30,4 +30,4 @@ pub unsafe fn CmpEQImpl_TypeId_TypeId(lhs: ParseResultHolderBase_TypeId, rhs: Pa
 }
 
 #[inline(always)]
-pub unsafe fn CmpEQImpl_Enum_Enum(lhs: JsonValue_Enum, rhs: JsonValue_Enum) -> bool { lhs as i32 == rhs as i32 }
+pub unsafe fn CmpEQImpl_Enum_Enum(lhs: JsonValue_Enum, rhs: JsonValue_Enum) -> bool { lhs == rhs }

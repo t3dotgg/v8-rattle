@@ -11,7 +11,7 @@ use crate::lib::__functional::function::__Cr_function_fn_d0930;
 
 pub unsafe fn CallOnceImpl(once: *mut atomic_u8, init_func: *mut __Cr_function_fn_d0930) {
     // Fast path. The provided function was already executed.
-    if __atomic_base_u8_0::load(&raw const (*once).base.base, memory_order_acquire) as i32 == ONCE_STATE_DONE as i32 {
+    if __atomic_base_u8_0::load(&raw const (*once).base.base, memory_order_acquire) == ONCE_STATE_DONE {
         return;
     }
     // The function execution did not complete yet. The once object can be in one
@@ -35,8 +35,8 @@ pub unsafe fn CallOnceImpl(once: *mut atomic_u8, init_func: *mut __Cr_function_f
     } else {
         // Another thread has already started executing the function. We need to
         // wait until it completes the initialization.
-        while __atomic_base_u8_0::load(&raw const (*once).base.base, memory_order_acquire) as i32
-            == ONCE_STATE_EXECUTING_FUNCTION as i32
+        while __atomic_base_u8_0::load(&raw const (*once).base.base, memory_order_acquire)
+            == ONCE_STATE_EXECUTING_FUNCTION
         {
             sched_yield();
         }
@@ -54,7 +54,7 @@ pub unsafe fn CallOnce_void_ptr(
     init_func: Option<unsafe fn(*mut rt::c_void)>,
     args: *mut rt::c_void,
 ) {
-    if __atomic_base_u8_0::load(&raw const (*once).base.base, memory_order_acquire) as i32 != ONCE_STATE_DONE as i32 {
+    if __atomic_base_u8_0::load(&raw const (*once).base.base, memory_order_acquire) != ONCE_STATE_DONE {
         {
             rt::large_temp!(t_1, __Cr_function_fn_d0930);
             __Cr_function_fn_d0930::__Cr_ctor_Lambda_void_Lambda_647_22cf9(

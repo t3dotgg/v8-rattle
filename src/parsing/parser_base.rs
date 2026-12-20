@@ -833,14 +833,14 @@ impl ParserBase_PreParser_Target {
 impl ParserBase_Parser_Target {
     #[inline]
     pub unsafe fn is_target_for_anonymous(this: *const Self) -> bool {
-        (*this).target_type_ as i32 == Self::TARGET_FOR_ANONYMOUS as i32
+        (*this).target_type_ == Self::TARGET_FOR_ANONYMOUS
     }
 }
 
 impl ParserBase_PreParser_Target {
     #[inline]
     pub unsafe fn is_target_for_anonymous(this: *const Self) -> bool {
-        (*this).target_type_ as i32 == Self::TARGET_FOR_ANONYMOUS as i32
+        (*this).target_type_ == Self::TARGET_FOR_ANONYMOUS
     }
 }
 
@@ -3072,7 +3072,7 @@ impl ParserBase_Parser {
         if Parser::IsNull_const_AstRawString_ptr(function_name) {
             return;
         }
-        if function_name_validity as i32 == kSkipFunctionNameCheck as i32 {
+        if function_name_validity == kSkipFunctionNameCheck {
             return;
         }
         // The function name needs to be checked in strict mode.
@@ -3087,7 +3087,7 @@ impl ParserBase_Parser {
             );
             return;
         }
-        if function_name_validity as i32 == kFunctionNameIsStrictReserved as i32 {
+        if function_name_validity == kFunctionNameIsStrictReserved {
             Self::ReportMessageAt(
                 Self::impl_(this) as *mut Self,
                 *function_name_loc,
@@ -3109,7 +3109,7 @@ impl ParserBase_PreParser {
         if PreParser::IsNull_PreParserIdentifier(function_name) {
             return;
         }
-        if function_name_validity as i32 == kSkipFunctionNameCheck as i32 {
+        if function_name_validity == kSkipFunctionNameCheck {
             return;
         }
         // The function name needs to be checked in strict mode.
@@ -3124,7 +3124,7 @@ impl ParserBase_PreParser {
             );
             return;
         }
-        if function_name_validity as i32 == kFunctionNameIsStrictReserved as i32 {
+        if function_name_validity == kFunctionNameIsStrictReserved {
             Self::ReportMessageAt(
                 Self::impl_(this) as *mut Self,
                 *function_name_loc,
@@ -7809,7 +7809,7 @@ impl ParserBase_Parser {
             let expr_pos = Self::peek_position(this);
             let _scope = rt::scoped(ParserBase_Parser_AcceptINScope::new(this, true));
             let mut argument = Self::ParseAssignmentExpressionCoverGrammar(this);
-            if maybe_arrow as i32 == kMaybeArrowHead as i32 {
+            if maybe_arrow == kMaybeArrowHead {
                 Self::ClassifyArrowParameter(this, &raw mut accumulation_scope, expr_pos, argument);
                 if is_spread {
                     ExpressionScope_ParserTypes_Parser::RecordNonSimpleParameter(Self::expression_scope(this));
@@ -7875,7 +7875,7 @@ impl ParserBase_PreParser {
             let expr_pos = Self::peek_position(this);
             let _scope = rt::scoped(ParserBase_PreParser_AcceptINScope::new(this, true));
             let mut argument = Self::ParseAssignmentExpressionCoverGrammar(this);
-            if maybe_arrow as i32 == kMaybeArrowHead as i32 {
+            if maybe_arrow == kMaybeArrowHead {
                 Self::ClassifyArrowParameter(this, &raw mut accumulation_scope, expr_pos, argument);
                 if is_spread {
                     ExpressionScope_ParserTypes_PreParser::RecordNonSimpleParameter(Self::expression_scope(this));
@@ -10615,7 +10615,7 @@ impl ParserBase_Parser {
                         return;
                     }
                     if Self::peek(this) == Token::kAssign
-                        || (var_context as i32 == Self::kForStatement as i32 && Self::PeekInOrOf(this))
+                        || (var_context == Self::kForStatement && Self::PeekInOrOf(this))
                         || (*parsing_result).descriptor.mode == variable_mode::kLet
                     {
                         // Assignments need the variable expression for the assignment LHS, and
@@ -10649,10 +10649,8 @@ impl ParserBase_Parser {
                 if Self::Check(this, Token::kAssign) {
                     {
                         value_beg_pos = Self::peek_position(this);
-                        let _scope = rt::scoped(ParserBase_Parser_AcceptINScope::new(
-                            this,
-                            var_context as i32 != Self::kForStatement as i32,
-                        ));
+                        let _scope =
+                            rt::scoped(ParserBase_Parser_AcceptINScope::new(this, var_context != Self::kForStatement));
                         value = Self::ParseAssignmentExpression(this);
                     }
                     variable_loc.end_pos = Self::end_position(this);
@@ -10668,7 +10666,7 @@ impl ParserBase_Parser {
                         }
                     }
                     Parser::SetFunctionNameFromIdentifierRef(Self::impl_(this), value, pattern);
-                } else if var_context as i32 != Self::kForStatement as i32 || !Self::PeekInOrOf(this) {
+                } else if var_context != Self::kForStatement || !Self::PeekInOrOf(this) {
                     // ES6 'const' and binding patterns require initializers.
                     if IsImmutableLexicalVariableMode((*parsing_result).descriptor.mode)
                         || Parser::IsNull_const_AstRawString_ptr(name)
@@ -10792,7 +10790,7 @@ impl ParserBase_PreParser {
                     return;
                 }
                 if Self::peek(this) == Token::kAssign
-                    || (var_context as i32 == Self::kForStatement as i32 && Self::PeekInOrOf(this))
+                    || (var_context == Self::kForStatement && Self::PeekInOrOf(this))
                     || (*parsing_result).descriptor.mode == variable_mode::kLet
                 {
                     // Assignments need the variable expression for the assignment LHS, and
@@ -10829,10 +10827,8 @@ impl ParserBase_PreParser {
             if Self::Check(this, Token::kAssign) {
                 {
                     value_beg_pos = Self::peek_position(this);
-                    let _scope = rt::scoped(ParserBase_PreParser_AcceptINScope::new(
-                        this,
-                        var_context as i32 != Self::kForStatement as i32,
-                    ));
+                    let _scope =
+                        rt::scoped(ParserBase_PreParser_AcceptINScope::new(this, var_context != Self::kForStatement));
                     value = Self::ParseAssignmentExpression(this);
                 }
                 variable_loc.end_pos = Self::end_position(this);
@@ -10845,7 +10841,7 @@ impl ParserBase_PreParser {
                         && !(*PreParserExpression::op_arrow(&raw mut value)).IsCallNew()
                     {}
                 }
-            } else if var_context as i32 != Self::kForStatement as i32 || !Self::PeekInOrOf(this) {
+            } else if var_context != Self::kForStatement || !Self::PeekInOrOf(this) {
                 // ES6 'const' and binding patterns require initializers.
                 if IsImmutableLexicalVariableMode((*parsing_result).descriptor.mode)
                     || PreParser::IsNull_PreParserIdentifier(name)
@@ -13979,7 +13975,7 @@ impl ParserBase_Parser {
                 // Function Declarations
                 if Self::peek(this) == Token::kFunction
                     && is_sloppy(Self::language_mode(this))
-                    && allow_function as i32 == kAllowLabelledFunctionStatement as i32
+                    && allow_function == kAllowLabelledFunctionStatement
                 {
                     return Self::ParseFunctionDeclaration(this);
                 }
@@ -14078,7 +14074,7 @@ impl ParserBase_PreParser {
                 // Function Declarations
                 if Self::peek(this) == Token::kFunction
                     && is_sloppy(Self::language_mode(this))
-                    && allow_function as i32 == kAllowLabelledFunctionStatement as i32
+                    && allow_function == kAllowLabelledFunctionStatement
                 {
                     return Self::ParseFunctionDeclaration(this);
                 }
@@ -15161,9 +15157,7 @@ impl ParserBase_Parser {
             for_info.position = Self::position(this);
             if Self::CheckInOrOf(this, &raw mut for_info.mode) {
                 Scope::set_is_hidden(Self::scope(this));
-                if starts_with_using_or_await_using_keyword
-                    && for_info.mode as i32 == ForEachStatement::ENUMERATE as i32
-                {
+                if starts_with_using_or_await_using_keyword && for_info.mode == ForEachStatement::ENUMERATE {
                     Self::ReportMessageAt(
                         Self::impl_(this) as *mut Self,
                         *Scanner::location(Self::scanner(this)),
@@ -15247,9 +15241,7 @@ impl ParserBase_Parser {
                 lhs_end_pos = Self::end_position(this);
                 is_for_each = Self::CheckInOrOf(this, &raw mut for_info.mode);
                 if is_for_each {
-                    if (starts_with_let || expression_is_async)
-                        && for_info.mode as i32 == ForEachStatement::ITERATE as i32
-                    {
+                    if (starts_with_let || expression_is_async) && for_info.mode == ForEachStatement::ITERATE {
                         Self::ReportMessageAt(
                             Self::impl_(this) as *mut Self,
                             next_loc,
@@ -15363,9 +15355,7 @@ impl ParserBase_PreParser {
             for_info.position = Self::position(this);
             if Self::CheckInOrOf(this, &raw mut for_info.mode) {
                 Scope::set_is_hidden(Self::scope(this));
-                if starts_with_using_or_await_using_keyword
-                    && for_info.mode as i32 == ForEachStatement::ENUMERATE as i32
-                {
+                if starts_with_using_or_await_using_keyword && for_info.mode == ForEachStatement::ENUMERATE {
                     Self::ReportMessageAt(
                         Self::impl_(this) as *mut Self,
                         *Scanner::location(Self::scanner(this)),
@@ -15449,9 +15439,7 @@ impl ParserBase_PreParser {
                 lhs_end_pos = Self::end_position(this);
                 is_for_each = Self::CheckInOrOf(this, &raw mut for_info.mode);
                 if is_for_each {
-                    if (starts_with_let || expression_is_async)
-                        && for_info.mode as i32 == ForEachStatement::ITERATE as i32
-                    {
+                    if (starts_with_let || expression_is_async) && for_info.mode == ForEachStatement::ITERATE {
                         Self::ReportMessageAt(
                             Self::impl_(this) as *mut Self,
                             next_loc,
@@ -15529,7 +15517,7 @@ impl ParserBase_Parser {
         }
         if (*for_info).parsing_result.first_initializer_loc.IsValid()
             && (is_strict(Self::language_mode(this))
-                || (*for_info).mode as i32 == ForEachStatement::ITERATE as i32
+                || (*for_info).mode == ForEachStatement::ITERATE
                 || IsLexicalVariableMode((*for_info).parsing_result.descriptor.mode)
                 || !Parser::IsIdentifier(
                     (*__Cr_vector_Declaration_57aa8::op_index(&raw mut (*for_info).parsing_result.declarations, 0))
@@ -15565,7 +15553,7 @@ impl ParserBase_Parser {
                 &raw mut (*this).scope_,
                 enumerable_block_scope,
             ));
-            if (*for_info).mode as i32 == ForEachStatement::ITERATE as i32 {
+            if (*for_info).mode == ForEachStatement::ITERATE {
                 enumerable = Self::ParseAssignmentExpression(this);
             } else {
                 enumerable = Self::ParseExpression(this);
@@ -15651,7 +15639,7 @@ impl ParserBase_PreParser {
         }
         if (*for_info).parsing_result.first_initializer_loc.IsValid()
             && (is_strict(Self::language_mode(this))
-                || (*for_info).mode as i32 == ForEachStatement::ITERATE as i32
+                || (*for_info).mode == ForEachStatement::ITERATE
                 || IsLexicalVariableMode((*for_info).parsing_result.descriptor.mode)
                 || !PreParser::IsIdentifier(
                     (*__Cr_vector_Declaration_18c0f::op_index(&raw mut (*for_info).parsing_result.declarations, 0))
@@ -15687,7 +15675,7 @@ impl ParserBase_PreParser {
                 &raw mut (*this).scope_,
                 enumerable_block_scope,
             ));
-            if (*for_info).mode as i32 == ForEachStatement::ITERATE as i32 {
+            if (*for_info).mode == ForEachStatement::ITERATE {
                 enumerable = Self::ParseAssignmentExpression(this);
             } else {
                 enumerable = Self::ParseExpression(this);
@@ -15756,7 +15744,7 @@ impl ParserBase_Parser {
         );
         let _target = rt::guard(&raw mut target);
         let mut enumerable: *mut Expression = std::ptr::null_mut::<Expression>();
-        if (*for_info).mode as i32 == ForEachStatement::ITERATE as i32 {
+        if (*for_info).mode == ForEachStatement::ITERATE {
             enumerable = Self::ParseAssignmentExpression(this);
         } else {
             enumerable = Self::ParseExpression(this);
@@ -15808,7 +15796,7 @@ impl ParserBase_PreParser {
         );
         let _target = rt::guard(&raw mut target);
         let mut enumerable = PreParser::NullExpression();
-        if (*for_info).mode as i32 == ForEachStatement::ITERATE as i32 {
+        if (*for_info).mode == ForEachStatement::ITERATE {
             enumerable = Self::ParseAssignmentExpression(this);
         } else {
             enumerable = Self::ParseExpression(this);

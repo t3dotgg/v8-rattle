@@ -16,8 +16,8 @@ pub unsafe fn IsBitcast(node: *mut Node) -> bool {
     // We can only elide kBitcastTaggedToWordForTagAndSmiBits and
     // kBitcastWordToTaggedSigned because others might affect GC / safepoint
     // tables.
-    Node::opcode(node) as i32 == IrOpcode::kBitcastTaggedToWordForTagAndSmiBits as i32
-        || Node::opcode(node) as i32 == IrOpcode::kBitcastWordToTaggedSigned as i32
+    Node::opcode(node) == IrOpcode::kBitcastTaggedToWordForTagAndSmiBits
+        || Node::opcode(node) == IrOpcode::kBitcastWordToTaggedSigned
 }
 
 pub unsafe fn OwnedByWord32Op(node: *mut Node) -> bool {
@@ -100,7 +100,7 @@ impl BitcastElider {
                 if input.is_null() {
                     break 'next;
                 }
-                if Node::opcode(input) as i32 == IrOpcode::kTruncateInt64ToInt32 as i32 && OwnedByWord32Op(input) {
+                if Node::opcode(input) == IrOpcode::kTruncateInt64ToInt32 && OwnedByWord32Op(input) {
                     Replace(input, Node::InputAt(input, 0));
                     Self::Revisit(this, node);
                 } else if (*this).is_builtin_ && IsBitcast(input) {

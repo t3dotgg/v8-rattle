@@ -646,7 +646,7 @@ pub unsafe fn VerifyMemoryChunk(
             return;
         }
     }
-    let reserved_size: usize = if executable as i32 == EXECUTABLE as i32 {
+    let reserved_size: usize = if executable == EXECUTABLE {
         RoundUp_usize(
             allocatable_memory_area_offset.wrapping_add(RoundUp_usize(
                 area_size,

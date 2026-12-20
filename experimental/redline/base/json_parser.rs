@@ -195,19 +195,19 @@ impl JsonParser {
     #[inline]
     pub unsafe fn ParseKeyword(this: *mut Self, out: *mut JsonValue) -> bool {
         let rest: string_view = (*this).text_.__Cr_substr_usize_usize_const_620df((*this).pos_, usize::MAX);
-        if string_view::__Cr_starts_with_i8_ptr_const_e23b3(&raw const rest, c"true".as_ptr()) {
+        if rest.__Cr_starts_with_i8_ptr_const_e23b3(c"true".as_ptr()) {
             (*this).pos_ = (*this).pos_.wrapping_add(4);
             (*out).type_ = json_value_type::kBool;
             (*out).bool_ = true;
             return true;
         }
-        if string_view::__Cr_starts_with_i8_ptr_const_e23b3(&raw const rest, c"false".as_ptr()) {
+        if rest.__Cr_starts_with_i8_ptr_const_e23b3(c"false".as_ptr()) {
             (*this).pos_ = (*this).pos_.wrapping_add(5);
             (*out).type_ = json_value_type::kBool;
             (*out).bool_ = false;
             return true;
         }
-        if string_view::__Cr_starts_with_i8_ptr_const_e23b3(&raw const rest, c"null".as_ptr()) {
+        if rest.__Cr_starts_with_i8_ptr_const_e23b3(c"null".as_ptr()) {
             (*this).pos_ = (*this).pos_.wrapping_add(4);
             (*out).type_ = json_value_type::kNull;
             return true;

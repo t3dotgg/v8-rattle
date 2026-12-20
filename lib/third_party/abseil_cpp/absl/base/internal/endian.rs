@@ -26,16 +26,7 @@ pub unsafe fn gbswap_64(x: usize) -> usize { x.swap_bytes() }
 pub unsafe fn gbswap_32(x: u32) -> u32 { x.swap_bytes() }
 
 #[inline]
-pub unsafe fn FromHost64(x: usize) -> usize { x }
+pub unsafe fn Load64(p: *const rt::c_void) -> usize { UnalignedLoad64(p) }
 
 #[inline]
-pub unsafe fn ToHost64(x: usize) -> usize { x }
-
-#[inline]
-pub unsafe fn ToHost(x: usize) -> usize { ToHost64(x) }
-
-#[inline]
-pub unsafe fn Load64(p: *const rt::c_void) -> usize { ToHost64(UnalignedLoad64(p)) }
-
-#[inline]
-pub unsafe fn Store64(p: *mut rt::c_void, v: usize) { UnalignedStore64(p, FromHost64(v)); }
+pub unsafe fn Store64(p: *mut rt::c_void, v: usize) { UnalignedStore64(p, v); }

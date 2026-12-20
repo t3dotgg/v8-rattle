@@ -24,11 +24,6 @@ pub struct __scope_guard___annotate_new_size {
     pub __func_: u16string___annotate_new_size,
 }
 
-impl rt::Destroy for __scope_guard___annotate_new_size {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut __scope_guard___annotate_new_size) { __scope_guard___annotate_new_size::dtor(this) }
-}
-
 impl __scope_guard_Lambda {
     #[inline]
     pub unsafe fn new(__func: streambuf_sputc_Lambda) -> Self { Self { __func_: __func } }
@@ -37,9 +32,6 @@ impl __scope_guard_Lambda {
 impl __scope_guard___annotate_new_size {
     #[inline]
     pub unsafe fn new(__func: u16string___annotate_new_size) -> Self { Self { __func_: __func } }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { u16string___annotate_new_size::call(&raw mut (*this).__func_); }
 }
 
 #[inline]

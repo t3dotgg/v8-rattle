@@ -129,7 +129,7 @@ impl RunLoadStoreTest {
         );
         let _m = rt::guard(m);
         let mut p1: i32 = 0;
-        if t as i32 == kAligned as i32 {
+        if t == kAligned {
             RawMachineAssembler::Return(
                 &raw mut (*m).base_RawMachineAssembler,
                 RawMachineAssembler::LoadFromPointer(
@@ -139,7 +139,7 @@ impl RunLoadStoreTest {
                     0,
                 ),
             );
-        } else if t as i32 == kUnaligned as i32 {
+        } else if t == kUnaligned {
             RawMachineAssembler::Return(
                 &raw mut (*m).base_RawMachineAssembler,
                 RawMachineAssembler::UnalignedLoadFromPointer(
@@ -177,7 +177,7 @@ impl RunLoadStoreTest {
                 let offset = *(&raw mut offsets as *mut i32).add(i);
                 let pointer = ComputeOffset(&raw mut p1 as *mut rt::c_void, offset);
                 // generate load [#base + #index]
-                if t as i32 == kAligned as i32 {
+                if t == kAligned {
                     RawMachineAssembler::Return(
                         &raw mut (*m).base_RawMachineAssembler,
                         RawMachineAssembler::LoadFromPointer(
@@ -187,7 +187,7 @@ impl RunLoadStoreTest {
                             offset,
                         ),
                     );
-                } else if t as i32 == kUnaligned as i32 {
+                } else if t == kUnaligned {
                     RawMachineAssembler::Return(
                         &raw mut (*m).base_RawMachineAssembler,
                         RawMachineAssembler::UnalignedLoadFromPointer(
@@ -229,7 +229,7 @@ impl RunLoadStoreTest {
             let from = ComputeOffset(&raw mut p1 as *mut rt::c_void, offset);
             let to = ComputeOffset(&raw mut p2 as *mut rt::c_void, offset);
             // generate load [#base + #index]
-            if t as i32 == kAligned as i32 {
+            if t == kAligned {
                 let load = RawMachineAssembler::Load_Node_ptr(
                     &raw mut (*m).base_RawMachineAssembler,
                     MachineType::Float32(),
@@ -247,7 +247,7 @@ impl RunLoadStoreTest {
                     load,
                     kNoWriteBarrier,
                 );
-            } else if t as i32 == kUnaligned as i32 {
+            } else if t == kUnaligned {
                 let load = RawMachineAssembler::UnalignedLoad(
                     &raw mut (*m).base_RawMachineAssembler,
                     MachineType::Float32(),
@@ -302,7 +302,7 @@ impl RunLoadStoreTest {
             let from = ComputeOffset(&raw mut p1 as *mut rt::c_void, offset);
             let to = ComputeOffset(&raw mut p2 as *mut rt::c_void, offset);
             // generate load [#base + #index]
-            if t as i32 == kAligned as i32 {
+            if t == kAligned {
                 let load = RawMachineAssembler::Load_Node_ptr(
                     &raw mut (*m).base_RawMachineAssembler,
                     MachineType::Float64(),
@@ -320,7 +320,7 @@ impl RunLoadStoreTest {
                     load,
                     kNoWriteBarrier,
                 );
-            } else if t as i32 == kUnaligned as i32 {
+            } else if t == kUnaligned {
                 let load = RawMachineAssembler::UnalignedLoad(
                     &raw mut (*m).base_RawMachineAssembler,
                     MachineType::Float64(),
@@ -836,7 +836,7 @@ impl RunLoadStoreTest {
                     &raw mut (*m).base.base_RawMachineAssembler,
                     offset.wrapping_add(i).wrapping_mul(size_of::<f64>() as i32),
                 );
-                if t as i32 == kAligned as i32 {
+                if t == kAligned {
                     BufferedRawMachineAssemblerTester_f64::Return(
                         m,
                         RawMachineAssembler::Load_Node_ptr(
@@ -846,7 +846,7 @@ impl RunLoadStoreTest {
                             index,
                         ),
                     );
-                } else if t as i32 == kUnaligned as i32 {
+                } else if t == kUnaligned {
                     BufferedRawMachineAssemblerTester_f64::Return(
                         m,
                         RawMachineAssembler::UnalignedLoad(
@@ -899,7 +899,7 @@ impl RunLoadStoreTest {
                     &raw mut (*m).base.base_RawMachineAssembler,
                     offset.wrapping_add(i).wrapping_mul(size_of::<f32>() as i32),
                 );
-                if t as i32 == kAligned as i32 {
+                if t == kAligned {
                     BufferedRawMachineAssemblerTester_f32::Return(
                         m,
                         RawMachineAssembler::Load_Node_ptr(
@@ -909,7 +909,7 @@ impl RunLoadStoreTest {
                             index,
                         ),
                     );
-                } else if t as i32 == kUnaligned as i32 {
+                } else if t == kUnaligned {
                     BufferedRawMachineAssemblerTester_f32::Return(
                         m,
                         RawMachineAssembler::UnalignedLoad(
@@ -962,7 +962,7 @@ impl RunLoadStoreTest {
                     &raw mut (*m).base.base_RawMachineAssembler,
                     offset.wrapping_add(i).wrapping_mul(size_of::<i32>() as i32),
                 );
-                if t as i32 == kAligned as i32 {
+                if t == kAligned {
                     BufferedRawMachineAssemblerTester_i32::Return(
                         m,
                         RawMachineAssembler::Load_Node_ptr(
@@ -972,7 +972,7 @@ impl RunLoadStoreTest {
                             index,
                         ),
                     );
-                } else if t as i32 == kUnaligned as i32 {
+                } else if t == kUnaligned {
                     BufferedRawMachineAssemblerTester_i32::Return(
                         m,
                         RawMachineAssembler::UnalignedLoad(
@@ -1025,7 +1025,7 @@ impl RunLoadStoreTest {
                     &raw mut (*m).base.base_RawMachineAssembler,
                     offset.wrapping_add(i).wrapping_mul(size_of::<isize>() as i32),
                 );
-                if t as i32 == kAligned as i32 {
+                if t == kAligned {
                     BufferedRawMachineAssemblerTester_isize::Return(
                         m,
                         RawMachineAssembler::Load_Node_ptr(
@@ -1035,7 +1035,7 @@ impl RunLoadStoreTest {
                             index,
                         ),
                     );
-                } else if t as i32 == kUnaligned as i32 {
+                } else if t == kUnaligned {
                     BufferedRawMachineAssemblerTester_isize::Return(
                         m,
                         RawMachineAssembler::UnalignedLoad(
@@ -1091,7 +1091,7 @@ impl RunLoadStoreTest {
                     &raw mut (*m).base.base_RawMachineAssembler,
                     offset.wrapping_add(i).wrapping_mul(size_of::<i16>() as i32),
                 );
-                if t as i32 == kAligned as i32 {
+                if t == kAligned {
                     BufferedRawMachineAssemblerTester_i16::Return(
                         m,
                         RawMachineAssembler::Load_Node_ptr(
@@ -1101,7 +1101,7 @@ impl RunLoadStoreTest {
                             index,
                         ),
                     );
-                } else if t as i32 == kUnaligned as i32 {
+                } else if t == kUnaligned {
                     BufferedRawMachineAssemblerTester_i16::Return(
                         m,
                         RawMachineAssembler::UnalignedLoad(
@@ -1154,7 +1154,7 @@ impl RunLoadStoreTest {
                     &raw mut (*m).base.base_RawMachineAssembler,
                     offset.wrapping_add(i).wrapping_mul(size_of::<i8>() as i32),
                 );
-                if t as i32 == kAligned as i32 {
+                if t == kAligned {
                     BufferedRawMachineAssemblerTester_i8::Return(
                         m,
                         RawMachineAssembler::Load_Node_ptr(
@@ -1164,7 +1164,7 @@ impl RunLoadStoreTest {
                             index,
                         ),
                     );
-                } else if t as i32 == kUnaligned as i32 {
+                } else if t == kUnaligned {
                     BufferedRawMachineAssemblerTester_i8::Return(
                         m,
                         RawMachineAssembler::UnalignedLoad(
@@ -1217,7 +1217,7 @@ impl RunLoadStoreTest {
                     &raw mut (*m).base.base_RawMachineAssembler,
                     offset.wrapping_add(i).wrapping_mul(size_of::<u8>() as i32),
                 );
-                if t as i32 == kAligned as i32 {
+                if t == kAligned {
                     BufferedRawMachineAssemblerTester_u8::Return(
                         m,
                         RawMachineAssembler::Load_Node_ptr(
@@ -1227,7 +1227,7 @@ impl RunLoadStoreTest {
                             index,
                         ),
                     );
-                } else if t as i32 == kUnaligned as i32 {
+                } else if t == kUnaligned {
                     BufferedRawMachineAssemblerTester_u8::Return(
                         m,
                         RawMachineAssembler::UnalignedLoad(
@@ -1280,7 +1280,7 @@ impl RunLoadStoreTest {
                     &raw mut (*m).base.base_RawMachineAssembler,
                     offset.wrapping_add(i).wrapping_mul(size_of::<u32>() as i32),
                 );
-                if t as i32 == kAligned as i32 {
+                if t == kAligned {
                     BufferedRawMachineAssemblerTester_u32::Return(
                         m,
                         RawMachineAssembler::Load_Node_ptr(
@@ -1290,7 +1290,7 @@ impl RunLoadStoreTest {
                             index,
                         ),
                     );
-                } else if t as i32 == kUnaligned as i32 {
+                } else if t == kUnaligned {
                     BufferedRawMachineAssemblerTester_u32::Return(
                         m,
                         RawMachineAssembler::UnalignedLoad(
@@ -1343,7 +1343,7 @@ impl RunLoadStoreTest {
                     &raw mut (*m).base.base_RawMachineAssembler,
                     offset.wrapping_add(i).wrapping_mul(size_of::<u16>() as i32),
                 );
-                if t as i32 == kAligned as i32 {
+                if t == kAligned {
                     BufferedRawMachineAssemblerTester_u16::Return(
                         m,
                         RawMachineAssembler::Load_Node_ptr(
@@ -1353,7 +1353,7 @@ impl RunLoadStoreTest {
                             index,
                         ),
                     );
-                } else if t as i32 == kUnaligned as i32 {
+                } else if t == kUnaligned {
                     BufferedRawMachineAssemblerTester_u16::Return(
                         m,
                         RawMachineAssembler::UnalignedLoad(
@@ -1410,7 +1410,7 @@ impl RunLoadStoreTest {
                     &raw mut (*m).base.base_RawMachineAssembler,
                     offset.wrapping_add(i).wrapping_mul(size_of::<Tagged_HeapObject>() as i32),
                 );
-                if t as i32 == kAligned as i32 {
+                if t == kAligned {
                     BufferedRawMachineAssemblerTester_Tagged_HeapObject::Return(
                         m,
                         RawMachineAssembler::Load_Node_ptr(
@@ -1420,7 +1420,7 @@ impl RunLoadStoreTest {
                             index,
                         ),
                     );
-                } else if t as i32 == kUnaligned as i32 {
+                } else if t == kUnaligned {
                     BufferedRawMachineAssemblerTester_Tagged_HeapObject::Return(
                         m,
                         RawMachineAssembler::UnalignedLoad(
@@ -1480,7 +1480,7 @@ impl RunLoadStoreTest {
                     &raw mut (*m).base.base_RawMachineAssembler,
                     offset.wrapping_add(i).wrapping_mul(size_of::<Tagged_Object>() as i32),
                 );
-                if t as i32 == kAligned as i32 {
+                if t == kAligned {
                     BufferedRawMachineAssemblerTester_Tagged_Object::Return(
                         m,
                         RawMachineAssembler::Load_Node_ptr(
@@ -1490,7 +1490,7 @@ impl RunLoadStoreTest {
                             index,
                         ),
                     );
-                } else if t as i32 == kUnaligned as i32 {
+                } else if t == kUnaligned {
                     BufferedRawMachineAssemblerTester_Tagged_Object::Return(
                         m,
                         RawMachineAssembler::UnalignedLoad(
@@ -1550,7 +1550,7 @@ impl RunLoadStoreTest {
                     &raw mut (*m).base.base_RawMachineAssembler,
                     offset.wrapping_add(i).wrapping_mul(size_of::<Tagged_Smi>() as i32),
                 );
-                if t as i32 == kAligned as i32 {
+                if t == kAligned {
                     BufferedRawMachineAssemblerTester_Tagged_Smi::Return(
                         m,
                         RawMachineAssembler::Load_Node_ptr(
@@ -1560,7 +1560,7 @@ impl RunLoadStoreTest {
                             index,
                         ),
                     );
-                } else if t as i32 == kUnaligned as i32 {
+                } else if t == kUnaligned {
                     BufferedRawMachineAssemblerTester_Tagged_Smi::Return(
                         m,
                         RawMachineAssembler::UnalignedLoad(
@@ -1616,7 +1616,7 @@ impl RunLoadStoreTest {
                     &raw mut (*m).base.base_RawMachineAssembler,
                     offset.wrapping_add(i).wrapping_mul(size_of::<*mut rt::c_void>() as i32),
                 );
-                if t as i32 == kAligned as i32 {
+                if t == kAligned {
                     BufferedRawMachineAssemblerTester_void_ptr::Return(
                         m,
                         RawMachineAssembler::Load_Node_ptr(
@@ -1626,7 +1626,7 @@ impl RunLoadStoreTest {
                             index,
                         ),
                     );
-                } else if t as i32 == kUnaligned as i32 {
+                } else if t == kUnaligned {
                     BufferedRawMachineAssemblerTester_void_ptr::Return(
                         m,
                         RawMachineAssembler::UnalignedLoad(
@@ -1684,7 +1684,7 @@ impl RunLoadStoreTest {
                 &raw mut (*m).base_RawMachineAssembler,
                 (y as usize).wrapping_mul(size_of::<f64>()).wrapping_add(offset as usize) as isize,
             );
-            if t as i32 == kAligned as i32 {
+            if t == kAligned {
                 let load = RawMachineAssembler::Load_Node_ptr(
                     &raw mut (*m).base_RawMachineAssembler,
                     type_,
@@ -1699,7 +1699,7 @@ impl RunLoadStoreTest {
                     load,
                     kNoWriteBarrier,
                 );
-            } else if t as i32 == kUnaligned as i32 {
+            } else if t == kUnaligned {
                 let load = RawMachineAssembler::UnalignedLoad(
                     &raw mut (*m).base_RawMachineAssembler,
                     type_,
@@ -1775,7 +1775,7 @@ impl RunLoadStoreTest {
                 &raw mut (*m).base_RawMachineAssembler,
                 (y as usize).wrapping_mul(size_of::<f32>()).wrapping_add(offset as usize) as isize,
             );
-            if t as i32 == kAligned as i32 {
+            if t == kAligned {
                 let load = RawMachineAssembler::Load_Node_ptr(
                     &raw mut (*m).base_RawMachineAssembler,
                     type_,
@@ -1790,7 +1790,7 @@ impl RunLoadStoreTest {
                     load,
                     kNoWriteBarrier,
                 );
-            } else if t as i32 == kUnaligned as i32 {
+            } else if t == kUnaligned {
                 let load = RawMachineAssembler::UnalignedLoad(
                     &raw mut (*m).base_RawMachineAssembler,
                     type_,
@@ -1866,7 +1866,7 @@ impl RunLoadStoreTest {
                 &raw mut (*m).base_RawMachineAssembler,
                 (y as usize).wrapping_mul(size_of::<i32>()).wrapping_add(offset as usize) as isize,
             );
-            if t as i32 == kAligned as i32 {
+            if t == kAligned {
                 let load = RawMachineAssembler::Load_Node_ptr(
                     &raw mut (*m).base_RawMachineAssembler,
                     type_,
@@ -1881,7 +1881,7 @@ impl RunLoadStoreTest {
                     load,
                     kNoWriteBarrier,
                 );
-            } else if t as i32 == kUnaligned as i32 {
+            } else if t == kUnaligned {
                 let load = RawMachineAssembler::UnalignedLoad(
                     &raw mut (*m).base_RawMachineAssembler,
                     type_,
@@ -1957,7 +1957,7 @@ impl RunLoadStoreTest {
                 &raw mut (*m).base_RawMachineAssembler,
                 (y as usize).wrapping_mul(size_of::<isize>()).wrapping_add(offset as usize) as isize,
             );
-            if t as i32 == kAligned as i32 {
+            if t == kAligned {
                 let load = RawMachineAssembler::Load_Node_ptr(
                     &raw mut (*m).base_RawMachineAssembler,
                     type_,
@@ -1972,7 +1972,7 @@ impl RunLoadStoreTest {
                     load,
                     kNoWriteBarrier,
                 );
-            } else if t as i32 == kUnaligned as i32 {
+            } else if t == kUnaligned {
                 let load = RawMachineAssembler::UnalignedLoad(
                     &raw mut (*m).base_RawMachineAssembler,
                     type_,
@@ -2051,7 +2051,7 @@ impl RunLoadStoreTest {
                 &raw mut (*m).base_RawMachineAssembler,
                 (y as usize).wrapping_mul(size_of::<i16>()).wrapping_add(offset as usize) as isize,
             );
-            if t as i32 == kAligned as i32 {
+            if t == kAligned {
                 let load = RawMachineAssembler::Load_Node_ptr(
                     &raw mut (*m).base_RawMachineAssembler,
                     type_,
@@ -2066,7 +2066,7 @@ impl RunLoadStoreTest {
                     load,
                     kNoWriteBarrier,
                 );
-            } else if t as i32 == kUnaligned as i32 {
+            } else if t == kUnaligned {
                 let load = RawMachineAssembler::UnalignedLoad(
                     &raw mut (*m).base_RawMachineAssembler,
                     type_,
@@ -2142,7 +2142,7 @@ impl RunLoadStoreTest {
                 &raw mut (*m).base_RawMachineAssembler,
                 (y as usize).wrapping_mul(size_of::<i8>()).wrapping_add(offset as usize) as isize,
             );
-            if t as i32 == kAligned as i32 {
+            if t == kAligned {
                 let load = RawMachineAssembler::Load_Node_ptr(
                     &raw mut (*m).base_RawMachineAssembler,
                     type_,
@@ -2157,7 +2157,7 @@ impl RunLoadStoreTest {
                     load,
                     kNoWriteBarrier,
                 );
-            } else if t as i32 == kUnaligned as i32 {
+            } else if t == kUnaligned {
                 let load = RawMachineAssembler::UnalignedLoad(
                     &raw mut (*m).base_RawMachineAssembler,
                     type_,
@@ -2233,7 +2233,7 @@ impl RunLoadStoreTest {
                 &raw mut (*m).base_RawMachineAssembler,
                 (y as usize).wrapping_mul(size_of::<u8>()).wrapping_add(offset as usize) as isize,
             );
-            if t as i32 == kAligned as i32 {
+            if t == kAligned {
                 let load = RawMachineAssembler::Load_Node_ptr(
                     &raw mut (*m).base_RawMachineAssembler,
                     type_,
@@ -2248,7 +2248,7 @@ impl RunLoadStoreTest {
                     load,
                     kNoWriteBarrier,
                 );
-            } else if t as i32 == kUnaligned as i32 {
+            } else if t == kUnaligned {
                 let load = RawMachineAssembler::UnalignedLoad(
                     &raw mut (*m).base_RawMachineAssembler,
                     type_,
@@ -2324,7 +2324,7 @@ impl RunLoadStoreTest {
                 &raw mut (*m).base_RawMachineAssembler,
                 (y as usize).wrapping_mul(size_of::<u32>()).wrapping_add(offset as usize) as isize,
             );
-            if t as i32 == kAligned as i32 {
+            if t == kAligned {
                 let load = RawMachineAssembler::Load_Node_ptr(
                     &raw mut (*m).base_RawMachineAssembler,
                     type_,
@@ -2339,7 +2339,7 @@ impl RunLoadStoreTest {
                     load,
                     kNoWriteBarrier,
                 );
-            } else if t as i32 == kUnaligned as i32 {
+            } else if t == kUnaligned {
                 let load = RawMachineAssembler::UnalignedLoad(
                     &raw mut (*m).base_RawMachineAssembler,
                     type_,
@@ -2415,7 +2415,7 @@ impl RunLoadStoreTest {
                 &raw mut (*m).base_RawMachineAssembler,
                 (y as usize).wrapping_mul(size_of::<u16>()).wrapping_add(offset as usize) as isize,
             );
-            if t as i32 == kAligned as i32 {
+            if t == kAligned {
                 let load = RawMachineAssembler::Load_Node_ptr(
                     &raw mut (*m).base_RawMachineAssembler,
                     type_,
@@ -2430,7 +2430,7 @@ impl RunLoadStoreTest {
                     load,
                     kNoWriteBarrier,
                 );
-            } else if t as i32 == kUnaligned as i32 {
+            } else if t == kUnaligned {
                 let load = RawMachineAssembler::UnalignedLoad(
                     &raw mut (*m).base_RawMachineAssembler,
                     type_,
@@ -2523,7 +2523,7 @@ impl RunLoadStoreTest {
                 &raw mut (*m).base_RawMachineAssembler,
                 (y as usize).wrapping_mul(size_of::<Tagged_HeapObject>()).wrapping_add(offset as usize) as isize,
             );
-            if t as i32 == kAligned as i32 {
+            if t == kAligned {
                 let load = RawMachineAssembler::Load_Node_ptr(
                     &raw mut (*m).base_RawMachineAssembler,
                     type_,
@@ -2538,7 +2538,7 @@ impl RunLoadStoreTest {
                     load,
                     kNoWriteBarrier,
                 );
-            } else if t as i32 == kUnaligned as i32 {
+            } else if t == kUnaligned {
                 let load = RawMachineAssembler::UnalignedLoad(
                     &raw mut (*m).base_RawMachineAssembler,
                     type_,
@@ -2630,7 +2630,7 @@ impl RunLoadStoreTest {
                 &raw mut (*m).base_RawMachineAssembler,
                 (y as usize).wrapping_mul(size_of::<Tagged_Object>()).wrapping_add(offset as usize) as isize,
             );
-            if t as i32 == kAligned as i32 {
+            if t == kAligned {
                 let load = RawMachineAssembler::Load_Node_ptr(
                     &raw mut (*m).base_RawMachineAssembler,
                     type_,
@@ -2645,7 +2645,7 @@ impl RunLoadStoreTest {
                     load,
                     kNoWriteBarrier,
                 );
-            } else if t as i32 == kUnaligned as i32 {
+            } else if t == kUnaligned {
                 let load = RawMachineAssembler::UnalignedLoad(
                     &raw mut (*m).base_RawMachineAssembler,
                     type_,
@@ -2733,7 +2733,7 @@ impl RunLoadStoreTest {
                 &raw mut (*m).base_RawMachineAssembler,
                 (y as usize).wrapping_mul(size_of::<Tagged_Smi>()).wrapping_add(offset as usize) as isize,
             );
-            if t as i32 == kAligned as i32 {
+            if t == kAligned {
                 let load = RawMachineAssembler::Load_Node_ptr(
                     &raw mut (*m).base_RawMachineAssembler,
                     type_,
@@ -2748,7 +2748,7 @@ impl RunLoadStoreTest {
                     load,
                     kNoWriteBarrier,
                 );
-            } else if t as i32 == kUnaligned as i32 {
+            } else if t == kUnaligned {
                 let load = RawMachineAssembler::UnalignedLoad(
                     &raw mut (*m).base_RawMachineAssembler,
                     type_,
@@ -2834,7 +2834,7 @@ impl RunLoadStoreTest {
                 &raw mut (*m).base_RawMachineAssembler,
                 (y as usize).wrapping_mul(size_of::<*mut rt::c_void>()).wrapping_add(offset as usize) as isize,
             );
-            if t as i32 == kAligned as i32 {
+            if t == kAligned {
                 let load = RawMachineAssembler::Load_Node_ptr(
                     &raw mut (*m).base_RawMachineAssembler,
                     type_,
@@ -2849,7 +2849,7 @@ impl RunLoadStoreTest {
                     load,
                     kNoWriteBarrier,
                 );
-            } else if t as i32 == kUnaligned as i32 {
+            } else if t == kUnaligned {
                 let load = RawMachineAssembler::UnalignedLoad(
                     &raw mut (*m).base_RawMachineAssembler,
                     type_,
@@ -3447,7 +3447,7 @@ impl RunLoadStoreTest {
             MachineType::Int8(),
             0,
         );
-        if t as i32 == kAligned as i32 {
+        if t == kAligned {
             let load16 = RawMachineAssembler::LoadFromPointer(
                 &raw mut (*m).base_RawMachineAssembler,
                 &raw mut buffer[0] as *mut rt::c_void,
@@ -3478,7 +3478,7 @@ impl RunLoadStoreTest {
                 machine_representation::kWord32,
                 load32,
             );
-        } else if t as i32 == kUnaligned as i32 {
+        } else if t == kUnaligned {
             let load16 = RawMachineAssembler::UnalignedLoadFromPointer(
                 &raw mut (*m).base_RawMachineAssembler,
                 &raw mut buffer[0] as *mut rt::c_void,
@@ -3546,7 +3546,7 @@ impl RunLoadStoreTest {
             MachineType::Uint8(),
             0,
         );
-        if t as i32 == kAligned as i32 {
+        if t == kAligned {
             let load16 = RawMachineAssembler::LoadFromPointer(
                 &raw mut (*m).base_RawMachineAssembler,
                 &raw mut buffer[0] as *mut rt::c_void,
@@ -3577,7 +3577,7 @@ impl RunLoadStoreTest {
                 machine_representation::kWord32,
                 load32,
             );
-        } else if t as i32 == kUnaligned as i32 {
+        } else if t == kUnaligned {
             let load16 = RawMachineAssembler::UnalignedLoadFromPointer(
                 &raw mut (*m).base_RawMachineAssembler,
                 &raw mut buffer[0] as *mut rt::c_void,
@@ -3646,7 +3646,7 @@ impl RunLoadStoreTest {
             MachineType::Uint8(),
             0,
         );
-        if t as i32 == kAligned as i32 {
+        if t == kAligned {
             let load16 = RawMachineAssembler::LoadFromPointer(
                 &raw mut (*m).base_RawMachineAssembler,
                 &raw mut (*buffer)[0] as *mut rt::c_void,
@@ -3689,7 +3689,7 @@ impl RunLoadStoreTest {
                 machine_representation::kWord64,
                 load64,
             );
-        } else if t as i32 == kUnaligned as i32 {
+        } else if t == kUnaligned {
             let load16 = RawMachineAssembler::UnalignedLoadFromPointer(
                 &raw mut (*m).base_RawMachineAssembler,
                 &raw mut (*buffer)[0] as *mut rt::c_void,
@@ -3763,7 +3763,7 @@ impl RunLoadStoreTest {
         );
         let _m = rt::guard(m);
         let mut ap1 = std::ptr::null_mut::<Node>();
-        if t as i32 == kAligned as i32 {
+        if t == kAligned {
             let a = RawMachineAssembler::LoadFromPointer(
                 &raw mut (*m).base_RawMachineAssembler,
                 &raw mut input as *mut rt::c_void,
@@ -3781,7 +3781,7 @@ impl RunLoadStoreTest {
                 kRepresentation.representation(),
                 ap1,
             );
-        } else if t as i32 == kUnaligned as i32 {
+        } else if t == kUnaligned {
             let a = RawMachineAssembler::UnalignedLoadFromPointer(
                 &raw mut (*m).base_RawMachineAssembler,
                 &raw mut input as *mut rt::c_void,
@@ -3843,7 +3843,7 @@ impl RunLoadStoreTest {
         );
         let _m = rt::guard(m);
         let mut ap1 = std::ptr::null_mut::<Node>();
-        if t as i32 == kAligned as i32 {
+        if t == kAligned {
             let a = RawMachineAssembler::LoadFromPointer(
                 &raw mut (*m).base_RawMachineAssembler,
                 &raw mut input as *mut rt::c_void,
@@ -3861,7 +3861,7 @@ impl RunLoadStoreTest {
                 kRepresentation.representation(),
                 ap1,
             );
-        } else if t as i32 == kUnaligned as i32 {
+        } else if t == kUnaligned {
             let a = RawMachineAssembler::UnalignedLoadFromPointer(
                 &raw mut (*m).base_RawMachineAssembler,
                 &raw mut input as *mut rt::c_void,

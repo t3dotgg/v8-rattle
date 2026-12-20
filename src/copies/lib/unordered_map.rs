@@ -18299,8 +18299,8 @@ impl unordered_multimap_Isolate_ptr_CpuProfiler_ptr {
     #[inline]
     pub unsafe fn emplace_Isolate_ptr_ref_b4fd(
         this: *mut Self,
-        __args: *mut *mut Isolate,
-        __args_2: *mut *mut CpuProfiler,
+        __args: *mut Isolate,
+        __args_2: *mut CpuProfiler,
     ) -> __hash_map_iterator_d6da {
         __hash_map_iterator_d6da::new(__hash_table_0467::__emplace_multi_Isolate_ptr_ref_d6ab(
             &raw mut (*this).__table_,

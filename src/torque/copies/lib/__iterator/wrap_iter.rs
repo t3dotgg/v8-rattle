@@ -14,7 +14,6 @@ use crate::lib::__iterator::wrap_iter::{
     __wrap_iter_const_i8_ptr, __wrap_iter_const_pair_string_string_ptr, __wrap_iter_const_string_ptr,
     __wrap_iter_i8_ptr, __wrap_iter_pair_string_string_ptr, __wrap_iter_string_ptr, __wrap_iter_usize_ptr,
 };
-use crate::lib::__memory::pointer_traits::{__Cr___to_address_const_i8_i8_ptr_141_4d832, __to_address_string};
 use crate::lib::__utility::pair::pair_string_string;
 use crate::lib::__vector::vector::vector_string;
 use crate::lib::string::string;
@@ -24,12 +23,6 @@ use crate::src::torque::ast::{
     NameAndTypeExpression, Statement, StructFieldExpression, TryHandler, TypeExpression, TypeswitchCase,
 };
 use crate::src::torque::cfg::Block;
-use crate::src::torque::copies::lib::__memory::pointer_traits::{
-    __Cr___to_address_const_Type_ptr_Type_ptr_ptr_141_8d973, __Cr___to_address_const_Type_ptr_Type_ptr_ptr_141_dcb69,
-    __to_address_Block_ptr, __to_address_Declaration_ptr, __to_address_Instruction, __to_address_ObjectSlotKind,
-    __to_address_TypeChecker, __to_address_VisitResult, __to_address_const_ExternMacro_ptr, __to_address_const_Field,
-    __to_address_const_string,
-};
 use crate::src::torque::copies::lib::__memory::unique_ptr::{
     unique_ptr_AggregateType, unique_ptr_AstNode, unique_ptr_Binding_LocalLabel, unique_ptr_Binding_LocalValue,
     unique_ptr_BitFieldStructType, unique_ptr_Declarable, unique_ptr_InstanceTypeTree, unique_ptr_Namespace,
@@ -889,73 +882,67 @@ impl __wrap_iter_VisitResult_ptr {
 
 impl __wrap_iter_const_i8_ptr {
     #[inline]
-    pub unsafe fn __Cr_op_arrow_const_d51d3(self) -> *const i8 {
-        __Cr___to_address_const_i8_i8_ptr_141_4d832(self.__i_)
-    }
+    pub unsafe fn __Cr_op_arrow_const_d51d3(self) -> *const i8 { self.__i_ }
 }
 
 impl __wrap_iter_const_string_ptr {
     #[inline]
-    pub unsafe fn __Cr_op_arrow_const_fc04d(self) -> *const string { __to_address_const_string(self.__i_) }
+    pub unsafe fn __Cr_op_arrow_const_fc04d(self) -> *const string { self.__i_ }
 }
 
 impl __wrap_iter_ExternMacro_ptr_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut *const ExternMacro { __to_address_const_ExternMacro_ptr(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut *const ExternMacro { self.__i_ }
 }
 
 impl __wrap_iter_const_Field_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *const Field { __to_address_const_Field(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *const Field { self.__i_ }
 }
 
 impl __wrap_iter_Type_ptr_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut *const Type {
-        __Cr___to_address_const_Type_ptr_Type_ptr_ptr_141_dcb69(self.__i_)
-    }
+    pub unsafe fn op_arrow(self) -> *mut *const Type { self.__i_ }
 }
 
 impl __wrap_iter_const_Type_ptr_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *const *const Type {
-        __Cr___to_address_const_Type_ptr_Type_ptr_ptr_141_8d973(self.__i_)
-    }
+    pub unsafe fn op_arrow(self) -> *const *const Type { self.__i_ }
 }
 
 impl __wrap_iter_string_ptr {
     #[inline]
-    pub unsafe fn __Cr_op_arrow_const_19990(self) -> *mut string { __to_address_string(self.__i_) }
+    pub unsafe fn __Cr_op_arrow_const_19990(self) -> *mut string { self.__i_ }
 }
 
 impl __wrap_iter_Block_ptr_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut *mut Block { __to_address_Block_ptr(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut *mut Block { self.__i_ }
 }
 
 impl __wrap_iter_Declaration_ptr_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut *mut Declaration { __to_address_Declaration_ptr(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut *mut Declaration { self.__i_ }
 }
 
 impl __wrap_iter_Instruction_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut Instruction { __to_address_Instruction(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut Instruction { self.__i_ }
 }
 
 impl __wrap_iter_ObjectSlotKind_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut ObjectSlotKind { __to_address_ObjectSlotKind(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut ObjectSlotKind { self.__i_ }
 }
 
 impl __wrap_iter_TypeChecker_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut TypeChecker { __to_address_TypeChecker(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut TypeChecker { self.__i_ }
 }
 
 impl __wrap_iter_VisitResult_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut VisitResult { __to_address_VisitResult(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut VisitResult { self.__i_ }
 }
 
 impl __wrap_iter_i8_ptr {

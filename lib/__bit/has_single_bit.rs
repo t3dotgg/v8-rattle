@@ -9,4 +9,4 @@
 // From third_party/libc++/src/include/__bit/has_single_bit.h
 
 #[inline]
-pub unsafe fn has_single_bit_usize(__t: usize) -> bool { __t.count_ones() as i32 == 1 }
+pub unsafe fn has_single_bit_usize(__t: usize) -> bool { __t.count_ones() == 1 }

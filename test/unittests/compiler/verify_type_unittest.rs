@@ -206,13 +206,13 @@ impl VerifyTypeTest_TestVerifyType_Test_TestBody_Lambda_42 {
         old_state: *const ObservableNodeState,
     ) -> NodeObserver_Observation {
         if ObservableNodeState::opcode(old_state) as i32 == IrOpcode::kJSCallRuntime as i32
-            && Node::opcode(node) as i32 == IrOpcode::kVerifyType as i32
+            && Node::opcode(node) == IrOpcode::kVerifyType
         {
             // CallRuntime is lowered to VerifyType in JSIntrinsicLowering.
             *(*this).js_intrinsic_lowering_happened = true;
             node_observer_observation::kContinue
         } else if ObservableNodeState::opcode(old_state) as i32 == IrOpcode::kVerifyType as i32
-            && Node::opcode(node) as i32 == IrOpcode::kAssertType as i32
+            && Node::opcode(node) == IrOpcode::kAssertType
         {
             // VerifyType is lowered to AssertType in SimplifiedLowering.
             // AssertType asserts for the type of its value input.

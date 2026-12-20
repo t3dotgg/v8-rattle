@@ -38,9 +38,9 @@ impl DeadCodeElimination {
 // True if we can guarantee that {node} will never actually produce a value or
 // effect.
 pub unsafe fn NoReturn(node: *mut Node) -> bool {
-    Node::opcode(node) as i32 == IrOpcode::kDead as i32
-        || Node::opcode(node) as i32 == IrOpcode::kUnreachable as i32
-        || Node::opcode(node) as i32 == IrOpcode::kDeadValue as i32
+    Node::opcode(node) == IrOpcode::kDead
+        || Node::opcode(node) == IrOpcode::kUnreachable
+        || Node::opcode(node) == IrOpcode::kDeadValue
         || NodeProperties::GetTypeOrAny(node).IsNone()
 }
 
@@ -78,7 +78,7 @@ impl DeadCodeElimination {
 
     pub unsafe fn PropagateDeadControl(this: *mut Self, node: *mut Node) -> Reduction {
         let control = NodeProperties::GetControlInput(node, 0);
-        if Node::opcode(control) as i32 == IrOpcode::kDead as i32 {
+        if Node::opcode(control) == IrOpcode::kDead {
             return AdvancedReducer::Replace(control);
         }
         Reducer::NoChange()
@@ -90,7 +90,7 @@ impl DeadCodeElimination {
         for i in 0..inputs.count() {
             let input: *mut Node = inputs.op_index(i);
             // Skip dead inputs.
-            if Node::opcode(input) as i32 == IrOpcode::kDead as i32 {
+            if Node::opcode(input) == IrOpcode::kDead {
                 continue;
             }
             // Compact live inputs.
@@ -116,13 +116,11 @@ impl DeadCodeElimination {
         // same time.  We consider {Loop}s dead even if only the first control input
         // is dead.
         let mut live_input_count: i32 = 0;
-        if Node::opcode(node) as i32 != IrOpcode::kLoop as i32
-            || Node::opcode(Node::InputAt(node, 0)) as i32 != IrOpcode::kDead as i32
-        {
+        if Node::opcode(node) != IrOpcode::kLoop || Node::opcode(Node::InputAt(node, 0)) != IrOpcode::kDead {
             for i in 0..inputs.count() {
                 let input: *mut Node = inputs.op_index(i);
                 // Skip dead inputs.
-                if Node::opcode(input) as i32 == IrOpcode::kDead as i32 {
+                if Node::opcode(input) == IrOpcode::kDead {
                     continue;
                 }
                 // Compact live inputs.
@@ -158,7 +156,7 @@ impl DeadCodeElimination {
                         use_,
                         Node::InputAt(use_, 0),
                     );
-                } else if Node::opcode(use_) as i32 == IrOpcode::kLoopExit as i32 && Node::InputAt(use_, 1) == node {
+                } else if Node::opcode(use_) == IrOpcode::kLoopExit && Node::InputAt(use_, 1) == node {
                     // Remember the loop exits so that we can mark their loop input dead.
                     // This has to be done after the use list iteration so that we do
                     // not mutate the use list while it is being iterated.
@@ -166,7 +164,7 @@ impl DeadCodeElimination {
                         &raw mut loop_exits,
                         &raw const use_,
                     );
-                } else if Node::opcode(use_) as i32 == IrOpcode::kTerminate as i32 {
+                } else if Node::opcode(use_) == IrOpcode::kTerminate {
                     AdvancedReducer::Replace_Node_ptr_Node_ptr(this as *mut AdvancedReducer, use_, Self::dead(this));
                 }
                 Node_Uses_const_iterator::op_inc(&raw mut begin_2);
@@ -207,9 +205,7 @@ impl DeadCodeElimination {
         let end_1: Node_Uses_const_iterator = range_1.end();
         while begin_1.op_ne(end_1) {
             let use_: *mut Node = begin_1.op_deref();
-            if Node::opcode(use_) as i32 == IrOpcode::kLoopExitValue as i32
-                || Node::opcode(use_) as i32 == IrOpcode::kLoopExitEffect as i32
-            {
+            if Node::opcode(use_) == IrOpcode::kLoopExitValue || Node::opcode(use_) == IrOpcode::kLoopExitEffect {
                 AdvancedReducer::Replace_Node_ptr_Node_ptr(this as *mut AdvancedReducer, use_, Node::InputAt(use_, 0));
             }
             Node_Uses_const_iterator::op_inc(&raw mut begin_1);
@@ -249,9 +245,7 @@ impl DeadCodeElimination {
         let input_count = Operator::ValueInputCount(Node::op(node));
         for i in 0..input_count {
             let input = NodeProperties::GetValueInput(node, i);
-            if Node::opcode(input) as i32 == IrOpcode::kDeadValue as i32
-                && DeadValueRepresentationOf(Node::op(input)) != rep
-            {
+            if Node::opcode(input) == IrOpcode::kDeadValue && DeadValueRepresentationOf(Node::op(input)) != rep {
                 NodeProperties::ReplaceValueInput(node, Self::DeadValue(this, input, rep), i);
             }
         }
@@ -267,7 +261,7 @@ impl DeadCodeElimination {
         let input_count = Operator::EffectInputCount(Node::op(node));
         for i in 0..input_count {
             let effect = NodeProperties::GetEffectInput(node, i);
-            if Node::opcode(effect) as i32 == IrOpcode::kUnreachable as i32 {
+            if Node::opcode(effect) == IrOpcode::kUnreachable {
                 // If Unreachable hits an effect phi, we can re-connect the effect chain
                 // to the graph end and delete the corresponding inputs from the merge and
                 // phi nodes.
@@ -294,7 +288,7 @@ impl DeadCodeElimination {
     }
 
     pub unsafe fn ReducePureNode(this: *mut Self, node: *mut Node) -> Reduction {
-        if Node::opcode(node) as i32 == IrOpcode::kDeadValue as i32 {
+        if Node::opcode(node) == IrOpcode::kDeadValue {
             return Reducer::NoChange();
         }
         let input = FindDeadInput(node);
@@ -310,10 +304,10 @@ impl DeadCodeElimination {
             return reduction;
         }
         let effect = NodeProperties::GetEffectInput(node, 0);
-        if Node::opcode(effect) as i32 == IrOpcode::kDead as i32 {
+        if Node::opcode(effect) == IrOpcode::kDead {
             return AdvancedReducer::Replace(effect);
         }
-        if Node::opcode(effect) as i32 == IrOpcode::kUnreachable as i32 {
+        if Node::opcode(effect) == IrOpcode::kUnreachable {
             return AdvancedReducer::Replace(effect);
         }
         Reducer::NoChange()
@@ -321,12 +315,12 @@ impl DeadCodeElimination {
 
     pub unsafe fn ReduceEffectNode(this: *mut Self, node: *mut Node) -> Reduction {
         let effect = NodeProperties::GetEffectInput(node, 0);
-        if Node::opcode(effect) as i32 == IrOpcode::kDead as i32 {
+        if Node::opcode(effect) == IrOpcode::kDead {
             return AdvancedReducer::Replace(effect);
         }
         let input = FindDeadInput(node);
         if !input.is_null() {
-            if Node::opcode(effect) as i32 == IrOpcode::kUnreachable as i32 {
+            if Node::opcode(effect) == IrOpcode::kUnreachable {
                 AdvancedReducer::RelaxEffectsAndControls(this as *mut AdvancedReducer, node);
                 return AdvancedReducer::Replace(Self::DeadValue(this, input, machine_representation::kNone));
             }
@@ -361,10 +355,10 @@ impl DeadCodeElimination {
         }
         // Terminate nodes are not part of actual control flow, so they should never
         // be replaced with Throw.
-        if Node::opcode(node) as i32 != IrOpcode::kTerminate as i32 && !FindDeadInput(node).is_null() {
+        if Node::opcode(node) != IrOpcode::kTerminate && !FindDeadInput(node).is_null() {
             let mut effect = NodeProperties::GetEffectInput(node, 0);
             let control = NodeProperties::GetControlInput(node, 0);
-            if Node::opcode(effect) as i32 != IrOpcode::kUnreachable as i32 {
+            if Node::opcode(effect) != IrOpcode::kUnreachable {
                 effect = TFGraph::NewNode_Node_ptr_Node_ptr(
                     Self::graph(this),
                     CommonOperatorBuilder::Unreachable(Self::common(this)),
@@ -385,9 +379,7 @@ impl DeadCodeElimination {
     pub unsafe fn ReduceLoopExit(this: *mut Self, node: *mut Node) -> Reduction {
         let control = NodeProperties::GetControlInput(node, 0);
         let loop_ = NodeProperties::GetControlInput(node, 1);
-        if Node::opcode(control) as i32 == IrOpcode::kDead as i32
-            || Node::opcode(loop_) as i32 == IrOpcode::kDead as i32
-        {
+        if Node::opcode(control) == IrOpcode::kDead || Node::opcode(loop_) == IrOpcode::kDead {
             return Self::RemoveLoopExit(this, node);
         }
         Reducer::NoChange()
@@ -399,7 +391,7 @@ impl DeadCodeElimination {
             return reduction;
         }
         let condition = NodeProperties::GetValueInput(node, 0);
-        if Node::opcode(condition) as i32 == IrOpcode::kDeadValue as i32 {
+        if Node::opcode(condition) == IrOpcode::kDeadValue {
             // Branches or switches on {DeadValue} must originate from unreachable code
             // and cannot matter. Due to schedule freedom between the effect and the
             // control chain, they might still appear in reachable code. Remove them by
@@ -425,7 +417,7 @@ impl DeadCodeElimination {
     }
 
     pub unsafe fn DeadValue(this: *mut Self, mut node: *mut Node, rep: MachineRepresentation) -> *mut Node {
-        if Node::opcode(node) as i32 == IrOpcode::kDeadValue as i32 {
+        if Node::opcode(node) == IrOpcode::kDeadValue {
             if rep == DeadValueRepresentationOf(Node::op(node)) {
                 return node;
             }

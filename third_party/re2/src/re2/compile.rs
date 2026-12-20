@@ -262,10 +262,7 @@ impl Compiler {
         }
         // Elide no-op.
         let begin: *mut Prog_Inst = (*this).inst_.op_index(a.begin as i32);
-        if Prog_Inst::opcode(begin) as i32 == kInstNop as i32
-            && a.end.head == a.begin << 1
-            && Prog_Inst::out(begin) == 0
-        {
+        if Prog_Inst::opcode(begin) == kInstNop && a.end.head == a.begin << 1 && Prog_Inst::out(begin) == 0 {
             // in case refs to a somewhere
             PatchList::Patch((*this).inst_.data(), a.end, b.begin);
             return b;
@@ -496,7 +493,7 @@ impl Compiler {
             (*this).rune_range_.begin = id as u32;
             return;
         }
-        if (*this).encoding_ as i32 == kEncodingUTF8 as i32 {
+        if (*this).encoding_ == kEncodingUTF8 {
             // Build a trie in order to reduce fanout.
             (*this).rune_range_.begin = Self::AddSuffixRecursive(this, (*this).rune_range_.begin as i32, id) as u32;
             return;
@@ -573,14 +570,14 @@ impl Compiler {
     }
 
     pub unsafe fn FindByteRange(this: *mut Self, mut root: i32, id: i32) -> Frag {
-        if Prog_Inst::opcode((*this).inst_.op_index(root)) as i32 == kInstByteRange as i32 {
+        if Prog_Inst::opcode((*this).inst_.op_index(root)) == kInstByteRange {
             if Self::ByteRangeEqual(this, root, id) {
                 return Frag::new_u32(root as u32, kNullPatchList, false);
             } else {
                 return Self::NoMatch(this);
             }
         }
-        while Prog_Inst::opcode((*this).inst_.op_index(root)) as i32 == kInstAlt as i32 {
+        while Prog_Inst::opcode((*this).inst_.op_index(root)) == kInstAlt {
             let out1 = Prog_Inst::out1((*this).inst_.op_index(root));
             if Self::ByteRangeEqual(this, out1, id) {
                 return Frag::new_u32(root as u32, PatchList::Mk(((root << 1) | 1) as u32), false);
@@ -592,7 +589,7 @@ impl Compiler {
                 return Self::NoMatch(this);
             }
             let out = Prog_Inst::out((*this).inst_.op_index(root));
-            if Prog_Inst::opcode((*this).inst_.op_index(out)) as i32 == kInstAlt as i32 {
+            if Prog_Inst::opcode((*this).inst_.op_index(out)) == kInstAlt {
                 root = out;
             } else if Self::ByteRangeEqual(this, out, id) {
                 return Frag::new_u32(root as u32, PatchList::Mk((root << 1) as u32), false);
@@ -889,7 +886,7 @@ impl Compiler {
             kRegexpEmptyMatch => return Self::Nop(this),
             kRegexpHaveMatch => {
                 let mut f = Self::Match(this, Regexp::match_id(re));
-                if (*this).anchor_ as i32 == RE2::ANCHOR_BOTH as i32 {
+                if (*this).anchor_ == RE2::ANCHOR_BOTH {
                     // Append \z or else the subexpression will effectively be unanchored.
                     // Complemented by the UNANCHORED case in CompileSet().
                     f = Self::Cat(this, Self::EmptyWidth(this, kEmptyEndText), f);
@@ -911,32 +908,16 @@ impl Compiler {
                 return f;
             }
             kRegexpStar => {
-                return Self::Star(
-                    this,
-                    *child_frags.add(0),
-                    op_and(Regexp::parse_flags(re), Regexp::NonGreedy) as i32 != 0,
-                );
+                return Self::Star(this, *child_frags.add(0), op_and(Regexp::parse_flags(re), Regexp::NonGreedy) != 0);
             }
             kRegexpPlus => {
-                return Self::Plus(
-                    this,
-                    *child_frags.add(0),
-                    op_and(Regexp::parse_flags(re), Regexp::NonGreedy) as i32 != 0,
-                );
+                return Self::Plus(this, *child_frags.add(0), op_and(Regexp::parse_flags(re), Regexp::NonGreedy) != 0);
             }
             kRegexpQuest => {
-                return Self::Quest(
-                    this,
-                    *child_frags.add(0),
-                    op_and(Regexp::parse_flags(re), Regexp::NonGreedy) as i32 != 0,
-                );
+                return Self::Quest(this, *child_frags.add(0), op_and(Regexp::parse_flags(re), Regexp::NonGreedy) != 0);
             }
             kRegexpLiteral => {
-                return Self::Literal(
-                    this,
-                    Regexp::rune(re),
-                    op_and(Regexp::parse_flags(re), Regexp::FoldCase) as i32 != 0,
-                );
+                return Self::Literal(this, Regexp::rune(re), op_and(Regexp::parse_flags(re), Regexp::FoldCase) != 0);
             }
             kRegexpLiteralString => {
                 // Concatenation of literals.
@@ -949,7 +930,7 @@ impl Compiler {
                     let f1 = Self::Literal(
                         this,
                         *Regexp::runes(re).offset(i as isize),
-                        op_and(Regexp::parse_flags(re), Regexp::FoldCase) as i32 != 0,
+                        op_and(Regexp::parse_flags(re), Regexp::FoldCase) != 0,
                     );
                     if i == 0 {
                         f = f1;
@@ -1337,7 +1318,7 @@ impl Compiler {
         }
         Prog::set_anchor_start((*c).prog_, true);
         Prog::set_anchor_end((*c).prog_, true);
-        if anchor as i32 == RE2::UNANCHORED as i32 {
+        if anchor == RE2::UNANCHORED {
             // Prepend .* or else the expression will effectively be anchored.
             // Complemented by the ANCHOR_BOTH case in PostVisit().
             all = Self::Cat(c, Self::DotStar(c), all);

@@ -17389,6 +17389,6 @@ impl MaglevPrintingVisitor {
             return true;
         }
         // The regalloc data can be incomplete only after AnyUseMarking.
-        (*this).phase_ as i32 != kAnyUseMarking as i32
+        (*this).phase_ != kAnyUseMarking
     }
 }

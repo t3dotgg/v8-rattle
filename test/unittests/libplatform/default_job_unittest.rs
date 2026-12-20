@@ -100,7 +100,7 @@ impl DefaultJobTest_CancelJob_Test {
         let _job = rt::guard(&raw mut job);
         let job_raw: *mut DefaultJobTest_CancelJob_Test_TestBody_JobTest = job.get();
         let mut state = make_shared_DefaultJobState_6919(
-            &mut { platform },
+            platform,
             &raw mut job,
             &mut task_priority::kUserVisible,
             DefaultJobTest_CancelJob_Test_TestBody_kMaxTask_.p(),
@@ -334,7 +334,7 @@ impl DefaultJobTest_JoinJobContributes_Test {
         let _job = rt::guard(&raw mut job);
         let job_raw: *mut DefaultJobTest_JoinJobContributes_Test_TestBody_JobTest = job.get();
         let mut state = make_shared_DefaultJobState_c79a(
-            &mut { platform },
+            platform,
             &raw mut job,
             &mut task_priority::kUserVisible,
             DefaultJobTest_JoinJobContributes_Test_TestBody_kMaxTask_.p(),
@@ -561,7 +561,7 @@ impl DefaultJobTest_WorkerCount_Test {
         let _job = rt::guard(&raw mut job);
         let job_raw: *mut DefaultJobTest_WorkerCount_Test_TestBody_JobTest = job.get();
         let mut state = make_shared_DefaultJobState_b1f5(
-            &mut { platform },
+            platform,
             &raw mut job,
             &mut task_priority::kUserVisible,
             DefaultJobTest_WorkerCount_Test_TestBody_kMaxTask_.p(),
@@ -785,7 +785,7 @@ impl DefaultJobTest_JobNotifyConcurrencyIncrease_Test {
         let _job = rt::guard(&raw mut job);
         let job_raw: *mut DefaultJobTest_JobNotifyConcurrencyIncrease_Test_TestBody_JobTest = job.get();
         let mut state = make_shared_DefaultJobState_d39a(
-            &mut { platform },
+            platform,
             &raw mut job,
             &mut task_priority::kUserVisible,
             DefaultJobTest_JobNotifyConcurrencyIncrease_Test_TestBody_kMaxTask_.p(),
@@ -1058,7 +1058,7 @@ impl DefaultJobTest_FinishBeforeJoin_Test {
         let _job = rt::guard(&raw mut job);
         let job_raw: *mut DefaultJobTest_FinishBeforeJoin_Test_TestBody_JobTest = job.get();
         let mut state = make_shared_DefaultJobState_f8fa(
-            &mut { platform },
+            platform,
             &raw mut job,
             &mut task_priority::kUserVisible,
             DefaultJobTest_FinishBeforeJoin_Test_TestBody_kMaxTask_.p(),
@@ -1339,7 +1339,7 @@ impl DefaultJobTest_LeakHandle_Test {
         let mut job = __Cr_make_unique_JobTest_0_712_a1245();
         let _job = rt::guard(&raw mut job);
         let mut state =
-            make_shared_DefaultJobState_a1bd(&mut { platform }, &raw mut job, &mut task_priority::kUserVisible, &mut 1);
+            make_shared_DefaultJobState_a1bd(platform, &raw mut job, &mut task_priority::kUserVisible, &mut 1);
         let _state = rt::guard(&raw mut state);
         let mut handle = make_unique_DefaultJobHandle_09ce(&raw mut state);
         let _handle = rt::guard(&raw mut handle);
@@ -1504,7 +1504,7 @@ impl DefaultJobTest_AcquireTaskId_Test {
         let mut job = __Cr_make_unique_JobTest_0_712_44b49();
         let _job = rt::guard(&raw mut job);
         let mut state =
-            make_shared_DefaultJobState_45f6(&mut { platform }, &raw mut job, &mut task_priority::kUserVisible, &mut 1);
+            make_shared_DefaultJobState_45f6(platform, &raw mut job, &mut task_priority::kUserVisible, &mut 1);
         let _state = rt::guard(&raw mut state);
         {
             let mut gtest_ar = rt::room!(AssertionResult);

@@ -11756,7 +11756,7 @@ impl SerializeTest_CodeSerializerExternalScriptName_Test {
 pub static toplevel_test_code_event_found: rt::Global<bool> = rt::Global::new(false);
 
 pub unsafe fn SerializerLogEventListener(event: *const JitCodeEvent) {
-    if (*event).type_ as i32 == JitCodeEvent::CODE_ADDED as i32
+    if (*event).type_ == JitCodeEvent::CODE_ADDED
         && (rt::memcmp(
             (*(*event).name()).str_ as *const rt::c_void,
             c"Script:~ test".as_ptr() as *const rt::c_void,
@@ -11834,7 +11834,7 @@ pub unsafe fn CompileRunAndProduceCache_Isolate_ptr(
             options,
             ScriptCompiler::kNoCacheNoReason,
         ));
-        if cacheType as i32 != kAfterExecute as i32 {
+        if cacheType != kAfterExecute {
             cache = ScriptCompiler::CreateCodeCache(script);
         }
         let result = MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
@@ -11856,7 +11856,7 @@ pub unsafe fn CompileRunAndProduceCache_Isolate_ptr(
             V8_Fatal,
             c"result_string ->Equals(isolate->GetCurrentContext(), v8_str(isolate, \"abcdef\")) .FromJust()"
         );
-        if cacheType as i32 == kAfterExecute as i32 {
+        if cacheType == kAfterExecute {
             cache = ScriptCompiler::CreateCodeCache(script);
         }
         rt::check!(!cache.is_null(), V8_Fatal, c"cache");

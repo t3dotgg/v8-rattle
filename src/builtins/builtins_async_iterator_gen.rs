@@ -389,7 +389,7 @@ impl AsyncFromSyncBuiltinsAssembler {
         //   [...]
         //   b. Let onRejected be CreateBuiltinFunction(closeIterator, 1, "", « »).
         let mut on_rejected = TNode_Object::new();
-        if close_on_rejection as i32 == Self::kCloseOnRejection as i32 {
+        if close_on_rejection == Self::kCloseOnRejection {
             {
                 rt::large_temp!(t_3, __Cr_function_fn_64ad2);
                 rt::large_temp!(t_4, __Cr_function_fn_64ad2);
@@ -455,7 +455,7 @@ impl AsyncFromSyncBuiltinsAssembler {
             &raw mut (*this).base.base.base,
             &raw mut maybe_close_sync_if_not_done_then_reject_promise,
         );
-        if close_on_rejection as i32 == Self::kCloseOnRejection as i32 {
+        if close_on_rejection == Self::kCloseOnRejection {
             CodeAssembler::GotoIf(
                 &raw mut (*this).base.base.base.base_CodeAssembler,
                 TNode_IntegralT::new_BoolT(CodeStubAssembler::IsFalse(
@@ -469,7 +469,7 @@ impl AsyncFromSyncBuiltinsAssembler {
         }
         CodeAssembler::Goto(&raw mut (*this).base.base.base.base_CodeAssembler, &raw mut reject_promise);
         CodeStubAssembler::Bind(&raw mut (*this).base.base.base, &raw mut maybe_close_sync_then_reject_promise);
-        if close_on_rejection as i32 == Self::kCloseOnRejection as i32 {
+        if close_on_rejection == Self::kCloseOnRejection {
             // 7. If valueWrapper is an abrupt completion, done is false, and
             //    closeOnRejection is true, then
             //   a. Set valueWrapper to Completion(IteratorClose(syncIteratorRecord,

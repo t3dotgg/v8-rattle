@@ -99,7 +99,7 @@ pub unsafe fn __any_of_const_bool_ptr_2f0c(
     __first: *const bool,
     __last: *const bool,
     __pred: *mut __all_of_const_bool_ptr_cca4_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> bool {
     __find_if_const_bool_ptr_e9c9(__first, __last, __pred, __proj) != __last
 }
@@ -109,7 +109,7 @@ pub unsafe fn __any_of_const_u8_ptr_a65d(
     __first: *const u8,
     __last: *const u8,
     __pred: *mut __all_of_const_u8_ptr_35f3_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> bool {
     __find_if_const_u8_ptr_d3e0(__first, __last, __pred, __proj) != __last
 }
@@ -119,7 +119,7 @@ pub unsafe fn __any_of_const_u8_ptr_ae76(
     __first: *const u8,
     __last: *const u8,
     __pred: *mut __all_of_const_u8_ptr_54e0_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> bool {
     __find_if_const_u8_ptr_fdf6(__first, __last, __pred, __proj) != __last
 }
@@ -129,7 +129,7 @@ pub unsafe fn __any_of_const_usize_ptr_83a7(
     __first: *const usize,
     __last: *const usize,
     __pred: *mut __all_of_const_usize_ptr_c07f_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> bool {
     __find_if_const_usize_ptr_4877(__first, __last, __pred, __proj) != __last
 }
@@ -159,7 +159,7 @@ pub unsafe fn __any_of_b124(
     __first: *const OpIndex,
     __last: *const OpIndex,
     __pred: *mut __all_of_818a_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> bool {
     __find_if_dfed(__first, __last, __pred, __proj) != __last
 }
@@ -299,7 +299,7 @@ pub unsafe fn __any_of_78c0(
     __first: *const ValueType,
     __last: *const ValueType,
     __pred: *mut LiftoffCompiler_ReturnImpl_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> bool {
     __find_if_d26f(__first, __last, __pred, __proj) != __last
 }
@@ -309,7 +309,7 @@ pub unsafe fn __any_of_4eeb(
     __first: *const ValueType,
     __last: *const ValueType,
     __pred: *mut __all_of_8dff_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> bool {
     __find_if_b4bb(__first, __last, __pred, __proj) != __last
 }
@@ -319,7 +319,7 @@ pub unsafe fn __any_of_4051(
     __first: *const ValueType,
     __last: *const ValueType,
     __pred: *mut __all_of_7bf2_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> bool {
     __find_if_b43d(__first, __last, __pred, __proj) != __last
 }
@@ -329,7 +329,7 @@ pub unsafe fn __any_of_1e0c(
     __first: *const ValueType,
     __last: *const ValueType,
     __pred: *mut __all_of_0405_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> bool {
     __find_if_f7e3(__first, __last, __pred, __proj) != __last
 }
@@ -339,7 +339,7 @@ pub unsafe fn __any_of_b764(
     __first: *const WasmModuleBuilder_WasmDataSegment,
     __last: *const WasmModuleBuilder_WasmDataSegment,
     __pred: *mut WasmModuleBuilder_WriteTo_Lambda_989,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> bool {
     __find_if_283a(__first, __last, __pred, __proj) != __last
 }
@@ -429,7 +429,7 @@ pub unsafe fn __any_of_5d23(
     __first: __wrap_iter_const_u8_ptr,
     __last: __wrap_iter_const_u8_ptr,
     __pred: *mut GetWindows_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> bool {
     !op_eq___wrap_iter_const_u8_ptr_ref(__find_if_67d2(__first, __last, __pred, __proj), __last)
 }
@@ -439,7 +439,7 @@ pub unsafe fn __any_of_df36(
     __first: __wrap_iter_const_u8_ptr,
     __last: __wrap_iter_const_u8_ptr,
     __pred: *mut __all_of_590e_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> bool {
     !op_eq___wrap_iter_const_u8_ptr_ref(__find_if_de9e(__first, __last, __pred, __proj), __last)
 }
@@ -449,7 +449,7 @@ pub unsafe fn __any_of_1824(
     __first: __wrap_iter_const_u8_ptr,
     __last: __wrap_iter_const_u8_ptr,
     __pred: *mut __all_of_7852_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> bool {
     !op_eq___wrap_iter_const_u8_ptr_ref(__find_if_46dc(__first, __last, __pred, __proj), __last)
 }
@@ -459,7 +459,7 @@ pub unsafe fn __any_of_8d29(
     __first: __wrap_iter_const_u8_ptr,
     __last: __wrap_iter_const_u8_ptr,
     __pred: *mut __all_of_d50d_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> bool {
     !op_eq___wrap_iter_const_u8_ptr_ref(__find_if_2e1f(__first, __last, __pred, __proj), __last)
 }
@@ -469,7 +469,7 @@ pub unsafe fn __any_of_5892(
     __first: __wrap_iter_const_u32_ptr,
     __last: __wrap_iter_const_u32_ptr,
     __pred: *mut __all_of_6fb8_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> bool {
     !op_eq___wrap_iter_const_u32_ptr_ref(__find_if_42d3(__first, __last, __pred, __proj), __last)
 }
@@ -489,7 +489,7 @@ pub unsafe fn __any_of_0946(
     __first: __wrap_iter_const_WasmMemory_ptr,
     __last: __wrap_iter_const_WasmMemory_ptr,
     __pred: *mut WasmTrustedInstanceData_New_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> bool {
     !op_eq___wrap_iter_const_WasmMemory_ptr_ref(__find_if_6d13(__first, __last, __pred, __proj), __last)
 }
@@ -509,7 +509,7 @@ pub unsafe fn __any_of_5245(
     __first: __wrap_iter_const_Entry_ptr_ptr,
     __last: __wrap_iter_const_Entry_ptr_ptr,
     __pred: *mut __all_of_e494_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> bool {
     !op_eq___wrap_iter_const_Entry_ptr_ptr_ref(__find_if_0496(__first, __last, __pred, __proj), __last)
 }
@@ -519,7 +519,7 @@ pub unsafe fn __any_of_dd60(
     __first: __wrap_iter_u8_ptr,
     __last: __wrap_iter_u8_ptr,
     __pred: *mut __all_of_7e2e_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> bool {
     !op_eq___wrap_iter_u8_ptr_ref(__find_if_b24b(__first, __last, __pred, __proj), __last)
 }
@@ -529,7 +529,7 @@ pub unsafe fn __any_of_u32_ptr_u32_ptr_c448(
     __first: *mut u32,
     __last: *mut u32,
     __pred: *mut __all_of_u32_ptr_u32_ptr_81b5_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> bool {
     __find_if_u32_ptr_u32_ptr_8771(__first, __last, __pred, __proj) != __last
 }
@@ -539,7 +539,7 @@ pub unsafe fn __any_of_u32_ptr_u32_ptr_92c7(
     __first: *mut u32,
     __last: *mut u32,
     __pred: *mut __all_of_u32_ptr_u32_ptr_1c1a_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> bool {
     __find_if_u32_ptr_u32_ptr_fddb(__first, __last, __pred, __proj) != __last
 }
@@ -549,7 +549,7 @@ pub unsafe fn __any_of_u32_ptr_u32_ptr_b868(
     __first: *mut u32,
     __last: *mut u32,
     __pred: *mut __all_of_u32_ptr_u32_ptr_8956_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> bool {
     __find_if_u32_ptr_u32_ptr_17f0(__first, __last, __pred, __proj) != __last
 }
@@ -559,7 +559,7 @@ pub unsafe fn __any_of_usize_ptr_91a6(
     __first: *mut usize,
     __last: *mut usize,
     __pred: *mut __all_of_usize_ptr_a582_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> bool {
     __find_if_usize_ptr_8324(__first, __last, __pred, __proj) != __last
 }
@@ -729,7 +729,7 @@ pub unsafe fn __any_of_RpoNumber_ptr_f011(
     __first: *mut RpoNumber,
     __last: *mut RpoNumber,
     __pred: *mut InstructionSequence_ComputeAssemblyOrder_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> bool {
     __find_if_RpoNumber_ptr_1ecc(__first, __last, __pred, __proj) != __last
 }
@@ -739,7 +739,7 @@ pub unsafe fn __any_of_a2ca(
     __first: *mut *mut ValueNode,
     __last: *mut *mut ValueNode,
     __pred: *mut IsSmallFunction_Lambda,
-    __proj: *mut identity,
+    __proj: identity,
 ) -> bool {
     __find_if_ffbf(__first, __last, __pred, __proj) != __last
 }
@@ -749,7 +749,7 @@ pub unsafe fn __any_of_CatchCase_ptr_a181(
     __first: *mut CatchCase,
     __last: *mut CatchCase,
     __pred: *mut WasmFullDecoder_NoValidationTag_LiftoffCompiler_HasCatchAll_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> bool {
     __find_if_CatchCase_ptr_e664(__first, __last, __pred, __proj) != __last
 }
@@ -759,7 +759,7 @@ pub unsafe fn __any_of_CatchCase_ptr_b817(
     __first: *mut CatchCase,
     __last: *mut CatchCase,
     __pred: *mut WasmFullDecoder_NoValidationTag_cbac_HasCatchAll_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> bool {
     __find_if_CatchCase_ptr_679c(__first, __last, __pred, __proj) != __last
 }
@@ -769,7 +769,7 @@ pub unsafe fn __any_of_CatchCase_ptr_4c91(
     __first: *mut CatchCase,
     __last: *mut CatchCase,
     __pred: *mut WasmFullDecoder_FullValidationTag_EmptyInterface_HasCatchAll_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> bool {
     __find_if_CatchCase_ptr_3d0f(__first, __last, __pred, __proj) != __last
 }
@@ -779,7 +779,7 @@ pub unsafe fn __any_of_CatchCase_ptr_1b8e(
     __first: *mut CatchCase,
     __last: *mut CatchCase,
     __pred: *mut WasmFullDecoder_NoValidationTag_6328_HasCatchAll_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> bool {
     __find_if_CatchCase_ptr_9a72(__first, __last, __pred, __proj) != __last
 }
@@ -810,8 +810,8 @@ pub unsafe fn any_of_const_ValueType_ptr_Lambda(
     __last: *const ValueType,
     mut __pred: LiftoffCompiler_ReturnImpl_Lambda,
 ) -> bool {
-    let mut proj = rt::room!(__identity);
-    __any_of_78c0(__first, __last, &raw mut __pred, &raw mut proj)
+    let proj = rt::room!(__identity);
+    __any_of_78c0(__first, __last, &raw mut __pred, proj)
 }
 
 #[inline]
@@ -820,8 +820,8 @@ pub unsafe fn any_of_const_WasmDataSegment_ptr_Lambda(
     __last: *const WasmModuleBuilder_WasmDataSegment,
     mut __pred: WasmModuleBuilder_WriteTo_Lambda_989,
 ) -> bool {
-    let mut proj = rt::room!(__identity);
-    __any_of_b764(__first, __last, &raw mut __pred, &raw mut proj)
+    let proj = rt::room!(__identity);
+    __any_of_b764(__first, __last, &raw mut __pred, proj)
 }
 
 #[inline]
@@ -880,8 +880,8 @@ pub unsafe fn any_of_b349(
     __last: __wrap_iter_const_WasmMemory_ptr,
     mut __pred: WasmTrustedInstanceData_New_Lambda,
 ) -> bool {
-    let mut proj = rt::room!(__identity);
-    __any_of_0946(__first, __last, &raw mut __pred, &raw mut proj)
+    let proj = rt::room!(__identity);
+    __any_of_0946(__first, __last, &raw mut __pred, proj)
 }
 
 #[inline]
@@ -970,8 +970,8 @@ pub unsafe fn __Cr_any_of_CatchCase_ptr_Lambda_CatchCase_ptr_CatchCase_ptr_Lambd
     __last: *mut CatchCase,
     mut __pred: WasmFullDecoder_NoValidationTag_LiftoffCompiler_HasCatchAll_Lambda,
 ) -> bool {
-    let mut proj = rt::room!(__identity);
-    __any_of_CatchCase_ptr_a181(__first, __last, &raw mut __pred, &raw mut proj)
+    let proj = rt::room!(__identity);
+    __any_of_CatchCase_ptr_a181(__first, __last, &raw mut __pred, proj)
 }
 
 #[inline]
@@ -980,8 +980,8 @@ pub unsafe fn __Cr_any_of_CatchCase_ptr_Lambda_CatchCase_ptr_CatchCase_ptr_Lambd
     __last: *mut CatchCase,
     mut __pred: WasmFullDecoder_NoValidationTag_cbac_HasCatchAll_Lambda,
 ) -> bool {
-    let mut proj = rt::room!(__identity);
-    __any_of_CatchCase_ptr_b817(__first, __last, &raw mut __pred, &raw mut proj)
+    let proj = rt::room!(__identity);
+    __any_of_CatchCase_ptr_b817(__first, __last, &raw mut __pred, proj)
 }
 
 #[inline]
@@ -990,8 +990,8 @@ pub unsafe fn __Cr_any_of_CatchCase_ptr_Lambda_CatchCase_ptr_CatchCase_ptr_Lambd
     __last: *mut CatchCase,
     mut __pred: WasmFullDecoder_FullValidationTag_EmptyInterface_HasCatchAll_Lambda,
 ) -> bool {
-    let mut proj = rt::room!(__identity);
-    __any_of_CatchCase_ptr_4c91(__first, __last, &raw mut __pred, &raw mut proj)
+    let proj = rt::room!(__identity);
+    __any_of_CatchCase_ptr_4c91(__first, __last, &raw mut __pred, proj)
 }
 
 #[inline]
@@ -1000,6 +1000,6 @@ pub unsafe fn __Cr_any_of_CatchCase_ptr_Lambda_CatchCase_ptr_CatchCase_ptr_Lambd
     __last: *mut CatchCase,
     mut __pred: WasmFullDecoder_NoValidationTag_6328_HasCatchAll_Lambda,
 ) -> bool {
-    let mut proj = rt::room!(__identity);
-    __any_of_CatchCase_ptr_1b8e(__first, __last, &raw mut __pred, &raw mut proj)
+    let proj = rt::room!(__identity);
+    __any_of_CatchCase_ptr_1b8e(__first, __last, &raw mut __pred, proj)
 }

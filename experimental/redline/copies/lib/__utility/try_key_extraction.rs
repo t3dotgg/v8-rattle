@@ -239,9 +239,9 @@ pub unsafe fn __try_key_extraction_impl_string_view_3aca(
     p1: __priority_tag_1,
     __with_key: __tree_b6eb___emplace_unique_21c2_Lambda_1078,
     p3: __tree_b6eb___emplace_unique_21c2_Lambda_1090,
-    __pc: *const piecewise_construct_t,
+    __pc: piecewise_construct_t,
     __tuple1: *mut crate::experimental::redline::copies::lib::tuple::tuple_string_view_ref,
-    __tuple2: *mut tuple,
+    __tuple2: tuple,
 ) -> pair_de78 {
     __tree_b6eb___emplace_unique_21c2_Lambda_1078::call(
         &raw const __with_key,
@@ -486,9 +486,9 @@ pub unsafe fn __try_key_extraction_string_view_1c83(
 pub unsafe fn __try_key_extraction_string_view_6f77(
     __with_key: __tree_b6eb___emplace_unique_21c2_Lambda_1078,
     __without_key: __tree_b6eb___emplace_unique_21c2_Lambda_1090,
-    __args: *const piecewise_construct_t,
+    __args: piecewise_construct_t,
     __args_4: *mut crate::experimental::redline::copies::lib::tuple::tuple_string_view_ref,
-    __args_5: *mut tuple,
+    __args_5: tuple,
 ) -> pair_de78 {
     __try_key_extraction_impl_string_view_3aca(
         rt::zeroed!(__priority_tag_1),

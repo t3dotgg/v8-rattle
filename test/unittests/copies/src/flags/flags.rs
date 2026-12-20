@@ -30,7 +30,7 @@ impl FlagValue_usize {
         let flag = FindFlagByPointer(this as *const rt::c_void);
         // {size_t} may alias {unsigned int} or {uint64_t} depending on the platform,
         // so check the runtime {Flag::FlagType} first.
-        if Flag::type_(flag) as i32 == Flag::TYPE_SIZE_T as i32 {
+        if Flag::type_(flag) == Flag::TYPE_SIZE_T {
             Flag::set_size_t_variable(flag, new_value, flag_set_by::kCommandLine);
             return;
         }

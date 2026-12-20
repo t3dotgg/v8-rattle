@@ -478,7 +478,7 @@ impl TestingModuleBuilder {
                 exact: false,
             },
         );
-        if type_ as i32 == Self::kImport as i32 {
+        if type_ == Self::kImport {
             let p_1 = &raw mut (*(*this).module_.op_arrow()).num_imported_functions;
             *p_1 = (*p_1).wrapping_add(1);
             (*vector_WasmFunction::back(&raw mut (*(*this).module_.op_arrow()).functions)).imported = true;

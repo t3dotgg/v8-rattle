@@ -74,7 +74,7 @@ pub unsafe fn Builtin_Impl_ObjectPrototypePropertyIsEnumerable(
             ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
-    if Maybe_PropertyAttributes::FromJust(&raw const maybe) as i32 == ABSENT as i32 {
+    if Maybe_PropertyAttributes::FromJust(&raw const maybe) == ABSENT {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate).false_value().base.base.base,
         );
@@ -151,7 +151,7 @@ pub unsafe fn ObjectDefineAccessor_0(
     }
     // 2. If IsCallable(getter) is false, throw a TypeError exception.
     if !IsCallable(accessor.op_deref()) {
-        let message: MessageTemplate = if 0 == ACCESSOR_GETTER as i32 {
+        let message: MessageTemplate = if 0 == ACCESSOR_GETTER {
             message_template::kObjectGetterExpectingFunction
         } else {
             message_template::kObjectSetterExpectingFunction
@@ -169,7 +169,7 @@ pub unsafe fn ObjectDefineAccessor_0(
     // 3. Let desc be PropertyDescriptor{[[Get]]: getter, [[Enumerable]]: true,
     //                                   [[Configurable]]: true}.
     let mut desc = PropertyDescriptor::new();
-    if 0 == ACCESSOR_GETTER as i32 {
+    if 0 == ACCESSOR_GETTER {
         PropertyDescriptor::set_get(
             &raw mut desc,
             DirectHandle_e0a8::new_JSAny_DirectHandle_JSAny(Cast_JSAny_Object_DirectHandle(
@@ -227,7 +227,7 @@ pub unsafe fn ObjectDefineAccessor_1(
     }
     // 2. If IsCallable(getter) is false, throw a TypeError exception.
     if !IsCallable(accessor.op_deref()) {
-        let message: MessageTemplate = if 1 == ACCESSOR_GETTER as i32 {
+        let message: MessageTemplate = if 1 == ACCESSOR_GETTER {
             message_template::kObjectGetterExpectingFunction
         } else {
             message_template::kObjectSetterExpectingFunction
@@ -245,7 +245,7 @@ pub unsafe fn ObjectDefineAccessor_1(
     // 3. Let desc be PropertyDescriptor{[[Get]]: getter, [[Enumerable]]: true,
     //                                   [[Configurable]]: true}.
     let mut desc = PropertyDescriptor::new();
-    if 1 == ACCESSOR_GETTER as i32 {
+    if 1 == ACCESSOR_GETTER {
         PropertyDescriptor::set_get(
             &raw mut desc,
             DirectHandle_e0a8::new_JSAny_DirectHandle_JSAny(Cast_JSAny_Object_DirectHandle(
@@ -351,10 +351,10 @@ pub unsafe fn ObjectLookupAccessor(
                         );
                     }
                     if Maybe_bool::FromJust_const(&raw const found) {
-                        if component as i32 == ACCESSOR_GETTER as i32 && PropertyDescriptor::has_get(&raw const desc) {
+                        if component == ACCESSOR_GETTER && PropertyDescriptor::has_get(&raw const desc) {
                             return PropertyDescriptor::get(&raw const desc).op_deref().base;
                         }
-                        if component as i32 == ACCESSOR_SETTER as i32 && PropertyDescriptor::has_set(&raw const desc) {
+                        if component == ACCESSOR_SETTER && PropertyDescriptor::has_set(&raw const desc) {
                             return PropertyDescriptor::set(&raw const desc).op_deref().base;
                         }
                         return Tagged_Object::new_TaggedImpl_1_usize(

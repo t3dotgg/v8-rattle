@@ -39,10 +39,7 @@ use crate::src::copies::lib::__memory::allocate_at_least::{
 };
 use crate::src::copies::lib::__memory::allocator::{__Cr_allocator_u16_bd7c8, op_eq_i8_i8};
 use crate::src::copies::lib::__memory::allocator_traits::__Cr_allocator_traits_allocator_u16_64007;
-use crate::src::copies::lib::__memory::pointer_traits::{
-    __Cr___to_address_const_u16_u16_ptr_141_9444a, __Cr___to_address_i8_i8_ptr_141_45058,
-    __Cr___to_address_u16_u16_ptr_141_9f086, pointer_traits_const_u16_ptr, pointer_traits_u16_ptr,
-};
+use crate::src::copies::lib::__memory::pointer_traits::{pointer_traits_const_u16_ptr, pointer_traits_u16_ptr};
 use crate::src::copies::lib::__string::char_traits::{
     __char_traits_base_u16_u16_65535, __str_find_u16_usize_4540, __str_find_u16_usize_8b8f, __str_rfind_u16_usize_7807,
 };
@@ -179,9 +176,6 @@ pub struct u16string___annotate_new_size {
 impl u16string___annotate_new_size {
     #[inline]
     pub unsafe fn new(__str: *mut u16string) -> Self { Self { __str_: __str } }
-
-    #[inline]
-    pub unsafe fn call(this: *mut Self) { u16string::__annotate_new((*this).__str_, u16string::size((*this).__str_)); }
 }
 
 impl u16string {
@@ -249,10 +243,7 @@ impl u16string {
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        (*this).__rep_ = rt::zeroed!(u16string___rep);
-        Self::__annotate_new(this, 0);
-    }
+    pub unsafe fn ctor(this: *mut Self) { (*this).__rep_ = rt::zeroed!(u16string___rep); }
 
     #[inline]
     pub unsafe fn __Cr_ctor_u16string_ref_91281(this: *mut Self, __str: *const Self) {
@@ -261,13 +252,8 @@ impl u16string {
         );
         if !Self::__is_long(__str) {
             (*this).__rep_ = (*__str).__rep_;
-            Self::__annotate_new(this, Self::__get_short_size(this));
         } else {
-            Self::__init_copy_ctor_external(
-                this,
-                __Cr___to_address_const_u16_u16_ptr_141_9444a(Self::__get_long_pointer_const(__str)),
-                Self::__get_long_size(__str),
-            );
+            Self::__init_copy_ctor_external(this, Self::__get_long_pointer_const(__str), Self::__get_long_size(__str));
         }
     }
 
@@ -275,32 +261,20 @@ impl u16string {
     pub unsafe fn __Cr_ctor_u16string_ref_71e14(this: *mut Self, __str: *mut Self) {
         (*this).__rep_ = (*__str).__rep_;
         (*__str).__rep_ = rt::zeroed!(u16string___rep);
-        Self::__annotate_new(__str, 0);
-        if !Self::__is_long(this) {
-            Self::__annotate_new(this, Self::size(this));
-        }
+        if !Self::__is_long(this) {}
     }
 }
 
 impl string {
     #[inline]
-    pub unsafe fn ctor_string_ref_allocator_i8_ref(this: *mut Self, __str: *mut Self, __a: *const allocator_i8) {
-        if Self::__is_long(__str) && !op_eq_i8_i8(*__a, *(__str as *mut allocator_i8)) {
-            Self::__init_i8_ptr(
-                this,
-                __Cr___to_address_i8_i8_ptr_141_45058(Self::__get_long_pointer(__str)),
-                Self::__get_long_size(__str),
-            );
+    pub unsafe fn ctor_string_ref_allocator_i8_ref(this: *mut Self, __str: *mut Self, __a: allocator_i8) {
+        if Self::__is_long(__str) && !op_eq_i8_i8(__a, *(__str as *mut allocator_i8)) {
+            Self::__init_i8_ptr(this, Self::__get_long_pointer(__str), Self::__get_long_size(__str));
         } else {
-            if !Self::__is_long(__str) {
-                Self::__annotate_delete(__str);
-            }
+            if !Self::__is_long(__str) {}
             (*this).__rep_ = (*__str).__rep_;
             (*__str).__rep_ = rt::zeroed!(string___rep);
-            Self::__annotate_new(__str, 0);
-            if !Self::__is_long(this) && this != __str {
-                Self::__annotate_new(this, Self::size(this));
-            }
+            if !Self::__is_long(this) && this != __str {}
         }
     }
 }
@@ -518,7 +492,6 @@ impl string {
             if cap.wrapping_sub(sz) < n {
                 Self::__grow_by_without_replace(this, cap, sz.wrapping_add(n).wrapping_sub(cap), sz, sz, 0, 0);
             }
-            Self::__annotate_increase(this, n);
             let end = Self::__copy_non_overlapping_range_514b(__first, __last, Self::__data(this).add(sz));
             char_traits_i8::__Cr_assign_i8_ref_i8_ref_875d9(end, 0);
             Self::__set_size(this, sz.wrapping_add(n));
@@ -632,19 +605,13 @@ impl u16string {
     pub unsafe fn c_str(this: *const Self) -> *const u16 { Self::data_const(this) }
 
     #[inline]
-    pub unsafe fn data_const(this: *const Self) -> *const u16 {
-        __Cr___to_address_const_u16_u16_ptr_141_9444a(Self::__get_pointer_const(this))
-    }
+    pub unsafe fn data_const(this: *const Self) -> *const u16 { Self::__get_pointer_const(this) }
 
     #[inline]
-    pub unsafe fn data(this: *mut Self) -> *mut u16 {
-        __Cr___to_address_u16_u16_ptr_141_9f086(Self::__get_pointer(this))
-    }
+    pub unsafe fn data(this: *mut Self) -> *mut u16 { Self::__get_pointer(this) }
 
     #[inline]
-    pub unsafe fn __data(this: *mut Self) -> *mut u16 {
-        __Cr___to_address_u16_u16_ptr_141_9f086(Self::__get_pointer(this))
-    }
+    pub unsafe fn __data(this: *mut Self) -> *mut u16 { Self::__get_pointer(this) }
 
     #[inline]
     pub unsafe fn get_allocator(this: *const Self) -> __Cr_allocator_u16_bd7c8 {
@@ -808,11 +775,7 @@ impl u16string {
         __last: *mut u16,
         __dest: *mut u16,
     ) -> *mut u16 {
-        __char_traits_base_u16_u16_65535::copy(
-            __dest,
-            __Cr___to_address_u16_u16_ptr_141_9f086(__first),
-            rt::ptr_diff(__last, __first) as usize,
-        );
+        __char_traits_base_u16_u16_65535::copy(__dest, __first, rt::ptr_diff(__last, __first) as usize);
         __dest.offset(rt::ptr_diff(__last, __first))
     }
 
@@ -844,7 +807,6 @@ impl string {
         let cap = Self::capacity(this);
         let mut p = std::ptr::null_mut::<i8>();
         if cap.wrapping_sub(sz) >= __n {
-            Self::__annotate_increase(this, __n);
             p = Self::__data(this);
             let n_move: usize = sz.wrapping_sub(__ip);
             if n_move != 0 {
@@ -852,7 +814,7 @@ impl string {
             }
         } else {
             Self::__grow_by_without_replace(this, cap, sz.wrapping_add(__n).wrapping_sub(cap), sz, __ip, 0, __n);
-            p = __Cr___to_address_i8_i8_ptr_141_45058(Self::__get_long_pointer(this));
+            p = Self::__get_long_pointer(this);
         }
         sz = sz.wrapping_add(__n);
         Self::__set_size(this, sz);
@@ -873,7 +835,6 @@ impl string {
         let cap = Self::capacity(this);
         let mut p = std::ptr::null_mut::<i8>();
         if cap.wrapping_sub(sz) >= __n {
-            Self::__annotate_increase(this, __n);
             p = Self::__data(this);
             let n_move: usize = sz.wrapping_sub(__ip);
             if n_move != 0 {
@@ -881,7 +842,7 @@ impl string {
             }
         } else {
             Self::__grow_by_without_replace(this, cap, sz.wrapping_add(__n).wrapping_sub(cap), sz, __ip, 0, __n);
-            p = __Cr___to_address_i8_i8_ptr_141_45058(Self::__get_long_pointer(this));
+            p = Self::__get_long_pointer(this);
         }
         sz = sz.wrapping_add(__n);
         Self::__set_size(this, sz);
@@ -902,7 +863,6 @@ impl string {
         let cap = Self::capacity(this);
         let mut p = std::ptr::null_mut::<i8>();
         if cap.wrapping_sub(sz) >= __n {
-            Self::__annotate_increase(this, __n);
             p = Self::__data(this);
             let n_move: usize = sz.wrapping_sub(__ip);
             if n_move != 0 {
@@ -910,7 +870,7 @@ impl string {
             }
         } else {
             Self::__grow_by_without_replace(this, cap, sz.wrapping_add(__n).wrapping_sub(cap), sz, __ip, 0, __n);
-            p = __Cr___to_address_i8_i8_ptr_141_45058(Self::__get_long_pointer(this));
+            p = Self::__get_long_pointer(this);
         }
         sz = sz.wrapping_add(__n);
         Self::__set_size(this, sz);
@@ -931,7 +891,6 @@ impl string {
         let cap = Self::capacity(this);
         let mut p = std::ptr::null_mut::<i8>();
         if cap.wrapping_sub(sz) >= __n {
-            Self::__annotate_increase(this, __n);
             p = Self::__data(this);
             let n_move: usize = sz.wrapping_sub(__ip);
             if n_move != 0 {
@@ -939,7 +898,7 @@ impl string {
             }
         } else {
             Self::__grow_by_without_replace(this, cap, sz.wrapping_add(__n).wrapping_sub(cap), sz, __ip, 0, __n);
-            p = __Cr___to_address_i8_i8_ptr_141_45058(Self::__get_long_pointer(this));
+            p = Self::__get_long_pointer(this);
         }
         sz = sz.wrapping_add(__n);
         Self::__set_size(this, sz);
@@ -1025,7 +984,6 @@ impl u16string {
 
     #[inline]
     pub unsafe fn __reset_internal_buffer(this: *mut Self, __new_rep: u16string___rep) {
-        Self::__annotate_delete(this);
         if Self::__is_long(this) {
             __Cr_allocator_traits_allocator_u16_64007::deallocate(
                 this as *mut __Cr_allocator_u16_bd7c8,
@@ -1043,57 +1001,11 @@ impl u16string {
         }
         if Self::__fits_in_sso(__size) {
             Self::__set_short_size(this, __size);
-            Self::__annotate_new(this, __size);
             Self::__get_short_pointer(this)
         } else {
             (*this).__rep_.__l = Self::__allocate_long_buffer(this as *mut __Cr_allocator_u16_bd7c8, __size);
-            Self::__annotate_new(this, __size);
             Self::__get_long_pointer(this)
         }
-    }
-
-    #[inline]
-    pub unsafe fn __annotate_contiguous_container(
-        this: *const Self,
-        __old_mid: *const rt::c_void,
-        __new_mid: *const rt::c_void,
-    ) {
-    }
-
-    #[inline]
-    pub unsafe fn __annotate_new(this: *const Self, __current_size: usize) {
-        Self::__annotate_contiguous_container(
-            this,
-            Self::data_const(this).add(Self::capacity(this)).add(1) as *const rt::c_void,
-            Self::data_const(this).add(__current_size).add(1) as *const rt::c_void,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn __annotate_delete(this: *const Self) {
-        Self::__annotate_contiguous_container(
-            this,
-            Self::data_const(this).add(Self::size(this)).add(1) as *const rt::c_void,
-            Self::data_const(this).add(Self::capacity(this)).add(1) as *const rt::c_void,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn __annotate_increase(this: *const Self, __n: usize) {
-        Self::__annotate_contiguous_container(
-            this,
-            Self::data_const(this).add(Self::size(this)).add(1) as *const rt::c_void,
-            Self::data_const(this).add(Self::size(this)).add(1).add(__n) as *const rt::c_void,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn __annotate_shrink(this: *const Self, __old_size: usize) {
-        Self::__annotate_contiguous_container(
-            this,
-            Self::data_const(this).add(__old_size).add(1) as *const rt::c_void,
-            Self::data_const(this).add(Self::size(this)).add(1) as *const rt::c_void,
-        );
     }
 }
 
@@ -1112,13 +1024,10 @@ impl rt::Destroy for u16string___annotation_guard {
 
 impl u16string___annotation_guard {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, __str: *mut u16string) {
-        (*this).__str_ = __str;
-        u16string::__annotate_delete((*this).__str_);
-    }
+    pub unsafe fn ctor(this: *mut Self, __str: *mut u16string) { (*this).__str_ = __str; }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { u16string::__annotate_new((*this).__str_, u16string::size((*this).__str_)); }
+    pub unsafe fn dtor(this: *mut Self) {}
 }
 
 impl u16string {
@@ -1173,14 +1082,14 @@ impl u16string {
     #[inline]
     pub unsafe fn __init(this: *mut Self, __s: *const u16, __sz: usize) {
         let p = Self::__init_internal_buffer(this, __sz);
-        __char_traits_base_u16_u16_65535::copy(__Cr___to_address_u16_u16_ptr_141_9f086(p), __s, __sz);
+        __char_traits_base_u16_u16_65535::copy(p, __s, __sz);
         __char_traits_base_u16_u16_65535::assign(p.add(__sz), 0);
     }
 
     #[inline(never)]
     pub unsafe fn __init_copy_ctor_external(this: *mut Self, __s: *const u16, __sz: usize) {
         let p = Self::__init_internal_buffer(this, __sz);
-        __char_traits_base_u16_u16_65535::copy(__Cr___to_address_u16_u16_ptr_141_9f086(p), __s, __sz.wrapping_add(1));
+        __char_traits_base_u16_u16_65535::copy(p, __s, __sz.wrapping_add(1));
     }
 }
 
@@ -1192,7 +1101,6 @@ impl string {
         __last: *const i8,
     ) {
         (*this).__rep_ = rt::zeroed!(string___rep);
-        Self::__annotate_new(this, 0);
         let mut guard = rt::room!(__Cr___exception_guard_noexceptions_Lambda_60878);
         __Cr___make_exception_guard_Lambda_Lambda_135_1b1b9(
             &raw mut guard,
@@ -1212,7 +1120,6 @@ impl string {
         __last: __wrap_iter_i8_ptr,
     ) {
         (*this).__rep_ = rt::zeroed!(string___rep);
-        Self::__annotate_new(this, 0);
         let mut guard = rt::room!(__Cr___exception_guard_noexceptions_Lambda_3b5b2);
         __Cr___make_exception_guard_Lambda_Lambda_135_14875(
             &raw mut guard,
@@ -1232,7 +1139,6 @@ impl string {
         __last: __wrap_iter_const_i8_ptr,
     ) {
         (*this).__rep_ = rt::zeroed!(string___rep);
-        Self::__annotate_new(this, 0);
         let mut guard = rt::room!(__Cr___exception_guard_noexceptions_Lambda_726c0);
         __Cr___make_exception_guard_Lambda_Lambda_135_c23cf(
             &raw mut guard,
@@ -1252,7 +1158,6 @@ impl string {
         __last: __wrap_iter_const_u8_ptr,
     ) {
         (*this).__rep_ = rt::zeroed!(string___rep);
-        Self::__annotate_new(this, 0);
         let mut guard = rt::room!(__Cr___exception_guard_noexceptions_Lambda_c1e83);
         __Cr___make_exception_guard_Lambda_Lambda_135_506f1(
             &raw mut guard,
@@ -1346,11 +1251,7 @@ impl string {
             &raw mut guard,
             string___init_with_size_const_u8_ptr_const_u8_ptr_Lambda { this_: this },
         );
-        let end = Self::__copy_non_overlapping_range_const_u8_ptr_const_u8_ptr(
-            __first,
-            __last,
-            __Cr___to_address_i8_i8_ptr_141_45058(p),
-        );
+        let end = Self::__copy_non_overlapping_range_const_u8_ptr_const_u8_ptr(__first, __last, p);
         char_traits_i8::__Cr_assign_i8_ref_i8_ref_875d9(end, 0);
         __Cr___exception_guard_noexceptions_Lambda_7f7e2::__complete(&raw mut guard);
     }
@@ -1368,7 +1269,7 @@ impl string {
             &raw mut guard,
             string___init_with_size_db41_Lambda { this_: this },
         );
-        let end = Self::__copy_non_overlapping_range_514b(__first, __last, __Cr___to_address_i8_i8_ptr_141_45058(p));
+        let end = Self::__copy_non_overlapping_range_514b(__first, __last, p);
         char_traits_i8::__Cr_assign_i8_ref_i8_ref_875d9(end, 0);
         __Cr___exception_guard_noexceptions_Lambda_8de3d::__complete(&raw mut guard);
     }
@@ -1386,7 +1287,7 @@ impl string {
             &raw mut guard,
             string___init_with_size_cd14_Lambda { this_: this },
         );
-        let end = Self::__copy_non_overlapping_range_6d52(__first, __last, __Cr___to_address_i8_i8_ptr_141_45058(p));
+        let end = Self::__copy_non_overlapping_range_6d52(__first, __last, p);
         char_traits_i8::__Cr_assign_i8_ref_i8_ref_875d9(end, 0);
         __Cr___exception_guard_noexceptions_Lambda_f9268::__complete(&raw mut guard);
     }
@@ -1401,11 +1302,7 @@ impl u16string {
             &raw mut guard,
             u16string___init_with_size_u16_ptr_u16_ptr_Lambda { this_: this },
         );
-        let end = Self::__copy_non_overlapping_range_u16_ptr_u16_ptr(
-            __first,
-            __last,
-            __Cr___to_address_u16_u16_ptr_141_9f086(p),
-        );
+        let end = Self::__copy_non_overlapping_range_u16_ptr_u16_ptr(__first, __last, p);
         __char_traits_base_u16_u16_65535::assign(end, 0);
         __Cr___exception_guard_noexceptions_Lambda_86a94::__complete(&raw mut guard);
     }
@@ -1423,11 +1320,7 @@ impl u16string {
             &raw mut guard,
             u16string___init_with_size_const_i8_ptr_const_i8_ptr_Lambda { this_: this },
         );
-        let end = Self::__copy_non_overlapping_range_const_i8_ptr_const_i8_ptr(
-            __first,
-            __last,
-            __Cr___to_address_u16_u16_ptr_141_9f086(p),
-        );
+        let end = Self::__copy_non_overlapping_range_const_i8_ptr_const_i8_ptr(__first, __last, p);
         __char_traits_base_u16_u16_65535::assign(end, 0);
         __Cr___exception_guard_noexceptions_Lambda_92412::__complete(&raw mut guard);
     }
@@ -1481,28 +1374,18 @@ impl u16string {
             Self::__get_amortized_growth_capacity(this, __old_cap.wrapping_add(__delta_cap)),
         );
         let old_p = Self::__data(this);
-        Self::__annotate_delete(this);
         let mut guard = rt::room!(__scope_guard___annotate_new_size);
         __make_scope_guard___annotate_new_size(&raw mut guard, u16string___annotate_new_size::new(this));
-        let ___guard = rt::guard(&raw mut guard);
         if __n_copy != 0 {
-            __char_traits_base_u16_u16_65535::copy(
-                __Cr___to_address_u16_u16_ptr_141_9f086(buffer.__data_),
-                old_p,
-                __n_copy,
-            );
+            __char_traits_base_u16_u16_65535::copy(buffer.__data_, old_p, __n_copy);
         }
         if __n_add != 0 {
-            __char_traits_base_u16_u16_65535::copy(
-                __Cr___to_address_u16_u16_ptr_141_9f086(buffer.__data_).add(__n_copy),
-                __p_new_stuff,
-                __n_add,
-            );
+            __char_traits_base_u16_u16_65535::copy(buffer.__data_.add(__n_copy), __p_new_stuff, __n_add);
         }
         let sec_cp_sz: usize = __old_sz.wrapping_sub(__n_del).wrapping_sub(__n_copy);
         if sec_cp_sz != 0 {
             __char_traits_base_u16_u16_65535::copy(
-                __Cr___to_address_u16_u16_ptr_141_9f086(buffer.__data_).add(__n_copy).add(__n_add),
+                buffer.__data_.add(__n_copy).add(__n_add),
                 old_p.add(__n_copy).add(__n_del),
                 sec_cp_sz,
             );
@@ -1532,16 +1415,12 @@ impl u16string {
         );
         let old_p = Self::__data(this);
         if __n_copy != 0 {
-            __char_traits_base_u16_u16_65535::copy(
-                __Cr___to_address_u16_u16_ptr_141_9f086(buffer.__data_),
-                old_p,
-                __n_copy,
-            );
+            __char_traits_base_u16_u16_65535::copy(buffer.__data_, old_p, __n_copy);
         }
         let sec_cp_sz: usize = __old_sz.wrapping_sub(__n_del).wrapping_sub(__n_copy);
         if sec_cp_sz != 0 {
             __char_traits_base_u16_u16_65535::copy(
-                __Cr___to_address_u16_u16_ptr_141_9f086(buffer.__data_).add(__n_copy).add(__n_add),
+                buffer.__data_.add(__n_copy).add(__n_add),
                 old_p.add(__n_copy).add(__n_del),
                 sec_cp_sz,
             );
@@ -1562,10 +1441,8 @@ impl u16string {
         __n_del: usize,
         __n_add: usize,
     ) {
-        Self::__annotate_delete(this);
         let mut guard = rt::room!(__scope_guard___annotate_new_size);
         __make_scope_guard___annotate_new_size(&raw mut guard, u16string___annotate_new_size::new(this));
-        let ___guard = rt::guard(&raw mut guard);
         Self::__grow_by(this, __old_cap, __delta_cap, __old_sz, __n_copy, __n_del, __n_add);
         // Due to the ABI of __grow_by we have to set the size after calling it.
         Self::__set_long_size(this, __old_sz.wrapping_sub(__n_del).wrapping_add(__n_add));
@@ -1588,13 +1465,11 @@ impl u16string {
             );
             return this;
         }
-        Self::__annotate_delete(this);
         let mut guard = rt::room!(__scope_guard___annotate_new_size);
         __make_scope_guard___annotate_new_size(&raw mut guard, u16string___annotate_new_size::new(this));
-        let ___guard = rt::guard(&raw mut guard);
         let p: *mut u16 = Self::__get_long_pointer(this);
         Self::__set_long_size(this, __n);
-        __char_traits_base_u16_u16_65535::copy(__Cr___to_address_u16_u16_ptr_141_9f086(p), __s, __n);
+        __char_traits_base_u16_u16_65535::copy(p, __s, __n);
         __char_traits_base_u16_u16_65535::assign(p.add(__n), 0);
         this
     }
@@ -1616,13 +1491,11 @@ impl u16string {
             );
             return this;
         }
-        Self::__annotate_delete(this);
         let mut guard = rt::room!(__scope_guard___annotate_new_size);
         __make_scope_guard___annotate_new_size(&raw mut guard, u16string___annotate_new_size::new(this));
-        let ___guard = rt::guard(&raw mut guard);
         let p: *mut u16 = Self::__get_short_pointer(this);
         Self::__set_short_size(this, __n);
-        __char_traits_base_u16_u16_65535::copy(__Cr___to_address_u16_u16_ptr_141_9f086(p), __s, __n);
+        __char_traits_base_u16_u16_65535::copy(p, __s, __n);
         __char_traits_base_u16_u16_65535::assign(p.add(__n), 0);
         this
     }
@@ -1638,17 +1511,14 @@ impl u16string {
         if Self::__is_long(__str) {
             return Self::__assign_no_alias_1(this, Self::data_const(__str), Self::size(__str));
         }
-        Self::__annotate_delete(this);
         let mut guard = rt::room!(__scope_guard___annotate_new_size);
         __make_scope_guard___annotate_new_size(&raw mut guard, u16string___annotate_new_size::new(this));
-        let ___guard = rt::guard(&raw mut guard);
         (*this).__rep_ = (*__str).__rep_;
         this
     }
 
     #[inline]
     pub unsafe fn __move_assign(this: *mut Self, __str: *mut Self, p2: true_type) {
-        Self::__annotate_delete(this);
         if Self::__is_long(this) {
             Self::__reset_internal_buffer(this, u16string___rep::new___short(rt::zeroed!(u16string___short)));
         }
@@ -1658,12 +1528,9 @@ impl u16string {
         (*this).__rep_ = (*__str).__rep_;
         Self::__set_short_size(__str, 0);
         __char_traits_base_u16_u16_65535::assign(Self::__get_short_pointer(__str).add(0), 0);
-        if str_was_short && this != __str {
-            Self::__annotate_shrink(__str, str_old_size);
-        } else {
+        if !(str_was_short && this != __str) {
             // ASan annotations: was long, so object memory is unpoisoned as new.
             // Or is same as *this, and __annotate_delete() was called.
-            Self::__annotate_new(__str, 0);
         }
         // ASan annotations: Guard against `std::string s; s = std::move(s);`
         // You can find more here: https://en.cppreference.com/w/cpp/utility/move
@@ -1674,7 +1541,6 @@ impl u16string {
         // Quote: "v = std::move(v); // the value of v is unspecified"
         if !Self::__is_long(this) && __str != this {
             // If it is long string, delete was never called on original __str's buffer.
-            Self::__annotate_new(this, Self::__get_short_size(this));
         }
     }
 
@@ -1690,7 +1556,6 @@ impl u16string {
         if __n == 0 {
             return this;
         }
-        Self::__annotate_increase(this, __n);
         let p = Self::__data(this);
         __char_traits_base_u16_u16_65535::copy(p.add(sz), __s, __n);
         sz = sz.wrapping_add(__n);
@@ -1715,7 +1580,6 @@ impl u16string {
             Self::__grow_by_without_replace(this, cap, 1, sz, sz, 0, 0);
             is_short = false;
         }
-        Self::__annotate_increase(this, 1);
         let mut p = std::ptr::null_mut::<u16>();
         if is_short {
             p = Self::__get_short_pointer(this).add(sz);
@@ -1739,8 +1603,7 @@ impl string {
         __last: *const i8,
         __n: usize,
     ) -> __wrap_iter_i8_ptr {
-        let a_2 = Self::begin(this);
-        let ip = op_sub_i8_ptr___wrap_iter_const_i8_ptr_ref(__pos, a_2) as usize;
+        let ip = op_sub_i8_ptr___wrap_iter_const_i8_ptr_ref(__pos, Self::begin(this)) as usize;
         if __n == 0 {
             return Self::begin(this).__Cr_op_add_isize_const_25494(ip as isize);
         }
@@ -1774,8 +1637,7 @@ impl string {
         __last: __wrap_iter_i8_ptr,
         __n: usize,
     ) -> __wrap_iter_i8_ptr {
-        let a_2 = Self::begin(this);
-        let ip = op_sub_i8_ptr___wrap_iter_const_i8_ptr_ref(__pos, a_2) as usize;
+        let ip = op_sub_i8_ptr___wrap_iter_const_i8_ptr_ref(__pos, Self::begin(this)) as usize;
         if __n == 0 {
             return Self::begin(this).__Cr_op_add_isize_const_25494(ip as isize);
         }
@@ -1809,8 +1671,7 @@ impl string {
         __last: __wrap_iter_const_i8_ptr,
         __n: usize,
     ) -> __wrap_iter_i8_ptr {
-        let a_2 = Self::begin(this);
-        let ip = op_sub_i8_ptr___wrap_iter_const_i8_ptr_ref(__pos, a_2) as usize;
+        let ip = op_sub_i8_ptr___wrap_iter_const_i8_ptr_ref(__pos, Self::begin(this)) as usize;
         if __n == 0 {
             return Self::begin(this).__Cr_op_add_isize_const_25494(ip as isize);
         }
@@ -1844,8 +1705,7 @@ impl string {
         __last: __wrap_iter_const_u8_ptr,
         __n: usize,
     ) -> __wrap_iter_i8_ptr {
-        let a_2 = Self::begin(this);
-        let ip = op_sub_i8_ptr___wrap_iter_const_i8_ptr_ref(__pos, a_2) as usize;
+        let ip = op_sub_i8_ptr___wrap_iter_const_i8_ptr_ref(__pos, Self::begin(this)) as usize;
         if __n == 0 {
             return Self::begin(this).__Cr_op_add_isize_const_25494(ip as isize);
         }
@@ -1905,11 +1765,7 @@ impl u16string {
             Self::size(this),
             __requested_capacity,
         );
-        __char_traits_base_u16_u16_65535::copy(
-            __Cr___to_address_u16_u16_ptr_141_9f086(buffer.__data_),
-            Self::data(this),
-            buffer.__size_.wrapping_add(1),
-        );
+        __char_traits_base_u16_u16_65535::copy(buffer.__data_, Self::data(this), buffer.__size_.wrapping_add(1));
         Self::__reset_internal_buffer(this, u16string___rep::new(buffer));
     }
 }

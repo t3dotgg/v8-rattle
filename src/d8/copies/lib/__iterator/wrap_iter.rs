@@ -12,8 +12,6 @@
 use crate::include::v8_persistent_handle::{Global_ArrayBuffer, Global_SharedArrayBuffer, Global_WasmModuleObject};
 use crate::lib::__memory::shared_ptr::__Cr_shared_ptr_BackingStore_e6e27;
 use crate::src::copies::lib::__iterator::wrap_iter::__wrap_iter_Global_ArrayBuffer_ptr;
-use crate::src::copies::lib::__memory::pointer_traits::__to_address_Global_ArrayBuffer;
-use crate::src::d8::copies::lib::__memory::pointer_traits::__to_address_pair_string_Counter_ptr;
 use crate::src::d8::copies::lib::__memory::shared_ptr::shared_ptr_AsyncHooksWrap;
 use crate::src::d8::copies::lib::__memory::unique_ptr::unique_ptr_SerializationData;
 use crate::src::d8::copies::lib::__utility::pair::{pair_Global_String__Global_Module, pair_string_Counter_ptr};
@@ -127,12 +125,12 @@ impl __wrap_iter_6365 {
 
 impl __wrap_iter_pair_string_Counter_ptr_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut pair_string_Counter_ptr { __to_address_pair_string_Counter_ptr(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut pair_string_Counter_ptr { self.__i_ }
 }
 
 impl __wrap_iter_Global_ArrayBuffer_ptr {
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut Global_ArrayBuffer { __to_address_Global_ArrayBuffer(self.__i_) }
+    pub unsafe fn op_arrow(self) -> *mut Global_ArrayBuffer { self.__i_ }
 }
 
 impl __wrap_iter_073e {

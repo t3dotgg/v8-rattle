@@ -85,7 +85,7 @@ impl JSSegments {
 
     // https://tc39.es/ecma402/#sec-createsegmentsobject
     pub unsafe fn Create(
-        mut isolate: *mut Isolate,
+        isolate: *mut Isolate,
         segmenter: DirectHandle_JSSegmenter,
         mut string: DirectHandle_String_,
     ) -> MaybeDirectHandle_JSSegments {
@@ -102,7 +102,7 @@ impl JSSegments {
             ))
         };
         let _cloned_iterator = rt::guard(&raw mut cloned_iterator);
-        let mut iterator_with_text = make_shared_adca(&raw mut isolate, &raw mut cloned_iterator, &raw mut string);
+        let mut iterator_with_text = make_shared_adca(isolate, &raw mut cloned_iterator, &raw mut string);
         let _iterator_with_text = rt::guard(&raw mut iterator_with_text);
         let managed = DirectHandle_c2b5::new_4863(CppGCManaged_IcuBreakIteratorWithText::Create(
             isolate,

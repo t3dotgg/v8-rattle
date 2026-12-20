@@ -472,8 +472,8 @@ impl TypedOptimization {
             return AdvancedReducer::Replace(input);
         }
         if Type::Is(&raw const input_type, Type::PlainNumber())
-            && (Node::opcode(input) as i32 == IrOpcode::kNumberDivide as i32
-                || Node::opcode(input) as i32 == IrOpcode::kSpeculativeNumberDivide as i32)
+            && (Node::opcode(input) == IrOpcode::kNumberDivide
+                || Node::opcode(input) == IrOpcode::kSpeculativeNumberDivide)
         {
             let lhs = NodeProperties::GetValueInput(input, 0);
             let lhs_type = NodeProperties::GetType(lhs);
@@ -539,7 +539,7 @@ impl TypedOptimization {
         // Prevent new types from being propagated through loop-related Phis for now.
         // This is to avoid slow convergence of type narrowing when we learn very
         // precise information about loop variables.
-        if Node::opcode(NodeProperties::GetControlInput(node, 0)) as i32 == IrOpcode::kLoop as i32 {
+        if Node::opcode(NodeProperties::GetControlInput(node, 0)) == IrOpcode::kLoop {
             return Reducer::NoChange();
         }
         let arity = Operator::ValueInputCount(Node::op(node));
@@ -682,8 +682,7 @@ impl TypedOptimization {
         let mut number_comparison: *mut Node = std::ptr::null_mut::<Node>();
         if inverted {
             // "x..." <= String.fromCharCode(z) is true if x < z.
-            if StringRef::length(&raw const string) > 1
-                && Node::opcode(comparison) as i32 == IrOpcode::kStringLessThanOrEqual as i32
+            if StringRef::length(&raw const string) > 1 && Node::opcode(comparison) == IrOpcode::kStringLessThanOrEqual
             {
                 comparison_op = SimplifiedOperatorBuilder::NumberLessThan(Self::simplified(this));
             }
@@ -695,9 +694,7 @@ impl TypedOptimization {
             );
         } else {
             // String.fromCharCode(z) < "x..." is true if z <= x.
-            if StringRef::length(&raw const string) > 1
-                && Node::opcode(comparison) as i32 == IrOpcode::kStringLessThan as i32
-            {
+            if StringRef::length(&raw const string) > 1 && Node::opcode(comparison) == IrOpcode::kStringLessThan {
                 comparison_op = SimplifiedOperatorBuilder::NumberLessThanOrEqual(Self::simplified(this));
             }
             number_comparison = TFGraph::NewNode_Node_ptr_Node_ptr(
@@ -722,8 +719,8 @@ impl TypedOptimization {
         let rhs = NodeProperties::GetValueInput(node, 1);
         let lhs_type = NodeProperties::GetType(lhs);
         let rhs_type = NodeProperties::GetType(rhs);
-        if Node::opcode(lhs) as i32 == IrOpcode::kStringFromSingleCharCode as i32 {
-            if Node::opcode(rhs) as i32 == IrOpcode::kStringFromSingleCharCode as i32 {
+        if Node::opcode(lhs) == IrOpcode::kStringFromSingleCharCode {
+            if Node::opcode(rhs) == IrOpcode::kStringFromSingleCharCode {
                 let mut left = NodeProperties::GetValueInput(lhs, 0);
                 let mut right = NodeProperties::GetValueInput(rhs, 0);
                 let left_type = NodeProperties::GetType(left);
@@ -773,7 +770,7 @@ impl TypedOptimization {
             } else {
                 return Self::TryReduceStringComparisonOfStringFromSingleCharCode(this, node, lhs, rhs_type, false);
             }
-        } else if Node::opcode(rhs) as i32 == IrOpcode::kStringFromSingleCharCode as i32 {
+        } else if Node::opcode(rhs) == IrOpcode::kStringFromSingleCharCode {
             return Self::TryReduceStringComparisonOfStringFromSingleCharCode(this, node, rhs, lhs_type, true);
         }
         Reducer::NoChange()

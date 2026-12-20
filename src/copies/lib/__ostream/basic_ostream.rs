@@ -38,7 +38,7 @@ use crate::src::compiler::heap_refs::{
 use crate::src::compiler::node::Node;
 use crate::src::compiler::schedule::{BasicBlock, BasicBlock_Id, Schedule, op_shl_BasicBlock_ref, op_shl_Schedule_ref};
 use crate::src::compiler::turbofan_graph_visualizer::{AsRPO, op_shl_AsRPO_ref};
-use crate::src::copies::lib::__type_traits::make_unsigned::{__to_unsigned_like_i16, __to_unsigned_like_u16};
+use crate::src::copies::lib::__type_traits::make_unsigned::__to_unsigned_like_i16;
 use crate::src::copies::lib::iomanip::op_shl_i8_char_traits_i8;
 use crate::src::flags::flags::{FlagError, op_shl};
 use crate::src::flags::flags_impl::FlagName;
@@ -107,11 +107,7 @@ impl ostream {
                 ostreambuf_iterator_i8::__Cr_new_ostream_ref_ad9a7(this),
                 rt::virtual_base::<Self, ios_base>(this, -3),
                 ios::fill_const(rt::virtual_base::<Self, ios>(this, -3)),
-                if flags == ios_base::oct || flags == ios_base::hex {
-                    __to_unsigned_like_u16(__value) as usize
-                } else {
-                    __value as usize
-                },
+                if flags == ios_base::oct || flags == ios_base::hex { __value as usize } else { __value as usize },
             )
             .__Cr_failed_const_2c0d6()
             {

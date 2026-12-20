@@ -524,7 +524,7 @@ impl Expectations {
         }
         let expected_attributes =
             *(&raw const (*this).attributes_ as *const PropertyAttributes).offset(descriptor.as_int() as isize);
-        if details.attributes() as i32 != expected_attributes as i32 {
+        if details.attributes() != expected_attributes {
             return false;
         }
         let expected_representation =
@@ -1755,9 +1755,9 @@ pub unsafe fn TestGeneralizeField_i32(
         rt::check!(Map::is_deprecated(map.op_arrow().op_arrow().op_arrow()), V8_Fatal, c"map->is_deprecated()");
         let _cmp = CmpNEImpl_Tagged_Map_ref_Tagged_Map_ref(map.op_deref(), new_map.op_deref());
         rt::check!(_cmp, V8_Fatal, c"*map != *new_map");
-        should_deopt = expected_alert as i32 == kFieldOwnerDependency as i32
-            && !Map::is_deprecated(field_owner.op_arrow().op_arrow());
-    } else if expected_alert as i32 == kDeprecation as i32 {
+        should_deopt =
+            expected_alert == kFieldOwnerDependency && !Map::is_deprecated(field_owner.op_arrow().op_arrow());
+    } else if expected_alert == kDeprecation {
         rt::check!(!Map::is_stable(map.op_arrow().op_arrow().op_arrow()), V8_Fatal, c"!map->is_stable()");
         rt::check!(Map::is_deprecated(map.op_arrow().op_arrow().op_arrow()), V8_Fatal, c"map->is_deprecated()");
         rt::check!(Map::is_deprecated(field_owner.op_arrow().op_arrow()), V8_Fatal, c"field_owner->is_deprecated()");
@@ -1767,7 +1767,7 @@ pub unsafe fn TestGeneralizeField_i32(
         rt::check!(Map::is_stable(map.op_arrow().op_arrow().op_arrow()), V8_Fatal, c"map->is_stable()");
         let _cmp = CmpEQImpl_Tagged_Map_ref_Tagged_Map_ref(map.op_deref(), new_map.op_deref());
         rt::check!(_cmp, V8_Fatal, c"*map == *new_map");
-        should_deopt = expected_alert as i32 == kFieldOwnerDependency as i32;
+        should_deopt = expected_alert == kFieldOwnerDependency;
     }
     CheckCodeObjectForDeopt(
         from,
@@ -3335,7 +3335,7 @@ pub unsafe fn TestReconfigureDataFieldAttribute_GeneralizeField(
             (*expected).type_,
         );
     }
-    if expected_alert as i32 == kDeprecation as i32 {
+    if expected_alert == kDeprecation {
         rt::check!(Map::is_deprecated(map.op_arrow().op_arrow().op_arrow()), V8_Fatal, c"map->is_deprecated()");
         rt::check!(
             !Code::marked_for_deoptimization(code_field_type.op_arrow().op_arrow()),
@@ -3367,14 +3367,14 @@ pub unsafe fn TestReconfigureDataFieldAttribute_GeneralizeField(
         CheckMigrationTarget(isolate, map.op_deref(), updated_map.op_deref());
     } else {
         rt::check!(
-            expected_alert as i32 == kFieldOwnerDependency as i32 || expected_alert as i32 == kNoAlert as i32,
+            expected_alert == kFieldOwnerDependency || expected_alert == kNoAlert,
             V8_Fatal,
             c"expected_alert == kFieldOwnerDependency || expected_alert == kNoAlert"
         );
         rt::check!(!Map::is_deprecated(map.op_arrow().op_arrow().op_arrow()), V8_Fatal, c"!map->is_deprecated()");
         let _cmp = CmpEQImpl_Tagged_Map_ref_Tagged_Map_ref(map.op_deref(), new_map.op_deref());
         rt::check!(_cmp, V8_Fatal, c"*map == *new_map");
-        let expect_deopt: bool = expected_alert as i32 == kFieldOwnerDependency as i32;
+        let expect_deopt: bool = expected_alert == kFieldOwnerDependency;
         CheckCodeObjectForDeopt(
             from,
             expected,
@@ -7878,7 +7878,7 @@ pub unsafe fn field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransit
         DirectHandle_Code::new_Code(code_field_type),
         DirectHandle_Code::new_Code(code_field_repr),
         DirectHandle_Code::new_Code(code_field_const),
-        expected_alert as i32 == kFieldOwnerDependency as i32,
+        expected_alert == kFieldOwnerDependency,
     );
     let active_map: DirectHandle_Map = updated_maps[6];
     let old_map = DirectHandle_Map::new_Map(*if direction == update_direction_check::kFwd {
@@ -8180,7 +8180,7 @@ pub unsafe fn field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransit
         DirectHandle_Code::new_Code(code_field_type),
         DirectHandle_Code::new_Code(code_field_repr),
         DirectHandle_Code::new_Code(code_field_const),
-        expected_alert as i32 == kFieldOwnerDependency as i32,
+        expected_alert == kFieldOwnerDependency,
     );
     let active_map: DirectHandle_Map = updated_maps[6];
     let old_map = DirectHandle_Map::new_Map(*if direction == update_direction_check::kFwd {
@@ -8482,7 +8482,7 @@ pub unsafe fn field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransit
         DirectHandle_Code::new_Code(code_field_type),
         DirectHandle_Code::new_Code(code_field_repr),
         DirectHandle_Code::new_Code(code_field_const),
-        expected_alert as i32 == kFieldOwnerDependency as i32,
+        expected_alert == kFieldOwnerDependency,
     );
     let active_map: DirectHandle_Map = updated_maps[6];
     let old_map = DirectHandle_Map::new_Map(*if direction == update_direction_check::kFwd {
@@ -8784,7 +8784,7 @@ pub unsafe fn field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransit
         DirectHandle_Code::new_Code(code_field_type),
         DirectHandle_Code::new_Code(code_field_repr),
         DirectHandle_Code::new_Code(code_field_const),
-        expected_alert as i32 == kFieldOwnerDependency as i32,
+        expected_alert == kFieldOwnerDependency,
     );
     let active_map: DirectHandle_Map = updated_maps[6];
     let old_map = DirectHandle_Map::new_Map(*if direction == update_direction_check::kFwd {

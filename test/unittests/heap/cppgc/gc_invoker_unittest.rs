@@ -45,9 +45,6 @@ use crate::test_::unittests::heap::cppgc::test_platform::TestPlatform;
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_actions::{
     ReturnAction_i32, Return_i32, testing_Action_fn_9d0a5, testing_OnceAction_fn_5842d,
 };
-use crate::third_party::googletest::src::googlemock::include::gmock::gmock_function_mocker::{
-    ThisRefAdjuster_const_i32, ThisRefAdjuster_i32,
-};
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::unused__;
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_spec_builders::UntypedFunctionMockerBase;
 use crate::third_party::googletest::src::googlemock::include::gmock::internal::gmock_internal_utils::WithoutMatchers;
@@ -154,10 +151,8 @@ impl MockGarbageCollector {
     ) {
         {
             rt::temp!(t_1, Matcher_GCConfig);
-            Self::gmock_CollectGarbage(ret, ThisRefAdjuster_i32::Adjust_MockGarbageCollector(this), {
-                A_GCConfig(t_1.p());
-                t_1.live()
-            });
+            A_GCConfig(t_1.p());
+            Self::gmock_CollectGarbage(ret, this as *mut Self, t_1.live());
         }
     }
 
@@ -243,7 +238,7 @@ impl MockGarbageCollector {
         p1: WithoutMatchers,
         p2: *const internal_Function_fn_7a8b2,
     ) -> internal_MockSpec_fn_20649 {
-        Self::gmock_epoch(ThisRefAdjuster_const_i32::Adjust_MockGarbageCollector(this))
+        Self::gmock_epoch(this)
     }
 
     #[inline]

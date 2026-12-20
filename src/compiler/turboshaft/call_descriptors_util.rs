@@ -79,7 +79,7 @@ impl CallDescriptorBuilder {
     #[inline]
     pub unsafe fn ArgumentsToVector_NoArguments(
         ret: *mut SmallVector_OpIndex_8,
-        args: *const CallDescriptorBuilder_NoArguments,
+        args: CallDescriptorBuilder_NoArguments,
     ) {
         SmallVector_OpIndex_8::ctor(ret);
         let _result = rt::guard(ret);

@@ -18592,12 +18592,6 @@ impl Deduplicator_UnionType {
 
 pub unsafe fn DereferenceIfPointer_const_Type(x: *const Type) -> *const Type { x }
 
-pub unsafe fn DereferenceIfPointer_Type_ref(x: *const Type) -> *const Type { x }
-
-pub unsafe fn DereferenceIfPointer_string(x: *mut string) -> *mut string { x }
-
-pub unsafe fn DereferenceIfPointer_usize(x: *mut usize) -> *mut usize { x }
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ListPrintAdaptor_vector_const_Type_ptr_Lambda_ref {
@@ -18702,13 +18696,10 @@ pub unsafe fn op_shl_ListPrintAdaptor_GenericParameters_Lambda_ref_ref(
         }
         {
             rt::temp!(t_1, string);
-            op_shl_i8_char_traits_i8_allocator_i8(
-                os,
-                DereferenceIfPointer_string({
-                    op_shl_Lambda::call(t_1.p(), (*l).transformer, e);
-                    t_1.live()
-                }),
-            )
+            op_shl_i8_char_traits_i8_allocator_i8(os, {
+                op_shl_Lambda::call(t_1.p(), (*l).transformer, e);
+                t_1.live()
+            })
         };
     }
     os
@@ -18730,13 +18721,10 @@ pub unsafe fn op_shl_ListPrintAdaptor_vector_const_Type_ptr_fn_ref_ref(
         }
         {
             rt::temp!(t_1, string);
-            op_shl_i8_char_traits_i8_allocator_i8(
-                os,
-                DereferenceIfPointer_string({
-                    rt::ok!(rt::known((*l).transformer)(t_1.p(), *e));
-                    t_1.live()
-                }),
-            )
+            op_shl_i8_char_traits_i8_allocator_i8(os, {
+                rt::ok!(rt::known((*l).transformer)(t_1.p(), *e));
+                t_1.live()
+            })
         };
     }
     os
@@ -18755,7 +18743,7 @@ pub unsafe fn op_shl_ListPrintAdaptor_vector_Block_ptr_Lambda_ref_ref(
         } else {
             op_shl_i8_char_traits_i8_allocator_i8(os, (*l).separator);
         }
-        ostream::op_shl_usize(os, *DereferenceIfPointer_usize(&mut op_shl_Lambda_412::call((*l).transformer, *e)));
+        ostream::op_shl_usize(os, op_shl_Lambda_412::call((*l).transformer, *e));
     }
     os
 }
@@ -18774,10 +18762,7 @@ pub unsafe fn op_shl_ListPrintAdaptor_vector_const_Type_ptr_Lambda_ref_ref(
         } else {
             op_shl_i8_char_traits_i8_allocator_i8(os, (*l).separator);
         }
-        rt::ok!(crate::src::torque::types::op_shl(
-            os,
-            DereferenceIfPointer_Type_ref(op_shl_Lambda_199::call((*l).transformer, *e))
-        ));
+        rt::ok!(crate::src::torque::types::op_shl(os, op_shl_Lambda_199::call((*l).transformer, *e)));
     }
     os
 }
@@ -18799,13 +18784,10 @@ pub unsafe fn op_shl_ListPrintAdaptor_vector_string_Lambda_ref(
         }
         {
             rt::temp!(t_1, string);
-            op_shl_i8_char_traits_i8_allocator_i8(
-                os,
-                DereferenceIfPointer_string({
-                    PrintList_vector_string_Lambda_151::call(t_1.p(), &raw const (*l).transformer, e);
-                    t_1.live()
-                }),
-            )
+            op_shl_i8_char_traits_i8_allocator_i8(os, {
+                PrintList_vector_string_Lambda_151::call(t_1.p(), &raw const (*l).transformer, e);
+                t_1.live()
+            })
         };
     }
     os
@@ -18828,13 +18810,10 @@ pub unsafe fn op_shl_ListPrintAdaptor_vector_string_Lambda_ref_ref(
         }
         {
             rt::temp!(t_1, string);
-            op_shl_i8_char_traits_i8_allocator_i8(
-                os,
-                DereferenceIfPointer_string({
-                    RustGenerator_EmitBlockWithDeclarations_Lambda::call(t_1.p(), (*l).transformer, e);
-                    t_1.live()
-                }),
-            )
+            op_shl_i8_char_traits_i8_allocator_i8(os, {
+                RustGenerator_EmitBlockWithDeclarations_Lambda::call(t_1.p(), (*l).transformer, e);
+                t_1.live()
+            })
         };
     }
     os
@@ -18855,13 +18834,10 @@ pub unsafe fn op_shl_ListPrintAdaptor_fa98_ref(os: *mut ostream, l: *const ListP
         }
         {
             rt::temp!(t_1, string);
-            op_shl_i8_char_traits_i8_allocator_i8(
-                os,
-                DereferenceIfPointer_string({
-                    WriteFunctionHead_Lambda::call_pair_string_string(t_1.p(), (*l).transformer, e);
-                    t_1.live()
-                }),
-            )
+            op_shl_i8_char_traits_i8_allocator_i8(os, {
+                WriteFunctionHead_Lambda::call_pair_string_string(t_1.p(), (*l).transformer, e);
+                t_1.live()
+            })
         };
     }
     os
@@ -19470,10 +19446,7 @@ impl Stack_const_Type_ptr {
         vector_const_Type_ptr::reserve(ret, count);
         let mut it: __wrap_iter_Type_ptr_ptr =
             vector_const_Type_ptr::end(&raw mut (*this).elements_).op_sub(count as isize);
-        while !{
-            let a_2 = vector_const_Type_ptr::end(&raw mut (*this).elements_);
-            op_eq___wrap_iter_Type_ptr_ptr_ref(it, a_2)
-        } {
+        while !op_eq___wrap_iter_Type_ptr_ptr_ref(it, vector_const_Type_ptr::end(&raw mut (*this).elements_)) {
             vector_const_Type_ptr::__Cr_push_back_Type_ptr_ref_9538b(ret, it.op_deref());
             __wrap_iter_Type_ptr_ptr::op_inc(&raw mut it);
         }
@@ -19493,10 +19466,7 @@ impl Stack_string {
         vector_string::__Cr_reserve_usize_f58ed(ret, count);
         let mut it: __wrap_iter_string_ptr =
             vector_string::__Cr_end_98c2f(&raw mut (*this).elements_).__Cr_op_sub_isize_const_786ca(count as isize);
-        while !{
-            let a_2 = vector_string::__Cr_end_98c2f(&raw mut (*this).elements_);
-            op_eq___wrap_iter_string_ptr_ref(it, a_2)
-        } {
+        while !op_eq___wrap_iter_string_ptr_ref(it, vector_string::__Cr_end_98c2f(&raw mut (*this).elements_)) {
             vector_string::__Cr_push_back_string_ref_dcb97(ret, it.__Cr_op_deref_const_bbf0b());
             __wrap_iter_string_ptr::__Cr_op_inc_5d77f(&raw mut it);
         }
@@ -19516,10 +19486,10 @@ impl Stack_DefinitionLocation {
         vector_DefinitionLocation::reserve(ret, count);
         let mut it: __wrap_iter_DefinitionLocation_ptr =
             vector_DefinitionLocation::end(&raw mut (*this).elements_).op_sub(count as isize);
-        while !{
-            let a_2 = vector_DefinitionLocation::end(&raw mut (*this).elements_);
-            op_eq___wrap_iter_DefinitionLocation_ptr_ref(it, a_2)
-        } {
+        while !op_eq___wrap_iter_DefinitionLocation_ptr_ref(
+            it,
+            vector_DefinitionLocation::end(&raw mut (*this).elements_),
+        ) {
             vector_DefinitionLocation::push_back(ret, it.op_deref());
             __wrap_iter_DefinitionLocation_ptr::op_inc(&raw mut it);
         }

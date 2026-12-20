@@ -240,9 +240,9 @@ impl TickSample {
             return true;
         }
         let mut i: usize = 0;
-        if record_c_entry_frame as i32 == Self::kIncludeCEntryFrame as i32
-            && (StackFrameIteratorForProfiler::top_frame_type(it) as i32 == StackFrame::EXIT as i32
-                || StackFrameIteratorForProfiler::top_frame_type(it) as i32 == StackFrame::BUILTIN_EXIT as i32)
+        if record_c_entry_frame == Self::kIncludeCEntryFrame
+            && (StackFrameIteratorForProfiler::top_frame_type(it) == StackFrame::EXIT
+                || StackFrameIteratorForProfiler::top_frame_type(it) == StackFrame::BUILTIN_EXIT)
         {
             let c_function = Isolate::c_function(isolate) as *mut rt::c_void;
             let v_1 = i;

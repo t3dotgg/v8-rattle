@@ -33,10 +33,10 @@ impl JumpTableInfoWriter {
 
     pub unsafe fn Emit(this: *mut Self, assm: *mut Assembler) {
         let mut i = vector_JumpTableInfoEntry::begin(&raw mut (*this).entries_);
-        while !{
-            let a_2 = vector_JumpTableInfoEntry::end(&raw mut (*this).entries_);
-            op_eq___wrap_iter_JumpTableInfoEntry_ptr_ref(i, a_2)
-        } {
+        while !op_eq___wrap_iter_JumpTableInfoEntry_ptr_ref(
+            i,
+            vector_JumpTableInfoEntry::end(&raw mut (*this).entries_),
+        ) {
             Assembler::dd(assm, (*i.op_arrow()).pc_offset);
             Assembler::dd(assm, (*i.op_arrow()).target as u32);
             __wrap_iter_JumpTableInfoEntry_ptr::op_inc(&raw mut i);

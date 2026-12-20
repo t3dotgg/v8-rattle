@@ -9238,13 +9238,12 @@ impl RecomputeKnownNodeAspectsProcessor {
         // loaded_properties_, so a store to a tagged field must also invalidate
         // any cached double-field HeapNumber box for the same property name (and
         // vice versa for transitioning double-field box stores).
-        if StoreTaggedFieldNoWriteBarrier::property_key(node).type_() as i32 == PropertyKey::kName as i32 {
+        if StoreTaggedFieldNoWriteBarrier::property_key(node).type_() == PropertyKey::kName {
             KnownNodeAspects::ClearLoadedPropertiesForKey(
                 Self::known_node_aspects(this),
                 PropertyKey::DoubleField(StoreTaggedFieldNoWriteBarrier::property_key(node).name()),
             );
-        } else if StoreTaggedFieldNoWriteBarrier::property_key(node).type_() as i32 == PropertyKey::kDoubleField as i32
-        {
+        } else if StoreTaggedFieldNoWriteBarrier::property_key(node).type_() == PropertyKey::kDoubleField {
             KnownNodeAspects::ClearLoadedPropertiesForKey(
                 Self::known_node_aspects(this),
                 PropertyKey::new_NameRef(StoreTaggedFieldNoWriteBarrier::property_key(node).name()),
@@ -9292,14 +9291,12 @@ impl RecomputeKnownNodeAspectsProcessor {
         // loaded_properties_, so a store to a tagged field must also invalidate
         // any cached double-field HeapNumber box for the same property name (and
         // vice versa for transitioning double-field box stores).
-        if StoreTaggedFieldWithWriteBarrier::property_key(node).type_() as i32 == PropertyKey::kName as i32 {
+        if StoreTaggedFieldWithWriteBarrier::property_key(node).type_() == PropertyKey::kName {
             KnownNodeAspects::ClearLoadedPropertiesForKey(
                 Self::known_node_aspects(this),
                 PropertyKey::DoubleField(StoreTaggedFieldWithWriteBarrier::property_key(node).name()),
             );
-        } else if StoreTaggedFieldWithWriteBarrier::property_key(node).type_() as i32
-            == PropertyKey::kDoubleField as i32
-        {
+        } else if StoreTaggedFieldWithWriteBarrier::property_key(node).type_() == PropertyKey::kDoubleField {
             KnownNodeAspects::ClearLoadedPropertiesForKey(
                 Self::known_node_aspects(this),
                 PropertyKey::new_NameRef(StoreTaggedFieldWithWriteBarrier::property_key(node).name()),

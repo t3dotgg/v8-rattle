@@ -820,7 +820,7 @@ impl VariantOfImpl_53a7_FromValue_Lambda {
     pub unsafe fn call_integral_constant_usize_0(this: *const Self, I: integral_constant_usize_0) -> optional_b333 {
         let mut inner_value = ElementOfImpl_GenericKind::FromValue(
             get_0_3c26(&raw const (*(*this).this_).inner_),
-            get_0_GenericKind_u32((*this).v),
+            *get_0_GenericKind_u32((*this).v),
         );
         if inner_value.to_bool() {
             optional_b333::new_f38e(variant_ElementOfImplCorpusType_u32::new_0_22aa(

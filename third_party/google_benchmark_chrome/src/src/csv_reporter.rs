@@ -132,13 +132,9 @@ impl CSVReporter {
             }
             // print the header
             let mut B = vector_const_i8_ptr::begin_const(elements.p());
-            while !{
-                let a_2 = vector_const_i8_ptr::end_const(elements.p());
-                op_eq___wrap_iter_const_i8_ptr_ptr_ref(B, a_2)
-            } {
+            while !op_eq___wrap_iter_const_i8_ptr_ptr_ref(B, vector_const_i8_ptr::end_const(elements.p())) {
                 op_shl_char_traits_i8_i8_ptr(Out, *__wrap_iter_const_i8_ptr_ptr::op_post_inc(&raw mut B, 0).op_deref());
-                let a_4 = vector_const_i8_ptr::end_const(elements.p());
-                if !op_eq___wrap_iter_const_i8_ptr_ptr_ref(B, a_4) {
+                if !op_eq___wrap_iter_const_i8_ptr_ptr_ref(B, vector_const_i8_ptr::end_const(elements.p())) {
                     op_shl_char_traits_i8_i8_ptr(Out, c",".as_ptr());
                 }
             }
@@ -241,9 +237,7 @@ impl CSVReporter {
             ostream::op_shl_isize(Out, (*run).iterations);
         }
         op_shl_char_traits_i8_i8_ptr(Out, c",".as_ptr());
-        if (*run).run_type as i32 != BenchmarkReporter_Run::RT_Aggregate as i32
-            || (*run).aggregate_unit as i32 == kTime as i32
-        {
+        if (*run).run_type != BenchmarkReporter_Run::RT_Aggregate || (*run).aggregate_unit == kTime {
             op_shl_char_traits_i8_i8_ptr(
                 ostream::op_shl_f64(Out, BenchmarkReporter_Run::GetAdjustedRealTime(run)),
                 c",".as_ptr(),
@@ -263,7 +257,7 @@ impl CSVReporter {
                 GetBigOString(t_5.p(), (*run).complexity);
                 op_shl_i8_char_traits_i8_allocator_i8(Out, t_5.live())
             };
-        } else if !(*run).report_rms && (*run).aggregate_unit as i32 != kPercentage as i32 {
+        } else if !(*run).report_rms && (*run).aggregate_unit != kPercentage {
             op_shl_char_traits_i8_i8_ptr(Out, GetTimeUnitString((*run).time_unit));
         }
         op_shl_char_traits_i8_i8_ptr(Out, c",".as_ptr());

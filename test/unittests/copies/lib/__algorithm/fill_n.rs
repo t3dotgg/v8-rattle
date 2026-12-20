@@ -10,9 +10,6 @@
 
 use crate::lib::__bit_reference::{__bit_iterator_vector_bool_0, __specialized_algorithm___fill_n_105e};
 use crate::lib::__iterator::wrap_iter::__wrap_iter_i8_ptr;
-use crate::lib::__utility::convert_to_integral::{
-    __Cr___convert_to_integral_usize_33f73, __convert_to_integral, __convert_to_integral_u32,
-};
 use crate::src::copies::lib::__hash_table::__hash_node_base_1f8b;
 use crate::src::copies::lib::__iterator::wrap_iter::{__Cr___wrap_iter_u16_ptr_d44c5, __wrap_iter_u8_ptr};
 use crate::test_::unittests::base::small_vector_unittest::NonTrivial_i32;
@@ -138,7 +135,7 @@ pub unsafe fn __fill_n_14be(
 
 #[inline]
 pub unsafe fn fill_n_i32_ptr_usize_i32(__first: *mut i32, __n: usize, __value: *const i32) -> *mut i32 {
-    __fill_n_i32_ptr_usize_i32_0(__first, __Cr___convert_to_integral_usize_33f73(__n), __value)
+    __fill_n_i32_ptr_usize_i32_0(__first, __n, __value)
 }
 
 #[inline]
@@ -147,7 +144,7 @@ pub unsafe fn fill_n_0ba8(
     __n: u32,
     __value: *const i32,
 ) -> __bit_iterator_vector_bool_0 {
-    __fill_n_14be(__first, __convert_to_integral_u32(__n), __value)
+    __fill_n_14be(__first, __n, __value)
 }
 
 #[inline]
@@ -156,17 +153,17 @@ pub unsafe fn fill_n_7552(
     __n: usize,
     __value: *const *mut rt::c_void,
 ) -> *mut *mut __hash_node_base_1f8b {
-    __fill_n_d5fc(__first, __Cr___convert_to_integral_usize_33f73(__n), __value)
+    __fill_n_d5fc(__first, __n, __value)
 }
 
 #[inline]
 pub unsafe fn fill_n_u8_ptr_i32_u8(__first: *mut u8, __n: i32, __value: *const u8) -> *mut u8 {
-    __fill_n_u8_ptr_i32_u8_0(__first, __convert_to_integral(__n), __value)
+    __fill_n_u8_ptr_i32_u8_0(__first, __n, __value)
 }
 
 #[inline]
 pub unsafe fn fill_n_u16_ptr_i32_u16(__first: *mut u16, __n: i32, __value: *const u16) -> *mut u16 {
-    __fill_n_u16_ptr_i32_u16_0(__first, __convert_to_integral(__n), __value)
+    __fill_n_u16_ptr_i32_u16_0(__first, __n, __value)
 }
 
 #[inline]
@@ -175,5 +172,5 @@ pub unsafe fn fill_n_e446(
     __n: usize,
     __value: *const NonTrivial_i32,
 ) -> *mut NonTrivial_i32 {
-    __fill_n_e5bd(__first, __Cr___convert_to_integral_usize_33f73(__n), __value)
+    __fill_n_e5bd(__first, __n, __value)
 }

@@ -10,9 +10,7 @@
 
 use crate::lib::__atomic::memory_order::memory_order;
 use crate::lib::__atomic::support::c11::__to_failure_order;
-use crate::src::d8::copies::lib::__atomic::clear_padding::{
-    __atomic_cas_with_clear_padding_State_State_Lambda_0, __clear_padding_if_needed_State_0,
-};
+use crate::src::d8::copies::lib::__atomic::clear_padding::__atomic_cas_with_clear_padding_State_State_Lambda_0;
 use crate::src::d8::d8::Worker_State;
 
 #[repr(C)]
@@ -23,9 +21,7 @@ pub struct __cxx_atomic_base_impl_State {
 
 impl __cxx_atomic_base_impl_State {
     #[inline]
-    pub unsafe fn new(mut __value: Worker_State) -> Self {
-        Self { __a_value: *__clear_padding_if_needed_State_0(&raw mut __value) }
-    }
+    pub unsafe fn new(__value: Worker_State) -> Self { Self { __a_value: __value } }
 }
 
 pub unsafe fn __cxx_atomic_store_State(

@@ -109,7 +109,7 @@ use crate::test_::unittests::copies::third_party::googletest::src::googlemock::i
     internal_Apply_function_fn_ref_tuple_function_fn_ref_tuple_ref_440_2cd3c, internal_Apply_function_fn_ref_tuple_function_fn_ref_tuple_ref_440_5d871,
 internal_Apply_function_fn_ref_tuple_function_fn_ref_tuple_ref_440_88694, internal_Apply_function_fn_ref_tuple_function_fn_ref_tuple_ref_440_ff629};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_port::{
-    ImplicitCast__MaybeLocal_SharedArrayBuffer, ImplicitCast__Maybe_u32, ImplicitCast__usize,
+    ImplicitCast__MaybeLocal_SharedArrayBuffer, ImplicitCast__Maybe_u32,
 };
 use crate::test_::unittests::libplatform::default_platform_unittest::DefaultPlatformTest_PumpMessageLoopNested_Test_TestBody_Lambda;
 use crate::test_::unittests::objects::value_serializer_unittest::{
@@ -394,13 +394,6 @@ impl BuiltInDefaultValue_usize {
     pub unsafe fn Get() -> usize { 0 }
 }
 
-// Like std::as_const from C++17.
-pub unsafe fn as_const_i32(t: *mut i32) -> *const i32 { t }
-
-pub unsafe fn as_const_Local_SharedArrayBuffer(t: *mut Local_SharedArrayBuffer) -> *const Local_SharedArrayBuffer { t }
-
-pub unsafe fn as_const_Maybe_u32(t: *mut Maybe_u32) -> *const Maybe_u32 { t }
-
 // An action that can only be used once.
 //
 // This is accepted by WillOnce, which doesn't require the underlying action to
@@ -627,7 +620,7 @@ impl testing_OnceAction_fn_b5201 {
 
 impl testing_OnceAction_fn_5842d {
     #[inline]
-    pub unsafe fn ctor_OnceImpl_usize_0(this: *mut Self, callable: *mut ReturnAction_i32_OnceImpl_usize) {
+    pub unsafe fn ctor_OnceImpl_usize_0(this: *mut Self, callable: ReturnAction_i32_OnceImpl_usize) {
         __Cr_function_fn_44e11::ctor_2625(
             &raw mut (*this).function_,
             OnceAction_fn_StdFunctionAdaptor_OnceImpl_usize::new_OnceImpl_usize(
@@ -698,7 +691,7 @@ impl testing_OnceAction_fn_9f2f6 {
 
 impl testing_OnceAction_fn_0502b {
     #[inline]
-    pub unsafe fn ctor_f818(this: *mut Self, callable: *mut OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Maybe_u32) {
+    pub unsafe fn ctor_f818(this: *mut Self, callable: OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Maybe_u32) {
         __Cr_function_fn_1027a::ctor_2754(
             &raw mut (*this).function_,
             OnceAction_fn_StdFunctionAdaptor_44d7::new_9bcb(
@@ -785,7 +778,7 @@ impl testing_OnceAction_fn_4ad44 {
 
 impl testing_OnceAction_fn_a9deb {
     #[inline]
-    pub unsafe fn ctor_de51(this: *mut Self, callable: *mut OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Reduction) {
+    pub unsafe fn ctor_de51(this: *mut Self, callable: OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Reduction) {
         __Cr_function_fn_f1fea::ctor_5cfc(
             &raw mut (*this).function_,
             OnceAction_fn_StdFunctionAdaptor_a4c8::new_5c98(
@@ -818,7 +811,7 @@ impl testing_OnceAction_fn_0502b {
     pub unsafe fn ctor_OnceImpl_Maybe_u32_0(this: *mut Self, callable: ReturnAction_Maybe_u32_OnceImpl_Maybe_u32) {
         Self::ctor_f818(
             this,
-            &mut rt::scoped(OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Maybe_u32 {
+            rt::scoped(OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Maybe_u32 {
                 callable: ReturnAction_Maybe_u32_OnceImpl_Maybe_u32::new_OnceImpl_Maybe_u32_ref(callable),
             })
             .0,
@@ -831,7 +824,7 @@ impl testing_OnceAction_fn_a9deb {
     pub unsafe fn ctor_OnceImpl_Reduction_0(this: *mut Self, callable: ReturnAction_Reduction_OnceImpl_Reduction) {
         Self::ctor_de51(
             this,
-            &mut rt::scoped(OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Reduction {
+            rt::scoped(OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Reduction {
                 callable: ReturnAction_Reduction_OnceImpl_Reduction::new_OnceImpl_Reduction_ref(callable),
             })
             .0,
@@ -1619,7 +1612,7 @@ impl OnceAction_fn_StdFunctionAdaptor_OnceImpl_usize {
     #[inline]
     pub unsafe fn new_OnceImpl_usize(
         p1: OnceAction_fn_StdFunctionAdaptor_OnceImpl_usize_CallableTag,
-        callable: *mut ReturnAction_i32_OnceImpl_usize,
+        callable: ReturnAction_i32_OnceImpl_usize,
     ) -> Self {
         Self { callable_: make_shared_OnceImpl_usize_OnceImpl_usize_0(callable) }
     }
@@ -1669,7 +1662,7 @@ impl OnceAction_fn_StdFunctionAdaptor_44d7 {
     #[inline]
     pub unsafe fn new_9bcb(
         p1: OnceAction_fn_StdFunctionAdaptor_44d7_CallableTag,
-        callable: *mut OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Maybe_u32,
+        callable: OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Maybe_u32,
     ) -> Self {
         Self { callable_: make_shared_eb84(callable) }
     }
@@ -1729,7 +1722,7 @@ impl OnceAction_fn_StdFunctionAdaptor_a4c8 {
     #[inline]
     pub unsafe fn new_5c98(
         p1: OnceAction_fn_StdFunctionAdaptor_a4c8_CallableTag,
-        callable: *mut OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Reduction,
+        callable: OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Reduction,
     ) -> Self {
         Self { callable_: make_shared_71e9(callable) }
     }
@@ -4437,7 +4430,7 @@ impl ReturnAction_i32 {
     pub unsafe fn to_OnceAction_fn_usize_void(ret: *mut testing_OnceAction_fn_5842d, this: *mut Self) {
         testing_OnceAction_fn_5842d::ctor_OnceImpl_usize_0(
             ret,
-            &mut rt::scoped(ReturnAction_i32_OnceImpl_usize::new((*this).value_)).0,
+            rt::scoped(ReturnAction_i32_OnceImpl_usize::new((*this).value_)).0,
         );
     }
 }
@@ -4864,7 +4857,7 @@ impl ReturnAction_i32_Impl_usize_State {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, input_value_in: i32) {
         (*this).input_value = input_value_in;
-        (*this).value = ImplicitCast__usize(*as_const_i32(&raw mut (*this).input_value) as usize);
+        (*this).value = (*this).input_value as usize;
     }
 }
 
@@ -4872,10 +4865,9 @@ impl ReturnAction_Local_SharedArrayBuffer_Impl_MaybeLocal_SharedArrayBuffer_Stat
     #[inline]
     pub unsafe fn ctor(this: *mut Self, input_value_in: Local_SharedArrayBuffer) {
         (*this).input_value = input_value_in;
-        (*this).value =
-            ImplicitCast__MaybeLocal_SharedArrayBuffer(MaybeLocal_SharedArrayBuffer::new_SharedArrayBuffer(
-                *as_const_Local_SharedArrayBuffer(&raw mut (*this).input_value),
-            ));
+        (*this).value = ImplicitCast__MaybeLocal_SharedArrayBuffer(
+            MaybeLocal_SharedArrayBuffer::new_SharedArrayBuffer((*this).input_value),
+        );
     }
 }
 
@@ -4883,7 +4875,7 @@ impl ReturnAction_Maybe_u32_Impl_Maybe_u32_State {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, input_value_in: Maybe_u32) {
         (*this).input_value = input_value_in;
-        (*this).value = ImplicitCast__Maybe_u32(*as_const_Maybe_u32(&raw mut (*this).input_value));
+        (*this).value = ImplicitCast__Maybe_u32((*this).input_value);
     }
 }
 

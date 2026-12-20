@@ -236,29 +236,24 @@ impl Subsumption {
 pub unsafe fn CheckSubsumes(a: *const Node, b: *const Node, machine: *mut MachineOperatorBuilder) -> Subsumption {
     let mut subsumption = Subsumption::Implicit();
     if Node::op(a) != Node::op(b) {
-        if !(Node::opcode(a) as i32 == IrOpcode::kCheckInternalizedString as i32
-            && Node::opcode(b) as i32 == IrOpcode::kCheckString as i32)
-        {
-            if !(Node::opcode(a) as i32 == IrOpcode::kCheckString as i32
-                && Node::opcode(b) as i32 == IrOpcode::kCheckStringOrStringWrapper as i32)
+        if !(Node::opcode(a) == IrOpcode::kCheckInternalizedString && Node::opcode(b) == IrOpcode::kCheckString) {
+            if !(Node::opcode(a) == IrOpcode::kCheckString && Node::opcode(b) == IrOpcode::kCheckStringOrStringWrapper)
             {
-                if !(Node::opcode(a) as i32 == IrOpcode::kCheckInternalizedString as i32
-                    && Node::opcode(b) as i32 == IrOpcode::kCheckStringOrStringWrapper as i32)
+                if !(Node::opcode(a) == IrOpcode::kCheckInternalizedString
+                    && Node::opcode(b) == IrOpcode::kCheckStringOrStringWrapper)
                 {
-                    if !(Node::opcode(a) as i32 == IrOpcode::kCheckSmi as i32
-                        && Node::opcode(b) as i32 == IrOpcode::kCheckNumber as i32)
-                    {
-                        if !(Node::opcode(a) as i32 == IrOpcode::kCheckSmi as i32
-                            && Node::opcode(b) as i32 == IrOpcode::kCheckNumberFitsInt32 as i32)
+                    if !(Node::opcode(a) == IrOpcode::kCheckSmi && Node::opcode(b) == IrOpcode::kCheckNumber) {
+                        if !(Node::opcode(a) == IrOpcode::kCheckSmi
+                            && Node::opcode(b) == IrOpcode::kCheckNumberFitsInt32)
                         {
-                            if !(Node::opcode(a) as i32 == IrOpcode::kCheckNumberFitsInt32 as i32
-                                && Node::opcode(b) as i32 == IrOpcode::kCheckNumber as i32)
+                            if !(Node::opcode(a) == IrOpcode::kCheckNumberFitsInt32
+                                && Node::opcode(b) == IrOpcode::kCheckNumber)
                             {
-                                if !(Node::opcode(a) as i32 == IrOpcode::kCheckedTaggedSignedToInt32 as i32
-                                    && Node::opcode(b) as i32 == IrOpcode::kCheckedTaggedToInt32 as i32)
+                                if !(Node::opcode(a) == IrOpcode::kCheckedTaggedSignedToInt32
+                                    && Node::opcode(b) == IrOpcode::kCheckedTaggedToInt32)
                                 {
-                                    if Node::opcode(a) as i32 == IrOpcode::kCheckedTaggedSignedToInt32 as i32
-                                        && Node::opcode(b) as i32 == IrOpcode::kCheckedTaggedToArrayIndex as i32
+                                    if Node::opcode(a) == IrOpcode::kCheckedTaggedSignedToInt32
+                                        && Node::opcode(b) == IrOpcode::kCheckedTaggedToArrayIndex
                                     {
                                         // CheckedTaggedSignedToInt32(node) implies
                                         // CheckedTaggedToArrayIndex(node)
@@ -268,8 +263,8 @@ pub unsafe fn CheckSubsumes(a: *const Node, b: *const Node, machine: *mut Machin
                                                 MachineOperatorBuilder::ChangeInt32ToInt64(machine),
                                             );
                                         }
-                                    } else if Node::opcode(a) as i32 == IrOpcode::kCheckedTaggedToInt32 as i32
-                                        && Node::opcode(b) as i32 == IrOpcode::kCheckedTaggedToArrayIndex as i32
+                                    } else if Node::opcode(a) == IrOpcode::kCheckedTaggedToInt32
+                                        && Node::opcode(b) == IrOpcode::kCheckedTaggedToArrayIndex
                                     {
                                         // CheckedTaggedToInt32(node) implies CheckedTaggedToArrayIndex(node)
                                         if MachineOperatorBuilder::Is64(machine) {
@@ -278,10 +273,10 @@ pub unsafe fn CheckSubsumes(a: *const Node, b: *const Node, machine: *mut Machin
                                                 MachineOperatorBuilder::ChangeInt32ToInt64(machine),
                                             );
                                         }
-                                    } else if !(Node::opcode(a) as i32 == IrOpcode::kCheckReceiver as i32
-                                        && Node::opcode(b) as i32 == IrOpcode::kCheckReceiverOrNullOrUndefined as i32)
+                                    } else if !(Node::opcode(a) == IrOpcode::kCheckReceiver
+                                        && Node::opcode(b) == IrOpcode::kCheckReceiverOrNullOrUndefined)
                                     {
-                                        if Node::opcode(a) as i32 != Node::opcode(b) as i32 {
+                                        if Node::opcode(a) != Node::opcode(b) {
                                             return Subsumption::None_();
                                         } else {
                                             match Node::opcode(a) {
@@ -408,7 +403,7 @@ impl RedundancyElimination_EffectPathChecks {
     pub unsafe fn LookupBoundsCheckFor(this: *const Self, node: *mut Node) -> *mut Node {
         let mut check = (*this).head_ as *const RedundancyElimination_Check;
         while !check.is_null() {
-            if Node::opcode((*check).node) as i32 == IrOpcode::kCheckBounds as i32
+            if Node::opcode((*check).node) == IrOpcode::kCheckBounds
                 && Node::InputAt((*check).node, 0) == node
                 && TypeSubsumes(node, (*check).node)
                 && op_and_CheckBoundsFlags_ref_CheckBoundsFlag(
@@ -474,7 +469,7 @@ impl RedundancyElimination {
 
     pub unsafe fn ReduceEffectPhi(this: *mut Self, node: *mut Node) -> Reduction {
         let control = NodeProperties::GetControlInput(node, 0);
-        if Node::opcode(control) as i32 == IrOpcode::kLoop as i32 {
+        if Node::opcode(control) == IrOpcode::kLoop {
             // Here we rely on having only reducible loops:
             // The loop entry edge always dominates the header, so we can just use
             // the information from the loop entry edge.

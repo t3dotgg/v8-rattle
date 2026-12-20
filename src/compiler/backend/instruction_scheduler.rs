@@ -2338,7 +2338,7 @@ impl InstructionScheduler {
         Instruction::IsTrap(instr)
             || Instruction::IsConditionalTrap(instr)
             || (Instruction::HasMemoryAccessMode(instr)
-                && Instruction::memory_access_mode(instr) as i32 != kMemoryAccessDirect as i32)
+                && Instruction::memory_access_mode(instr) != kMemoryAccessDirect)
     }
 
     // The scheduler will not move the following instructions before the last
@@ -2371,7 +2371,7 @@ impl InstructionScheduler {
     // function entry.
     #[inline]
     pub unsafe fn IsFixedRegisterParameter(this: *const Self, instr: *const Instruction) -> bool {
-        Instruction::arch_opcode(instr) as i32 == kArchNop as i32
+        Instruction::arch_opcode(instr) == kArchNop
             && Instruction::OutputCount(instr) == 1
             && (*Instruction::OutputAt_const(instr, 0)).IsUnallocated()
             && ((*UnallocatedOperand::compiler_cast_InstructionOperand_ptr_e45dd(Instruction::OutputAt_const(

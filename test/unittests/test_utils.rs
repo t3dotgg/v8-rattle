@@ -166,7 +166,7 @@ impl IsolateWrapper {
         if use_statically_set_cpp_heap {
             (*create_params).cpp_heap = __Cr_unique_ptr_CppHeap_ec652::release(IsolateWrapper_cpp_heap_.p());
         }
-        if counters_mode as i32 == kEnableCounters as i32 {
+        if counters_mode == kEnableCounters {
             unique_ptr_map_string_i32::op_assign(
                 &raw mut (*this).counter_map_,
                 &mut rt::scoped(make_unique_map_string_i32_0()).0,
@@ -312,12 +312,7 @@ impl CrashKeyStore {
         let inserted: *mut bool = get_1_b7d5(&raw mut parts);
         if *inserted || op_eq_Entry_default_delete_Entry((*(*it).op_arrow()).second, std::ptr::null_mut::<rt::c_void>())
         {
-            {
-                rt::temp!(t_2, unique_ptr_Entry);
-                *t_2.p() = make_unique_Entry_0();
-                let a_1 = t_2.live();
-                unique_ptr_Entry::op_assign(&raw mut (*(*it).op_arrow()).second, a_1)
-            };
+            unique_ptr_Entry::op_assign(&raw mut (*(*it).op_arrow()).second, &mut rt::scoped(make_unique_Entry_0()).0);
         }
         let entry_ptr: *mut CrashKeyStore_Entry = (*(*it).op_arrow()).second.get();
         (*entry_ptr).size = size;
@@ -7671,19 +7666,17 @@ impl TestTransitionsAccessor {
     // Expose internals for tests.
     #[inline]
     pub unsafe fn IsUninitializedEncoding(this: *mut Self) -> bool {
-        TransitionsAccessor::encoding(this as *mut TransitionsAccessor) as i32
-            == TransitionsAccessor::kUninitialized as i32
+        TransitionsAccessor::encoding(this as *mut TransitionsAccessor) == TransitionsAccessor::kUninitialized
     }
 
     #[inline]
     pub unsafe fn IsWeakRefEncoding(this: *mut Self) -> bool {
-        TransitionsAccessor::encoding(this as *mut TransitionsAccessor) as i32 == TransitionsAccessor::kWeakRef as i32
+        TransitionsAccessor::encoding(this as *mut TransitionsAccessor) == TransitionsAccessor::kWeakRef
     }
 
     #[inline]
     pub unsafe fn IsFullTransitionArrayEncoding(this: *mut Self) -> bool {
-        TransitionsAccessor::encoding(this as *mut TransitionsAccessor) as i32
-            == TransitionsAccessor::kFullTransitionArray as i32
+        TransitionsAccessor::encoding(this as *mut TransitionsAccessor) == TransitionsAccessor::kFullTransitionArray
     }
 
     #[inline]

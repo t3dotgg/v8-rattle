@@ -21,10 +21,6 @@ use crate::tools::debug_helper::copies::lib::__memory::allocator_traits::{
     allocator_traits_allocator_ObjectProperty_ptr, allocator_traits_allocator_StructProperty_ptr,
     allocator_traits_allocator_TypedObject,
 };
-use crate::tools::debug_helper::copies::lib::__memory::pointer_traits::{
-    __to_address_InstanceType, __to_address_ObjectProperty_ptr, __to_address_StructProperty_ptr,
-    __to_address_TypedObject, __to_address_unique_ptr_ObjectProperty, __to_address_unique_ptr_StructProperty,
-};
 use crate::tools::debug_helper::copies::lib::__memory::unique_ptr::{unique_ptr_ObjectProperty, unique_ptr_StructProperty};
 use crate::tools::debug_helper::copies::lib::__split_buffer::{
     __split_buffer_4704, __split_buffer_574b, __split_buffer_9dcd, __split_buffer_InstanceType_9379,
@@ -807,7 +803,7 @@ impl vector_unique_ptr_ObjectProperty {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_1329::construct_89c7(
             *__vector_layout_f68f::__alloc(&raw mut (*this).__layout_),
-            __to_address_unique_ptr_ObjectProperty(tx.__pos_),
+            tx.__pos_,
             __args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -824,7 +820,7 @@ impl vector_unique_ptr_StructProperty {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_7979::construct_6781(
             *__vector_layout_20c7::__alloc(&raw mut (*this).__layout_),
-            __to_address_unique_ptr_StructProperty(tx.__pos_),
+            tx.__pos_,
             __args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -838,7 +834,7 @@ impl vector_ObjectProperty_ptr {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_ObjectProperty_ptr::construct_37a7(
             *__vector_layout_b478::__alloc(&raw mut (*this).__layout_),
-            __to_address_ObjectProperty_ptr(tx.__pos_),
+            tx.__pos_,
             *__args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -852,7 +848,7 @@ impl vector_StructProperty_ptr {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_StructProperty_ptr::construct_e1dc(
             *__vector_layout_eb90::__alloc(&raw mut (*this).__layout_),
-            __to_address_StructProperty_ptr(tx.__pos_),
+            tx.__pos_,
             *__args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -866,7 +862,7 @@ impl vector_InstanceType {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_InstanceType::construct_InstanceType_InstanceType_0(
             *__vector_layout_InstanceType_3549::__alloc(&raw mut (*this).__layout_),
-            __to_address_InstanceType(tx.__pos_),
+            tx.__pos_,
             *__args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -880,7 +876,7 @@ impl vector_TypedObject {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_TypedObject::construct_TypedObject_TypedObject_0(
             *__vector_layout_TypedObject_9409::__alloc(&raw mut (*this).__layout_),
-            __to_address_TypedObject(tx.__pos_),
+            tx.__pos_,
             __args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -1210,7 +1206,7 @@ impl vector_unique_ptr_ObjectProperty {
             soon_to_be_end = soon_to_be_end.sub(1);
             allocator_traits_1329::destroy_unique_ptr_ObjectProperty_0(
                 *__vector_layout_f68f::__alloc(&raw mut (*this).__layout_),
-                __to_address_unique_ptr_ObjectProperty(soon_to_be_end),
+                soon_to_be_end,
             );
         }
         __vector_layout_f68f::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
@@ -1225,7 +1221,7 @@ impl vector_unique_ptr_StructProperty {
             soon_to_be_end = soon_to_be_end.sub(1);
             allocator_traits_7979::destroy_unique_ptr_StructProperty_0(
                 *__vector_layout_20c7::__alloc(&raw mut (*this).__layout_),
-                __to_address_unique_ptr_StructProperty(soon_to_be_end),
+                soon_to_be_end,
             );
         }
         __vector_layout_20c7::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
@@ -1267,7 +1263,7 @@ impl vector_TypedObject {
             soon_to_be_end = soon_to_be_end.sub(1);
             allocator_traits_allocator_TypedObject::destroy_TypedObject_0(
                 *__vector_layout_TypedObject_9409::__alloc(&raw mut (*this).__layout_),
-                __to_address_TypedObject(soon_to_be_end),
+                soon_to_be_end,
             );
         }
         __vector_layout_TypedObject_9409::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
@@ -1557,11 +1553,7 @@ impl vector_unique_ptr_ObjectProperty {
         let ___v = rt::guard(&raw mut v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_1534::end(&raw mut v.base);
-        allocator_traits_1329::construct_89c7(
-            *__vector_layout_f68f::__alloc(&raw mut (*this).__layout_),
-            __to_address_unique_ptr_ObjectProperty(end),
-            __args,
-        );
+        allocator_traits_1329::construct_89c7(*__vector_layout_f68f::__alloc(&raw mut (*this).__layout_), end, __args);
         end = end.add(1);
         __split_buffer_size_layout_1534::__set_sentinel(&raw mut v.base, end);
         __vector_layout_f68f::__relocate(&raw mut (*this).__layout_, &raw mut v);
@@ -1585,11 +1577,7 @@ impl vector_unique_ptr_StructProperty {
         let ___v = rt::guard(&raw mut v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_ecee::end(&raw mut v.base);
-        allocator_traits_7979::construct_6781(
-            *__vector_layout_20c7::__alloc(&raw mut (*this).__layout_),
-            __to_address_unique_ptr_StructProperty(end),
-            __args,
-        );
+        allocator_traits_7979::construct_6781(*__vector_layout_20c7::__alloc(&raw mut (*this).__layout_), end, __args);
         end = end.add(1);
         __split_buffer_size_layout_ecee::__set_sentinel(&raw mut v.base, end);
         __vector_layout_20c7::__relocate(&raw mut (*this).__layout_, &raw mut v);
@@ -1601,7 +1589,7 @@ impl vector_ObjectProperty_ptr {
     #[inline]
     pub unsafe fn __emplace_back_slow_path_ObjectProperty_ptr(
         this: *mut Self,
-        __args: *mut *mut ObjectProperty,
+        __args: *mut ObjectProperty,
     ) -> *mut *mut ObjectProperty {
         let mut v = rt::room!(__split_buffer_4704);
         __split_buffer_4704::ctor(
@@ -1615,8 +1603,8 @@ impl vector_ObjectProperty_ptr {
         let mut end = __split_buffer_size_layout_d70c::end(&raw mut v.base);
         allocator_traits_allocator_ObjectProperty_ptr::construct_37a7(
             *__vector_layout_b478::__alloc(&raw mut (*this).__layout_),
-            __to_address_ObjectProperty_ptr(end),
-            *__args,
+            end,
+            __args,
         );
         end = end.add(1);
         __split_buffer_size_layout_d70c::__set_sentinel(&raw mut v.base, end);
@@ -1629,7 +1617,7 @@ impl vector_StructProperty_ptr {
     #[inline]
     pub unsafe fn __emplace_back_slow_path_StructProperty_ptr(
         this: *mut Self,
-        __args: *mut *mut StructProperty,
+        __args: *mut StructProperty,
     ) -> *mut *mut StructProperty {
         let mut v = rt::room!(__split_buffer_d456);
         __split_buffer_d456::ctor(
@@ -1643,8 +1631,8 @@ impl vector_StructProperty_ptr {
         let mut end = __split_buffer_size_layout_2839::end(&raw mut v.base);
         allocator_traits_allocator_StructProperty_ptr::construct_e1dc(
             *__vector_layout_eb90::__alloc(&raw mut (*this).__layout_),
-            __to_address_StructProperty_ptr(end),
-            *__args,
+            end,
+            __args,
         );
         end = end.add(1);
         __split_buffer_size_layout_2839::__set_sentinel(&raw mut v.base, end);
@@ -1655,10 +1643,7 @@ impl vector_StructProperty_ptr {
 
 impl vector_InstanceType {
     #[inline]
-    pub unsafe fn __emplace_back_slow_path_InstanceType(
-        this: *mut Self,
-        __args: *mut InstanceType,
-    ) -> *mut InstanceType {
+    pub unsafe fn __emplace_back_slow_path_InstanceType(this: *mut Self, __args: InstanceType) -> *mut InstanceType {
         let mut v = rt::room!(__split_buffer_InstanceType_9379);
         __split_buffer_InstanceType_9379::ctor(
             &raw mut v,
@@ -1671,8 +1656,8 @@ impl vector_InstanceType {
         let mut end = __split_buffer_size_layout_5572::end(&raw mut v.base);
         allocator_traits_allocator_InstanceType::construct_InstanceType_InstanceType_0(
             *__vector_layout_InstanceType_3549::__alloc(&raw mut (*this).__layout_),
-            __to_address_InstanceType(end),
-            *__args,
+            end,
+            __args,
         );
         end = end.add(1);
         __split_buffer_size_layout_5572::__set_sentinel(&raw mut v.base, end);
@@ -1696,7 +1681,7 @@ impl vector_TypedObject {
         let mut end = __split_buffer_size_layout_95c8::end(&raw mut v.base);
         allocator_traits_allocator_TypedObject::construct_TypedObject_TypedObject_0(
             *__vector_layout_TypedObject_9409::__alloc(&raw mut (*this).__layout_),
-            __to_address_TypedObject(end),
+            end,
             __args,
         );
         end = end.add(1);
@@ -2089,7 +2074,7 @@ impl vector_ObjectProperty_ptr_emplace_back_ObjectProperty_ptr_Lambda_1092 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
         *(*this).__end =
-            vector_ObjectProperty_ptr::__emplace_back_slow_path_ObjectProperty_ptr((*this).this_, (*this).__args);
+            vector_ObjectProperty_ptr::__emplace_back_slow_path_ObjectProperty_ptr((*this).this_, *(*this).__args);
     }
 }
 
@@ -2097,14 +2082,14 @@ impl vector_StructProperty_ptr_emplace_back_StructProperty_ptr_Lambda_1092 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
         *(*this).__end =
-            vector_StructProperty_ptr::__emplace_back_slow_path_StructProperty_ptr((*this).this_, (*this).__args);
+            vector_StructProperty_ptr::__emplace_back_slow_path_StructProperty_ptr((*this).this_, *(*this).__args);
     }
 }
 
 impl vector_InstanceType_emplace_back_InstanceType_Lambda_1092 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        *(*this).__end = vector_InstanceType::__emplace_back_slow_path_InstanceType((*this).this_, (*this).__args);
+        *(*this).__end = vector_InstanceType::__emplace_back_slow_path_InstanceType((*this).this_, *(*this).__args);
     }
 }
 

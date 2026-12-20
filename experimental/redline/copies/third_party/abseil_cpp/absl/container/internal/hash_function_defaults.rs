@@ -51,31 +51,6 @@ use crate::experimental::redline::fast::ast::{Identifier, Node};
 use crate::experimental::redline::fast::scope::{Binding, Scope};
 use crate::third_party::abseil_cpp::absl::hash::internal::hash::HashWithSeed;
 
-// Supports heterogeneous lookup for pointers and smart pointers.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HashEq_const_Binding_ptr {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HashEq_const_Node_ptr {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HashEq_Binding_ptr {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HashEq_Scope_ptr {
-    pub _empty: u8,
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HashEq_const_Binding_ptr_Hash {
@@ -103,55 +78,43 @@ pub struct HashEq_Scope_ptr_Hash {
 impl HashEq_const_Binding_ptr_Hash {
     #[inline]
     pub unsafe fn hash_with_seed_const_Binding_ptr(self, ptr: *const Binding, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_4a1d(
-            Hash_const_Binding_ptr { _empty: 0 },
-            HashEq_const_Binding_ptr::ToPtr(ptr),
-            seed,
-        )
+        rt::zeroed!(HashWithSeed).hash_4a1d(Hash_const_Binding_ptr { _empty: 0 }, ptr, seed)
     }
 
     #[inline]
     pub unsafe fn hash_with_seed_Binding_ptr(self, ptr: *mut Binding, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_4a1d(
-            Hash_const_Binding_ptr { _empty: 0 },
-            HashEq_const_Binding_ptr::ToPtr(ptr),
-            seed,
-        )
+        rt::zeroed!(HashWithSeed).hash_4a1d(Hash_const_Binding_ptr { _empty: 0 }, ptr, seed)
     }
 }
 
 impl HashEq_const_Node_ptr_Hash {
     #[inline]
     pub unsafe fn hash_with_seed_const_Node_ptr(self, ptr: *const Node, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_6f45(Hash_const_Node_ptr { _empty: 0 }, HashEq_const_Node_ptr::ToPtr(ptr), seed)
+        rt::zeroed!(HashWithSeed).hash_6f45(Hash_const_Node_ptr { _empty: 0 }, ptr, seed)
     }
 
     #[inline]
     pub unsafe fn hash_with_seed_Identifier_ptr(self, ptr: *mut Identifier, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_6f45(
-            Hash_const_Node_ptr { _empty: 0 },
-            HashEq_const_Node_ptr::ToPtr(&raw const (*ptr).base.base),
-            seed,
-        )
+        rt::zeroed!(HashWithSeed).hash_6f45(Hash_const_Node_ptr { _empty: 0 }, &raw const (*ptr).base.base, seed)
     }
 
     #[inline]
     pub unsafe fn hash_with_seed_Node_ptr(self, ptr: *mut Node, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_6f45(Hash_const_Node_ptr { _empty: 0 }, HashEq_const_Node_ptr::ToPtr(ptr), seed)
+        rt::zeroed!(HashWithSeed).hash_6f45(Hash_const_Node_ptr { _empty: 0 }, ptr, seed)
     }
 }
 
 impl HashEq_Binding_ptr_Hash {
     #[inline]
     pub unsafe fn hash_with_seed_Binding_ptr(self, ptr: *mut Binding, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_4a1d(Hash_const_Binding_ptr { _empty: 0 }, HashEq_Binding_ptr::ToPtr(ptr), seed)
+        rt::zeroed!(HashWithSeed).hash_4a1d(Hash_const_Binding_ptr { _empty: 0 }, ptr, seed)
     }
 }
 
 impl HashEq_Scope_ptr_Hash {
     #[inline]
     pub unsafe fn hash_with_seed_Scope_ptr(self, ptr: *mut Scope, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_8b9c(Hash_const_Scope_ptr { _empty: 0 }, HashEq_Scope_ptr::ToPtr(ptr), seed)
+        rt::zeroed!(HashWithSeed).hash_8b9c(Hash_const_Scope_ptr { _empty: 0 }, ptr, seed)
     }
 }
 
@@ -182,52 +145,30 @@ pub struct HashEq_Scope_ptr_Eq {
 impl HashEq_const_Binding_ptr_Eq {
     #[inline]
     pub unsafe fn call_const_Binding_ptr_Binding_ptr(self, a: *const Binding, b: *mut Binding) -> bool {
-        HashEq_const_Binding_ptr::ToPtr(a) == HashEq_const_Binding_ptr::ToPtr(b)
+        a == b as *const Binding
     }
 }
 
 impl HashEq_const_Node_ptr_Eq {
     #[inline]
     pub unsafe fn call_const_Node_ptr_Identifier_ptr(self, a: *const Node, b: *mut Identifier) -> bool {
-        HashEq_const_Node_ptr::ToPtr(a) == HashEq_const_Node_ptr::ToPtr(&raw const (*b).base.base)
+        a == &raw const (*b).base.base
     }
 
     #[inline]
-    pub unsafe fn call_const_Node_ptr_Node_ptr(self, a: *const Node, b: *mut Node) -> bool {
-        HashEq_const_Node_ptr::ToPtr(a) == HashEq_const_Node_ptr::ToPtr(b)
-    }
+    pub unsafe fn call_const_Node_ptr_Node_ptr(self, a: *const Node, b: *mut Node) -> bool { a == b as *const Node }
 }
 
 impl HashEq_Binding_ptr_Eq {
     #[inline]
     pub unsafe fn call_Binding_ptr_Binding_ptr(self, a: *mut Binding, b: *mut Binding) -> bool {
-        HashEq_Binding_ptr::ToPtr(a) == HashEq_Binding_ptr::ToPtr(b)
+        a as *const Binding == b as *const Binding
     }
 }
 
 impl HashEq_Scope_ptr_Eq {
     #[inline]
     pub unsafe fn call_Scope_ptr_Scope_ptr(self, a: *mut Scope, b: *mut Scope) -> bool {
-        HashEq_Scope_ptr::ToPtr(a) == HashEq_Scope_ptr::ToPtr(b)
+        a as *const Scope == b as *const Scope
     }
-}
-
-impl HashEq_const_Binding_ptr {
-    #[inline]
-    pub unsafe fn ToPtr(ptr: *const Binding) -> *const Binding { ptr }
-}
-
-impl HashEq_const_Node_ptr {
-    #[inline]
-    pub unsafe fn ToPtr(ptr: *const Node) -> *const Node { ptr }
-}
-
-impl HashEq_Binding_ptr {
-    #[inline]
-    pub unsafe fn ToPtr(ptr: *const Binding) -> *const Binding { ptr }
-}
-
-impl HashEq_Scope_ptr {
-    #[inline]
-    pub unsafe fn ToPtr(ptr: *const Scope) -> *const Scope { ptr }
 }

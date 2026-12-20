@@ -635,10 +635,8 @@ impl WeakScriptHandle {
             ))
             .0,
         );
-        (*this).is_default_url_ = string_view::__Cr_starts_with_i8_ptr_const_e23b3(
-            &string_view::__Cr_new_i8_ptr_1bb49((*this).source_url_.get()),
-            c"wasm://wasm/".as_ptr(),
-        );
+        (*this).is_default_url_ = string_view::__Cr_new_i8_ptr_1bb49((*this).source_url_.get())
+            .__Cr_starts_with_i8_ptr_const_e23b3(c"wasm://wasm/".as_ptr());
         let global_handle = GlobalHandles::Create_Script(Isolate::global_handles(isolate), script.op_deref());
         unique_ptr_usize_ptr::op_assign(
             &raw mut (*this).location_,
@@ -1925,8 +1923,8 @@ pub unsafe fn CreateWasmScript(
         &raw const (*module).debug_symbols,
         WasmDebugSymbols::SourceMap as usize,
     ))
-    .type_ as i32
-        != WasmDebugSymbols::None_ as i32
+    .type_
+        != WasmDebugSymbols::None_
     {
         let source_map_symbols = *array_WasmDebugSymbols_3::op_index_const(
             &raw const (*module).debug_symbols,
@@ -3202,7 +3200,7 @@ pub unsafe fn ReportLiveCodeFromFrameForGC(
     frame: *mut StackFrame,
     live_wasm_code: *mut unordered_set_WasmCode_ptr,
 ) {
-    if ((**(frame as *const *const StackFrame_vtable)).type_)(frame) as i32 == StackFrame::WASM as i32 {
+    if ((**(frame as *const *const StackFrame_vtable)).type_)(frame) == StackFrame::WASM {
         let wasm_frame = WasmFrame::cast(frame);
         let code: *mut WasmCode = WasmFrame::wasm_code(wasm_frame);
         unordered_set_WasmCode_ptr::__Cr_insert_WasmCode_ptr_ref_3fd47(live_wasm_code, &raw const code);
@@ -3214,14 +3212,12 @@ pub unsafe fn ReportLiveCodeFromFrameForGC(
                 unordered_set_WasmCode_ptr::__Cr_insert_WasmCode_ptr_ref_3fd47(live_wasm_code, &raw const osr_code);
             }
         }
-    } else if ((**(frame as *const *const StackFrame_vtable)).type_)(frame) as i32 == StackFrame::WASM_TO_JS as i32 {
+    } else if ((**(frame as *const *const StackFrame_vtable)).type_)(frame) == StackFrame::WASM_TO_JS {
         unordered_set_WasmCode_ptr::__Cr_insert_WasmCode_ptr_ref_cae22(
             live_wasm_code,
             &mut WasmFrame::wasm_code(frame as *const WasmFrame),
         );
-    } else if ((**(frame as *const *const StackFrame_vtable)).type_)(frame) as i32
-        == StackFrame::WASM_STACK_ENTRY as i32
-    {
+    } else if ((**(frame as *const *const StackFrame_vtable)).type_)(frame) == StackFrame::WASM_STACK_ENTRY {
         unordered_set_WasmCode_ptr::__Cr_insert_WasmCode_ptr_ref_cae22(
             live_wasm_code,
             &mut WasmStackEntryFrame::wasm_code(frame as *mut WasmStackEntryFrame),
@@ -3623,7 +3619,7 @@ impl WasmEngine {
                         unordered_map_NativeModule_ptr_60a2::op_index(&raw mut dead_code, &raw const native_module),
                         &raw const code,
                     );
-                } else if WasmCode::kind(code) as i32 == WasmCode::kWasmStackEntryWrapper as i32 {
+                } else if WasmCode::kind(code) == WasmCode::kWasmStackEntryWrapper {
                     vector_WasmCode_ptr::__Cr_push_back_WasmCode_ptr_ref_4de7a(
                         &raw mut dead_stack_wrappers,
                         &raw const code,

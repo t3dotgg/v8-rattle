@@ -35700,7 +35700,7 @@ impl ComparisonBase_5905 {
 impl ComparisonBase_d16d {
     #[inline]
     pub unsafe fn MatchAndExplain_string(this: *const Self, lhs: *const string, p2: *mut ostream) -> bool {
-        rt::zeroed!(equal_to).call_string_ref_i8_ptr_ref(lhs, *Self::Unwrap_const_i8_ptr(&raw const (*this).rhs_))
+        rt::zeroed!(equal_to).call_string_ref_i8_ptr_ref(lhs, (*this).rhs_)
     }
 }
 
@@ -35711,42 +35711,42 @@ impl ComparisonBase_1016 {
         lhs: EmbedderStackState,
         p2: *mut ostream,
     ) -> bool {
-        rt::zeroed!(equal_to).call_acd8(lhs, *Self::Unwrap_EmbedderStackState(&raw const (*this).rhs_))
+        rt::zeroed!(equal_to).call_acd8(lhs, (*this).rhs_)
     }
 }
 
 impl ComparisonBase_EqMatcher_f64_f64_equal_to {
     #[inline]
     pub unsafe fn MatchAndExplain_f64(this: *const Self, lhs: f64, p2: *mut ostream) -> bool {
-        rt::zeroed!(equal_to).call_f64_ref_f64_ref(lhs, *Self::Unwrap_f64(&raw const (*this).rhs_))
+        rt::zeroed!(equal_to).call_f64_ref_f64_ref(lhs, (*this).rhs_)
     }
 }
 
 impl ComparisonBase_EqMatcher_f32_f32_equal_to {
     #[inline]
     pub unsafe fn MatchAndExplain_f32(this: *const Self, lhs: f32, p2: *mut ostream) -> bool {
-        rt::zeroed!(equal_to).call_f32_ref_f32_ref(lhs, *Self::Unwrap_f32(&raw const (*this).rhs_))
+        rt::zeroed!(equal_to).call_f32_ref_f32_ref(lhs, (*this).rhs_)
     }
 }
 
 impl ComparisonBase_EqMatcher_i32_i32_equal_to {
     #[inline]
     pub unsafe fn MatchAndExplain_i32(this: *const Self, lhs: i32, p2: *mut ostream) -> bool {
-        rt::zeroed!(equal_to).call_i32_ref_i32_ref(lhs, *Self::Unwrap_i32(&raw const (*this).rhs_))
+        rt::zeroed!(equal_to).call_i32_ref_i32_ref(lhs, (*this).rhs_)
     }
 }
 
 impl ComparisonBase_EqMatcher_isize_isize_equal_to {
     #[inline]
     pub unsafe fn MatchAndExplain_isize(this: *const Self, lhs: isize, p2: *mut ostream) -> bool {
-        rt::zeroed!(equal_to).call_isize_ref_isize_ref(lhs, *Self::Unwrap_isize(&raw const (*this).rhs_))
+        rt::zeroed!(equal_to).call_isize_ref_isize_ref(lhs, (*this).rhs_)
     }
 }
 
 impl ComparisonBase_d5aa {
     #[inline]
     pub unsafe fn MatchAndExplain_Node_ptr(this: *const Self, lhs: *mut Node, p2: *mut ostream) -> bool {
-        rt::zeroed!(equal_to).call_Node_ptr_ref_mutrtcvoid_ref(lhs, Self::Unwrap_mutrtcvoid(&raw const (*this).rhs_))
+        rt::zeroed!(equal_to).call_Node_ptr_ref_mutrtcvoid_ref(lhs, &raw const (*this).rhs_)
     }
 }
 
@@ -35757,48 +35757,47 @@ impl ComparisonBase_57a1 {
         lhs: pair_const_UseCounterFeature_i32,
         p2: *mut ostream,
     ) -> bool {
-        rt::zeroed!(equal_to).call_5bf1(lhs, *Self::Unwrap_pair_const_UseCounterFeature_i32(&raw const (*this).rhs_))
+        rt::zeroed!(equal_to).call_5bf1(lhs, (*this).rhs_)
     }
 }
 
 impl ComparisonBase_EqMatcher_u8_u8_equal_to {
     #[inline]
     pub unsafe fn MatchAndExplain_u8(this: *const Self, lhs: u8, p2: *mut ostream) -> bool {
-        rt::zeroed!(equal_to).call_u8_ref_u8_ref(lhs, *Self::Unwrap_u8(&raw const (*this).rhs_))
+        rt::zeroed!(equal_to).call_u8_ref_u8_ref(lhs, (*this).rhs_)
     }
 }
 
 impl ComparisonBase_EqMatcher_u32_u32_equal_to {
     #[inline]
     pub unsafe fn MatchAndExplain_u32(this: *const Self, lhs: u32, p2: *mut ostream) -> bool {
-        rt::zeroed!(equal_to).call_u32_ref_u32_ref(lhs, *Self::Unwrap_u32(&raw const (*this).rhs_))
+        rt::zeroed!(equal_to).call_u32_ref_u32_ref(lhs, (*this).rhs_)
     }
 
     #[inline]
     pub unsafe fn MatchAndExplain_usize(this: *const Self, lhs: usize, p2: *mut ostream) -> bool {
-        rt::zeroed!(equal_to).call_usize_ref_u32_ref(lhs, *Self::Unwrap_u32(&raw const (*this).rhs_))
+        rt::zeroed!(equal_to).call_usize_ref_u32_ref(lhs, (*this).rhs_)
     }
 }
 
 impl ComparisonBase_EqMatcher_usize_usize_equal_to {
     #[inline]
     pub unsafe fn MatchAndExplain_usize(this: *const Self, lhs: usize, p2: *mut ostream) -> bool {
-        rt::zeroed!(equal_to).call_usize_ref_usize_ref(lhs, *Self::Unwrap_usize(&raw const (*this).rhs_))
+        rt::zeroed!(equal_to).call_usize_ref_usize_ref(lhs, (*this).rhs_)
     }
 }
 
 impl ComparisonBase_EqMatcher_u16_u16_equal_to {
     #[inline]
     pub unsafe fn MatchAndExplain_u16(this: *const Self, lhs: u16, p2: *mut ostream) -> bool {
-        rt::zeroed!(equal_to).call_u16_ref_u16_ref(lhs, *Self::Unwrap_u16(&raw const (*this).rhs_))
+        rt::zeroed!(equal_to).call_u16_ref_u16_ref(lhs, (*this).rhs_)
     }
 }
 
 impl ComparisonBase_2eb0 {
     #[inline]
     pub unsafe fn MatchAndExplain_Isolate_ptr(this: *const Self, lhs: *mut Isolate, p2: *mut ostream) -> bool {
-        rt::zeroed!(equal_to)
-            .call_Isolate_ptr_ref_Isolate_ptr_ref(lhs, *Self::Unwrap_Isolate_ptr(&raw const (*this).rhs_))
+        rt::zeroed!(equal_to).call_Isolate_ptr_ref_Isolate_ptr_ref(lhs, (*this).rhs_)
     }
 }
 
@@ -35809,7 +35808,7 @@ impl ComparisonBase_c4cf {
         lhs: *const Local_SharedArrayBuffer,
         p2: *mut ostream,
     ) -> bool {
-        rt::zeroed!(equal_to).call_09a2(lhs, Self::Unwrap_Local_SharedArrayBuffer(&raw const (*this).rhs_))
+        rt::zeroed!(equal_to).call_09a2(lhs, &raw const (*this).rhs_)
     }
 }
 
@@ -35820,7 +35819,7 @@ impl ComparisonBase_3b16 {
         lhs: ExternalReference,
         p2: *mut ostream,
     ) -> bool {
-        rt::zeroed!(equal_to).call_b08e(lhs, *Self::Unwrap_ExternalReference(&raw const (*this).rhs_))
+        rt::zeroed!(equal_to).call_b08e(lhs, (*this).rhs_)
     }
 }
 
@@ -35831,7 +35830,7 @@ impl ComparisonBase_fd43 {
         lhs: Handle_HeapObject,
         p2: *mut ostream,
     ) -> bool {
-        rt::zeroed!(equal_to).call_73fe(lhs, *Self::Unwrap_Handle_HeapObject(&raw const (*this).rhs_))
+        rt::zeroed!(equal_to).call_73fe(lhs, (*this).rhs_)
     }
 }
 
@@ -35842,91 +35841,84 @@ impl ComparisonBase_aa64 {
         lhs: MachineRepresentation,
         p2: *mut ostream,
     ) -> bool {
-        rt::zeroed!(equal_to).call_c377(lhs, *Self::Unwrap_MachineRepresentation(&raw const (*this).rhs_))
+        rt::zeroed!(equal_to).call_c377(lhs, (*this).rhs_)
     }
 }
 
 impl ComparisonBase_3382 {
     #[inline]
     pub unsafe fn MatchAndExplain_MachineType(this: *const Self, lhs: MachineType, p2: *mut ostream) -> bool {
-        rt::zeroed!(equal_to)
-            .call_MachineType_ref_MachineType_ref(lhs, *Self::Unwrap_MachineType(&raw const (*this).rhs_))
+        rt::zeroed!(equal_to).call_MachineType_ref_MachineType_ref(lhs, (*this).rhs_)
     }
 }
 
 impl ComparisonBase_6216 {
     #[inline]
     pub unsafe fn MatchAndExplain_Node_ptr(this: *const Self, lhs: *mut Node, p2: *mut ostream) -> bool {
-        rt::zeroed!(equal_to)
-            .call_Node_ptr_ref_TNode_Context_ref(lhs, *Self::Unwrap_TNode_Context(&raw const (*this).rhs_))
+        rt::zeroed!(equal_to).call_Node_ptr_ref_TNode_Context_ref(lhs, (*this).rhs_)
     }
 }
 
 impl ComparisonBase_2f68 {
     #[inline]
     pub unsafe fn MatchAndExplain_Node_ptr(this: *const Self, lhs: *mut Node, p2: *mut ostream) -> bool {
-        rt::zeroed!(equal_to).call_Node_ptr_ref_d0bc(lhs, *Self::Unwrap_TNode_HeapObject(&raw const (*this).rhs_))
+        rt::zeroed!(equal_to).call_Node_ptr_ref_d0bc(lhs, (*this).rhs_)
     }
 }
 
 impl ComparisonBase_6a98 {
     #[inline]
     pub unsafe fn MatchAndExplain_Node_ptr(this: *const Self, lhs: *mut Node, p2: *mut ostream) -> bool {
-        rt::zeroed!(equal_to)
-            .call_Node_ptr_ref_TNode_IntPtrT_ref(lhs, *Self::Unwrap_TNode_IntPtrT(&raw const (*this).rhs_))
+        rt::zeroed!(equal_to).call_Node_ptr_ref_TNode_IntPtrT_ref(lhs, (*this).rhs_)
     }
 }
 
 impl ComparisonBase_ec7c {
     #[inline]
     pub unsafe fn MatchAndExplain_Node_ptr(this: *const Self, lhs: *mut Node, p2: *mut ostream) -> bool {
-        rt::zeroed!(equal_to)
-            .call_Node_ptr_ref_TNode_Object_ref(lhs, *Self::Unwrap_TNode_Object(&raw const (*this).rhs_))
+        rt::zeroed!(equal_to).call_Node_ptr_ref_TNode_Object_ref(lhs, (*this).rhs_)
     }
 }
 
 impl ComparisonBase_fc10 {
     #[inline]
     pub unsafe fn MatchAndExplain_Node_ptr(this: *const Self, lhs: *mut Node, p2: *mut ostream) -> bool {
-        rt::zeroed!(equal_to)
-            .call_Node_ptr_ref_TNode_Uint32T_ref(lhs, *Self::Unwrap_TNode_Uint32T(&raw const (*this).rhs_))
+        rt::zeroed!(equal_to).call_Node_ptr_ref_TNode_Uint32T_ref(lhs, (*this).rhs_)
     }
 }
 
 impl ComparisonBase_7aea {
     #[inline]
     pub unsafe fn MatchAndExplain_Node_ptr(this: *const Self, lhs: *mut Node, p2: *mut ostream) -> bool {
-        rt::zeroed!(equal_to)
-            .call_Node_ptr_ref_TNode_Word32T_ref(lhs, *Self::Unwrap_TNode_Word32T(&raw const (*this).rhs_))
+        rt::zeroed!(equal_to).call_Node_ptr_ref_TNode_Word32T_ref(lhs, (*this).rhs_)
     }
 }
 
 impl ComparisonBase_0c4d {
     #[inline]
     pub unsafe fn MatchAndExplain_TryAbortResult(this: *const Self, lhs: TryAbortResult, p2: *mut ostream) -> bool {
-        rt::zeroed!(equal_to).call_d63f(lhs, *Self::Unwrap_TryAbortResult(&raw const (*this).rhs_))
+        rt::zeroed!(equal_to).call_d63f(lhs, (*this).rhs_)
     }
 }
 
 impl ComparisonBase_4080 {
     #[inline]
     pub unsafe fn MatchAndExplain_BasicBlock_ptr(this: *const Self, lhs: *mut BasicBlock, p2: *mut ostream) -> bool {
-        rt::zeroed!(equal_to).call_951c(lhs, *Self::Unwrap_BasicBlock_ptr(&raw const (*this).rhs_))
+        rt::zeroed!(equal_to).call_951c(lhs, (*this).rhs_)
     }
 }
 
 impl ComparisonBase_d9c2 {
     #[inline]
     pub unsafe fn MatchAndExplain_FieldAccess(this: *const Self, lhs: *const FieldAccess, p2: *mut ostream) -> bool {
-        rt::zeroed!(equal_to)
-            .call_FieldAccess_ref_FieldAccess_ref(lhs, Self::Unwrap_FieldAccess(&raw const (*this).rhs_))
+        rt::zeroed!(equal_to).call_FieldAccess_ref_FieldAccess_ref(lhs, &raw const (*this).rhs_)
     }
 }
 
 impl ComparisonBase_21aa {
     #[inline]
     pub unsafe fn MatchAndExplain_Node_ptr(this: *const Self, lhs: *mut Node, p2: *mut ostream) -> bool {
-        rt::zeroed!(equal_to).call_Node_ptr_ref_Node_ptr_ref(lhs, *Self::Unwrap_Node_ptr(&raw const (*this).rhs_))
+        rt::zeroed!(equal_to).call_Node_ptr_ref_Node_ptr_ref(lhs, (*this).rhs_)
     }
 }
 
@@ -35937,7 +35929,7 @@ impl ComparisonBase_1c93 {
         lhs: NumberOperationHint,
         p2: *mut ostream,
     ) -> bool {
-        rt::zeroed!(equal_to).call_f39e(lhs, *Self::Unwrap_NumberOperationHint(&raw const (*this).rhs_))
+        rt::zeroed!(equal_to).call_f39e(lhs, (*this).rhs_)
     }
 }
 
@@ -35948,7 +35940,7 @@ impl ComparisonBase_5905 {
         lhs: StoreRepresentation,
         p2: *mut ostream,
     ) -> bool {
-        rt::zeroed!(equal_to).call_8a87(lhs, *Self::Unwrap_StoreRepresentation(&raw const (*this).rhs_))
+        rt::zeroed!(equal_to).call_8a87(lhs, (*this).rhs_)
     }
 }
 
@@ -35956,7 +35948,7 @@ impl ComparisonBase_d16d {
     #[inline]
     pub unsafe fn DescribeTo(this: *const Self, os: *mut ostream) {
         op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(os, EqMatcher_const_i8_ptr::Desc()), c" ".as_ptr());
-        UniversalPrint_const_i8_ptr(*Self::Unwrap_const_i8_ptr(&raw const (*this).rhs_), os);
+        UniversalPrint_const_i8_ptr((*this).rhs_, os);
     }
 }
 
@@ -35967,7 +35959,7 @@ impl ComparisonBase_1016 {
             op_shl_char_traits_i8_i8_ptr(os, EqMatcher_EmbedderStackState::Desc()),
             c" ".as_ptr(),
         );
-        UniversalPrint_EmbedderStackState(Self::Unwrap_EmbedderStackState(&raw const (*this).rhs_), os);
+        UniversalPrint_EmbedderStackState(&raw const (*this).rhs_, os);
     }
 }
 
@@ -35975,7 +35967,7 @@ impl ComparisonBase_EqMatcher_f64_f64_equal_to {
     #[inline]
     pub unsafe fn DescribeTo(this: *const Self, os: *mut ostream) {
         op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(os, EqMatcher_f64::Desc()), c" ".as_ptr());
-        UniversalPrint_f64(*Self::Unwrap_f64(&raw const (*this).rhs_), os);
+        UniversalPrint_f64((*this).rhs_, os);
     }
 }
 
@@ -35983,7 +35975,7 @@ impl ComparisonBase_EqMatcher_f32_f32_equal_to {
     #[inline]
     pub unsafe fn DescribeTo(this: *const Self, os: *mut ostream) {
         op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(os, EqMatcher_f32::Desc()), c" ".as_ptr());
-        UniversalPrint_f32(*Self::Unwrap_f32(&raw const (*this).rhs_), os);
+        UniversalPrint_f32((*this).rhs_, os);
     }
 }
 
@@ -35991,7 +35983,7 @@ impl ComparisonBase_EqMatcher_i32_i32_equal_to {
     #[inline]
     pub unsafe fn DescribeTo(this: *const Self, os: *mut ostream) {
         op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(os, EqMatcher_i32::Desc()), c" ".as_ptr());
-        UniversalPrint_i32(*Self::Unwrap_i32(&raw const (*this).rhs_), os);
+        UniversalPrint_i32((*this).rhs_, os);
     }
 }
 
@@ -35999,7 +35991,7 @@ impl ComparisonBase_EqMatcher_isize_isize_equal_to {
     #[inline]
     pub unsafe fn DescribeTo(this: *const Self, os: *mut ostream) {
         op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(os, EqMatcher_isize::Desc()), c" ".as_ptr());
-        UniversalPrint_isize(*Self::Unwrap_isize(&raw const (*this).rhs_), os);
+        UniversalPrint_isize((*this).rhs_, os);
     }
 }
 
@@ -36007,7 +35999,7 @@ impl ComparisonBase_d5aa {
     #[inline]
     pub unsafe fn DescribeTo(this: *const Self, os: *mut ostream) {
         op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(os, EqMatcher_mutrtcvoid::Desc()), c" ".as_ptr());
-        UniversalPrint_mutrtcvoid(Self::Unwrap_mutrtcvoid(&raw const (*this).rhs_), os);
+        UniversalPrint_mutrtcvoid(&raw const (*this).rhs_, os);
     }
 }
 
@@ -36018,10 +36010,7 @@ impl ComparisonBase_57a1 {
             op_shl_char_traits_i8_i8_ptr(os, EqMatcher_pair_const_UseCounterFeature_i32::Desc()),
             c" ".as_ptr(),
         );
-        UniversalPrint_pair_const_UseCounterFeature_i32(
-            Self::Unwrap_pair_const_UseCounterFeature_i32(&raw const (*this).rhs_),
-            os,
-        );
+        UniversalPrint_pair_const_UseCounterFeature_i32(&raw const (*this).rhs_, os);
     }
 }
 
@@ -36029,7 +36018,7 @@ impl ComparisonBase_EqMatcher_u8_u8_equal_to {
     #[inline]
     pub unsafe fn DescribeTo(this: *const Self, os: *mut ostream) {
         op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(os, EqMatcher_u8::Desc()), c" ".as_ptr());
-        UniversalPrint_u8(*Self::Unwrap_u8(&raw const (*this).rhs_), os);
+        UniversalPrint_u8((*this).rhs_, os);
     }
 }
 
@@ -36037,7 +36026,7 @@ impl ComparisonBase_EqMatcher_u32_u32_equal_to {
     #[inline]
     pub unsafe fn DescribeTo(this: *const Self, os: *mut ostream) {
         op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(os, EqMatcher_u32::Desc()), c" ".as_ptr());
-        UniversalPrint_u32(*Self::Unwrap_u32(&raw const (*this).rhs_), os);
+        UniversalPrint_u32((*this).rhs_, os);
     }
 }
 
@@ -36045,7 +36034,7 @@ impl ComparisonBase_EqMatcher_usize_usize_equal_to {
     #[inline]
     pub unsafe fn DescribeTo(this: *const Self, os: *mut ostream) {
         op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(os, EqMatcher_usize::Desc()), c" ".as_ptr());
-        UniversalPrint_usize(*Self::Unwrap_usize(&raw const (*this).rhs_), os);
+        UniversalPrint_usize((*this).rhs_, os);
     }
 }
 
@@ -36053,7 +36042,7 @@ impl ComparisonBase_EqMatcher_u16_u16_equal_to {
     #[inline]
     pub unsafe fn DescribeTo(this: *const Self, os: *mut ostream) {
         op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(os, EqMatcher_u16::Desc()), c" ".as_ptr());
-        UniversalPrint_u16(*Self::Unwrap_u16(&raw const (*this).rhs_), os);
+        UniversalPrint_u16((*this).rhs_, os);
     }
 }
 
@@ -36061,7 +36050,7 @@ impl ComparisonBase_2eb0 {
     #[inline]
     pub unsafe fn DescribeTo(this: *const Self, os: *mut ostream) {
         op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(os, EqMatcher_Isolate_ptr::Desc()), c" ".as_ptr());
-        UniversalPrint_Isolate_ptr(*Self::Unwrap_Isolate_ptr(&raw const (*this).rhs_), os);
+        UniversalPrint_Isolate_ptr((*this).rhs_, os);
     }
 }
 
@@ -36072,7 +36061,7 @@ impl ComparisonBase_c4cf {
             op_shl_char_traits_i8_i8_ptr(os, EqMatcher_Local_SharedArrayBuffer::Desc()),
             c" ".as_ptr(),
         );
-        UniversalPrint_Local_SharedArrayBuffer(Self::Unwrap_Local_SharedArrayBuffer(&raw const (*this).rhs_), os);
+        UniversalPrint_Local_SharedArrayBuffer(&raw const (*this).rhs_, os);
     }
 }
 
@@ -36083,7 +36072,7 @@ impl ComparisonBase_3b16 {
             op_shl_char_traits_i8_i8_ptr(os, EqMatcher_ExternalReference::Desc()),
             c" ".as_ptr(),
         );
-        UniversalPrint_ExternalReference(*Self::Unwrap_ExternalReference(&raw const (*this).rhs_), os);
+        UniversalPrint_ExternalReference((*this).rhs_, os);
     }
 }
 
@@ -36094,7 +36083,7 @@ impl ComparisonBase_fd43 {
             op_shl_char_traits_i8_i8_ptr(os, EqMatcher_Handle_HeapObject::Desc()),
             c" ".as_ptr(),
         );
-        UniversalPrint_Handle_HeapObject(*Self::Unwrap_Handle_HeapObject(&raw const (*this).rhs_), os);
+        UniversalPrint_Handle_HeapObject((*this).rhs_, os);
     }
 }
 
@@ -36105,7 +36094,7 @@ impl ComparisonBase_aa64 {
             op_shl_char_traits_i8_i8_ptr(os, EqMatcher_MachineRepresentation::Desc()),
             c" ".as_ptr(),
         );
-        UniversalPrint_MachineRepresentation(*Self::Unwrap_MachineRepresentation(&raw const (*this).rhs_), os);
+        UniversalPrint_MachineRepresentation((*this).rhs_, os);
     }
 }
 
@@ -36113,7 +36102,7 @@ impl ComparisonBase_3382 {
     #[inline]
     pub unsafe fn DescribeTo(this: *const Self, os: *mut ostream) {
         op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(os, EqMatcher_MachineType::Desc()), c" ".as_ptr());
-        UniversalPrint_MachineType(*Self::Unwrap_MachineType(&raw const (*this).rhs_), os);
+        UniversalPrint_MachineType((*this).rhs_, os);
     }
 }
 
@@ -36121,7 +36110,7 @@ impl ComparisonBase_6216 {
     #[inline]
     pub unsafe fn DescribeTo(this: *const Self, os: *mut ostream) {
         op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(os, EqMatcher_TNode_Context::Desc()), c" ".as_ptr());
-        UniversalPrint_TNode_Context(*Self::Unwrap_TNode_Context(&raw const (*this).rhs_), os);
+        UniversalPrint_TNode_Context((*this).rhs_, os);
     }
 }
 
@@ -36132,7 +36121,7 @@ impl ComparisonBase_2f68 {
             op_shl_char_traits_i8_i8_ptr(os, EqMatcher_TNode_HeapObject::Desc()),
             c" ".as_ptr(),
         );
-        UniversalPrint_TNode_HeapObject(*Self::Unwrap_TNode_HeapObject(&raw const (*this).rhs_), os);
+        UniversalPrint_TNode_HeapObject((*this).rhs_, os);
     }
 }
 
@@ -36140,7 +36129,7 @@ impl ComparisonBase_6a98 {
     #[inline]
     pub unsafe fn DescribeTo(this: *const Self, os: *mut ostream) {
         op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(os, EqMatcher_TNode_IntPtrT::Desc()), c" ".as_ptr());
-        UniversalPrint_TNode_IntPtrT(*Self::Unwrap_TNode_IntPtrT(&raw const (*this).rhs_), os);
+        UniversalPrint_TNode_IntPtrT((*this).rhs_, os);
     }
 }
 
@@ -36148,7 +36137,7 @@ impl ComparisonBase_ec7c {
     #[inline]
     pub unsafe fn DescribeTo(this: *const Self, os: *mut ostream) {
         op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(os, EqMatcher_TNode_Object::Desc()), c" ".as_ptr());
-        UniversalPrint_TNode_Object(*Self::Unwrap_TNode_Object(&raw const (*this).rhs_), os);
+        UniversalPrint_TNode_Object((*this).rhs_, os);
     }
 }
 
@@ -36156,7 +36145,7 @@ impl ComparisonBase_fc10 {
     #[inline]
     pub unsafe fn DescribeTo(this: *const Self, os: *mut ostream) {
         op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(os, EqMatcher_TNode_Uint32T::Desc()), c" ".as_ptr());
-        UniversalPrint_TNode_Uint32T(*Self::Unwrap_TNode_Uint32T(&raw const (*this).rhs_), os);
+        UniversalPrint_TNode_Uint32T((*this).rhs_, os);
     }
 }
 
@@ -36164,7 +36153,7 @@ impl ComparisonBase_7aea {
     #[inline]
     pub unsafe fn DescribeTo(this: *const Self, os: *mut ostream) {
         op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(os, EqMatcher_TNode_Word32T::Desc()), c" ".as_ptr());
-        UniversalPrint_TNode_Word32T(*Self::Unwrap_TNode_Word32T(&raw const (*this).rhs_), os);
+        UniversalPrint_TNode_Word32T((*this).rhs_, os);
     }
 }
 
@@ -36172,7 +36161,7 @@ impl ComparisonBase_0c4d {
     #[inline]
     pub unsafe fn DescribeTo(this: *const Self, os: *mut ostream) {
         op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(os, EqMatcher_TryAbortResult::Desc()), c" ".as_ptr());
-        UniversalPrint_TryAbortResult(Self::Unwrap_TryAbortResult(&raw const (*this).rhs_), os);
+        UniversalPrint_TryAbortResult(&raw const (*this).rhs_, os);
     }
 }
 
@@ -36180,10 +36169,7 @@ impl ComparisonBase_4080 {
     #[inline]
     pub unsafe fn DescribeTo(this: *const Self, os: *mut ostream) {
         op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(os, EqMatcher_BasicBlock_ptr::Desc()), c" ".as_ptr());
-        internal_UniversalPrint_BasicBlock_ptr_BasicBlock_ptr_ref_ostream_ptr_1190_dc47d(
-            *Self::Unwrap_BasicBlock_ptr(&raw const (*this).rhs_),
-            os,
-        );
+        internal_UniversalPrint_BasicBlock_ptr_BasicBlock_ptr_ref_ostream_ptr_1190_dc47d((*this).rhs_, os);
     }
 }
 
@@ -36191,7 +36177,7 @@ impl ComparisonBase_d9c2 {
     #[inline]
     pub unsafe fn DescribeTo(this: *const Self, os: *mut ostream) {
         op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(os, EqMatcher_FieldAccess::Desc()), c" ".as_ptr());
-        UniversalPrint_FieldAccess(Self::Unwrap_FieldAccess(&raw const (*this).rhs_), os);
+        UniversalPrint_FieldAccess(&raw const (*this).rhs_, os);
     }
 }
 
@@ -36199,10 +36185,7 @@ impl ComparisonBase_21aa {
     #[inline]
     pub unsafe fn DescribeTo(this: *const Self, os: *mut ostream) {
         op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(os, EqMatcher_Node_ptr::Desc()), c" ".as_ptr());
-        internal_UniversalPrint_Node_ptr_Node_ptr_ref_ostream_ptr_1190_cea33(
-            *Self::Unwrap_Node_ptr(&raw const (*this).rhs_),
-            os,
-        );
+        internal_UniversalPrint_Node_ptr_Node_ptr_ref_ostream_ptr_1190_cea33((*this).rhs_, os);
     }
 }
 
@@ -36213,7 +36196,7 @@ impl ComparisonBase_1c93 {
             op_shl_char_traits_i8_i8_ptr(os, EqMatcher_NumberOperationHint::Desc()),
             c" ".as_ptr(),
         );
-        UniversalPrint_NumberOperationHint(*Self::Unwrap_NumberOperationHint(&raw const (*this).rhs_), os);
+        UniversalPrint_NumberOperationHint((*this).rhs_, os);
     }
 }
 
@@ -36224,7 +36207,7 @@ impl ComparisonBase_5905 {
             op_shl_char_traits_i8_i8_ptr(os, EqMatcher_StoreRepresentation::Desc()),
             c" ".as_ptr(),
         );
-        UniversalPrint_StoreRepresentation(*Self::Unwrap_StoreRepresentation(&raw const (*this).rhs_), os);
+        UniversalPrint_StoreRepresentation((*this).rhs_, os);
     }
 }
 
@@ -36235,7 +36218,7 @@ impl ComparisonBase_d16d {
             op_shl_char_traits_i8_i8_ptr(os, EqMatcher_const_i8_ptr::NegatedDesc()),
             c" ".as_ptr(),
         );
-        UniversalPrint_const_i8_ptr(*Self::Unwrap_const_i8_ptr(&raw const (*this).rhs_), os);
+        UniversalPrint_const_i8_ptr((*this).rhs_, os);
     }
 }
 
@@ -36246,7 +36229,7 @@ impl ComparisonBase_1016 {
             op_shl_char_traits_i8_i8_ptr(os, EqMatcher_EmbedderStackState::NegatedDesc()),
             c" ".as_ptr(),
         );
-        UniversalPrint_EmbedderStackState(Self::Unwrap_EmbedderStackState(&raw const (*this).rhs_), os);
+        UniversalPrint_EmbedderStackState(&raw const (*this).rhs_, os);
     }
 }
 
@@ -36254,7 +36237,7 @@ impl ComparisonBase_EqMatcher_f64_f64_equal_to {
     #[inline]
     pub unsafe fn DescribeNegationTo(this: *const Self, os: *mut ostream) {
         op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(os, EqMatcher_f64::NegatedDesc()), c" ".as_ptr());
-        UniversalPrint_f64(*Self::Unwrap_f64(&raw const (*this).rhs_), os);
+        UniversalPrint_f64((*this).rhs_, os);
     }
 }
 
@@ -36262,7 +36245,7 @@ impl ComparisonBase_EqMatcher_f32_f32_equal_to {
     #[inline]
     pub unsafe fn DescribeNegationTo(this: *const Self, os: *mut ostream) {
         op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(os, EqMatcher_f32::NegatedDesc()), c" ".as_ptr());
-        UniversalPrint_f32(*Self::Unwrap_f32(&raw const (*this).rhs_), os);
+        UniversalPrint_f32((*this).rhs_, os);
     }
 }
 
@@ -36270,7 +36253,7 @@ impl ComparisonBase_EqMatcher_i32_i32_equal_to {
     #[inline]
     pub unsafe fn DescribeNegationTo(this: *const Self, os: *mut ostream) {
         op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(os, EqMatcher_i32::NegatedDesc()), c" ".as_ptr());
-        UniversalPrint_i32(*Self::Unwrap_i32(&raw const (*this).rhs_), os);
+        UniversalPrint_i32((*this).rhs_, os);
     }
 }
 
@@ -36278,7 +36261,7 @@ impl ComparisonBase_EqMatcher_isize_isize_equal_to {
     #[inline]
     pub unsafe fn DescribeNegationTo(this: *const Self, os: *mut ostream) {
         op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(os, EqMatcher_isize::NegatedDesc()), c" ".as_ptr());
-        UniversalPrint_isize(*Self::Unwrap_isize(&raw const (*this).rhs_), os);
+        UniversalPrint_isize((*this).rhs_, os);
     }
 }
 
@@ -36289,7 +36272,7 @@ impl ComparisonBase_d5aa {
             op_shl_char_traits_i8_i8_ptr(os, EqMatcher_mutrtcvoid::NegatedDesc()),
             c" ".as_ptr(),
         );
-        UniversalPrint_mutrtcvoid(Self::Unwrap_mutrtcvoid(&raw const (*this).rhs_), os);
+        UniversalPrint_mutrtcvoid(&raw const (*this).rhs_, os);
     }
 }
 
@@ -36300,10 +36283,7 @@ impl ComparisonBase_57a1 {
             op_shl_char_traits_i8_i8_ptr(os, EqMatcher_pair_const_UseCounterFeature_i32::NegatedDesc()),
             c" ".as_ptr(),
         );
-        UniversalPrint_pair_const_UseCounterFeature_i32(
-            Self::Unwrap_pair_const_UseCounterFeature_i32(&raw const (*this).rhs_),
-            os,
-        );
+        UniversalPrint_pair_const_UseCounterFeature_i32(&raw const (*this).rhs_, os);
     }
 }
 
@@ -36311,7 +36291,7 @@ impl ComparisonBase_EqMatcher_u8_u8_equal_to {
     #[inline]
     pub unsafe fn DescribeNegationTo(this: *const Self, os: *mut ostream) {
         op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(os, EqMatcher_u8::NegatedDesc()), c" ".as_ptr());
-        UniversalPrint_u8(*Self::Unwrap_u8(&raw const (*this).rhs_), os);
+        UniversalPrint_u8((*this).rhs_, os);
     }
 }
 
@@ -36319,7 +36299,7 @@ impl ComparisonBase_EqMatcher_u32_u32_equal_to {
     #[inline]
     pub unsafe fn DescribeNegationTo(this: *const Self, os: *mut ostream) {
         op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(os, EqMatcher_u32::NegatedDesc()), c" ".as_ptr());
-        UniversalPrint_u32(*Self::Unwrap_u32(&raw const (*this).rhs_), os);
+        UniversalPrint_u32((*this).rhs_, os);
     }
 }
 
@@ -36327,7 +36307,7 @@ impl ComparisonBase_EqMatcher_usize_usize_equal_to {
     #[inline]
     pub unsafe fn DescribeNegationTo(this: *const Self, os: *mut ostream) {
         op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(os, EqMatcher_usize::NegatedDesc()), c" ".as_ptr());
-        UniversalPrint_usize(*Self::Unwrap_usize(&raw const (*this).rhs_), os);
+        UniversalPrint_usize((*this).rhs_, os);
     }
 }
 
@@ -36335,7 +36315,7 @@ impl ComparisonBase_EqMatcher_u16_u16_equal_to {
     #[inline]
     pub unsafe fn DescribeNegationTo(this: *const Self, os: *mut ostream) {
         op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(os, EqMatcher_u16::NegatedDesc()), c" ".as_ptr());
-        UniversalPrint_u16(*Self::Unwrap_u16(&raw const (*this).rhs_), os);
+        UniversalPrint_u16((*this).rhs_, os);
     }
 }
 
@@ -36346,7 +36326,7 @@ impl ComparisonBase_2eb0 {
             op_shl_char_traits_i8_i8_ptr(os, EqMatcher_Isolate_ptr::NegatedDesc()),
             c" ".as_ptr(),
         );
-        UniversalPrint_Isolate_ptr(*Self::Unwrap_Isolate_ptr(&raw const (*this).rhs_), os);
+        UniversalPrint_Isolate_ptr((*this).rhs_, os);
     }
 }
 
@@ -36357,7 +36337,7 @@ impl ComparisonBase_c4cf {
             op_shl_char_traits_i8_i8_ptr(os, EqMatcher_Local_SharedArrayBuffer::NegatedDesc()),
             c" ".as_ptr(),
         );
-        UniversalPrint_Local_SharedArrayBuffer(Self::Unwrap_Local_SharedArrayBuffer(&raw const (*this).rhs_), os);
+        UniversalPrint_Local_SharedArrayBuffer(&raw const (*this).rhs_, os);
     }
 }
 
@@ -36368,7 +36348,7 @@ impl ComparisonBase_3b16 {
             op_shl_char_traits_i8_i8_ptr(os, EqMatcher_ExternalReference::NegatedDesc()),
             c" ".as_ptr(),
         );
-        UniversalPrint_ExternalReference(*Self::Unwrap_ExternalReference(&raw const (*this).rhs_), os);
+        UniversalPrint_ExternalReference((*this).rhs_, os);
     }
 }
 
@@ -36379,7 +36359,7 @@ impl ComparisonBase_fd43 {
             op_shl_char_traits_i8_i8_ptr(os, EqMatcher_Handle_HeapObject::NegatedDesc()),
             c" ".as_ptr(),
         );
-        UniversalPrint_Handle_HeapObject(*Self::Unwrap_Handle_HeapObject(&raw const (*this).rhs_), os);
+        UniversalPrint_Handle_HeapObject((*this).rhs_, os);
     }
 }
 
@@ -36390,7 +36370,7 @@ impl ComparisonBase_aa64 {
             op_shl_char_traits_i8_i8_ptr(os, EqMatcher_MachineRepresentation::NegatedDesc()),
             c" ".as_ptr(),
         );
-        UniversalPrint_MachineRepresentation(*Self::Unwrap_MachineRepresentation(&raw const (*this).rhs_), os);
+        UniversalPrint_MachineRepresentation((*this).rhs_, os);
     }
 }
 
@@ -36401,7 +36381,7 @@ impl ComparisonBase_3382 {
             op_shl_char_traits_i8_i8_ptr(os, EqMatcher_MachineType::NegatedDesc()),
             c" ".as_ptr(),
         );
-        UniversalPrint_MachineType(*Self::Unwrap_MachineType(&raw const (*this).rhs_), os);
+        UniversalPrint_MachineType((*this).rhs_, os);
     }
 }
 
@@ -36412,7 +36392,7 @@ impl ComparisonBase_6216 {
             op_shl_char_traits_i8_i8_ptr(os, EqMatcher_TNode_Context::NegatedDesc()),
             c" ".as_ptr(),
         );
-        UniversalPrint_TNode_Context(*Self::Unwrap_TNode_Context(&raw const (*this).rhs_), os);
+        UniversalPrint_TNode_Context((*this).rhs_, os);
     }
 }
 
@@ -36423,7 +36403,7 @@ impl ComparisonBase_2f68 {
             op_shl_char_traits_i8_i8_ptr(os, EqMatcher_TNode_HeapObject::NegatedDesc()),
             c" ".as_ptr(),
         );
-        UniversalPrint_TNode_HeapObject(*Self::Unwrap_TNode_HeapObject(&raw const (*this).rhs_), os);
+        UniversalPrint_TNode_HeapObject((*this).rhs_, os);
     }
 }
 
@@ -36434,7 +36414,7 @@ impl ComparisonBase_6a98 {
             op_shl_char_traits_i8_i8_ptr(os, EqMatcher_TNode_IntPtrT::NegatedDesc()),
             c" ".as_ptr(),
         );
-        UniversalPrint_TNode_IntPtrT(*Self::Unwrap_TNode_IntPtrT(&raw const (*this).rhs_), os);
+        UniversalPrint_TNode_IntPtrT((*this).rhs_, os);
     }
 }
 
@@ -36445,7 +36425,7 @@ impl ComparisonBase_ec7c {
             op_shl_char_traits_i8_i8_ptr(os, EqMatcher_TNode_Object::NegatedDesc()),
             c" ".as_ptr(),
         );
-        UniversalPrint_TNode_Object(*Self::Unwrap_TNode_Object(&raw const (*this).rhs_), os);
+        UniversalPrint_TNode_Object((*this).rhs_, os);
     }
 }
 
@@ -36456,7 +36436,7 @@ impl ComparisonBase_fc10 {
             op_shl_char_traits_i8_i8_ptr(os, EqMatcher_TNode_Uint32T::NegatedDesc()),
             c" ".as_ptr(),
         );
-        UniversalPrint_TNode_Uint32T(*Self::Unwrap_TNode_Uint32T(&raw const (*this).rhs_), os);
+        UniversalPrint_TNode_Uint32T((*this).rhs_, os);
     }
 }
 
@@ -36467,7 +36447,7 @@ impl ComparisonBase_7aea {
             op_shl_char_traits_i8_i8_ptr(os, EqMatcher_TNode_Word32T::NegatedDesc()),
             c" ".as_ptr(),
         );
-        UniversalPrint_TNode_Word32T(*Self::Unwrap_TNode_Word32T(&raw const (*this).rhs_), os);
+        UniversalPrint_TNode_Word32T((*this).rhs_, os);
     }
 }
 
@@ -36478,7 +36458,7 @@ impl ComparisonBase_0c4d {
             op_shl_char_traits_i8_i8_ptr(os, EqMatcher_TryAbortResult::NegatedDesc()),
             c" ".as_ptr(),
         );
-        UniversalPrint_TryAbortResult(Self::Unwrap_TryAbortResult(&raw const (*this).rhs_), os);
+        UniversalPrint_TryAbortResult(&raw const (*this).rhs_, os);
     }
 }
 
@@ -36489,10 +36469,7 @@ impl ComparisonBase_4080 {
             op_shl_char_traits_i8_i8_ptr(os, EqMatcher_BasicBlock_ptr::NegatedDesc()),
             c" ".as_ptr(),
         );
-        internal_UniversalPrint_BasicBlock_ptr_BasicBlock_ptr_ref_ostream_ptr_1190_dc47d(
-            *Self::Unwrap_BasicBlock_ptr(&raw const (*this).rhs_),
-            os,
-        );
+        internal_UniversalPrint_BasicBlock_ptr_BasicBlock_ptr_ref_ostream_ptr_1190_dc47d((*this).rhs_, os);
     }
 }
 
@@ -36503,7 +36480,7 @@ impl ComparisonBase_d9c2 {
             op_shl_char_traits_i8_i8_ptr(os, EqMatcher_FieldAccess::NegatedDesc()),
             c" ".as_ptr(),
         );
-        UniversalPrint_FieldAccess(Self::Unwrap_FieldAccess(&raw const (*this).rhs_), os);
+        UniversalPrint_FieldAccess(&raw const (*this).rhs_, os);
     }
 }
 
@@ -36514,10 +36491,7 @@ impl ComparisonBase_21aa {
             op_shl_char_traits_i8_i8_ptr(os, EqMatcher_Node_ptr::NegatedDesc()),
             c" ".as_ptr(),
         );
-        internal_UniversalPrint_Node_ptr_Node_ptr_ref_ostream_ptr_1190_cea33(
-            *Self::Unwrap_Node_ptr(&raw const (*this).rhs_),
-            os,
-        );
+        internal_UniversalPrint_Node_ptr_Node_ptr_ref_ostream_ptr_1190_cea33((*this).rhs_, os);
     }
 }
 
@@ -36528,7 +36502,7 @@ impl ComparisonBase_1c93 {
             op_shl_char_traits_i8_i8_ptr(os, EqMatcher_NumberOperationHint::NegatedDesc()),
             c" ".as_ptr(),
         );
-        UniversalPrint_NumberOperationHint(*Self::Unwrap_NumberOperationHint(&raw const (*this).rhs_), os);
+        UniversalPrint_NumberOperationHint((*this).rhs_, os);
     }
 }
 
@@ -36539,164 +36513,8 @@ impl ComparisonBase_5905 {
             op_shl_char_traits_i8_i8_ptr(os, EqMatcher_StoreRepresentation::NegatedDesc()),
             c" ".as_ptr(),
         );
-        UniversalPrint_StoreRepresentation(*Self::Unwrap_StoreRepresentation(&raw const (*this).rhs_), os);
+        UniversalPrint_StoreRepresentation((*this).rhs_, os);
     }
-}
-
-impl ComparisonBase_d16d {
-    #[inline]
-    pub unsafe fn Unwrap_const_i8_ptr(v: *const *const i8) -> *const *const i8 { v }
-}
-
-impl ComparisonBase_1016 {
-    #[inline]
-    pub unsafe fn Unwrap_EmbedderStackState(v: *const EmbedderStackState) -> *const EmbedderStackState { v }
-}
-
-impl ComparisonBase_EqMatcher_f64_f64_equal_to {
-    #[inline]
-    pub unsafe fn Unwrap_f64(v: *const f64) -> *const f64 { v }
-}
-
-impl ComparisonBase_EqMatcher_f32_f32_equal_to {
-    #[inline]
-    pub unsafe fn Unwrap_f32(v: *const f32) -> *const f32 { v }
-}
-
-impl ComparisonBase_EqMatcher_i32_i32_equal_to {
-    #[inline]
-    pub unsafe fn Unwrap_i32(v: *const i32) -> *const i32 { v }
-}
-
-impl ComparisonBase_EqMatcher_isize_isize_equal_to {
-    #[inline]
-    pub unsafe fn Unwrap_isize(v: *const isize) -> *const isize { v }
-}
-
-impl ComparisonBase_d5aa {
-    #[inline]
-    pub unsafe fn Unwrap_mutrtcvoid(v: *const *mut rt::c_void) -> *const *mut rt::c_void { v }
-}
-
-impl ComparisonBase_57a1 {
-    #[inline]
-    pub unsafe fn Unwrap_pair_const_UseCounterFeature_i32(
-        v: *const pair_const_UseCounterFeature_i32,
-    ) -> *const pair_const_UseCounterFeature_i32 {
-        v
-    }
-}
-
-impl ComparisonBase_EqMatcher_u8_u8_equal_to {
-    #[inline]
-    pub unsafe fn Unwrap_u8(v: *const u8) -> *const u8 { v }
-}
-
-impl ComparisonBase_EqMatcher_u32_u32_equal_to {
-    #[inline]
-    pub unsafe fn Unwrap_u32(v: *const u32) -> *const u32 { v }
-}
-
-impl ComparisonBase_EqMatcher_usize_usize_equal_to {
-    #[inline]
-    pub unsafe fn Unwrap_usize(v: *const usize) -> *const usize { v }
-}
-
-impl ComparisonBase_EqMatcher_u16_u16_equal_to {
-    #[inline]
-    pub unsafe fn Unwrap_u16(v: *const u16) -> *const u16 { v }
-}
-
-impl ComparisonBase_2eb0 {
-    #[inline]
-    pub unsafe fn Unwrap_Isolate_ptr(v: *const *mut Isolate) -> *const *mut Isolate { v }
-}
-
-impl ComparisonBase_c4cf {
-    #[inline]
-    pub unsafe fn Unwrap_Local_SharedArrayBuffer(v: *const Local_SharedArrayBuffer) -> *const Local_SharedArrayBuffer {
-        v
-    }
-}
-
-impl ComparisonBase_3b16 {
-    #[inline]
-    pub unsafe fn Unwrap_ExternalReference(v: *const ExternalReference) -> *const ExternalReference { v }
-}
-
-impl ComparisonBase_fd43 {
-    #[inline]
-    pub unsafe fn Unwrap_Handle_HeapObject(v: *const Handle_HeapObject) -> *const Handle_HeapObject { v }
-}
-
-impl ComparisonBase_aa64 {
-    #[inline]
-    pub unsafe fn Unwrap_MachineRepresentation(v: *const MachineRepresentation) -> *const MachineRepresentation { v }
-}
-
-impl ComparisonBase_3382 {
-    #[inline]
-    pub unsafe fn Unwrap_MachineType(v: *const MachineType) -> *const MachineType { v }
-}
-
-impl ComparisonBase_6216 {
-    #[inline]
-    pub unsafe fn Unwrap_TNode_Context(v: *const TNode_Context) -> *const TNode_Context { v }
-}
-
-impl ComparisonBase_2f68 {
-    #[inline]
-    pub unsafe fn Unwrap_TNode_HeapObject(v: *const TNode_HeapObject) -> *const TNode_HeapObject { v }
-}
-
-impl ComparisonBase_6a98 {
-    #[inline]
-    pub unsafe fn Unwrap_TNode_IntPtrT(v: *const TNode_IntPtrT) -> *const TNode_IntPtrT { v }
-}
-
-impl ComparisonBase_ec7c {
-    #[inline]
-    pub unsafe fn Unwrap_TNode_Object(v: *const TNode_Object) -> *const TNode_Object { v }
-}
-
-impl ComparisonBase_fc10 {
-    #[inline]
-    pub unsafe fn Unwrap_TNode_Uint32T(v: *const TNode_Uint32T) -> *const TNode_Uint32T { v }
-}
-
-impl ComparisonBase_7aea {
-    #[inline]
-    pub unsafe fn Unwrap_TNode_Word32T(v: *const TNode_Word32T) -> *const TNode_Word32T { v }
-}
-
-impl ComparisonBase_0c4d {
-    #[inline]
-    pub unsafe fn Unwrap_TryAbortResult(v: *const TryAbortResult) -> *const TryAbortResult { v }
-}
-
-impl ComparisonBase_4080 {
-    #[inline]
-    pub unsafe fn Unwrap_BasicBlock_ptr(v: *const *mut BasicBlock) -> *const *mut BasicBlock { v }
-}
-
-impl ComparisonBase_d9c2 {
-    #[inline]
-    pub unsafe fn Unwrap_FieldAccess(v: *const FieldAccess) -> *const FieldAccess { v }
-}
-
-impl ComparisonBase_21aa {
-    #[inline]
-    pub unsafe fn Unwrap_Node_ptr(v: *const *mut Node) -> *const *mut Node { v }
-}
-
-impl ComparisonBase_1c93 {
-    #[inline]
-    pub unsafe fn Unwrap_NumberOperationHint(v: *const NumberOperationHint) -> *const NumberOperationHint { v }
-}
-
-impl ComparisonBase_5905 {
-    #[inline]
-    pub unsafe fn Unwrap_StoreRepresentation(v: *const StoreRepresentation) -> *const StoreRepresentation { v }
 }
 
 #[repr(C)]

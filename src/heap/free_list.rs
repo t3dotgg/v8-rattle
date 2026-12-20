@@ -207,7 +207,7 @@ impl FreeListCategory {
         Self::set_top(this, free_space);
         let size_in_bytes = WritableFreeSpace::Size(writable_free_space) as usize;
         (*this).available_ = (*this).available_.wrapping_add(size_in_bytes as u32);
-        if mode as i32 == kLinkCategory as i32 {
+        if mode == kLinkCategory {
             if Self::is_linked(this, owner) {
                 FreeList::IncreaseAvailableBytes(owner, size_in_bytes);
             } else {
@@ -329,7 +329,7 @@ impl FreeList {
             this,
         );
         // Updating cache
-        if mode as i32 == kLinkCategory as i32 {
+        if mode == kLinkCategory {
             Self::UpdateCacheAfterAddition(this, type_);
         }
         0

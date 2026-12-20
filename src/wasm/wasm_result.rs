@@ -454,7 +454,7 @@ impl ErrorThrower {
     }
 
     #[inline]
-    pub unsafe fn error(this: *const Self) -> bool { (*this).error_type_ as i32 != Self::kNone as i32 }
+    pub unsafe fn error(this: *const Self) -> bool { (*this).error_type_ != Self::kNone }
 
     #[inline]
     pub unsafe fn wasm_error(this: *mut Self) -> bool { (*this).error_type_ as i32 >= Self::kFirstWasmError as i32 }

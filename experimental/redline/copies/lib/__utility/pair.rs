@@ -1826,57 +1826,57 @@ impl pair_string_view_i32 {
     #[inline]
     pub unsafe fn __Cr_new_i8_array_ref_Enum_0_i8_array_ref_Enum_ref_155_f9250(
         __u1: *const [i8; 12],
-        __u2: *mut GenIntlOps_Enum,
+        __u2: GenIntlOps_Enum,
     ) -> Self {
-        Self { first: string_view::__Cr_new_i8_ptr_1bb49(__u1 as *const i8), second: *__u2 as i32 }
+        Self { first: string_view::__Cr_new_i8_ptr_1bb49(__u1 as *const i8), second: __u2 as i32 }
     }
 
     #[inline]
     pub unsafe fn __Cr_new_i8_array_ref_Enum_0_i8_array_ref_Enum_ref_155_1ebbf(
         __u1: *const [i8; 14],
-        __u2: *mut GenIntlOps_Enum,
+        __u2: GenIntlOps_Enum,
     ) -> Self {
-        Self { first: string_view::__Cr_new_i8_ptr_1bb49(__u1 as *const i8), second: *__u2 as i32 }
+        Self { first: string_view::__Cr_new_i8_ptr_1bb49(__u1 as *const i8), second: __u2 as i32 }
     }
 
     #[inline]
     pub unsafe fn __Cr_new_i8_array_ref_Enum_0_i8_array_ref_Enum_ref_155_299b9(
         __u1: *const [i8; 16],
-        __u2: *mut GenIntlOps_Enum,
+        __u2: GenIntlOps_Enum,
     ) -> Self {
-        Self { first: string_view::__Cr_new_i8_ptr_1bb49(__u1 as *const i8), second: *__u2 as i32 }
+        Self { first: string_view::__Cr_new_i8_ptr_1bb49(__u1 as *const i8), second: __u2 as i32 }
     }
 
     #[inline]
     pub unsafe fn __Cr_new_i8_array_ref_Enum_0_i8_array_ref_Enum_ref_155_3d4c9(
         __u1: *const [i8; 19],
-        __u2: *mut GenIntlOps_Enum,
+        __u2: GenIntlOps_Enum,
     ) -> Self {
-        Self { first: string_view::__Cr_new_i8_ptr_1bb49(__u1 as *const i8), second: *__u2 as i32 }
+        Self { first: string_view::__Cr_new_i8_ptr_1bb49(__u1 as *const i8), second: __u2 as i32 }
     }
 
     #[inline]
     pub unsafe fn __Cr_new_i8_array_ref_Enum_0_i8_array_ref_Enum_ref_155_6fe9e(
         __u1: *const [i8; 3],
-        __u2: *mut GenIntlOps_Enum,
+        __u2: GenIntlOps_Enum,
     ) -> Self {
-        Self { first: string_view::__Cr_new_i8_ptr_1bb49(__u1 as *const i8), second: *__u2 as i32 }
+        Self { first: string_view::__Cr_new_i8_ptr_1bb49(__u1 as *const i8), second: __u2 as i32 }
     }
 
     #[inline]
     pub unsafe fn __Cr_new_i8_array_ref_Enum_0_i8_array_ref_Enum_ref_155_30f62(
         __u1: *const [i8; 7],
-        __u2: *mut GenIntlOps_Enum,
+        __u2: GenIntlOps_Enum,
     ) -> Self {
-        Self { first: string_view::__Cr_new_i8_ptr_1bb49(__u1 as *const i8), second: *__u2 as i32 }
+        Self { first: string_view::__Cr_new_i8_ptr_1bb49(__u1 as *const i8), second: __u2 as i32 }
     }
 
     #[inline]
     pub unsafe fn __Cr_new_i8_array_ref_Enum_0_i8_array_ref_Enum_ref_155_cc4ff(
         __u1: *const [i8; 8],
-        __u2: *mut GenIntlOps_Enum,
+        __u2: GenIntlOps_Enum,
     ) -> Self {
-        Self { first: string_view::__Cr_new_i8_ptr_1bb49(__u1 as *const i8), second: *__u2 as i32 }
+        Self { first: string_view::__Cr_new_i8_ptr_1bb49(__u1 as *const i8), second: __u2 as i32 }
     }
 
     #[inline]

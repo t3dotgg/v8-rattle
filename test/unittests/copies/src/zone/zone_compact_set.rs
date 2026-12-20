@@ -190,7 +190,7 @@ impl ZoneCompactSet_HandleLike {
     pub const kListTag: ZoneCompactSet_HandleLike_Tag = 2;
 
     #[inline]
-    pub unsafe fn is_singleton(self) -> bool { self.data_.GetPayload() as i32 == Self::kSingletonTag as i32 }
+    pub unsafe fn is_singleton(self) -> bool { self.data_.GetPayload() == Self::kSingletonTag }
 
     #[inline]
     pub unsafe fn list(self) -> *const Vector_i32_ptr {

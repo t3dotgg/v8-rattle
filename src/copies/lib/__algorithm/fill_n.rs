@@ -14,9 +14,6 @@ use crate::lib::__bit_reference::{
     __bit_iterator___bitset_2_128_0, __bit_iterator_vector_bool_0, __specialized_algorithm___fill_n_105e,
     __specialized_algorithm___fill_n_2e3a,
 };
-use crate::lib::__utility::convert_to_integral::{
-    __Cr___convert_to_integral_usize_33f73, __convert_to_integral, __convert_to_integral_u32,
-};
 use crate::lib::regex::csub_match;
 use crate::src::base::vector::Vector_const_u8;
 use crate::src::codegen::source_position::SourcePosition;
@@ -799,17 +796,17 @@ pub unsafe fn __fill_n_ac04(
 
 #[inline]
 pub unsafe fn fill_n_bool_ptr_usize_bool(__first: *mut bool, __n: usize, __value: *const bool) -> *mut bool {
-    __fill_n_bool_ptr_usize_bool_0(__first, __Cr___convert_to_integral_usize_33f73(__n), __value)
+    __fill_n_bool_ptr_usize_bool_0(__first, __n, __value)
 }
 
 #[inline]
 pub unsafe fn fill_n_i8_ptr_i32_i8(__first: *mut i8, __n: i32, __value: *const i8) -> *mut i8 {
-    __fill_n_i8_ptr_i32_i8_0(__first, __convert_to_integral(__n), __value)
+    __fill_n_i8_ptr_i32_i8_0(__first, __n, __value)
 }
 
 #[inline]
 pub unsafe fn fill_n_isize_ptr_usize_isize(__first: *mut isize, __n: usize, __value: *const isize) -> *mut isize {
-    __fill_n_isize_ptr_usize_isize_0(__first, __Cr___convert_to_integral_usize_33f73(__n), __value)
+    __fill_n_isize_ptr_usize_isize_0(__first, __n, __value)
 }
 
 #[inline]
@@ -818,7 +815,7 @@ pub unsafe fn fill_n_ee20(
     __n: usize,
     __value: *const bool,
 ) -> __bit_iterator___bitset_2_128_0 {
-    __fill_n_d9e1(__first, __Cr___convert_to_integral_usize_33f73(__n), __value)
+    __fill_n_d9e1(__first, __n, __value)
 }
 
 #[inline]
@@ -827,7 +824,7 @@ pub unsafe fn fill_n_b064(
     __n: usize,
     __value: *const bool,
 ) -> __bit_iterator_vector_bool_0 {
-    __fill_n_ac04(__first, __Cr___convert_to_integral_usize_33f73(__n), __value)
+    __fill_n_ac04(__first, __n, __value)
 }
 
 #[inline]
@@ -836,7 +833,7 @@ pub unsafe fn fill_n_1107(
     __n: usize,
     __value: *const *mut rt::c_void,
 ) -> *mut *mut __hash_node_base_83ab {
-    __fill_n_14d9(__first, __Cr___convert_to_integral_usize_33f73(__n), __value)
+    __fill_n_14d9(__first, __n, __value)
 }
 
 #[inline]
@@ -845,7 +842,7 @@ pub unsafe fn fill_n_a935(
     __n: usize,
     __value: *const *mut rt::c_void,
 ) -> *mut *mut __hash_node_base_f4a0 {
-    __fill_n_16a4(__first, __Cr___convert_to_integral_usize_33f73(__n), __value)
+    __fill_n_16a4(__first, __n, __value)
 }
 
 #[inline]
@@ -854,7 +851,7 @@ pub unsafe fn fill_n_8232(
     __n: usize,
     __value: *const *mut rt::c_void,
 ) -> *mut *mut __hash_node_base___hash_node_Builtin_void_ptr_ptr {
-    __fill_n_4ed9(__first, __Cr___convert_to_integral_usize_33f73(__n), __value)
+    __fill_n_4ed9(__first, __n, __value)
 }
 
 #[inline]
@@ -863,7 +860,7 @@ pub unsafe fn fill_n_atomic_u32_ptr_u32_FlagValue_i32(
     __n: u32,
     __value: *const FlagValue_i32,
 ) -> *mut atomic_u32 {
-    __fill_n_atomic_u32_ptr_f387(__first, __convert_to_integral_u32(__n), __value)
+    __fill_n_atomic_u32_ptr_f387(__first, __n, __value)
 }
 
 #[inline]
@@ -872,52 +869,52 @@ pub unsafe fn fill_n_csub_match_ptr_usize_csub_match(
     __n: usize,
     __value: *const csub_match,
 ) -> *mut csub_match {
-    __fill_n_csub_match_ptr_f5f7(__first, __Cr___convert_to_integral_usize_33f73(__n), __value)
+    __fill_n_csub_match_ptr_f5f7(__first, __n, __value)
 }
 
 #[inline]
 pub unsafe fn fill_n_u8_ptr_i32_i32(__first: *mut u8, __n: i32, __value: *const i32) -> *mut u8 {
-    __fill_n_u8_ptr_i32_i32_0(__first, __convert_to_integral(__n), __value)
+    __fill_n_u8_ptr_i32_i32_0(__first, __n, __value)
 }
 
 #[inline]
 pub unsafe fn fill_n_u8_ptr_u32_i32(__first: *mut u8, __n: u32, __value: *const i32) -> *mut u8 {
-    __fill_n_u8_ptr_u32_i32_0(__first, __convert_to_integral_u32(__n), __value)
+    __fill_n_u8_ptr_u32_i32_0(__first, __n, __value)
 }
 
 #[inline]
 pub unsafe fn fill_n_u8_ptr_usize_u8(__first: *mut u8, __n: usize, __value: *const u8) -> *mut u8 {
-    __fill_n_u8_ptr_usize_u8_0(__first, __Cr___convert_to_integral_usize_33f73(__n), __value)
+    __fill_n_u8_ptr_usize_u8_0(__first, __n, __value)
 }
 
 #[inline]
 pub unsafe fn fill_n_u32_ptr_i32_i32(__first: *mut u32, __n: i32, __value: *const i32) -> *mut u32 {
-    __fill_n_u32_ptr_i32_i32_0(__first, __convert_to_integral(__n), __value)
+    __fill_n_u32_ptr_i32_i32_0(__first, __n, __value)
 }
 
 #[inline]
 pub unsafe fn fill_n_u32_ptr_u32_i32(__first: *mut u32, __n: u32, __value: *const i32) -> *mut u32 {
-    __fill_n_u32_ptr_u32_i32_0(__first, __convert_to_integral_u32(__n), __value)
+    __fill_n_u32_ptr_u32_i32_0(__first, __n, __value)
 }
 
 #[inline]
 pub unsafe fn fill_n_u32_ptr_usize_u32(__first: *mut u32, __n: usize, __value: *const u32) -> *mut u32 {
-    __fill_n_u32_ptr_usize_u32_0(__first, __Cr___convert_to_integral_usize_33f73(__n), __value)
+    __fill_n_u32_ptr_usize_u32_0(__first, __n, __value)
 }
 
 #[inline]
 pub unsafe fn fill_n_usize_ptr_i32_i32(__first: *mut usize, __n: i32, __value: *const i32) -> *mut usize {
-    __fill_n_usize_ptr_i32_i32_0(__first, __convert_to_integral(__n), __value)
+    __fill_n_usize_ptr_i32_i32_0(__first, __n, __value)
 }
 
 #[inline]
 pub unsafe fn fill_n_usize_ptr_i32_usize(__first: *mut usize, __n: i32, __value: *const usize) -> *mut usize {
-    __fill_n_usize_ptr_i32_usize_0(__first, __convert_to_integral(__n), __value)
+    __fill_n_usize_ptr_i32_usize_0(__first, __n, __value)
 }
 
 #[inline]
 pub unsafe fn fill_n_usize_ptr_usize_usize(__first: *mut usize, __n: usize, __value: *const usize) -> *mut usize {
-    __fill_n_usize_ptr_usize_usize_0(__first, __Cr___convert_to_integral_usize_33f73(__n), __value)
+    __fill_n_usize_ptr_usize_usize_0(__first, __n, __value)
 }
 
 #[inline]
@@ -926,7 +923,7 @@ pub unsafe fn fill_n_241f(
     __n: usize,
     __value: *const Vector_const_u8,
 ) -> *mut Vector_const_u8 {
-    __fill_n_a708(__first, __Cr___convert_to_integral_usize_33f73(__n), __value)
+    __fill_n_a708(__first, __n, __value)
 }
 
 #[inline]
@@ -935,7 +932,7 @@ pub unsafe fn fill_n_4a4b(
     __n: usize,
     __value: *const LifetimePosition,
 ) -> *mut LifetimePosition {
-    __fill_n_f4f4(__first, __Cr___convert_to_integral_usize_33f73(__n), __value)
+    __fill_n_f4f4(__first, __n, __value)
 }
 
 #[inline]
@@ -944,7 +941,7 @@ pub unsafe fn fill_n_Node_ptr_ptr_i32_Node_ptr(
     __n: i32,
     __value: *const *mut Node,
 ) -> *mut *mut Node {
-    __fill_n_Node_ptr_ptr_i32_Node_ptr_0(__first, __convert_to_integral(__n), __value)
+    __fill_n_Node_ptr_ptr_i32_Node_ptr_0(__first, __n, __value)
 }
 
 #[inline]
@@ -953,7 +950,7 @@ pub unsafe fn fill_n_OpIndex_ptr_usize_OpIndex(
     __n: usize,
     __value: *const OpIndex,
 ) -> *mut OpIndex {
-    __fill_n_OpIndex_ptr_usize_OpIndex_0(__first, __Cr___convert_to_integral_usize_33f73(__n), __value)
+    __fill_n_OpIndex_ptr_usize_OpIndex_0(__first, __n, __value)
 }
 
 #[inline]
@@ -962,7 +959,7 @@ pub unsafe fn fill_n_0733(
     __n: usize,
     __value: *const *mut ValueNode,
 ) -> *mut *mut ValueNode {
-    __fill_n_13f4(__first, __Cr___convert_to_integral_usize_33f73(__n), __value)
+    __fill_n_13f4(__first, __n, __value)
 }
 
 #[inline]
@@ -971,5 +968,5 @@ pub unsafe fn fill_n_ValueType_ptr_u32_ValueType(
     __n: u32,
     __value: *const ValueType,
 ) -> *mut ValueType {
-    __fill_n_ValueType_ptr_u32_ValueType_0(__first, __convert_to_integral_u32(__n), __value)
+    __fill_n_ValueType_ptr_u32_ValueType_0(__first, __n, __value)
 }

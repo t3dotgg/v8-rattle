@@ -119,29 +119,6 @@ impl GTestLog {
 #[inline]
 pub unsafe fn FlushInfoLog() { fflush(std::ptr::null_mut::<_IO_FILE>()); }
 
-// INTERNAL IMPLEMENTATION - DO NOT USE IN USER CODE.
-//
-// Use ImplicitCast_ as a safe version of static_cast for upcasting in
-// the type hierarchy (e.g. casting a Foo* to a SuperclassOfFoo* or a
-// const Foo*).  When you use ImplicitCast_, the compiler checks that
-// the cast is safe.  Such explicit ImplicitCast_s are necessary in
-// surprisingly many situations where C++ demands an exact type match
-// instead of an argument type convertible to a target type.
-//
-// The syntax for using ImplicitCast_ is the same as for static_cast:
-//
-//   ImplicitCast_<ToType>(expr)
-//
-// ImplicitCast_ would have been part of the C++ standard library,
-// but the proposal was submitted too late.  It will probably make
-// its way into the language in the future.
-//
-// This relatively ugly name is intentional. It prevents clashes with
-// similar functions users may have (e.g., implicit_cast). The internal
-// namespace alone is not enough because the function can be found by ADL.
-#[inline]
-pub unsafe fn ImplicitCast__const_void_ptr(x: *const rt::c_void) -> *const rt::c_void { x }
-
 // Downcasts the pointer of type Base to Derived.
 // Derived must be a subclass of Base. The parameter MUST
 // point to a class of type Derived, not any subclass of it.
@@ -1336,10 +1313,8 @@ pub unsafe fn ToUpper(ch: i8) -> i8 { toupper(ch as u8 as i32) as i8 }
 #[inline]
 pub unsafe fn StripTrailingSpaces(ret: *mut string, str_: *mut string) {
     let mut it = string::end(str_);
-    while !{
-        let a_2 = string::begin(str_);
-        op_eq___wrap_iter_i8_ptr_ref(it, a_2)
-    } && IsSpace(*(*__wrap_iter_i8_ptr::op_dec(&raw mut it)).__Cr_op_deref_const_31ed8())
+    while !op_eq___wrap_iter_i8_ptr_ref(it, string::begin(str_))
+        && IsSpace(*(*__wrap_iter_i8_ptr::op_dec(&raw mut it)).__Cr_op_deref_const_31ed8())
     {
         it = string::erase(str_, __wrap_iter_const_i8_ptr::new_i8_ptr_0(it));
     }

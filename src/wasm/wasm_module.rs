@@ -1726,12 +1726,12 @@ impl NameMap {
 
 impl IndirectNameMap {
     #[inline]
-    pub unsafe fn is_set(this: *const Self) -> bool { (*this).mode_ as i32 != Self::kInitializing as i32 }
+    pub unsafe fn is_set(this: *const Self) -> bool { (*this).mode_ != Self::kInitializing }
 }
 
 impl NameMap {
     #[inline]
-    pub unsafe fn is_set(this: *const Self) -> bool { (*this).mode_ as i32 != Self::kInitializing as i32 }
+    pub unsafe fn is_set(this: *const Self) -> bool { (*this).mode_ != Self::kInitializing }
 
     #[inline]
     pub unsafe fn Put(this: *mut Self, key: u32, value: WireBytesRef) {
@@ -1756,7 +1756,7 @@ impl IndirectNameMap {
 
     #[inline]
     pub unsafe fn Get(this: *const Self, key: u32) -> *const NameMap {
-        if (*this).mode_ as i32 == Self::kDense as i32 {
+        if (*this).mode_ == Self::kDense {
             if key as usize >= vector_NameMap::size(&raw const (*this).vector_) {
                 return std::ptr::null::<NameMap>();
             }
@@ -1777,7 +1777,7 @@ impl IndirectNameMap {
 impl NameMap {
     #[inline]
     pub unsafe fn Get(this: *const Self, key: u32) -> *const WireBytesRef {
-        if (*this).mode_ as i32 == Self::kDense as i32 {
+        if (*this).mode_ == Self::kDense {
             if key as usize >= vector_WireBytesRef::size(&raw const (*this).vector_) {
                 return std::ptr::null::<WireBytesRef>();
             }
@@ -1796,7 +1796,7 @@ impl NameMap {
 
     #[inline]
     pub unsafe fn Has(this: *const Self, key: u32) -> bool {
-        if (*this).mode_ as i32 == Self::kDense as i32 {
+        if (*this).mode_ == Self::kDense {
             (key as usize) < vector_WireBytesRef::size(&raw const (*this).vector_)
                 && (*vector_WireBytesRef::op_index_const(&raw const (*this).vector_, key as usize)).is_set()
         } else {

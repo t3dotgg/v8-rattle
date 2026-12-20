@@ -67,10 +67,7 @@ impl GCCallbacks {
         data: *mut rt::c_void,
     ) {
         let it = Self::FindCallback(this, callback, data);
-        let from_1 =
-            __Cr_vector_CallbackData_193c2::back(&raw mut (*this).callbacks_) as *const GCCallbacks_CallbackData;
-        let to_2 = it.op_deref();
-        *to_2 = *from_1;
+        *it.op_deref() = *__Cr_vector_CallbackData_193c2::back(&raw mut (*this).callbacks_);
         __Cr_vector_CallbackData_193c2::pop_back(&raw mut (*this).callbacks_);
     }
 
@@ -244,9 +241,10 @@ impl GCCallbacksInSafepoint {
     #[inline]
     pub unsafe fn Remove(this: *mut Self, callback: Option<unsafe fn(*mut rt::c_void)>, data: *mut rt::c_void) {
         let it = Self::FindCallback(this, callback, data);
-        let a_1 = __Cr_vector_CallbackData_bed9e::back(&raw mut (*this).callbacks_)
-            as *const GCCallbacksInSafepoint_CallbackData;
-        GCCallbacksInSafepoint_CallbackData::op_assign(it.op_deref(), a_1);
+        GCCallbacksInSafepoint_CallbackData::op_assign(
+            it.op_deref(),
+            __Cr_vector_CallbackData_bed9e::back(&raw mut (*this).callbacks_),
+        );
         __Cr_vector_CallbackData_bed9e::pop_back(&raw mut (*this).callbacks_);
     }
 

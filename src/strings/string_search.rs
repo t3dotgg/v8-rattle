@@ -530,12 +530,9 @@ pub unsafe fn AlignDown_const_u16_ptr_usize(value: *const u16, alignment: usize)
 }
 
 #[inline]
-pub unsafe fn GetHighestValueByte_u16(character: u16) -> u8 {
+pub unsafe fn GetHighestValueByte(character: u16) -> u8 {
     ((character & 0xFF) as u8).max((character as i32 >> 8) as u8)
 }
-
-#[inline]
-pub unsafe fn GetHighestValueByte(character: u8) -> u8 { character }
 
 #[inline]
 pub unsafe fn FindFirstCharacter_u8_u8(pattern: Vector_const_u8, subject: Vector_const_u8, index: i32) -> i32 {
@@ -552,7 +549,7 @@ pub unsafe fn FindFirstCharacter_u8_u8(pattern: Vector_const_u8, subject: Vector
         }
         return -1;
     }
-    let search_byte = GetHighestValueByte(pattern_first_char);
+    let search_byte = pattern_first_char;
     let search_char = pattern_first_char;
     let mut pos = index;
     loop {
@@ -592,7 +589,7 @@ pub unsafe fn FindFirstCharacter_u8_u16(pattern: Vector_const_u8, subject: Vecto
         }
         return -1;
     }
-    let search_byte = GetHighestValueByte(pattern_first_char);
+    let search_byte = pattern_first_char;
     let search_char = pattern_first_char as u16;
     let mut pos = index;
     loop {
@@ -632,7 +629,7 @@ pub unsafe fn FindFirstCharacter_u16_u8(pattern: Vector_const_u16, subject: Vect
         }
         return -1;
     }
-    let search_byte = GetHighestValueByte_u16(pattern_first_char);
+    let search_byte = GetHighestValueByte(pattern_first_char);
     let search_char = pattern_first_char as u8;
     let mut pos = index;
     loop {
@@ -672,7 +669,7 @@ pub unsafe fn FindFirstCharacter_u16_u16(pattern: Vector_const_u16, subject: Vec
         }
         return -1;
     }
-    let search_byte = GetHighestValueByte_u16(pattern_first_char);
+    let search_byte = GetHighestValueByte(pattern_first_char);
     let search_char = pattern_first_char;
     let mut pos = index;
     loop {

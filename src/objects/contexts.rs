@@ -5085,7 +5085,7 @@ impl Context {
                         return Handle_Object::new();
                     }
                     *attributes = Maybe_PropertyAttributes::FromJust(&raw const maybe);
-                    if Maybe_PropertyAttributes::FromJust(&raw const maybe) as i32 != ABSENT as i32 {
+                    if Maybe_PropertyAttributes::FromJust(&raw const maybe) != ABSENT {
                         if FlagValues::trace_contexts.to_bool() {
                             PrintF(
                                 c"=> found property in context object %p\n".as_ptr(),
@@ -5185,8 +5185,8 @@ impl Context {
                             *index = cell_index;
                             *variable_mode = mode;
                             *init_flag = flag;
-                            *attributes = if SourceTextModuleDescriptor::GetCellIndexKind(cell_index) as i32
-                                == SourceTextModuleDescriptor::kExport as i32
+                            *attributes = if SourceTextModuleDescriptor::GetCellIndexKind(cell_index)
+                                == SourceTextModuleDescriptor::kExport
                             {
                                 GetAttributesForMode(mode)
                             } else {

@@ -117,8 +117,7 @@ impl AstNode {
 
 impl Expression {
     pub unsafe fn IsSmiLiteral(this: *const Self) -> bool {
-        (*this).base.IsLiteral()
-            && (*AstNode::AsLiteral_const(this as *const AstNode)).type_() as i32 == Literal::kSmi as i32
+        (*this).base.IsLiteral() && (*AstNode::AsLiteral_const(this as *const AstNode)).type_() == Literal::kSmi
     }
 
     pub unsafe fn IsNumberLiteral(this: *const Self) -> bool {
@@ -126,13 +125,11 @@ impl Expression {
     }
 
     pub unsafe fn IsStringLiteral(this: *const Self) -> bool {
-        (*this).base.IsLiteral()
-            && (*AstNode::AsLiteral_const(this as *const AstNode)).type_() as i32 == Literal::kString as i32
+        (*this).base.IsLiteral() && (*AstNode::AsLiteral_const(this as *const AstNode)).type_() == Literal::kString
     }
 
     pub unsafe fn IsConsStringLiteral(this: *const Self) -> bool {
-        (*this).base.IsLiteral()
-            && (*AstNode::AsLiteral_const(this as *const AstNode)).type_() as i32 == Literal::kConsString as i32
+        (*this).base.IsLiteral() && (*AstNode::AsLiteral_const(this as *const AstNode)).type_() == Literal::kConsString
     }
 
     pub unsafe fn IsPropertyName(this: *const Self) -> bool {
@@ -140,18 +137,15 @@ impl Expression {
     }
 
     pub unsafe fn IsNullLiteral(this: *const Self) -> bool {
-        (*this).base.IsLiteral()
-            && (*AstNode::AsLiteral_const(this as *const AstNode)).type_() as i32 == Literal::kNull as i32
+        (*this).base.IsLiteral() && (*AstNode::AsLiteral_const(this as *const AstNode)).type_() == Literal::kNull
     }
 
     pub unsafe fn IsBooleanLiteral(this: *const Self) -> bool {
-        (*this).base.IsLiteral()
-            && (*AstNode::AsLiteral_const(this as *const AstNode)).type_() as i32 == Literal::kBoolean as i32
+        (*this).base.IsLiteral() && (*AstNode::AsLiteral_const(this as *const AstNode)).type_() == Literal::kBoolean
     }
 
     pub unsafe fn IsTheHoleLiteral(this: *const Self) -> bool {
-        (*this).base.IsLiteral()
-            && (*AstNode::AsLiteral_const(this as *const AstNode)).type_() as i32 == Literal::kTheHole as i32
+        (*this).base.IsLiteral() && (*AstNode::AsLiteral_const(this as *const AstNode)).type_() == Literal::kTheHole
     }
 
     pub unsafe fn IsCompileTimeValue(this: *mut Self) -> bool {
@@ -167,7 +161,7 @@ impl Expression {
 
     pub unsafe fn IsUndefinedLiteral(this: *const Self) -> bool {
         if (*this).base.IsLiteral()
-            && (*AstNode::AsLiteral_const(this as *const AstNode)).type_() as i32 == Literal::kUndefined as i32
+            && (*AstNode::AsLiteral_const(this as *const AstNode)).type_() == Literal::kUndefined
         {
             return true;
         }
@@ -1059,7 +1053,7 @@ impl ArrayLiteralBoilerplateBuilder {
                 let element = *ZoneList_Expression_ptr::at((*this).values_, array_index);
                 if use_doubles {
                     let literal = AstNode::AsLiteral(element as *mut AstNode);
-                    if !literal.is_null() && (*literal).type_() as i32 == Literal::kTheHole as i32 {
+                    if !literal.is_null() && (*literal).type_() == Literal::kTheHole {
                         FixedDoubleArray::set_the_hole(
                             Cast_FixedDoubleArray_e8c4(elements.op_deref(), SourceLocation::CurrentIfDebug())
                                 .op_arrow(),
@@ -1114,7 +1108,7 @@ impl ArrayLiteralBoilerplateBuilder {
         // Simple and shallow arrays can be lazily copied, we transform the
         // elements array to a copy-on-write array.
         if (*this).base.is_simple()
-            && (*this).base.depth() as i32 == LiteralBoilerplateBuilder::kShallow as i32
+            && (*this).base.depth() == LiteralBoilerplateBuilder::kShallow
             && array_index > 0
             && IsSmiOrObjectElementsKind(kind)
         {
@@ -1164,7 +1158,7 @@ impl ArrayLiteralBoilerplateBuilder {
                 let element = *ZoneList_Expression_ptr::at((*this).values_, array_index);
                 if use_doubles {
                     let literal = AstNode::AsLiteral(element as *mut AstNode);
-                    if !literal.is_null() && (*literal).type_() as i32 == Literal::kTheHole as i32 {
+                    if !literal.is_null() && (*literal).type_() == Literal::kTheHole {
                         FixedDoubleArray::set_the_hole(
                             Cast_FixedDoubleArray_e8c4(elements.op_deref(), SourceLocation::CurrentIfDebug())
                                 .op_arrow(),
@@ -1221,7 +1215,7 @@ impl ArrayLiteralBoilerplateBuilder {
         // Simple and shallow arrays can be lazily copied, we transform the
         // elements array to a copy-on-write array.
         if (*this).base.is_simple()
-            && (*this).base.depth() as i32 == LiteralBoilerplateBuilder::kShallow as i32
+            && (*this).base.depth() == LiteralBoilerplateBuilder::kShallow
             && array_index > 0
             && IsSmiOrObjectElementsKind(kind)
         {
@@ -1727,7 +1721,7 @@ impl CaseClause {
 
 impl Literal {
     pub unsafe fn IsPropertyName(this: *const Self) -> bool {
-        if (*this).type_() as i32 != Self::kString as i32 {
+        if (*this).type_() != Self::kString {
             return false;
         }
         let mut index: u32 = 0;
@@ -2402,7 +2396,7 @@ impl ForEachStatement {
 
     #[inline]
     pub unsafe fn VisitModeString(mode: ForEachStatement_VisitMode) -> *const i8 {
-        (if mode as i32 == Self::ITERATE as i32 {
+        (if mode == Self::ITERATE {
             c"for-of".as_ptr() as *const [i8; 7]
         } else {
             c"for-in".as_ptr() as *const [i8; 7]
@@ -2568,11 +2562,11 @@ impl ReturnStatement {
     }
 
     #[inline]
-    pub unsafe fn is_async_return(this: *const Self) -> bool { Self::type_(this) as i32 != Self::kNormal as i32 }
+    pub unsafe fn is_async_return(this: *const Self) -> bool { Self::type_(this) != Self::kNormal }
 
     #[inline]
     pub unsafe fn is_synthetic_async_return(this: *const Self) -> bool {
-        Self::type_(this) as i32 == Self::kSyntheticAsyncReturn as i32
+        Self::type_(this) == Self::kSyntheticAsyncReturn
     }
 
     // This constant is used to indicate that the return position
@@ -2782,7 +2776,7 @@ impl TryCatchStatement {
         this: *const Self,
         outer_catch_prediction: HandlerTable_CatchPrediction,
     ) -> HandlerTable_CatchPrediction {
-        if (*this).catch_prediction_ as i32 == HandlerTable::UNCAUGHT as i32 {
+        if (*this).catch_prediction_ == HandlerTable::UNCAUGHT {
             return outer_catch_prediction;
         }
         (*this).catch_prediction_
@@ -2815,16 +2809,15 @@ impl TryCatchStatement {
         this: *const Self,
         outer_catch_prediction: HandlerTable_CatchPrediction,
     ) -> bool {
-        if (*this).catch_prediction_ as i32 == HandlerTable::UNCAUGHT_ASYNC_AWAIT as i32 {
+        if (*this).catch_prediction_ == HandlerTable::UNCAUGHT_ASYNC_AWAIT {
             return false;
         }
-        (*this).catch_prediction_ as i32 != HandlerTable::UNCAUGHT as i32
-            || outer_catch_prediction as i32 != HandlerTable::UNCAUGHT as i32
+        (*this).catch_prediction_ != HandlerTable::UNCAUGHT || outer_catch_prediction != HandlerTable::UNCAUGHT
     }
 
     #[inline]
     pub unsafe fn is_try_catch_for_async(this: *mut Self) -> bool {
-        (*this).catch_prediction_ as i32 == HandlerTable::ASYNC_AWAIT as i32
+        (*this).catch_prediction_ == HandlerTable::ASYNC_AWAIT
     }
 
     #[inline]
@@ -2986,9 +2979,7 @@ impl Literal {
 
     // Returns true if literal represents a Number.
     #[inline]
-    pub unsafe fn IsNumber(self) -> bool {
-        self.type_() as i32 == Self::kHeapNumber as i32 || self.type_() as i32 == Self::kSmi as i32
-    }
+    pub unsafe fn IsNumber(self) -> bool { self.type_() == Self::kHeapNumber || self.type_() == Self::kSmi }
 
     #[inline]
     pub unsafe fn AsNumber(mut self) -> f64 {
@@ -3003,7 +2994,7 @@ impl Literal {
     pub unsafe fn AsBigInt(mut self) -> AstBigInt { *self.bigint_() }
 
     #[inline]
-    pub unsafe fn IsRawString(self) -> bool { self.type_() as i32 == Self::kString as i32 }
+    pub unsafe fn IsRawString(self) -> bool { self.type_() == Self::kString }
 
     #[inline]
     pub unsafe fn AsRawString(this: *mut Self) -> *const AstRawString { (*this).string_ }
@@ -3148,14 +3139,14 @@ impl LiteralBoilerplateBuilder {
 
     #[inline]
     pub unsafe fn is_initialized(self) -> bool {
-        Self::kUninitialized as i32 != BitField_DepthKind_0_2::decode(self.bit_field_) as i32
+        Self::kUninitialized != BitField_DepthKind_0_2::decode(self.bit_field_)
     }
 
     #[inline]
     pub unsafe fn depth(self) -> LiteralBoilerplateBuilder_DepthKind { BitField_DepthKind_0_2::decode(self.bit_field_) }
 
     #[inline]
-    pub unsafe fn is_shallow(self) -> bool { self.depth() as i32 == Self::kShallow as i32 }
+    pub unsafe fn is_shallow(self) -> bool { self.depth() == Self::kShallow }
 
     #[inline]
     pub unsafe fn needs_initial_allocation_site(self) -> bool { BitField_bool_2_1::decode(self.bit_field_) }

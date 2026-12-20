@@ -19,9 +19,6 @@ use crate::src::copies::lib::__memory::allocator_traits::{
     allocator_traits_allocator_f64, allocator_traits_allocator_isize, allocator_traits_allocator_pair_string_f64,
     allocator_traits_allocator_thread,
 };
-use crate::src::copies::lib::__memory::pointer_traits::{
-    __to_address_f64, __to_address_pair_string_f64, __to_address_thread,
-};
 use crate::src::copies::lib::__split_buffer::{
     __split_buffer_f64_6d1d, __split_buffer_isize_35d5, __split_buffer_pair_string_f64_6436,
     __split_buffer_size_layout_3bb9, __split_buffer_size_layout_67a5,
@@ -59,10 +56,6 @@ use crate::test_::benchmarks::cpp::copies::lib::__memory::allocator_traits::{
     allocator_traits_allocator_BigO, allocator_traits_allocator_CacheInfo, allocator_traits_allocator_Run,
     allocator_traits_allocator_Statistics, allocator_traits_allocator_unique_ptr_Benchmark,
     allocator_traits_allocator_vector_isize,
-};
-use crate::test_::benchmarks::cpp::copies::lib::__memory::pointer_traits::{
-    __to_address_BenchmarkInstance, __to_address_BenchmarkRunner, __to_address_CacheInfo, __to_address_Run,
-    __to_address_Statistics, __to_address_unique_ptr_Benchmark, __to_address_vector_isize,
 };
 use crate::test_::benchmarks::cpp::copies::lib::__memory::uninitialized_algorithms::{
     __uninitialized_allocator_copy_allocator_BigO_74a4, __uninitialized_allocator_copy_allocator_Run_0434,
@@ -1423,7 +1416,7 @@ impl vector_Run {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_Run::__Cr_construct_Run_Run_ref_0_allocator_Run_ref_Run_ptr_Run_ref_361_28caf(
             *__vector_layout_Run_allocator_Run::__alloc(&raw mut (*this).__layout_),
-            __to_address_Run(tx.__pos_),
+            tx.__pos_,
             __args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -1437,7 +1430,7 @@ impl vector_CacheInfo {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_CacheInfo::construct_CacheInfo_CacheInfo_ref_0(
             *__vector_layout_CacheInfo_allocator_CacheInfo::__alloc(&raw mut (*this).__layout_),
-            __to_address_CacheInfo(tx.__pos_),
+            tx.__pos_,
             __args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -1451,7 +1444,7 @@ impl vector_BenchmarkInstance {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_BenchmarkInstance::construct_8abe(
             *__vector_layout_3d6f::__alloc(&raw mut (*this).__layout_),
-            __to_address_BenchmarkInstance(tx.__pos_),
+            tx.__pos_,
             __args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -1470,7 +1463,7 @@ impl vector_BenchmarkRunner {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_BenchmarkRunner::construct_BenchmarkRunner_a841(
             *__vector_layout_BenchmarkRunner_13a6::__alloc(&raw mut (*this).__layout_),
-            __to_address_BenchmarkRunner(tx.__pos_),
+            tx.__pos_,
             __args,
             *__args_2,
             *__args_3,
@@ -1491,7 +1484,7 @@ impl vector_Statistics {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_Statistics::construct_Statistics_fa1b(
             *__vector_layout_Statistics_allocator_Statistics::__alloc(&raw mut (*this).__layout_),
-            __to_address_Statistics(tx.__pos_),
+            tx.__pos_,
             __args,
             *__args_2,
             *__args_3,
@@ -1507,7 +1500,7 @@ impl vector_f64 {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_f64::construct_f64_Counter_ref_0(
             *__vector_layout_f64_allocator_f64::__alloc(&raw mut (*this).__layout_),
-            __to_address_f64(tx.__pos_),
+            tx.__pos_,
             __args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -1521,7 +1514,7 @@ impl vector_pair_string_f64 {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_pair_string_f64::construct_pair_string_f64_f0a8(
             *__vector_layout_pair_string_f64_63a3::__alloc(&raw mut (*this).__layout_),
-            __to_address_pair_string_f64(tx.__pos_),
+            tx.__pos_,
             __args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -1538,7 +1531,7 @@ impl vector_unique_ptr_Benchmark {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_unique_ptr_Benchmark::construct_c07e(
             *__vector_layout_f05f::__alloc(&raw mut (*this).__layout_),
-            __to_address_unique_ptr_Benchmark(tx.__pos_),
+            tx.__pos_,
             __args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -1552,7 +1545,7 @@ impl vector_vector_isize {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_vector_isize::construct_vector_isize_vector_isize_ref_0(
             *__vector_layout_vector_isize_11af::__alloc(&raw mut (*this).__layout_),
-            __to_address_vector_isize(tx.__pos_),
+            tx.__pos_,
             __args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -1564,7 +1557,7 @@ impl vector_vector_isize {
         let ___tx = rt::guard(&raw mut tx);
         allocator_traits_allocator_vector_isize::construct_vector_isize_vector_isize_0(
             *__vector_layout_vector_isize_11af::__alloc(&raw mut (*this).__layout_),
-            __to_address_vector_isize(tx.__pos_),
+            tx.__pos_,
             __args,
         );
         tx.__pos_ = tx.__pos_.add(1);
@@ -2178,7 +2171,7 @@ impl vector_Run {
             soon_to_be_end = soon_to_be_end.sub(1);
             allocator_traits_allocator_Run::destroy_Run_0(
                 *__vector_layout_Run_allocator_Run::__alloc(&raw mut (*this).__layout_),
-                __to_address_Run(soon_to_be_end),
+                soon_to_be_end,
             );
         }
         __vector_layout_Run_allocator_Run::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
@@ -2202,7 +2195,7 @@ impl vector_CacheInfo {
             soon_to_be_end = soon_to_be_end.sub(1);
             allocator_traits_allocator_CacheInfo::destroy_CacheInfo_0(
                 *__vector_layout_CacheInfo_allocator_CacheInfo::__alloc(&raw mut (*this).__layout_),
-                __to_address_CacheInfo(soon_to_be_end),
+                soon_to_be_end,
             );
         }
         __vector_layout_CacheInfo_allocator_CacheInfo::__set_bound_using_pointer(
@@ -2220,7 +2213,7 @@ impl vector_BenchmarkInstance {
             soon_to_be_end = soon_to_be_end.sub(1);
             allocator_traits_allocator_BenchmarkInstance::destroy_BenchmarkInstance_0(
                 *__vector_layout_3d6f::__alloc(&raw mut (*this).__layout_),
-                __to_address_BenchmarkInstance(soon_to_be_end),
+                soon_to_be_end,
             );
         }
         __vector_layout_3d6f::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
@@ -2235,7 +2228,7 @@ impl vector_BenchmarkRunner {
             soon_to_be_end = soon_to_be_end.sub(1);
             allocator_traits_allocator_BenchmarkRunner::destroy_BenchmarkRunner_0(
                 *__vector_layout_BenchmarkRunner_13a6::__alloc(&raw mut (*this).__layout_),
-                __to_address_BenchmarkRunner(soon_to_be_end),
+                soon_to_be_end,
             );
         }
         __vector_layout_BenchmarkRunner_13a6::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
@@ -2250,7 +2243,7 @@ impl vector_Statistics {
             soon_to_be_end = soon_to_be_end.sub(1);
             allocator_traits_allocator_Statistics::destroy_Statistics_0(
                 *__vector_layout_Statistics_allocator_Statistics::__alloc(&raw mut (*this).__layout_),
-                __to_address_Statistics(soon_to_be_end),
+                soon_to_be_end,
             );
         }
         __vector_layout_Statistics_allocator_Statistics::__set_bound_using_pointer(
@@ -2268,7 +2261,7 @@ impl vector_unique_ptr_Benchmark {
             soon_to_be_end = soon_to_be_end.sub(1);
             allocator_traits_allocator_unique_ptr_Benchmark::destroy_unique_ptr_Benchmark_0(
                 *__vector_layout_f05f::__alloc(&raw mut (*this).__layout_),
-                __to_address_unique_ptr_Benchmark(soon_to_be_end),
+                soon_to_be_end,
             );
         }
         __vector_layout_f05f::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
@@ -2283,7 +2276,7 @@ impl vector_vector_isize {
             soon_to_be_end = soon_to_be_end.sub(1);
             allocator_traits_allocator_vector_isize::destroy_vector_isize_0(
                 *__vector_layout_vector_isize_11af::__alloc(&raw mut (*this).__layout_),
-                __to_address_vector_isize(soon_to_be_end),
+                soon_to_be_end,
             );
         }
         __vector_layout_vector_isize_11af::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
@@ -2560,7 +2553,7 @@ impl vector_thread {
         while pos as *const thread != new_end {
             allocator_traits_allocator_thread::construct_thread_0(
                 *__vector_layout_thread_allocator_thread::__alloc(&raw mut (*this).__layout_),
-                __to_address_thread(pos),
+                pos,
             );
             pos = pos.add(1);
             tx.__pos_ = pos;
@@ -2578,7 +2571,7 @@ impl vector_vector_isize {
         while pos as *const vector_isize != new_end {
             allocator_traits_allocator_vector_isize::construct_vector_isize_0(
                 *__vector_layout_vector_isize_11af::__alloc(&raw mut (*this).__layout_),
-                __to_address_vector_isize(pos),
+                pos,
             );
             pos = pos.add(1);
             tx.__pos_ = pos;
@@ -2777,7 +2770,7 @@ impl vector_Run {
         let mut end = __split_buffer_size_layout_e946::end(&raw mut v.base);
         allocator_traits_allocator_Run::__Cr_construct_Run_Run_ref_0_allocator_Run_ref_Run_ptr_Run_ref_361_28caf(
             *__vector_layout_Run_allocator_Run::__alloc(&raw mut (*this).__layout_),
-            __to_address_Run(end),
+            end,
             __args,
         );
         end = end.add(1);
@@ -2805,7 +2798,7 @@ impl vector_CacheInfo {
         let mut end = __split_buffer_size_layout_3c49::end(&raw mut v.base);
         allocator_traits_allocator_CacheInfo::construct_CacheInfo_CacheInfo_ref_0(
             *__vector_layout_CacheInfo_allocator_CacheInfo::__alloc(&raw mut (*this).__layout_),
-            __to_address_CacheInfo(end),
+            end,
             __args,
         );
         end = end.add(1);
@@ -2833,7 +2826,7 @@ impl vector_BenchmarkInstance {
         let mut end = __split_buffer_size_layout_ba6f::end(&raw mut v.base);
         allocator_traits_allocator_BenchmarkInstance::construct_8abe(
             *__vector_layout_3d6f::__alloc(&raw mut (*this).__layout_),
-            __to_address_BenchmarkInstance(end),
+            end,
             __args,
         );
         end = end.add(1);
@@ -2863,7 +2856,7 @@ impl vector_BenchmarkRunner {
         let mut end = __split_buffer_size_layout_76f2::end(&raw mut v.base);
         allocator_traits_allocator_BenchmarkRunner::construct_BenchmarkRunner_a841(
             *__vector_layout_BenchmarkRunner_13a6::__alloc(&raw mut (*this).__layout_),
-            __to_address_BenchmarkRunner(end),
+            end,
             __args,
             *__args_2,
             *__args_3,
@@ -2895,7 +2888,7 @@ impl vector_Statistics {
         let mut end = __split_buffer_size_layout_47fd::end(&raw mut v.base);
         allocator_traits_allocator_Statistics::construct_Statistics_fa1b(
             *__vector_layout_Statistics_allocator_Statistics::__alloc(&raw mut (*this).__layout_),
-            __to_address_Statistics(end),
+            end,
             __args,
             *__args_2,
             *__args_3,
@@ -2922,7 +2915,7 @@ impl vector_f64 {
         let mut end = __split_buffer_size_layout_67a5::end(&raw mut v.base);
         allocator_traits_allocator_f64::construct_f64_Counter_ref_0(
             *__vector_layout_f64_allocator_f64::__alloc(&raw mut (*this).__layout_),
-            __to_address_f64(end),
+            end,
             __args,
         );
         end = end.add(1);
@@ -2950,7 +2943,7 @@ impl vector_pair_string_f64 {
         let mut end = __split_buffer_size_layout_3bb9::end(&raw mut v.base);
         allocator_traits_allocator_pair_string_f64::construct_pair_string_f64_f0a8(
             *__vector_layout_pair_string_f64_63a3::__alloc(&raw mut (*this).__layout_),
-            __to_address_pair_string_f64(end),
+            end,
             __args,
         );
         end = end.add(1);
@@ -2978,7 +2971,7 @@ impl vector_unique_ptr_Benchmark {
         let mut end = __split_buffer_size_layout_8809::end(&raw mut v.base);
         allocator_traits_allocator_unique_ptr_Benchmark::construct_c07e(
             *__vector_layout_f05f::__alloc(&raw mut (*this).__layout_),
-            __to_address_unique_ptr_Benchmark(end),
+            end,
             __args,
         );
         end = end.add(1);
@@ -3006,7 +2999,7 @@ impl vector_vector_isize {
         let mut end = __split_buffer_size_layout_a31b::end(&raw mut v.base);
         allocator_traits_allocator_vector_isize::construct_vector_isize_vector_isize_ref_0(
             *__vector_layout_vector_isize_11af::__alloc(&raw mut (*this).__layout_),
-            __to_address_vector_isize(end),
+            end,
             __args,
         );
         end = end.add(1);
@@ -3032,7 +3025,7 @@ impl vector_vector_isize {
         let mut end = __split_buffer_size_layout_a31b::end(&raw mut v.base);
         allocator_traits_allocator_vector_isize::construct_vector_isize_vector_isize_0(
             *__vector_layout_vector_isize_11af::__alloc(&raw mut (*this).__layout_),
-            __to_address_vector_isize(end),
+            end,
             __args,
         );
         end = end.add(1);
@@ -3742,7 +3735,7 @@ impl vector_Run {
             while i < __from_e {
                 allocator_traits_allocator_Run::construct_Run_Run_0(
                     *__vector_layout_Run_allocator_Run::__alloc(&raw mut (*this).__layout_),
-                    __to_address_Run(pos),
+                    pos,
                     i,
                 );
                 i = i.add(1);
@@ -3762,10 +3755,8 @@ impl vector_Run {
         __n: isize,
     ) -> __wrap_iter_Run_ptr {
         let mut p: *mut BenchmarkReporter_Run =
-            __vector_layout_Run_allocator_Run::__begin_ptr(&raw mut (*this).__layout_).offset({
-                let a_2 = Self::begin(this);
-                op_sub_Run_ptr___wrap_iter_const_Run_ptr_ref(__position, a_2)
-            });
+            __vector_layout_Run_allocator_Run::__begin_ptr(&raw mut (*this).__layout_)
+                .offset(op_sub_Run_ptr___wrap_iter_const_Run_ptr_ref(__position, Self::begin(this)));
         if __n > 0 {
             if __n <= __vector_layout_Run_allocator_Run::__remaining_capacity(&raw const (*this).__layout_) as isize {
                 let end = __vector_layout_Run_allocator_Run::__end_ptr(&raw mut (*this).__layout_);

@@ -213,7 +213,7 @@ impl GoogleTestFailureReporter {
             let a_2 = t_1.live() as *const Message;
             AssertHelper::ctor(
                 t_3.p(),
-                if type_ as i32 == FailureReporterInterface::kFatal as i32 {
+                if type_ == FailureReporterInterface::kFatal {
                     TestPartResult::kFatalFailure
                 } else {
                     TestPartResult::kNonFatalFailure
@@ -224,7 +224,7 @@ impl GoogleTestFailureReporter {
             );
             AssertHelper::op_assign(t_3.live(), a_2);
         }
-        if type_ as i32 == FailureReporterInterface::kFatal as i32 {
+        if type_ == FailureReporterInterface::kFatal {
             Abort();
         }
     }
@@ -268,7 +268,7 @@ pub unsafe fn LogIsVisible(severity: LogSeverity) -> bool {
     } else {
         // If --gmock_verbose is neither "info" nor "error", we treat it
         // as "warning" (its default value).
-        severity as i32 == kWarning as i32
+        severity == kWarning
     }
 }
 
@@ -280,7 +280,7 @@ pub unsafe fn Log(severity: LogSeverity, message: *const string, stack_frames_to
     let mut l = rt::room!(GTestMutexLock);
     GTestMutexLock::ctor(&raw mut l, g_log_mutex.p());
     let _l = rt::guard(&raw mut l);
-    if severity as i32 == kWarning as i32 {
+    if severity == kWarning {
         // Prints a GMOCK WARNING marker to make the warnings easily searchable.
         op_shl_char_traits_i8_i8_ptr(cout.p(), c"\nGMOCK WARNING:".as_ptr());
     }

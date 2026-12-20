@@ -21,7 +21,7 @@ use crate::src::snapshot::copies::lib::__memory::allocator::{allocator_3dc3, all
 use crate::src::snapshot::copies::lib::__memory::allocator_traits::{allocator_traits_368e, allocator_traits_82d6};
 use crate::src::snapshot::copies::lib::__memory::construct_at::{__construct_at_967d, __destroy_at_79e6};
 use crate::src::snapshot::copies::lib::__memory::pointer_traits::{
-    __to_address_1f69, pointer_traits_99fc, pointer_traits_pair_const_RootIndex_string_ptr,
+    pointer_traits_99fc, pointer_traits_pair_const_RootIndex_string_ptr,
 };
 use crate::src::snapshot::copies::lib::__memory::unique_ptr::{unique_ptr_2362, unique_ptr_8042};
 use crate::src::snapshot::copies::lib::__utility::pair::{pair_7272, pair_const_RootIndex_string};
@@ -332,7 +332,7 @@ impl __hash_table_fc11 {
     pub unsafe fn __deallocate_node(this: *mut Self, __nd: *mut __hash_node_e202) {
         let alloc_: *mut allocator_3dc3 = Self::__node_alloc(this);
         allocator_traits_368e::destroy_pair_const_RootIndex_string_0(*alloc_, __hash_node_e202::__get_value(__nd));
-        __destroy_at_79e6(__to_address_1f69(__nd));
+        __destroy_at_79e6(__nd);
         allocator_traits_368e::deallocate(alloc_, __nd, 1);
     }
 

@@ -13,7 +13,6 @@ use crate::src::builtins::copies::lib::__memory::allocator::{
     allocator_CodeAssemblerLabel_ptr, allocator_unique_ptr_Block, allocator_unique_ptr_CodeAssemblerLabel,
     allocator_unique_ptr_Handler,
 };
-use crate::src::builtins::copies::lib::__memory::pointer_traits::__to_address_CodeAssemblerLabel_ptr;
 use crate::src::builtins::copies::lib::__memory::unique_ptr::{
     unique_ptr_Block, unique_ptr_CodeAssemblerLabel, unique_ptr_Handler,
 };
@@ -263,9 +262,7 @@ impl __vector_layout_f3cc {
 impl __vector_layout_1819 {
     // Returns a built-in pointer to the beginning of the buffer.
     #[inline]
-    pub unsafe fn __data(this: *mut Self) -> *mut *mut CodeAssemblerLabel {
-        __to_address_CodeAssemblerLabel_ptr((*this).__begin_)
-    }
+    pub unsafe fn __data(this: *mut Self) -> *mut *mut CodeAssemblerLabel { (*this).__begin_ }
 }
 
 impl __vector_layout_b8d7 {

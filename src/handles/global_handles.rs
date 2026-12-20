@@ -759,7 +759,7 @@ impl GlobalHandles_Node {
 
     #[inline]
     pub unsafe fn label(this: *const Self) -> *const i8 {
-        if Self::state(this) as i32 == Self::NORMAL as i32 {
+        if Self::state(this) == Self::NORMAL {
             *(*this).base.data_.parameter() as *mut i8
         } else {
             std::ptr::null_mut::<i8>()
@@ -795,10 +795,10 @@ impl GlobalHandles_Node {
     }
 
     #[inline]
-    pub unsafe fn IsWeak(this: *const Self) -> bool { Self::state(this) as i32 == Self::WEAK as i32 }
+    pub unsafe fn IsWeak(this: *const Self) -> bool { Self::state(this) == Self::WEAK }
 
     #[inline]
-    pub unsafe fn IsInUse(this: *const Self) -> bool { Self::state(this) as i32 != Self::FREE as i32 }
+    pub unsafe fn IsInUse(this: *const Self) -> bool { Self::state(this) != Self::FREE }
 
     #[inline]
     pub unsafe fn IsPhantomResetHandle(this: *const Self) -> bool {
@@ -807,14 +807,14 @@ impl GlobalHandles_Node {
 
     #[inline]
     pub unsafe fn IsWeakOrStrongRetainer(this: *const Self) -> bool {
-        Self::state(this) as i32 == Self::NORMAL as i32 || Self::state(this) as i32 == Self::WEAK as i32
+        Self::state(this) == Self::NORMAL || Self::state(this) == Self::WEAK
     }
 
     #[inline]
-    pub unsafe fn IsStrongRetainer(this: *const Self) -> bool { Self::state(this) as i32 == Self::NORMAL as i32 }
+    pub unsafe fn IsStrongRetainer(this: *const Self) -> bool { Self::state(this) == Self::NORMAL }
 
     #[inline]
-    pub unsafe fn IsWeakRetainer(this: *const Self) -> bool { Self::state(this) as i32 == Self::WEAK as i32 }
+    pub unsafe fn IsWeakRetainer(this: *const Self) -> bool { Self::state(this) == Self::WEAK }
 
     // Accessors for next free node in the free list.
     #[inline]
@@ -1150,9 +1150,7 @@ pub unsafe fn UpdateListOfYoungNodesImpl_Node(isolate: *mut Isolate, node_list: 
     for node in
         rt::values(__Cr_vector_Node_ptr_44cc6::begin(range_1).__i_, __Cr_vector_Node_ptr_44cc6::end(range_1).__i_)
     {
-        if GlobalHandles_Node::IsInUse(node)
-            && GlobalHandles_Node::state(node) as i32 != GlobalHandles_Node::NEAR_DEATH as i32
-        {
+        if GlobalHandles_Node::IsInUse(node) && GlobalHandles_Node::state(node) != GlobalHandles_Node::NEAR_DEATH {
             if HeapLayout::InYoungGeneration(NodeBase_Node::object(node as *const NodeBase_Node)) {
                 let v_1 = last;
                 last = v_1.wrapping_add(1);
@@ -1218,7 +1216,7 @@ impl GlobalHandles {
                 GlobalHandles_PendingPhantomCallback::kFirstPass,
             );
             rt::check!(
-                GlobalHandles_Node::FREE as i32 == GlobalHandles_Node::state(node) as i32,
+                GlobalHandles_Node::FREE == GlobalHandles_Node::state(node),
                 V8_Fatal,
                 c"Handle not reset in first callback. See comments on |v8::WeakCallbackInfo|."
             );
@@ -1243,7 +1241,7 @@ impl GlobalHandles_PendingPhantomCallback {
     ) {
         let mut callback_addr: *mut Option<unsafe fn(*const WeakCallbackInfo_void)> =
             std::ptr::null_mut::<Option<unsafe fn(*const WeakCallbackInfo_void)>>();
-        if type_ as i32 == Self::kFirstPass as i32 {
+        if type_ == Self::kFirstPass {
             callback_addr = &raw mut (*this).callback_;
         }
         let data = WeakCallbackInfo_void::new(
@@ -1436,11 +1434,11 @@ impl GlobalHandles {
         while begin_1.op_ne(end_1) {
             let node = GlobalHandles_NodeIterator_NodeBlock_Node::op_deref(&raw mut begin_1);
             (*stats).global_handle_count = (*stats).global_handle_count.wrapping_add(1);
-            if GlobalHandles_Node::state(node) as i32 == GlobalHandles_Node::WEAK as i32 {
+            if GlobalHandles_Node::state(node) == GlobalHandles_Node::WEAK {
                 (*stats).weak_global_handle_count = (*stats).weak_global_handle_count.wrapping_add(1);
-            } else if GlobalHandles_Node::state(node) as i32 == GlobalHandles_Node::NEAR_DEATH as i32 {
+            } else if GlobalHandles_Node::state(node) == GlobalHandles_Node::NEAR_DEATH {
                 (*stats).near_death_global_handle_count = (*stats).near_death_global_handle_count.wrapping_add(1);
-            } else if GlobalHandles_Node::state(node) as i32 == GlobalHandles_Node::FREE as i32 {
+            } else if GlobalHandles_Node::state(node) == GlobalHandles_Node::FREE {
                 (*stats).free_global_handle_count = (*stats).free_global_handle_count.wrapping_add(1);
             }
             GlobalHandles_NodeIterator_NodeBlock_Node::op_inc(&raw mut begin_1);

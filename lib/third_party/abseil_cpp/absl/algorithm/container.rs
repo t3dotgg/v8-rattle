@@ -64,8 +64,8 @@ pub unsafe fn c_end_const_string_view(c: string_view) -> __wrap_iter_const_i8_pt
 // Container-based version of the <algorithm> `std::copy()` function to copy a
 // container's elements into an iterator.
 #[inline]
-pub unsafe fn c_copy_string_i8_ptr_ref(input: *const string, output: *mut *mut i8) -> *mut i8 {
-    copy___wrap_iter_const_i8_ptr_i8_ptr(c_begin_const_string(input), c_end_const_string(input), *output)
+pub unsafe fn c_copy_string_i8_ptr_ref(input: *const string, output: *mut i8) -> *mut i8 {
+    copy___wrap_iter_const_i8_ptr_i8_ptr(c_begin_const_string(input), c_end_const_string(input), output)
 }
 
 #[inline]

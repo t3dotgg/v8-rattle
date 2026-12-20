@@ -678,7 +678,7 @@ impl CodeAssembler {
 
     pub unsafe fn TryToSmiConstant(this: *mut Self, tnode: TNode_Smi, out_value: *mut Tagged_Smi) -> bool {
         let mut node: *mut Node = tnode.to_Node_ptr();
-        if Node::opcode(node) as i32 == IrOpcode::kBitcastWordToTaggedSigned as i32 {
+        if Node::opcode(node) == IrOpcode::kBitcastWordToTaggedSigned {
             node = Node::InputAt(node, 0);
         }
         Self::TryToSmiConstant_TNode_IntegralT(
@@ -706,8 +706,8 @@ impl CodeAssembler {
 
     pub unsafe fn TryToIntPtrConstant(this: *mut Self, tnode: TNode_Smi, out_value: *mut isize) -> bool {
         let mut node: *mut Node = tnode.to_Node_ptr();
-        if Node::opcode(node) as i32 == IrOpcode::kBitcastWordToTaggedSigned as i32
-            || Node::opcode(node) as i32 == IrOpcode::kBitcastWordToTagged as i32
+        if Node::opcode(node) == IrOpcode::kBitcastWordToTaggedSigned
+            || Node::opcode(node) == IrOpcode::kBitcastWordToTagged
         {
             node = Node::InputAt(node, 0);
         }
@@ -4331,11 +4331,7 @@ impl CodeAssemblerLabel {
         map_Impl_ptr_e5d5::ctor(&raw mut (*this).variable_merges_);
         (*this).label_ = Zone::New_RawMachineLabel_Type(
             CodeAssembler::zone(assembler),
-            &mut if type_ as i32 == Self::kDeferred as i32 {
-                RawMachineLabel::kDeferred
-            } else {
-                RawMachineLabel::kNonDeferred
-            },
+            &mut if type_ == Self::kDeferred { RawMachineLabel::kDeferred } else { RawMachineLabel::kNonDeferred },
         );
         for i in 0..vars_count {
             *map_Impl_ptr_Node_ptr_ImplComparator::op_index(

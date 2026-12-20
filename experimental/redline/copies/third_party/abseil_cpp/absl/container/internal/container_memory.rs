@@ -1008,8 +1008,7 @@ impl EqualElement_Scope_ptr_Eq {
 impl EqualElement_string_StringEq {
     #[inline]
     pub unsafe fn call_string_view_string_view_ref(this: *const Self, lhs: string_view, p2: *mut string_view) -> bool {
-        let a_2 = string::to_string_view((*this).rhs);
-        (*(this as *const StringEq)).call(lhs, a_2)
+        (*(this as *const StringEq)).call(lhs, string::to_string_view((*this).rhs))
     }
 }
 

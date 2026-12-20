@@ -107,7 +107,7 @@ impl BasePage {
         (*this).area_start_ = area_start;
         (*this).owner_ = atomic_BaseSpace_ptr::new(space);
         (*this).flags_ = 0;
-        (*this).flags_ = BitField_bool_4_1::update((*this).flags_, executability as i32 == EXECUTABLE as i32);
+        (*this).flags_ = BitField_bool_4_1::update((*this).flags_, executability == EXECUTABLE);
         // Executable chunks are also trusted as they contain machine code and live
         // outside the sandbox (when it is enabled). While mostly symbolic, this is
         // needed for two reasons:
@@ -120,7 +120,7 @@ impl BasePage {
         //    and the value chunk are marked as IS_TRUSTED.
         (*this).flags_ = BitField_bool_12_1::update(
             (*this).flags_,
-            IsAnyTrustedSpace(BaseSpace::identity(Self::owner(this))) || executability as i32 == EXECUTABLE as i32,
+            IsAnyTrustedSpace(BaseSpace::identity(Self::owner(this))) || executability == EXECUTABLE,
         );
         (*this).flags_ = BitField_bool_13_1::update(
             (*this).flags_,

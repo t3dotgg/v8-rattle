@@ -60759,7 +60759,7 @@ impl raw_hash_set_560e {
         slot: *mut map_slot_type_string_HeapEntry_ptr,
     ) -> bool {
         hash_policy_traits_57ed::apply_8b5d(
-            &mut {
+            {
                 let mut v_1 = rt::room!(EqualElement_const_i8_ptr_StringEq);
                 v_1.rhs = key;
                 _ = *Self::eq_ref(this);
@@ -60776,7 +60776,7 @@ impl raw_hash_set_560e {
         slot: *mut map_slot_type_string_HeapEntry_ptr,
     ) -> bool {
         hash_policy_traits_57ed::apply_29d9(
-            &mut {
+            {
                 let mut v_1 = rt::room!(EqualElement_string_view_StringEq);
                 v_1.rhs = key;
                 _ = *Self::eq_ref(this);

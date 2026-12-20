@@ -103,7 +103,7 @@ impl TrustedHeapLayout {
     #[inline(always)]
     pub unsafe fn InYoungGeneration(object: Tagged_HeapObject) -> bool {
         let owner_identity = BasePage::owner_identity(BasePage::FromHeapObject(object));
-        owner_identity as i32 == NEW_SPACE as i32 || owner_identity as i32 == NEW_LO_SPACE as i32
+        owner_identity == NEW_SPACE || owner_identity == NEW_LO_SPACE
     }
 }
 

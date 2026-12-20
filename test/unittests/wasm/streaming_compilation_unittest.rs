@@ -846,7 +846,7 @@ impl StreamTester {
         string::ctor(&raw mut (*this).error_message_);
         (*this).module_object_ = Handle_WasmModuleObject::new();
         (*this).stream_ = shared_ptr_StreamingDecoder::new();
-        let mut i_isolate = isolate as *mut crate::src::execution::isolate::Isolate;
+        let i_isolate = isolate as *mut crate::src::execution::isolate::Isolate;
         let features = WasmEnabledFeatures::FromIsolate(i_isolate);
         {
             rt::temp!(t_1, CompileTimeImports);
@@ -862,10 +862,10 @@ impl StreamTester {
                 c"WebAssembly.compileStreaming()".as_ptr(),
                 shared_ptr_CompilationResultResolver::new_TestResolver_0_418({
                     *t_2.p() = make_shared_TestResolver_8dca(
-                        &raw mut i_isolate,
-                        &mut &raw mut (*this).state_,
-                        &mut &raw mut (*this).error_message_,
-                        &mut &raw mut (*this).module_object_,
+                        i_isolate,
+                        &raw mut (*this).state_,
+                        &raw mut (*this).error_message_,
+                        &raw mut (*this).module_object_,
                     );
                     t_2.live()
                 }),

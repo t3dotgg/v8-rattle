@@ -1566,7 +1566,7 @@ impl Object {
     // static
     #[inline]
     pub unsafe fn FilterKey(obj: Tagged_Object, filter: PropertyFilter) -> bool {
-        if filter as i32 == PRIVATE_NAMES_ONLY as i32 {
+        if filter == PRIVATE_NAMES_ONLY {
             if !IsSymbol(obj) {
                 return true;
             }
@@ -6547,7 +6547,7 @@ impl JSProxy {
                     PropertyDescriptor::value(&raw const target_desc).op_deref().base,
                 );
             if inconsistent {
-                if access_kind as i32 == Self::kGet as i32 {
+                if access_kind == Self::kGet {
                     let isolate__ = isolate;
                     Isolate::Throw(
                         isolate__,
@@ -6589,7 +6589,7 @@ impl JSProxy {
             // 10.b. If IsAccessorDescriptor(targetDesc) and targetDesc.[[Configurable]]
             //       is false and targetDesc.[[Get]] is undefined, then
             // 10.b.i. If trapResult is not undefined, throw a TypeError exception.
-            if access_kind as i32 == Self::kGet as i32 {
+            if access_kind == Self::kGet {
                 inconsistent = PropertyDescriptor::IsAccessorDescriptor(&raw mut target_desc)
                     && !PropertyDescriptor::configurable(&raw const target_desc)
                     && IsUndefined(PropertyDescriptor::get(&raw const target_desc).op_deref().base)
@@ -6600,7 +6600,7 @@ impl JSProxy {
                     && IsUndefined(PropertyDescriptor::set(&raw const target_desc).op_deref().base);
             }
             if inconsistent {
-                if access_kind as i32 == Self::kGet as i32 {
+                if access_kind == Self::kGet {
                     let isolate___2 = isolate;
                     Isolate::Throw(
                         isolate___2,
@@ -6934,7 +6934,7 @@ impl Object {
             return Nothing_bool();
         }
         if !result {
-            if GetShouldThrow(isolate, should_throw) as i32 == kDontThrow as i32 {
+            if GetShouldThrow(isolate, should_throw) == kDontThrow {
                 return Just_bool_148(false);
             } else {
                 Isolate::Throw(
@@ -7031,7 +7031,7 @@ impl Object {
                 should_throw,
             );
         }
-        if GetShouldThrow(isolate, should_throw) as i32 == kDontThrow as i32 {
+        if GetShouldThrow(isolate, should_throw) == kDontThrow {
             Just_bool_148(false)
         } else {
             Isolate::Throw(
@@ -8092,7 +8092,7 @@ impl Object {
                                 let isolate = LookupIterator::isolate(it);
                                 let should_throw_value = GetShouldThrow(isolate, should_throw);
                                 should_throw = Just_ShouldThrow(should_throw_value);
-                                if should_throw_value as i32 == kThrowOnError as i32 {
+                                if should_throw_value == kThrowOnError {
                                     let maybe_attributes = JSObject::GetPropertyAttributesWithInterceptor(it);
                                     if maybe_attributes.IsNothing() {
                                         return Nothing_bool();
@@ -8103,9 +8103,7 @@ impl Object {
                                     {
                                         return Self::WriteToReadOnlyProperty(it, value, should_throw);
                                     }
-                                    if Maybe_PropertyAttributes::FromJust(&raw const maybe_attributes) as i32
-                                        == ABSENT as i32
-                                    {
+                                    if Maybe_PropertyAttributes::FromJust(&raw const maybe_attributes) == ABSENT {
                                         // Interceptor doesn't have the property, continue lookup.
                                         break 'next;
                                     }
@@ -8124,7 +8122,7 @@ impl Object {
                                     // Throw TypeError if necessary in case the callback failed
                                     // to set the property.
                                     let isolate = LookupIterator::isolate(it);
-                                    if GetShouldThrow(isolate, should_throw) as i32 == kDontThrow as i32 {
+                                    if GetShouldThrow(isolate, should_throw) == kDontThrow {
                                         return Just_bool_148(false);
                                     } else {
                                         Isolate::Throw(
@@ -8174,7 +8172,7 @@ impl Object {
                             // Object::SetSuperProperty() which works properly regardless on
                             // whether the property was present on the receiver or not when
                             // storing to the receiver.
-                            if Maybe_PropertyAttributes::FromJust(&raw const maybe_attributes) as i32 == ABSENT as i32 {
+                            if Maybe_PropertyAttributes::FromJust(&raw const maybe_attributes) == ABSENT {
                                 // Proceed lookup from the next state.
                                 LookupIterator::Next(it);
                             } else {
@@ -8187,7 +8185,7 @@ impl Object {
                     }
                     LookupIterator::MODULE_NAMESPACE => {
                         let isolate = LookupIterator::isolate(it);
-                        if GetShouldThrow(isolate, should_throw) as i32 == kDontThrow as i32 {
+                        if GetShouldThrow(isolate, should_throw) == kDontThrow {
                             return Just_bool_148(false);
                         } else {
                             Isolate::Throw(
@@ -8238,10 +8236,10 @@ impl Object {
                             // https://tc39.es/ecma262/#sec-typedarray-set
                             if LookupIterator::HolderIsReceiver(it) {
                                 let mut converted_value = DirectHandle_Object::new();
-                                if JSTypedArray::type_(holder.op_arrow().op_arrow().op_arrow()) as i32
-                                    == kExternalBigInt64Array as i32
-                                    || JSTypedArray::type_(holder.op_arrow().op_arrow().op_arrow()) as i32
-                                        == kExternalBigUint64Array as i32
+                                if JSTypedArray::type_(holder.op_arrow().op_arrow().op_arrow())
+                                    == kExternalBigInt64Array
+                                    || JSTypedArray::type_(holder.op_arrow().op_arrow().op_arrow())
+                                        == kExternalBigUint64Array
                                 {
                                     if !BigInt::FromObject_DirectHandle(LookupIterator::isolate(it), value)
                                         .To_Object(&raw mut converted_value)
@@ -8259,7 +8257,7 @@ impl Object {
                                 LookupIterator::RecheckTypedArrayBounds(it);
                                 value = converted_value;
                             }
-                            if LookupIterator::state(it) as i32 != LookupIterator::DATA as i32 {
+                            if LookupIterator::state(it) != LookupIterator::DATA {
                                 // TODO(verwaest): Per spec, we should return false here (steps 6-9
                                 // in IntegerIndexedElementSet), resulting in an exception being
                                 // thrown on OOB accesses in strict code. Historically, v8 has not
@@ -8296,9 +8294,9 @@ impl Object {
     ) -> bool {
         let isolate = LookupIterator::isolate(it);
         if IsJSGlobalObject(LookupIterator::GetReceiver(it).op_deref().base)
-            && GetShouldThrow(isolate, should_throw) as i32 == kThrowOnError as i32
+            && GetShouldThrow(isolate, should_throw) == kThrowOnError
         {
-            if LookupIterator::state(it) as i32 == LookupIterator::TRANSITION as i32 {
+            if LookupIterator::state(it) == LookupIterator::TRANSITION {
                 // The property cell that we have created is garbage because we are going
                 // to throw now instead of putting it into the global dictionary. However,
                 // the cell might already have been stored into the feedback vector, so
@@ -8481,7 +8479,7 @@ impl Object {
                         );
                     }
                     LookupIterator::WASM_OBJECT => {
-                        if kThrowOnError as i32 == kDontThrow as i32 {
+                        if kThrowOnError == kDontThrow {
                             return Just_bool_148(false);
                         } else {
                             Isolate::Throw(
@@ -8569,7 +8567,7 @@ impl Object {
         name: DirectHandle_Object,
         should_throw: Maybe_ShouldThrow,
     ) -> Maybe_bool {
-        if GetShouldThrow(isolate, should_throw) as i32 == kDontThrow as i32 {
+        if GetShouldThrow(isolate, should_throw) == kDontThrow {
             Just_bool_148(false)
         } else {
             Isolate::Throw(
@@ -8600,12 +8598,12 @@ impl Object {
     ) -> Maybe_bool {
         let should_throw = GetShouldThrow(LookupIterator::isolate(it), maybe_should_throw);
         if LookupIterator::IsFound(it)
-            && LookupIterator::state(it) as i32 != LookupIterator::STRING_LOOKUP_START_OBJECT as i32
+            && LookupIterator::state(it) != LookupIterator::STRING_LOOKUP_START_OBJECT
             && !LookupIterator::HolderIsReceiver(it)
         {
             // "Override mistake" attempted, record a use count to track this per
             // v8:8175
-            let feature: Isolate_UseCounterFeature = if should_throw as i32 == kThrowOnError as i32 {
+            let feature: Isolate_UseCounterFeature = if should_throw == kThrowOnError {
                 crate::include::v8_isolate::Isolate::kAttemptOverrideReadOnlyOnPrototypeStrict
             } else {
                 crate::include::v8_isolate::Isolate::kAttemptOverrideReadOnlyOnPrototypeSloppy
@@ -8628,7 +8626,7 @@ impl Object {
         value: DirectHandle_Object,
         should_throw: ShouldThrow,
     ) -> Maybe_bool {
-        if should_throw as i32 == kDontThrow as i32 {
+        if should_throw == kDontThrow {
             Just_bool_148(false)
         } else {
             Isolate::Throw(
@@ -8658,7 +8656,7 @@ impl Object {
         value: DirectHandle_Object,
         should_throw: Maybe_ShouldThrow,
     ) -> Maybe_bool {
-        if GetShouldThrow(isolate, should_throw) as i32 == kDontThrow as i32 {
+        if GetShouldThrow(isolate, should_throw) == kDontThrow {
             Just_bool_148(false)
         } else {
             Isolate::Throw(
@@ -8749,7 +8747,7 @@ impl Object {
         if IsJSProxy(LookupIterator::GetReceiver(it).op_deref().base)
             && Name::IsPrivateInternal(LookupIterator::GetName(it).op_arrow().op_arrow().op_arrow())
         {
-            if GetShouldThrow(LookupIterator::isolate(it), should_throw) as i32 == kDontThrow as i32 {
+            if GetShouldThrow(LookupIterator::isolate(it), should_throw) == kDontThrow {
                 return Just_bool_148(false);
             } else {
                 Isolate::Throw(
@@ -8778,7 +8776,7 @@ impl Object {
         let isolate = LookupIterator::isolate(it);
         if LookupIterator::ExtendingNonExtensible(it, receiver) {
             if IsWasmObject_Tagged_HeapObject(receiver.op_deref().base) {
-                if kThrowOnError as i32 == kDontThrow as i32 {
+                if kThrowOnError == kDontThrow {
                     return Just_bool_148(false);
                 } else {
                     Isolate::Throw(
@@ -8798,7 +8796,7 @@ impl Object {
                     return Nothing_bool();
                 }
             }
-            if GetShouldThrow(LookupIterator::isolate(it), should_throw) as i32 == kDontThrow as i32 {
+            if GetShouldThrow(LookupIterator::isolate(it), should_throw) == kDontThrow {
                 return Just_bool_148(false);
             } else {
                 Isolate::Throw(
@@ -8827,7 +8825,7 @@ impl Object {
             if IsJSArray_Tagged_HeapObject(receiver.op_deref().base) {
                 let array = Cast_JSArray_JSReceiver_DirectHandle(receiver, SourceLocation::CurrentIfDebug());
                 if JSArray::WouldChangeReadOnlyLength(array, LookupIterator::array_index(it)) {
-                    if GetShouldThrow(isolate, should_throw) as i32 == kDontThrow as i32 {
+                    if GetShouldThrow(isolate, should_throw) == kDontThrow {
                         return Just_bool_148(false);
                     } else {
                         Isolate::Throw(
@@ -8911,7 +8909,7 @@ impl Object {
                 bits,
             ));
         }
-        if throw_if_cannot_be_shared as i32 == kThrowOnError as i32 {
+        if throw_if_cannot_be_shared == kThrowOnError {
             let isolate__ = isolate;
             Isolate::Throw(
                 isolate__,
@@ -8955,7 +8953,7 @@ impl Object {
                 bits,
             ));
         }
-        if throw_if_cannot_be_shared as i32 == kThrowOnError as i32 {
+        if throw_if_cannot_be_shared == kThrowOnError {
             let isolate__ = isolate;
             Isolate::Throw(
                 isolate__,
@@ -9392,7 +9390,7 @@ impl JSProxy {
             return Maybe_bool::new_NullMaybeType(kNullMaybe);
         }
         if !Object::BooleanValue_Isolate(trap_result.op_deref(), isolate) {
-            if GetShouldThrow(isolate, should_throw) as i32 == kDontThrow as i32 {
+            if GetShouldThrow(isolate, should_throw) == kDontThrow {
                 return Just_bool_148(false);
             } else {
                 Isolate::Throw(
@@ -9492,7 +9490,7 @@ impl JSProxy {
             return Maybe_bool::new_NullMaybeType(kNullMaybe);
         }
         if !Object::BooleanValue_Isolate(trap_result.op_deref(), isolate) {
-            if should_throw as i32 == kDontThrow as i32 {
+            if should_throw == kDontThrow {
                 return Just_bool_148(false);
             } else {
                 Isolate::Throw(
@@ -9719,7 +9717,7 @@ impl JSArray {
                 && PropertyDescriptor::has_writable(&raw const old_len_desc)
                 && !PropertyDescriptor::writable(&raw const old_len_desc)
             {
-                if GetShouldThrow(isolate, should_throw) as i32 == kDontThrow as i32 {
+                if GetShouldThrow(isolate, should_throw) == kDontThrow {
                     return Just_bool_148(false);
                 } else {
                     Isolate::Throw(
@@ -9925,7 +9923,7 @@ impl JSArray {
                 && PropertyDescriptor::enumerable(&raw const old_len_desc)
                     != PropertyDescriptor::enumerable(new_len_desc))
         {
-            if GetShouldThrow(isolate, should_throw) as i32 == kDontThrow as i32 {
+            if GetShouldThrow(isolate, should_throw) == kDontThrow {
                 return Just_bool_148(false);
             } else {
                 Isolate::Throw(
@@ -9978,7 +9976,7 @@ impl JSArray {
         // Steps 19d-v, 21. Return false if there were non-deletable elements.
         let result: bool = actual_new_len == new_len;
         if !result {
-            if GetShouldThrow(isolate, should_throw) as i32 == kDontThrow as i32 {
+            if GetShouldThrow(isolate, should_throw) == kDontThrow {
                 return Just_bool_148(false);
             } else {
                 Isolate::Throw(
@@ -10125,7 +10123,7 @@ impl JSProxy {
         }
         // 10. If booleanTrapResult is false, return false.
         if !Object::BooleanValue_Isolate(trap_result_obj.op_deref(), isolate) {
-            if GetShouldThrow(isolate, should_throw) as i32 == kDontThrow as i32 {
+            if GetShouldThrow(isolate, should_throw) == kDontThrow {
                 return Just_bool_148(false);
             } else {
                 Isolate::Throw(
@@ -10300,10 +10298,8 @@ impl JSProxy {
         should_throw: Maybe_ShouldThrow,
     ) -> Maybe_bool {
         // Despite the generic name, this can only add private data properties.
-        if !PropertyDescriptor::IsDataDescriptor(desc)
-            || PropertyDescriptor::ToAttributes(desc) as i32 != DONT_ENUM as i32
-        {
-            if GetShouldThrow(isolate, should_throw) as i32 == kDontThrow as i32 {
+        if !PropertyDescriptor::IsDataDescriptor(desc) || PropertyDescriptor::ToAttributes(desc) != DONT_ENUM {
+            if GetShouldThrow(isolate, should_throw) == kDontThrow {
                 return Just_bool_148(false);
             } else {
                 Isolate::Throw(
@@ -10708,7 +10704,7 @@ impl JSProxy {
             return Maybe_bool::new_NullMaybeType(kNullMaybe);
         }
         if !Object::BooleanValue_Isolate(trap_result.op_deref(), isolate) {
-            if should_throw as i32 == kDontThrow as i32 {
+            if should_throw == kDontThrow {
                 return Just_bool_148(false);
             } else {
                 Isolate::Throw(
@@ -10878,7 +10874,7 @@ impl DescriptorArray {
         ));
         let source: Tagged_DescriptorArray = source_handle.op_deref();
         let copy: Tagged_DescriptorArray = copy_handle.op_deref();
-        if attributes as i32 != NONE as i32 {
+        if attributes != NONE {
             let mut range_1 = InternalIndex_Range::new(size as usize);
             let mut begin_1 = InternalIndex_Range::begin(&raw mut range_1);
             let end_1 = InternalIndex_Range::end(&raw mut range_1);
@@ -11888,7 +11884,7 @@ impl JSProxy {
         let bool_trap_result = Object::BooleanValue_Isolate(trap_result.op_deref(), isolate);
         // 9. If booleanTrapResult is false, return false.
         if !bool_trap_result {
-            if should_throw as i32 == kDontThrow as i32 {
+            if should_throw == kDontThrow {
                 return Just_bool_148(false);
             } else {
                 Isolate::Throw(
@@ -11919,7 +11915,7 @@ impl JSProxy {
             if bool_trap_result {
                 return Just_bool_148(true);
             }
-            if should_throw as i32 == kDontThrow as i32 {
+            if should_throw == kDontThrow {
                 return Just_bool_148(false);
             } else {
                 Isolate::Throw(
@@ -12465,7 +12461,7 @@ impl JSPromise {
             let mut handler_context = DirectHandle_NativeContext::new();
             let mut primary_handler = DirectHandle_33d3::new();
             let mut secondary_handler = DirectHandle_33d3::new();
-            if type_ as i32 == PromiseReaction::kFulfill as i32 {
+            if type_ == PromiseReaction::kFulfill {
                 primary_handler = DirectHandle_33d3::new_acd3(direct_handle_b57b(
                     PromiseReaction::fulfill_handler(reaction.op_arrow().op_arrow().op_arrow()),
                     isolate,
@@ -12518,7 +12514,7 @@ impl JSPromise {
             if !has_handler_context {
                 handler_context = DirectHandle_NativeContext::new_NativeContext(Isolate::native_context(isolate));
             }
-            if type_ as i32 == PromiseReaction::kFulfill as i32 {
+            if type_ == PromiseReaction::kFulfill {
                 HeapObject::set_map_Isolate(
                     task.op_arrow().op_arrow().op_arrow(),
                     isolate,
@@ -13440,7 +13436,7 @@ impl HashTable_88c7 {
         capacity_option: MinimumCapacity,
     ) -> MaybeHandle_CompilationCacheTable {
         let mut capacity: u32 = 0;
-        if capacity_option as i32 == USE_CUSTOM_MINIMUM_CAPACITY as i32 {
+        if capacity_option == USE_CUSTOM_MINIMUM_CAPACITY {
             capacity = at_least_space_for;
             if capacity > Self::kMaxCapacity {
                 return MaybeHandle_CompilationCacheTable::new_NullMaybeHandleType(kNullMaybeHandle);
@@ -13466,7 +13462,7 @@ impl HashTable_88c7 {
         capacity_option: MinimumCapacity,
     ) -> MaybeHandle_CompilationCacheTable {
         let mut capacity: u32 = 0;
-        if capacity_option as i32 == USE_CUSTOM_MINIMUM_CAPACITY as i32 {
+        if capacity_option == USE_CUSTOM_MINIMUM_CAPACITY {
             capacity = at_least_space_for;
             if capacity > Self::kMaxCapacity {
                 return MaybeHandle_CompilationCacheTable::new_NullMaybeHandleType(kNullMaybeHandle);
@@ -13494,7 +13490,7 @@ impl HashTable_0777 {
         capacity_option: MinimumCapacity,
     ) -> MaybeHandle_EphemeronHashTable {
         let mut capacity: u32 = 0;
-        if capacity_option as i32 == USE_CUSTOM_MINIMUM_CAPACITY as i32 {
+        if capacity_option == USE_CUSTOM_MINIMUM_CAPACITY {
             capacity = at_least_space_for;
             if capacity > Self::kMaxCapacity {
                 return MaybeHandle_EphemeronHashTable::new_NullMaybeHandleType(kNullMaybeHandle);
@@ -13518,7 +13514,7 @@ impl HashTable_0777 {
         capacity_option: MinimumCapacity,
     ) -> MaybeHandle_EphemeronHashTable {
         let mut capacity: u32 = 0;
-        if capacity_option as i32 == USE_CUSTOM_MINIMUM_CAPACITY as i32 {
+        if capacity_option == USE_CUSTOM_MINIMUM_CAPACITY {
             capacity = at_least_space_for;
             if capacity > Self::kMaxCapacity {
                 return MaybeHandle_EphemeronHashTable::new_NullMaybeHandleType(kNullMaybeHandle);
@@ -13546,7 +13542,7 @@ impl HashTable_GlobalDictionary_a754 {
         capacity_option: MinimumCapacity,
     ) -> MaybeHandle_GlobalDictionary {
         let mut capacity: u32 = 0;
-        if capacity_option as i32 == USE_CUSTOM_MINIMUM_CAPACITY as i32 {
+        if capacity_option == USE_CUSTOM_MINIMUM_CAPACITY {
             capacity = at_least_space_for;
             if capacity > Self::kMaxCapacity {
                 return MaybeHandle_GlobalDictionary::new_NullMaybeHandleType(kNullMaybeHandle);
@@ -13570,7 +13566,7 @@ impl HashTable_GlobalDictionary_a754 {
         capacity_option: MinimumCapacity,
     ) -> MaybeHandle_GlobalDictionary {
         let mut capacity: u32 = 0;
-        if capacity_option as i32 == USE_CUSTOM_MINIMUM_CAPACITY as i32 {
+        if capacity_option == USE_CUSTOM_MINIMUM_CAPACITY {
             capacity = at_least_space_for;
             if capacity > Self::kMaxCapacity {
                 return MaybeHandle_GlobalDictionary::new_NullMaybeHandleType(kNullMaybeHandle);
@@ -13598,7 +13594,7 @@ impl HashTable_NameDictionary_bcd9 {
         capacity_option: MinimumCapacity,
     ) -> MaybeHandle_NameDictionary {
         let mut capacity: u32 = 0;
-        if capacity_option as i32 == USE_CUSTOM_MINIMUM_CAPACITY as i32 {
+        if capacity_option == USE_CUSTOM_MINIMUM_CAPACITY {
             capacity = at_least_space_for;
             if capacity > Self::kMaxCapacity {
                 return MaybeHandle_NameDictionary::new_NullMaybeHandleType(kNullMaybeHandle);
@@ -13622,7 +13618,7 @@ impl HashTable_NameDictionary_bcd9 {
         capacity_option: MinimumCapacity,
     ) -> MaybeHandle_NameDictionary {
         let mut capacity: u32 = 0;
-        if capacity_option as i32 == USE_CUSTOM_MINIMUM_CAPACITY as i32 {
+        if capacity_option == USE_CUSTOM_MINIMUM_CAPACITY {
             capacity = at_least_space_for;
             if capacity > Self::kMaxCapacity {
                 return MaybeHandle_NameDictionary::new_NullMaybeHandleType(kNullMaybeHandle);
@@ -13648,7 +13644,7 @@ impl HashTable_3975 {
         capacity_option: MinimumCapacity,
     ) -> MaybeHandle_NameToIndexHashTable {
         let mut capacity: u32 = 0;
-        if capacity_option as i32 == USE_CUSTOM_MINIMUM_CAPACITY as i32 {
+        if capacity_option == USE_CUSTOM_MINIMUM_CAPACITY {
             capacity = at_least_space_for;
             if capacity > Self::kMaxCapacity {
                 return MaybeHandle_NameToIndexHashTable::new_NullMaybeHandleType(kNullMaybeHandle);
@@ -13674,7 +13670,7 @@ impl HashTable_3975 {
         capacity_option: MinimumCapacity,
     ) -> MaybeHandle_NameToIndexHashTable {
         let mut capacity: u32 = 0;
-        if capacity_option as i32 == USE_CUSTOM_MINIMUM_CAPACITY as i32 {
+        if capacity_option == USE_CUSTOM_MINIMUM_CAPACITY {
             capacity = at_least_space_for;
             if capacity > Self::kMaxCapacity {
                 return MaybeHandle_NameToIndexHashTable::new_NullMaybeHandleType(kNullMaybeHandle);
@@ -13702,7 +13698,7 @@ impl HashTable_NumberDictionary_b611 {
         capacity_option: MinimumCapacity,
     ) -> MaybeHandle_NumberDictionary {
         let mut capacity: u32 = 0;
-        if capacity_option as i32 == USE_CUSTOM_MINIMUM_CAPACITY as i32 {
+        if capacity_option == USE_CUSTOM_MINIMUM_CAPACITY {
             capacity = at_least_space_for;
             if capacity > Self::kMaxCapacity {
                 return MaybeHandle_NumberDictionary::new_NullMaybeHandleType(kNullMaybeHandle);
@@ -13726,7 +13722,7 @@ impl HashTable_NumberDictionary_b611 {
         capacity_option: MinimumCapacity,
     ) -> MaybeHandle_NumberDictionary {
         let mut capacity: u32 = 0;
-        if capacity_option as i32 == USE_CUSTOM_MINIMUM_CAPACITY as i32 {
+        if capacity_option == USE_CUSTOM_MINIMUM_CAPACITY {
             capacity = at_least_space_for;
             if capacity > Self::kMaxCapacity {
                 return MaybeHandle_NumberDictionary::new_NullMaybeHandleType(kNullMaybeHandle);
@@ -13754,7 +13750,7 @@ impl HashTable_ObjectHashSet_ObjectHashSetShape {
         capacity_option: MinimumCapacity,
     ) -> MaybeHandle_ObjectHashSet {
         let mut capacity: u32 = 0;
-        if capacity_option as i32 == USE_CUSTOM_MINIMUM_CAPACITY as i32 {
+        if capacity_option == USE_CUSTOM_MINIMUM_CAPACITY {
             capacity = at_least_space_for;
             if capacity > Self::kMaxCapacity {
                 return MaybeHandle_ObjectHashSet::new_NullMaybeHandleType(kNullMaybeHandle);
@@ -13778,7 +13774,7 @@ impl HashTable_ObjectHashSet_ObjectHashSetShape {
         capacity_option: MinimumCapacity,
     ) -> MaybeHandle_ObjectHashSet {
         let mut capacity: u32 = 0;
-        if capacity_option as i32 == USE_CUSTOM_MINIMUM_CAPACITY as i32 {
+        if capacity_option == USE_CUSTOM_MINIMUM_CAPACITY {
             capacity = at_least_space_for;
             if capacity > Self::kMaxCapacity {
                 return MaybeHandle_ObjectHashSet::new_NullMaybeHandleType(kNullMaybeHandle);
@@ -13804,7 +13800,7 @@ impl HashTable_ObjectHashTable_132a {
         capacity_option: MinimumCapacity,
     ) -> MaybeHandle_ObjectHashTable {
         let mut capacity: u32 = 0;
-        if capacity_option as i32 == USE_CUSTOM_MINIMUM_CAPACITY as i32 {
+        if capacity_option == USE_CUSTOM_MINIMUM_CAPACITY {
             capacity = at_least_space_for;
             if capacity > Self::kMaxCapacity {
                 return MaybeHandle_ObjectHashTable::new_NullMaybeHandleType(kNullMaybeHandle);
@@ -13828,7 +13824,7 @@ impl HashTable_ObjectHashTable_132a {
         capacity_option: MinimumCapacity,
     ) -> MaybeHandle_ObjectHashTable {
         let mut capacity: u32 = 0;
-        if capacity_option as i32 == USE_CUSTOM_MINIMUM_CAPACITY as i32 {
+        if capacity_option == USE_CUSTOM_MINIMUM_CAPACITY {
             capacity = at_least_space_for;
             if capacity > Self::kMaxCapacity {
                 return MaybeHandle_ObjectHashTable::new_NullMaybeHandleType(kNullMaybeHandle);
@@ -13854,7 +13850,7 @@ impl HashTable_5234 {
         capacity_option: MinimumCapacity,
     ) -> MaybeHandle_ObjectTwoHashTable {
         let mut capacity: u32 = 0;
-        if capacity_option as i32 == USE_CUSTOM_MINIMUM_CAPACITY as i32 {
+        if capacity_option == USE_CUSTOM_MINIMUM_CAPACITY {
             capacity = at_least_space_for;
             if capacity > Self::kMaxCapacity {
                 return MaybeHandle_ObjectTwoHashTable::new_NullMaybeHandleType(kNullMaybeHandle);
@@ -13878,7 +13874,7 @@ impl HashTable_5234 {
         capacity_option: MinimumCapacity,
     ) -> MaybeHandle_ObjectTwoHashTable {
         let mut capacity: u32 = 0;
-        if capacity_option as i32 == USE_CUSTOM_MINIMUM_CAPACITY as i32 {
+        if capacity_option == USE_CUSTOM_MINIMUM_CAPACITY {
             capacity = at_least_space_for;
             if capacity > Self::kMaxCapacity {
                 return MaybeHandle_ObjectTwoHashTable::new_NullMaybeHandleType(kNullMaybeHandle);
@@ -13906,7 +13902,7 @@ impl HashTable_c424 {
         capacity_option: MinimumCapacity,
     ) -> MaybeHandle_RegisteredSymbolTable {
         let mut capacity: u32 = 0;
-        if capacity_option as i32 == USE_CUSTOM_MINIMUM_CAPACITY as i32 {
+        if capacity_option == USE_CUSTOM_MINIMUM_CAPACITY {
             capacity = at_least_space_for;
             if capacity > Self::kMaxCapacity {
                 return MaybeHandle_RegisteredSymbolTable::new_NullMaybeHandleType(kNullMaybeHandle);
@@ -13932,7 +13928,7 @@ impl HashTable_c424 {
         capacity_option: MinimumCapacity,
     ) -> MaybeHandle_RegisteredSymbolTable {
         let mut capacity: u32 = 0;
-        if capacity_option as i32 == USE_CUSTOM_MINIMUM_CAPACITY as i32 {
+        if capacity_option == USE_CUSTOM_MINIMUM_CAPACITY {
             capacity = at_least_space_for;
             if capacity > Self::kMaxCapacity {
                 return MaybeHandle_RegisteredSymbolTable::new_NullMaybeHandleType(kNullMaybeHandle);
@@ -13960,7 +13956,7 @@ impl HashTable_83f8 {
         capacity_option: MinimumCapacity,
     ) -> MaybeHandle_SimpleNameDictionary {
         let mut capacity: u32 = 0;
-        if capacity_option as i32 == USE_CUSTOM_MINIMUM_CAPACITY as i32 {
+        if capacity_option == USE_CUSTOM_MINIMUM_CAPACITY {
             capacity = at_least_space_for;
             if capacity > Self::kMaxCapacity {
                 return MaybeHandle_SimpleNameDictionary::new_NullMaybeHandleType(kNullMaybeHandle);
@@ -13986,7 +13982,7 @@ impl HashTable_83f8 {
         capacity_option: MinimumCapacity,
     ) -> MaybeHandle_SimpleNameDictionary {
         let mut capacity: u32 = 0;
-        if capacity_option as i32 == USE_CUSTOM_MINIMUM_CAPACITY as i32 {
+        if capacity_option == USE_CUSTOM_MINIMUM_CAPACITY {
             capacity = at_least_space_for;
             if capacity > Self::kMaxCapacity {
                 return MaybeHandle_SimpleNameDictionary::new_NullMaybeHandleType(kNullMaybeHandle);
@@ -14014,7 +14010,7 @@ impl HashTable_ae69 {
         capacity_option: MinimumCapacity,
     ) -> MaybeHandle_SimpleNumberDictionary {
         let mut capacity: u32 = 0;
-        if capacity_option as i32 == USE_CUSTOM_MINIMUM_CAPACITY as i32 {
+        if capacity_option == USE_CUSTOM_MINIMUM_CAPACITY {
             capacity = at_least_space_for;
             if capacity > Self::kMaxCapacity {
                 return MaybeHandle_SimpleNumberDictionary::new_NullMaybeHandleType(kNullMaybeHandle);
@@ -14040,7 +14036,7 @@ impl HashTable_ae69 {
         capacity_option: MinimumCapacity,
     ) -> MaybeHandle_SimpleNumberDictionary {
         let mut capacity: u32 = 0;
-        if capacity_option as i32 == USE_CUSTOM_MINIMUM_CAPACITY as i32 {
+        if capacity_option == USE_CUSTOM_MINIMUM_CAPACITY {
             capacity = at_least_space_for;
             if capacity > Self::kMaxCapacity {
                 return MaybeHandle_SimpleNumberDictionary::new_NullMaybeHandleType(kNullMaybeHandle);
@@ -14068,7 +14064,7 @@ impl HashTable_StringSet_StringSetShape {
         capacity_option: MinimumCapacity,
     ) -> MaybeHandle_StringSet {
         let mut capacity: u32 = 0;
-        if capacity_option as i32 == USE_CUSTOM_MINIMUM_CAPACITY as i32 {
+        if capacity_option == USE_CUSTOM_MINIMUM_CAPACITY {
             capacity = at_least_space_for;
             if capacity > Self::kMaxCapacity {
                 return MaybeHandle_StringSet::new_NullMaybeHandleType(kNullMaybeHandle);
@@ -14092,7 +14088,7 @@ impl HashTable_StringSet_StringSetShape {
         capacity_option: MinimumCapacity,
     ) -> MaybeHandle_StringSet {
         let mut capacity: u32 = 0;
-        if capacity_option as i32 == USE_CUSTOM_MINIMUM_CAPACITY as i32 {
+        if capacity_option == USE_CUSTOM_MINIMUM_CAPACITY {
             capacity = at_least_space_for;
             if capacity > Self::kMaxCapacity {
                 return MaybeHandle_StringSet::new_NullMaybeHandleType(kNullMaybeHandle);

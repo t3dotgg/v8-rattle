@@ -644,7 +644,7 @@ impl ParsingTest {
                 SourceLocation::CurrentIfDebug(),
             ));
             crate::src::execution::isolate::Isolate::clear_exception(isolate);
-            if result as i32 == kSuccess as i32 {
+            if result == kSuccess {
                 V8_Fatal(
                     c"Parser failed on:\n\t%s\nwith error:\n\t%s\nHowever, we expected no error.".as_ptr(),
                     rt::va!(
@@ -717,7 +717,7 @@ impl ParsingTest {
                     .get()
                 ),
             );
-        } else if result as i32 == kError as i32 {
+        } else if result == kError {
             V8_Fatal(
                 c"Expected error on:\n\t%s\nHowever, parser and preparser succeeded".as_ptr(),
                 rt::va!(
@@ -813,14 +813,14 @@ impl ParsingTest {
                     let mut use_flag: bool = true;
                     let mut j: i32 = 0;
                     while use_flag && j < always_true_len {
-                        if *flags.offset(i as isize) as i32 == *always_true_flags.offset(j as isize) as i32 {
+                        if *flags.offset(i as isize) == *always_true_flags.offset(j as isize) {
                             use_flag = false;
                         }
                         j = j.wrapping_add(1);
                     }
                     let mut j: i32 = 0;
                     while use_flag && j < always_false_len {
-                        if *flags.offset(i as isize) as i32 == *always_false_flags.offset(j as isize) as i32 {
+                        if *flags.offset(i as isize) == *always_false_flags.offset(j as isize) {
                             use_flag = false;
                         }
                         j = j.wrapping_add(1);

@@ -45,7 +45,7 @@ impl PrototypeIterator {
         (*this).is_at_end_ = false;
         (*this).seen_proxies_ = 0;
         rt::check!(!(*this).handle_.base.is_null(), V8_Fatal, c"!handle_.is_null()");
-        if where_to_start as i32 == kStartAtPrototype as i32 {
+        if where_to_start == kStartAtPrototype {
             Self::Advance(this);
         }
     }
@@ -64,7 +64,7 @@ impl PrototypeIterator {
         (*this).where_to_end_ = where_to_end;
         (*this).is_at_end_ = false;
         (*this).seen_proxies_ = 0;
-        if where_to_start as i32 == kStartAtPrototype as i32 {
+        if where_to_start == kStartAtPrototype {
             Self::Advance(this);
         }
     }
@@ -88,7 +88,7 @@ impl PrototypeIterator {
         this.where_to_end_ = where_to_end;
         this.is_at_end_ = IsNull_Tagged_HeapObject(this.object_.base);
         this.seen_proxies_ = 0;
-        if !this.is_at_end_ && this.where_to_end_ as i32 == Self::END_AT_NON_HIDDEN as i32 {
+        if !this.is_at_end_ && this.where_to_end_ == Self::END_AT_NON_HIDDEN {
             let map = HeapObject::map(
                 Cast_JSReceiver_JSPrototype_Tagged(this.object_, SourceLocation::CurrentIfDebug()).op_arrow()
                     as *const HeapObject,
@@ -121,7 +121,7 @@ impl PrototypeIterator {
         this.where_to_end_ = where_to_end;
         this.is_at_end_ = IsNull_Tagged_HeapObject(this.handle_.op_deref().base);
         this.seen_proxies_ = 0;
-        if !this.is_at_end_ && this.where_to_end_ as i32 == Self::END_AT_NON_HIDDEN as i32 {
+        if !this.is_at_end_ && this.where_to_end_ == Self::END_AT_NON_HIDDEN {
             let map = HeapObject::map(
                 Cast_JSReceiver_JSPrototype_Tagged(this.handle_.op_deref(), SourceLocation::CurrentIfDebug()).op_arrow()
                     as *const HeapObject,
@@ -173,7 +173,7 @@ impl PrototypeIterator {
         let map = HeapObject::map(object.base.op_arrow());
         let prototype = Map::prototype(map.op_arrow());
         (*this).is_at_end_ = IsNull_Tagged_HeapObject(prototype.base)
-            || ((*this).where_to_end_ as i32 == Self::END_AT_NON_HIDDEN as i32 && !IsJSGlobalProxyMap(map));
+            || ((*this).where_to_end_ == Self::END_AT_NON_HIDDEN && !IsJSGlobalProxyMap(map));
         if (*this).handle_.base.is_null() {
             (*this).object_ = prototype;
         } else {
@@ -220,7 +220,7 @@ impl PrototypeIterator {
         if !ok {
             return false;
         }
-        (*this).is_at_end_ = (*this).where_to_end_ as i32 == Self::END_AT_NON_HIDDEN as i32
+        (*this).is_at_end_ = (*this).where_to_end_ == Self::END_AT_NON_HIDDEN
             || IsNull_Tagged_HeapObject((*this).handle_.op_deref().base);
         true
     }

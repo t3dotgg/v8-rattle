@@ -13,14 +13,10 @@
 //
 // From third_party/llvm-libc/src/src/__support/math/exp_utils.h
 use crate::third_party::llvm_libc::src::src::__support::CPP::optional::{nullopt, optional_f64};
-use crate::third_party::llvm_libc::src::src::__support::FPUtil::FEnvImpl::{
-    raise_underflow_except_if_required_f64, set_errno_if_required,
-};
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::{FPBits_f64, FPRepSem_2_FPBits_f64};
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::except_value_utils::{set_overflow_f64, set_underflow_f64};
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::fp_bitwise::scale_exp2_f64;
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::multiply_add::multiply_add;
-use crate::third_party::llvm_libc::src::src::__support::macros::optimization::expects_bool_condition_bool;
 use crate::third_party::llvm_libc::src::src::__support::math::exp2_accurate_128::{ExpBase192, exp_accurate_128};
 use crate::third_party::llvm_libc::src::src::__support::number_pair::NumberPair_f64;
 use crate::third_party::llvm_libc::src::src::__support::sign::Sign;
@@ -53,8 +49,8 @@ pub unsafe fn ziv_test_denorm_0(hi: i32, mid: f64, lo: f64, mut err: f64) -> opt
     let lo_l: f64 = lo_scaled - err_scaled;
     let upper: f64 = extra_factor + (mid_hi + lo_u);
     let lower: f64 = extra_factor + (mid_hi + lo_l);
-    if expects_bool_condition_bool(upper == lower) {
-        return optional_f64::cpp_new_f64_ref_246da(&mut scale_exp2_f64(upper, scale_down));
+    if upper == lower {
+        return optional_f64::cpp_new_f64_ref_246da(scale_exp2_f64(upper, scale_down));
     }
     optional_f64::new_nullopt_t(nullopt)
 }
@@ -259,17 +255,15 @@ pub static EXP2_MID: rt::Const<[NumberPair_f64; 128]> = rt::Const::new([
 #[inline(never)]
 pub unsafe fn exp_denorm(x: f64, hi: i32, r_hi: f64, lo_u: f64, err_d: f64, log2_base: *const ExpBase192) -> f64 {
     // Exact subnormal power of 2 when x is an integer in [-1074, -1022].
-    if log2_base.is_null() && expects_bool_condition_bool(hi as f64 == x) {
+    if log2_base.is_null() && hi as f64 == x {
         return FPBits_f64::get_val(&FPBits_f64::new_usize_0(1usize.wrapping_shl(hi.wrapping_add(1074) as u32)));
     }
     let mut r_denorm = ziv_test_denorm_0(hi, r_hi, lo_u - err_d, err_d);
-    if expects_bool_condition_bool(r_denorm.has_value()) {
+    if r_denorm.has_value() {
         let res = *optional_f64::value(&raw mut r_denorm);
-        if expects_bool_condition_bool(FPBits_f64::new_f64_0(res).base.base.is_normal()) {
+        if FPBits_f64::new_f64_0(res).base.base.is_normal() {
             return res;
         }
-        set_errno_if_required(34);
-        raise_underflow_except_if_required_f64();
         return res;
     }
     exp_accurate_128(x, log2_base)
@@ -305,10 +299,10 @@ pub unsafe fn exp2_eval(x: f64, u: NumberPair_f64, hi: i32, idx: u32, err_d: f64
     // Ziv's rounding test in the current rounding mode:
     let upper: f64 = r_hi + lo_u;
     let lower: f64 = r_hi + lo_l;
-    if expects_bool_condition_bool(upper == lower && hi > -1022) {
+    if upper == lower && hi > -1022 {
         return scale_exp2_f64(upper, hi);
     }
-    if expects_bool_condition_bool(hi <= -1022) {
+    if hi <= -1022 {
         return exp_denorm(x, hi, r_hi, lo_u, err_d, log2_base);
     }
     exp_accurate_128(x, log2_base)

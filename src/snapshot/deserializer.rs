@@ -206,7 +206,7 @@ impl SlotAccessorForHeapObject {
     ) -> i32 {
         let current_slot: CompressedMaybeObjectSlot = (*this).slot().base.op_add(slot_offset as u32);
         current_slot.Relaxed_Store(value);
-        if mode as i32 != SKIP_WRITE_BARRIER as i32 && FastInReadOnlySpaceOrSmallSmi_Tagged_MaybeObject(value) {
+        if mode != SKIP_WRITE_BARRIER && FastInReadOnlySpaceOrSmallSmi_Tagged_MaybeObject(value) {
             // TODO(jgruber): Remove this once WriteBarrier::ForValue() contains the
             // same check.
             mode = SKIP_WRITE_BARRIER;
@@ -1320,7 +1320,7 @@ impl Deserializer_Isolate {
             PrintF(c"-- Deferred objects\n".as_ptr(), rt::va!());
         }
         let mut code = SnapshotByteSource::Get(&raw mut (*this).source_);
-        while code as i32 != SerializerDeserializer::kSynchronize as i32 {
+        while code != SerializerDeserializer::kSynchronize {
             let space = SerializerDeserializer_BytecodeValueEncoder_0_0_3_SnapshotSpace::Decode(code);
             Self::ReadObject_SnapshotSpace(this, space);
             code = SnapshotByteSource::Get(&raw mut (*this).source_);
@@ -1334,7 +1334,7 @@ impl Deserializer_LocalIsolate {
             PrintF(c"-- Deferred objects\n".as_ptr(), rt::va!());
         }
         let mut code = SnapshotByteSource::Get(&raw mut (*this).source_);
-        while code as i32 != SerializerDeserializer::kSynchronize as i32 {
+        while code != SerializerDeserializer::kSynchronize {
             let space = SerializerDeserializer_BytecodeValueEncoder_0_0_3_SnapshotSpace::Decode(code);
             Self::ReadObject_SnapshotSpace(this, space);
             code = SnapshotByteSource::Get(&raw mut (*this).source_);
@@ -1406,8 +1406,7 @@ impl Deserializer_LocalIsolate {
 
 impl Deserializer_Isolate {
     pub unsafe fn DeserializeTrustedSection(this: *mut Self) {
-        while SnapshotByteSource::Peek(&raw const (*this).source_) as i32 != SerializerDeserializer::kSynchronize as i32
-        {
+        while SnapshotByteSource::Peek(&raw const (*this).source_) != SerializerDeserializer::kSynchronize {
             Self::ReadObject(this);
             Self::DeserializeDeferredObjects(this);
         }
@@ -1428,8 +1427,7 @@ impl Deserializer_Isolate {
         (*this).num_fixed_back_refs_ = 0;
         let mut trusted_exports = DirectHandleVector_HeapObject::new_Isolate(Self::isolate(this));
         let _trusted_exports = rt::guard(&raw mut trusted_exports);
-        while SnapshotByteSource::Peek(&raw const (*this).source_) as i32 != SerializerDeserializer::kSynchronize as i32
-        {
+        while SnapshotByteSource::Peek(&raw const (*this).source_) != SerializerDeserializer::kSynchronize {
             DirectHandleVector_HeapObject::push_back(&raw mut trusted_exports, Self::ReadObject(this));
         }
         let mut begin_1 = __Cr_vector_pair_u32_UnresolvedForwardRef_2e3d5::begin(&raw mut (*this).trusted_export_refs_);
@@ -1454,8 +1452,7 @@ impl Deserializer_Isolate {
 
 impl Deserializer_LocalIsolate {
     pub unsafe fn DeserializeTrustedSection(this: *mut Self) {
-        while SnapshotByteSource::Peek(&raw const (*this).source_) as i32 != SerializerDeserializer::kSynchronize as i32
-        {
+        while SnapshotByteSource::Peek(&raw const (*this).source_) != SerializerDeserializer::kSynchronize {
             Self::ReadObject(this);
             Self::DeserializeDeferredObjects(this);
         }
@@ -1476,8 +1473,7 @@ impl Deserializer_LocalIsolate {
         (*this).num_fixed_back_refs_ = 0;
         let mut trusted_exports = DirectHandleVector_HeapObject::new_LocalIsolate(Self::isolate(this));
         let _trusted_exports = rt::guard(&raw mut trusted_exports);
-        while SnapshotByteSource::Peek(&raw const (*this).source_) as i32 != SerializerDeserializer::kSynchronize as i32
-        {
+        while SnapshotByteSource::Peek(&raw const (*this).source_) != SerializerDeserializer::kSynchronize {
             DirectHandleVector_HeapObject::push_back(&raw mut trusted_exports, Self::ReadObject(this));
         }
         let mut begin_1 = __Cr_vector_pair_u32_UnresolvedForwardRef_bf14a::begin(&raw mut (*this).trusted_export_refs_);
@@ -4748,7 +4744,7 @@ impl Deserializer_Isolate {
         data: u8,
         mut slot_accessor: SlotAccessorForHandle_Isolate,
     ) -> i32 {
-        let space: SnapshotSpace = if data as i32 == SerializerDeserializer::kNewContextlessMetaMap as i32 {
+        let space: SnapshotSpace = if data == SerializerDeserializer::kNewContextlessMetaMap {
             snapshot_space::kReadOnlyHeap
         } else {
             snapshot_space::kOld
@@ -4774,7 +4770,7 @@ impl Deserializer_Isolate {
         data: u8,
         mut slot_accessor: SlotAccessorForHeapObject,
     ) -> i32 {
-        let space: SnapshotSpace = if data as i32 == SerializerDeserializer::kNewContextlessMetaMap as i32 {
+        let space: SnapshotSpace = if data == SerializerDeserializer::kNewContextlessMetaMap {
             snapshot_space::kReadOnlyHeap
         } else {
             snapshot_space::kOld
@@ -4800,7 +4796,7 @@ impl Deserializer_Isolate {
         data: u8,
         mut slot_accessor: SlotAccessorForRootSlots,
     ) -> i32 {
-        let space: SnapshotSpace = if data as i32 == SerializerDeserializer::kNewContextlessMetaMap as i32 {
+        let space: SnapshotSpace = if data == SerializerDeserializer::kNewContextlessMetaMap {
             snapshot_space::kReadOnlyHeap
         } else {
             snapshot_space::kOld
@@ -4828,7 +4824,7 @@ impl Deserializer_LocalIsolate {
         data: u8,
         mut slot_accessor: SlotAccessorForHandle_LocalIsolate,
     ) -> i32 {
-        let space: SnapshotSpace = if data as i32 == SerializerDeserializer::kNewContextlessMetaMap as i32 {
+        let space: SnapshotSpace = if data == SerializerDeserializer::kNewContextlessMetaMap {
             snapshot_space::kReadOnlyHeap
         } else {
             snapshot_space::kOld
@@ -4854,7 +4850,7 @@ impl Deserializer_LocalIsolate {
         data: u8,
         mut slot_accessor: SlotAccessorForHeapObject,
     ) -> i32 {
-        let space: SnapshotSpace = if data as i32 == SerializerDeserializer::kNewContextlessMetaMap as i32 {
+        let space: SnapshotSpace = if data == SerializerDeserializer::kNewContextlessMetaMap {
             snapshot_space::kReadOnlyHeap
         } else {
             snapshot_space::kOld
@@ -4880,7 +4876,7 @@ impl Deserializer_LocalIsolate {
         data: u8,
         mut slot_accessor: SlotAccessorForRootSlots,
     ) -> i32 {
-        let space: SnapshotSpace = if data as i32 == SerializerDeserializer::kNewContextlessMetaMap as i32 {
+        let space: SnapshotSpace = if data == SerializerDeserializer::kNewContextlessMetaMap {
             snapshot_space::kReadOnlyHeap
         } else {
             snapshot_space::kOld
@@ -4916,7 +4912,7 @@ impl Deserializer_Isolate {
         rt::check!(Self::InTrustedSection(this), V8_Fatal, c"InTrustedSection()");
         let address = Self::ReadExternalReferenceCase(this);
         let mut tag: ExternalPointerTag = kExternalPointerNullTag;
-        if data as i32 == SerializerDeserializer::kSandboxedExternalReference as i32 {
+        if data == SerializerDeserializer::kSandboxedExternalReference {
             tag = Self::ReadExternalPointerTag(this);
         }
         if (*v8_flags.p()).trace_deserialization.to_bool() {
@@ -4947,7 +4943,7 @@ impl Deserializer_Isolate {
         rt::check!(Self::InTrustedSection(this), V8_Fatal, c"InTrustedSection()");
         let address = Self::ReadExternalReferenceCase(this);
         let mut tag: ExternalPointerTag = kExternalPointerNullTag;
-        if data as i32 == SerializerDeserializer::kSandboxedExternalReference as i32 {
+        if data == SerializerDeserializer::kSandboxedExternalReference {
             tag = Self::ReadExternalPointerTag(this);
         }
         if (*v8_flags.p()).trace_deserialization.to_bool() {
@@ -4978,7 +4974,7 @@ impl Deserializer_Isolate {
         rt::check!(Self::InTrustedSection(this), V8_Fatal, c"InTrustedSection()");
         let address = Self::ReadExternalReferenceCase(this);
         let mut tag: ExternalPointerTag = kExternalPointerNullTag;
-        if data as i32 == SerializerDeserializer::kSandboxedExternalReference as i32 {
+        if data == SerializerDeserializer::kSandboxedExternalReference {
             tag = Self::ReadExternalPointerTag(this);
         }
         if (*v8_flags.p()).trace_deserialization.to_bool() {
@@ -5011,7 +5007,7 @@ impl Deserializer_LocalIsolate {
         rt::check!(Self::InTrustedSection(this), V8_Fatal, c"InTrustedSection()");
         let address = Self::ReadExternalReferenceCase(this);
         let mut tag: ExternalPointerTag = kExternalPointerNullTag;
-        if data as i32 == SerializerDeserializer::kSandboxedExternalReference as i32 {
+        if data == SerializerDeserializer::kSandboxedExternalReference {
             tag = Self::ReadExternalPointerTag(this);
         }
         if (*v8_flags.p()).trace_deserialization.to_bool() {
@@ -5042,7 +5038,7 @@ impl Deserializer_LocalIsolate {
         rt::check!(Self::InTrustedSection(this), V8_Fatal, c"InTrustedSection()");
         let address = Self::ReadExternalReferenceCase(this);
         let mut tag: ExternalPointerTag = kExternalPointerNullTag;
-        if data as i32 == SerializerDeserializer::kSandboxedExternalReference as i32 {
+        if data == SerializerDeserializer::kSandboxedExternalReference {
             tag = Self::ReadExternalPointerTag(this);
         }
         if (*v8_flags.p()).trace_deserialization.to_bool() {
@@ -5073,7 +5069,7 @@ impl Deserializer_LocalIsolate {
         rt::check!(Self::InTrustedSection(this), V8_Fatal, c"InTrustedSection()");
         let address = Self::ReadExternalReferenceCase(this);
         let mut tag: ExternalPointerTag = kExternalPointerNullTag;
-        if data as i32 == SerializerDeserializer::kSandboxedExternalReference as i32 {
+        if data == SerializerDeserializer::kSandboxedExternalReference {
             tag = Self::ReadExternalPointerTag(this);
         }
         if (*v8_flags.p()).trace_deserialization.to_bool() {
@@ -5111,7 +5107,7 @@ impl Deserializer_Isolate {
             kSystemPointerSize as usize,
         );
         let mut tag: ExternalPointerTag = kExternalPointerNullTag;
-        if data as i32 == SerializerDeserializer::kSandboxedRawExternalReference as i32 {
+        if data == SerializerDeserializer::kSandboxedRawExternalReference {
             tag = Self::ReadExternalPointerTag(this);
         }
         if (*v8_flags.p()).trace_deserialization.to_bool() {
@@ -5147,7 +5143,7 @@ impl Deserializer_Isolate {
             kSystemPointerSize as usize,
         );
         let mut tag: ExternalPointerTag = kExternalPointerNullTag;
-        if data as i32 == SerializerDeserializer::kSandboxedRawExternalReference as i32 {
+        if data == SerializerDeserializer::kSandboxedRawExternalReference {
             tag = Self::ReadExternalPointerTag(this);
         }
         if (*v8_flags.p()).trace_deserialization.to_bool() {
@@ -5183,7 +5179,7 @@ impl Deserializer_Isolate {
             kSystemPointerSize as usize,
         );
         let mut tag: ExternalPointerTag = kExternalPointerNullTag;
-        if data as i32 == SerializerDeserializer::kSandboxedRawExternalReference as i32 {
+        if data == SerializerDeserializer::kSandboxedRawExternalReference {
             tag = Self::ReadExternalPointerTag(this);
         }
         if (*v8_flags.p()).trace_deserialization.to_bool() {
@@ -5221,7 +5217,7 @@ impl Deserializer_LocalIsolate {
             kSystemPointerSize as usize,
         );
         let mut tag: ExternalPointerTag = kExternalPointerNullTag;
-        if data as i32 == SerializerDeserializer::kSandboxedRawExternalReference as i32 {
+        if data == SerializerDeserializer::kSandboxedRawExternalReference {
             tag = Self::ReadExternalPointerTag(this);
         }
         if (*v8_flags.p()).trace_deserialization.to_bool() {
@@ -5257,7 +5253,7 @@ impl Deserializer_LocalIsolate {
             kSystemPointerSize as usize,
         );
         let mut tag: ExternalPointerTag = kExternalPointerNullTag;
-        if data as i32 == SerializerDeserializer::kSandboxedRawExternalReference as i32 {
+        if data == SerializerDeserializer::kSandboxedRawExternalReference {
             tag = Self::ReadExternalPointerTag(this);
         }
         if (*v8_flags.p()).trace_deserialization.to_bool() {
@@ -5293,7 +5289,7 @@ impl Deserializer_LocalIsolate {
             kSystemPointerSize as usize,
         );
         let mut tag: ExternalPointerTag = kExternalPointerNullTag;
-        if data as i32 == SerializerDeserializer::kSandboxedRawExternalReference as i32 {
+        if data == SerializerDeserializer::kSandboxedRawExternalReference {
             tag = Self::ReadExternalPointerTag(this);
         }
         if (*v8_flags.p()).trace_deserialization.to_bool() {
@@ -6006,7 +6002,7 @@ impl Deserializer_Isolate {
         }
         let mut backing_store = __Cr_unique_ptr_BackingStore_43bf7::new_default_delete_BackingStore_0();
         let _backing_store = rt::guard(&raw mut backing_store);
-        if data as i32 == SerializerDeserializer::kOffHeapBackingStore as i32 {
+        if data == SerializerDeserializer::kOffHeapBackingStore {
             __Cr_unique_ptr_BackingStore_43bf7::op_assign(
                 &raw mut backing_store,
                 &mut rt::scoped(BackingStore::Allocate(
@@ -6085,7 +6081,7 @@ impl Deserializer_Isolate {
         }
         let mut backing_store = __Cr_unique_ptr_BackingStore_43bf7::new_default_delete_BackingStore_0();
         let _backing_store = rt::guard(&raw mut backing_store);
-        if data as i32 == SerializerDeserializer::kOffHeapBackingStore as i32 {
+        if data == SerializerDeserializer::kOffHeapBackingStore {
             __Cr_unique_ptr_BackingStore_43bf7::op_assign(
                 &raw mut backing_store,
                 &mut rt::scoped(BackingStore::Allocate(
@@ -6164,7 +6160,7 @@ impl Deserializer_Isolate {
         }
         let mut backing_store = __Cr_unique_ptr_BackingStore_43bf7::new_default_delete_BackingStore_0();
         let _backing_store = rt::guard(&raw mut backing_store);
-        if data as i32 == SerializerDeserializer::kOffHeapBackingStore as i32 {
+        if data == SerializerDeserializer::kOffHeapBackingStore {
             __Cr_unique_ptr_BackingStore_43bf7::op_assign(
                 &raw mut backing_store,
                 &mut rt::scoped(BackingStore::Allocate(
@@ -6245,7 +6241,7 @@ impl Deserializer_LocalIsolate {
         }
         let mut backing_store = __Cr_unique_ptr_BackingStore_43bf7::new_default_delete_BackingStore_0();
         let _backing_store = rt::guard(&raw mut backing_store);
-        if data as i32 == SerializerDeserializer::kOffHeapBackingStore as i32 {
+        if data == SerializerDeserializer::kOffHeapBackingStore {
             __Cr_unique_ptr_BackingStore_43bf7::op_assign(
                 &raw mut backing_store,
                 &mut rt::scoped(BackingStore::Allocate(
@@ -6324,7 +6320,7 @@ impl Deserializer_LocalIsolate {
         }
         let mut backing_store = __Cr_unique_ptr_BackingStore_43bf7::new_default_delete_BackingStore_0();
         let _backing_store = rt::guard(&raw mut backing_store);
-        if data as i32 == SerializerDeserializer::kOffHeapBackingStore as i32 {
+        if data == SerializerDeserializer::kOffHeapBackingStore {
             __Cr_unique_ptr_BackingStore_43bf7::op_assign(
                 &raw mut backing_store,
                 &mut rt::scoped(BackingStore::Allocate(
@@ -6403,7 +6399,7 @@ impl Deserializer_LocalIsolate {
         }
         let mut backing_store = __Cr_unique_ptr_BackingStore_43bf7::new_default_delete_BackingStore_0();
         let _backing_store = rt::guard(&raw mut backing_store);
-        if data as i32 == SerializerDeserializer::kOffHeapBackingStore as i32 {
+        if data == SerializerDeserializer::kOffHeapBackingStore {
             __Cr_unique_ptr_BackingStore_43bf7::op_assign(
                 &raw mut backing_store,
                 &mut rt::scoped(BackingStore::Allocate(
@@ -6486,7 +6482,7 @@ impl Deserializer_Isolate {
         rt::check!(Self::InTrustedSection(this), V8_Fatal, c"InTrustedSection()");
         let address = Self::GetApiReferenceAddress(this, SnapshotByteSource::GetUint30(&raw mut (*this).source_));
         let mut tag: ExternalPointerTag = kExternalPointerNullTag;
-        if data as i32 == SerializerDeserializer::kSandboxedApiReference as i32 {
+        if data == SerializerDeserializer::kSandboxedApiReference {
             tag = Self::ReadExternalPointerTag(this);
         }
         if (*v8_flags.p()).trace_deserialization.to_bool() {
@@ -6517,7 +6513,7 @@ impl Deserializer_Isolate {
         rt::check!(Self::InTrustedSection(this), V8_Fatal, c"InTrustedSection()");
         let address = Self::GetApiReferenceAddress(this, SnapshotByteSource::GetUint30(&raw mut (*this).source_));
         let mut tag: ExternalPointerTag = kExternalPointerNullTag;
-        if data as i32 == SerializerDeserializer::kSandboxedApiReference as i32 {
+        if data == SerializerDeserializer::kSandboxedApiReference {
             tag = Self::ReadExternalPointerTag(this);
         }
         if (*v8_flags.p()).trace_deserialization.to_bool() {
@@ -6548,7 +6544,7 @@ impl Deserializer_Isolate {
         rt::check!(Self::InTrustedSection(this), V8_Fatal, c"InTrustedSection()");
         let address = Self::GetApiReferenceAddress(this, SnapshotByteSource::GetUint30(&raw mut (*this).source_));
         let mut tag: ExternalPointerTag = kExternalPointerNullTag;
-        if data as i32 == SerializerDeserializer::kSandboxedApiReference as i32 {
+        if data == SerializerDeserializer::kSandboxedApiReference {
             tag = Self::ReadExternalPointerTag(this);
         }
         if (*v8_flags.p()).trace_deserialization.to_bool() {
@@ -6581,7 +6577,7 @@ impl Deserializer_LocalIsolate {
         rt::check!(Self::InTrustedSection(this), V8_Fatal, c"InTrustedSection()");
         let address = Self::GetApiReferenceAddress(this, SnapshotByteSource::GetUint30(&raw mut (*this).source_));
         let mut tag: ExternalPointerTag = kExternalPointerNullTag;
-        if data as i32 == SerializerDeserializer::kSandboxedApiReference as i32 {
+        if data == SerializerDeserializer::kSandboxedApiReference {
             tag = Self::ReadExternalPointerTag(this);
         }
         if (*v8_flags.p()).trace_deserialization.to_bool() {
@@ -6612,7 +6608,7 @@ impl Deserializer_LocalIsolate {
         rt::check!(Self::InTrustedSection(this), V8_Fatal, c"InTrustedSection()");
         let address = Self::GetApiReferenceAddress(this, SnapshotByteSource::GetUint30(&raw mut (*this).source_));
         let mut tag: ExternalPointerTag = kExternalPointerNullTag;
-        if data as i32 == SerializerDeserializer::kSandboxedApiReference as i32 {
+        if data == SerializerDeserializer::kSandboxedApiReference {
             tag = Self::ReadExternalPointerTag(this);
         }
         if (*v8_flags.p()).trace_deserialization.to_bool() {
@@ -6643,7 +6639,7 @@ impl Deserializer_LocalIsolate {
         rt::check!(Self::InTrustedSection(this), V8_Fatal, c"InTrustedSection()");
         let address = Self::GetApiReferenceAddress(this, SnapshotByteSource::GetUint30(&raw mut (*this).source_));
         let mut tag: ExternalPointerTag = kExternalPointerNullTag;
-        if data as i32 == SerializerDeserializer::kSandboxedApiReference as i32 {
+        if data == SerializerDeserializer::kSandboxedApiReference {
             tag = Self::ReadExternalPointerTag(this);
         }
         if (*v8_flags.p()).trace_deserialization.to_bool() {

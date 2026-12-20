@@ -304,9 +304,7 @@ pub unsafe fn IsDoneWithAbort_MaybeReduceResult(result: MaybeReduceResult) -> bo
 
 pub unsafe fn IsDoneWithAbort(node: *mut ValueNode) -> bool { false }
 
-pub unsafe fn Value_MaybeReduceResult(result: MaybeReduceResult) -> *mut ValueNode { result.value() }
-
-pub unsafe fn Value(node: *mut ValueNode) -> *mut ValueNode { node }
+pub unsafe fn Value(result: MaybeReduceResult) -> *mut ValueNode { result.value() }
 
 pub unsafe fn AssertConditionFromOperation(op: Operation, is_unsigned: bool) -> AssertCondition {
     match op {
@@ -2506,7 +2504,7 @@ impl MaglevGraphOptimizer {
             variable_mode::kVar,
         );
         if IsDoneWithValue_MaybeReduceResult(res) {
-            return Self::ReplaceWith(this, Value_MaybeReduceResult(res));
+            return Self::ReplaceWith(this, Value(res));
         } else if IsDoneWithAbort_MaybeReduceResult(res) {
             return process_result::kTruncateBlock;
         }
@@ -2517,7 +2515,7 @@ impl MaglevGraphOptimizer {
             LoadContextSlot::maybe_assigned(node),
         );
         if IsDoneWithValue(res) {
-            return Self::ReplaceWith(this, Value(res));
+            return Self::ReplaceWith(this, res);
         } else if IsDoneWithAbort(res) {
             return process_result::kTruncateBlock;
         }
@@ -2536,7 +2534,7 @@ impl MaglevGraphOptimizer {
             variable_mode::kVar,
         );
         if IsDoneWithValue_MaybeReduceResult(res) {
-            return Self::ReplaceWith(this, Value_MaybeReduceResult(res));
+            return Self::ReplaceWith(this, Value(res));
         } else if IsDoneWithAbort_MaybeReduceResult(res) {
             return process_result::kTruncateBlock;
         }
@@ -2547,7 +2545,7 @@ impl MaglevGraphOptimizer {
             LoadContextSlotNoCells::maybe_assigned(node),
         );
         if IsDoneWithValue(res) {
-            return Self::ReplaceWith(this, Value(res));
+            return Self::ReplaceWith(this, res);
         } else if IsDoneWithAbort(res) {
             return process_result::kTruncateBlock;
         }
@@ -4212,7 +4210,7 @@ impl MaglevGraphOptimizer {
                             MaglevReducer_MaglevGraphOptimizer::kMaxBoundFunctionDepth,
                         );
                         if IsDoneWithValue_MaybeReduceResult(res) {
-                            return Self::ReplaceWith(this, Value_MaybeReduceResult(res));
+                            return Self::ReplaceWith(this, Value(res));
                         } else if IsDoneWithAbort_MaybeReduceResult(res) {
                             return process_result::kTruncateBlock;
                         }
@@ -4235,7 +4233,7 @@ impl MaglevGraphOptimizer {
                             MaglevReducer_MaglevGraphOptimizer::kMaxBoundFunctionDepth,
                         );
                         if IsDoneWithValue_MaybeReduceResult(res) {
-                            return Self::ReplaceWith(this, Value_MaybeReduceResult(res));
+                            return Self::ReplaceWith(this, Value(res));
                         } else if IsDoneWithAbort_MaybeReduceResult(res) {
                             return process_result::kTruncateBlock;
                         }
@@ -4634,7 +4632,7 @@ impl MaglevGraphOptimizer {
                 prototype.op_deref(),
             );
             if IsDoneWithValue_MaybeReduceResult(res) {
-                return Self::ReplaceWith(this, Value_MaybeReduceResult(res));
+                return Self::ReplaceWith(this, Value(res));
             } else if IsDoneWithAbort_MaybeReduceResult(res) {
                 return process_result::kTruncateBlock;
             }
@@ -4738,7 +4736,7 @@ impl MaglevGraphOptimizer {
                 LoadTaggedField::constness(node),
             );
             if IsDoneWithValue(res) {
-                return Self::ReplaceWith(this, Value(res));
+                return Self::ReplaceWith(this, res);
             } else if IsDoneWithAbort(res) {
                 return process_result::kTruncateBlock;
             }
@@ -4806,7 +4804,7 @@ impl MaglevGraphOptimizer {
                 LoadFixedArrayElement::load_type(node),
             );
             if IsDoneWithValue_MaybeReduceResult(res) {
-                return Self::ReplaceWith(this, Value_MaybeReduceResult(res));
+                return Self::ReplaceWith(this, Value(res));
             } else if IsDoneWithAbort_MaybeReduceResult(res) {
                 return process_result::kTruncateBlock;
             }
@@ -4903,7 +4901,7 @@ impl MaglevGraphOptimizer {
                 constness,
             );
             if IsDoneWithValue(res) {
-                return Self::ReplaceWith(this, Value(res));
+                return Self::ReplaceWith(this, res);
             } else if IsDoneWithAbort(res) {
                 return process_result::kTruncateBlock;
             }
@@ -4928,7 +4926,7 @@ impl MaglevGraphOptimizer {
             constness,
         );
         if IsDoneWithValue(res) {
-            return Self::ReplaceWith(this, Value(res));
+            return Self::ReplaceWith(this, res);
         } else if IsDoneWithAbort(res) {
             return process_result::kTruncateBlock;
         }
@@ -4952,7 +4950,7 @@ impl MaglevGraphOptimizer {
             constness,
         );
         if IsDoneWithValue(res) {
-            return Self::ReplaceWith(this, Value(res));
+            return Self::ReplaceWith(this, res);
         } else if IsDoneWithAbort(res) {
             return process_result::kTruncateBlock;
         }
@@ -5291,7 +5289,7 @@ impl MaglevGraphOptimizer {
             optional_NodeType::new(),
         );
         if IsDoneWithValue_MaybeReduceResult(res) {
-            return Self::ReplaceWith(this, Value_MaybeReduceResult(res));
+            return Self::ReplaceWith(this, Value(res));
         } else if IsDoneWithAbort_MaybeReduceResult(res) {
             return process_result::kTruncateBlock;
         }
@@ -5690,7 +5688,7 @@ impl MaglevGraphOptimizer {
         if Int32ToNumber::conversion_mode(node) != number_conversion_mode::kForceHeapNumber {
             let res = Self::TrySmiTag_UnsafeSmiTagInt32(this, Int32ToNumber::ValueInput(node));
             if IsDoneWithValue(res) {
-                return Self::ReplaceWith(this, Value(res));
+                return Self::ReplaceWith(this, res);
             } else if IsDoneWithAbort(res) {
                 return process_result::kTruncateBlock;
             }
@@ -5706,7 +5704,7 @@ impl MaglevGraphOptimizer {
     ) -> ProcessResult {
         let res = Self::TrySmiTag_UnsafeSmiTagUint32(this, Uint32ToNumber::ValueInput(node));
         if IsDoneWithValue(res) {
-            return Self::ReplaceWith(this, Value(res));
+            return Self::ReplaceWith(this, res);
         } else if IsDoneWithAbort(res) {
             return process_result::kTruncateBlock;
         }
@@ -5720,7 +5718,7 @@ impl MaglevGraphOptimizer {
     ) -> ProcessResult {
         let res = Self::TrySmiTag_UnsafeSmiTagIntPtr(this, IntPtrToNumber::ValueInput(node));
         if IsDoneWithValue(res) {
-            return Self::ReplaceWith(this, Value(res));
+            return Self::ReplaceWith(this, res);
         } else if IsDoneWithAbort(res) {
             return process_result::kTruncateBlock;
         }
@@ -5737,7 +5735,7 @@ impl MaglevGraphOptimizer {
             NodeBase::input_node(&raw mut (*node).base.base.base.base.base.base, 0),
         );
         if IsDoneWithValue_MaybeReduceResult(res) {
-            return Self::ReplaceWith(this, Value_MaybeReduceResult(res));
+            return Self::ReplaceWith(this, Value(res));
         } else if IsDoneWithAbort_MaybeReduceResult(res) {
             return process_result::kTruncateBlock;
         }
@@ -5763,7 +5761,7 @@ impl MaglevGraphOptimizer {
             NodeBase::input_node(&raw mut (*node).base.base.base.base.base.base, 0),
         );
         if IsDoneWithValue_MaybeReduceResult(res) {
-            return Self::ReplaceWith(this, Value_MaybeReduceResult(res));
+            return Self::ReplaceWith(this, Value(res));
         } else if IsDoneWithAbort_MaybeReduceResult(res) {
             return process_result::kTruncateBlock;
         }
@@ -5827,7 +5825,7 @@ impl MaglevGraphOptimizer {
             optional_NodeType::new(),
         );
         if IsDoneWithValue_MaybeReduceResult(res) {
-            return Self::ReplaceWith(this, Value_MaybeReduceResult(res));
+            return Self::ReplaceWith(this, Value(res));
         } else if IsDoneWithAbort_MaybeReduceResult(res) {
             return process_result::kTruncateBlock;
         }
@@ -5846,7 +5844,7 @@ impl MaglevGraphOptimizer {
             optional_NodeType::new(),
         );
         if IsDoneWithValue_MaybeReduceResult(res) {
-            return Self::ReplaceWith(this, Value_MaybeReduceResult(res));
+            return Self::ReplaceWith(this, Value(res));
         } else if IsDoneWithAbort_MaybeReduceResult(res) {
             return process_result::kTruncateBlock;
         }
@@ -5865,7 +5863,7 @@ impl MaglevGraphOptimizer {
             optional_NodeType::new_NodeType_0(TruncateUnsafeNumberOrOddballToInt32::assumed_input_type(node)),
         );
         if IsDoneWithValue_MaybeReduceResult(res) {
-            return Self::ReplaceWith(this, Value_MaybeReduceResult(res));
+            return Self::ReplaceWith(this, Value(res));
         } else if IsDoneWithAbort_MaybeReduceResult(res) {
             return process_result::kTruncateBlock;
         }
@@ -5884,7 +5882,7 @@ impl MaglevGraphOptimizer {
             optional_NodeType::new_NodeType_0(UnsafeNumberOrOddballToFloat64::assumed_input_type(node)),
         );
         if IsDoneWithValue_MaybeReduceResult(res) {
-            return Self::ReplaceWith(this, Value_MaybeReduceResult(res));
+            return Self::ReplaceWith(this, Value(res));
         } else if IsDoneWithAbort_MaybeReduceResult(res) {
             return process_result::kTruncateBlock;
         }
@@ -5903,7 +5901,7 @@ impl MaglevGraphOptimizer {
             optional_NodeType::new_NodeType_0(node_type::kNumber),
         );
         if IsDoneWithValue_MaybeReduceResult(res) {
-            return Self::ReplaceWith(this, Value_MaybeReduceResult(res));
+            return Self::ReplaceWith(this, Value(res));
         } else if IsDoneWithAbort_MaybeReduceResult(res) {
             return process_result::kTruncateBlock;
         }
@@ -5922,7 +5920,7 @@ impl MaglevGraphOptimizer {
             optional_NodeType::new_NodeType_0(UnsafeNumberOrOddballToHoleyFloat64::assumed_input_type(node)),
         );
         if IsDoneWithValue_MaybeReduceResult(res) {
-            return Self::ReplaceWith(this, Value_MaybeReduceResult(res));
+            return Self::ReplaceWith(this, Value(res));
         } else if IsDoneWithAbort_MaybeReduceResult(res) {
             return process_result::kTruncateBlock;
         }
@@ -5941,7 +5939,7 @@ impl MaglevGraphOptimizer {
             optional_NodeType::new_NodeType_0(TruncateCheckedNumberOrOddballToInt32::assumed_input_type(node)),
         );
         if IsDoneWithValue_MaybeReduceResult(res) {
-            return Self::ReplaceWith(this, Value_MaybeReduceResult(res));
+            return Self::ReplaceWith(this, Value(res));
         } else if IsDoneWithAbort_MaybeReduceResult(res) {
             return process_result::kTruncateBlock;
         }
@@ -5968,7 +5966,7 @@ impl MaglevGraphOptimizer {
             optional_NodeType::new_NodeType_0(CheckedNumberOrOddballToFloat64::assumed_input_type(node)),
         );
         if IsDoneWithValue_MaybeReduceResult(res) {
-            return Self::ReplaceWith(this, Value_MaybeReduceResult(res));
+            return Self::ReplaceWith(this, Value(res));
         } else if IsDoneWithAbort_MaybeReduceResult(res) {
             return process_result::kTruncateBlock;
         }
@@ -5995,7 +5993,7 @@ impl MaglevGraphOptimizer {
             optional_NodeType::new_NodeType_0(CheckedNumberOrOddballToHoleyFloat64::assumed_input_type(node)),
         );
         if IsDoneWithValue_MaybeReduceResult(res) {
-            return Self::ReplaceWith(this, Value_MaybeReduceResult(res));
+            return Self::ReplaceWith(this, Value(res));
         } else if IsDoneWithAbort_MaybeReduceResult(res) {
             return process_result::kTruncateBlock;
         }
@@ -6169,7 +6167,7 @@ impl MaglevGraphOptimizer {
             NodeBase::input_node(&raw mut (*node).base.base.base.base.base.base, 0),
         );
         if IsDoneWithValue_MaybeReduceResult(res) {
-            return Self::ReplaceWith(this, Value_MaybeReduceResult(res));
+            return Self::ReplaceWith(this, Value(res));
         } else if IsDoneWithAbort_MaybeReduceResult(res) {
             return process_result::kTruncateBlock;
         }
@@ -6209,7 +6207,7 @@ impl MaglevGraphOptimizer {
             StringLength::StringInput(node).node(),
         );
         if IsDoneWithValue_MaybeReduceResult(res) {
-            return Self::ReplaceWith(this, Value_MaybeReduceResult(res));
+            return Self::ReplaceWith(this, Value(res));
         } else if IsDoneWithAbort_MaybeReduceResult(res) {
             return process_result::kTruncateBlock;
         }
@@ -6272,7 +6270,7 @@ impl MaglevGraphOptimizer {
             NodeBase::input_node(&raw mut (*node).base.base.base.base.base.base, 0),
         );
         if IsDoneWithValue_MaybeReduceResult(res) {
-            return Self::ReplaceWith(this, Value_MaybeReduceResult(res));
+            return Self::ReplaceWith(this, Value(res));
         } else if IsDoneWithAbort_MaybeReduceResult(res) {
             return process_result::kTruncateBlock;
         }
@@ -6289,7 +6287,7 @@ impl MaglevGraphOptimizer {
             NodeBase::input_node(&raw mut (*node).base.base.base.base.base.base, 0),
         );
         if IsDoneWithValue_MaybeReduceResult(res) {
-            return Self::ReplaceWith(this, Value_MaybeReduceResult(res));
+            return Self::ReplaceWith(this, Value(res));
         } else if IsDoneWithAbort_MaybeReduceResult(res) {
             return process_result::kTruncateBlock;
         }
@@ -6336,7 +6334,7 @@ impl MaglevGraphOptimizer {
             *TestInstanceOf::feedback(node),
         );
         if IsDoneWithValue_MaybeReduceResult(res) {
-            return Self::ReplaceWith(this, Value_MaybeReduceResult(res));
+            return Self::ReplaceWith(this, Value(res));
         } else if IsDoneWithAbort_MaybeReduceResult(res) {
             return process_result::kTruncateBlock;
         }
@@ -6353,7 +6351,7 @@ impl MaglevGraphOptimizer {
             NodeBase::input_node(&raw mut (*node).base.base.base.base.base.base, 0),
         );
         if IsDoneWithValue_MaybeReduceResult(res) {
-            return Self::ReplaceWith(this, Value_MaybeReduceResult(res));
+            return Self::ReplaceWith(this, Value(res));
         } else if IsDoneWithAbort_MaybeReduceResult(res) {
             return process_result::kTruncateBlock;
         }
@@ -6371,7 +6369,7 @@ impl MaglevGraphOptimizer {
             TestTypeOf::literal(node),
         );
         if IsDoneWithValue_MaybeReduceResult(res) {
-            return Self::ReplaceWith(this, Value_MaybeReduceResult(res));
+            return Self::ReplaceWith(this, Value(res));
         } else if IsDoneWithAbort_MaybeReduceResult(res) {
             return process_result::kTruncateBlock;
         }
@@ -6421,7 +6419,7 @@ impl MaglevGraphOptimizer {
             NodeBase::input_node(&raw mut (*node).base.base.base.base.base.base, 0),
         );
         if IsDoneWithValue_MaybeReduceResult(res) {
-            return Self::ReplaceWith(this, Value_MaybeReduceResult(res));
+            return Self::ReplaceWith(this, Value(res));
         } else if IsDoneWithAbort_MaybeReduceResult(res) {
             return process_result::kTruncateBlock;
         }
@@ -6438,7 +6436,7 @@ impl MaglevGraphOptimizer {
             NodeBase::input_node(&raw mut (*node).base.base.base.base.base.base, 0),
         );
         if IsDoneWithValue_MaybeReduceResult(res) {
-            return Self::ReplaceWith(this, Value_MaybeReduceResult(res));
+            return Self::ReplaceWith(this, Value(res));
         } else if IsDoneWithAbort_MaybeReduceResult(res) {
             return process_result::kTruncateBlock;
         }
@@ -6455,7 +6453,7 @@ impl MaglevGraphOptimizer {
             NodeBase::input_node(&raw mut (*node).base.base.base.base.base.base, 0),
         );
         if IsDoneWithValue_MaybeReduceResult(res) {
-            return Self::ReplaceWith(this, Value_MaybeReduceResult(res));
+            return Self::ReplaceWith(this, Value(res));
         } else if IsDoneWithAbort_MaybeReduceResult(res) {
             return process_result::kTruncateBlock;
         }
@@ -6472,7 +6470,7 @@ impl MaglevGraphOptimizer {
             NodeBase::input_node(&raw mut (*node).base.base.base.base.base.base, 0),
         );
         if IsDoneWithValue_MaybeReduceResult(res) {
-            return Self::ReplaceWith(this, Value_MaybeReduceResult(res));
+            return Self::ReplaceWith(this, Value(res));
         } else if IsDoneWithAbort_MaybeReduceResult(res) {
             return process_result::kTruncateBlock;
         }
@@ -7345,7 +7343,7 @@ impl MaglevGraphOptimizer {
             Float64Min::RightInput(node).node(),
         );
         if IsDoneWithValue_MaybeReduceResult(res) {
-            return Self::ReplaceWith(this, Value_MaybeReduceResult(res));
+            return Self::ReplaceWith(this, Value(res));
         } else if IsDoneWithAbort_MaybeReduceResult(res) {
             return process_result::kTruncateBlock;
         }
@@ -7363,7 +7361,7 @@ impl MaglevGraphOptimizer {
             Float64Max::RightInput(node).node(),
         );
         if IsDoneWithValue_MaybeReduceResult(res) {
-            return Self::ReplaceWith(this, Value_MaybeReduceResult(res));
+            return Self::ReplaceWith(this, Value(res));
         } else if IsDoneWithAbort_MaybeReduceResult(res) {
             return process_result::kTruncateBlock;
         }
@@ -7381,7 +7379,7 @@ impl MaglevGraphOptimizer {
             NodeBase::input_node(&raw mut (*node).base.base, 0),
         );
         if IsDoneWithValue_MaybeReduceResult(res) {
-            return Self::ReplaceWith(this, Value_MaybeReduceResult(res));
+            return Self::ReplaceWith(this, Value(res));
         } else if IsDoneWithAbort_MaybeReduceResult(res) {
             return process_result::kTruncateBlock;
         }
@@ -7400,7 +7398,7 @@ impl MaglevGraphOptimizer {
             NodeBase::input_node(&raw mut (*node).base.base, 1),
         );
         if IsDoneWithValue_MaybeReduceResult(res) {
-            return Self::ReplaceWith(this, Value_MaybeReduceResult(res));
+            return Self::ReplaceWith(this, Value(res));
         } else if IsDoneWithAbort_MaybeReduceResult(res) {
             return process_result::kTruncateBlock;
         }

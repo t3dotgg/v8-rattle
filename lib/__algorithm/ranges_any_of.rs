@@ -26,13 +26,13 @@ impl __any_of {
         self,
         __range: Vector_ValueNode_ptr,
         mut __pred: IsSmallFunction_Lambda,
-        mut __proj: identity,
+        __proj: identity,
     ) -> bool {
         __any_of_a2ca(
             begin.call_Vector_ValueNode_ptr_ref(__range),
             end.call_Vector_ValueNode_ptr_ref(__range),
             &raw mut __pred,
-            &raw mut __proj,
+            __proj,
         )
     }
 }

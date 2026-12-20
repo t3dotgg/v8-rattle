@@ -4979,7 +4979,7 @@ impl LiftoffAssembler {
         frozen: FreezeCacheState,
     ) {
         Assembler::testb_Register_Immediate(this as *mut Assembler, obj, Immediate::new(kSmiTagMask as i32));
-        let condition: Condition = if mode as i32 == Self::kJumpOnSmi as i32 { zero } else { not_zero };
+        let condition: Condition = if mode == Self::kJumpOnSmi { zero } else { not_zero };
         Assembler::j_Label_ptr(this as *mut Assembler, condition, target, Label::kFar);
     }
 }

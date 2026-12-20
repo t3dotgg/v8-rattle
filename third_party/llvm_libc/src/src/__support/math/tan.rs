@@ -9,9 +9,6 @@
 // From third_party/llvm-libc/src/src/__support/math/tan.h
 
 use crate::third_party::llvm_libc::src::src::__support::CPP::array::array_usize_2;
-use crate::third_party::llvm_libc::src::src::__support::FPUtil::FEnvImpl::{
-    raise_except_if_required, set_errno_if_required,
-};
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::{
     FPBits_f64, FPLayout_2, FPRepSem_2_FPBits_f64, FPStorage_2,
 };
@@ -24,7 +21,6 @@ use crate::third_party::llvm_libc::src::src::__support::FPUtil::dyadic_float::{
 };
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::multiply_add::multiply_add;
 use crate::third_party::llvm_libc::src::src::__support::big_int::BigInt_128_0;
-use crate::third_party::llvm_libc::src::src::__support::macros::optimization::expects_bool_condition_bool;
 use crate::third_party::llvm_libc::src::src::__support::math::range_reduction_double_common::{
     LargeRangeReduction, SIN_K_PI_OVER_128_F128, range_reduction_small, range_reduction_small_f128,
 };
@@ -176,13 +172,13 @@ pub unsafe fn tan(x: f64) -> f64 {
     let mut k: u32 = 0;
     let mut range_reduction_large = LargeRangeReduction::new();
     // |x| < 2^16
-    if expects_bool_condition_bool((x_e as i32) < FPStorage_2::EXP_BIAS + 16) {
+    if (x_e as i32) < FPStorage_2::EXP_BIAS + 16 {
         // |x| < 2^-7
-        if expects_bool_condition_bool((x_e as i32) < FPStorage_2::EXP_BIAS - 7) {
+        if (x_e as i32) < FPStorage_2::EXP_BIAS - 7 {
             // |x| < 2^-27, |tan(x) - x| < ulp(x)/2.
-            if expects_bool_condition_bool((x_e as i32) < FPStorage_2::EXP_BIAS - 27) {
+            if (x_e as i32) < FPStorage_2::EXP_BIAS - 27 {
                 // Signed zeros.
-                if expects_bool_condition_bool(x == 0.0) {
+                if x == 0.0 {
                     return x + x;
                 }
                 return multiply_add(x, 5.551115123125783e-17, x);
@@ -197,16 +193,12 @@ pub unsafe fn tan(x: f64) -> f64 {
         }
     } else {
         // Inf or NaN
-        if expects_bool_condition_bool(x_e as i32 > 2 * FPStorage_2::EXP_BIAS) {
+        if x_e as i32 > 2 * FPStorage_2::EXP_BIAS {
             if xbits.base.base.is_signaling_nan() {
-                raise_except_if_required(1);
                 return FPBits_f64::get_val(&FPRepSem_2_FPBits_f64::quiet_nan(Sign::POS, 0));
             }
             // tan(+-Inf) = NaN
-            if xbits.base.get_mantissa() == 0 {
-                set_errno_if_required(33);
-                raise_except_if_required(1);
-            }
+            if xbits.base.get_mantissa() == 0 {}
             return FPBits_f64::get_val(&FPRepSem_2_FPBits_f64::quiet_nan(Sign::POS, 0));
         }
         // Large range reduction.
@@ -252,12 +244,12 @@ pub unsafe fn tan(x: f64) -> f64 {
     let tan_upper: f64 = tan_x.hi + err_higher;
     let tan_lower: f64 = tan_x.hi + err_lower;
     // Ziv's rounding test.
-    if expects_bool_condition_bool(tan_upper == tan_lower) {
+    if tan_upper == tan_lower {
         return tan_upper;
     }
     let mut u_f128 = rt::room!(DyadicFloat_128);
     DyadicFloat_128::ctor(&raw mut u_f128);
-    if expects_bool_condition_bool((x_e as i32) < FPStorage_2::EXP_BIAS + 16) {
+    if (x_e as i32) < FPStorage_2::EXP_BIAS + 16 {
         u_f128 = range_reduction_small_f128(x);
     } else {
         u_f128 = LargeRangeReduction::accurate(&raw const range_reduction_large);

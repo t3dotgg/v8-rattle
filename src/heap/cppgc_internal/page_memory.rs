@@ -112,11 +112,11 @@ impl PageMemoryRegionTree {
 
     pub unsafe fn dtor(this: *mut Self) { map_const_u8_ptr_15b2::dtor(&raw mut (*this).set_); }
 
-    pub unsafe fn Add(this: *mut Self, mut region: *mut PageMemoryRegion) {
+    pub unsafe fn Add(this: *mut Self, region: *mut PageMemoryRegion) {
         let result = map_const_u8_ptr_15b2::emplace_u8_ptr_PageMemoryRegion_ptr_ref(
             &raw mut (*this).set_,
-            &mut PageMemoryRegion::region(region).base(),
-            &raw mut region,
+            PageMemoryRegion::region(region).base(),
+            region,
         );
     }
 

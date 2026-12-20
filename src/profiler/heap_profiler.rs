@@ -216,8 +216,10 @@ impl HeapProfiler {
             __Cr_vector_pair_fn_void_ptr_44f57::end(&raw mut (*this).build_embedder_graph_callbacks_),
             &__Cr_make_pair_fn_ref_void_ptr_ref_fn_ref_void_ptr_ref_525_127e5(callback, data),
         );
-        let a_2 = __Cr_vector_pair_fn_void_ptr_44f57::end(&raw mut (*this).build_embedder_graph_callbacks_);
-        if !__Cr_op_eq___wrap_iter_pair_fn_void_ptr_ptr_ref___wrap_ite_71bab(it, a_2) {
+        if !__Cr_op_eq___wrap_iter_pair_fn_void_ptr_ptr_ref___wrap_ite_71bab(
+            it,
+            __Cr_vector_pair_fn_void_ptr_44f57::end(&raw mut (*this).build_embedder_graph_callbacks_),
+        ) {
             __Cr_vector_pair_fn_void_ptr_44f57::erase(
                 &raw mut (*this).build_embedder_graph_callbacks_,
                 __Cr___wrap_iter_const_pair_fn_void_ptr_ptr_4bc55::new_pair_fn_void_ptr_ptr_0(it),

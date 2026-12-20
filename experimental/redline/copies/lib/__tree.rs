@@ -42,9 +42,8 @@ use crate::experimental::redline::copies::lib::__memory::unique_ptr::{
 };
 use crate::experimental::redline::copies::lib::__type_traits::make_transparent::{
     __as_transparent_string_08dd, __as_transparent_string_1365, __as_transparent_string_3afe,
-    __as_transparent_string_a7bb, __as_transparent_string_fdaf, __as_transparent_string_fee6,
-    __as_transparent_string_less_0, __as_transparent_string_view_f84d, __as_transparent_usize_6959,
-    __as_transparent_usize_da84,
+    __as_transparent_string_a7bb, __as_transparent_string_fdaf, __as_transparent_string_view_f84d,
+    __as_transparent_usize_6959, __as_transparent_usize_da84,
 };
 use crate::experimental::redline::copies::lib::__utility::pair::{
     __Cr_pair_const_string_Entry_2a43b, __Cr_pair_const_string_Entry_90ce0, __Cr_pair_const_string_Entry_cdd78,
@@ -2093,9 +2092,9 @@ impl __tree_b6eb {
     #[inline]
     pub unsafe fn __emplace_unique_21c2(
         this: *mut Self,
-        __args: *const piecewise_construct_t,
+        __args: piecewise_construct_t,
         __args_2: *mut tuple_string_view_ref,
-        __args_3: *mut tuple,
+        __args_3: tuple,
     ) -> pair_de78 {
         __try_key_extraction_string_view_6f77(
             __tree_b6eb___emplace_unique_21c2_Lambda_1078 { this_: this },
@@ -2396,9 +2395,9 @@ impl __tree_b6eb___emplace_unique_21c2_Lambda_1078 {
     pub unsafe fn call(
         this: *const Self,
         __key: *const string_view,
-        __args2: *const piecewise_construct_t,
+        __args2: piecewise_construct_t,
         __args2_3: *mut tuple_string_view_ref,
-        __args2_4: *mut tuple,
+        __args2_4: tuple,
     ) -> pair_de78 {
         let mut parts = __tree_b6eb::__find_equal_string_view((*this).this_, __key);
         let parent: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_8344(&raw mut parts);
@@ -2406,7 +2405,7 @@ impl __tree_b6eb___emplace_unique_21c2_Lambda_1078 {
         let mut r = __static_fancy_pointer_cast_ac2b(*child);
         let mut inserted: bool = false;
         if (*child).is_null() {
-            let mut h = __tree_b6eb::__construct_node_8527((*this).this_, __args2, __args2_3, __args2_4);
+            let mut h = __tree_b6eb::__construct_node_8527((*this).this_, __args2, *__args2_3, __args2_4);
             let ___h = rt::guard(&raw mut h);
             __tree_b6eb::__insert_node_at(
                 (*this).this_,
@@ -2584,7 +2583,8 @@ impl __tree_u32_less_u32_allocator_u32 {
                 Self::__end_node(this),
                 &raw mut (*Self::__end_node(this)).__left_,
                 __static_fancy_pointer_cast_908c(unique_ptr_7285::release(
-                    &mut rt::scoped(Self::__Cr___construct_node_u32_ref_u32_ref_2042_46519(this, __first.op_deref())).0,
+                    &mut rt::scoped(Self::__Cr___construct_node_u32_ref_u32_ref_2042_46519(this, *__first.op_deref()))
+                        .0,
                 )),
             );
             __wrap_iter_u32_ptr::op_inc(&raw mut __first);
@@ -2624,7 +2624,7 @@ impl __tree_u32_less_u32_allocator_u32___insert_range_unique_bb9b_Lambda_1186 {
         {
             let mut nd = __tree_u32_less_u32_allocator_u32::__Cr___construct_node_u32_ref_u32_ref_2042_46519(
                 (*this).this_,
-                __val,
+                *__val,
             );
             let ___nd = rt::guard(&raw mut nd);
             __tree_u32_less_u32_allocator_u32::__insert_node_at(
@@ -2641,7 +2641,7 @@ impl __tree_u32_less_u32_allocator_u32___insert_range_unique_bb9b_Lambda_1186 {
             if (*child).is_null() {
                 let mut nd_2 = __tree_u32_less_u32_allocator_u32::__Cr___construct_node_u32_ref_u32_ref_2042_46519(
                     (*this).this_,
-                    __val,
+                    *__val,
                 );
                 let ___nd_2 = rt::guard(&raw mut nd_2);
                 __tree_u32_less_u32_allocator_u32::__insert_node_at(
@@ -3238,7 +3238,7 @@ impl __tree_3152 {
             return pair_552f::new_3fdd(end, &raw mut (*end).__left_);
         }
         let mut node_ptr = Self::__root_ptr(this);
-        let transparent: *mut __map_value_compare_string_d2b3 = __as_transparent_string_fee6(Self::value_comp(this));
+        let transparent: *mut __map_value_compare_string_d2b3 = Self::value_comp(this);
         let comp =
             __lazy_synth_three_way_comparator_91ce::__Cr_new___map_value_compare_string_d2b3_ref_0b8fa(transparent);
         loop {
@@ -3273,7 +3273,7 @@ impl __tree_3152 {
             return pair_552f::new_3fdd(end, &raw mut (*end).__left_);
         }
         let mut node_ptr = Self::__root_ptr(this);
-        let transparent: *mut __map_value_compare_string_d2b3 = __as_transparent_string_fee6(Self::value_comp(this));
+        let transparent: *mut __map_value_compare_string_d2b3 = Self::value_comp(this);
         let comp = __lazy_synth_three_way_comparator_597a::new(transparent);
         loop {
             let comp_res = __lazy_synth_three_way_comparator_597a::call(
@@ -3436,7 +3436,7 @@ impl __tree_string_less_allocator_string {
             return pair_552f::new_3fdd(end, &raw mut (*end).__left_);
         }
         let mut node_ptr = Self::__root_ptr(this);
-        let transparent: *mut less = __as_transparent_string_less_0(Self::value_comp(this));
+        let transparent: *mut less = Self::value_comp(this);
         let comp = __lazy_synth_three_way_comparator_less_string_string::__Cr_new_less_ref_a7066(*transparent);
         loop {
             let comp_res = __lazy_synth_three_way_comparator_less_string_string::__Cr_call_string_ref_string_ref_ee82f(
@@ -3782,9 +3782,9 @@ impl __tree_6f32 {
 impl __tree_b6eb {
     pub unsafe fn __construct_node_8527(
         this: *mut Self,
-        __args: *const piecewise_construct_t,
-        __args_2: *mut tuple_string_view_ref,
-        __args_3: *mut tuple,
+        __args: piecewise_construct_t,
+        __args_2: tuple_string_view_ref,
+        __args_3: tuple,
     ) -> unique_ptr_4fde {
         let na: *mut allocator_ae49 = Self::__node_alloc(this);
         let mut h = unique_ptr_4fde::new_2e6f(
@@ -3792,7 +3792,7 @@ impl __tree_b6eb {
             __tree_node_destructor_60b2::new(na, false),
         );
         let ___h = rt::guard(&raw mut h);
-        __construct_at_6b37(unique_ptr_4fde::op_deref_03a4(&raw const h), *na, *__args, *__args_2, *__args_3);
+        __construct_at_6b37(unique_ptr_4fde::op_deref_03a4(&raw const h), *na, __args, __args_2, __args_3);
         (*unique_ptr_4fde::get_deleter(&raw mut h)).__value_constructed = true;
         ___h.forget();
         h
@@ -3855,17 +3855,14 @@ impl __tree_string_less_allocator_string {
 }
 
 impl __tree_u32_less_u32_allocator_u32 {
-    pub unsafe fn __Cr___construct_node_u32_ref_u32_ref_2042_46519(
-        this: *mut Self,
-        __args: *mut u32,
-    ) -> unique_ptr_7285 {
+    pub unsafe fn __Cr___construct_node_u32_ref_u32_ref_2042_46519(this: *mut Self, __args: u32) -> unique_ptr_7285 {
         let na: *mut allocator___tree_node_u32_void_ptr = Self::__node_alloc(this);
         let mut h = unique_ptr_7285::new_1bae(
             allocator_traits_f64e::allocate(na, 1),
             __tree_node_destructor_7eb3::new(na, false),
         );
         let ___h = rt::guard(&raw mut h);
-        __construct_at_df3a(unique_ptr_7285::op_deref___tree_node_u32_void_ptr_ptr_0(&raw const h), *na, *__args);
+        __construct_at_df3a(unique_ptr_7285::op_deref___tree_node_u32_void_ptr_ptr_0(&raw const h), *na, __args);
         (*unique_ptr_7285::get_deleter(&raw mut h)).__value_constructed = true;
         ___h.forget();
         h

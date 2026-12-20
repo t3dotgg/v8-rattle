@@ -1,4 +1,3 @@
-pub mod FEnvImpl;
 pub mod FPBits;
 pub mod PolyEval;
 pub mod double_double;

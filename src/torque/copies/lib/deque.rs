@@ -13,7 +13,6 @@ use crate::imports::__libcpp_verbose_abort_87ddb;
 use crate::lib::__memory::allocator::allocator_string;
 use crate::lib::__memory::allocator_destructor::__allocator_destructor_allocator_string;
 use crate::lib::__memory::allocator_traits::allocator_traits_allocator_string;
-use crate::lib::__memory::pointer_traits::__to_address_string;
 use crate::lib::__memory::unique_ptr::unique_ptr_string_ptr_7010;
 use crate::lib::__split_buffer::{__split_buffer_pointer_layout_1e63, __split_buffer_string_ptr_3201};
 use crate::lib::deque::{__deque_iterator_string_8526, deque_string};
@@ -551,10 +550,8 @@ impl deque_string {
         let p: usize = Self::__Cr_size_const_00b0c(this).wrapping_add((*this).__start_).wrapping_sub(1);
         allocator_traits_allocator_string::__Cr_destroy_string_0_allocator_string_ref_string_ptr_372_d37c8(
             *a,
-            __to_address_string(
-                (*__split_buffer_pointer_layout_1e63::__Cr_begin_bc6c6(&raw mut (*this).__map_.base).add(p / 21))
-                    .add(p % 21),
-            ),
+            (*__split_buffer_pointer_layout_1e63::__Cr_begin_bc6c6(&raw mut (*this).__map_.base).add(p / 21))
+                .add(p % 21),
         );
         let p_1 = Self::__Cr___size_5f71d(this);
         *p_1 = (*p_1).wrapping_sub(1);

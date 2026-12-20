@@ -4014,7 +4014,7 @@ impl Heap {
             return garbage_collector::MINOR_MARK_SWEEPER;
         }
         // Is global GC requested?
-        if space as i32 != NEW_SPACE as i32 && space as i32 != NEW_LO_SPACE as i32 {
+        if space != NEW_SPACE && space != NEW_LO_SPACE {
             StatsCounter::Increment(Counters::gc_compactor_caused_by_request(Isolate::counters((*this).isolate_)), 1);
             *reason = c"GC in old space requested".as_ptr();
             return garbage_collector::MARK_COMPACTOR;
@@ -5945,7 +5945,7 @@ pub unsafe fn CopyOrMoveRangeImpl_b21f(
             len as u32,
         );
     }
-    if mode as i32 == SKIP_WRITE_BARRIER as i32 {
+    if mode == SKIP_WRITE_BARRIER {
         return;
     }
     WriteBarrier::ForRange_CompressedMaybeObjectSlot(heap, dst_object, dst_slot, dst_end);
@@ -5998,7 +5998,7 @@ pub unsafe fn CopyOrMoveRangeImpl_195f(
             len as u32,
         );
     }
-    if mode as i32 == SKIP_WRITE_BARRIER as i32 {
+    if mode == SKIP_WRITE_BARRIER {
         return;
     }
     WriteBarrier::ForRange_CompressedMaybeObjectSlot(heap, dst_object, dst_slot, dst_end);
@@ -6041,7 +6041,7 @@ pub unsafe fn CopyOrMoveRangeImpl_4ff4(
     } else {
         Heap_MoveRange_CompressedObjectSlot_Lambda_2058::call(&raw const non_atomic_op, dst_slot, src_slot, len as u32);
     }
-    if mode as i32 == SKIP_WRITE_BARRIER as i32 {
+    if mode == SKIP_WRITE_BARRIER {
         return;
     }
     WriteBarrier::ForRange_CompressedObjectSlot(heap, dst_object, dst_slot, dst_end);
@@ -6072,7 +6072,7 @@ pub unsafe fn CopyOrMoveRangeImpl_45f0(
     } else {
         Heap_CopyRange_CompressedObjectSlot_Lambda_2091::call(&raw const non_atomic_op, dst_slot, src_slot, len as u32);
     }
-    if mode as i32 == SKIP_WRITE_BARRIER as i32 {
+    if mode == SKIP_WRITE_BARRIER {
         return;
     }
     WriteBarrier::ForRange_CompressedObjectSlot(heap, dst_object, dst_slot, dst_end);
@@ -12098,7 +12098,7 @@ impl Heap {
         }
         // Background threads need to be allowed to allocate without GC after teardown
         // was initiated.
-        if Self::gc_state(this) as i32 == Self::TEAR_DOWN as i32 {
+        if Self::gc_state(this) == Self::TEAR_DOWN {
             return true;
         }
         // Allocations need to succeed during isolate deserialization. With shared
@@ -12145,7 +12145,7 @@ impl Heap {
         if Self::always_allocate(this) {
             return true;
         }
-        if Self::gc_state(this) as i32 == Self::TEAR_DOWN as i32 {
+        if Self::gc_state(this) == Self::TEAR_DOWN {
             return true;
         }
         if !Self::CanPromoteYoungAndExpandOldGeneration(this, allocation_size) {
@@ -12167,7 +12167,7 @@ impl Heap {
 
     pub unsafe fn IsNewSpaceAllowedToGrowAboveTargetCapacity(this: *const Self) -> bool {
         Self::always_allocate(this)
-            || Self::gc_state(this) as i32 == Self::TEAR_DOWN as i32
+            || Self::gc_state(this) == Self::TEAR_DOWN
             || IncrementalMarking::IsMarking(Self::incremental_marking(this))
     }
 
@@ -12640,7 +12640,7 @@ impl StressConcurrentAllocationTask {
         let kLargeObjectSize: i32 = 262128;
         for _ in 0..kNumIterations {
             // Isolate tear down started, stop allocation...
-            if Heap::gc_state(heap) as i32 == Heap::TEAR_DOWN as i32 {
+            if Heap::gc_state(heap) == Heap::TEAR_DOWN {
                 return;
             }
             let mut result = LocalHeap::AllocateRaw(
@@ -16853,12 +16853,12 @@ impl Heap {
         let chunk = MutablePage::FromHeapObject(Self::isolate(this), object);
         let src = BasePage::owner_identity(chunk as *const BasePage);
         match src {
-            NEW_SPACE => return dst as i32 == NEW_SPACE as i32 || dst as i32 == OLD_SPACE as i32,
-            OLD_SPACE => return dst as i32 == OLD_SPACE as i32,
-            CODE_SPACE => return dst as i32 == CODE_SPACE as i32 && type_ == INSTRUCTION_STREAM_TYPE,
-            SHARED_SPACE => return dst as i32 == SHARED_SPACE as i32,
-            TRUSTED_SPACE => return dst as i32 == TRUSTED_SPACE as i32,
-            SHARED_TRUSTED_SPACE => return dst as i32 == SHARED_TRUSTED_SPACE as i32,
+            NEW_SPACE => return dst == NEW_SPACE || dst == OLD_SPACE,
+            OLD_SPACE => return dst == OLD_SPACE,
+            CODE_SPACE => return dst == CODE_SPACE && type_ == INSTRUCTION_STREAM_TYPE,
+            SHARED_SPACE => return dst == SHARED_SPACE,
+            TRUSTED_SPACE => return dst == TRUSTED_SPACE,
+            SHARED_TRUSTED_SPACE => return dst == SHARED_TRUSTED_SPACE,
             LO_SPACE
             | CODE_LO_SPACE
             | NEW_LO_SPACE
@@ -17974,14 +17974,14 @@ impl Heap {
     }
 
     #[inline]
-    pub unsafe fn IsTearingDown(this: *const Self) -> bool { Self::gc_state(this) as i32 == Self::TEAR_DOWN as i32 }
+    pub unsafe fn IsTearingDown(this: *const Self) -> bool { Self::gc_state(this) == Self::TEAR_DOWN }
 
     #[inline]
     pub unsafe fn IsInGC(this: *const Self) -> bool {
         // Load state only once and store it in local variable. Otherwise multiples
         // loads could return different states on background threads.
         let state = Self::gc_state(this);
-        state as i32 != Self::NOT_IN_GC as i32 && state as i32 != Self::TEAR_DOWN as i32
+        state != Self::NOT_IN_GC && state != Self::TEAR_DOWN
     }
 
     #[inline]

@@ -3505,7 +3505,7 @@ impl ScavengerPromotedObjectVisitor {
         if Heap::InFromPage_Tagged_HeapObject(target) {
             let result = Scavenger::ScavengeObject_CompressedHeapObjectSlot_0((*this).base.scavenger_, slot, target);
             let success: bool = slot.op_deref().base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut target);
-            if result as i32 == KEEP_SLOT as i32 {
+            if result == KEEP_SLOT {
                 // Sweeper is stopped during scavenge, so we can directly
                 // insert into its remembered set here.
                 AddToRememberedSet_0((*this).base.base.base.base.heap_, host, slot.base.address());
@@ -4759,7 +4759,7 @@ impl ScavengerCollector_QuarantinedPageSweeper_JobTask {
             }
             let chunk = (*(*this).next_page_iterator_.op_arrow()).first;
             let page = MemoryChunk::Metadata_Isolate_ptr(chunk, Heap::isolate((*this).heap_)) as *mut NormalPage;
-            if BasePage::owner_identity(page as *const BasePage) as i32 == NEW_SPACE as i32 {
+            if BasePage::owner_identity(page as *const BasePage) == NEW_SPACE {
                 {
                     rt::large_temp!(t_1, __Cr_function_fn_e5c12);
                     __Cr_function_fn_e5c12::ctor_fn_void(t_1.p(), Some(Self::CreateFillerFreeSpaceHandler));
@@ -6067,8 +6067,7 @@ impl Scavenger {
         object_size: SafeHeapObjectSize,
         object_fields: ObjectFields,
     ) -> bool {
-        let target_space: AllocationSpace =
-            if 0 == Self::kPromoteIntoLocalHeap as i32 { OLD_SPACE } else { SHARED_SPACE };
+        let target_space: AllocationSpace = if 0 == Self::kPromoteIntoLocalHeap { OLD_SPACE } else { SHARED_SPACE };
         Self::internal_TryMigrateObject_CompressedHeapObjectSlot_Lambda_Tagged_Map_CompressedHeapObjectSlot_Tagged_Heap_3e1b0(this, map, slot, object, object_size, target_space, Scavenger_PromoteObject_CompressedHeapObjectSlot_0_Lambda { this_: this, map, object_fields, object_size })
     }
 
@@ -6081,8 +6080,7 @@ impl Scavenger {
         object_size: SafeHeapObjectSize,
         object_fields: ObjectFields,
     ) -> bool {
-        let target_space: AllocationSpace =
-            if 1 == Self::kPromoteIntoLocalHeap as i32 { OLD_SPACE } else { SHARED_SPACE };
+        let target_space: AllocationSpace = if 1 == Self::kPromoteIntoLocalHeap { OLD_SPACE } else { SHARED_SPACE };
         Self::internal_TryMigrateObject_CompressedHeapObjectSlot_Lambda_Tagged_Map_CompressedHeapObjectSlot_Tagged_Heap_a88d0(this, map, slot, object, object_size, target_space, Scavenger_PromoteObject_CompressedHeapObjectSlot_1_Lambda { this_: this, map, object_fields, object_size })
     }
 
@@ -6095,8 +6093,7 @@ impl Scavenger {
         object_size: SafeHeapObjectSize,
         object_fields: ObjectFields,
     ) -> bool {
-        let target_space: AllocationSpace =
-            if 0 == Self::kPromoteIntoLocalHeap as i32 { OLD_SPACE } else { SHARED_SPACE };
+        let target_space: AllocationSpace = if 0 == Self::kPromoteIntoLocalHeap { OLD_SPACE } else { SHARED_SPACE };
         Self::internal_TryMigrateObject_FullHeapObjectSlot_Lambda_Tagged_Map_FullHeapObjectSlot_Tagged_HeapObject_38bf5(
             this,
             map,
@@ -6117,8 +6114,7 @@ impl Scavenger {
         object_size: SafeHeapObjectSize,
         object_fields: ObjectFields,
     ) -> bool {
-        let target_space: AllocationSpace =
-            if 1 == Self::kPromoteIntoLocalHeap as i32 { OLD_SPACE } else { SHARED_SPACE };
+        let target_space: AllocationSpace = if 1 == Self::kPromoteIntoLocalHeap { OLD_SPACE } else { SHARED_SPACE };
         Self::internal_TryMigrateObject_FullHeapObjectSlot_Lambda_Tagged_Map_FullHeapObjectSlot_Tagged_HeapObject_bf2fe(
             this,
             map,
@@ -7245,7 +7241,7 @@ impl Scavenger_ScavengePage_Lambda_2481 {
     pub unsafe fn call(this: *const Self, slot: CompressedMaybeObjectSlot) -> SlotCallbackResult {
         let result =
             Scavenger::CheckAndScavengeObject_CompressedMaybeObjectSlot((*this).this_, (*(*this).this_).heap_, slot);
-        if result as i32 == REMOVE_SLOT as i32 && (*this).record_old_to_shared_slots {
+        if result == REMOVE_SLOT && (*this).record_old_to_shared_slots {
             Scavenger::CheckOldToNewSlotForSharedUntyped_CompressedMaybeObjectSlot(
                 (*this).this_,
                 (*this).chunk,
@@ -7275,7 +7271,7 @@ impl Scavenger_ScavengePage_Lambda_2502 {
         let slot = FullMaybeObjectSlot::new_TaggedImpl_1_usize_ptr(&raw mut new_target as *mut TaggedImpl_1_usize);
         let result =
             Scavenger::CheckAndScavengeObject_FullMaybeObjectSlot((*this).this_, Scavenger::heap((*this).this_), slot);
-        if result as i32 == REMOVE_SLOT as i32 && (*this).record_old_to_shared_slots {
+        if result == REMOVE_SLOT && (*this).record_old_to_shared_slots {
             Scavenger::CheckOldToNewSlotForSharedTyped(
                 (*this).this_,
                 (*this).chunk,
@@ -7325,7 +7321,7 @@ impl Scavenger_ScavengePage_Lambda_2550 {
     pub unsafe fn call(this: *const Self, slot: CompressedMaybeObjectSlot) -> SlotCallbackResult {
         let result =
             Scavenger::CheckAndScavengeObject_CompressedMaybeObjectSlot((*this).this_, (*(*this).this_).heap_, slot);
-        if result as i32 == REMOVE_SLOT as i32 && (*this).record_old_to_shared_slots {
+        if result == REMOVE_SLOT && (*this).record_old_to_shared_slots {
             Scavenger::CheckOldToNewSlotForSharedUntyped_CompressedMaybeObjectSlot(
                 (*this).this_,
                 (*this).chunk,

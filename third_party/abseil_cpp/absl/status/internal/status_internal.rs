@@ -378,7 +378,7 @@ impl StatusRep {
         Self::ctor(
             new_rep,
             (*this).code_,
-            optional_ref_string_view::value_or_string_ref(&raw const new_message, &raw const (*this).message_),
+            new_message.value_or_string_ref(&raw const (*this).message_),
             unique_ptr_Payloads::new(&raw mut payloads),
         );
         if include_source_locations {

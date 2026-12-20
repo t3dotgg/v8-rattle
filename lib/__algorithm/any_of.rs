@@ -19,7 +19,7 @@ pub unsafe fn __any_of_8fdd(
     __first: __wrap_iter_const_i8_ptr,
     __last: __wrap_iter_const_i8_ptr,
     __pred: *mut __all_of_b2a9_Lambda,
-    __proj: *mut __identity,
+    __proj: __identity,
 ) -> bool {
     !op_eq___wrap_iter_const_i8_ptr_ref(__find_if_20f0(__first, __last, __pred, __proj), __last)
 }
