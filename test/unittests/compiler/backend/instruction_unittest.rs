@@ -1611,17 +1611,17 @@ impl InstructionTest_PrepareInsertAfter_Test {
             // Moves inserted after should pick up assignments to their sources.
             // Moves inserted after should cause interfering moves to be eliminated.
             let mut to_eliminate = ZoneVector_MoveOperands_ptr::new(TestWithZone::zone(this as *mut TestWithZone));
-            let mut moves = rt::room!(vector_InstructionOperand);
+            rt::local!(moves, vector_InstructionOperand);
             vector_InstructionOperand::ctor(
-                &raw mut moves,
+                moves,
                 initializer_list_InstructionOperand {
                     __begin_: &[r1, r0, r2, r0, d1, d0, d2, d0] as *const [InstructionOperand; 8]
                         as *const InstructionOperand,
                     __size_: 8,
                 },
             );
-            let _moves = rt::guard(&raw mut moves);
-            let pm = InstructionTest::CreateParallelMove(this as *mut InstructionTest, &raw const moves);
+            let _moves = rt::guard(moves);
+            let pm = InstructionTest::CreateParallelMove(this as *mut InstructionTest, moves);
             let mut m1 = MoveOperands::new(r1, r2);
             ParallelMove::PrepareInsertAfter(pm, &raw mut m1, &raw mut to_eliminate);
             rt::check!(
@@ -1654,9 +1654,9 @@ impl InstructionTest_PrepareInsertAfter_Test {
             let s2 = AllocatedOperand::new(LocationOperand::REGISTER, machine_representation::kFloat32, 2);
             {
                 let mut to_eliminate = ZoneVector_MoveOperands_ptr::new(TestWithZone::zone(this as *mut TestWithZone));
-                let mut moves = rt::room!(vector_InstructionOperand);
+                rt::local!(moves, vector_InstructionOperand);
                 vector_InstructionOperand::ctor(
-                    &raw mut moves,
+                    moves,
                     initializer_list_InstructionOperand {
                         __begin_: &[s0.base.base, s2.base.base, s1.base.base, s2.base.base]
                             as *const [InstructionOperand; 4]
@@ -1664,8 +1664,8 @@ impl InstructionTest_PrepareInsertAfter_Test {
                         __size_: 4,
                     },
                 );
-                let _moves_2 = rt::guard(&raw mut moves);
-                let pm = InstructionTest::CreateParallelMove(this as *mut InstructionTest, &raw const moves);
+                let _moves_2 = rt::guard(moves);
+                let pm = InstructionTest::CreateParallelMove(this as *mut InstructionTest, moves);
                 let mut m1 = MoveOperands::new(d1, d0);
                 ParallelMove::PrepareInsertAfter(pm, &raw mut m1, &raw mut to_eliminate);
                 rt::check!(
@@ -1697,25 +1697,22 @@ impl InstructionTest_PrepareInsertAfter_Test {
             .base
             .base;
             let mut to_eliminate = ZoneVector_MoveOperands_ptr::new(TestWithZone::zone(this as *mut TestWithZone));
-            let mut moves = rt::room!(vector_InstructionOperand);
+            rt::local!(moves, vector_InstructionOperand);
             vector_InstructionOperand::ctor(
-                &raw mut moves,
+                moves,
                 initializer_list_InstructionOperand {
                     __begin_: &[q1, q0] as *const [InstructionOperand; 2] as *const InstructionOperand,
                     __size_: 2,
                 },
             );
-            let _moves_3 = rt::guard(&raw mut moves);
+            let _moves_3 = rt::guard(moves);
             for i in 0..kSimd128Slots {
                 let narrow_slot =
                     AllocatedOperand::new(LocationOperand::STACK_SLOT, machine_representation::kWord32, i).base.base;
-                vector_InstructionOperand::__Cr_push_back_InstructionOperand_ref_dc4d1(
-                    &raw mut moves,
-                    &raw const narrow_slot,
-                );
-                vector_InstructionOperand::__Cr_push_back_InstructionOperand_ref_dc4d1(&raw mut moves, &raw const r0);
+                vector_InstructionOperand::__Cr_push_back_InstructionOperand_ref_dc4d1(moves, &raw const narrow_slot);
+                vector_InstructionOperand::__Cr_push_back_InstructionOperand_ref_dc4d1(moves, &raw const r0);
             }
-            let pm = InstructionTest::CreateParallelMove(this as *mut InstructionTest, &raw const moves);
+            let pm = InstructionTest::CreateParallelMove(this as *mut InstructionTest, moves);
             let mut m_wide = MoveOperands::new(q1, s128_top);
             ParallelMove::PrepareInsertAfter(pm, &raw mut m_wide, &raw mut to_eliminate);
             rt::check!(
@@ -1754,17 +1751,16 @@ impl InstructionTest_PrepareInsertAfter_Test {
                         .base;
                 let mut shifted_eliminated =
                     ZoneVector_MoveOperands_ptr::new(TestWithZone::zone(this as *mut TestWithZone));
-                let mut prev_moves = rt::room!(vector_InstructionOperand);
+                rt::local!(prev_moves, vector_InstructionOperand);
                 vector_InstructionOperand::ctor(
-                    &raw mut prev_moves,
+                    prev_moves,
                     initializer_list_InstructionOperand {
                         __begin_: &[s128_top, q0] as *const [InstructionOperand; 2] as *const InstructionOperand,
                         __size_: 2,
                     },
                 );
-                let _prev_moves = rt::guard(&raw mut prev_moves);
-                let pm_shifted =
-                    InstructionTest::CreateParallelMove(this as *mut InstructionTest, &raw const prev_moves);
+                let _prev_moves = rt::guard(prev_moves);
+                let pm_shifted = InstructionTest::CreateParallelMove(this as *mut InstructionTest, prev_moves);
                 let mut m_shifted = MoveOperands::new(s128_top, s128_shifted);
                 ParallelMove::PrepareInsertAfter(pm_shifted, &raw mut m_shifted, &raw mut shifted_eliminated);
                 rt::check!(
@@ -1877,7 +1873,7 @@ impl InstructionCodegenTest_InstructionBasic_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(R, InstructionTester);
+        rt::local!(R, InstructionTester);
         InstructionTester::ctor(
             R,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -2010,7 +2006,7 @@ impl InstructionCodegenTest_InstructionGetBasicBlock_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(R, InstructionTester);
+        rt::local!(R, InstructionTester);
         InstructionTester::ctor(
             R,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -2200,7 +2196,7 @@ impl InstructionCodegenTest_InstructionIsGapAt_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(R, InstructionTester);
+        rt::local!(R, InstructionTester);
         InstructionTester::ctor(
             R,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -2317,7 +2313,7 @@ impl InstructionCodegenTest_InstructionIsGapAt2_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(R, InstructionTester);
+        rt::local!(R, InstructionTester);
         InstructionTester::ctor(
             R,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -2442,7 +2438,7 @@ impl InstructionCodegenTest_InstructionAddGapMove_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(R, InstructionTester);
+        rt::local!(R, InstructionTester);
         InstructionTester::ctor(
             R,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),

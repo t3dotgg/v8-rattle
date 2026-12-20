@@ -33,9 +33,9 @@ impl SharedCoverage {
         if real_edges == 0 || real_edges > num_edges {
             real_edges = num_edges;
         }
-        let mut lock = rt::room!(scoped_lock_mutex);
-        scoped_lock_mutex::ctor(&raw mut lock, &raw mut (*this).flaky_mutex_);
-        let _lock = rt::guard(&raw mut lock);
+        rt::local!(lock, scoped_lock_mutex);
+        scoped_lock_mutex::ctor(lock, &raw mut (*this).flaky_mutex_);
+        let _lock = rt::guard(lock);
         if (*this).words_ != 0 {
             if num_edges != (*this).num_edges_ || bitmap_size != (*this).words_.wrapping_mul(8) {
                 {
@@ -309,9 +309,9 @@ impl SharedCoverage {
     }
 
     pub unsafe fn RecordFlaky(this: *mut Self, edge: u32, threshold: i32) -> bool {
-        let mut lock = rt::room!(scoped_lock_mutex);
-        scoped_lock_mutex::ctor(&raw mut lock, &raw mut (*this).flaky_mutex_);
-        let _lock = rt::guard(&raw mut lock);
+        rt::local!(lock, scoped_lock_mutex);
+        scoped_lock_mutex::ctor(lock, &raw mut (*this).flaky_mutex_);
+        let _lock = rt::guard(lock);
         let p_1 = unordered_map_u32_i32::op_index(&raw mut (*this).flaky_counts_, &raw const edge);
         *p_1 = (*p_1).wrapping_add(1);
         let count: i32 = *p_1;

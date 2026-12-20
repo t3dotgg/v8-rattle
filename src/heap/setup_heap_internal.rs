@@ -6164,7 +6164,7 @@ impl Heap {
                 allocation_type::kReadOnly,
                 AllocationHint::new(),
             );
-            rt::large!(arr, [i8; 16]);
+            rt::local!(arr, [i8; 16]);
             let buffer = Vector_i8::new_i8_ptr(arr as *mut i8, size_of::<[i8; 16]>());
             for i in 0..10i32 {
                 let root_index = RootsTable::SingleCharacterStringIndex((b'0' as i32).wrapping_add(i));

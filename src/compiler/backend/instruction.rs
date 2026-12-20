@@ -300,7 +300,7 @@ impl LocationOperand {
 impl InstructionOperand {
     pub unsafe fn Print(this: *const Self) {
         {
-            rt::large_temp!(t_1, StdoutStream);
+            rt::temp!(t_1, StdoutStream);
             StdoutStream::ctor(t_1.p());
             ostream::__Cr_op_shl_fn_54236(
                 op_shl_StdoutStream_a34a(t_1.live(), this) as *mut ostream,
@@ -546,7 +546,7 @@ pub unsafe fn op_shl_InstructionOperand_ref(os: *mut ostream, op: *const Instruc
 impl MoveOperands {
     pub unsafe fn Print(this: *const Self) {
         {
-            rt::large_temp!(t_1, StdoutStream);
+            rt::temp!(t_1, StdoutStream);
             StdoutStream::ctor(t_1.p());
             ostream::__Cr_op_shl_fn_54236(
                 op_shl_StdoutStream_a34a(
@@ -729,7 +729,7 @@ impl Instruction {
 
     pub unsafe fn Print(this: *const Self) {
         {
-            rt::large_temp!(t_1, StdoutStream);
+            rt::temp!(t_1, StdoutStream);
             StdoutStream::ctor(t_1.p());
             ostream::__Cr_op_shl_fn_54236(
                 op_shl_StdoutStream_Instruction_0(t_1.live(), this) as *mut ostream,
@@ -1699,7 +1699,7 @@ pub unsafe fn InstructionBlockFor_Graph_ref(
         &raw mut is_handler,
     );
     // Map successors and predecessors.
-    rt::large!(succs, SmallVector_Block_ptr_4);
+    rt::local!(succs, SmallVector_Block_ptr_4);
     SuccessorBlocks(succs, Block::turboshaft_LastOperation_Graph_ref_const_7c866(block, graph));
     let _succs = rt::guard(succs);
     ZoneVector_RpoNumber::reserve(InstructionBlock::successors(instr_block), SmallVector_Block_ptr_4::size(succs));
@@ -1865,7 +1865,7 @@ impl InstructionSequence {
         // headers. Since it's somewhat expensive to compute this, we should also use
         // the LoopFinder to compute the special RPO (we would only need to run the
         // LoopFinder once to compute both the special RPO and the loop headers).
-        rt::large!(loop_finder, LoopFinder);
+        rt::local!(loop_finder, LoopFinder);
         LoopFinder::ctor(loop_finder, zone, graph, EnumSet_ConfigFlags_i8::new());
         let _loop_finder = rt::guard(loop_finder);
         let range_1 = Graph::blocks_const(graph);
@@ -1966,8 +1966,8 @@ impl InstructionSequence {
 
     pub unsafe fn ValidateSSA(this: *const Self) {
         // TODO(mtrofin): We could use a local zone here instead.
-        let mut definitions = rt::room!(BitVector);
-        BitVector::ctor_i32(&raw mut definitions, Self::VirtualRegisterCount(this), Self::zone(this));
+        rt::local!(definitions, BitVector);
+        BitVector::ctor_i32(definitions, Self::VirtualRegisterCount(this), Self::zone(this));
         let range_1: *const Self = this;
         for at_1 in rt::each(Self::begin(range_1), Self::end(range_1)) {
             let instruction = *at_1 as *const Instruction;
@@ -1979,12 +1979,8 @@ impl InstructionSequence {
                 } else {
                     (*UnallocatedOperand::compiler_cast_InstructionOperand_ptr_e45dd(output)).virtual_register()
                 };
-                rt::check!(
-                    !BitVector::Contains(&raw const definitions, vreg),
-                    V8_Fatal,
-                    c"!definitions.Contains(vreg)"
-                );
-                BitVector::Add(&raw mut definitions, vreg);
+                rt::check!(!BitVector::Contains(definitions, vreg), V8_Fatal, c"!definitions.Contains(vreg)");
+                BitVector::Add(definitions, vreg);
                 i = i.wrapping_add(1);
             }
         }
@@ -2281,7 +2277,7 @@ impl InstructionSequence {
 
     pub unsafe fn Print(this: *const Self) {
         {
-            rt::large_temp!(t_1, StdoutStream);
+            rt::temp!(t_1, StdoutStream);
             StdoutStream::ctor(t_1.p());
             ostream::__Cr_op_shl_fn_54236(
                 op_shl_StdoutStream_04b7(t_1.live(), this) as *mut ostream,
@@ -2295,7 +2291,7 @@ impl InstructionSequence {
         let block = Self::InstructionBlockAt_const(this, rpo);
         rt::check!(InstructionBlock::rpo_number(block).op_eq(rpo), V8_Fatal, c"block->rpo_number() == rpo");
         {
-            rt::large_temp!(t_1, StdoutStream);
+            rt::temp!(t_1, StdoutStream);
             StdoutStream::ctor(t_1.p());
             ostream::__Cr_op_shl_fn_54236(
                 op_shl_StdoutStream_f437(t_1.live(), &PrintableInstructionBlock { block_: block, code_: this })
@@ -4855,9 +4851,9 @@ impl InstructionSequence {
         match (*op).type_() {
             ImmediateOperand::INLINE_INT32 => {
                 return {
-                    let mut v_1 = rt::room!(Constant);
-                    Constant::ctor(&raw mut v_1, (*op).inline_int32_value());
-                    v_1
+                    rt::local!(v_1, Constant);
+                    Constant::ctor(v_1, (*op).inline_int32_value());
+                    *v_1
                 };
             }
             ImmediateOperand::INLINE_INT64 => return Constant::new_isize((*op).inline_int64_value()),

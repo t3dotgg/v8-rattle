@@ -849,10 +849,10 @@ impl PlainDateTime {
         options: temporal_rs_ToStringRoundingOptions,
         display_calendar: temporal_rs_DisplayCalendar,
     ) {
-        let mut output = rt::room!(string);
-        string::ctor(&raw mut output);
-        let _output = rt::guard(&raw mut output);
-        let mut write = WriteFromString(&raw mut output);
+        rt::local!(output, string);
+        string::ctor(output);
+        let _output = rt::guard(output);
+        let mut write = WriteFromString(output);
         let result = temporal_rs_PlainDateTime_to_ixdtf_string(
             Self::AsFFI(this),
             temporal_rs_ToStringRoundingOptions::AsFFI(&raw const options),
@@ -862,7 +862,7 @@ impl PlainDateTime {
         {
             rt::temp!(t_1, Ok__string);
             if result.is_ok {
-                Ok__string::ctor(t_1.p(), &raw mut output);
+                Ok__string::ctor(t_1.p(), output);
                 result_string_TemporalError::ctor(ret, t_1.live());
             } else {
                 *ret = result_string_TemporalError::new(&mut Err__TemporalError::new(

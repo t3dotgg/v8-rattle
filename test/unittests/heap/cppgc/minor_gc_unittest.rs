@@ -487,16 +487,16 @@ impl RememberedSetExtractor {
 
     #[inline]
     pub unsafe fn Extract(ret: *mut set_void_ptr, heap: *mut Heap) {
-        let mut extractor = rt::room!(Self);
-        Self::ctor(&raw mut extractor);
-        let _extractor = rt::guard(&raw mut extractor);
+        rt::local!(extractor, Self);
+        Self::ctor(extractor);
+        let _extractor = rt::guard(extractor);
         HeapVisitor_RememberedSetExtractor::Traverse(
-            &raw mut extractor as *mut HeapVisitor_RememberedSetExtractor,
+            extractor as *mut HeapVisitor_RememberedSetExtractor,
             HeapBase::raw_heap(
                 crate::src::heap::cppgc_internal::heap::Heap::internal_From_Heap_ptr_ec67b(heap) as *mut HeapBase
             ),
         );
-        set_void_ptr::ctor_set_void_ptr_ref(ret, &raw mut extractor.slots_);
+        set_void_ptr::ctor_set_void_ptr_ref(ret, &raw mut (*extractor).slots_);
     }
 
     #[inline]
@@ -1548,16 +1548,16 @@ impl MinorGCTestForType_MinorCollection_Test_Large {
             }
         }
         {
-            let mut no_gc_scope = rt::room!(NoGarbageCollectionScope);
+            rt::local!(no_gc_scope, NoGarbageCollectionScope);
             NoGarbageCollectionScope::ctor(
-                &raw mut no_gc_scope,
+                no_gc_scope,
                 &raw mut (*crate::src::heap::cppgc_internal::heap::Heap::internal_From_Heap_ptr_ec67b(
                     TestWithHeap::GetHeap(&raw const (*this).base.base.base),
                 ))
                 .base_HeapBase
                 .base_HeapHandle,
             );
-            let _no_gc_scope = rt::guard(&raw mut no_gc_scope);
+            let _no_gc_scope = rt::guard(no_gc_scope);
             let mut prev: *mut Large = std::ptr::null_mut::<Large>();
             for _ in 0..64usize {
                 let ptr =
@@ -1704,16 +1704,16 @@ impl MinorGCTestForType_MinorCollection_Test_Small {
             }
         }
         {
-            let mut no_gc_scope = rt::room!(NoGarbageCollectionScope);
+            rt::local!(no_gc_scope, NoGarbageCollectionScope);
             NoGarbageCollectionScope::ctor(
-                &raw mut no_gc_scope,
+                no_gc_scope,
                 &raw mut (*crate::src::heap::cppgc_internal::heap::Heap::internal_From_Heap_ptr_ec67b(
                     TestWithHeap::GetHeap(&raw const (*this).base.base.base),
                 ))
                 .base_HeapBase
                 .base_HeapHandle,
             );
-            let _no_gc_scope = rt::guard(&raw mut no_gc_scope);
+            let _no_gc_scope = rt::guard(no_gc_scope);
             let mut prev: *mut Small = std::ptr::null_mut::<Small>();
             for _ in 0..64usize {
                 let ptr =
@@ -1838,19 +1838,19 @@ impl MinorGCTestForType_StickyBits_Test_Large {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut p1 = rt::room!(BasicPersistent_Large_StrongPersistentPolicy);
+        rt::local!(p1, BasicPersistent_Large_StrongPersistentPolicy);
         BasicPersistent_Large_StrongPersistentPolicy::ctor(
-            &raw mut p1,
+            p1,
             MakeGarbageCollected_Large(TestWithHeap::GetAllocationHandle(&raw const (*this).base.base.base)),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_a2f74.p() }),
         );
-        let _p1 = rt::guard(&raw mut p1);
+        let _p1 = rt::guard(p1);
         MinorGCTest::CollectMinor(this as *mut MinorGCTest);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(HeapObjectHeader::IsYoung_0(
                     HeapObjectHeader::internal_FromObject_void_ptr_e86a1(
-                        BasicPersistent_Large_StrongPersistentPolicy::Get(&raw const p1) as *mut rt::c_void,
+                        BasicPersistent_Large_StrongPersistentPolicy::Get(p1) as *mut rt::c_void,
                     ),
                 )),
                 expected_result: false,
@@ -1891,7 +1891,7 @@ impl MinorGCTestForType_StickyBits_Test_Large {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(HeapObjectHeader::IsYoung_0(
                     HeapObjectHeader::internal_FromObject_void_ptr_e86a1(
-                        BasicPersistent_Large_StrongPersistentPolicy::Get(&raw const p1) as *mut rt::c_void,
+                        BasicPersistent_Large_StrongPersistentPolicy::Get(p1) as *mut rt::c_void,
                     ),
                 )),
                 expected_result: false,
@@ -2004,19 +2004,19 @@ impl MinorGCTestForType_StickyBits_Test_Small {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut p1 = rt::room!(BasicPersistent_Small_StrongPersistentPolicy);
+        rt::local!(p1, BasicPersistent_Small_StrongPersistentPolicy);
         BasicPersistent_Small_StrongPersistentPolicy::ctor(
-            &raw mut p1,
+            p1,
             MakeGarbageCollected_Small(TestWithHeap::GetAllocationHandle(&raw const (*this).base.base.base)),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_e35da.p() }),
         );
-        let _p1 = rt::guard(&raw mut p1);
+        let _p1 = rt::guard(p1);
         MinorGCTest::CollectMinor(this as *mut MinorGCTest);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(HeapObjectHeader::IsYoung_0(
                     HeapObjectHeader::internal_FromObject_void_ptr_e86a1(
-                        BasicPersistent_Small_StrongPersistentPolicy::Get(&raw const p1) as *mut rt::c_void,
+                        BasicPersistent_Small_StrongPersistentPolicy::Get(p1) as *mut rt::c_void,
                     ),
                 )),
                 expected_result: false,
@@ -2057,7 +2057,7 @@ impl MinorGCTestForType_StickyBits_Test_Small {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(HeapObjectHeader::IsYoung_0(
                     HeapObjectHeader::internal_FromObject_void_ptr_e86a1(
-                        BasicPersistent_Small_StrongPersistentPolicy::Get(&raw const p1) as *mut rt::c_void,
+                        BasicPersistent_Small_StrongPersistentPolicy::Get(p1) as *mut rt::c_void,
                     ),
                 )),
                 expected_result: false,
@@ -2206,13 +2206,13 @@ impl MinorGCTestForType_OldObjectIsNotVisited_Test_Large {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut p = rt::room!(BasicPersistent_Large_StrongPersistentPolicy);
+        rt::local!(p, BasicPersistent_Large_StrongPersistentPolicy);
         BasicPersistent_Large_StrongPersistentPolicy::ctor(
-            &raw mut p,
+            p,
             MakeGarbageCollected_Large(TestWithHeap::GetAllocationHandle(&raw const (*this).base.base.base)),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_0c192.p() }),
         );
-        let _p = rt::guard(&raw mut p);
+        let _p = rt::guard(p);
         MinorGCTest::CollectMinor(this as *mut MinorGCTest);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -2245,7 +2245,7 @@ impl MinorGCTestForType_OldObjectIsNotVisited_Test_Large {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(HeapObjectHeader::IsYoung_0(
                     HeapObjectHeader::internal_FromObject_void_ptr_e86a1(
-                        BasicPersistent_Large_StrongPersistentPolicy::Get(&raw const p) as *mut rt::c_void,
+                        BasicPersistent_Large_StrongPersistentPolicy::Get(p) as *mut rt::c_void,
                     ),
                 )),
                 expected_result: false,
@@ -2282,7 +2282,7 @@ impl MinorGCTestForType_OldObjectIsNotVisited_Test_Large {
             }
         }
         // Check that the old deleted object won't be visited during minor GC.
-        let raw = BasicPersistent_Large_StrongPersistentPolicy::Release(&raw mut p);
+        let raw = BasicPersistent_Large_StrongPersistentPolicy::Release(p);
         MinorGCTest::CollectMinor(this as *mut MinorGCTest);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -2467,13 +2467,13 @@ impl MinorGCTestForType_OldObjectIsNotVisited_Test_Small {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut p = rt::room!(BasicPersistent_Small_StrongPersistentPolicy);
+        rt::local!(p, BasicPersistent_Small_StrongPersistentPolicy);
         BasicPersistent_Small_StrongPersistentPolicy::ctor(
-            &raw mut p,
+            p,
             MakeGarbageCollected_Small(TestWithHeap::GetAllocationHandle(&raw const (*this).base.base.base)),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_3217b.p() }),
         );
-        let _p = rt::guard(&raw mut p);
+        let _p = rt::guard(p);
         MinorGCTest::CollectMinor(this as *mut MinorGCTest);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -2506,7 +2506,7 @@ impl MinorGCTestForType_OldObjectIsNotVisited_Test_Small {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(HeapObjectHeader::IsYoung_0(
                     HeapObjectHeader::internal_FromObject_void_ptr_e86a1(
-                        BasicPersistent_Small_StrongPersistentPolicy::Get(&raw const p) as *mut rt::c_void,
+                        BasicPersistent_Small_StrongPersistentPolicy::Get(p) as *mut rt::c_void,
                     ),
                 )),
                 expected_result: false,
@@ -2543,7 +2543,7 @@ impl MinorGCTestForType_OldObjectIsNotVisited_Test_Small {
             }
         }
         // Check that the old deleted object won't be visited during minor GC.
-        let raw = BasicPersistent_Small_StrongPersistentPolicy::Release(&raw mut p);
+        let raw = BasicPersistent_Small_StrongPersistentPolicy::Release(p);
         MinorGCTest::CollectMinor(this as *mut MinorGCTest);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -2719,19 +2719,19 @@ pub unsafe fn start_gtest_MinorGCTestForType_OldObjectIsNotVisited_registered_()
 }
 
 pub unsafe fn InterGenerationalPointerTest_Large_Large(test: *mut MinorGCTest, heap: *mut Heap) {
-    let mut old = rt::room!(BasicPersistent_Large_StrongPersistentPolicy);
+    rt::local!(old, BasicPersistent_Large_StrongPersistentPolicy);
     BasicPersistent_Large_StrongPersistentPolicy::ctor(
-        &raw mut old,
+        old,
         MakeGarbageCollected_Large(Heap::GetAllocationHandle(heap)),
         SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_2b010.p() }),
     );
-    let _old = rt::guard(&raw mut old);
+    let _old = rt::guard(old);
     MinorGCTest::CollectMinor(test);
     {
         let mut gtest_are_ = AssertionResultExpectation {
             assertion_result: AssertionResult::new_bool_0(HeapObjectHeader::IsYoung_0(
                 HeapObjectHeader::internal_FromObject_void_ptr_e86a1(
-                    BasicPersistent_Large_StrongPersistentPolicy::Get(&raw const old) as *mut rt::c_void,
+                    BasicPersistent_Large_StrongPersistentPolicy::Get(old) as *mut rt::c_void,
                 ),
             )),
             expected_result: false,
@@ -2769,14 +2769,14 @@ pub unsafe fn InterGenerationalPointerTest_Large_Large(test: *mut MinorGCTest, h
     }
     let mut young: *mut Large = std::ptr::null_mut::<Large>();
     {
-        let mut no_gc_scope = rt::room!(NoGarbageCollectionScope);
+        rt::local!(no_gc_scope, NoGarbageCollectionScope);
         NoGarbageCollectionScope::ctor(
-            &raw mut no_gc_scope,
+            no_gc_scope,
             &raw mut (*crate::src::heap::cppgc_internal::heap::Heap::internal_From_Heap_ptr_ec67b(heap))
                 .base_HeapBase
                 .base_HeapHandle,
         );
-        let _no_gc_scope = rt::guard(&raw mut no_gc_scope);
+        let _no_gc_scope = rt::guard(no_gc_scope);
         // Allocate young objects.
         for _ in 0..64usize {
             let ptr = MakeGarbageCollected_Large(Heap::GetAllocationHandle(heap));
@@ -2860,7 +2860,7 @@ pub unsafe fn InterGenerationalPointerTest_Large_Large(test: *mut MinorGCTest, h
     };
     // Issue generational barrier.
     BasicMember_SimpleGCedBase_9e4f::op_assign_SimpleGCedBase_ptr(
-        &raw mut (*BasicPersistent_Large_StrongPersistentPolicy::op_arrow(&raw const old)).next,
+        &raw mut (*BasicPersistent_Large_StrongPersistentPolicy::op_arrow(old)).next,
         young as *mut SimpleGCedBase,
     );
     let remembered_set_size_after_barrier: usize = {
@@ -3043,7 +3043,7 @@ pub unsafe fn InterGenerationalPointerTest_Large_Large(test: *mut MinorGCTest, h
         }
         young = BasicMember_SimpleGCedBase_9e4f::Get(&raw const (*young).next) as *mut Large;
     }
-    BasicPersistent_Large_StrongPersistentPolicy::Release(&raw mut old);
+    BasicPersistent_Large_StrongPersistentPolicy::Release(old);
     MinorGCTest::CollectMajor(test);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
@@ -3075,19 +3075,19 @@ pub unsafe fn InterGenerationalPointerTest_Large_Large(test: *mut MinorGCTest, h
 }
 
 pub unsafe fn InterGenerationalPointerTest_Large_Small(test: *mut MinorGCTest, heap: *mut Heap) {
-    let mut old = rt::room!(BasicPersistent_Large_StrongPersistentPolicy);
+    rt::local!(old, BasicPersistent_Large_StrongPersistentPolicy);
     BasicPersistent_Large_StrongPersistentPolicy::ctor(
-        &raw mut old,
+        old,
         MakeGarbageCollected_Large(Heap::GetAllocationHandle(heap)),
         SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_1a428.p() }),
     );
-    let _old = rt::guard(&raw mut old);
+    let _old = rt::guard(old);
     MinorGCTest::CollectMinor(test);
     {
         let mut gtest_are_ = AssertionResultExpectation {
             assertion_result: AssertionResult::new_bool_0(HeapObjectHeader::IsYoung_0(
                 HeapObjectHeader::internal_FromObject_void_ptr_e86a1(
-                    BasicPersistent_Large_StrongPersistentPolicy::Get(&raw const old) as *mut rt::c_void,
+                    BasicPersistent_Large_StrongPersistentPolicy::Get(old) as *mut rt::c_void,
                 ),
             )),
             expected_result: false,
@@ -3125,14 +3125,14 @@ pub unsafe fn InterGenerationalPointerTest_Large_Small(test: *mut MinorGCTest, h
     }
     let mut young: *mut Small = std::ptr::null_mut::<Small>();
     {
-        let mut no_gc_scope = rt::room!(NoGarbageCollectionScope);
+        rt::local!(no_gc_scope, NoGarbageCollectionScope);
         NoGarbageCollectionScope::ctor(
-            &raw mut no_gc_scope,
+            no_gc_scope,
             &raw mut (*crate::src::heap::cppgc_internal::heap::Heap::internal_From_Heap_ptr_ec67b(heap))
                 .base_HeapBase
                 .base_HeapHandle,
         );
-        let _no_gc_scope = rt::guard(&raw mut no_gc_scope);
+        let _no_gc_scope = rt::guard(no_gc_scope);
         // Allocate young objects.
         for _ in 0..64usize {
             let ptr = MakeGarbageCollected_Small(Heap::GetAllocationHandle(heap));
@@ -3216,7 +3216,7 @@ pub unsafe fn InterGenerationalPointerTest_Large_Small(test: *mut MinorGCTest, h
     };
     // Issue generational barrier.
     BasicMember_SimpleGCedBase_9e4f::op_assign_SimpleGCedBase_ptr(
-        &raw mut (*BasicPersistent_Large_StrongPersistentPolicy::op_arrow(&raw const old)).next,
+        &raw mut (*BasicPersistent_Large_StrongPersistentPolicy::op_arrow(old)).next,
         young as *mut SimpleGCedBase,
     );
     let remembered_set_size_after_barrier: usize = {
@@ -3399,7 +3399,7 @@ pub unsafe fn InterGenerationalPointerTest_Large_Small(test: *mut MinorGCTest, h
         }
         young = BasicMember_SimpleGCedBase_9e4f::Get(&raw const (*young).next) as *mut Small;
     }
-    BasicPersistent_Large_StrongPersistentPolicy::Release(&raw mut old);
+    BasicPersistent_Large_StrongPersistentPolicy::Release(old);
     MinorGCTest::CollectMajor(test);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
@@ -3431,19 +3431,19 @@ pub unsafe fn InterGenerationalPointerTest_Large_Small(test: *mut MinorGCTest, h
 }
 
 pub unsafe fn InterGenerationalPointerTest_Small_Large(test: *mut MinorGCTest, heap: *mut Heap) {
-    let mut old = rt::room!(BasicPersistent_Small_StrongPersistentPolicy);
+    rt::local!(old, BasicPersistent_Small_StrongPersistentPolicy);
     BasicPersistent_Small_StrongPersistentPolicy::ctor(
-        &raw mut old,
+        old,
         MakeGarbageCollected_Small(Heap::GetAllocationHandle(heap)),
         SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_01d94.p() }),
     );
-    let _old = rt::guard(&raw mut old);
+    let _old = rt::guard(old);
     MinorGCTest::CollectMinor(test);
     {
         let mut gtest_are_ = AssertionResultExpectation {
             assertion_result: AssertionResult::new_bool_0(HeapObjectHeader::IsYoung_0(
                 HeapObjectHeader::internal_FromObject_void_ptr_e86a1(
-                    BasicPersistent_Small_StrongPersistentPolicy::Get(&raw const old) as *mut rt::c_void,
+                    BasicPersistent_Small_StrongPersistentPolicy::Get(old) as *mut rt::c_void,
                 ),
             )),
             expected_result: false,
@@ -3481,14 +3481,14 @@ pub unsafe fn InterGenerationalPointerTest_Small_Large(test: *mut MinorGCTest, h
     }
     let mut young: *mut Large = std::ptr::null_mut::<Large>();
     {
-        let mut no_gc_scope = rt::room!(NoGarbageCollectionScope);
+        rt::local!(no_gc_scope, NoGarbageCollectionScope);
         NoGarbageCollectionScope::ctor(
-            &raw mut no_gc_scope,
+            no_gc_scope,
             &raw mut (*crate::src::heap::cppgc_internal::heap::Heap::internal_From_Heap_ptr_ec67b(heap))
                 .base_HeapBase
                 .base_HeapHandle,
         );
-        let _no_gc_scope = rt::guard(&raw mut no_gc_scope);
+        let _no_gc_scope = rt::guard(no_gc_scope);
         // Allocate young objects.
         for _ in 0..64usize {
             let ptr = MakeGarbageCollected_Large(Heap::GetAllocationHandle(heap));
@@ -3572,7 +3572,7 @@ pub unsafe fn InterGenerationalPointerTest_Small_Large(test: *mut MinorGCTest, h
     };
     // Issue generational barrier.
     BasicMember_SimpleGCedBase_9e4f::op_assign_SimpleGCedBase_ptr(
-        &raw mut (*BasicPersistent_Small_StrongPersistentPolicy::op_arrow(&raw const old)).next,
+        &raw mut (*BasicPersistent_Small_StrongPersistentPolicy::op_arrow(old)).next,
         young as *mut SimpleGCedBase,
     );
     let remembered_set_size_after_barrier: usize = {
@@ -3755,7 +3755,7 @@ pub unsafe fn InterGenerationalPointerTest_Small_Large(test: *mut MinorGCTest, h
         }
         young = BasicMember_SimpleGCedBase_9e4f::Get(&raw const (*young).next) as *mut Large;
     }
-    BasicPersistent_Small_StrongPersistentPolicy::Release(&raw mut old);
+    BasicPersistent_Small_StrongPersistentPolicy::Release(old);
     MinorGCTest::CollectMajor(test);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
@@ -3787,19 +3787,19 @@ pub unsafe fn InterGenerationalPointerTest_Small_Large(test: *mut MinorGCTest, h
 }
 
 pub unsafe fn InterGenerationalPointerTest_Small_Small(test: *mut MinorGCTest, heap: *mut Heap) {
-    let mut old = rt::room!(BasicPersistent_Small_StrongPersistentPolicy);
+    rt::local!(old, BasicPersistent_Small_StrongPersistentPolicy);
     BasicPersistent_Small_StrongPersistentPolicy::ctor(
-        &raw mut old,
+        old,
         MakeGarbageCollected_Small(Heap::GetAllocationHandle(heap)),
         SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_38230.p() }),
     );
-    let _old = rt::guard(&raw mut old);
+    let _old = rt::guard(old);
     MinorGCTest::CollectMinor(test);
     {
         let mut gtest_are_ = AssertionResultExpectation {
             assertion_result: AssertionResult::new_bool_0(HeapObjectHeader::IsYoung_0(
                 HeapObjectHeader::internal_FromObject_void_ptr_e86a1(
-                    BasicPersistent_Small_StrongPersistentPolicy::Get(&raw const old) as *mut rt::c_void,
+                    BasicPersistent_Small_StrongPersistentPolicy::Get(old) as *mut rt::c_void,
                 ),
             )),
             expected_result: false,
@@ -3837,14 +3837,14 @@ pub unsafe fn InterGenerationalPointerTest_Small_Small(test: *mut MinorGCTest, h
     }
     let mut young: *mut Small = std::ptr::null_mut::<Small>();
     {
-        let mut no_gc_scope = rt::room!(NoGarbageCollectionScope);
+        rt::local!(no_gc_scope, NoGarbageCollectionScope);
         NoGarbageCollectionScope::ctor(
-            &raw mut no_gc_scope,
+            no_gc_scope,
             &raw mut (*crate::src::heap::cppgc_internal::heap::Heap::internal_From_Heap_ptr_ec67b(heap))
                 .base_HeapBase
                 .base_HeapHandle,
         );
-        let _no_gc_scope = rt::guard(&raw mut no_gc_scope);
+        let _no_gc_scope = rt::guard(no_gc_scope);
         // Allocate young objects.
         for _ in 0..64usize {
             let ptr = MakeGarbageCollected_Small(Heap::GetAllocationHandle(heap));
@@ -3928,7 +3928,7 @@ pub unsafe fn InterGenerationalPointerTest_Small_Small(test: *mut MinorGCTest, h
     };
     // Issue generational barrier.
     BasicMember_SimpleGCedBase_9e4f::op_assign_SimpleGCedBase_ptr(
-        &raw mut (*BasicPersistent_Small_StrongPersistentPolicy::op_arrow(&raw const old)).next,
+        &raw mut (*BasicPersistent_Small_StrongPersistentPolicy::op_arrow(old)).next,
         young as *mut SimpleGCedBase,
     );
     let remembered_set_size_after_barrier: usize = {
@@ -4111,7 +4111,7 @@ pub unsafe fn InterGenerationalPointerTest_Small_Small(test: *mut MinorGCTest, h
         }
         young = BasicMember_SimpleGCedBase_9e4f::Get(&raw const (*young).next) as *mut Small;
     }
-    BasicPersistent_Small_StrongPersistentPolicy::Release(&raw mut old);
+    BasicPersistent_Small_StrongPersistentPolicy::Release(old);
     MinorGCTest::CollectMajor(test);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
@@ -4707,19 +4707,19 @@ impl MinorGCTestForType_OmitGenerationalBarrierForSentinels_Test_Large {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut old = rt::room!(BasicPersistent_Large_StrongPersistentPolicy);
+        rt::local!(old, BasicPersistent_Large_StrongPersistentPolicy);
         BasicPersistent_Large_StrongPersistentPolicy::ctor(
-            &raw mut old,
+            old,
             MakeGarbageCollected_Large(TestWithHeap::GetAllocationHandle(&raw const (*this).base.base.base)),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_975c1.p() }),
         );
-        let _old = rt::guard(&raw mut old);
+        let _old = rt::guard(old);
         MinorGCTest::CollectMinor(this as *mut MinorGCTest);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(HeapObjectHeader::IsYoung_0(
                     HeapObjectHeader::internal_FromObject_void_ptr_e86a1(
-                        BasicPersistent_Large_StrongPersistentPolicy::Get(&raw const old) as *mut rt::c_void,
+                        BasicPersistent_Large_StrongPersistentPolicy::Get(old) as *mut rt::c_void,
                     ),
                 )),
                 expected_result: false,
@@ -4756,22 +4756,22 @@ impl MinorGCTestForType_OmitGenerationalBarrierForSentinels_Test_Large {
             }
         }
         {
-            let mut unused_ = rt::room!(ExpectNoRememberedSlotsAdded);
-            ExpectNoRememberedSlotsAdded::ctor(&raw mut unused_, &raw const (*this).base.base);
-            let __ = rt::guard(&raw mut unused_);
+            rt::local!(unused_, ExpectNoRememberedSlotsAdded);
+            ExpectNoRememberedSlotsAdded::ctor(unused_, &raw const (*this).base.base);
+            let __ = rt::guard(unused_);
             // Try issuing generational barrier for nullptr.
             BasicMember_SimpleGCedBase_9e4f::op_assign_SimpleGCedBase_ptr(
-                &raw mut (*BasicPersistent_Large_StrongPersistentPolicy::op_arrow(&raw const old)).next,
+                &raw mut (*BasicPersistent_Large_StrongPersistentPolicy::op_arrow(old)).next,
                 std::ptr::null_mut::<SimpleGCedBase>(),
             );
         }
         {
-            let mut unused_ = rt::room!(ExpectNoRememberedSlotsAdded);
-            ExpectNoRememberedSlotsAdded::ctor(&raw mut unused_, &raw const (*this).base.base);
-            let ___2 = rt::guard(&raw mut unused_);
+            rt::local!(unused_, ExpectNoRememberedSlotsAdded);
+            ExpectNoRememberedSlotsAdded::ctor(unused_, &raw const (*this).base.base);
+            let ___2 = rt::guard(unused_);
             // Try issuing generational barrier for sentinel.
             BasicMember_SimpleGCedBase_9e4f::op_assign(
-                &raw mut (*BasicPersistent_Large_StrongPersistentPolicy::op_arrow(&raw const old)).next,
+                &raw mut (*BasicPersistent_Large_StrongPersistentPolicy::op_arrow(old)).next,
                 kSentinelPointer,
             );
         }
@@ -4828,19 +4828,19 @@ impl MinorGCTestForType_OmitGenerationalBarrierForSentinels_Test_Small {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut old = rt::room!(BasicPersistent_Small_StrongPersistentPolicy);
+        rt::local!(old, BasicPersistent_Small_StrongPersistentPolicy);
         BasicPersistent_Small_StrongPersistentPolicy::ctor(
-            &raw mut old,
+            old,
             MakeGarbageCollected_Small(TestWithHeap::GetAllocationHandle(&raw const (*this).base.base.base)),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_75b43.p() }),
         );
-        let _old = rt::guard(&raw mut old);
+        let _old = rt::guard(old);
         MinorGCTest::CollectMinor(this as *mut MinorGCTest);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(HeapObjectHeader::IsYoung_0(
                     HeapObjectHeader::internal_FromObject_void_ptr_e86a1(
-                        BasicPersistent_Small_StrongPersistentPolicy::Get(&raw const old) as *mut rt::c_void,
+                        BasicPersistent_Small_StrongPersistentPolicy::Get(old) as *mut rt::c_void,
                     ),
                 )),
                 expected_result: false,
@@ -4877,22 +4877,22 @@ impl MinorGCTestForType_OmitGenerationalBarrierForSentinels_Test_Small {
             }
         }
         {
-            let mut unused_ = rt::room!(ExpectNoRememberedSlotsAdded);
-            ExpectNoRememberedSlotsAdded::ctor(&raw mut unused_, &raw const (*this).base.base);
-            let __ = rt::guard(&raw mut unused_);
+            rt::local!(unused_, ExpectNoRememberedSlotsAdded);
+            ExpectNoRememberedSlotsAdded::ctor(unused_, &raw const (*this).base.base);
+            let __ = rt::guard(unused_);
             // Try issuing generational barrier for nullptr.
             BasicMember_SimpleGCedBase_9e4f::op_assign_SimpleGCedBase_ptr(
-                &raw mut (*BasicPersistent_Small_StrongPersistentPolicy::op_arrow(&raw const old)).next,
+                &raw mut (*BasicPersistent_Small_StrongPersistentPolicy::op_arrow(old)).next,
                 std::ptr::null_mut::<SimpleGCedBase>(),
             );
         }
         {
-            let mut unused_ = rt::room!(ExpectNoRememberedSlotsAdded);
-            ExpectNoRememberedSlotsAdded::ctor(&raw mut unused_, &raw const (*this).base.base);
-            let ___2 = rt::guard(&raw mut unused_);
+            rt::local!(unused_, ExpectNoRememberedSlotsAdded);
+            ExpectNoRememberedSlotsAdded::ctor(unused_, &raw const (*this).base.base);
+            let ___2 = rt::guard(unused_);
             // Try issuing generational barrier for sentinel.
             BasicMember_SimpleGCedBase_9e4f::op_assign(
-                &raw mut (*BasicPersistent_Small_StrongPersistentPolicy::op_arrow(&raw const old)).next,
+                &raw mut (*BasicPersistent_Small_StrongPersistentPolicy::op_arrow(old)).next,
                 kSentinelPointer,
             );
         }
@@ -4939,51 +4939,51 @@ pub unsafe fn start_gtest_MinorGCTestForType_OmitGenerationalBarrierForSentinels
 }
 
 pub unsafe fn TestRememberedSetInvalidation_Large_Large(test: *mut MinorGCTest) {
-    let mut old = rt::room!(BasicPersistent_Large_StrongPersistentPolicy);
+    rt::local!(old, BasicPersistent_Large_StrongPersistentPolicy);
     BasicPersistent_Large_StrongPersistentPolicy::ctor(
-        &raw mut old,
+        old,
         MakeGarbageCollected_Large(TestWithHeap::GetAllocationHandle(test as *const TestWithHeap)),
         SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_a74c7.p() }),
     );
-    let _old = rt::guard(&raw mut old);
+    let _old = rt::guard(old);
     MinorGCTest::CollectMinor(test);
     let young = MakeGarbageCollected_Large(TestWithHeap::GetAllocationHandle(test as *const TestWithHeap));
     {
-        let mut unused_ = rt::room!(ExpectRememberedSlotsAdded);
+        rt::local!(unused_, ExpectRememberedSlotsAdded);
         ExpectRememberedSlotsAdded::ctor(
-            &raw mut unused_,
+            unused_,
             test,
             initializer_list_void_ptr {
                 __begin_: &[BasicMember_SimpleGCedBase_9e4f::GetSlotForTesting(
-                    &raw const (*BasicPersistent_Large_StrongPersistentPolicy::op_arrow(&raw const old)).next,
+                    &raw const (*BasicPersistent_Large_StrongPersistentPolicy::op_arrow(old)).next,
                 ) as *mut rt::c_void] as *const [*mut rt::c_void; 1]
                     as *const *mut rt::c_void,
                 __size_: 1,
             },
         );
-        let __ = rt::guard(&raw mut unused_);
+        let __ = rt::guard(unused_);
         // Issue the generational barrier.
         BasicMember_SimpleGCedBase_9e4f::op_assign_SimpleGCedBase_ptr(
-            &raw mut (*BasicPersistent_Large_StrongPersistentPolicy::op_arrow(&raw const old)).next,
+            &raw mut (*BasicPersistent_Large_StrongPersistentPolicy::op_arrow(old)).next,
             young as *mut SimpleGCedBase,
         );
     }
     {
-        let mut unused_ = rt::room!(ExpectRememberedSlotsRemoved);
+        rt::local!(unused_, ExpectRememberedSlotsRemoved);
         ExpectRememberedSlotsRemoved::ctor(
-            &raw mut unused_,
+            unused_,
             test,
             initializer_list_void_ptr {
                 __begin_: &[BasicMember_SimpleGCedBase_9e4f::GetSlotForTesting(
-                    &raw const (*BasicPersistent_Large_StrongPersistentPolicy::op_arrow(&raw const old)).next,
+                    &raw const (*BasicPersistent_Large_StrongPersistentPolicy::op_arrow(old)).next,
                 ) as *mut rt::c_void] as *const [*mut rt::c_void; 1]
                     as *const *mut rt::c_void,
                 __size_: 1,
             },
         );
-        let ___2 = rt::guard(&raw mut unused_);
+        let ___2 = rt::guard(unused_);
         // Release the persistent and free the old object.
-        let old_raw = BasicPersistent_Large_StrongPersistentPolicy::Release(&raw mut old);
+        let old_raw = BasicPersistent_Large_StrongPersistentPolicy::Release(old);
         FreeUnreferencedObject_Large(TestWithHeap::GetHeapHandle(test as *const TestWithHeap), old_raw);
     }
     // Visiting remembered slots must not fail.
@@ -4991,51 +4991,51 @@ pub unsafe fn TestRememberedSetInvalidation_Large_Large(test: *mut MinorGCTest) 
 }
 
 pub unsafe fn TestRememberedSetInvalidation_Large_Small(test: *mut MinorGCTest) {
-    let mut old = rt::room!(BasicPersistent_Large_StrongPersistentPolicy);
+    rt::local!(old, BasicPersistent_Large_StrongPersistentPolicy);
     BasicPersistent_Large_StrongPersistentPolicy::ctor(
-        &raw mut old,
+        old,
         MakeGarbageCollected_Large(TestWithHeap::GetAllocationHandle(test as *const TestWithHeap)),
         SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_86d2f.p() }),
     );
-    let _old = rt::guard(&raw mut old);
+    let _old = rt::guard(old);
     MinorGCTest::CollectMinor(test);
     let young = MakeGarbageCollected_Small(TestWithHeap::GetAllocationHandle(test as *const TestWithHeap));
     {
-        let mut unused_ = rt::room!(ExpectRememberedSlotsAdded);
+        rt::local!(unused_, ExpectRememberedSlotsAdded);
         ExpectRememberedSlotsAdded::ctor(
-            &raw mut unused_,
+            unused_,
             test,
             initializer_list_void_ptr {
                 __begin_: &[BasicMember_SimpleGCedBase_9e4f::GetSlotForTesting(
-                    &raw const (*BasicPersistent_Large_StrongPersistentPolicy::op_arrow(&raw const old)).next,
+                    &raw const (*BasicPersistent_Large_StrongPersistentPolicy::op_arrow(old)).next,
                 ) as *mut rt::c_void] as *const [*mut rt::c_void; 1]
                     as *const *mut rt::c_void,
                 __size_: 1,
             },
         );
-        let __ = rt::guard(&raw mut unused_);
+        let __ = rt::guard(unused_);
         // Issue the generational barrier.
         BasicMember_SimpleGCedBase_9e4f::op_assign_SimpleGCedBase_ptr(
-            &raw mut (*BasicPersistent_Large_StrongPersistentPolicy::op_arrow(&raw const old)).next,
+            &raw mut (*BasicPersistent_Large_StrongPersistentPolicy::op_arrow(old)).next,
             young as *mut SimpleGCedBase,
         );
     }
     {
-        let mut unused_ = rt::room!(ExpectRememberedSlotsRemoved);
+        rt::local!(unused_, ExpectRememberedSlotsRemoved);
         ExpectRememberedSlotsRemoved::ctor(
-            &raw mut unused_,
+            unused_,
             test,
             initializer_list_void_ptr {
                 __begin_: &[BasicMember_SimpleGCedBase_9e4f::GetSlotForTesting(
-                    &raw const (*BasicPersistent_Large_StrongPersistentPolicy::op_arrow(&raw const old)).next,
+                    &raw const (*BasicPersistent_Large_StrongPersistentPolicy::op_arrow(old)).next,
                 ) as *mut rt::c_void] as *const [*mut rt::c_void; 1]
                     as *const *mut rt::c_void,
                 __size_: 1,
             },
         );
-        let ___2 = rt::guard(&raw mut unused_);
+        let ___2 = rt::guard(unused_);
         // Release the persistent and free the old object.
-        let old_raw = BasicPersistent_Large_StrongPersistentPolicy::Release(&raw mut old);
+        let old_raw = BasicPersistent_Large_StrongPersistentPolicy::Release(old);
         FreeUnreferencedObject_Large(TestWithHeap::GetHeapHandle(test as *const TestWithHeap), old_raw);
     }
     // Visiting remembered slots must not fail.
@@ -5043,51 +5043,51 @@ pub unsafe fn TestRememberedSetInvalidation_Large_Small(test: *mut MinorGCTest) 
 }
 
 pub unsafe fn TestRememberedSetInvalidation_Small_Large(test: *mut MinorGCTest) {
-    let mut old = rt::room!(BasicPersistent_Small_StrongPersistentPolicy);
+    rt::local!(old, BasicPersistent_Small_StrongPersistentPolicy);
     BasicPersistent_Small_StrongPersistentPolicy::ctor(
-        &raw mut old,
+        old,
         MakeGarbageCollected_Small(TestWithHeap::GetAllocationHandle(test as *const TestWithHeap)),
         SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_bc49f.p() }),
     );
-    let _old = rt::guard(&raw mut old);
+    let _old = rt::guard(old);
     MinorGCTest::CollectMinor(test);
     let young = MakeGarbageCollected_Large(TestWithHeap::GetAllocationHandle(test as *const TestWithHeap));
     {
-        let mut unused_ = rt::room!(ExpectRememberedSlotsAdded);
+        rt::local!(unused_, ExpectRememberedSlotsAdded);
         ExpectRememberedSlotsAdded::ctor(
-            &raw mut unused_,
+            unused_,
             test,
             initializer_list_void_ptr {
                 __begin_: &[BasicMember_SimpleGCedBase_9e4f::GetSlotForTesting(
-                    &raw const (*BasicPersistent_Small_StrongPersistentPolicy::op_arrow(&raw const old)).next,
+                    &raw const (*BasicPersistent_Small_StrongPersistentPolicy::op_arrow(old)).next,
                 ) as *mut rt::c_void] as *const [*mut rt::c_void; 1]
                     as *const *mut rt::c_void,
                 __size_: 1,
             },
         );
-        let __ = rt::guard(&raw mut unused_);
+        let __ = rt::guard(unused_);
         // Issue the generational barrier.
         BasicMember_SimpleGCedBase_9e4f::op_assign_SimpleGCedBase_ptr(
-            &raw mut (*BasicPersistent_Small_StrongPersistentPolicy::op_arrow(&raw const old)).next,
+            &raw mut (*BasicPersistent_Small_StrongPersistentPolicy::op_arrow(old)).next,
             young as *mut SimpleGCedBase,
         );
     }
     {
-        let mut unused_ = rt::room!(ExpectRememberedSlotsRemoved);
+        rt::local!(unused_, ExpectRememberedSlotsRemoved);
         ExpectRememberedSlotsRemoved::ctor(
-            &raw mut unused_,
+            unused_,
             test,
             initializer_list_void_ptr {
                 __begin_: &[BasicMember_SimpleGCedBase_9e4f::GetSlotForTesting(
-                    &raw const (*BasicPersistent_Small_StrongPersistentPolicy::op_arrow(&raw const old)).next,
+                    &raw const (*BasicPersistent_Small_StrongPersistentPolicy::op_arrow(old)).next,
                 ) as *mut rt::c_void] as *const [*mut rt::c_void; 1]
                     as *const *mut rt::c_void,
                 __size_: 1,
             },
         );
-        let ___2 = rt::guard(&raw mut unused_);
+        let ___2 = rt::guard(unused_);
         // Release the persistent and free the old object.
-        let old_raw = BasicPersistent_Small_StrongPersistentPolicy::Release(&raw mut old);
+        let old_raw = BasicPersistent_Small_StrongPersistentPolicy::Release(old);
         FreeUnreferencedObject_Small(TestWithHeap::GetHeapHandle(test as *const TestWithHeap), old_raw);
     }
     // Visiting remembered slots must not fail.
@@ -5095,51 +5095,51 @@ pub unsafe fn TestRememberedSetInvalidation_Small_Large(test: *mut MinorGCTest) 
 }
 
 pub unsafe fn TestRememberedSetInvalidation_Small_Small(test: *mut MinorGCTest) {
-    let mut old = rt::room!(BasicPersistent_Small_StrongPersistentPolicy);
+    rt::local!(old, BasicPersistent_Small_StrongPersistentPolicy);
     BasicPersistent_Small_StrongPersistentPolicy::ctor(
-        &raw mut old,
+        old,
         MakeGarbageCollected_Small(TestWithHeap::GetAllocationHandle(test as *const TestWithHeap)),
         SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_84125.p() }),
     );
-    let _old = rt::guard(&raw mut old);
+    let _old = rt::guard(old);
     MinorGCTest::CollectMinor(test);
     let young = MakeGarbageCollected_Small(TestWithHeap::GetAllocationHandle(test as *const TestWithHeap));
     {
-        let mut unused_ = rt::room!(ExpectRememberedSlotsAdded);
+        rt::local!(unused_, ExpectRememberedSlotsAdded);
         ExpectRememberedSlotsAdded::ctor(
-            &raw mut unused_,
+            unused_,
             test,
             initializer_list_void_ptr {
                 __begin_: &[BasicMember_SimpleGCedBase_9e4f::GetSlotForTesting(
-                    &raw const (*BasicPersistent_Small_StrongPersistentPolicy::op_arrow(&raw const old)).next,
+                    &raw const (*BasicPersistent_Small_StrongPersistentPolicy::op_arrow(old)).next,
                 ) as *mut rt::c_void] as *const [*mut rt::c_void; 1]
                     as *const *mut rt::c_void,
                 __size_: 1,
             },
         );
-        let __ = rt::guard(&raw mut unused_);
+        let __ = rt::guard(unused_);
         // Issue the generational barrier.
         BasicMember_SimpleGCedBase_9e4f::op_assign_SimpleGCedBase_ptr(
-            &raw mut (*BasicPersistent_Small_StrongPersistentPolicy::op_arrow(&raw const old)).next,
+            &raw mut (*BasicPersistent_Small_StrongPersistentPolicy::op_arrow(old)).next,
             young as *mut SimpleGCedBase,
         );
     }
     {
-        let mut unused_ = rt::room!(ExpectRememberedSlotsRemoved);
+        rt::local!(unused_, ExpectRememberedSlotsRemoved);
         ExpectRememberedSlotsRemoved::ctor(
-            &raw mut unused_,
+            unused_,
             test,
             initializer_list_void_ptr {
                 __begin_: &[BasicMember_SimpleGCedBase_9e4f::GetSlotForTesting(
-                    &raw const (*BasicPersistent_Small_StrongPersistentPolicy::op_arrow(&raw const old)).next,
+                    &raw const (*BasicPersistent_Small_StrongPersistentPolicy::op_arrow(old)).next,
                 ) as *mut rt::c_void] as *const [*mut rt::c_void; 1]
                     as *const *mut rt::c_void,
                 __size_: 1,
             },
         );
-        let ___2 = rt::guard(&raw mut unused_);
+        let ___2 = rt::guard(unused_);
         // Release the persistent and free the old object.
-        let old_raw = BasicPersistent_Small_StrongPersistentPolicy::Release(&raw mut old);
+        let old_raw = BasicPersistent_Small_StrongPersistentPolicy::Release(old);
         FreeUnreferencedObject_Small(TestWithHeap::GetHeapHandle(test as *const TestWithHeap), old_raw);
     }
     // Visiting remembered slots must not fail.
@@ -5338,9 +5338,9 @@ impl MinorGCTest_RememberedSetInvalidationOnShrink_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         // Create an object with additional kBytesToAllocate bytes.
-        let mut old = rt::room!(BasicPersistent_Small_StrongPersistentPolicy);
+        rt::local!(old, BasicPersistent_Small_StrongPersistentPolicy);
         BasicPersistent_Small_StrongPersistentPolicy::ctor(
-            &raw mut old,
+            old,
             MakeGarbageCollected_Small_AdditionalBytes(
                 TestWithHeap::GetAllocationHandle(&raw const (*this).base.base),
                 AdditionalBytes::new(
@@ -5349,8 +5349,8 @@ impl MinorGCTest_RememberedSetInvalidationOnShrink_Test {
             ),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_b2228.p() }),
         );
-        let _old = rt::guard(&raw mut old);
-        let get_member = MinorGCTest_RememberedSetInvalidationOnShrink_Test_TestBody_Lambda { old: &raw mut old };
+        let _old = rt::guard(old);
+        let get_member = MinorGCTest_RememberedSetInvalidationOnShrink_Test_TestBody_Lambda { old };
         MinorGCTest::CollectMinor(this as *mut MinorGCTest);
         let young = MakeGarbageCollected_Small(TestWithHeap::GetAllocationHandle(&raw const (*this).base.base));
         let remembered_set_size_before_barrier: usize = {
@@ -5410,7 +5410,7 @@ impl MinorGCTest_RememberedSetInvalidationOnShrink_Test {
         }
         // Shrink the buffer for old object.
         Resize_Small(
-            BasicPersistent_Small_StrongPersistentPolicy::op_deref(&raw const old),
+            BasicPersistent_Small_StrongPersistentPolicy::op_deref(old),
             AdditionalBytes::new(
                 (MinorGCTest_RememberedSetInvalidationOnShrink_Test_TestBody_kBytesToAllocate / 2) as u32,
             ),
@@ -5896,9 +5896,9 @@ impl MinorGCTestForType_GenerationalBarrierDeferredTracing_Test_Large {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut array = rt::room!(BasicPersistent_f07d);
+        rt::local!(array, BasicPersistent_f07d);
         BasicPersistent_f07d::ctor(
-            &raw mut array,
+            array,
             MakeGarbageCollected_2040(
                 TestWithHeap::GetAllocationHandle(&raw const (*this).base.base.base),
                 TestWithHeap::GetHeapHandle(&raw const (*this).base.base.base),
@@ -5906,13 +5906,13 @@ impl MinorGCTestForType_GenerationalBarrierDeferredTracing_Test_Large {
             ),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_081ae.p() }),
         );
-        let _array = rt::guard(&raw mut array);
+        let _array = rt::guard(array);
         MinorGCTest::CollectMinor(&raw mut (*this).base.base);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(IsHeapObjectOld(BasicPersistent_f07d::Get(
-                    &raw const array,
-                ) as *mut rt::c_void)),
+                assertion_result: AssertionResult::new_bool_0(IsHeapObjectOld(
+                    BasicPersistent_f07d::Get(array) as *mut rt::c_void
+                )),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -5949,9 +5949,9 @@ impl MinorGCTestForType_GenerationalBarrierDeferredTracing_Test_Large {
         let remembered_objects: *const set_HeapObjectHeader_ptr =
             MinorGCTest::RememberedSourceObjects(&raw const (*this).base.base);
         {
-            let mut unused_ = rt::room!(ExpectNoRememberedSlotsAdded);
-            ExpectNoRememberedSlotsAdded::ctor(&raw mut unused_, &raw const (*this).base.base);
-            let __ = rt::guard(&raw mut unused_);
+            rt::local!(unused_, ExpectNoRememberedSlotsAdded);
+            ExpectNoRememberedSlotsAdded::ctor(unused_, &raw const (*this).base.base);
+            let __ = rt::guard(unused_);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_u32_usize(
@@ -5962,7 +5962,7 @@ impl MinorGCTestForType_GenerationalBarrierDeferredTracing_Test_Large {
                     &set_HeapObjectHeader_ptr::count(
                         remembered_objects,
                         &HeapObjectHeader::internal_FromObject_void_ptr_e86a1(
-                            &raw mut (*BasicPersistent_f07d::op_arrow(&raw const array)).objects as *mut rt::c_void,
+                            &raw mut (*BasicPersistent_f07d::op_arrow(array)).objects as *mut rt::c_void,
                         ),
                     ),
                 );
@@ -5984,7 +5984,7 @@ impl MinorGCTestForType_GenerationalBarrierDeferredTracing_Test_Large {
                     }
                 }
             }
-            GCedWithInlinedArray_Large::SetInPlaceRange(BasicPersistent_f07d::op_arrow(&raw const array), 2, 4);
+            GCedWithInlinedArray_Large::SetInPlaceRange(BasicPersistent_f07d::op_arrow(array), 2, 4);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_u32_usize(
@@ -5995,7 +5995,7 @@ impl MinorGCTestForType_GenerationalBarrierDeferredTracing_Test_Large {
                     &set_HeapObjectHeader_ptr::count(
                         remembered_objects,
                         &HeapObjectHeader::internal_FromObject_void_ptr_e86a1(
-                            &raw mut (*BasicPersistent_f07d::op_arrow(&raw const array)).objects as *mut rt::c_void,
+                            &raw mut (*BasicPersistent_f07d::op_arrow(array)).objects as *mut rt::c_void,
                         ),
                     ),
                 );
@@ -6020,14 +6020,10 @@ impl MinorGCTestForType_GenerationalBarrierDeferredTracing_Test_Large {
         }
         RunGCAndExpectObjectsPromoted_0_0_Large_Large_Large_Large(
             &raw mut (*this).base.base,
-            BasicMember_Large_757b::Get(&raw const (*BasicPersistent_f07d::op_arrow(&raw const array)).objects[2].ref_),
-            BasicMember_Large_757b::Get(
-                &raw const (*BasicPersistent_f07d::op_arrow(&raw const array)).objects[2].inner.ref_,
-            ),
-            BasicMember_Large_757b::Get(&raw const (*BasicPersistent_f07d::op_arrow(&raw const array)).objects[3].ref_),
-            BasicMember_Large_757b::Get(
-                &raw const (*BasicPersistent_f07d::op_arrow(&raw const array)).objects[3].inner.ref_,
-            ),
+            BasicMember_Large_757b::Get(&raw const (*BasicPersistent_f07d::op_arrow(array)).objects[2].ref_),
+            BasicMember_Large_757b::Get(&raw const (*BasicPersistent_f07d::op_arrow(array)).objects[2].inner.ref_),
+            BasicMember_Large_757b::Get(&raw const (*BasicPersistent_f07d::op_arrow(array)).objects[3].ref_),
+            BasicMember_Large_757b::Get(&raw const (*BasicPersistent_f07d::op_arrow(array)).objects[3].inner.ref_),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -6109,9 +6105,9 @@ impl MinorGCTestForType_GenerationalBarrierDeferredTracing_Test_Small {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut array = rt::room!(BasicPersistent_b189);
+        rt::local!(array, BasicPersistent_b189);
         BasicPersistent_b189::ctor(
-            &raw mut array,
+            array,
             MakeGarbageCollected_5372(
                 TestWithHeap::GetAllocationHandle(&raw const (*this).base.base.base),
                 TestWithHeap::GetHeapHandle(&raw const (*this).base.base.base),
@@ -6119,13 +6115,13 @@ impl MinorGCTestForType_GenerationalBarrierDeferredTracing_Test_Small {
             ),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_cf180.p() }),
         );
-        let _array = rt::guard(&raw mut array);
+        let _array = rt::guard(array);
         MinorGCTest::CollectMinor(&raw mut (*this).base.base);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(IsHeapObjectOld(BasicPersistent_b189::Get(
-                    &raw const array,
-                ) as *mut rt::c_void)),
+                assertion_result: AssertionResult::new_bool_0(IsHeapObjectOld(
+                    BasicPersistent_b189::Get(array) as *mut rt::c_void
+                )),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -6162,9 +6158,9 @@ impl MinorGCTestForType_GenerationalBarrierDeferredTracing_Test_Small {
         let remembered_objects: *const set_HeapObjectHeader_ptr =
             MinorGCTest::RememberedSourceObjects(&raw const (*this).base.base);
         {
-            let mut unused_ = rt::room!(ExpectNoRememberedSlotsAdded);
-            ExpectNoRememberedSlotsAdded::ctor(&raw mut unused_, &raw const (*this).base.base);
-            let __ = rt::guard(&raw mut unused_);
+            rt::local!(unused_, ExpectNoRememberedSlotsAdded);
+            ExpectNoRememberedSlotsAdded::ctor(unused_, &raw const (*this).base.base);
+            let __ = rt::guard(unused_);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_u32_usize(
@@ -6175,7 +6171,7 @@ impl MinorGCTestForType_GenerationalBarrierDeferredTracing_Test_Small {
                     &set_HeapObjectHeader_ptr::count(
                         remembered_objects,
                         &HeapObjectHeader::internal_FromObject_void_ptr_e86a1(
-                            &raw mut (*BasicPersistent_b189::op_arrow(&raw const array)).objects as *mut rt::c_void,
+                            &raw mut (*BasicPersistent_b189::op_arrow(array)).objects as *mut rt::c_void,
                         ),
                     ),
                 );
@@ -6197,7 +6193,7 @@ impl MinorGCTestForType_GenerationalBarrierDeferredTracing_Test_Small {
                     }
                 }
             }
-            GCedWithInlinedArray_Small::SetInPlaceRange(BasicPersistent_b189::op_arrow(&raw const array), 2, 4);
+            GCedWithInlinedArray_Small::SetInPlaceRange(BasicPersistent_b189::op_arrow(array), 2, 4);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_u32_usize(
@@ -6208,7 +6204,7 @@ impl MinorGCTestForType_GenerationalBarrierDeferredTracing_Test_Small {
                     &set_HeapObjectHeader_ptr::count(
                         remembered_objects,
                         &HeapObjectHeader::internal_FromObject_void_ptr_e86a1(
-                            &raw mut (*BasicPersistent_b189::op_arrow(&raw const array)).objects as *mut rt::c_void,
+                            &raw mut (*BasicPersistent_b189::op_arrow(array)).objects as *mut rt::c_void,
                         ),
                     ),
                 );
@@ -6233,14 +6229,10 @@ impl MinorGCTestForType_GenerationalBarrierDeferredTracing_Test_Small {
         }
         RunGCAndExpectObjectsPromoted_0_0_Small_Small_Small_Small(
             &raw mut (*this).base.base,
-            BasicMember_Small_7548::Get(&raw const (*BasicPersistent_b189::op_arrow(&raw const array)).objects[2].ref_),
-            BasicMember_Small_7548::Get(
-                &raw const (*BasicPersistent_b189::op_arrow(&raw const array)).objects[2].inner.ref_,
-            ),
-            BasicMember_Small_7548::Get(&raw const (*BasicPersistent_b189::op_arrow(&raw const array)).objects[3].ref_),
-            BasicMember_Small_7548::Get(
-                &raw const (*BasicPersistent_b189::op_arrow(&raw const array)).objects[3].inner.ref_,
-            ),
+            BasicMember_Small_7548::Get(&raw const (*BasicPersistent_b189::op_arrow(array)).objects[2].ref_),
+            BasicMember_Small_7548::Get(&raw const (*BasicPersistent_b189::op_arrow(array)).objects[2].inner.ref_),
+            BasicMember_Small_7548::Get(&raw const (*BasicPersistent_b189::op_arrow(array)).objects[3].ref_),
+            BasicMember_Small_7548::Get(&raw const (*BasicPersistent_b189::op_arrow(array)).objects[3].inner.ref_),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -6377,15 +6369,15 @@ impl MinorGCTest_ReexecuteCustomCallback_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         // Create an object with additional kBytesToAllocate bytes.
-        let mut old = rt::room!(BasicPersistent_7fe2);
+        rt::local!(old, BasicPersistent_7fe2);
         BasicPersistent_7fe2::ctor(
-            &raw mut old,
+            old,
             cppgc_MakeGarbageCollected_GCedWithCustomWeakCallback_AllocationHandle_ref_336_76e1f(
                 TestWithHeap::GetAllocationHandle(&raw const (*this).base.base),
             ),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_ba1c5.p() }),
         );
-        let _old = rt::guard(&raw mut old);
+        let _old = rt::guard(old);
         MinorGCTest::CollectMinor(this as *mut MinorGCTest);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -6595,36 +6587,36 @@ impl MinorGCTest_AgeTableIsReset_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut p1 = rt::room!(BasicPersistent_SimpleGCed_16_0d75);
+        rt::local!(p1, BasicPersistent_SimpleGCed_16_0d75);
         BasicPersistent_SimpleGCed_16_0d75::ctor(
-            &raw mut p1,
+            p1,
             MakeGarbageCollected_SimpleGCed_16(TestWithHeap::GetAllocationHandle(&raw const (*this).base.base)),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_ca08c.p() }),
         );
-        let _p1 = rt::guard(&raw mut p1);
-        let mut p2 = rt::room!(BasicPersistent_Small_StrongPersistentPolicy);
+        let _p1 = rt::guard(p1);
+        rt::local!(p2, BasicPersistent_Small_StrongPersistentPolicy);
         BasicPersistent_Small_StrongPersistentPolicy::ctor(
-            &raw mut p2,
+            p2,
             MakeGarbageCollected_Small(TestWithHeap::GetAllocationHandle(&raw const (*this).base.base)),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_a7a07.p() }),
         );
-        let _p2 = rt::guard(&raw mut p2);
-        let mut p3 = rt::room!(BasicPersistent_Large_StrongPersistentPolicy);
+        let _p2 = rt::guard(p2);
+        rt::local!(p3, BasicPersistent_Large_StrongPersistentPolicy);
         BasicPersistent_Large_StrongPersistentPolicy::ctor(
-            &raw mut p3,
+            p3,
             MakeGarbageCollected_Large(TestWithHeap::GetAllocationHandle(&raw const (*this).base.base)),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_a16f4.p() }),
         );
-        let _p3 = rt::guard(&raw mut p3);
+        let _p3 = rt::guard(p3);
         let page1 = BasePage::internal_FromPayload_void_ptr_18f29(
-            BasicPersistent_SimpleGCed_16_0d75::Get(&raw const p1) as *mut rt::c_void,
+            BasicPersistent_SimpleGCed_16_0d75::Get(p1) as *mut rt::c_void
         );
-        let page2 = BasePage::internal_FromPayload_void_ptr_18f29(BasicPersistent_Small_StrongPersistentPolicy::Get(
-            &raw const p2,
-        ) as *mut rt::c_void);
-        let page3 = BasePage::internal_FromPayload_void_ptr_18f29(BasicPersistent_Large_StrongPersistentPolicy::Get(
-            &raw const p3,
-        ) as *mut rt::c_void);
+        let page2 = BasePage::internal_FromPayload_void_ptr_18f29(
+            BasicPersistent_Small_StrongPersistentPolicy::Get(p2) as *mut rt::c_void,
+        );
+        let page3 = BasePage::internal_FromPayload_void_ptr_18f29(
+            BasicPersistent_Large_StrongPersistentPolicy::Get(p3) as *mut rt::c_void,
+        );
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(BasePage::is_large(page1)),
@@ -6831,15 +6823,15 @@ impl MinorGCTest_AgeTableIsReset_Test {
         ExpectPageOld(page3);
         // Allocate another objects on the normal pages and a new large page.
         BasicPersistent_SimpleGCed_16_0d75::op_assign(
-            &raw mut p1,
+            p1,
             MakeGarbageCollected_SimpleGCed_16(TestWithHeap::GetAllocationHandle(&raw const (*this).base.base)),
         );
         BasicPersistent_Small_StrongPersistentPolicy::op_assign(
-            &raw mut p2,
+            p2,
             MakeGarbageCollected_Small(TestWithHeap::GetAllocationHandle(&raw const (*this).base.base)),
         );
         BasicPersistent_Large_StrongPersistentPolicy::op_assign(
-            &raw mut p3,
+            p3,
             MakeGarbageCollected_Large(TestWithHeap::GetAllocationHandle(&raw const (*this).base.base)),
         );
         // Expect now the normal pages to be mixed.
@@ -6852,7 +6844,7 @@ impl MinorGCTest_AgeTableIsReset_Test {
         ExpectPageOld(page1);
         ExpectPageOld(page2);
         ExpectPageOld(BasePage::internal_FromPayload_void_ptr_18f29(
-            BasicPersistent_Large_StrongPersistentPolicy::Get(&raw const p3) as *mut rt::c_void,
+            BasicPersistent_Large_StrongPersistentPolicy::Get(p3) as *mut rt::c_void,
         ));
     }
 }
@@ -7221,16 +7213,16 @@ impl MinorGCTest_RevisitInConstructionObjectsMinorMinorWithoutStack_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut gced = rt::room!(BasicPersistent_aa38);
+        rt::local!(gced, BasicPersistent_aa38);
         BasicPersistent_aa38::ctor(
-            &raw mut gced,
+            gced,
             MakeGarbageCollected_71fd(TestWithHeap::GetAllocationHandle(&raw const (*this).base.base), this),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_101c8.p() }),
         );
-        let _gced = rt::guard(&raw mut gced);
+        let _gced = rt::guard(gced);
         RunGCAndExpectObjectsPromoted_0_0_Small(
             this as *mut MinorGCTest,
-            BasicMember_Small_7548::Get(&raw const (*BasicPersistent_aa38::op_arrow(&raw const gced)).m),
+            BasicMember_Small_7548::Get(&raw const (*BasicPersistent_aa38::op_arrow(gced)).m),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -7499,16 +7491,16 @@ impl MinorGCTest_RevisitInConstructionObjectsMajorMinorWithoutStack_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut gced = rt::room!(BasicPersistent_3387);
+        rt::local!(gced, BasicPersistent_3387);
         BasicPersistent_3387::ctor(
-            &raw mut gced,
+            gced,
             MakeGarbageCollected_4f4f(TestWithHeap::GetAllocationHandle(&raw const (*this).base.base), this),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_ca796.p() }),
         );
-        let _gced = rt::guard(&raw mut gced);
+        let _gced = rt::guard(gced);
         RunGCAndExpectObjectsPromoted_0_0_Small(
             this as *mut MinorGCTest,
-            BasicMember_Small_7548::Get(&raw const (*BasicPersistent_3387::op_arrow(&raw const gced)).m),
+            BasicMember_Small_7548::Get(&raw const (*BasicPersistent_3387::op_arrow(gced)).m),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -7854,15 +7846,15 @@ impl MinorGCTest_RevisitNestedInConstructionObjects_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut gced = rt::room!(BasicPersistent_462b);
+        rt::local!(gced, BasicPersistent_462b);
         BasicPersistent_462b::ctor(
-            &raw mut gced,
+            gced,
             MakeGarbageCollected_8ca9(TestWithHeap::GetAllocationHandle(&raw const (*this).base.base), this, &mut 10),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_62c43.p() }),
         );
-        let _gced = rt::guard(&raw mut gced);
+        let _gced = rt::guard(gced);
         MinorGCTest::CollectMinor(this as *mut MinorGCTest);
-        let mut p = BasicPersistent_462b::Get(&raw const gced);
+        let mut p = BasicPersistent_462b::Get(gced);
         while !p.is_null() {
             {
                 let mut gtest_are_ = AssertionResultExpectation {

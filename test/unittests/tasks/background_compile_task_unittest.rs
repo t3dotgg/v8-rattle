@@ -806,19 +806,19 @@ impl BackgroundCompileTaskTest_CompileFailure_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut raw_script = rt::room!(string);
-        string::ctor_0(&raw mut raw_script, c"() { var a = ".as_ptr(), rt::zeroed!(allocator_i8));
-        let _raw_script = rt::guard(&raw mut raw_script);
+        rt::local!(raw_script, string);
+        string::ctor_0(raw_script, c"() { var a = ".as_ptr(), rt::zeroed!(allocator_i8));
+        let _raw_script = rt::guard(raw_script);
         for _ in 0..10000i32 {
             // Alternate + and - to avoid n-ary operation nodes.
-            string::op_add_assign_i8_ptr(&raw mut raw_script, c"'x' + 'x' - ".as_ptr());
+            string::op_add_assign_i8_ptr(raw_script, c"'x' + 'x' - ".as_ptr());
         }
-        string::op_add_assign_i8_ptr(&raw mut raw_script, c" 'x'; }".as_ptr());
+        string::op_add_assign_i8_ptr(raw_script, c" 'x'; }".as_ptr());
         let script: *mut ScriptResource = rt::new_at(
             rt::operator_new(size_of::<ScriptResource>()) as *mut ScriptResource,
             ScriptResource::new(
-                string::c_str(&raw const raw_script),
-                rt::strlen(string::c_str(&raw const raw_script)),
+                string::c_str(raw_script),
+                rt::strlen(string::c_str(raw_script)),
                 JSParameterCount(0) as u16,
             ),
         );
@@ -1071,7 +1071,7 @@ impl BackgroundCompileTaskTest_CompileOnBackgroundThread_Test {
             (*v8_flags.p()).stack_size.to_i32() as usize,
         ));
         let _task = rt::guard(&raw mut task);
-        rt::large!(semaphore, Semaphore);
+        rt::local!(semaphore, Semaphore);
         Semaphore::ctor(semaphore, 0);
         let _semaphore = rt::guard(semaphore);
         let mut background_task = make_unique_CompileTask_e4af(task.get(), semaphore);

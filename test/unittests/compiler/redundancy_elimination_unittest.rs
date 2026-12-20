@@ -163,27 +163,22 @@ impl RedundancyEliminationTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
         // Create a feedback vector with two CALL_IC slots.
-        let mut spec_ = rt::room!(FeedbackVectorSpec);
-        FeedbackVectorSpec::ctor(
-            &raw mut spec_,
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-        );
-        let slot1 = FeedbackVectorSpec::AddCallICSlot(&raw mut spec_);
-        let slot2 = FeedbackVectorSpec::AddCallICSlot(&raw mut spec_);
-        let feedback_vector = FeedbackVector::NewForTesting(
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            &raw const spec_,
-        );
+        rt::local!(spec_, FeedbackVectorSpec);
+        FeedbackVectorSpec::ctor(spec_, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone));
+        let slot1 = FeedbackVectorSpec::AddCallICSlot(spec_);
+        let slot2 = FeedbackVectorSpec::AddCallICSlot(spec_);
+        let feedback_vector =
+            FeedbackVector::NewForTesting(TestWithNativeContext::isolate(this as *const TestWithNativeContext), spec_);
         vector_FeedbackSource::push_back(&raw mut (*this).vector_slot_pairs_, &mut FeedbackSource::new());
         {
-            let mut t_1 = rt::room!(FeedbackSource);
-            FeedbackSource::ctor_Handle_FeedbackVector(&raw mut t_1, feedback_vector, slot1);
-            vector_FeedbackSource::push_back(&raw mut (*this).vector_slot_pairs_, &raw mut t_1);
+            rt::local!(t_1, FeedbackSource);
+            FeedbackSource::ctor_Handle_FeedbackVector(t_1, feedback_vector, slot1);
+            vector_FeedbackSource::push_back(&raw mut (*this).vector_slot_pairs_, t_1);
         }
         {
-            let mut t_2 = rt::room!(FeedbackSource);
-            FeedbackSource::ctor_Handle_FeedbackVector(&raw mut t_2, feedback_vector, slot2);
-            vector_FeedbackSource::push_back(&raw mut (*this).vector_slot_pairs_, &raw mut t_2);
+            rt::local!(t_2, FeedbackSource);
+            FeedbackSource::ctor_Handle_FeedbackVector(t_2, feedback_vector, slot2);
+            vector_FeedbackSource::push_back(&raw mut (*this).vector_slot_pairs_, t_2);
         }
     }
 
@@ -276,11 +271,11 @@ impl RedundancyEliminationTest_CheckBounds_Test {
             let mut feedback1_done: bool = false;
             while !feedback1_done {
                 {
-                    let mut gtest_trace_89 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_89, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_89,
+                            gtest_trace_89,
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             89,
                             Message::op_shl_FeedbackSource(
@@ -298,7 +293,7 @@ impl RedundancyEliminationTest_CheckBounds_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_89 = rt::guard(&raw mut gtest_trace_89);
+                    let _gtest_trace_89 = rt::guard(gtest_trace_89);
                     while !feedback1_done {
                         let range_2: *const vector_FeedbackSource =
                             RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
@@ -309,11 +304,11 @@ impl RedundancyEliminationTest_CheckBounds_Test {
                             let mut feedback2_done: bool = false;
                             while !feedback2_done {
                                 {
-                                    let mut gtest_trace_90 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_90, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_90,
+                                            gtest_trace_90,
                                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc"
                                                 .as_ptr(),
                                             90,
@@ -332,7 +327,7 @@ impl RedundancyEliminationTest_CheckBounds_Test {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_90 = rt::guard(&raw mut gtest_trace_90);
+                                    let _gtest_trace_90 = rt::guard(gtest_trace_90);
                                     while !feedback2_done {
                                         let index = GraphTest::Parameter(this as *mut GraphTest, 0);
                                         let length = GraphTest::Parameter(this as *mut GraphTest, 1);
@@ -581,11 +576,11 @@ impl RedundancyEliminationTest_CheckNumberSubsumedByCheckSmi_Test {
             let mut feedback1_done: bool = false;
             while !feedback1_done {
                 {
-                    let mut gtest_trace_115 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_115, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_115,
+                            gtest_trace_115,
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             115,
                             Message::op_shl_FeedbackSource(
@@ -603,7 +598,7 @@ impl RedundancyEliminationTest_CheckNumberSubsumedByCheckSmi_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_115 = rt::guard(&raw mut gtest_trace_115);
+                    let _gtest_trace_115 = rt::guard(gtest_trace_115);
                     while !feedback1_done {
                         let range_2: *const vector_FeedbackSource =
                             RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
@@ -614,11 +609,11 @@ impl RedundancyEliminationTest_CheckNumberSubsumedByCheckSmi_Test {
                             let mut feedback2_done: bool = false;
                             while !feedback2_done {
                                 {
-                                    let mut gtest_trace_116 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_116, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_116,
+                                            gtest_trace_116,
                                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc"
                                                 .as_ptr(),
                                             116,
@@ -637,7 +632,7 @@ impl RedundancyEliminationTest_CheckNumberSubsumedByCheckSmi_Test {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_116 = rt::guard(&raw mut gtest_trace_116);
+                                    let _gtest_trace_116 = rt::guard(gtest_trace_116);
                                     while !feedback2_done {
                                         let value = GraphTest::Parameter(this as *mut GraphTest, 0);
                                         let mut effect = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
@@ -1646,11 +1641,11 @@ impl RedundancyEliminationTest_CheckStringSubsumedByCheckInternalizedString_Test
             let mut feedback_done: bool = false;
             while !feedback_done {
                 {
-                    let mut gtest_trace_202 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_202, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_202,
+                            gtest_trace_202,
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             202,
                             Message::op_shl_FeedbackSource(
@@ -1668,7 +1663,7 @@ impl RedundancyEliminationTest_CheckStringSubsumedByCheckInternalizedString_Test
                             ),
                         );
                     }
-                    let _gtest_trace_202 = rt::guard(&raw mut gtest_trace_202);
+                    let _gtest_trace_202 = rt::guard(gtest_trace_202);
                     while !feedback_done {
                         let value = GraphTest::Parameter(this as *mut GraphTest, 0);
                         let mut effect = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
@@ -2193,11 +2188,11 @@ impl RedundancyEliminationTest_CheckedFloat64ToInt32_Test {
             let mut feedback1_done: bool = false;
             while !feedback1_done {
                 {
-                    let mut gtest_trace_246 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_246, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_246,
+                            gtest_trace_246,
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             246,
                             Message::op_shl_FeedbackSource(
@@ -2215,7 +2210,7 @@ impl RedundancyEliminationTest_CheckedFloat64ToInt32_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_246 = rt::guard(&raw mut gtest_trace_246);
+                    let _gtest_trace_246 = rt::guard(gtest_trace_246);
                     while !feedback1_done {
                         let range_2: *const vector_FeedbackSource =
                             RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
@@ -2226,11 +2221,11 @@ impl RedundancyEliminationTest_CheckedFloat64ToInt32_Test {
                             let mut feedback2_done: bool = false;
                             while !feedback2_done {
                                 {
-                                    let mut gtest_trace_247 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_247, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_247,
+                                            gtest_trace_247,
                                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc"
                                                 .as_ptr(),
                                             247,
@@ -2249,21 +2244,21 @@ impl RedundancyEliminationTest_CheckedFloat64ToInt32_Test {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_247 = rt::guard(&raw mut gtest_trace_247);
+                                    let _gtest_trace_247 = rt::guard(gtest_trace_247);
                                     while !feedback2_done {
                                         for mode in rt::values_in(kCheckForMinusZeroModes.p()) {
                                             let mut mode_done: bool = false;
                                             while !mode_done {
                                                 {
-                                                    let mut gtest_trace_248 = rt::room!(ScopedTrace);
+                                                    rt::local!(gtest_trace_248, ScopedTrace);
                                                     {
                                                         rt::temp!(t_3, Message);
-                                                        ScopedTrace::ctor_Message(&raw mut gtest_trace_248, c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), 248, Message::op_shl_CheckForMinusZeroMode(Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(Message::testing_op_shl_i8_array_i8_array_ref_132_9f15e({
+                                                        ScopedTrace::ctor_Message(gtest_trace_248, c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), 248, Message::op_shl_CheckForMinusZeroMode(Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(Message::testing_op_shl_i8_array_i8_array_ref_132_9f15e({
                                                             Message::ctor(t_3.p());
                                                             t_3.live()
                                                         }, c"mode".as_ptr() as *const [i8; 5]), c" = ".as_ptr() as *const [i8; 4]), mode));
                                                     }
-                                                    let _gtest_trace_248 = rt::guard(&raw mut gtest_trace_248);
+                                                    let _gtest_trace_248 = rt::guard(gtest_trace_248);
                                                     while !mode_done {
                                                         let value = GraphTest::Parameter(this as *mut GraphTest, 0);
                                                         let mut effect =
@@ -2523,11 +2518,11 @@ impl RedundancyEliminationTest_CheckedFloat64ToInt64_Test {
             let mut feedback1_done: bool = false;
             while !feedback1_done {
                 {
-                    let mut gtest_trace_275 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_275, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_275,
+                            gtest_trace_275,
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             275,
                             Message::op_shl_FeedbackSource(
@@ -2545,7 +2540,7 @@ impl RedundancyEliminationTest_CheckedFloat64ToInt64_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_275 = rt::guard(&raw mut gtest_trace_275);
+                    let _gtest_trace_275 = rt::guard(gtest_trace_275);
                     while !feedback1_done {
                         let range_2: *const vector_FeedbackSource =
                             RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
@@ -2556,11 +2551,11 @@ impl RedundancyEliminationTest_CheckedFloat64ToInt64_Test {
                             let mut feedback2_done: bool = false;
                             while !feedback2_done {
                                 {
-                                    let mut gtest_trace_276 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_276, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_276,
+                                            gtest_trace_276,
                                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc"
                                                 .as_ptr(),
                                             276,
@@ -2579,21 +2574,21 @@ impl RedundancyEliminationTest_CheckedFloat64ToInt64_Test {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_276 = rt::guard(&raw mut gtest_trace_276);
+                                    let _gtest_trace_276 = rt::guard(gtest_trace_276);
                                     while !feedback2_done {
                                         for mode in rt::values_in(kCheckForMinusZeroModes.p()) {
                                             let mut mode_done: bool = false;
                                             while !mode_done {
                                                 {
-                                                    let mut gtest_trace_277 = rt::room!(ScopedTrace);
+                                                    rt::local!(gtest_trace_277, ScopedTrace);
                                                     {
                                                         rt::temp!(t_3, Message);
-                                                        ScopedTrace::ctor_Message(&raw mut gtest_trace_277, c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), 277, Message::op_shl_CheckForMinusZeroMode(Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(Message::testing_op_shl_i8_array_i8_array_ref_132_9f15e({
+                                                        ScopedTrace::ctor_Message(gtest_trace_277, c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), 277, Message::op_shl_CheckForMinusZeroMode(Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(Message::testing_op_shl_i8_array_i8_array_ref_132_9f15e({
                                                             Message::ctor(t_3.p());
                                                             t_3.live()
                                                         }, c"mode".as_ptr() as *const [i8; 5]), c" = ".as_ptr() as *const [i8; 4]), mode));
                                                     }
-                                                    let _gtest_trace_277 = rt::guard(&raw mut gtest_trace_277);
+                                                    let _gtest_trace_277 = rt::guard(gtest_trace_277);
                                                     while !mode_done {
                                                         let value = GraphTest::Parameter(this as *mut GraphTest, 0);
                                                         let mut effect =
@@ -2854,11 +2849,11 @@ impl RedundancyEliminationTest_CheckedInt32ToTaggedSigned_Test {
             let mut feedback1_done: bool = false;
             while !feedback1_done {
                 {
-                    let mut gtest_trace_304 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_304, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_304,
+                            gtest_trace_304,
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             304,
                             Message::op_shl_FeedbackSource(
@@ -2876,7 +2871,7 @@ impl RedundancyEliminationTest_CheckedInt32ToTaggedSigned_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_304 = rt::guard(&raw mut gtest_trace_304);
+                    let _gtest_trace_304 = rt::guard(gtest_trace_304);
                     while !feedback1_done {
                         let range_2: *const vector_FeedbackSource =
                             RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
@@ -2887,11 +2882,11 @@ impl RedundancyEliminationTest_CheckedInt32ToTaggedSigned_Test {
                             let mut feedback2_done: bool = false;
                             while !feedback2_done {
                                 {
-                                    let mut gtest_trace_305 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_305, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_305,
+                                            gtest_trace_305,
                                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc"
                                                 .as_ptr(),
                                             305,
@@ -2910,7 +2905,7 @@ impl RedundancyEliminationTest_CheckedInt32ToTaggedSigned_Test {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_305 = rt::guard(&raw mut gtest_trace_305);
+                                    let _gtest_trace_305 = rt::guard(gtest_trace_305);
                                     while !feedback2_done {
                                         let value = GraphTest::Parameter(this as *mut GraphTest, 0);
                                         let mut effect = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
@@ -3153,11 +3148,11 @@ impl RedundancyEliminationTest_CheckedInt64ToInt32_Test {
             let mut feedback1_done: bool = false;
             while !feedback1_done {
                 {
-                    let mut gtest_trace_331 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_331, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_331,
+                            gtest_trace_331,
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             331,
                             Message::op_shl_FeedbackSource(
@@ -3175,7 +3170,7 @@ impl RedundancyEliminationTest_CheckedInt64ToInt32_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_331 = rt::guard(&raw mut gtest_trace_331);
+                    let _gtest_trace_331 = rt::guard(gtest_trace_331);
                     while !feedback1_done {
                         let range_2: *const vector_FeedbackSource =
                             RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
@@ -3186,11 +3181,11 @@ impl RedundancyEliminationTest_CheckedInt64ToInt32_Test {
                             let mut feedback2_done: bool = false;
                             while !feedback2_done {
                                 {
-                                    let mut gtest_trace_332 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_332, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_332,
+                                            gtest_trace_332,
                                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc"
                                                 .as_ptr(),
                                             332,
@@ -3209,7 +3204,7 @@ impl RedundancyEliminationTest_CheckedInt64ToInt32_Test {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_332 = rt::guard(&raw mut gtest_trace_332);
+                                    let _gtest_trace_332 = rt::guard(gtest_trace_332);
                                     while !feedback2_done {
                                         let value = GraphTest::Parameter(this as *mut GraphTest, 0);
                                         let mut effect = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
@@ -3452,11 +3447,11 @@ impl RedundancyEliminationTest_CheckedInt64ToTaggedSigned_Test {
             let mut feedback1_done: bool = false;
             while !feedback1_done {
                 {
-                    let mut gtest_trace_356 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_356, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_356,
+                            gtest_trace_356,
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             356,
                             Message::op_shl_FeedbackSource(
@@ -3474,7 +3469,7 @@ impl RedundancyEliminationTest_CheckedInt64ToTaggedSigned_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_356 = rt::guard(&raw mut gtest_trace_356);
+                    let _gtest_trace_356 = rt::guard(gtest_trace_356);
                     while !feedback1_done {
                         let range_2: *const vector_FeedbackSource =
                             RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
@@ -3485,11 +3480,11 @@ impl RedundancyEliminationTest_CheckedInt64ToTaggedSigned_Test {
                             let mut feedback2_done: bool = false;
                             while !feedback2_done {
                                 {
-                                    let mut gtest_trace_357 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_357, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_357,
+                                            gtest_trace_357,
                                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc"
                                                 .as_ptr(),
                                             357,
@@ -3508,7 +3503,7 @@ impl RedundancyEliminationTest_CheckedInt64ToTaggedSigned_Test {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_357 = rt::guard(&raw mut gtest_trace_357);
+                                    let _gtest_trace_357 = rt::guard(gtest_trace_357);
                                     while !feedback2_done {
                                         let value = GraphTest::Parameter(this as *mut GraphTest, 0);
                                         let mut effect = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
@@ -3752,11 +3747,11 @@ impl RedundancyEliminationTest_CheckedTaggedSignedToInt32_Test {
             let mut feedback1_done: bool = false;
             while !feedback1_done {
                 {
-                    let mut gtest_trace_383 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_383, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_383,
+                            gtest_trace_383,
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             383,
                             Message::op_shl_FeedbackSource(
@@ -3774,7 +3769,7 @@ impl RedundancyEliminationTest_CheckedTaggedSignedToInt32_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_383 = rt::guard(&raw mut gtest_trace_383);
+                    let _gtest_trace_383 = rt::guard(gtest_trace_383);
                     while !feedback1_done {
                         let range_2: *const vector_FeedbackSource =
                             RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
@@ -3785,11 +3780,11 @@ impl RedundancyEliminationTest_CheckedTaggedSignedToInt32_Test {
                             let mut feedback2_done: bool = false;
                             while !feedback2_done {
                                 {
-                                    let mut gtest_trace_384 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_384, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_384,
+                                            gtest_trace_384,
                                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc"
                                                 .as_ptr(),
                                             384,
@@ -3808,7 +3803,7 @@ impl RedundancyEliminationTest_CheckedTaggedSignedToInt32_Test {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_384 = rt::guard(&raw mut gtest_trace_384);
+                                    let _gtest_trace_384 = rt::guard(gtest_trace_384);
                                     while !feedback2_done {
                                         let value = GraphTest::Parameter(this as *mut GraphTest, 0);
                                         let mut effect = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
@@ -4052,11 +4047,11 @@ impl RedundancyEliminationTest_CheckedTaggedToFloat64_Test {
             let mut feedback1_done: bool = false;
             while !feedback1_done {
                 {
-                    let mut gtest_trace_410 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_410, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_410,
+                            gtest_trace_410,
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             410,
                             Message::op_shl_FeedbackSource(
@@ -4074,7 +4069,7 @@ impl RedundancyEliminationTest_CheckedTaggedToFloat64_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_410 = rt::guard(&raw mut gtest_trace_410);
+                    let _gtest_trace_410 = rt::guard(gtest_trace_410);
                     while !feedback1_done {
                         let range_2: *const vector_FeedbackSource =
                             RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
@@ -4085,11 +4080,11 @@ impl RedundancyEliminationTest_CheckedTaggedToFloat64_Test {
                             let mut feedback2_done: bool = false;
                             while !feedback2_done {
                                 {
-                                    let mut gtest_trace_411 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_411, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_411,
+                                            gtest_trace_411,
                                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc"
                                                 .as_ptr(),
                                             411,
@@ -4108,21 +4103,21 @@ impl RedundancyEliminationTest_CheckedTaggedToFloat64_Test {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_411 = rt::guard(&raw mut gtest_trace_411);
+                                    let _gtest_trace_411 = rt::guard(gtest_trace_411);
                                     while !feedback2_done {
                                         for mode in rt::values_in(kCheckTaggedInputModes.p()) {
                                             let mut mode_done: bool = false;
                                             while !mode_done {
                                                 {
-                                                    let mut gtest_trace_412 = rt::room!(ScopedTrace);
+                                                    rt::local!(gtest_trace_412, ScopedTrace);
                                                     {
                                                         rt::temp!(t_3, Message);
-                                                        ScopedTrace::ctor_Message(&raw mut gtest_trace_412, c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), 412, Message::op_shl_CheckTaggedInputMode(Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(Message::testing_op_shl_i8_array_i8_array_ref_132_9f15e({
+                                                        ScopedTrace::ctor_Message(gtest_trace_412, c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), 412, Message::op_shl_CheckTaggedInputMode(Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(Message::testing_op_shl_i8_array_i8_array_ref_132_9f15e({
                                                             Message::ctor(t_3.p());
                                                             t_3.live()
                                                         }, c"mode".as_ptr() as *const [i8; 5]), c" = ".as_ptr() as *const [i8; 4]), mode));
                                                     }
-                                                    let _gtest_trace_412 = rt::guard(&raw mut gtest_trace_412);
+                                                    let _gtest_trace_412 = rt::guard(gtest_trace_412);
                                                     while !mode_done {
                                                         let value = GraphTest::Parameter(this as *mut GraphTest, 0);
                                                         let mut effect =
@@ -4388,11 +4383,11 @@ impl RedundancyEliminationTest_CheckedTaggedToFloat64SubsubmedByCheckedTaggedToF
             let mut feedback1_done: bool = false;
             while !feedback1_done {
                 {
-                    let mut gtest_trace_437 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_437, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_437,
+                            gtest_trace_437,
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             437,
                             Message::op_shl_FeedbackSource(
@@ -4410,7 +4405,7 @@ impl RedundancyEliminationTest_CheckedTaggedToFloat64SubsubmedByCheckedTaggedToF
                             ),
                         );
                     }
-                    let _gtest_trace_437 = rt::guard(&raw mut gtest_trace_437);
+                    let _gtest_trace_437 = rt::guard(gtest_trace_437);
                     while !feedback1_done {
                         let range_2: *const vector_FeedbackSource =
                             RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
@@ -4421,11 +4416,11 @@ impl RedundancyEliminationTest_CheckedTaggedToFloat64SubsubmedByCheckedTaggedToF
                             let mut feedback2_done: bool = false;
                             while !feedback2_done {
                                 {
-                                    let mut gtest_trace_438 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_438, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_438,
+                                            gtest_trace_438,
                                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc"
                                                 .as_ptr(),
                                             438,
@@ -4444,7 +4439,7 @@ impl RedundancyEliminationTest_CheckedTaggedToFloat64SubsubmedByCheckedTaggedToF
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_438 = rt::guard(&raw mut gtest_trace_438);
+                                    let _gtest_trace_438 = rt::guard(gtest_trace_438);
                                     while !feedback2_done {
                                         let value = GraphTest::Parameter(this as *mut GraphTest, 0);
                                         let mut effect = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
@@ -4693,11 +4688,11 @@ impl RedundancyEliminationTest_CheckedTaggedToInt32_Test {
             let mut feedback1_done: bool = false;
             while !feedback1_done {
                 {
-                    let mut gtest_trace_468 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_468, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_468,
+                            gtest_trace_468,
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             468,
                             Message::op_shl_FeedbackSource(
@@ -4715,7 +4710,7 @@ impl RedundancyEliminationTest_CheckedTaggedToInt32_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_468 = rt::guard(&raw mut gtest_trace_468);
+                    let _gtest_trace_468 = rt::guard(gtest_trace_468);
                     while !feedback1_done {
                         let range_2: *const vector_FeedbackSource =
                             RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
@@ -4726,11 +4721,11 @@ impl RedundancyEliminationTest_CheckedTaggedToInt32_Test {
                             let mut feedback2_done: bool = false;
                             while !feedback2_done {
                                 {
-                                    let mut gtest_trace_469 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_469, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_469,
+                                            gtest_trace_469,
                                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc"
                                                 .as_ptr(),
                                             469,
@@ -4749,21 +4744,21 @@ impl RedundancyEliminationTest_CheckedTaggedToInt32_Test {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_469 = rt::guard(&raw mut gtest_trace_469);
+                                    let _gtest_trace_469 = rt::guard(gtest_trace_469);
                                     while !feedback2_done {
                                         for mode in rt::values_in(kCheckForMinusZeroModes.p()) {
                                             let mut mode_done: bool = false;
                                             while !mode_done {
                                                 {
-                                                    let mut gtest_trace_470 = rt::room!(ScopedTrace);
+                                                    rt::local!(gtest_trace_470, ScopedTrace);
                                                     {
                                                         rt::temp!(t_3, Message);
-                                                        ScopedTrace::ctor_Message(&raw mut gtest_trace_470, c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), 470, Message::op_shl_CheckForMinusZeroMode(Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(Message::testing_op_shl_i8_array_i8_array_ref_132_9f15e({
+                                                        ScopedTrace::ctor_Message(gtest_trace_470, c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), 470, Message::op_shl_CheckForMinusZeroMode(Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(Message::testing_op_shl_i8_array_i8_array_ref_132_9f15e({
                                                             Message::ctor(t_3.p());
                                                             t_3.live()
                                                         }, c"mode".as_ptr() as *const [i8; 5]), c" = ".as_ptr() as *const [i8; 4]), mode));
                                                     }
-                                                    let _gtest_trace_470 = rt::guard(&raw mut gtest_trace_470);
+                                                    let _gtest_trace_470 = rt::guard(gtest_trace_470);
                                                     while !mode_done {
                                                         let value = GraphTest::Parameter(this as *mut GraphTest, 0);
                                                         let mut effect =
@@ -5029,11 +5024,11 @@ impl RedundancyEliminationTest_CheckedTaggedToInt32SubsumedByCheckedTaggedSigned
             let mut feedback1_done: bool = false;
             while !feedback1_done {
                 {
-                    let mut gtest_trace_495 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_495, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_495,
+                            gtest_trace_495,
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             495,
                             Message::op_shl_FeedbackSource(
@@ -5051,7 +5046,7 @@ impl RedundancyEliminationTest_CheckedTaggedToInt32SubsumedByCheckedTaggedSigned
                             ),
                         );
                     }
-                    let _gtest_trace_495 = rt::guard(&raw mut gtest_trace_495);
+                    let _gtest_trace_495 = rt::guard(gtest_trace_495);
                     while !feedback1_done {
                         let range_2: *const vector_FeedbackSource =
                             RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
@@ -5062,11 +5057,11 @@ impl RedundancyEliminationTest_CheckedTaggedToInt32SubsumedByCheckedTaggedSigned
                             let mut feedback2_done: bool = false;
                             while !feedback2_done {
                                 {
-                                    let mut gtest_trace_496 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_496, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_496,
+                                            gtest_trace_496,
                                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc"
                                                 .as_ptr(),
                                             496,
@@ -5085,21 +5080,21 @@ impl RedundancyEliminationTest_CheckedTaggedToInt32SubsumedByCheckedTaggedSigned
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_496 = rt::guard(&raw mut gtest_trace_496);
+                                    let _gtest_trace_496 = rt::guard(gtest_trace_496);
                                     while !feedback2_done {
                                         for mode in rt::values_in(kCheckForMinusZeroModes.p()) {
                                             let mut mode_done: bool = false;
                                             while !mode_done {
                                                 {
-                                                    let mut gtest_trace_497 = rt::room!(ScopedTrace);
+                                                    rt::local!(gtest_trace_497, ScopedTrace);
                                                     {
                                                         rt::temp!(t_3, Message);
-                                                        ScopedTrace::ctor_Message(&raw mut gtest_trace_497, c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), 497, Message::op_shl_CheckForMinusZeroMode(Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(Message::testing_op_shl_i8_array_i8_array_ref_132_9f15e({
+                                                        ScopedTrace::ctor_Message(gtest_trace_497, c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), 497, Message::op_shl_CheckForMinusZeroMode(Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(Message::testing_op_shl_i8_array_i8_array_ref_132_9f15e({
                                                             Message::ctor(t_3.p());
                                                             t_3.live()
                                                         }, c"mode".as_ptr() as *const [i8; 5]), c" = ".as_ptr() as *const [i8; 4]), mode));
                                                     }
-                                                    let _gtest_trace_497 = rt::guard(&raw mut gtest_trace_497);
+                                                    let _gtest_trace_497 = rt::guard(gtest_trace_497);
                                                     while !mode_done {
                                                         let value = GraphTest::Parameter(this as *mut GraphTest, 0);
                                                         let mut effect =
@@ -5359,11 +5354,11 @@ impl RedundancyEliminationTest_CheckedTaggedToInt64_Test {
             let mut feedback1_done: bool = false;
             while !feedback1_done {
                 {
-                    let mut gtest_trace_524 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_524, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_524,
+                            gtest_trace_524,
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             524,
                             Message::op_shl_FeedbackSource(
@@ -5381,7 +5376,7 @@ impl RedundancyEliminationTest_CheckedTaggedToInt64_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_524 = rt::guard(&raw mut gtest_trace_524);
+                    let _gtest_trace_524 = rt::guard(gtest_trace_524);
                     while !feedback1_done {
                         let range_2: *const vector_FeedbackSource =
                             RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
@@ -5392,11 +5387,11 @@ impl RedundancyEliminationTest_CheckedTaggedToInt64_Test {
                             let mut feedback2_done: bool = false;
                             while !feedback2_done {
                                 {
-                                    let mut gtest_trace_525 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_525, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_525,
+                                            gtest_trace_525,
                                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc"
                                                 .as_ptr(),
                                             525,
@@ -5415,21 +5410,21 @@ impl RedundancyEliminationTest_CheckedTaggedToInt64_Test {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_525 = rt::guard(&raw mut gtest_trace_525);
+                                    let _gtest_trace_525 = rt::guard(gtest_trace_525);
                                     while !feedback2_done {
                                         for mode in rt::values_in(kCheckForMinusZeroModes.p()) {
                                             let mut mode_done: bool = false;
                                             while !mode_done {
                                                 {
-                                                    let mut gtest_trace_526 = rt::room!(ScopedTrace);
+                                                    rt::local!(gtest_trace_526, ScopedTrace);
                                                     {
                                                         rt::temp!(t_3, Message);
-                                                        ScopedTrace::ctor_Message(&raw mut gtest_trace_526, c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), 526, Message::op_shl_CheckForMinusZeroMode(Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(Message::testing_op_shl_i8_array_i8_array_ref_132_9f15e({
+                                                        ScopedTrace::ctor_Message(gtest_trace_526, c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), 526, Message::op_shl_CheckForMinusZeroMode(Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(Message::testing_op_shl_i8_array_i8_array_ref_132_9f15e({
                                                             Message::ctor(t_3.p());
                                                             t_3.live()
                                                         }, c"mode".as_ptr() as *const [i8; 5]), c" = ".as_ptr() as *const [i8; 4]), mode));
                                                     }
-                                                    let _gtest_trace_526 = rt::guard(&raw mut gtest_trace_526);
+                                                    let _gtest_trace_526 = rt::guard(gtest_trace_526);
                                                     while !mode_done {
                                                         let value = GraphTest::Parameter(this as *mut GraphTest, 0);
                                                         let mut effect =
@@ -5689,11 +5684,11 @@ impl RedundancyEliminationTest_CheckedTaggedToTaggedPointer_Test {
             let mut feedback1_done: bool = false;
             while !feedback1_done {
                 {
-                    let mut gtest_trace_553 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_553, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_553,
+                            gtest_trace_553,
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             553,
                             Message::op_shl_FeedbackSource(
@@ -5711,7 +5706,7 @@ impl RedundancyEliminationTest_CheckedTaggedToTaggedPointer_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_553 = rt::guard(&raw mut gtest_trace_553);
+                    let _gtest_trace_553 = rt::guard(gtest_trace_553);
                     while !feedback1_done {
                         let range_2: *const vector_FeedbackSource =
                             RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
@@ -5722,11 +5717,11 @@ impl RedundancyEliminationTest_CheckedTaggedToTaggedPointer_Test {
                             let mut feedback2_done: bool = false;
                             while !feedback2_done {
                                 {
-                                    let mut gtest_trace_554 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_554, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_554,
+                                            gtest_trace_554,
                                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc"
                                                 .as_ptr(),
                                             554,
@@ -5745,7 +5740,7 @@ impl RedundancyEliminationTest_CheckedTaggedToTaggedPointer_Test {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_554 = rt::guard(&raw mut gtest_trace_554);
+                                    let _gtest_trace_554 = rt::guard(gtest_trace_554);
                                     while !feedback2_done {
                                         let value = GraphTest::Parameter(this as *mut GraphTest, 0);
                                         let mut effect = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
@@ -5989,11 +5984,11 @@ impl RedundancyEliminationTest_CheckedTaggedToTaggedSigned_Test {
             let mut feedback1_done: bool = false;
             while !feedback1_done {
                 {
-                    let mut gtest_trace_580 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_580, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_580,
+                            gtest_trace_580,
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             580,
                             Message::op_shl_FeedbackSource(
@@ -6011,7 +6006,7 @@ impl RedundancyEliminationTest_CheckedTaggedToTaggedSigned_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_580 = rt::guard(&raw mut gtest_trace_580);
+                    let _gtest_trace_580 = rt::guard(gtest_trace_580);
                     while !feedback1_done {
                         let range_2: *const vector_FeedbackSource =
                             RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
@@ -6022,11 +6017,11 @@ impl RedundancyEliminationTest_CheckedTaggedToTaggedSigned_Test {
                             let mut feedback2_done: bool = false;
                             while !feedback2_done {
                                 {
-                                    let mut gtest_trace_581 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_581, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_581,
+                                            gtest_trace_581,
                                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc"
                                                 .as_ptr(),
                                             581,
@@ -6045,7 +6040,7 @@ impl RedundancyEliminationTest_CheckedTaggedToTaggedSigned_Test {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_581 = rt::guard(&raw mut gtest_trace_581);
+                                    let _gtest_trace_581 = rt::guard(gtest_trace_581);
                                     while !feedback2_done {
                                         let value = GraphTest::Parameter(this as *mut GraphTest, 0);
                                         let mut effect = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
@@ -6290,11 +6285,11 @@ impl RedundancyEliminationTest_CheckedTruncateTaggedToWord32_Test {
             let mut feedback1_done: bool = false;
             while !feedback1_done {
                 {
-                    let mut gtest_trace_607 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_607, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_607,
+                            gtest_trace_607,
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             607,
                             Message::op_shl_FeedbackSource(
@@ -6312,7 +6307,7 @@ impl RedundancyEliminationTest_CheckedTruncateTaggedToWord32_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_607 = rt::guard(&raw mut gtest_trace_607);
+                    let _gtest_trace_607 = rt::guard(gtest_trace_607);
                     while !feedback1_done {
                         let range_2: *const vector_FeedbackSource =
                             RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
@@ -6323,11 +6318,11 @@ impl RedundancyEliminationTest_CheckedTruncateTaggedToWord32_Test {
                             let mut feedback2_done: bool = false;
                             while !feedback2_done {
                                 {
-                                    let mut gtest_trace_608 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_608, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_608,
+                                            gtest_trace_608,
                                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc"
                                                 .as_ptr(),
                                             608,
@@ -6346,21 +6341,21 @@ impl RedundancyEliminationTest_CheckedTruncateTaggedToWord32_Test {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_608 = rt::guard(&raw mut gtest_trace_608);
+                                    let _gtest_trace_608 = rt::guard(gtest_trace_608);
                                     while !feedback2_done {
                                         for mode in rt::values_in(kCheckTaggedInputModes.p()) {
                                             let mut mode_done: bool = false;
                                             while !mode_done {
                                                 {
-                                                    let mut gtest_trace_609 = rt::room!(ScopedTrace);
+                                                    rt::local!(gtest_trace_609, ScopedTrace);
                                                     {
                                                         rt::temp!(t_3, Message);
-                                                        ScopedTrace::ctor_Message(&raw mut gtest_trace_609, c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), 609, Message::op_shl_CheckTaggedInputMode(Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(Message::testing_op_shl_i8_array_i8_array_ref_132_9f15e({
+                                                        ScopedTrace::ctor_Message(gtest_trace_609, c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), 609, Message::op_shl_CheckTaggedInputMode(Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(Message::testing_op_shl_i8_array_i8_array_ref_132_9f15e({
                                                             Message::ctor(t_3.p());
                                                             t_3.live()
                                                         }, c"mode".as_ptr() as *const [i8; 5]), c" = ".as_ptr() as *const [i8; 4]), mode));
                                                     }
-                                                    let _gtest_trace_609 = rt::guard(&raw mut gtest_trace_609);
+                                                    let _gtest_trace_609 = rt::guard(gtest_trace_609);
                                                     while !mode_done {
                                                         let value = GraphTest::Parameter(this as *mut GraphTest, 0);
                                                         let mut effect =
@@ -6619,11 +6614,11 @@ impl RedundancyEliminationTest_CheckedTruncateTaggedToWord32SubsumedByCheckedTru
             let mut feedback1_done: bool = false;
             while !feedback1_done {
                 {
-                    let mut gtest_trace_634 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_634, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_634,
+                            gtest_trace_634,
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             634,
                             Message::op_shl_FeedbackSource(
@@ -6641,7 +6636,7 @@ impl RedundancyEliminationTest_CheckedTruncateTaggedToWord32SubsumedByCheckedTru
                             ),
                         );
                     }
-                    let _gtest_trace_634 = rt::guard(&raw mut gtest_trace_634);
+                    let _gtest_trace_634 = rt::guard(gtest_trace_634);
                     while !feedback1_done {
                         let range_2: *const vector_FeedbackSource =
                             RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
@@ -6652,11 +6647,11 @@ impl RedundancyEliminationTest_CheckedTruncateTaggedToWord32SubsumedByCheckedTru
                             let mut feedback2_done: bool = false;
                             while !feedback2_done {
                                 {
-                                    let mut gtest_trace_635 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_635, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_635,
+                                            gtest_trace_635,
                                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc"
                                                 .as_ptr(),
                                             635,
@@ -6675,7 +6670,7 @@ impl RedundancyEliminationTest_CheckedTruncateTaggedToWord32SubsumedByCheckedTru
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_635 = rt::guard(&raw mut gtest_trace_635);
+                                    let _gtest_trace_635 = rt::guard(gtest_trace_635);
                                     while !feedback2_done {
                                         let value = GraphTest::Parameter(this as *mut GraphTest, 0);
                                         let mut effect = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
@@ -6923,11 +6918,11 @@ impl RedundancyEliminationTest_CheckedUint32Bounds_Test {
             let mut feedback1_done: bool = false;
             while !feedback1_done {
                 {
-                    let mut gtest_trace_665 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_665, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_665,
+                            gtest_trace_665,
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             665,
                             Message::op_shl_FeedbackSource(
@@ -6945,7 +6940,7 @@ impl RedundancyEliminationTest_CheckedUint32Bounds_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_665 = rt::guard(&raw mut gtest_trace_665);
+                    let _gtest_trace_665 = rt::guard(gtest_trace_665);
                     while !feedback1_done {
                         let range_2: *const vector_FeedbackSource =
                             RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
@@ -6956,11 +6951,11 @@ impl RedundancyEliminationTest_CheckedUint32Bounds_Test {
                             let mut feedback2_done: bool = false;
                             while !feedback2_done {
                                 {
-                                    let mut gtest_trace_666 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_666, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_666,
+                                            gtest_trace_666,
                                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc"
                                                 .as_ptr(),
                                             666,
@@ -6979,7 +6974,7 @@ impl RedundancyEliminationTest_CheckedUint32Bounds_Test {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_666 = rt::guard(&raw mut gtest_trace_666);
+                                    let _gtest_trace_666 = rt::guard(gtest_trace_666);
                                     while !feedback2_done {
                                         let index = GraphTest::Parameter(this as *mut GraphTest, 0);
                                         let length = GraphTest::Parameter(this as *mut GraphTest, 1);
@@ -7226,11 +7221,11 @@ impl RedundancyEliminationTest_CheckedUint32ToInt32_Test {
             let mut feedback1_done: bool = false;
             while !feedback1_done {
                 {
-                    let mut gtest_trace_693 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_693, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_693,
+                            gtest_trace_693,
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             693,
                             Message::op_shl_FeedbackSource(
@@ -7248,7 +7243,7 @@ impl RedundancyEliminationTest_CheckedUint32ToInt32_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_693 = rt::guard(&raw mut gtest_trace_693);
+                    let _gtest_trace_693 = rt::guard(gtest_trace_693);
                     while !feedback1_done {
                         let range_2: *const vector_FeedbackSource =
                             RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
@@ -7259,11 +7254,11 @@ impl RedundancyEliminationTest_CheckedUint32ToInt32_Test {
                             let mut feedback2_done: bool = false;
                             while !feedback2_done {
                                 {
-                                    let mut gtest_trace_694 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_694, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_694,
+                                            gtest_trace_694,
                                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc"
                                                 .as_ptr(),
                                             694,
@@ -7282,7 +7277,7 @@ impl RedundancyEliminationTest_CheckedUint32ToInt32_Test {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_694 = rt::guard(&raw mut gtest_trace_694);
+                                    let _gtest_trace_694 = rt::guard(gtest_trace_694);
                                     while !feedback2_done {
                                         let value = GraphTest::Parameter(this as *mut GraphTest, 0);
                                         let mut effect = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
@@ -7525,11 +7520,11 @@ impl RedundancyEliminationTest_CheckedUint32ToTaggedSigned_Test {
             let mut feedback1_done: bool = false;
             while !feedback1_done {
                 {
-                    let mut gtest_trace_720 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_720, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_720,
+                            gtest_trace_720,
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             720,
                             Message::op_shl_FeedbackSource(
@@ -7547,7 +7542,7 @@ impl RedundancyEliminationTest_CheckedUint32ToTaggedSigned_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_720 = rt::guard(&raw mut gtest_trace_720);
+                    let _gtest_trace_720 = rt::guard(gtest_trace_720);
                     while !feedback1_done {
                         let range_2: *const vector_FeedbackSource =
                             RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
@@ -7558,11 +7553,11 @@ impl RedundancyEliminationTest_CheckedUint32ToTaggedSigned_Test {
                             let mut feedback2_done: bool = false;
                             while !feedback2_done {
                                 {
-                                    let mut gtest_trace_721 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_721, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_721,
+                                            gtest_trace_721,
                                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc"
                                                 .as_ptr(),
                                             721,
@@ -7581,7 +7576,7 @@ impl RedundancyEliminationTest_CheckedUint32ToTaggedSigned_Test {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_721 = rt::guard(&raw mut gtest_trace_721);
+                                    let _gtest_trace_721 = rt::guard(gtest_trace_721);
                                     while !feedback2_done {
                                         let value = GraphTest::Parameter(this as *mut GraphTest, 0);
                                         let mut effect = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
@@ -7824,11 +7819,11 @@ impl RedundancyEliminationTest_CheckedUint64Bounds_Test {
             let mut feedback1_done: bool = false;
             while !feedback1_done {
                 {
-                    let mut gtest_trace_747 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_747, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_747,
+                            gtest_trace_747,
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             747,
                             Message::op_shl_FeedbackSource(
@@ -7846,7 +7841,7 @@ impl RedundancyEliminationTest_CheckedUint64Bounds_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_747 = rt::guard(&raw mut gtest_trace_747);
+                    let _gtest_trace_747 = rt::guard(gtest_trace_747);
                     while !feedback1_done {
                         let range_2: *const vector_FeedbackSource =
                             RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
@@ -7857,11 +7852,11 @@ impl RedundancyEliminationTest_CheckedUint64Bounds_Test {
                             let mut feedback2_done: bool = false;
                             while !feedback2_done {
                                 {
-                                    let mut gtest_trace_748 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_748, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_748,
+                                            gtest_trace_748,
                                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc"
                                                 .as_ptr(),
                                             748,
@@ -7880,7 +7875,7 @@ impl RedundancyEliminationTest_CheckedUint64Bounds_Test {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_748 = rt::guard(&raw mut gtest_trace_748);
+                                    let _gtest_trace_748 = rt::guard(gtest_trace_748);
                                     while !feedback2_done {
                                         let index = GraphTest::Parameter(this as *mut GraphTest, 0);
                                         let length = GraphTest::Parameter(this as *mut GraphTest, 1);
@@ -8127,11 +8122,11 @@ impl RedundancyEliminationTest_CheckedUint64ToInt32_Test {
             let mut feedback1_done: bool = false;
             while !feedback1_done {
                 {
-                    let mut gtest_trace_775 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_775, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_775,
+                            gtest_trace_775,
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             775,
                             Message::op_shl_FeedbackSource(
@@ -8149,7 +8144,7 @@ impl RedundancyEliminationTest_CheckedUint64ToInt32_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_775 = rt::guard(&raw mut gtest_trace_775);
+                    let _gtest_trace_775 = rt::guard(gtest_trace_775);
                     while !feedback1_done {
                         let range_2: *const vector_FeedbackSource =
                             RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
@@ -8160,11 +8155,11 @@ impl RedundancyEliminationTest_CheckedUint64ToInt32_Test {
                             let mut feedback2_done: bool = false;
                             while !feedback2_done {
                                 {
-                                    let mut gtest_trace_776 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_776, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_776,
+                                            gtest_trace_776,
                                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc"
                                                 .as_ptr(),
                                             776,
@@ -8183,7 +8178,7 @@ impl RedundancyEliminationTest_CheckedUint64ToInt32_Test {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_776 = rt::guard(&raw mut gtest_trace_776);
+                                    let _gtest_trace_776 = rt::guard(gtest_trace_776);
                                     while !feedback2_done {
                                         let value = GraphTest::Parameter(this as *mut GraphTest, 0);
                                         let mut effect = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
@@ -8426,11 +8421,11 @@ impl RedundancyEliminationTest_CheckedUint64ToTaggedSigned_Test {
             let mut feedback1_done: bool = false;
             while !feedback1_done {
                 {
-                    let mut gtest_trace_802 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_802, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_802,
+                            gtest_trace_802,
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             802,
                             Message::op_shl_FeedbackSource(
@@ -8448,7 +8443,7 @@ impl RedundancyEliminationTest_CheckedUint64ToTaggedSigned_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_802 = rt::guard(&raw mut gtest_trace_802);
+                    let _gtest_trace_802 = rt::guard(gtest_trace_802);
                     while !feedback1_done {
                         let range_2: *const vector_FeedbackSource =
                             RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
@@ -8459,11 +8454,11 @@ impl RedundancyEliminationTest_CheckedUint64ToTaggedSigned_Test {
                             let mut feedback2_done: bool = false;
                             while !feedback2_done {
                                 {
-                                    let mut gtest_trace_803 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_803, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_803,
+                                            gtest_trace_803,
                                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc"
                                                 .as_ptr(),
                                             803,
@@ -8482,7 +8477,7 @@ impl RedundancyEliminationTest_CheckedUint64ToTaggedSigned_Test {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_803 = rt::guard(&raw mut gtest_trace_803);
+                                    let _gtest_trace_803 = rt::guard(gtest_trace_803);
                                     while !feedback2_done {
                                         let value = GraphTest::Parameter(this as *mut GraphTest, 0);
                                         let mut effect = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
@@ -8719,7 +8714,7 @@ impl RedundancyEliminationTest_SpeculativeNumberEqualWithCheckBoundsBetterType_T
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, Typer);
+        rt::local!(typer, Typer);
         Typer::ctor(
             typer,
             GraphTest::broker(this as *mut GraphTest),
@@ -8736,11 +8731,11 @@ impl RedundancyEliminationTest_SpeculativeNumberEqualWithCheckBoundsBetterType_T
             let mut feedback1_done: bool = false;
             while !feedback1_done {
                 {
-                    let mut gtest_trace_831 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_831, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_831,
+                            gtest_trace_831,
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             831,
                             Message::op_shl_FeedbackSource(
@@ -8758,7 +8753,7 @@ impl RedundancyEliminationTest_SpeculativeNumberEqualWithCheckBoundsBetterType_T
                             ),
                         );
                     }
-                    let _gtest_trace_831 = rt::guard(&raw mut gtest_trace_831);
+                    let _gtest_trace_831 = rt::guard(gtest_trace_831);
                     while !feedback1_done {
                         let range_2: *const vector_FeedbackSource =
                             RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
@@ -8769,11 +8764,11 @@ impl RedundancyEliminationTest_SpeculativeNumberEqualWithCheckBoundsBetterType_T
                             let mut feedback2_done: bool = false;
                             while !feedback2_done {
                                 {
-                                    let mut gtest_trace_832 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_832, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_832,
+                                            gtest_trace_832,
                                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc"
                                                 .as_ptr(),
                                             832,
@@ -8792,7 +8787,7 @@ impl RedundancyEliminationTest_SpeculativeNumberEqualWithCheckBoundsBetterType_T
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_832 = rt::guard(&raw mut gtest_trace_832);
+                                    let _gtest_trace_832 = rt::guard(gtest_trace_832);
                                     while !feedback2_done {
                                         let lhs = GraphTest::Parameter_Type(this as *mut GraphTest, Type::Any(), 0);
                                         let rhs = GraphTest::Parameter_Type(this as *mut GraphTest, Type::Any(), 1);
@@ -9141,7 +9136,7 @@ impl RedundancyEliminationTest_SpeculativeNumberEqualWithCheckBoundsSameType_Tes
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, Typer);
+        rt::local!(typer, Typer);
         Typer::ctor(
             typer,
             GraphTest::broker(this as *mut GraphTest),
@@ -9158,11 +9153,11 @@ impl RedundancyEliminationTest_SpeculativeNumberEqualWithCheckBoundsSameType_Tes
             let mut feedback1_done: bool = false;
             while !feedback1_done {
                 {
-                    let mut gtest_trace_867 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_867, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_867,
+                            gtest_trace_867,
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             867,
                             Message::op_shl_FeedbackSource(
@@ -9180,7 +9175,7 @@ impl RedundancyEliminationTest_SpeculativeNumberEqualWithCheckBoundsSameType_Tes
                             ),
                         );
                     }
-                    let _gtest_trace_867 = rt::guard(&raw mut gtest_trace_867);
+                    let _gtest_trace_867 = rt::guard(gtest_trace_867);
                     while !feedback1_done {
                         let range_2: *const vector_FeedbackSource =
                             RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
@@ -9191,11 +9186,11 @@ impl RedundancyEliminationTest_SpeculativeNumberEqualWithCheckBoundsSameType_Tes
                             let mut feedback2_done: bool = false;
                             while !feedback2_done {
                                 {
-                                    let mut gtest_trace_868 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_868, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_868,
+                                            gtest_trace_868,
                                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc"
                                                 .as_ptr(),
                                             868,
@@ -9214,7 +9209,7 @@ impl RedundancyEliminationTest_SpeculativeNumberEqualWithCheckBoundsSameType_Tes
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_868 = rt::guard(&raw mut gtest_trace_868);
+                                    let _gtest_trace_868 = rt::guard(gtest_trace_868);
                                     while !feedback2_done {
                                         let lhs =
                                             GraphTest::Parameter_Type(this as *mut GraphTest, Type::UnsignedSmall(), 0);
@@ -9567,7 +9562,7 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanWithCheckBoundsBetterTyp
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, Typer);
+        rt::local!(typer, Typer);
         Typer::ctor(
             typer,
             GraphTest::broker(this as *mut GraphTest),
@@ -9584,11 +9579,11 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanWithCheckBoundsBetterTyp
             let mut feedback1_done: bool = false;
             while !feedback1_done {
                 {
-                    let mut gtest_trace_906 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_906, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_906,
+                            gtest_trace_906,
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             906,
                             Message::op_shl_FeedbackSource(
@@ -9606,7 +9601,7 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanWithCheckBoundsBetterTyp
                             ),
                         );
                     }
-                    let _gtest_trace_906 = rt::guard(&raw mut gtest_trace_906);
+                    let _gtest_trace_906 = rt::guard(gtest_trace_906);
                     while !feedback1_done {
                         let range_2: *const vector_FeedbackSource =
                             RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
@@ -9617,11 +9612,11 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanWithCheckBoundsBetterTyp
                             let mut feedback2_done: bool = false;
                             while !feedback2_done {
                                 {
-                                    let mut gtest_trace_907 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_907, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_907,
+                                            gtest_trace_907,
                                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc"
                                                 .as_ptr(),
                                             907,
@@ -9640,7 +9635,7 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanWithCheckBoundsBetterTyp
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_907 = rt::guard(&raw mut gtest_trace_907);
+                                    let _gtest_trace_907 = rt::guard(gtest_trace_907);
                                     while !feedback2_done {
                                         let lhs = GraphTest::Parameter_Type(this as *mut GraphTest, Type::Any(), 0);
                                         let rhs = GraphTest::Parameter_Type(this as *mut GraphTest, Type::Any(), 1);
@@ -9989,7 +9984,7 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanWithCheckBoundsSameType_
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, Typer);
+        rt::local!(typer, Typer);
         Typer::ctor(
             typer,
             GraphTest::broker(this as *mut GraphTest),
@@ -10006,11 +10001,11 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanWithCheckBoundsSameType_
             let mut feedback1_done: bool = false;
             while !feedback1_done {
                 {
-                    let mut gtest_trace_942 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_942, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_942,
+                            gtest_trace_942,
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             942,
                             Message::op_shl_FeedbackSource(
@@ -10028,7 +10023,7 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanWithCheckBoundsSameType_
                             ),
                         );
                     }
-                    let _gtest_trace_942 = rt::guard(&raw mut gtest_trace_942);
+                    let _gtest_trace_942 = rt::guard(gtest_trace_942);
                     while !feedback1_done {
                         let range_2: *const vector_FeedbackSource =
                             RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
@@ -10039,11 +10034,11 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanWithCheckBoundsSameType_
                             let mut feedback2_done: bool = false;
                             while !feedback2_done {
                                 {
-                                    let mut gtest_trace_943 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_943, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_943,
+                                            gtest_trace_943,
                                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc"
                                                 .as_ptr(),
                                             943,
@@ -10062,7 +10057,7 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanWithCheckBoundsSameType_
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_943 = rt::guard(&raw mut gtest_trace_943);
+                                    let _gtest_trace_943 = rt::guard(gtest_trace_943);
                                     while !feedback2_done {
                                         let lhs =
                                             GraphTest::Parameter_Type(this as *mut GraphTest, Type::UnsignedSmall(), 0);
@@ -10419,7 +10414,7 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanOrEqualWithCheckBoundsBe
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, Typer);
+        rt::local!(typer, Typer);
         Typer::ctor(
             typer,
             GraphTest::broker(this as *mut GraphTest),
@@ -10436,11 +10431,11 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanOrEqualWithCheckBoundsBe
             let mut feedback1_done: bool = false;
             while !feedback1_done {
                 {
-                    let mut gtest_trace_981 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_981, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_981,
+                            gtest_trace_981,
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             981,
                             Message::op_shl_FeedbackSource(
@@ -10458,7 +10453,7 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanOrEqualWithCheckBoundsBe
                             ),
                         );
                     }
-                    let _gtest_trace_981 = rt::guard(&raw mut gtest_trace_981);
+                    let _gtest_trace_981 = rt::guard(gtest_trace_981);
                     while !feedback1_done {
                         let range_2: *const vector_FeedbackSource =
                             RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
@@ -10469,11 +10464,11 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanOrEqualWithCheckBoundsBe
                             let mut feedback2_done: bool = false;
                             while !feedback2_done {
                                 {
-                                    let mut gtest_trace_982 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_982, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_982,
+                                            gtest_trace_982,
                                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc"
                                                 .as_ptr(),
                                             982,
@@ -10492,7 +10487,7 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanOrEqualWithCheckBoundsBe
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_982 = rt::guard(&raw mut gtest_trace_982);
+                                    let _gtest_trace_982 = rt::guard(gtest_trace_982);
                                     while !feedback2_done {
                                         let lhs = GraphTest::Parameter_Type(this as *mut GraphTest, Type::Any(), 0);
                                         let rhs = GraphTest::Parameter_Type(this as *mut GraphTest, Type::Any(), 1);
@@ -10845,7 +10840,7 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanOrEqualWithCheckBoundsSa
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, Typer);
+        rt::local!(typer, Typer);
         Typer::ctor(
             typer,
             GraphTest::broker(this as *mut GraphTest),
@@ -10862,11 +10857,11 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanOrEqualWithCheckBoundsSa
             let mut feedback1_done: bool = false;
             while !feedback1_done {
                 {
-                    let mut gtest_trace_1017 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_1017, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_1017,
+                            gtest_trace_1017,
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             1017,
                             Message::op_shl_FeedbackSource(
@@ -10884,7 +10879,7 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanOrEqualWithCheckBoundsSa
                             ),
                         );
                     }
-                    let _gtest_trace_1017 = rt::guard(&raw mut gtest_trace_1017);
+                    let _gtest_trace_1017 = rt::guard(gtest_trace_1017);
                     while !feedback1_done {
                         let range_2: *const vector_FeedbackSource =
                             RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
@@ -10895,11 +10890,11 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanOrEqualWithCheckBoundsSa
                             let mut feedback2_done: bool = false;
                             while !feedback2_done {
                                 {
-                                    let mut gtest_trace_1018 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_1018, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_1018,
+                                            gtest_trace_1018,
                                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc"
                                                 .as_ptr(),
                                             1018,
@@ -10918,7 +10913,7 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanOrEqualWithCheckBoundsSa
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_1018 = rt::guard(&raw mut gtest_trace_1018);
+                                    let _gtest_trace_1018 = rt::guard(gtest_trace_1018);
                                     while !feedback2_done {
                                         let lhs =
                                             GraphTest::Parameter_Type(this as *mut GraphTest, Type::UnsignedSmall(), 0);
@@ -11270,7 +11265,7 @@ impl RedundancyEliminationTest_SpeculativeNumberAddWithCheckBoundsBetterType_Tes
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, Typer);
+        rt::local!(typer, Typer);
         Typer::ctor(
             typer,
             GraphTest::broker(this as *mut GraphTest),
@@ -11287,11 +11282,11 @@ impl RedundancyEliminationTest_SpeculativeNumberAddWithCheckBoundsBetterType_Tes
             let mut feedback_done: bool = false;
             while !feedback_done {
                 {
-                    let mut gtest_trace_1056 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_1056, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_1056,
+                            gtest_trace_1056,
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             1056,
                             Message::op_shl_FeedbackSource(
@@ -11309,17 +11304,17 @@ impl RedundancyEliminationTest_SpeculativeNumberAddWithCheckBoundsBetterType_Tes
                             ),
                         );
                     }
-                    let _gtest_trace_1056 = rt::guard(&raw mut gtest_trace_1056);
+                    let _gtest_trace_1056 = rt::guard(gtest_trace_1056);
                     while !feedback_done {
                         for hint in rt::values_in(kNumberOperationHints.p()) {
                             let mut hint_done: bool = false;
                             while !hint_done {
                                 {
-                                    let mut gtest_trace_1057 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_1057, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_1057,
+                                            gtest_trace_1057,
                                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc"
                                                 .as_ptr(),
                                             1057,
@@ -11338,7 +11333,7 @@ impl RedundancyEliminationTest_SpeculativeNumberAddWithCheckBoundsBetterType_Tes
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_1057 = rt::guard(&raw mut gtest_trace_1057);
+                                    let _gtest_trace_1057 = rt::guard(gtest_trace_1057);
                                     while !hint_done {
                                         let lhs = GraphTest::Parameter_Type(this as *mut GraphTest, Type::Any(), 0);
                                         let rhs = GraphTest::Parameter_Type(this as *mut GraphTest, Type::Any(), 1);
@@ -11622,7 +11617,7 @@ impl RedundancyEliminationTest_SpeculativeNumberAddWithCheckBoundsSameType_Test 
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, Typer);
+        rt::local!(typer, Typer);
         Typer::ctor(
             typer,
             GraphTest::broker(this as *mut GraphTest),
@@ -11639,11 +11634,11 @@ impl RedundancyEliminationTest_SpeculativeNumberAddWithCheckBoundsSameType_Test 
             let mut feedback_done: bool = false;
             while !feedback_done {
                 {
-                    let mut gtest_trace_1082 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_1082, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_1082,
+                            gtest_trace_1082,
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             1082,
                             Message::op_shl_FeedbackSource(
@@ -11661,17 +11656,17 @@ impl RedundancyEliminationTest_SpeculativeNumberAddWithCheckBoundsSameType_Test 
                             ),
                         );
                     }
-                    let _gtest_trace_1082 = rt::guard(&raw mut gtest_trace_1082);
+                    let _gtest_trace_1082 = rt::guard(gtest_trace_1082);
                     while !feedback_done {
                         for hint in rt::values_in(kNumberOperationHints.p()) {
                             let mut hint_done: bool = false;
                             while !hint_done {
                                 {
-                                    let mut gtest_trace_1083 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_1083, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_1083,
+                                            gtest_trace_1083,
                                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc"
                                                 .as_ptr(),
                                             1083,
@@ -11690,7 +11685,7 @@ impl RedundancyEliminationTest_SpeculativeNumberAddWithCheckBoundsSameType_Test 
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_1083 = rt::guard(&raw mut gtest_trace_1083);
+                                    let _gtest_trace_1083 = rt::guard(gtest_trace_1083);
                                     while !hint_done {
                                         let lhs = GraphTest::Parameter_Type(
                                             this as *mut GraphTest,
@@ -11986,7 +11981,7 @@ impl RedundancyEliminationTest_SpeculativeNumberSubtractWithCheckBoundsBetterTyp
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, Typer);
+        rt::local!(typer, Typer);
         Typer::ctor(
             typer,
             GraphTest::broker(this as *mut GraphTest),
@@ -12003,11 +11998,11 @@ impl RedundancyEliminationTest_SpeculativeNumberSubtractWithCheckBoundsBetterTyp
             let mut feedback_done: bool = false;
             while !feedback_done {
                 {
-                    let mut gtest_trace_1112 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_1112, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_1112,
+                            gtest_trace_1112,
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             1112,
                             Message::op_shl_FeedbackSource(
@@ -12025,17 +12020,17 @@ impl RedundancyEliminationTest_SpeculativeNumberSubtractWithCheckBoundsBetterTyp
                             ),
                         );
                     }
-                    let _gtest_trace_1112 = rt::guard(&raw mut gtest_trace_1112);
+                    let _gtest_trace_1112 = rt::guard(gtest_trace_1112);
                     while !feedback_done {
                         for hint in rt::values_in(kNumberOperationHints.p()) {
                             let mut hint_done: bool = false;
                             while !hint_done {
                                 {
-                                    let mut gtest_trace_1113 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_1113, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_1113,
+                                            gtest_trace_1113,
                                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc"
                                                 .as_ptr(),
                                             1113,
@@ -12054,7 +12049,7 @@ impl RedundancyEliminationTest_SpeculativeNumberSubtractWithCheckBoundsBetterTyp
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_1113 = rt::guard(&raw mut gtest_trace_1113);
+                                    let _gtest_trace_1113 = rt::guard(gtest_trace_1113);
                                     while !hint_done {
                                         let lhs = GraphTest::Parameter_Type(this as *mut GraphTest, Type::Any(), 0);
                                         let rhs = GraphTest::Parameter_Type(this as *mut GraphTest, Type::Any(), 1);
@@ -12338,7 +12333,7 @@ impl RedundancyEliminationTest_SpeculativeNumberSubtractWithCheckBoundsSameType_
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, Typer);
+        rt::local!(typer, Typer);
         Typer::ctor(
             typer,
             GraphTest::broker(this as *mut GraphTest),
@@ -12355,11 +12350,11 @@ impl RedundancyEliminationTest_SpeculativeNumberSubtractWithCheckBoundsSameType_
             let mut feedback_done: bool = false;
             while !feedback_done {
                 {
-                    let mut gtest_trace_1140 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_1140, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_1140,
+                            gtest_trace_1140,
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             1140,
                             Message::op_shl_FeedbackSource(
@@ -12377,17 +12372,17 @@ impl RedundancyEliminationTest_SpeculativeNumberSubtractWithCheckBoundsSameType_
                             ),
                         );
                     }
-                    let _gtest_trace_1140 = rt::guard(&raw mut gtest_trace_1140);
+                    let _gtest_trace_1140 = rt::guard(gtest_trace_1140);
                     while !feedback_done {
                         for hint in rt::values_in(kNumberOperationHints.p()) {
                             let mut hint_done: bool = false;
                             while !hint_done {
                                 {
-                                    let mut gtest_trace_1141 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_1141, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_1141,
+                                            gtest_trace_1141,
                                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc"
                                                 .as_ptr(),
                                             1141,
@@ -12406,7 +12401,7 @@ impl RedundancyEliminationTest_SpeculativeNumberSubtractWithCheckBoundsSameType_
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_1141 = rt::guard(&raw mut gtest_trace_1141);
+                                    let _gtest_trace_1141 = rt::guard(gtest_trace_1141);
                                     while !hint_done {
                                         let lhs = GraphTest::Parameter_Type(
                                             this as *mut GraphTest,
@@ -12702,7 +12697,7 @@ impl RedundancyEliminationTest_SpeculativeSmallIntegerAddWithCheckBoundsBetterTy
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, Typer);
+        rt::local!(typer, Typer);
         Typer::ctor(
             typer,
             GraphTest::broker(this as *mut GraphTest),
@@ -12719,11 +12714,11 @@ impl RedundancyEliminationTest_SpeculativeSmallIntegerAddWithCheckBoundsBetterTy
             let mut feedback_done: bool = false;
             while !feedback_done {
                 {
-                    let mut gtest_trace_1171 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_1171, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_1171,
+                            gtest_trace_1171,
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             1171,
                             Message::op_shl_FeedbackSource(
@@ -12741,17 +12736,17 @@ impl RedundancyEliminationTest_SpeculativeSmallIntegerAddWithCheckBoundsBetterTy
                             ),
                         );
                     }
-                    let _gtest_trace_1171 = rt::guard(&raw mut gtest_trace_1171);
+                    let _gtest_trace_1171 = rt::guard(gtest_trace_1171);
                     while !feedback_done {
                         for hint in rt::values_in(kNumberOperationHints.p()) {
                             let mut hint_done: bool = false;
                             while !hint_done {
                                 {
-                                    let mut gtest_trace_1172 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_1172, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_1172,
+                                            gtest_trace_1172,
                                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc"
                                                 .as_ptr(),
                                             1172,
@@ -12770,7 +12765,7 @@ impl RedundancyEliminationTest_SpeculativeSmallIntegerAddWithCheckBoundsBetterTy
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_1172 = rt::guard(&raw mut gtest_trace_1172);
+                                    let _gtest_trace_1172 = rt::guard(gtest_trace_1172);
                                     while !hint_done {
                                         let lhs = GraphTest::Parameter_Type(this as *mut GraphTest, Type::Any(), 0);
                                         let rhs = GraphTest::Parameter_Type(this as *mut GraphTest, Type::Any(), 1);
@@ -13054,7 +13049,7 @@ impl RedundancyEliminationTest_SpeculativeSmallIntegerAddWithCheckBoundsSameType
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, Typer);
+        rt::local!(typer, Typer);
         Typer::ctor(
             typer,
             GraphTest::broker(this as *mut GraphTest),
@@ -13071,11 +13066,11 @@ impl RedundancyEliminationTest_SpeculativeSmallIntegerAddWithCheckBoundsSameType
             let mut feedback_done: bool = false;
             while !feedback_done {
                 {
-                    let mut gtest_trace_1199 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_1199, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_1199,
+                            gtest_trace_1199,
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             1199,
                             Message::op_shl_FeedbackSource(
@@ -13093,17 +13088,17 @@ impl RedundancyEliminationTest_SpeculativeSmallIntegerAddWithCheckBoundsSameType
                             ),
                         );
                     }
-                    let _gtest_trace_1199 = rt::guard(&raw mut gtest_trace_1199);
+                    let _gtest_trace_1199 = rt::guard(gtest_trace_1199);
                     while !feedback_done {
                         for hint in rt::values_in(kNumberOperationHints.p()) {
                             let mut hint_done: bool = false;
                             while !hint_done {
                                 {
-                                    let mut gtest_trace_1200 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_1200, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_1200,
+                                            gtest_trace_1200,
                                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc"
                                                 .as_ptr(),
                                             1200,
@@ -13122,7 +13117,7 @@ impl RedundancyEliminationTest_SpeculativeSmallIntegerAddWithCheckBoundsSameType
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_1200 = rt::guard(&raw mut gtest_trace_1200);
+                                    let _gtest_trace_1200 = rt::guard(gtest_trace_1200);
                                     while !hint_done {
                                         let lhs = GraphTest::Parameter_Type(
                                             this as *mut GraphTest,
@@ -13421,7 +13416,7 @@ impl RedundancyEliminationTest_SpeculativeSmallIntegerSubtractWithCheckBoundsBet
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, Typer);
+        rt::local!(typer, Typer);
         Typer::ctor(
             typer,
             GraphTest::broker(this as *mut GraphTest),
@@ -13438,11 +13433,11 @@ impl RedundancyEliminationTest_SpeculativeSmallIntegerSubtractWithCheckBoundsBet
             let mut feedback_done: bool = false;
             while !feedback_done {
                 {
-                    let mut gtest_trace_1230 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_1230, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_1230,
+                            gtest_trace_1230,
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             1230,
                             Message::op_shl_FeedbackSource(
@@ -13460,17 +13455,17 @@ impl RedundancyEliminationTest_SpeculativeSmallIntegerSubtractWithCheckBoundsBet
                             ),
                         );
                     }
-                    let _gtest_trace_1230 = rt::guard(&raw mut gtest_trace_1230);
+                    let _gtest_trace_1230 = rt::guard(gtest_trace_1230);
                     while !feedback_done {
                         for hint in rt::values_in(kNumberOperationHints.p()) {
                             let mut hint_done: bool = false;
                             while !hint_done {
                                 {
-                                    let mut gtest_trace_1231 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_1231, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_1231,
+                                            gtest_trace_1231,
                                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc"
                                                 .as_ptr(),
                                             1231,
@@ -13489,7 +13484,7 @@ impl RedundancyEliminationTest_SpeculativeSmallIntegerSubtractWithCheckBoundsBet
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_1231 = rt::guard(&raw mut gtest_trace_1231);
+                                    let _gtest_trace_1231 = rt::guard(gtest_trace_1231);
                                     while !hint_done {
                                         let lhs = GraphTest::Parameter_Type(this as *mut GraphTest, Type::Any(), 0);
                                         let rhs = GraphTest::Parameter_Type(this as *mut GraphTest, Type::Any(), 1);
@@ -13775,7 +13770,7 @@ impl RedundancyEliminationTest_SpeculativeSmallIntegerSubtractWithCheckBoundsSam
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, Typer);
+        rt::local!(typer, Typer);
         Typer::ctor(
             typer,
             GraphTest::broker(this as *mut GraphTest),
@@ -13792,11 +13787,11 @@ impl RedundancyEliminationTest_SpeculativeSmallIntegerSubtractWithCheckBoundsSam
             let mut feedback_done: bool = false;
             while !feedback_done {
                 {
-                    let mut gtest_trace_1258 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_1258, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_1258,
+                            gtest_trace_1258,
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             1258,
                             Message::op_shl_FeedbackSource(
@@ -13814,17 +13809,17 @@ impl RedundancyEliminationTest_SpeculativeSmallIntegerSubtractWithCheckBoundsSam
                             ),
                         );
                     }
-                    let _gtest_trace_1258 = rt::guard(&raw mut gtest_trace_1258);
+                    let _gtest_trace_1258 = rt::guard(gtest_trace_1258);
                     while !feedback_done {
                         for hint in rt::values_in(kNumberOperationHints.p()) {
                             let mut hint_done: bool = false;
                             while !hint_done {
                                 {
-                                    let mut gtest_trace_1259 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_1259, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_1259,
+                                            gtest_trace_1259,
                                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc"
                                                 .as_ptr(),
                                             1259,
@@ -13843,7 +13838,7 @@ impl RedundancyEliminationTest_SpeculativeSmallIntegerSubtractWithCheckBoundsSam
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_1259 = rt::guard(&raw mut gtest_trace_1259);
+                                    let _gtest_trace_1259 = rt::guard(gtest_trace_1259);
                                     while !hint_done {
                                         let lhs = GraphTest::Parameter_Type(
                                             this as *mut GraphTest,
@@ -14137,7 +14132,7 @@ impl RedundancyEliminationTest_SpeculativeToNumberWithCheckBoundsBetterType_Test
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, Typer);
+        rt::local!(typer, Typer);
         Typer::ctor(
             typer,
             GraphTest::broker(this as *mut GraphTest),
@@ -14154,11 +14149,11 @@ impl RedundancyEliminationTest_SpeculativeToNumberWithCheckBoundsBetterType_Test
             let mut feedback1_done: bool = false;
             while !feedback1_done {
                 {
-                    let mut gtest_trace_1289 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_1289, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_1289,
+                            gtest_trace_1289,
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             1289,
                             Message::op_shl_FeedbackSource(
@@ -14176,7 +14171,7 @@ impl RedundancyEliminationTest_SpeculativeToNumberWithCheckBoundsBetterType_Test
                             ),
                         );
                     }
-                    let _gtest_trace_1289 = rt::guard(&raw mut gtest_trace_1289);
+                    let _gtest_trace_1289 = rt::guard(gtest_trace_1289);
                     while !feedback1_done {
                         let range_2: *const vector_FeedbackSource =
                             RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
@@ -14187,11 +14182,11 @@ impl RedundancyEliminationTest_SpeculativeToNumberWithCheckBoundsBetterType_Test
                             let mut feedback2_done: bool = false;
                             while !feedback2_done {
                                 {
-                                    let mut gtest_trace_1290 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_1290, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_1290,
+                                            gtest_trace_1290,
                                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc"
                                                 .as_ptr(),
                                             1290,
@@ -14210,21 +14205,21 @@ impl RedundancyEliminationTest_SpeculativeToNumberWithCheckBoundsBetterType_Test
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_1290 = rt::guard(&raw mut gtest_trace_1290);
+                                    let _gtest_trace_1290 = rt::guard(gtest_trace_1290);
                                     while !feedback2_done {
                                         for hint in rt::values_in(kNumberOperationHints.p()) {
                                             let mut hint_done: bool = false;
                                             while !hint_done {
                                                 {
-                                                    let mut gtest_trace_1291 = rt::room!(ScopedTrace);
+                                                    rt::local!(gtest_trace_1291, ScopedTrace);
                                                     {
                                                         rt::temp!(t_3, Message);
-                                                        ScopedTrace::ctor_Message(&raw mut gtest_trace_1291, c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), 1291, Message::op_shl_NumberOperationHint(Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(Message::testing_op_shl_i8_array_i8_array_ref_132_9f15e({
+                                                        ScopedTrace::ctor_Message(gtest_trace_1291, c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), 1291, Message::op_shl_NumberOperationHint(Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(Message::testing_op_shl_i8_array_i8_array_ref_132_9f15e({
                                                             Message::ctor(t_3.p());
                                                             t_3.live()
                                                         }, c"hint".as_ptr() as *const [i8; 5]), c" = ".as_ptr() as *const [i8; 4]), hint));
                                                     }
-                                                    let _gtest_trace_1291 = rt::guard(&raw mut gtest_trace_1291);
+                                                    let _gtest_trace_1291 = rt::guard(gtest_trace_1291);
                                                     while !hint_done {
                                                         let index = GraphTest::Parameter_Type(
                                                             this as *mut GraphTest,
@@ -14501,7 +14496,7 @@ impl RedundancyEliminationTest_SpeculativeToNumberWithCheckBoundsSameType_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, Typer);
+        rt::local!(typer, Typer);
         Typer::ctor(
             typer,
             GraphTest::broker(this as *mut GraphTest),
@@ -14518,11 +14513,11 @@ impl RedundancyEliminationTest_SpeculativeToNumberWithCheckBoundsSameType_Test {
             let mut feedback1_done: bool = false;
             while !feedback1_done {
                 {
-                    let mut gtest_trace_1317 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_1317, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_1317,
+                            gtest_trace_1317,
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             1317,
                             Message::op_shl_FeedbackSource(
@@ -14540,7 +14535,7 @@ impl RedundancyEliminationTest_SpeculativeToNumberWithCheckBoundsSameType_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_1317 = rt::guard(&raw mut gtest_trace_1317);
+                    let _gtest_trace_1317 = rt::guard(gtest_trace_1317);
                     while !feedback1_done {
                         let range_2: *const vector_FeedbackSource =
                             RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
@@ -14551,11 +14546,11 @@ impl RedundancyEliminationTest_SpeculativeToNumberWithCheckBoundsSameType_Test {
                             let mut feedback2_done: bool = false;
                             while !feedback2_done {
                                 {
-                                    let mut gtest_trace_1318 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_1318, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_1318,
+                                            gtest_trace_1318,
                                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc"
                                                 .as_ptr(),
                                             1318,
@@ -14574,21 +14569,21 @@ impl RedundancyEliminationTest_SpeculativeToNumberWithCheckBoundsSameType_Test {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_1318 = rt::guard(&raw mut gtest_trace_1318);
+                                    let _gtest_trace_1318 = rt::guard(gtest_trace_1318);
                                     while !feedback2_done {
                                         for hint in rt::values_in(kNumberOperationHints.p()) {
                                             let mut hint_done: bool = false;
                                             while !hint_done {
                                                 {
-                                                    let mut gtest_trace_1319 = rt::room!(ScopedTrace);
+                                                    rt::local!(gtest_trace_1319, ScopedTrace);
                                                     {
                                                         rt::temp!(t_3, Message);
-                                                        ScopedTrace::ctor_Message(&raw mut gtest_trace_1319, c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), 1319, Message::op_shl_NumberOperationHint(Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(Message::testing_op_shl_i8_array_i8_array_ref_132_9f15e({
+                                                        ScopedTrace::ctor_Message(gtest_trace_1319, c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), 1319, Message::op_shl_NumberOperationHint(Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(Message::testing_op_shl_i8_array_i8_array_ref_132_9f15e({
                                                             Message::ctor(t_3.p());
                                                             t_3.live()
                                                         }, c"hint".as_ptr() as *const [i8; 5]), c" = ".as_ptr() as *const [i8; 4]), hint));
                                                     }
-                                                    let _gtest_trace_1319 = rt::guard(&raw mut gtest_trace_1319);
+                                                    let _gtest_trace_1319 = rt::guard(gtest_trace_1319);
                                                     while !hint_done {
                                                         let index = GraphTest::Parameter_Type(
                                                             this as *mut GraphTest,

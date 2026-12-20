@@ -98,17 +98,17 @@ impl WasmDisassemblerTest {
 // Code that is shared for all tests, the only difference is the input module
 // and expected disassembler output.
 pub unsafe fn CheckDisassemblerOutput(module_bytes: Vector_const_u8, expected_output: *mut string) {
-    let mut allocator = rt::room!(AccountingAllocator);
-    AccountingAllocator::ctor(&raw mut allocator);
-    let _allocator = rt::guard(&raw mut allocator);
+    rt::local!(allocator, AccountingAllocator);
+    AccountingAllocator::ctor(allocator);
+    let _allocator = rt::guard(allocator);
     let mut offsets = AllocateOffsetsProvider();
     let _offsets = rt::guard(&raw mut offsets);
-    let mut module_result = rt::room!(Result__shared_ptr_WasmModule);
-    DecodeWasmModuleForDisassembler(&raw mut module_result, module_bytes, offsets.get() as *mut ITracer);
-    let _module_result = rt::guard(&raw mut module_result);
+    rt::local!(module_result, Result__shared_ptr_WasmModule);
+    DecodeWasmModuleForDisassembler(module_result, module_bytes, offsets.get() as *mut ITracer);
+    let _module_result = rt::guard(module_result);
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(&raw const module_result)),
+            assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(module_result)),
             expected_result: true,
         };
         let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -125,11 +125,11 @@ pub unsafe fn CheckDisassemblerOutput(module_bytes: Vector_const_u8, expected_ou
                                 t_1.live(),
                                 c"Decoding error: ".as_ptr() as *const [i8; 17],
                             ),
-                            WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const module_result)),
+                            WasmError::message(Result__shared_ptr_WasmModule::error_const(module_result)),
                         ),
                         c" at offset ".as_ptr() as *const [i8; 12],
                     ),
-                    WasmError::offset(Result__shared_ptr_WasmModule::error_const(&raw const module_result)),
+                    WasmError::offset(Result__shared_ptr_WasmModule::error_const(module_result)),
                 ) as *const Message;
                 AssertHelper::ctor_string_view(
                     t_4.p(),
@@ -155,48 +155,42 @@ pub unsafe fn CheckDisassemblerOutput(module_bytes: Vector_const_u8, expected_ou
             return;
         }
     }
-    let module: *mut WasmModule = (*Result__shared_ptr_WasmModule::value_const(&raw const module_result)).get();
+    let module: *mut WasmModule = (*Result__shared_ptr_WasmModule::value_const(module_result)).get();
     let wire_bytes = ModuleWireBytes::new(module_bytes);
-    rt::large!(names, NamesProvider);
+    rt::local!(names, NamesProvider);
     NamesProvider::ctor(names, module, module_bytes);
     let _names = rt::guard(names);
-    rt::large!(output_sb, MultiLineStringBuilder);
+    rt::local!(output_sb, MultiLineStringBuilder);
     MultiLineStringBuilder::ctor(output_sb);
     let _output_sb = rt::guard(output_sb);
     let kNoOffsets: bool = false;
-    let mut md = rt::room!(ModuleDisassembler);
+    rt::local!(md, ModuleDisassembler);
     ModuleDisassembler::ctor(
-        &raw mut md,
+        md,
         output_sb,
         module,
         names,
         wire_bytes,
-        &raw mut allocator,
+        allocator,
         unique_ptr_OffsetsProvider::new(&raw mut offsets),
         std::ptr::null_mut::<vector_i32>(),
     );
-    let _md = rt::guard(&raw mut md);
+    let _md = rt::guard(md);
     let max_mb: usize = 100;
-    ModuleDisassembler::PrintModule(&raw mut md, Indentation::new(0, 2), max_mb);
-    rt::large!(output, ostringstream);
+    ModuleDisassembler::PrintModule(md, Indentation::new(0, 2), max_mb);
+    rt::local!(output, ostringstream);
     ostringstream::ctor(output);
     let _output = rt::guard(output);
     MultiLineStringBuilder::WriteTo(output_sb, output as *mut ostream, kNoOffsets, std::ptr::null_mut::<vector_u32>());
     // Remove comment lines from expected output since they cannot be recovered
     // by a disassembler.
     // They were also used as part of the C++/WAT polyglot trick described below.
-    let mut comment_regex = rt::room!(regex);
-    regex::ctor_i8_ptr(&raw mut comment_regex, c" *;;[^\\n]*\\n?".as_ptr(), ECMAScript);
-    let _comment_regex = rt::guard(&raw mut comment_regex);
+    rt::local!(comment_regex, regex);
+    regex::ctor_i8_ptr(comment_regex, c" *;;[^\\n]*\\n?".as_ptr(), ECMAScript);
+    let _comment_regex = rt::guard(comment_regex);
     {
         rt::temp!(t_6, string);
-        regex_replace_regex_traits_i8_febd(
-            t_6.p(),
-            expected_output,
-            &raw const comment_regex,
-            rt::EMPTY.as_ptr(),
-            match_default,
-        );
+        regex_replace_regex_traits_i8_febd(t_6.p(), expected_output, comment_regex, rt::EMPTY.as_ptr(), match_default);
         string::__Cr_op_assign_string_ref_7549b(expected_output, t_6.live())
     };
     let mut output_str = rt::room!(string);
@@ -206,7 +200,7 @@ pub unsafe fn CheckDisassemblerOutput(module_bytes: Vector_const_u8, expected_ou
         regex_replace_regex_traits_i8_febd(
             &raw mut output_str,
             t_7.live(),
-            &raw const comment_regex,
+            comment_regex,
             rt::EMPTY.as_ptr(),
             match_default,
         );
@@ -295,16 +289,16 @@ impl WasmDisassemblerTest_Mvp_Test {
         // For that to work, we abuse that ;; starts a line comment in WAT, but at
         // the same time, ;; in C++ are just two empty statements, which are no
         // harm when including the file here either.
-        let mut expected = rt::room!(string);
-        string::ctor(&raw mut expected);
-        let _expected = rt::guard(&raw mut expected);
-        string::op_assign_i8_ptr(&raw mut expected, c";; This is a polyglot C++/WAT file.\n;; Comment lines are ignored and not expected in the disassembler output.\n(module\n  ;; Imports.\n  (global $env.imported_global (;0;) (import \"env\" \"imported_global\") i32)\n  (func $env.imported_function (;0;) (import \"env\" \"imported_function\"))\n  ;; Table and memory sections.\n  (table $table0 4 funcref)\n  (memory $memory0 0 1)\n  ;; Non-imported globals: mutable, non-mutable, exported.\n  (global $global1 (mut i32) (i32.const 0))\n  (global $global2 i32 (global.get $env.imported_global))\n  (global $exported_global (;3;) (export \"exported_global\") i64 (i64.const 0))\n  ;; Element section for table initialization.\n  (elem $elem0 (i32.const 0) (ref func) (ref.func $env.imported_function) (ref.func $func1) (ref.func $func1) (ref.func $func3))\n  ;; Instructions on globals, locals, parameters.\n  (func $func1 (param $var0 i32)\n    (local $var1 i64)\n    local.get $var0\n    local.tee $var0\n    local.set $var0\n    local.get $var1\n    local.tee $var1\n    local.set $var1\n    global.get $global1\n    global.set $global1\n  )\n  ;; i32 operations.\n  (func $func2 (result i32)\n    ;; Comparisons and constant literals.\n    i32.const 0\n    i32.eqz\n    i32.const 1\n    i32.eq\n    i32.const -1\n    i32.ne\n    i32.const 2147483647\n    i32.lt_s\n    i32.const -2147483648\n    i32.lt_u\n    i32.const 0\n    i32.gt_s\n    i32.const 0\n    i32.gt_u\n    i32.const 0\n    i32.le_s\n    i32.const 0\n    i32.le_u\n    i32.const 0\n    i32.ge_s\n    i32.const 0\n    i32.ge_u\n    ;; Bitcounting.\n    i32.clz\n    i32.ctz\n    i32.popcnt\n    ;; Arithmetic and logic.\n    i32.const 0\n    i32.add\n    i32.const 0\n    i32.sub\n    i32.const 0\n    i32.mul\n    i32.const 0\n    i32.div_s\n    i32.const 0\n    i32.div_u\n    i32.const 0\n    i32.rem_s\n    i32.const 0\n    i32.rem_u\n    i32.const 0\n    i32.and\n    i32.const 0\n    i32.or\n    i32.const 0\n    i32.xor\n    i32.const 0\n    i32.shl\n    i32.const 0\n    i32.shr_s\n    i32.const 0\n    i32.shr_u\n    i32.const 0\n    i32.rotl\n    i32.const 0\n    i32.rotr\n    drop\n    ;; Conversions.\n    i64.const 0\n    i32.wrap_i64\n    drop\n    f32.const 0.0\n    i32.trunc_f32_s\n    drop\n    f32.const 0.0\n    i32.trunc_f32_u\n    drop\n    f64.const 0.0\n    i32.trunc_f64_s\n    drop\n    f64.const 0.0\n    i32.trunc_f64_u\n    drop\n    f32.const 0.0\n    i32.reinterpret_f32\n    i32.extend8_s\n    i32.extend16_s\n  )\n  ;; i64 operations.\n  (func $func3 (result i64)\n    ;; Comparisons and constant literals.\n    i64.const 0\n    i64.eqz\n    drop\n    i64.const 1\n    i64.const -1\n    i64.eq\n    drop\n    i64.const -9223372036854775808\n    i64.const 9223372036854775807\n    i64.ne\n    drop\n    i64.const 0\n    i64.const 0\n    i64.lt_s\n    drop\n    i64.const 0\n    i64.const 0\n    i64.lt_u\n    drop\n    i64.const 0\n    i64.const 0\n    i64.gt_s\n    drop\n    i64.const 0\n    i64.const 0\n    i64.gt_u\n    drop\n    i64.const 0\n    i64.const 0\n    i64.le_s\n    drop\n    i64.const 0\n    i64.const 0\n    i64.le_u\n    drop\n    i64.const 0\n    i64.const 0\n    i64.ge_s\n    drop\n    i64.const 0\n    i64.const 0\n    i64.ge_u\n    drop\n    ;; Bitcounting.\n    i64.const 0\n    i64.clz\n    i64.ctz\n    i64.popcnt\n    ;; Arithmetic and logic.\n    i64.const 0\n    i64.add\n    i64.const 0\n    i64.sub\n    i64.const 0\n    i64.mul\n    i64.const 0\n    i64.div_s\n    i64.const 0\n    i64.div_u\n    i64.const 0\n    i64.rem_s\n    i64.const 0\n    i64.rem_u\n    i64.const 0\n    i64.and\n    i64.const 0\n    i64.or\n    i64.const 0\n    i64.xor\n    i64.const 0\n    i64.shl\n    i64.const 0\n    i64.shr_s\n    i64.const 0\n    i64.shr_u\n    i64.const 0\n    i64.rotl\n    i64.const 0\n    i64.rotr\n    drop\n    ;; Conversions.\n    i32.const 0\n    i64.extend_i32_s\n    drop\n    i32.const 0\n    i64.extend_i32_u\n    drop\n    f32.const 0.0\n    i64.trunc_f32_s\n    drop\n    f32.const 0.0\n    i64.trunc_f32_u\n    drop\n    f64.const 0.0\n    i64.trunc_f64_s\n    drop\n    f64.const 0.0\n    i64.trunc_f64_u\n    drop\n    f64.const 0.0\n    i64.reinterpret_f64\n    i64.extend8_s\n    i64.extend16_s\n    i64.extend32_s\n  )\n  ;; f32 operations.\n  (func $func4 (result f32)\n    ;; Comparisons and constant literals.\n    f32.const 0.0\n    f32.const -0.0\n    f32.eq\n    drop\n    f32.const 1\n    f32.const -1\n    f32.ne\n    drop\n    f32.const inf\n    f32.const -inf\n    f32.lt\n    drop\n    f32.const nan\n    f32.const -nan\n    f32.gt\n    drop\n    ;; Non-canonical NaN encodings.\n    f32.const +nan:0x1\n    f32.const +nan:0xfffff\n    f32.le\n    drop\n    ;; TODO(dlehmann): Change to `0.1`, once `ImmediatesPrinter` is improved to\n    ;; print floats as shortest round-trippable decimal representation.\n    f32.const 0.100000001\n    f32.const 1234567.5\n    f32.ge\n    drop\n    ;; Arithmetic.\n    f32.const 0.0\n    f32.abs\n    f32.neg\n    f32.ceil\n    f32.floor\n    f32.trunc\n    f32.nearest\n    f32.sqrt\n    f32.const 0.0\n    f32.add\n    f32.const 0.0\n    f32.sub\n    f32.const 0.0\n    f32.mul\n    f32.const 0.0\n    f32.div\n    f32.const 0.0\n    f32.min\n    f32.const 0.0\n    f32.max\n    f32.const 0.0\n    f32.copysign\n    drop\n    ;; Conversions.\n    i32.const 0\n    f32.convert_i32_s\n    drop\n    i32.const 0\n    f32.convert_i32_u\n    drop\n    i64.const 0\n    f32.convert_i64_s\n    drop\n    i64.const 0\n    f32.convert_i64_u\n    drop\n    f64.const 0.0\n    f32.demote_f64\n    drop\n    i32.const 0\n    f32.reinterpret_i32\n  )\n  ;; f64 operations.\n  (func $func5 (result f64)\n    ;; Comparisons and constant literals.\n    f64.const 0.0\n    f64.const -0.0\n    f64.eq\n    drop\n    f64.const 1\n    f64.const -1\n    f64.ne\n    drop\n    f64.const inf\n    f64.const -inf\n    f64.lt\n    drop\n    f64.const nan\n    f64.const -nan\n    f64.gt\n    drop\n    ;; Non-canonical NaN encodings.\n    f64.const +nan:0x1\n    f64.const +nan:0xfffffffffffff\n    f64.le\n    drop\n    f64.const 0.1\n    f64.const 1234567.5\n    f64.ge\n    drop\n    ;; Arithmetic.\n    f64.const 0.0\n    f64.abs\n    f64.neg\n    f64.ceil\n    f64.floor\n    f64.trunc\n    f64.nearest\n    f64.sqrt\n    f64.const 0.0\n    f64.add\n    f64.const 0.0\n    f64.sub\n    f64.const 0.0\n    f64.mul\n    f64.const 0.0\n    f64.div\n    f64.const 0.0\n    f64.min\n    f64.const 0.0\n    f64.max\n    f64.const 0.0\n    f64.copysign\n    drop\n    ;; Conversions.\n    i32.const 0\n    f64.convert_i32_s\n    drop\n    i32.const 0\n    f64.convert_i32_u\n    drop\n    i64.const 0\n    f64.convert_i64_s\n    drop\n    i64.const 0\n    f64.convert_i64_u\n    drop\n    f32.const 0.0\n    f64.promote_f32\n    drop\n    i64.const 0\n    f64.reinterpret_i64\n  )\n  ;; Control-flow.\n  (func $func6\n    ;; Calls and return.\n    call $func7\n    i64.const 0\n    i32.const 0\n    call_indirect (param i64) (result f64)\n    return\n    ;; Blocks and loops, with and without block type.\n    block $label0\n      loop $label1\n        block (result i64)\n          loop $label2 (result i64)\n            ;; Branches\n            br $label0\n            i32.const 0\n            br_if $label1\n            i32.const 0\n            br_table $label0 $label1 $label1 $label2\n            i64.const 0\n          end $label2\n        end\n        drop\n      end $label1\n    end $label0\n    ;; Select and if.\n    i64.const 0\n    i64.const 1\n    i32.const 0\n    select\n    drop\n    i32.const 0\n    if (result i64)\n      i64.const 0\n    else\n      i64.const 1\n    end\n    drop\n  )\n  ;; Memory operations.\n  (func $func7\n    ;; Loads.\n    i32.const 0\n    i32.load\n    drop\n    i32.const 0\n    ;; Non-default memargs.\n    i64.load offset=3\n    drop\n    i32.const 0\n    f32.load align=2\n    drop\n    i32.const 0\n    f64.load offset=3 align=4\n    drop\n    i32.const 0\n    i32.load8_s\n    drop\n    i32.const 0\n    i32.load8_u\n    drop\n    i32.const 0\n    i32.load16_s\n    drop\n    i32.const 0\n    i32.load16_u\n    drop\n    i32.const 0\n    i64.load8_s\n    drop\n    i32.const 0\n    i64.load8_u\n    drop\n    i32.const 0\n    i64.load16_s\n    drop\n    i32.const 0\n    i64.load16_u\n    drop\n    i32.const 0\n    i64.load32_s\n    drop\n    i32.const 0\n    i64.load32_u\n    drop\n    ;; Stores.\n    i32.const 0\n    i32.const 0\n    i32.store\n    i32.const 0\n    i64.const 0\n    i64.store\n    i32.const 0\n    f32.const 0.0\n    f32.store\n    i32.const 0\n    f64.const 0.0\n    f64.store\n    i32.const 0\n    i32.const 0\n    i32.store8\n    i32.const 0\n    i32.const 0\n    i32.store16\n    i32.const 0\n    i64.const 0\n    i64.store8\n    i32.const 0\n    i64.const 0\n    i64.store16\n    i32.const 0\n    i64.const 0\n    i64.store32\n    ;; Other memory instructions.\n    memory.size\n    memory.grow\n    drop\n  )\n  ;; Other instructions. (Also an exported function.)\n  (func $exported_function (;8;) (export \"exported_function\")\n    nop\n    unreachable\n  )\n  ;; Data and element sections.\n  (data (global.get $env.imported_global) \"foo\\0a\\00\")\n)\n;;".as_ptr());
+        rt::local!(expected, string);
+        string::ctor(expected);
+        let _expected = rt::guard(expected);
+        string::op_assign_i8_ptr(expected, c";; This is a polyglot C++/WAT file.\n;; Comment lines are ignored and not expected in the disassembler output.\n(module\n  ;; Imports.\n  (global $env.imported_global (;0;) (import \"env\" \"imported_global\") i32)\n  (func $env.imported_function (;0;) (import \"env\" \"imported_function\"))\n  ;; Table and memory sections.\n  (table $table0 4 funcref)\n  (memory $memory0 0 1)\n  ;; Non-imported globals: mutable, non-mutable, exported.\n  (global $global1 (mut i32) (i32.const 0))\n  (global $global2 i32 (global.get $env.imported_global))\n  (global $exported_global (;3;) (export \"exported_global\") i64 (i64.const 0))\n  ;; Element section for table initialization.\n  (elem $elem0 (i32.const 0) (ref func) (ref.func $env.imported_function) (ref.func $func1) (ref.func $func1) (ref.func $func3))\n  ;; Instructions on globals, locals, parameters.\n  (func $func1 (param $var0 i32)\n    (local $var1 i64)\n    local.get $var0\n    local.tee $var0\n    local.set $var0\n    local.get $var1\n    local.tee $var1\n    local.set $var1\n    global.get $global1\n    global.set $global1\n  )\n  ;; i32 operations.\n  (func $func2 (result i32)\n    ;; Comparisons and constant literals.\n    i32.const 0\n    i32.eqz\n    i32.const 1\n    i32.eq\n    i32.const -1\n    i32.ne\n    i32.const 2147483647\n    i32.lt_s\n    i32.const -2147483648\n    i32.lt_u\n    i32.const 0\n    i32.gt_s\n    i32.const 0\n    i32.gt_u\n    i32.const 0\n    i32.le_s\n    i32.const 0\n    i32.le_u\n    i32.const 0\n    i32.ge_s\n    i32.const 0\n    i32.ge_u\n    ;; Bitcounting.\n    i32.clz\n    i32.ctz\n    i32.popcnt\n    ;; Arithmetic and logic.\n    i32.const 0\n    i32.add\n    i32.const 0\n    i32.sub\n    i32.const 0\n    i32.mul\n    i32.const 0\n    i32.div_s\n    i32.const 0\n    i32.div_u\n    i32.const 0\n    i32.rem_s\n    i32.const 0\n    i32.rem_u\n    i32.const 0\n    i32.and\n    i32.const 0\n    i32.or\n    i32.const 0\n    i32.xor\n    i32.const 0\n    i32.shl\n    i32.const 0\n    i32.shr_s\n    i32.const 0\n    i32.shr_u\n    i32.const 0\n    i32.rotl\n    i32.const 0\n    i32.rotr\n    drop\n    ;; Conversions.\n    i64.const 0\n    i32.wrap_i64\n    drop\n    f32.const 0.0\n    i32.trunc_f32_s\n    drop\n    f32.const 0.0\n    i32.trunc_f32_u\n    drop\n    f64.const 0.0\n    i32.trunc_f64_s\n    drop\n    f64.const 0.0\n    i32.trunc_f64_u\n    drop\n    f32.const 0.0\n    i32.reinterpret_f32\n    i32.extend8_s\n    i32.extend16_s\n  )\n  ;; i64 operations.\n  (func $func3 (result i64)\n    ;; Comparisons and constant literals.\n    i64.const 0\n    i64.eqz\n    drop\n    i64.const 1\n    i64.const -1\n    i64.eq\n    drop\n    i64.const -9223372036854775808\n    i64.const 9223372036854775807\n    i64.ne\n    drop\n    i64.const 0\n    i64.const 0\n    i64.lt_s\n    drop\n    i64.const 0\n    i64.const 0\n    i64.lt_u\n    drop\n    i64.const 0\n    i64.const 0\n    i64.gt_s\n    drop\n    i64.const 0\n    i64.const 0\n    i64.gt_u\n    drop\n    i64.const 0\n    i64.const 0\n    i64.le_s\n    drop\n    i64.const 0\n    i64.const 0\n    i64.le_u\n    drop\n    i64.const 0\n    i64.const 0\n    i64.ge_s\n    drop\n    i64.const 0\n    i64.const 0\n    i64.ge_u\n    drop\n    ;; Bitcounting.\n    i64.const 0\n    i64.clz\n    i64.ctz\n    i64.popcnt\n    ;; Arithmetic and logic.\n    i64.const 0\n    i64.add\n    i64.const 0\n    i64.sub\n    i64.const 0\n    i64.mul\n    i64.const 0\n    i64.div_s\n    i64.const 0\n    i64.div_u\n    i64.const 0\n    i64.rem_s\n    i64.const 0\n    i64.rem_u\n    i64.const 0\n    i64.and\n    i64.const 0\n    i64.or\n    i64.const 0\n    i64.xor\n    i64.const 0\n    i64.shl\n    i64.const 0\n    i64.shr_s\n    i64.const 0\n    i64.shr_u\n    i64.const 0\n    i64.rotl\n    i64.const 0\n    i64.rotr\n    drop\n    ;; Conversions.\n    i32.const 0\n    i64.extend_i32_s\n    drop\n    i32.const 0\n    i64.extend_i32_u\n    drop\n    f32.const 0.0\n    i64.trunc_f32_s\n    drop\n    f32.const 0.0\n    i64.trunc_f32_u\n    drop\n    f64.const 0.0\n    i64.trunc_f64_s\n    drop\n    f64.const 0.0\n    i64.trunc_f64_u\n    drop\n    f64.const 0.0\n    i64.reinterpret_f64\n    i64.extend8_s\n    i64.extend16_s\n    i64.extend32_s\n  )\n  ;; f32 operations.\n  (func $func4 (result f32)\n    ;; Comparisons and constant literals.\n    f32.const 0.0\n    f32.const -0.0\n    f32.eq\n    drop\n    f32.const 1\n    f32.const -1\n    f32.ne\n    drop\n    f32.const inf\n    f32.const -inf\n    f32.lt\n    drop\n    f32.const nan\n    f32.const -nan\n    f32.gt\n    drop\n    ;; Non-canonical NaN encodings.\n    f32.const +nan:0x1\n    f32.const +nan:0xfffff\n    f32.le\n    drop\n    ;; TODO(dlehmann): Change to `0.1`, once `ImmediatesPrinter` is improved to\n    ;; print floats as shortest round-trippable decimal representation.\n    f32.const 0.100000001\n    f32.const 1234567.5\n    f32.ge\n    drop\n    ;; Arithmetic.\n    f32.const 0.0\n    f32.abs\n    f32.neg\n    f32.ceil\n    f32.floor\n    f32.trunc\n    f32.nearest\n    f32.sqrt\n    f32.const 0.0\n    f32.add\n    f32.const 0.0\n    f32.sub\n    f32.const 0.0\n    f32.mul\n    f32.const 0.0\n    f32.div\n    f32.const 0.0\n    f32.min\n    f32.const 0.0\n    f32.max\n    f32.const 0.0\n    f32.copysign\n    drop\n    ;; Conversions.\n    i32.const 0\n    f32.convert_i32_s\n    drop\n    i32.const 0\n    f32.convert_i32_u\n    drop\n    i64.const 0\n    f32.convert_i64_s\n    drop\n    i64.const 0\n    f32.convert_i64_u\n    drop\n    f64.const 0.0\n    f32.demote_f64\n    drop\n    i32.const 0\n    f32.reinterpret_i32\n  )\n  ;; f64 operations.\n  (func $func5 (result f64)\n    ;; Comparisons and constant literals.\n    f64.const 0.0\n    f64.const -0.0\n    f64.eq\n    drop\n    f64.const 1\n    f64.const -1\n    f64.ne\n    drop\n    f64.const inf\n    f64.const -inf\n    f64.lt\n    drop\n    f64.const nan\n    f64.const -nan\n    f64.gt\n    drop\n    ;; Non-canonical NaN encodings.\n    f64.const +nan:0x1\n    f64.const +nan:0xfffffffffffff\n    f64.le\n    drop\n    f64.const 0.1\n    f64.const 1234567.5\n    f64.ge\n    drop\n    ;; Arithmetic.\n    f64.const 0.0\n    f64.abs\n    f64.neg\n    f64.ceil\n    f64.floor\n    f64.trunc\n    f64.nearest\n    f64.sqrt\n    f64.const 0.0\n    f64.add\n    f64.const 0.0\n    f64.sub\n    f64.const 0.0\n    f64.mul\n    f64.const 0.0\n    f64.div\n    f64.const 0.0\n    f64.min\n    f64.const 0.0\n    f64.max\n    f64.const 0.0\n    f64.copysign\n    drop\n    ;; Conversions.\n    i32.const 0\n    f64.convert_i32_s\n    drop\n    i32.const 0\n    f64.convert_i32_u\n    drop\n    i64.const 0\n    f64.convert_i64_s\n    drop\n    i64.const 0\n    f64.convert_i64_u\n    drop\n    f32.const 0.0\n    f64.promote_f32\n    drop\n    i64.const 0\n    f64.reinterpret_i64\n  )\n  ;; Control-flow.\n  (func $func6\n    ;; Calls and return.\n    call $func7\n    i64.const 0\n    i32.const 0\n    call_indirect (param i64) (result f64)\n    return\n    ;; Blocks and loops, with and without block type.\n    block $label0\n      loop $label1\n        block (result i64)\n          loop $label2 (result i64)\n            ;; Branches\n            br $label0\n            i32.const 0\n            br_if $label1\n            i32.const 0\n            br_table $label0 $label1 $label1 $label2\n            i64.const 0\n          end $label2\n        end\n        drop\n      end $label1\n    end $label0\n    ;; Select and if.\n    i64.const 0\n    i64.const 1\n    i32.const 0\n    select\n    drop\n    i32.const 0\n    if (result i64)\n      i64.const 0\n    else\n      i64.const 1\n    end\n    drop\n  )\n  ;; Memory operations.\n  (func $func7\n    ;; Loads.\n    i32.const 0\n    i32.load\n    drop\n    i32.const 0\n    ;; Non-default memargs.\n    i64.load offset=3\n    drop\n    i32.const 0\n    f32.load align=2\n    drop\n    i32.const 0\n    f64.load offset=3 align=4\n    drop\n    i32.const 0\n    i32.load8_s\n    drop\n    i32.const 0\n    i32.load8_u\n    drop\n    i32.const 0\n    i32.load16_s\n    drop\n    i32.const 0\n    i32.load16_u\n    drop\n    i32.const 0\n    i64.load8_s\n    drop\n    i32.const 0\n    i64.load8_u\n    drop\n    i32.const 0\n    i64.load16_s\n    drop\n    i32.const 0\n    i64.load16_u\n    drop\n    i32.const 0\n    i64.load32_s\n    drop\n    i32.const 0\n    i64.load32_u\n    drop\n    ;; Stores.\n    i32.const 0\n    i32.const 0\n    i32.store\n    i32.const 0\n    i64.const 0\n    i64.store\n    i32.const 0\n    f32.const 0.0\n    f32.store\n    i32.const 0\n    f64.const 0.0\n    f64.store\n    i32.const 0\n    i32.const 0\n    i32.store8\n    i32.const 0\n    i32.const 0\n    i32.store16\n    i32.const 0\n    i64.const 0\n    i64.store8\n    i32.const 0\n    i64.const 0\n    i64.store16\n    i32.const 0\n    i64.const 0\n    i64.store32\n    ;; Other memory instructions.\n    memory.size\n    memory.grow\n    drop\n  )\n  ;; Other instructions. (Also an exported function.)\n  (func $exported_function (;8;) (export \"exported_function\")\n    nop\n    unreachable\n  )\n  ;; Data and element sections.\n  (data (global.get $env.imported_global) \"foo\\0a\\00\")\n)\n;;".as_ptr());
         {
             rt::temp!(t_1, string);
             CheckDisassemblerOutput(
                 ArrayVector_const_u8_1187(WasmDisassemblerTest_Mvp_Test_TestBody_module_bytes.p()),
                 {
-                    string::__Cr_ctor_string_ref_366d5(t_1.p(), &raw const expected);
+                    string::__Cr_ctor_string_ref_366d5(t_1.p(), expected);
                     t_1.live()
                 },
             );
@@ -460,16 +454,16 @@ impl WasmDisassemblerTest_Names_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // You can create a binary with a custom name section from the text format via
         // `wat2wasm --debug-names`.
-        let mut expected = rt::room!(string);
-        string::ctor(&raw mut expected);
-        let _expected = rt::guard(&raw mut expected);
-        string::op_assign_i8_ptr(&raw mut expected, c";; This is a polyglot C++/WAT file.\n;; Comment lines are ignored and not expected in the disassembler output.\n(module\n  ;; TODO(jkummerow): This type name is missing from the disassembler ouput.\n  ;; (type $type_with_name (;0;) (func (param f32)))\n  (global $imported_global_with_name (;0;) (import \"env\" \"imported_global\") i32)\n  (func $imported_function_with_name (;0;) (import \"env\" \"imported_function\"))\n  (table $table_with_name (;0;) 0 funcref)\n  (memory $memory_with_name (;0;) 0)\n  (global $global_with_name (;1;) i32 (i32.const 0))\n  (global $exported_global_with_name (;2;) (export \"exported_global\") i32 (i32.const 0))\n  (elem $elem_with_name (;0;) (ref func) (ref.func $function_with_name))\n  (func $function_with_name (;1;) (param $param_with_name_1 (;0;) i32) (param $param_with_name_2 (;1;) i32) (param $param_with_name_3 (;2;) i64)\n    local.get $param_with_name_1\n    drop\n    local.get $param_with_name_2\n    drop\n    local.get $param_with_name_3\n    drop\n  )\n  (func $exported_function_with_name (;2;) (export \"exported_function\")\n    ;; Local variables.\n    (local $local_with_name_1 i32)\n    (local $local_with_name_2 i32)\n    (local $local_with_name_3 i64)\n    local.get $local_with_name_1\n    drop\n    local.get $local_with_name_2\n    drop\n    local.get $local_with_name_3\n    drop\n  )\n  ;; TODO(jkummerow): Functions with a named type are printed with their type\n  ;; inline instead of as follows.\n  ;; (func $another_function (;3;) (type $type_with_name)\n  ;; )\n  ;; For compatibility with the legacy DevTools behavior, we don't print data\n  ;; segment names. If we change that, uncomment the following line.\n  ;; (data $data_with_name (;0;) (i32.const 0) \"foo\\0a\\00\")\n  (data (i32.const 0) \"foo\\0a\\00\")\n)\n;;".as_ptr());
+        rt::local!(expected, string);
+        string::ctor(expected);
+        let _expected = rt::guard(expected);
+        string::op_assign_i8_ptr(expected, c";; This is a polyglot C++/WAT file.\n;; Comment lines are ignored and not expected in the disassembler output.\n(module\n  ;; TODO(jkummerow): This type name is missing from the disassembler ouput.\n  ;; (type $type_with_name (;0;) (func (param f32)))\n  (global $imported_global_with_name (;0;) (import \"env\" \"imported_global\") i32)\n  (func $imported_function_with_name (;0;) (import \"env\" \"imported_function\"))\n  (table $table_with_name (;0;) 0 funcref)\n  (memory $memory_with_name (;0;) 0)\n  (global $global_with_name (;1;) i32 (i32.const 0))\n  (global $exported_global_with_name (;2;) (export \"exported_global\") i32 (i32.const 0))\n  (elem $elem_with_name (;0;) (ref func) (ref.func $function_with_name))\n  (func $function_with_name (;1;) (param $param_with_name_1 (;0;) i32) (param $param_with_name_2 (;1;) i32) (param $param_with_name_3 (;2;) i64)\n    local.get $param_with_name_1\n    drop\n    local.get $param_with_name_2\n    drop\n    local.get $param_with_name_3\n    drop\n  )\n  (func $exported_function_with_name (;2;) (export \"exported_function\")\n    ;; Local variables.\n    (local $local_with_name_1 i32)\n    (local $local_with_name_2 i32)\n    (local $local_with_name_3 i64)\n    local.get $local_with_name_1\n    drop\n    local.get $local_with_name_2\n    drop\n    local.get $local_with_name_3\n    drop\n  )\n  ;; TODO(jkummerow): Functions with a named type are printed with their type\n  ;; inline instead of as follows.\n  ;; (func $another_function (;3;) (type $type_with_name)\n  ;; )\n  ;; For compatibility with the legacy DevTools behavior, we don't print data\n  ;; segment names. If we change that, uncomment the following line.\n  ;; (data $data_with_name (;0;) (i32.const 0) \"foo\\0a\\00\")\n  (data (i32.const 0) \"foo\\0a\\00\")\n)\n;;".as_ptr());
         {
             rt::temp!(t_1, string);
             CheckDisassemblerOutput(
                 ArrayVector_const_u8_538(WasmDisassemblerTest_Names_Test_TestBody_module_bytes.p()),
                 {
-                    string::__Cr_ctor_string_ref_366d5(t_1.p(), &raw const expected);
+                    string::__Cr_ctor_string_ref_366d5(t_1.p(), expected);
                     t_1.live()
                 },
             );
@@ -603,19 +597,15 @@ pub static WasmDisassemblerTest_InvalidNameSection_Test_VTABLE: rt::Const<(
 
 impl WasmDisassemblerTest_InvalidNameSection_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut expected = rt::room!(string);
-        string::ctor_0(
-            &raw mut expected,
-            c"(module\n  (table $x (;0;) 0 funcref)\n)\n".as_ptr(),
-            rt::zeroed!(allocator_i8),
-        );
-        let _expected = rt::guard(&raw mut expected);
+        rt::local!(expected, string);
+        string::ctor_0(expected, c"(module\n  (table $x (;0;) 0 funcref)\n)\n".as_ptr(), rt::zeroed!(allocator_i8));
+        let _expected = rt::guard(expected);
         {
             rt::temp!(t_1, string);
             CheckDisassemblerOutput(
                 ArrayVector_const_u8_196(WasmDisassemblerTest_InvalidNameSection_Test_TestBody_module_bytes.p()),
                 {
-                    string::__Cr_ctor_string_ref_366d5(t_1.p(), &raw const expected);
+                    string::__Cr_ctor_string_ref_366d5(t_1.p(), expected);
                     t_1.live()
                 },
             );
@@ -727,16 +717,16 @@ pub static WasmDisassemblerTest_Simd_Test_VTABLE: rt::Const<(rt::VTable<WasmDisa
 
 impl WasmDisassemblerTest_Simd_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut expected = rt::room!(string);
-        string::ctor(&raw mut expected);
-        let _expected = rt::guard(&raw mut expected);
-        string::op_assign_i8_ptr(&raw mut expected, c";; This is a polyglot C++/WAT file.\n;; Comment lines are ignored and not expected in the disassembler output.\n(module\n  (memory $memory0 0)\n  ;; Function with SIMD type and constant.\n  (func $func0 (result v128)\n    ;; We always print v128 constants as hexadecimal 4*i32.\n    v128.const i32x4 0x00000000 0x00000000 0x00000000 0x00000000\n  )\n  (func $func1\n    ;; SIMD load and stores.\n    i32.const 0\n    v128.load\n    drop\n    i32.const 0\n    ;; Non-default memargs.\n    v128.load8x8_s offset=3\n    drop\n    i32.const 0\n    v128.load8x8_u align=2\n    drop\n    i32.const 0\n    v128.load16x4_s offset=3 align=4\n    drop\n    i32.const 0\n    v128.load16x4_u\n    drop\n    i32.const 0\n    v128.load32x2_s\n    drop\n    i32.const 0\n    v128.load32x2_u\n    drop\n    i32.const 0\n    v128.load8_splat\n    drop\n    i32.const 0\n    v128.load16_splat\n    drop\n    i32.const 0\n    v128.load32_splat\n    drop\n    i32.const 0\n    v128.load64_splat\n    drop\n    i32.const 0\n    v128.load32_zero\n    drop\n    i32.const 0\n    v128.load64_zero\n    drop\n    i32.const 0\n    ;; Call function instead of repeating large immediate(s) all the time.\n    call $func0\n    v128.store\n    i32.const 0\n    call $func0\n    v128.load8_lane 0\n    drop\n    i32.const 0\n    call $func0\n    v128.load16_lane 1\n    drop\n    i32.const 0\n    call $func0\n    v128.load32_lane 3\n    drop\n    i32.const 0\n    call $func0\n    v128.load64_lane 0\n    drop\n    i32.const 0\n    call $func0\n    v128.store16_lane 0\n    i32.const 0\n    call $func0\n    v128.store32_lane 1\n    i32.const 0\n    call $func0\n    v128.store64_lane 0\n    ;; Other SIMD instructions.\n    call $func0\n    call $func0\n    i8x16.shuffle 0 1 2 3 0 1 2 3 0 1 2 3 0 1 2 3\n    call $func0\n    i8x16.swizzle\n    drop\n    ;; splat\n    i32.const 0\n    i8x16.splat\n    drop\n    i32.const 0\n    i16x8.splat\n    drop\n    i32.const 0\n    i32x4.splat\n    drop\n    i64.const 0\n    i64x2.splat\n    drop\n    f32.const 0.0\n    f32x4.splat\n    drop\n    f64.const 0.0\n    f64x2.splat\n    drop\n    ;; extract_lane and replace_lane\n    call $func0\n    i8x16.extract_lane_s 0\n    drop\n    call $func0\n    i8x16.extract_lane_u 0\n    drop\n    call $func0\n    i16x8.extract_lane_s 0\n    drop\n    call $func0\n    i16x8.extract_lane_u 0\n    drop\n    call $func0\n    i32x4.extract_lane 0\n    drop\n    call $func0\n    i64x2.extract_lane 0\n    drop\n    call $func0\n    f32x4.extract_lane 0\n    drop\n    call $func0\n    f64x2.extract_lane 0\n    drop\n    call $func0\n    i32.const 0\n    i8x16.replace_lane 0\n    i32.const 0\n    i16x8.replace_lane 0\n    i32.const 0\n    i32x4.replace_lane 0\n    i64.const 0\n    i64x2.replace_lane 0\n    f32.const 0.0\n    f32x4.replace_lane 0\n    f64.const 0.0\n    f64x2.replace_lane 0\n    ;; Comparisons: i8\n    call $func0\n    i8x16.eq\n    call $func0\n    i8x16.ne\n    call $func0\n    i8x16.lt_s\n    call $func0\n    i8x16.lt_u\n    call $func0\n    i8x16.gt_s\n    call $func0\n    i8x16.gt_u\n    call $func0\n    i8x16.le_s\n    call $func0\n    i8x16.le_u\n    call $func0\n    i8x16.ge_s\n    call $func0\n    i8x16.ge_u\n    ;; Comparisons: i16\n    call $func0\n    i16x8.eq\n    call $func0\n    i16x8.ne\n    call $func0\n    i16x8.lt_s\n    call $func0\n    i16x8.lt_u\n    call $func0\n    i16x8.gt_s\n    call $func0\n    i16x8.gt_u\n    call $func0\n    i16x8.le_s\n    call $func0\n    i16x8.le_u\n    call $func0\n    i16x8.ge_s\n    call $func0\n    i16x8.ge_u\n    ;; Comparisons: i32\n    call $func0\n    i32x4.eq\n    call $func0\n    i32x4.ne\n    call $func0\n    i32x4.lt_s\n    call $func0\n    i32x4.lt_u\n    call $func0\n    i32x4.gt_s\n    call $func0\n    i32x4.gt_u\n    call $func0\n    i32x4.le_s\n    call $func0\n    i32x4.le_u\n    call $func0\n    i32x4.ge_s\n    call $func0\n    i32x4.ge_u\n    ;; Comparisons: i64\n    call $func0\n    i64x2.eq\n    call $func0\n    i64x2.ne\n    call $func0\n    i64x2.lt_s\n    call $func0\n    i64x2.gt_s\n    call $func0\n    i64x2.le_s\n    call $func0\n    i64x2.ge_s\n    ;; Comparisons: f32\n    call $func0\n    f32x4.eq\n    call $func0\n    f32x4.ne\n    call $func0\n    f32x4.lt\n    call $func0\n    f32x4.gt\n    call $func0\n    f32x4.le\n    call $func0\n    f32x4.ge\n    ;; Comparisons: f64\n    call $func0\n    f64x2.eq\n    call $func0\n    f64x2.ne\n    call $func0\n    f64x2.lt\n    call $func0\n    f64x2.gt\n    call $func0\n    f64x2.le\n    call $func0\n    f64x2.ge\n    ;; Bitwise operations.\n    v128.not\n    call $func0\n    v128.and\n    call $func0\n    v128.andnot\n    call $func0\n    v128.or\n    call $func0\n    v128.xor\n    call $func0\n    call $func0\n    v128.bitselect\n    v128.any_true\n    drop\n    ;; Floating-point demotion and promotions.\n    call $func0\n    f32x4.demote_f64x2_zero\n    f64x2.promote_low_f32x4\n    ;; i8 operations.\n    i8x16.abs\n    i8x16.neg\n    i8x16.popcnt\n    i8x16.all_true\n    drop\n    call $func0\n    i8x16.bitmask\n    drop\n    call $func0\n    call $func0\n    i8x16.narrow_i16x8_s\n    call $func0\n    i8x16.narrow_i16x8_u\n    i32.const 0\n    i8x16.shl\n    i32.const 0\n    i8x16.shr_s\n    i32.const 0\n    i8x16.shr_u\n    call $func0\n    i8x16.add\n    call $func0\n    i8x16.add_sat_s\n    call $func0\n    i8x16.add_sat_u\n    call $func0\n    i8x16.sub\n    call $func0\n    i8x16.sub_sat_s\n    call $func0\n    i8x16.sub_sat_u\n    call $func0\n    i8x16.min_s\n    call $func0\n    i8x16.min_u\n    call $func0\n    i8x16.max_s\n    call $func0\n    i8x16.max_u\n    call $func0\n    i8x16.avgr_u\n    ;; i16 operations.\n    i16x8.abs\n    i16x8.neg\n    call $func0\n    i16x8.q15mulr_sat_s\n    i16x8.all_true\n    drop\n    call $func0\n    i16x8.bitmask\n    drop\n    call $func0\n    call $func0\n    i16x8.narrow_i32x4_s\n    call $func0\n    i16x8.narrow_i32x4_u\n    i16x8.extend_low_i8x16_s\n    i16x8.extend_high_i8x16_s\n    i16x8.extend_low_i8x16_u\n    i16x8.extend_high_i8x16_u\n    i32.const 0\n    i16x8.shl\n    i32.const 0\n    i16x8.shr_s\n    i32.const 0\n    i16x8.shr_u\n    call $func0\n    i16x8.add\n    call $func0\n    i16x8.add_sat_s\n    call $func0\n    i16x8.add_sat_u\n    call $func0\n    i16x8.sub\n    call $func0\n    i16x8.sub_sat_s\n    call $func0\n    i16x8.sub_sat_u\n    call $func0\n    i16x8.mul\n    call $func0\n    i16x8.min_s\n    call $func0\n    i16x8.min_u\n    call $func0\n    i16x8.max_s\n    call $func0\n    i16x8.max_u\n    call $func0\n    i16x8.avgr_u\n    ;; i32 operations.\n    i32x4.abs\n    i32x4.neg\n    i32x4.all_true\n    drop\n    call $func0\n    i32x4.bitmask\n    drop\n    call $func0\n    i32x4.extend_low_i16x8_s\n    i32x4.extend_high_i16x8_s\n    i32x4.extend_low_i16x8_u\n    i32x4.extend_high_i16x8_u\n    i32.const 0\n    i32x4.shl\n    i32.const 0\n    i32x4.shr_s\n    i32.const 0\n    i32x4.shr_u\n    call $func0\n    i32x4.add\n    call $func0\n    i32x4.sub\n    call $func0\n    i32x4.mul\n    call $func0\n    i32x4.min_s\n    call $func0\n    i32x4.min_u\n    call $func0\n    i32x4.max_s\n    call $func0\n    i32x4.max_u\n    call $func0\n    i32x4.dot_i16x8_s\n    ;; i64 operations.\n    i64x2.abs\n    i64x2.neg\n    i64x2.all_true\n    drop\n    call $func0\n    i64x2.bitmask\n    drop\n    call $func0\n    i64x2.extend_low_i32x4_s\n    i64x2.extend_high_i32x4_s\n    i64x2.extend_low_i32x4_u\n    i64x2.extend_high_i32x4_u\n    i32.const 0\n    i64x2.shl\n    i32.const 0\n    i64x2.shr_s\n    i32.const 0\n    i64x2.shr_u\n    call $func0\n    i64x2.add\n    call $func0\n    i64x2.sub\n    call $func0\n    i64x2.mul\n    ;; f32 operations.\n    f32x4.ceil\n    f32x4.floor\n    f32x4.trunc\n    f32x4.nearest\n    f32x4.abs\n    f32x4.neg\n    f32x4.sqrt\n    call $func0\n    f32x4.add\n    call $func0\n    f32x4.sub\n    call $func0\n    f32x4.mul\n    call $func0\n    f32x4.div\n    call $func0\n    f32x4.min\n    call $func0\n    f32x4.max\n    call $func0\n    f32x4.pmin\n    call $func0\n    f32x4.pmax\n    ;; f64 operations.\n    f64x2.ceil\n    f64x2.floor\n    f64x2.trunc\n    f64x2.nearest\n    f64x2.abs\n    f64x2.neg\n    f64x2.sqrt\n    call $func0\n    f64x2.add\n    call $func0\n    f64x2.sub\n    call $func0\n    f64x2.mul\n    call $func0\n    f64x2.div\n    call $func0\n    f64x2.min\n    call $func0\n    f64x2.max\n    call $func0\n    f64x2.pmin\n    call $func0\n    f64x2.pmax\n    ;; Extended integer arithmetic.\n    i16x8.extadd_pairwise_i8x16_s\n    i16x8.extadd_pairwise_i8x16_u\n    i32x4.extadd_pairwise_i16x8_s\n    i32x4.extadd_pairwise_i16x8_u\n    call $func0\n    i16x8.extmul_low_i8x16_s\n    call $func0\n    i16x8.extmul_high_i8x16_s\n    call $func0\n    i16x8.extmul_low_i8x16_u\n    call $func0\n    i16x8.extmul_high_i8x16_u\n    call $func0\n    i32x4.extmul_low_i16x8_s\n    call $func0\n    i32x4.extmul_high_i16x8_s\n    call $func0\n    i32x4.extmul_low_i16x8_u\n    call $func0\n    i32x4.extmul_high_i16x8_u\n    call $func0\n    i64x2.extmul_low_i32x4_s\n    call $func0\n    i64x2.extmul_high_i32x4_s\n    call $func0\n    i64x2.extmul_low_i32x4_u\n    call $func0\n    i64x2.extmul_high_i32x4_u\n    ;; Conversions.\n    i32x4.trunc_sat_f32x4_s\n    i32x4.trunc_sat_f32x4_u\n    f32x4.convert_i32x4_s\n    f32x4.convert_i32x4_u\n    i32x4.trunc_sat_f64x2_s_zero\n    i32x4.trunc_sat_f64x2_u_zero\n    f64x2.convert_low_i32x4_s\n    f64x2.convert_low_i32x4_u\n    drop\n  )\n)\n;;".as_ptr());
+        rt::local!(expected, string);
+        string::ctor(expected);
+        let _expected = rt::guard(expected);
+        string::op_assign_i8_ptr(expected, c";; This is a polyglot C++/WAT file.\n;; Comment lines are ignored and not expected in the disassembler output.\n(module\n  (memory $memory0 0)\n  ;; Function with SIMD type and constant.\n  (func $func0 (result v128)\n    ;; We always print v128 constants as hexadecimal 4*i32.\n    v128.const i32x4 0x00000000 0x00000000 0x00000000 0x00000000\n  )\n  (func $func1\n    ;; SIMD load and stores.\n    i32.const 0\n    v128.load\n    drop\n    i32.const 0\n    ;; Non-default memargs.\n    v128.load8x8_s offset=3\n    drop\n    i32.const 0\n    v128.load8x8_u align=2\n    drop\n    i32.const 0\n    v128.load16x4_s offset=3 align=4\n    drop\n    i32.const 0\n    v128.load16x4_u\n    drop\n    i32.const 0\n    v128.load32x2_s\n    drop\n    i32.const 0\n    v128.load32x2_u\n    drop\n    i32.const 0\n    v128.load8_splat\n    drop\n    i32.const 0\n    v128.load16_splat\n    drop\n    i32.const 0\n    v128.load32_splat\n    drop\n    i32.const 0\n    v128.load64_splat\n    drop\n    i32.const 0\n    v128.load32_zero\n    drop\n    i32.const 0\n    v128.load64_zero\n    drop\n    i32.const 0\n    ;; Call function instead of repeating large immediate(s) all the time.\n    call $func0\n    v128.store\n    i32.const 0\n    call $func0\n    v128.load8_lane 0\n    drop\n    i32.const 0\n    call $func0\n    v128.load16_lane 1\n    drop\n    i32.const 0\n    call $func0\n    v128.load32_lane 3\n    drop\n    i32.const 0\n    call $func0\n    v128.load64_lane 0\n    drop\n    i32.const 0\n    call $func0\n    v128.store16_lane 0\n    i32.const 0\n    call $func0\n    v128.store32_lane 1\n    i32.const 0\n    call $func0\n    v128.store64_lane 0\n    ;; Other SIMD instructions.\n    call $func0\n    call $func0\n    i8x16.shuffle 0 1 2 3 0 1 2 3 0 1 2 3 0 1 2 3\n    call $func0\n    i8x16.swizzle\n    drop\n    ;; splat\n    i32.const 0\n    i8x16.splat\n    drop\n    i32.const 0\n    i16x8.splat\n    drop\n    i32.const 0\n    i32x4.splat\n    drop\n    i64.const 0\n    i64x2.splat\n    drop\n    f32.const 0.0\n    f32x4.splat\n    drop\n    f64.const 0.0\n    f64x2.splat\n    drop\n    ;; extract_lane and replace_lane\n    call $func0\n    i8x16.extract_lane_s 0\n    drop\n    call $func0\n    i8x16.extract_lane_u 0\n    drop\n    call $func0\n    i16x8.extract_lane_s 0\n    drop\n    call $func0\n    i16x8.extract_lane_u 0\n    drop\n    call $func0\n    i32x4.extract_lane 0\n    drop\n    call $func0\n    i64x2.extract_lane 0\n    drop\n    call $func0\n    f32x4.extract_lane 0\n    drop\n    call $func0\n    f64x2.extract_lane 0\n    drop\n    call $func0\n    i32.const 0\n    i8x16.replace_lane 0\n    i32.const 0\n    i16x8.replace_lane 0\n    i32.const 0\n    i32x4.replace_lane 0\n    i64.const 0\n    i64x2.replace_lane 0\n    f32.const 0.0\n    f32x4.replace_lane 0\n    f64.const 0.0\n    f64x2.replace_lane 0\n    ;; Comparisons: i8\n    call $func0\n    i8x16.eq\n    call $func0\n    i8x16.ne\n    call $func0\n    i8x16.lt_s\n    call $func0\n    i8x16.lt_u\n    call $func0\n    i8x16.gt_s\n    call $func0\n    i8x16.gt_u\n    call $func0\n    i8x16.le_s\n    call $func0\n    i8x16.le_u\n    call $func0\n    i8x16.ge_s\n    call $func0\n    i8x16.ge_u\n    ;; Comparisons: i16\n    call $func0\n    i16x8.eq\n    call $func0\n    i16x8.ne\n    call $func0\n    i16x8.lt_s\n    call $func0\n    i16x8.lt_u\n    call $func0\n    i16x8.gt_s\n    call $func0\n    i16x8.gt_u\n    call $func0\n    i16x8.le_s\n    call $func0\n    i16x8.le_u\n    call $func0\n    i16x8.ge_s\n    call $func0\n    i16x8.ge_u\n    ;; Comparisons: i32\n    call $func0\n    i32x4.eq\n    call $func0\n    i32x4.ne\n    call $func0\n    i32x4.lt_s\n    call $func0\n    i32x4.lt_u\n    call $func0\n    i32x4.gt_s\n    call $func0\n    i32x4.gt_u\n    call $func0\n    i32x4.le_s\n    call $func0\n    i32x4.le_u\n    call $func0\n    i32x4.ge_s\n    call $func0\n    i32x4.ge_u\n    ;; Comparisons: i64\n    call $func0\n    i64x2.eq\n    call $func0\n    i64x2.ne\n    call $func0\n    i64x2.lt_s\n    call $func0\n    i64x2.gt_s\n    call $func0\n    i64x2.le_s\n    call $func0\n    i64x2.ge_s\n    ;; Comparisons: f32\n    call $func0\n    f32x4.eq\n    call $func0\n    f32x4.ne\n    call $func0\n    f32x4.lt\n    call $func0\n    f32x4.gt\n    call $func0\n    f32x4.le\n    call $func0\n    f32x4.ge\n    ;; Comparisons: f64\n    call $func0\n    f64x2.eq\n    call $func0\n    f64x2.ne\n    call $func0\n    f64x2.lt\n    call $func0\n    f64x2.gt\n    call $func0\n    f64x2.le\n    call $func0\n    f64x2.ge\n    ;; Bitwise operations.\n    v128.not\n    call $func0\n    v128.and\n    call $func0\n    v128.andnot\n    call $func0\n    v128.or\n    call $func0\n    v128.xor\n    call $func0\n    call $func0\n    v128.bitselect\n    v128.any_true\n    drop\n    ;; Floating-point demotion and promotions.\n    call $func0\n    f32x4.demote_f64x2_zero\n    f64x2.promote_low_f32x4\n    ;; i8 operations.\n    i8x16.abs\n    i8x16.neg\n    i8x16.popcnt\n    i8x16.all_true\n    drop\n    call $func0\n    i8x16.bitmask\n    drop\n    call $func0\n    call $func0\n    i8x16.narrow_i16x8_s\n    call $func0\n    i8x16.narrow_i16x8_u\n    i32.const 0\n    i8x16.shl\n    i32.const 0\n    i8x16.shr_s\n    i32.const 0\n    i8x16.shr_u\n    call $func0\n    i8x16.add\n    call $func0\n    i8x16.add_sat_s\n    call $func0\n    i8x16.add_sat_u\n    call $func0\n    i8x16.sub\n    call $func0\n    i8x16.sub_sat_s\n    call $func0\n    i8x16.sub_sat_u\n    call $func0\n    i8x16.min_s\n    call $func0\n    i8x16.min_u\n    call $func0\n    i8x16.max_s\n    call $func0\n    i8x16.max_u\n    call $func0\n    i8x16.avgr_u\n    ;; i16 operations.\n    i16x8.abs\n    i16x8.neg\n    call $func0\n    i16x8.q15mulr_sat_s\n    i16x8.all_true\n    drop\n    call $func0\n    i16x8.bitmask\n    drop\n    call $func0\n    call $func0\n    i16x8.narrow_i32x4_s\n    call $func0\n    i16x8.narrow_i32x4_u\n    i16x8.extend_low_i8x16_s\n    i16x8.extend_high_i8x16_s\n    i16x8.extend_low_i8x16_u\n    i16x8.extend_high_i8x16_u\n    i32.const 0\n    i16x8.shl\n    i32.const 0\n    i16x8.shr_s\n    i32.const 0\n    i16x8.shr_u\n    call $func0\n    i16x8.add\n    call $func0\n    i16x8.add_sat_s\n    call $func0\n    i16x8.add_sat_u\n    call $func0\n    i16x8.sub\n    call $func0\n    i16x8.sub_sat_s\n    call $func0\n    i16x8.sub_sat_u\n    call $func0\n    i16x8.mul\n    call $func0\n    i16x8.min_s\n    call $func0\n    i16x8.min_u\n    call $func0\n    i16x8.max_s\n    call $func0\n    i16x8.max_u\n    call $func0\n    i16x8.avgr_u\n    ;; i32 operations.\n    i32x4.abs\n    i32x4.neg\n    i32x4.all_true\n    drop\n    call $func0\n    i32x4.bitmask\n    drop\n    call $func0\n    i32x4.extend_low_i16x8_s\n    i32x4.extend_high_i16x8_s\n    i32x4.extend_low_i16x8_u\n    i32x4.extend_high_i16x8_u\n    i32.const 0\n    i32x4.shl\n    i32.const 0\n    i32x4.shr_s\n    i32.const 0\n    i32x4.shr_u\n    call $func0\n    i32x4.add\n    call $func0\n    i32x4.sub\n    call $func0\n    i32x4.mul\n    call $func0\n    i32x4.min_s\n    call $func0\n    i32x4.min_u\n    call $func0\n    i32x4.max_s\n    call $func0\n    i32x4.max_u\n    call $func0\n    i32x4.dot_i16x8_s\n    ;; i64 operations.\n    i64x2.abs\n    i64x2.neg\n    i64x2.all_true\n    drop\n    call $func0\n    i64x2.bitmask\n    drop\n    call $func0\n    i64x2.extend_low_i32x4_s\n    i64x2.extend_high_i32x4_s\n    i64x2.extend_low_i32x4_u\n    i64x2.extend_high_i32x4_u\n    i32.const 0\n    i64x2.shl\n    i32.const 0\n    i64x2.shr_s\n    i32.const 0\n    i64x2.shr_u\n    call $func0\n    i64x2.add\n    call $func0\n    i64x2.sub\n    call $func0\n    i64x2.mul\n    ;; f32 operations.\n    f32x4.ceil\n    f32x4.floor\n    f32x4.trunc\n    f32x4.nearest\n    f32x4.abs\n    f32x4.neg\n    f32x4.sqrt\n    call $func0\n    f32x4.add\n    call $func0\n    f32x4.sub\n    call $func0\n    f32x4.mul\n    call $func0\n    f32x4.div\n    call $func0\n    f32x4.min\n    call $func0\n    f32x4.max\n    call $func0\n    f32x4.pmin\n    call $func0\n    f32x4.pmax\n    ;; f64 operations.\n    f64x2.ceil\n    f64x2.floor\n    f64x2.trunc\n    f64x2.nearest\n    f64x2.abs\n    f64x2.neg\n    f64x2.sqrt\n    call $func0\n    f64x2.add\n    call $func0\n    f64x2.sub\n    call $func0\n    f64x2.mul\n    call $func0\n    f64x2.div\n    call $func0\n    f64x2.min\n    call $func0\n    f64x2.max\n    call $func0\n    f64x2.pmin\n    call $func0\n    f64x2.pmax\n    ;; Extended integer arithmetic.\n    i16x8.extadd_pairwise_i8x16_s\n    i16x8.extadd_pairwise_i8x16_u\n    i32x4.extadd_pairwise_i16x8_s\n    i32x4.extadd_pairwise_i16x8_u\n    call $func0\n    i16x8.extmul_low_i8x16_s\n    call $func0\n    i16x8.extmul_high_i8x16_s\n    call $func0\n    i16x8.extmul_low_i8x16_u\n    call $func0\n    i16x8.extmul_high_i8x16_u\n    call $func0\n    i32x4.extmul_low_i16x8_s\n    call $func0\n    i32x4.extmul_high_i16x8_s\n    call $func0\n    i32x4.extmul_low_i16x8_u\n    call $func0\n    i32x4.extmul_high_i16x8_u\n    call $func0\n    i64x2.extmul_low_i32x4_s\n    call $func0\n    i64x2.extmul_high_i32x4_s\n    call $func0\n    i64x2.extmul_low_i32x4_u\n    call $func0\n    i64x2.extmul_high_i32x4_u\n    ;; Conversions.\n    i32x4.trunc_sat_f32x4_s\n    i32x4.trunc_sat_f32x4_u\n    f32x4.convert_i32x4_s\n    f32x4.convert_i32x4_u\n    i32x4.trunc_sat_f64x2_s_zero\n    i32x4.trunc_sat_f64x2_u_zero\n    f64x2.convert_low_i32x4_s\n    f64x2.convert_low_i32x4_u\n    drop\n  )\n)\n;;".as_ptr());
         {
             rt::temp!(t_1, string);
             CheckDisassemblerOutput(
                 ArrayVector_const_u8_1164(WasmDisassemblerTest_Simd_Test_TestBody_module_bytes.p()),
                 {
-                    string::__Cr_ctor_string_ref_366d5(t_1.p(), &raw const expected);
+                    string::__Cr_ctor_string_ref_366d5(t_1.p(), expected);
                     t_1.live()
                 },
             );
@@ -884,16 +874,16 @@ impl WasmDisassemblerTest_Gc_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // Since WABT's `wat2wasm` didn't support some GC features yet, I used
         // Binaryen's `wasm-as --enable-gc --hybrid` here to produce the binary.
-        let mut expected = rt::room!(string);
-        string::ctor(&raw mut expected);
-        let _expected = rt::guard(&raw mut expected);
-        string::op_assign_i8_ptr(&raw mut expected, c";; This is a polyglot C++/WAT file.\n;; Comment lines are ignored and not expected in the disassembler output.\n(module\n  ;; Empty recgroups are useless but supported.\n  (rec)\n  (rec)\n  ;; Structs.\n  (type $type0 (struct))\n  (type $type1 (struct (field $field0 i32)))\n  (type $type2 (struct (field $field0 (mut i32)) (field $field1 (mut i64))))\n  (type $type3 (struct (field $field0 i8) (field $field1 (mut i16))))\n  ;; Arrays.\n  (type $type4 (array (field i64)))\n  (type $type5 (array (field (mut i64))))\n  (type $type6 (array (field i8)))\n  ;; References to other types, mutual recursion.\n  (type $type7 (struct (field $field0 (ref $type0))))\n  (rec\n    (type $type8 (struct (field $field0 (ref $type9))))\n    (type $type9 (struct (field $field0 (ref $type8))))\n  )\n  ;; Subtyping constraints.\n  (type $type10 (sub $type0 (struct (field $field0 i32))))\n  (type $type12 (sub final $type0 (struct (field $field0 (mut i32)))))\n  ;; Empty recgroups are useless but supported.\n  (rec)\n  (rec)\n  ;; Globals using reference types.\n  (global $env.imported_global (;0;) (import \"env\" \"imported_global\") (ref $type7))\n  (global $env.another_global (;1;) (import \"env\" \"another_global\") (ref $type8))\n  (global $global2 anyref (ref.null none))\n  (global $global3 (mut eqref) (ref.null none))\n  ;; Function with GC instructions and taking GC types as parameters.\n  (func $func0 (param $var0 (ref $type1)) (param $var1 eqref)\n    ;; Structs.\n    struct.new_default $type1\n    struct.get $type1 $field0\n    drop\n    struct.new_default $type2\n    i32.const 0\n    struct.set $type2 $field0\n    struct.new_default $type3\n    struct.get_s $type3 $field0\n    drop\n    struct.new_default $type3\n    struct.get_u $type3 $field1\n    drop\n    ;; Arrays.\n    array.new_fixed $type4 0\n    drop\n    i32.const 0\n    array.new_default $type4\n    array.len\n    drop\n    i64.const 0\n    i32.const 0\n    array.new $type4\n    i32.const 0\n    array.get $type4\n    drop\n    i32.const 0\n    array.new_default $type5\n    i32.const 0\n    i64.const 0\n    array.set $type5\n    i32.const 0\n    array.new_default $type6\n    i32.const 0\n    array.get_s $type6\n    drop\n    i32.const 0\n    array.new_default $type6\n    i32.const 0\n    array.get_u $type6\n    drop\n    ;; References.\n    local.get $var1\n    local.get $var1\n    ref.eq\n    drop\n    local.get $var1\n    ref.test $type0\n    drop\n    local.get $var0\n    ref.cast $type0\n    drop\n    local.get $var0\n    ref.test null $type0\n    drop\n    local.get $var0\n    ref.cast null $type0\n    drop\n    ;; Branches.\n    block $label0 (result (ref $type1))\n      local.get $var0\n      br_on_non_null $label0\n      local.get $var0\n      br_on_cast $label0 (ref null $type0) (ref $type1)\n      drop\n      local.get $var0\n      br_on_cast_fail $label0 (ref $type0) (ref null $type1)\n      drop\n      local.get $var0\n    end $label0\n    drop\n  )\n)\n;;".as_ptr());
+        rt::local!(expected, string);
+        string::ctor(expected);
+        let _expected = rt::guard(expected);
+        string::op_assign_i8_ptr(expected, c";; This is a polyglot C++/WAT file.\n;; Comment lines are ignored and not expected in the disassembler output.\n(module\n  ;; Empty recgroups are useless but supported.\n  (rec)\n  (rec)\n  ;; Structs.\n  (type $type0 (struct))\n  (type $type1 (struct (field $field0 i32)))\n  (type $type2 (struct (field $field0 (mut i32)) (field $field1 (mut i64))))\n  (type $type3 (struct (field $field0 i8) (field $field1 (mut i16))))\n  ;; Arrays.\n  (type $type4 (array (field i64)))\n  (type $type5 (array (field (mut i64))))\n  (type $type6 (array (field i8)))\n  ;; References to other types, mutual recursion.\n  (type $type7 (struct (field $field0 (ref $type0))))\n  (rec\n    (type $type8 (struct (field $field0 (ref $type9))))\n    (type $type9 (struct (field $field0 (ref $type8))))\n  )\n  ;; Subtyping constraints.\n  (type $type10 (sub $type0 (struct (field $field0 i32))))\n  (type $type12 (sub final $type0 (struct (field $field0 (mut i32)))))\n  ;; Empty recgroups are useless but supported.\n  (rec)\n  (rec)\n  ;; Globals using reference types.\n  (global $env.imported_global (;0;) (import \"env\" \"imported_global\") (ref $type7))\n  (global $env.another_global (;1;) (import \"env\" \"another_global\") (ref $type8))\n  (global $global2 anyref (ref.null none))\n  (global $global3 (mut eqref) (ref.null none))\n  ;; Function with GC instructions and taking GC types as parameters.\n  (func $func0 (param $var0 (ref $type1)) (param $var1 eqref)\n    ;; Structs.\n    struct.new_default $type1\n    struct.get $type1 $field0\n    drop\n    struct.new_default $type2\n    i32.const 0\n    struct.set $type2 $field0\n    struct.new_default $type3\n    struct.get_s $type3 $field0\n    drop\n    struct.new_default $type3\n    struct.get_u $type3 $field1\n    drop\n    ;; Arrays.\n    array.new_fixed $type4 0\n    drop\n    i32.const 0\n    array.new_default $type4\n    array.len\n    drop\n    i64.const 0\n    i32.const 0\n    array.new $type4\n    i32.const 0\n    array.get $type4\n    drop\n    i32.const 0\n    array.new_default $type5\n    i32.const 0\n    i64.const 0\n    array.set $type5\n    i32.const 0\n    array.new_default $type6\n    i32.const 0\n    array.get_s $type6\n    drop\n    i32.const 0\n    array.new_default $type6\n    i32.const 0\n    array.get_u $type6\n    drop\n    ;; References.\n    local.get $var1\n    local.get $var1\n    ref.eq\n    drop\n    local.get $var1\n    ref.test $type0\n    drop\n    local.get $var0\n    ref.cast $type0\n    drop\n    local.get $var0\n    ref.test null $type0\n    drop\n    local.get $var0\n    ref.cast null $type0\n    drop\n    ;; Branches.\n    block $label0 (result (ref $type1))\n      local.get $var0\n      br_on_non_null $label0\n      local.get $var0\n      br_on_cast $label0 (ref null $type0) (ref $type1)\n      drop\n      local.get $var0\n      br_on_cast_fail $label0 (ref $type0) (ref null $type1)\n      drop\n      local.get $var0\n    end $label0\n    drop\n  )\n)\n;;".as_ptr());
         {
             rt::temp!(t_1, string);
             CheckDisassemblerOutput(
                 ArrayVector_const_u8_312(WasmDisassemblerTest_Gc_Test_TestBody_module_bytes.p()),
                 {
-                    string::__Cr_ctor_string_ref_366d5(t_1.p(), &raw const expected);
+                    string::__Cr_ctor_string_ref_366d5(t_1.p(), expected);
                     t_1.live()
                 },
             );
@@ -1013,16 +1003,16 @@ pub static WasmDisassemblerTest_CustomDescriptors_Test_VTABLE: rt::Const<(
 
 impl WasmDisassemblerTest_CustomDescriptors_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut expected = rt::room!(string);
-        string::ctor(&raw mut expected);
-        let _expected = rt::guard(&raw mut expected);
-        string::op_assign_i8_ptr(&raw mut expected, c";; This is a polyglot C++/WAT file.\n;; Comment lines are ignored and not expected in the disassembler output.\n(module\n  (rec\n    (type $type0 (descriptor $type1) (struct))\n    (type $type1 (describes $type0) (descriptor $type2) (struct))\n    (type $type2 (describes $type1) (struct))\n  )\n  (func $func0 (result anyref)\n    ref.null none\n    struct.new_default $type2\n    struct.new_default $type1\n    ref.cast_desc_eq exact $type0\n    ref.get_desc $type0\n    struct.new_default $type2\n    br_on_cast_desc_eq 0 (ref struct) (ref $type1)\n  )\n)\n;;".as_ptr());
+        rt::local!(expected, string);
+        string::ctor(expected);
+        let _expected = rt::guard(expected);
+        string::op_assign_i8_ptr(expected, c";; This is a polyglot C++/WAT file.\n;; Comment lines are ignored and not expected in the disassembler output.\n(module\n  (rec\n    (type $type0 (descriptor $type1) (struct))\n    (type $type1 (describes $type0) (descriptor $type2) (struct))\n    (type $type2 (describes $type1) (struct))\n  )\n  (func $func0 (result anyref)\n    ref.null none\n    struct.new_default $type2\n    struct.new_default $type1\n    ref.cast_desc_eq exact $type0\n    ref.get_desc $type0\n    struct.new_default $type2\n    br_on_cast_desc_eq 0 (ref struct) (ref $type1)\n  )\n)\n;;".as_ptr());
         {
             rt::temp!(t_1, string);
             CheckDisassemblerOutput(
                 ArrayVector_const_u8_71(WasmDisassemblerTest_CustomDescriptors_Test_TestBody_module_bytes.p()),
                 {
-                    string::__Cr_ctor_string_ref_366d5(t_1.p(), &raw const expected);
+                    string::__Cr_ctor_string_ref_366d5(t_1.p(), expected);
                     t_1.live()
                 },
             );
@@ -1131,16 +1121,16 @@ pub static WasmDisassemblerTest_TooManyEnds_Test_VTABLE: rt::Const<(
 
 impl WasmDisassemblerTest_TooManyEnds_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut expected = rt::room!(string);
-        string::ctor(&raw mut expected);
-        let _expected = rt::guard(&raw mut expected);
-        string::op_assign_i8_ptr(&raw mut expected, c";; This is a polyglot C++/WAT file.\n(module\n  (func $doubleEnd (;0;) (export \"doubleEnd\")\n    nop\n  )\n  ;; Unexpected end byte\n  ;; Unexpected end byte\n)\n;;".as_ptr());
+        rt::local!(expected, string);
+        string::ctor(expected);
+        let _expected = rt::guard(expected);
+        string::op_assign_i8_ptr(expected, c";; This is a polyglot C++/WAT file.\n(module\n  (func $doubleEnd (;0;) (export \"doubleEnd\")\n    nop\n  )\n  ;; Unexpected end byte\n  ;; Unexpected end byte\n)\n;;".as_ptr());
         {
             rt::temp!(t_1, string);
             CheckDisassemblerOutput(
                 ArrayVector_const_u8_42(WasmDisassemblerTest_TooManyEnds_Test_TestBody_module_bytes.p()),
                 {
-                    string::__Cr_ctor_string_ref_366d5(t_1.p(), &raw const expected);
+                    string::__Cr_ctor_string_ref_366d5(t_1.p(), expected);
                     t_1.live()
                 },
             );
@@ -1248,16 +1238,16 @@ pub static WasmDisassemblerTest_Stringref_Test_VTABLE: rt::Const<(
 
 impl WasmDisassemblerTest_Stringref_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut expected = rt::room!(string);
-        string::ctor(&raw mut expected);
-        let _expected = rt::guard(&raw mut expected);
-        string::op_assign_i8_ptr(&raw mut expected, c";; This is a polyglot C++/WAT file.\n;; Comment lines are ignored and not expected in the disassembler output.\n(module\n  (rec\n    (type $type0 (func))\n  )\n  (string \"foo\" (;0;))\n  (func $func0\n    string.const \"foo\" (;0;)\n    drop\n  )\n)\n;;".as_ptr());
+        rt::local!(expected, string);
+        string::ctor(expected);
+        let _expected = rt::guard(expected);
+        string::op_assign_i8_ptr(expected, c";; This is a polyglot C++/WAT file.\n;; Comment lines are ignored and not expected in the disassembler output.\n(module\n  (rec\n    (type $type0 (func))\n  )\n  (string \"foo\" (;0;))\n  (func $func0\n    string.const \"foo\" (;0;)\n    drop\n  )\n)\n;;".as_ptr());
         {
             rt::temp!(t_1, string);
             CheckDisassemblerOutput(
                 ArrayVector_const_u8_39(WasmDisassemblerTest_Stringref_Test_TestBody_module_bytes.p()),
                 {
-                    string::__Cr_ctor_string_ref_366d5(t_1.p(), &raw const expected);
+                    string::__Cr_ctor_string_ref_366d5(t_1.p(), expected);
                     t_1.live()
                 },
             );
@@ -1366,16 +1356,16 @@ pub static WasmDisassemblerTest_SharedEverything_Test_VTABLE: rt::Const<(
 impl WasmDisassemblerTest_SharedEverything_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // TODO(42204563): Add tests for other shared-everything instructions.
-        let mut expected = rt::room!(string);
-        string::ctor(&raw mut expected);
-        let _expected = rt::guard(&raw mut expected);
-        string::op_assign_i8_ptr(&raw mut expected, c";; This is a polyglot C++/WAT file.\n;; Comment lines are ignored and not expected in the disassembler output.\n(module\n  (type $type0 (array (field (mut i32))))\n  (func $func0 (result i32)\n    i32.const 1\n    i32.const 2\n    array.new $type0\n    i32.const 0\n    i32.const 42\n    array.atomic.rmw.xor acqrel $type0\n  )\n)\n;;".as_ptr());
+        rt::local!(expected, string);
+        string::ctor(expected);
+        let _expected = rt::guard(expected);
+        string::op_assign_i8_ptr(expected, c";; This is a polyglot C++/WAT file.\n;; Comment lines are ignored and not expected in the disassembler output.\n(module\n  (type $type0 (array (field (mut i32))))\n  (func $func0 (result i32)\n    i32.const 1\n    i32.const 2\n    array.new $type0\n    i32.const 0\n    i32.const 42\n    array.atomic.rmw.xor acqrel $type0\n  )\n)\n;;".as_ptr());
         {
             rt::temp!(t_1, string);
             CheckDisassemblerOutput(
                 ArrayVector_const_u8_45(WasmDisassemblerTest_SharedEverything_Test_TestBody_module_bytes.p()),
                 {
-                    string::__Cr_ctor_string_ref_366d5(t_1.p(), &raw const expected);
+                    string::__Cr_ctor_string_ref_366d5(t_1.p(), expected);
                     t_1.live()
                 },
             );
@@ -1483,16 +1473,16 @@ pub static WasmDisassemblerTest_Exnref_Test_VTABLE: rt::Const<(rt::VTable<WasmDi
 
 impl WasmDisassemblerTest_Exnref_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut expected = rt::room!(string);
-        string::ctor(&raw mut expected);
-        let _expected = rt::guard(&raw mut expected);
-        string::op_assign_i8_ptr(&raw mut expected, c";; This is a polyglot C++/WAT file.\n;; Comment lines are ignored and not expected in the disassembler output.\n(module\n  (tag $tag0)\n  (func $func0 (param $var0 i32) (result i32)\n    block $label0\n      try_table $label1 (result i32) catch $tag0 $label0\n        i32.const 0\n        br $label1\n      end $label1\n      br 1\n    end $label0\n    i32.const 0\n  )\n)\n;;".as_ptr());
+        rt::local!(expected, string);
+        string::ctor(expected);
+        let _expected = rt::guard(expected);
+        string::op_assign_i8_ptr(expected, c";; This is a polyglot C++/WAT file.\n;; Comment lines are ignored and not expected in the disassembler output.\n(module\n  (tag $tag0)\n  (func $func0 (param $var0 i32) (result i32)\n    block $label0\n      try_table $label1 (result i32) catch $tag0 $label0\n        i32.const 0\n        br $label1\n      end $label1\n      br 1\n    end $label0\n    i32.const 0\n  )\n)\n;;".as_ptr());
         {
             rt::temp!(t_1, string);
             CheckDisassemblerOutput(
                 ArrayVector_const_u8_52(WasmDisassemblerTest_Exnref_Test_TestBody_module_bytes.p()),
                 {
-                    string::__Cr_ctor_string_ref_366d5(t_1.p(), &raw const expected);
+                    string::__Cr_ctor_string_ref_366d5(t_1.p(), expected);
                     t_1.live()
                 },
             );
@@ -1644,16 +1634,16 @@ impl WasmDisassemblerTest_Atomics_Test {
         // .exportFunc();
         // builder.instantiate();
         // clang-format on
-        let mut expected = rt::room!(string);
-        string::ctor(&raw mut expected);
-        let _expected = rt::guard(&raw mut expected);
-        string::op_assign_i8_ptr(&raw mut expected, c";; This is a polyglot C++/WAT file.\n;; Comment lines are ignored and not expected in the disassembler output.\n(module\n  (memory $$myMemory0 (;0;) (export \"$myMemory0\") 1 1 shared)\n  (memory $$myMemory1 (;1;) (export \"$myMemory1\") 1 1 shared)\n  (func $test (;0;) (export \"test\")\n    i32.const 0\n    i32.const 0\n    i32.const 0\n    i32.const 0\n    i32.const 0\n    i32.const 0\n    i32.const 0\n    i32.const 0\n    i32.const 0\n    i32.const 0\n    i32.const 0\n    i32.const 0\n    i32.atomic.load acqrel offset=1\n    i32.atomic.rmw.or $$myMemory1 acqrel offset=2\n    i32.atomic.store $$myMemory1 acqrel offset=3\n    i32.atomic.load offset=1\n    i32.atomic.rmw.or $$myMemory1 offset=2\n    i32.atomic.store $$myMemory1 offset=3\n    i32.atomic.load offset=1\n    i32.atomic.rmw.or $$myMemory1 offset=2\n    i32.atomic.store $$myMemory1 offset=3\n    i32.atomic.load acqrel offset=1\n    i32.atomic.rmw.or acqrel offset=2\n    i32.atomic.store acqrel offset=3\n  )\n)\n;;".as_ptr());
+        rt::local!(expected, string);
+        string::ctor(expected);
+        let _expected = rt::guard(expected);
+        string::op_assign_i8_ptr(expected, c";; This is a polyglot C++/WAT file.\n;; Comment lines are ignored and not expected in the disassembler output.\n(module\n  (memory $$myMemory0 (;0;) (export \"$myMemory0\") 1 1 shared)\n  (memory $$myMemory1 (;1;) (export \"$myMemory1\") 1 1 shared)\n  (func $test (;0;) (export \"test\")\n    i32.const 0\n    i32.const 0\n    i32.const 0\n    i32.const 0\n    i32.const 0\n    i32.const 0\n    i32.const 0\n    i32.const 0\n    i32.const 0\n    i32.const 0\n    i32.const 0\n    i32.const 0\n    i32.atomic.load acqrel offset=1\n    i32.atomic.rmw.or $$myMemory1 acqrel offset=2\n    i32.atomic.store $$myMemory1 acqrel offset=3\n    i32.atomic.load offset=1\n    i32.atomic.rmw.or $$myMemory1 offset=2\n    i32.atomic.store $$myMemory1 offset=3\n    i32.atomic.load offset=1\n    i32.atomic.rmw.or $$myMemory1 offset=2\n    i32.atomic.store $$myMemory1 offset=3\n    i32.atomic.load acqrel offset=1\n    i32.atomic.rmw.or acqrel offset=2\n    i32.atomic.store acqrel offset=3\n  )\n)\n;;".as_ptr());
         {
             rt::temp!(t_1, string);
             CheckDisassemblerOutput(
                 ArrayVector_const_u8_159(WasmDisassemblerTest_Atomics_Test_TestBody_module_bytes.p()),
                 {
-                    string::__Cr_ctor_string_ref_366d5(t_1.p(), &raw const expected);
+                    string::__Cr_ctor_string_ref_366d5(t_1.p(), expected);
                     t_1.live()
                 },
             );
@@ -1838,16 +1828,16 @@ impl WasmDisassemblerTest_Fp16_Test {
         // kNumericPrefix, ...kExprF32StoreF16, 0, 0,
         // ]);
         // clang-format on
-        let mut expected = rt::room!(string);
-        string::ctor(&raw mut expected);
-        let _expected = rt::guard(&raw mut expected);
-        string::op_assign_i8_ptr(&raw mut expected, c";; This is a polyglot C++/WAT file.\n;; Comment lines are ignored and not expected in the disassembler output.\n(module\n  (memory $memory0 1 1)\n  (func $func0 (result f32)\n    i32.const 0\n    f32.load_f16\n    i32.const 0\n    f32.load_f16 offset=4\n    f32.add\n    i32.const 0\n    f32.load_f16 align=1\n    f32.add\n  )\n  (func $func1 (param $var0 f32)\n    i32.const 0\n    local.get $var0\n    f32.store_f16\n    i32.const 0\n    local.get $var0\n    f32.store_f16 offset=4\n    i32.const 0\n    local.get $var0\n    f32.store_f16 align=1\n  )\n)\n;;".as_ptr());
+        rt::local!(expected, string);
+        string::ctor(expected);
+        let _expected = rt::guard(expected);
+        string::op_assign_i8_ptr(expected, c";; This is a polyglot C++/WAT file.\n;; Comment lines are ignored and not expected in the disassembler output.\n(module\n  (memory $memory0 1 1)\n  (func $func0 (result f32)\n    i32.const 0\n    f32.load_f16\n    i32.const 0\n    f32.load_f16 offset=4\n    f32.add\n    i32.const 0\n    f32.load_f16 align=1\n    f32.add\n  )\n  (func $func1 (param $var0 f32)\n    i32.const 0\n    local.get $var0\n    f32.store_f16\n    i32.const 0\n    local.get $var0\n    f32.store_f16 offset=4\n    i32.const 0\n    local.get $var0\n    f32.store_f16 align=1\n  )\n)\n;;".as_ptr());
         {
             rt::temp!(t_1, string);
             CheckDisassemblerOutput(
                 ArrayVector_const_u8_83(WasmDisassemblerTest_Fp16_Test_TestBody_module_bytes.p()),
                 {
-                    string::__Cr_ctor_string_ref_366d5(t_1.p(), &raw const expected);
+                    string::__Cr_ctor_string_ref_366d5(t_1.p(), expected);
                     t_1.live()
                 },
             );

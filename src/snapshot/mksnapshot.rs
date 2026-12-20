@@ -392,7 +392,7 @@ pub unsafe fn main_(mut argc: i32, argv: *mut *mut i8) -> i32 {
         let mut snapshot_writer = SnapshotFileWriter::new();
         SnapshotFileWriter::SetSnapshotFile(&raw mut snapshot_writer, (*v8_flags.p()).startup_src.to_i8_ptr());
         SnapshotFileWriter::SetStartupBlobFile(&raw mut snapshot_writer, (*v8_flags.p()).startup_blob.to_i8_ptr());
-        rt::large!(embedded_writer, EmbeddedFileWriter);
+        rt::local!(embedded_writer, EmbeddedFileWriter);
         EmbeddedFileWriter::ctor(embedded_writer);
         let _embedded_writer = rt::guard(embedded_writer);
         EmbeddedFileWriter::SetEmbeddedFile(embedded_writer, (*v8_flags.p()).embedded_src.to_i8_ptr());
@@ -420,7 +420,7 @@ pub unsafe fn main_(mut argc: i32, argv: *mut *mut i8) -> i32 {
                 ArrayBuffer_Allocator::NewDefaultAllocator(),
             );
             let _array_buffer_allocator = rt::guard(&raw mut array_buffer_allocator);
-            rt::large!(create_params, Isolate_CreateParams);
+            rt::local!(create_params, Isolate_CreateParams);
             Isolate_CreateParams::ctor(create_params);
             let _create_params = rt::guard(create_params);
             (*create_params).array_buffer_allocator = array_buffer_allocator.get();
@@ -436,10 +436,10 @@ pub unsafe fn main_(mut argc: i32, argv: *mut *mut i8) -> i32 {
                 code_range_size_mb.wrapping_mul(MB as usize),
             );
             {
-                let mut creator = rt::room!(SnapshotCreator);
-                SnapshotCreator::ctor_Isolate_ptr_CreateParams_ref(&raw mut creator, isolate, create_params);
-                let _creator = rt::guard(&raw mut creator);
-                blob = CreateSnapshotDataBlob(&raw mut creator, embed_script.get());
+                rt::local!(creator, SnapshotCreator);
+                SnapshotCreator::ctor_Isolate_ptr_CreateParams_ref(creator, isolate, create_params);
+                let _creator = rt::guard(creator);
+                blob = CreateSnapshotDataBlob(creator, embed_script.get());
                 WriteEmbeddedFile(embedded_writer);
                 StaticRootsTableGen::write_text(i_isolate, c"static-roots.txt".as_ptr());
                 if !(*v8_flags.p()).builtins_effects_src.to_i8_ptr().is_null() {

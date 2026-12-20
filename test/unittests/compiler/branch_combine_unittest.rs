@@ -101,7 +101,7 @@ impl BranchCombineTest_BranchCombineWord32EqualZero_1_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         // Test combining a branch with x == 0
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -248,7 +248,7 @@ impl BranchCombineTest_BranchCombineWord32EqualZero_chain_Test {
         let eq_constant: i32 = -1133;
         let ne_constant: i32 = 815118;
         for k in 0..6i32 {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -401,7 +401,7 @@ impl BranchCombineTest_BranchCombineInt32LessThanZero_1_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         // Test combining a branch with x < 0
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -545,7 +545,7 @@ impl BranchCombineTest_BranchCombineUint32LessThan100_1_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         // Test combining a branch with x < 100
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -690,7 +690,7 @@ impl BranchCombineTest_BranchCombineUint32LessThanOrEqual100_1_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         // Test combining a branch with x <= 100
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -834,7 +834,7 @@ impl BranchCombineTest_BranchCombineZeroLessThanInt32_1_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         // Test combining a branch with 0 < x
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -978,7 +978,7 @@ impl BranchCombineTest_BranchCombineInt32GreaterThanZero_1_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         // Test combining a branch with x > 0
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -1121,7 +1121,7 @@ impl BranchCombineTest_BranchCombineWord32EqualP_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         // Test combining a branch with an Word32Equal.
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -1268,7 +1268,7 @@ impl BranchCombineTest_BranchCombineWord32EqualI_Test {
         for left in 0..2i32 {
             let range_1 = ValueHelper::int32_vector();
             for a in rt::values(range_1.begin(), range_1.end()) {
-                rt::large!(m, RawMachineAssemblerTester_i32);
+                rt::local!(m, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor_MachineType(
                     m,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -1419,7 +1419,7 @@ impl BranchCombineTest_BranchCombineInt32CmpP_Test {
         let eq_constant: i32 = -1235;
         let ne_constant: i32 = 725018;
         for op in 0..2i32 {
-            rt::large!(m, RawMachineAssemblerTester_i32);
+            rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -1581,7 +1581,7 @@ impl BranchCombineTest_BranchCombineInt32CmpI_Test {
         for op in 0..2i32 {
             let range_1 = ValueHelper::int32_vector();
             for a in rt::values(range_1.begin(), range_1.end()) {
-                rt::large!(m, RawMachineAssemblerTester_i32);
+                rt::local!(m, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor_MachineType(
                     m,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -2631,7 +2631,7 @@ impl BranchCombineTest_BranchCombineFloat64Compares_Test {
         while c < size_of::<[i8; 3]>() {
             let cmp = *(&raw mut cmps as *mut CompareWrapper).add(c);
             for invert in 0..2i32 {
-                rt::large!(m, RawMachineAssemblerTester_i32);
+                rt::local!(m, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor(
                     m,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -2803,7 +2803,7 @@ impl BranchCombineTest_BranchCombineEffectLevel_Test {
         // Test that the load doesn't get folded into the branch, as there's a store
         // between them. See http://crbug.com/611976.
         let mut input: i32 = 0;
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -2957,7 +2957,7 @@ impl BranchCombineTest_BranchCombineInt32AddLessThanZero_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let t_constant: i32 = -1033;
         let f_constant: i32 = 825118;
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -3108,7 +3108,7 @@ impl BranchCombineTest_BranchCombineInt32AddGreaterThanOrEqualZero_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let t_constant: i32 = -1033;
         let f_constant: i32 = 825118;
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -3258,7 +3258,7 @@ impl BranchCombineTest_BranchCombineInt32ZeroGreaterThanAdd_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let t_constant: i32 = -1033;
         let f_constant: i32 = 825118;
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -3409,7 +3409,7 @@ impl BranchCombineTest_BranchCombineInt32ZeroLessThanOrEqualAdd_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let t_constant: i32 = -1033;
         let f_constant: i32 = 825118;
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -3560,7 +3560,7 @@ impl BranchCombineTest_BranchCombineUint32AddLessThanOrEqualZero_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let t_constant: i32 = -1033;
         let f_constant: i32 = 825118;
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -3711,7 +3711,7 @@ impl BranchCombineTest_BranchCombineUint32AddGreaterThanZero_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let t_constant: i32 = -1033;
         let f_constant: i32 = 825118;
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -3862,7 +3862,7 @@ impl BranchCombineTest_BranchCombineUint32ZeroGreaterThanOrEqualAdd_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let t_constant: i32 = -1033;
         let f_constant: i32 = 825118;
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -4012,7 +4012,7 @@ impl BranchCombineTest_BranchCombineUint32ZeroLessThanAdd_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let t_constant: i32 = -1033;
         let f_constant: i32 = 825118;
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -4162,7 +4162,7 @@ impl BranchCombineTest_BranchCombineWord32AndLessThanZero_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let t_constant: i32 = -1033;
         let f_constant: i32 = 825118;
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -4313,7 +4313,7 @@ impl BranchCombineTest_BranchCombineWord32AndGreaterThanOrEqualZero_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let t_constant: i32 = -1033;
         let f_constant: i32 = 825118;
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -4463,7 +4463,7 @@ impl BranchCombineTest_BranchCombineInt32ZeroGreaterThanAnd_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let t_constant: i32 = -1033;
         let f_constant: i32 = 825118;
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -4614,7 +4614,7 @@ impl BranchCombineTest_BranchCombineInt32ZeroLessThanOrEqualAnd_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let t_constant: i32 = -1033;
         let f_constant: i32 = 825118;
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -4765,7 +4765,7 @@ impl BranchCombineTest_BranchCombineUint32AndLessThanOrEqualZero_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let t_constant: i32 = -1033;
         let f_constant: i32 = 825118;
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -4916,7 +4916,7 @@ impl BranchCombineTest_BranchCombineUint32AndGreaterThanZero_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let t_constant: i32 = -1033;
         let f_constant: i32 = 825118;
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -5067,7 +5067,7 @@ impl BranchCombineTest_BranchCombineUint32ZeroGreaterThanOrEqualAnd_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let t_constant: i32 = -1033;
         let f_constant: i32 = 825118;
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -5217,7 +5217,7 @@ impl BranchCombineTest_BranchCombineUint32ZeroLessThanAnd_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let t_constant: i32 = -1033;
         let f_constant: i32 = 825118;
-        rt::large!(m, RawMachineAssemblerTester_i32);
+        rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),

@@ -52,7 +52,7 @@ use crate::src::zone::zone_containers::{
     ZoneMap_cee4, ZoneMap_i32_9ed1, ZoneMap_pair_Node_ptr_usize_NodeWithType, ZoneMap_u32_00e1,
     internal_ZoneMap_Node_ptr_FieldInfo_f41a2,
 };
-use std::mem::offset_of;
+use rt::offset_of;
 
 // A fast and possibly incomplete equality check. If it returns false, the
 // values are certainly not equal, otherwise we do not know. The template is
@@ -937,7 +937,7 @@ pub struct PersistentMap_Variable_Node_ptr_ZipIterable {
 impl PersistentMap_i32_5ccd_ZipIterable {
     #[inline]
     pub unsafe fn begin(this: *mut Self) -> PersistentMap_i32_5ccd_double_iterator {
-        rt::large!(v_1, PersistentMap_i32_5ccd_double_iterator);
+        rt::local!(v_1, PersistentMap_i32_5ccd_double_iterator);
         PersistentMap_i32_5ccd_double_iterator::ctor(
             v_1,
             PersistentMap_i32_5ccd::begin(&raw const (*this).a),
@@ -950,7 +950,7 @@ impl PersistentMap_i32_5ccd_ZipIterable {
 impl PersistentMap_u32_289a_ZipIterable {
     #[inline]
     pub unsafe fn begin(this: *mut Self) -> PersistentMap_u32_289a_double_iterator {
-        rt::large!(v_1, PersistentMap_u32_289a_double_iterator);
+        rt::local!(v_1, PersistentMap_u32_289a_double_iterator);
         PersistentMap_u32_289a_double_iterator::ctor(
             v_1,
             PersistentMap_u32_289a::begin(&raw const (*this).a),
@@ -963,7 +963,7 @@ impl PersistentMap_u32_289a_ZipIterable {
 impl PersistentMap_Node_ptr_FieldInfo_ZipIterable {
     #[inline]
     pub unsafe fn begin(this: *mut Self) -> PersistentMap_Node_ptr_FieldInfo_double_iterator {
-        rt::large!(v_1, PersistentMap_Node_ptr_FieldInfo_double_iterator);
+        rt::local!(v_1, PersistentMap_Node_ptr_FieldInfo_double_iterator);
         PersistentMap_Node_ptr_FieldInfo_double_iterator::ctor(
             v_1,
             PersistentMap_Node_ptr_FieldInfo::begin(&raw const (*this).a),
@@ -976,7 +976,7 @@ impl PersistentMap_Node_ptr_FieldInfo_ZipIterable {
 impl PersistentMap_Node_ptr_aaa8_ZipIterable {
     #[inline]
     pub unsafe fn begin(this: *mut Self) -> PersistentMap_Node_ptr_aaa8_double_iterator {
-        rt::large!(v_1, PersistentMap_Node_ptr_aaa8_double_iterator);
+        rt::local!(v_1, PersistentMap_Node_ptr_aaa8_double_iterator);
         PersistentMap_Node_ptr_aaa8_double_iterator::ctor(
             v_1,
             PersistentMap_Node_ptr_aaa8::begin(&raw const (*this).a),
@@ -989,7 +989,7 @@ impl PersistentMap_Node_ptr_aaa8_ZipIterable {
 impl PersistentMap_Node_ptr_b61d_ZipIterable {
     #[inline]
     pub unsafe fn begin(this: *mut Self) -> PersistentMap_Node_ptr_b61d_double_iterator {
-        rt::large!(v_1, PersistentMap_Node_ptr_b61d_double_iterator);
+        rt::local!(v_1, PersistentMap_Node_ptr_b61d_double_iterator);
         PersistentMap_Node_ptr_b61d_double_iterator::ctor(
             v_1,
             PersistentMap_Node_ptr_b61d::begin(&raw const (*this).a),
@@ -1002,7 +1002,7 @@ impl PersistentMap_Node_ptr_b61d_ZipIterable {
 impl PersistentMap_Node_ptr_FieldOrElementValue_ZipIterable {
     #[inline]
     pub unsafe fn begin(this: *mut Self) -> PersistentMap_Node_ptr_FieldOrElementValue_double_iterator {
-        rt::large!(v_1, PersistentMap_Node_ptr_FieldOrElementValue_double_iterator);
+        rt::local!(v_1, PersistentMap_Node_ptr_FieldOrElementValue_double_iterator);
         PersistentMap_Node_ptr_FieldOrElementValue_double_iterator::ctor(
             v_1,
             PersistentMap_Node_ptr_FieldOrElementValue::begin(&raw const (*this).a),
@@ -1015,7 +1015,7 @@ impl PersistentMap_Node_ptr_FieldOrElementValue_ZipIterable {
 impl PersistentMap_Variable_Node_ptr_ZipIterable {
     #[inline]
     pub unsafe fn begin(this: *mut Self) -> PersistentMap_Variable_Node_ptr_double_iterator {
-        rt::large!(v_1, PersistentMap_Variable_Node_ptr_double_iterator);
+        rt::local!(v_1, PersistentMap_Variable_Node_ptr_double_iterator);
         PersistentMap_Variable_Node_ptr_double_iterator::ctor(
             v_1,
             PersistentMap_Variable_Node_ptr::begin(&raw const (*this).a),
@@ -1028,7 +1028,7 @@ impl PersistentMap_Variable_Node_ptr_ZipIterable {
 impl PersistentMap_i32_5ccd_ZipIterable {
     #[inline]
     pub unsafe fn end(this: *mut Self) -> PersistentMap_i32_5ccd_double_iterator {
-        rt::large!(v_1, PersistentMap_i32_5ccd_double_iterator);
+        rt::local!(v_1, PersistentMap_i32_5ccd_double_iterator);
         PersistentMap_i32_5ccd_double_iterator::ctor(
             v_1,
             PersistentMap_i32_5ccd::end(&raw const (*this).a),
@@ -1041,7 +1041,7 @@ impl PersistentMap_i32_5ccd_ZipIterable {
 impl PersistentMap_u32_289a_ZipIterable {
     #[inline]
     pub unsafe fn end(this: *mut Self) -> PersistentMap_u32_289a_double_iterator {
-        rt::large!(v_1, PersistentMap_u32_289a_double_iterator);
+        rt::local!(v_1, PersistentMap_u32_289a_double_iterator);
         PersistentMap_u32_289a_double_iterator::ctor(
             v_1,
             PersistentMap_u32_289a::end(&raw const (*this).a),
@@ -1054,7 +1054,7 @@ impl PersistentMap_u32_289a_ZipIterable {
 impl PersistentMap_Node_ptr_FieldInfo_ZipIterable {
     #[inline]
     pub unsafe fn end(this: *mut Self) -> PersistentMap_Node_ptr_FieldInfo_double_iterator {
-        rt::large!(v_1, PersistentMap_Node_ptr_FieldInfo_double_iterator);
+        rt::local!(v_1, PersistentMap_Node_ptr_FieldInfo_double_iterator);
         PersistentMap_Node_ptr_FieldInfo_double_iterator::ctor(
             v_1,
             PersistentMap_Node_ptr_FieldInfo::end(&raw const (*this).a),
@@ -1067,7 +1067,7 @@ impl PersistentMap_Node_ptr_FieldInfo_ZipIterable {
 impl PersistentMap_Node_ptr_aaa8_ZipIterable {
     #[inline]
     pub unsafe fn end(this: *mut Self) -> PersistentMap_Node_ptr_aaa8_double_iterator {
-        rt::large!(v_1, PersistentMap_Node_ptr_aaa8_double_iterator);
+        rt::local!(v_1, PersistentMap_Node_ptr_aaa8_double_iterator);
         PersistentMap_Node_ptr_aaa8_double_iterator::ctor(
             v_1,
             PersistentMap_Node_ptr_aaa8::end(&raw const (*this).a),
@@ -1080,7 +1080,7 @@ impl PersistentMap_Node_ptr_aaa8_ZipIterable {
 impl PersistentMap_Node_ptr_b61d_ZipIterable {
     #[inline]
     pub unsafe fn end(this: *mut Self) -> PersistentMap_Node_ptr_b61d_double_iterator {
-        rt::large!(v_1, PersistentMap_Node_ptr_b61d_double_iterator);
+        rt::local!(v_1, PersistentMap_Node_ptr_b61d_double_iterator);
         PersistentMap_Node_ptr_b61d_double_iterator::ctor(
             v_1,
             PersistentMap_Node_ptr_b61d::end(&raw const (*this).a),
@@ -1093,7 +1093,7 @@ impl PersistentMap_Node_ptr_b61d_ZipIterable {
 impl PersistentMap_Node_ptr_FieldOrElementValue_ZipIterable {
     #[inline]
     pub unsafe fn end(this: *mut Self) -> PersistentMap_Node_ptr_FieldOrElementValue_double_iterator {
-        rt::large!(v_1, PersistentMap_Node_ptr_FieldOrElementValue_double_iterator);
+        rt::local!(v_1, PersistentMap_Node_ptr_FieldOrElementValue_double_iterator);
         PersistentMap_Node_ptr_FieldOrElementValue_double_iterator::ctor(
             v_1,
             PersistentMap_Node_ptr_FieldOrElementValue::end(&raw const (*this).a),
@@ -1106,7 +1106,7 @@ impl PersistentMap_Node_ptr_FieldOrElementValue_ZipIterable {
 impl PersistentMap_Variable_Node_ptr_ZipIterable {
     #[inline]
     pub unsafe fn end(this: *mut Self) -> PersistentMap_Variable_Node_ptr_double_iterator {
-        rt::large!(v_1, PersistentMap_Variable_Node_ptr_double_iterator);
+        rt::local!(v_1, PersistentMap_Variable_Node_ptr_double_iterator);
         PersistentMap_Variable_Node_ptr_double_iterator::ctor(
             v_1,
             PersistentMap_Variable_Node_ptr::end(&raw const (*this).a),
@@ -2937,7 +2937,7 @@ impl PersistentMap_i32_5ccd_iterator {
         tree: *const PersistentMap_i32_5ccd_FocusedTree,
         def_value: PersistentMap_Node_ptr_FieldOrElementValue,
     ) -> Self {
-        rt::large!(i, Self);
+        rt::local!(i, Self);
         Self::ctor(i, def_value);
         (*i).current_ = PersistentMap_i32_5ccd::FindLeftmost(tree, &raw mut (*i).level_, &raw mut (*i).path_);
         if !(*(*i).current_).more.is_null() {
@@ -2960,7 +2960,7 @@ impl PersistentMap_u32_289a_iterator {
         tree: *const PersistentMap_u32_289a_FocusedTree,
         def_value: PersistentMap_Node_ptr_FieldInfo,
     ) -> Self {
-        rt::large!(i, Self);
+        rt::local!(i, Self);
         Self::ctor(i, def_value);
         (*i).current_ = PersistentMap_u32_289a::FindLeftmost(tree, &raw mut (*i).level_, &raw mut (*i).path_);
         if !(*(*i).current_).more.is_null() {
@@ -2983,7 +2983,7 @@ impl PersistentMap_Node_ptr_FieldInfo_iterator {
         tree: *const PersistentMap_Node_ptr_FieldInfo_FocusedTree,
         def_value: CsaLoadElimination_FieldInfo,
     ) -> Self {
-        rt::large!(i, Self);
+        rt::local!(i, Self);
         Self::ctor(i, def_value);
         (*i).current_ = PersistentMap_Node_ptr_FieldInfo::FindLeftmost(tree, &raw mut (*i).level_, &raw mut (*i).path_);
         if !(*(*i).current_).more.is_null() {
@@ -3004,7 +3004,7 @@ impl PersistentMap_Node_ptr_aaa8_iterator {
         tree: *const PersistentMap_Node_ptr_aaa8_FocusedTree,
         def_value: PersistentMap_Node_ptr_FieldInfo,
     ) -> Self {
-        rt::large!(i, Self);
+        rt::local!(i, Self);
         Self::ctor(i, def_value);
         (*i).current_ = PersistentMap_Node_ptr_aaa8::FindLeftmost(tree, &raw mut (*i).level_, &raw mut (*i).path_);
         if !(*(*i).current_).more.is_null() {
@@ -3027,7 +3027,7 @@ impl PersistentMap_Node_ptr_b61d_iterator {
         tree: *const PersistentMap_Node_ptr_b61d_FocusedTree,
         def_value: PersistentMap_Node_ptr_FieldOrElementValue,
     ) -> Self {
-        rt::large!(i, Self);
+        rt::local!(i, Self);
         Self::ctor(i, def_value);
         (*i).current_ = PersistentMap_Node_ptr_b61d::FindLeftmost(tree, &raw mut (*i).level_, &raw mut (*i).path_);
         if !(*(*i).current_).more.is_null() {
@@ -3050,7 +3050,7 @@ impl PersistentMap_Node_ptr_FieldOrElementValue_iterator {
         tree: *const PersistentMap_Node_ptr_FieldOrElementValue_FocusedTree,
         def_value: WasmLoadElimination_FieldOrElementValue,
     ) -> Self {
-        rt::large!(i, Self);
+        rt::local!(i, Self);
         Self::ctor(i, def_value);
         (*i).current_ =
             PersistentMap_Node_ptr_FieldOrElementValue::FindLeftmost(tree, &raw mut (*i).level_, &raw mut (*i).path_);
@@ -3069,7 +3069,7 @@ impl PersistentMap_Node_ptr_FieldOrElementValue_iterator {
 impl PersistentMap_Variable_Node_ptr_iterator {
     #[inline]
     pub unsafe fn begin(tree: *const PersistentMap_Variable_Node_ptr_FocusedTree, def_value: *mut Node) -> Self {
-        rt::large!(i, Self);
+        rt::local!(i, Self);
         Self::ctor(i, def_value);
         (*i).current_ = PersistentMap_Variable_Node_ptr::FindLeftmost(tree, &raw mut (*i).level_, &raw mut (*i).path_);
         if !(*(*i).current_).more.is_null() {
@@ -3087,7 +3087,7 @@ impl PersistentMap_Variable_Node_ptr_iterator {
 impl PersistentMap_i32_5ccd_iterator {
     #[inline]
     pub unsafe fn end(def_value: PersistentMap_Node_ptr_FieldOrElementValue) -> Self {
-        rt::large!(v_1, Self);
+        rt::local!(v_1, Self);
         Self::ctor(v_1, def_value);
         *v_1
     }
@@ -3096,7 +3096,7 @@ impl PersistentMap_i32_5ccd_iterator {
 impl PersistentMap_u32_289a_iterator {
     #[inline]
     pub unsafe fn end(def_value: PersistentMap_Node_ptr_FieldInfo) -> Self {
-        rt::large!(v_1, Self);
+        rt::local!(v_1, Self);
         Self::ctor(v_1, def_value);
         *v_1
     }
@@ -3105,7 +3105,7 @@ impl PersistentMap_u32_289a_iterator {
 impl PersistentMap_Node_ptr_FieldInfo_iterator {
     #[inline]
     pub unsafe fn end(def_value: CsaLoadElimination_FieldInfo) -> Self {
-        rt::large!(v_1, Self);
+        rt::local!(v_1, Self);
         Self::ctor(v_1, def_value);
         *v_1
     }
@@ -3114,7 +3114,7 @@ impl PersistentMap_Node_ptr_FieldInfo_iterator {
 impl PersistentMap_Node_ptr_aaa8_iterator {
     #[inline]
     pub unsafe fn end(def_value: PersistentMap_Node_ptr_FieldInfo) -> Self {
-        rt::large!(v_1, Self);
+        rt::local!(v_1, Self);
         Self::ctor(v_1, def_value);
         *v_1
     }
@@ -3123,7 +3123,7 @@ impl PersistentMap_Node_ptr_aaa8_iterator {
 impl PersistentMap_Node_ptr_b61d_iterator {
     #[inline]
     pub unsafe fn end(def_value: PersistentMap_Node_ptr_FieldOrElementValue) -> Self {
-        rt::large!(v_1, Self);
+        rt::local!(v_1, Self);
         Self::ctor(v_1, def_value);
         *v_1
     }
@@ -3132,7 +3132,7 @@ impl PersistentMap_Node_ptr_b61d_iterator {
 impl PersistentMap_Node_ptr_FieldOrElementValue_iterator {
     #[inline]
     pub unsafe fn end(def_value: WasmLoadElimination_FieldOrElementValue) -> Self {
-        rt::large!(v_1, Self);
+        rt::local!(v_1, Self);
         Self::ctor(v_1, def_value);
         *v_1
     }
@@ -3141,7 +3141,7 @@ impl PersistentMap_Node_ptr_FieldOrElementValue_iterator {
 impl PersistentMap_Variable_Node_ptr_iterator {
     #[inline]
     pub unsafe fn end(def_value: *mut Node) -> Self {
-        rt::large!(v_1, Self);
+        rt::local!(v_1, Self);
         Self::ctor(v_1, def_value);
         *v_1
     }
@@ -3542,7 +3542,7 @@ impl PersistentMap_i32_5ccd_double_iterator {
             PersistentMap_i32_5ccd_iterator::op_inc(&raw mut (*this).second_);
         }
         {
-            rt::large!(t_1, Self);
+            rt::local!(t_1, Self);
             Self::ctor(t_1, (*this).first_, (*this).second_);
             Self::op_assign(this, t_1)
         }
@@ -3559,7 +3559,7 @@ impl PersistentMap_u32_289a_double_iterator {
             PersistentMap_u32_289a_iterator::op_inc(&raw mut (*this).second_);
         }
         {
-            rt::large!(t_1, Self);
+            rt::local!(t_1, Self);
             Self::ctor(t_1, (*this).first_, (*this).second_);
             Self::op_assign(this, t_1)
         }
@@ -3576,7 +3576,7 @@ impl PersistentMap_Node_ptr_FieldInfo_double_iterator {
             PersistentMap_Node_ptr_FieldInfo_iterator::op_inc(&raw mut (*this).second_);
         }
         {
-            rt::large!(t_1, Self);
+            rt::local!(t_1, Self);
             Self::ctor(t_1, (*this).first_, (*this).second_);
             Self::op_assign(this, t_1)
         }
@@ -3593,7 +3593,7 @@ impl PersistentMap_Node_ptr_aaa8_double_iterator {
             PersistentMap_Node_ptr_aaa8_iterator::op_inc(&raw mut (*this).second_);
         }
         {
-            rt::large!(t_1, Self);
+            rt::local!(t_1, Self);
             Self::ctor(t_1, (*this).first_, (*this).second_);
             Self::op_assign(this, t_1)
         }
@@ -3610,7 +3610,7 @@ impl PersistentMap_Node_ptr_b61d_double_iterator {
             PersistentMap_Node_ptr_b61d_iterator::op_inc(&raw mut (*this).second_);
         }
         {
-            rt::large!(t_1, Self);
+            rt::local!(t_1, Self);
             Self::ctor(t_1, (*this).first_, (*this).second_);
             Self::op_assign(this, t_1)
         }
@@ -3627,7 +3627,7 @@ impl PersistentMap_Node_ptr_FieldOrElementValue_double_iterator {
             PersistentMap_Node_ptr_FieldOrElementValue_iterator::op_inc(&raw mut (*this).second_);
         }
         {
-            rt::large!(t_1, Self);
+            rt::local!(t_1, Self);
             Self::ctor(t_1, (*this).first_, (*this).second_);
             Self::op_assign(this, t_1)
         }
@@ -3644,7 +3644,7 @@ impl PersistentMap_Variable_Node_ptr_double_iterator {
             PersistentMap_Variable_Node_ptr_iterator::op_inc(&raw mut (*this).second_);
         }
         {
-            rt::large!(t_1, Self);
+            rt::local!(t_1, Self);
             Self::ctor(t_1, (*this).first_, (*this).second_);
             Self::op_assign(this, t_1)
         }
@@ -4031,7 +4031,7 @@ impl PersistentMap_Variable_Node_ptr_Set_Lambda {
 impl PersistentMap_i32_5ccd {
     pub unsafe fn Modify_Lambda(this: *mut Self, mut key: i32, f: PersistentMap_i32_5ccd_Set_Lambda) {
         let key_hash = PersistentMap_i32_5ccd_HashValue::new(rt::zeroed!(hash_i32).call(key));
-        rt::large!(path, __Cr_array_const_FocusedTree_ptr_32_19063);
+        rt::local!(path, __Cr_array_const_FocusedTree_ptr_32_19063);
         let mut length: i32 = 0;
         let old = Self::FindHash_array_const_FocusedTree_ptr_32_ptr(this, key_hash, path, &raw mut length);
         let mut more: *mut ZoneMap_i32_9ed1 = std::ptr::null_mut::<ZoneMap_i32_9ed1>();
@@ -4090,7 +4090,7 @@ impl PersistentMap_i32_5ccd {
 impl PersistentMap_71cd {
     pub unsafe fn Modify_Lambda(this: *mut Self, mut key: pair_Node_ptr_usize, f: PersistentMap_71cd_Set_Lambda) {
         let key_hash = PersistentMap_71cd_HashValue::new(rt::zeroed!(hash_pair_Node_ptr_usize).call(&raw const key));
-        rt::large!(path, __Cr_array_const_FocusedTree_ptr_32_49f08);
+        rt::local!(path, __Cr_array_const_FocusedTree_ptr_32_49f08);
         let mut length: i32 = 0;
         let old = Self::FindHash_array_const_FocusedTree_ptr_32_ptr(this, key_hash, path, &raw mut length);
         let mut more: *mut ZoneMap_cee4 = std::ptr::null_mut::<ZoneMap_cee4>();
@@ -4158,7 +4158,7 @@ impl PersistentMap_pair_Node_ptr_usize_NodeWithType {
         let key_hash = PersistentMap_pair_Node_ptr_usize_NodeWithType_HashValue::new(
             rt::zeroed!(hash_pair_Node_ptr_usize).call(&raw const key),
         );
-        rt::large!(path, __Cr_array_const_FocusedTree_ptr_32_8b457);
+        rt::local!(path, __Cr_array_const_FocusedTree_ptr_32_8b457);
         let mut length: i32 = 0;
         let old = Self::FindHash_array_const_FocusedTree_ptr_32_ptr(this, key_hash, path, &raw mut length);
         let mut more: *mut ZoneMap_pair_Node_ptr_usize_NodeWithType =
@@ -4225,7 +4225,7 @@ impl PersistentMap_pair_Node_ptr_usize_NodeWithType {
 impl PersistentMap_u32_289a {
     pub unsafe fn Modify_Lambda(this: *mut Self, mut key: u32, f: PersistentMap_u32_289a_Set_Lambda) {
         let key_hash = PersistentMap_u32_289a_HashValue::new(rt::zeroed!(hash_u32).call(key));
-        rt::large!(path, __Cr_array_const_FocusedTree_ptr_32_59fc2);
+        rt::local!(path, __Cr_array_const_FocusedTree_ptr_32_59fc2);
         let mut length: i32 = 0;
         let old = Self::FindHash_array_const_FocusedTree_ptr_32_ptr(this, key_hash, path, &raw mut length);
         let mut more: *mut ZoneMap_u32_00e1 = std::ptr::null_mut::<ZoneMap_u32_00e1>();
@@ -4287,7 +4287,7 @@ impl PersistentMap_u32_289a {
 impl PersistentMap_Node_ptr_FieldInfo {
     pub unsafe fn Modify_Lambda(this: *mut Self, mut key: *mut Node, f: PersistentMap_Node_ptr_FieldInfo_Set_Lambda) {
         let key_hash = PersistentMap_Node_ptr_FieldInfo_HashValue::new(rt::zeroed!(hash_Node_ptr).call(key));
-        rt::large!(path, __Cr_array_const_FocusedTree_ptr_32_30b83);
+        rt::local!(path, __Cr_array_const_FocusedTree_ptr_32_30b83);
         let mut length: i32 = 0;
         let old = Self::FindHash_array_const_FocusedTree_ptr_32_ptr(this, key_hash, path, &raw mut length);
         let mut more: *mut internal_ZoneMap_Node_ptr_FieldInfo_f41a2 =
@@ -4351,7 +4351,7 @@ impl PersistentMap_Node_ptr_FieldInfo {
 impl PersistentMap_Node_ptr_aaa8 {
     pub unsafe fn Modify_Lambda(this: *mut Self, mut key: *mut Node, f: PersistentMap_Node_ptr_aaa8_Set_Lambda) {
         let key_hash = PersistentMap_Node_ptr_aaa8_HashValue::new(rt::zeroed!(hash_Node_ptr).call(key));
-        rt::large!(path, __Cr_array_const_FocusedTree_ptr_32_736e0);
+        rt::local!(path, __Cr_array_const_FocusedTree_ptr_32_736e0);
         let mut length: i32 = 0;
         let old = Self::FindHash_array_const_FocusedTree_ptr_32_ptr(this, key_hash, path, &raw mut length);
         let mut more: *mut ZoneMap_Node_ptr_862a = std::ptr::null_mut::<ZoneMap_Node_ptr_862a>();
@@ -4422,7 +4422,7 @@ impl PersistentMap_Node_ptr_FieldOrElementValue {
         f: PersistentMap_Node_ptr_FieldOrElementValue_Set_Lambda,
     ) {
         let key_hash = PersistentMap_Node_ptr_FieldOrElementValue_HashValue::new(rt::zeroed!(hash_Node_ptr).call(key));
-        rt::large!(path, __Cr_array_const_FocusedTree_ptr_32_f6107);
+        rt::local!(path, __Cr_array_const_FocusedTree_ptr_32_f6107);
         let mut length: i32 = 0;
         let old = Self::FindHash_array_const_FocusedTree_ptr_32_ptr(this, key_hash, path, &raw mut length);
         let mut more: *mut ZoneMap_Node_ptr_FieldOrElementValue =
@@ -4491,7 +4491,7 @@ impl PersistentMap_Node_ptr_FieldOrElementValue {
 impl PersistentMap_Variable_Node_ptr {
     pub unsafe fn Modify_Lambda(this: *mut Self, mut key: Variable, f: PersistentMap_Variable_Node_ptr_Set_Lambda) {
         let key_hash = PersistentMap_Variable_Node_ptr_HashValue::new(rt::zeroed!(hash_Variable).call(key));
-        rt::large!(path, __Cr_array_const_FocusedTree_ptr_32_60ed0);
+        rt::local!(path, __Cr_array_const_FocusedTree_ptr_32_60ed0);
         let mut length: i32 = 0;
         let old = Self::FindHash_array_const_FocusedTree_ptr_32_ptr(this, key_hash, path, &raw mut length);
         let mut more: *mut ZoneMap_Variable_Node_ptr = std::ptr::null_mut::<ZoneMap_Variable_Node_ptr>();

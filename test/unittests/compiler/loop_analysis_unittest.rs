@@ -221,16 +221,15 @@ impl LoopFinderTester {
         if (*this).loop_tree.is_null() {
             if (*v8_flags.p()).trace_turbo_graph.to_bool() {
                 {
-                    rt::large_temp!(t_1, StdoutStream);
+                    rt::temp!(t_1, StdoutStream);
                     StdoutStream::ctor(t_1.p());
                     op_shl_StdoutStream_AsRPO_0(t_1.live(), &AsRPO::new(&raw const (*this).graph))
                 };
             }
-            let mut zone = rt::room!(Zone);
-            Zone::ctor(&raw mut zone, Isolate::allocator((*this).isolate), c"GetLoopTree".as_ptr());
-            let _zone = rt::guard(&raw mut zone);
-            (*this).loop_tree =
-                LoopFinder::BuildLoopTree(&raw mut (*this).graph, &raw mut (*this).tick_counter, &raw mut zone);
+            rt::local!(zone, Zone);
+            Zone::ctor(zone, Isolate::allocator((*this).isolate), c"GetLoopTree".as_ptr());
+            let _zone = rt::guard(zone);
+            (*this).loop_tree = LoopFinder::BuildLoopTree(&raw mut (*this).graph, &raw mut (*this).tick_counter, zone);
         }
         (*this).loop_tree
     }
@@ -501,7 +500,7 @@ impl LoopAnalysisTest {
         rt::check!(i >= 0 && i < 5, V8_Fatal, c"i >= 0 && i < 5");
         for j in 0..5i32 {
             for k in 0..5i32 {
-                rt::large!(t, LoopFinderTester);
+                rt::local!(t, LoopFinderTester);
                 LoopFinderTester::ctor(
                     t,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -640,7 +639,7 @@ impl LoopAnalysisTest {
         c3b: i32,
         c3c: i32,
     ) {
-        rt::large!(t, LoopFinderTester);
+        rt::local!(t, LoopFinderTester);
         LoopFinderTester::ctor(
             t,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -816,7 +815,7 @@ impl LoopAnalysisTest {
 
     #[inline]
     pub unsafe fn RunManyChainedLoops_i(this: *mut Self, count: i32) {
-        rt::large!(t, LoopFinderTester);
+        rt::local!(t, LoopFinderTester);
         LoopFinderTester::ctor(
             t,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -892,7 +891,7 @@ impl LoopAnalysisTest {
 
     #[inline]
     pub unsafe fn RunManyNestedLoops_i(this: *mut Self, count: i32) {
-        rt::large!(t, LoopFinderTester);
+        rt::local!(t, LoopFinderTester);
         LoopFinderTester::ctor(
             t,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -1021,20 +1020,20 @@ impl LoopAnalysisTest_LaLoop1_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         // One loop.
-        rt::large!(t, LoopFinderTester);
+        rt::local!(t, LoopFinderTester);
         LoopFinderTester::ctor(
             t,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(t);
-        let mut w = rt::room!(While);
-        While::ctor(&raw mut w, t, (*t).p0);
-        LoopFinderTester::Return(t, (*t).p0, (*t).start, w.exit);
-        let mut chain: [*mut Node; 1] = [w.loop_];
+        rt::local!(w, While);
+        While::ctor(w, t, (*t).p0);
+        LoopFinderTester::Return(t, (*t).p0, (*t).start, (*w).exit);
+        let mut chain: [*mut Node; 1] = [(*w).loop_];
         LoopFinderTester::CheckNestedLoops(t, &raw mut chain as *mut *mut Node, 1);
-        let mut header: [*mut Node; 1] = [w.loop_];
-        let mut body: [*mut Node; 2] = [w.branch, w.if_true];
+        let mut header: [*mut Node; 1] = [(*w).loop_];
+        let mut body: [*mut Node; 2] = [(*w).branch, (*w).if_true];
         LoopFinderTester::CheckLoop(t, &raw mut header as *mut *mut Node, 1, &raw mut body as *mut *mut Node, 2);
     }
 }
@@ -1134,27 +1133,27 @@ impl LoopAnalysisTest_LaLoop1phi_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         // One loop with a simple phi.
-        rt::large!(t, LoopFinderTester);
+        rt::local!(t, LoopFinderTester);
         LoopFinderTester::ctor(
             t,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(t);
-        let mut w = rt::room!(While);
-        While::ctor(&raw mut w, t, (*t).p0);
+        rt::local!(w, While);
+        While::ctor(w, t, (*t).p0);
         let phi = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
             &raw mut (*t).graph,
             CommonOperatorBuilder::Phi(&raw mut (*t).common, machine_representation::kTagged, 2),
             (*t).zero,
             (*t).one,
-            w.loop_,
+            (*w).loop_,
         );
-        LoopFinderTester::Return(t, phi, (*t).start, w.exit);
-        let mut chain: [*mut Node; 1] = [w.loop_];
+        LoopFinderTester::Return(t, phi, (*t).start, (*w).exit);
+        let mut chain: [*mut Node; 1] = [(*w).loop_];
         LoopFinderTester::CheckNestedLoops(t, &raw mut chain as *mut *mut Node, 1);
-        let mut header: [*mut Node; 2] = [w.loop_, phi];
-        let mut body: [*mut Node; 2] = [w.branch, w.if_true];
+        let mut header: [*mut Node; 2] = [(*w).loop_, phi];
+        let mut body: [*mut Node; 2] = [(*w).branch, (*w).if_true];
         LoopFinderTester::CheckLoop(t, &raw mut header as *mut *mut Node, 2, &raw mut body as *mut *mut Node, 2);
     }
 }
@@ -1254,21 +1253,21 @@ impl LoopAnalysisTest_LaLoop1c_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         // One loop with a counter.
-        rt::large!(t, LoopFinderTester);
+        rt::local!(t, LoopFinderTester);
         LoopFinderTester::ctor(
             t,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(t);
-        let mut w = rt::room!(While);
-        While::ctor(&raw mut w, t, (*t).p0);
-        let c = Counter::new(&raw mut w, 0, 1);
-        LoopFinderTester::Return(t, c.phi, (*t).start, w.exit);
-        let mut chain: [*mut Node; 1] = [w.loop_];
+        rt::local!(w, While);
+        While::ctor(w, t, (*t).p0);
+        let c = Counter::new(w, 0, 1);
+        LoopFinderTester::Return(t, c.phi, (*t).start, (*w).exit);
+        let mut chain: [*mut Node; 1] = [(*w).loop_];
         LoopFinderTester::CheckNestedLoops(t, &raw mut chain as *mut *mut Node, 1);
-        let mut header: [*mut Node; 2] = [w.loop_, c.phi];
-        let mut body: [*mut Node; 3] = [w.branch, w.if_true, c.add];
+        let mut header: [*mut Node; 2] = [(*w).loop_, c.phi];
+        let mut body: [*mut Node; 3] = [(*w).branch, (*w).if_true, c.add];
         LoopFinderTester::CheckLoop(t, &raw mut header as *mut *mut Node, 2, &raw mut body as *mut *mut Node, 3);
     }
 }
@@ -1368,21 +1367,21 @@ impl LoopAnalysisTest_LaLoop1e_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         // One loop with an effect phi.
-        rt::large!(t, LoopFinderTester);
+        rt::local!(t, LoopFinderTester);
         LoopFinderTester::ctor(
             t,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(t);
-        let mut w = rt::room!(While);
-        While::ctor(&raw mut w, t, (*t).p0);
-        let c = StoreLoop::new(&raw mut w);
-        LoopFinderTester::Return(t, (*t).p0, c.phi, w.exit);
-        let mut chain: [*mut Node; 1] = [w.loop_];
+        rt::local!(w, While);
+        While::ctor(w, t, (*t).p0);
+        let c = StoreLoop::new(w);
+        LoopFinderTester::Return(t, (*t).p0, c.phi, (*w).exit);
+        let mut chain: [*mut Node; 1] = [(*w).loop_];
         LoopFinderTester::CheckNestedLoops(t, &raw mut chain as *mut *mut Node, 1);
-        let mut header: [*mut Node; 2] = [w.loop_, c.phi];
-        let mut body: [*mut Node; 3] = [w.branch, w.if_true, c.store];
+        let mut header: [*mut Node; 2] = [(*w).loop_, c.phi];
+        let mut body: [*mut Node; 3] = [(*w).branch, (*w).if_true, c.store];
         LoopFinderTester::CheckLoop(t, &raw mut header as *mut *mut Node, 2, &raw mut body as *mut *mut Node, 3);
     }
 }
@@ -1482,27 +1481,27 @@ impl LoopAnalysisTest_LaLoop1d_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         // One loop with two counters.
-        rt::large!(t, LoopFinderTester);
+        rt::local!(t, LoopFinderTester);
         LoopFinderTester::ctor(
             t,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(t);
-        let mut w = rt::room!(While);
-        While::ctor(&raw mut w, t, (*t).p0);
-        let c1 = Counter::new(&raw mut w, 0, 1);
-        let c2 = Counter::new(&raw mut w, 1, 1);
+        rt::local!(w, While);
+        While::ctor(w, t, (*t).p0);
+        let c1 = Counter::new(w, 0, 1);
+        let c2 = Counter::new(w, 1, 1);
         LoopFinderTester::Return(
             t,
             TFGraph::NewNode_Node_ptr_Node_ptr(&raw mut (*t).graph, kIntAdd.p(), c1.phi, c2.phi),
             (*t).start,
-            w.exit,
+            (*w).exit,
         );
-        let mut chain: [*mut Node; 1] = [w.loop_];
+        let mut chain: [*mut Node; 1] = [(*w).loop_];
         LoopFinderTester::CheckNestedLoops(t, &raw mut chain as *mut *mut Node, 1);
-        let mut header: [*mut Node; 3] = [w.loop_, c1.phi, c2.phi];
-        let mut body: [*mut Node; 4] = [w.branch, w.if_true, c1.add, c2.add];
+        let mut header: [*mut Node; 3] = [(*w).loop_, c1.phi, c2.phi];
+        let mut body: [*mut Node; 4] = [(*w).branch, (*w).if_true, c1.add, c2.add];
         LoopFinderTester::CheckLoop(t, &raw mut header as *mut *mut Node, 3, &raw mut body as *mut *mut Node, 4);
     }
 }
@@ -1602,30 +1601,30 @@ impl LoopAnalysisTest_LaLoop2_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         // One loop following another.
-        rt::large!(t, LoopFinderTester);
+        rt::local!(t, LoopFinderTester);
         LoopFinderTester::ctor(
             t,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(t);
-        let mut w1 = rt::room!(While);
-        While::ctor(&raw mut w1, t, (*t).p0);
-        let mut w2 = rt::room!(While);
-        While::ctor(&raw mut w2, t, (*t).p0);
-        While::chain(&raw mut w2, w1.exit);
-        LoopFinderTester::Return(t, (*t).p0, (*t).start, w2.exit);
+        rt::local!(w1, While);
+        While::ctor(w1, t, (*t).p0);
+        rt::local!(w2, While);
+        While::ctor(w2, t, (*t).p0);
+        While::chain(w2, (*w1).exit);
+        LoopFinderTester::Return(t, (*t).p0, (*t).start, (*w2).exit);
         {
-            let mut chain: [*mut Node; 1] = [w1.loop_];
+            let mut chain: [*mut Node; 1] = [(*w1).loop_];
             LoopFinderTester::CheckNestedLoops(t, &raw mut chain as *mut *mut Node, 1);
-            let mut header: [*mut Node; 1] = [w1.loop_];
-            let mut body: [*mut Node; 2] = [w1.branch, w1.if_true];
+            let mut header: [*mut Node; 1] = [(*w1).loop_];
+            let mut body: [*mut Node; 2] = [(*w1).branch, (*w1).if_true];
             LoopFinderTester::CheckLoop(t, &raw mut header as *mut *mut Node, 1, &raw mut body as *mut *mut Node, 2);
         }
-        let mut chain: [*mut Node; 1] = [w2.loop_];
+        let mut chain: [*mut Node; 1] = [(*w2).loop_];
         LoopFinderTester::CheckNestedLoops(t, &raw mut chain as *mut *mut Node, 1);
-        let mut header: [*mut Node; 1] = [w2.loop_];
-        let mut body: [*mut Node; 2] = [w2.branch, w2.if_true];
+        let mut header: [*mut Node; 1] = [(*w2).loop_];
+        let mut body: [*mut Node; 2] = [(*w2).branch, (*w2).if_true];
         LoopFinderTester::CheckLoop(t, &raw mut header as *mut *mut Node, 1, &raw mut body as *mut *mut Node, 2);
     }
 }
@@ -1725,37 +1724,37 @@ impl LoopAnalysisTest_LaLoop2c_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         // One loop following another, each with counters.
-        rt::large!(t, LoopFinderTester);
+        rt::local!(t, LoopFinderTester);
         LoopFinderTester::ctor(
             t,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(t);
-        let mut w1 = rt::room!(While);
-        While::ctor(&raw mut w1, t, (*t).p0);
-        let mut w2 = rt::room!(While);
-        While::ctor(&raw mut w2, t, (*t).p0);
-        let c1 = Counter::new(&raw mut w1, 0, 1);
-        let c2 = Counter::new(&raw mut w2, 0, 1);
-        While::chain(&raw mut w2, w1.exit);
+        rt::local!(w1, While);
+        While::ctor(w1, t, (*t).p0);
+        rt::local!(w2, While);
+        While::ctor(w2, t, (*t).p0);
+        let c1 = Counter::new(w1, 0, 1);
+        let c2 = Counter::new(w2, 0, 1);
+        While::chain(w2, (*w1).exit);
         LoopFinderTester::Return(
             t,
             TFGraph::NewNode_Node_ptr_Node_ptr(&raw mut (*t).graph, kIntAdd.p(), c1.phi, c2.phi),
             (*t).start,
-            w2.exit,
+            (*w2).exit,
         );
         {
-            let mut chain: [*mut Node; 1] = [w1.loop_];
+            let mut chain: [*mut Node; 1] = [(*w1).loop_];
             LoopFinderTester::CheckNestedLoops(t, &raw mut chain as *mut *mut Node, 1);
-            let mut header: [*mut Node; 2] = [w1.loop_, c1.phi];
-            let mut body: [*mut Node; 3] = [w1.branch, w1.if_true, c1.add];
+            let mut header: [*mut Node; 2] = [(*w1).loop_, c1.phi];
+            let mut body: [*mut Node; 3] = [(*w1).branch, (*w1).if_true, c1.add];
             LoopFinderTester::CheckLoop(t, &raw mut header as *mut *mut Node, 2, &raw mut body as *mut *mut Node, 3);
         }
-        let mut chain: [*mut Node; 1] = [w2.loop_];
+        let mut chain: [*mut Node; 1] = [(*w2).loop_];
         LoopFinderTester::CheckNestedLoops(t, &raw mut chain as *mut *mut Node, 1);
-        let mut header: [*mut Node; 2] = [w2.loop_, c2.phi];
-        let mut body: [*mut Node; 3] = [w2.branch, w2.if_true, c2.add];
+        let mut header: [*mut Node; 2] = [(*w2).loop_, c2.phi];
+        let mut body: [*mut Node; 3] = [(*w2).branch, (*w2).if_true, c2.add];
         LoopFinderTester::CheckLoop(t, &raw mut header as *mut *mut Node, 2, &raw mut body as *mut *mut Node, 3);
     }
 }
@@ -1856,39 +1855,39 @@ impl LoopAnalysisTest_LaLoop2cc_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // One loop following another; second loop uses phi from first.
         for i in 0..8i32 {
-            rt::large!(t, LoopFinderTester);
+            rt::local!(t, LoopFinderTester);
             LoopFinderTester::ctor(
                 t,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _t = rt::guard(t);
-            let mut w1 = rt::room!(While);
-            While::ctor(&raw mut w1, t, (*t).p0);
-            let mut w2 = rt::room!(While);
-            While::ctor(&raw mut w2, t, (*t).p0);
-            let c1 = Counter::new(&raw mut w1, 0, 1);
+            rt::local!(w1, While);
+            While::ctor(w1, t, (*t).p0);
+            rt::local!(w2, While);
+            While::ctor(w2, t, (*t).p0);
+            let c1 = Counter::new(w1, 0, 1);
             // various usage scenarios for the second loop.
             let c2 = Counter::new_Node_ptr(
-                &raw mut w2,
+                w2,
                 if (i & 1) != 0 { (*t).p0 } else { c1.phi },
                 if (i & 2) != 0 { (*t).p0 } else { c1.phi },
             );
             if (i & 3) != 0 {
-                Node::ReplaceInput(w2.branch, 0, c1.phi);
+                Node::ReplaceInput((*w2).branch, 0, c1.phi);
             }
-            While::chain(&raw mut w2, w1.exit);
+            While::chain(w2, (*w1).exit);
             LoopFinderTester::Return(
                 t,
                 TFGraph::NewNode_Node_ptr_Node_ptr(&raw mut (*t).graph, kIntAdd.p(), c1.phi, c2.phi),
                 (*t).start,
-                w2.exit,
+                (*w2).exit,
             );
             {
-                let mut chain: [*mut Node; 1] = [w1.loop_];
+                let mut chain: [*mut Node; 1] = [(*w1).loop_];
                 LoopFinderTester::CheckNestedLoops(t, &raw mut chain as *mut *mut Node, 1);
-                let mut header: [*mut Node; 2] = [w1.loop_, c1.phi];
-                let mut body: [*mut Node; 3] = [w1.branch, w1.if_true, c1.add];
+                let mut header: [*mut Node; 2] = [(*w1).loop_, c1.phi];
+                let mut body: [*mut Node; 3] = [(*w1).branch, (*w1).if_true, c1.add];
                 LoopFinderTester::CheckLoop(
                     t,
                     &raw mut header as *mut *mut Node,
@@ -1897,10 +1896,10 @@ impl LoopAnalysisTest_LaLoop2cc_Test {
                     3,
                 );
             }
-            let mut chain: [*mut Node; 1] = [w2.loop_];
+            let mut chain: [*mut Node; 1] = [(*w2).loop_];
             LoopFinderTester::CheckNestedLoops(t, &raw mut chain as *mut *mut Node, 1);
-            let mut header: [*mut Node; 2] = [w2.loop_, c2.phi];
-            let mut body: [*mut Node; 3] = [w2.branch, w2.if_true, c2.add];
+            let mut header: [*mut Node; 2] = [(*w2).loop_, c2.phi];
+            let mut body: [*mut Node; 3] = [(*w2).branch, (*w2).if_true, c2.add];
             LoopFinderTester::CheckLoop(t, &raw mut header as *mut *mut Node, 2, &raw mut body as *mut *mut Node, 3);
         }
     }
@@ -2002,26 +2001,27 @@ impl LoopAnalysisTest_LaNestedLoop1_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         // One loop nested in another.
-        rt::large!(t, LoopFinderTester);
+        rt::local!(t, LoopFinderTester);
         LoopFinderTester::ctor(
             t,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(t);
-        let mut w1 = rt::room!(While);
-        While::ctor(&raw mut w1, t, (*t).p0);
-        let mut w2 = rt::room!(While);
-        While::ctor(&raw mut w2, t, (*t).p0);
-        While::nest(&raw mut w2, &raw mut w1);
-        LoopFinderTester::Return(t, (*t).p0, (*t).start, w1.exit);
-        let mut chain: [*mut Node; 2] = [w1.loop_, w2.loop_];
+        rt::local!(w1, While);
+        While::ctor(w1, t, (*t).p0);
+        rt::local!(w2, While);
+        While::ctor(w2, t, (*t).p0);
+        While::nest(w2, w1);
+        LoopFinderTester::Return(t, (*t).p0, (*t).start, (*w1).exit);
+        let mut chain: [*mut Node; 2] = [(*w1).loop_, (*w2).loop_];
         LoopFinderTester::CheckNestedLoops(t, &raw mut chain as *mut *mut Node, 2);
-        let mut h1: [*mut Node; 1] = [w1.loop_];
-        let mut b1: [*mut Node; 6] = [w1.branch, w1.if_true, w2.loop_, w2.branch, w2.if_true, w2.exit];
+        let mut h1: [*mut Node; 1] = [(*w1).loop_];
+        let mut b1: [*mut Node; 6] =
+            [(*w1).branch, (*w1).if_true, (*w2).loop_, (*w2).branch, (*w2).if_true, (*w2).exit];
         LoopFinderTester::CheckLoop(t, &raw mut h1 as *mut *mut Node, 1, &raw mut b1 as *mut *mut Node, 6);
-        let mut h2: [*mut Node; 1] = [w2.loop_];
-        let mut b2: [*mut Node; 2] = [w2.branch, w2.if_true];
+        let mut h2: [*mut Node; 1] = [(*w2).loop_];
+        let mut b2: [*mut Node; 2] = [(*w2).branch, (*w2).if_true];
         LoopFinderTester::CheckLoop(t, &raw mut h2 as *mut *mut Node, 1, &raw mut b2 as *mut *mut Node, 2);
     }
 }
@@ -2122,30 +2122,30 @@ impl LoopAnalysisTest_LaNestedLoop1c_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         // One loop nested in another, each with a counter.
-        rt::large!(t, LoopFinderTester);
+        rt::local!(t, LoopFinderTester);
         LoopFinderTester::ctor(
             t,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(t);
-        let mut w1 = rt::room!(While);
-        While::ctor(&raw mut w1, t, (*t).p0);
-        let mut w2 = rt::room!(While);
-        While::ctor(&raw mut w2, t, (*t).p0);
-        let c1 = Counter::new(&raw mut w1, 0, 1);
-        let c2 = Counter::new(&raw mut w2, 0, 1);
-        Node::ReplaceInput(w2.branch, 0, c2.phi);
-        While::nest(&raw mut w2, &raw mut w1);
-        LoopFinderTester::Return(t, c1.phi, (*t).start, w1.exit);
-        let mut chain: [*mut Node; 2] = [w1.loop_, w2.loop_];
+        rt::local!(w1, While);
+        While::ctor(w1, t, (*t).p0);
+        rt::local!(w2, While);
+        While::ctor(w2, t, (*t).p0);
+        let c1 = Counter::new(w1, 0, 1);
+        let c2 = Counter::new(w2, 0, 1);
+        Node::ReplaceInput((*w2).branch, 0, c2.phi);
+        While::nest(w2, w1);
+        LoopFinderTester::Return(t, c1.phi, (*t).start, (*w1).exit);
+        let mut chain: [*mut Node; 2] = [(*w1).loop_, (*w2).loop_];
         LoopFinderTester::CheckNestedLoops(t, &raw mut chain as *mut *mut Node, 2);
-        let mut h1: [*mut Node; 2] = [w1.loop_, c1.phi];
+        let mut h1: [*mut Node; 2] = [(*w1).loop_, c1.phi];
         let mut b1: [*mut Node; 9] =
-            [w1.branch, w1.if_true, w2.loop_, w2.branch, w2.if_true, w2.exit, c2.phi, c1.add, c2.add];
+            [(*w1).branch, (*w1).if_true, (*w2).loop_, (*w2).branch, (*w2).if_true, (*w2).exit, c2.phi, c1.add, c2.add];
         LoopFinderTester::CheckLoop(t, &raw mut h1 as *mut *mut Node, 2, &raw mut b1 as *mut *mut Node, 9);
-        let mut h2: [*mut Node; 2] = [w2.loop_, c2.phi];
-        let mut b2: [*mut Node; 3] = [w2.branch, w2.if_true, c2.add];
+        let mut h2: [*mut Node; 2] = [(*w2).loop_, c2.phi];
+        let mut b2: [*mut Node; 3] = [(*w2).branch, (*w2).if_true, c2.add];
         LoopFinderTester::CheckLoop(t, &raw mut h2 as *mut *mut Node, 2, &raw mut b2 as *mut *mut Node, 3);
     }
 }
@@ -2246,35 +2246,36 @@ impl LoopAnalysisTest_LaNestedLoop1x_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         // One loop nested in another.
-        rt::large!(t, LoopFinderTester);
+        rt::local!(t, LoopFinderTester);
         LoopFinderTester::ctor(
             t,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(t);
-        let mut w1 = rt::room!(While);
-        While::ctor(&raw mut w1, t, (*t).p0);
-        let mut w2 = rt::room!(While);
-        While::ctor(&raw mut w2, t, (*t).p0);
-        While::nest(&raw mut w2, &raw mut w1);
+        rt::local!(w1, While);
+        While::ctor(w1, t, (*t).p0);
+        rt::local!(w2, While);
+        While::ctor(w2, t, (*t).p0);
+        While::nest(w2, w1);
         let op = CommonOperatorBuilder::Phi(&raw mut (*t).common, machine_representation::kWord32, 2);
-        let p1a = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(&raw mut (*t).graph, op, (*t).p0, (*t).p0, w1.loop_);
-        let p1b = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(&raw mut (*t).graph, op, (*t).p0, (*t).p0, w1.loop_);
-        let p2a = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(&raw mut (*t).graph, op, p1a, (*t).p0, w2.loop_);
-        let p2b = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(&raw mut (*t).graph, op, p1b, (*t).p0, w2.loop_);
+        let p1a = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(&raw mut (*t).graph, op, (*t).p0, (*t).p0, (*w1).loop_);
+        let p1b = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(&raw mut (*t).graph, op, (*t).p0, (*t).p0, (*w1).loop_);
+        let p2a = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(&raw mut (*t).graph, op, p1a, (*t).p0, (*w2).loop_);
+        let p2b = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(&raw mut (*t).graph, op, p1b, (*t).p0, (*w2).loop_);
         Node::ReplaceInput(p1a, 1, p2b);
         Node::ReplaceInput(p1b, 1, p2a);
         Node::ReplaceInput(p2a, 1, p2b);
         Node::ReplaceInput(p2b, 1, p2a);
-        LoopFinderTester::Return(t, (*t).p0, (*t).start, w1.exit);
-        let mut chain: [*mut Node; 2] = [w1.loop_, w2.loop_];
+        LoopFinderTester::Return(t, (*t).p0, (*t).start, (*w1).exit);
+        let mut chain: [*mut Node; 2] = [(*w1).loop_, (*w2).loop_];
         LoopFinderTester::CheckNestedLoops(t, &raw mut chain as *mut *mut Node, 2);
-        let mut h1: [*mut Node; 3] = [w1.loop_, p1a, p1b];
-        let mut b1: [*mut Node; 8] = [w1.branch, w1.if_true, w2.loop_, p2a, p2b, w2.branch, w2.if_true, w2.exit];
+        let mut h1: [*mut Node; 3] = [(*w1).loop_, p1a, p1b];
+        let mut b1: [*mut Node; 8] =
+            [(*w1).branch, (*w1).if_true, (*w2).loop_, p2a, p2b, (*w2).branch, (*w2).if_true, (*w2).exit];
         LoopFinderTester::CheckLoop(t, &raw mut h1 as *mut *mut Node, 3, &raw mut b1 as *mut *mut Node, 8);
-        let mut h2: [*mut Node; 3] = [w2.loop_, p2a, p2b];
-        let mut b2: [*mut Node; 2] = [w2.branch, w2.if_true];
+        let mut h2: [*mut Node; 3] = [(*w2).loop_, p2a, p2b];
+        let mut b2: [*mut Node; 2] = [(*w2).branch, (*w2).if_true];
         LoopFinderTester::CheckLoop(t, &raw mut h2 as *mut *mut Node, 3, &raw mut b2 as *mut *mut Node, 2);
     }
 }
@@ -2375,36 +2376,46 @@ impl LoopAnalysisTest_LaNestedLoop2_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         // Two loops nested in an outer loop.
-        rt::large!(t, LoopFinderTester);
+        rt::local!(t, LoopFinderTester);
         LoopFinderTester::ctor(
             t,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(t);
-        let mut w1 = rt::room!(While);
-        While::ctor(&raw mut w1, t, (*t).p0);
-        let mut w2 = rt::room!(While);
-        While::ctor(&raw mut w2, t, (*t).p0);
-        let mut w3 = rt::room!(While);
-        While::ctor(&raw mut w3, t, (*t).p0);
-        While::nest(&raw mut w2, &raw mut w1);
-        While::nest(&raw mut w3, &raw mut w1);
-        While::chain(&raw mut w3, w2.exit);
-        LoopFinderTester::Return(t, (*t).p0, (*t).start, w1.exit);
-        let mut chain1: [*mut Node; 2] = [w1.loop_, w2.loop_];
+        rt::local!(w1, While);
+        While::ctor(w1, t, (*t).p0);
+        rt::local!(w2, While);
+        While::ctor(w2, t, (*t).p0);
+        rt::local!(w3, While);
+        While::ctor(w3, t, (*t).p0);
+        While::nest(w2, w1);
+        While::nest(w3, w1);
+        While::chain(w3, (*w2).exit);
+        LoopFinderTester::Return(t, (*t).p0, (*t).start, (*w1).exit);
+        let mut chain1: [*mut Node; 2] = [(*w1).loop_, (*w2).loop_];
         LoopFinderTester::CheckNestedLoops(t, &raw mut chain1 as *mut *mut Node, 2);
-        let mut chain2: [*mut Node; 2] = [w1.loop_, w3.loop_];
+        let mut chain2: [*mut Node; 2] = [(*w1).loop_, (*w3).loop_];
         LoopFinderTester::CheckNestedLoops(t, &raw mut chain2 as *mut *mut Node, 2);
-        let mut h1: [*mut Node; 1] = [w1.loop_];
-        let mut b1: [*mut Node; 10] =
-            [w1.branch, w1.if_true, w2.loop_, w2.branch, w2.if_true, w2.exit, w3.loop_, w3.branch, w3.if_true, w3.exit];
+        let mut h1: [*mut Node; 1] = [(*w1).loop_];
+        let mut b1: [*mut Node; 10] = [
+            (*w1).branch,
+            (*w1).if_true,
+            (*w2).loop_,
+            (*w2).branch,
+            (*w2).if_true,
+            (*w2).exit,
+            (*w3).loop_,
+            (*w3).branch,
+            (*w3).if_true,
+            (*w3).exit,
+        ];
         LoopFinderTester::CheckLoop(t, &raw mut h1 as *mut *mut Node, 1, &raw mut b1 as *mut *mut Node, 10);
-        let mut h2: [*mut Node; 1] = [w2.loop_];
-        let mut b2: [*mut Node; 2] = [w2.branch, w2.if_true];
+        let mut h2: [*mut Node; 1] = [(*w2).loop_];
+        let mut b2: [*mut Node; 2] = [(*w2).branch, (*w2).if_true];
         LoopFinderTester::CheckLoop(t, &raw mut h2 as *mut *mut Node, 1, &raw mut b2 as *mut *mut Node, 2);
-        let mut h3: [*mut Node; 1] = [w3.loop_];
-        let mut b3: [*mut Node; 2] = [w3.branch, w3.if_true];
+        let mut h3: [*mut Node; 1] = [(*w3).loop_];
+        let mut b3: [*mut Node; 2] = [(*w3).branch, (*w3).if_true];
         LoopFinderTester::CheckLoop(t, &raw mut h3 as *mut *mut Node, 1, &raw mut b3 as *mut *mut Node, 2);
     }
 }
@@ -2505,35 +2516,46 @@ impl LoopAnalysisTest_LaNestedLoop3_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         // Three nested loops.
-        rt::large!(t, LoopFinderTester);
+        rt::local!(t, LoopFinderTester);
         LoopFinderTester::ctor(
             t,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(t);
-        let mut w1 = rt::room!(While);
-        While::ctor(&raw mut w1, t, (*t).p0);
-        let mut w2 = rt::room!(While);
-        While::ctor(&raw mut w2, t, (*t).p0);
-        let mut w3 = rt::room!(While);
-        While::ctor(&raw mut w3, t, (*t).p0);
-        Node::ReplaceInput(w2.loop_, 0, w1.if_true);
-        Node::ReplaceInput(w3.loop_, 0, w2.if_true);
-        Node::ReplaceInput(w2.loop_, 1, w3.exit);
-        Node::ReplaceInput(w1.loop_, 1, w2.exit);
-        LoopFinderTester::Return(t, (*t).p0, (*t).start, w1.exit);
-        let mut chain: [*mut Node; 3] = [w1.loop_, w2.loop_, w3.loop_];
+        rt::local!(w1, While);
+        While::ctor(w1, t, (*t).p0);
+        rt::local!(w2, While);
+        While::ctor(w2, t, (*t).p0);
+        rt::local!(w3, While);
+        While::ctor(w3, t, (*t).p0);
+        Node::ReplaceInput((*w2).loop_, 0, (*w1).if_true);
+        Node::ReplaceInput((*w3).loop_, 0, (*w2).if_true);
+        Node::ReplaceInput((*w2).loop_, 1, (*w3).exit);
+        Node::ReplaceInput((*w1).loop_, 1, (*w2).exit);
+        LoopFinderTester::Return(t, (*t).p0, (*t).start, (*w1).exit);
+        let mut chain: [*mut Node; 3] = [(*w1).loop_, (*w2).loop_, (*w3).loop_];
         LoopFinderTester::CheckNestedLoops(t, &raw mut chain as *mut *mut Node, 3);
-        let mut h1: [*mut Node; 1] = [w1.loop_];
-        let mut b1: [*mut Node; 10] =
-            [w1.branch, w1.if_true, w2.loop_, w2.branch, w2.if_true, w2.exit, w3.loop_, w3.branch, w3.if_true, w3.exit];
+        let mut h1: [*mut Node; 1] = [(*w1).loop_];
+        let mut b1: [*mut Node; 10] = [
+            (*w1).branch,
+            (*w1).if_true,
+            (*w2).loop_,
+            (*w2).branch,
+            (*w2).if_true,
+            (*w2).exit,
+            (*w3).loop_,
+            (*w3).branch,
+            (*w3).if_true,
+            (*w3).exit,
+        ];
         LoopFinderTester::CheckLoop(t, &raw mut h1 as *mut *mut Node, 1, &raw mut b1 as *mut *mut Node, 10);
-        let mut h2: [*mut Node; 1] = [w2.loop_];
-        let mut b2: [*mut Node; 6] = [w2.branch, w2.if_true, w3.loop_, w3.branch, w3.if_true, w3.exit];
+        let mut h2: [*mut Node; 1] = [(*w2).loop_];
+        let mut b2: [*mut Node; 6] =
+            [(*w2).branch, (*w2).if_true, (*w3).loop_, (*w3).branch, (*w3).if_true, (*w3).exit];
         LoopFinderTester::CheckLoop(t, &raw mut h2 as *mut *mut Node, 1, &raw mut b2 as *mut *mut Node, 6);
-        let mut h3: [*mut Node; 1] = [w3.loop_];
-        let mut b3: [*mut Node; 2] = [w3.branch, w3.if_true];
+        let mut h3: [*mut Node; 1] = [(*w3).loop_];
+        let mut b3: [*mut Node; 2] = [(*w3).branch, (*w3).if_true];
         LoopFinderTester::CheckLoop(t, &raw mut h3 as *mut *mut Node, 1, &raw mut b3 as *mut *mut Node, 2);
     }
 }
@@ -2634,44 +2656,57 @@ impl LoopAnalysisTest_LaNestedLoop3c_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         // Three nested loops with counters.
-        rt::large!(t, LoopFinderTester);
+        rt::local!(t, LoopFinderTester);
         LoopFinderTester::ctor(
             t,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(t);
-        let mut w1 = rt::room!(While);
-        While::ctor(&raw mut w1, t, (*t).p0);
-        let c1 = Counter::new(&raw mut w1, 0, 1);
-        let mut w2 = rt::room!(While);
-        While::ctor(&raw mut w2, t, (*t).p0);
-        let c2 = Counter::new(&raw mut w2, 0, 1);
-        let mut w3 = rt::room!(While);
-        While::ctor(&raw mut w3, t, (*t).p0);
-        let c3 = Counter::new(&raw mut w3, 0, 1);
-        Node::ReplaceInput(w2.loop_, 0, w1.if_true);
-        Node::ReplaceInput(w3.loop_, 0, w2.if_true);
-        Node::ReplaceInput(w2.loop_, 1, w3.exit);
-        Node::ReplaceInput(w1.loop_, 1, w2.exit);
-        Node::ReplaceInput(w1.branch, 0, c1.phi);
-        Node::ReplaceInput(w2.branch, 0, c2.phi);
-        Node::ReplaceInput(w3.branch, 0, c3.phi);
-        LoopFinderTester::Return(t, c1.phi, (*t).start, w1.exit);
-        let mut chain: [*mut Node; 3] = [w1.loop_, w2.loop_, w3.loop_];
+        rt::local!(w1, While);
+        While::ctor(w1, t, (*t).p0);
+        let c1 = Counter::new(w1, 0, 1);
+        rt::local!(w2, While);
+        While::ctor(w2, t, (*t).p0);
+        let c2 = Counter::new(w2, 0, 1);
+        rt::local!(w3, While);
+        While::ctor(w3, t, (*t).p0);
+        let c3 = Counter::new(w3, 0, 1);
+        Node::ReplaceInput((*w2).loop_, 0, (*w1).if_true);
+        Node::ReplaceInput((*w3).loop_, 0, (*w2).if_true);
+        Node::ReplaceInput((*w2).loop_, 1, (*w3).exit);
+        Node::ReplaceInput((*w1).loop_, 1, (*w2).exit);
+        Node::ReplaceInput((*w1).branch, 0, c1.phi);
+        Node::ReplaceInput((*w2).branch, 0, c2.phi);
+        Node::ReplaceInput((*w3).branch, 0, c3.phi);
+        LoopFinderTester::Return(t, c1.phi, (*t).start, (*w1).exit);
+        let mut chain: [*mut Node; 3] = [(*w1).loop_, (*w2).loop_, (*w3).loop_];
         LoopFinderTester::CheckNestedLoops(t, &raw mut chain as *mut *mut Node, 3);
-        let mut h1: [*mut Node; 2] = [w1.loop_, c1.phi];
+        let mut h1: [*mut Node; 2] = [(*w1).loop_, c1.phi];
         let mut b1: [*mut Node; 15] = [
-            w1.branch, w1.if_true, c1.add, c2.add, c2.add, c2.phi, c3.phi, w2.loop_, w2.branch, w2.if_true, w2.exit,
-            w3.loop_, w3.branch, w3.if_true, w3.exit,
+            (*w1).branch,
+            (*w1).if_true,
+            c1.add,
+            c2.add,
+            c2.add,
+            c2.phi,
+            c3.phi,
+            (*w2).loop_,
+            (*w2).branch,
+            (*w2).if_true,
+            (*w2).exit,
+            (*w3).loop_,
+            (*w3).branch,
+            (*w3).if_true,
+            (*w3).exit,
         ];
         LoopFinderTester::CheckLoop(t, &raw mut h1 as *mut *mut Node, 2, &raw mut b1 as *mut *mut Node, 15);
-        let mut h2: [*mut Node; 2] = [w2.loop_, c2.phi];
+        let mut h2: [*mut Node; 2] = [(*w2).loop_, c2.phi];
         let mut b2: [*mut Node; 9] =
-            [w2.branch, w2.if_true, c2.add, c3.add, c3.phi, w3.loop_, w3.branch, w3.if_true, w3.exit];
+            [(*w2).branch, (*w2).if_true, c2.add, c3.add, c3.phi, (*w3).loop_, (*w3).branch, (*w3).if_true, (*w3).exit];
         LoopFinderTester::CheckLoop(t, &raw mut h2 as *mut *mut Node, 2, &raw mut b2 as *mut *mut Node, 9);
-        let mut h3: [*mut Node; 2] = [w3.loop_, c3.phi];
-        let mut b3: [*mut Node; 3] = [w3.branch, w3.if_true, c3.add];
+        let mut h3: [*mut Node; 2] = [(*w3).loop_, c3.phi];
+        let mut b3: [*mut Node; 3] = [(*w3).branch, (*w3).if_true, c3.add];
         LoopFinderTester::CheckLoop(t, &raw mut h3 as *mut *mut Node, 2, &raw mut b3 as *mut *mut Node, 3);
     }
 }
@@ -2772,11 +2807,11 @@ impl LoopAnalysisTest_LaMultipleExit1_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kMaxExits: i32 = 10;
-        rt::large!(merge, [*mut Node; 11]);
-        rt::large!(body, [*mut Node; 20]);
+        rt::local!(merge, [*mut Node; 11]);
+        rt::local!(body, [*mut Node; 20]);
         // A single loop with {i} exits.
         for i in 1..kMaxExits {
-            rt::large!(t, LoopFinderTester);
+            rt::local!(t, LoopFinderTester);
             LoopFinderTester::ctor(
                 t,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -2936,11 +2971,11 @@ impl LoopAnalysisTest_LaMultipleBackedge1_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kMaxBackedges: i32 = 10;
-        rt::large!(loop_inputs, [*mut Node; 11]);
-        rt::large!(body, [*mut Node; 30]);
+        rt::local!(loop_inputs, [*mut Node; 11]);
+        rt::local!(body, [*mut Node; 30]);
         // A single loop with {i} backedges.
         for i in 1..kMaxBackedges {
-            rt::large!(t, LoopFinderTester);
+            rt::local!(t, LoopFinderTester);
             LoopFinderTester::ctor(
                 t,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -3103,7 +3138,7 @@ impl LoopAnalysisTest_LaEdgeMatrix1_Test {
         for i in 0..3i32 {
             for j in 0..3i32 {
                 for k in 0..3i32 {
-                    rt::large!(t, LoopFinderTester);
+                    rt::local!(t, LoopFinderTester);
                     LoopFinderTester::ctor(
                         t,
                         v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -5926,7 +5961,7 @@ impl LoopAnalysisTest_LaPhiTangle_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(t, LoopFinderTester);
+        rt::local!(t, LoopFinderTester);
         LoopFinderTester::ctor(
             t,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),

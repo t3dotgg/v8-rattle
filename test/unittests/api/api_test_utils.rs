@@ -188,9 +188,9 @@ pub unsafe fn CompileWithOrigin(
     is_shared_cross_origin: bool,
 ) -> v8_Local_Script_c65f6 {
     let isolate = Isolate::GetCurrent();
-    let mut origin = rt::room!(ScriptOrigin);
+    rt::local!(origin, ScriptOrigin);
     ScriptOrigin::ctor(
-        &raw mut origin,
+        origin,
         Local_Value::new_String_(origin_url),
         0,
         0,
@@ -204,7 +204,7 @@ pub unsafe fn CompileWithOrigin(
     );
     let mut script_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
         source,
-        &raw const origin,
+        origin,
         std::ptr::null_mut::<ScriptCompiler_CachedData>(),
         std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
     );

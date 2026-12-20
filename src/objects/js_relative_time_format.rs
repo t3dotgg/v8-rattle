@@ -177,16 +177,16 @@ impl JSRelativeTimeFormat {
         service: *const i8,
     ) -> MaybeDirectHandle_JSRelativeTimeFormat {
         // 1. Let requestedLocales be ? CanonicalizeLocaleList(locales).
-        let mut maybe_requested_locales = rt::room!(Maybe_vector_string);
-        Intl::CanonicalizeLocaleList(&raw mut maybe_requested_locales, isolate, locales, false);
-        let _maybe_requested_locales = rt::guard(&raw mut maybe_requested_locales);
-        if Maybe_vector_string::IsEmpty(&raw const maybe_requested_locales) {
+        rt::local!(maybe_requested_locales, Maybe_vector_string);
+        Intl::CanonicalizeLocaleList(maybe_requested_locales, isolate, locales, false);
+        let _maybe_requested_locales = rt::guard(maybe_requested_locales);
+        if Maybe_vector_string::IsEmpty(maybe_requested_locales) {
             return MaybeDirectHandle_JSRelativeTimeFormat::new_JSRelativeTimeFormat(
                 DirectHandle_JSRelativeTimeFormat::new(),
             );
         }
         let mut requested_locales = rt::room!(vector_string);
-        Maybe_vector_string::FromJust(&raw mut requested_locales, &raw const maybe_requested_locales);
+        Maybe_vector_string::FromJust(&raw mut requested_locales, maybe_requested_locales);
         let _requested_locales = rt::guard(&raw mut requested_locales);
         // 2. Set options to ? CoerceOptionsToObject(options).
         let mut options = DirectHandle_JSReceiver::new();
@@ -204,11 +204,11 @@ impl JSRelativeTimeFormat {
         let matcher = Maybe_MatcherOption::FromJust(&raw const maybe_locale_matcher);
         // 7. Let _numberingSystem_ be ? GetOption(_options_, `"numberingSystem"`,
         //    `"string"`, *undefined*, *undefined*).
-        let mut numbering_system_str = rt::room!(string);
-        string::ctor(&raw mut numbering_system_str);
-        let _numbering_system_str = rt::guard(&raw mut numbering_system_str);
+        rt::local!(numbering_system_str, string);
+        string::ctor(numbering_system_str);
+        let _numbering_system_str = rt::guard(numbering_system_str);
         let maybe_numberingSystem =
-            Intl::GetNumberingSystem_Isolate_ptr(isolate, options, service, &raw mut numbering_system_str);
+            Intl::GetNumberingSystem_Isolate_ptr(isolate, options, service, numbering_system_str);
         if maybe_numberingSystem.IsEmpty() {
             return MaybeDirectHandle_JSRelativeTimeFormat::new();
         }
@@ -217,13 +217,13 @@ impl JSRelativeTimeFormat {
         // ResolveLocale(%RelativeTimeFormat%.[[AvailableLocales]],
         //               requestedLocales, opt,
         //               %RelativeTimeFormat%.[[RelevantExtensionKeys]], localeData).
-        rt::large!(r, Intl_ResolvedLocale);
+        rt::local!(r, Intl_ResolvedLocale);
         Intl_ResolvedLocale::ctor(r);
         let _r = rt::guard(r);
         if {
             rt::temp!(t_3, [string; 1]);
             rt::temp!(t_2, set_string);
-            rt::large_temp!(t_1, Maybe_ResolvedLocale);
+            rt::temp!(t_1, Maybe_ResolvedLocale);
             Intl::ResolveLocale(
                 t_1.p(),
                 isolate,
@@ -263,7 +263,7 @@ impl JSRelativeTimeFormat {
             return MaybeDirectHandle_JSRelativeTimeFormat::new_NullMaybeType(kNullMaybe);
         }
         let mut status: UErrorCode = U_ZERO_ERROR;
-        rt::large!(icu_locale, Locale);
+        rt::local!(icu_locale, Locale);
         icu_78_ctor_Locale_ref_4c688(icu_locale, &raw const (*r).icu_locale);
         let _icu_locale = rt::guard(icu_locale);
         if Maybe_bool::FromJust_const(&raw const maybe_numberingSystem) {
@@ -276,15 +276,15 @@ impl JSRelativeTimeFormat {
                 map_string_string::__Cr_end_b1892(&raw mut (*r).extensions),
             ) && !op_eq_i8_char_traits_i8_allocator_i8_string_ref(
                 &raw const (*__map_iterator_5ad6::__Cr_op_arrow_const_aad06(&raw const nu_extension_it)).second,
-                &raw const numbering_system_str,
-            ) && Intl::IsValidNumberingSystem(&raw const numbering_system_str)
+                numbering_system_str,
+            ) && Intl::IsValidNumberingSystem(numbering_system_str)
             {
                 setUnicodeKeywordValue(
                     icu_locale,
                     {
-                        let mut v_5 = rt::room!(StringPiece);
-                        icu_78_ctor_i8_ptr_0e3bd(&raw mut v_5, c"nu".as_ptr());
-                        v_5
+                        rt::local!(v_5, StringPiece);
+                        icu_78_ctor_i8_ptr_0e3bd(v_5, c"nu".as_ptr());
+                        *v_5
                     },
                     StringPiece::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
                     &raw mut status,
@@ -292,10 +292,10 @@ impl JSRelativeTimeFormat {
             }
         }
         // 12. Let locale be r.[[Locale]].
-        let mut maybe_locale_str = rt::room!(Maybe_string);
-        Intl::ToLanguageTag(&raw mut maybe_locale_str, icu_locale);
-        let _maybe_locale_str = rt::guard(&raw mut maybe_locale_str);
-        if Maybe_string::IsEmpty(&raw const maybe_locale_str) {
+        rt::local!(maybe_locale_str, Maybe_string);
+        Intl::ToLanguageTag(maybe_locale_str, icu_locale);
+        let _maybe_locale_str = rt::guard(maybe_locale_str);
+        if Maybe_string::IsEmpty(maybe_locale_str) {
             return MaybeDirectHandle_JSRelativeTimeFormat::new();
         }
         // 13. Set relativeTimeFormat.[[Locale]] to locale.
@@ -304,7 +304,7 @@ impl JSRelativeTimeFormat {
             DirectHandle_String_::new_String_(FactoryBase_Factory::NewStringFromAsciiChecked(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 string::c_str({
-                    Maybe_string::FromJust_const(t_6.p(), &raw const maybe_locale_str);
+                    Maybe_string::FromJust_const(t_6.p(), maybe_locale_str);
                     t_6.live()
                 }),
                 allocation_type::kYoung,
@@ -312,16 +312,16 @@ impl JSRelativeTimeFormat {
         };
         // 14. Set relativeTimeFormat.[[NumberingSystem]] to r.[[nu]].
         if Maybe_bool::FromJust_const(&raw const maybe_numberingSystem)
-            && Intl::IsValidNumberingSystem(&raw const numbering_system_str)
+            && Intl::IsValidNumberingSystem(numbering_system_str)
         {
             setUnicodeKeywordValue(
                 icu_locale,
                 {
-                    let mut v_7 = rt::room!(StringPiece);
-                    icu_78_ctor_i8_ptr_0e3bd(&raw mut v_7, c"nu".as_ptr());
-                    v_7
+                    rt::local!(v_7, StringPiece);
+                    icu_78_ctor_i8_ptr_0e3bd(v_7, c"nu".as_ptr());
+                    *v_7
                 },
-                StringPiece::new_string_ref(&raw const numbering_system_str),
+                StringPiece::new_string_ref(numbering_system_str),
                 &raw mut status,
             );
         }
@@ -386,9 +386,9 @@ impl JSRelativeTimeFormat {
                 setUnicodeKeywordValue(
                     icu_locale,
                     {
-                        let mut v_8 = rt::room!(StringPiece);
-                        icu_78_ctor_i8_ptr_0e3bd(&raw mut v_8, c"nu".as_ptr());
-                        v_8
+                        rt::local!(v_8, StringPiece);
+                        icu_78_ctor_i8_ptr_0e3bd(v_8, c"nu".as_ptr());
+                        *v_8
                     },
                     StringPiece::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
                     &raw mut status,
@@ -640,39 +640,39 @@ pub unsafe fn UnitAsString(isolate: *mut Isolate, unit_enum: URelativeDateTimeUn
 }
 
 pub unsafe fn GetURelativeDateTimeUnit(unit: DirectHandle_String_, unit_enum: *mut URelativeDateTimeUnit) -> bool {
-    let mut unit_str = rt::room!(string);
-    String_::ToStdString(&raw mut unit_str, unit.op_arrow().op_arrow().op_arrow());
-    let _unit_str = rt::guard(&raw mut unit_str);
-    if op_eq_i8_char_traits_i8_allocator_i8(&raw const unit_str, c"second".as_ptr())
-        || op_eq_i8_char_traits_i8_allocator_i8(&raw const unit_str, c"seconds".as_ptr())
+    rt::local!(unit_str, string);
+    String_::ToStdString(unit_str, unit.op_arrow().op_arrow().op_arrow());
+    let _unit_str = rt::guard(unit_str);
+    if op_eq_i8_char_traits_i8_allocator_i8(unit_str, c"second".as_ptr())
+        || op_eq_i8_char_traits_i8_allocator_i8(unit_str, c"seconds".as_ptr())
     {
         *unit_enum = UDAT_REL_UNIT_SECOND;
-    } else if op_eq_i8_char_traits_i8_allocator_i8(&raw const unit_str, c"minute".as_ptr())
-        || op_eq_i8_char_traits_i8_allocator_i8(&raw const unit_str, c"minutes".as_ptr())
+    } else if op_eq_i8_char_traits_i8_allocator_i8(unit_str, c"minute".as_ptr())
+        || op_eq_i8_char_traits_i8_allocator_i8(unit_str, c"minutes".as_ptr())
     {
         *unit_enum = UDAT_REL_UNIT_MINUTE;
-    } else if op_eq_i8_char_traits_i8_allocator_i8(&raw const unit_str, c"hour".as_ptr())
-        || op_eq_i8_char_traits_i8_allocator_i8(&raw const unit_str, c"hours".as_ptr())
+    } else if op_eq_i8_char_traits_i8_allocator_i8(unit_str, c"hour".as_ptr())
+        || op_eq_i8_char_traits_i8_allocator_i8(unit_str, c"hours".as_ptr())
     {
         *unit_enum = UDAT_REL_UNIT_HOUR;
-    } else if op_eq_i8_char_traits_i8_allocator_i8(&raw const unit_str, c"day".as_ptr())
-        || op_eq_i8_char_traits_i8_allocator_i8(&raw const unit_str, c"days".as_ptr())
+    } else if op_eq_i8_char_traits_i8_allocator_i8(unit_str, c"day".as_ptr())
+        || op_eq_i8_char_traits_i8_allocator_i8(unit_str, c"days".as_ptr())
     {
         *unit_enum = UDAT_REL_UNIT_DAY;
-    } else if op_eq_i8_char_traits_i8_allocator_i8(&raw const unit_str, c"week".as_ptr())
-        || op_eq_i8_char_traits_i8_allocator_i8(&raw const unit_str, c"weeks".as_ptr())
+    } else if op_eq_i8_char_traits_i8_allocator_i8(unit_str, c"week".as_ptr())
+        || op_eq_i8_char_traits_i8_allocator_i8(unit_str, c"weeks".as_ptr())
     {
         *unit_enum = UDAT_REL_UNIT_WEEK;
-    } else if op_eq_i8_char_traits_i8_allocator_i8(&raw const unit_str, c"month".as_ptr())
-        || op_eq_i8_char_traits_i8_allocator_i8(&raw const unit_str, c"months".as_ptr())
+    } else if op_eq_i8_char_traits_i8_allocator_i8(unit_str, c"month".as_ptr())
+        || op_eq_i8_char_traits_i8_allocator_i8(unit_str, c"months".as_ptr())
     {
         *unit_enum = UDAT_REL_UNIT_MONTH;
-    } else if op_eq_i8_char_traits_i8_allocator_i8(&raw const unit_str, c"quarter".as_ptr())
-        || op_eq_i8_char_traits_i8_allocator_i8(&raw const unit_str, c"quarters".as_ptr())
+    } else if op_eq_i8_char_traits_i8_allocator_i8(unit_str, c"quarter".as_ptr())
+        || op_eq_i8_char_traits_i8_allocator_i8(unit_str, c"quarters".as_ptr())
     {
         *unit_enum = UDAT_REL_UNIT_QUARTER;
-    } else if op_eq_i8_char_traits_i8_allocator_i8(&raw const unit_str, c"year".as_ptr())
-        || op_eq_i8_char_traits_i8_allocator_i8(&raw const unit_str, c"years".as_ptr())
+    } else if op_eq_i8_char_traits_i8_allocator_i8(unit_str, c"year".as_ptr())
+        || op_eq_i8_char_traits_i8_allocator_i8(unit_str, c"years".as_ptr())
     {
         *unit_enum = UDAT_REL_UNIT_YEAR;
     } else {
@@ -918,7 +918,7 @@ pub unsafe fn FormatToString(
     is_nan: bool,
 ) -> MaybeDirectHandle_String_ {
     let mut status: UErrorCode = U_ZERO_ERROR;
-    rt::large!(result, UnicodeString);
+    rt::local!(result, UnicodeString);
     ((**(formatted as *const *const FormattedRelativeDateTime_vtable)).toString)(result, formatted, &raw mut status);
     let _result = rt::guard(result);
     if U_FAILURE(status) != 0 {
@@ -1003,7 +1003,7 @@ pub unsafe fn FormatToJSArray(
     is_nan: bool,
 ) -> MaybeDirectHandle_JSArray {
     let mut status: UErrorCode = U_ZERO_ERROR;
-    rt::large!(string, UnicodeString);
+    rt::local!(string, UnicodeString);
     ((**(formatted as *const *const FormattedRelativeDateTime_vtable)).toString)(string, formatted, &raw mut status);
     let _string = rt::guard(string);
     let factory = Isolate::factory(isolate);
@@ -1013,25 +1013,25 @@ pub unsafe fn FormatToJSArray(
         TERMINAL_FAST_ELEMENTS_KIND,
         allocation_type::kYoung,
     ));
-    let mut cfpos = rt::room!(ConstrainedFieldPosition);
-    icu_78_ctor_c9fb0(&raw mut cfpos);
-    let _cfpos = rt::guard(&raw mut cfpos);
-    constrainCategory(&raw mut cfpos, UFIELD_CATEGORY_NUMBER as i32);
+    rt::local!(cfpos, ConstrainedFieldPosition);
+    icu_78_ctor_c9fb0(cfpos);
+    let _cfpos = rt::guard(cfpos);
+    constrainCategory(cfpos, UFIELD_CATEGORY_NUMBER as i32);
     let mut index: i32 = 0;
     let mut previous_end: i32 = 0;
     let mut groups = vector_pair_i32_i32::new();
     let _groups = rt::guard(&raw mut groups);
     while ((**(formatted as *const *const FormattedRelativeDateTime_vtable)).nextPosition)(
         formatted,
-        &raw mut cfpos,
+        cfpos,
         &raw mut status,
     ) != 0
         && U_SUCCESS(status) != 0
     {
-        let category = ConstrainedFieldPosition::getCategory(&raw const cfpos);
-        let field = ConstrainedFieldPosition::getField(&raw const cfpos);
-        let mut start = ConstrainedFieldPosition::getStart(&raw const cfpos);
-        let limit = ConstrainedFieldPosition::getLimit(&raw const cfpos);
+        let category = ConstrainedFieldPosition::getCategory(cfpos);
+        let field = ConstrainedFieldPosition::getField(cfpos);
+        let mut start = ConstrainedFieldPosition::getStart(cfpos);
+        let limit = ConstrainedFieldPosition::getLimit(cfpos);
         if category == UFIELD_CATEGORY_NUMBER as i32 {
             if field == UNUM_GROUPING_SEPARATOR_FIELD as i32 {
                 vector_pair_i32_i32::push_back(

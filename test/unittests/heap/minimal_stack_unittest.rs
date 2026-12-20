@@ -93,9 +93,9 @@ impl MinimalStackTest_MinimalStackInTurbofanAllocate_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut crash_key_store = rt::room!(CrashKeyStore);
-        CrashKeyStore::ctor(&raw mut crash_key_store);
-        let _crash_key_store = rt::guard(&raw mut crash_key_store);
+        rt::local!(crash_key_store, CrashKeyStore);
+        CrashKeyStore::ctor(crash_key_store);
+        let _crash_key_store = rt::guard(crash_key_store);
         let _handle_scope = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
         )));
@@ -115,9 +115,9 @@ impl MinimalStackTest_MinimalStackInTurbofanAllocate_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         // Set up the run() method and ensure it is compiled by Turbofan.
         let script_src_part1: *const i8 = c"function run(x) {\n  return x + 1.1;\n}\n%PrepareFunctionForOptimization(run);\nrun(1);\nrun(2);\n%OptimizeFunctionOnNextCall(run);\nrun(3);\n".as_ptr();
         // This code should have only one allocation: the HeapNumber returned from `x
@@ -131,9 +131,9 @@ impl MinimalStackTest_MinimalStackInTurbofanAllocate_Test {
             new_string_type::kNormal,
             -1,
         ));
-        let mut origin_part1 = rt::room!(ScriptOrigin);
+        rt::local!(origin_part1, ScriptOrigin);
         ScriptOrigin::ctor(
-            &raw mut origin_part1,
+            origin_part1,
             Local_Value::new_String_(MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromUtf8(
                 WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                     this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
@@ -152,11 +152,8 @@ impl MinimalStackTest_MinimalStackInTurbofanAllocate_Test {
             false,
             Local_Data::new(),
         );
-        let script_part1 = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
-            context,
-            source_part1,
-            &raw mut origin_part1,
-        ));
+        let script_part1 =
+            v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(context, source_part1, origin_part1));
         MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
             v8_Local_Script_c65f6::op_arrow(&raw const script_part1),
             context,
@@ -169,9 +166,9 @@ impl MinimalStackTest_MinimalStackInTurbofanAllocate_Test {
             new_string_type::kNormal,
             -1,
         ));
-        let mut origin_part2 = rt::room!(ScriptOrigin);
+        rt::local!(origin_part2, ScriptOrigin);
         ScriptOrigin::ctor(
-            &raw mut origin_part2,
+            origin_part2,
             Local_Value::new_String_(MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromUtf8(
                 WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                     this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
@@ -190,11 +187,8 @@ impl MinimalStackTest_MinimalStackInTurbofanAllocate_Test {
             false,
             Local_Data::new(),
         );
-        let script_part2 = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
-            context,
-            source_part2,
-            &raw mut origin_part2,
-        ));
+        let script_part2 =
+            v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(context, source_part2, origin_part2));
         // Disable inline allocation so that allocating the HeapNumber triggers the
         // slow path.
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).inline_new, false);
@@ -319,10 +313,7 @@ impl MinimalStackTest_MinimalStackInTurbofanAllocate_Test {
                 rt::temp!(t_8, string);
                 string::ctor_0(t_8.p(), c"v8-oom-stack".as_ptr(), rt::zeroed!(allocator_i8));
                 AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(CrashKeyStore::HasKey(
-                        &raw const crash_key_store,
-                        t_8.live(),
-                    )),
+                    assertion_result: AssertionResult::new_bool_0(CrashKeyStore::HasKey(crash_key_store, t_8.live())),
                     expected_result: true,
                 }
             };
@@ -361,7 +352,7 @@ impl MinimalStackTest_MinimalStackInTurbofanAllocate_Test {
         {
             rt::temp!(t_13, string);
             string::ctor_0(t_13.p(), c"v8-oom-stack".as_ptr(), rt::zeroed!(allocator_i8));
-            CrashKeyStore::ValueForKey(&raw mut output, &raw const crash_key_store, t_13.live());
+            CrashKeyStore::ValueForKey(&raw mut output, crash_key_store, t_13.live());
         }
         let _output = rt::guard(&raw mut output);
         let expected_output: *const i8 = c"run in test_part1.js\n<none> in test_part2.js\n$\n".as_ptr();

@@ -74,9 +74,9 @@ impl Graph {
         while container_internal_op_ne_iterator_ref_iterator_ref_8889b(&raw const begin_1, &raw const end_1) {
             let top_frame = *raw_hash_set_4141_iterator::op_deref(&raw const begin_1);
             {
-                let mut t_1 = rt::room!(EagerDeoptInfo);
-                EagerDeoptInfo::ctor(&raw mut t_1, Self::zone(this), top_frame, FeedbackSource::new());
-                EagerDeoptInfo::Unwrap(&raw mut t_1);
+                rt::local!(t_1, EagerDeoptInfo);
+                EagerDeoptInfo::ctor(t_1, Self::zone(this), top_frame, FeedbackSource::new());
+                EagerDeoptInfo::Unwrap(t_1);
             }
             raw_hash_set_4141_iterator::op_inc(&raw mut begin_1);
         }
@@ -87,16 +87,16 @@ impl Graph {
             let top_frame: *const *mut DeoptFrame = get_0_725e(&raw mut parts);
             let result_location: *mut pair_Register_i32 = get_1_b7cb(&raw mut parts);
             {
-                let mut t_2 = rt::room!(LazyDeoptInfo);
+                rt::local!(t_2, LazyDeoptInfo);
                 LazyDeoptInfo::ctor(
-                    &raw mut t_2,
+                    t_2,
                     Self::zone(this),
                     *top_frame,
                     (*result_location).first,
                     (*result_location).second,
                     FeedbackSource::new(),
                 );
-                LazyDeoptInfo::Unwrap(&raw mut t_2);
+                LazyDeoptInfo::Unwrap(t_2);
             }
             raw_hash_set_687d_iterator::op_inc(&raw mut begin_2);
         }
@@ -161,15 +161,15 @@ impl Graph {
     }
 
     pub unsafe fn RemoveUnreachableBlocks(this: *mut Self) {
-        let mut reachable_blocks = rt::room!(vector_bool);
-        vector_bool::ctor_bool_ref(&raw mut reachable_blocks, Self::max_block_id(this) as usize, &false);
-        let _reachable_blocks = rt::guard(&raw mut reachable_blocks);
+        rt::local!(reachable_blocks, vector_bool);
+        vector_bool::ctor_bool_ref(reachable_blocks, Self::max_block_id(this) as usize, &false);
+        let _reachable_blocks = rt::guard(reachable_blocks);
         let mut worklist = __Cr_vector_BasicBlock_ptr_65289::new();
         let _worklist = rt::guard(&raw mut worklist);
         let initial_bb = *internal_ZoneVector_BasicBlock_ptr_8d3f0::front(Self::blocks(this));
         __Cr_vector_BasicBlock_ptr_65289::push_back(&raw mut worklist, &raw const initial_bb);
         __bit_reference_vector_bool_1::op_assign(
-            &mut vector_bool::op_index(&raw mut reachable_blocks, BasicBlock::id(initial_bb) as usize),
+            &mut vector_bool::op_index(reachable_blocks, BasicBlock::id(initial_bb) as usize),
             true,
         );
         while !__Cr_vector_BasicBlock_ptr_65289::empty(&raw const worklist) {
@@ -180,23 +180,17 @@ impl Graph {
             }
             BasicBlock::maglev_ForEachNodeAndControl_Lambda_Lambda_ref_275_7207a(
                 current,
-                &mut Graph_RemoveUnreachableBlocks_Lambda_101 {
-                    reachable_blocks: &raw mut reachable_blocks,
-                    worklist: &raw mut worklist,
-                },
+                &mut Graph_RemoveUnreachableBlocks_Lambda_101 { reachable_blocks, worklist: &raw mut worklist },
             );
             BasicBlock::maglev_ForEachSuccessor_Lambda_Lambda_ref_const_266_ad017(
                 current,
-                &mut Graph_RemoveUnreachableBlocks_Lambda_110 {
-                    reachable_blocks: &raw mut reachable_blocks,
-                    worklist: &raw mut worklist,
-                },
+                &mut Graph_RemoveUnreachableBlocks_Lambda_110 { reachable_blocks, worklist: &raw mut worklist },
             );
         }
         // Sweep dead blocks and remove unreachable predecessors.
         Self::IterateGraphAndSweepDeadBlocks_Lambda(
             this,
-            &mut Graph_RemoveUnreachableBlocks_Lambda_119 { reachable_blocks: &raw mut reachable_blocks },
+            &mut Graph_RemoveUnreachableBlocks_Lambda_119 { reachable_blocks },
         );
         Self::set_may_have_unreachable_blocks(this, false);
     }
@@ -929,7 +923,7 @@ impl Graph {
         if (*v8_flags.p()).trace_maglev_graph_building.to_bool() && Self::is_tracing_enabled(this) {
             {
                 rt::temp!(t_2, Tracer);
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), {
                     Tracer::ctor_MaglevCompilationInfo_ptr(t_2.p(), Self::compilation_info(this));
                     t_2.live()
@@ -959,7 +953,7 @@ impl Graph {
         if (*v8_flags.p()).trace_maglev_graph_building.to_bool() && Self::is_tracing_enabled(this) {
             {
                 rt::temp!(t_2, Tracer);
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), {
                     Tracer::ctor_MaglevCompilationInfo_ptr(t_2.p(), Self::compilation_info(this));
                     t_2.live()
@@ -989,7 +983,7 @@ impl Graph {
         if (*v8_flags.p()).trace_maglev_graph_building.to_bool() && Self::is_tracing_enabled(this) {
             {
                 rt::temp!(t_2, Tracer);
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), {
                     Tracer::ctor_MaglevCompilationInfo_ptr(t_2.p(), Self::compilation_info(this));
                     t_2.live()
@@ -1019,7 +1013,7 @@ impl Graph {
         if (*v8_flags.p()).trace_maglev_graph_building.to_bool() && Self::is_tracing_enabled(this) {
             {
                 rt::temp!(t_2, Tracer);
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), {
                     Tracer::ctor_MaglevCompilationInfo_ptr(t_2.p(), Self::compilation_info(this));
                     t_2.live()
@@ -1046,7 +1040,7 @@ impl Graph {
         if (*v8_flags.p()).trace_maglev_graph_building.to_bool() && Self::is_tracing_enabled(this) {
             {
                 rt::temp!(t_2, Tracer);
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), {
                     Tracer::ctor_MaglevCompilationInfo_ptr(t_2.p(), Self::compilation_info(this));
                     t_2.live()
@@ -1073,7 +1067,7 @@ impl Graph {
         if (*v8_flags.p()).trace_maglev_graph_building.to_bool() && Self::is_tracing_enabled(this) {
             {
                 rt::temp!(t_2, Tracer);
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), {
                     Tracer::ctor_MaglevCompilationInfo_ptr(t_2.p(), Self::compilation_info(this));
                     t_2.live()
@@ -1100,7 +1094,7 @@ impl Graph {
         if (*v8_flags.p()).trace_maglev_graph_building.to_bool() && Self::is_tracing_enabled(this) {
             {
                 rt::temp!(t_2, Tracer);
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), {
                     Tracer::ctor_MaglevCompilationInfo_ptr(t_2.p(), Self::compilation_info(this));
                     t_2.live()
@@ -1127,7 +1121,7 @@ impl Graph {
         if (*v8_flags.p()).trace_maglev_graph_building.to_bool() && Self::is_tracing_enabled(this) {
             {
                 rt::temp!(t_2, Tracer);
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), {
                     Tracer::ctor_MaglevCompilationInfo_ptr(t_2.p(), Self::compilation_info(this));
                     t_2.live()
@@ -1157,7 +1151,7 @@ impl Graph {
         if (*v8_flags.p()).trace_maglev_graph_building.to_bool() && Self::is_tracing_enabled(this) {
             {
                 rt::temp!(t_2, Tracer);
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), {
                     Tracer::ctor_MaglevCompilationInfo_ptr(t_2.p(), Self::compilation_info(this));
                     t_2.live()
@@ -1188,7 +1182,7 @@ impl Graph {
         if (*v8_flags.p()).trace_maglev_graph_building.to_bool() && Self::is_tracing_enabled(this) {
             {
                 rt::temp!(t_2, Tracer);
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), {
                     Tracer::ctor_MaglevCompilationInfo_ptr(t_2.p(), Self::compilation_info(this));
                     t_2.live()
@@ -1215,7 +1209,7 @@ impl Graph {
         if (*v8_flags.p()).trace_maglev_graph_building.to_bool() && Self::is_tracing_enabled(this) {
             {
                 rt::temp!(t_2, Tracer);
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), {
                     Tracer::ctor_MaglevCompilationInfo_ptr(t_2.p(), Self::compilation_info(this));
                     t_2.live()

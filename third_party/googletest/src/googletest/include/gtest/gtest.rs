@@ -3292,12 +3292,12 @@ pub unsafe fn CmpHelperFloatingPointEQ_f64(
         AssertionSuccess(ret);
         return;
     }
-    rt::large!(lhs_ss, stringstream);
+    rt::local!(lhs_ss, stringstream);
     stringstream::ctor(lhs_ss);
     let _lhs_ss = rt::guard(lhs_ss);
     ios_base::precision_isize(rt::virtual_base::<stringstream, ios_base>(lhs_ss, -3), (15i32 + 2) as isize);
     ostream::op_shl_f64((lhs_ss as *mut u8).add(16) as *mut ostream, lhs_value);
-    rt::large!(rhs_ss, stringstream);
+    rt::local!(rhs_ss, stringstream);
     stringstream::ctor(rhs_ss);
     let _rhs_ss = rt::guard(rhs_ss);
     ios_base::precision_isize(rt::virtual_base::<stringstream, ios_base>(rhs_ss, -3), (15i32 + 2) as isize);

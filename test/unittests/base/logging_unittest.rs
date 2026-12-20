@@ -2913,15 +2913,15 @@ impl LoggingDeathTest_OutputLongValues_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut jump: i32 = 0;
         let kMaxInlineLength: usize = 50;
-        let mut str1 = rt::room!(string);
-        string::ctor(&raw mut str1);
-        let _str1 = rt::guard(&raw mut str1);
-        while string::length(&raw const str1) < kMaxInlineLength {
-            string::push_back(&raw mut str1, (b'a' as usize).wrapping_add(string::length(&raw const str1) % 26) as i8);
+        rt::local!(str1, string);
+        string::ctor(str1);
+        let _str1 = rt::guard(str1);
+        while string::length(str1) < kMaxInlineLength {
+            string::push_back(str1, (b'a' as usize).wrapping_add(string::length(str1) % 26) as i8);
         }
-        let mut str2 = rt::room!(string);
-        string::ctor_0(&raw mut str2, c"abc".as_ptr(), rt::zeroed!(allocator_i8));
-        let _str2 = rt::guard(&raw mut str2);
+        rt::local!(str2, string);
+        string::ctor_0(str2, c"abc".as_ptr(), rt::zeroed!(allocator_i8));
+        let _str2 = rt::guard(str2);
         loop {
             if jump == 0 && AlwaysTrue() {
                 let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
@@ -2955,10 +2955,7 @@ impl LoggingDeathTest_OutputLongValues_Test {
                             let _gtest_sentinel = rt::scoped(DeathTest_ReturnSentinel::new(gtest_dt));
                             if AlwaysTrue() {
                                 LoggingDeathTest_OutputLongValues_Test_TestBody_Lambda_271::call(
-                                    &LoggingDeathTest_OutputLongValues_Test_TestBody_Lambda_271 {
-                                        str1: &raw mut str1,
-                                        str2: &raw mut str2,
-                                    },
+                                    &LoggingDeathTest_OutputLongValues_Test_TestBody_Lambda_271 { str1, str2 },
                                 );
                             }
                             DeathTestImpl::Abort(gtest_dt as *mut DeathTestImpl, DeathTest::TEST_DID_NOT_DIE);
@@ -2986,7 +2983,7 @@ impl LoggingDeathTest_OutputLongValues_Test {
             }
             break;
         }
-        string::push_back(&raw mut str1, b'X' as i8);
+        string::push_back(str1, b'X' as i8);
         loop {
             if jump == 0 && AlwaysTrue() {
                 let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
@@ -3020,10 +3017,7 @@ impl LoggingDeathTest_OutputLongValues_Test {
                             let _gtest_sentinel_2 = rt::scoped(DeathTest_ReturnSentinel::new(gtest_dt));
                             if AlwaysTrue() {
                                 LoggingDeathTest_OutputLongValues_Test_TestBody_Lambda_277::call(
-                                    &LoggingDeathTest_OutputLongValues_Test_TestBody_Lambda_277 {
-                                        str1: &raw mut str1,
-                                        str2: &raw mut str2,
-                                    },
+                                    &LoggingDeathTest_OutputLongValues_Test_TestBody_Lambda_277 { str1, str2 },
                                 );
                             }
                             DeathTestImpl::Abort(gtest_dt as *mut DeathTestImpl, DeathTest::TEST_DID_NOT_DIE);
@@ -3821,18 +3815,18 @@ impl LoggingDeathTest_Collections_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut jump: i32 = 0;
-        let mut listA = rt::room!(vector_i32);
+        rt::local!(listA, vector_i32);
         vector_i32::ctor_initializer_list_i32(
-            &raw mut listA,
+            listA,
             initializer_list_i32 { __begin_: &[1i32] as *const [i32; 1] as *const i32, __size_: 1 },
         );
-        let _listA = rt::guard(&raw mut listA);
-        let mut listB = rt::room!(vector_i32);
+        let _listA = rt::guard(listA);
+        rt::local!(listB, vector_i32);
         vector_i32::ctor_initializer_list_i32(
-            &raw mut listB,
+            listB,
             initializer_list_i32 { __begin_: &[1i32, 2] as *const [i32; 2] as *const i32, __size_: 2 },
         );
-        let _listB = rt::guard(&raw mut listB);
+        let _listB = rt::guard(listB);
         loop {
             if jump == 0 && AlwaysTrue() {
                 let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
@@ -3866,10 +3860,7 @@ impl LoggingDeathTest_Collections_Test {
                             let _gtest_sentinel = rt::scoped(DeathTest_ReturnSentinel::new(gtest_dt));
                             if AlwaysTrue() {
                                 LoggingDeathTest_Collections_Test_TestBody_Lambda::call(
-                                    &LoggingDeathTest_Collections_Test_TestBody_Lambda {
-                                        listA: &raw mut listA,
-                                        listB: &raw mut listB,
-                                    },
+                                    &LoggingDeathTest_Collections_Test_TestBody_Lambda { listA, listB },
                                 );
                             }
                             DeathTestImpl::Abort(gtest_dt as *mut DeathTestImpl, DeathTest::TEST_DID_NOT_DIE);
@@ -4009,9 +4000,9 @@ impl LoggingDeathTest_CollectionsOfUnprintable_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut jump: i32 = 0;
-        let mut list = rt::room!(vector_TestClass1);
-        vector_TestClass1::ctor(&raw mut list, 1);
-        let _list = rt::guard(&raw mut list);
+        rt::local!(list, vector_TestClass1);
+        vector_TestClass1::ctor(list, 1);
+        let _list = rt::guard(list);
         loop {
             if jump == 0 && AlwaysTrue() {
                 let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
@@ -4045,9 +4036,7 @@ impl LoggingDeathTest_CollectionsOfUnprintable_Test {
                             let _gtest_sentinel = rt::scoped(DeathTest_ReturnSentinel::new(gtest_dt));
                             if AlwaysTrue() {
                                 LoggingDeathTest_CollectionsOfUnprintable_Test_TestBody_Lambda::call(
-                                    &LoggingDeathTest_CollectionsOfUnprintable_Test_TestBody_Lambda {
-                                        list: &raw mut list,
-                                    },
+                                    &LoggingDeathTest_CollectionsOfUnprintable_Test_TestBody_Lambda { list },
                                 );
                             }
                             DeathTestImpl::Abort(gtest_dt as *mut DeathTestImpl, DeathTest::TEST_DID_NOT_DIE);

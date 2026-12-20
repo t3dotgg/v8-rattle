@@ -305,32 +305,30 @@ pub unsafe fn ObjectLookupAccessor(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    let mut lookup_key = rt::room!(PropertyKey);
-    PropertyKey::ctor_Object_DirectHandle(&raw mut lookup_key, isolate, key);
-    let mut it = rt::room!(LookupIterator);
+    rt::local!(lookup_key, PropertyKey);
+    PropertyKey::ctor_Object_DirectHandle(lookup_key, isolate, key);
+    rt::local!(it, LookupIterator);
     LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_PropertyKey_ref__a2a8a(
-        &raw mut it,
+        it,
         isolate,
         object,
-        lookup_key,
+        *lookup_key,
         LookupIterator::PROTOTYPE_CHAIN_SKIP_INTERCEPTOR,
     );
     loop {
         'next: {
-            match LookupIterator::state(&raw const it) {
+            match LookupIterator::state(it) {
                 LookupIterator::INTERCEPTOR
                 | LookupIterator::TRANSITION
                 | LookupIterator::STRING_LOOKUP_START_OBJECT => {
                     rt::fatal!(V8_Fatal, c"unreachable code");
                 }
                 LookupIterator::ACCESS_CHECK => {
-                    if LookupIterator::HasAccess(&raw const it) {
+                    if LookupIterator::HasAccess(it) {
                         break 'next;
                     }
                     let isolate___3 = isolate;
-                    if Isolate::ReportFailedAccessCheck(isolate, LookupIterator::GetHolder_JSObject(&raw const it))
-                        .IsEmpty()
-                    {
+                    if Isolate::ReportFailedAccessCheck(isolate, LookupIterator::GetHolder_JSObject(it)).IsEmpty() {
                         return Tagged_Object::new_TaggedImpl_1_usize(
                             ReadOnlyRoots::new_Isolate_ptr(isolate___3).exception().base.base.base,
                         );
@@ -341,8 +339,8 @@ pub unsafe fn ObjectLookupAccessor(
                     let mut desc = PropertyDescriptor::new();
                     let found = JSProxy::GetOwnPropertyDescriptor(
                         isolate,
-                        LookupIterator::GetHolder_JSProxy(&raw const it),
-                        LookupIterator::GetName(&raw mut it),
+                        LookupIterator::GetHolder_JSProxy(it),
+                        LookupIterator::GetName(it),
                         &raw mut desc,
                     );
                     if found.IsEmpty() {
@@ -363,8 +361,7 @@ pub unsafe fn ObjectLookupAccessor(
                     }
                     let mut prototype = DirectHandle_JSPrototype::new();
                     let isolate___4 = isolate;
-                    if !JSProxy::GetPrototype(LookupIterator::GetHolder_JSProxy(&raw const it))
-                        .To_JSPrototype(&raw mut prototype)
+                    if !JSProxy::GetPrototype(LookupIterator::GetHolder_JSProxy(it)).To_JSPrototype(&raw mut prototype)
                     {
                         return Tagged_Object::new_TaggedImpl_1_usize(
                             ReadOnlyRoots::new_Isolate_ptr(isolate___4).exception().base.base.base,
@@ -392,8 +389,8 @@ pub unsafe fn ObjectLookupAccessor(
                     // We need to trigger evaluation due to [[GetOwnProperty]].
                     // https://tc39.es/ecma262/#sec-object.prototype.__lookupGetter__
                     // https://tc39.es/ecma262/#sec-object.prototype.__lookupSetter__
-                    if JSDeferredModuleNamespace::TriggersEvaluation(&raw mut it) {
-                        let holder = LookupIterator::GetHolder_JSDeferredModuleNamespace(&raw const it);
+                    if JSDeferredModuleNamespace::TriggersEvaluation(it) {
+                        let holder = LookupIterator::GetHolder_JSDeferredModuleNamespace(it);
                         JSDeferredModuleNamespace::EvaluateModuleSync(isolate, holder);
                         let isolate___5 = isolate;
                         if Isolate::has_exception(isolate___5) {
@@ -408,11 +405,11 @@ pub unsafe fn ObjectLookupAccessor(
                     break 'next;
                 }
                 LookupIterator::ACCESSOR => {
-                    let maybe_pair = LookupIterator::GetAccessors(&raw const it);
+                    let maybe_pair = LookupIterator::GetAccessors(it);
                     if IsAccessorPair(maybe_pair.op_deref()) {
                         let holder_realm = DirectHandle_NativeContext::new_Tagged_NativeContext(
                             *optional_Tagged_NativeContext::__Cr_value_51438(&mut JSReceiver::GetCreationContext(
-                                LookupIterator::GetHolder_JSReceiver(&raw const it).op_arrow().op_arrow().op_arrow(),
+                                LookupIterator::GetHolder_JSReceiver(it).op_arrow().op_arrow().op_arrow(),
                             )),
                             isolate,
                         );
@@ -433,7 +430,7 @@ pub unsafe fn ObjectLookupAccessor(
             }
             rt::fatal!(V8_Fatal, c"unreachable code");
         }
-        LookupIterator::Next(&raw mut it);
+        LookupIterator::Next(it);
     }
 }
 

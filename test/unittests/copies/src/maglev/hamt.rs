@@ -1992,7 +1992,7 @@ impl HAMT_i32_i32 {
         let brB: *mut HAMT_i32_i32_Branch = b.AsBranch();
         let shared_bits: u32 = (*brA).bitmap & (*brB).bitmap;
         let mut new_children: [HAMT_i32_i32_Node; 32] = {
-            rt::large!(v_1, [HAMT_i32_i32_Node; 32]);
+            rt::local!(v_1, [HAMT_i32_i32_Node; 32]);
             rt::construct_array(v_1 as *mut HAMT_i32_i32_Node, 32usize, |e_2| *e_2 = HAMT_i32_i32_Node::new());
             *v_1
         };
@@ -2096,7 +2096,7 @@ impl HAMT_i32_i32 {
         let brB: *mut HAMT_i32_i32_Branch = b.AsBranch();
         let shared_bits: u32 = (*brA).bitmap & (*brB).bitmap;
         let mut new_children: [HAMT_i32_i32_Node; 32] = {
-            rt::large!(v_1, [HAMT_i32_i32_Node; 32]);
+            rt::local!(v_1, [HAMT_i32_i32_Node; 32]);
             rt::construct_array(v_1 as *mut HAMT_i32_i32_Node, 32usize, |e_2| *e_2 = HAMT_i32_i32_Node::new());
             *v_1
         };
@@ -2200,7 +2200,7 @@ impl HAMT_i32_i32 {
         let brB: *mut HAMT_i32_i32_Branch = b.AsBranch();
         let shared_bits: u32 = (*brA).bitmap & (*brB).bitmap;
         let mut new_children: [HAMT_i32_i32_Node; 32] = {
-            rt::large!(v_1, [HAMT_i32_i32_Node; 32]);
+            rt::local!(v_1, [HAMT_i32_i32_Node; 32]);
             rt::construct_array(v_1 as *mut HAMT_i32_i32_Node, 32usize, |e_2| *e_2 = HAMT_i32_i32_Node::new());
             *v_1
         };
@@ -2304,7 +2304,7 @@ impl HAMT_i32_i32 {
         let brB: *mut HAMT_i32_i32_Branch = b.AsBranch();
         let shared_bits: u32 = (*brA).bitmap & (*brB).bitmap;
         let mut new_children: [HAMT_i32_i32_Node; 32] = {
-            rt::large!(v_1, [HAMT_i32_i32_Node; 32]);
+            rt::local!(v_1, [HAMT_i32_i32_Node; 32]);
             rt::construct_array(v_1 as *mut HAMT_i32_i32_Node, 32usize, |e_2| *e_2 = HAMT_i32_i32_Node::new());
             *v_1
         };
@@ -2408,7 +2408,7 @@ impl HAMT_i32_i32 {
         let brB: *mut HAMT_i32_i32_Branch = b.AsBranch();
         let shared_bits: u32 = (*brA).bitmap & (*brB).bitmap;
         let mut new_children: [HAMT_i32_i32_Node; 32] = {
-            rt::large!(v_1, [HAMT_i32_i32_Node; 32]);
+            rt::local!(v_1, [HAMT_i32_i32_Node; 32]);
             rt::construct_array(v_1 as *mut HAMT_i32_i32_Node, 32usize, |e_2| *e_2 = HAMT_i32_i32_Node::new());
             *v_1
         };
@@ -2501,7 +2501,7 @@ impl HAMT_i32_i32 {
         let brB: *mut HAMT_i32_i32_Branch = b.AsBranch();
         let shared_bits: u32 = (*brA).bitmap & (*brB).bitmap;
         let mut new_children: [HAMT_i32_i32_Node; 32] = {
-            rt::large!(v_1, [HAMT_i32_i32_Node; 32]);
+            rt::local!(v_1, [HAMT_i32_i32_Node; 32]);
             rt::construct_array(v_1 as *mut HAMT_i32_i32_Node, 32usize, |e_2| *e_2 = HAMT_i32_i32_Node::new());
             *v_1
         };

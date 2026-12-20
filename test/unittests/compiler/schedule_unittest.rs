@@ -93,7 +93,7 @@ impl BasicBlockTest_Constructor_Test {
         let id = RandomNumberGenerator::NextInt(internal_TestWithIsolate::random_number_generator(
             this as *const internal_TestWithIsolate,
         ));
-        rt::large!(b, BasicBlock);
+        rt::local!(b, BasicBlock);
         BasicBlock::ctor(
             b,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
@@ -341,7 +341,7 @@ impl BasicBlockTest_GetCommonDominator1_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(b, BasicBlock);
+        rt::local!(b, BasicBlock);
         BasicBlock::ctor(
             b,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
@@ -466,19 +466,19 @@ impl BasicBlockTest_GetCommonDominator2_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(b0, BasicBlock);
+        rt::local!(b0, BasicBlock);
         BasicBlock::ctor(
             b0,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             BasicBlock_Id::FromInt(0),
         );
-        rt::large!(b1, BasicBlock);
+        rt::local!(b1, BasicBlock);
         BasicBlock::ctor(
             b1,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             BasicBlock_Id::FromInt(1),
         );
-        rt::large!(b2, BasicBlock);
+        rt::local!(b2, BasicBlock);
         BasicBlock::ctor(
             b2,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
@@ -713,25 +713,25 @@ impl BasicBlockTest_GetCommonDominator3_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(b0, BasicBlock);
+        rt::local!(b0, BasicBlock);
         BasicBlock::ctor(
             b0,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             BasicBlock_Id::FromInt(0),
         );
-        rt::large!(b1, BasicBlock);
+        rt::local!(b1, BasicBlock);
         BasicBlock::ctor(
             b1,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             BasicBlock_Id::FromInt(1),
         );
-        rt::large!(b2, BasicBlock);
+        rt::local!(b2, BasicBlock);
         BasicBlock::ctor(
             b2,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             BasicBlock_Id::FromInt(2),
         );
-        rt::large!(b3, BasicBlock);
+        rt::local!(b3, BasicBlock);
         BasicBlock::ctor(
             b3,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
@@ -978,8 +978,8 @@ impl ScheduleTest_Constructor_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut schedule = rt::room!(Schedule);
-        Schedule::ctor(&raw mut schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
+        rt::local!(schedule, Schedule);
+        Schedule::ctor(schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperNE_mutrtcvoid_BasicBlock_ptr(
@@ -987,7 +987,7 @@ impl ScheduleTest_Constructor_Test {
                 c"nullptr".as_ptr(),
                 c"schedule.start()".as_ptr(),
                 &std::ptr::null_mut::<rt::c_void>(),
-                &Schedule::start(&raw mut schedule),
+                &Schedule::start(schedule),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1009,7 +1009,7 @@ impl ScheduleTest_Constructor_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_BasicBlock_ptr_BasicBlock_ptr_i8_ptr_i8_ptr_BasicBlock_ptr_ref_BasicBlock_ptr_0de03(&raw mut gtest_ar, c"schedule.start()".as_ptr(), c"schedule.GetBlockById(BasicBlock::Id::FromInt(0))".as_ptr(), &Schedule::start(&raw mut schedule), &Schedule::GetBlockById(&raw mut schedule, BasicBlock_Id::FromInt(0)));
+            EqHelper::internal_Compare_BasicBlock_ptr_BasicBlock_ptr_i8_ptr_i8_ptr_BasicBlock_ptr_ref_BasicBlock_ptr_0de03(&raw mut gtest_ar, c"schedule.start()".as_ptr(), c"schedule.GetBlockById(BasicBlock::Id::FromInt(0))".as_ptr(), &Schedule::start(schedule), &Schedule::GetBlockById(schedule, BasicBlock_Id::FromInt(0)));
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -1035,7 +1035,7 @@ impl ScheduleTest_Constructor_Test {
                 c"nullptr".as_ptr(),
                 c"schedule.end()".as_ptr(),
                 &std::ptr::null_mut::<rt::c_void>(),
-                &Schedule::end(&raw mut schedule),
+                &Schedule::end(schedule),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1057,7 +1057,7 @@ impl ScheduleTest_Constructor_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_BasicBlock_ptr_BasicBlock_ptr_i8_ptr_i8_ptr_BasicBlock_ptr_ref_BasicBlock_ptr_0de03(&raw mut gtest_ar, c"schedule.end()".as_ptr(), c"schedule.GetBlockById(BasicBlock::Id::FromInt(1))".as_ptr(), &Schedule::end(&raw mut schedule), &Schedule::GetBlockById(&raw mut schedule, BasicBlock_Id::FromInt(1)));
+            EqHelper::internal_Compare_BasicBlock_ptr_BasicBlock_ptr_i8_ptr_i8_ptr_BasicBlock_ptr_ref_BasicBlock_ptr_0de03(&raw mut gtest_ar, c"schedule.end()".as_ptr(), c"schedule.GetBlockById(BasicBlock::Id::FromInt(1))".as_ptr(), &Schedule::end(schedule), &Schedule::GetBlockById(schedule, BasicBlock_Id::FromInt(1)));
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -1082,8 +1082,8 @@ impl ScheduleTest_Constructor_Test {
                 &raw mut gtest_ar,
                 c"schedule.start()".as_ptr(),
                 c"schedule.end()".as_ptr(),
-                &Schedule::start(&raw mut schedule),
-                &Schedule::end(&raw mut schedule),
+                &Schedule::start(schedule),
+                &Schedule::end(schedule),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1199,9 +1199,9 @@ impl ScheduleTest_AddNode_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut schedule = rt::room!(Schedule);
-        Schedule::ctor(&raw mut schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
-        let start = Schedule::start(&raw mut schedule);
+        rt::local!(schedule, Schedule);
+        Schedule::ctor(schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
+        let start = Schedule::start(schedule);
         let node0 = Node::New(
             TestWithZone::zone(this as *mut TestWithZone),
             0,
@@ -1217,7 +1217,7 @@ impl ScheduleTest_AddNode_Test {
                 c"nullptr".as_ptr(),
                 c"schedule.block(node0)".as_ptr(),
                 std::ptr::null_mut::<rt::c_void>(),
-                Schedule::block(&raw const schedule, node0),
+                Schedule::block(schedule, node0),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1237,10 +1237,10 @@ impl ScheduleTest_AddNode_Test {
                 }
             }
         }
-        Schedule::AddNode(&raw mut schedule, start, node0);
+        Schedule::AddNode(schedule, start, node0);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_BasicBlock_ptr_BasicBlock_ptr_i8_ptr_i8_ptr_BasicBlock_ptr_ref_BasicBlock_ptr_0de03(&raw mut gtest_ar, c"start".as_ptr(), c"schedule.block(node0)".as_ptr(), &raw const start, &Schedule::block(&raw const schedule, node0));
+            EqHelper::internal_Compare_BasicBlock_ptr_BasicBlock_ptr_i8_ptr_i8_ptr_BasicBlock_ptr_ref_BasicBlock_ptr_0de03(&raw mut gtest_ar, c"start".as_ptr(), c"schedule.block(node0)".as_ptr(), &raw const start, &Schedule::block(schedule, node0));
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -1300,7 +1300,7 @@ impl ScheduleTest_AddNode_Test {
                 c"nullptr".as_ptr(),
                 c"schedule.block(node1)".as_ptr(),
                 std::ptr::null_mut::<rt::c_void>(),
-                Schedule::block(&raw const schedule, node1),
+                Schedule::block(schedule, node1),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1320,10 +1320,10 @@ impl ScheduleTest_AddNode_Test {
                 }
             }
         }
-        Schedule::AddNode(&raw mut schedule, start, node1);
+        Schedule::AddNode(schedule, start, node1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_BasicBlock_ptr_BasicBlock_ptr_i8_ptr_i8_ptr_BasicBlock_ptr_ref_BasicBlock_ptr_0de03(&raw mut gtest_ar, c"start".as_ptr(), c"schedule.block(node1)".as_ptr(), &raw const start, &Schedule::block(&raw const schedule, node1));
+            EqHelper::internal_Compare_BasicBlock_ptr_BasicBlock_ptr_i8_ptr_i8_ptr_BasicBlock_ptr_ref_BasicBlock_ptr_0de03(&raw mut gtest_ar, c"start".as_ptr(), c"schedule.block(node1)".as_ptr(), &raw const start, &Schedule::block(schedule, node1));
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -1370,11 +1370,7 @@ impl ScheduleTest_AddNode_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Schedule::SameBasicBlock(
-                    &raw const schedule,
-                    node0,
-                    node1,
-                )),
+                assertion_result: AssertionResult::new_bool_0(Schedule::SameBasicBlock(schedule, node0, node1)),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -1504,12 +1500,12 @@ impl ScheduleTest_AddGoto_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut schedule = rt::room!(Schedule);
-        Schedule::ctor(&raw mut schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
-        let start = Schedule::start(&raw mut schedule);
-        let end = Schedule::end(&raw mut schedule);
-        let block = Schedule::NewBasicBlock(&raw mut schedule);
-        Schedule::AddGoto(&raw mut schedule, start, block);
+        rt::local!(schedule, Schedule);
+        Schedule::ctor(schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
+        let start = Schedule::start(schedule);
+        let end = Schedule::end(schedule);
+        let block = Schedule::NewBasicBlock(schedule);
+        Schedule::AddGoto(schedule, start, block);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(
@@ -1862,9 +1858,9 @@ impl ScheduleTest_AddCall_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut schedule = rt::room!(Schedule);
-        Schedule::ctor(&raw mut schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
-        let start = Schedule::start(&raw mut schedule);
+        rt::local!(schedule, Schedule);
+        Schedule::ctor(schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
+        let start = Schedule::start(schedule);
         let call = Node::New(
             TestWithZone::zone(this as *mut TestWithZone),
             0,
@@ -1873,12 +1869,12 @@ impl ScheduleTest_AddCall_Test {
             std::ptr::null::<*mut Node>(),
             false,
         );
-        let sblock = Schedule::NewBasicBlock(&raw mut schedule);
-        let eblock = Schedule::NewBasicBlock(&raw mut schedule);
-        Schedule::AddCall(&raw mut schedule, start, call, sblock, eblock);
+        let sblock = Schedule::NewBasicBlock(schedule);
+        let eblock = Schedule::NewBasicBlock(schedule);
+        Schedule::AddCall(schedule, start, call, sblock, eblock);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_BasicBlock_ptr_BasicBlock_ptr_i8_ptr_i8_ptr_BasicBlock_ptr_ref_BasicBlock_ptr_0de03(&raw mut gtest_ar, c"start".as_ptr(), c"schedule.block(call)".as_ptr(), &raw const start, &Schedule::block(&raw const schedule, call));
+            EqHelper::internal_Compare_BasicBlock_ptr_BasicBlock_ptr_i8_ptr_i8_ptr_BasicBlock_ptr_ref_BasicBlock_ptr_0de03(&raw mut gtest_ar, c"start".as_ptr(), c"schedule.block(call)".as_ptr(), &raw const start, &Schedule::block(schedule, call));
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -2317,9 +2313,9 @@ impl ScheduleTest_AddBranch_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut schedule = rt::room!(Schedule);
-        Schedule::ctor(&raw mut schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
-        let start = Schedule::start(&raw mut schedule);
+        rt::local!(schedule, Schedule);
+        Schedule::ctor(schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
+        let start = Schedule::start(schedule);
         let branch = Node::New(
             TestWithZone::zone(this as *mut TestWithZone),
             0,
@@ -2328,12 +2324,12 @@ impl ScheduleTest_AddBranch_Test {
             std::ptr::null::<*mut Node>(),
             false,
         );
-        let tblock = Schedule::NewBasicBlock(&raw mut schedule);
-        let fblock = Schedule::NewBasicBlock(&raw mut schedule);
-        Schedule::AddBranch(&raw mut schedule, start, branch, tblock, fblock);
+        let tblock = Schedule::NewBasicBlock(schedule);
+        let fblock = Schedule::NewBasicBlock(schedule);
+        Schedule::AddBranch(schedule, start, branch, tblock, fblock);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_BasicBlock_ptr_BasicBlock_ptr_i8_ptr_i8_ptr_BasicBlock_ptr_ref_BasicBlock_ptr_0de03(&raw mut gtest_ar, c"start".as_ptr(), c"schedule.block(branch)".as_ptr(), &raw const start, &Schedule::block(&raw const schedule, branch));
+            EqHelper::internal_Compare_BasicBlock_ptr_BasicBlock_ptr_i8_ptr_i8_ptr_BasicBlock_ptr_ref_BasicBlock_ptr_0de03(&raw mut gtest_ar, c"start".as_ptr(), c"schedule.block(branch)".as_ptr(), &raw const start, &Schedule::block(schedule, branch));
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -2772,10 +2768,10 @@ impl ScheduleTest_AddReturn_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut schedule = rt::room!(Schedule);
-        Schedule::ctor(&raw mut schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
-        let start = Schedule::start(&raw mut schedule);
-        let end = Schedule::end(&raw mut schedule);
+        rt::local!(schedule, Schedule);
+        Schedule::ctor(schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
+        let start = Schedule::start(schedule);
+        let end = Schedule::end(schedule);
         let node = Node::New(
             TestWithZone::zone(this as *mut TestWithZone),
             0,
@@ -2784,7 +2780,7 @@ impl ScheduleTest_AddReturn_Test {
             std::ptr::null::<*mut Node>(),
             false,
         );
-        Schedule::AddReturn(&raw mut schedule, start, node);
+        Schedule::AddReturn(schedule, start, node);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(
@@ -2983,10 +2979,10 @@ impl ScheduleTest_InsertBranch_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut schedule = rt::room!(Schedule);
-        Schedule::ctor(&raw mut schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
-        let start = Schedule::start(&raw mut schedule);
-        let end = Schedule::end(&raw mut schedule);
+        rt::local!(schedule, Schedule);
+        Schedule::ctor(schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
+        let start = Schedule::start(schedule);
+        let end = Schedule::end(schedule);
         let node = Node::New(
             TestWithZone::zone(this as *mut TestWithZone),
             0,
@@ -3003,13 +2999,13 @@ impl ScheduleTest_InsertBranch_Test {
             std::ptr::null::<*mut Node>(),
             false,
         );
-        let tblock = Schedule::NewBasicBlock(&raw mut schedule);
-        let fblock = Schedule::NewBasicBlock(&raw mut schedule);
-        let mblock = Schedule::NewBasicBlock(&raw mut schedule);
-        Schedule::AddReturn(&raw mut schedule, start, node);
-        Schedule::AddGoto(&raw mut schedule, tblock, mblock);
-        Schedule::AddGoto(&raw mut schedule, fblock, mblock);
-        Schedule::InsertBranch(&raw mut schedule, start, mblock, branch, tblock, fblock);
+        let tblock = Schedule::NewBasicBlock(schedule);
+        let fblock = Schedule::NewBasicBlock(schedule);
+        let mblock = Schedule::NewBasicBlock(schedule);
+        Schedule::AddReturn(schedule, start, node);
+        Schedule::AddGoto(schedule, tblock, mblock);
+        Schedule::AddGoto(schedule, fblock, mblock);
+        Schedule::InsertBranch(schedule, start, mblock, branch, tblock, fblock);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(

@@ -88,9 +88,9 @@ impl Memory64DecodingTest {
     #[inline]
     pub unsafe fn DecodeModule(this: *mut Self, module_body_bytes: initializer_list_u8) -> shared_ptr_const_WasmModule {
         // Add the wasm magic and version number automatically.
-        let mut module_bytes = rt::room!(vector_u8);
+        rt::local!(module_bytes, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut module_bytes,
+            module_bytes,
             initializer_list_u8 {
                 __begin_: &[
                     kWasmMagic as u8,
@@ -105,23 +105,23 @@ impl Memory64DecodingTest {
                 __size_: 8,
             },
         );
-        let _module_bytes = rt::guard(&raw mut module_bytes);
+        let _module_bytes = rt::guard(module_bytes);
         vector_u8::insert_initializer_list_u8(
-            &raw mut module_bytes,
-            __wrap_iter_const_u8_ptr::new_u8_ptr_0(vector_u8::end(&raw mut module_bytes)),
+            module_bytes,
+            __wrap_iter_const_u8_ptr::new_u8_ptr_0(vector_u8::end(module_bytes)),
             module_body_bytes,
         );
         let kValidateFunctions: bool = true;
         let mut detected_features = WasmDetectedFeatures::new();
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        rt::local!(result, Result__shared_ptr_WasmModule);
         DecodeWasmModule(
-            &raw mut result,
+            result,
             WasmEnabledFeatures::new(),
-            VectorOf_vector_u8_ref(&raw mut module_bytes).to_Vector_const_u8_u8(),
+            VectorOf_vector_u8_ref(module_bytes).to_Vector_const_u8_u8(),
             kValidateFunctions,
             &raw mut detected_features,
         );
-        let _result = rt::guard(&raw mut result);
+        let _result = rt::guard(result);
         let _cmp = CmpEQImpl_9569(
             WasmDetectedFeatures::new_EnumSet_WasmDetectedFeature_usize(EnumSet_WasmDetectedFeature_usize {
                 bits_: 67108864,
@@ -131,7 +131,7 @@ impl Memory64DecodingTest {
         rt::check!(_cmp, V8_Fatal, c"WasmDetectedFeatures{{WasmDetectedFeature::memory64}} == detected_features");
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(&raw const result)),
+                assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(result)),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -143,7 +143,7 @@ impl Memory64DecodingTest {
                     Message::ctor(t_1.p());
                     let a_2 = Message::op_shl_string(
                         t_1.live(),
-                        WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const result)),
+                        WasmError::message(Result__shared_ptr_WasmModule::error_const(result)),
                     ) as *const Message;
                     AssertHelper::ctor_string_view(
                         t_3.p(),
@@ -169,9 +169,9 @@ impl Memory64DecodingTest {
             }
         }
         shared_ptr_const_WasmModule::new_WasmModule_0_418(
-            &mut rt::scoped(if Result__shared_ptr_WasmModule::ok(&raw const result) {
+            &mut rt::scoped(if Result__shared_ptr_WasmModule::ok(result) {
                 shared_ptr_WasmModule::__Cr_new_shared_ptr_WasmModule_ref_4aa13(Result__shared_ptr_WasmModule::value(
-                    &raw mut result,
+                    result,
                 ))
             } else {
                 shared_ptr_WasmModule::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())

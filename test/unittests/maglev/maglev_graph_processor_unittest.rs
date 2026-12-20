@@ -195,13 +195,13 @@ impl MaglevGraphProcessorTest {
         );
         let _info = rt::guard(&raw mut info);
         let graph = Graph::New(info.get());
-        let mut persistent_scope = rt::room!(PersistentHandlesScope);
+        rt::local!(persistent_scope, PersistentHandlesScope);
         PersistentHandlesScope::ctor(
-            &raw mut persistent_scope,
+            persistent_scope,
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
         );
-        let _persistent_scope = rt::guard(&raw mut persistent_scope);
-        rt::large!(graph_builder, MaglevGraphBuilder);
+        let _persistent_scope = rt::guard(persistent_scope);
+        rt::local!(graph_builder, MaglevGraphBuilder);
         MaglevGraphBuilder::ctor(
             graph_builder,
             Isolate::AsLocalIsolate(TestWithNativeContext::isolate(this as *const TestWithNativeContext)),
@@ -247,16 +247,16 @@ impl MaglevGraphProcessorTest {
                 return;
             }
         }
-        let mut tracker = rt::room!(ReachableExceptionHandlerTracker);
-        ReachableExceptionHandlerTracker::ctor(&raw mut tracker, graph);
-        let _tracker = rt::guard(&raw mut tracker);
-        rt::large!(kna_processor, RecomputeKnownNodeAspectsProcessor);
-        RecomputeKnownNodeAspectsProcessor::ctor(kna_processor, graph, &raw mut tracker);
+        rt::local!(tracker, ReachableExceptionHandlerTracker);
+        ReachableExceptionHandlerTracker::ctor(tracker, graph);
+        let _tracker = rt::guard(tracker);
+        rt::local!(kna_processor, RecomputeKnownNodeAspectsProcessor);
+        RecomputeKnownNodeAspectsProcessor::ctor(kna_processor, graph, tracker);
         let _kna_processor = rt::guard(kna_processor);
-        rt::large!(optimizer, MaglevGraphOptimizer);
+        rt::local!(optimizer, MaglevGraphOptimizer);
         MaglevGraphOptimizer::ctor(optimizer, graph, kna_processor, std::ptr::null_mut::<NodeRanges>());
         let _optimizer = rt::guard(optimizer);
-        rt::large!(reducer, MaglevReducer_MaglevGraphOptimizer);
+        rt::local!(reducer, MaglevReducer_MaglevGraphOptimizer);
         MaglevReducer_MaglevGraphOptimizer::ctor(
             reducer,
             optimizer,
@@ -310,8 +310,7 @@ impl MaglevGraphProcessorTest {
             KnownNodeAspects::New(Graph::kna_pool(graph)),
         );
         MaglevGraphProcessorTest_LoopHeaderAvailableExpressions_Test_TestBody_Lambda::call(body, reducer, block);
-        &mut rt::scoped(PersistentHandlesScope::Detach(&raw mut persistent_scope)).0
-            as *mut unique_ptr_PersistentHandles;
+        &mut rt::scoped(PersistentHandlesScope::Detach(persistent_scope)).0 as *mut unique_ptr_PersistentHandles;
     }
 
     #[inline]
@@ -330,13 +329,13 @@ impl MaglevGraphProcessorTest {
         );
         let _info = rt::guard(&raw mut info);
         let graph = Graph::New(info.get());
-        let mut persistent_scope = rt::room!(PersistentHandlesScope);
+        rt::local!(persistent_scope, PersistentHandlesScope);
         PersistentHandlesScope::ctor(
-            &raw mut persistent_scope,
+            persistent_scope,
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
         );
-        let _persistent_scope = rt::guard(&raw mut persistent_scope);
-        rt::large!(graph_builder, MaglevGraphBuilder);
+        let _persistent_scope = rt::guard(persistent_scope);
+        rt::local!(graph_builder, MaglevGraphBuilder);
         MaglevGraphBuilder::ctor(
             graph_builder,
             Isolate::AsLocalIsolate(TestWithNativeContext::isolate(this as *const TestWithNativeContext)),
@@ -382,16 +381,16 @@ impl MaglevGraphProcessorTest {
                 return;
             }
         }
-        let mut tracker = rt::room!(ReachableExceptionHandlerTracker);
-        ReachableExceptionHandlerTracker::ctor(&raw mut tracker, graph);
-        let _tracker = rt::guard(&raw mut tracker);
-        rt::large!(kna_processor, RecomputeKnownNodeAspectsProcessor);
-        RecomputeKnownNodeAspectsProcessor::ctor(kna_processor, graph, &raw mut tracker);
+        rt::local!(tracker, ReachableExceptionHandlerTracker);
+        ReachableExceptionHandlerTracker::ctor(tracker, graph);
+        let _tracker = rt::guard(tracker);
+        rt::local!(kna_processor, RecomputeKnownNodeAspectsProcessor);
+        RecomputeKnownNodeAspectsProcessor::ctor(kna_processor, graph, tracker);
         let _kna_processor = rt::guard(kna_processor);
-        rt::large!(optimizer, MaglevGraphOptimizer);
+        rt::local!(optimizer, MaglevGraphOptimizer);
         MaglevGraphOptimizer::ctor(optimizer, graph, kna_processor, std::ptr::null_mut::<NodeRanges>());
         let _optimizer = rt::guard(optimizer);
-        rt::large!(reducer, MaglevReducer_MaglevGraphOptimizer);
+        rt::local!(reducer, MaglevReducer_MaglevGraphOptimizer);
         MaglevReducer_MaglevGraphOptimizer::ctor(
             reducer,
             optimizer,
@@ -445,8 +444,7 @@ impl MaglevGraphProcessorTest {
             KnownNodeAspects::New(Graph::kna_pool(graph)),
         );
         MaglevGraphProcessorTest_SubgraphBufferStashingNodesFromBefore_Test_TestBody_Lambda::call(body, reducer, block);
-        &mut rt::scoped(PersistentHandlesScope::Detach(&raw mut persistent_scope)).0
-            as *mut unique_ptr_PersistentHandles;
+        &mut rt::scoped(PersistentHandlesScope::Detach(persistent_scope)).0 as *mut unique_ptr_PersistentHandles;
     }
 
     #[inline]
@@ -465,13 +463,13 @@ impl MaglevGraphProcessorTest {
         );
         let _info = rt::guard(&raw mut info);
         let graph = Graph::New(info.get());
-        let mut persistent_scope = rt::room!(PersistentHandlesScope);
+        rt::local!(persistent_scope, PersistentHandlesScope);
         PersistentHandlesScope::ctor(
-            &raw mut persistent_scope,
+            persistent_scope,
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
         );
-        let _persistent_scope = rt::guard(&raw mut persistent_scope);
-        rt::large!(graph_builder, MaglevGraphBuilder);
+        let _persistent_scope = rt::guard(persistent_scope);
+        rt::local!(graph_builder, MaglevGraphBuilder);
         MaglevGraphBuilder::ctor(
             graph_builder,
             Isolate::AsLocalIsolate(TestWithNativeContext::isolate(this as *const TestWithNativeContext)),
@@ -517,16 +515,16 @@ impl MaglevGraphProcessorTest {
                 return;
             }
         }
-        let mut tracker = rt::room!(ReachableExceptionHandlerTracker);
-        ReachableExceptionHandlerTracker::ctor(&raw mut tracker, graph);
-        let _tracker = rt::guard(&raw mut tracker);
-        rt::large!(kna_processor, RecomputeKnownNodeAspectsProcessor);
-        RecomputeKnownNodeAspectsProcessor::ctor(kna_processor, graph, &raw mut tracker);
+        rt::local!(tracker, ReachableExceptionHandlerTracker);
+        ReachableExceptionHandlerTracker::ctor(tracker, graph);
+        let _tracker = rt::guard(tracker);
+        rt::local!(kna_processor, RecomputeKnownNodeAspectsProcessor);
+        RecomputeKnownNodeAspectsProcessor::ctor(kna_processor, graph, tracker);
         let _kna_processor = rt::guard(kna_processor);
-        rt::large!(optimizer, MaglevGraphOptimizer);
+        rt::local!(optimizer, MaglevGraphOptimizer);
         MaglevGraphOptimizer::ctor(optimizer, graph, kna_processor, std::ptr::null_mut::<NodeRanges>());
         let _optimizer = rt::guard(optimizer);
-        rt::large!(reducer, MaglevReducer_MaglevGraphOptimizer);
+        rt::local!(reducer, MaglevReducer_MaglevGraphOptimizer);
         MaglevReducer_MaglevGraphOptimizer::ctor(
             reducer,
             optimizer,
@@ -582,8 +580,7 @@ impl MaglevGraphProcessorTest {
         MaglevGraphProcessorTest_SubgraphBufferStashingNestedParentAndChild_Test_TestBody_Lambda::call(
             body, reducer, block,
         );
-        &mut rt::scoped(PersistentHandlesScope::Detach(&raw mut persistent_scope)).0
-            as *mut unique_ptr_PersistentHandles;
+        &mut rt::scoped(PersistentHandlesScope::Detach(persistent_scope)).0 as *mut unique_ptr_PersistentHandles;
     }
 
     #[inline]
@@ -602,13 +599,13 @@ impl MaglevGraphProcessorTest {
         );
         let _info = rt::guard(&raw mut info);
         let graph = Graph::New(info.get());
-        let mut persistent_scope = rt::room!(PersistentHandlesScope);
+        rt::local!(persistent_scope, PersistentHandlesScope);
         PersistentHandlesScope::ctor(
-            &raw mut persistent_scope,
+            persistent_scope,
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
         );
-        let _persistent_scope = rt::guard(&raw mut persistent_scope);
-        rt::large!(graph_builder, MaglevGraphBuilder);
+        let _persistent_scope = rt::guard(persistent_scope);
+        rt::local!(graph_builder, MaglevGraphBuilder);
         MaglevGraphBuilder::ctor(
             graph_builder,
             Isolate::AsLocalIsolate(TestWithNativeContext::isolate(this as *const TestWithNativeContext)),
@@ -654,16 +651,16 @@ impl MaglevGraphProcessorTest {
                 return;
             }
         }
-        let mut tracker = rt::room!(ReachableExceptionHandlerTracker);
-        ReachableExceptionHandlerTracker::ctor(&raw mut tracker, graph);
-        let _tracker = rt::guard(&raw mut tracker);
-        rt::large!(kna_processor, RecomputeKnownNodeAspectsProcessor);
-        RecomputeKnownNodeAspectsProcessor::ctor(kna_processor, graph, &raw mut tracker);
+        rt::local!(tracker, ReachableExceptionHandlerTracker);
+        ReachableExceptionHandlerTracker::ctor(tracker, graph);
+        let _tracker = rt::guard(tracker);
+        rt::local!(kna_processor, RecomputeKnownNodeAspectsProcessor);
+        RecomputeKnownNodeAspectsProcessor::ctor(kna_processor, graph, tracker);
         let _kna_processor = rt::guard(kna_processor);
-        rt::large!(optimizer, MaglevGraphOptimizer);
+        rt::local!(optimizer, MaglevGraphOptimizer);
         MaglevGraphOptimizer::ctor(optimizer, graph, kna_processor, std::ptr::null_mut::<NodeRanges>());
         let _optimizer = rt::guard(optimizer);
-        rt::large!(reducer, MaglevReducer_MaglevGraphOptimizer);
+        rt::local!(reducer, MaglevReducer_MaglevGraphOptimizer);
         MaglevReducer_MaglevGraphOptimizer::ctor(
             reducer,
             optimizer,
@@ -719,8 +716,7 @@ impl MaglevGraphProcessorTest {
         MaglevGraphProcessorTest_SubgraphEmptyTopLevelWithNestedNonEmpty_Test_TestBody_Lambda::call(
             body, reducer, block,
         );
-        &mut rt::scoped(PersistentHandlesScope::Detach(&raw mut persistent_scope)).0
-            as *mut unique_ptr_PersistentHandles;
+        &mut rt::scoped(PersistentHandlesScope::Detach(persistent_scope)).0 as *mut unique_ptr_PersistentHandles;
     }
 
     #[inline]
@@ -739,13 +735,13 @@ impl MaglevGraphProcessorTest {
         );
         let _info = rt::guard(&raw mut info);
         let graph = Graph::New(info.get());
-        let mut persistent_scope = rt::room!(PersistentHandlesScope);
+        rt::local!(persistent_scope, PersistentHandlesScope);
         PersistentHandlesScope::ctor(
-            &raw mut persistent_scope,
+            persistent_scope,
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
         );
-        let _persistent_scope = rt::guard(&raw mut persistent_scope);
-        rt::large!(graph_builder, MaglevGraphBuilder);
+        let _persistent_scope = rt::guard(persistent_scope);
+        rt::local!(graph_builder, MaglevGraphBuilder);
         MaglevGraphBuilder::ctor(
             graph_builder,
             Isolate::AsLocalIsolate(TestWithNativeContext::isolate(this as *const TestWithNativeContext)),
@@ -791,16 +787,16 @@ impl MaglevGraphProcessorTest {
                 return;
             }
         }
-        let mut tracker = rt::room!(ReachableExceptionHandlerTracker);
-        ReachableExceptionHandlerTracker::ctor(&raw mut tracker, graph);
-        let _tracker = rt::guard(&raw mut tracker);
-        rt::large!(kna_processor, RecomputeKnownNodeAspectsProcessor);
-        RecomputeKnownNodeAspectsProcessor::ctor(kna_processor, graph, &raw mut tracker);
+        rt::local!(tracker, ReachableExceptionHandlerTracker);
+        ReachableExceptionHandlerTracker::ctor(tracker, graph);
+        let _tracker = rt::guard(tracker);
+        rt::local!(kna_processor, RecomputeKnownNodeAspectsProcessor);
+        RecomputeKnownNodeAspectsProcessor::ctor(kna_processor, graph, tracker);
         let _kna_processor = rt::guard(kna_processor);
-        rt::large!(optimizer, MaglevGraphOptimizer);
+        rt::local!(optimizer, MaglevGraphOptimizer);
         MaglevGraphOptimizer::ctor(optimizer, graph, kna_processor, std::ptr::null_mut::<NodeRanges>());
         let _optimizer = rt::guard(optimizer);
-        rt::large!(reducer, MaglevReducer_MaglevGraphOptimizer);
+        rt::local!(reducer, MaglevReducer_MaglevGraphOptimizer);
         MaglevReducer_MaglevGraphOptimizer::ctor(
             reducer,
             optimizer,
@@ -854,8 +850,7 @@ impl MaglevGraphProcessorTest {
             KnownNodeAspects::New(Graph::kna_pool(graph)),
         );
         MaglevGraphProcessorTest_SubgraphAbruptExit_Test_TestBody_Lambda::call(body, reducer, block);
-        &mut rt::scoped(PersistentHandlesScope::Detach(&raw mut persistent_scope)).0
-            as *mut unique_ptr_PersistentHandles;
+        &mut rt::scoped(PersistentHandlesScope::Detach(persistent_scope)).0 as *mut unique_ptr_PersistentHandles;
     }
 }
 
@@ -10758,13 +10753,13 @@ impl MaglevGraphProcessorTest_GraphBackwardMultiProcessorOrder_Test {
         );
         let _info = rt::guard(&raw mut info);
         let graph = Graph::New(info.get());
-        let mut persistent_scope = rt::room!(PersistentHandlesScope);
+        rt::local!(persistent_scope, PersistentHandlesScope);
         PersistentHandlesScope::ctor(
-            &raw mut persistent_scope,
+            persistent_scope,
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
         );
-        let _persistent_scope = rt::guard(&raw mut persistent_scope);
-        rt::large!(graph_builder, MaglevGraphBuilder);
+        let _persistent_scope = rt::guard(persistent_scope);
+        rt::local!(graph_builder, MaglevGraphBuilder);
         MaglevGraphBuilder::ctor(
             graph_builder,
             Isolate::AsLocalIsolate(TestWithNativeContext::isolate(this as *const TestWithNativeContext)),
@@ -10940,8 +10935,7 @@ impl MaglevGraphProcessorTest_GraphBackwardMultiProcessorOrder_Test {
                 }
             }
         }
-        &mut rt::scoped(PersistentHandlesScope::Detach(&raw mut persistent_scope)).0
-            as *mut unique_ptr_PersistentHandles;
+        &mut rt::scoped(PersistentHandlesScope::Detach(persistent_scope)).0 as *mut unique_ptr_PersistentHandles;
     }
 }
 
@@ -11360,7 +11354,7 @@ impl MaglevGraphProcessorTest_SubgraphBufferStashingNodesFromBefore_Test_TestBod
         {
             // Top-level Subgraph directly instantiated in C++. Stashes buffered
             // nodes.
-            rt::large!(top_sg, Subgraph_MaglevGraphOptimizer);
+            rt::local!(top_sg, Subgraph_MaglevGraphOptimizer);
             Subgraph_MaglevGraphOptimizer::ctor(top_sg, reducer, 0);
             let _top_sg = rt::guard(top_sg);
             {
@@ -11392,7 +11386,7 @@ impl MaglevGraphProcessorTest_SubgraphBufferStashingNodesFromBefore_Test_TestBod
             }
             {
                 // Nested Subgraph directly instantiated in C++.
-                rt::large!(nested_sg, Subgraph_MaglevGraphOptimizer);
+                rt::local!(nested_sg, Subgraph_MaglevGraphOptimizer);
                 Subgraph_MaglevGraphOptimizer::ctor(nested_sg, reducer, 0);
                 let _nested_sg = rt::guard(nested_sg);
             }
@@ -11545,7 +11539,7 @@ impl MaglevGraphProcessorTest_SubgraphBufferStashingNestedParentAndChild_Test_Te
     #[inline]
     pub unsafe fn call(this: *const Self, reducer: *mut MaglevReducer_MaglevGraphOptimizer, block: *mut BasicBlock) {
         {
-            rt::large!(parent_sg, Subgraph_MaglevGraphOptimizer);
+            rt::local!(parent_sg, Subgraph_MaglevGraphOptimizer);
             Subgraph_MaglevGraphOptimizer::ctor(parent_sg, reducer, 0);
             let _parent_sg = rt::guard(parent_sg);
             MaglevReducer_MaglevGraphOptimizer::AddNewNode_Float64Constant_f64(
@@ -11554,7 +11548,7 @@ impl MaglevGraphProcessorTest_SubgraphBufferStashingNestedParentAndChild_Test_Te
                 &mut 2.0,
             );
             {
-                rt::large!(child_sg, Subgraph_MaglevGraphOptimizer);
+                rt::local!(child_sg, Subgraph_MaglevGraphOptimizer);
                 Subgraph_MaglevGraphOptimizer::ctor(child_sg, reducer, 0);
                 let _child_sg = rt::guard(child_sg);
                 MaglevReducer_MaglevGraphOptimizer::AddNewNode_Float64Constant_f64(
@@ -11729,11 +11723,11 @@ impl MaglevGraphProcessorTest_SubgraphEmptyTopLevelWithNestedNonEmpty_Test_TestB
         );
         let original_nodes_size = internal_ZoneVector_Node_ptr_61005::size(BasicBlock::nodes(block));
         {
-            rt::large!(top_sg, Subgraph_MaglevGraphOptimizer);
+            rt::local!(top_sg, Subgraph_MaglevGraphOptimizer);
             Subgraph_MaglevGraphOptimizer::ctor(top_sg, reducer, 0);
             let _top_sg = rt::guard(top_sg);
             {
-                rt::large!(child_sg, Subgraph_MaglevGraphOptimizer);
+                rt::local!(child_sg, Subgraph_MaglevGraphOptimizer);
                 Subgraph_MaglevGraphOptimizer::ctor(child_sg, reducer, 0);
                 let _child_sg = rt::guard(child_sg);
                 MaglevReducer_MaglevGraphOptimizer::AddNewNode_Float64Constant_f64(
@@ -11925,7 +11919,7 @@ impl MaglevGraphProcessorTest_SubgraphAbruptExit_Test_TestBody_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, reducer: *mut MaglevReducer_MaglevGraphOptimizer, block: *mut BasicBlock) {
         {
-            rt::large!(sg, Subgraph_MaglevGraphOptimizer);
+            rt::local!(sg, Subgraph_MaglevGraphOptimizer);
             Subgraph_MaglevGraphOptimizer::ctor(sg, reducer, 0);
             let _sg = rt::guard(sg);
             MaglevReducer_MaglevGraphOptimizer::AddNewNode_Float64Constant_f64(

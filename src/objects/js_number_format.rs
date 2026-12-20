@@ -382,23 +382,22 @@ pub unsafe fn CreateUnitMap(ret: *mut map_const_string_MeasureUnit_less) {
     let mut status: UErrorCode = U_ZERO_ERROR;
     let mut total = getAvailable(std::ptr::null_mut::<MeasureUnit>(), 0, &raw mut status);
     status = U_ZERO_ERROR;
-    let mut units = rt::room!(vector_MeasureUnit);
-    vector_MeasureUnit::ctor(&raw mut units, total as usize);
-    let _units = rt::guard(&raw mut units);
-    total = getAvailable(vector_MeasureUnit::data(&raw mut units), total, &raw mut status);
+    rt::local!(units, vector_MeasureUnit);
+    vector_MeasureUnit::ctor(units, total as usize);
+    let _units = rt::guard(units);
+    total = getAvailable(vector_MeasureUnit::data(units), total, &raw mut status);
     map_const_string_MeasureUnit_less::ctor(ret);
     let _map = rt::guard(ret);
-    let mut sanctioned = rt::room!(set_string);
-    Intl::SanctionedSimpleUnits(&raw mut sanctioned);
-    let _sanctioned = rt::guard(&raw mut sanctioned);
-    let mut it = vector_MeasureUnit::begin(&raw mut units);
-    while !op_eq___wrap_iter_MeasureUnit_ptr_ref(it, vector_MeasureUnit::end(&raw mut units)) {
+    rt::local!(sanctioned, set_string);
+    Intl::SanctionedSimpleUnits(sanctioned);
+    let _sanctioned = rt::guard(sanctioned);
+    let mut it = vector_MeasureUnit::begin(units);
+    while !op_eq___wrap_iter_MeasureUnit_ptr_ref(it, vector_MeasureUnit::end(units)) {
         // Need to skip none/percent
         if {
             rt::temp!(t_1, string);
             string::ctor_0(t_1.p(), getSubtype(it.op_arrow()), rt::zeroed!(allocator_i8));
-            set_string::count(&raw const sanctioned, t_1.live()) > 0
-                && strcmp(c"none".as_ptr(), getType(it.op_arrow())) != 0
+            set_string::count(sanctioned, t_1.live()) > 0 && strcmp(c"none".as_ptr(), getType(it.op_arrow())) != 0
         } {
             {
                 rt::temp!(t_3, string);
@@ -486,20 +485,20 @@ pub unsafe fn IsWellFormedUnitIdentifier(
     isolate: *mut Isolate,
     unit: string_view,
 ) {
-    let mut result = rt::room!(MeasureUnit);
-    IsSanctionedUnitIdentifier(&raw mut result, unit);
-    let _result = rt::guard(&raw mut result);
-    let mut none = rt::room!(MeasureUnit);
-    icu_78_ctor_b53b6(&raw mut none);
-    let _none = rt::guard(&raw mut none);
+    rt::local!(result, MeasureUnit);
+    IsSanctionedUnitIdentifier(result, unit);
+    let _result = rt::guard(result);
+    rt::local!(none, MeasureUnit);
+    icu_78_ctor_b53b6(none);
+    let _none = rt::guard(none);
     // 1. If the result of IsSanctionedUnitIdentifier(unitIdentifier) is true,
     // then
-    if MeasureUnit::op_ne(&raw const result, &raw mut none as *const UObject) {
+    if MeasureUnit::op_ne(result, none as *const UObject) {
         // a. Return true.
-        let mut pair = rt::room!(pair_MeasureUnit_MeasureUnit);
-        pair_MeasureUnit_MeasureUnit::ctor_MeasureUnit_ref_f2e7(&raw mut pair, &raw mut result, &raw mut none);
-        let _pair = rt::guard(&raw mut pair);
-        Just_pair_MeasureUnit_MeasureUnit(ret, &raw const pair);
+        rt::local!(pair, pair_MeasureUnit_MeasureUnit);
+        pair_MeasureUnit_MeasureUnit::ctor_MeasureUnit_ref_f2e7(pair, result, none);
+        let _pair = rt::guard(pair);
+        Just_pair_MeasureUnit_MeasureUnit(ret, pair);
         return;
     }
     // 2. If the substring "-per-" does not occur exactly once in unitIdentifier,
@@ -519,9 +518,9 @@ pub unsafe fn IsWellFormedUnitIdentifier(
     {
         rt::temp!(t_1, MeasureUnit);
         IsSanctionedUnitIdentifier(t_1.p(), numerator);
-        icu_78_op_assign_MeasureUnit_ref_d0cda(&raw mut result, t_1.live())
+        icu_78_op_assign_MeasureUnit_ref_d0cda(result, t_1.live())
     };
-    if op_eq_UObject_ref(&raw const result, &raw mut none as *const UObject) {
+    if op_eq_UObject_ref(result, none as *const UObject) {
         // a. Return false.
         Nothing_pair_MeasureUnit_MeasureUnit(ret);
         return;
@@ -530,19 +529,19 @@ pub unsafe fn IsWellFormedUnitIdentifier(
     // "-per-" to the end.
     let denominator: string_view = unit.__Cr_substr_usize_usize_const_620df(first_per.wrapping_add(5), usize::MAX);
     // 6. If the result of IsSanctionedUnitIdentifier(denominator) is false, then
-    let mut den_result = rt::room!(MeasureUnit);
-    IsSanctionedUnitIdentifier(&raw mut den_result, denominator);
-    let _den_result = rt::guard(&raw mut den_result);
-    if op_eq_UObject_ref(&raw const den_result, &raw mut none as *const UObject) {
+    rt::local!(den_result, MeasureUnit);
+    IsSanctionedUnitIdentifier(den_result, denominator);
+    let _den_result = rt::guard(den_result);
+    if op_eq_UObject_ref(den_result, none as *const UObject) {
         // a. Return false.
         Nothing_pair_MeasureUnit_MeasureUnit(ret);
         return;
     }
     // 7. Return true.
-    let mut pair = rt::room!(pair_MeasureUnit_MeasureUnit);
-    pair_MeasureUnit_MeasureUnit::ctor_MeasureUnit_ref_f2e7(&raw mut pair, &raw mut result, &raw mut den_result);
-    let _pair_2 = rt::guard(&raw mut pair);
-    Just_pair_MeasureUnit_MeasureUnit(ret, &raw const pair);
+    rt::local!(pair, pair_MeasureUnit_MeasureUnit);
+    pair_MeasureUnit_MeasureUnit::ctor_MeasureUnit_ref_f2e7(pair, result, den_result);
+    let _pair_2 = rt::guard(pair);
+    Just_pair_MeasureUnit_MeasureUnit(ret, pair);
 }
 
 // ecma-402/#sec-currencydigits
@@ -614,7 +613,7 @@ pub unsafe fn CurrencyDisplayString(isolate: *mut Isolate, skeleton: *const Unic
     // Ex: skeleton as
     // "currency/TWD .00 rounding-mode-half-up unit-width-iso-code"
     if {
-        rt::large_temp!(t_1, UnicodeString);
+        rt::temp!(t_1, UnicodeString);
         icu_78_ctor_i8_ptr_e511e(t_1.p(), c"unit-width-iso-code".as_ptr());
         UnicodeString::indexOf_UnicodeString_ref_const(skeleton, t_1.live()) >= 0
     } {
@@ -625,7 +624,7 @@ pub unsafe fn CurrencyDisplayString(isolate: *mut Isolate, skeleton: *const Unic
     // Ex: skeleton as
     // "currency/TWD .00 rounding-mode-half-up unit-width-full-name;"
     if {
-        rt::large_temp!(t_2, UnicodeString);
+        rt::temp!(t_2, UnicodeString);
         icu_78_ctor_i8_ptr_e511e(t_2.p(), c"unit-width-full-name".as_ptr());
         UnicodeString::indexOf_UnicodeString_ref_const(skeleton, t_2.live()) >= 0
     } {
@@ -636,7 +635,7 @@ pub unsafe fn CurrencyDisplayString(isolate: *mut Isolate, skeleton: *const Unic
     // Ex: skeleton as
     // "currency/TWD .00 rounding-mode-half-up unit-width-narrow;
     if {
-        rt::large_temp!(t_3, UnicodeString);
+        rt::temp!(t_3, UnicodeString);
         icu_78_ctor_i8_ptr_e511e(t_3.p(), c"unit-width-narrow".as_ptr());
         UnicodeString::indexOf_UnicodeString_ref_const(skeleton, t_3.live()) >= 0
     } {
@@ -653,18 +652,18 @@ pub unsafe fn CurrencyDisplayString(isolate: *mut Isolate, skeleton: *const Unic
 pub unsafe fn UseGroupingFromSkeleton(isolate: *mut Isolate, skeleton: *const UnicodeString) -> DirectHandle_Object {
     let factory = Isolate::factory(isolate);
     let start: i32 = {
-        rt::large_temp!(t_1, UnicodeString);
+        rt::temp!(t_1, UnicodeString);
         icu_78_ctor_i8_ptr_e511e(t_1.p(), *UseGroupingFromSkeleton_group.p());
         UnicodeString::indexOf_UnicodeString_ref_const(skeleton, t_1.live())
     };
     if start >= 0 {
-        rt::large!(check, UnicodeString);
+        rt::local!(check, UnicodeString);
         tempSubString(check, skeleton, start.wrapping_add(6), i32::MAX);
         let _check = rt::guard(check);
         // Ex: skeleton as
         // .### rounding-mode-half-up group-off
         if {
-            rt::large_temp!(t_2, UnicodeString);
+            rt::temp!(t_2, UnicodeString);
             icu_78_ctor_i8_ptr_e511e(t_2.p(), c"off".as_ptr());
             UnicodeString::startsWith(check, t_2.live()) != 0
         } {
@@ -675,7 +674,7 @@ pub unsafe fn UseGroupingFromSkeleton(isolate: *mut Isolate, skeleton: *const Un
         // Ex: skeleton as
         // .### rounding-mode-half-up group-min2
         if {
-            rt::large_temp!(t_3, UnicodeString);
+            rt::temp!(t_3, UnicodeString);
             icu_78_ctor_i8_ptr_e511e(t_3.p(), c"min2".as_ptr());
             UnicodeString::startsWith(check, t_3.live()) != 0
         } {
@@ -687,7 +686,7 @@ pub unsafe fn UseGroupingFromSkeleton(isolate: *mut Isolate, skeleton: *const Un
         // Ex: skeleton as
         // .### rounding-mode-half-up group-on-aligned
         if {
-            rt::large_temp!(t_4, UnicodeString);
+            rt::temp!(t_4, UnicodeString);
             icu_78_ctor_i8_ptr_e511e(t_4.p(), c"on-aligned".as_ptr());
             UnicodeString::startsWith(check, t_4.live()) != 0
         } {
@@ -710,7 +709,7 @@ pub static UseGroupingFromSkeleton_group: rt::Global<*const i8> = rt::Global::ne
 // "currency/TWD .00 rounding-mode-half-up unit-width-full-name;"
 pub unsafe fn CurrencyFromSkeleton(ret: *mut UnicodeString, skeleton: *const UnicodeString) {
     let mut index: i32 = {
-        rt::large_temp!(t_1, UnicodeString);
+        rt::temp!(t_1, UnicodeString);
         icu_78_ctor_i8_ptr_e511e(t_1.p(), CurrencyFromSkeleton_currency.p() as *const i8);
         UnicodeString::indexOf_UnicodeString_ref_const(skeleton, t_1.live())
     };
@@ -727,7 +726,7 @@ pub static CurrencyFromSkeleton_currency: rt::Const<[i8; 10]> = rt::Const::new(r
 impl JSNumberFormat {
     pub unsafe fn NumberingSystemFromSkeleton(ret: *mut UnicodeString, skeleton: *const UnicodeString) {
         let mut begin: i32 = {
-            rt::large_temp!(t_1, UnicodeString);
+            rt::temp!(t_1, UnicodeString);
             icu_78_ctor_i8_ptr_e511e(
                 t_1.p(),
                 JSNumberFormat_NumberingSystemFromSkeleton_numbering_system.p() as *const i8,
@@ -740,7 +739,7 @@ impl JSNumberFormat {
         }
         begin = begin.wrapping_add(17);
         let end: i32 = {
-            rt::large_temp!(t_2, UnicodeString);
+            rt::temp!(t_2, UnicodeString);
             icu_78_ctor_i8_ptr_e511e(t_2.p(), c" ".as_ptr());
             UnicodeString::indexOf_UnicodeString_ref_i32_const(skeleton, t_2.live(), begin)
         };
@@ -761,7 +760,7 @@ pub unsafe fn CurrencySignString(isolate: *mut Isolate, skeleton: *const Unicode
     // "currency/TWD .00 rounding-mode-half-up sign-accounting-always" OR
     // "currency/TWD .00 rounding-mode-half-up sign-accounting-except-zero"
     if {
-        rt::large_temp!(t_1, UnicodeString);
+        rt::temp!(t_1, UnicodeString);
         icu_78_ctor_i8_ptr_e511e(t_1.p(), c"sign-accounting".as_ptr());
         UnicodeString::indexOf_UnicodeString_ref_const(skeleton, t_1.live()) >= 0
     } {
@@ -780,7 +779,7 @@ pub unsafe fn UnitDisplayString(isolate: *mut Isolate, skeleton: *const UnicodeS
     // Ex: skeleton as
     // "unit/length-meter .### rounding-mode-half-up unit-width-full-name"
     if {
-        rt::large_temp!(t_1, UnicodeString);
+        rt::temp!(t_1, UnicodeString);
         icu_78_ctor_i8_ptr_e511e(t_1.p(), c"unit-width-full-name".as_ptr());
         UnicodeString::indexOf_UnicodeString_ref_const(skeleton, t_1.live()) >= 0
     } {
@@ -791,7 +790,7 @@ pub unsafe fn UnitDisplayString(isolate: *mut Isolate, skeleton: *const UnicodeS
     // Ex: skeleton as
     // "unit/length-meter .### rounding-mode-half-up unit-width-narrow".
     if {
-        rt::large_temp!(t_2, UnicodeString);
+        rt::temp!(t_2, UnicodeString);
         icu_78_ctor_i8_ptr_e511e(t_2.p(), c"unit-width-narrow".as_ptr());
         UnicodeString::indexOf_UnicodeString_ref_const(skeleton, t_2.live()) >= 0
     } {
@@ -812,7 +811,7 @@ impl Intl {
         // Ex: skeleton as
         // "scientific .### rounding-mode-half-up"
         if {
-            rt::large_temp!(t_1, UnicodeString);
+            rt::temp!(t_1, UnicodeString);
             icu_78_ctor_i8_ptr_e511e(t_1.p(), c"scientific".as_ptr());
             UnicodeString::indexOf_UnicodeString_ref_const(skeleton, t_1.live()) >= 0
         } {
@@ -821,7 +820,7 @@ impl Intl {
         // Ex: skeleton as
         // "engineering .### rounding-mode-half-up"
         if {
-            rt::large_temp!(t_2, UnicodeString);
+            rt::temp!(t_2, UnicodeString);
             icu_78_ctor_i8_ptr_e511e(t_2.p(), c"engineering".as_ptr());
             UnicodeString::indexOf_UnicodeString_ref_const(skeleton, t_2.live()) >= 0
         } {
@@ -831,7 +830,7 @@ impl Intl {
         // "compact-short .### rounding-mode-half-up" or
         // "compact-long .### rounding-mode-half-up
         if {
-            rt::large_temp!(t_3, UnicodeString);
+            rt::temp!(t_3, UnicodeString);
             icu_78_ctor_i8_ptr_e511e(t_3.p(), c"compact-".as_ptr());
             UnicodeString::indexOf_UnicodeString_ref_const(skeleton, t_3.live()) >= 0
         } {
@@ -874,7 +873,7 @@ impl Intl {
         // Ex: skeleton as
         // "compact-long .### rounding-mode-half-up"
         if {
-            rt::large_temp!(t_1, UnicodeString);
+            rt::temp!(t_1, UnicodeString);
             icu_78_ctor_i8_ptr_e511e(t_1.p(), c"compact-long".as_ptr());
             UnicodeString::indexOf_UnicodeString_ref_const(skeleton, t_1.live()) >= 0
         } {
@@ -894,7 +893,7 @@ pub unsafe fn SignDisplayString(isolate: *mut Isolate, skeleton: *const UnicodeS
     // Ex: skeleton as
     // "currency/TWD .00 rounding-mode-half-up sign-never"
     if {
-        rt::large_temp!(t_1, UnicodeString);
+        rt::temp!(t_1, UnicodeString);
         icu_78_ctor_i8_ptr_e511e(t_1.p(), c"sign-never".as_ptr());
         UnicodeString::indexOf_UnicodeString_ref_const(skeleton, t_1.live()) >= 0
     } {
@@ -906,8 +905,8 @@ pub unsafe fn SignDisplayString(isolate: *mut Isolate, skeleton: *const UnicodeS
     // ".### rounding-mode-half-up sign-always" or
     // "currency/TWD .00 rounding-mode-half-up sign-accounting-always"
     if {
-        rt::large_temp!(t_2, UnicodeString);
-        rt::large_temp!(t_3, UnicodeString);
+        rt::temp!(t_2, UnicodeString);
+        rt::temp!(t_3, UnicodeString);
         icu_78_ctor_i8_ptr_e511e(t_2.p(), c"sign-always".as_ptr());
         UnicodeString::indexOf_UnicodeString_ref_const(skeleton, t_2.live()) >= 0
             || UnicodeString::indexOf_UnicodeString_ref_const(skeleton, {
@@ -923,8 +922,8 @@ pub unsafe fn SignDisplayString(isolate: *mut Isolate, skeleton: *const UnicodeS
     // "currency/TWD .00 rounding-mode-half-up sign-accounting-except-zero" or
     // "currency/TWD .00 rounding-mode-half-up sign-except-zero"
     if {
-        rt::large_temp!(t_4, UnicodeString);
-        rt::large_temp!(t_5, UnicodeString);
+        rt::temp!(t_4, UnicodeString);
+        rt::temp!(t_5, UnicodeString);
         icu_78_ctor_i8_ptr_e511e(t_4.p(), c"sign-accounting-except-zero".as_ptr());
         UnicodeString::indexOf_UnicodeString_ref_const(skeleton, t_4.live()) >= 0
             || UnicodeString::indexOf_UnicodeString_ref_const(skeleton, {
@@ -941,8 +940,8 @@ pub unsafe fn SignDisplayString(isolate: *mut Isolate, skeleton: *const UnicodeS
     // ".### rounding-mode-half-up sign-negative" or
     // "currency/TWD .00 rounding-mode-half-up sign-accounting-negative"
     if {
-        rt::large_temp!(t_6, UnicodeString);
-        rt::large_temp!(t_7, UnicodeString);
+        rt::temp!(t_6, UnicodeString);
+        rt::temp!(t_7, UnicodeString);
         icu_78_ctor_i8_ptr_e511e(t_6.p(), c"sign-accounting-negative".as_ptr());
         UnicodeString::indexOf_UnicodeString_ref_const(skeleton, t_6.live()) >= 0
             || UnicodeString::indexOf_UnicodeString_ref_const(skeleton, {
@@ -964,18 +963,18 @@ impl JSNumberFormat {
     // Return RoundingMode as string based on skeleton.
     pub unsafe fn RoundingModeString(isolate: *mut Isolate, skeleton: *const UnicodeString) -> DirectHandle_String_ {
         let start: i32 = {
-            rt::large_temp!(t_1, UnicodeString);
+            rt::temp!(t_1, UnicodeString);
             icu_78_ctor_i8_ptr_e511e(t_1.p(), *JSNumberFormat_RoundingModeString_rounding_mode.p());
             UnicodeString::indexOf_UnicodeString_ref_const(skeleton, t_1.live())
         };
         if start >= 0 {
-            rt::large!(check, UnicodeString);
+            rt::local!(check, UnicodeString);
             tempSubString(check, skeleton, start.wrapping_add(14), i32::MAX);
             let _check = rt::guard(check);
             // Ex: skeleton as
             // .### rounding-mode-ceiling
             if {
-                rt::large_temp!(t_2, UnicodeString);
+                rt::temp!(t_2, UnicodeString);
                 icu_78_ctor_i8_ptr_e511e(t_2.p(), c"ceiling".as_ptr());
                 UnicodeString::startsWith(check, t_2.live()) != 0
             } {
@@ -986,7 +985,7 @@ impl JSNumberFormat {
             // Ex: skeleton as
             // .### rounding-mode-down
             if {
-                rt::large_temp!(t_3, UnicodeString);
+                rt::temp!(t_3, UnicodeString);
                 icu_78_ctor_i8_ptr_e511e(t_3.p(), c"down".as_ptr());
                 UnicodeString::startsWith(check, t_3.live()) != 0
             } {
@@ -997,7 +996,7 @@ impl JSNumberFormat {
             // Ex: skeleton as
             // .### rounding-mode-floor
             if {
-                rt::large_temp!(t_4, UnicodeString);
+                rt::temp!(t_4, UnicodeString);
                 icu_78_ctor_i8_ptr_e511e(t_4.p(), c"floor".as_ptr());
                 UnicodeString::startsWith(check, t_4.live()) != 0
             } {
@@ -1008,7 +1007,7 @@ impl JSNumberFormat {
             // Ex: skeleton as
             // .### rounding-mode-half-ceiling
             if {
-                rt::large_temp!(t_5, UnicodeString);
+                rt::temp!(t_5, UnicodeString);
                 icu_78_ctor_i8_ptr_e511e(t_5.p(), c"half-ceiling".as_ptr());
                 UnicodeString::startsWith(check, t_5.live()) != 0
             } {
@@ -1019,7 +1018,7 @@ impl JSNumberFormat {
             // Ex: skeleton as
             // .### rounding-mode-half-down
             if {
-                rt::large_temp!(t_6, UnicodeString);
+                rt::temp!(t_6, UnicodeString);
                 icu_78_ctor_i8_ptr_e511e(t_6.p(), c"half-down".as_ptr());
                 UnicodeString::startsWith(check, t_6.live()) != 0
             } {
@@ -1030,7 +1029,7 @@ impl JSNumberFormat {
             // Ex: skeleton as
             // .### rounding-mode-half-floor
             if {
-                rt::large_temp!(t_7, UnicodeString);
+                rt::temp!(t_7, UnicodeString);
                 icu_78_ctor_i8_ptr_e511e(t_7.p(), c"half-floor".as_ptr());
                 UnicodeString::startsWith(check, t_7.live()) != 0
             } {
@@ -1041,7 +1040,7 @@ impl JSNumberFormat {
             // Ex: skeleton as
             // .### rounding-mode-half-up
             if {
-                rt::large_temp!(t_8, UnicodeString);
+                rt::temp!(t_8, UnicodeString);
                 icu_78_ctor_i8_ptr_e511e(t_8.p(), c"half-up".as_ptr());
                 UnicodeString::startsWith(check, t_8.live()) != 0
             } {
@@ -1052,7 +1051,7 @@ impl JSNumberFormat {
             // Ex: skeleton as
             // .### rounding-mode-up
             if {
-                rt::large_temp!(t_9, UnicodeString);
+                rt::temp!(t_9, UnicodeString);
                 icu_78_ctor_i8_ptr_e511e(t_9.p(), c"up".as_ptr());
                 UnicodeString::startsWith(check, t_9.live()) != 0
             } {
@@ -1075,7 +1074,7 @@ pub static JSNumberFormat_RoundingModeString_rounding_mode: rt::Global<*const i8
 impl JSNumberFormat {
     pub unsafe fn RoundingIncrement(isolate: *mut Isolate, skeleton: *const UnicodeString) -> DirectHandle_Object {
         let mut cur: i32 = {
-            rt::large_temp!(t_1, UnicodeString);
+            rt::temp!(t_1, UnicodeString);
             UnicodeString::ctor_u16_array_void(
                 t_1.p(),
                 (const { &rt::utf16::<21>("precision-increment/") }).as_ptr() as *const [u16; 21],
@@ -1115,8 +1114,8 @@ impl JSNumberFormat {
         let mut found: i32 = 0;
         // If #r or @r is followed by a SPACE or in the end of line.
         if {
-            rt::large_temp!(t_1, UnicodeString);
-            rt::large_temp!(t_2, UnicodeString);
+            rt::temp!(t_1, UnicodeString);
+            rt::temp!(t_2, UnicodeString);
             icu_78_ctor_i8_ptr_e511e(t_1.p(), c"#r".as_ptr());
             found = UnicodeString::indexOf_UnicodeString_ref_const(skeleton, t_1.live());
             found >= 0 || {
@@ -1135,8 +1134,8 @@ impl JSNumberFormat {
         }
         // If #s or @s is followed by a SPACE or in the end of line.
         if {
-            rt::large_temp!(t_3, UnicodeString);
-            rt::large_temp!(t_4, UnicodeString);
+            rt::temp!(t_3, UnicodeString);
+            rt::temp!(t_4, UnicodeString);
             icu_78_ctor_i8_ptr_e511e(t_3.p(), c"#s".as_ptr());
             found = UnicodeString::indexOf_UnicodeString_ref_const(skeleton, t_3.live());
             found >= 0 || {
@@ -1165,7 +1164,7 @@ impl JSNumberFormat {
     ) -> DirectHandle_String_ {
         let mut found: i32 = 0;
         if {
-            rt::large_temp!(t_1, UnicodeString);
+            rt::temp!(t_1, UnicodeString);
             icu_78_ctor_i8_ptr_e511e(t_1.p(), c"/w".as_ptr());
             found = UnicodeString::indexOf_UnicodeString_ref_const(skeleton, t_1.live());
             found >= 0
@@ -1192,7 +1191,7 @@ impl JSNumberFormat {
     // Return default value as 1 if there are no "integer-width/*".
     pub unsafe fn MinimumIntegerDigitsFromSkeleton(skeleton: *const UnicodeString) -> i32 {
         // count the number of 0 after "integer-width/*"
-        rt::large!(search, UnicodeString);
+        rt::local!(search, UnicodeString);
         icu_78_ctor_i8_ptr_e511e(search, c"integer-width/*".as_ptr());
         let _search = rt::guard(search);
         let mut index = UnicodeString::indexOf_UnicodeString_ref_const(skeleton, search);
@@ -1229,7 +1228,7 @@ impl JSNumberFormat {
         maximum: *mut i32,
     ) -> bool {
         let mut index: i32 = {
-            rt::large_temp!(t_1, UnicodeString);
+            rt::temp!(t_1, UnicodeString);
             icu_78_ctor_i8_ptr_e511e(t_1.p(), c".".as_ptr());
             UnicodeString::indexOf_UnicodeString_ref_const(skeleton, t_1.live())
         };
@@ -1240,8 +1239,8 @@ impl JSNumberFormat {
             // Also, if there are "precision-increment/" but no "." we consider both
             // minimum and maximum fraction digits as 0.
             if {
-                rt::large_temp!(t_2, UnicodeString);
-                rt::large_temp!(t_3, UnicodeString);
+                rt::temp!(t_2, UnicodeString);
+                rt::temp!(t_3, UnicodeString);
                 icu_78_ctor_i8_ptr_e511e(t_2.p(), c"precision-integer".as_ptr());
                 UnicodeString::indexOf_UnicodeString_ref_const(skeleton, t_2.live()) >= 0
                     || UnicodeString::indexOf_UnicodeString_ref_const(skeleton, {
@@ -1284,7 +1283,7 @@ impl JSNumberFormat {
         maximum: *mut i32,
     ) -> bool {
         let mut index: i32 = {
-            rt::large_temp!(t_1, UnicodeString);
+            rt::temp!(t_1, UnicodeString);
             icu_78_ctor_i8_ptr_e511e(t_1.p(), c"@".as_ptr());
             UnicodeString::indexOf_UnicodeString_ref_const(skeleton, t_1.live())
         };
@@ -1313,14 +1312,14 @@ impl JSNumberFormat {
 // Ex: "unit/year .### rounding-mode-half-up" should return
 // "year".
 pub unsafe fn UnitFromSkeleton(ret: *mut string, skeleton: *const UnicodeString) {
-    let mut str_ = rt::room!(string);
-    string::ctor(&raw mut str_);
-    let _str = rt::guard(&raw mut str_);
-    string::__Cr_op_assign_string_ref_d0e05(&raw mut str_, UnicodeString::toUTF8String_string(skeleton, &raw mut str_));
-    let mut begin = string::find_string_view_0(&raw const str_, *UnitFromSkeleton_kSearch.p(), 0);
+    rt::local!(str_, string);
+    string::ctor(str_);
+    let _str = rt::guard(str_);
+    string::__Cr_op_assign_string_ref_d0e05(str_, UnicodeString::toUTF8String_string(skeleton, str_));
+    let mut begin = string::find_string_view_0(str_, *UnitFromSkeleton_kSearch.p(), 0);
     if begin == usize::MAX {
         // Special case for "percent".
-        if string::find_i8_ptr_usize_const(&raw const str_, c"percent".as_ptr(), 0) != usize::MAX {
+        if string::find_i8_ptr_usize_const(str_, c"percent".as_ptr(), 0) != usize::MAX {
             string::ctor_0(ret, c"percent".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
@@ -1339,7 +1338,7 @@ pub unsafe fn UnitFromSkeleton(ret: *mut string, skeleton: *const UnicodeString)
         return;
     }
     // Find the end of the subtype.
-    let mut end = string::find(&raw const str_, b' ' as i8, begin);
+    let mut end = string::find(str_, b' ' as i8, begin);
     // Ex:
     // "unit/acre .### rounding-mode-half-up"
     //       b   e
@@ -1347,9 +1346,9 @@ pub unsafe fn UnitFromSkeleton(ret: *mut string, skeleton: *const UnicodeString)
     // "unit/milliliter-per-acre .### rounding-mode-half-up"
     //       b                  e
     if end == usize::MAX {
-        end = string::size(&raw const str_);
+        end = string::size(str_);
     }
-    string::substr(ret, &raw const str_, begin, end.wrapping_sub(begin));
+    string::substr(ret, str_, begin, end.wrapping_sub(begin));
 }
 
 pub static UnitFromSkeleton_kSearch: rt::Const<string_view> =
@@ -1357,20 +1356,20 @@ pub static UnitFromSkeleton_kSearch: rt::Const<string_view> =
 
 pub unsafe fn StyleFromSkeleton(skeleton: *const UnicodeString) -> Style {
     if {
-        rt::large_temp!(t_1, UnicodeString);
+        rt::temp!(t_1, UnicodeString);
         icu_78_ctor_i8_ptr_e511e(t_1.p(), c"currency/".as_ptr());
         UnicodeString::indexOf_UnicodeString_ref_const(skeleton, t_1.live()) >= 0
     } {
         return style::CURRENCY;
     }
     if {
-        rt::large_temp!(t_2, UnicodeString);
+        rt::temp!(t_2, UnicodeString);
         icu_78_ctor_i8_ptr_e511e(t_2.p(), c"percent".as_ptr());
         UnicodeString::indexOf_UnicodeString_ref_const(skeleton, t_2.live()) >= 0
     } {
         // percent precision-integer rounding-mode-half-up scale/100
         if {
-            rt::large_temp!(t_3, UnicodeString);
+            rt::temp!(t_3, UnicodeString);
             icu_78_ctor_i8_ptr_e511e(t_3.p(), c"scale/100".as_ptr());
             UnicodeString::indexOf_UnicodeString_ref_const(skeleton, t_3.live()) >= 0
         } {
@@ -1381,7 +1380,7 @@ pub unsafe fn StyleFromSkeleton(skeleton: *const UnicodeString) -> Style {
     }
     // Before ICU68: "measure-unit/", since ICU68 "unit/"
     if {
-        rt::large_temp!(t_4, UnicodeString);
+        rt::temp!(t_4, UnicodeString);
         icu_78_ctor_i8_ptr_e511e(t_4.p(), c"unit/".as_ptr());
         UnicodeString::indexOf_UnicodeString_ref_const(skeleton, t_4.live()) >= 0
     } {
@@ -1396,7 +1395,7 @@ impl JSNumberFormat {
         settings: *const UnlocalizedNumberFormatter,
         digit_options: *const Intl_NumberFormatDigitOptions,
     ) {
-        rt::large!(result, UnlocalizedNumberFormatter);
+        rt::local!(result, UnlocalizedNumberFormatter);
         roundingMode_const(
             result,
             settings as *const NumberFormatterSettings_UnlocalizedNumberFormatter,
@@ -1406,7 +1405,7 @@ impl JSNumberFormat {
         if (*digit_options).minimum_integer_digits > 1 {
             {
                 let mut t_2 = rt::room!(IntegerWidth);
-                rt::large_temp!(t_1, UnlocalizedNumberFormatter);
+                rt::temp!(t_1, UnlocalizedNumberFormatter);
                 number_integerWidth_IntegerWidth_ref_const_d7a4d(
                     t_1.p(),
                     result as *const NumberFormatterSettings_UnlocalizedNumberFormatter,
@@ -1482,7 +1481,7 @@ impl JSNumberFormat {
             Self::icu_number_formatter(number_format.op_arrow().op_arrow().op_arrow()).op_arrow(),
         );
         let _fmt = rt::guard(&raw mut fmt);
-        rt::large!(skeleton, UnicodeString);
+        rt::local!(skeleton, UnicodeString);
         toSkeleton(
             skeleton,
             Managed_LocalizedNumberFormatter_Ptr::op_arrow(&raw mut fmt)
@@ -1501,7 +1500,7 @@ impl JSNumberFormat {
             Self::locale(number_format.op_arrow().op_arrow().op_arrow()),
             isolate,
         );
-        rt::large!(numberingSystem_ustr, UnicodeString);
+        rt::local!(numberingSystem_ustr, UnicodeString);
         Self::NumberingSystemFromSkeleton(numberingSystem_ustr, skeleton);
         let _numberingSystem_ustr = rt::guard(numberingSystem_ustr);
         rt::check!(Maybe_bool::FromJust(&mut JSReceiver::CreateDataProperty_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl(isolate, DirectHandle_JSReceiver::new_JSObject_DirectHandle_JSObject(options), DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::locale_string(factory as *mut FactoryBase_Factory)), DirectHandle_Object::new_String__DirectHandle_String_(locale), Just_ShouldThrow_148(kDontThrow))), V8_Fatal, c"JSReceiver::CreateDataProperty(isolate, options, factory->locale_string(), locale, Just(kDontThrow)) .FromJust()");
@@ -1515,7 +1514,7 @@ impl JSNumberFormat {
         rt::check!(Maybe_bool::FromJust(&mut JSReceiver::CreateDataProperty_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl(isolate, DirectHandle_JSReceiver::new_JSObject_DirectHandle_JSObject(options), DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::numberingSystem_string(factory as *mut FactoryBase_Factory)), DirectHandle_Object::new_String__DirectHandle_String_(numberingSystem_string), Just_ShouldThrow_148(kDontThrow))), V8_Fatal, c"JSReceiver::CreateDataProperty(isolate, options, factory->numberingSystem_string(), numberingSystem_string, Just(kDontThrow)) .FromJust()");
         let style = StyleFromSkeleton(skeleton);
         rt::check!(Maybe_bool::FromJust(&mut JSReceiver::CreateDataProperty_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl(isolate, DirectHandle_JSReceiver::new_JSObject_DirectHandle_JSObject(options), DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::style_string(factory as *mut FactoryBase_Factory)), DirectHandle_Object::new_String__DirectHandle_String_(StyleAsString(isolate, style)), Just_ShouldThrow_148(kDontThrow))), V8_Fatal, c"JSReceiver::CreateDataProperty( isolate, options, factory->style_string(), StyleAsString(isolate, style), Just(kDontThrow)) .FromJust()");
-        rt::large!(currency_ustr, UnicodeString);
+        rt::local!(currency_ustr, UnicodeString);
         CurrencyFromSkeleton(currency_ustr, skeleton);
         let _currency_ustr = rt::guard(currency_ustr);
         if UnicodeString::isEmpty(currency_ustr) == 0 {
@@ -1531,11 +1530,11 @@ impl JSNumberFormat {
             rt::check!(Maybe_bool::FromJust(&mut JSReceiver::CreateDataProperty_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl(isolate, DirectHandle_JSReceiver::new_JSObject_DirectHandle_JSObject(options), DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::currencySign_string(factory as *mut FactoryBase_Factory)), DirectHandle_Object::new_String__DirectHandle_String_(CurrencySignString(isolate, skeleton)), Just_ShouldThrow_148(kDontThrow))), V8_Fatal, c"JSReceiver::CreateDataProperty( isolate, options, factory->currencySign_string(), CurrencySignString(isolate, skeleton), Just(kDontThrow)) .FromJust()");
         }
         if style == style::UNIT {
-            let mut unit = rt::room!(string);
-            UnitFromSkeleton(&raw mut unit, skeleton);
-            let _unit = rt::guard(&raw mut unit);
-            if !string::empty(&raw const unit) {
-                rt::check!(Maybe_bool::FromJust(&mut JSReceiver::CreateDataProperty_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl(isolate, DirectHandle_JSReceiver::new_JSObject_DirectHandle_JSObject(options), DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::unit_string(factory as *mut FactoryBase_Factory)), DirectHandle_Object::new_String_(FactoryBase_Factory::NewStringFromAsciiChecked(Isolate::factory(isolate) as *mut FactoryBase_Factory, string::c_str(&raw const unit), allocation_type::kYoung)), Just_ShouldThrow_148(kDontThrow))), V8_Fatal, c"JSReceiver::CreateDataProperty( isolate, options, factory->unit_string(), isolate->factory()->NewStringFromAsciiChecked(unit.c_str()), Just(kDontThrow)) .FromJust()");
+            rt::local!(unit, string);
+            UnitFromSkeleton(unit, skeleton);
+            let _unit = rt::guard(unit);
+            if !string::empty(unit) {
+                rt::check!(Maybe_bool::FromJust(&mut JSReceiver::CreateDataProperty_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl(isolate, DirectHandle_JSReceiver::new_JSObject_DirectHandle_JSObject(options), DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::unit_string(factory as *mut FactoryBase_Factory)), DirectHandle_Object::new_String_(FactoryBase_Factory::NewStringFromAsciiChecked(Isolate::factory(isolate) as *mut FactoryBase_Factory, string::c_str(unit), allocation_type::kYoung)), Just_ShouldThrow_148(kDontThrow))), V8_Fatal, c"JSReceiver::CreateDataProperty( isolate, options, factory->unit_string(), isolate->factory()->NewStringFromAsciiChecked(unit.c_str()), Just(kDontThrow)) .FromJust()");
             }
             rt::check!(Maybe_bool::FromJust(&mut JSReceiver::CreateDataProperty_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl(isolate, DirectHandle_JSReceiver::new_JSObject_DirectHandle_JSObject(options), DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::unitDisplay_string(factory as *mut FactoryBase_Factory)), DirectHandle_Object::new_String__DirectHandle_String_(UnitDisplayString(isolate, skeleton)), Just_ShouldThrow_148(kDontThrow))), V8_Fatal, c"JSReceiver::CreateDataProperty( isolate, options, factory->unitDisplay_string(), UnitDisplayString(isolate, skeleton), Just(kDontThrow)) .FromJust()");
         }
@@ -1639,14 +1638,14 @@ impl JSNumberFormat {
     ) -> MaybeDirectHandle_JSNumberFormat {
         let factory = Isolate::factory(isolate);
         // 1. Let requestedLocales be ? CanonicalizeLocaleList(locales).
-        let mut maybe_requested_locales = rt::room!(Maybe_vector_string);
-        Intl::CanonicalizeLocaleList(&raw mut maybe_requested_locales, isolate, locales, false);
-        let _maybe_requested_locales = rt::guard(&raw mut maybe_requested_locales);
-        if Maybe_vector_string::IsEmpty(&raw const maybe_requested_locales) {
+        rt::local!(maybe_requested_locales, Maybe_vector_string);
+        Intl::CanonicalizeLocaleList(maybe_requested_locales, isolate, locales, false);
+        let _maybe_requested_locales = rt::guard(maybe_requested_locales);
+        if Maybe_vector_string::IsEmpty(maybe_requested_locales) {
             return MaybeDirectHandle_JSNumberFormat::new_JSNumberFormat(DirectHandle_JSNumberFormat::new());
         }
         let mut requested_locales = rt::room!(vector_string);
-        Maybe_vector_string::FromJust(&raw mut requested_locales, &raw const maybe_requested_locales);
+        Maybe_vector_string::FromJust(&raw mut requested_locales, maybe_requested_locales);
         let _requested_locales = rt::guard(&raw mut requested_locales);
         // 2. Set options to ? CoerceOptionsToObject(options).
         let mut options = DirectHandle_JSReceiver::new();
@@ -1662,13 +1661,13 @@ impl JSNumberFormat {
             return MaybeDirectHandle_JSNumberFormat::new();
         }
         let matcher = Maybe_MatcherOption::FromJust(&raw const maybe_locale_matcher);
-        let mut numbering_system_str = rt::room!(string);
-        string::ctor(&raw mut numbering_system_str);
-        let _numbering_system_str = rt::guard(&raw mut numbering_system_str);
+        rt::local!(numbering_system_str, string);
+        string::ctor(numbering_system_str);
+        let _numbering_system_str = rt::guard(numbering_system_str);
         // 6. Let _numberingSystem_ be ? GetOption(_options_, `"numberingSystem"`,
         //    `"string"`, *undefined*, *undefined*).
         let maybe_numberingSystem =
-            Intl::GetNumberingSystem_Isolate_ptr(isolate, options, service, &raw mut numbering_system_str);
+            Intl::GetNumberingSystem_Isolate_ptr(isolate, options, service, numbering_system_str);
         if maybe_numberingSystem.IsEmpty() {
             return MaybeDirectHandle_JSNumberFormat::new();
         }
@@ -1676,13 +1675,13 @@ impl JSNumberFormat {
         // 10. Let r be ResolveLocale(%NumberFormat%.[[AvailableLocales]],
         // requestedLocales, opt,  %NumberFormat%.[[RelevantExtensionKeys]],
         // localeData).
-        rt::large!(r, Intl_ResolvedLocale);
+        rt::local!(r, Intl_ResolvedLocale);
         Intl_ResolvedLocale::ctor(r);
         let _r = rt::guard(r);
         if {
             rt::temp!(t_3, [string; 1]);
             rt::temp!(t_2, set_string);
-            rt::large_temp!(t_1, Maybe_ResolvedLocale);
+            rt::temp!(t_1, Maybe_ResolvedLocale);
             Intl::ResolveLocale(
                 t_1.p(),
                 isolate,
@@ -1721,7 +1720,7 @@ impl JSNumberFormat {
             );
             return MaybeDirectHandle_JSNumberFormat::new_NullMaybeType(kNullMaybe);
         }
-        rt::large!(icu_locale, Locale);
+        rt::local!(icu_locale, Locale);
         icu_78_ctor_Locale_ref_4c688(icu_locale, &raw const (*r).icu_locale);
         let _icu_locale = rt::guard(icu_locale);
         let mut status: UErrorCode = U_ZERO_ERROR;
@@ -1735,15 +1734,15 @@ impl JSNumberFormat {
                 map_string_string::__Cr_end_b1892(&raw mut (*r).extensions),
             ) && !op_eq_i8_char_traits_i8_allocator_i8_string_ref(
                 &raw const (*__map_iterator_5ad6::__Cr_op_arrow_const_aad06(&raw const nu_extension_it)).second,
-                &raw const numbering_system_str,
-            ) && Intl::IsValidNumberingSystem(&raw const numbering_system_str)
+                numbering_system_str,
+            ) && Intl::IsValidNumberingSystem(numbering_system_str)
             {
                 setUnicodeKeywordValue(
                     icu_locale,
                     {
-                        let mut v_5 = rt::room!(StringPiece);
-                        icu_78_ctor_i8_ptr_0e3bd(&raw mut v_5, c"nu".as_ptr());
-                        v_5
+                        rt::local!(v_5, StringPiece);
+                        icu_78_ctor_i8_ptr_0e3bd(v_5, c"nu".as_ptr());
+                        *v_5
                     },
                     StringPiece::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
                     &raw mut status,
@@ -1751,10 +1750,10 @@ impl JSNumberFormat {
             }
         }
         // 9. Set numberFormat.[[Locale]] to r.[[locale]].
-        let mut maybe_locale_str = rt::room!(Maybe_string);
-        Intl::ToLanguageTag(&raw mut maybe_locale_str, icu_locale);
-        let _maybe_locale_str = rt::guard(&raw mut maybe_locale_str);
-        if Maybe_string::IsEmpty(&raw const maybe_locale_str) {
+        rt::local!(maybe_locale_str, Maybe_string);
+        Intl::ToLanguageTag(maybe_locale_str, icu_locale);
+        let _maybe_locale_str = rt::guard(maybe_locale_str);
+        if Maybe_string::IsEmpty(maybe_locale_str) {
             return MaybeDirectHandle_JSNumberFormat::new();
         }
         let locale_str: DirectHandle_String_ = {
@@ -1762,32 +1761,32 @@ impl JSNumberFormat {
             DirectHandle_String_::new_String_(FactoryBase_Factory::NewStringFromAsciiChecked(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 string::c_str({
-                    Maybe_string::FromJust_const(t_6.p(), &raw const maybe_locale_str);
+                    Maybe_string::FromJust_const(t_6.p(), maybe_locale_str);
                     t_6.live()
                 }),
                 allocation_type::kYoung,
             ))
         };
         if Maybe_bool::FromJust_const(&raw const maybe_numberingSystem)
-            && Intl::IsValidNumberingSystem(&raw const numbering_system_str)
+            && Intl::IsValidNumberingSystem(numbering_system_str)
         {
             setUnicodeKeywordValue(
                 icu_locale,
                 {
-                    let mut v_7 = rt::room!(StringPiece);
-                    icu_78_ctor_i8_ptr_0e3bd(&raw mut v_7, c"nu".as_ptr());
-                    v_7
+                    rt::local!(v_7, StringPiece);
+                    icu_78_ctor_i8_ptr_0e3bd(v_7, c"nu".as_ptr());
+                    *v_7
                 },
-                StringPiece::new_string_ref(&raw const numbering_system_str),
+                StringPiece::new_string_ref(numbering_system_str),
                 &raw mut status,
             );
         }
-        let mut numbering_system = rt::room!(string);
-        Intl::GetNumberingSystem(&raw mut numbering_system, icu_locale);
-        let _numbering_system = rt::guard(&raw mut numbering_system);
-        rt::large!(settings, UnlocalizedNumberFormatter);
+        rt::local!(numbering_system, string);
+        Intl::GetNumberingSystem(numbering_system, icu_locale);
+        let _numbering_system = rt::guard(numbering_system);
+        rt::local!(settings, UnlocalizedNumberFormatter);
         {
-            rt::large_temp!(t_8, UnlocalizedNumberFormatter);
+            rt::temp!(t_8, UnlocalizedNumberFormatter);
             *t_8.p() = rt::zeroed!(UnlocalizedNumberFormatter);
             UnlocalizedNumberFormatter::ctor(t_8.p());
             number_roundingMode_UNumberFormatRoundingMode_daca7(
@@ -1801,15 +1800,14 @@ impl JSNumberFormat {
         // 10.1%-13.7% of regression of JSTests/Intl-NewIntlNumberFormat
         // See crbug/1052751 so we skip calling adoptSymbols and depending on the
         // default instead.
-        if !string::empty(&raw const numbering_system)
-            && !op_eq_i8_char_traits_i8_allocator_i8(&raw const numbering_system, c"latn".as_ptr())
+        if !string::empty(numbering_system) && !op_eq_i8_char_traits_i8_allocator_i8(numbering_system, c"latn".as_ptr())
         {
             {
-                rt::large_temp!(t_9, UnlocalizedNumberFormatter);
+                rt::temp!(t_9, UnlocalizedNumberFormatter);
                 number_adoptSymbols_NumberingSystem_ptr_const_89a44(
                     t_9.p(),
                     settings as *const NumberFormatterSettings_UnlocalizedNumberFormatter,
-                    createInstanceByName(string::c_str(&raw const numbering_system), &raw mut status),
+                    createInstanceByName(string::c_str(numbering_system), &raw mut status),
                 );
                 op_assign_UnlocalizedNumberFormatter_ref(settings, t_9.live())
             };
@@ -1851,19 +1849,19 @@ impl JSNumberFormat {
         if found_currency.IsEmpty() {
             return MaybeDirectHandle_JSNumberFormat::new();
         }
-        let mut currency = rt::room!(string);
-        string::ctor(&raw mut currency);
-        let _currency = rt::guard(&raw mut currency);
+        rt::local!(currency, string);
+        string::ctor(currency);
+        let _currency = rt::guard(currency);
         // 6. If currency is not undefined, then
         if Maybe_bool::FromJust_const(&raw const found_currency) {
             {
                 rt::temp!(t_10, string);
                 String_::ToStdString(t_10.p(), currency_str.op_arrow().op_arrow().op_arrow());
-                string::__Cr_op_assign_string_ref_7549b(&raw mut currency, t_10.live())
+                string::__Cr_op_assign_string_ref_7549b(currency, t_10.live())
             };
             // 6. a. If the result of IsWellFormedCurrencyCode(currency) is false,
             // throw a RangeError exception.
-            if !IsWellFormedCurrencyCode(&raw const currency) {
+            if !IsWellFormedCurrencyCode(currency) {
                 let isolate___2 = isolate;
                 Isolate::Throw(
                     isolate___2,
@@ -1974,24 +1972,20 @@ impl JSNumberFormat {
         if found_unit.IsEmpty() {
             return MaybeDirectHandle_JSNumberFormat::new();
         }
-        let mut unit_pair = rt::room!(pair_MeasureUnit_MeasureUnit);
-        pair_MeasureUnit_MeasureUnit::ctor_6fae(&raw mut unit_pair);
-        let _unit_pair = rt::guard(&raw mut unit_pair);
+        rt::local!(unit_pair, pair_MeasureUnit_MeasureUnit);
+        pair_MeasureUnit_MeasureUnit::ctor_6fae(unit_pair);
+        let _unit_pair = rt::guard(unit_pair);
         // 11. If unit is not undefined, then
         if Maybe_bool::FromJust_const(&raw const found_unit) {
-            let mut unit_stdstr = rt::room!(string);
-            String_::ToStdString(&raw mut unit_stdstr, unit_str.op_arrow().op_arrow().op_arrow());
-            let _unit_stdstr = rt::guard(&raw mut unit_stdstr);
+            rt::local!(unit_stdstr, string);
+            String_::ToStdString(unit_stdstr, unit_str.op_arrow().op_arrow().op_arrow());
+            let _unit_stdstr = rt::guard(unit_stdstr);
             // 11.a If the result of IsWellFormedUnitIdentifier(unit) is false, throw a
             // RangeError exception.
-            let mut maybe_wellformed_unit = rt::room!(Maybe_pair_MeasureUnit_MeasureUnit);
-            IsWellFormedUnitIdentifier(
-                &raw mut maybe_wellformed_unit,
-                isolate,
-                string::to_string_view(&raw const unit_stdstr),
-            );
-            let _maybe_wellformed_unit = rt::guard(&raw mut maybe_wellformed_unit);
-            if Maybe_pair_MeasureUnit_MeasureUnit::IsNothing(&raw const maybe_wellformed_unit) {
+            rt::local!(maybe_wellformed_unit, Maybe_pair_MeasureUnit_MeasureUnit);
+            IsWellFormedUnitIdentifier(maybe_wellformed_unit, isolate, string::to_string_view(unit_stdstr));
+            let _maybe_wellformed_unit = rt::guard(maybe_wellformed_unit);
+            if Maybe_pair_MeasureUnit_MeasureUnit::IsNothing(maybe_wellformed_unit) {
                 let isolate___4 = isolate;
                 Isolate::Throw(
                     isolate___4,
@@ -2017,8 +2011,8 @@ impl JSNumberFormat {
             }
             {
                 rt::temp!(t_11, pair_MeasureUnit_MeasureUnit);
-                Maybe_pair_MeasureUnit_MeasureUnit::FromJust(t_11.p(), &raw const maybe_wellformed_unit);
-                pair_MeasureUnit_MeasureUnit::op_assign(&raw mut unit_pair, t_11.live())
+                Maybe_pair_MeasureUnit_MeasureUnit::FromJust(t_11.p(), maybe_wellformed_unit);
+                pair_MeasureUnit_MeasureUnit::op_assign(unit_pair, t_11.live())
             };
         } else {
             // 12. If style is "unit" and unit is undefined, throw a TypeError
@@ -2073,7 +2067,7 @@ impl JSNumberFormat {
         }
         let unit_display = Maybe_UnitDisplay::FromJust(&raw const maybe_unit_display);
         // 14. If style is "currency", then
-        rt::large!(currency_ustr, UnicodeString);
+        rt::local!(currency_ustr, UnicodeString);
         UnicodeString::ctor(currency_ustr);
         let _currency_ustr = rt::guard(currency_ustr);
         if style == style::CURRENCY {
@@ -2095,15 +2089,10 @@ impl JSNumberFormat {
             }
             // 14.a. Let currency be the result of converting currency to upper case as
             //    specified in 6.1
-            transform_3898(
-                string::begin(&raw mut currency),
-                string::end(&raw mut currency),
-                string::begin(&raw mut currency),
-                Some(toupper),
-            );
+            transform_3898(string::begin(currency), string::end(currency), string::begin(currency), Some(toupper));
             {
-                rt::large_temp!(t_12, UnicodeString);
-                icu_78_ctor_i8_ptr_e511e(t_12.p(), string::c_str(&raw const currency));
+                rt::temp!(t_12, UnicodeString);
+                icu_78_ctor_i8_ptr_e511e(t_12.p(), string::c_str(currency));
                 icu_78_op_assign_UnicodeString_ref_c40d1(currency_ustr, t_12.live())
             };
             // 14.b. Set numberFormat.[[Currency]] to currency.
@@ -2116,7 +2105,7 @@ impl JSNumberFormat {
                 {
                     rt::temp!(t_15, ConstChar16Ptr);
                     rt::temp!(t_14, CurrencyUnit);
-                    rt::large_temp!(t_13, UnlocalizedNumberFormatter);
+                    rt::temp!(t_13, UnlocalizedNumberFormatter);
                     number_unit_MeasureUnit_ref_const_380e8(
                         t_13.p(),
                         settings as *const NumberFormatterSettings_UnlocalizedNumberFormatter,
@@ -2139,7 +2128,7 @@ impl JSNumberFormat {
                 // Symbol so we can skip the setting for optimization.
                 if currency_display != currency_display::SYMBOL {
                     {
-                        rt::large_temp!(t_16, UnlocalizedNumberFormatter);
+                        rt::temp!(t_16, UnlocalizedNumberFormatter);
                         unitWidth_const(
                             t_16.p(),
                             settings as *const NumberFormatterSettings_UnlocalizedNumberFormatter,
@@ -2154,28 +2143,28 @@ impl JSNumberFormat {
         if style == style::UNIT {
             // Track newer style "unit".
             Isolate::CountUsage(isolate, crate::include::v8_isolate::Isolate::kNumberFormatStyleUnit);
-            let mut none = rt::room!(MeasureUnit);
-            icu_78_ctor_b53b6(&raw mut none);
-            let _none = rt::guard(&raw mut none);
+            rt::local!(none, MeasureUnit);
+            icu_78_ctor_b53b6(none);
+            let _none = rt::guard(none);
             // 13.b Set intlObj.[[Unit]] to unit.
-            if MeasureUnit::op_ne(&raw const unit_pair.first, &raw mut none as *const UObject) {
+            if MeasureUnit::op_ne(&raw const (*unit_pair).first, none as *const UObject) {
                 {
-                    rt::large_temp!(t_17, UnlocalizedNumberFormatter);
+                    rt::temp!(t_17, UnlocalizedNumberFormatter);
                     number_unit_MeasureUnit_ref_const_380e8(
                         t_17.p(),
                         settings as *const NumberFormatterSettings_UnlocalizedNumberFormatter,
-                        &raw const unit_pair.first,
+                        &raw const (*unit_pair).first,
                     );
                     op_assign_UnlocalizedNumberFormatter_ref(settings, t_17.live())
                 };
             }
-            if MeasureUnit::op_ne(&raw const unit_pair.second, &raw mut none as *const UObject) {
+            if MeasureUnit::op_ne(&raw const (*unit_pair).second, none as *const UObject) {
                 {
-                    rt::large_temp!(t_18, UnlocalizedNumberFormatter);
+                    rt::temp!(t_18, UnlocalizedNumberFormatter);
                     perUnit(
                         t_18.p(),
                         settings as *const NumberFormatterSettings_UnlocalizedNumberFormatter,
-                        &raw const unit_pair.second,
+                        &raw const (*unit_pair).second,
                     );
                     op_assign_UnlocalizedNumberFormatter_ref(settings, t_18.live())
                 };
@@ -2184,7 +2173,7 @@ impl JSNumberFormat {
             // Symbol so we can skip the setting for optimization.
             if unit_display != unit_display::SHORT {
                 {
-                    rt::large_temp!(t_19, UnlocalizedNumberFormatter);
+                    rt::temp!(t_19, UnlocalizedNumberFormatter);
                     unitWidth_const(
                         t_19.p(),
                         settings as *const NumberFormatterSettings_UnlocalizedNumberFormatter,
@@ -2197,9 +2186,9 @@ impl JSNumberFormat {
         if style == style::PERCENT {
             {
                 rt::temp!(t_22, MeasureUnit);
-                rt::large_temp!(t_21, UnlocalizedNumberFormatter);
+                rt::temp!(t_21, UnlocalizedNumberFormatter);
                 rt::temp!(t_23, Scale);
-                rt::large_temp!(t_20, UnlocalizedNumberFormatter);
+                rt::temp!(t_20, UnlocalizedNumberFormatter);
                 scale(
                     t_20.p(),
                     {
@@ -2294,7 +2283,7 @@ impl JSNumberFormat {
         }
         // 16. Set intlObj.[[TrailingZeroDisplay]] to trailingZeroDisplay.
         {
-            rt::large_temp!(t_24, UnlocalizedNumberFormatter);
+            rt::temp!(t_24, UnlocalizedNumberFormatter);
             Self::SetDigitOptionsToFormatter(t_24.p(), settings, &raw const digit_options);
             op_assign_UnlocalizedNumberFormatter_ref(settings, t_24.live())
         };
@@ -2326,7 +2315,7 @@ impl JSNumberFormat {
         if notation != intl_notation::STANDARD {
             {
                 let mut t_26 = rt::room!(Notation);
-                rt::large_temp!(t_25, UnlocalizedNumberFormatter);
+                rt::temp!(t_25, UnlocalizedNumberFormatter);
                 crate::imports::notation(
                     t_25.p(),
                     settings as *const NumberFormatterSettings_UnlocalizedNumberFormatter,
@@ -2373,7 +2362,7 @@ impl JSNumberFormat {
         // 31. Set numberFormat.[[UseGrouping]] to useGrouping.
         if use_grouping != use_grouping::AUTO {
             {
-                rt::large_temp!(t_27, UnlocalizedNumberFormatter);
+                rt::temp!(t_27, UnlocalizedNumberFormatter);
                 number_grouping_UNumberGroupingStrategy_const_fc6bf(
                     t_27.p(),
                     settings as *const NumberFormatterSettings_UnlocalizedNumberFormatter,
@@ -2421,7 +2410,7 @@ impl JSNumberFormat {
         // under that values for optimization.
         if sign_display != sign_display::AUTO || currency_sign != currency_sign::STANDARD {
             {
-                rt::large_temp!(t_28, UnlocalizedNumberFormatter);
+                rt::temp!(t_28, UnlocalizedNumberFormatter);
                 number_sign_UNumberSignDisplay_const_462db(
                     t_28.p(),
                     settings as *const NumberFormatterSettings_UnlocalizedNumberFormatter,
@@ -2444,7 +2433,7 @@ impl JSNumberFormat {
         // 30. Set numberFormat.[[NegativePattern]] to
         // stylePatterns.[[negativePattern]].
         //
-        rt::large!(fmt, LocalizedNumberFormatter);
+        rt::local!(fmt, LocalizedNumberFormatter);
         locale_const(fmt, settings, icu_locale);
         let _fmt = rt::guard(fmt);
         let managed_number_formatter =
@@ -2525,10 +2514,10 @@ pub unsafe fn FormatDecimalString(
         formatDecimal(ret, lfmt, StringPiece::new_i8_ptr(char_buffer, length), status);
         return;
     }
-    let mut converted = rt::room!(string);
-    String_::ToStdString(&raw mut converted, string.op_arrow().op_arrow());
-    let _converted = rt::guard(&raw mut converted);
-    formatDecimal(ret, lfmt, StringPiece::new_string_ref(&raw const converted), status);
+    rt::local!(converted, string);
+    String_::ToStdString(converted, string.op_arrow().op_arrow());
+    let _converted = rt::guard(converted);
+    formatDecimal(ret, lfmt, StringPiece::new_string_ref(converted), status);
 }
 
 impl IntlMathematicalValue {
@@ -2644,12 +2633,12 @@ pub unsafe fn IcuFormatNumber(
             // in two bytes string.
             // ICU accepts UTF8 string, so if the source is two-byte encoded,
             // copy into a UTF8 string via ToStdString.
-            let mut std_string = rt::room!(string);
-            String_::ToStdString(&raw mut std_string, string.op_arrow().op_arrow().op_arrow());
-            let _std_string = rt::guard(&raw mut std_string);
+            rt::local!(std_string, string);
+            String_::ToStdString(std_string, string.op_arrow().op_arrow().op_arrow());
+            let _std_string = rt::guard(std_string);
             {
                 rt::temp!(t_3, FormattedNumber);
-                formatDecimal(t_3.p(), lfmt, StringPiece::new_string_ref(&raw const std_string), &raw mut status);
+                formatDecimal(t_3.p(), lfmt, StringPiece::new_string_ref(std_string), &raw mut status);
                 op_assign_FormattedNumber_ref(&raw mut formatted, t_3.live())
             };
         }
@@ -2695,9 +2684,9 @@ impl IntlMathematicalValue {
                 return;
             }
             let mut status: UErrorCode = U_ZERO_ERROR;
-            let mut result = rt::room!(FormattedNumber);
-            FormatDecimalString(&raw mut result, isolate, lfmt, string, &raw mut status);
-            let _result = rt::guard(&raw mut result);
+            rt::local!(result, FormattedNumber);
+            FormatDecimalString(result, isolate, lfmt, string, &raw mut status);
+            let _result = rt::guard(result);
             if U_FAILURE(status) != 0 {
                 let isolate__ = isolate;
                 Isolate::Throw(
@@ -2714,7 +2703,7 @@ impl IntlMathematicalValue {
                 *ret = Maybe_FormattedNumber::new(kNullMaybe);
                 return;
             }
-            Just_FormattedNumber(ret, &raw mut result);
+            Just_FormattedNumber(ret, result);
             return;
         }
         rt::check!(
@@ -2732,22 +2721,22 @@ impl IntlMathematicalValue {
         x: *const Self,
         y: *const Self,
     ) {
-        rt::large!(x_formatable, Formattable);
+        rt::local!(x_formatable, Formattable);
         icu_78_ctor_d25a7(x_formatable);
         let _x_formatable = rt::guard(x_formatable);
         if {
-            rt::large_temp!(t_1, Maybe_Formattable);
+            rt::temp!(t_1, Maybe_Formattable);
             Self::ToFormattable(t_1.p(), x, isolate);
             !Maybe_Formattable::To(t_1.live(), x_formatable)
         } {
             *ret = Maybe_FormattedNumberRange::new(kNullMaybe);
             return;
         }
-        rt::large!(y_formatable, Formattable);
+        rt::local!(y_formatable, Formattable);
         icu_78_ctor_d25a7(y_formatable);
         let _y_formatable = rt::guard(y_formatable);
         if {
-            rt::large_temp!(t_2, Maybe_Formattable);
+            rt::temp!(t_2, Maybe_Formattable);
             Self::ToFormattable(t_2.p(), y, isolate);
             !Maybe_Formattable::To(t_2.live(), y_formatable)
         } {
@@ -2755,9 +2744,9 @@ impl IntlMathematicalValue {
             return;
         }
         let mut status: UErrorCode = U_ZERO_ERROR;
-        let mut result = rt::room!(FormattedNumberRange);
-        formatFormattableRange(&raw mut result, number_range_format, x_formatable, y_formatable, &raw mut status);
-        let _result = rt::guard(&raw mut result);
+        rt::local!(result, FormattedNumberRange);
+        formatFormattableRange(result, number_range_format, x_formatable, y_formatable, &raw mut status);
+        let _result = rt::guard(result);
         if U_FAILURE(status) != 0 {
             let isolate__ = isolate;
             Isolate::Throw(
@@ -2774,7 +2763,7 @@ impl IntlMathematicalValue {
             *ret = Maybe_FormattedNumberRange::new(kNullMaybe);
             return;
         }
-        Just_FormattedNumberRange(ret, &raw mut result);
+        Just_FormattedNumberRange(ret, result);
     }
 }
 
@@ -2977,7 +2966,7 @@ impl IntlMathematicalValue {
     pub unsafe fn ToFormattable(ret: *mut Maybe_Formattable, this: *const Self, isolate: *mut Isolate) {
         if IsNumber((*this).value_.op_deref()) {
             {
-                rt::large_temp!(t_1, Formattable);
+                rt::temp!(t_1, Formattable);
                 icu_78_ctor_f64(t_1.p(), (*this).approx_);
                 Just_Formattable_148(ret, t_1.live());
             }
@@ -3011,7 +3000,7 @@ impl IntlMathematicalValue {
             String_::GetFlatContent(&raw mut flat, string.op_arrow().op_arrow().op_arrow(), &raw const no_gc);
             let length = SignedStringLength_DirectHandle_String_(string);
             if String__FlatContent::IsOneByte(&raw const flat) {
-                rt::large!(result, Formattable);
+                rt::local!(result, Formattable);
                 ctor_StringPiece(
                     result,
                     StringPiece::new_i8_ptr(
@@ -3026,11 +3015,11 @@ impl IntlMathematicalValue {
                     return;
                 }
             } else {
-                let mut converted = rt::room!(string);
-                String_::ToStdString(&raw mut converted, string.op_arrow().op_arrow().op_arrow());
-                let _converted = rt::guard(&raw mut converted);
-                rt::large!(result, Formattable);
-                ctor_StringPiece(result, StringPiece::new_string_ref(&raw const converted), &raw mut status);
+                rt::local!(converted, string);
+                String_::ToStdString(converted, string.op_arrow().op_arrow().op_arrow());
+                let _converted = rt::guard(converted);
+                rt::local!(result, Formattable);
+                ctor_StringPiece(result, StringPiece::new_string_ref(converted), &raw mut status);
                 let _result_2 = rt::guard(result);
                 if U_SUCCESS(status) != 0 {
                     Just_Formattable(ret, result);
@@ -3165,7 +3154,7 @@ pub unsafe fn ConstructParts(
     unit: DirectHandle_String_,
 ) -> Maybe_i32 {
     let mut status: UErrorCode = U_ZERO_ERROR;
-    rt::large!(formatted_text, UnicodeString);
+    rt::local!(formatted_text, UnicodeString);
     ((**(formatted as *const *const FormattedValue_vtable)).toString)(formatted_text, formatted, &raw mut status);
     let _formatted_text = rt::guard(formatted_text);
     if U_FAILURE(status) != 0 {
@@ -3195,35 +3184,32 @@ pub unsafe fn ConstructParts(
         &raw mut regions,
         &mut NumberFormatSpan::new(-1, 0, UnicodeString::length(formatted_text)),
     );
-    let mut tracker = rt::room!(Intl_FormatRangeSourceTracker);
-    Intl_FormatRangeSourceTracker::ctor(&raw mut tracker);
+    rt::local!(tracker, Intl_FormatRangeSourceTracker);
+    Intl_FormatRangeSourceTracker::ctor(tracker);
     {
-        let mut cfpos = rt::room!(ConstrainedFieldPosition);
-        icu_78_ctor_c9fb0(&raw mut cfpos);
-        let _cfpos = rt::guard(&raw mut cfpos);
-        while ((**(formatted as *const *const FormattedValue_vtable)).nextPosition)(
-            formatted,
-            &raw mut cfpos,
-            &raw mut status,
-        ) != 0
+        rt::local!(cfpos, ConstrainedFieldPosition);
+        icu_78_ctor_c9fb0(cfpos);
+        let _cfpos = rt::guard(cfpos);
+        while ((**(formatted as *const *const FormattedValue_vtable)).nextPosition)(formatted, cfpos, &raw mut status)
+            != 0
         {
-            let category = ConstrainedFieldPosition::getCategory(&raw const cfpos);
-            let field = ConstrainedFieldPosition::getField(&raw const cfpos);
-            let start = ConstrainedFieldPosition::getStart(&raw const cfpos);
-            let limit = ConstrainedFieldPosition::getLimit(&raw const cfpos);
+            let category = ConstrainedFieldPosition::getCategory(cfpos);
+            let field = ConstrainedFieldPosition::getField(cfpos);
+            let start = ConstrainedFieldPosition::getStart(cfpos);
+            let limit = ConstrainedFieldPosition::getLimit(cfpos);
             if category == UFIELD_CATEGORY_NUMBER_RANGE_SPAN as i32 {
-                Intl_FormatRangeSourceTracker::Add(&raw mut tracker, field, start, limit);
+                Intl_FormatRangeSourceTracker::Add(tracker, field, start, limit);
             } else {
                 vector_NumberFormatSpan::push_back(&raw mut regions, &mut NumberFormatSpan::new(field, start, limit));
             }
         }
     }
-    let mut parts = rt::room!(vector_NumberFormatSpan);
-    FlattenRegionsToParts(&raw mut parts, &raw mut regions);
-    let _parts = rt::guard(&raw mut parts);
-    let mut it = vector_NumberFormatSpan::begin(&raw mut parts);
+    rt::local!(parts, vector_NumberFormatSpan);
+    FlattenRegionsToParts(parts, &raw mut regions);
+    let _parts = rt::guard(parts);
+    let mut it = vector_NumberFormatSpan::begin(parts);
     while __Cr_op_lt_strong_ordering__CmpUnspecifiedParam_a8185(
-        op_cmp_NumberFormatSpan_ptr(it, vector_NumberFormatSpan::end(&raw mut parts)),
+        op_cmp_NumberFormatSpan_ptr(it, vector_NumberFormatSpan::end(parts)),
         _CmpUnspecifiedParam { _empty: 0 },
     ) {
         let part = *it.op_deref();
@@ -3257,7 +3243,7 @@ pub unsafe fn ConstructParts(
                     as *mut FactoryBase_Factory)),
                 Intl::SourceString(
                     isolate,
-                    Intl_FormatRangeSourceTracker::GetSource(&raw const tracker, part.begin_pos, part.end_pos),
+                    Intl_FormatRangeSourceTracker::GetSource(tracker, part.begin_pos, part.end_pos),
                 ),
             );
         } else if output_unit {
@@ -3366,7 +3352,7 @@ pub unsafe fn PartitionNumberRangePattern_JSArray_FormatRangeToJSArray(
         JSNumberFormat::icu_number_formatter(number_format.op_arrow().op_arrow().op_arrow()).op_arrow(),
     );
     let _icu_number_formatter = rt::guard(&raw mut icu_number_formatter);
-    rt::large!(maybe_range_formatter, Maybe_LocalizedNumberRangeFormatter);
+    rt::local!(maybe_range_formatter, Maybe_LocalizedNumberRangeFormatter);
     JSNumberFormat::GetRangeFormatter(
         maybe_range_formatter,
         isolate,
@@ -3377,17 +3363,17 @@ pub unsafe fn PartitionNumberRangePattern_JSArray_FormatRangeToJSArray(
     if Maybe_LocalizedNumberRangeFormatter::IsEmpty(maybe_range_formatter) {
         return MaybeDirectHandle_JSArray::new();
     }
-    rt::large!(nrfmt, LocalizedNumberRangeFormatter);
+    rt::local!(nrfmt, LocalizedNumberRangeFormatter);
     Maybe_LocalizedNumberRangeFormatter::FromJust(nrfmt, maybe_range_formatter);
     let _nrfmt = rt::guard(nrfmt);
-    let mut maybe_formatted = rt::room!(Maybe_FormattedNumberRange);
-    IntlMathematicalValue::FormatRange(&raw mut maybe_formatted, isolate, nrfmt, &raw const x, &raw const y);
-    let _maybe_formatted = rt::guard(&raw mut maybe_formatted);
-    if Maybe_FormattedNumberRange::IsEmpty(&raw const maybe_formatted) {
+    rt::local!(maybe_formatted, Maybe_FormattedNumberRange);
+    IntlMathematicalValue::FormatRange(maybe_formatted, isolate, nrfmt, &raw const x, &raw const y);
+    let _maybe_formatted = rt::guard(maybe_formatted);
+    if Maybe_FormattedNumberRange::IsEmpty(maybe_formatted) {
         return MaybeDirectHandle_JSArray::new_JSArray_DirectHandle_JSArray(DirectHandle_JSArray::new());
     }
     let mut formatted = rt::room!(FormattedNumberRange);
-    Maybe_FormattedNumberRange::FromJust(&raw mut formatted, &raw mut maybe_formatted);
+    Maybe_FormattedNumberRange::FromJust(&raw mut formatted, maybe_formatted);
     let _formatted = rt::guard(&raw mut formatted);
     FormatRangeToJSArray(
         isolate,
@@ -3468,7 +3454,7 @@ pub unsafe fn PartitionNumberRangePattern_String__FormatToString(
         JSNumberFormat::icu_number_formatter(number_format.op_arrow().op_arrow().op_arrow()).op_arrow(),
     );
     let _icu_number_formatter = rt::guard(&raw mut icu_number_formatter);
-    rt::large!(maybe_range_formatter, Maybe_LocalizedNumberRangeFormatter);
+    rt::local!(maybe_range_formatter, Maybe_LocalizedNumberRangeFormatter);
     JSNumberFormat::GetRangeFormatter(
         maybe_range_formatter,
         isolate,
@@ -3479,17 +3465,17 @@ pub unsafe fn PartitionNumberRangePattern_String__FormatToString(
     if Maybe_LocalizedNumberRangeFormatter::IsEmpty(maybe_range_formatter) {
         return MaybeDirectHandle_String_::new();
     }
-    rt::large!(nrfmt, LocalizedNumberRangeFormatter);
+    rt::local!(nrfmt, LocalizedNumberRangeFormatter);
     Maybe_LocalizedNumberRangeFormatter::FromJust(nrfmt, maybe_range_formatter);
     let _nrfmt = rt::guard(nrfmt);
-    let mut maybe_formatted = rt::room!(Maybe_FormattedNumberRange);
-    IntlMathematicalValue::FormatRange(&raw mut maybe_formatted, isolate, nrfmt, &raw const x, &raw const y);
-    let _maybe_formatted = rt::guard(&raw mut maybe_formatted);
-    if Maybe_FormattedNumberRange::IsEmpty(&raw const maybe_formatted) {
+    rt::local!(maybe_formatted, Maybe_FormattedNumberRange);
+    IntlMathematicalValue::FormatRange(maybe_formatted, isolate, nrfmt, &raw const x, &raw const y);
+    let _maybe_formatted = rt::guard(maybe_formatted);
+    if Maybe_FormattedNumberRange::IsEmpty(maybe_formatted) {
         return MaybeDirectHandle_String_::new_String__DirectHandle_String_(DirectHandle_String_::new());
     }
     let mut formatted = rt::room!(FormattedNumberRange);
-    Maybe_FormattedNumberRange::FromJust(&raw mut formatted, &raw mut maybe_formatted);
+    Maybe_FormattedNumberRange::FromJust(&raw mut formatted, maybe_formatted);
     let _formatted = rt::guard(&raw mut formatted);
     FormatToString_LocalizedNumberFormatter_ptr(
         isolate,
@@ -3501,7 +3487,7 @@ pub unsafe fn PartitionNumberRangePattern_String__FormatToString(
 
 pub unsafe fn FormatToString(isolate: *mut Isolate, formatted: *const FormattedValue) -> MaybeDirectHandle_String_ {
     let mut status: UErrorCode = U_ZERO_ERROR;
-    rt::large!(result, UnicodeString);
+    rt::local!(result, UnicodeString);
     ((**(formatted as *const *const FormattedValue_vtable)).toString)(result, formatted, &raw mut status);
     let _result = rt::guard(result);
     if U_FAILURE(status) != 0 {
@@ -3537,7 +3523,7 @@ pub unsafe fn FormatToJSArray(
 ) -> MaybeDirectHandle_JSArray {
     let mut status: UErrorCode = U_ZERO_ERROR;
     let is_unit: bool = {
-        rt::large_temp!(t_1, UnicodeString);
+        rt::temp!(t_1, UnicodeString);
         toSkeleton(t_1.p(), lfmt as *const NumberFormatterSettings_LocalizedNumberFormatter, &raw mut status);
         style::UNIT == StyleFromSkeleton(t_1.live())
     };
@@ -3586,17 +3572,17 @@ impl JSNumberFormat {
         number_formatter: *const LocalizedNumberFormatter,
     ) {
         let mut status: UErrorCode = U_ZERO_ERROR;
-        rt::large!(perror, UParseError);
-        let mut locale_str = rt::room!(string);
-        String_::ToStdString(&raw mut locale_str, locale.op_arrow());
-        let _locale_str = rt::guard(&raw mut locale_str);
-        rt::large!(range_formatter, LocalizedNumberRangeFormatter);
+        rt::local!(perror, UParseError);
+        rt::local!(locale_str, string);
+        String_::ToStdString(locale_str, locale.op_arrow());
+        let _locale_str = rt::guard(locale_str);
+        rt::local!(range_formatter, LocalizedNumberRangeFormatter);
         {
-            rt::large_temp!(t_2, UnlocalizedNumberRangeFormatter);
-            rt::large_temp!(t_4, UnicodeString);
-            rt::large_temp!(t_3, UnlocalizedNumberFormatter);
-            rt::large_temp!(t_1, UnlocalizedNumberRangeFormatter);
-            rt::large_temp!(t_5, Locale);
+            rt::temp!(t_2, UnlocalizedNumberRangeFormatter);
+            rt::temp!(t_4, UnicodeString);
+            rt::temp!(t_3, UnlocalizedNumberFormatter);
+            rt::temp!(t_1, UnlocalizedNumberRangeFormatter);
+            rt::temp!(t_5, Locale);
             numberFormatterBoth(
                 t_1.p(),
                 {
@@ -3622,7 +3608,7 @@ impl JSNumberFormat {
                 },
             );
             number_locale_Locale_ref_7b543(range_formatter, t_1.live(), {
-                forLanguageTag(t_5.p(), StringPiece::new_string_ref(&raw const locale_str), &raw mut status);
+                forLanguageTag(t_5.p(), StringPiece::new_string_ref(locale_str), &raw mut status);
                 t_5.live()
             });
         }
@@ -3651,14 +3637,14 @@ impl JSNumberFormat {
         lfmt: *const LocalizedNumberFormatter,
         numeric_obj: Handle_Object,
     ) -> MaybeDirectHandle_String_ {
-        let mut maybe_format = rt::room!(Maybe_FormattedNumber);
-        IcuFormatNumber(&raw mut maybe_format, isolate, lfmt, numeric_obj);
-        let _maybe_format = rt::guard(&raw mut maybe_format);
-        if Maybe_FormattedNumber::IsEmpty(&raw const maybe_format) {
+        rt::local!(maybe_format, Maybe_FormattedNumber);
+        IcuFormatNumber(maybe_format, isolate, lfmt, numeric_obj);
+        let _maybe_format = rt::guard(maybe_format);
+        if Maybe_FormattedNumber::IsEmpty(maybe_format) {
             return MaybeDirectHandle_String_::new_String__DirectHandle_String_(DirectHandle_String_::new());
         }
         let mut formatted = rt::room!(FormattedNumber);
-        Maybe_FormattedNumber::FromJust(&raw mut formatted, &raw mut maybe_format);
+        Maybe_FormattedNumber::FromJust(&raw mut formatted, maybe_format);
         let _formatted = rt::guard(&raw mut formatted);
         FormatToString(isolate, &raw const formatted.base)
     }
@@ -3678,19 +3664,19 @@ impl JSNumberFormat {
             Self::icu_number_formatter(number_format.op_arrow().op_arrow().op_arrow()).op_arrow(),
         );
         let _lfmt = rt::guard(&raw mut lfmt);
-        let mut maybe_formatted = rt::room!(Maybe_FormattedNumber);
+        rt::local!(maybe_formatted, Maybe_FormattedNumber);
         IntlMathematicalValue::FormatNumeric(
-            &raw mut maybe_formatted,
+            maybe_formatted,
             isolate,
             Managed_LocalizedNumberFormatter_Ptr::raw(&raw mut lfmt),
             &raw const x,
         );
-        let _maybe_formatted = rt::guard(&raw mut maybe_formatted);
-        if Maybe_FormattedNumber::IsEmpty(&raw const maybe_formatted) {
+        let _maybe_formatted = rt::guard(maybe_formatted);
+        if Maybe_FormattedNumber::IsEmpty(maybe_formatted) {
             return MaybeDirectHandle_String_::new_String__DirectHandle_String_(DirectHandle_String_::new());
         }
         let mut formatted = rt::room!(FormattedNumber);
-        Maybe_FormattedNumber::FromJust(&raw mut formatted, &raw mut maybe_formatted);
+        Maybe_FormattedNumber::FromJust(&raw mut formatted, maybe_formatted);
         let _formatted = rt::guard(&raw mut formatted);
         FormatToString(isolate, &raw const formatted.base)
     }
@@ -3708,19 +3694,19 @@ impl JSNumberFormat {
             Self::icu_number_formatter(number_format.op_arrow().op_arrow().op_arrow()).op_arrow(),
         );
         let _lfmt = rt::guard(&raw mut lfmt);
-        let mut maybe_formatted = rt::room!(Maybe_FormattedNumber);
+        rt::local!(maybe_formatted, Maybe_FormattedNumber);
         IntlMathematicalValue::FormatNumeric(
-            &raw mut maybe_formatted,
+            maybe_formatted,
             isolate,
             Managed_LocalizedNumberFormatter_Ptr::raw(&raw mut lfmt),
             &raw const value,
         );
-        let _maybe_formatted = rt::guard(&raw mut maybe_formatted);
-        if Maybe_FormattedNumber::IsEmpty(&raw const maybe_formatted) {
+        let _maybe_formatted = rt::guard(maybe_formatted);
+        if Maybe_FormattedNumber::IsEmpty(maybe_formatted) {
             return MaybeDirectHandle_JSArray::new_JSArray_DirectHandle_JSArray(DirectHandle_JSArray::new());
         }
         let mut formatted = rt::room!(FormattedNumber);
-        Maybe_FormattedNumber::FromJust(&raw mut formatted, &raw mut maybe_formatted);
+        Maybe_FormattedNumber::FromJust(&raw mut formatted, maybe_formatted);
         let _formatted = rt::guard(&raw mut formatted);
         FormatToJSArray(
             isolate,

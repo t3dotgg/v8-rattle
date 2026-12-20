@@ -117,31 +117,31 @@ impl TypedOptimizationTest {
 
     #[inline]
     pub unsafe fn Reduce(this: *mut Self, node: *mut Node) -> Reduction {
-        let mut machine = rt::room!(MachineOperatorBuilder);
+        rt::local!(machine, MachineOperatorBuilder);
         MachineOperatorBuilder::ctor(
-            &raw mut machine,
+            machine,
             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             MachineType::PointerRepresentation(),
             MachineOperatorBuilder::kNoFlags,
             MachineOperatorBuilder_AlignmentRequirements::FullUnalignedAccessSupport(),
         );
-        let mut javascript = rt::room!(JSOperatorBuilder);
+        rt::local!(javascript, JSOperatorBuilder);
         JSOperatorBuilder::ctor(
-            &raw mut javascript,
+            javascript,
             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
-        rt::large!(jsgraph, JSGraph);
+        rt::local!(jsgraph, JSGraph);
         JSGraph::ctor(
             jsgraph,
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
             GraphTest::graph(this as *mut GraphTest),
             GraphTest::common(this as *mut GraphTest),
-            &raw mut javascript,
+            javascript,
             Self::simplified(this),
-            &raw mut machine,
+            machine,
         );
         let _jsgraph = rt::guard(jsgraph);
-        rt::large!(graph_reducer, GraphReducer);
+        rt::local!(graph_reducer, GraphReducer);
         GraphReducer::ctor(
             graph_reducer,
             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
@@ -152,16 +152,16 @@ impl TypedOptimizationTest {
             std::ptr::null_mut::<ObserveNodeManager>(),
         );
         let _graph_reducer = rt::guard(graph_reducer);
-        let mut reducer = rt::room!(TypedOptimization);
+        rt::local!(reducer, TypedOptimization);
         TypedOptimization::ctor(
-            &raw mut reducer,
+            reducer,
             graph_reducer as *mut AdvancedReducer_Editor,
             &raw mut (*this).deps_,
             jsgraph,
             GraphTest::broker(this as *mut GraphTest),
         );
-        let _reducer = rt::guard(&raw mut reducer);
-        TypedOptimization::Reduce(&raw mut reducer, node)
+        let _reducer = rt::guard(reducer);
+        TypedOptimization::Reduce(reducer, node)
     }
 
     #[inline]

@@ -241,18 +241,18 @@ pub unsafe fn DefineDataProperty(
     if !Instantiate(isolate, prop_data, MaybeDirectHandle_Name::new_Name(name)).To_Object(&raw mut value) {
         return MaybeDirectHandle_Object::new_NullMaybeType(kNullMaybe);
     }
-    let mut key = rt::room!(PropertyKey);
-    PropertyKey::ctor_DirectHandle(&raw mut key, isolate, name);
-    let mut it = rt::room!(LookupIterator);
+    rt::local!(key, PropertyKey);
+    PropertyKey::ctor_DirectHandle(key, isolate, name);
+    rt::local!(it, LookupIterator);
     LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_PropertyKey_ref__a2a8a(
-        &raw mut it,
+        it,
         isolate,
         DirectHandle_JSAny::new_JSObject_DirectHandle_JSObject(object),
-        key,
+        *key,
         LookupIterator::OWN_SKIP_INTERCEPTOR,
     );
     if Object::AddDataProperty(
-        &raw mut it,
+        it,
         value,
         attributes,
         Just_ShouldThrow_148(kThrowOnError),
@@ -1211,9 +1211,9 @@ impl ApiNatives {
         data: DirectHandle_FunctionTemplateInfo,
         maybe_name: MaybeDirectHandle_Name,
     ) -> MaybeHandle_JSFunction {
-        let mut invoke_scope = rt::room!(InvokeScope);
-        InvokeScope::ctor(&raw mut invoke_scope, isolate);
-        let _invoke_scope = rt::guard(&raw mut invoke_scope);
+        rt::local!(invoke_scope, InvokeScope);
+        InvokeScope::ctor(invoke_scope, isolate);
+        let _invoke_scope = rt::guard(invoke_scope);
         InstantiateFunction_DirectHandle_NativeContext(isolate, native_context, data, maybe_name)
     }
 
@@ -1222,9 +1222,9 @@ impl ApiNatives {
         data: DirectHandle_FunctionTemplateInfo,
         maybe_name: MaybeDirectHandle_Name,
     ) -> MaybeHandle_JSFunction {
-        let mut invoke_scope = rt::room!(InvokeScope);
-        InvokeScope::ctor(&raw mut invoke_scope, isolate);
-        let _invoke_scope = rt::guard(&raw mut invoke_scope);
+        rt::local!(invoke_scope, InvokeScope);
+        InvokeScope::ctor(invoke_scope, isolate);
+        let _invoke_scope = rt::guard(invoke_scope);
         InstantiateFunction(isolate, data, maybe_name)
     }
 
@@ -1233,17 +1233,17 @@ impl ApiNatives {
         data: DirectHandle_ObjectTemplateInfo,
         new_target: DirectHandle_JSReceiver,
     ) -> MaybeHandle_JSObject {
-        let mut invoke_scope = rt::room!(InvokeScope);
-        InvokeScope::ctor(&raw mut invoke_scope, isolate);
-        let _invoke_scope = rt::guard(&raw mut invoke_scope);
+        rt::local!(invoke_scope, InvokeScope);
+        InvokeScope::ctor(invoke_scope, isolate);
+        let _invoke_scope = rt::guard(invoke_scope);
         InstantiateObject(isolate, data, new_target, false)
     }
 
     pub unsafe fn InstantiateRemoteObject(data: DirectHandle_ObjectTemplateInfo) -> MaybeHandle_JSObject {
         let isolate = Isolate::Current();
-        let mut invoke_scope = rt::room!(InvokeScope);
-        InvokeScope::ctor(&raw mut invoke_scope, isolate);
-        let _invoke_scope = rt::guard(&raw mut invoke_scope);
+        rt::local!(invoke_scope, InvokeScope);
+        InvokeScope::ctor(invoke_scope, isolate);
+        let _invoke_scope = rt::guard(invoke_scope);
         let constructor = DirectHandle_FunctionTemplateInfo::new_Tagged_FunctionTemplateInfo(
             Cast_7bc5(
                 ObjectTemplateInfo::constructor(data.op_arrow().op_arrow().op_arrow()),
@@ -1438,14 +1438,14 @@ impl ApiNatives {
             FunctionTemplateInfo::GetOrCreateSharedFunctionInfo(isolate, obj, maybe_name),
         );
         let result: Handle_JSFunction = {
-            let mut t_1 = rt::room!(Factory_JSFunctionBuilder);
+            rt::local!(t_1, Factory_JSFunctionBuilder);
             Factory_JSFunctionBuilder::ctor(
-                &raw mut t_1,
+                t_1,
                 isolate,
                 shared,
                 DirectHandle_Context::new_NativeContext_DirectHandle_NativeContext(native_context),
             );
-            Factory_JSFunctionBuilder::Build(&raw mut t_1)
+            Factory_JSFunctionBuilder::Build(t_1)
         };
         if FunctionTemplateInfo::remove_prototype(obj.op_arrow().op_arrow().op_arrow()) {
             return result;

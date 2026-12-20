@@ -111,9 +111,9 @@ pub unsafe fn findMagicComment(ret: *mut String16, content: *const String16, nam
 }
 
 pub unsafe fn createSearchRegexSource(ret: *mut String16, text: *const String16) {
-    let mut result = rt::room!(String16Builder);
-    String16Builder::ctor(&raw mut result);
-    let _result = rt::guard(&raw mut result);
+    rt::local!(result, String16Builder);
+    String16Builder::ctor(result);
+    let _result = rt::guard(result);
     let mut i: usize = 0;
     while i < String16::length(text) {
         let c = String16::op_index(text, i);
@@ -134,12 +134,12 @@ pub unsafe fn createSearchRegexSource(ret: *mut String16, text: *const String16)
             || c == b'$' as u16
             || c == b'|' as u16
         {
-            String16Builder::append(&raw mut result, 92);
+            String16Builder::append(result, 92);
         }
-        String16Builder::append_u16(&raw mut result, c);
+        String16Builder::append_u16(result, c);
         i = i.wrapping_add(1);
     }
-    String16Builder::toString(ret, &raw mut result);
+    String16Builder::toString(ret, result);
 }
 
 pub unsafe fn lineEndings(text: *const String16) -> unique_ptr_vector_usize {
@@ -148,12 +148,12 @@ pub unsafe fn lineEndings(text: *const String16) -> unique_ptr_vector_usize {
         vector_usize::__Cr_new_ed013(),
     ));
     let _result = rt::guard(&raw mut result);
-    let mut lineEndString = rt::room!(String16);
-    String16::ctor_i8_ptr(&raw mut lineEndString, c"\n".as_ptr());
-    let _lineEndString = rt::guard(&raw mut lineEndString);
+    rt::local!(lineEndString, String16);
+    String16::ctor_i8_ptr(lineEndString, c"\n".as_ptr());
+    let _lineEndString = rt::guard(lineEndString);
     let mut start: usize = 0;
     while start < String16::length(text) {
-        let lineEnd = String16::find_String16_ref(text, &raw const lineEndString, start);
+        let lineEnd = String16::find_String16_ref(text, lineEndString, start);
         if lineEnd == String16::kNotFound {
             break;
         }
@@ -249,16 +249,13 @@ pub unsafe fn searchInTextByLinesImpl(
 ) {
     let mut regex = createSearchRegex(inspector, query, caseSensitive, isRegex);
     let _regex = rt::guard(&raw mut regex);
-    let mut matches = rt::room!(vector_pair_i32_String16);
-    scriptRegexpMatchesByLines(&raw mut matches, regex.op_deref_V8Regex_ptr_0(), text);
-    let _matches = rt::guard(&raw mut matches);
+    rt::local!(matches, vector_pair_i32_String16);
+    scriptRegexpMatchesByLines(matches, regex.op_deref_V8Regex_ptr_0(), text);
+    let _matches = rt::guard(matches);
     *ret = __Cr_vector_unique_ptr_SearchMatch_c7530::new();
     let _result = rt::guard(ret);
-    __Cr_vector_unique_ptr_SearchMatch_c7530::reserve(ret, vector_pair_i32_String16::size(&raw const matches));
-    for match_ in rt::each(
-        vector_pair_i32_String16::begin(&raw mut matches).__i_,
-        vector_pair_i32_String16::end(&raw mut matches).__i_,
-    ) {
+    __Cr_vector_unique_ptr_SearchMatch_c7530::reserve(ret, vector_pair_i32_String16::size(matches));
+    for match_ in rt::each(vector_pair_i32_String16::begin(matches).__i_, vector_pair_i32_String16::end(matches).__i_) {
         __Cr_vector_unique_ptr_SearchMatch_c7530::push_back(
             ret,
             &mut rt::scoped(buildObjectForSearchMatch((*match_).first, &raw const (*match_).second)).0,

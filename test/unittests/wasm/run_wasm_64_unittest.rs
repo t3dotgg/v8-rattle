@@ -352,7 +352,7 @@ impl RunWasm64Test_RunWasmTurbofan_I64Const_Test {
 }
 
 pub unsafe fn RunWasm_I64Const(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_isize);
+    rt::local!(r, WasmRunner_isize);
     WasmRunner_isize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let kExpectedValue: isize = 0x1122334455667788;
@@ -579,7 +579,7 @@ pub unsafe fn RunWasm_I64Const_many(execution_tier: TestExecutionTier) {
     let mut cntr: i32 = 0;
     let range_1 = ValueHelper::uint32_vector();
     for i in rt::values(range_1.begin(), range_1.end()) {
-        rt::large!(r, WasmRunner_isize);
+        rt::local!(r, WasmRunner_isize);
         WasmRunner_isize::ctor(r, execution_tier);
         let _r = rt::guard(r);
         let kExpectedValue = (((i as usize) << 32) | cntr as usize) as isize;
@@ -805,7 +805,7 @@ impl RunWasm64Test_RunWasmTurbofan_Return_I64_Test {
 }
 
 pub unsafe fn RunWasm_Return_I64(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_isize_isize);
+    rt::local!(r, WasmRunner_isize_isize);
     WasmRunner_isize_isize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::Build_initializer_list_const_u8(
@@ -1018,7 +1018,7 @@ impl RunWasm64Test_RunWasmTurbofan_I64Add_Test {
 }
 
 pub unsafe fn RunWasm_I64Add(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_isize_isize_isize);
+    rt::local!(r, WasmRunner_isize_isize_isize);
     WasmRunner_isize_isize_isize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::Build_initializer_list_const_u8(
@@ -1244,7 +1244,7 @@ impl RunWasm64Test_RunWasmTurbofan_Regress5800_Add_Test {
 }
 
 pub unsafe fn RunWasm_Regress5800_Add(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32);
+    rt::local!(r, WasmRunner_i32);
     WasmRunner_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::Build_initializer_list_const_u8(
@@ -1496,7 +1496,7 @@ impl RunWasm64Test_RunWasmTurbofan_I64Sub_Test {
 }
 
 pub unsafe fn RunWasm_I64Sub(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_isize_isize_isize);
+    rt::local!(r, WasmRunner_isize_isize_isize);
     WasmRunner_isize_isize_isize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::Build_initializer_list_const_u8(
@@ -1717,7 +1717,7 @@ impl RunWasm64Test_RunWasmTurbofan_Regress5800_Sub_Test {
 }
 
 pub unsafe fn RunWasm_Regress5800_Sub(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32);
+    rt::local!(r, WasmRunner_i32);
     WasmRunner_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::Build_initializer_list_const_u8(
@@ -1975,7 +1975,7 @@ impl RunWasm64Test_RunWasmTurbofan_I64AddUseOnlyLowWord_Test {
 }
 
 pub unsafe fn RunWasm_I64AddUseOnlyLowWord(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32_isize_isize);
+    rt::local!(r, WasmRunner_i32_isize_isize);
     WasmRunner_i32_isize_isize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::Build_initializer_list_const_u8(
@@ -2200,7 +2200,7 @@ impl RunWasm64Test_RunWasmTurbofan_I64SubUseOnlyLowWord_Test {
 }
 
 pub unsafe fn RunWasm_I64SubUseOnlyLowWord(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32_isize_isize);
+    rt::local!(r, WasmRunner_i32_isize_isize);
     WasmRunner_i32_isize_isize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::Build_initializer_list_const_u8(
@@ -2425,7 +2425,7 @@ impl RunWasm64Test_RunWasmTurbofan_I64MulUseOnlyLowWord_Test {
 }
 
 pub unsafe fn RunWasm_I64MulUseOnlyLowWord(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32_isize_isize);
+    rt::local!(r, WasmRunner_i32_isize_isize);
     WasmRunner_i32_isize_isize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::Build_initializer_list_const_u8(
@@ -2646,7 +2646,7 @@ impl RunWasm64Test_RunWasmTurbofan_I64MulWideS_Test {
 
 pub unsafe fn RunWasm_I64MulWideS(execution_tier: TestExecutionTier) {
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).wasm_wide_arithmetic, true);
-    rt::large!(r, WasmRunner_isize_isize_isize);
+    rt::local!(r, WasmRunner_isize_isize_isize);
     WasmRunner_isize_isize_isize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let global =
@@ -2884,7 +2884,7 @@ impl RunWasm64Test_RunWasmTurbofan_I64MulWideU_Test {
 
 pub unsafe fn RunWasm_I64MulWideU(execution_tier: TestExecutionTier) {
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).wasm_wide_arithmetic, true);
-    rt::large!(r, WasmRunner_isize_isize_isize);
+    rt::local!(r, WasmRunner_isize_isize_isize);
     WasmRunner_isize_isize_isize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let global =
@@ -3129,7 +3129,7 @@ impl RunWasm64Test_RunWasmTurbofan_I64ShlUseOnlyLowWord_Test {
 }
 
 pub unsafe fn RunWasm_I64ShlUseOnlyLowWord(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32_isize_isize);
+    rt::local!(r, WasmRunner_i32_isize_isize);
     WasmRunner_i32_isize_isize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::Build_initializer_list_const_u8(
@@ -3355,7 +3355,7 @@ impl RunWasm64Test_RunWasmTurbofan_I64ShrUseOnlyLowWord_Test {
 }
 
 pub unsafe fn RunWasm_I64ShrUseOnlyLowWord(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32_isize_isize);
+    rt::local!(r, WasmRunner_i32_isize_isize);
     WasmRunner_i32_isize_isize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::Build_initializer_list_const_u8(
@@ -3585,7 +3585,7 @@ impl RunWasm64Test_RunWasmTurbofan_I64SarUseOnlyLowWord_Test {
 }
 
 pub unsafe fn RunWasm_I64SarUseOnlyLowWord(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32_isize_isize);
+    rt::local!(r, WasmRunner_i32_isize_isize);
     WasmRunner_i32_isize_isize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::Build_initializer_list_const_u8(
@@ -3805,7 +3805,7 @@ impl RunWasm64Test_RunWasmTurbofan_I64DivS_Test {
 }
 
 pub unsafe fn RunWasm_I64DivS(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_isize_isize_isize);
+    rt::local!(r, WasmRunner_isize_isize_isize);
     WasmRunner_isize_isize_isize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::Build_initializer_list_const_u8(
@@ -4056,7 +4056,7 @@ impl RunWasm64Test_RunWasmTurbofan_I64DivS_Trap_Test {
 }
 
 pub unsafe fn RunWasm_I64DivS_Trap(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_isize_isize_isize);
+    rt::local!(r, WasmRunner_isize_isize_isize);
     WasmRunner_isize_isize_isize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::Build_initializer_list_const_u8(
@@ -4320,7 +4320,7 @@ impl RunWasm64Test_RunWasmTurbofan_I64DivS_Byzero_Const_Test {
 
 pub unsafe fn RunWasm_I64DivS_Byzero_Const(execution_tier: TestExecutionTier) {
     for denom in -2..8i8 {
-        rt::large!(r, WasmRunner_isize_isize);
+        rt::local!(r, WasmRunner_isize_isize);
         WasmRunner_isize_isize::ctor(r, execution_tier);
         let _r = rt::guard(r);
         WasmRunnerBase::Build_initializer_list_const_u8(
@@ -4556,7 +4556,7 @@ impl RunWasm64Test_RunWasmTurbofan_I64DivU_Test {
 }
 
 pub unsafe fn RunWasm_I64DivU(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_usize_usize_usize);
+    rt::local!(r, WasmRunner_usize_usize_usize);
     WasmRunner_usize_usize_usize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::Build_initializer_list_const_u8(
@@ -4793,7 +4793,7 @@ impl RunWasm64Test_RunWasmTurbofan_I64DivU_Trap_Test {
 }
 
 pub unsafe fn RunWasm_I64DivU_Trap(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_usize_usize_usize);
+    rt::local!(r, WasmRunner_usize_usize_usize);
     WasmRunner_usize_usize_usize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::Build_initializer_list_const_u8(
@@ -5048,7 +5048,7 @@ impl RunWasm64Test_RunWasmTurbofan_I64DivU_Byzero_Const_Test {
 
 pub unsafe fn RunWasm_I64DivU_Byzero_Const(execution_tier: TestExecutionTier) {
     for denom in 0xFFFFFFFFFFFFFFFE..8usize {
-        rt::large!(r, WasmRunner_usize_usize);
+        rt::local!(r, WasmRunner_usize_usize);
         WasmRunner_usize_usize::ctor(r, execution_tier);
         let _r = rt::guard(r);
         WasmRunnerBase::Build_initializer_list_const_u8(
@@ -5284,7 +5284,7 @@ impl RunWasm64Test_RunWasmTurbofan_I64RemS_Test {
 }
 
 pub unsafe fn RunWasm_I64RemS(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_isize_isize_isize);
+    rt::local!(r, WasmRunner_isize_isize_isize);
     WasmRunner_isize_isize_isize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::Build_initializer_list_const_u8(
@@ -5527,7 +5527,7 @@ impl RunWasm64Test_RunWasmTurbofan_I64RemS_Trap_Test {
 }
 
 pub unsafe fn RunWasm_I64RemS_Trap(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_isize_isize_isize);
+    rt::local!(r, WasmRunner_isize_isize_isize);
     WasmRunner_isize_isize_isize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::Build_initializer_list_const_u8(
@@ -5780,7 +5780,7 @@ impl RunWasm64Test_RunWasmTurbofan_I64RemU_Test {
 }
 
 pub unsafe fn RunWasm_I64RemU(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_usize_usize_usize);
+    rt::local!(r, WasmRunner_usize_usize_usize);
     WasmRunner_usize_usize_usize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::Build_initializer_list_const_u8(
@@ -6017,7 +6017,7 @@ impl RunWasm64Test_RunWasmTurbofan_I64RemU_Trap_Test {
 }
 
 pub unsafe fn RunWasm_I64RemU_Trap(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_usize_usize_usize);
+    rt::local!(r, WasmRunner_usize_usize_usize);
     WasmRunner_usize_usize_usize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::Build_initializer_list_const_u8(
@@ -6265,7 +6265,7 @@ impl RunWasm64Test_RunWasmTurbofan_I64And_Test {
 }
 
 pub unsafe fn RunWasm_I64And(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_isize_isize_isize);
+    rt::local!(r, WasmRunner_isize_isize_isize);
     WasmRunner_isize_isize_isize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::Build_initializer_list_const_u8(
@@ -6484,7 +6484,7 @@ impl RunWasm64Test_RunWasmTurbofan_I64Ior_Test {
 }
 
 pub unsafe fn RunWasm_I64Ior(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_isize_isize_isize);
+    rt::local!(r, WasmRunner_isize_isize_isize);
     WasmRunner_isize_isize_isize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::Build_initializer_list_const_u8(
@@ -6703,7 +6703,7 @@ impl RunWasm64Test_RunWasmTurbofan_I64Xor_Test {
 }
 
 pub unsafe fn RunWasm_I64Xor(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_isize_isize_isize);
+    rt::local!(r, WasmRunner_isize_isize_isize);
     WasmRunner_isize_isize_isize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::Build_initializer_list_const_u8(
@@ -6923,7 +6923,7 @@ impl RunWasm64Test_RunWasmTurbofan_I64Shl_Test {
 
 pub unsafe fn RunWasm_I64Shl(execution_tier: TestExecutionTier) {
     {
-        rt::large!(r, WasmRunner_usize_usize_usize);
+        rt::local!(r, WasmRunner_usize_usize_usize);
         WasmRunner_usize_usize_usize::ctor(r, execution_tier);
         let _r = rt::guard(r);
         WasmRunnerBase::Build_initializer_list_const_u8(
@@ -6948,7 +6948,7 @@ pub unsafe fn RunWasm_I64Shl(execution_tier: TestExecutionTier) {
         }
     }
     {
-        rt::large!(r, WasmRunner_usize_isize);
+        rt::local!(r, WasmRunner_usize_isize);
         WasmRunner_usize_isize::ctor(r, execution_tier);
         let _r_2 = rt::guard(r);
         WasmRunnerBase::Build_initializer_list_const_u8(
@@ -6974,7 +6974,7 @@ pub unsafe fn RunWasm_I64Shl(execution_tier: TestExecutionTier) {
         }
     }
     {
-        rt::large!(r, WasmRunner_usize_isize);
+        rt::local!(r, WasmRunner_usize_isize);
         WasmRunner_usize_isize::ctor(r, execution_tier);
         let _r_3 = rt::guard(r);
         WasmRunnerBase::Build_initializer_list_const_u8(
@@ -7000,7 +7000,7 @@ pub unsafe fn RunWasm_I64Shl(execution_tier: TestExecutionTier) {
         }
     }
     {
-        rt::large!(r, WasmRunner_usize_isize);
+        rt::local!(r, WasmRunner_usize_isize);
         WasmRunner_usize_isize::ctor(r, execution_tier);
         let _r_4 = rt::guard(r);
         WasmRunnerBase::Build_initializer_list_const_u8(
@@ -7026,7 +7026,7 @@ pub unsafe fn RunWasm_I64Shl(execution_tier: TestExecutionTier) {
         }
     }
     {
-        rt::large!(r, WasmRunner_usize_isize);
+        rt::local!(r, WasmRunner_usize_isize);
         WasmRunner_usize_isize::ctor(r, execution_tier);
         let _r_5 = rt::guard(r);
         WasmRunnerBase::Build_initializer_list_const_u8(
@@ -7249,7 +7249,7 @@ impl RunWasm64Test_RunWasmTurbofan_I64ShrU_Test {
 
 pub unsafe fn RunWasm_I64ShrU(execution_tier: TestExecutionTier) {
     {
-        rt::large!(r, WasmRunner_usize_usize_usize);
+        rt::local!(r, WasmRunner_usize_usize_usize);
         WasmRunner_usize_usize_usize::ctor(r, execution_tier);
         let _r = rt::guard(r);
         WasmRunnerBase::Build_initializer_list_const_u8(
@@ -7274,7 +7274,7 @@ pub unsafe fn RunWasm_I64ShrU(execution_tier: TestExecutionTier) {
         }
     }
     {
-        rt::large!(r, WasmRunner_usize_isize);
+        rt::local!(r, WasmRunner_usize_isize);
         WasmRunner_usize_isize::ctor(r, execution_tier);
         let _r_2 = rt::guard(r);
         WasmRunnerBase::Build_initializer_list_const_u8(
@@ -7300,7 +7300,7 @@ pub unsafe fn RunWasm_I64ShrU(execution_tier: TestExecutionTier) {
         }
     }
     {
-        rt::large!(r, WasmRunner_usize_isize);
+        rt::local!(r, WasmRunner_usize_isize);
         WasmRunner_usize_isize::ctor(r, execution_tier);
         let _r_3 = rt::guard(r);
         WasmRunnerBase::Build_initializer_list_const_u8(
@@ -7326,7 +7326,7 @@ pub unsafe fn RunWasm_I64ShrU(execution_tier: TestExecutionTier) {
         }
     }
     {
-        rt::large!(r, WasmRunner_usize_isize);
+        rt::local!(r, WasmRunner_usize_isize);
         WasmRunner_usize_isize::ctor(r, execution_tier);
         let _r_4 = rt::guard(r);
         WasmRunnerBase::Build_initializer_list_const_u8(
@@ -7352,7 +7352,7 @@ pub unsafe fn RunWasm_I64ShrU(execution_tier: TestExecutionTier) {
         }
     }
     {
-        rt::large!(r, WasmRunner_usize_isize);
+        rt::local!(r, WasmRunner_usize_isize);
         WasmRunner_usize_isize::ctor(r, execution_tier);
         let _r_5 = rt::guard(r);
         WasmRunnerBase::Build_initializer_list_const_u8(
@@ -7575,7 +7575,7 @@ impl RunWasm64Test_RunWasmTurbofan_I64ShrS_Test {
 
 pub unsafe fn RunWasm_I64ShrS(execution_tier: TestExecutionTier) {
     {
-        rt::large!(r, WasmRunner_isize_isize_isize);
+        rt::local!(r, WasmRunner_isize_isize_isize);
         WasmRunner_isize_isize_isize::ctor(r, execution_tier);
         let _r = rt::guard(r);
         WasmRunnerBase::Build_initializer_list_const_u8(
@@ -7600,7 +7600,7 @@ pub unsafe fn RunWasm_I64ShrS(execution_tier: TestExecutionTier) {
         }
     }
     {
-        rt::large!(r, WasmRunner_isize_isize);
+        rt::local!(r, WasmRunner_isize_isize);
         WasmRunner_isize_isize::ctor(r, execution_tier);
         let _r_2 = rt::guard(r);
         WasmRunnerBase::Build_initializer_list_const_u8(
@@ -7624,7 +7624,7 @@ pub unsafe fn RunWasm_I64ShrS(execution_tier: TestExecutionTier) {
         }
     }
     {
-        rt::large!(r, WasmRunner_isize_isize);
+        rt::local!(r, WasmRunner_isize_isize);
         WasmRunner_isize_isize::ctor(r, execution_tier);
         let _r_3 = rt::guard(r);
         WasmRunnerBase::Build_initializer_list_const_u8(
@@ -7650,7 +7650,7 @@ pub unsafe fn RunWasm_I64ShrS(execution_tier: TestExecutionTier) {
         }
     }
     {
-        rt::large!(r, WasmRunner_isize_isize);
+        rt::local!(r, WasmRunner_isize_isize);
         WasmRunner_isize_isize::ctor(r, execution_tier);
         let _r_4 = rt::guard(r);
         WasmRunnerBase::Build_initializer_list_const_u8(
@@ -7676,7 +7676,7 @@ pub unsafe fn RunWasm_I64ShrS(execution_tier: TestExecutionTier) {
         }
     }
     {
-        rt::large!(r, WasmRunner_isize_isize);
+        rt::local!(r, WasmRunner_isize_isize);
         WasmRunner_isize_isize::ctor(r, execution_tier);
         let _r_5 = rt::guard(r);
         WasmRunnerBase::Build_initializer_list_const_u8(
@@ -7898,7 +7898,7 @@ impl RunWasm64Test_RunWasmTurbofan_I64Eq_Test {
 }
 
 pub unsafe fn RunWasm_I64Eq(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32_isize_isize);
+    rt::local!(r, WasmRunner_i32_isize_isize);
     WasmRunner_i32_isize_isize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::Build_initializer_list_const_u8(
@@ -8117,7 +8117,7 @@ impl RunWasm64Test_RunWasmTurbofan_I64Ne_Test {
 }
 
 pub unsafe fn RunWasm_I64Ne(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32_isize_isize);
+    rt::local!(r, WasmRunner_i32_isize_isize);
     WasmRunner_i32_isize_isize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::Build_initializer_list_const_u8(
@@ -8336,7 +8336,7 @@ impl RunWasm64Test_RunWasmTurbofan_I64LtS_Test {
 }
 
 pub unsafe fn RunWasm_I64LtS(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32_isize_isize);
+    rt::local!(r, WasmRunner_i32_isize_isize);
     WasmRunner_i32_isize_isize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::Build_initializer_list_const_u8(
@@ -8555,7 +8555,7 @@ impl RunWasm64Test_RunWasmTurbofan_I64LeS_Test {
 }
 
 pub unsafe fn RunWasm_I64LeS(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32_isize_isize);
+    rt::local!(r, WasmRunner_i32_isize_isize);
     WasmRunner_i32_isize_isize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::Build_initializer_list_const_u8(
@@ -8774,7 +8774,7 @@ impl RunWasm64Test_RunWasmTurbofan_I64LtU_Test {
 }
 
 pub unsafe fn RunWasm_I64LtU(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32_isize_isize);
+    rt::local!(r, WasmRunner_i32_isize_isize);
     WasmRunner_i32_isize_isize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::Build_initializer_list_const_u8(
@@ -8997,7 +8997,7 @@ impl RunWasm64Test_RunWasmTurbofan_I64LeU_Test {
 }
 
 pub unsafe fn RunWasm_I64LeU(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32_isize_isize);
+    rt::local!(r, WasmRunner_i32_isize_isize);
     WasmRunner_i32_isize_isize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::Build_initializer_list_const_u8(
@@ -9220,7 +9220,7 @@ impl RunWasm64Test_RunWasmTurbofan_I64GtS_Test {
 }
 
 pub unsafe fn RunWasm_I64GtS(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32_isize_isize);
+    rt::local!(r, WasmRunner_i32_isize_isize);
     WasmRunner_i32_isize_isize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::Build_initializer_list_const_u8(
@@ -9439,7 +9439,7 @@ impl RunWasm64Test_RunWasmTurbofan_I64GeS_Test {
 }
 
 pub unsafe fn RunWasm_I64GeS(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32_isize_isize);
+    rt::local!(r, WasmRunner_i32_isize_isize);
     WasmRunner_i32_isize_isize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::Build_initializer_list_const_u8(
@@ -9658,7 +9658,7 @@ impl RunWasm64Test_RunWasmTurbofan_I64GtU_Test {
 }
 
 pub unsafe fn RunWasm_I64GtU(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32_isize_isize);
+    rt::local!(r, WasmRunner_i32_isize_isize);
     WasmRunner_i32_isize_isize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::Build_initializer_list_const_u8(
@@ -9881,7 +9881,7 @@ impl RunWasm64Test_RunWasmTurbofan_I64GeU_Test {
 }
 
 pub unsafe fn RunWasm_I64GeU(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32_isize_isize);
+    rt::local!(r, WasmRunner_i32_isize_isize);
     WasmRunner_i32_isize_isize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::Build_initializer_list_const_u8(
@@ -10108,7 +10108,7 @@ impl RunWasm64Test_RunWasmTurbofan_I32ConvertI64_Test {
 pub unsafe fn RunWasm_I32ConvertI64(execution_tier: TestExecutionTier) {
     let range_1 = ValueHelper::int64_vector();
     for i in rt::values(range_1.begin(), range_1.end()) {
-        rt::large!(r, WasmRunner_i32);
+        rt::local!(r, WasmRunner_i32);
         WasmRunner_i32::ctor(r, execution_tier);
         let _r = rt::guard(r);
         WasmRunnerBase::Build_initializer_list_const_u8(
@@ -10333,7 +10333,7 @@ impl RunWasm64Test_RunWasmTurbofan_I64SConvertI32_Test {
 }
 
 pub unsafe fn RunWasm_I64SConvertI32(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_isize_i32);
+    rt::local!(r, WasmRunner_isize_i32);
     WasmRunner_isize_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::Build_initializer_list_const_u8(
@@ -10550,7 +10550,7 @@ impl RunWasm64Test_RunWasmTurbofan_I64UConvertI32_Test {
 }
 
 pub unsafe fn RunWasm_I64UConvertI32(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_isize_u32);
+    rt::local!(r, WasmRunner_isize_u32);
     WasmRunner_isize_u32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::Build_initializer_list_const_u8(
@@ -10772,7 +10772,7 @@ pub unsafe fn RunWasm_I64Popcnt(execution_tier: TestExecutionTier) {
         RunWasm_I64Popcnt_Struct { expected: 26, input: 0x1123456782345678 },
         RunWasm_I64Popcnt_Struct { expected: 38, input: 0xFFEDCBA09EDCBA09 },
     ];
-    rt::large!(r, WasmRunner_isize_usize);
+    rt::local!(r, WasmRunner_isize_usize);
     WasmRunner_isize_usize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::Build_initializer_list_const_u8(
@@ -11000,7 +11000,7 @@ impl RunWasm64Test_RunWasmTurbofan_F32SConvertI64_Test {
 }
 
 pub unsafe fn RunWasm_F32SConvertI64(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_f32_isize);
+    rt::local!(r, WasmRunner_f32_isize);
     WasmRunner_f32_isize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::Build_initializer_list_const_u8(
@@ -11297,7 +11297,7 @@ pub unsafe fn RunWasm_F32UConvertI64(execution_tier: TestExecutionTier) {
         RunWasm_F32UConvertI64_Struct { input: 0x20000020000001, expected: 0x5a000001 },
         RunWasm_F32UConvertI64_Struct { input: 0xFFFFFe8000000001, expected: 0x5f7FFFFF },
     ];
-    rt::large!(r, WasmRunner_f32_usize);
+    rt::local!(r, WasmRunner_f32_usize);
     WasmRunner_f32_usize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::Build_initializer_list_const_u8(
@@ -11525,7 +11525,7 @@ impl RunWasm64Test_RunWasmTurbofan_F64SConvertI64_Test {
 }
 
 pub unsafe fn RunWasm_F64SConvertI64(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_f64_isize);
+    rt::local!(r, WasmRunner_f64_isize);
     WasmRunner_f64_isize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::Build_initializer_list_const_u8(
@@ -11819,7 +11819,7 @@ pub unsafe fn RunWasm_F64UConvertI64(execution_tier: TestExecutionTier) {
         RunWasm_F64UConvertI64_Struct { input: 0x8000000000000400, expected: 0x43E0000000000000 },
         RunWasm_F64UConvertI64_Struct { input: 0x8000000000000401, expected: 0x43E0000000000001 },
     ];
-    rt::large!(r, WasmRunner_f64_usize);
+    rt::local!(r, WasmRunner_f64_usize);
     WasmRunner_f64_usize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::Build_initializer_list_const_u8(
@@ -12047,7 +12047,7 @@ impl RunWasm64Test_RunWasmTurbofan_I64SConvertF32_Test {
 }
 
 pub unsafe fn RunWasm_I64SConvertF32(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_isize_f32);
+    rt::local!(r, WasmRunner_isize_f32);
     WasmRunner_isize_f32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::Build_initializer_list_const_u8(
@@ -12278,7 +12278,7 @@ impl RunWasm64Test_RunWasmTurbofan_I64SConvertSatF32_Test {
 }
 
 pub unsafe fn RunWasm_I64SConvertSatF32(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_isize_f32);
+    rt::local!(r, WasmRunner_isize_f32);
     WasmRunner_isize_f32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::Build_initializer_list_const_u8(
@@ -12504,7 +12504,7 @@ impl RunWasm64Test_RunWasmTurbofan_I64SConvertF64_Test {
 }
 
 pub unsafe fn RunWasm_I64SConvertF64(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_isize_f64);
+    rt::local!(r, WasmRunner_isize_f64);
     WasmRunner_isize_f64::ctor(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::Build_initializer_list_const_u8(
@@ -12735,7 +12735,7 @@ impl RunWasm64Test_RunWasmTurbofan_I64SConvertSatF64_Test {
 }
 
 pub unsafe fn RunWasm_I64SConvertSatF64(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_isize_f64);
+    rt::local!(r, WasmRunner_isize_f64);
     WasmRunner_isize_f64::ctor(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::Build_initializer_list_const_u8(
@@ -12961,7 +12961,7 @@ impl RunWasm64Test_RunWasmTurbofan_I64UConvertF32_Test {
 }
 
 pub unsafe fn RunWasm_I64UConvertF32(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_usize_f32);
+    rt::local!(r, WasmRunner_usize_f32);
     WasmRunner_usize_f32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::Build_initializer_list_const_u8(
@@ -13192,7 +13192,7 @@ impl RunWasm64Test_RunWasmTurbofan_I64UConvertSatF32_Test {
 }
 
 pub unsafe fn RunWasm_I64UConvertSatF32(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_isize_f32);
+    rt::local!(r, WasmRunner_isize_f32);
     WasmRunner_isize_f32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::Build_initializer_list_const_u8(
@@ -13418,7 +13418,7 @@ impl RunWasm64Test_RunWasmTurbofan_I64UConvertF64_Test {
 }
 
 pub unsafe fn RunWasm_I64UConvertF64(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_usize_f64);
+    rt::local!(r, WasmRunner_usize_f64);
     WasmRunner_usize_f64::ctor(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::Build_initializer_list_const_u8(
@@ -13649,7 +13649,7 @@ impl RunWasm64Test_RunWasmTurbofan_I64UConvertSatF64_Test {
 }
 
 pub unsafe fn RunWasm_I64UConvertSatF64(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_isize_f64);
+    rt::local!(r, WasmRunner_isize_f64);
     WasmRunner_isize_f64::ctor(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::Build_initializer_list_const_u8(
@@ -13876,7 +13876,7 @@ impl RunWasm64Test_RunWasmTurbofan_CallI64Parameter_Test {
 
 pub unsafe fn RunWasm_CallI64Parameter(execution_tier: TestExecutionTier) {
     let mut param_types: [ValueType; 20] = {
-        rt::large!(v_1, [ValueType; 20]);
+        rt::local!(v_1, [ValueType; 20]);
         rt::construct_array(v_1 as *mut ValueType, 20usize, |e_2| *e_2 = ValueType::new());
         *v_1
     };
@@ -13890,7 +13890,7 @@ pub unsafe fn RunWasm_CallI64Parameter(execution_tier: TestExecutionTier) {
         if i == 2 || i == 3 {
             continue;
         }
-        rt::large!(r, WasmRunner_i32);
+        rt::local!(r, WasmRunner_i32);
         WasmRunner_i32::ctor(r, execution_tier);
         let _r = rt::guard(r);
         // Build the target function.
@@ -14324,7 +14324,7 @@ pub unsafe fn RunWasm_CallI64Return(execution_tier: TestExecutionTier) {
     }
     return_types[1] = kWasmI32.to_ValueType();
     let sig = FunctionSig::new(2, 1, &raw mut return_types as *const ValueType);
-    rt::large!(r, WasmRunner_isize);
+    rt::local!(r, WasmRunner_isize);
     WasmRunner_isize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     // Build the target function.
@@ -14375,7 +14375,7 @@ pub unsafe fn RunWasm_CallI64Return(execution_tier: TestExecutionTier) {
 
 pub unsafe fn TestI64Binop(execution_tier: TestExecutionTier, opcode: WasmOpcode, expected: isize, a: isize, b: isize) {
     {
-        rt::large!(r, WasmRunner_isize);
+        rt::local!(r, WasmRunner_isize);
         WasmRunner_isize::ctor(r, execution_tier);
         let _r = rt::guard(r);
         // return K op K
@@ -14414,7 +14414,7 @@ pub unsafe fn TestI64Binop(execution_tier: TestExecutionTier, opcode: WasmOpcode
         rt::check!(_cmp, V8_Fatal, c"expected == r.Call()");
     }
     {
-        rt::large!(r, WasmRunner_isize_isize_isize);
+        rt::local!(r, WasmRunner_isize_isize_isize);
         WasmRunner_isize_isize_isize::ctor(r, execution_tier);
         let _r_2 = rt::guard(r);
         // return a op b
@@ -14436,7 +14436,7 @@ pub unsafe fn TestI64Binop(execution_tier: TestExecutionTier, opcode: WasmOpcode
 
 pub unsafe fn TestI64Cmp(execution_tier: TestExecutionTier, opcode: WasmOpcode, expected: isize, a: isize, b: isize) {
     {
-        rt::large!(r, WasmRunner_i32);
+        rt::local!(r, WasmRunner_i32);
         WasmRunner_i32::ctor(r, execution_tier);
         let _r = rt::guard(r);
         // return K op K
@@ -14475,7 +14475,7 @@ pub unsafe fn TestI64Cmp(execution_tier: TestExecutionTier, opcode: WasmOpcode, 
         rt::check!(_cmp, V8_Fatal, c"expected == r.Call()");
     }
     {
-        rt::large!(r, WasmRunner_i32_isize_isize);
+        rt::local!(r, WasmRunner_i32_isize_isize);
         WasmRunner_i32_isize_isize::ctor(r, execution_tier);
         let _r_2 = rt::guard(r);
         // return a op b
@@ -15180,7 +15180,7 @@ pub unsafe fn RunWasm_I64Clz(execution_tier: TestExecutionTier) {
         RunWasm_I64Clz_Struct { expected: 63, input: 1 },
         RunWasm_I64Clz_Struct { expected: 64, input: 0 },
     ];
-    rt::large!(r, WasmRunner_isize_usize);
+    rt::local!(r, WasmRunner_isize_usize);
     WasmRunner_isize_usize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::Build_initializer_list_const_u8(
@@ -15473,7 +15473,7 @@ pub unsafe fn RunWasm_I64Ctz(execution_tier: TestExecutionTier) {
         RunWasm_I64Ctz_Struct { expected: 1, input: 0x000000009AFDBC82 },
         RunWasm_I64Ctz_Struct { expected: 0, input: 0x000000009AFDBC81 },
     ];
-    rt::large!(r, WasmRunner_isize_usize);
+    rt::local!(r, WasmRunner_isize_usize);
     WasmRunner_isize_usize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::Build_initializer_list_const_u8(
@@ -15706,7 +15706,7 @@ pub unsafe fn RunWasm_I64Popcnt2(execution_tier: TestExecutionTier) {
         RunWasm_I64Popcnt2_Struct { expected: 26, input: 0x1123456782345678 },
         RunWasm_I64Popcnt2_Struct { expected: 38, input: 0xFFEDCBA09EDCBA09 },
     ];
-    rt::large!(r, WasmRunner_isize_usize);
+    rt::local!(r, WasmRunner_isize_usize);
     WasmRunner_isize_usize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::Build_initializer_list_const_u8(
@@ -15936,7 +15936,7 @@ impl RunWasm64Test_RunWasmTurbofan_I64WasmRunner_Test {
 pub unsafe fn RunWasm_I64WasmRunner(execution_tier: TestExecutionTier) {
     let range_1 = ValueHelper::int64_vector();
     for i in rt::values(range_1.begin(), range_1.end()) {
-        rt::large!(r, WasmRunner_isize);
+        rt::local!(r, WasmRunner_isize);
         WasmRunner_isize::ctor(r, execution_tier);
         let _r = rt::guard(r);
         WasmRunnerBase::Build_initializer_list_const_u8(
@@ -15962,7 +15962,7 @@ pub unsafe fn RunWasm_I64WasmRunner(execution_tier: TestExecutionTier) {
         rt::check!(_cmp, V8_Fatal, c"i == r.Call()");
     }
     {
-        rt::large!(r, WasmRunner_isize_isize);
+        rt::local!(r, WasmRunner_isize_isize);
         WasmRunner_isize_isize::ctor(r, execution_tier);
         let _r_2 = rt::guard(r);
         WasmRunnerBase::Build_initializer_list_const_u8(
@@ -15980,7 +15980,7 @@ pub unsafe fn RunWasm_I64WasmRunner(execution_tier: TestExecutionTier) {
         }
     }
     {
-        rt::large!(r, WasmRunner_isize_isize_isize);
+        rt::local!(r, WasmRunner_isize_isize_isize);
         WasmRunner_isize_isize_isize::ctor(r, execution_tier);
         let _r_3 = rt::guard(r);
         WasmRunnerBase::Build_initializer_list_const_u8(
@@ -16004,7 +16004,7 @@ pub unsafe fn RunWasm_I64WasmRunner(execution_tier: TestExecutionTier) {
         }
     }
     {
-        rt::large!(r, WasmRunner_isize_isize_isize_isize);
+        rt::local!(r, WasmRunner_isize_isize_isize_isize);
         WasmRunner_isize_isize_isize_isize::ctor(r, execution_tier);
         let _r_4 = rt::guard(r);
         WasmRunnerBase::Build_initializer_list_const_u8(
@@ -16061,7 +16061,7 @@ pub unsafe fn RunWasm_I64WasmRunner(execution_tier: TestExecutionTier) {
         }
     }
     {
-        rt::large!(r, WasmRunner_isize_isize_isize_isize_isize);
+        rt::local!(r, WasmRunner_isize_isize_isize_isize_isize);
         WasmRunner_isize_isize_isize_isize_isize::ctor(r, execution_tier);
         let _r_5 = rt::guard(r);
         WasmRunnerBase::Build_initializer_list_const_u8(
@@ -16333,7 +16333,7 @@ impl RunWasm64Test_RunWasmTurbofan_Call_Int64Sub_Test {
 }
 
 pub unsafe fn RunWasm_Call_Int64Sub(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_isize_isize_isize);
+    rt::local!(r, WasmRunner_isize_isize_isize);
     WasmRunner_isize_isize_isize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     // Build the target function.
@@ -16578,7 +16578,7 @@ pub unsafe fn RunWasm_LoadStoreI64_sx(execution_tier: TestExecutionTier) {
     let mut m: usize = 0;
     while m < size_of::<[i8; 4]>() {
         {
-            rt::large!(r, WasmRunner_isize);
+            rt::local!(r, WasmRunner_isize);
             WasmRunner_isize::ctor(r, execution_tier);
             let _r = rt::guard(r);
             let memory = TestingModuleBuilder::AddMemoryElems_u8(
@@ -16829,7 +16829,7 @@ impl RunWasm64Test_RunWasmTurbofan_I64ReinterpretF64_Test {
 }
 
 pub unsafe fn RunWasm_I64ReinterpretF64(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_isize);
+    rt::local!(r, WasmRunner_isize);
     WasmRunner_isize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let memory = TestingModuleBuilder::AddMemoryElems_isize(
@@ -17073,7 +17073,7 @@ impl RunWasm64Test_RunWasmTurbofan_SignallingNanSurvivesI64ReinterpretF64_Test {
 }
 
 pub unsafe fn RunWasm_SignallingNanSurvivesI64ReinterpretF64(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_isize);
+    rt::local!(r, WasmRunner_isize);
     WasmRunner_isize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::Build_initializer_list_const_u8(
@@ -17287,7 +17287,7 @@ impl RunWasm64Test_RunWasmTurbofan_F64ReinterpretI64_Test {
 }
 
 pub unsafe fn RunWasm_F64ReinterpretI64(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_isize_isize);
+    rt::local!(r, WasmRunner_isize_isize);
     WasmRunner_isize_isize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let memory = TestingModuleBuilder::AddMemoryElems_isize(
@@ -17524,7 +17524,7 @@ impl RunWasm64Test_RunWasmTurbofan_LoadMemI64_Test {
 }
 
 pub unsafe fn RunWasm_LoadMemI64(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_isize);
+    rt::local!(r, WasmRunner_isize);
     WasmRunner_isize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let memory = TestingModuleBuilder::AddMemoryElems_isize(
@@ -17769,7 +17769,7 @@ pub unsafe fn RunWasm_LoadMemI64_alignment(execution_tier: TestExecutionTier) {
     let mut alignment: u8 = 0;
     while alignment <= 3 {
         {
-            rt::large!(r, WasmRunner_isize);
+            rt::local!(r, WasmRunner_isize);
             WasmRunner_isize::ctor(r, execution_tier);
             let _r = rt::guard(r);
             let memory = TestingModuleBuilder::AddMemoryElems_isize(
@@ -18015,7 +18015,7 @@ impl RunWasm64Test_RunWasmTurbofan_MemI64_Sum_Test {
 
 pub unsafe fn RunWasm_MemI64_Sum(execution_tier: TestExecutionTier) {
     let kNumElems: i32 = 20;
-    rt::large!(r, WasmRunner_usize_i32);
+    rt::local!(r, WasmRunner_usize_i32);
     WasmRunner_usize_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let memory = TestingModuleBuilder::AddMemoryElems_usize(
@@ -18293,7 +18293,7 @@ pub unsafe fn RunWasm_StoreMemI64_alignment(execution_tier: TestExecutionTier) {
     let mut i: u8 = 0;
     while i <= 3 {
         {
-            rt::large!(r, WasmRunner_isize_isize);
+            rt::local!(r, WasmRunner_isize_isize);
             WasmRunner_isize_isize::ctor(r, execution_tier);
             let _r = rt::guard(r);
             let memory = TestingModuleBuilder::AddMemoryElems_isize(
@@ -18537,7 +18537,7 @@ impl RunWasm64Test_RunWasmTurbofan_I64Global_Test {
 }
 
 pub unsafe fn RunWasm_I64Global(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32);
     WasmRunner_i32_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let global =
@@ -18562,7 +18562,7 @@ pub unsafe fn RunWasm_I64Global(execution_tier: TestExecutionTier) {
         },
     );
     TestingModuleBuilder::WriteGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), global, {
-        rt::large!(v_1, WasmValue);
+        rt::local!(v_1, WasmValue);
         WasmValue::ctor_isize(v_1, -1);
         *v_1
     });
@@ -18781,7 +18781,7 @@ impl RunWasm64Test_RunWasmTurbofan_I64Eqz_Test {
 }
 
 pub unsafe fn RunWasm_I64Eqz(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32_isize);
+    rt::local!(r, WasmRunner_i32_isize);
     WasmRunner_i32_isize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::Build_initializer_list_const_u8(
@@ -18994,7 +18994,7 @@ impl RunWasm64Test_RunWasmTurbofan_I64Ror_Test {
 }
 
 pub unsafe fn RunWasm_I64Ror(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_isize_isize_isize);
+    rt::local!(r, WasmRunner_isize_isize_isize);
     WasmRunner_isize_isize_isize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::Build_initializer_list_const_u8(
@@ -19218,7 +19218,7 @@ impl RunWasm64Test_RunWasmTurbofan_I64Rol_Test {
 }
 
 pub unsafe fn RunWasm_I64Rol(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_isize_isize_isize);
+    rt::local!(r, WasmRunner_isize_isize_isize);
     WasmRunner_isize_isize_isize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::Build_initializer_list_const_u8(
@@ -19452,7 +19452,7 @@ pub unsafe fn RunWasm_StoreMem_offset_oob_i64(execution_tier: TestExecutionTier)
     let mut m: usize = 0;
     while m < size_of::<[i8; 10]>() {
         {
-            rt::large!(r, WasmRunner_i32_u32);
+            rt::local!(r, WasmRunner_i32_u32);
             WasmRunner_i32_u32::ctor(r, execution_tier);
             let _r = rt::guard(r);
             let memory = TestingModuleBuilder::AddMemoryElems_u8(
@@ -19736,7 +19736,7 @@ pub unsafe fn RunWasm_Store_i64_narrowed(execution_tier: TestExecutionTier) {
         stored_size_in_bytes = stored_size_in_bytes.wrapping_mul(2).max(1);
         let kBytes: i32 = 24;
         let mut expected_memory: [u8; 24] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
-        rt::large!(r, WasmRunner_i32_i32_isize);
+        rt::local!(r, WasmRunner_i32_i32_isize);
         WasmRunner_i32_i32_isize::ctor(r, execution_tier);
         let _r = rt::guard(r);
         let memory = TestingModuleBuilder::AddMemoryElems_u8(
@@ -19989,7 +19989,7 @@ impl RunWasm64Test_RunWasmTurbofan_UnalignedInt64Load_Test {
 }
 
 pub unsafe fn RunWasm_UnalignedInt64Load(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_usize);
+    rt::local!(r, WasmRunner_usize);
     WasmRunner_usize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     TestingModuleBuilder::AddMemoryElems_isize(
@@ -20214,7 +20214,7 @@ impl RunWasm64Test_RunWasmTurbofan_UnalignedInt64Store_Test {
 }
 
 pub unsafe fn RunWasm_UnalignedInt64Store(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32);
+    rt::local!(r, WasmRunner_i32);
     WasmRunner_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     TestingModuleBuilder::AddMemoryElems_usize(
@@ -20247,7 +20247,7 @@ pub unsafe fn CompileCallIndirectMany(tier: TestExecutionTier, param: ValueType)
     // with many many parameters.
     let sigs = rt::room!(TestSignatures);
     for num_params in 0..40u8 {
-        rt::large!(r, WasmRunner_void);
+        rt::local!(r, WasmRunner_void);
         WasmRunner_void::ctor(r, tier);
         let _r = rt::guard(r);
         let sig = TestSignatures::many(
@@ -20505,13 +20505,13 @@ pub unsafe fn Run_WasmMixedCall_N(execution_tier: TestExecutionTier, start: i32)
     let kElemSize: i32 = 8;
     let num_params: i32 = (size_of::<[i8; 14]>() as i32).wrapping_sub(start);
     for which in 0..num_params {
-        let mut allocator = rt::room!(AccountingAllocator);
-        AccountingAllocator::ctor(&raw mut allocator);
-        let _allocator = rt::guard(&raw mut allocator);
-        let mut zone = rt::room!(Zone);
-        Zone::ctor(&raw mut zone, &raw mut allocator, c"Run_WasmMixedCall_N".as_ptr());
-        let _zone = rt::guard(&raw mut zone);
-        rt::large!(r, WasmRunner_i32);
+        rt::local!(allocator, AccountingAllocator);
+        AccountingAllocator::ctor(allocator);
+        let _allocator = rt::guard(allocator);
+        rt::local!(zone, Zone);
+        Zone::ctor(zone, allocator, c"Run_WasmMixedCall_N".as_ptr());
+        let _zone = rt::guard(zone);
+        rt::local!(r, WasmRunner_i32);
         WasmRunner_i32::ctor(r, execution_tier);
         let _r = rt::guard(r);
         TestingModuleBuilder::AddMemory(
@@ -20526,7 +20526,7 @@ pub unsafe fn Run_WasmMixedCall_N(execution_tier: TestExecutionTier, start: i32)
         // =========================================================================
         // Build the selector function.
         // =========================================================================
-        let mut b = SignatureBuilder_FunctionSig_ValueType::new_Zone(&raw mut zone, 1, num_params as usize);
+        let mut b = SignatureBuilder_FunctionSig_ValueType::new_Zone(zone, 1, num_params as usize);
         SignatureBuilder_FunctionSig_ValueType::AddReturn(&raw mut b, ValueType::For(result));
         for i in 0..num_params {
             SignatureBuilder_FunctionSig_ValueType::AddParam(&raw mut b, ValueType::For(*memtypes.offset(i as isize)));
@@ -21631,7 +21631,7 @@ impl RunWasm64Test_RunWasmTurbofan_Regress5874_Test {
 }
 
 pub unsafe fn RunWasm_Regress5874(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32);
+    rt::local!(r, WasmRunner_i32);
     WasmRunner_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     TestingModuleBuilder::AddMemoryElems_isize(
@@ -21858,7 +21858,7 @@ impl RunWasm64Test_RunWasmTurbofan_Regression_6858_Test {
 
 pub unsafe fn RunWasm_Regression_6858(execution_tier: TestExecutionTier) {
     // WasmRunner with 5 params and returns, which is the maximum.
-    rt::large!(r, WasmRunner_isize_isize_isize_isize_isize);
+    rt::local!(r, WasmRunner_isize_isize_isize_isize_isize);
     WasmRunner_isize_isize_isize_isize_isize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::Build_initializer_list_const_u8(

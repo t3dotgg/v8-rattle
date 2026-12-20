@@ -194,7 +194,7 @@ impl GoldenFile {
 pub unsafe fn LoadGoldenFile(ret: *mut GoldenFile, golden_path: *const path) {
     GoldenFile::ctor(ret);
     let _ret = rt::guard(ret);
-    rt::large!(file, ifstream);
+    rt::local!(file, ifstream);
     ifstream::ctor_path_void(file, golden_path, ios_base::in_);
     let _file = rt::guard(file);
     rt::check!(ifstream::is_open(file), V8_Fatal, c"file.is_open()");
@@ -207,18 +207,18 @@ pub unsafe fn LoadGoldenFile(ret: *mut GoldenFile, golden_path: *const path) {
             t_1.live(),
         )
     };
-    let mut snippet = rt::room!(string);
-    string::ctor(&raw mut snippet);
-    let _snippet = rt::guard(&raw mut snippet);
+    rt::local!(snippet, string);
+    string::ctor(snippet);
+    let _snippet = rt::guard(snippet);
     let mut line: i32 = 0;
-    while BytecodeExpectationsParser::ReadNextSnippet(&raw mut parser, &raw mut snippet, &raw mut line) {
-        let mut expected = rt::room!(string);
-        BytecodeExpectationsParser::ReadToNextSeparator(&raw mut expected, &raw mut parser);
-        let _expected = rt::guard(&raw mut expected);
+    while BytecodeExpectationsParser::ReadNextSnippet(&raw mut parser, snippet, &raw mut line) {
+        rt::local!(expected, string);
+        BytecodeExpectationsParser::ReadToNextSeparator(expected, &raw mut parser);
+        let _expected = rt::guard(expected);
         vector_GoldenCase::emplace_back_string_ref_string_ref_i32_ref(
             &raw mut (*ret).cases,
-            &raw mut snippet,
-            &raw mut expected,
+            snippet,
+            expected,
             &raw mut line,
         );
     }
@@ -230,7 +230,7 @@ pub unsafe fn BuildActual(
     printer: *const BytecodeExpectationsPrinter,
     golden_case: *const GoldenCase,
 ) {
-    rt::large!(actual_stream, ostringstream);
+    rt::local!(actual_stream, ostringstream);
     ostringstream::ctor(actual_stream);
     let _actual_stream = rt::guard(actual_stream);
     BytecodeExpectationsPrinter::PrintExpectation(
@@ -246,7 +246,7 @@ pub unsafe fn BuildExpected(
     printer: *const BytecodeExpectationsPrinter,
     golden_case: *const GoldenCase,
 ) {
-    rt::large!(expected_stream, ostringstream);
+    rt::local!(expected_stream, ostringstream);
     ostringstream::ctor(expected_stream);
     let _expected_stream = rt::guard(expected_stream);
     BytecodeExpectationsPrinter::PrintCodeSnippet(
@@ -314,22 +314,22 @@ pub unsafe fn trim(ret: *mut string, str_: *mut string) {
 }
 
 pub unsafe fn CompareTexts(generated: *const string, expected: *const string, golden_file: *mut path, start_line: i32) {
-    rt::large!(generated_stream, istringstream);
+    rt::local!(generated_stream, istringstream);
     istringstream::__Cr_ctor_string_ref_u32_1dc80(generated_stream, generated, ios_base::in_);
     let _generated_stream = rt::guard(generated_stream);
-    rt::large!(expected_stream, istringstream);
+    rt::local!(expected_stream, istringstream);
     istringstream::__Cr_ctor_string_ref_u32_1dc80(expected_stream, expected, ios_base::in_);
     let _expected_stream = rt::guard(expected_stream);
-    let mut generated_line = rt::room!(string);
-    string::ctor(&raw mut generated_line);
-    let _generated_line = rt::guard(&raw mut generated_line);
-    let mut expected_line = rt::room!(string);
-    string::ctor(&raw mut expected_line);
-    let _expected_line = rt::guard(&raw mut expected_line);
+    rt::local!(generated_line, string);
+    string::ctor(generated_line);
+    let _generated_line = rt::guard(generated_line);
+    rt::local!(expected_line, string);
+    string::ctor(expected_line);
+    let _expected_line = rt::guard(expected_line);
     let mut line_number = start_line;
     loop {
-        getline_i8_char_traits_i8_allocator_i8(generated_stream as *mut istream, &raw mut generated_line);
-        getline_i8_char_traits_i8_allocator_i8(expected_stream as *mut istream, &raw mut expected_line);
+        getline_i8_char_traits_i8_allocator_i8(generated_stream as *mut istream, generated_line);
+        getline_i8_char_traits_i8_allocator_i8(expected_stream as *mut istream, expected_line);
         if !ios::good(rt::virtual_base_const::<istringstream, ios>(generated_stream, -3))
             && !ios::good(rt::virtual_base_const::<istringstream, ios>(expected_stream, -3))
         {
@@ -365,7 +365,7 @@ pub unsafe fn CompareTexts(generated: *const string, expected: *const string, go
                                 ),
                                 c"  Expected: '".as_ptr() as *const [i8; 14],
                             ),
-                            &raw const expected_line,
+                            expected_line,
                         ),
                         c"'\n".as_ptr() as *const [i8; 3],
                     ) as *const Message;
@@ -423,7 +423,7 @@ pub unsafe fn CompareTexts(generated: *const string, expected: *const string, go
                                 ),
                                 c"  Generated: '".as_ptr() as *const [i8; 15],
                             ),
-                            &raw const generated_line,
+                            generated_line,
                         ),
                         c"'\n".as_ptr() as *const [i8; 3],
                     ) as *const Message;
@@ -453,12 +453,12 @@ pub unsafe fn CompareTexts(generated: *const string, expected: *const string, go
         }
         {
             rt::temp!(t_9, string);
-            trim(t_9.p(), &raw mut generated_line);
+            trim(t_9.p(), generated_line);
             t_9.live()
         };
         {
             rt::temp!(t_10, string);
-            trim(t_10.p(), &raw mut expected_line);
+            trim(t_10.p(), expected_line);
             t_10.live()
         };
         {
@@ -467,8 +467,8 @@ pub unsafe fn CompareTexts(generated: *const string, expected: *const string, go
                 &raw mut gtest_ar,
                 c"expected_line".as_ptr(),
                 c"generated_line".as_ptr(),
-                &raw const expected_line,
-                &raw const generated_line,
+                expected_line,
+                generated_line,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -551,10 +551,10 @@ impl BytecodeGeneratorInitTest_HasGoldenFiles_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut golden_files = rt::room!(vector_path);
-        CollectGoldenFiles(&raw mut golden_files, *kGoldenFileDirectory.p());
-        let _golden_files = rt::guard(&raw mut golden_files);
-        rt::check!(!vector_path::empty(&raw const golden_files), V8_Fatal, c"!golden_files.empty()");
+        rt::local!(golden_files, vector_path);
+        CollectGoldenFiles(golden_files, *kGoldenFileDirectory.p());
+        let _golden_files = rt::guard(golden_files);
+        rt::check!(!vector_path::empty(golden_files), V8_Fatal, c"!golden_files.empty()");
     }
 }
 
@@ -733,22 +733,22 @@ impl BytecodeGeneratorTest_ExpectationNonEmpty_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut golden = rt::room!(GoldenFile);
-        LoadGoldenFile(&raw mut golden, WithParamInterface_path::GetParam());
-        let _golden = rt::guard(&raw mut golden);
+        rt::local!(golden, GoldenFile);
+        LoadGoldenFile(golden, WithParamInterface_path::GetParam());
+        let _golden = rt::guard(golden);
         for golden_case in rt::each(
-            vector_GoldenCase::begin(&raw mut golden.cases).__i_,
-            vector_GoldenCase::end(&raw mut golden.cases).__i_,
+            vector_GoldenCase::begin(&raw mut (*golden).cases).__i_,
+            vector_GoldenCase::end(&raw mut (*golden).cases).__i_,
         ) {
-            let mut expectation = rt::room!(string);
-            string::__Cr_ctor_string_ref_366d5(&raw mut expectation, &raw const (*golden_case).expectation);
-            let _expectation = rt::guard(&raw mut expectation);
+            rt::local!(expectation, string);
+            string::__Cr_ctor_string_ref_366d5(expectation, &raw const (*golden_case).expectation);
+            let _expectation = rt::guard(expectation);
             {
                 rt::temp!(t_1, string);
-                trim(t_1.p(), &raw mut expectation);
+                trim(t_1.p(), expectation);
                 t_1.live()
             };
-            rt::check!(!string::empty(&raw const expectation), V8_Fatal, c"!expectation.empty()");
+            rt::check!(!string::empty(expectation), V8_Fatal, c"!expectation.empty()");
         }
     }
 }
@@ -891,16 +891,16 @@ impl BytecodeGeneratorTest_CompilationMatchesExpectation_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut golden = rt::room!(GoldenFile);
-        LoadGoldenFile(&raw mut golden, WithParamInterface_path::GetParam());
-        let _golden = rt::guard(&raw mut golden);
+        rt::local!(golden, GoldenFile);
+        LoadGoldenFile(golden, WithParamInterface_path::GetParam());
+        let _golden = rt::guard(golden);
         BytecodeExpectationsPrinter::set_options(
             BytecodeGeneratorTest::printer(this as *mut BytecodeGeneratorTest),
-            &raw const golden.header,
+            &raw const (*golden).header,
         );
         for golden_case in rt::each(
-            vector_GoldenCase::begin(&raw mut golden.cases).__i_,
-            vector_GoldenCase::end(&raw mut golden.cases).__i_,
+            vector_GoldenCase::begin(&raw mut (*golden).cases).__i_,
+            vector_GoldenCase::end(&raw mut (*golden).cases).__i_,
         ) {
             {
                 rt::temp!(t_1, string);
@@ -993,15 +993,15 @@ pub unsafe fn gtest_AllGoldenBytecodeGeneratorTest_EvalGenerateName_(
 impl interpreter_gtest_AllGoldenBytecodeGeneratorTest_EvalGenerateName__Lambda_170_ad069 {
     #[inline]
     pub unsafe fn call(ret: *mut string, this: *const Self, info: *const TestParamInfo_path) {
-        let mut file = rt::room!(path);
-        path::filesystem_ctor_path_ref_0a18a(&raw mut file, &raw const (*info).param);
-        let _file = rt::guard(&raw mut file);
+        rt::local!(file, path);
+        path::filesystem_ctor_path_ref_0a18a(file, &raw const (*info).param);
+        let _file = rt::guard(file);
         rt::check!(
             !{
                 rt::temp!(t_2, path);
                 rt::temp!(t_1, string);
                 path::string(t_1.p(), {
-                    path::extension(t_2.p(), &raw const file);
+                    path::extension(t_2.p(), file);
                     t_2.live()
                 });
                 !op_eq_i8_char_traits_i8_allocator_i8(t_1.live(), c".golden".as_ptr())
@@ -1011,7 +1011,7 @@ impl interpreter_gtest_AllGoldenBytecodeGeneratorTest_EvalGenerateName__Lambda_1
         );
         {
             rt::temp!(t_3, path);
-            path::stem(t_3.p(), &raw const file);
+            path::stem(t_3.p(), file);
             path::string(ret, t_3.live());
         }
     }

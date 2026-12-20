@@ -134,9 +134,9 @@ impl Regexp {
         if (*this).ref_ < Self::kMaxRef {
             return (*this).ref_ as i32;
         }
-        let mut l = rt::room!(MutexLock);
-        MutexLock::ctor(&raw mut l, ref_mutex());
-        let _l = rt::guard(&raw mut l);
+        rt::local!(l, MutexLock);
+        MutexLock::ctor(l, ref_mutex());
+        let _l = rt::guard(l);
         *raw_hash_map_FlatHashMapPolicy_Regexp_ptr_i32::op_index_Regexp_ptr_b357(
             ref_map() as *mut raw_hash_map_FlatHashMapPolicy_Regexp_ptr_i32,
             &mut { this },
@@ -151,9 +151,9 @@ impl Regexp {
                 &mut Regexp_Incref_Lambda { _empty: 0 },
             );
             // Store ref count in overflow map.
-            let mut l = rt::room!(MutexLock);
-            MutexLock::ctor(&raw mut l, ref_mutex());
-            let _l = rt::guard(&raw mut l);
+            rt::local!(l, MutexLock);
+            MutexLock::ctor(l, ref_mutex());
+            let _l = rt::guard(l);
             if (*this).ref_ == Self::kMaxRef {
                 // already overflowed
                 {
@@ -200,9 +200,9 @@ impl Regexp {
     pub unsafe fn Decref(this: *mut Self) {
         if (*this).ref_ == Self::kMaxRef {
             // Ref count is stored in overflow map.
-            let mut l = rt::room!(MutexLock);
-            MutexLock::ctor(&raw mut l, ref_mutex());
-            let _l = rt::guard(&raw mut l);
+            rt::local!(l, MutexLock);
+            MutexLock::ctor(l, ref_mutex());
+            let _l = rt::guard(l);
             let r: i32 = (*raw_hash_map_FlatHashMapPolicy_Regexp_ptr_i32::op_index_Regexp_ptr_b357(
                 ref_map() as *mut raw_hash_map_FlatHashMapPolicy_Regexp_ptr_i32,
                 &mut { this },
@@ -505,7 +505,7 @@ impl Regexp {
     pub unsafe fn Swap(this: *mut Self, that: *mut Self) {
         // Regexp is not trivially copyable, so we cannot freely copy it with
         // memmove(3), but swapping objects like so is safe for our purposes.
-        rt::large!(tmp, [i8; 40]);
+        rt::local!(tmp, [i8; 40]);
         let vthis = this as *mut rt::c_void;
         let vthat = that as *mut rt::c_void;
         rt::memmove_inline(tmp as *mut rt::c_void, vthis, size_of::<Self>());

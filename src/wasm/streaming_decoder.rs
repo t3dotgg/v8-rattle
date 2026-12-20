@@ -1247,17 +1247,17 @@ impl StreamingDecoder_DecodeVarInt32 {
             StreamingDecoder_DecodingState::offset(this as *const StreamingDecoder_DecodingState)
                 .wrapping_add(new_bytes),
         );
-        let mut decoder = rt::room!(Decoder);
+        rt::local!(decoder, Decoder);
         Decoder::ctor(
-            &raw mut decoder,
+            decoder,
             buf.to_Vector_const_u8_u8(),
             StreamingDecoder::module_offset(streaming).wrapping_sub(StreamingDecoder_DecodingState::offset(
                 this as *const StreamingDecoder_DecodingState,
             ) as u32),
         );
-        let _decoder = rt::guard(&raw mut decoder);
-        (*this).value_ = Decoder::consume_u32v(&raw mut decoder, (*this).field_name_) as usize;
-        if Decoder::failed(&raw const decoder) {
+        let _decoder = rt::guard(decoder);
+        (*this).value_ = Decoder::consume_u32v(decoder, (*this).field_name_) as usize;
+        if Decoder::failed(decoder) {
             if new_bytes == remaining_buf.size() {
                 // We only report an error if we read all bytes.
                 StreamingDecoder::Fail(streaming);
@@ -1269,7 +1269,7 @@ impl StreamingDecoder_DecodeVarInt32 {
             );
             return new_bytes;
         }
-        (*this).bytes_consumed_ = rt::ptr_diff(Decoder::pc(&raw const decoder), buf.begin()) as usize;
+        (*this).bytes_consumed_ = rt::ptr_diff(Decoder::pc(decoder), buf.begin()) as usize;
         if FlagValues::trace_wasm_streaming.to_bool() {
             PrintF(c"  ==> %zu bytes consumed\n".as_ptr(), rt::va!((*this).bytes_consumed_));
         }

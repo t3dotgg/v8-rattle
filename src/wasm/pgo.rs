@@ -304,14 +304,14 @@ pub unsafe fn DeserializeTieringInformation(
 }
 
 pub unsafe fn RestoreProfileData(module: *const WasmModule, profile_data: Vector_u8) -> unique_ptr_ProfileInformation {
-    let mut decoder = rt::room!(Decoder);
-    Decoder::ctor_u8_ptr_u8_ptr_u32(&raw mut decoder, profile_data.begin(), profile_data.end(), 0);
-    let _decoder = rt::guard(&raw mut decoder);
-    DeserializeTypeFeedback(&raw mut decoder, module);
-    let mut pgo_info = DeserializeTieringInformation(&raw mut decoder, module);
+    rt::local!(decoder, Decoder);
+    Decoder::ctor_u8_ptr_u8_ptr_u32(decoder, profile_data.begin(), profile_data.end(), 0);
+    let _decoder = rt::guard(decoder);
+    DeserializeTypeFeedback(decoder, module);
+    let mut pgo_info = DeserializeTieringInformation(decoder, module);
     let _pgo_info = rt::guard(&raw mut pgo_info);
-    rt::check!(Decoder::ok(&raw const decoder), V8_Fatal, c"decoder.ok()");
-    let _cmp = CmpEQImpl_const_u8_ptr_const_u8_ptr(Decoder::pc(&raw const decoder), Decoder::end(&raw const decoder));
+    rt::check!(Decoder::ok(decoder), V8_Fatal, c"decoder.ok()");
+    let _cmp = CmpEQImpl_const_u8_ptr_const_u8_ptr(Decoder::pc(decoder), Decoder::end(decoder));
     rt::check!(_cmp, V8_Fatal, c"decoder.pc() == decoder.end()");
     _pgo_info.forget();
     pgo_info
@@ -327,13 +327,13 @@ pub unsafe fn DumpProfileToFile(
     // We use the same hash as for reported scripts, to make it easier to
     // correlate files to wasm modules (see {CreateWasmScript}).
     let hash = GetWireBytesHash(wire_bytes) as u32;
-    rt::large!(filename, array_i8_32);
+    rt::local!(filename, array_i8_32);
     SNPrintF(span_i8::new_i8_32(filename), c"profile-wasm-%08x".as_ptr(), rt::va!(hash));
-    let mut profile_generator = rt::room!(ProfileGenerator);
-    ProfileGenerator::ctor(&raw mut profile_generator, module, tiering_budget_array);
-    let _profile_generator = rt::guard(&raw mut profile_generator);
+    rt::local!(profile_generator, ProfileGenerator);
+    ProfileGenerator::ctor(profile_generator, module, tiering_budget_array);
+    let _profile_generator = rt::guard(profile_generator);
     let mut profile_data = rt::room!(UniqueArray_u8);
-    ProfileGenerator::GetProfileData(&raw mut profile_data, &raw mut profile_generator);
+    ProfileGenerator::GetProfileData(&raw mut profile_data, profile_generator);
     let _profile_data = rt::guard(&raw mut profile_data);
     PrintF(
         c"Dumping Wasm PGO data to file '%s' (module size %zu, %u declared functions, %zu bytes PGO data)\n".as_ptr(),
@@ -367,7 +367,7 @@ pub unsafe fn LoadProfileFromFile(
     // We use the same hash as for reported scripts, to make it easier to
     // correlate files to wasm modules (see {CreateWasmScript}).
     let hash = GetWireBytesHash(wire_bytes) as u32;
-    rt::large!(filename, array_i8_32);
+    rt::local!(filename, array_i8_32);
     SNPrintF(span_i8::new_i8_32(filename), c"profile-wasm-%08x".as_ptr(), rt::va!(hash));
     let file = OS::FOpen(array_i8_32::data(filename), c"rb".as_ptr());
     if file.is_null() {

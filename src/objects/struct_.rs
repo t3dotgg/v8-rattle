@@ -11,7 +11,7 @@ use crate::src::objects::oddball_predicates::IsNull;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::{Tagged_FixedArray, Tagged_Map, Tagged_Object, Tagged_ReadOnly_Map, Tagged_Smi};
 use crate::src::objects::tagged_field::{TaggedMember_FixedArray, TaggedMember_Map, TaggedMember_Object, TaggedMember_Smi};
-use std::mem::offset_of;
+use rt::offset_of;
 
 impl Struct {
     #[inline]

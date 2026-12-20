@@ -1128,12 +1128,12 @@ impl HeapObjectHeaderNameTest_LookupNameThroughGCInfo_Test {
                 }
             }
         }
-        let mut class_names_scope = rt::room!(ClassNameAsHeapObjectNameScope);
+        rt::local!(class_names_scope, ClassNameAsHeapObjectNameScope);
         ClassNameAsHeapObjectNameScope::ctor(
-            &raw mut class_names_scope,
+            class_names_scope,
             Heap::internal_From_Heap_ptr_ec67b(TestWithHeap::GetHeap(&raw const (*this).base.base)) as *mut HeapBase,
         );
-        let _class_names_scope = rt::guard(&raw mut class_names_scope);
+        let _class_names_scope = rt::guard(class_names_scope);
         no_name_tuple =
             HeapObjectHeader::GetName(HeapObjectHeader::internal_FromObject_void_ptr_e86a1(no_name as *mut rt::c_void));
         if NameProvider::SupportsCppClassNamesAsObjectNames() {

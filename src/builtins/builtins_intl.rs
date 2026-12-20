@@ -795,10 +795,10 @@ pub unsafe fn CreateBoundFunction(
         function_kind::kNormalFunction,
     ));
     {
-        let mut t_1 = rt::room!(Factory_JSFunctionBuilder);
-        Factory_JSFunctionBuilder::ctor(&raw mut t_1, isolate, info, context);
+        rt::local!(t_1, Factory_JSFunctionBuilder);
+        Factory_JSFunctionBuilder::ctor(t_1, isolate, info, context);
         DirectHandle_JSFunction::new_JSFunction(Factory_JSFunctionBuilder::Build(Factory_JSFunctionBuilder::set_map(
-            &raw mut t_1,
+            t_1,
             DirectHandle_Map::new_Map(Isolate::function_without_prototype_map(isolate)),
         )))
     }

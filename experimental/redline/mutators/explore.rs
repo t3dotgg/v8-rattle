@@ -809,9 +809,9 @@ impl RuntimeAssistedMutator {
         probe: *const ExploreProbe,
         extra: *const vector_Expression_ptr,
     ) -> *mut Statement {
-        let mut args = rt::room!(vector_Expression_ptr);
+        rt::local!(args, vector_Expression_ptr);
         vector_Expression_ptr::ctor_initializer_list_Expression_ptr(
-            &raw mut args,
+            args,
             initializer_list_Expression_ptr {
                 __begin_: &[
                     Str(t, string::to_string_view(&raw const (*probe).id)) as *mut Expression,
@@ -820,16 +820,16 @@ impl RuntimeAssistedMutator {
                 __size_: 2,
             },
         );
-        let _args = rt::guard(&raw mut args);
+        let _args = rt::guard(args);
         for e in
             rt::values(vector_Expression_ptr::begin_const(extra).__i_, vector_Expression_ptr::end_const(extra).__i_)
         {
-            vector_Expression_ptr::__Cr_push_back_Expression_ptr_ref_0c8e0(&raw mut args, &raw const e);
+            vector_Expression_ptr::__Cr_push_back_Expression_ptr_ref_0c8e0(args, &raw const e);
         }
         let call = Call(
             t,
             Id(t, function) as *mut Expression,
-            &mut rt::scoped(vector_Expression_ptr::new_vector_Expression_ptr_ref(&raw mut args)).0,
+            &mut rt::scoped(vector_Expression_ptr::new_vector_Expression_ptr_ref(args)).0,
         );
         {
             let mut t_2 = rt::room!([*mut Statement; 1]);
@@ -860,20 +860,20 @@ impl RuntimeAssistedMutator {
 
     // static
     pub unsafe fn FindProbe(b: *mut Builder, mut function: string_view, id: *const string) -> *mut Statement {
-        let mut calls = rt::room!(vector_Node_ptr);
+        rt::local!(calls, vector_Node_ptr);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_9df7b);
+            rt::temp!(t_1, __Cr_function_fn_9df7b);
             __Cr_function_fn_9df7b::__Cr_ctor_Lambda_void_Lambda_647_09347(
                 t_1.p(),
                 RuntimeAssistedMutator_FindProbe_Lambda { function: &raw mut function, id },
             );
-            Builder::Collect(&raw mut calls, b, t_1.live());
+            Builder::Collect(calls, b, t_1.live());
         }
-        let _calls = rt::guard(&raw mut calls);
-        if vector_Node_ptr::empty(&raw const calls) {
+        let _calls = rt::guard(calls);
+        if vector_Node_ptr::empty(calls) {
             return std::ptr::null_mut::<Statement>();
         }
-        let statement = Builder::EnclosingStatement(b, *vector_Node_ptr::op_index(&raw mut calls, 0));
+        let statement = Builder::EnclosingStatement(b, *vector_Node_ptr::op_index(calls, 0));
         if statement.is_null() {
             return std::ptr::null_mut::<Statement>();
         }
@@ -950,10 +950,10 @@ impl ExploreMutator {
     pub unsafe fn Mutate(this: *mut Self, b: *mut Builder, ctx: *mut MutationContext) -> bool {
         let r: *mut Random = Builder::rng(b);
         vector_ExploreProbe::clear(&raw mut (*ctx).probes);
-        let mut slots = rt::room!(__Cr_vector_Slot_60d2d);
-        Builder::InsertionSlots(&raw mut slots, b);
-        let _slots = rt::guard(&raw mut slots);
-        if __Cr_vector_Slot_60d2d::empty(&raw const slots) {
+        rt::local!(slots, __Cr_vector_Slot_60d2d);
+        Builder::InsertionSlots(slots, b);
+        let _slots = rt::guard(slots);
+        if __Cr_vector_Slot_60d2d::empty(slots) {
             return false;
         }
         let wanted: i32 = 1i32.wrapping_add(Random::SmallCount(r, kMaxProbes - 1, 0.5));
@@ -967,26 +967,22 @@ impl ExploreMutator {
             && (vector_ExploreProbe::size(&raw const (*ctx).probes) as i32) < wanted
         {
             'next: {
-                let slot: *const Builder_Slot = __Cr_vector_Slot_60d2d::op_index(
-                    &raw mut slots,
-                    Random::Index(r, __Cr_vector_Slot_60d2d::size(&raw const slots)),
-                );
-                let mut syntax = rt::room!(Builder_Context);
-                Builder::ContextAtSlot(&raw mut syntax, b, slot);
-                let _syntax = rt::guard(&raw mut syntax);
-                if syntax.in_class_field {
+                let slot: *const Builder_Slot =
+                    __Cr_vector_Slot_60d2d::op_index(slots, Random::Index(r, __Cr_vector_Slot_60d2d::size(slots)));
+                rt::local!(syntax, Builder_Context);
+                Builder::ContextAtSlot(syntax, b, slot);
+                let _syntax = rt::guard(syntax);
+                if (*syntax).in_class_field {
                     break 'next;
                 }
-                let mut visible = rt::room!(vector_Variable);
-                Builder::VisibleAtSlot(&raw mut visible, b, slot);
-                let _visible = rt::guard(&raw mut visible);
+                rt::local!(visible, vector_Variable);
+                Builder::VisibleAtSlot(visible, b, slot);
+                let _visible = rt::guard(visible);
                 let mut candidates = vector_const_Variable_ptr::new();
                 let _candidates = rt::guard(&raw mut candidates);
                 let mut weights = vector_f64::new();
                 let _weights = rt::guard(&raw mut weights);
-                for v in
-                    rt::each(vector_Variable::begin(&raw mut visible).__i_, vector_Variable::end(&raw mut visible).__i_)
-                {
+                for v in rt::each(vector_Variable::begin(visible).__i_, vector_Variable::end(visible).__i_) {
                     if IsBoring(v) {
                         continue;
                     }
@@ -1014,26 +1010,24 @@ impl ExploreMutator {
                 }
                 let target: *const Variable =
                     *vector_const_Variable_ptr::op_index(&raw mut candidates, Random::Weighted(r, &raw const weights));
-                let mut probe = rt::room!(ExploreProbe);
-                ExploreProbe::ctor(&raw mut probe);
-                let _probe = rt::guard(&raw mut probe);
+                rt::local!(probe, ExploreProbe);
+                ExploreProbe::ctor(probe);
+                let _probe = rt::guard(probe);
                 {
                     rt::temp!(t_2, string);
                     StringPrintf(t_2.p(), c"e%u".as_ptr(), rt::va!((Random::Next(r) % 100000) as u32));
-                    string::__Cr_op_assign_string_ref_7549b(&raw mut probe.id, t_2.live())
+                    string::__Cr_op_assign_string_ref_7549b(&raw mut (*probe).id, t_2.live())
                 };
                 {
                     rt::temp!(t_3, string);
                     string::ctor_string_view_0(t_3.p(), (*target).name, rt::zeroed!(allocator_i8));
-                    string::__Cr_op_assign_string_ref_7549b(&raw mut probe.variable, t_3.live())
+                    string::__Cr_op_assign_string_ref_7549b(&raw mut (*probe).variable, t_3.live())
                 };
-                probe.can_await = syntax.in_async && !syntax.in_static_block;
+                (*probe).can_await = (*syntax).in_async && !(*syntax).in_static_block;
                 // Up to 4 other visible variables plus a literal or two as arguments.
                 let mut others = vector_const_Variable_ptr::new();
                 let _others = rt::guard(&raw mut others);
-                for v in
-                    rt::each(vector_Variable::begin(&raw mut visible).__i_, vector_Variable::end(&raw mut visible).__i_)
-                {
+                for v in rt::each(vector_Variable::begin(visible).__i_, vector_Variable::end(visible).__i_) {
                     if !op_eq_i8_char_traits_i8_1((*v).name, (*target).name) && !IsBoring(v) {
                         vector_const_Variable_ptr::push_back(&raw mut others, &mut (v as *const Variable));
                     }
@@ -1042,10 +1036,10 @@ impl ExploreMutator {
                 while i < 4 && !vector_const_Variable_ptr::empty(&raw const others) {
                     {
                         let index = Random::Index(r, vector_const_Variable_ptr::size(&raw const others));
-                        let mut arg = rt::room!(ExploreArg);
-                        ExploreArg::ctor(&raw mut arg);
-                        let _arg = rt::guard(&raw mut arg);
-                        arg.kind = explore_arg_kind::kVariable;
+                        rt::local!(arg, ExploreArg);
+                        ExploreArg::ctor(arg);
+                        let _arg = rt::guard(arg);
+                        (*arg).kind = explore_arg_kind::kVariable;
                         {
                             rt::temp!(t_4, string);
                             string::ctor_string_view_0(
@@ -1053,9 +1047,9 @@ impl ExploreMutator {
                                 (**vector_const_Variable_ptr::op_index(&raw mut others, index)).name,
                                 rt::zeroed!(allocator_i8),
                             );
-                            string::__Cr_op_assign_string_ref_7549b(&raw mut arg.text, t_4.live())
+                            string::__Cr_op_assign_string_ref_7549b(&raw mut (*arg).text, t_4.live())
                         };
-                        vector_ExploreArg::push_back(&raw mut probe.args, &raw const arg);
+                        vector_ExploreArg::push_back(&raw mut (*probe).args, arg);
                         vector_const_Variable_ptr::erase(
                             &raw mut others,
                             __wrap_iter_const_Variable_ptr_ptr::new_Variable_ptr_ptr_0(
@@ -1066,29 +1060,29 @@ impl ExploreMutator {
                     i = i.wrapping_add(1);
                 }
                 {
-                    let mut arg = rt::room!(ExploreArg);
-                    ExploreArg::ctor(&raw mut arg);
-                    let _arg_2 = rt::guard(&raw mut arg);
-                    arg.kind = explore_arg_kind::kNumber;
+                    rt::local!(arg, ExploreArg);
+                    ExploreArg::ctor(arg);
+                    let _arg_2 = rt::guard(arg);
+                    (*arg).kind = explore_arg_kind::kNumber;
                     let numbers: *const vector_f64 = Environment::numbers((*ctx).env);
                     let n = *vector_f64::op_index_const(numbers, Random::Index(r, vector_f64::size(numbers)));
                     {
                         rt::temp!(t_5, string);
                         StringPrintf(t_5.p(), c"%.17g".as_ptr(), rt::va!(n));
-                        string::__Cr_op_assign_string_ref_7549b(&raw mut arg.text, t_5.live())
+                        string::__Cr_op_assign_string_ref_7549b(&raw mut (*arg).text, t_5.live())
                     };
-                    if string::find_i8_ptr_usize_const(&raw const arg.text, c"nan".as_ptr(), 0) != usize::MAX
-                        || string::find_i8_ptr_usize_const(&raw const arg.text, c"inf".as_ptr(), 0) != usize::MAX
+                    if string::find_i8_ptr_usize_const(&raw const (*arg).text, c"nan".as_ptr(), 0) != usize::MAX
+                        || string::find_i8_ptr_usize_const(&raw const (*arg).text, c"inf".as_ptr(), 0) != usize::MAX
                     {
-                        string::op_assign_i8_ptr(&raw mut arg.text, c"0".as_ptr());
+                        string::op_assign_i8_ptr(&raw mut (*arg).text, c"0".as_ptr());
                     }
-                    vector_ExploreArg::push_back(&raw mut probe.args, &raw const arg);
+                    vector_ExploreArg::push_back(&raw mut (*probe).args, arg);
                 }
                 if Random::Coin(r) {
-                    let mut arg = rt::room!(ExploreArg);
-                    ExploreArg::ctor(&raw mut arg);
-                    let _arg_3 = rt::guard(&raw mut arg);
-                    arg.kind = explore_arg_kind::kString;
+                    rt::local!(arg, ExploreArg);
+                    ExploreArg::ctor(arg);
+                    let _arg_3 = rt::guard(arg);
+                    (*arg).kind = explore_arg_kind::kString;
                     let strings: *const vector_string_view = Environment::strings((*ctx).env);
                     {
                         let t_9: allocator_i8 = rt::zeroed!(allocator_i8);
@@ -1098,18 +1092,18 @@ impl ExploreMutator {
                             Random::Index(r, vector_string_view::size(strings)),
                         );
                         string::ctor_string_view_0(t_6.p(), *p_7, t_9);
-                        string::__Cr_op_assign_string_ref_7549b(&raw mut arg.text, t_6.live())
+                        string::__Cr_op_assign_string_ref_7549b(&raw mut (*arg).text, t_6.live())
                     };
-                    vector_ExploreArg::push_back(&raw mut probe.args, &raw const arg);
+                    vector_ExploreArg::push_back(&raw mut (*probe).args, arg);
                 }
-                let mut statement = MakeExploreProbe(Builder::tree(b), &raw const probe, !(*target).is_constant, seed);
+                let mut statement = MakeExploreProbe(Builder::tree(b), probe, !(*target).is_constant, seed);
                 vector_pair_Slot_Statement_ptr::emplace_back_Slot_ref_Statement_ptr_ref(
                     &raw mut insertions,
                     slot,
                     &raw mut statement,
                 );
-                vector_string::__Cr_push_back_string_ref_ccded(&raw mut explored, &raw const probe.variable);
-                vector_ExploreProbe::push_back(&raw mut (*ctx).probes, &raw mut probe);
+                vector_string::__Cr_push_back_string_ref_ccded(&raw mut explored, &raw const (*probe).variable);
+                vector_ExploreProbe::push_back(&raw mut (*ctx).probes, probe);
             }
             attempt = attempt.wrapping_add(1);
         }
@@ -1183,32 +1177,32 @@ pub unsafe fn ApplyExploreActions(
         if !line.__Cr_starts_with_string_view_const_5617b(*ApplyExploreActions_kAction.p()) {
             continue;
         }
-        let mut json = rt::room!(JsonValue);
-        JsonValue::ctor(&raw mut json);
-        let _json = rt::guard(&raw mut json);
-        let mut error = rt::room!(string);
-        string::ctor(&raw mut error);
-        let _error = rt::guard(&raw mut error);
-        if !JsonValue::Parse(line.__Cr_substr_usize_usize_const_620df(16, usize::MAX), &raw mut json, &raw mut error) {
+        rt::local!(json, JsonValue);
+        JsonValue::ctor(json);
+        let _json = rt::guard(json);
+        rt::local!(error, string);
+        string::ctor(error);
+        let _error = rt::guard(error);
+        if !JsonValue::Parse(line.__Cr_substr_usize_usize_const_620df(16, usize::MAX), json, error) {
             Log(
                 log_level::kVerbose,
                 c"explore".as_ptr(),
                 c"unparsable action: %s".as_ptr(),
-                rt::va!(string::c_str(&raw const error)),
+                rt::va!(string::c_str(error)),
             );
             continue;
         }
-        rt::large!(action, Action);
+        rt::local!(action, Action);
         Action::ctor(action);
         let _action = rt::guard(action);
-        if ParseAction(&raw const json, action) {
+        if ParseAction(json, action) {
             Action::op_assign(unordered_map_string_Action::op_index(&raw mut actions, &raw const (*action).id), action);
         }
     }
     let mut applied: i32 = 0;
-    let mut description = rt::room!(string);
-    string::ctor(&raw mut description);
-    let _description = rt::guard(&raw mut description);
+    rt::local!(description, string);
+    string::ctor(description);
+    let _description = rt::guard(description);
     for probe in rt::each(vector_ExploreProbe::begin_const(probes).__i_, vector_ExploreProbe::end_const(probes).__i_) {
         let statement =
             RuntimeAssistedMutator::FindProbe(b, *ExploreMutator_kProbeFunction.p(), &raw const (*probe).id);
@@ -1223,20 +1217,20 @@ pub unsafe fn ApplyExploreActions(
         let _replacement = rt::guard(&raw mut replacement);
         let it = unordered_map_string_Action::find(&raw mut actions, &raw const (*probe).id);
         if !op_eq___hash_map_iterator_c268_ref(it, unordered_map_string_Action::end(&raw mut actions)) {
-            let mut describe = rt::room!(string);
-            string::ctor(&raw mut describe);
-            let _describe = rt::guard(&raw mut describe);
+            rt::local!(describe, string);
+            string::ctor(describe);
+            let _describe = rt::guard(describe);
             {
                 rt::temp!(t_2, vector_Statement_ptr);
-                StatementsFor(t_2.p(), b, probe, &raw const (*it.op_arrow()).second, &raw mut describe);
+                StatementsFor(t_2.p(), b, probe, &raw const (*it.op_arrow()).second, describe);
                 vector_Statement_ptr::op_assign(&raw mut replacement, t_2.live())
             };
             if !vector_Statement_ptr::empty(&raw const replacement) {
                 applied = applied.wrapping_add(1);
-                if !string::empty(&raw const description) {
-                    string::op_add_assign_i8_ptr(&raw mut description, c"; ".as_ptr());
+                if !string::empty(description) {
+                    string::op_add_assign_i8_ptr(description, c"; ".as_ptr());
                 }
-                string::op_add_assign_string_ref(&raw mut description, &raw const describe);
+                string::op_add_assign_string_ref(description, describe);
             }
         }
         Builder::Remove(b, &raw const slot);
@@ -1247,7 +1241,7 @@ pub unsafe fn ApplyExploreActions(
     if !detail.is_null() {
         {
             rt::temp!(t_3, string);
-            op_add_i8_char_traits_i8_allocator_i8(t_3.p(), c"explored ".as_ptr(), &raw const description);
+            op_add_i8_char_traits_i8_allocator_i8(t_3.p(), c"explored ".as_ptr(), description);
             string::__Cr_op_assign_string_ref_7549b(detail, t_3.live())
         };
     }

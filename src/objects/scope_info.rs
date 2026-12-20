@@ -94,7 +94,7 @@ use crate::src::objects::tagged_field::{TaggedMember_Object, TaggedMember_Smi, T
 use crate::src::roots::roots::{GetReadOnlyRoots, ReadOnlyRoots};
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::{ZoneMap_2290, ZoneMap_ccce, ZoneSet_83d4, ZoneVector_const_Entry_ptr};
-use std::mem::offset_of;
+use rt::offset_of;
 
 impl ScopeInfo {
     #[inline]
@@ -835,36 +835,36 @@ impl ScopeInfo_LocalNamesRange_Tagged_ScopeInfo {
 impl ScopeInfo_LocalNamesRange_DirectHandle_ScopeInfo {
     #[inline]
     pub unsafe fn begin(this: *const Self) -> ScopeInfo_LocalNamesRange_DirectHandle_ScopeInfo_Iterator_ {
-        let mut v_1 = rt::room!(ScopeInfo_LocalNamesRange_DirectHandle_ScopeInfo_Iterator_);
-        ScopeInfo_LocalNamesRange_DirectHandle_ScopeInfo_Iterator_::ctor(&raw mut v_1, this, InternalIndex::new(0));
-        v_1
+        rt::local!(v_1, ScopeInfo_LocalNamesRange_DirectHandle_ScopeInfo_Iterator_);
+        ScopeInfo_LocalNamesRange_DirectHandle_ScopeInfo_Iterator_::ctor(v_1, this, InternalIndex::new(0));
+        *v_1
     }
 }
 
 impl ScopeInfo_LocalNamesRange_Tagged_ScopeInfo {
     #[inline]
     pub unsafe fn begin(this: *const Self) -> ScopeInfo_LocalNamesRange_Tagged_ScopeInfo_Iterator_ {
-        let mut v_1 = rt::room!(ScopeInfo_LocalNamesRange_Tagged_ScopeInfo_Iterator_);
-        ScopeInfo_LocalNamesRange_Tagged_ScopeInfo_Iterator_::ctor(&raw mut v_1, this, InternalIndex::new(0));
-        v_1
+        rt::local!(v_1, ScopeInfo_LocalNamesRange_Tagged_ScopeInfo_Iterator_);
+        ScopeInfo_LocalNamesRange_Tagged_ScopeInfo_Iterator_::ctor(v_1, this, InternalIndex::new(0));
+        *v_1
     }
 }
 
 impl ScopeInfo_LocalNamesRange_DirectHandle_ScopeInfo {
     #[inline]
     pub unsafe fn end(this: *const Self) -> ScopeInfo_LocalNamesRange_DirectHandle_ScopeInfo_Iterator_ {
-        let mut v_1 = rt::room!(ScopeInfo_LocalNamesRange_DirectHandle_ScopeInfo_Iterator_);
-        ScopeInfo_LocalNamesRange_DirectHandle_ScopeInfo_Iterator_::ctor(&raw mut v_1, this, (*this).max_index());
-        v_1
+        rt::local!(v_1, ScopeInfo_LocalNamesRange_DirectHandle_ScopeInfo_Iterator_);
+        ScopeInfo_LocalNamesRange_DirectHandle_ScopeInfo_Iterator_::ctor(v_1, this, (*this).max_index());
+        *v_1
     }
 }
 
 impl ScopeInfo_LocalNamesRange_Tagged_ScopeInfo {
     #[inline]
     pub unsafe fn end(this: *const Self) -> ScopeInfo_LocalNamesRange_Tagged_ScopeInfo_Iterator_ {
-        let mut v_1 = rt::room!(ScopeInfo_LocalNamesRange_Tagged_ScopeInfo_Iterator_);
-        ScopeInfo_LocalNamesRange_Tagged_ScopeInfo_Iterator_::ctor(&raw mut v_1, this, (*this).max_index());
-        v_1
+        rt::local!(v_1, ScopeInfo_LocalNamesRange_Tagged_ScopeInfo_Iterator_);
+        ScopeInfo_LocalNamesRange_Tagged_ScopeInfo_Iterator_::ctor(v_1, this, (*this).max_index());
+        *v_1
     }
 }
 

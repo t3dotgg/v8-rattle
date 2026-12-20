@@ -194,10 +194,10 @@ pub const kDefaultNumIterations: i32 = 2000;
 pub unsafe fn local_SetupClientIsolateAndRunCallback_Lambda_Lambda_57_d415d(
     callback: SharedTrustedSpaceAllocationThread_Run_Lambda,
 ) {
-    let mut isolate_wrapper = rt::room!(IsolateWrapper);
-    IsolateWrapper::ctor(&raw mut isolate_wrapper, kNoCounters, false);
-    let _isolate_wrapper = rt::guard(&raw mut isolate_wrapper);
-    let client_isolate = IsolateWrapper::isolate(&raw const isolate_wrapper);
+    rt::local!(isolate_wrapper, IsolateWrapper);
+    IsolateWrapper::ctor(isolate_wrapper, kNoCounters, false);
+    let _isolate_wrapper = rt::guard(isolate_wrapper);
+    let client_isolate = IsolateWrapper::isolate(isolate_wrapper);
     let i_client_isolate = client_isolate as *mut Isolate;
     let _isolate_scope = rt::scoped(Isolate_Scope::new(client_isolate));
     SharedTrustedSpaceAllocationThread_Run_Lambda::call(&raw const callback, client_isolate, i_client_isolate);
@@ -206,10 +206,10 @@ pub unsafe fn local_SetupClientIsolateAndRunCallback_Lambda_Lambda_57_d415d(
 pub unsafe fn local_SetupClientIsolateAndRunCallback_Lambda_Lambda_57_8542e(
     callback: SharedLargeOldSpaceAllocationThread_Run_Lambda,
 ) {
-    let mut isolate_wrapper = rt::room!(IsolateWrapper);
-    IsolateWrapper::ctor(&raw mut isolate_wrapper, kNoCounters, false);
-    let _isolate_wrapper = rt::guard(&raw mut isolate_wrapper);
-    let client_isolate = IsolateWrapper::isolate(&raw const isolate_wrapper);
+    rt::local!(isolate_wrapper, IsolateWrapper);
+    IsolateWrapper::ctor(isolate_wrapper, kNoCounters, false);
+    let _isolate_wrapper = rt::guard(isolate_wrapper);
+    let client_isolate = IsolateWrapper::isolate(isolate_wrapper);
     let i_client_isolate = client_isolate as *mut Isolate;
     let _isolate_scope = rt::scoped(Isolate_Scope::new(client_isolate));
     SharedLargeOldSpaceAllocationThread_Run_Lambda::call(&raw const callback, client_isolate, i_client_isolate);
@@ -218,10 +218,10 @@ pub unsafe fn local_SetupClientIsolateAndRunCallback_Lambda_Lambda_57_8542e(
 pub unsafe fn local_SetupClientIsolateAndRunCallback_Lambda_Lambda_57_82361(
     callback: SharedTrustedLargeObjectSpaceAllocationThread_Run_Lambda,
 ) {
-    let mut isolate_wrapper = rt::room!(IsolateWrapper);
-    IsolateWrapper::ctor(&raw mut isolate_wrapper, kNoCounters, false);
-    let _isolate_wrapper = rt::guard(&raw mut isolate_wrapper);
-    let client_isolate = IsolateWrapper::isolate(&raw const isolate_wrapper);
+    rt::local!(isolate_wrapper, IsolateWrapper);
+    IsolateWrapper::ctor(isolate_wrapper, kNoCounters, false);
+    let _isolate_wrapper = rt::guard(isolate_wrapper);
+    let client_isolate = IsolateWrapper::isolate(isolate_wrapper);
     let i_client_isolate = client_isolate as *mut Isolate;
     let _isolate_scope = rt::scoped(Isolate_Scope::new(client_isolate));
     SharedTrustedLargeObjectSpaceAllocationThread_Run_Lambda::call(
@@ -234,10 +234,10 @@ pub unsafe fn local_SetupClientIsolateAndRunCallback_Lambda_Lambda_57_82361(
 pub unsafe fn local_SetupClientIsolateAndRunCallback_Lambda_Lambda_57_202b3(
     callback: TrustedToSharedTrustedPointerOnClient_Run_Lambda,
 ) {
-    let mut isolate_wrapper = rt::room!(IsolateWrapper);
-    IsolateWrapper::ctor(&raw mut isolate_wrapper, kNoCounters, false);
-    let _isolate_wrapper = rt::guard(&raw mut isolate_wrapper);
-    let client_isolate = IsolateWrapper::isolate(&raw const isolate_wrapper);
+    rt::local!(isolate_wrapper, IsolateWrapper);
+    IsolateWrapper::ctor(isolate_wrapper, kNoCounters, false);
+    let _isolate_wrapper = rt::guard(isolate_wrapper);
+    let client_isolate = IsolateWrapper::isolate(isolate_wrapper);
     let i_client_isolate = client_isolate as *mut Isolate;
     let _isolate_scope = rt::scoped(Isolate_Scope::new(client_isolate));
     TrustedToSharedTrustedPointerOnClient_Run_Lambda::call(&raw const callback, client_isolate, i_client_isolate);
@@ -246,20 +246,20 @@ pub unsafe fn local_SetupClientIsolateAndRunCallback_Lambda_Lambda_57_202b3(
 pub unsafe fn local_SetupClientIsolateAndRunCallback_Lambda_Lambda_57_83f0d(
     callback: SharedMapSpaceAllocationThread_Run_Lambda,
 ) {
-    let mut isolate_wrapper = rt::room!(IsolateWrapper);
-    IsolateWrapper::ctor(&raw mut isolate_wrapper, kNoCounters, false);
-    let _isolate_wrapper = rt::guard(&raw mut isolate_wrapper);
-    let client_isolate = IsolateWrapper::isolate(&raw const isolate_wrapper);
+    rt::local!(isolate_wrapper, IsolateWrapper);
+    IsolateWrapper::ctor(isolate_wrapper, kNoCounters, false);
+    let _isolate_wrapper = rt::guard(isolate_wrapper);
+    let client_isolate = IsolateWrapper::isolate(isolate_wrapper);
     let i_client_isolate = client_isolate as *mut Isolate;
     let _isolate_scope = rt::scoped(Isolate_Scope::new(client_isolate));
     SharedMapSpaceAllocationThread_Run_Lambda::call(&raw const callback, client_isolate, i_client_isolate);
 }
 
 pub unsafe fn local_SetupClientIsolateAndRunCallback_Lambda_Lambda_57_677ca(callback: AllocateInSharedHeap_Lambda) {
-    let mut isolate_wrapper = rt::room!(IsolateWrapper);
-    IsolateWrapper::ctor(&raw mut isolate_wrapper, kNoCounters, false);
-    let _isolate_wrapper = rt::guard(&raw mut isolate_wrapper);
-    let client_isolate = IsolateWrapper::isolate(&raw const isolate_wrapper);
+    rt::local!(isolate_wrapper, IsolateWrapper);
+    IsolateWrapper::ctor(isolate_wrapper, kNoCounters, false);
+    let _isolate_wrapper = rt::guard(isolate_wrapper);
+    let client_isolate = IsolateWrapper::isolate(isolate_wrapper);
     let i_client_isolate = client_isolate as *mut Isolate;
     let _isolate_scope = rt::scoped(Isolate_Scope::new(client_isolate));
     AllocateInSharedHeap_Lambda::call(&raw const callback, client_isolate, i_client_isolate);
@@ -268,10 +268,10 @@ pub unsafe fn local_SetupClientIsolateAndRunCallback_Lambda_Lambda_57_677ca(call
 pub unsafe fn local_SetupClientIsolateAndRunCallback_Lambda_Lambda_57_03403(
     callback: SharedOldSpaceAllocationThread_Run_Lambda,
 ) {
-    let mut isolate_wrapper = rt::room!(IsolateWrapper);
-    IsolateWrapper::ctor(&raw mut isolate_wrapper, kNoCounters, false);
-    let _isolate_wrapper = rt::guard(&raw mut isolate_wrapper);
-    let client_isolate = IsolateWrapper::isolate(&raw const isolate_wrapper);
+    rt::local!(isolate_wrapper, IsolateWrapper);
+    IsolateWrapper::ctor(isolate_wrapper, kNoCounters, false);
+    let _isolate_wrapper = rt::guard(isolate_wrapper);
+    let client_isolate = IsolateWrapper::isolate(isolate_wrapper);
     let i_client_isolate = client_isolate as *mut Isolate;
     let _isolate_scope = rt::scoped(Isolate_Scope::new(client_isolate));
     SharedOldSpaceAllocationThread_Run_Lambda::call(&raw const callback, client_isolate, i_client_isolate);
@@ -280,10 +280,10 @@ pub unsafe fn local_SetupClientIsolateAndRunCallback_Lambda_Lambda_57_03403(
 pub unsafe fn local_SetupClientIsolateAndRunCallback_Lambda_Lambda_57_18552(
     callback: SharedHeapTest_WriteBarrierForRange_SharedHeapMarking_Test_TestBody_Lambda,
 ) {
-    let mut isolate_wrapper = rt::room!(IsolateWrapper);
-    IsolateWrapper::ctor(&raw mut isolate_wrapper, kNoCounters, false);
-    let _isolate_wrapper = rt::guard(&raw mut isolate_wrapper);
-    let client_isolate = IsolateWrapper::isolate(&raw const isolate_wrapper);
+    rt::local!(isolate_wrapper, IsolateWrapper);
+    IsolateWrapper::ctor(isolate_wrapper, kNoCounters, false);
+    let _isolate_wrapper = rt::guard(isolate_wrapper);
+    let client_isolate = IsolateWrapper::isolate(isolate_wrapper);
     let i_client_isolate = client_isolate as *mut Isolate;
     let _isolate_scope = rt::scoped(Isolate_Scope::new(client_isolate));
     SharedHeapTest_WriteBarrierForRange_SharedHeapMarking_Test_TestBody_Lambda::call(
@@ -296,10 +296,10 @@ pub unsafe fn local_SetupClientIsolateAndRunCallback_Lambda_Lambda_57_18552(
 pub unsafe fn local_SetupClientIsolateAndRunCallback_Lambda_Lambda_57_fb09c(
     callback: PrepareSharedCanonicalTypeThread_Run_Lambda,
 ) {
-    let mut isolate_wrapper = rt::room!(IsolateWrapper);
-    IsolateWrapper::ctor(&raw mut isolate_wrapper, kNoCounters, false);
-    let _isolate_wrapper = rt::guard(&raw mut isolate_wrapper);
-    let client_isolate = IsolateWrapper::isolate(&raw const isolate_wrapper);
+    rt::local!(isolate_wrapper, IsolateWrapper);
+    IsolateWrapper::ctor(isolate_wrapper, kNoCounters, false);
+    let _isolate_wrapper = rt::guard(isolate_wrapper);
+    let client_isolate = IsolateWrapper::isolate(isolate_wrapper);
     let i_client_isolate = client_isolate as *mut Isolate;
     let _isolate_scope = rt::scoped(Isolate_Scope::new(client_isolate));
     PrepareSharedCanonicalTypeThread_Run_Lambda::call(&raw const callback, client_isolate, i_client_isolate);
@@ -573,12 +573,12 @@ impl SharedHeapTestWithInternals_AllocationGCInSharedTrustedSpaceOnMainIsolate_T
             V8_Fatal,
             c"i_isolate()->is_shared_space_isolate()"
         );
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_d3d0::i_isolate(this as *const WithIsolateScopeMixin_d3d0),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         WithHeapInternals_TestJSSharedMemoryWithIsolate::SimulateFullSpace(Heap::shared_trusted_space(
             WithHeapInternals_TestJSSharedMemoryWithIsolate::heap(
                 this as *const WithHeapInternals_TestJSSharedMemoryWithIsolate,
@@ -1709,10 +1709,10 @@ impl SharedHeapTest_TrustedToSharedTrustedPointerOnClient_Test {
         let mut threads = vector_1f53::new();
         let _threads = rt::guard(&raw mut threads);
         let kThreads: i32 = 4;
-        rt::large!(sema_ready, ParkingSemaphore);
+        rt::local!(sema_ready, ParkingSemaphore);
         ParkingSemaphore::ctor(sema_ready, 0);
         let _sema_ready = rt::guard(sema_ready);
-        rt::large!(sema_done, ParkingSemaphore);
+        rt::local!(sema_done, ParkingSemaphore);
         ParkingSemaphore::ctor(sema_done, 0);
         let _sema_done = rt::guard(sema_done);
         for _ in 0..kThreads {
@@ -2659,11 +2659,11 @@ impl ConcurrentThread_StateWithRawPointer {
 impl ConcurrentThread_StateWithHandle {
     #[inline]
     pub unsafe fn Run(this: *mut Self) {
-        let mut isolate_wrapper = rt::room!(IsolateWrapper);
-        IsolateWrapper::ctor(&raw mut isolate_wrapper, kNoCounters, true);
-        let _isolate_wrapper = rt::guard(&raw mut isolate_wrapper);
-        (*this).i_client_isolate_ = IsolateWrapper::i_isolate(&raw const isolate_wrapper);
-        let _isolate_scope = rt::scoped(Isolate_Scope::new(IsolateWrapper::isolate(&raw const isolate_wrapper)));
+        rt::local!(isolate_wrapper, IsolateWrapper);
+        IsolateWrapper::ctor(isolate_wrapper, kNoCounters, true);
+        let _isolate_wrapper = rt::guard(isolate_wrapper);
+        (*this).i_client_isolate_ = IsolateWrapper::i_isolate(isolate_wrapper);
+        let _isolate_scope = rt::scoped(Isolate_Scope::new(IsolateWrapper::isolate(isolate_wrapper)));
         // Allocate the state on the stack, so that handles, direct handles or raw
         // pointers are stack-allocated.
         let mut state = StateWithHandle::new();
@@ -2712,11 +2712,11 @@ impl ConcurrentThread_StateWithHandle {
 impl ConcurrentThread_StateWithRawPointer {
     #[inline]
     pub unsafe fn Run(this: *mut Self) {
-        let mut isolate_wrapper = rt::room!(IsolateWrapper);
-        IsolateWrapper::ctor(&raw mut isolate_wrapper, kNoCounters, true);
-        let _isolate_wrapper = rt::guard(&raw mut isolate_wrapper);
-        (*this).i_client_isolate_ = IsolateWrapper::i_isolate(&raw const isolate_wrapper);
-        let _isolate_scope = rt::scoped(Isolate_Scope::new(IsolateWrapper::isolate(&raw const isolate_wrapper)));
+        rt::local!(isolate_wrapper, IsolateWrapper);
+        IsolateWrapper::ctor(isolate_wrapper, kNoCounters, true);
+        let _isolate_wrapper = rt::guard(isolate_wrapper);
+        (*this).i_client_isolate_ = IsolateWrapper::i_isolate(isolate_wrapper);
+        let _isolate_scope = rt::scoped(Isolate_Scope::new(IsolateWrapper::isolate(isolate_wrapper)));
         // Allocate the state on the stack, so that handles, direct handles or raw
         // pointers are stack-allocated.
         let mut state = StateWithRawPointer::new();
@@ -14125,10 +14125,10 @@ impl UpdateExternalMemoryWorkerThread {
 
     #[inline]
     pub unsafe fn Run(this: *mut Self) {
-        let mut isolate_wrapper = rt::room!(IsolateWrapper);
-        IsolateWrapper::ctor(&raw mut isolate_wrapper, kNoCounters, true);
-        let _isolate_wrapper = rt::guard(&raw mut isolate_wrapper);
-        let client = IsolateWrapper::isolate(&raw const isolate_wrapper);
+        rt::local!(isolate_wrapper, IsolateWrapper);
+        IsolateWrapper::ctor(isolate_wrapper, kNoCounters, true);
+        let _isolate_wrapper = rt::guard(isolate_wrapper);
+        let client = IsolateWrapper::isolate(isolate_wrapper);
         let i_client = client as *mut Isolate;
         {
             let _isolate_scope = rt::scoped(Isolate_Scope::new(client));
@@ -14216,7 +14216,7 @@ impl SharedHeapTest_UpdateExternalMemoryWorkerIsolate_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(sema_done, ParkingSemaphore);
+        rt::local!(sema_done, ParkingSemaphore);
         ParkingSemaphore::ctor(sema_done, 0);
         let _sema_done = rt::guard(sema_done);
         let mut thread = make_unique_d635(sema_done);
@@ -14331,9 +14331,9 @@ impl SharedHeapTest_WriteBarrierForRange_SharedHeapMarking_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let isolate = WithIsolateScopeMixin_d3d0::i_isolate(this as *const WithIsolateScopeMixin_d3d0);
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
-        ManualGCScope::ctor(&raw mut manual_gc_scope, isolate);
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        rt::local!(manual_gc_scope, ManualGCScope);
+        ManualGCScope::ctor(manual_gc_scope, isolate);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let source = FactoryBase_Factory::NewFixedArray(
             Isolate::factory(isolate) as *mut FactoryBase_Factory,
@@ -14775,16 +14775,16 @@ impl SharedHeapTest_SharedCanonicalTypesMutexIsSafepointAware_Test {
             CanonicalTypeIndex { base: TypeIndex { index: kPreparedTypeIndex } },
             SharedFlag::base_new_bool_ref_758fd(true),
         );
-        rt::large!(sema_mutex_held, Semaphore);
+        rt::local!(sema_mutex_held, Semaphore);
         Semaphore::ctor(sema_mutex_held, 0);
         let _sema_mutex_held = rt::guard(sema_mutex_held);
-        rt::large!(sema_done, Semaphore);
+        rt::local!(sema_done, Semaphore);
         Semaphore::ctor(sema_done, 0);
         let _sema_done = rt::guard(sema_done);
         let mut blocker = make_unique_3a37(sema_mutex_held, sema_done);
         let _blocker = rt::guard(&raw mut blocker);
         rt::check!(Thread::Start(&raw mut (*blocker.op_arrow()).base.base.base), V8_Fatal, c"blocker->Start()");
-        rt::large!(watchdog, DeadlockWatchdogThread);
+        rt::local!(watchdog, DeadlockWatchdogThread);
         DeadlockWatchdogThread::ctor(watchdog, sema_done);
         let _watchdog = rt::guard(watchdog);
         rt::check!(Thread::Start(watchdog as *mut Thread), V8_Fatal, c"watchdog.Start()");

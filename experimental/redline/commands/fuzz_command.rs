@@ -68,15 +68,15 @@ pub unsafe fn Run(flags: *const Flags) -> i32 {
         };
         return kExitOk;
     }
-    rt::large!(config, FuzzConfig);
+    rt::local!(config, FuzzConfig);
     FuzzConfig::ctor(config);
     let _config = rt::guard(config);
-    let mut error = rt::room!(string);
-    string::ctor(&raw mut error);
-    let _error = rt::guard(&raw mut error);
+    rt::local!(error, string);
+    string::ctor(error);
+    let _error = rt::guard(error);
     let dump = Flags::GetBool(flags, string_view { __data_: c"dump-config".as_ptr(), __size_: 11 }, false);
-    if !FuzzConfig::Load(flags, config, &raw mut error, !dump) {
-        Log(log_level::kError, kLog.p() as *const i8, c"%s".as_ptr(), rt::va!(string::c_str(&raw const error)));
+    if !FuzzConfig::Load(flags, config, error, !dump) {
+        Log(log_level::kError, kLog.p() as *const i8, c"%s".as_ptr(), rt::va!(string::c_str(error)));
         return kExitUsage;
     }
     if dump {
@@ -100,13 +100,10 @@ pub unsafe fn Run(flags: *const Flags) -> i32 {
         };
         return kExitOk;
     }
-    let mut unused = rt::room!(vector_string);
-    Flags::UnusedFlags(&raw mut unused, flags);
-    let _unused = rt::guard(&raw mut unused);
-    for flag in rt::each(
-        vector_string::__Cr_begin_03773(&raw mut unused).__i_,
-        vector_string::__Cr_end_a9b74(&raw mut unused).__i_,
-    ) {
+    rt::local!(unused, vector_string);
+    Flags::UnusedFlags(unused, flags);
+    let _unused = rt::guard(unused);
+    for flag in rt::each(vector_string::__Cr_begin_03773(unused).__i_, vector_string::__Cr_end_a9b74(unused).__i_) {
         if op_eq_i8_char_traits_i8_allocator_i8(flag, c"log-level".as_ptr())
             || op_eq_i8_char_traits_i8_allocator_i8(flag, c"verbose".as_ptr())
         {
@@ -119,15 +116,15 @@ pub unsafe fn Run(flags: *const Flags) -> i32 {
             rt::va!(string::c_str(flag)),
         );
     }
-    rt::large!(fuzzer, Fuzzer);
+    rt::local!(fuzzer, Fuzzer);
     {
-        rt::large_temp!(t_5, FuzzConfig);
+        rt::temp!(t_5, FuzzConfig);
         FuzzConfig::redline_ctor_FuzzConfig_ref_25e1d(t_5.p(), config);
         Fuzzer::ctor(fuzzer, t_5.live());
     }
     let _fuzzer = rt::guard(fuzzer);
-    if !Fuzzer::Initialize(fuzzer, &raw mut error) {
-        Log(log_level::kError, kLog.p() as *const i8, c"%s".as_ptr(), rt::va!(string::c_str(&raw const error)));
+    if !Fuzzer::Initialize(fuzzer, error) {
+        Log(log_level::kError, kLog.p() as *const i8, c"%s".as_ptr(), rt::va!(string::c_str(error)));
         return kExitFailure;
     }
     __atomic_base_Fuzzer_ptr_0::store(g_fuzzer.p() as *mut __atomic_base_Fuzzer_ptr_0, fuzzer, memory_order_seq_cst);

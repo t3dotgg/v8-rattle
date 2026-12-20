@@ -326,7 +326,7 @@ impl Module {
     ) {
         let kHandledMask: u32 = 160;
         let mut overloaded: internal_Module_Overloaded_Lambda_Lambda_07b02 = {
-            rt::large!(v_1, internal_Module_Overloaded_Lambda_Lambda_07b02);
+            rt::local!(v_1, internal_Module_Overloaded_Lambda_Lambda_07b02);
             *(v_1 as *mut SourceTextModule_AsyncModuleExecutionRejected_Lambda_1216) = *handlers_3;
             *v_1
         };
@@ -360,7 +360,7 @@ impl Module {
     ) -> bool {
         let kHandledMask: u32 = 224;
         let mut overloaded: internal_Module_Overloaded_Lambda_Lambda_Lambda_3653e = {
-            rt::large!(v_1, internal_Module_Overloaded_Lambda_Lambda_Lambda_3653e);
+            rt::local!(v_1, internal_Module_Overloaded_Lambda_Lambda_Lambda_3653e);
             *(v_1 as *mut SourceTextModule_InnerModuleEvaluation_Lambda_call_Lambda_call_Lambda_1531) = *handlers;
             *((v_1 as *mut u8).add(16)
                 as *mut SourceTextModule_InnerModuleEvaluation_Lambda_call_Lambda_call_Lambda_1548) = *handlers_4;
@@ -430,7 +430,7 @@ impl Module {
     ) {
         let kHandledMask: u32 = 32;
         let mut overloaded: Module_Overloaded_Lambda = {
-            rt::large!(v_1, Module_Overloaded_Lambda);
+            rt::local!(v_1, Module_Overloaded_Lambda);
             *(v_1 as *mut SourceTextModule_GetStalledTopLevelAwaitMessages_Lambda) = *handlers;
             *v_1
         };
@@ -463,7 +463,7 @@ impl Module {
     ) {
         let kHandledMask: u32 = 239;
         let mut overloaded: internal_Module_Overloaded_Lambda_Lambda_956db = {
-            rt::large!(v_1, internal_Module_Overloaded_Lambda_Lambda_956db);
+            rt::local!(v_1, internal_Module_Overloaded_Lambda_Lambda_956db);
             *(v_1 as *mut Module_ResetGraph_Lambda_155) = *handlers_3;
             *v_1
         };
@@ -506,7 +506,7 @@ impl Module {
     ) -> bool {
         let kHandledMask: u32 = 235;
         let mut overloaded: internal_Module_Overloaded_Lambda_Lambda_c2b52 = {
-            rt::large!(v_1, internal_Module_Overloaded_Lambda_Lambda_c2b52);
+            rt::local!(v_1, internal_Module_Overloaded_Lambda_Lambda_c2b52);
             *(v_1 as *mut Module_PrepareInstantiate_Lambda_272) = *handlers_3;
             *v_1
         };
@@ -573,7 +573,7 @@ impl Module {
     ) -> bool {
         let kHandledMask: u32 = 238;
         let mut overloaded: internal_Module_Overloaded_Lambda_Lambda_327c1 = {
-            rt::large!(v_1, internal_Module_Overloaded_Lambda_Lambda_327c1);
+            rt::local!(v_1, internal_Module_Overloaded_Lambda_Lambda_327c1);
             *(v_1 as *mut Module_FinishInstantiate_Lambda_297) = *handlers_3;
             *v_1
         };
@@ -642,7 +642,7 @@ impl Module {
     ) -> MaybeDirectHandle_JSPromise {
         let kHandledMask: u32 = 232;
         let mut overloaded: Module_Overloaded_Lambda_Lambda_Lambda_Lambda = {
-            rt::large!(v_1, Module_Overloaded_Lambda_Lambda_Lambda_Lambda);
+            rt::local!(v_1, Module_Overloaded_Lambda_Lambda_Lambda_Lambda);
             *(v_1 as *mut Module_Evaluate_Lambda_386) = *handlers;
             *((v_1 as *mut u8).add(8) as *mut Module_Evaluate_Lambda_396) = *handlers_3;
             *((v_1 as *mut u8).add(16) as *mut Module_Evaluate_Lambda_414) = *handlers_4;
@@ -741,7 +741,7 @@ impl Module {
     ) {
         let kHandledMask: u32 = 236;
         let mut overloaded: internal_Module_Overloaded_Lambda_Lambda_352fb = {
-            rt::large!(v_1, internal_Module_Overloaded_Lambda_Lambda_352fb);
+            rt::local!(v_1, internal_Module_Overloaded_Lambda_Lambda_352fb);
             *(v_1 as *mut SourceTextModule_FinishInstantiate_Lambda_737) = *handlers;
             *v_1
         };
@@ -775,7 +775,7 @@ impl Module {
     ) -> Handle_Module {
         let kHandledMask: u32 = 232;
         let mut overloaded: internal_Module_Overloaded_Lambda_Lambda_Lambda_8da4e = {
-            rt::large!(v_1, internal_Module_Overloaded_Lambda_Lambda_Lambda_8da4e);
+            rt::local!(v_1, internal_Module_Overloaded_Lambda_Lambda_Lambda_8da4e);
             *(v_1 as *mut Module_Evaluate_Lambda_334) = *handlers_3;
             *((v_1 as *mut u8).add(8) as *mut Module_Evaluate_Lambda_341) = *handlers_4;
             *v_1
@@ -827,7 +827,7 @@ impl Module {
     ) -> bool {
         let kHandledMask: u32 = 96;
         let mut overloaded: internal_Module_Overloaded_Lambda_Lambda_121bd = {
-            rt::large!(v_1, internal_Module_Overloaded_Lambda_Lambda_121bd);
+            rt::local!(v_1, internal_Module_Overloaded_Lambda_Lambda_121bd);
             *(v_1 as *mut SourceTextModule_Evaluate_Lambda_1092) = *handlers_3;
             *v_1
         };
@@ -864,7 +864,7 @@ impl Module {
     ) -> Maybe_bool {
         let kHandledMask: u32 = 160;
         let mut overloaded: internal_Module_Overloaded_Lambda_Lambda_35650 = {
-            rt::large!(v_1, internal_Module_Overloaded_Lambda_Lambda_35650);
+            rt::local!(v_1, internal_Module_Overloaded_Lambda_Lambda_35650);
             *(v_1 as *mut SourceTextModule_AsyncModuleExecutionFulfilled_Lambda_1128) = *handlers_3;
             *v_1
         };
@@ -901,7 +901,7 @@ impl Module {
     ) {
         let kHandledMask: u32 = 160;
         let mut overloaded: internal_Module_Overloaded_Lambda_Lambda_e3428 = {
-            rt::large!(v_1, internal_Module_Overloaded_Lambda_Lambda_e3428);
+            rt::local!(v_1, internal_Module_Overloaded_Lambda_Lambda_e3428);
             *(v_1 as *mut SourceTextModule_AsyncModuleExecutionFulfilled_Lambda_call_Lambda_1168) = *handlers_3;
             *v_1
         };
@@ -936,7 +936,7 @@ impl Module {
     ) -> bool {
         let kHandledMask: u32 = 248;
         let mut overloaded: internal_Module_Overloaded_Lambda_Lambda_Lambda_80a82 = {
-            rt::large!(v_1, internal_Module_Overloaded_Lambda_Lambda_Lambda_80a82);
+            rt::local!(v_1, internal_Module_Overloaded_Lambda_Lambda_Lambda_80a82);
             *(v_1 as *mut SourceTextModule_InnerModuleEvaluation_Lambda_1399) = *handlers_3;
             *((v_1 as *mut u8).add(8) as *mut SourceTextModule_InnerModuleEvaluation_Lambda_1404) = *handlers_4;
             *v_1
@@ -996,7 +996,7 @@ impl Module {
     ) -> bool {
         let kHandledMask: u32 = 112;
         let mut overloaded: internal_Module_Overloaded_Lambda_Lambda_532e2 = {
-            rt::large!(v_1, internal_Module_Overloaded_Lambda_Lambda_532e2);
+            rt::local!(v_1, internal_Module_Overloaded_Lambda_Lambda_532e2);
             *(v_1 as *mut SourceTextModule_InnerModuleEvaluation_Lambda_call_Lambda_1498) = *handlers;
             *((v_1 as *mut u8).add(16) as *mut SourceTextModule_InnerModuleEvaluation_Lambda_call_Lambda_1516) =
                 *handlers_3;
@@ -1046,7 +1046,7 @@ impl Module {
     ) -> bool {
         let kHandledMask: u32 = 120;
         let mut overloaded: internal_Module_Overloaded_Lambda_Lambda_95954 = {
-            rt::large!(v_1, internal_Module_Overloaded_Lambda_Lambda_95954);
+            rt::local!(v_1, internal_Module_Overloaded_Lambda_Lambda_95954);
             *(v_1 as *mut SourceTextModule_ReadyForSyncExecution_Lambda_1696) = *handlers_3;
             *v_1
         };
@@ -1101,7 +1101,7 @@ impl Module {
     ) {
         let kHandledMask: u32 = 160;
         let mut overloaded: internal_Module_Overloaded_Lambda_Lambda_a53bf = {
-            rt::large!(v_1, internal_Module_Overloaded_Lambda_Lambda_a53bf);
+            rt::local!(v_1, internal_Module_Overloaded_Lambda_Lambda_a53bf);
             *(v_1 as *mut SourceTextModule_GatherAvailableAncestors_Lambda_910) = *handlers_3;
             *v_1
         };
@@ -1491,7 +1491,7 @@ impl Module {
 
     // static
     pub unsafe fn FatalUnexpectedStatus(status: Module_Status, status_mask: u32) -> ! {
-        rt::large!(expected, stringstream);
+        rt::local!(expected, stringstream);
         stringstream::ctor(expected);
         let _expected = rt::guard(expected);
         let mut s: i32 = Self::kFirst;
@@ -1723,22 +1723,14 @@ impl Module {
             Self::ResetGraph(isolate, module);
             return false;
         }
-        let mut zone = rt::room!(Zone);
-        Zone::ctor(&raw mut zone, Isolate::allocator(isolate), c"Instantiate".as_ptr());
-        let _zone = rt::guard(&raw mut zone);
-        let mut stack = ZoneForwardList_4c22::new(&raw mut zone);
+        rt::local!(zone, Zone);
+        Zone::ctor(zone, Isolate::allocator(isolate), c"Instantiate".as_ptr());
+        let _zone = rt::guard(zone);
+        let mut stack = ZoneForwardList_4c22::new(zone);
         let _stack = rt::guard(&raw mut stack);
         let mut dfs_index: u32 = 0;
         let mut max_depth: u32 = 0;
-        if !Self::FinishInstantiate(
-            isolate,
-            module,
-            &raw mut stack,
-            &raw mut dfs_index,
-            &raw mut zone,
-            1,
-            &raw mut max_depth,
-        ) {
+        if !Self::FinishInstantiate(isolate, module, &raw mut stack, &raw mut dfs_index, zone, 1, &raw mut max_depth) {
             Self::ResetGraph(isolate, module);
             return false;
         }
@@ -2155,13 +2147,13 @@ impl Module {
     pub unsafe fn EvaluateModuleSync(isolate: *mut Isolate, module: Handle_Module) -> bool {
         // 2. If ReadyForSyncExecution(module) is false, throw a TypeError exception.
         {
-            let mut zone = rt::room!(Zone);
-            Zone::ctor(&raw mut zone, Isolate::allocator(isolate), c"EvaluateModuleSync".as_ptr());
-            let _zone = rt::guard(&raw mut zone);
-            let mut seen_modules = rt::room!(UnorderedModuleSet);
-            UnorderedModuleSet::ctor(&raw mut seen_modules, &raw mut zone);
-            let _seen_modules = rt::guard(&raw mut seen_modules);
-            if !SourceTextModule::ReadyForSyncExecution(isolate, module, &raw mut seen_modules) {
+            rt::local!(zone, Zone);
+            Zone::ctor(zone, Isolate::allocator(isolate), c"EvaluateModuleSync".as_ptr());
+            let _zone = rt::guard(zone);
+            rt::local!(seen_modules, UnorderedModuleSet);
+            UnorderedModuleSet::ctor(seen_modules, zone);
+            let _seen_modules = rt::guard(seen_modules);
+            if !SourceTextModule::ReadyForSyncExecution(isolate, module, seen_modules) {
                 Isolate::Throw(
                     isolate,
                     Tagged_Object::new_TaggedImpl_1_usize(
@@ -2276,26 +2268,26 @@ impl Module {
             );
         }
         // Collect the export names.
-        let mut zone = rt::room!(Zone);
-        Zone::ctor(&raw mut zone, Isolate::allocator(isolate), c"GetModuleNamespace".as_ptr());
-        let _zone = rt::guard(&raw mut zone);
-        let mut visited = rt::room!(UnorderedModuleSet);
-        UnorderedModuleSet::ctor(&raw mut visited, &raw mut zone);
-        let _visited = rt::guard(&raw mut visited);
+        rt::local!(zone, Zone);
+        Zone::ctor(zone, Isolate::allocator(isolate), c"GetModuleNamespace".as_ptr());
+        let _zone = rt::guard(zone);
+        rt::local!(visited, UnorderedModuleSet);
+        UnorderedModuleSet::ctor(visited, zone);
+        let _visited = rt::guard(visited);
         let mut stm = Handle_SourceTextModule::new();
         if TryCast_SourceTextModule_Module_Handle(module, &raw mut stm) {
             SourceTextModule::FetchStarExports(
                 isolate,
                 CheckedCast_299e(stm, SourceLocation::CurrentIfDebug()),
-                &raw mut zone,
-                &raw mut visited,
+                zone,
+                visited,
             );
         }
         let exports = DirectHandle_ObjectHashTable::new_Tagged_ObjectHashTable(
             Self::exports(module.op_arrow().op_arrow()),
             isolate,
         );
-        let mut names = ZoneVector_Handle_String_::new(&raw mut zone);
+        let mut names = ZoneVector_Handle_String_::new(zone);
         ZoneVector_Handle_String_::reserve(
             &raw mut names,
             HashTableBase::NumberOfElements(&raw const (*exports.op_arrow().op_arrow().op_arrow()).base.base.base)
@@ -2629,18 +2621,18 @@ impl JSModuleNamespace {
             );
         }
         // 2. Let current be ? O.[[GetOwnProperty]](P).
-        let mut lookup_key = rt::room!(PropertyKey);
-        PropertyKey::ctor_Object_DirectHandle(&raw mut lookup_key, isolate, key);
-        let mut it = rt::room!(LookupIterator);
+        rt::local!(lookup_key, PropertyKey);
+        PropertyKey::ctor_Object_DirectHandle(lookup_key, isolate, key);
+        rt::local!(it, LookupIterator);
         LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_PropertyKey_ref__a2a8a(
-            &raw mut it,
+            it,
             isolate,
             DirectHandle_JSAny::new_JSModuleNamespace(object),
-            lookup_key,
+            *lookup_key,
             LookupIterator::OWN,
         );
         let mut current = PropertyDescriptor::new();
-        let has_own = JSReceiver::GetOwnPropertyDescriptor(&raw mut it, &raw mut current);
+        let has_own = JSReceiver::GetOwnPropertyDescriptor(it, &raw mut current);
         if has_own.IsEmpty() {
             return Nothing_bool();
         }
@@ -2694,15 +2686,15 @@ impl Module {
             return false;
         }
         let root = Cast_SourceTextModule_Module(this, SourceLocation::CurrentIfDebug());
-        let mut zone = rt::room!(Zone);
-        Zone::ctor(&raw mut zone, Isolate::allocator(isolate), c"IsGraphAsync".as_ptr());
-        let _zone = rt::guard(&raw mut zone);
+        rt::local!(zone, Zone);
+        Zone::ctor(zone, Isolate::allocator(isolate), c"IsGraphAsync".as_ptr());
+        let _zone = rt::guard(zone);
         let bucket_count: usize = 2;
-        let mut visited = rt::room!(ZoneUnorderedSet_Tagged_SourceTextModule_Hash);
-        ZoneUnorderedSet_Tagged_SourceTextModule_Hash::ctor(&raw mut visited, &raw mut zone, bucket_count);
-        let _visited = rt::guard(&raw mut visited);
-        let mut worklist = ZoneVector_Tagged_SourceTextModule::new(&raw mut zone);
-        unordered_set_2a12::insert(&raw mut visited.base, &raw const root);
+        rt::local!(visited, ZoneUnorderedSet_Tagged_SourceTextModule_Hash);
+        ZoneUnorderedSet_Tagged_SourceTextModule_Hash::ctor(visited, zone, bucket_count);
+        let _visited = rt::guard(visited);
+        let mut worklist = ZoneVector_Tagged_SourceTextModule::new(zone);
+        unordered_set_2a12::insert(visited as *mut unordered_set_2a12, &raw const root);
         ZoneVector_Tagged_SourceTextModule::push_back(&raw mut worklist, &raw const root);
         loop {
             let current = *ZoneVector_Tagged_SourceTextModule::back(&raw mut worklist);
@@ -2728,7 +2720,8 @@ impl Module {
                 if IsSourceTextModule(raw_descendant) {
                     let descendant =
                         Cast_SourceTextModule_Object_Tagged(raw_descendant, SourceLocation::CurrentIfDebug());
-                    let cycle: bool = !unordered_set_2a12::insert(&raw mut visited.base, &raw const descendant).second;
+                    let cycle: bool =
+                        !unordered_set_2a12::insert(visited as *mut unordered_set_2a12, &raw const descendant).second;
                     if !cycle {
                         ZoneVector_Tagged_SourceTextModule::push_back(&raw mut worklist, &raw const descendant);
                     }

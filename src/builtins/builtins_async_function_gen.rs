@@ -62,7 +62,7 @@ use crate::src::objects::js_generator::{JSAsyncFunctionObject, JSGeneratorObject
 use crate::src::objects::js_promise::JSPromise;
 use crate::src::objects::microtask::AsyncResumeTask;
 use crate::src::roots::roots::root_index;
-use std::mem::offset_of;
+use rt::offset_of;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -104,35 +104,32 @@ impl AsyncFunctionBuiltinsAssembler {
             offset_of!(JSGeneratorObject, resume_mode_) as i32,
             CodeAssembler::SmiConstant_ResumeMode(&raw mut (*this).base.base.base.base_CodeAssembler, resume_mode),
         );
-        let mut var_exception = rt::room!(TypedCodeAssemblerVariable_Object);
-        TypedCodeAssemblerVariable_Object::ctor(
-            &raw mut var_exception,
-            &raw mut (*this).base.base.base.base_CodeAssembler,
-        );
-        let _var_exception = rt::guard(&raw mut var_exception);
-        let mut if_exception = rt::room!(CodeAssemblerLabel);
+        rt::local!(var_exception, TypedCodeAssemblerVariable_Object);
+        TypedCodeAssemblerVariable_Object::ctor(var_exception, &raw mut (*this).base.base.base.base_CodeAssembler);
+        let _var_exception = rt::guard(var_exception);
+        rt::local!(if_exception, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_exception,
+            if_exception,
             &raw mut (*this).base.base.base.base_CodeAssembler,
             CodeAssemblerLabel::kDeferred,
         );
-        let _if_exception = rt::guard(&raw mut if_exception);
-        let mut done = rt::room!(CodeAssemblerLabel);
+        let _if_exception = rt::guard(if_exception);
+        rt::local!(done, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut done,
+            done,
             &raw mut (*this).base.base.base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _done = rt::guard(&raw mut done);
+        let _done = rt::guard(done);
         {
-            let mut handler = rt::room!(ScopedExceptionHandler);
+            rt::local!(handler, ScopedExceptionHandler);
             ScopedExceptionHandler::ctor_CodeAssemblerLabel_ptr(
-                &raw mut handler,
+                handler,
                 &raw mut (*this).base.base.base.base_CodeAssembler,
-                &raw mut if_exception,
-                &raw mut var_exception,
+                if_exception,
+                var_exception,
             );
-            let _handler = rt::guard(&raw mut handler);
+            let _handler = rt::guard(handler);
             CodeAssembler::CallBuiltin_Object_2be2(
                 &raw mut (*this).base.base.base.base_CodeAssembler,
                 builtin::ResumeGeneratorTrampoline,
@@ -140,9 +137,9 @@ impl AsyncFunctionBuiltinsAssembler {
                 sent_value,
                 async_function_object,
             );
-            CodeAssembler::Goto(&raw mut (*this).base.base.base.base_CodeAssembler, &raw mut done);
+            CodeAssembler::Goto(&raw mut (*this).base.base.base.base_CodeAssembler, done);
         }
-        CodeStubAssembler::Bind(&raw mut (*this).base.base.base, &raw mut if_exception);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base.base, if_exception);
         // Clear the pending message since the exception is converted into a
         // promise rejection rather than propagating as an uncaught exception.
         CodeStubAssembler::SetPendingMessage(
@@ -165,10 +162,10 @@ impl AsyncFunctionBuiltinsAssembler {
             builtin::AsyncFunctionReject,
             TNode_Object::new_Context(context),
             async_function_object,
-            TypedCodeAssemblerVariable_Object::value(&raw const var_exception),
+            TypedCodeAssemblerVariable_Object::value(var_exception),
         );
-        CodeAssembler::Goto(&raw mut (*this).base.base.base.base_CodeAssembler, &raw mut done);
-        CodeStubAssembler::Bind(&raw mut (*this).base.base.base, &raw mut done);
+        CodeAssembler::Goto(&raw mut (*this).base.base.base.base_CodeAssembler, done);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base.base, done);
     }
 }
 
@@ -413,17 +410,17 @@ impl AsyncFunctionEnterAssembler {
 
 impl Generate {
     pub unsafe fn AsyncFunctionEnter(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(AsyncFunctionEnterAssembler);
-        AsyncFunctionEnterAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, AsyncFunctionEnterAssembler);
+        AsyncFunctionEnterAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"AsyncFunctionEnter".as_ptr(),
             c"../../src/builtins/builtins-async-function-gen.cc".as_ptr(),
             112,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base.base.base.base, builtin::AsyncFunctionEnter);
-        AsyncFunctionEnterAssembler::GenerateAsyncFunctionEnterImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(&raw mut (*assembler).base.base.base.base, builtin::AsyncFunctionEnter);
+        AsyncFunctionEnterAssembler::GenerateAsyncFunctionEnterImpl(assembler);
     }
 }
 
@@ -521,17 +518,17 @@ impl AsyncFunctionRejectAssembler {
 
 impl Generate {
     pub unsafe fn AsyncFunctionReject(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(AsyncFunctionRejectAssembler);
-        AsyncFunctionRejectAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, AsyncFunctionRejectAssembler);
+        AsyncFunctionRejectAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"AsyncFunctionReject".as_ptr(),
             c"../../src/builtins/builtins-async-function-gen.cc".as_ptr(),
             193,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base.base.base.base, builtin::AsyncFunctionReject);
-        AsyncFunctionRejectAssembler::GenerateAsyncFunctionRejectImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(&raw mut (*assembler).base.base.base.base, builtin::AsyncFunctionReject);
+        AsyncFunctionRejectAssembler::GenerateAsyncFunctionRejectImpl(assembler);
     }
 }
 
@@ -625,17 +622,17 @@ impl AsyncFunctionResolveAssembler {
 
 impl Generate {
     pub unsafe fn AsyncFunctionResolve(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(AsyncFunctionResolveAssembler);
-        AsyncFunctionResolveAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, AsyncFunctionResolveAssembler);
+        AsyncFunctionResolveAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"AsyncFunctionResolve".as_ptr(),
             c"../../src/builtins/builtins-async-function-gen.cc".as_ptr(),
             210,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base.base.base.base, builtin::AsyncFunctionResolve);
-        AsyncFunctionResolveAssembler::GenerateAsyncFunctionResolveImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(&raw mut (*assembler).base.base.base.base, builtin::AsyncFunctionResolve);
+        AsyncFunctionResolveAssembler::GenerateAsyncFunctionResolveImpl(assembler);
     }
 }
 
@@ -687,9 +684,9 @@ impl AsyncFunctionLazyDeoptContinuationAssembler {
 
 impl Generate {
     pub unsafe fn AsyncFunctionLazyDeoptContinuation(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(AsyncFunctionLazyDeoptContinuationAssembler);
-        AsyncFunctionLazyDeoptContinuationAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, AsyncFunctionLazyDeoptContinuationAssembler);
+        AsyncFunctionLazyDeoptContinuationAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"AsyncFunctionLazyDeoptContinuation".as_ptr(),
@@ -697,10 +694,10 @@ impl Generate {
             226,
         );
         CodeStubAssembler::EmitBuiltinProlog(
-            &raw mut assembler.base.base.base.base,
+            &raw mut (*assembler).base.base.base.base,
             builtin::AsyncFunctionLazyDeoptContinuation,
         );
-        AsyncFunctionLazyDeoptContinuationAssembler::GenerateAsyncFunctionLazyDeoptContinuationImpl(&raw mut assembler);
+        AsyncFunctionLazyDeoptContinuationAssembler::GenerateAsyncFunctionLazyDeoptContinuationImpl(assembler);
     }
 }
 
@@ -774,9 +771,9 @@ impl AsyncFunctionAwaitRejectClosureAssembler {
 
 impl Generate {
     pub unsafe fn AsyncFunctionAwaitRejectClosure(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(AsyncFunctionAwaitRejectClosureAssembler);
-        AsyncFunctionAwaitRejectClosureAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, AsyncFunctionAwaitRejectClosureAssembler);
+        AsyncFunctionAwaitRejectClosureAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"AsyncFunctionAwaitRejectClosure".as_ptr(),
@@ -784,10 +781,10 @@ impl Generate {
             231,
         );
         CodeStubAssembler::EmitBuiltinProlog(
-            &raw mut assembler.base.base.base.base,
+            &raw mut (*assembler).base.base.base.base,
             builtin::AsyncFunctionAwaitRejectClosure,
         );
-        AsyncFunctionAwaitRejectClosureAssembler::GenerateAsyncFunctionAwaitRejectClosureImpl(&raw mut assembler);
+        AsyncFunctionAwaitRejectClosureAssembler::GenerateAsyncFunctionAwaitRejectClosureImpl(assembler);
     }
 }
 
@@ -861,9 +858,9 @@ impl AsyncFunctionAwaitResolveClosureAssembler {
 
 impl Generate {
     pub unsafe fn AsyncFunctionAwaitResolveClosure(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(AsyncFunctionAwaitResolveClosureAssembler);
-        AsyncFunctionAwaitResolveClosureAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, AsyncFunctionAwaitResolveClosureAssembler);
+        AsyncFunctionAwaitResolveClosureAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"AsyncFunctionAwaitResolveClosure".as_ptr(),
@@ -871,10 +868,10 @@ impl Generate {
             241,
         );
         CodeStubAssembler::EmitBuiltinProlog(
-            &raw mut assembler.base.base.base.base,
+            &raw mut (*assembler).base.base.base.base,
             builtin::AsyncFunctionAwaitResolveClosure,
         );
-        AsyncFunctionAwaitResolveClosureAssembler::GenerateAsyncFunctionAwaitResolveClosureImpl(&raw mut assembler);
+        AsyncFunctionAwaitResolveClosureAssembler::GenerateAsyncFunctionAwaitResolveClosureImpl(assembler);
     }
 }
 
@@ -913,13 +910,13 @@ impl AsyncFunctionBuiltinsAssembler {
         // an AsyncResumeTask directly.  This eliminates the AwaitContext, closure
         // allocation, PromiseFulfillReactionJobTask allocation, and the indirect
         // closure dispatch (AsyncFunctionAwaitResolveClosure).
-        let mut slow_path = rt::room!(CodeAssemblerLabel);
+        rt::local!(slow_path, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut slow_path,
+            slow_path,
             &raw mut (*this).base.base.base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _slow_path = rt::guard(&raw mut slow_path);
+        let _slow_path = rt::guard(slow_path);
         // Must be a heap object.
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base.base.base_CodeAssembler,
@@ -927,7 +924,7 @@ impl AsyncFunctionBuiltinsAssembler {
                 &raw mut (*this).base.base.base,
                 TNode_MaybeObject::new_JSAny(value),
             )),
-            &raw mut slow_path,
+            slow_path,
             goto_hint::kNone,
         );
         let value_obj =
@@ -948,7 +945,7 @@ impl AsyncFunctionBuiltinsAssembler {
                     promiseHookFlags,
                 ),
             ),
-            &raw mut slow_path,
+            slow_path,
             goto_hint::kNone,
         );
         // value must be a JSPromise on the canonical initial map for this
@@ -982,7 +979,7 @@ impl AsyncFunctionBuiltinsAssembler {
                 TNode_0ae0::new_Map(initial_promise_map),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_52996.p() }),
             )),
-            &raw mut slow_path,
+            slow_path,
             goto_hint::kNone,
         );
         let js_promise =
@@ -1004,7 +1001,7 @@ impl AsyncFunctionBuiltinsAssembler {
                 promise_flags,
                 Promise::kFulfilled as i32,
             )),
-            &raw mut slow_path,
+            slow_path,
             goto_hint::kNone,
         );
         // Species protector must be intact.  Together with the initial map check
@@ -1015,7 +1012,7 @@ impl AsyncFunctionBuiltinsAssembler {
             TNode_IntegralT::new_BoolT(CodeStubAssembler::IsPromiseSpeciesProtectorCellInvalid(
                 &raw mut (*this).base.base.base,
             )),
-            &raw mut slow_path,
+            slow_path,
             goto_hint::kNone,
         );
         // Mark the promise as handled.
@@ -1049,7 +1046,7 @@ impl AsyncFunctionBuiltinsAssembler {
             &raw mut (*this).base.base.base.base_CodeAssembler,
             TNode_Object::new_JSPromise(outer_promise),
         );
-        CodeStubAssembler::Bind(&raw mut (*this).base.base.base, &raw mut slow_path);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base.base, slow_path);
         AsyncBuiltinsAssembler::AwaitWithReusableClosures(
             this as *mut AsyncBuiltinsAssembler,
             context,
@@ -1097,16 +1094,16 @@ impl AsyncFunctionAwaitAssembler {
 
 impl Generate {
     pub unsafe fn AsyncFunctionAwait(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(AsyncFunctionAwaitAssembler);
-        AsyncFunctionAwaitAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, AsyncFunctionAwaitAssembler);
+        AsyncFunctionAwaitAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"AsyncFunctionAwait".as_ptr(),
             c"../../src/builtins/builtins-async-function-gen.cc".as_ptr(),
             341,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base.base.base.base, builtin::AsyncFunctionAwait);
-        AsyncFunctionAwaitAssembler::GenerateAsyncFunctionAwaitImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(&raw mut (*assembler).base.base.base.base, builtin::AsyncFunctionAwait);
+        AsyncFunctionAwaitAssembler::GenerateAsyncFunctionAwaitImpl(assembler);
     }
 }

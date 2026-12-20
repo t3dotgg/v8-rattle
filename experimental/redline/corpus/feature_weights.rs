@@ -68,14 +68,14 @@ impl FeatureWeights {
         let _result = rt::guard(&raw mut result);
         let features = CoverageMap::num_edges(coverage);
         let edges = CoverageMap::real_edges(coverage);
-        let mut region = rt::room!(vector_f32);
-        vector_f32::ctor_usize(&raw mut region, (edges as usize).wrapping_add(1), &1.0);
-        let _region = rt::guard(&raw mut region);
+        rt::local!(region, vector_f32);
+        vector_f32::ctor_usize(region, (edges as usize).wrapping_add(1), &1.0);
+        let _region = rt::guard(region);
         // Whether each edge is an optimized code feature.
         let kOptimizedRegion: bool = true;
-        let mut region_kind = rt::room!(vector_bool);
-        vector_bool::ctor_bool_ref(&raw mut region_kind, (edges as usize).wrapping_add(1), &false);
-        let _region_kind = rt::guard(&raw mut region_kind);
+        rt::local!(region_kind, vector_bool);
+        vector_bool::ctor_bool_ref(region_kind, (edges as usize).wrapping_add(1), &false);
+        let _region_kind = rt::guard(region_kind);
         // With a focus: whether each edge is in the focus.
         let mut edge_focus = vector_bool::new();
         let _edge_focus = rt::guard(&raw mut edge_focus);
@@ -92,10 +92,10 @@ impl FeatureWeights {
             }
             let mut i: u32 = 0;
             while i < (*r).count {
-                *vector_f32::op_index(&raw mut region, (*r).first.wrapping_add(i) as usize) = w as f32;
+                *vector_f32::op_index(region, (*r).first.wrapping_add(i) as usize) = w as f32;
                 if (*r).kind == region_kind::kOptimized {
                     __bit_reference_vector_bool_1::op_assign(
-                        &mut vector_bool::op_index(&raw mut region_kind, (*r).first.wrapping_add(i) as usize),
+                        &mut vector_bool::op_index(region_kind, (*r).first.wrapping_add(i) as usize),
                         kOptimizedRegion,
                     );
                 }
@@ -139,9 +139,9 @@ impl FeatureWeights {
         } else {
             vector_bool::clear(&raw mut edge_focus);
         }
-        let mut target = rt::room!(vector_f32);
-        vector_f32::ctor_usize(&raw mut target, (edges as usize).wrapping_add(1), &0.0);
-        let _target = rt::guard(&raw mut target);
+        rt::local!(target, vector_f32);
+        vector_f32::ctor_usize(target, (edges as usize).wrapping_add(1), &0.0);
+        let _target = rt::guard(target);
         let mut begin_3 = vector_pair_u32_f64::begin_const(targets);
         let end_3 = vector_pair_u32_f64::end_const(targets);
         while !op_eq___wrap_iter_const_pair_u32_f64_ptr_ref(begin_3, end_3) {
@@ -152,8 +152,8 @@ impl FeatureWeights {
                 if *edge == 0 || *edge > edges {
                     break 'next;
                 }
-                *vector_f32::op_index(&raw mut target, *edge as usize) =
-                    rt::max(*vector_f32::op_index(&raw mut target, *edge as usize), *weight as f32);
+                *vector_f32::op_index(target, *edge as usize) =
+                    rt::max(*vector_f32::op_index(target, *edge as usize), *weight as f32);
                 if !vector_bool::empty(&raw const edge_focus) {
                     __bit_reference_vector_bool_1::op_assign(
                         &mut vector_bool::op_index(&raw mut edge_focus, *edge as usize),
@@ -165,10 +165,10 @@ impl FeatureWeights {
         }
         let mut edge: u32 = 1;
         while edge <= edges {
-            if *vector_f32::op_index(&raw mut target, edge as usize) > 0.0 {
+            if *vector_f32::op_index(target, edge as usize) > 0.0 {
                 vector_u32::__Cr_push_back_u32_ref_333f9(&raw mut (*result.op_arrow()).target_edges_, &raw const edge);
             }
-            if *vector_f32::op_index(&raw mut target, edge as usize) >= 1.0 {
+            if *vector_f32::op_index(target, edge as usize) >= 1.0 {
                 vector_u32::__Cr_push_back_u32_ref_333f9(
                     &raw mut (*result.op_arrow()).line_target_edges_,
                     &raw const edge,
@@ -195,10 +195,10 @@ impl FeatureWeights {
                 // program, and only large programs reach the high buckets.
                 __bit_reference_vector_bool_1::op_assign(
                     &mut vector_bool::op_index(&raw mut (*result.op_arrow()).is_target_, f as usize),
-                    f <= edges && *vector_f32::op_index(&raw mut target, edge as usize) > 0.0,
+                    f <= edges && *vector_f32::op_index(target, edge as usize) > 0.0,
                 );
-                let mut w: f64 = *vector_f32::op_index(&raw mut region, edge as usize) as f64
-                    * (1.0 + (*params).target_boost * *vector_f32::op_index(&raw mut target, edge as usize) as f64);
+                let mut w: f64 = *vector_f32::op_index(region, edge as usize) as f64
+                    * (1.0 + (*params).target_boost * *vector_f32::op_index(target, edge as usize) as f64);
                 if f > edges {
                     let bucket: u32 = f.wrapping_sub(CoverageMap::bucket_base(coverage)) % CoverageMap::kBuckets;
                     w *= if bucket == 0 { 0.0 } else { (*params).bucket };
@@ -210,7 +210,7 @@ impl FeatureWeights {
                     );
                     // Optimized code features outside the focus keep their weight.
                     if !vector_bool::op_index(&raw mut edge_focus, edge as usize).to_bool()
-                        && vector_bool::op_index(&raw mut region_kind, edge as usize).to_bool() != kOptimizedRegion
+                        && vector_bool::op_index(region_kind, edge as usize).to_bool() != kOptimizedRegion
                     {
                         w *= (*params).unfocused;
                         // Without drop_unfocused, a code edge outside the focus still admits
@@ -223,7 +223,7 @@ impl FeatureWeights {
                         }
                     }
                 } else if !(*params).optimized_in_focus
-                    && vector_bool::op_index(&raw mut region_kind, edge as usize).to_bool() == kOptimizedRegion
+                    && vector_bool::op_index(region_kind, edge as usize).to_bool() == kOptimizedRegion
                     && !vector_bool::op_index(&raw mut (*result.op_arrow()).is_target_, f as usize).to_bool()
                 {
                     __bit_reference_vector_bool_1::op_assign(
@@ -250,16 +250,16 @@ pub unsafe fn ReadTargetsFile(
     code_edges: *mut u32,
     error: *mut string,
 ) -> bool {
-    let mut text = rt::room!(string);
-    string::ctor(&raw mut text);
-    let _text = rt::guard(&raw mut text);
-    if !ReadFileToString(path, &raw mut text, error) {
+    rt::local!(text, string);
+    string::ctor(text);
+    let _text = rt::guard(text);
+    if !ReadFileToString(path, text, error) {
         return false;
     }
-    let mut json = rt::room!(JsonValue);
-    JsonValue::ctor(&raw mut json);
-    let _json = rt::guard(&raw mut json);
-    if !JsonValue::Parse(string::to_string_view(&raw const text), &raw mut json, error) {
+    rt::local!(json, JsonValue);
+    JsonValue::ctor(json);
+    let _json = rt::guard(json);
+    if !JsonValue::Parse(string::to_string_view(text), json, error) {
         {
             rt::temp!(t_2, string);
             rt::temp!(t_1, string);
@@ -275,11 +275,8 @@ pub unsafe fn ReadTargetsFile(
         };
         return false;
     }
-    if JsonValue::GetInt(&raw const json, string_view { __data_: c"version".as_ptr(), __size_: 7 }, 0) != 1
-        || !JsonValue::is_array(JsonValue::Get(
-            &raw const json,
-            string_view { __data_: c"targets".as_ptr(), __size_: 7 },
-        ))
+    if JsonValue::GetInt(json, string_view { __data_: c"version".as_ptr(), __size_: 7 }, 0) != 1
+        || !JsonValue::is_array(JsonValue::Get(json, string_view { __data_: c"targets".as_ptr(), __size_: 7 }))
     {
         {
             rt::temp!(t_3, string);
@@ -292,11 +289,10 @@ pub unsafe fn ReadTargetsFile(
         };
         return false;
     }
-    let file_edges =
-        JsonValue::GetInt(&raw const json, string_view { __data_: c"code_edges".as_ptr(), __size_: 10 }, 0);
+    let file_edges = JsonValue::GetInt(json, string_view { __data_: c"code_edges".as_ptr(), __size_: 10 }, 0);
     *code_edges = if file_edges > 0 && file_edges <= 4294967295 { file_edges as u32 } else { 0 };
     let range_1: *const vector_JsonValue =
-        JsonValue::as_array(JsonValue::Get(&raw const json, string_view { __data_: c"targets".as_ptr(), __size_: 7 }));
+        JsonValue::as_array(JsonValue::Get(json, string_view { __data_: c"targets".as_ptr(), __size_: 7 }));
     for entry in rt::each(vector_JsonValue::begin(range_1).__i_, vector_JsonValue::end_const(range_1).__i_) {
         let edge = JsonValue::GetInt(entry, string_view { __data_: c"edge".as_ptr(), __size_: 4 }, 0);
         let weight = JsonValue::GetNumber(entry, string_view { __data_: c"w".as_ptr(), __size_: 1 }, 1.0);
@@ -327,7 +323,7 @@ pub unsafe fn ReadTargetsFile(
         vector_pair_u32_f64::emplace_back_u32_f64_ref(targets, &mut (edge as u32), &raw const weight);
     }
     let ranges: *const JsonValue = JsonValue::Get(
-        JsonValue::Get(&raw const json, string_view { __data_: c"focus".as_ptr(), __size_: 5 }),
+        JsonValue::Get(json, string_view { __data_: c"focus".as_ptr(), __size_: 5 }),
         string_view { __data_: c"ranges".as_ptr(), __size_: 6 },
     );
     if JsonValue::is_array(ranges) {

@@ -98,7 +98,7 @@ use crate::src::zone::zone_containers::{
     internal_ZoneVector_Snapshot_1d13f, internal_ZoneVector_Snapshot_c8fb9, internal_ZoneVector_Snapshot_e0308,
 };
 use crate::third_party::abseil_cpp::absl::hash::internal::hash::{HashStateBase_MixingHashState, MixingHashState};
-use std::mem::offset_of;
+use rt::offset_of;
 
 pub unsafe fn op_shl(os: *mut ostream, mem: *const MemoryAddress) -> *mut ostream {
     op_shl_char_traits_i8_i8_ptr(
@@ -136,15 +136,15 @@ pub unsafe fn op_shl(os: *mut ostream, mem: *const MemoryAddress) -> *mut ostrea
 
 impl LateLoadEliminationAnalyzer {
     pub unsafe fn Run(this: *mut Self) {
-        rt::large!(loop_finder, LoopFinder);
+        rt::local!(loop_finder, LoopFinder);
         LoopFinder::ctor(loop_finder, (*this).phase_zone_, (*this).graph_, EnumSet_ConfigFlags_i8::new());
         let _loop_finder = rt::guard(loop_finder);
-        let mut iterator = rt::room!(AnalyzerIterator);
-        AnalyzerIterator::ctor(&raw mut iterator, (*this).phase_zone_, (*this).graph_, loop_finder);
-        let _iterator = rt::guard(&raw mut iterator);
+        rt::local!(iterator, AnalyzerIterator);
+        AnalyzerIterator::ctor(iterator, (*this).phase_zone_, (*this).graph_, loop_finder);
+        let _iterator = rt::guard(iterator);
         let mut compute_start_snapshot: bool = true;
-        while AnalyzerIterator::HasNext(&raw const iterator) {
-            let block = AnalyzerIterator::Next(&raw mut iterator);
+        while AnalyzerIterator::HasNext(iterator) {
+            let block = AnalyzerIterator::Next(iterator);
             Self::ProcessBlock(this, block, compute_start_snapshot);
             compute_start_snapshot = true;
             // Consider re-processing for loops.
@@ -192,7 +192,7 @@ impl LateLoadEliminationAnalyzer {
                             &raw mut (*this).memory_.base,
                             (*__Cr_optional_Snapshot_e2092::op_arrow(&raw mut pred_snapshots)).memory_snapshot,
                         );
-                        AnalyzerIterator::MarkLoopForRevisit(&raw mut iterator);
+                        AnalyzerIterator::MarkLoopForRevisit(iterator);
                         compute_start_snapshot = false;
                     } else {
                         Self::SealAndDiscard(this);
@@ -2042,9 +2042,9 @@ impl MemoryContentTable {
                 DoublyThreadedList_b283::PushFront(&raw mut data.with_offsets, key);
             }
             {
-                let mut t_1 = rt::room!(pair_OpIndex_BaseData);
-                pair_OpIndex_BaseData::ctor_OpIndex_ref_BaseData_0(&raw mut t_1, base, &raw mut data);
-                raw_hash_set_5e65::insert(&raw mut (*this).base_keys_.base.base.base, &raw mut t_1)
+                rt::local!(t_1, pair_OpIndex_BaseData);
+                pair_OpIndex_BaseData::ctor_OpIndex_ref_BaseData_0(t_1, base, &raw mut data);
+                raw_hash_set_5e65::insert(&raw mut (*this).base_keys_.base.base.base, t_1)
             };
         }
         if (*turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776::data(&raw mut key)).mem.index.base.valid() {
@@ -2067,9 +2067,9 @@ impl MemoryContentTable {
                 let mut list = DoublyThreadedList_ed9f::new();
                 DoublyThreadedList_ed9f::PushFront(&raw mut list, key);
                 {
-                    let mut t_2 = rt::room!(pair_i32_1389);
-                    pair_i32_1389::ctor_i32_ref_1f41(&raw mut t_2, offset, &raw mut list);
-                    raw_hash_set_78a6::insert(&raw mut (*this).offset_keys_.base.base.base, &raw mut t_2)
+                    rt::local!(t_2, pair_i32_1389);
+                    pair_i32_1389::ctor_i32_ref_1f41(t_2, offset, &raw mut list);
+                    raw_hash_set_78a6::insert(&raw mut (*this).offset_keys_.base.base.base, t_2)
                 };
             }
         }

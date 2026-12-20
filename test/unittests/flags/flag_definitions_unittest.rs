@@ -2535,7 +2535,7 @@ impl ExperimentalFlagImplicationTest_TestExperimentalNotEnabled_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(save_flags, SaveFlags);
+        rt::local!(save_flags, SaveFlags);
         SaveFlags::ctor(save_flags);
         let _save_flags = rt::guard(save_flags);
         FlagList::EnforceFlagImplications();
@@ -2726,7 +2726,7 @@ impl ExperimentalFlagImplicationTest_TestUnsafeNotEnabled_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(save_flags, SaveFlags);
+        rt::local!(save_flags, SaveFlags);
         SaveFlags::ctor(save_flags);
         let _save_flags = rt::guard(save_flags);
         FlagList::EnforceFlagImplications();
@@ -3202,11 +3202,11 @@ impl FlagHelpersTest_CompareDifferentFlags_Test {
             let mut smaller_done: bool = false;
             while !smaller_done {
                 {
-                    let mut gtest_trace_419 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_419, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_419,
+                            gtest_trace_419,
                             c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                             419,
                             Message::op_shl_const_i8(
@@ -3224,17 +3224,17 @@ impl FlagHelpersTest_CompareDifferentFlags_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_419 = rt::guard(&raw mut gtest_trace_419);
+                    let _gtest_trace_419 = rt::guard(gtest_trace_419);
                     while !smaller_done {
                         for larger in rt::values_in(largerValues.p()) {
                             let mut larger_done: bool = false;
                             while !larger_done {
                                 {
-                                    let mut gtest_trace_420 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_420, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_420,
+                                            gtest_trace_420,
                                             c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                                             420,
                                             Message::op_shl_const_i8(
@@ -3252,7 +3252,7 @@ impl FlagHelpersTest_CompareDifferentFlags_Test {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_420 = rt::guard(&raw mut gtest_trace_420);
+                                    let _gtest_trace_420 = rt::guard(gtest_trace_420);
                                     while !larger_done {
                                         let _cmp = CmpEQImpl_i32_i32(-1, FlagHelpers::FlagNamesCmp(smaller, larger));
                                         rt::check!(_cmp, V8_Fatal, c"-1 == FlagHelpers::FlagNamesCmp(smaller, larger)");
@@ -3446,8 +3446,8 @@ pub unsafe fn start_fuzztest_reg___FlagHelpersFuzzTest___CheckFlagInvariants() {
         rt::temp!(t_4, string);
         rt::temp!(t_5, string);
         rt::temp!(t_2, Registration_NoFixture_fn_fcce);
-        rt::large_temp!(t_6, SequenceContainerOfImpl_string_InRangeImpl_i8);
-        rt::large_temp!(t_7, SequenceContainerOfImpl_string_InRangeImpl_i8);
+        rt::temp!(t_6, SequenceContainerOfImpl_string_InRangeImpl_i8);
+        rt::temp!(t_7, SequenceContainerOfImpl_string_InRangeImpl_i8);
         rt::temp!(t_1, Registration_NoFixture_fn_61b4);
         *RegistrationToken::op_assign_e829(&mut RegistrationToken { _empty: 0 }, {
             Registration_NoFixture_fn_fcce::WithDomains_a59a(
@@ -4080,12 +4080,12 @@ impl FlagDefinitionsTest_FlagValueSetChecksContradictions_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut jump: i32 = 0;
-        rt::large!(save_flags, SaveFlags);
+        rt::local!(save_flags, SaveFlags);
         SaveFlags::ctor(save_flags);
         let _save_flags = rt::guard(save_flags);
         FlagValue_const_i8_ptr::Set(&raw mut (*v8_flags.p()).flag_processing_mode, c"abort-on-error".as_ptr());
         {
-            rt::large!(inner_save, SaveFlags);
+            rt::local!(inner_save, SaveFlags);
             SaveFlags::ctor(inner_save);
             let _inner_save = rt::guard(inner_save);
             FlagValue_bool::Set(&raw mut (*v8_flags.p()).testing_bool_flag, true);
@@ -4163,15 +4163,15 @@ impl FlagDefinitionsTest_FlagValueSetChecksContradictions_Test {
         // {SaveFlags} and {FlagScope} restore flag metadata, so setting the flag to
         // different values across sequential scopes succeeds.
         {
-            let mut scope = rt::room!(FlagScope_bool);
-            FlagScope_bool::ctor(&raw mut scope, &raw mut (*v8_flags.p()).testing_bool_flag, false);
-            let _scope = rt::guard(&raw mut scope);
+            rt::local!(scope, FlagScope_bool);
+            FlagScope_bool::ctor(scope, &raw mut (*v8_flags.p()).testing_bool_flag, false);
+            let _scope = rt::guard(scope);
             rt::check!(!(*v8_flags.p()).testing_bool_flag.to_bool(), V8_Fatal, c"!v8_flags.testing_bool_flag");
         }
         {
-            let mut scope = rt::room!(FlagScope_bool);
-            FlagScope_bool::ctor(&raw mut scope, &raw mut (*v8_flags.p()).testing_bool_flag, true);
-            let _scope_2 = rt::guard(&raw mut scope);
+            rt::local!(scope, FlagScope_bool);
+            FlagScope_bool::ctor(scope, &raw mut (*v8_flags.p()).testing_bool_flag, true);
+            let _scope_2 = rt::guard(scope);
             rt::check!((*v8_flags.p()).testing_bool_flag.to_bool(), V8_Fatal, c"v8_flags.testing_bool_flag");
         }
     }
@@ -4281,7 +4281,7 @@ impl FlagDefinitionsTest_UnsafeFlagImpliesTestOnlyUnsafe_Test {
             return;
         }
         {
-            rt::large!(save_flags, SaveFlags);
+            rt::local!(save_flags, SaveFlags);
             SaveFlags::ctor(save_flags);
             let _save_flags = rt::guard(save_flags);
             FlagValue_bool::Set(&raw mut (*v8_flags.p()).expose_trigger_failure, true);
@@ -4290,7 +4290,7 @@ impl FlagDefinitionsTest_UnsafeFlagImpliesTestOnlyUnsafe_Test {
             rt::check!((*v8_flags.p()).test_only_unsafe.to_bool(), V8_Fatal, c"v8_flags.test_only_unsafe");
         }
         {
-            rt::large!(save_flags, SaveFlags);
+            rt::local!(save_flags, SaveFlags);
             SaveFlags::ctor(save_flags);
             let _save_flags_2 = rt::guard(save_flags);
             FlagValue_bool::Set(&raw mut (*v8_flags.p()).wasm_bounds_checks, false);
@@ -4299,7 +4299,7 @@ impl FlagDefinitionsTest_UnsafeFlagImpliesTestOnlyUnsafe_Test {
             rt::check!((*v8_flags.p()).test_only_unsafe.to_bool(), V8_Fatal, c"v8_flags.test_only_unsafe");
         }
         {
-            rt::large!(save_flags, SaveFlags);
+            rt::local!(save_flags, SaveFlags);
             SaveFlags::ctor(save_flags);
             let _save_flags_3 = rt::guard(save_flags);
             FlagValue_const_i8_ptr::Set(&raw mut (*v8_flags.p()).gc_fake_mmap, c"/tmp/foo".as_ptr());
@@ -4311,7 +4311,7 @@ impl FlagDefinitionsTest_UnsafeFlagImpliesTestOnlyUnsafe_Test {
         {
             // Test conditional DISALLOW_UNSAFE_FLAG_IF: a non-default valid stack size
             // should not imply --test-only-unsafe, but an invalid one should.
-            rt::large!(save_flags, SaveFlags);
+            rt::local!(save_flags, SaveFlags);
             SaveFlags::ctor(save_flags);
             let _save_flags_4 = rt::guard(save_flags);
             FlagValue_i32::Set(&raw mut (*v8_flags.p()).stack_size, 100);
@@ -4321,7 +4321,7 @@ impl FlagDefinitionsTest_UnsafeFlagImpliesTestOnlyUnsafe_Test {
             rt::check!(!(*v8_flags.p()).test_only_unsafe.to_bool(), V8_Fatal, c"!v8_flags.test_only_unsafe");
         }
         {
-            rt::large!(save_flags, SaveFlags);
+            rt::local!(save_flags, SaveFlags);
             SaveFlags::ctor(save_flags);
             let _save_flags_5 = rt::guard(save_flags);
             FlagValue_i32::Set(&raw mut (*v8_flags.p()).stack_size, 40);
@@ -4433,7 +4433,7 @@ impl FlagDefinitionsTest_FuzzingImpliesDisallowUnsafeFlags_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
             // Setting --disallow-unsafe-flags alone should not imply --fuzzing.
-            rt::large!(save_flags, SaveFlags);
+            rt::local!(save_flags, SaveFlags);
             SaveFlags::ctor(save_flags);
             let _save_flags = rt::guard(save_flags);
             FlagValue_bool::Set(&raw mut (*v8_flags.p()).disallow_unsafe_flags, true);
@@ -4444,7 +4444,7 @@ impl FlagDefinitionsTest_FuzzingImpliesDisallowUnsafeFlags_Test {
         {
             // Setting --fuzzing should imply --disallow-unsafe-flags and reset unsafe
             // flags to their defaults without aborting.
-            rt::large!(save_flags, SaveFlags);
+            rt::local!(save_flags, SaveFlags);
             SaveFlags::ctor(save_flags);
             let _save_flags_2 = rt::guard(save_flags);
             let str_: *const i8 = c"--fuzzing --mock-arraybuffer-allocator --gc-fake-mmap=/tmp/x --csa-trap-on-node=stub,1 --wasm-max-code-space-size-mb=2000 --expose-trigger-failure --stack-size=40".as_ptr();
@@ -4580,7 +4580,7 @@ impl FlagDefinitionsTest_CorrectnessFuzzerSuppressionsIsDeveloperOnly_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(save_flags, SaveFlags);
+        rt::local!(save_flags, SaveFlags);
         SaveFlags::ctor(save_flags);
         let _save_flags = rt::guard(save_flags);
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).correctness_fuzzer_suppressions, true);

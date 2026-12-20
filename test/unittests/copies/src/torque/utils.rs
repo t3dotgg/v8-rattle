@@ -14,7 +14,7 @@ use crate::src::torque::utils::{BottomOffset, MessageBuilder, StackRange, Torque
 use crate::test_::unittests::copies::lib::__vector::comparison::op_eq_i32_allocator_i32;
 
 pub unsafe fn ToString_i8_array_ref(ret: *mut string, args: *const [i8; 13]) {
-    rt::large!(stream, stringstream);
+    rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {

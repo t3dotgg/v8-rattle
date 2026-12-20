@@ -220,43 +220,43 @@ impl Operator {
     }
 
     pub unsafe fn PrintPropsTo(this: *const Self, os: *mut ostream) {
-        let mut separator = rt::room!(string);
-        string::ctor_0(&raw mut separator, rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
-        let _separator = rt::guard(&raw mut separator);
+        rt::local!(separator, string);
+        string::ctor_0(separator, rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
+        let _separator = rt::guard(separator);
         if Self::HasProperty(this, Self::kCommutative) {
-            op_shl_i8_char_traits_i8_allocator_i8(os, &raw const separator);
+            op_shl_i8_char_traits_i8_allocator_i8(os, separator);
             op_shl_char_traits_i8_i8_ptr(os, c"Commutative".as_ptr());
-            string::op_assign_i8_ptr(&raw mut separator, c", ".as_ptr());
+            string::op_assign_i8_ptr(separator, c", ".as_ptr());
         }
         if Self::HasProperty(this, Self::kAssociative) {
-            op_shl_i8_char_traits_i8_allocator_i8(os, &raw const separator);
+            op_shl_i8_char_traits_i8_allocator_i8(os, separator);
             op_shl_char_traits_i8_i8_ptr(os, c"Associative".as_ptr());
-            string::op_assign_i8_ptr(&raw mut separator, c", ".as_ptr());
+            string::op_assign_i8_ptr(separator, c", ".as_ptr());
         }
         if Self::HasProperty(this, Self::kIdempotent) {
-            op_shl_i8_char_traits_i8_allocator_i8(os, &raw const separator);
+            op_shl_i8_char_traits_i8_allocator_i8(os, separator);
             op_shl_char_traits_i8_i8_ptr(os, c"Idempotent".as_ptr());
-            string::op_assign_i8_ptr(&raw mut separator, c", ".as_ptr());
+            string::op_assign_i8_ptr(separator, c", ".as_ptr());
         }
         if Self::HasProperty(this, Self::kNoRead) {
-            op_shl_i8_char_traits_i8_allocator_i8(os, &raw const separator);
+            op_shl_i8_char_traits_i8_allocator_i8(os, separator);
             op_shl_char_traits_i8_i8_ptr(os, c"NoRead".as_ptr());
-            string::op_assign_i8_ptr(&raw mut separator, c", ".as_ptr());
+            string::op_assign_i8_ptr(separator, c", ".as_ptr());
         }
         if Self::HasProperty(this, Self::kNoWrite) {
-            op_shl_i8_char_traits_i8_allocator_i8(os, &raw const separator);
+            op_shl_i8_char_traits_i8_allocator_i8(os, separator);
             op_shl_char_traits_i8_i8_ptr(os, c"NoWrite".as_ptr());
-            string::op_assign_i8_ptr(&raw mut separator, c", ".as_ptr());
+            string::op_assign_i8_ptr(separator, c", ".as_ptr());
         }
         if Self::HasProperty(this, Self::kNoThrow) {
-            op_shl_i8_char_traits_i8_allocator_i8(os, &raw const separator);
+            op_shl_i8_char_traits_i8_allocator_i8(os, separator);
             op_shl_char_traits_i8_i8_ptr(os, c"NoThrow".as_ptr());
-            string::op_assign_i8_ptr(&raw mut separator, c", ".as_ptr());
+            string::op_assign_i8_ptr(separator, c", ".as_ptr());
         }
         if Self::HasProperty(this, Self::kNoDeopt) {
-            op_shl_i8_char_traits_i8_allocator_i8(os, &raw const separator);
+            op_shl_i8_char_traits_i8_allocator_i8(os, separator);
             op_shl_char_traits_i8_i8_ptr(os, c"NoDeopt".as_ptr());
-            string::op_assign_i8_ptr(&raw mut separator, c", ".as_ptr());
+            string::op_assign_i8_ptr(separator, c", ".as_ptr());
         }
     }
 }

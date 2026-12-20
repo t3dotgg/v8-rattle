@@ -42,6 +42,13 @@ pub fn trap() -> ! {
     }
 }
 
+/// A number became an enum of Rust that has no such enumerator.
+#[cold]
+#[inline(never)]
+pub const fn no_enumerator() -> ! {
+    panic!("no enumerator has this number")
+}
+
 /// Stands for code that is not translated yet: says so with its name, and ends the process.
 #[cold]
 #[inline(never)]

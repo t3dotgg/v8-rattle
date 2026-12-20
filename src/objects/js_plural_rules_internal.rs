@@ -90,9 +90,9 @@ pub unsafe fn CreateICUNumberFormatter(
     compact_display: Intl_CompactDisplay,
     digit_options: *const Intl_NumberFormatDigitOptions,
 ) {
-    rt::large!(settings, UnlocalizedNumberFormatter);
+    rt::local!(settings, UnlocalizedNumberFormatter);
     {
-        rt::large_temp!(t_1, UnlocalizedNumberFormatter);
+        rt::temp!(t_1, UnlocalizedNumberFormatter);
         *t_1.p() = rt::zeroed!(UnlocalizedNumberFormatter);
         UnlocalizedNumberFormatter::ctor(t_1.p());
         number_roundingMode_UNumberFormatRoundingMode_daca7(
@@ -107,7 +107,7 @@ pub unsafe fn CreateICUNumberFormatter(
     if notation != intl_notation::STANDARD {
         {
             let mut t_3 = rt::room!(Notation);
-            rt::large_temp!(t_2, UnlocalizedNumberFormatter);
+            rt::temp!(t_2, UnlocalizedNumberFormatter);
             crate::imports::notation(t_2.p(), settings as *const NumberFormatterSettings_UnlocalizedNumberFormatter, {
                 t_3 = Intl::ToICUNotation(notation, compact_display);
                 &raw const t_3
@@ -116,7 +116,7 @@ pub unsafe fn CreateICUNumberFormatter(
         };
     }
     {
-        rt::large_temp!(t_4, UnlocalizedNumberFormatter);
+        rt::temp!(t_4, UnlocalizedNumberFormatter);
         JSNumberFormat::SetDigitOptionsToFormatter(t_4.p(), settings, digit_options);
         op_assign_UnlocalizedNumberFormatter_ref(settings, t_4.live())
     };
@@ -277,7 +277,7 @@ impl ICU4CPluralRulesBackend {
         compact_display: Intl_CompactDisplay,
         digit_options: *const Intl_NumberFormatDigitOptions,
     ) -> unique_ptr_ICU4CPluralRulesBackend {
-        rt::large!(icu_locale, Locale);
+        rt::local!(icu_locale, Locale);
         icu_78_ctor_Locale_ref_4c688(icu_locale, &raw const (*resolved_locale).icu_locale);
         let _icu_locale = rt::guard(icu_locale);
         let mut icu_plural_rules = unique_ptr_PluralRules::new_default_delete_PluralRules_0();
@@ -285,7 +285,7 @@ impl ICU4CPluralRulesBackend {
         let mut success = CreateICUPluralRules(isolate, icu_locale, type_, &raw mut icu_plural_rules);
         if !success || op_eq_PluralRules_9378(icu_plural_rules, std::ptr::null_mut::<rt::c_void>()) {
             // Remove extensions and try again.
-            rt::large!(no_extension_locale, Locale);
+            rt::local!(no_extension_locale, Locale);
             ctor_i8_ptr_i8_ptr_i8_ptr_i8_ptr(
                 no_extension_locale,
                 getBaseName(icu_locale),
@@ -300,7 +300,7 @@ impl ICU4CPluralRulesBackend {
                 return unique_ptr_ICU4CPluralRulesBackend::new_6555(std::ptr::null_mut::<rt::c_void>());
             }
         }
-        rt::large!(icu_number_formatter, LocalizedNumberFormatter);
+        rt::local!(icu_number_formatter, LocalizedNumberFormatter);
         CreateICUNumberFormatter(icu_number_formatter, icu_locale, notation, compact_display, digit_options);
         let _icu_number_formatter = rt::guard(icu_number_formatter);
         make_unique_0fa0(&raw mut icu_plural_rules, icu_number_formatter)
@@ -309,11 +309,11 @@ impl ICU4CPluralRulesBackend {
     #[inline]
     pub unsafe fn Select(this: *const Self, isolate: *mut Isolate, number: f64) -> MaybeDirectHandle_String_ {
         let mut status: UErrorCode = U_ZERO_ERROR;
-        let mut formatted_number = rt::room!(FormattedNumber);
-        formatDouble(&raw mut formatted_number, &raw const (*this).icu_number_formatter_, number, &raw mut status);
-        let _formatted_number = rt::guard(&raw mut formatted_number);
-        rt::large!(result, UnicodeString);
-        select(result, (*this).icu_plural_rules_.op_arrow(), &raw const formatted_number, &raw mut status);
+        rt::local!(formatted_number, FormattedNumber);
+        formatDouble(formatted_number, &raw const (*this).icu_number_formatter_, number, &raw mut status);
+        let _formatted_number = rt::guard(formatted_number);
+        rt::local!(result, UnicodeString);
+        select(result, (*this).icu_plural_rules_.op_arrow(), formatted_number, &raw mut status);
         let _result = rt::guard(result);
         MaybeDirectHandle_String_::new_String__MaybeHandle_String_(Intl::ToString(isolate, result))
     }
@@ -326,7 +326,7 @@ impl ICU4CPluralRulesBackend {
         x: f64,
         y: f64,
     ) -> MaybeDirectHandle_String_ {
-        rt::large!(maybe_range_formatter, Maybe_LocalizedNumberRangeFormatter);
+        rt::local!(maybe_range_formatter, Maybe_LocalizedNumberRangeFormatter);
         JSNumberFormat::GetRangeFormatter(
             maybe_range_formatter,
             isolate,
@@ -337,17 +337,17 @@ impl ICU4CPluralRulesBackend {
         if Maybe_LocalizedNumberRangeFormatter::IsEmpty(maybe_range_formatter) {
             return MaybeDirectHandle_String_::new();
         }
-        rt::large!(nrfmt, LocalizedNumberRangeFormatter);
+        rt::local!(nrfmt, LocalizedNumberRangeFormatter);
         Maybe_LocalizedNumberRangeFormatter::FromJust(nrfmt, maybe_range_formatter);
         let _nrfmt = rt::guard(nrfmt);
         let mut status: UErrorCode = U_ZERO_ERROR;
-        let mut formatted = rt::room!(FormattedNumberRange);
+        rt::local!(formatted, FormattedNumberRange);
         {
-            rt::large_temp!(t_1, Formattable);
-            rt::large_temp!(t_2, Formattable);
+            rt::temp!(t_1, Formattable);
+            rt::temp!(t_2, Formattable);
             icu_78_ctor_f64(t_1.p(), x);
             formatFormattableRange(
-                &raw mut formatted,
+                formatted,
                 nrfmt,
                 t_1.live(),
                 {
@@ -357,14 +357,9 @@ impl ICU4CPluralRulesBackend {
                 &raw mut status,
             );
         }
-        let _formatted = rt::guard(&raw mut formatted);
-        rt::large!(result, UnicodeString);
-        select_FormattedNumberRange_ref(
-            result,
-            (*this).icu_plural_rules_.op_arrow(),
-            &raw const formatted,
-            &raw mut status,
-        );
+        let _formatted = rt::guard(formatted);
+        rt::local!(result, UnicodeString);
+        select_FormattedNumberRange_ref(result, (*this).icu_plural_rules_.op_arrow(), formatted, &raw mut status);
         let _result = rt::guard(result);
         MaybeDirectHandle_String_::new_String__MaybeHandle_String_(Intl::ToString(isolate, result))
     }
@@ -372,7 +367,7 @@ impl ICU4CPluralRulesBackend {
     #[inline]
     pub unsafe fn PopulateResolvedOptions(this: *const Self, isolate: *mut Isolate, options: DirectHandle_JSObject) {
         let mut status: UErrorCode = U_ZERO_ERROR;
-        rt::large!(skeleton, UnicodeString);
+        rt::local!(skeleton, UnicodeString);
         toSkeleton(skeleton, &raw const (*this).icu_number_formatter_.base, &raw mut status);
         let _skeleton = rt::guard(skeleton);
         // 6. Let pluralCategories be a List of Strings containing all possible
@@ -391,9 +386,9 @@ impl ICU4CPluralRulesBackend {
             allocation_type::kYoung,
             AllocationHint::new(),
         ));
-        let mut kCategories = rt::room!(vector_const_i8_ptr);
+        rt::local!(kCategories, vector_const_i8_ptr);
         vector_const_i8_ptr::ctor_initializer_list_const_i8_ptr(
-            &raw mut kCategories,
+            kCategories,
             initializer_list_const_i8_ptr {
                 __begin_: &[
                     c"zero".as_ptr(),
@@ -406,11 +401,11 @@ impl ICU4CPluralRulesBackend {
                 __size_: 6,
             },
         );
-        let _kCategories = rt::guard(&raw mut kCategories);
+        let _kCategories = rt::guard(kCategories);
         let mut index: i32 = 0;
         for_each_8bbe(
-            vector_const_i8_ptr::cbegin(&raw const kCategories),
-            vector_const_i8_ptr::cend(&raw const kCategories),
+            vector_const_i8_ptr::cbegin(kCategories),
+            vector_const_i8_ptr::cend(kCategories),
             ICU4CPluralRulesBackend_PopulateResolvedOptions_Lambda {
                 categories: &raw mut categories,
                 status: &raw mut status,

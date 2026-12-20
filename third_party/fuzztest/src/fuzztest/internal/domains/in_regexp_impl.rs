@@ -67,16 +67,16 @@ impl InRegexpImpl {
                 return;
             }
         }
-        let mut path = rt::room!(StatusOr_vector_Edge);
+        rt::local!(path, StatusOr_vector_Edge);
         {
             rt::temp!(t_1, string);
             RegexpDFA::GenerateString(t_1.p(), &raw mut (*this).dfa_, prng);
-            RegexpDFA::StringToPath(&raw mut path, &raw const (*this).dfa_, string::to_string_view(t_1.live()));
+            RegexpDFA::StringToPath(path, &raw const (*this).dfa_, string::to_string_view(t_1.live()));
         }
-        let _path = rt::guard(&raw mut path);
+        let _path = rt::guard(path);
         {
             rt::temp!(t_2, LogMessageFatal);
-            if !StatusOr_vector_Edge::ok(&raw const path) {
+            if !StatusOr_vector_Edge::ok(path) {
                 ctor_i8_ptr_i32_i8_ptr(
                     t_2.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_regexp_impl.cc".as_ptr(),
@@ -92,7 +92,7 @@ impl InRegexpImpl {
                 ));
             }
         }
-        vector_Edge::ctor(ret, OperatorBase_vector_Edge::op_deref(&raw mut path as *mut OperatorBase_vector_Edge));
+        vector_Edge::ctor(ret, OperatorBase_vector_Edge::op_deref(path as *mut OperatorBase_vector_Edge));
     }
 
     pub unsafe fn Mutate(
@@ -118,17 +118,14 @@ impl InRegexpImpl {
         // Maps states to the path index of their first appearance. We want the
         // mutation to be minimal, so if a state appears multiple times in the path,
         // we only keep the index of its first appearance.
-        let mut sink_states_first_appearance = rt::room!(vector_optional_i32);
-        vector_optional_i32::ctor(
-            &raw mut sink_states_first_appearance,
-            RegexpDFA::state_count(&raw const (*this).dfa_),
-        );
-        let _sink_states_first_appearance = rt::guard(&raw mut sink_states_first_appearance);
+        rt::local!(sink_states_first_appearance, vector_optional_i32);
+        vector_optional_i32::ctor(sink_states_first_appearance, RegexpDFA::state_count(&raw const (*this).dfa_));
+        let _sink_states_first_appearance = rt::guard(sink_states_first_appearance);
         let mut i = rand_offset;
         while i < vector_Edge::size(path) {
             'next: {
                 let state_id = (*vector_Edge::op_index(path, i)).from_state_id;
-                if (*vector_optional_i32::op_index(&raw mut sink_states_first_appearance, state_id as usize))
+                if (*vector_optional_i32::op_index(sink_states_first_appearance, state_id as usize))
                     .base
                     .base
                     .base
@@ -139,39 +136,36 @@ impl InRegexpImpl {
                     break 'next;
                 }
                 optional_i32::op_assign_usize_ref_0(
-                    vector_optional_i32::op_index(&raw mut sink_states_first_appearance, state_id as usize),
+                    vector_optional_i32::op_index(sink_states_first_appearance, state_id as usize),
                     i,
                 );
             }
             i = i.wrapping_add(1);
         }
-        let mut new_subpath = rt::room!(vector_Edge);
+        rt::local!(new_subpath, vector_Edge);
         RegexpDFA::FindPath(
-            &raw mut new_subpath,
+            new_subpath,
             &raw mut (*this).dfa_,
             (*vector_Edge::op_index(path, rand_offset)).from_state_id,
-            &raw const sink_states_first_appearance,
+            sink_states_first_appearance,
             prng,
         );
-        let _new_subpath = rt::guard(&raw mut new_subpath);
-        let to_state_id = (*vector_Edge::back(&raw mut new_subpath)).from_state_id;
-        vector_Edge::pop_back(&raw mut new_subpath);
+        let _new_subpath = rt::guard(new_subpath);
+        let to_state_id = (*vector_Edge::back(new_subpath)).from_state_id;
+        vector_Edge::pop_back(new_subpath);
         let mut new_path = vector_Edge::new();
         let _new_path = rt::guard(&raw mut new_path);
         for i in 0..rand_offset {
             vector_Edge::__Cr_push_back_Edge_ref_e7e10(&raw mut new_path, vector_Edge::op_index(path, i));
         }
         let mut i: usize = 0;
-        while i < vector_Edge::size(&raw const new_subpath) {
-            vector_Edge::__Cr_push_back_Edge_ref_e7e10(
-                &raw mut new_path,
-                vector_Edge::op_index(&raw mut new_subpath, i),
-            );
+        while i < vector_Edge::size(new_subpath) {
+            vector_Edge::__Cr_push_back_Edge_ref_e7e10(&raw mut new_path, vector_Edge::op_index(new_subpath, i));
             i = i.wrapping_add(1);
         }
         // Found a node in the original path, so we append the remaining substring
         // of the original path.
-        if (*vector_optional_i32::op_index(&raw mut sink_states_first_appearance, to_state_id as usize))
+        if (*vector_optional_i32::op_index(sink_states_first_appearance, to_state_id as usize))
             .base
             .base
             .base
@@ -180,7 +174,7 @@ impl InRegexpImpl {
             .__Cr_has_value_const_aec2f()
         {
             let mut i = *optional_i32::__Cr_op_deref_ddeea(vector_optional_i32::op_index(
-                &raw mut sink_states_first_appearance,
+                sink_states_first_appearance,
                 to_state_id as usize,
             )) as usize;
             while i < vector_Edge::size(path) {
@@ -195,12 +189,12 @@ impl InRegexpImpl {
     pub unsafe fn GetPrinter(this: *const Self) -> StringPrinter { StringPrinter { _empty: 0 } }
 
     pub unsafe fn GetValue(ret: *mut string, this: *const Self, v: *const vector_Edge) {
-        let mut val = rt::room!(StatusOr_string);
-        RegexpDFA::PathToString(&raw mut val, &raw const (*this).dfa_, v);
-        let _val = rt::guard(&raw mut val);
+        rt::local!(val, StatusOr_string);
+        RegexpDFA::PathToString(val, &raw const (*this).dfa_, v);
+        let _val = rt::guard(val);
         {
             rt::temp!(t_1, LogMessageFatal);
-            if !StatusOr_string::ok(&raw const val) {
+            if !StatusOr_string::ok(val) {
                 ctor_i8_ptr_i32_i8_ptr(
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_regexp_impl.cc".as_ptr(),
@@ -215,21 +209,21 @@ impl InRegexpImpl {
         }
         string::__Cr_ctor_string_ref_366d5(
             ret,
-            OperatorBase_string::internal_statusor_op_deref_5b75a(&raw mut val as *mut OperatorBase_string),
+            OperatorBase_string::internal_statusor_op_deref_5b75a(val as *mut OperatorBase_string),
         );
     }
 
     pub unsafe fn FromValue(ret: *mut optional_vector_Edge, this: *const Self, v: *const string) {
-        let mut path = rt::room!(StatusOr_vector_Edge);
-        RegexpDFA::StringToPath(&raw mut path, &raw const (*this).dfa_, string::to_string_view(v));
-        let _path = rt::guard(&raw mut path);
-        if !StatusOr_vector_Edge::ok(&raw const path) {
+        rt::local!(path, StatusOr_vector_Edge);
+        RegexpDFA::StringToPath(path, &raw const (*this).dfa_, string::to_string_view(v));
+        let _path = rt::guard(path);
+        if !StatusOr_vector_Edge::ok(path) {
             *ret = optional_vector_Edge::new(nullopt);
             return;
         }
         optional_vector_Edge::ctor_vector_Edge_ref_0(
             ret,
-            OperatorBase_vector_Edge::op_deref(&raw mut path as *mut OperatorBase_vector_Edge),
+            OperatorBase_vector_Edge::op_deref(path as *mut OperatorBase_vector_Edge),
         );
     }
 
@@ -291,10 +285,10 @@ impl InRegexpImpl {
 
     pub unsafe fn ValidateCorpusValue(ret: *mut Status, this: *const Self, corpus_value: *const vector_Edge) {
         // Check whether this is a valid path in the DFA.
-        let mut str_ = rt::room!(StatusOr_string);
-        RegexpDFA::PathToString(&raw mut str_, &raw const (*this).dfa_, corpus_value);
-        let _str = rt::guard(&raw mut str_);
-        if StatusOr_string::ok(&raw const str_) {
+        rt::local!(str_, StatusOr_string);
+        RegexpDFA::PathToString(str_, &raw const (*this).dfa_, corpus_value);
+        let _str = rt::guard(str_);
+        if StatusOr_string::ok(str_) {
             OkStatus(ret);
             return;
         }
@@ -305,7 +299,7 @@ impl InRegexpImpl {
             rt::temp!(t_1, string);
             Prefix(
                 ret,
-                StatusOr_string::status_const(&raw const str_),
+                StatusOr_string::status_const(str_),
                 string::to_string_view({
                     StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref(
                         t_1.p(),
@@ -329,12 +323,12 @@ impl InRegexpImpl {
     }
 
     pub unsafe fn ValidatePathRoundtrip(this: *const Self, path: *const vector_Edge) {
-        let mut str_ = rt::room!(StatusOr_string);
-        RegexpDFA::PathToString(&raw mut str_, &raw const (*this).dfa_, path);
-        let _str = rt::guard(&raw mut str_);
+        rt::local!(str_, StatusOr_string);
+        RegexpDFA::PathToString(str_, &raw const (*this).dfa_, path);
+        let _str = rt::guard(str_);
         {
             rt::temp!(t_1, LogMessageFatal);
-            if !StatusOr_string::ok(&raw const str_) {
+            if !StatusOr_string::ok(str_) {
                 ctor_i8_ptr_i32_i8_ptr(
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_regexp_impl.cc".as_ptr(),
@@ -347,18 +341,18 @@ impl InRegexpImpl {
                 ));
             }
         }
-        let mut new_path = rt::room!(StatusOr_vector_Edge);
+        rt::local!(new_path, StatusOr_vector_Edge);
         RegexpDFA::StringToPath(
-            &raw mut new_path,
+            new_path,
             &raw const (*this).dfa_,
             string::to_string_view(OperatorBase_string::internal_statusor_op_deref_5b75a(
-                &raw mut str_ as *mut OperatorBase_string,
+                str_ as *mut OperatorBase_string,
             )),
         );
-        let _new_path = rt::guard(&raw mut new_path);
+        let _new_path = rt::guard(new_path);
         {
             rt::temp!(t_2, LogMessageFatal);
-            if !StatusOr_vector_Edge::ok(&raw const new_path) {
+            if !StatusOr_vector_Edge::ok(new_path) {
                 ctor_i8_ptr_i32_i8_ptr(
                     t_2.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_regexp_impl.cc".as_ptr(),
@@ -374,14 +368,14 @@ impl InRegexpImpl {
     }
 
     pub unsafe fn ShrinkByRemoveLoop(this: *mut Self, mut prng: BitGenRef, path: *mut vector_Edge) -> bool {
-        let mut state_appearances = rt::room!(vector_vector_i32);
-        vector_vector_i32::ctor(&raw mut state_appearances, RegexpDFA::state_count(&raw const (*this).dfa_));
-        let _state_appearances = rt::guard(&raw mut state_appearances);
+        rt::local!(state_appearances, vector_vector_i32);
+        vector_vector_i32::ctor(state_appearances, RegexpDFA::state_count(&raw const (*this).dfa_));
+        let _state_appearances = rt::guard(state_appearances);
         let mut i: i32 = 0;
         while (i as usize) < vector_Edge::size(path) {
             vector_i32::__Cr_push_back_i32_ref_d2721(
                 vector_vector_i32::op_index(
-                    &raw mut state_appearances,
+                    state_appearances,
                     (*vector_Edge::op_index(path, i as usize)).from_state_id as usize,
                 ),
                 &raw const i,
@@ -392,7 +386,7 @@ impl InRegexpImpl {
         let _states_with_loop = rt::guard(&raw mut states_with_loop);
         let mut i: i32 = 0;
         while (i as usize) < RegexpDFA::state_count(&raw const (*this).dfa_) {
-            if vector_i32::size(vector_vector_i32::op_index(&raw mut state_appearances, i as usize)) > 1 {
+            if vector_i32::size(vector_vector_i32::op_index(state_appearances, i as usize)) > 1 {
                 vector_i32::__Cr_push_back_i32_ref_d2721(&raw mut states_with_loop, &raw const i);
             }
             i = i.wrapping_add(1);
@@ -402,7 +396,7 @@ impl InRegexpImpl {
                 &raw mut states_with_loop,
                 Uniform_void_BitGenRef_ref_u32_usize(&raw mut prng, 0, vector_i32::size(&raw const states_with_loop)),
             ) as usize;
-            let loop_indexes: *mut vector_i32 = vector_vector_i32::op_index(&raw mut state_appearances, rand_state_id);
+            let loop_indexes: *mut vector_i32 = vector_vector_i32::op_index(state_appearances, rand_state_id);
             let loop_start =
                 Uniform_void_BitGenRef_ref_u32_usize(&raw mut prng, 0, vector_i32::size(loop_indexes).wrapping_sub(1));
             let loop_end =
@@ -460,40 +454,40 @@ impl InRegexpImpl {
             if length == 1 {
                 continue;
             }
-            let mut new_subpath = rt::room!(vector_Edge);
+            rt::local!(new_subpath, vector_Edge);
             RegexpDFA::FindPathWithinLengthDFS(
-                &raw mut new_subpath,
+                new_subpath,
                 &raw mut (*this).dfa_,
                 from_state_id,
                 to_state_id,
                 length as i32,
                 prng,
             );
-            let _new_subpath = rt::guard(&raw mut new_subpath);
+            let _new_subpath = rt::guard(new_subpath);
             // If the size is unchanged, keep trying.
-            if vector_Edge::size(&raw const new_subpath) == length {
+            if vector_Edge::size(new_subpath) == length {
                 continue;
             }
-            let mut new_path = rt::room!(vector_Edge);
+            rt::local!(new_path, vector_Edge);
             vector_Edge::ctor___wrap_iter_Edge_ptr_0(
-                &raw mut new_path,
+                new_path,
                 vector_Edge::begin(path),
                 vector_Edge::begin(path).op_add(from_index as isize),
             );
-            let _new_path = rt::guard(&raw mut new_path);
+            let _new_path = rt::guard(new_path);
             vector_Edge::insert___wrap_iter_Edge_ptr_0(
-                &raw mut new_path,
-                __wrap_iter_const_Edge_ptr::new_Edge_ptr_0(vector_Edge::end(&raw mut new_path)),
-                vector_Edge::begin(&raw mut new_subpath),
-                vector_Edge::end(&raw mut new_subpath),
+                new_path,
+                __wrap_iter_const_Edge_ptr::new_Edge_ptr_0(vector_Edge::end(new_path)),
+                vector_Edge::begin(new_subpath),
+                vector_Edge::end(new_subpath),
             );
             let mut idx = to_index;
             while idx < vector_Edge::size(path) {
-                vector_Edge::__Cr_push_back_Edge_ref_e7e10(&raw mut new_path, vector_Edge::op_index(path, idx));
+                vector_Edge::__Cr_push_back_Edge_ref_e7e10(new_path, vector_Edge::op_index(path, idx));
                 idx = idx.wrapping_add(1);
             }
-            Self::ValidatePathRoundtrip(this, &raw const new_path);
-            vector_Edge::__Cr_op_assign_vector_Edge_ref_766ec(path, &raw mut new_path);
+            Self::ValidatePathRoundtrip(this, new_path);
+            vector_Edge::__Cr_op_assign_vector_Edge_ref_766ec(path, new_path);
             return true;
         }
         false

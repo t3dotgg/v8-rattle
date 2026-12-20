@@ -371,9 +371,9 @@ impl InliningTree {
                         .code,
                     ),
                 );
-            let mut decoder = rt::room!(Decoder);
-            Decoder::ctor(&raw mut decoder, wire_bytes, 0);
-            let _decoder = rt::guard(&raw mut decoder);
+            rt::local!(decoder, Decoder);
+            Decoder::ctor(decoder, wire_bytes, 0);
+            let _decoder = rt::guard(decoder);
             let mut call_targets_index: usize = 0;
             let mut instruction_frequencies_index: i32 = -1;
             let mut begin_1 = vector_pair_u32_u8::begin(instruction_frequencies);
@@ -387,16 +387,16 @@ impl InliningTree {
                     if *frequency == 0 {
                         break 'next;
                     }
-                    rt::large!(call_targets_for_call_site, CallTargetVector);
+                    rt::local!(call_targets_for_call_site, CallTargetVector);
                     CallTargetVector::ctor(call_targets_for_call_site);
                     let _call_targets_for_call_site = rt::guard(call_targets_for_call_site);
                     Decoder::consume_bytes(
-                        &raw mut decoder,
-                        (*offset).wrapping_sub(Decoder::pc_offset(&raw const decoder)),
+                        decoder,
+                        (*offset).wrapping_sub(Decoder::pc_offset(decoder)),
                         c"skip".as_ptr(),
                     );
                     // Break if {offset} points past the end of the function.
-                    if !Decoder::more(&raw const decoder) {
+                    if !Decoder::more(decoder) {
                         if (*v8_flags.p()).trace_wasm_compilation_hints.to_bool() {
                             PrintF(
                                 c"(function %d: instruction-hint offset %d OOB, ignoring the rest)\n".as_ptr(),
@@ -405,11 +405,11 @@ impl InliningTree {
                         }
                         break 'outer;
                     }
-                    match Decoder::consume_u8(&raw mut decoder, c"uint8_t".as_ptr()) {
+                    match Decoder::consume_u8(decoder, c"uint8_t".as_ptr()) {
                         16 /* kExprCallFunction */ | 18 /* kExprReturnCall */ => 'switch: {
                             // For direct calls, find the call target in the wire bytes.
-                            let mut function_index = Decoder::consume_u32v(&raw mut decoder, c"function index".as_ptr());
-                            if Decoder::failed(&raw const decoder) {
+                            let mut function_index = Decoder::consume_u32v(decoder, c"function index".as_ptr());
+                            if Decoder::failed(decoder) {
                                 if (*v8_flags.p()).trace_wasm_compilation_hints.to_bool() {
                                     PrintF(c"(function %d: reached end of function, ignoring the rest of the hints)".as_ptr(), rt::va!((*this).function_index_));
                                 }
@@ -454,7 +454,7 @@ impl InliningTree {
                             }
                         }
                     }
-                    if Decoder::failed(&raw const decoder) {
+                    if Decoder::failed(decoder) {
                         break 'outer;
                     }
                     if CallTargetVector::empty(call_targets_for_call_site) {

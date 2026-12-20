@@ -180,11 +180,11 @@ impl RegexpDFA {
         // edge is the last edge in the path from `from_state` to the state and can
         // be used to reconstruct the path. And the counter is the number of paths
         // to the state, which can be used for reservoir sampling.
-        let mut last_edges_and_counters = rt::room!(vector_vector_LastEdgeAndCounter);
+        rt::local!(last_edges_and_counters, vector_vector_LastEdgeAndCounter);
         {
             rt::temp!(t_1, vector_LastEdgeAndCounter);
             vector_vector_LastEdgeAndCounter::ctor(
-                &raw mut last_edges_and_counters,
+                last_edges_and_counters,
                 vector_State::size(&raw const (*this).states_),
                 {
                     vector_LastEdgeAndCounter::ctor(t_1.p(), length.wrapping_add(1) as usize);
@@ -192,7 +192,7 @@ impl RegexpDFA {
                 },
             );
         }
-        let _last_edges_and_counters = rt::guard(&raw mut last_edges_and_counters);
+        let _last_edges_and_counters = rt::guard(last_edges_and_counters);
         // Randomness for DFS. Instead of always starting to explore from edge index
         // 0, we start with a different random offset for each state.
         let mut rand_edge_offsets = vector_i32::new();
@@ -211,31 +211,31 @@ impl RegexpDFA {
                 ),
             );
         }
-        let mut stack = rt::room!(vector_Edge);
+        rt::local!(stack, vector_Edge);
         vector_Edge::ctor_initializer_list_Edge(
-            &raw mut stack,
+            stack,
             initializer_list_Edge {
                 __begin_: &[RegexpDFA_Edge { from_state_id, edge_index: 0 }] as *const [RegexpDFA_Edge; 1]
                     as *const RegexpDFA_Edge,
                 __size_: 1,
             },
         );
-        let _stack = rt::guard(&raw mut stack);
+        let _stack = rt::guard(stack);
         loop {
             'next: {
-                let parts = *vector_Edge::back(&raw mut stack);
+                let parts = *vector_Edge::back(stack);
                 if parts.edge_index as usize
                     == vector_StateTransition::size(
                         &raw const (*vector_State::op_index(&raw mut (*this).states_, parts.from_state_id as usize))
                             .next,
                     )
                 {
-                    vector_Edge::pop_back(&raw mut stack);
+                    vector_Edge::pop_back(stack);
                     break 'next;
                 }
-                let p_2 = &raw mut (*vector_Edge::back(&raw mut stack)).edge_index;
+                let p_2 = &raw mut (*vector_Edge::back(stack)).edge_index;
                 *p_2 = (*p_2).wrapping_add(1);
-                let current_path_length = vector_Edge::size(&raw const stack) as i32;
+                let current_path_length = vector_Edge::size(stack) as i32;
                 let real_edge_index: i32 = rt::rem(
                     parts
                         .edge_index
@@ -251,10 +251,7 @@ impl RegexpDFA {
                 ))
                 .next_state_id;
                 let p_3 = &raw mut (*vector_LastEdgeAndCounter::op_index(
-                    vector_vector_LastEdgeAndCounter::op_index(
-                        &raw mut last_edges_and_counters,
-                        next_state_id as usize,
-                    ),
+                    vector_vector_LastEdgeAndCounter::op_index(last_edges_and_counters, next_state_id as usize),
                     current_path_length as usize,
                 ))
                 .counter;
@@ -264,10 +261,7 @@ impl RegexpDFA {
                 if Bernoulli_BitGenRef_ref(&raw mut prng, 1.0 / n_path_of_current_length as f64) {
                     optional_Edge::op_assign_Edge_0(
                         &raw mut (*vector_LastEdgeAndCounter::op_index(
-                            vector_vector_LastEdgeAndCounter::op_index(
-                                &raw mut last_edges_and_counters,
-                                next_state_id as usize,
-                            ),
+                            vector_vector_LastEdgeAndCounter::op_index(last_edges_and_counters, next_state_id as usize),
                             current_path_length as usize,
                         ))
                         .edge,
@@ -276,12 +270,12 @@ impl RegexpDFA {
                 }
                 if n_path_of_current_length == 1 && current_path_length != length {
                     vector_Edge::__Cr_push_back_Edge_ref_637d6(
-                        &raw mut stack,
+                        stack,
                         &mut RegexpDFA_Edge { from_state_id: next_state_id, edge_index: 0 },
                     );
                 }
             }
-            if vector_Edge::empty(&raw const stack) {
+            if vector_Edge::empty(stack) {
                 break;
             }
         }
@@ -290,7 +284,7 @@ impl RegexpDFA {
         let mut len: i32 = 1;
         while len <= length {
             if (*vector_LastEdgeAndCounter::op_index(
-                vector_vector_LastEdgeAndCounter::op_index(&raw mut last_edges_and_counters, to_state_id as usize),
+                vector_vector_LastEdgeAndCounter::op_index(last_edges_and_counters, to_state_id as usize),
                 len as usize,
             ))
             .edge
@@ -332,7 +326,7 @@ impl RegexpDFA {
                 ret,
                 optional_Edge::op_deref(
                     &raw mut (*vector_LastEdgeAndCounter::op_index(
-                        vector_vector_LastEdgeAndCounter::op_index(&raw mut last_edges_and_counters, state_id as usize),
+                        vector_vector_LastEdgeAndCounter::op_index(last_edges_and_counters, state_id as usize),
                         len as usize,
                     ))
                     .edge,
@@ -468,9 +462,9 @@ impl RegexpDFA {
     }
 
     pub unsafe fn PathToString(ret: *mut StatusOr_string, this: *const Self, path: *const vector_Edge) {
-        let mut result = rt::room!(string);
-        string::ctor(&raw mut result);
-        let _result = rt::guard(&raw mut result);
+        rt::local!(result, string);
+        string::ctor(result);
+        let _result = rt::guard(result);
         let mut next_state_id = optional_i32::__Cr_new_c1160();
         let mut begin_1 = vector_Edge::begin_const(path);
         let end_1 = vector_Edge::end_const(path);
@@ -511,8 +505,8 @@ impl RegexpDFA {
             next_state_id = optional_i32::__Cr_new_i32_ref_0_i32_ref_389_7ad88((*transition).next_state_id);
             let fragment: *const vector_i16 = &raw const (*transition).chars_to_match;
             string::insert___wrap_iter_const_i16_ptr_0(
-                &raw mut result,
-                __wrap_iter_const_i8_ptr::new_i8_ptr_0(string::end(&raw mut result)),
+                result,
+                __wrap_iter_const_i8_ptr::new_i8_ptr_0(string::end(result)),
                 vector_i16::begin_const(fragment),
                 vector_i16::end_const(fragment),
             );
@@ -532,7 +526,7 @@ impl RegexpDFA {
                         ));
                     }
                 }
-                string::pop_back(&raw mut result);
+                string::pop_back(result);
             }
             __wrap_iter_const_Edge_ptr::op_inc(&raw mut begin_1);
         }
@@ -552,7 +546,7 @@ impl RegexpDFA {
             }
             return;
         }
-        StatusOr_string::ctor_string_0(ret, &raw mut result);
+        StatusOr_string::ctor_string_0(ret, result);
     }
 
     pub unsafe fn NextState(
@@ -636,21 +630,21 @@ impl RegexpDFA_NextState_Lambda {
 impl RegexpDFA {
     pub unsafe fn CompileRegexp(regexp: string_view) -> unique_ptr_Prog {
         // Build the RegexpDFA for only full match.
-        let mut full_text_regexp = rt::room!(string);
-        string::ctor_string_view_0(&raw mut full_text_regexp, regexp, rt::zeroed!(allocator_i8));
-        let _full_text_regexp = rt::guard(&raw mut full_text_regexp);
+        rt::local!(full_text_regexp, string);
+        string::ctor_string_view_0(full_text_regexp, regexp, rt::zeroed!(allocator_i8));
+        let _full_text_regexp = rt::guard(full_text_regexp);
         if regexp.__Cr_empty_const_13357() || *regexp.__Cr_op_index_usize_const_fff00(0) as u8 != b'^' {
             {
                 rt::temp!(t_1, string);
-                op_add_i8_char_traits_i8_allocator_i8(t_1.p(), c"^".as_ptr(), &raw const full_text_regexp);
-                string::__Cr_op_assign_string_ref_7549b(&raw mut full_text_regexp, t_1.live())
+                op_add_i8_char_traits_i8_allocator_i8(t_1.p(), c"^".as_ptr(), full_text_regexp);
+                string::__Cr_op_assign_string_ref_7549b(full_text_regexp, t_1.live())
             };
         }
-        if *string::back(&raw mut full_text_regexp) as u8 != b'$' {
-            string::op_add_assign_i8_ptr(&raw mut full_text_regexp, c"$".as_ptr());
+        if *string::back(full_text_regexp) as u8 != b'$' {
+            string::op_add_assign_i8_ptr(full_text_regexp, c"$".as_ptr());
         }
         let re = Regexp::Parse(
-            string::to_string_view(&raw const full_text_regexp),
+            string::to_string_view(full_text_regexp),
             Regexp::LikePerl,
             std::ptr::null_mut::<RegexpStatus>(),
         );
@@ -702,7 +696,7 @@ impl RegexpDFA {
         let _end_vec = rt::guard(&raw mut end_vec);
         // Full match has no effect on re2::Prog::BuildEntireDFA.
         let state_n: i32 = {
-            rt::large_temp!(t_1, __Cr_function_fn_6c94f);
+            rt::temp!(t_1, __Cr_function_fn_6c94f);
             Prog::BuildEntireDFA(compiled_regexp.op_arrow(), Prog::kFirstMatch, {
                 __Cr_function_fn_6c94f::ctor_Lambda_void(
                     t_1.p(),
@@ -843,16 +837,16 @@ impl RegexpDFA {
     pub unsafe fn ComputeEdgeWeights(this: *mut Self) {
         let kProbToSafeNode: f64 = 0.5;
         // A graph to record the predecessor states for every state.
-        let mut is_predecessor = rt::room!(vector_vector_bool);
+        rt::local!(is_predecessor, vector_vector_bool);
         {
             let t_2: bool = false;
             rt::temp!(t_1, vector_bool);
-            vector_vector_bool::ctor(&raw mut is_predecessor, vector_State::size(&raw const (*this).states_), {
+            vector_vector_bool::ctor(is_predecessor, vector_State::size(&raw const (*this).states_), {
                 vector_bool::ctor_bool_ref(t_1.p(), vector_State::size(&raw const (*this).states_), &raw const t_2);
                 t_1.live()
             });
         }
-        let _is_predecessor = rt::guard(&raw mut is_predecessor);
+        let _is_predecessor = rt::guard(is_predecessor);
         let mut i: i32 = 0;
         while (i as usize) < vector_State::size(&raw const (*this).states_) {
             let range_1: *mut vector_StateTransition =
@@ -862,7 +856,7 @@ impl RegexpDFA {
             {
                 __bit_reference_vector_bool_1::op_assign(
                     &mut vector_bool::op_index(
-                        vector_vector_bool::op_index(&raw mut is_predecessor, (*transition).next_state_id as usize),
+                        vector_vector_bool::op_index(is_predecessor, (*transition).next_state_id as usize),
                         i as usize,
                     ),
                     true,
@@ -870,9 +864,9 @@ impl RegexpDFA {
             }
             i = i.wrapping_add(1);
         }
-        let mut is_safe_node = rt::room!(vector_bool);
-        vector_bool::ctor_bool_ref(&raw mut is_safe_node, vector_State::size(&raw const (*this).states_), &false);
-        let _is_safe_node = rt::guard(&raw mut is_safe_node);
+        rt::local!(is_safe_node, vector_bool);
+        vector_bool::ctor_bool_ref(is_safe_node, vector_State::size(&raw const (*this).states_), &false);
+        let _is_safe_node = rt::guard(is_safe_node);
         // Starting from the end state, BFS to make all the state safe.
         let mut q = queue_i32::new();
         let _q = rt::guard(&raw mut q);
@@ -881,13 +875,13 @@ impl RegexpDFA {
             'next: {
                 let state_id = *queue_i32::front(&raw mut q);
                 queue_i32::pop(&raw mut q);
-                if vector_bool::op_index(&raw mut is_safe_node, state_id as usize).to_bool() {
+                if vector_bool::op_index(is_safe_node, state_id as usize).to_bool() {
                     break 'next;
                 }
                 let mut j: i32 = 0;
                 while (j as usize) < vector_State::size(&raw const (*this).states_) {
                     if vector_bool::op_index(
-                        vector_vector_bool::op_index(&raw mut is_predecessor, state_id as usize),
+                        vector_vector_bool::op_index(is_predecessor, state_id as usize),
                         j as usize,
                     )
                     .to_bool()
@@ -904,7 +898,7 @@ impl RegexpDFA {
                 let mut j: i32 = 0;
                 while (j as usize) < vector_StateTransition::size(&raw const (*state).next) {
                     if vector_bool::op_index(
-                        &raw mut is_safe_node,
+                        is_safe_node,
                         (*vector_StateTransition::op_index(&raw mut (*state).next, j as usize)).next_state_id as usize,
                     )
                     .to_bool()
@@ -935,33 +929,33 @@ impl RegexpDFA {
                 // Distribute `probability_to_safe_node` evenly to every edge that leads
                 // to a safe node. Also distribute 1-`probability_to_safe_node` to the
                 // unsafe edges.
-                let mut edge_weights = rt::room!(vector_f64);
-                vector_f64::ctor(&raw mut edge_weights, vector_StateTransition::size(&raw const (*state).next));
-                let _edge_weights = rt::guard(&raw mut edge_weights);
+                rt::local!(edge_weights, vector_f64);
+                vector_f64::ctor(edge_weights, vector_StateTransition::size(&raw const (*state).next));
+                let _edge_weights = rt::guard(edge_weights);
                 for edge_index in rt::values(
                     vector_i32::begin(&raw mut edge_to_safe_nodes).__i_,
                     vector_i32::end(&raw mut edge_to_safe_nodes).__i_,
                 ) {
-                    *vector_f64::op_index(&raw mut edge_weights, edge_index as usize) =
+                    *vector_f64::op_index(edge_weights, edge_index as usize) =
                         probability_to_safe_node / vector_i32::size(&raw const edge_to_safe_nodes) as f64;
                 }
                 for edge_index in rt::values(
                     vector_i32::begin(&raw mut edge_to_unsafe_nodes).__i_,
                     vector_i32::end(&raw mut edge_to_unsafe_nodes).__i_,
                 ) {
-                    *vector_f64::op_index(&raw mut edge_weights, edge_index as usize) =
+                    *vector_f64::op_index(edge_weights, edge_index as usize) =
                         (1.0 - probability_to_safe_node) / vector_i32::size(&raw const edge_to_unsafe_nodes) as f64;
                 }
                 __bit_reference_vector_bool_1::op_assign(
-                    &mut vector_bool::op_index(&raw mut is_safe_node, state_id as usize),
+                    &mut vector_bool::op_index(is_safe_node, state_id as usize),
                     true,
                 );
                 {
                     rt::temp!(t_4, discrete_distribution);
                     discrete_distribution::ctor___wrap_iter_f64_ptr(
                         t_4.p(),
-                        vector_f64::begin(&raw mut edge_weights),
-                        vector_f64::end(&raw mut edge_weights),
+                        vector_f64::begin(edge_weights),
+                        vector_f64::end(edge_weights),
                     );
                     discrete_distribution::op_assign(&raw mut (*state).edge_weight_distribution, t_4.live())
                 };
@@ -977,9 +971,9 @@ impl RegexpDFA {
     // We do so by setting S0's outgoing edge to S2 and append S1's matching
     // characters to S0's edge.
     pub unsafe fn CompressStates(this: *mut Self) {
-        let mut is_dead_state = rt::room!(vector_bool);
-        vector_bool::ctor_bool_ref(&raw mut is_dead_state, vector_State::size(&raw const (*this).states_), &false);
-        let _is_dead_state = rt::guard(&raw mut is_dead_state);
+        rt::local!(is_dead_state, vector_bool);
+        vector_bool::ctor_bool_ref(is_dead_state, vector_State::size(&raw const (*this).states_), &false);
+        let _is_dead_state = rt::guard(is_dead_state);
         // Skip the start state as it should never be compressed.
         let mut i: usize = 1;
         while i < vector_State::size(&raw const (*this).states_) {
@@ -1028,7 +1022,7 @@ impl RegexpDFA {
                     }
                     j = j.wrapping_add(1);
                 }
-                __bit_reference_vector_bool_1::op_assign(&mut vector_bool::op_index(&raw mut is_dead_state, i), true);
+                __bit_reference_vector_bool_1::op_assign(&mut vector_bool::op_index(is_dead_state, i), true);
             }
             i = i.wrapping_add(1);
         }
@@ -1039,7 +1033,7 @@ impl RegexpDFA {
         let mut i: i32 = 0;
         while (i as usize) < vector_State::size(&raw const (*this).states_) {
             'next: {
-                if vector_bool::op_index(&raw mut is_dead_state, i as usize).to_bool() {
+                if vector_bool::op_index(is_dead_state, i as usize).to_bool() {
                     break 'next;
                 }
                 *raw_hash_map_FlatHashMapPolicy_i32_i32::op_index_i32_FlatHashMapPolicy_i32_i32_0(

@@ -71,16 +71,16 @@ pub unsafe fn MakeBoolLiteral_1(ret: *mut optional_ParseResult, child_results: *
 }
 
 pub unsafe fn MakeNullLiteral(ret: *mut optional_ParseResult, child_results: *mut ParseResultIterator) {
-    let mut result = rt::room!(JsonValue);
-    JsonValue::ctor(&raw mut result);
-    let _result = rt::guard(&raw mut result);
-    result.tag = JsonValue::IS_NULL;
+    rt::local!(result, JsonValue);
+    JsonValue::ctor(result);
+    let _result = rt::guard(result);
+    (*result).tag = JsonValue::IS_NULL;
     *ret = {
         rt::temp!(t_1, JsonValue);
         rt::temp!(t_2, ParseResult);
         optional_ParseResult::__Cr_new_ParseResult_0_ParseResult_ref_389_16ce9({
             *t_2.p() = ParseResult::new_JsonValue({
-                JsonValue::ctor_JsonValue_ref(t_1.p(), &raw mut result);
+                JsonValue::ctor_JsonValue_ref(t_1.p(), result);
                 t_1.live()
             });
             t_2.live()
@@ -149,22 +149,22 @@ pub unsafe fn MakeArray(ret: *mut optional_ParseResult, child_results: *mut Pars
 }
 
 pub unsafe fn MakeMember(ret: *mut optional_ParseResult, child_results: *mut ParseResultIterator) {
-    let mut result = rt::room!(pair_string_JsonValue);
-    pair_string_JsonValue::ctor_431e(&raw mut result);
-    let _result = rt::guard(&raw mut result);
+    rt::local!(result, pair_string_JsonValue);
+    pair_string_JsonValue::ctor_431e(result);
+    let _result = rt::guard(result);
     let mut key = rt::room!(string);
     ParseResultIterator::NextAs_string(&raw mut key, child_results);
     let _key = rt::guard(&raw mut key);
     {
         rt::temp!(t_1, string);
-        string::__Cr_op_assign_string_ref_7549b(&raw mut result.first, {
+        string::__Cr_op_assign_string_ref_7549b(&raw mut (*result).first, {
             StringLiteralUnquote(t_1.p(), &raw const key);
             t_1.live()
         })
     };
     {
         rt::temp!(t_2, JsonValue);
-        JsonValue::op_assign(&raw mut result.second, {
+        JsonValue::op_assign(&raw mut (*result).second, {
             ParseResultIterator::NextAs_JsonValue(t_2.p(), child_results);
             t_2.live()
         })
@@ -174,7 +174,7 @@ pub unsafe fn MakeMember(ret: *mut optional_ParseResult, child_results: *mut Par
         rt::temp!(t_4, ParseResult);
         optional_ParseResult::__Cr_new_ParseResult_0_ParseResult_ref_389_16ce9({
             *t_4.p() = ParseResult::new_pair_string_JsonValue({
-                pair_string_JsonValue::ctor(t_3.p(), &raw mut result);
+                pair_string_JsonValue::ctor(t_3.p(), result);
                 t_3.live()
             });
             t_4.live()
@@ -186,14 +186,14 @@ pub unsafe fn MakeObject(ret: *mut optional_ParseResult, child_results: *mut Par
     let mut members = rt::room!(vector_pair_string_JsonValue);
     ParseResultIterator::NextAs_vector_pair_string_JsonValue(&raw mut members, child_results);
     let _members = rt::guard(&raw mut members);
-    let mut object = rt::room!(JsonObject);
-    JsonObject::ctor(&raw mut object);
-    let _object = rt::guard(&raw mut object);
+    rt::local!(object, JsonObject);
+    JsonObject::ctor(object);
+    let _object = rt::guard(object);
     for member in rt::each(
         vector_pair_string_JsonValue::begin(&raw mut members).__i_,
         vector_pair_string_JsonValue::end(&raw mut members).__i_,
     ) {
-        JsonObject::insert_pair_string_JsonValue_0(&raw mut object, member);
+        JsonObject::insert_pair_string_JsonValue_0(object, member);
     }
     *ret = {
         rt::temp!(t_2, JsonObject);
@@ -202,7 +202,7 @@ pub unsafe fn MakeObject(ret: *mut optional_ParseResult, child_results: *mut Par
         optional_ParseResult::__Cr_new_ParseResult_0_ParseResult_ref_389_16ce9({
             *t_3.p() = ParseResult::new_JsonValue({
                 JsonValue::From_JsonObject(t_1.p(), {
-                    JsonObject::ctor_JsonObject_ref(t_2.p(), &raw mut object);
+                    JsonObject::ctor_JsonObject_ref(t_2.p(), object);
                     t_2.live()
                 });
                 t_1.live()
@@ -727,7 +727,7 @@ impl JsonGrammar {
             rt::temp!(t_44, vector_Symbol_ptr);
             let mut t_52 = rt::room!([*mut Symbol; 1]);
             rt::temp!(t_45, vector_Symbol_ptr);
-            rt::large_temp!(t_37, [Rule; 7]);
+            rt::temp!(t_37, [Rule; 7]);
             Symbol::ctor(
                 &raw mut (*this).value,
                 initializer_list_Rule {
@@ -897,34 +897,34 @@ impl JsonGrammar {
 pub unsafe fn ParseJson(ret: *mut JsonParserResult, input: *const string) {
     // Torque needs a CurrentSourceFile scope during parsing.
     // As JSON lives in memory only, an unknown file scope is created.
-    let mut source_map_scope = rt::room!(ContextualVariable_SourceFileMap_SourceFileMap_Scope);
+    rt::local!(source_map_scope, ContextualVariable_SourceFileMap_SourceFileMap_Scope);
     ContextualVariable_SourceFileMap_SourceFileMap_Scope::ctor_i8_array_ref(
-        &raw mut source_map_scope,
+        source_map_scope,
         rt::EMPTY.as_ptr() as *const [i8; 1],
     );
-    let _source_map_scope = rt::guard(&raw mut source_map_scope);
-    let mut messages_scope = rt::room!(ContextualVariable_TorqueMessages_aba8_Scope);
-    ContextualVariable_TorqueMessages_aba8_Scope::ctor(&raw mut messages_scope);
-    let _messages_scope = rt::guard(&raw mut messages_scope);
-    let mut unkown_file = rt::room!(ContextualVariable_CurrentSourceFile_SourceId_Scope);
+    let _source_map_scope = rt::guard(source_map_scope);
+    rt::local!(messages_scope, ContextualVariable_TorqueMessages_aba8_Scope);
+    ContextualVariable_TorqueMessages_aba8_Scope::ctor(messages_scope);
+    let _messages_scope = rt::guard(messages_scope);
+    rt::local!(unkown_file, ContextualVariable_CurrentSourceFile_SourceId_Scope);
     {
         rt::temp!(t_1, string);
         ContextualVariable_CurrentSourceFile_SourceId_Scope::ctor_SourceId(
-            &raw mut unkown_file,
+            unkown_file,
             SourceFileMap::AddSource({
                 string::ctor_0(t_1.p(), c"<json>".as_ptr(), rt::zeroed!(allocator_i8));
                 t_1.live()
             }),
         );
     }
-    let _unkown_file = rt::guard(&raw mut unkown_file);
+    let _unkown_file = rt::guard(unkown_file);
     JsonParserResult::ctor(ret);
     let _result = rt::guard(ret);
     'tried: {
         'caught: {
             rt::tried!(c"N2v88internal6torque22TorqueAbortCompilationE");
             {
-                rt::large_temp!(t_3, JsonGrammar);
+                rt::temp!(t_3, JsonGrammar);
                 rt::temp!(t_2, optional_ParseResult);
                 JsonValue::op_assign(
                     &raw mut (*ret).value,

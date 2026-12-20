@@ -114,7 +114,7 @@ impl ApiIcuTest {
     #[inline]
     pub unsafe fn SetIcuLocale(this: *mut Self, locale_name: *const i8) {
         let mut error_code: UErrorCode = U_ZERO_ERROR;
-        rt::large!(locale, Locale);
+        rt::local!(locale, Locale);
         ctor_i8_ptr_i8_ptr_i8_ptr_i8_ptr(
             locale,
             locale_name,
@@ -188,7 +188,7 @@ impl ApiIcuTest_LocaleConfigurationChangeNotification_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(default_locale, Locale);
+        rt::local!(default_locale, Locale);
         icu_78_ctor_Locale_ref_4c688(default_locale, getDefault());
         let _default_locale = rt::guard(default_locale);
         ApiIcuTest::SetIcuLocale(this as *mut ApiIcuTest, c"en_US".as_ptr());
@@ -320,7 +320,7 @@ impl ApiIcuTest_LocaleConfigurationChangeNotificationCaseMapping_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(default_locale, Locale);
+        rt::local!(default_locale, Locale);
         icu_78_ctor_Locale_ref_4c688(default_locale, getDefault());
         let _default_locale = rt::guard(default_locale);
         ApiIcuTest::CheckLocaleCaseMapping(

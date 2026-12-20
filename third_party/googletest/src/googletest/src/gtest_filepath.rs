@@ -149,9 +149,9 @@ impl FilePath {
     // On Windows platform, '\' is the path separator, otherwise it is '/'.
     pub unsafe fn RemoveFileName(ret: *mut Self, this: *const Self) {
         let last_sep = Self::FindLastPathSeparator(this);
-        let mut dir = rt::room!(string);
-        string::ctor(&raw mut dir);
-        let _dir = rt::guard(&raw mut dir);
+        rt::local!(dir, string);
+        string::ctor(dir);
+        let _dir = rt::guard(dir);
         if !last_sep.is_null() {
             {
                 rt::temp!(t_1, string);
@@ -161,14 +161,14 @@ impl FilePath {
                     rt::ptr_diff(last_sep.add(1), Self::c_str(this)) as usize,
                     rt::zeroed!(allocator_i8),
                 );
-                string::__Cr_op_assign_string_ref_7549b(&raw mut dir, t_1.live())
+                string::__Cr_op_assign_string_ref_7549b(dir, t_1.live())
             };
         } else {
-            string::op_assign_i8_ptr(&raw mut dir, kCurrentDirectoryString.p() as *const i8);
+            string::op_assign_i8_ptr(dir, kCurrentDirectoryString.p() as *const i8);
         }
         {
             rt::temp!(t_2, string);
-            string::__Cr_ctor_string_ref_366d5(t_2.p(), &raw const dir);
+            string::__Cr_ctor_string_ref_366d5(t_2.p(), dir);
             Self::ctor_string(ret, t_2.live());
         }
     }
@@ -184,9 +184,9 @@ impl FilePath {
         number: i32,
         extension: *const i8,
     ) {
-        let mut file = rt::room!(string);
-        string::ctor(&raw mut file);
-        let _file = rt::guard(&raw mut file);
+        rt::local!(file, string);
+        string::ctor(file);
+        let _file = rt::guard(file);
         if number == 0 {
             {
                 rt::temp!(t_2, string);
@@ -203,7 +203,7 @@ impl FilePath {
                     },
                     extension,
                 );
-                string::__Cr_op_assign_string_ref_7549b(&raw mut file, t_1.live())
+                string::__Cr_op_assign_string_ref_7549b(file, t_1.live())
             };
         } else {
             {
@@ -241,14 +241,14 @@ impl FilePath {
                     },
                     extension,
                 );
-                string::__Cr_op_assign_string_ref_7549b(&raw mut file, t_3.live())
+                string::__Cr_op_assign_string_ref_7549b(file, t_3.live())
             };
         }
         {
             rt::temp!(t_9, string);
             rt::temp!(t_8, Self);
             Self::ctor_string(t_8.p(), {
-                string::__Cr_ctor_string_ref_366d5(t_9.p(), &raw const file);
+                string::__Cr_ctor_string_ref_366d5(t_9.p(), file);
                 t_9.live()
             });
             Self::ConcatPaths(ret, directory, t_8.live());
@@ -262,16 +262,16 @@ impl FilePath {
             Self::ctor_FilePath_ref(ret, relative_path);
             return;
         }
-        let mut dir = rt::room!(Self);
-        Self::RemoveTrailingPathSeparator(&raw mut dir, directory);
-        let _dir = rt::guard(&raw mut dir);
+        rt::local!(dir, Self);
+        Self::RemoveTrailingPathSeparator(dir, directory);
+        let _dir = rt::guard(dir);
         {
             rt::temp!(t_2, string);
             rt::temp!(t_1, string);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
                 {
-                    op_add_i8_char_traits_i8_allocator_i8(t_2.p(), Self::string(&raw const dir), kPathSeparator);
+                    op_add_i8_char_traits_i8_allocator_i8(t_2.p(), Self::string(dir), kPathSeparator);
                     t_2.live()
                 },
                 Self::string(relative_path),
@@ -392,14 +392,14 @@ impl FilePath {
         if string::empty(&raw const (*this).pathname_) || Self::DirectoryExists(this) {
             return true;
         }
-        let mut parent = rt::room!(Self);
+        rt::local!(parent, Self);
         {
             rt::temp!(t_1, Self);
             Self::RemoveTrailingPathSeparator(t_1.p(), this);
-            Self::RemoveFileName(&raw mut parent, t_1.live());
+            Self::RemoveFileName(parent, t_1.live());
         }
-        let _parent = rt::guard(&raw mut parent);
-        Self::CreateDirectoriesRecursively(&raw const parent) && Self::CreateFolder(this)
+        let _parent = rt::guard(parent);
+        Self::CreateDirectoriesRecursively(parent) && Self::CreateFolder(this)
     }
 
     // Create the directory so that path exists. Returns true if successful or

@@ -108,23 +108,19 @@ impl InterpreterTester {
     }
 
     pub unsafe fn CheckThrowsReturnMessage(this: *mut Self) -> Local_Message {
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, (*this).isolate_ as *mut crate::include::v8_isolate::Isolate);
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, (*this).isolate_ as *mut crate::include::v8_isolate::Isolate);
+        let _try_catch = rt::guard(try_catch);
         let mut callable = rt::room!(InterpreterCallableUndefinedReceiver);
         Self::GetCallable(&raw mut callable, this);
         let no_result = MaybeDirectHandle_Object::new_Object_MaybeHandle_Object(
             InterpreterCallableUndefinedReceiver::call(&raw mut callable),
         );
         rt::check!(Isolate::has_exception((*this).isolate_), V8_Fatal, c"isolate_->has_exception()");
-        rt::check!(TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"try_catch.HasCaught()");
+        rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
         rt::check!(no_result.is_null(), V8_Fatal, c"no_result.is_null()");
-        rt::check!(
-            !TryCatch::Message(&raw const try_catch).base.base.IsEmpty(),
-            V8_Fatal,
-            c"!try_catch.Message().IsEmpty()"
-        );
-        TryCatch::Message(&raw const try_catch)
+        rt::check!(!TryCatch::Message(try_catch).base.base.IsEmpty(), V8_Fatal, c"!try_catch.Message().IsEmpty()");
+        TryCatch::Message(try_catch)
     }
 
     pub unsafe fn NewObject(script: *const i8) -> Handle_JSAny {

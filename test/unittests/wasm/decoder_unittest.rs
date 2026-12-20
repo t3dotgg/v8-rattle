@@ -37706,7 +37706,7 @@ impl DecoderTest_ReadU32v_Bits_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // A more exhaustive test.
         let kMaxSize: i32 = 5;
-        rt::large!(data, [u8; 5]);
+        rt::local!(data, [u8; 5]);
         // foreach value in above array
         let mut v: usize = 0;
         while v < size_of::<[i8; 26]>() {
@@ -39941,7 +39941,7 @@ impl DecoderTest_ReadU64v_Bits_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kMaxSize: i32 = 10;
-        rt::large!(data, [u8; 10]);
+        rt::local!(data, [u8; 10]);
         // foreach value in above array
         let mut v: usize = 0;
         while v < size_of::<[i8; 15]>() {
@@ -40232,7 +40232,7 @@ impl DecoderTest_ReadI64v_Bits_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kMaxSize: i32 = 10;
         // Exhaustive signedness test.
-        rt::large!(data, [u8; 10]);
+        rt::local!(data, [u8; 10]);
         // foreach value in above array
         let mut v: usize = 0;
         while v < size_of::<[i8; 15]>() {
@@ -41153,7 +41153,7 @@ impl DecoderTest_ReadLEB_SwarAndFallbackPaths_Test {
         // (64 - bits).
         // Covers bit 1, bit 64, and every 7-bit LEB byte boundary (7*k and 7*k + 1,
         // including bit 56 at the top of the 8-byte SWAR load).
-        rt::large!(buffers, array_unique_ptr_u8_array_17);
+        rt::local!(buffers, array_unique_ptr_u8_array_17);
         array_unique_ptr_u8_array_17::ctor(buffers);
         let _buffers = rt::guard(buffers);
         for limit in rt::values_in(DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_kBufferLimits64.p()) {

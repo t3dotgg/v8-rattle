@@ -29,7 +29,7 @@ use crate::src::init::v8::{V8, V8_kNoOOMDetails};
 use crate::src::sandbox::segmented_table::{
     SegmentedTableBase, SegmentedTable_b8f1, SegmentedTable_b8f1_FreelistHead, SegmentedTable_b8f1_Segment,
 };
-use std::mem::offset_of;
+use rt::offset_of;
 
 impl WasmCodePointerTableEntry {
     #[inline]
@@ -384,28 +384,25 @@ impl WasmCodePointerTable {
                 break;
             }
         }
-        let mut freelist_entries = rt::room!(vector_u32);
-        Self::FreelistToVector(&raw mut freelist_entries, this, initial_head);
-        let _freelist_entries = rt::guard(&raw mut freelist_entries);
-        sort___wrap_iter_u32_ptr(
-            vector_u32::begin(&raw mut freelist_entries),
-            vector_u32::end(&raw mut freelist_entries),
-        );
+        rt::local!(freelist_entries, vector_u32);
+        Self::FreelistToVector(freelist_entries, this, initial_head);
+        let _freelist_entries = rt::guard(freelist_entries);
+        sort___wrap_iter_u32_ptr(vector_u32::begin(freelist_entries), vector_u32::end(freelist_entries));
         // We iterate over all freelist entries and copy them over to a new vector,
         // while skipping and unmapping empty segments.
         let mut new_freelist_entries = vector_u32::new();
         let _new_freelist_entries = rt::guard(&raw mut new_freelist_entries);
         let mut i: usize = 0;
-        while i < vector_u32::size(&raw const freelist_entries) {
+        while i < vector_u32::size(freelist_entries) {
             'next: {
-                let entry = *vector_u32::op_index(&raw mut freelist_entries, i);
+                let entry = *vector_u32::op_index(freelist_entries, i);
                 let segment = SegmentedTable_b8f1_Segment::Containing(entry);
                 if segment.first_entry() == entry
                     && i.wrapping_add(SegmentedTable_b8f1::kEntriesPerSegment).wrapping_sub(1)
-                        < vector_u32::size(&raw const freelist_entries)
+                        < vector_u32::size(freelist_entries)
                 {
                     let last_entry = *vector_u32::op_index(
-                        &raw mut freelist_entries,
+                        freelist_entries,
                         i.wrapping_add(SegmentedTable_b8f1::kEntriesPerSegment).wrapping_sub(1),
                     );
                     if segment.last_entry() == last_entry {

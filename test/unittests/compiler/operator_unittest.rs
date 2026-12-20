@@ -75,9 +75,9 @@ impl OperatorTest_TestOperator_Mnemonic_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut op1 = rt::room!(Operator);
+        rt::local!(op1, Operator);
         Operator::ctor(
-            &raw mut op1,
+            op1,
             10,
             Flags_Property_u8::new_Property(Operator::kNoProperties),
             c"ThisOne".as_ptr(),
@@ -88,11 +88,11 @@ impl OperatorTest_TestOperator_Mnemonic_Test {
             0,
             0,
         );
-        let _cmp = CmpEQImpl_i32_i32(0, strcmp(Operator::mnemonic(&raw const op1), c"ThisOne".as_ptr()));
+        let _cmp = CmpEQImpl_i32_i32(0, strcmp(Operator::mnemonic(op1), c"ThisOne".as_ptr()));
         rt::check!(_cmp, V8_Fatal, c"0 == strcmp(op1.mnemonic(), \"ThisOne\")");
-        let mut op2 = rt::room!(Operator);
+        rt::local!(op2, Operator);
         Operator::ctor(
-            &raw mut op2,
+            op2,
             11,
             Flags_Property_u8::new_Property(Operator::kNoProperties),
             c"ThatOne".as_ptr(),
@@ -103,11 +103,11 @@ impl OperatorTest_TestOperator_Mnemonic_Test {
             0,
             0,
         );
-        let _cmp = CmpEQImpl_i32_i32(0, strcmp(Operator::mnemonic(&raw const op2), c"ThatOne".as_ptr()));
+        let _cmp = CmpEQImpl_i32_i32(0, strcmp(Operator::mnemonic(op2), c"ThatOne".as_ptr()));
         rt::check!(_cmp, V8_Fatal, c"0 == strcmp(op2.mnemonic(), \"ThatOne\")");
-        let mut op3 = rt::room!(Operator1_i32);
+        rt::local!(op3, Operator1_i32);
         Operator1_i32::ctor(
-            &raw mut op3,
+            op3,
             12,
             Flags_Property_u8::new_Property(Operator::kNoProperties),
             c"Mnemonic1".as_ptr(),
@@ -119,11 +119,11 @@ impl OperatorTest_TestOperator_Mnemonic_Test {
             0,
             12333,
         );
-        let _cmp = CmpEQImpl_i32_i32(0, strcmp(Operator::mnemonic(&raw const op3.base), c"Mnemonic1".as_ptr()));
+        let _cmp = CmpEQImpl_i32_i32(0, strcmp(Operator::mnemonic(op3 as *const Operator), c"Mnemonic1".as_ptr()));
         rt::check!(_cmp, V8_Fatal, c"0 == strcmp(op3.mnemonic(), \"Mnemonic1\")");
-        let mut op4 = rt::room!(Operator1_f64);
+        rt::local!(op4, Operator1_f64);
         Operator1_f64::ctor(
-            &raw mut op4,
+            op4,
             13,
             Flags_Property_u8::new_Property(Operator::kNoProperties),
             c"TheOther".as_ptr(),
@@ -135,7 +135,7 @@ impl OperatorTest_TestOperator_Mnemonic_Test {
             0,
             99.9,
         );
-        let _cmp = CmpEQImpl_i32_i32(0, strcmp(Operator::mnemonic(&raw const op4.base), c"TheOther".as_ptr()));
+        let _cmp = CmpEQImpl_i32_i32(0, strcmp(Operator::mnemonic(op4 as *const Operator), c"TheOther".as_ptr()));
         rt::check!(_cmp, V8_Fatal, c"0 == strcmp(op4.mnemonic(), \"TheOther\")");
     }
 }
@@ -234,9 +234,9 @@ impl OperatorTest_TestOperator_Hash_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut op1 = rt::room!(Operator);
+        rt::local!(op1, Operator);
         Operator::ctor(
-            &raw mut op1,
+            op1,
             17,
             Flags_Property_u8::new_Property(Operator::kNoProperties),
             c"Another".as_ptr(),
@@ -247,11 +247,11 @@ impl OperatorTest_TestOperator_Hash_Test {
             0,
             0,
         );
-        let _cmp = CmpEQImpl_i32_i32(17, Operator::HashCode(&raw const op1) as i32);
+        let _cmp = CmpEQImpl_i32_i32(17, Operator::HashCode(op1) as i32);
         rt::check!(_cmp, V8_Fatal, c"17 == static_cast<int>(op1.HashCode())");
-        let mut op2 = rt::room!(Operator);
+        rt::local!(op2, Operator);
         Operator::ctor(
-            &raw mut op2,
+            op2,
             18,
             Flags_Property_u8::new_Property(Operator::kNoProperties),
             c"Falsch".as_ptr(),
@@ -262,7 +262,7 @@ impl OperatorTest_TestOperator_Hash_Test {
             0,
             0,
         );
-        let _cmp = CmpEQImpl_i32_i32(18, Operator::HashCode(&raw const op2) as i32);
+        let _cmp = CmpEQImpl_i32_i32(18, Operator::HashCode(op2) as i32);
         rt::check!(_cmp, V8_Fatal, c"18 == static_cast<int>(op2.HashCode())");
     }
 }
@@ -361,9 +361,9 @@ impl OperatorTest_TestOperator_Equals_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut op1a = rt::room!(Operator);
+        rt::local!(op1a, Operator);
         Operator::ctor(
-            &raw mut op1a,
+            op1a,
             19,
             Flags_Property_u8::new_Property(Operator::kNoProperties),
             c"Another1".as_ptr(),
@@ -374,9 +374,9 @@ impl OperatorTest_TestOperator_Equals_Test {
             0,
             0,
         );
-        let mut op1b = rt::room!(Operator);
+        rt::local!(op1b, Operator);
         Operator::ctor(
-            &raw mut op1b,
+            op1b,
             19,
             Flags_Property_u8::new_Property(Operator::kFoldable),
             c"Another2".as_ptr(),
@@ -387,13 +387,13 @@ impl OperatorTest_TestOperator_Equals_Test {
             0,
             0,
         );
-        rt::check!(Operator::Equals(&raw const op1a, &raw const op1a), V8_Fatal, c"op1a.Equals(&op1a)");
-        rt::check!(Operator::Equals(&raw const op1a, &raw const op1b), V8_Fatal, c"op1a.Equals(&op1b)");
-        rt::check!(Operator::Equals(&raw const op1b, &raw const op1a), V8_Fatal, c"op1b.Equals(&op1a)");
-        rt::check!(Operator::Equals(&raw const op1b, &raw const op1b), V8_Fatal, c"op1b.Equals(&op1b)");
-        let mut op2a = rt::room!(Operator);
+        rt::check!(Operator::Equals(op1a, op1a), V8_Fatal, c"op1a.Equals(&op1a)");
+        rt::check!(Operator::Equals(op1a, op1b), V8_Fatal, c"op1a.Equals(&op1b)");
+        rt::check!(Operator::Equals(op1b, op1a), V8_Fatal, c"op1b.Equals(&op1a)");
+        rt::check!(Operator::Equals(op1b, op1b), V8_Fatal, c"op1b.Equals(&op1b)");
+        rt::local!(op2a, Operator);
         Operator::ctor(
-            &raw mut op2a,
+            op2a,
             20,
             Flags_Property_u8::new_Property(Operator::kNoProperties),
             c"Falsch1".as_ptr(),
@@ -404,9 +404,9 @@ impl OperatorTest_TestOperator_Equals_Test {
             0,
             0,
         );
-        let mut op2b = rt::room!(Operator);
+        rt::local!(op2b, Operator);
         Operator::ctor(
-            &raw mut op2b,
+            op2b,
             20,
             Flags_Property_u8::new_Property(Operator::kFoldable),
             c"Falsch2".as_ptr(),
@@ -417,18 +417,18 @@ impl OperatorTest_TestOperator_Equals_Test {
             0,
             0,
         );
-        rt::check!(Operator::Equals(&raw const op2a, &raw const op2a), V8_Fatal, c"op2a.Equals(&op2a)");
-        rt::check!(Operator::Equals(&raw const op2a, &raw const op2b), V8_Fatal, c"op2a.Equals(&op2b)");
-        rt::check!(Operator::Equals(&raw const op2b, &raw const op2a), V8_Fatal, c"op2b.Equals(&op2a)");
-        rt::check!(Operator::Equals(&raw const op2b, &raw const op2b), V8_Fatal, c"op2b.Equals(&op2b)");
-        rt::check!(!Operator::Equals(&raw const op1a, &raw const op2a), V8_Fatal, c"!op1a.Equals(&op2a)");
-        rt::check!(!Operator::Equals(&raw const op1a, &raw const op2b), V8_Fatal, c"!op1a.Equals(&op2b)");
-        rt::check!(!Operator::Equals(&raw const op1b, &raw const op2a), V8_Fatal, c"!op1b.Equals(&op2a)");
-        rt::check!(!Operator::Equals(&raw const op1b, &raw const op2b), V8_Fatal, c"!op1b.Equals(&op2b)");
-        rt::check!(!Operator::Equals(&raw const op2a, &raw const op1a), V8_Fatal, c"!op2a.Equals(&op1a)");
-        rt::check!(!Operator::Equals(&raw const op2a, &raw const op1b), V8_Fatal, c"!op2a.Equals(&op1b)");
-        rt::check!(!Operator::Equals(&raw const op2b, &raw const op1a), V8_Fatal, c"!op2b.Equals(&op1a)");
-        rt::check!(!Operator::Equals(&raw const op2b, &raw const op1b), V8_Fatal, c"!op2b.Equals(&op1b)");
+        rt::check!(Operator::Equals(op2a, op2a), V8_Fatal, c"op2a.Equals(&op2a)");
+        rt::check!(Operator::Equals(op2a, op2b), V8_Fatal, c"op2a.Equals(&op2b)");
+        rt::check!(Operator::Equals(op2b, op2a), V8_Fatal, c"op2b.Equals(&op2a)");
+        rt::check!(Operator::Equals(op2b, op2b), V8_Fatal, c"op2b.Equals(&op2b)");
+        rt::check!(!Operator::Equals(op1a, op2a), V8_Fatal, c"!op1a.Equals(&op2a)");
+        rt::check!(!Operator::Equals(op1a, op2b), V8_Fatal, c"!op1a.Equals(&op2b)");
+        rt::check!(!Operator::Equals(op1b, op2a), V8_Fatal, c"!op1b.Equals(&op2a)");
+        rt::check!(!Operator::Equals(op1b, op2b), V8_Fatal, c"!op1b.Equals(&op2b)");
+        rt::check!(!Operator::Equals(op2a, op1a), V8_Fatal, c"!op2a.Equals(&op1a)");
+        rt::check!(!Operator::Equals(op2a, op1b), V8_Fatal, c"!op2a.Equals(&op1b)");
+        rt::check!(!Operator::Equals(op2b, op1a), V8_Fatal, c"!op2b.Equals(&op1a)");
+        rt::check!(!Operator::Equals(op2b, op1b), V8_Fatal, c"!op2b.Equals(&op1b)");
     }
 }
 
@@ -484,7 +484,7 @@ impl OperatorTest_TestOperator_Equals_Test {
 }
 
 pub unsafe fn OperatorToString(op: *mut Operator) -> unique_ptr_i8_array {
-    rt::large!(os, ostringstream);
+    rt::local!(os, ostringstream);
     ostringstream::ctor(os);
     let _os = rt::guard(os);
     op_shl(os as *mut ostream, op);
@@ -538,9 +538,9 @@ impl OperatorTest_TestOperator_Print_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut op1a = rt::room!(Operator);
+        rt::local!(op1a, Operator);
         Operator::ctor(
-            &raw mut op1a,
+            op1a,
             19,
             Flags_Property_u8::new_Property(Operator::kNoProperties),
             c"Another1".as_ptr(),
@@ -551,9 +551,9 @@ impl OperatorTest_TestOperator_Print_Test {
             0,
             0,
         );
-        let mut op1b = rt::room!(Operator);
+        rt::local!(op1b, Operator);
         Operator::ctor(
-            &raw mut op1b,
+            op1b,
             19,
             Flags_Property_u8::new_Property(Operator::kFoldable),
             c"Another2".as_ptr(),
@@ -564,15 +564,13 @@ impl OperatorTest_TestOperator_Print_Test {
             0,
             0,
         );
-        let _cmp =
-            CmpEQImpl_i32_i32(0, strcmp(c"Another1".as_ptr(), rt::scoped(OperatorToString(&raw mut op1a)).0.get()));
+        let _cmp = CmpEQImpl_i32_i32(0, strcmp(c"Another1".as_ptr(), rt::scoped(OperatorToString(op1a)).0.get()));
         rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"Another1\", OperatorToString(&op1a).get())");
-        let _cmp =
-            CmpEQImpl_i32_i32(0, strcmp(c"Another2".as_ptr(), rt::scoped(OperatorToString(&raw mut op1b)).0.get()));
+        let _cmp = CmpEQImpl_i32_i32(0, strcmp(c"Another2".as_ptr(), rt::scoped(OperatorToString(op1b)).0.get()));
         rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"Another2\", OperatorToString(&op1b).get())");
-        let mut op2a = rt::room!(Operator);
+        rt::local!(op2a, Operator);
         Operator::ctor(
-            &raw mut op2a,
+            op2a,
             20,
             Flags_Property_u8::new_Property(Operator::kNoProperties),
             c"Flog1".as_ptr(),
@@ -583,9 +581,9 @@ impl OperatorTest_TestOperator_Print_Test {
             0,
             0,
         );
-        let mut op2b = rt::room!(Operator);
+        rt::local!(op2b, Operator);
         Operator::ctor(
-            &raw mut op2b,
+            op2b,
             20,
             Flags_Property_u8::new_Property(Operator::kFoldable),
             c"Flog2".as_ptr(),
@@ -596,9 +594,9 @@ impl OperatorTest_TestOperator_Print_Test {
             0,
             0,
         );
-        let _cmp = CmpEQImpl_i32_i32(0, strcmp(c"Flog1".as_ptr(), rt::scoped(OperatorToString(&raw mut op2a)).0.get()));
+        let _cmp = CmpEQImpl_i32_i32(0, strcmp(c"Flog1".as_ptr(), rt::scoped(OperatorToString(op2a)).0.get()));
         rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"Flog1\", OperatorToString(&op2a).get())");
-        let _cmp = CmpEQImpl_i32_i32(0, strcmp(c"Flog2".as_ptr(), rt::scoped(OperatorToString(&raw mut op2b)).0.get()));
+        let _cmp = CmpEQImpl_i32_i32(0, strcmp(c"Flog2".as_ptr(), rt::scoped(OperatorToString(op2b)).0.get()));
         rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"Flog2\", OperatorToString(&op2b).get())");
     }
 }
@@ -697,9 +695,9 @@ impl OperatorTest_TestOperator1int_Hash_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut op1a = rt::room!(Operator1_i32);
+        rt::local!(op1a, Operator1_i32);
         Operator1_i32::ctor(
-            &raw mut op1a,
+            op1a,
             23,
             Flags_Property_u8::new_Property(Operator::kNoProperties),
             c"Wolfie".as_ptr(),
@@ -711,9 +709,9 @@ impl OperatorTest_TestOperator1int_Hash_Test {
             0,
             11,
         );
-        let mut op1b = rt::room!(Operator1_i32);
+        rt::local!(op1b, Operator1_i32);
         Operator1_i32::ctor(
-            &raw mut op1b,
+            op1b,
             23,
             Flags_Property_u8::new_Property(Operator::kFoldable),
             c"Doggie".as_ptr(),
@@ -726,13 +724,13 @@ impl OperatorTest_TestOperator1int_Hash_Test {
             11,
         );
         rt::check!(
-            Operator1_i32::HashCode(&raw const op1a) == Operator1_i32::HashCode(&raw const op1b),
+            Operator1_i32::HashCode(op1a) == Operator1_i32::HashCode(op1b),
             V8_Fatal,
             c"op1a.HashCode() == op1b.HashCode()"
         );
-        let mut op2a = rt::room!(Operator1_i32);
+        rt::local!(op2a, Operator1_i32);
         Operator1_i32::ctor(
-            &raw mut op2a,
+            op2a,
             24,
             Flags_Property_u8::new_Property(Operator::kNoProperties),
             c"Arfie".as_ptr(),
@@ -744,9 +742,9 @@ impl OperatorTest_TestOperator1int_Hash_Test {
             0,
             3,
         );
-        let mut op2b = rt::room!(Operator1_i32);
+        rt::local!(op2b, Operator1_i32);
         Operator1_i32::ctor(
-            &raw mut op2b,
+            op2b,
             24,
             Flags_Property_u8::new_Property(Operator::kNoProperties),
             c"Arfie".as_ptr(),
@@ -759,12 +757,12 @@ impl OperatorTest_TestOperator1int_Hash_Test {
             4,
         );
         rt::check!(
-            Operator1_i32::HashCode(&raw const op1a) != Operator1_i32::HashCode(&raw const op2a),
+            Operator1_i32::HashCode(op1a) != Operator1_i32::HashCode(op2a),
             V8_Fatal,
             c"op1a.HashCode() != op2a.HashCode()"
         );
         rt::check!(
-            Operator1_i32::HashCode(&raw const op2a) != Operator1_i32::HashCode(&raw const op2b),
+            Operator1_i32::HashCode(op2a) != Operator1_i32::HashCode(op2b),
             V8_Fatal,
             c"op2a.HashCode() != op2b.HashCode()"
         );
@@ -865,9 +863,9 @@ impl OperatorTest_TestOperator1int_Equals_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut op1a = rt::room!(Operator1_i32);
+        rt::local!(op1a, Operator1_i32);
         Operator1_i32::ctor(
-            &raw mut op1a,
+            op1a,
             23,
             Flags_Property_u8::new_Property(Operator::kNoProperties),
             c"Scratchy".as_ptr(),
@@ -879,9 +877,9 @@ impl OperatorTest_TestOperator1int_Equals_Test {
             0,
             11,
         );
-        let mut op1b = rt::room!(Operator1_i32);
+        rt::local!(op1b, Operator1_i32);
         Operator1_i32::ctor(
-            &raw mut op1b,
+            op1b,
             23,
             Flags_Property_u8::new_Property(Operator::kFoldable),
             c"Scratchy".as_ptr(),
@@ -893,29 +891,13 @@ impl OperatorTest_TestOperator1int_Equals_Test {
             0,
             11,
         );
-        rt::check!(
-            Operator1_i32::Equals(&raw const op1a, &raw mut op1a as *const Operator),
-            V8_Fatal,
-            c"op1a.Equals(&op1a)"
-        );
-        rt::check!(
-            Operator1_i32::Equals(&raw const op1a, &raw mut op1b as *const Operator),
-            V8_Fatal,
-            c"op1a.Equals(&op1b)"
-        );
-        rt::check!(
-            Operator1_i32::Equals(&raw const op1b, &raw mut op1a as *const Operator),
-            V8_Fatal,
-            c"op1b.Equals(&op1a)"
-        );
-        rt::check!(
-            Operator1_i32::Equals(&raw const op1b, &raw mut op1b as *const Operator),
-            V8_Fatal,
-            c"op1b.Equals(&op1b)"
-        );
-        let mut op2a = rt::room!(Operator1_i32);
+        rt::check!(Operator1_i32::Equals(op1a, op1a as *const Operator), V8_Fatal, c"op1a.Equals(&op1a)");
+        rt::check!(Operator1_i32::Equals(op1a, op1b as *const Operator), V8_Fatal, c"op1a.Equals(&op1b)");
+        rt::check!(Operator1_i32::Equals(op1b, op1a as *const Operator), V8_Fatal, c"op1b.Equals(&op1a)");
+        rt::check!(Operator1_i32::Equals(op1b, op1b as *const Operator), V8_Fatal, c"op1b.Equals(&op1b)");
+        rt::local!(op2a, Operator1_i32);
         Operator1_i32::ctor(
-            &raw mut op2a,
+            op2a,
             24,
             Flags_Property_u8::new_Property(Operator::kNoProperties),
             c"Im".as_ptr(),
@@ -927,9 +909,9 @@ impl OperatorTest_TestOperator1int_Equals_Test {
             0,
             3,
         );
-        let mut op2b = rt::room!(Operator1_i32);
+        rt::local!(op2b, Operator1_i32);
         Operator1_i32::ctor(
-            &raw mut op2b,
+            op2b,
             24,
             Flags_Property_u8::new_Property(Operator::kNoProperties),
             c"Im".as_ptr(),
@@ -941,69 +923,21 @@ impl OperatorTest_TestOperator1int_Equals_Test {
             0,
             4,
         );
-        rt::check!(
-            Operator1_i32::Equals(&raw const op2a, &raw mut op2a as *const Operator),
-            V8_Fatal,
-            c"op2a.Equals(&op2a)"
-        );
-        rt::check!(
-            !Operator1_i32::Equals(&raw const op2a, &raw mut op2b as *const Operator),
-            V8_Fatal,
-            c"!op2a.Equals(&op2b)"
-        );
-        rt::check!(
-            !Operator1_i32::Equals(&raw const op2b, &raw mut op2a as *const Operator),
-            V8_Fatal,
-            c"!op2b.Equals(&op2a)"
-        );
-        rt::check!(
-            Operator1_i32::Equals(&raw const op2b, &raw mut op2b as *const Operator),
-            V8_Fatal,
-            c"op2b.Equals(&op2b)"
-        );
-        rt::check!(
-            !Operator1_i32::Equals(&raw const op1a, &raw mut op2a as *const Operator),
-            V8_Fatal,
-            c"!op1a.Equals(&op2a)"
-        );
-        rt::check!(
-            !Operator1_i32::Equals(&raw const op1a, &raw mut op2b as *const Operator),
-            V8_Fatal,
-            c"!op1a.Equals(&op2b)"
-        );
-        rt::check!(
-            !Operator1_i32::Equals(&raw const op1b, &raw mut op2a as *const Operator),
-            V8_Fatal,
-            c"!op1b.Equals(&op2a)"
-        );
-        rt::check!(
-            !Operator1_i32::Equals(&raw const op1b, &raw mut op2b as *const Operator),
-            V8_Fatal,
-            c"!op1b.Equals(&op2b)"
-        );
-        rt::check!(
-            !Operator1_i32::Equals(&raw const op2a, &raw mut op1a as *const Operator),
-            V8_Fatal,
-            c"!op2a.Equals(&op1a)"
-        );
-        rt::check!(
-            !Operator1_i32::Equals(&raw const op2a, &raw mut op1b as *const Operator),
-            V8_Fatal,
-            c"!op2a.Equals(&op1b)"
-        );
-        rt::check!(
-            !Operator1_i32::Equals(&raw const op2b, &raw mut op1a as *const Operator),
-            V8_Fatal,
-            c"!op2b.Equals(&op1a)"
-        );
-        rt::check!(
-            !Operator1_i32::Equals(&raw const op2b, &raw mut op1b as *const Operator),
-            V8_Fatal,
-            c"!op2b.Equals(&op1b)"
-        );
-        let mut op3 = rt::room!(Operator);
+        rt::check!(Operator1_i32::Equals(op2a, op2a as *const Operator), V8_Fatal, c"op2a.Equals(&op2a)");
+        rt::check!(!Operator1_i32::Equals(op2a, op2b as *const Operator), V8_Fatal, c"!op2a.Equals(&op2b)");
+        rt::check!(!Operator1_i32::Equals(op2b, op2a as *const Operator), V8_Fatal, c"!op2b.Equals(&op2a)");
+        rt::check!(Operator1_i32::Equals(op2b, op2b as *const Operator), V8_Fatal, c"op2b.Equals(&op2b)");
+        rt::check!(!Operator1_i32::Equals(op1a, op2a as *const Operator), V8_Fatal, c"!op1a.Equals(&op2a)");
+        rt::check!(!Operator1_i32::Equals(op1a, op2b as *const Operator), V8_Fatal, c"!op1a.Equals(&op2b)");
+        rt::check!(!Operator1_i32::Equals(op1b, op2a as *const Operator), V8_Fatal, c"!op1b.Equals(&op2a)");
+        rt::check!(!Operator1_i32::Equals(op1b, op2b as *const Operator), V8_Fatal, c"!op1b.Equals(&op2b)");
+        rt::check!(!Operator1_i32::Equals(op2a, op1a as *const Operator), V8_Fatal, c"!op2a.Equals(&op1a)");
+        rt::check!(!Operator1_i32::Equals(op2a, op1b as *const Operator), V8_Fatal, c"!op2a.Equals(&op1b)");
+        rt::check!(!Operator1_i32::Equals(op2b, op1a as *const Operator), V8_Fatal, c"!op2b.Equals(&op1a)");
+        rt::check!(!Operator1_i32::Equals(op2b, op1b as *const Operator), V8_Fatal, c"!op2b.Equals(&op1b)");
+        rt::local!(op3, Operator);
         Operator::ctor(
-            &raw mut op3,
+            op3,
             25,
             Flags_Property_u8::new_Property(Operator::kNoProperties),
             c"Weepy".as_ptr(),
@@ -1014,30 +948,14 @@ impl OperatorTest_TestOperator1int_Equals_Test {
             0,
             0,
         );
-        rt::check!(!Operator1_i32::Equals(&raw const op1a, &raw const op3), V8_Fatal, c"!op1a.Equals(&op3)");
-        rt::check!(!Operator1_i32::Equals(&raw const op1b, &raw const op3), V8_Fatal, c"!op1b.Equals(&op3)");
-        rt::check!(!Operator1_i32::Equals(&raw const op2a, &raw const op3), V8_Fatal, c"!op2a.Equals(&op3)");
-        rt::check!(!Operator1_i32::Equals(&raw const op2b, &raw const op3), V8_Fatal, c"!op2b.Equals(&op3)");
-        rt::check!(
-            !Operator::Equals(&raw const op3, &raw mut op1a as *const Operator),
-            V8_Fatal,
-            c"!op3.Equals(&op1a)"
-        );
-        rt::check!(
-            !Operator::Equals(&raw const op3, &raw mut op1b as *const Operator),
-            V8_Fatal,
-            c"!op3.Equals(&op1b)"
-        );
-        rt::check!(
-            !Operator::Equals(&raw const op3, &raw mut op2a as *const Operator),
-            V8_Fatal,
-            c"!op3.Equals(&op2a)"
-        );
-        rt::check!(
-            !Operator::Equals(&raw const op3, &raw mut op2b as *const Operator),
-            V8_Fatal,
-            c"!op3.Equals(&op2b)"
-        );
+        rt::check!(!Operator1_i32::Equals(op1a, op3), V8_Fatal, c"!op1a.Equals(&op3)");
+        rt::check!(!Operator1_i32::Equals(op1b, op3), V8_Fatal, c"!op1b.Equals(&op3)");
+        rt::check!(!Operator1_i32::Equals(op2a, op3), V8_Fatal, c"!op2a.Equals(&op3)");
+        rt::check!(!Operator1_i32::Equals(op2b, op3), V8_Fatal, c"!op2b.Equals(&op3)");
+        rt::check!(!Operator::Equals(op3, op1a as *const Operator), V8_Fatal, c"!op3.Equals(&op1a)");
+        rt::check!(!Operator::Equals(op3, op1b as *const Operator), V8_Fatal, c"!op3.Equals(&op1b)");
+        rt::check!(!Operator::Equals(op3, op2a as *const Operator), V8_Fatal, c"!op3.Equals(&op2a)");
+        rt::check!(!Operator::Equals(op3, op2b as *const Operator), V8_Fatal, c"!op3.Equals(&op2b)");
     }
 }
 
@@ -1135,9 +1053,9 @@ impl OperatorTest_TestOperator1int_Print_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut op1 = rt::room!(Operator1_i32);
+        rt::local!(op1, Operator1_i32);
         Operator1_i32::ctor(
-            &raw mut op1,
+            op1,
             12,
             Flags_Property_u8::new_Property(Operator::kNoProperties),
             c"Op1Test".as_ptr(),
@@ -1151,12 +1069,12 @@ impl OperatorTest_TestOperator1int_Print_Test {
         );
         let _cmp = CmpEQImpl_i32_i32(
             0,
-            strcmp(c"Op1Test[0]".as_ptr(), rt::scoped(OperatorToString(&raw mut op1 as *mut Operator)).0.get()),
+            strcmp(c"Op1Test[0]".as_ptr(), rt::scoped(OperatorToString(op1 as *mut Operator)).0.get()),
         );
         rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"Op1Test[0]\", OperatorToString(&op1).get())");
-        let mut op2 = rt::room!(Operator1_i32);
+        rt::local!(op2, Operator1_i32);
         Operator1_i32::ctor(
-            &raw mut op2,
+            op2,
             12,
             Flags_Property_u8::new_Property(Operator::kNoProperties),
             c"Op1Test".as_ptr(),
@@ -1170,12 +1088,12 @@ impl OperatorTest_TestOperator1int_Print_Test {
         );
         let _cmp = CmpEQImpl_i32_i32(
             0,
-            strcmp(c"Op1Test[66666666]".as_ptr(), rt::scoped(OperatorToString(&raw mut op2 as *mut Operator)).0.get()),
+            strcmp(c"Op1Test[66666666]".as_ptr(), rt::scoped(OperatorToString(op2 as *mut Operator)).0.get()),
         );
         rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"Op1Test[66666666]\", OperatorToString(&op2).get())");
-        let mut op3 = rt::room!(Operator1_i32);
+        rt::local!(op3, Operator1_i32);
         Operator1_i32::ctor(
-            &raw mut op3,
+            op3,
             12,
             Flags_Property_u8::new_Property(Operator::kNoProperties),
             c"FooBar".as_ptr(),
@@ -1189,12 +1107,12 @@ impl OperatorTest_TestOperator1int_Print_Test {
         );
         let _cmp = CmpEQImpl_i32_i32(
             0,
-            strcmp(c"FooBar[2347]".as_ptr(), rt::scoped(OperatorToString(&raw mut op3 as *mut Operator)).0.get()),
+            strcmp(c"FooBar[2347]".as_ptr(), rt::scoped(OperatorToString(op3 as *mut Operator)).0.get()),
         );
         rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"FooBar[2347]\", OperatorToString(&op3).get())");
-        let mut op4 = rt::room!(Operator1_i32);
+        rt::local!(op4, Operator1_i32);
         Operator1_i32::ctor(
-            &raw mut op4,
+            op4,
             12,
             Flags_Property_u8::new_Property(Operator::kNoProperties),
             c"BarFoo".as_ptr(),
@@ -1208,7 +1126,7 @@ impl OperatorTest_TestOperator1int_Print_Test {
         );
         let _cmp = CmpEQImpl_i32_i32(
             0,
-            strcmp(c"BarFoo[-879]".as_ptr(), rt::scoped(OperatorToString(&raw mut op4 as *mut Operator)).0.get()),
+            strcmp(c"BarFoo[-879]".as_ptr(), rt::scoped(OperatorToString(op4 as *mut Operator)).0.get()),
         );
         rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"BarFoo[-879]\", OperatorToString(&op4).get())");
     }
@@ -1308,9 +1226,9 @@ impl OperatorTest_TestOperator1double_Hash_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut op1a = rt::room!(Operator1_f64);
+        rt::local!(op1a, Operator1_f64);
         Operator1_f64::ctor(
-            &raw mut op1a,
+            op1a,
             23,
             Flags_Property_u8::new_Property(Operator::kNoProperties),
             c"Wolfie".as_ptr(),
@@ -1322,9 +1240,9 @@ impl OperatorTest_TestOperator1double_Hash_Test {
             0,
             11.77,
         );
-        let mut op1b = rt::room!(Operator1_f64);
+        rt::local!(op1b, Operator1_f64);
         Operator1_f64::ctor(
-            &raw mut op1b,
+            op1b,
             23,
             Flags_Property_u8::new_Property(Operator::kFoldable),
             c"Doggie".as_ptr(),
@@ -1337,13 +1255,13 @@ impl OperatorTest_TestOperator1double_Hash_Test {
             11.77,
         );
         rt::check!(
-            Operator1_f64::HashCode(&raw const op1a) == Operator1_f64::HashCode(&raw const op1b),
+            Operator1_f64::HashCode(op1a) == Operator1_f64::HashCode(op1b),
             V8_Fatal,
             c"op1a.HashCode() == op1b.HashCode()"
         );
-        let mut op2a = rt::room!(Operator1_f64);
+        rt::local!(op2a, Operator1_f64);
         Operator1_f64::ctor(
-            &raw mut op2a,
+            op2a,
             24,
             Flags_Property_u8::new_Property(Operator::kNoProperties),
             c"Arfie".as_ptr(),
@@ -1355,9 +1273,9 @@ impl OperatorTest_TestOperator1double_Hash_Test {
             0,
             -6.7,
         );
-        let mut op2b = rt::room!(Operator1_f64);
+        rt::local!(op2b, Operator1_f64);
         Operator1_f64::ctor(
-            &raw mut op2b,
+            op2b,
             24,
             Flags_Property_u8::new_Property(Operator::kNoProperties),
             c"Arfie".as_ptr(),
@@ -1370,12 +1288,12 @@ impl OperatorTest_TestOperator1double_Hash_Test {
             -6.8,
         );
         rt::check!(
-            Operator1_f64::HashCode(&raw const op1a) != Operator1_f64::HashCode(&raw const op2a),
+            Operator1_f64::HashCode(op1a) != Operator1_f64::HashCode(op2a),
             V8_Fatal,
             c"op1a.HashCode() != op2a.HashCode()"
         );
         rt::check!(
-            Operator1_f64::HashCode(&raw const op2a) != Operator1_f64::HashCode(&raw const op2b),
+            Operator1_f64::HashCode(op2a) != Operator1_f64::HashCode(op2b),
             V8_Fatal,
             c"op2a.HashCode() != op2b.HashCode()"
         );
@@ -1476,9 +1394,9 @@ impl OperatorTest_TestOperator1doublePrint_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut op1a = rt::room!(Operator1_f64);
+        rt::local!(op1a, Operator1_f64);
         Operator1_f64::ctor(
-            &raw mut op1a,
+            op1a,
             23,
             Flags_Property_u8::new_Property(Operator::kNoProperties),
             c"Canary".as_ptr(),
@@ -1490,9 +1408,9 @@ impl OperatorTest_TestOperator1doublePrint_Test {
             0,
             0.5,
         );
-        let mut op1b = rt::room!(Operator1_f64);
+        rt::local!(op1b, Operator1_f64);
         Operator1_f64::ctor(
-            &raw mut op1b,
+            op1b,
             23,
             Flags_Property_u8::new_Property(Operator::kFoldable),
             c"Finch".as_ptr(),
@@ -1506,12 +1424,12 @@ impl OperatorTest_TestOperator1doublePrint_Test {
         );
         let _cmp = CmpEQImpl_i32_i32(
             0,
-            strcmp(c"Canary[0.5]".as_ptr(), rt::scoped(OperatorToString(&raw mut op1a as *mut Operator)).0.get()),
+            strcmp(c"Canary[0.5]".as_ptr(), rt::scoped(OperatorToString(op1a as *mut Operator)).0.get()),
         );
         rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"Canary[0.5]\", OperatorToString(&op1a).get())");
         let _cmp = CmpEQImpl_i32_i32(
             0,
-            strcmp(c"Finch[-1.5]".as_ptr(), rt::scoped(OperatorToString(&raw mut op1b as *mut Operator)).0.get()),
+            strcmp(c"Finch[-1.5]".as_ptr(), rt::scoped(OperatorToString(op1b as *mut Operator)).0.get()),
         );
         rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"Finch[-1.5]\", OperatorToString(&op1b).get())");
     }
@@ -1612,9 +1530,9 @@ impl OperatorTest_TestOperator1double_Equals_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut op1a = rt::room!(Operator1_f64);
+        rt::local!(op1a, Operator1_f64);
         Operator1_f64::ctor(
-            &raw mut op1a,
+            op1a,
             23,
             Flags_Property_u8::new_Property(Operator::kNoProperties),
             c"Scratchy".as_ptr(),
@@ -1626,9 +1544,9 @@ impl OperatorTest_TestOperator1double_Equals_Test {
             0,
             11.77,
         );
-        let mut op1b = rt::room!(Operator1_f64);
+        rt::local!(op1b, Operator1_f64);
         Operator1_f64::ctor(
-            &raw mut op1b,
+            op1b,
             23,
             Flags_Property_u8::new_Property(Operator::kFoldable),
             c"Scratchy".as_ptr(),
@@ -1640,29 +1558,13 @@ impl OperatorTest_TestOperator1double_Equals_Test {
             0,
             11.77,
         );
-        rt::check!(
-            Operator1_f64::Equals(&raw const op1a, &raw mut op1a as *const Operator),
-            V8_Fatal,
-            c"op1a.Equals(&op1a)"
-        );
-        rt::check!(
-            Operator1_f64::Equals(&raw const op1a, &raw mut op1b as *const Operator),
-            V8_Fatal,
-            c"op1a.Equals(&op1b)"
-        );
-        rt::check!(
-            Operator1_f64::Equals(&raw const op1b, &raw mut op1a as *const Operator),
-            V8_Fatal,
-            c"op1b.Equals(&op1a)"
-        );
-        rt::check!(
-            Operator1_f64::Equals(&raw const op1b, &raw mut op1b as *const Operator),
-            V8_Fatal,
-            c"op1b.Equals(&op1b)"
-        );
-        let mut op2a = rt::room!(Operator1_f64);
+        rt::check!(Operator1_f64::Equals(op1a, op1a as *const Operator), V8_Fatal, c"op1a.Equals(&op1a)");
+        rt::check!(Operator1_f64::Equals(op1a, op1b as *const Operator), V8_Fatal, c"op1a.Equals(&op1b)");
+        rt::check!(Operator1_f64::Equals(op1b, op1a as *const Operator), V8_Fatal, c"op1b.Equals(&op1a)");
+        rt::check!(Operator1_f64::Equals(op1b, op1b as *const Operator), V8_Fatal, c"op1b.Equals(&op1b)");
+        rt::local!(op2a, Operator1_f64);
         Operator1_f64::ctor(
-            &raw mut op2a,
+            op2a,
             24,
             Flags_Property_u8::new_Property(Operator::kNoProperties),
             c"Im".as_ptr(),
@@ -1674,9 +1576,9 @@ impl OperatorTest_TestOperator1double_Equals_Test {
             0,
             3.1,
         );
-        let mut op2b = rt::room!(Operator1_f64);
+        rt::local!(op2b, Operator1_f64);
         Operator1_f64::ctor(
-            &raw mut op2b,
+            op2b,
             24,
             Flags_Property_u8::new_Property(Operator::kNoProperties),
             c"Im".as_ptr(),
@@ -1688,69 +1590,21 @@ impl OperatorTest_TestOperator1double_Equals_Test {
             0,
             3.2,
         );
-        rt::check!(
-            Operator1_f64::Equals(&raw const op2a, &raw mut op2a as *const Operator),
-            V8_Fatal,
-            c"op2a.Equals(&op2a)"
-        );
-        rt::check!(
-            !Operator1_f64::Equals(&raw const op2a, &raw mut op2b as *const Operator),
-            V8_Fatal,
-            c"!op2a.Equals(&op2b)"
-        );
-        rt::check!(
-            !Operator1_f64::Equals(&raw const op2b, &raw mut op2a as *const Operator),
-            V8_Fatal,
-            c"!op2b.Equals(&op2a)"
-        );
-        rt::check!(
-            Operator1_f64::Equals(&raw const op2b, &raw mut op2b as *const Operator),
-            V8_Fatal,
-            c"op2b.Equals(&op2b)"
-        );
-        rt::check!(
-            !Operator1_f64::Equals(&raw const op1a, &raw mut op2a as *const Operator),
-            V8_Fatal,
-            c"!op1a.Equals(&op2a)"
-        );
-        rt::check!(
-            !Operator1_f64::Equals(&raw const op1a, &raw mut op2b as *const Operator),
-            V8_Fatal,
-            c"!op1a.Equals(&op2b)"
-        );
-        rt::check!(
-            !Operator1_f64::Equals(&raw const op1b, &raw mut op2a as *const Operator),
-            V8_Fatal,
-            c"!op1b.Equals(&op2a)"
-        );
-        rt::check!(
-            !Operator1_f64::Equals(&raw const op1b, &raw mut op2b as *const Operator),
-            V8_Fatal,
-            c"!op1b.Equals(&op2b)"
-        );
-        rt::check!(
-            !Operator1_f64::Equals(&raw const op2a, &raw mut op1a as *const Operator),
-            V8_Fatal,
-            c"!op2a.Equals(&op1a)"
-        );
-        rt::check!(
-            !Operator1_f64::Equals(&raw const op2a, &raw mut op1b as *const Operator),
-            V8_Fatal,
-            c"!op2a.Equals(&op1b)"
-        );
-        rt::check!(
-            !Operator1_f64::Equals(&raw const op2b, &raw mut op1a as *const Operator),
-            V8_Fatal,
-            c"!op2b.Equals(&op1a)"
-        );
-        rt::check!(
-            !Operator1_f64::Equals(&raw const op2b, &raw mut op1b as *const Operator),
-            V8_Fatal,
-            c"!op2b.Equals(&op1b)"
-        );
-        let mut op3 = rt::room!(Operator1_f64);
+        rt::check!(Operator1_f64::Equals(op2a, op2a as *const Operator), V8_Fatal, c"op2a.Equals(&op2a)");
+        rt::check!(!Operator1_f64::Equals(op2a, op2b as *const Operator), V8_Fatal, c"!op2a.Equals(&op2b)");
+        rt::check!(!Operator1_f64::Equals(op2b, op2a as *const Operator), V8_Fatal, c"!op2b.Equals(&op2a)");
+        rt::check!(Operator1_f64::Equals(op2b, op2b as *const Operator), V8_Fatal, c"op2b.Equals(&op2b)");
+        rt::check!(!Operator1_f64::Equals(op1a, op2a as *const Operator), V8_Fatal, c"!op1a.Equals(&op2a)");
+        rt::check!(!Operator1_f64::Equals(op1a, op2b as *const Operator), V8_Fatal, c"!op1a.Equals(&op2b)");
+        rt::check!(!Operator1_f64::Equals(op1b, op2a as *const Operator), V8_Fatal, c"!op1b.Equals(&op2a)");
+        rt::check!(!Operator1_f64::Equals(op1b, op2b as *const Operator), V8_Fatal, c"!op1b.Equals(&op2b)");
+        rt::check!(!Operator1_f64::Equals(op2a, op1a as *const Operator), V8_Fatal, c"!op2a.Equals(&op1a)");
+        rt::check!(!Operator1_f64::Equals(op2a, op1b as *const Operator), V8_Fatal, c"!op2a.Equals(&op1b)");
+        rt::check!(!Operator1_f64::Equals(op2b, op1a as *const Operator), V8_Fatal, c"!op2b.Equals(&op1a)");
+        rt::check!(!Operator1_f64::Equals(op2b, op1b as *const Operator), V8_Fatal, c"!op2b.Equals(&op1b)");
+        rt::local!(op3, Operator1_f64);
         Operator1_f64::ctor(
-            &raw mut op3,
+            op3,
             25,
             Flags_Property_u8::new_Property(Operator::kNoProperties),
             c"Weepy".as_ptr(),
@@ -1762,49 +1616,17 @@ impl OperatorTest_TestOperator1double_Equals_Test {
             0,
             1.1,
         );
-        rt::check!(
-            !Operator1_f64::Equals(&raw const op1a, &raw mut op3 as *const Operator),
-            V8_Fatal,
-            c"!op1a.Equals(&op3)"
-        );
-        rt::check!(
-            !Operator1_f64::Equals(&raw const op1b, &raw mut op3 as *const Operator),
-            V8_Fatal,
-            c"!op1b.Equals(&op3)"
-        );
-        rt::check!(
-            !Operator1_f64::Equals(&raw const op2a, &raw mut op3 as *const Operator),
-            V8_Fatal,
-            c"!op2a.Equals(&op3)"
-        );
-        rt::check!(
-            !Operator1_f64::Equals(&raw const op2b, &raw mut op3 as *const Operator),
-            V8_Fatal,
-            c"!op2b.Equals(&op3)"
-        );
-        rt::check!(
-            !Operator1_f64::Equals(&raw const op3, &raw mut op1a as *const Operator),
-            V8_Fatal,
-            c"!op3.Equals(&op1a)"
-        );
-        rt::check!(
-            !Operator1_f64::Equals(&raw const op3, &raw mut op1b as *const Operator),
-            V8_Fatal,
-            c"!op3.Equals(&op1b)"
-        );
-        rt::check!(
-            !Operator1_f64::Equals(&raw const op3, &raw mut op2a as *const Operator),
-            V8_Fatal,
-            c"!op3.Equals(&op2a)"
-        );
-        rt::check!(
-            !Operator1_f64::Equals(&raw const op3, &raw mut op2b as *const Operator),
-            V8_Fatal,
-            c"!op3.Equals(&op2b)"
-        );
-        let mut op4a = rt::room!(Operator1_f64);
+        rt::check!(!Operator1_f64::Equals(op1a, op3 as *const Operator), V8_Fatal, c"!op1a.Equals(&op3)");
+        rt::check!(!Operator1_f64::Equals(op1b, op3 as *const Operator), V8_Fatal, c"!op1b.Equals(&op3)");
+        rt::check!(!Operator1_f64::Equals(op2a, op3 as *const Operator), V8_Fatal, c"!op2a.Equals(&op3)");
+        rt::check!(!Operator1_f64::Equals(op2b, op3 as *const Operator), V8_Fatal, c"!op2b.Equals(&op3)");
+        rt::check!(!Operator1_f64::Equals(op3, op1a as *const Operator), V8_Fatal, c"!op3.Equals(&op1a)");
+        rt::check!(!Operator1_f64::Equals(op3, op1b as *const Operator), V8_Fatal, c"!op3.Equals(&op1b)");
+        rt::check!(!Operator1_f64::Equals(op3, op2a as *const Operator), V8_Fatal, c"!op3.Equals(&op2a)");
+        rt::check!(!Operator1_f64::Equals(op3, op2b as *const Operator), V8_Fatal, c"!op3.Equals(&op2b)");
+        rt::local!(op4a, Operator1_f64);
         Operator1_f64::ctor(
-            &raw mut op4a,
+            op4a,
             24,
             Flags_Property_u8::new_Property(Operator::kNoProperties),
             c"Bashful".as_ptr(),
@@ -1816,9 +1638,9 @@ impl OperatorTest_TestOperator1double_Equals_Test {
             0,
             1.0,
         );
-        let mut op4b = rt::room!(Operator1_f64);
+        rt::local!(op4b, Operator1_f64);
         Operator1_f64::ctor(
-            &raw mut op4b,
+            op4b,
             24,
             Flags_Property_u8::new_Property(Operator::kNoProperties),
             c"Bashful".as_ptr(),
@@ -1830,46 +1652,14 @@ impl OperatorTest_TestOperator1double_Equals_Test {
             0,
             1.0,
         );
-        rt::check!(
-            Operator1_f64::Equals(&raw const op4a, &raw mut op4a as *const Operator),
-            V8_Fatal,
-            c"op4a.Equals(&op4a)"
-        );
-        rt::check!(
-            Operator1_f64::Equals(&raw const op4a, &raw mut op4b as *const Operator),
-            V8_Fatal,
-            c"op4a.Equals(&op4b)"
-        );
-        rt::check!(
-            Operator1_f64::Equals(&raw const op4b, &raw mut op4a as *const Operator),
-            V8_Fatal,
-            c"op4b.Equals(&op4a)"
-        );
-        rt::check!(
-            Operator1_f64::Equals(&raw const op4b, &raw mut op4b as *const Operator),
-            V8_Fatal,
-            c"op4b.Equals(&op4b)"
-        );
-        rt::check!(
-            !Operator1_f64::Equals(&raw const op3, &raw mut op4a as *const Operator),
-            V8_Fatal,
-            c"!op3.Equals(&op4a)"
-        );
-        rt::check!(
-            !Operator1_f64::Equals(&raw const op3, &raw mut op4b as *const Operator),
-            V8_Fatal,
-            c"!op3.Equals(&op4b)"
-        );
-        rt::check!(
-            !Operator1_f64::Equals(&raw const op3, &raw mut op4a as *const Operator),
-            V8_Fatal,
-            c"!op3.Equals(&op4a)"
-        );
-        rt::check!(
-            !Operator1_f64::Equals(&raw const op3, &raw mut op4b as *const Operator),
-            V8_Fatal,
-            c"!op3.Equals(&op4b)"
-        );
+        rt::check!(Operator1_f64::Equals(op4a, op4a as *const Operator), V8_Fatal, c"op4a.Equals(&op4a)");
+        rt::check!(Operator1_f64::Equals(op4a, op4b as *const Operator), V8_Fatal, c"op4a.Equals(&op4b)");
+        rt::check!(Operator1_f64::Equals(op4b, op4a as *const Operator), V8_Fatal, c"op4b.Equals(&op4a)");
+        rt::check!(Operator1_f64::Equals(op4b, op4b as *const Operator), V8_Fatal, c"op4b.Equals(&op4b)");
+        rt::check!(!Operator1_f64::Equals(op3, op4a as *const Operator), V8_Fatal, c"!op3.Equals(&op4a)");
+        rt::check!(!Operator1_f64::Equals(op3, op4b as *const Operator), V8_Fatal, c"!op3.Equals(&op4b)");
+        rt::check!(!Operator1_f64::Equals(op3, op4a as *const Operator), V8_Fatal, c"!op3.Equals(&op4a)");
+        rt::check!(!Operator1_f64::Equals(op3, op4b as *const Operator), V8_Fatal, c"!op3.Equals(&op4b)");
     }
 }
 
@@ -1973,9 +1763,9 @@ impl OperatorTest_TestOpParameter_Operator1double_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 5]>() {
             {
-                let mut op = rt::room!(Operator1_f64);
+                rt::local!(op, Operator1_f64);
                 Operator1_f64::ctor(
-                    &raw mut op,
+                    op,
                     33,
                     Flags_Property_u8::new_Property(Operator::kNoProperties),
                     c"Scurvy".as_ptr(),
@@ -1987,10 +1777,8 @@ impl OperatorTest_TestOpParameter_Operator1double_Test {
                     0,
                     *(&raw mut values as *mut f64).add(i),
                 );
-                let _cmp = CmpEQImpl_f64_f64(
-                    *(&raw mut values as *mut f64).add(i),
-                    *OpParameter_f64(&raw mut op as *const Operator),
-                );
+                let _cmp =
+                    CmpEQImpl_f64_f64(*(&raw mut values as *mut f64).add(i), *OpParameter_f64(op as *const Operator));
                 rt::check!(_cmp, V8_Fatal, c"values[i] == OpParameter<double>(&op)");
             }
             i = i.wrapping_add(1);
@@ -2098,9 +1886,9 @@ impl OperatorTest_TestOpParameter_Operator1float_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 5]>() {
             {
-                let mut op = rt::room!(Operator1_f32);
+                rt::local!(op, Operator1_f32);
                 Operator1_f32::ctor(
-                    &raw mut op,
+                    op,
                     33,
                     Flags_Property_u8::new_Property(Operator::kNoProperties),
                     c"Scurvy".as_ptr(),
@@ -2112,10 +1900,8 @@ impl OperatorTest_TestOpParameter_Operator1float_Test {
                     0,
                     *(&raw mut values as *mut f32).add(i),
                 );
-                let _cmp = CmpEQImpl_f32_f32(
-                    *(&raw mut values as *mut f32).add(i),
-                    *OpParameter_f32(&raw mut op as *const Operator),
-                );
+                let _cmp =
+                    CmpEQImpl_f32_f32(*(&raw mut values as *mut f32).add(i), *OpParameter_f32(op as *const Operator));
                 rt::check!(_cmp, V8_Fatal, c"values[i] == OpParameter<float>(&op)");
             }
             i = i.wrapping_add(1);
@@ -2223,9 +2009,9 @@ impl OperatorTest_TestOpParameter_Operator1int_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 6]>() {
             {
-                let mut op = rt::room!(Operator1_i32);
+                rt::local!(op, Operator1_i32);
                 Operator1_i32::ctor(
-                    &raw mut op,
+                    op,
                     33,
                     Flags_Property_u8::new_Property(Operator::kNoProperties),
                     c"Scurvy".as_ptr(),
@@ -2237,10 +2023,8 @@ impl OperatorTest_TestOpParameter_Operator1int_Test {
                     0,
                     *(&raw mut values as *mut i32).add(i),
                 );
-                let _cmp = CmpEQImpl_i32_i32(
-                    *(&raw mut values as *mut i32).add(i),
-                    *OpParameter_i32(&raw mut op as *const Operator),
-                );
+                let _cmp =
+                    CmpEQImpl_i32_i32(*(&raw mut values as *mut i32).add(i), *OpParameter_i32(op as *const Operator));
                 rt::check!(_cmp, V8_Fatal, c"values[i] == OpParameter<int>(&op)");
             }
             i = i.wrapping_add(1);
@@ -2342,9 +2126,9 @@ impl OperatorTest_Operator_CountsOrder_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut op = rt::room!(Operator);
+        rt::local!(op, Operator);
         Operator::ctor(
-            &raw mut op,
+            op,
             29,
             Flags_Property_u8::new_Property(Operator::kNoProperties),
             c"Flashy".as_ptr(),
@@ -2355,17 +2139,17 @@ impl OperatorTest_Operator_CountsOrder_Test {
             55,
             66,
         );
-        let _cmp = CmpEQImpl_i32_i32(11, Operator::ValueInputCount(&raw const op));
+        let _cmp = CmpEQImpl_i32_i32(11, Operator::ValueInputCount(op));
         rt::check!(_cmp, V8_Fatal, c"11 == op.ValueInputCount()");
-        let _cmp = CmpEQImpl_i32_i32(22, Operator::EffectInputCount(&raw const op));
+        let _cmp = CmpEQImpl_i32_i32(22, Operator::EffectInputCount(op));
         rt::check!(_cmp, V8_Fatal, c"22 == op.EffectInputCount()");
-        let _cmp = CmpEQImpl_i32_i32(33, Operator::ControlInputCount(&raw const op));
+        let _cmp = CmpEQImpl_i32_i32(33, Operator::ControlInputCount(op));
         rt::check!(_cmp, V8_Fatal, c"33 == op.ControlInputCount()");
-        let _cmp = CmpEQImpl_i32_i32(44, Operator::ValueOutputCount(&raw const op));
+        let _cmp = CmpEQImpl_i32_i32(44, Operator::ValueOutputCount(op));
         rt::check!(_cmp, V8_Fatal, c"44 == op.ValueOutputCount()");
-        let _cmp = CmpEQImpl_i32_i32(55, Operator::EffectOutputCount(&raw const op));
+        let _cmp = CmpEQImpl_i32_i32(55, Operator::EffectOutputCount(op));
         rt::check!(_cmp, V8_Fatal, c"55 == op.EffectOutputCount()");
-        let _cmp = CmpEQImpl_i32_i32(66, Operator::ControlOutputCount(&raw const op));
+        let _cmp = CmpEQImpl_i32_i32(66, Operator::ControlOutputCount(op));
         rt::check!(_cmp, V8_Fatal, c"66 == op.ControlOutputCount()");
     }
 }

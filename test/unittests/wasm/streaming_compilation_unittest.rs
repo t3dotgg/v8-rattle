@@ -921,7 +921,7 @@ impl StreamTester {
     #[inline]
     pub unsafe fn FinishStreamWithCachedModuleBytes(this: *mut Self, cached_bytes: Vector_const_u8) {
         {
-            rt::large_temp!(t_1, __Cr_function_fn_68286);
+            rt::temp!(t_1, __Cr_function_fn_68286);
             StreamingDecoder::Finish(
                 (*this).stream_.op_arrow(),
                 {
@@ -1043,7 +1043,7 @@ pub static kExportNames: rt::Const<[*const i8; 3]> = rt::Const::new([c"a".as_ptr
 pub unsafe fn GetValidModuleBytes(zone: *mut Zone) -> ZoneBuffer {
     let mut buffer = ZoneBuffer::new(zone, ZoneBuffer::kInitialSize);
     let sigs = rt::room!(TestSignatures);
-    rt::large!(builder, WasmModuleBuilder);
+    rt::local!(builder, WasmModuleBuilder);
     WasmModuleBuilder::ctor(builder, zone);
     let _builder = rt::guard(builder);
     let mut i: u8 = 0;
@@ -1073,7 +1073,7 @@ pub unsafe fn GetValidCompiledModuleBytes(
     wire_bytes: ZoneBuffer,
 ) -> ZoneBuffer {
     // Use a tester to compile to a NativeModule.
-    rt::large!(tester, StreamTester);
+    rt::local!(tester, StreamTester);
     StreamTester::ctor(tester, isolate);
     let _tester = rt::guard(tester);
     StreamTester::OnBytesReceived(
@@ -1095,19 +1095,19 @@ pub unsafe fn GetValidCompiledModuleBytes(
     let mut exported_functions = vector_Handle_WasmExportedFunction::new();
     let _exported_functions = rt::guard(&raw mut exported_functions);
     {
-        let mut thrower = rt::room!(ErrorThrower);
-        ErrorThrower::ctor(&raw mut thrower, i_isolate, c"GetValidCompiledModuleBytes".as_ptr());
-        let _thrower = rt::guard(&raw mut thrower);
+        rt::local!(thrower, ErrorThrower);
+        ErrorThrower::ctor(thrower, i_isolate, c"GetValidCompiledModuleBytes".as_ptr());
+        let _thrower = rt::guard(thrower);
         let instance: DirectHandle_WasmInstanceObject = WasmEngine::SyncInstantiate(
             GetWasmEngine(),
             i_isolate,
-            &raw mut thrower,
+            thrower,
             StreamTester::module_object(tester),
             MaybeDirectHandle_JSReceiver::new(),
             MaybeDirectHandle_Map::new(),
         )
         .ToHandleChecked();
-        rt::check!(!ErrorThrower::error(&raw const thrower), V8_Fatal, c"!thrower.error()");
+        rt::check!(!ErrorThrower::error(thrower), V8_Fatal, c"!thrower.error()");
         // Call the exported functions repeatedly until they are all tiered up.
         for export_name in rt::values_in(kExportNames.p()) {
             vector_Handle_WasmExportedFunction::push_back(
@@ -1120,9 +1120,9 @@ pub unsafe fn GetValidCompiledModuleBytes(
         }
     }
     loop {
-        let mut code_ref_scope = rt::room!(WasmCodeRefScope);
-        WasmCodeRefScope::ctor(&raw mut code_ref_scope);
-        let _code_ref_scope = rt::guard(&raw mut code_ref_scope);
+        rt::local!(code_ref_scope, WasmCodeRefScope);
+        WasmCodeRefScope::ctor(code_ref_scope);
+        let _code_ref_scope = rt::guard(code_ref_scope);
         let mut all_code: vector_WasmCode_ptr = {
             rt::temp!(t_1, pair_3604);
             NativeModule::SnapshotCodeTable(t_1.p(), CppGCManaged_NativeModule_Ptr::op_arrow(&raw mut native_module));
@@ -1162,20 +1162,20 @@ pub unsafe fn GetValidCompiledModuleBytes(
         StreamTester::RunCompilerTasks(tester);
     }
     // Serialize the NativeModule.
-    let mut serializer = rt::room!(WasmSerializer);
-    WasmSerializer::ctor(&raw mut serializer, CppGCManaged_NativeModule_Ptr::raw(&raw mut native_module));
-    let _serializer = rt::guard(&raw mut serializer);
-    let size = WasmSerializer::GetSerializedNativeModuleSize(&raw const serializer);
-    let mut buffer = rt::room!(vector_u8);
-    vector_u8::ctor(&raw mut buffer, size);
-    let _buffer = rt::guard(&raw mut buffer);
+    rt::local!(serializer, WasmSerializer);
+    WasmSerializer::ctor(serializer, CppGCManaged_NativeModule_Ptr::raw(&raw mut native_module));
+    let _serializer = rt::guard(serializer);
+    let size = WasmSerializer::GetSerializedNativeModuleSize(serializer);
+    rt::local!(buffer, vector_u8);
+    vector_u8::ctor(buffer, size);
+    let _buffer = rt::guard(buffer);
     rt::check!(
-        WasmSerializer::SerializeNativeModule(&raw const serializer, VectorOf_vector_u8_ref(&raw mut buffer)),
+        WasmSerializer::SerializeNativeModule(serializer, VectorOf_vector_u8_ref(buffer)),
         V8_Fatal,
         c"serializer.SerializeNativeModule(base::VectorOf(buffer))"
     );
     let mut result = ZoneBuffer::new(zone, size);
-    ZoneBuffer::write(&raw mut result, vector_u8::data(&raw mut buffer), size);
+    ZoneBuffer::write(&raw mut result, vector_u8::data(buffer), size);
     result
 }
 
@@ -1196,7 +1196,7 @@ pub unsafe fn RunStream_TestAllBytesArriveImmediatelyStreamFinishesFirst(
     platform: *mut MockPlatform,
     isolate: *mut Isolate,
 ) {
-    rt::large!(tester, StreamTester);
+    rt::local!(tester, StreamTester);
     StreamTester::ctor(tester, isolate);
     let _tester = rt::guard(tester);
     let buffer = GetValidModuleBytes(StreamTester::zone(tester));
@@ -1278,12 +1278,12 @@ impl StreamingCompilationTest_AsyncTestAllBytesArriveImmediatelyStreamFinishesFi
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestAllBytesArriveImmediatelyStreamFinishesFirst(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -1405,9 +1405,9 @@ impl StreamingCompilationTest_SingleThreadedTestAllBytesArriveImmediatelyStreamF
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let mut single_threaded_scope = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
-        let _single_threaded_scope = rt::guard(&raw mut single_threaded_scope);
+        rt::local!(single_threaded_scope, FlagScope_bool);
+        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        let _single_threaded_scope = rt::guard(single_threaded_scope);
         let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -1420,12 +1420,12 @@ impl StreamingCompilationTest_SingleThreadedTestAllBytesArriveImmediatelyStreamF
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestAllBytesArriveImmediatelyStreamFinishesFirst(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -1489,7 +1489,7 @@ impl StreamingCompilationTest_SingleThreadedTestAllBytesArriveImmediatelyStreamF
 }
 
 pub unsafe fn RunStream_TestAllBytesArriveAOTCompilerFinishesFirst(platform: *mut MockPlatform, isolate: *mut Isolate) {
-    rt::large!(tester, StreamTester);
+    rt::local!(tester, StreamTester);
     StreamTester::ctor(tester, isolate);
     let _tester = rt::guard(tester);
     let buffer = GetValidModuleBytes(StreamTester::zone(tester));
@@ -1570,12 +1570,12 @@ impl StreamingCompilationTest_AsyncTestAllBytesArriveAOTCompilerFinishesFirst_Te
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestAllBytesArriveAOTCompilerFinishesFirst(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -1696,9 +1696,9 @@ impl StreamingCompilationTest_SingleThreadedTestAllBytesArriveAOTCompilerFinishe
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let mut single_threaded_scope = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
-        let _single_threaded_scope = rt::guard(&raw mut single_threaded_scope);
+        rt::local!(single_threaded_scope, FlagScope_bool);
+        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        let _single_threaded_scope = rt::guard(single_threaded_scope);
         let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -1711,12 +1711,12 @@ impl StreamingCompilationTest_SingleThreadedTestAllBytesArriveAOTCompilerFinishe
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestAllBytesArriveAOTCompilerFinishesFirst(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -1786,19 +1786,19 @@ pub unsafe fn GetFunctionOffset(
     index: usize,
 ) -> usize {
     let mut unused_detected_features = WasmDetectedFeatures::new();
-    let mut result = rt::room!(Result__shared_ptr_WasmModule);
-    DecodeWasmModule(&raw mut result, WasmEnabledFeatures::All(), bytes, false, &raw mut unused_detected_features);
-    let _result = rt::guard(&raw mut result);
-    rt::check!(Result__shared_ptr_WasmModule::ok(&raw const result), V8_Fatal, c"result.ok()");
+    rt::local!(result, Result__shared_ptr_WasmModule);
+    DecodeWasmModule(result, WasmEnabledFeatures::All(), bytes, false, &raw mut unused_detected_features);
+    let _result = rt::guard(result);
+    rt::check!(Result__shared_ptr_WasmModule::ok(result), V8_Fatal, c"result.ok()");
     let func = vector_WasmFunction::op_index(
-        &raw mut (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow()).functions,
+        &raw mut (*(*Result__shared_ptr_WasmModule::value_const(result)).op_arrow()).functions,
         index,
     ) as *const WasmFunction;
     (*func).code.offset() as usize
 }
 
 pub unsafe fn RunStream_TestCutAfterOneFunctionStreamFinishesFirst(platform: *mut MockPlatform, isolate: *mut Isolate) {
-    rt::large!(tester, StreamTester);
+    rt::local!(tester, StreamTester);
     StreamTester::ctor(tester, isolate);
     let _tester = rt::guard(tester);
     let mut buffer = GetValidModuleBytes(StreamTester::zone(tester));
@@ -1883,12 +1883,12 @@ impl StreamingCompilationTest_AsyncTestCutAfterOneFunctionStreamFinishesFirst_Te
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestCutAfterOneFunctionStreamFinishesFirst(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -2009,9 +2009,9 @@ impl StreamingCompilationTest_SingleThreadedTestCutAfterOneFunctionStreamFinishe
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let mut single_threaded_scope = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
-        let _single_threaded_scope = rt::guard(&raw mut single_threaded_scope);
+        rt::local!(single_threaded_scope, FlagScope_bool);
+        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        let _single_threaded_scope = rt::guard(single_threaded_scope);
         let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -2024,12 +2024,12 @@ impl StreamingCompilationTest_SingleThreadedTestCutAfterOneFunctionStreamFinishe
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestCutAfterOneFunctionStreamFinishesFirst(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -2097,7 +2097,7 @@ pub unsafe fn RunStream_TestCutAfterOneFunctionCompilerFinishesFirst(
     platform: *mut MockPlatform,
     isolate: *mut Isolate,
 ) {
-    rt::large!(tester, StreamTester);
+    rt::local!(tester, StreamTester);
     StreamTester::ctor(tester, isolate);
     let _tester = rt::guard(tester);
     let mut buffer = GetValidModuleBytes(StreamTester::zone(tester));
@@ -2183,12 +2183,12 @@ impl StreamingCompilationTest_AsyncTestCutAfterOneFunctionCompilerFinishesFirst_
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestCutAfterOneFunctionCompilerFinishesFirst(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -2311,9 +2311,9 @@ impl StreamingCompilationTest_SingleThreadedTestCutAfterOneFunctionCompilerFinis
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let mut single_threaded_scope = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
-        let _single_threaded_scope = rt::guard(&raw mut single_threaded_scope);
+        rt::local!(single_threaded_scope, FlagScope_bool);
+        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        let _single_threaded_scope = rt::guard(single_threaded_scope);
         let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -2326,12 +2326,12 @@ impl StreamingCompilationTest_SingleThreadedTestCutAfterOneFunctionCompilerFinis
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestCutAfterOneFunctionCompilerFinishesFirst(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -2398,7 +2398,7 @@ impl StreamingCompilationTest_SingleThreadedTestCutAfterOneFunctionCompilerFinis
 pub unsafe fn GetModuleWithInvalidSection(zone: *mut Zone) -> ZoneBuffer {
     let mut buffer = ZoneBuffer::new(zone, ZoneBuffer::kInitialSize);
     let sigs = rt::room!(TestSignatures);
-    rt::large!(builder, WasmModuleBuilder);
+    rt::local!(builder, WasmModuleBuilder);
     WasmModuleBuilder::ctor(builder, zone);
     let _builder = rt::guard(builder);
     // Add an invalid global to the module. The decoder will fail there.
@@ -2432,7 +2432,7 @@ pub unsafe fn GetModuleWithInvalidSection(zone: *mut Zone) -> ZoneBuffer {
 }
 
 pub unsafe fn RunStream_TestErrorInSectionStreamFinishesFirst(platform: *mut MockPlatform, isolate: *mut Isolate) {
-    rt::large!(tester, StreamTester);
+    rt::local!(tester, StreamTester);
     StreamTester::ctor(tester, isolate);
     let _tester = rt::guard(tester);
     let buffer = GetModuleWithInvalidSection(StreamTester::zone(tester));
@@ -2512,12 +2512,12 @@ impl StreamingCompilationTest_AsyncTestErrorInSectionStreamFinishesFirst_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestErrorInSectionStreamFinishesFirst(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -2636,9 +2636,9 @@ impl StreamingCompilationTest_SingleThreadedTestErrorInSectionStreamFinishesFirs
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let mut single_threaded_scope = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
-        let _single_threaded_scope = rt::guard(&raw mut single_threaded_scope);
+        rt::local!(single_threaded_scope, FlagScope_bool);
+        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        let _single_threaded_scope = rt::guard(single_threaded_scope);
         let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -2651,12 +2651,12 @@ impl StreamingCompilationTest_SingleThreadedTestErrorInSectionStreamFinishesFirs
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestErrorInSectionStreamFinishesFirst(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -2720,7 +2720,7 @@ impl StreamingCompilationTest_SingleThreadedTestErrorInSectionStreamFinishesFirs
 }
 
 pub unsafe fn RunStream_TestErrorInSectionCompilerFinishesFirst(platform: *mut MockPlatform, isolate: *mut Isolate) {
-    rt::large!(tester, StreamTester);
+    rt::local!(tester, StreamTester);
     StreamTester::ctor(tester, isolate);
     let _tester = rt::guard(tester);
     let buffer = GetModuleWithInvalidSection(StreamTester::zone(tester));
@@ -2801,12 +2801,12 @@ impl StreamingCompilationTest_AsyncTestErrorInSectionCompilerFinishesFirst_Test 
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestErrorInSectionCompilerFinishesFirst(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -2925,9 +2925,9 @@ impl StreamingCompilationTest_SingleThreadedTestErrorInSectionCompilerFinishesFi
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let mut single_threaded_scope = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
-        let _single_threaded_scope = rt::guard(&raw mut single_threaded_scope);
+        rt::local!(single_threaded_scope, FlagScope_bool);
+        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        let _single_threaded_scope = rt::guard(single_threaded_scope);
         let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -2940,12 +2940,12 @@ impl StreamingCompilationTest_SingleThreadedTestErrorInSectionCompilerFinishesFi
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestErrorInSectionCompilerFinishesFirst(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -3009,7 +3009,7 @@ impl StreamingCompilationTest_SingleThreadedTestErrorInSectionCompilerFinishesFi
 }
 
 pub unsafe fn RunStream_TestErrorInSectionWithCuts(platform: *mut MockPlatform, isolate: *mut Isolate) {
-    rt::large!(tester, StreamTester);
+    rt::local!(tester, StreamTester);
     StreamTester::ctor(tester, isolate);
     let _tester = rt::guard(tester);
     let buffer = GetModuleWithInvalidSection(StreamTester::zone(tester));
@@ -3093,12 +3093,12 @@ impl StreamingCompilationTest_AsyncTestErrorInSectionWithCuts_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestErrorInSectionWithCuts(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -3214,9 +3214,9 @@ impl StreamingCompilationTest_SingleThreadedTestErrorInSectionWithCuts_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let mut single_threaded_scope = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
-        let _single_threaded_scope = rt::guard(&raw mut single_threaded_scope);
+        rt::local!(single_threaded_scope, FlagScope_bool);
+        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        let _single_threaded_scope = rt::guard(single_threaded_scope);
         let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -3229,12 +3229,12 @@ impl StreamingCompilationTest_SingleThreadedTestErrorInSectionWithCuts_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestErrorInSectionWithCuts(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -3312,7 +3312,7 @@ pub unsafe fn GetModuleWithInvalidSectionSize(zone: *mut Zone) -> ZoneBuffer {
 }
 
 pub unsafe fn RunStream_TestErrorInSectionSizeStreamFinishesFirst(platform: *mut MockPlatform, isolate: *mut Isolate) {
-    rt::large!(tester, StreamTester);
+    rt::local!(tester, StreamTester);
     StreamTester::ctor(tester, isolate);
     let _tester = rt::guard(tester);
     let buffer = GetModuleWithInvalidSectionSize(StreamTester::zone(tester));
@@ -3392,12 +3392,12 @@ impl StreamingCompilationTest_AsyncTestErrorInSectionSizeStreamFinishesFirst_Tes
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestErrorInSectionSizeStreamFinishesFirst(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -3516,9 +3516,9 @@ impl StreamingCompilationTest_SingleThreadedTestErrorInSectionSizeStreamFinishes
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let mut single_threaded_scope = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
-        let _single_threaded_scope = rt::guard(&raw mut single_threaded_scope);
+        rt::local!(single_threaded_scope, FlagScope_bool);
+        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        let _single_threaded_scope = rt::guard(single_threaded_scope);
         let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -3531,12 +3531,12 @@ impl StreamingCompilationTest_SingleThreadedTestErrorInSectionSizeStreamFinishes
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestErrorInSectionSizeStreamFinishesFirst(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -3603,7 +3603,7 @@ pub unsafe fn RunStream_TestErrorInSectionSizeCompilerFinishesFirst(
     platform: *mut MockPlatform,
     isolate: *mut Isolate,
 ) {
-    rt::large!(tester, StreamTester);
+    rt::local!(tester, StreamTester);
     StreamTester::ctor(tester, isolate);
     let _tester = rt::guard(tester);
     let buffer = GetModuleWithInvalidSectionSize(StreamTester::zone(tester));
@@ -3684,12 +3684,12 @@ impl StreamingCompilationTest_AsyncTestErrorInSectionSizeCompilerFinishesFirst_T
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestErrorInSectionSizeCompilerFinishesFirst(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -3811,9 +3811,9 @@ impl StreamingCompilationTest_SingleThreadedTestErrorInSectionSizeCompilerFinish
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let mut single_threaded_scope = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
-        let _single_threaded_scope = rt::guard(&raw mut single_threaded_scope);
+        rt::local!(single_threaded_scope, FlagScope_bool);
+        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        let _single_threaded_scope = rt::guard(single_threaded_scope);
         let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -3826,12 +3826,12 @@ impl StreamingCompilationTest_SingleThreadedTestErrorInSectionSizeCompilerFinish
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestErrorInSectionSizeCompilerFinishesFirst(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -3895,7 +3895,7 @@ impl StreamingCompilationTest_SingleThreadedTestErrorInSectionSizeCompilerFinish
 }
 
 pub unsafe fn RunStream_TestErrorInSectionSizeWithCuts(platform: *mut MockPlatform, isolate: *mut Isolate) {
-    rt::large!(tester, StreamTester);
+    rt::local!(tester, StreamTester);
     StreamTester::ctor(tester, isolate);
     let _tester = rt::guard(tester);
     let buffer = GetModuleWithInvalidSectionSize(StreamTester::zone(tester));
@@ -3980,12 +3980,12 @@ impl StreamingCompilationTest_AsyncTestErrorInSectionSizeWithCuts_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestErrorInSectionSizeWithCuts(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -4101,9 +4101,9 @@ impl StreamingCompilationTest_SingleThreadedTestErrorInSectionSizeWithCuts_Test 
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let mut single_threaded_scope = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
-        let _single_threaded_scope = rt::guard(&raw mut single_threaded_scope);
+        rt::local!(single_threaded_scope, FlagScope_bool);
+        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        let _single_threaded_scope = rt::guard(single_threaded_scope);
         let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -4116,12 +4116,12 @@ impl StreamingCompilationTest_SingleThreadedTestErrorInSectionSizeWithCuts_Test 
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestErrorInSectionSizeWithCuts(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -4188,7 +4188,7 @@ pub unsafe fn RunStream_TestErrorInCodeSectionDetectedByModuleDecoder(
     platform: *mut MockPlatform,
     isolate: *mut Isolate,
 ) {
-    rt::large!(tester, StreamTester);
+    rt::local!(tester, StreamTester);
     StreamTester::ctor(tester, isolate);
     let _tester = rt::guard(tester);
     let mut code: [u8; 5] =
@@ -4271,12 +4271,12 @@ impl StreamingCompilationTest_AsyncTestErrorInCodeSectionDetectedByModuleDecoder
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestErrorInCodeSectionDetectedByModuleDecoder(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -4400,9 +4400,9 @@ impl StreamingCompilationTest_SingleThreadedTestErrorInCodeSectionDetectedByModu
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let mut single_threaded_scope = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
-        let _single_threaded_scope = rt::guard(&raw mut single_threaded_scope);
+        rt::local!(single_threaded_scope, FlagScope_bool);
+        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        let _single_threaded_scope = rt::guard(single_threaded_scope);
         let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -4415,12 +4415,12 @@ impl StreamingCompilationTest_SingleThreadedTestErrorInCodeSectionDetectedByModu
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestErrorInCodeSectionDetectedByModuleDecoder(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -4514,7 +4514,7 @@ pub static RunStream_TestErrorInCodeSectionDetectedByModuleDecoder_bytes: rt::Co
 pub unsafe fn RunStream_TestSectionOrderErrorWithEmptyCodeSection(platform: *mut MockPlatform, isolate: *mut Isolate) {
     // Valid: Export, then Code.
     // Invalid: Code, then Export.
-    rt::large!(tester_valid, StreamTester);
+    rt::local!(tester_valid, StreamTester);
     StreamTester::ctor(tester_valid, isolate);
     let _tester_valid = rt::guard(tester_valid);
     StreamTester::OnBytesReceived(
@@ -4525,7 +4525,7 @@ pub unsafe fn RunStream_TestSectionOrderErrorWithEmptyCodeSection(platform: *mut
     StreamTester::FinishStream(tester_valid);
     StreamTester::RunCompilerTasks(tester_valid);
     rt::check!(StreamTester::IsPromiseFulfilled(tester_valid), V8_Fatal, c"tester_valid.IsPromiseFulfilled()");
-    rt::large!(tester_invalid, StreamTester);
+    rt::local!(tester_invalid, StreamTester);
     StreamTester::ctor(tester_invalid, isolate);
     let _tester_invalid = rt::guard(tester_invalid);
     StreamTester::OnBytesReceived(
@@ -4617,12 +4617,12 @@ impl StreamingCompilationTest_AsyncTestSectionOrderErrorWithEmptyCodeSection_Tes
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestSectionOrderErrorWithEmptyCodeSection(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -4741,9 +4741,9 @@ impl StreamingCompilationTest_SingleThreadedTestSectionOrderErrorWithEmptyCodeSe
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let mut single_threaded_scope = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
-        let _single_threaded_scope = rt::guard(&raw mut single_threaded_scope);
+        rt::local!(single_threaded_scope, FlagScope_bool);
+        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        let _single_threaded_scope = rt::guard(single_threaded_scope);
         let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -4756,12 +4756,12 @@ impl StreamingCompilationTest_SingleThreadedTestSectionOrderErrorWithEmptyCodeSe
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestSectionOrderErrorWithEmptyCodeSection(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -4866,7 +4866,7 @@ pub unsafe fn RunStream_TestSectionOrderErrorWithNonEmptyCodeSection(
 ) {
     // Valid: Export, then Code.
     // Invalid: Code, then Export.
-    rt::large!(tester_valid, StreamTester);
+    rt::local!(tester_valid, StreamTester);
     StreamTester::ctor(tester_valid, isolate);
     let _tester_valid = rt::guard(tester_valid);
     StreamTester::OnBytesReceived(
@@ -4877,7 +4877,7 @@ pub unsafe fn RunStream_TestSectionOrderErrorWithNonEmptyCodeSection(
     StreamTester::FinishStream(tester_valid);
     StreamTester::RunCompilerTasks(tester_valid);
     rt::check!(StreamTester::IsPromiseFulfilled(tester_valid), V8_Fatal, c"tester_valid.IsPromiseFulfilled()");
-    rt::large!(tester_invalid, StreamTester);
+    rt::local!(tester_invalid, StreamTester);
     StreamTester::ctor(tester_invalid, isolate);
     let _tester_invalid = rt::guard(tester_invalid);
     StreamTester::OnBytesReceived(
@@ -4969,12 +4969,12 @@ impl StreamingCompilationTest_AsyncTestSectionOrderErrorWithNonEmptyCodeSection_
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestSectionOrderErrorWithNonEmptyCodeSection(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -5097,9 +5097,9 @@ impl StreamingCompilationTest_SingleThreadedTestSectionOrderErrorWithNonEmptyCod
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let mut single_threaded_scope = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
-        let _single_threaded_scope = rt::guard(&raw mut single_threaded_scope);
+        rt::local!(single_threaded_scope, FlagScope_bool);
+        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        let _single_threaded_scope = rt::guard(single_threaded_scope);
         let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -5112,12 +5112,12 @@ impl StreamingCompilationTest_SingleThreadedTestSectionOrderErrorWithNonEmptyCod
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestSectionOrderErrorWithNonEmptyCodeSection(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -5246,7 +5246,7 @@ pub unsafe fn RunStream_TestErrorInCodeSectionDetectedByStreamingDecoder(
     platform: *mut MockPlatform,
     isolate: *mut Isolate,
 ) {
-    rt::large!(tester, StreamTester);
+    rt::local!(tester, StreamTester);
     StreamTester::ctor(tester, isolate);
     let _tester = rt::guard(tester);
     let mut code: [u8; 5] =
@@ -5332,12 +5332,12 @@ impl StreamingCompilationTest_AsyncTestErrorInCodeSectionDetectedByStreamingDeco
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestErrorInCodeSectionDetectedByStreamingDecoder(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -5459,9 +5459,9 @@ impl StreamingCompilationTest_SingleThreadedTestErrorInCodeSectionDetectedByStre
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let mut single_threaded_scope = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
-        let _single_threaded_scope = rt::guard(&raw mut single_threaded_scope);
+        rt::local!(single_threaded_scope, FlagScope_bool);
+        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        let _single_threaded_scope = rt::guard(single_threaded_scope);
         let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -5474,12 +5474,12 @@ impl StreamingCompilationTest_SingleThreadedTestErrorInCodeSectionDetectedByStre
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestErrorInCodeSectionDetectedByStreamingDecoder(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -5571,7 +5571,7 @@ pub static RunStream_TestErrorInCodeSectionDetectedByStreamingDecoder_bytes: rt:
 ]);
 
 pub unsafe fn RunStream_TestErrorInCodeSectionDetectedByCompiler(platform: *mut MockPlatform, isolate: *mut Isolate) {
-    rt::large!(tester, StreamTester);
+    rt::local!(tester, StreamTester);
     StreamTester::ctor(tester, isolate);
     let _tester = rt::guard(tester);
     let mut code: [u8; 5] =
@@ -5661,12 +5661,12 @@ impl StreamingCompilationTest_AsyncTestErrorInCodeSectionDetectedByCompiler_Test
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestErrorInCodeSectionDetectedByCompiler(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -5785,9 +5785,9 @@ impl StreamingCompilationTest_SingleThreadedTestErrorInCodeSectionDetectedByComp
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let mut single_threaded_scope = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
-        let _single_threaded_scope = rt::guard(&raw mut single_threaded_scope);
+        rt::local!(single_threaded_scope, FlagScope_bool);
+        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        let _single_threaded_scope = rt::guard(single_threaded_scope);
         let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -5800,12 +5800,12 @@ impl StreamingCompilationTest_SingleThreadedTestErrorInCodeSectionDetectedByComp
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestErrorInCodeSectionDetectedByCompiler(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -5897,7 +5897,7 @@ pub static RunStream_TestErrorInCodeSectionDetectedByCompiler_bytes: rt::Const<[
 ]);
 
 pub unsafe fn RunStream_TestAbortImmediately(platform: *mut MockPlatform, isolate: *mut Isolate) {
-    rt::large!(tester, StreamTester);
+    rt::local!(tester, StreamTester);
     StreamTester::ctor(tester, isolate);
     let _tester = rt::guard(tester);
     StreamingDecoder::Abort(rt::scoped(StreamTester::stream(tester)).0.op_arrow());
@@ -5969,12 +5969,12 @@ impl StreamingCompilationTest_AsyncTestAbortImmediately_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestAbortImmediately(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -6090,9 +6090,9 @@ impl StreamingCompilationTest_SingleThreadedTestAbortImmediately_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let mut single_threaded_scope = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
-        let _single_threaded_scope = rt::guard(&raw mut single_threaded_scope);
+        rt::local!(single_threaded_scope, FlagScope_bool);
+        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        let _single_threaded_scope = rt::guard(single_threaded_scope);
         let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -6105,12 +6105,12 @@ impl StreamingCompilationTest_SingleThreadedTestAbortImmediately_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestAbortImmediately(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -6173,7 +6173,7 @@ impl StreamingCompilationTest_SingleThreadedTestAbortImmediately_Test {
 }
 
 pub unsafe fn RunStream_TestAbortWithinSection1(platform: *mut MockPlatform, isolate: *mut Isolate) {
-    rt::large!(tester, StreamTester);
+    rt::local!(tester, StreamTester);
     StreamTester::ctor(tester, isolate);
     let _tester = rt::guard(tester);
     StreamTester::OnBytesReceived(
@@ -6251,12 +6251,12 @@ impl StreamingCompilationTest_AsyncTestAbortWithinSection1_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestAbortWithinSection1(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -6372,9 +6372,9 @@ impl StreamingCompilationTest_SingleThreadedTestAbortWithinSection1_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let mut single_threaded_scope = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
-        let _single_threaded_scope = rt::guard(&raw mut single_threaded_scope);
+        rt::local!(single_threaded_scope, FlagScope_bool);
+        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        let _single_threaded_scope = rt::guard(single_threaded_scope);
         let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -6387,12 +6387,12 @@ impl StreamingCompilationTest_SingleThreadedTestAbortWithinSection1_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestAbortWithinSection1(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -6469,7 +6469,7 @@ pub static RunStream_TestAbortWithinSection1_bytes: rt::Const<[u8; 11]> = rt::Co
 ]);
 
 pub unsafe fn RunStream_TestAbortWithinSection2(platform: *mut MockPlatform, isolate: *mut Isolate) {
-    rt::large!(tester, StreamTester);
+    rt::local!(tester, StreamTester);
     StreamTester::ctor(tester, isolate);
     let _tester = rt::guard(tester);
     StreamTester::OnBytesReceived(
@@ -6547,12 +6547,12 @@ impl StreamingCompilationTest_AsyncTestAbortWithinSection2_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestAbortWithinSection2(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -6668,9 +6668,9 @@ impl StreamingCompilationTest_SingleThreadedTestAbortWithinSection2_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let mut single_threaded_scope = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
-        let _single_threaded_scope = rt::guard(&raw mut single_threaded_scope);
+        rt::local!(single_threaded_scope, FlagScope_bool);
+        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        let _single_threaded_scope = rt::guard(single_threaded_scope);
         let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -6683,12 +6683,12 @@ impl StreamingCompilationTest_SingleThreadedTestAbortWithinSection2_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestAbortWithinSection2(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -6773,7 +6773,7 @@ pub static RunStream_TestAbortWithinSection2_bytes: rt::Const<[u8; 19]> = rt::Co
 ]);
 
 pub unsafe fn RunStream_TestAbortAfterSection(platform: *mut MockPlatform, isolate: *mut Isolate) {
-    rt::large!(tester, StreamTester);
+    rt::local!(tester, StreamTester);
     StreamTester::ctor(tester, isolate);
     let _tester = rt::guard(tester);
     StreamTester::OnBytesReceived(
@@ -6851,12 +6851,12 @@ impl StreamingCompilationTest_AsyncTestAbortAfterSection_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestAbortAfterSection(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -6972,9 +6972,9 @@ impl StreamingCompilationTest_SingleThreadedTestAbortAfterSection_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let mut single_threaded_scope = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
-        let _single_threaded_scope = rt::guard(&raw mut single_threaded_scope);
+        rt::local!(single_threaded_scope, FlagScope_bool);
+        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        let _single_threaded_scope = rt::guard(single_threaded_scope);
         let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -6987,12 +6987,12 @@ impl StreamingCompilationTest_SingleThreadedTestAbortAfterSection_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestAbortAfterSection(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -7074,7 +7074,7 @@ pub static RunStream_TestAbortAfterSection_bytes: rt::Const<[u8; 16]> = rt::Cons
 ]);
 
 pub unsafe fn RunStream_TestAbortAfterFunctionsCount1(platform: *mut MockPlatform, isolate: *mut Isolate) {
-    rt::large!(tester, StreamTester);
+    rt::local!(tester, StreamTester);
     StreamTester::ctor(tester, isolate);
     let _tester = rt::guard(tester);
     StreamTester::OnBytesReceived(
@@ -7153,12 +7153,12 @@ impl StreamingCompilationTest_AsyncTestAbortAfterFunctionsCount1_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestAbortAfterFunctionsCount1(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -7274,9 +7274,9 @@ impl StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionsCount1_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let mut single_threaded_scope = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
-        let _single_threaded_scope = rt::guard(&raw mut single_threaded_scope);
+        rt::local!(single_threaded_scope, FlagScope_bool);
+        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        let _single_threaded_scope = rt::guard(single_threaded_scope);
         let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -7289,12 +7289,12 @@ impl StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionsCount1_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestAbortAfterFunctionsCount1(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -7386,7 +7386,7 @@ pub static RunStream_TestAbortAfterFunctionsCount1_bytes: rt::Const<[u8; 25]> = 
 ]);
 
 pub unsafe fn RunStream_TestAbortAfterFunctionsCount2(platform: *mut MockPlatform, isolate: *mut Isolate) {
-    rt::large!(tester, StreamTester);
+    rt::local!(tester, StreamTester);
     StreamTester::ctor(tester, isolate);
     let _tester = rt::guard(tester);
     StreamTester::OnBytesReceived(
@@ -7464,12 +7464,12 @@ impl StreamingCompilationTest_AsyncTestAbortAfterFunctionsCount2_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestAbortAfterFunctionsCount2(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -7585,9 +7585,9 @@ impl StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionsCount2_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let mut single_threaded_scope = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
-        let _single_threaded_scope = rt::guard(&raw mut single_threaded_scope);
+        rt::local!(single_threaded_scope, FlagScope_bool);
+        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        let _single_threaded_scope = rt::guard(single_threaded_scope);
         let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -7600,12 +7600,12 @@ impl StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionsCount2_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestAbortAfterFunctionsCount2(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -7697,7 +7697,7 @@ pub static RunStream_TestAbortAfterFunctionsCount2_bytes: rt::Const<[u8; 25]> = 
 ]);
 
 pub unsafe fn RunStream_TestAbortAfterFunctionGotCompiled1(platform: *mut MockPlatform, isolate: *mut Isolate) {
-    rt::large!(tester, StreamTester);
+    rt::local!(tester, StreamTester);
     StreamTester::ctor(tester, isolate);
     let _tester = rt::guard(tester);
     let mut code: [u8; 5] =
@@ -7779,12 +7779,12 @@ impl StreamingCompilationTest_AsyncTestAbortAfterFunctionGotCompiled1_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestAbortAfterFunctionGotCompiled1(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -7900,9 +7900,9 @@ impl StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionGotCompiled1_T
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let mut single_threaded_scope = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
-        let _single_threaded_scope = rt::guard(&raw mut single_threaded_scope);
+        rt::local!(single_threaded_scope, FlagScope_bool);
+        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        let _single_threaded_scope = rt::guard(single_threaded_scope);
         let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -7915,12 +7915,12 @@ impl StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionGotCompiled1_T
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestAbortAfterFunctionGotCompiled1(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -8012,7 +8012,7 @@ pub static RunStream_TestAbortAfterFunctionGotCompiled1_bytes: rt::Const<[u8; 25
 ]);
 
 pub unsafe fn RunStream_TestAbortAfterFunctionGotCompiled2(platform: *mut MockPlatform, isolate: *mut Isolate) {
-    rt::large!(tester, StreamTester);
+    rt::local!(tester, StreamTester);
     StreamTester::ctor(tester, isolate);
     let _tester = rt::guard(tester);
     let mut code: [u8; 5] =
@@ -8093,12 +8093,12 @@ impl StreamingCompilationTest_AsyncTestAbortAfterFunctionGotCompiled2_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestAbortAfterFunctionGotCompiled2(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -8214,9 +8214,9 @@ impl StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionGotCompiled2_T
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let mut single_threaded_scope = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
-        let _single_threaded_scope = rt::guard(&raw mut single_threaded_scope);
+        rt::local!(single_threaded_scope, FlagScope_bool);
+        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        let _single_threaded_scope = rt::guard(single_threaded_scope);
         let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -8229,12 +8229,12 @@ impl StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionGotCompiled2_T
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestAbortAfterFunctionGotCompiled2(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -8326,7 +8326,7 @@ pub static RunStream_TestAbortAfterFunctionGotCompiled2_bytes: rt::Const<[u8; 25
 ]);
 
 pub unsafe fn RunStream_TestAbortAfterCodeSection1(platform: *mut MockPlatform, isolate: *mut Isolate) {
-    rt::large!(tester, StreamTester);
+    rt::local!(tester, StreamTester);
     StreamTester::ctor(tester, isolate);
     let _tester = rt::guard(tester);
     let mut code: [u8; 5] =
@@ -8410,12 +8410,12 @@ impl StreamingCompilationTest_AsyncTestAbortAfterCodeSection1_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestAbortAfterCodeSection1(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -8531,9 +8531,9 @@ impl StreamingCompilationTest_SingleThreadedTestAbortAfterCodeSection1_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let mut single_threaded_scope = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
-        let _single_threaded_scope = rt::guard(&raw mut single_threaded_scope);
+        rt::local!(single_threaded_scope, FlagScope_bool);
+        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        let _single_threaded_scope = rt::guard(single_threaded_scope);
         let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -8546,12 +8546,12 @@ impl StreamingCompilationTest_SingleThreadedTestAbortAfterCodeSection1_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestAbortAfterCodeSection1(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -8642,7 +8642,7 @@ pub static RunStream_TestAbortAfterCodeSection1_bytes: rt::Const<[u8; 25]> = rt:
 ]);
 
 pub unsafe fn RunStream_TestAbortAfterCodeSection2(platform: *mut MockPlatform, isolate: *mut Isolate) {
-    rt::large!(tester, StreamTester);
+    rt::local!(tester, StreamTester);
     StreamTester::ctor(tester, isolate);
     let _tester = rt::guard(tester);
     let mut code: [u8; 5] =
@@ -8725,12 +8725,12 @@ impl StreamingCompilationTest_AsyncTestAbortAfterCodeSection2_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestAbortAfterCodeSection2(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -8846,9 +8846,9 @@ impl StreamingCompilationTest_SingleThreadedTestAbortAfterCodeSection2_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let mut single_threaded_scope = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
-        let _single_threaded_scope = rt::guard(&raw mut single_threaded_scope);
+        rt::local!(single_threaded_scope, FlagScope_bool);
+        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        let _single_threaded_scope = rt::guard(single_threaded_scope);
         let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -8861,12 +8861,12 @@ impl StreamingCompilationTest_SingleThreadedTestAbortAfterCodeSection2_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestAbortAfterCodeSection2(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -8957,7 +8957,7 @@ pub static RunStream_TestAbortAfterCodeSection2_bytes: rt::Const<[u8; 25]> = rt:
 ]);
 
 pub unsafe fn RunStream_TestAbortAfterCompilationError1(platform: *mut MockPlatform, isolate: *mut Isolate) {
-    rt::large!(tester, StreamTester);
+    rt::local!(tester, StreamTester);
     StreamTester::ctor(tester, isolate);
     let _tester = rt::guard(tester);
     let mut code: [u8; 5] =
@@ -9043,12 +9043,12 @@ impl StreamingCompilationTest_AsyncTestAbortAfterCompilationError1_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestAbortAfterCompilationError1(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -9164,9 +9164,9 @@ impl StreamingCompilationTest_SingleThreadedTestAbortAfterCompilationError1_Test
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let mut single_threaded_scope = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
-        let _single_threaded_scope = rt::guard(&raw mut single_threaded_scope);
+        rt::local!(single_threaded_scope, FlagScope_bool);
+        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        let _single_threaded_scope = rt::guard(single_threaded_scope);
         let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -9179,12 +9179,12 @@ impl StreamingCompilationTest_SingleThreadedTestAbortAfterCompilationError1_Test
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestAbortAfterCompilationError1(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -9276,7 +9276,7 @@ pub static RunStream_TestAbortAfterCompilationError1_bytes: rt::Const<[u8; 25]> 
 ]);
 
 pub unsafe fn RunStream_TestAbortAfterCompilationError2(platform: *mut MockPlatform, isolate: *mut Isolate) {
-    rt::large!(tester, StreamTester);
+    rt::local!(tester, StreamTester);
     StreamTester::ctor(tester, isolate);
     let _tester = rt::guard(tester);
     let mut code: [u8; 5] =
@@ -9361,12 +9361,12 @@ impl StreamingCompilationTest_AsyncTestAbortAfterCompilationError2_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestAbortAfterCompilationError2(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -9482,9 +9482,9 @@ impl StreamingCompilationTest_SingleThreadedTestAbortAfterCompilationError2_Test
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let mut single_threaded_scope = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
-        let _single_threaded_scope = rt::guard(&raw mut single_threaded_scope);
+        rt::local!(single_threaded_scope, FlagScope_bool);
+        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        let _single_threaded_scope = rt::guard(single_threaded_scope);
         let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -9497,12 +9497,12 @@ impl StreamingCompilationTest_SingleThreadedTestAbortAfterCompilationError2_Test
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestAbortAfterCompilationError2(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -9594,7 +9594,7 @@ pub static RunStream_TestAbortAfterCompilationError2_bytes: rt::Const<[u8; 25]> 
 ]);
 
 pub unsafe fn RunStream_TestOnlyModuleHeader(platform: *mut MockPlatform, isolate: *mut Isolate) {
-    rt::large!(tester, StreamTester);
+    rt::local!(tester, StreamTester);
     StreamTester::ctor(tester, isolate);
     let _tester = rt::guard(tester);
     StreamTester::OnBytesReceived(tester, RunStream_TestOnlyModuleHeader_bytes.p() as *const u8, size_of::<[i8; 8]>());
@@ -9668,12 +9668,12 @@ impl StreamingCompilationTest_AsyncTestOnlyModuleHeader_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestOnlyModuleHeader(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -9789,9 +9789,9 @@ impl StreamingCompilationTest_SingleThreadedTestOnlyModuleHeader_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let mut single_threaded_scope = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
-        let _single_threaded_scope = rt::guard(&raw mut single_threaded_scope);
+        rt::local!(single_threaded_scope, FlagScope_bool);
+        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        let _single_threaded_scope = rt::guard(single_threaded_scope);
         let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -9804,12 +9804,12 @@ impl StreamingCompilationTest_SingleThreadedTestOnlyModuleHeader_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestOnlyModuleHeader(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -9883,7 +9883,7 @@ pub static RunStream_TestOnlyModuleHeader_bytes: rt::Const<[u8; 8]> = rt::Const:
 ]);
 
 pub unsafe fn RunStream_TestModuleWithZeroFunctions(platform: *mut MockPlatform, isolate: *mut Isolate) {
-    rt::large!(tester, StreamTester);
+    rt::local!(tester, StreamTester);
     StreamTester::ctor(tester, isolate);
     let _tester = rt::guard(tester);
     StreamTester::OnBytesReceived(
@@ -9962,12 +9962,12 @@ impl StreamingCompilationTest_AsyncTestModuleWithZeroFunctions_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestModuleWithZeroFunctions(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -10083,9 +10083,9 @@ impl StreamingCompilationTest_SingleThreadedTestModuleWithZeroFunctions_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let mut single_threaded_scope = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
-        let _single_threaded_scope = rt::guard(&raw mut single_threaded_scope);
+        rt::local!(single_threaded_scope, FlagScope_bool);
+        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        let _single_threaded_scope = rt::guard(single_threaded_scope);
         let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -10098,12 +10098,12 @@ impl StreamingCompilationTest_SingleThreadedTestModuleWithZeroFunctions_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestModuleWithZeroFunctions(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -10186,7 +10186,7 @@ pub static RunStream_TestModuleWithZeroFunctions_bytes: rt::Const<[u8; 17]> = rt
 ]);
 
 pub unsafe fn RunStream_TestModuleWithMultipleFunctions(platform: *mut MockPlatform, isolate: *mut Isolate) {
-    rt::large!(tester, StreamTester);
+    rt::local!(tester, StreamTester);
     StreamTester::ctor(tester, isolate);
     let _tester = rt::guard(tester);
     let mut code: [u8; 5] =
@@ -10271,12 +10271,12 @@ impl StreamingCompilationTest_AsyncTestModuleWithMultipleFunctions_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestModuleWithMultipleFunctions(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -10392,9 +10392,9 @@ impl StreamingCompilationTest_SingleThreadedTestModuleWithMultipleFunctions_Test
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let mut single_threaded_scope = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
-        let _single_threaded_scope = rt::guard(&raw mut single_threaded_scope);
+        rt::local!(single_threaded_scope, FlagScope_bool);
+        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        let _single_threaded_scope = rt::guard(single_threaded_scope);
         let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -10407,12 +10407,12 @@ impl StreamingCompilationTest_SingleThreadedTestModuleWithMultipleFunctions_Test
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestModuleWithMultipleFunctions(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -10504,7 +10504,7 @@ pub static RunStream_TestModuleWithMultipleFunctions_bytes: rt::Const<[u8; 25]> 
 ]);
 
 pub unsafe fn RunStream_TestModuleWithDataSection(platform: *mut MockPlatform, isolate: *mut Isolate) {
-    rt::large!(tester, StreamTester);
+    rt::local!(tester, StreamTester);
     StreamTester::ctor(tester, isolate);
     let _tester = rt::guard(tester);
     let mut code: [u8; 5] =
@@ -10595,12 +10595,12 @@ impl StreamingCompilationTest_AsyncTestModuleWithDataSection_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestModuleWithDataSection(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -10716,9 +10716,9 @@ impl StreamingCompilationTest_SingleThreadedTestModuleWithDataSection_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let mut single_threaded_scope = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
-        let _single_threaded_scope = rt::guard(&raw mut single_threaded_scope);
+        rt::local!(single_threaded_scope, FlagScope_bool);
+        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        let _single_threaded_scope = rt::guard(single_threaded_scope);
         let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -10731,12 +10731,12 @@ impl StreamingCompilationTest_SingleThreadedTestModuleWithDataSection_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestModuleWithDataSection(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -10830,12 +10830,12 @@ pub static RunStream_TestModuleWithDataSection_data_section: rt::Const<[u8; 3]> 
     rt::Const::new([kDataSectionCode as u8, 1 & ((1 << 7) - 1), 0 & ((1 << 7) - 1)]);
 
 pub unsafe fn RunStream_TestModuleWithImportedFunction(platform: *mut MockPlatform, isolate: *mut Isolate) {
-    rt::large!(tester, StreamTester);
+    rt::local!(tester, StreamTester);
     StreamTester::ctor(tester, isolate);
     let _tester = rt::guard(tester);
     let mut buffer = ZoneBuffer::new(StreamTester::zone(tester), ZoneBuffer::kInitialSize);
     let sigs = rt::room!(TestSignatures);
-    rt::large!(builder, WasmModuleBuilder);
+    rt::local!(builder, WasmModuleBuilder);
     WasmModuleBuilder::ctor(builder, StreamTester::zone(tester));
     let _builder = rt::guard(builder);
     WasmModuleBuilder::AddImport_FunctionSig_ptr(
@@ -10931,12 +10931,12 @@ impl StreamingCompilationTest_AsyncTestModuleWithImportedFunction_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestModuleWithImportedFunction(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -11052,9 +11052,9 @@ impl StreamingCompilationTest_SingleThreadedTestModuleWithImportedFunction_Test 
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let mut single_threaded_scope = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
-        let _single_threaded_scope = rt::guard(&raw mut single_threaded_scope);
+        rt::local!(single_threaded_scope, FlagScope_bool);
+        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        let _single_threaded_scope = rt::guard(single_threaded_scope);
         let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -11067,12 +11067,12 @@ impl StreamingCompilationTest_SingleThreadedTestModuleWithImportedFunction_Test 
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestModuleWithImportedFunction(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -11136,27 +11136,23 @@ impl StreamingCompilationTest_SingleThreadedTestModuleWithImportedFunction_Test 
 }
 
 pub unsafe fn RunStream_TestIncrementalCaching(platform: *mut MockPlatform, isolate: *mut Isolate) {
-    let mut scope_wasm_tier_up0 = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut scope_wasm_tier_up0, &raw mut (*v8_flags.p()).wasm_tier_up, false);
-    let ___scope_wasm_tier_up0 = rt::guard(&raw mut scope_wasm_tier_up0);
+    rt::local!(scope_wasm_tier_up0, FlagScope_bool);
+    FlagScope_bool::ctor(scope_wasm_tier_up0, &raw mut (*v8_flags.p()).wasm_tier_up, false);
+    let ___scope_wasm_tier_up0 = rt::guard(scope_wasm_tier_up0);
     let threshold: i32 = 10;
-    let mut caching_threshold = rt::room!(FlagScope_i32);
-    FlagScope_i32::ctor(&raw mut caching_threshold, &raw mut (*v8_flags.p()).wasm_caching_threshold, threshold);
-    let _caching_threshold = rt::guard(&raw mut caching_threshold);
-    let mut caching_hard_threshold = rt::room!(FlagScope_i32);
-    FlagScope_i32::ctor(
-        &raw mut caching_hard_threshold,
-        &raw mut (*v8_flags.p()).wasm_caching_hard_threshold,
-        threshold,
-    );
-    let _caching_hard_threshold = rt::guard(&raw mut caching_hard_threshold);
-    rt::large!(tester, StreamTester);
+    rt::local!(caching_threshold, FlagScope_i32);
+    FlagScope_i32::ctor(caching_threshold, &raw mut (*v8_flags.p()).wasm_caching_threshold, threshold);
+    let _caching_threshold = rt::guard(caching_threshold);
+    rt::local!(caching_hard_threshold, FlagScope_i32);
+    FlagScope_i32::ctor(caching_hard_threshold, &raw mut (*v8_flags.p()).wasm_caching_hard_threshold, threshold);
+    let _caching_hard_threshold = rt::guard(caching_hard_threshold);
+    rt::local!(tester, StreamTester);
     StreamTester::ctor(tester, isolate);
     let _tester = rt::guard(tester);
     let mut call_cache_counter: i32 = 0;
     {
         rt::temp!(t_2, shared_ptr_StreamingDecoder);
-        rt::large_temp!(t_1, __Cr_function_fn_7a52a);
+        rt::temp!(t_1, __Cr_function_fn_7a52a);
         *t_2.p() = StreamTester::stream(tester);
         StreamingDecoder::SetMoreFunctionsCanBeSerializedCallback((*t_2.live()).op_arrow(), {
             __Cr_function_fn_7a52a::__Cr_ctor_Lambda_void_Lambda_647_75b39(
@@ -11168,7 +11164,7 @@ pub unsafe fn RunStream_TestIncrementalCaching(platform: *mut MockPlatform, isol
     }
     let mut buffer = ZoneBuffer::new(StreamTester::zone(tester), ZoneBuffer::kInitialSize);
     let sigs = rt::room!(TestSignatures);
-    rt::large!(builder, WasmModuleBuilder);
+    rt::local!(builder, WasmModuleBuilder);
     WasmModuleBuilder::ctor(builder, StreamTester::zone(tester));
     let _builder = rt::guard(builder);
     WasmModuleBuilder::AddMemory(builder, 1);
@@ -11208,7 +11204,7 @@ pub unsafe fn RunStream_TestIncrementalCaching(platform: *mut MockPlatform, isol
         rt::check!(_cmp, V8_Fatal, c"kStoreLength == (sizeof(ArraySizeHelper(store_mem)))");
         // Produce a store {threshold} many times to reach the caching threshold.
         let kCodeLength: u32 = 201;
-        rt::large!(code, [u8; 201]);
+        rt::local!(code, [u8; 201]);
         for j in 0..threshold {
             rt::memcpy_inline(
                 (code as *mut u8).offset((j as u32).wrapping_mul(kStoreLength) as isize) as *mut rt::c_void,
@@ -11243,15 +11239,15 @@ pub unsafe fn RunStream_TestIncrementalCaching(platform: *mut MockPlatform, isol
             *RunStream_TestIncrementalCaching_kNoSourceUrl.p(),
         );
         let module_object = WasmModuleObject::New(i_isolate, script, MaybeDirectHandle_Map::new());
-        let mut thrower = rt::room!(ErrorThrower);
-        ErrorThrower::ctor(&raw mut thrower, i_isolate, c"Instantiation".as_ptr());
-        let _thrower = rt::guard(&raw mut thrower);
+        rt::local!(thrower, ErrorThrower);
+        ErrorThrower::ctor(thrower, i_isolate, c"Instantiation".as_ptr());
+        let _thrower = rt::guard(thrower);
         // We instantiated before, so the second instantiation must also succeed:
         instance = indirect_handle_WasmInstanceObject(
             WasmEngine::SyncInstantiate(
                 GetWasmEngine(),
                 i_isolate,
-                &raw mut thrower,
+                thrower,
                 module_object,
                 MaybeDirectHandle_JSReceiver::new(),
                 MaybeDirectHandle_Map::new(),
@@ -11259,10 +11255,10 @@ pub unsafe fn RunStream_TestIncrementalCaching(platform: *mut MockPlatform, isol
             .ToHandleChecked(),
             i_isolate,
         );
-        rt::check!(!ErrorThrower::error(&raw const thrower), V8_Fatal, c"!thrower.error()");
-        let mut code_scope = rt::room!(WasmCodeRefScope);
-        WasmCodeRefScope::ctor(&raw mut code_scope);
-        let _code_scope = rt::guard(&raw mut code_scope);
+        rt::check!(!ErrorThrower::error(thrower), V8_Fatal, c"!thrower.error()");
+        rt::local!(code_scope, WasmCodeRefScope);
+        WasmCodeRefScope::ctor(code_scope);
+        let _code_scope = rt::guard(code_scope);
         let mut module = StreamTester::native_module(tester);
         let _module = rt::guard(&raw mut module);
         rt::check!(
@@ -11303,9 +11299,9 @@ pub unsafe fn RunStream_TestIncrementalCaching(platform: *mut MockPlatform, isol
     StreamTester::RunCompilerTasks(tester);
     let mut serialized_size: usize = 0;
     {
-        let mut code_scope = rt::room!(WasmCodeRefScope);
-        WasmCodeRefScope::ctor(&raw mut code_scope);
-        let _code_scope_2 = rt::guard(&raw mut code_scope);
+        rt::local!(code_scope, WasmCodeRefScope);
+        WasmCodeRefScope::ctor(code_scope);
+        let _code_scope_2 = rt::guard(code_scope);
         let mut module = StreamTester::native_module(tester);
         let _module_2 = rt::guard(&raw mut module);
         rt::check!(
@@ -11334,13 +11330,13 @@ pub unsafe fn RunStream_TestIncrementalCaching(platform: *mut MockPlatform, isol
         let _cmp = CmpEQImpl_i32_i32(1, call_cache_counter);
         rt::check!(_cmp, V8_Fatal, c"1 == call_cache_counter");
         {
-            let mut serializer = rt::room!(WasmSerializer);
+            rt::local!(serializer, WasmSerializer);
             WasmSerializer::ctor(
-                &raw mut serializer,
+                serializer,
                 CppGCManaged_NativeModule_Ptr::raw(&mut rt::scoped(StreamTester::native_module(tester)).0),
             );
-            let _serializer = rt::guard(&raw mut serializer);
-            serialized_size = WasmSerializer::GetSerializedNativeModuleSize(&raw const serializer);
+            let _serializer = rt::guard(serializer);
+            serialized_size = WasmSerializer::GetSerializedNativeModuleSize(serializer);
         }
         TriggerTierUp(
             i_isolate,
@@ -11350,9 +11346,9 @@ pub unsafe fn RunStream_TestIncrementalCaching(platform: *mut MockPlatform, isol
     }
     StreamTester::RunCompilerTasks(tester);
     {
-        let mut code_scope = rt::room!(WasmCodeRefScope);
-        WasmCodeRefScope::ctor(&raw mut code_scope);
-        let _code_scope_3 = rt::guard(&raw mut code_scope);
+        rt::local!(code_scope, WasmCodeRefScope);
+        WasmCodeRefScope::ctor(code_scope);
+        let _code_scope_3 = rt::guard(code_scope);
         let mut module = StreamTester::native_module(tester);
         let _module_3 = rt::guard(&raw mut module);
         rt::check!(
@@ -11377,16 +11373,14 @@ pub unsafe fn RunStream_TestIncrementalCaching(platform: *mut MockPlatform, isol
         let _cmp = CmpEQImpl_i32_i32(2, call_cache_counter);
         rt::check!(_cmp, V8_Fatal, c"2 == call_cache_counter");
         {
-            let mut serializer = rt::room!(WasmSerializer);
+            rt::local!(serializer, WasmSerializer);
             WasmSerializer::ctor(
-                &raw mut serializer,
+                serializer,
                 CppGCManaged_NativeModule_Ptr::raw(&mut rt::scoped(StreamTester::native_module(tester)).0),
             );
-            let _serializer_2 = rt::guard(&raw mut serializer);
-            let _cmp = CmpLTImpl_usize_usize(
-                serialized_size,
-                WasmSerializer::GetSerializedNativeModuleSize(&raw const serializer),
-            );
+            let _serializer_2 = rt::guard(serializer);
+            let _cmp =
+                CmpLTImpl_usize_usize(serialized_size, WasmSerializer::GetSerializedNativeModuleSize(serializer));
             rt::check!(_cmp, V8_Fatal, c"serialized_size < serializer.GetSerializedNativeModuleSize()");
         }
     }
@@ -11457,12 +11451,12 @@ impl StreamingCompilationTest_AsyncTestIncrementalCaching_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestIncrementalCaching(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -11578,9 +11572,9 @@ impl StreamingCompilationTest_SingleThreadedTestIncrementalCaching_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let mut single_threaded_scope = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
-        let _single_threaded_scope = rt::guard(&raw mut single_threaded_scope);
+        rt::local!(single_threaded_scope, FlagScope_bool);
+        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        let _single_threaded_scope = rt::guard(single_threaded_scope);
         let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -11593,12 +11587,12 @@ impl StreamingCompilationTest_SingleThreadedTestIncrementalCaching_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestIncrementalCaching(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -11677,7 +11671,7 @@ pub static RunStream_TestIncrementalCaching_kNoSourceUrl: rt::Const<string_view>
     rt::Const::new(string_view { __data_: rt::EMPTY.as_ptr(), __size_: 0 });
 
 pub unsafe fn RunStream_TestModuleWithErrorAfterDataSection(platform: *mut MockPlatform, isolate: *mut Isolate) {
-    rt::large!(tester, StreamTester);
+    rt::local!(tester, StreamTester);
     StreamTester::ctor(tester, isolate);
     let _tester = rt::guard(tester);
     StreamTester::OnBytesReceived(
@@ -11756,12 +11750,12 @@ impl StreamingCompilationTest_AsyncTestModuleWithErrorAfterDataSection_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestModuleWithErrorAfterDataSection(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -11877,9 +11871,9 @@ impl StreamingCompilationTest_SingleThreadedTestModuleWithErrorAfterDataSection_
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let mut single_threaded_scope = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
-        let _single_threaded_scope = rt::guard(&raw mut single_threaded_scope);
+        rt::local!(single_threaded_scope, FlagScope_bool);
+        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        let _single_threaded_scope = rt::guard(single_threaded_scope);
         let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -11892,12 +11886,12 @@ impl StreamingCompilationTest_SingleThreadedTestModuleWithErrorAfterDataSection_
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestModuleWithErrorAfterDataSection(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -11997,7 +11991,7 @@ pub static RunStream_TestModuleWithErrorAfterDataSection_bytes: rt::Const<[u8; 3
 ]);
 
 pub unsafe fn RunStream_TestDeserializationBypassesCompilation(platform: *mut MockPlatform, isolate: *mut Isolate) {
-    rt::large!(tester, StreamTester);
+    rt::local!(tester, StreamTester);
     StreamTester::ctor(tester, isolate);
     let _tester = rt::guard(tester);
     let wire_bytes = GetValidModuleBytes(StreamTester::zone(tester));
@@ -12082,12 +12076,12 @@ impl StreamingCompilationTest_AsyncTestDeserializationBypassesCompilation_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestDeserializationBypassesCompilation(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -12206,9 +12200,9 @@ impl StreamingCompilationTest_SingleThreadedTestDeserializationBypassesCompilati
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let mut single_threaded_scope = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
-        let _single_threaded_scope = rt::guard(&raw mut single_threaded_scope);
+        rt::local!(single_threaded_scope, FlagScope_bool);
+        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        let _single_threaded_scope = rt::guard(single_threaded_scope);
         let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -12221,12 +12215,12 @@ impl StreamingCompilationTest_SingleThreadedTestDeserializationBypassesCompilati
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestDeserializationBypassesCompilation(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -12290,7 +12284,7 @@ impl StreamingCompilationTest_SingleThreadedTestDeserializationBypassesCompilati
 }
 
 pub unsafe fn RunStream_TestDeserializationFails(platform: *mut MockPlatform, isolate: *mut Isolate) {
-    rt::large!(tester, StreamTester);
+    rt::local!(tester, StreamTester);
     StreamTester::ctor(tester, isolate);
     let _tester = rt::guard(tester);
     let wire_bytes = GetValidModuleBytes(StreamTester::zone(tester));
@@ -12377,12 +12371,12 @@ impl StreamingCompilationTest_AsyncTestDeserializationFails_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestDeserializationFails(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -12498,9 +12492,9 @@ impl StreamingCompilationTest_SingleThreadedTestDeserializationFails_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let mut single_threaded_scope = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
-        let _single_threaded_scope = rt::guard(&raw mut single_threaded_scope);
+        rt::local!(single_threaded_scope, FlagScope_bool);
+        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        let _single_threaded_scope = rt::guard(single_threaded_scope);
         let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -12513,12 +12507,12 @@ impl StreamingCompilationTest_SingleThreadedTestDeserializationFails_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestDeserializationFails(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -12581,7 +12575,7 @@ impl StreamingCompilationTest_SingleThreadedTestDeserializationFails_Test {
 }
 
 pub unsafe fn RunStream_TestFunctionSectionWithoutCodeSection(platform: *mut MockPlatform, isolate: *mut Isolate) {
-    rt::large!(tester, StreamTester);
+    rt::local!(tester, StreamTester);
     StreamTester::ctor(tester, isolate);
     let _tester = rt::guard(tester);
     StreamTester::OnBytesReceived(
@@ -12660,12 +12654,12 @@ impl StreamingCompilationTest_AsyncTestFunctionSectionWithoutCodeSection_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestFunctionSectionWithoutCodeSection(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -12784,9 +12778,9 @@ impl StreamingCompilationTest_SingleThreadedTestFunctionSectionWithoutCodeSectio
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let mut single_threaded_scope = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
-        let _single_threaded_scope = rt::guard(&raw mut single_threaded_scope);
+        rt::local!(single_threaded_scope, FlagScope_bool);
+        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        let _single_threaded_scope = rt::guard(single_threaded_scope);
         let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -12799,12 +12793,12 @@ impl StreamingCompilationTest_SingleThreadedTestFunctionSectionWithoutCodeSectio
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestFunctionSectionWithoutCodeSection(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -12900,19 +12894,19 @@ pub unsafe fn RunStream_TestMoreFunctionsCanBeSerializedCallback(platform: *mut 
     }
     // Reduce the caching threshold to 10 bytes so that our three small functions
     // trigger caching.
-    let mut caching_threshold = rt::room!(FlagScope_i32);
-    FlagScope_i32::ctor(&raw mut caching_threshold, &raw mut (*v8_flags.p()).wasm_caching_threshold, 10);
-    let _caching_threshold = rt::guard(&raw mut caching_threshold);
-    let mut caching_hard_threshold = rt::room!(FlagScope_i32);
-    FlagScope_i32::ctor(&raw mut caching_hard_threshold, &raw mut (*v8_flags.p()).wasm_caching_hard_threshold, 10);
-    let _caching_hard_threshold = rt::guard(&raw mut caching_hard_threshold);
-    rt::large!(tester, StreamTester);
+    rt::local!(caching_threshold, FlagScope_i32);
+    FlagScope_i32::ctor(caching_threshold, &raw mut (*v8_flags.p()).wasm_caching_threshold, 10);
+    let _caching_threshold = rt::guard(caching_threshold);
+    rt::local!(caching_hard_threshold, FlagScope_i32);
+    FlagScope_i32::ctor(caching_hard_threshold, &raw mut (*v8_flags.p()).wasm_caching_hard_threshold, 10);
+    let _caching_hard_threshold = rt::guard(caching_hard_threshold);
+    rt::local!(tester, StreamTester);
     StreamTester::ctor(tester, isolate);
     let _tester = rt::guard(tester);
     let mut callback_called: bool = false;
     {
         rt::temp!(t_2, shared_ptr_StreamingDecoder);
-        rt::large_temp!(t_1, __Cr_function_fn_7a52a);
+        rt::temp!(t_1, __Cr_function_fn_7a52a);
         *t_2.p() = StreamTester::stream(tester);
         StreamingDecoder::SetMoreFunctionsCanBeSerializedCallback((*t_2.live()).op_arrow(), {
             __Cr_function_fn_7a52a::__Cr_ctor_Lambda_void_Lambda_647_02171(
@@ -12940,19 +12934,19 @@ pub unsafe fn RunStream_TestMoreFunctionsCanBeSerializedCallback(platform: *mut 
     let mut exported_functions = vector_Handle_WasmExportedFunction::new();
     let _exported_functions = rt::guard(&raw mut exported_functions);
     {
-        let mut thrower = rt::room!(ErrorThrower);
-        ErrorThrower::ctor(&raw mut thrower, i_isolate, c"TestMoreFunctionsCanBeSerializedCallback".as_ptr());
-        let _thrower = rt::guard(&raw mut thrower);
+        rt::local!(thrower, ErrorThrower);
+        ErrorThrower::ctor(thrower, i_isolate, c"TestMoreFunctionsCanBeSerializedCallback".as_ptr());
+        let _thrower = rt::guard(thrower);
         let instance: DirectHandle_WasmInstanceObject = WasmEngine::SyncInstantiate(
             GetWasmEngine(),
             i_isolate,
-            &raw mut thrower,
+            thrower,
             StreamTester::module_object(tester),
             MaybeDirectHandle_JSReceiver::new(),
             MaybeDirectHandle_Map::new(),
         )
         .ToHandleChecked();
-        rt::check!(!ErrorThrower::error(&raw const thrower), V8_Fatal, c"!thrower.error()");
+        rt::check!(!ErrorThrower::error(thrower), V8_Fatal, c"!thrower.error()");
         {
             let mut t_3 = rt::room!([*const i8; 3]);
             *(&raw mut t_3 as *mut *const i8) = c"a".as_ptr();
@@ -13061,12 +13055,12 @@ impl StreamingCompilationTest_AsyncTestMoreFunctionsCanBeSerializedCallback_Test
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestMoreFunctionsCanBeSerializedCallback(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -13185,9 +13179,9 @@ impl StreamingCompilationTest_SingleThreadedTestMoreFunctionsCanBeSerializedCall
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let mut single_threaded_scope = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
-        let _single_threaded_scope = rt::guard(&raw mut single_threaded_scope);
+        rt::local!(single_threaded_scope, FlagScope_bool);
+        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        let _single_threaded_scope = rt::guard(single_threaded_scope);
         let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -13200,12 +13194,12 @@ impl StreamingCompilationTest_SingleThreadedTestMoreFunctionsCanBeSerializedCall
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestMoreFunctionsCanBeSerializedCallback(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -13336,17 +13330,17 @@ pub unsafe fn RunStream_TestMoreFunctionsCanBeSerializedCallbackWithTimeout(
     }
     // Reduce the caching threshold to 10 bytes so that our three small functions
     // trigger caching.
-    let mut caching_threshold = rt::room!(FlagScope_i32);
-    FlagScope_i32::ctor(&raw mut caching_threshold, &raw mut (*v8_flags.p()).wasm_caching_threshold, 10);
-    let _caching_threshold = rt::guard(&raw mut caching_threshold);
-    let mut caching_hard_threshold = rt::room!(FlagScope_i32);
-    FlagScope_i32::ctor(&raw mut caching_hard_threshold, &raw mut (*v8_flags.p()).wasm_caching_hard_threshold, 10);
-    let _caching_hard_threshold = rt::guard(&raw mut caching_hard_threshold);
+    rt::local!(caching_threshold, FlagScope_i32);
+    FlagScope_i32::ctor(caching_threshold, &raw mut (*v8_flags.p()).wasm_caching_threshold, 10);
+    let _caching_threshold = rt::guard(caching_threshold);
+    rt::local!(caching_hard_threshold, FlagScope_i32);
+    FlagScope_i32::ctor(caching_hard_threshold, &raw mut (*v8_flags.p()).wasm_caching_hard_threshold, 10);
+    let _caching_hard_threshold = rt::guard(caching_hard_threshold);
     // Set the caching timeout to 10ms.
     let kCachingTimeoutMs: i32 = 10;
-    let mut caching_timeout = rt::room!(FlagScope_i32);
-    FlagScope_i32::ctor(&raw mut caching_timeout, &raw mut (*v8_flags.p()).wasm_caching_timeout_ms, kCachingTimeoutMs);
-    let _caching_timeout = rt::guard(&raw mut caching_timeout);
+    rt::local!(caching_timeout, FlagScope_i32);
+    FlagScope_i32::ctor(caching_timeout, &raw mut (*v8_flags.p()).wasm_caching_timeout_ms, kCachingTimeoutMs);
+    let _caching_timeout = rt::guard(caching_timeout);
     // Timeouts used in the test below.
     // 1) A very generous timeout during which we expect the caching callback to
     // be called. Some bots are really slow here, especially when executing other
@@ -13359,16 +13353,16 @@ pub unsafe fn RunStream_TestMoreFunctionsCanBeSerializedCallbackWithTimeout(
     // the test pass (flakily), so it is not too critical.
     let no_caching_expected_timeout_ms: i32 = 20;
     // Use a semaphore to wait for the caching event on the main thread.
-    rt::large!(caching_was_triggered, Semaphore);
+    rt::local!(caching_was_triggered, Semaphore);
     Semaphore::ctor(caching_was_triggered, 0);
     let _caching_was_triggered = rt::guard(caching_was_triggered);
-    rt::large!(tester, StreamTester);
+    rt::local!(tester, StreamTester);
     StreamTester::ctor(tester, isolate);
     let _tester = rt::guard(tester);
     let mut last_time_callback_was_called = TimeTicks::new();
     {
         rt::temp!(t_2, shared_ptr_StreamingDecoder);
-        rt::large_temp!(t_1, __Cr_function_fn_7a52a);
+        rt::temp!(t_1, __Cr_function_fn_7a52a);
         *t_2.p() = StreamTester::stream(tester);
         StreamingDecoder::SetMoreFunctionsCanBeSerializedCallback((*t_2.live()).op_arrow(), {
             __Cr_function_fn_7a52a::__Cr_ctor_Lambda_void_Lambda_647_84498(
@@ -13401,14 +13395,14 @@ pub unsafe fn RunStream_TestMoreFunctionsCanBeSerializedCallbackWithTimeout(
     let mut instance = Handle_WasmInstanceObject::new();
     {
         // Create an instance.
-        let mut thrower = rt::room!(ErrorThrower);
-        ErrorThrower::ctor(&raw mut thrower, i_isolate, c"TestMoreFunctionsCanBeSerializedCallback".as_ptr());
-        let _thrower = rt::guard(&raw mut thrower);
+        rt::local!(thrower, ErrorThrower);
+        ErrorThrower::ctor(thrower, i_isolate, c"TestMoreFunctionsCanBeSerializedCallback".as_ptr());
+        let _thrower = rt::guard(thrower);
         instance = indirect_handle_WasmInstanceObject(
             WasmEngine::SyncInstantiate(
                 GetWasmEngine(),
                 i_isolate,
-                &raw mut thrower,
+                thrower,
                 StreamTester::module_object(tester),
                 MaybeDirectHandle_JSReceiver::new(),
                 MaybeDirectHandle_Map::new(),
@@ -13416,7 +13410,7 @@ pub unsafe fn RunStream_TestMoreFunctionsCanBeSerializedCallbackWithTimeout(
             .ToHandleChecked(),
             i_isolate,
         );
-        rt::check!(!ErrorThrower::error(&raw const thrower), V8_Fatal, c"!thrower.error()");
+        rt::check!(!ErrorThrower::error(thrower), V8_Fatal, c"!thrower.error()");
         // Execute the first function 100 times (which triggers tier-up and hence
         // caching).
         let func_a: DirectHandle_WasmExportedFunction = GetExportedFunction(
@@ -13578,12 +13572,12 @@ impl StreamingCompilationTest_AsyncTestMoreFunctionsCanBeSerializedCallbackWithT
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestMoreFunctionsCanBeSerializedCallbackWithTimeout(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -13708,9 +13702,9 @@ impl StreamingCompilationTest_SingleThreadedTestMoreFunctionsCanBeSerializedCall
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let mut single_threaded_scope = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
-        let _single_threaded_scope = rt::guard(&raw mut single_threaded_scope);
+        rt::local!(single_threaded_scope, FlagScope_bool);
+        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        let _single_threaded_scope = rt::guard(single_threaded_scope);
         let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -13723,12 +13717,12 @@ impl StreamingCompilationTest_SingleThreadedTestMoreFunctionsCanBeSerializedCall
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestMoreFunctionsCanBeSerializedCallbackWithTimeout(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -13884,26 +13878,26 @@ pub unsafe fn RunStream_TestHardCachingThreshold(platform: *mut MockPlatform, is
     }
     // Reduce the caching threshold to 1 byte and set the hard threshold to 10
     // bytes so that one small function hits both thresholds.
-    let mut caching_threshold = rt::room!(FlagScope_i32);
-    FlagScope_i32::ctor(&raw mut caching_threshold, &raw mut (*v8_flags.p()).wasm_caching_threshold, 1);
-    let _caching_threshold = rt::guard(&raw mut caching_threshold);
-    let mut caching_hard_threshold = rt::room!(FlagScope_i32);
-    FlagScope_i32::ctor(&raw mut caching_hard_threshold, &raw mut (*v8_flags.p()).wasm_caching_hard_threshold, 10);
-    let _caching_hard_threshold = rt::guard(&raw mut caching_hard_threshold);
+    rt::local!(caching_threshold, FlagScope_i32);
+    FlagScope_i32::ctor(caching_threshold, &raw mut (*v8_flags.p()).wasm_caching_threshold, 1);
+    let _caching_threshold = rt::guard(caching_threshold);
+    rt::local!(caching_hard_threshold, FlagScope_i32);
+    FlagScope_i32::ctor(caching_hard_threshold, &raw mut (*v8_flags.p()).wasm_caching_hard_threshold, 10);
+    let _caching_hard_threshold = rt::guard(caching_hard_threshold);
     // Set a caching timeout such that the hard threshold has any meaning. This
     // timeout should never be reached.
     let kCachingTimeoutMs: i32 = 1000;
-    let mut caching_timeout = rt::room!(FlagScope_i32);
-    FlagScope_i32::ctor(&raw mut caching_timeout, &raw mut (*v8_flags.p()).wasm_caching_timeout_ms, kCachingTimeoutMs);
-    let _caching_timeout = rt::guard(&raw mut caching_timeout);
+    rt::local!(caching_timeout, FlagScope_i32);
+    FlagScope_i32::ctor(caching_timeout, &raw mut (*v8_flags.p()).wasm_caching_timeout_ms, kCachingTimeoutMs);
+    let _caching_timeout = rt::guard(caching_timeout);
     // Use a semaphore to wait for the caching event on the main thread.
     let mut caching_was_triggered = atomic_bool::new_bool(false);
-    rt::large!(tester, StreamTester);
+    rt::local!(tester, StreamTester);
     StreamTester::ctor(tester, isolate);
     let _tester = rt::guard(tester);
     {
         rt::temp!(t_2, shared_ptr_StreamingDecoder);
-        rt::large_temp!(t_1, __Cr_function_fn_7a52a);
+        rt::temp!(t_1, __Cr_function_fn_7a52a);
         *t_2.p() = StreamTester::stream(tester);
         StreamingDecoder::SetMoreFunctionsCanBeSerializedCallback((*t_2.live()).op_arrow(), {
             __Cr_function_fn_7a52a::__Cr_ctor_Lambda_void_Lambda_647_e2cf8(
@@ -13929,19 +13923,19 @@ pub unsafe fn RunStream_TestHardCachingThreshold(platform: *mut MockPlatform, is
     {
         // Create an instance.
         let i_isolate = isolate as *mut crate::src::execution::isolate::Isolate;
-        let mut thrower = rt::room!(ErrorThrower);
-        ErrorThrower::ctor(&raw mut thrower, i_isolate, c"TestMoreFunctionsCanBeSerializedCallback".as_ptr());
-        let _thrower = rt::guard(&raw mut thrower);
+        rt::local!(thrower, ErrorThrower);
+        ErrorThrower::ctor(thrower, i_isolate, c"TestMoreFunctionsCanBeSerializedCallback".as_ptr());
+        let _thrower = rt::guard(thrower);
         let instance: DirectHandle_WasmInstanceObject = WasmEngine::SyncInstantiate(
             GetWasmEngine(),
             i_isolate,
-            &raw mut thrower,
+            thrower,
             StreamTester::module_object(tester),
             MaybeDirectHandle_JSReceiver::new(),
             MaybeDirectHandle_Map::new(),
         )
         .ToHandleChecked();
-        rt::check!(!ErrorThrower::error(&raw const thrower), V8_Fatal, c"!thrower.error()");
+        rt::check!(!ErrorThrower::error(thrower), V8_Fatal, c"!thrower.error()");
         rt::check!(
             !__atomic_base_bool_0::to_bool(&raw const caching_was_triggered.base),
             V8_Fatal,
@@ -14038,12 +14032,12 @@ impl StreamingCompilationTest_AsyncTestHardCachingThreshold_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestHardCachingThreshold(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -14159,9 +14153,9 @@ impl StreamingCompilationTest_SingleThreadedTestHardCachingThreshold_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let mut single_threaded_scope = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
-        let _single_threaded_scope = rt::guard(&raw mut single_threaded_scope);
+        rt::local!(single_threaded_scope, FlagScope_bool);
+        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        let _single_threaded_scope = rt::guard(single_threaded_scope);
         let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -14174,12 +14168,12 @@ impl StreamingCompilationTest_SingleThreadedTestHardCachingThreshold_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestHardCachingThreshold(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -14309,29 +14303,25 @@ pub unsafe fn RunStream_RegressCachingTimeoutStuckAfterHardThreshold(
     // The soft threshold is tiny, so that tiering up a single function reaches
     // it. The hard threshold is initially huge and lowered after Step 1 once we
     // know the compiled size of a single function.
-    let mut caching_threshold = rt::room!(FlagScope_i32);
-    FlagScope_i32::ctor(&raw mut caching_threshold, &raw mut (*v8_flags.p()).wasm_caching_threshold, 1);
-    let _caching_threshold = rt::guard(&raw mut caching_threshold);
+    rt::local!(caching_threshold, FlagScope_i32);
+    FlagScope_i32::ctor(caching_threshold, &raw mut (*v8_flags.p()).wasm_caching_threshold, 1);
+    let _caching_threshold = rt::guard(caching_threshold);
     let kCachingTimeoutMs: i32 = 50;
-    let mut caching_timeout = rt::room!(FlagScope_i32);
-    FlagScope_i32::ctor(&raw mut caching_timeout, &raw mut (*v8_flags.p()).wasm_caching_timeout_ms, kCachingTimeoutMs);
-    let _caching_timeout = rt::guard(&raw mut caching_timeout);
-    let mut caching_hard_threshold = rt::room!(FlagScope_i32);
-    FlagScope_i32::ctor(
-        &raw mut caching_hard_threshold,
-        &raw mut (*v8_flags.p()).wasm_caching_hard_threshold,
-        1_000_000,
-    );
-    let _caching_hard_threshold = rt::guard(&raw mut caching_hard_threshold);
-    rt::large!(caching_was_triggered, Semaphore);
+    rt::local!(caching_timeout, FlagScope_i32);
+    FlagScope_i32::ctor(caching_timeout, &raw mut (*v8_flags.p()).wasm_caching_timeout_ms, kCachingTimeoutMs);
+    let _caching_timeout = rt::guard(caching_timeout);
+    rt::local!(caching_hard_threshold, FlagScope_i32);
+    FlagScope_i32::ctor(caching_hard_threshold, &raw mut (*v8_flags.p()).wasm_caching_hard_threshold, 1_000_000);
+    let _caching_hard_threshold = rt::guard(caching_hard_threshold);
+    rt::local!(caching_was_triggered, Semaphore);
     Semaphore::ctor(caching_was_triggered, 0);
     let _caching_was_triggered = rt::guard(caching_was_triggered);
-    rt::large!(tester, StreamTester);
+    rt::local!(tester, StreamTester);
     StreamTester::ctor(tester, isolate);
     let _tester = rt::guard(tester);
     {
         rt::temp!(t_2, shared_ptr_StreamingDecoder);
-        rt::large_temp!(t_1, __Cr_function_fn_7a52a);
+        rt::temp!(t_1, __Cr_function_fn_7a52a);
         *t_2.p() = StreamTester::stream(tester);
         StreamingDecoder::SetMoreFunctionsCanBeSerializedCallback((*t_2.live()).op_arrow(), {
             __Cr_function_fn_7a52a::__Cr_ctor_Lambda_void_Lambda_647_e0f86(
@@ -14360,14 +14350,14 @@ pub unsafe fn RunStream_RegressCachingTimeoutStuckAfterHardThreshold(
     let i_isolate = isolate as *mut crate::src::execution::isolate::Isolate;
     let mut instance = Handle_WasmInstanceObject::new();
     {
-        let mut thrower = rt::room!(ErrorThrower);
-        ErrorThrower::ctor(&raw mut thrower, i_isolate, c"RegressCachingTimeoutStuckAfterHard".as_ptr());
-        let _thrower = rt::guard(&raw mut thrower);
+        rt::local!(thrower, ErrorThrower);
+        ErrorThrower::ctor(thrower, i_isolate, c"RegressCachingTimeoutStuckAfterHard".as_ptr());
+        let _thrower = rt::guard(thrower);
         instance = indirect_handle_WasmInstanceObject(
             WasmEngine::SyncInstantiate(
                 GetWasmEngine(),
                 i_isolate,
-                &raw mut thrower,
+                thrower,
                 StreamTester::module_object(tester),
                 MaybeDirectHandle_JSReceiver::new(),
                 MaybeDirectHandle_Map::new(),
@@ -14375,7 +14365,7 @@ pub unsafe fn RunStream_RegressCachingTimeoutStuckAfterHardThreshold(
             .ToHandleChecked(),
             i_isolate,
         );
-        rt::check!(!ErrorThrower::error(&raw const thrower), V8_Fatal, c"!thrower.error()");
+        rt::check!(!ErrorThrower::error(thrower), V8_Fatal, c"!thrower.error()");
     }
     // Step 1: Tier up one function. This passes the soft threshold (but not the
     // hard threshold), hence schedules a delayed caching task and sets
@@ -14388,9 +14378,9 @@ pub unsafe fn RunStream_RegressCachingTimeoutStuckAfterHardThreshold(
     StreamTester::RunCompilerTasks(tester);
     let mut one_func_size: usize = 0;
     {
-        let mut code_scope = rt::room!(WasmCodeRefScope);
-        WasmCodeRefScope::ctor(&raw mut code_scope);
-        let _code_scope = rt::guard(&raw mut code_scope);
+        rt::local!(code_scope, WasmCodeRefScope);
+        WasmCodeRefScope::ctor(code_scope);
+        let _code_scope = rt::guard(code_scope);
         let mut module = StreamTester::native_module(tester);
         let _module = rt::guard(&raw mut module);
         rt::check!(
@@ -14427,9 +14417,9 @@ pub unsafe fn RunStream_RegressCachingTimeoutStuckAfterHardThreshold(
     );
     StreamTester::RunCompilerTasks(tester);
     {
-        let mut code_scope = rt::room!(WasmCodeRefScope);
-        WasmCodeRefScope::ctor(&raw mut code_scope);
-        let _code_scope_2 = rt::guard(&raw mut code_scope);
+        rt::local!(code_scope, WasmCodeRefScope);
+        WasmCodeRefScope::ctor(code_scope);
+        let _code_scope_2 = rt::guard(code_scope);
         let mut module = StreamTester::native_module(tester);
         let _module_2 = rt::guard(&raw mut module);
         let mut total: usize = 0;
@@ -14549,12 +14539,12 @@ impl StreamingCompilationTest_AsyncRegressCachingTimeoutStuckAfterHardThreshold_
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_RegressCachingTimeoutStuckAfterHardThreshold(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -14677,9 +14667,9 @@ impl StreamingCompilationTest_SingleThreadedRegressCachingTimeoutStuckAfterHardT
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let mut single_threaded_scope = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
-        let _single_threaded_scope = rt::guard(&raw mut single_threaded_scope);
+        rt::local!(single_threaded_scope, FlagScope_bool);
+        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        let _single_threaded_scope = rt::guard(single_threaded_scope);
         let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -14692,12 +14682,12 @@ impl StreamingCompilationTest_SingleThreadedRegressCachingTimeoutStuckAfterHardT
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_RegressCachingTimeoutStuckAfterHardThreshold(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -14849,7 +14839,7 @@ pub unsafe fn RunStream_TestCompileErrorFunctionName(platform: *mut MockPlatform
         *(&raw mut t_1 as *mut bool).add(1) = true;
         let range_1 = initializer_list_bool { __begin_: &raw mut t_1 as *const bool, __size_: 2 };
         for late_names in rt::values(range_1.begin(), range_1.end()) {
-            rt::large!(tester, StreamTester);
+            rt::local!(tester, StreamTester);
             StreamTester::ctor(tester, isolate);
             let _tester = rt::guard(tester);
             StreamTester::OnBytesReceived(
@@ -14940,12 +14930,12 @@ impl StreamingCompilationTest_AsyncTestCompileErrorFunctionName_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestCompileErrorFunctionName(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -15061,9 +15051,9 @@ impl StreamingCompilationTest_SingleThreadedTestCompileErrorFunctionName_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let mut single_threaded_scope = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
-        let _single_threaded_scope = rt::guard(&raw mut single_threaded_scope);
+        rt::local!(single_threaded_scope, FlagScope_bool);
+        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        let _single_threaded_scope = rt::guard(single_threaded_scope);
         let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -15076,12 +15066,12 @@ impl StreamingCompilationTest_SingleThreadedTestCompileErrorFunctionName_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestCompileErrorFunctionName(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -15190,7 +15180,7 @@ pub static RunStream_TestCompileErrorFunctionName_bytes_names: rt::Const<[u8; 13
 ]);
 
 pub unsafe fn RunStream_TestSetModuleCodeSection(platform: *mut MockPlatform, isolate: *mut Isolate) {
-    rt::large!(tester, StreamTester);
+    rt::local!(tester, StreamTester);
     StreamTester::ctor(tester, isolate);
     let _tester = rt::guard(tester);
     let mut code: [u8; 6] = [
@@ -15295,12 +15285,12 @@ impl StreamingCompilationTest_AsyncTestSetModuleCodeSection_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestSetModuleCodeSection(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -15416,9 +15406,9 @@ impl StreamingCompilationTest_SingleThreadedTestSetModuleCodeSection_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let mut single_threaded_scope = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
-        let _single_threaded_scope = rt::guard(&raw mut single_threaded_scope);
+        rt::local!(single_threaded_scope, FlagScope_bool);
+        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        let _single_threaded_scope = rt::guard(single_threaded_scope);
         let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -15431,12 +15421,12 @@ impl StreamingCompilationTest_SingleThreadedTestSetModuleCodeSection_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestSetModuleCodeSection(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -15524,7 +15514,7 @@ pub static RunStream_TestSetModuleCodeSection_bytes: rt::Const<[u8; 22]> = rt::C
 ]);
 
 pub unsafe fn RunStream_TestProfilingMidStreaming(platform: *mut MockPlatform, isolate: *mut Isolate) {
-    rt::large!(tester, StreamTester);
+    rt::local!(tester, StreamTester);
     StreamTester::ctor(tester, isolate);
     let _tester = rt::guard(tester);
     let i_isolate = isolate as *mut crate::src::execution::isolate::Isolate;
@@ -15533,7 +15523,7 @@ pub unsafe fn RunStream_TestProfilingMidStreaming(platform: *mut MockPlatform, i
     let mut buffer = ZoneBuffer::new(zone, ZoneBuffer::kInitialSize);
     {
         let sigs = rt::room!(TestSignatures);
-        rt::large!(builder, WasmModuleBuilder);
+        rt::local!(builder, WasmModuleBuilder);
         WasmModuleBuilder::ctor(builder, zone);
         let _builder = rt::guard(builder);
         let f = WasmModuleBuilder::AddFunction(builder, TestSignatures::v_v());
@@ -15650,12 +15640,12 @@ impl StreamingCompilationTest_AsyncTestProfilingMidStreaming_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestProfilingMidStreaming(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -15771,9 +15761,9 @@ impl StreamingCompilationTest_SingleThreadedTestProfilingMidStreaming_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let mut single_threaded_scope = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
-        let _single_threaded_scope = rt::guard(&raw mut single_threaded_scope);
+        rt::local!(single_threaded_scope, FlagScope_bool);
+        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        let _single_threaded_scope = rt::guard(single_threaded_scope);
         let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -15786,12 +15776,12 @@ impl StreamingCompilationTest_SingleThreadedTestProfilingMidStreaming_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestProfilingMidStreaming(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -15855,7 +15845,7 @@ impl StreamingCompilationTest_SingleThreadedTestProfilingMidStreaming_Test {
 
 pub unsafe fn RunStream_TierDownWithError(platform: *mut MockPlatform, isolate: *mut Isolate) {
     // https://crbug.com/1160031
-    rt::large!(tester, StreamTester);
+    rt::local!(tester, StreamTester);
     StreamTester::ctor(tester, isolate);
     let _tester = rt::guard(tester);
     let i_isolate = isolate as *mut crate::src::execution::isolate::Isolate;
@@ -15863,7 +15853,7 @@ pub unsafe fn RunStream_TierDownWithError(platform: *mut MockPlatform, isolate: 
     let mut buffer = ZoneBuffer::new(zone, ZoneBuffer::kInitialSize);
     {
         let sigs = rt::room!(TestSignatures);
-        rt::large!(builder, WasmModuleBuilder);
+        rt::local!(builder, WasmModuleBuilder);
         WasmModuleBuilder::ctor(builder, zone);
         let _builder = rt::guard(builder);
         // Type error at i32.add.
@@ -15940,12 +15930,12 @@ impl StreamingCompilationTest_AsyncTierDownWithError_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TierDownWithError(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -16061,9 +16051,9 @@ impl StreamingCompilationTest_SingleThreadedTierDownWithError_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let mut single_threaded_scope = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
-        let _single_threaded_scope = rt::guard(&raw mut single_threaded_scope);
+        rt::local!(single_threaded_scope, FlagScope_bool);
+        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        let _single_threaded_scope = rt::guard(single_threaded_scope);
         let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -16076,12 +16066,12 @@ impl StreamingCompilationTest_SingleThreadedTierDownWithError_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TierDownWithError(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -16144,7 +16134,7 @@ impl StreamingCompilationTest_SingleThreadedTierDownWithError_Test {
 }
 
 pub unsafe fn RunStream_Regress1334651(platform: *mut MockPlatform, isolate: *mut Isolate) {
-    rt::large!(tester, StreamTester);
+    rt::local!(tester, StreamTester);
     StreamTester::ctor(tester, isolate);
     let _tester = rt::guard(tester);
     StreamTester::OnBytesReceived(tester, RunStream_Regress1334651_bytes.p() as *const u8, size_of::<[i8; 14]>());
@@ -16216,12 +16206,12 @@ impl StreamingCompilationTest_AsyncRegress1334651_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_Regress1334651(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -16335,9 +16325,9 @@ impl StreamingCompilationTest_SingleThreadedRegress1334651_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let mut single_threaded_scope = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
-        let _single_threaded_scope = rt::guard(&raw mut single_threaded_scope);
+        rt::local!(single_threaded_scope, FlagScope_bool);
+        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        let _single_threaded_scope = rt::guard(single_threaded_scope);
         let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -16350,12 +16340,12 @@ impl StreamingCompilationTest_SingleThreadedRegress1334651_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_Regress1334651(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -16435,10 +16425,10 @@ pub static RunStream_Regress1334651_bytes: rt::Const<[u8; 14]> = rt::Const::new(
 ]);
 
 pub unsafe fn RunStream_StreamingErrorCrashKeyReused(platform: *mut MockPlatform, isolate: *mut Isolate) {
-    let mut local_state = rt::room!(RunStream_StreamingErrorCrashKeyReused_State);
-    RunStream_StreamingErrorCrashKeyReused_State::ctor(&raw mut local_state);
-    let _local_state = rt::guard(&raw mut local_state);
-    *RunStream_StreamingErrorCrashKeyReused_state.p() = &raw mut local_state;
+    rt::local!(local_state, RunStream_StreamingErrorCrashKeyReused_State);
+    RunStream_StreamingErrorCrashKeyReused_State::ctor(local_state);
+    let _local_state = rt::guard(local_state);
+    *RunStream_StreamingErrorCrashKeyReused_state.p() = local_state;
     crate::include::v8_initialization::V8::SetCrashKeyCallbacks(
         RunStream_StreamingErrorCrashKeyReused_Lambda_2126::to_fn(
             &RunStream_StreamingErrorCrashKeyReused_Lambda_2126 { _empty: 0 },
@@ -16448,7 +16438,7 @@ pub unsafe fn RunStream_StreamingErrorCrashKeyReused(platform: *mut MockPlatform
         ),
     );
     {
-        rt::large!(tester, StreamTester);
+        rt::local!(tester, StreamTester);
         StreamTester::ctor(tester, isolate);
         let _tester = rt::guard(tester);
         StreamTester::OnBytesReceived(
@@ -16459,16 +16449,18 @@ pub unsafe fn RunStream_StreamingErrorCrashKeyReused(platform: *mut MockPlatform
         StreamTester::FinishStream(tester);
         StreamTester::RunCompilerTasks(tester);
         rt::check!(StreamTester::IsPromiseRejected(tester), V8_Fatal, c"tester.IsPromiseRejected()");
-        let _cmp = CmpEQImpl_i32_i32(1, local_state.alloc_count);
+        let _cmp = CmpEQImpl_i32_i32(1, (*local_state).alloc_count);
         rt::check!(_cmp, V8_Fatal, c"1 == local_state.alloc_count");
-        let _cmp = CmpEQImpl_i32_i32(1, local_state.set_count);
+        let _cmp = CmpEQImpl_i32_i32(1, (*local_state).set_count);
         rt::check!(_cmp, V8_Fatal, c"1 == local_state.set_count");
-        let _cmp =
-            CmpEQImpl_const_i8_ptr_string_ref(c"StreamingDecoder failed".as_ptr(), &raw const local_state.last_value);
+        let _cmp = CmpEQImpl_const_i8_ptr_string_ref(
+            c"StreamingDecoder failed".as_ptr(),
+            &raw const (*local_state).last_value,
+        );
         rt::check!(_cmp, V8_Fatal, c"\"StreamingDecoder failed\" == local_state.last_value");
     }
     {
-        rt::large!(tester, StreamTester);
+        rt::local!(tester, StreamTester);
         StreamTester::ctor(tester, isolate);
         let _tester_2 = rt::guard(tester);
         StreamTester::OnBytesReceived(
@@ -16479,12 +16471,12 @@ pub unsafe fn RunStream_StreamingErrorCrashKeyReused(platform: *mut MockPlatform
         StreamTester::FinishStream(tester);
         StreamTester::RunCompilerTasks(tester);
         rt::check!(StreamTester::IsPromiseRejected(tester), V8_Fatal, c"tester.IsPromiseRejected()");
-        let _cmp = CmpEQImpl_i32_i32(1, local_state.alloc_count);
+        let _cmp = CmpEQImpl_i32_i32(1, (*local_state).alloc_count);
         rt::check!(_cmp, V8_Fatal, c"1 == local_state.alloc_count");
-        let _cmp = CmpEQImpl_i32_i32(2, local_state.set_count);
+        let _cmp = CmpEQImpl_i32_i32(2, (*local_state).set_count);
         rt::check!(_cmp, V8_Fatal, c"2 == local_state.set_count");
         rt::check!(
-            string::starts_with(&raw const local_state.last_value, c"ModuleDecoder: ".as_ptr()),
+            string::starts_with(&raw const (*local_state).last_value, c"ModuleDecoder: ".as_ptr()),
             V8_Fatal,
             c"local_state.last_value.starts_with(\"ModuleDecoder: \")"
         );
@@ -16496,7 +16488,7 @@ pub unsafe fn RunStream_StreamingErrorCrashKeyReused(platform: *mut MockPlatform
             ArrayBuffer_Allocator::NewDefaultAllocator(),
         );
         let _allocator = rt::guard(&raw mut allocator);
-        rt::large!(create_params, Isolate_CreateParams);
+        rt::local!(create_params, Isolate_CreateParams);
         Isolate_CreateParams::ctor(create_params);
         let _create_params = rt::guard(create_params);
         (*create_params).array_buffer_allocator = allocator.get();
@@ -16514,10 +16506,10 @@ pub unsafe fn RunStream_StreamingErrorCrashKeyReused(platform: *mut MockPlatform
                 DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
                 DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             );
-            let mut context_scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(&raw mut context_scope, worker_context);
-            let _context_scope = rt::guard(&raw mut context_scope);
-            rt::large!(tester, StreamTester);
+            rt::local!(context_scope, Context_Scope);
+            Context_Scope::ctor(context_scope, worker_context);
+            let _context_scope = rt::guard(context_scope);
+            rt::local!(tester, StreamTester);
             StreamTester::ctor(tester, worker_isolate);
             let _tester_3 = rt::guard(tester);
             StreamTester::OnBytesReceived(
@@ -16528,13 +16520,13 @@ pub unsafe fn RunStream_StreamingErrorCrashKeyReused(platform: *mut MockPlatform
             StreamTester::FinishStream(tester);
             StreamTester::RunCompilerTasks(tester);
             rt::check!(StreamTester::IsPromiseRejected(tester), V8_Fatal, c"tester.IsPromiseRejected()");
-            let _cmp = CmpEQImpl_i32_i32(1, local_state.alloc_count);
+            let _cmp = CmpEQImpl_i32_i32(1, (*local_state).alloc_count);
             rt::check!(_cmp, V8_Fatal, c"1 == local_state.alloc_count");
-            let _cmp = CmpEQImpl_i32_i32(3, local_state.set_count);
+            let _cmp = CmpEQImpl_i32_i32(3, (*local_state).set_count);
             rt::check!(_cmp, V8_Fatal, c"3 == local_state.set_count");
             let _cmp = CmpEQImpl_const_i8_ptr_string_ref(
                 c"StreamingDecoder failed".as_ptr(),
-                &raw const local_state.last_value,
+                &raw const (*local_state).last_value,
             );
             rt::check!(_cmp, V8_Fatal, c"\"StreamingDecoder failed\" == local_state.last_value");
         }
@@ -16544,12 +16536,12 @@ pub unsafe fn RunStream_StreamingErrorCrashKeyReused(platform: *mut MockPlatform
     // CompilationStateCallback -> DoSync<Fail>() in async mode, or synchronously
     // in OnFinishedStream in single-threaded mode).
     if !FlagValues::wasm_jitless.to_bool() {
-        let mut eager_compile = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut eager_compile, &raw mut (*v8_flags.p()).wasm_lazy_compilation, false);
-        let _eager_compile = rt::guard(&raw mut eager_compile);
-        let mut tasks_scope = rt::room!(FlagScope_i32);
+        rt::local!(eager_compile, FlagScope_bool);
+        FlagScope_bool::ctor(eager_compile, &raw mut (*v8_flags.p()).wasm_lazy_compilation, false);
+        let _eager_compile = rt::guard(eager_compile);
+        rt::local!(tasks_scope, FlagScope_i32);
         FlagScope_i32::ctor(
-            &raw mut tasks_scope,
+            tasks_scope,
             &raw mut (*v8_flags.p()).wasm_num_compilation_tasks,
             if (*v8_flags.p()).single_threaded.to_bool() {
                 0
@@ -16557,13 +16549,13 @@ pub unsafe fn RunStream_StreamingErrorCrashKeyReused(platform: *mut MockPlatform
                 (*v8_flags.p()).wasm_num_compilation_tasks.to_i32()
             },
         );
-        let _tasks_scope = rt::guard(&raw mut tasks_scope);
-        rt::large!(tester, StreamTester);
+        let _tasks_scope = rt::guard(tasks_scope);
+        rt::local!(tester, StreamTester);
         StreamTester::ctor(tester, isolate);
         let _tester_4 = rt::guard(tester);
         let mut buffer = ZoneBuffer::new(StreamTester::zone(tester), ZoneBuffer::kInitialSize);
         let sigs = rt::room!(TestSignatures);
-        rt::large!(builder, WasmModuleBuilder);
+        rt::local!(builder, WasmModuleBuilder);
         WasmModuleBuilder::ctor(builder, StreamTester::zone(tester));
         let _builder = rt::guard(builder);
         WasmFunctionBuilder::Emit(WasmModuleBuilder::AddFunction(builder, TestSignatures::v_v()), kExprI32Add);
@@ -16576,16 +16568,16 @@ pub unsafe fn RunStream_StreamingErrorCrashKeyReused(platform: *mut MockPlatform
         StreamTester::FinishStream(tester);
         StreamTester::RunCompilerTasks(tester);
         rt::check!(StreamTester::IsPromiseRejected(tester), V8_Fatal, c"tester.IsPromiseRejected()");
-        let _cmp = CmpEQImpl_i32_i32(1, local_state.alloc_count);
+        let _cmp = CmpEQImpl_i32_i32(1, (*local_state).alloc_count);
         rt::check!(_cmp, V8_Fatal, c"1 == local_state.alloc_count");
-        let _cmp = CmpEQImpl_i32_i32(4, local_state.set_count);
+        let _cmp = CmpEQImpl_i32_i32(4, (*local_state).set_count);
         rt::check!(_cmp, V8_Fatal, c"4 == local_state.set_count");
         let expected_reason: *const i8 = if (*v8_flags.p()).wasm_num_compilation_tasks.to_i32() == 0 {
             c"CompilationState failed".as_ptr()
         } else {
             c"CompilationStateCallback failed".as_ptr()
         };
-        let _cmp = CmpEQImpl_const_i8_ptr_string_ref(expected_reason, &raw const local_state.last_value);
+        let _cmp = CmpEQImpl_const_i8_ptr_string_ref(expected_reason, &raw const (*local_state).last_value);
         rt::check!(_cmp, V8_Fatal, c"expected_reason == local_state.last_value");
     }
     crate::include::v8_initialization::V8::SetCrashKeyCallbacks(None, None);
@@ -16667,12 +16659,12 @@ impl StreamingCompilationTest_AsyncStreamingErrorCrashKeyReused_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_StreamingErrorCrashKeyReused(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -16788,9 +16780,9 @@ impl StreamingCompilationTest_SingleThreadedStreamingErrorCrashKeyReused_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let mut single_threaded_scope = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
-        let _single_threaded_scope = rt::guard(&raw mut single_threaded_scope);
+        rt::local!(single_threaded_scope, FlagScope_bool);
+        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        let _single_threaded_scope = rt::guard(single_threaded_scope);
         let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -16803,12 +16795,12 @@ impl StreamingCompilationTest_SingleThreadedStreamingErrorCrashKeyReused_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_StreamingErrorCrashKeyReused(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -16975,24 +16967,24 @@ pub static RunStream_StreamingErrorCrashKeyReused_truncated_header_2178: rt::Con
     rt::Const::new([0, 1, 2, 3]);
 
 pub unsafe fn RunStream_FinishStreamInApiInterruptIsDeferred(platform: *mut MockPlatform, isolate: *mut Isolate) {
-    let mut no_cache = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut no_cache, &raw mut (*v8_flags.p()).wasm_native_module_cache, false);
-    let _no_cache = rt::guard(&raw mut no_cache);
-    let mut zone = rt::room!(Zone);
+    rt::local!(no_cache, FlagScope_bool);
+    FlagScope_bool::ctor(no_cache, &raw mut (*v8_flags.p()).wasm_native_module_cache, false);
+    let _no_cache = rt::guard(no_cache);
+    rt::local!(zone, Zone);
     Zone::ctor(
-        &raw mut zone,
+        zone,
         crate::src::execution::isolate::Isolate::allocator(isolate as *mut crate::src::execution::isolate::Isolate),
         c"RunStream_FinishStreamInApiInterruptIsDeferred".as_ptr(),
     );
-    let _zone = rt::guard(&raw mut zone);
-    let mut valid_bytes = GetValidModuleBytes(&raw mut zone);
-    let mut cached_bytes = GetValidCompiledModuleBytes(isolate, &raw mut zone, valid_bytes);
-    let mut invalid_bytes = GetModuleWithInvalidSection(&raw mut zone);
-    let mut invalid_code_bytes = ZoneBuffer::new(&raw mut zone, ZoneBuffer::kInitialSize);
+    let _zone = rt::guard(zone);
+    let mut valid_bytes = GetValidModuleBytes(zone);
+    let mut cached_bytes = GetValidCompiledModuleBytes(isolate, zone, valid_bytes);
+    let mut invalid_bytes = GetModuleWithInvalidSection(zone);
+    let mut invalid_code_bytes = ZoneBuffer::new(zone, ZoneBuffer::kInitialSize);
     {
         let sigs = rt::room!(TestSignatures);
-        rt::large!(builder, WasmModuleBuilder);
-        WasmModuleBuilder::ctor(builder, &raw mut zone);
+        rt::local!(builder, WasmModuleBuilder);
+        WasmModuleBuilder::ctor(builder, zone);
         let _builder = rt::guard(builder);
         WasmFunctionBuilder::EmitCode(
             WasmModuleBuilder::AddFunction(builder, TestSignatures::v_v()),
@@ -17003,7 +16995,7 @@ pub unsafe fn RunStream_FinishStreamInApiInterruptIsDeferred(platform: *mut Mock
         );
         WasmModuleBuilder::WriteTo(builder, &raw mut invalid_code_bytes);
     }
-    rt::large!(success_tester, StreamTester);
+    rt::local!(success_tester, StreamTester);
     StreamTester::ctor(success_tester, isolate);
     let _success_tester = rt::guard(success_tester);
     // Pre-compile the functions so FinishStream() is the last finisher.
@@ -17014,15 +17006,15 @@ pub unsafe fn RunStream_FinishStreamInApiInterruptIsDeferred(platform: *mut Mock
     );
     StreamTester::RunCompilerTasks(success_tester);
     rt::check!(StreamTester::IsPromisePending(success_tester), V8_Fatal, c"success_tester.IsPromisePending()");
-    rt::large!(compile_error_tester, StreamTester);
+    rt::local!(compile_error_tester, StreamTester);
     StreamTester::ctor(compile_error_tester, isolate);
     let _compile_error_tester = rt::guard(compile_error_tester);
     {
         // Disable lazy compilation so the invalid function body fails in
         // CompilationState rather than ValidateFunctionsStreamingJob.
-        let mut eager_compile = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut eager_compile, &raw mut (*v8_flags.p()).wasm_lazy_compilation, false);
-        let _eager_compile = rt::guard(&raw mut eager_compile);
+        rt::local!(eager_compile, FlagScope_bool);
+        FlagScope_bool::ctor(eager_compile, &raw mut (*v8_flags.p()).wasm_lazy_compilation, false);
+        let _eager_compile = rt::guard(eager_compile);
         StreamTester::OnBytesReceived(
             compile_error_tester,
             ZoneBuffer::begin(&raw const invalid_code_bytes),
@@ -17035,10 +17027,10 @@ pub unsafe fn RunStream_FinishStreamInApiInterruptIsDeferred(platform: *mut Mock
             c"compile_error_tester.IsPromisePending()"
         );
     }
-    rt::large!(error_tester, StreamTester);
+    rt::local!(error_tester, StreamTester);
     StreamTester::ctor(error_tester, isolate);
     let _error_tester = rt::guard(error_tester);
-    rt::large!(cached_tester, StreamTester);
+    rt::local!(cached_tester, StreamTester);
     StreamTester::ctor(cached_tester, isolate);
     let _cached_tester = rt::guard(cached_tester);
     StreamTester::SetHasCompiledModuleBytes(cached_tester);
@@ -17094,7 +17086,7 @@ pub unsafe fn RunStream_FinishStreamInApiInterruptIsDeferred(platform: *mut Mock
     // execution is allowed on the Isolate (e.g. inside Blink's
     // ScriptForbiddenScope, which does not set DisallowJavascriptExecutionScope;
     // see crbug.com/590127500).
-    rt::large!(normal_success_tester, StreamTester);
+    rt::local!(normal_success_tester, StreamTester);
     StreamTester::ctor(normal_success_tester, isolate);
     let _normal_success_tester = rt::guard(normal_success_tester);
     StreamTester::OnBytesReceived(
@@ -17108,13 +17100,13 @@ pub unsafe fn RunStream_FinishStreamInApiInterruptIsDeferred(platform: *mut Mock
         V8_Fatal,
         c"normal_success_tester.IsPromisePending()"
     );
-    rt::large!(normal_compile_error_tester, StreamTester);
+    rt::local!(normal_compile_error_tester, StreamTester);
     StreamTester::ctor(normal_compile_error_tester, isolate);
     let _normal_compile_error_tester = rt::guard(normal_compile_error_tester);
     {
-        let mut eager_compile = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut eager_compile, &raw mut (*v8_flags.p()).wasm_lazy_compilation, false);
-        let _eager_compile_2 = rt::guard(&raw mut eager_compile);
+        rt::local!(eager_compile, FlagScope_bool);
+        FlagScope_bool::ctor(eager_compile, &raw mut (*v8_flags.p()).wasm_lazy_compilation, false);
+        let _eager_compile_2 = rt::guard(eager_compile);
         StreamTester::OnBytesReceived(
             normal_compile_error_tester,
             ZoneBuffer::begin(&raw const invalid_code_bytes),
@@ -17127,7 +17119,7 @@ pub unsafe fn RunStream_FinishStreamInApiInterruptIsDeferred(platform: *mut Mock
             c"normal_compile_error_tester.IsPromisePending()"
         );
     }
-    rt::large!(normal_error_tester, StreamTester);
+    rt::local!(normal_error_tester, StreamTester);
     StreamTester::ctor(normal_error_tester, isolate);
     let _normal_error_tester = rt::guard(normal_error_tester);
     StreamTester::OnBytesReceived(
@@ -17135,7 +17127,7 @@ pub unsafe fn RunStream_FinishStreamInApiInterruptIsDeferred(platform: *mut Mock
         ZoneBuffer::begin(&raw const invalid_bytes),
         ZoneBuffer::size(&raw const invalid_bytes),
     );
-    rt::large!(normal_cached_tester, StreamTester);
+    rt::local!(normal_cached_tester, StreamTester);
     StreamTester::ctor(normal_cached_tester, isolate);
     let _normal_cached_tester = rt::guard(normal_cached_tester);
     StreamTester::SetHasCompiledModuleBytes(normal_cached_tester);
@@ -17206,16 +17198,16 @@ pub unsafe fn RunStream_FinishStreamInApiInterruptIsDeferred(platform: *mut Mock
     );
     let mut no_js_resolved: bool = false;
     {
-        let mut no_js = rt::room!(Isolate_DisallowJavascriptExecutionScope);
+        rt::local!(no_js, Isolate_DisallowJavascriptExecutionScope);
         Isolate_DisallowJavascriptExecutionScope::ctor(
-            &raw mut no_js,
+            no_js,
             isolate,
             Isolate_DisallowJavascriptExecutionScope::THROW_ON_FAILURE,
         );
-        let _no_js = rt::guard(&raw mut no_js);
+        let _no_js = rt::guard(no_js);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_68286);
-            rt::large_temp!(t_2, __Cr_function_fn_f3632);
+            rt::temp!(t_1, __Cr_function_fn_68286);
+            rt::temp!(t_2, __Cr_function_fn_f3632);
             WasmModuleCompilation::Finish(
                 no_js_compilation.op_arrow(),
                 isolate,
@@ -17311,12 +17303,12 @@ impl StreamingCompilationTest_AsyncFinishStreamInApiInterruptIsDeferred_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_FinishStreamInApiInterruptIsDeferred(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -17432,9 +17424,9 @@ impl StreamingCompilationTest_SingleThreadedFinishStreamInApiInterruptIsDeferred
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let mut single_threaded_scope = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
-        let _single_threaded_scope = rt::guard(&raw mut single_threaded_scope);
+        rt::local!(single_threaded_scope, FlagScope_bool);
+        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        let _single_threaded_scope = rt::guard(single_threaded_scope);
         let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -17447,12 +17439,12 @@ impl StreamingCompilationTest_SingleThreadedFinishStreamInApiInterruptIsDeferred
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_FinishStreamInApiInterruptIsDeferred(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -17597,8 +17589,8 @@ impl RunStream_FinishStreamInApiInterruptIsDeferred_Lambda_2283 {
             ZoneBuffer::size((*d).valid_bytes),
         );
         {
-            rt::large_temp!(t_1, __Cr_function_fn_68286);
-            rt::large_temp!(t_2, __Cr_function_fn_f3632);
+            rt::temp!(t_1, __Cr_function_fn_68286);
+            rt::temp!(t_2, __Cr_function_fn_f3632);
             WasmModuleCompilation::Finish(
                 (*d).interrupt_compilation,
                 isolate,
@@ -17720,18 +17712,18 @@ impl RunStream_FinishStreamInApiInterruptIsDeferred_Lambda_2414 {
 }
 
 pub unsafe fn RunStream_TestDestroyDuringDeserializationFinish(platform: *mut MockPlatform, isolate: *mut Isolate) {
-    let mut no_cache = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut no_cache, &raw mut (*v8_flags.p()).wasm_native_module_cache, false);
-    let _no_cache = rt::guard(&raw mut no_cache);
-    let mut zone = rt::room!(Zone);
+    rt::local!(no_cache, FlagScope_bool);
+    FlagScope_bool::ctor(no_cache, &raw mut (*v8_flags.p()).wasm_native_module_cache, false);
+    let _no_cache = rt::guard(no_cache);
+    rt::local!(zone, Zone);
     Zone::ctor(
-        &raw mut zone,
+        zone,
         crate::src::execution::isolate::Isolate::allocator(isolate as *mut crate::src::execution::isolate::Isolate),
         c"RunStream_TestDestroyDuringDeserializationFinish".as_ptr(),
     );
-    let _zone = rt::guard(&raw mut zone);
-    let wire_bytes = GetValidModuleBytes(&raw mut zone);
-    let mut module_bytes = GetValidCompiledModuleBytes(isolate, &raw mut zone, wire_bytes);
+    let _zone = rt::guard(zone);
+    let wire_bytes = GetValidModuleBytes(zone);
+    let mut module_bytes = GetValidCompiledModuleBytes(isolate, zone, wire_bytes);
     let mut compilation = make_unique_WasmModuleCompilation_0();
     let _compilation = rt::guard(&raw mut compilation);
     WasmModuleCompilation::SetHasCompiledModuleBytes(compilation.op_arrow());
@@ -17742,8 +17734,8 @@ pub unsafe fn RunStream_TestDestroyDuringDeserializationFinish(platform: *mut Mo
     );
     let mut resolved: bool = false;
     {
-        rt::large_temp!(t_1, __Cr_function_fn_68286);
-        rt::large_temp!(t_2, __Cr_function_fn_f3632);
+        rt::temp!(t_1, __Cr_function_fn_68286);
+        rt::temp!(t_2, __Cr_function_fn_f3632);
         WasmModuleCompilation::Finish(
             compilation.op_arrow(),
             isolate,
@@ -17837,12 +17829,12 @@ impl StreamingCompilationTest_AsyncTestDestroyDuringDeserializationFinish_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestDestroyDuringDeserializationFinish(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -17961,9 +17953,9 @@ impl StreamingCompilationTest_SingleThreadedTestDestroyDuringDeserializationFini
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let mut single_threaded_scope = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
-        let _single_threaded_scope = rt::guard(&raw mut single_threaded_scope);
+        rt::local!(single_threaded_scope, FlagScope_bool);
+        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        let _single_threaded_scope = rt::guard(single_threaded_scope);
         let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -17976,12 +17968,12 @@ impl StreamingCompilationTest_SingleThreadedTestDestroyDuringDeserializationFini
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut reduced_tiering_budget = rt::room!(FlagScope_i32);
-        FlagScope_i32::ctor(&raw mut reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
-        let _reduced_tiering_budget = rt::guard(&raw mut reduced_tiering_budget);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(reduced_tiering_budget, FlagScope_i32);
+        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestDestroyDuringDeserializationFinish(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,

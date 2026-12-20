@@ -64,10 +64,10 @@ impl string {
             Self::__set_size(this, sz.wrapping_add(n));
             this
         } else {
-            let mut temp = rt::room!(Self);
-            Self::ctor___wrap_iter_i8_ptr_0(&raw mut temp, __first, __last, *(this as *mut allocator_i8));
-            let ___temp = rt::guard(&raw mut temp);
-            Self::append_i8_ptr_usize(this, Self::data_const(&raw const temp), Self::size(&raw const temp))
+            rt::local!(temp, Self);
+            Self::ctor___wrap_iter_i8_ptr_0(temp, __first, __last, *(this as *mut allocator_i8));
+            let ___temp = rt::guard(temp);
+            Self::append_i8_ptr_usize(this, Self::data_const(temp), Self::size(temp))
         }
     }
 }

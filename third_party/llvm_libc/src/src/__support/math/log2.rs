@@ -3255,16 +3255,16 @@ pub static BIG_COEFFS: rt::Const<[DyadicFloat_128; 4]> = rt::Const::new([
 
 #[inline]
 pub unsafe fn log2_accurate(e_x: i32, index: i32, m_x: f64) -> f64 {
-    let mut sum = rt::room!(DyadicFloat_128);
-    DyadicFloat_128::ctor_f32_0(&raw mut sum, e_x as f32);
-    sum = quick_add_128(sum, *(&raw const (*LOG2_TABLE.p()).step_1 as *const DyadicFloat_128).offset(index as isize));
-    let v_f128 = log_range_reduction(m_x, LOG2_TABLE.p(), &raw mut sum);
+    rt::local!(sum, DyadicFloat_128);
+    DyadicFloat_128::ctor_f32_0(sum, e_x as f32);
+    *sum = quick_add_128(*sum, *(&raw const (*LOG2_TABLE.p()).step_1 as *const DyadicFloat_128).offset(index as isize));
+    let v_f128 = log_range_reduction(m_x, LOG2_TABLE.p(), sum);
     // Polynomial approximation
     let mut p = quick_mul_128(&raw const v_f128, &raw const (*BIG_COEFFS.p())[0]);
     p = quick_mul_128(&raw const v_f128, &quick_add_128(p, (*BIG_COEFFS.p())[1]));
     p = quick_mul_128(&raw const v_f128, &quick_add_128(p, (*BIG_COEFFS.p())[2]));
     p = quick_mul_128(&raw const v_f128, &quick_add_128(p, (*BIG_COEFFS.p())[3]));
-    let r = quick_add_128(sum, p);
+    let r = quick_add_128(*sum, p);
     DyadicFloat_128::to_f64_f64_void(&raw const r)
 }
 

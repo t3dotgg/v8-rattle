@@ -254,14 +254,10 @@ pub unsafe fn InterceptorGetter(generic_name: Local_Name, info: *const PropertyC
         return intercepted::kNo;
     }
     let name: Local_String_ = generic_name.As_String_();
-    let mut utf8 = rt::room!(String__Utf8Value);
-    String__Utf8Value::ctor(
-        &raw mut utf8,
-        PropertyCallbackInfo_Value::GetIsolate(info),
-        Local_Value::new_String_(name),
-    );
-    let _utf8 = rt::guard(&raw mut utf8);
-    let name_str = String__Utf8Value::op_deref(&raw mut utf8);
+    rt::local!(utf8, String__Utf8Value);
+    String__Utf8Value::ctor(utf8, PropertyCallbackInfo_Value::GetIsolate(info), Local_Value::new_String_(name));
+    let _utf8 = rt::guard(utf8);
+    let name_str = String__Utf8Value::op_deref(utf8);
     let mut prefix: [i8; 13] = const { rt::chars(b"interceptor_") };
     let mut i: i32 = 0;
     while *name_str.offset(i as isize) != 0 && *(&raw mut prefix as *mut i8).offset(i as isize) != 0 {
@@ -297,14 +293,10 @@ pub unsafe fn InterceptorSetter(
     let name: Local_String_ = generic_name.As_String_();
     // Intercept accesses that set certain integer values, for which the name does
     // not start with 'accessor_'.
-    let mut utf8 = rt::room!(String__Utf8Value);
-    String__Utf8Value::ctor(
-        &raw mut utf8,
-        PropertyCallbackInfo_Boolean::GetIsolate(info),
-        Local_Value::new_String_(name),
-    );
-    let _utf8 = rt::guard(&raw mut utf8);
-    let name_str = String__Utf8Value::op_deref(&raw mut utf8);
+    rt::local!(utf8, String__Utf8Value);
+    String__Utf8Value::ctor(utf8, PropertyCallbackInfo_Boolean::GetIsolate(info), Local_Value::new_String_(name));
+    let _utf8 = rt::guard(utf8);
+    let name_str = String__Utf8Value::op_deref(utf8);
     let mut prefix: [i8; 10] = const { rt::chars(b"accessor_") };
     let mut i: i32 = 0;
     while *name_str.offset(i as isize) != 0 && *(&raw mut prefix as *mut i8).offset(i as isize) != 0 {
@@ -346,10 +338,10 @@ pub unsafe fn GenericInterceptorGetter(
         str_ = String_::Concat(isolate, v8_str(c"_sym_".as_ptr()), name.As_String_());
     } else {
         let name: Local_String_ = generic_name.As_String_();
-        let mut utf8 = rt::room!(String__Utf8Value);
-        String__Utf8Value::ctor(&raw mut utf8, isolate, Local_Value::new_String_(name));
-        let _utf8 = rt::guard(&raw mut utf8);
-        let name_str = String__Utf8Value::op_deref(&raw mut utf8);
+        rt::local!(utf8, String__Utf8Value);
+        String__Utf8Value::ctor(utf8, isolate, Local_Value::new_String_(name));
+        let _utf8 = rt::guard(utf8);
+        let name_str = String__Utf8Value::op_deref(utf8);
         if *name_str as u8 != b'$' {
             return intercepted::kNo;
         }
@@ -385,10 +377,10 @@ pub unsafe fn GenericInterceptorQuery(
         str_ = String_::Concat(isolate, v8_str(c"_sym_".as_ptr()), name.As_String_());
     } else {
         let name: Local_String_ = generic_name.As_String_();
-        let mut utf8 = rt::room!(String__Utf8Value);
-        String__Utf8Value::ctor(&raw mut utf8, isolate, Local_Value::new_String_(name));
-        let _utf8 = rt::guard(&raw mut utf8);
-        let name_str = String__Utf8Value::op_deref(&raw mut utf8);
+        rt::local!(utf8, String__Utf8Value);
+        String__Utf8Value::ctor(utf8, isolate, Local_Value::new_String_(name));
+        let _utf8 = rt::guard(utf8);
+        let name_str = String__Utf8Value::op_deref(utf8);
         if *name_str as u8 != b'$' {
             return intercepted::kNo;
         }
@@ -437,14 +429,10 @@ pub unsafe fn GenericInterceptorSetter(
         );
     } else {
         let name: Local_String_ = generic_name.As_String_();
-        let mut utf8 = rt::room!(String__Utf8Value);
-        String__Utf8Value::ctor(
-            &raw mut utf8,
-            PropertyCallbackInfo_Boolean::GetIsolate(info),
-            Local_Value::new_String_(name),
-        );
-        let _utf8 = rt::guard(&raw mut utf8);
-        let name_str = String__Utf8Value::op_deref(&raw mut utf8);
+        rt::local!(utf8, String__Utf8Value);
+        String__Utf8Value::ctor(utf8, PropertyCallbackInfo_Boolean::GetIsolate(info), Local_Value::new_String_(name));
+        let _utf8 = rt::guard(utf8);
+        let name_str = String__Utf8Value::op_deref(utf8);
         if *name_str as u8 != b'$' {
             return intercepted::kNo;
         }
@@ -842,14 +830,14 @@ pub unsafe fn TestQueryInterceptor_bool(interceptor_is_proto: bool, masking: boo
     let _scope = rt::scoped(HandleScope::new(isolate));
     let interceptor_is_object: bool = !interceptor_is_proto;
     let mut query_counter: i32 = 0;
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
+    let _env = rt::guard(env);
     let mut interceptor = Local_Object::new();
     let templ = FunctionTemplate::New(
         isolate,
@@ -887,13 +875,13 @@ pub unsafe fn TestQueryInterceptor_bool(interceptor_is_proto: bool, masking: boo
     interceptor = MaybeLocal_Object::ToLocalChecked(&mut Function::NewInstance(
         Local_Function::op_arrow(&MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
             Local_FunctionTemplate::op_arrow(&raw const templ),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         ))),
-        LocalContext::local(&raw const env),
+        LocalContext::local(env),
     ));
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
-        LocalContext::local(&raw const env),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+        LocalContext::local(env),
         Local_Value::new_String_(v8_str(c"interceptor".as_ptr())),
         Local_Value::new_Object(interceptor),
     ));
@@ -1394,24 +1382,24 @@ pub unsafe fn TestDefinerCallbackAccessorInterceptor() {
             property_handler_flags::kNone,
         ),
     );
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
+    let _env = rt::guard(env);
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
-        LocalContext::local(&raw const env),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+        LocalContext::local(env),
         Local_Value::new_String_(v8_str(c"obj".as_ptr())),
         Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut Function::NewInstance(
             Local_Function::op_arrow(&MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
                 Local_FunctionTemplate::op_arrow(&raw const templ),
-                LocalContext::local(&raw const env),
+                LocalContext::local(env),
             ))),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         ))),
     ));
     *get_was_called.p() = false;
@@ -1420,7 +1408,7 @@ pub unsafe fn TestDefinerCallbackAccessorInterceptor() {
         v8_Local_Script_c65f6::op_arrow(&v8_compile(
             c"Object.defineProperty(obj, 'x', {set: function() {return 17;}});".as_ptr(),
         )),
-        LocalContext::local(&raw const env),
+        LocalContext::local(env),
     ));
     rt::check!(*get_was_called.p(), V8_Fatal, c"get_was_called");
     rt::check!(!*set_was_called.p(), V8_Fatal, c"!set_was_called");
@@ -1454,14 +1442,14 @@ pub unsafe fn start_register_test_DefinerCallbackAccessorInterceptor() {
 
 pub unsafe fn TestSetterCallbackFunctionDeclarationInterceptor() {
     let _scope = rt::scoped(HandleScope::new(CcTest::isolate()));
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
+    let _env = rt::guard(env);
     let templ = FunctionTemplate::New(
         CcTest::isolate(),
         None,
@@ -1605,14 +1593,14 @@ pub unsafe fn PropertyDescriptorCallback_plain(p0: usize, p1: *const PropertyCal
 
 pub unsafe fn TestDescriptorCallbackOnGlobalObject() {
     let _scope = rt::scoped(HandleScope::new(CcTest::isolate()));
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
+    let _env = rt::guard(env);
     let templ = FunctionTemplate::New(
         CcTest::isolate(),
         None,
@@ -1712,14 +1700,14 @@ pub unsafe fn QueryCallbackSetDontDelete(
 
 pub unsafe fn TestInterceptorFunctionRedeclareWithQueryCallback() {
     let _scope = rt::scoped(HandleScope::new(CcTest::isolate()));
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
+    let _env = rt::guard(env);
     let templ = FunctionTemplate::New(
         CcTest::isolate(),
         None,
@@ -1797,14 +1785,14 @@ pub unsafe fn start_register_test_InterceptorFunctionRedeclareWithQueryCallback(
 
 pub unsafe fn TestLexicalDeclThrowsForRestrictedGlobalViaInterceptor() {
     let _scope = rt::scoped(HandleScope::new(CcTest::isolate()));
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
+    let _env = rt::guard(env);
     let templ = FunctionTemplate::New(
         CcTest::isolate(),
         None,
@@ -1841,9 +1829,9 @@ pub unsafe fn TestLexicalDeclThrowsForRestrictedGlobalViaInterceptor() {
         DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
     );
-    let mut try_catch = rt::room!(TryCatch);
-    TryCatch::ctor(&raw mut try_catch, CcTest::isolate());
-    let _try_catch = rt::guard(&raw mut try_catch);
+    rt::local!(try_catch, TryCatch);
+    TryCatch::ctor(try_catch, CcTest::isolate());
+    let _try_catch = rt::guard(try_catch);
     let code = v8_str(c"let x;".as_ptr());
     rt::check!(
         Script::Run(
@@ -1858,7 +1846,7 @@ pub unsafe fn TestLexicalDeclThrowsForRestrictedGlobalViaInterceptor() {
         V8_Fatal,
         c"v8::Script::Compile(ctx, code).ToLocalChecked()->Run(ctx).IsEmpty()"
     );
-    rt::check!(TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"try_catch.HasCaught()");
+    rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
 }
 
 pub static register_LexicalDeclThrowsForRestrictedGlobalViaInterceptor: rt::Global<RegisterThreadedTest> =
@@ -1890,14 +1878,14 @@ pub unsafe fn start_register_test_LexicalDeclThrowsForRestrictedGlobalViaInterce
 
 pub unsafe fn TestLexicalDeclSucceedsWithoutRestrictedGlobalFlag() {
     let _scope = rt::scoped(HandleScope::new(CcTest::isolate()));
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
+    let _env = rt::guard(env);
     let templ = FunctionTemplate::New(
         CcTest::isolate(),
         None,
@@ -1934,9 +1922,9 @@ pub unsafe fn TestLexicalDeclSucceedsWithoutRestrictedGlobalFlag() {
         DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
     );
-    let mut try_catch = rt::room!(TryCatch);
-    TryCatch::ctor(&raw mut try_catch, CcTest::isolate());
-    let _try_catch = rt::guard(&raw mut try_catch);
+    rt::local!(try_catch, TryCatch);
+    TryCatch::ctor(try_catch, CcTest::isolate());
+    let _try_catch = rt::guard(try_catch);
     let code = v8_str(c"let x;".as_ptr());
     rt::check!(
         !Script::Run(
@@ -1951,7 +1939,7 @@ pub unsafe fn TestLexicalDeclSucceedsWithoutRestrictedGlobalFlag() {
         V8_Fatal,
         c"!v8::Script::Compile(ctx, code).ToLocalChecked()->Run(ctx).IsEmpty()"
     );
-    rt::check!(!TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"!try_catch.HasCaught()");
+    rt::check!(!TryCatch::HasCaught(try_catch), V8_Fatal, c"!try_catch.HasCaught()");
 }
 
 pub static register_LexicalDeclSucceedsWithoutRestrictedGlobalFlag: rt::Global<RegisterThreadedTest> =
@@ -1983,14 +1971,14 @@ pub unsafe fn start_register_test_LexicalDeclSucceedsWithoutRestrictedGlobalFlag
 
 pub unsafe fn TestNonMaskingInterceptor() {
     let _scope = rt::scoped(HandleScope::new(CcTest::isolate()));
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
+    let _env = rt::guard(env);
     let templ = FunctionTemplate::New(
         CcTest::isolate(),
         None,
@@ -2066,14 +2054,14 @@ pub unsafe fn start_register_test_NonMaskingInterceptor() {
 
 pub unsafe fn TestSetterCallbackFunctionDeclarationInterceptorThrow() {
     let _scope = rt::scoped(HandleScope::new(CcTest::isolate()));
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
+    let _env = rt::guard(env);
     let templ = FunctionTemplate::New(
         CcTest::isolate(),
         None,
@@ -2131,9 +2119,9 @@ pub unsafe fn TestSetterCallbackFunctionDeclarationInterceptorThrow() {
     );
     rt::check!(_cmp, V8_Fatal, c"42 == v8::Script::Compile(ctx, code) .ToLocalChecked() ->Run(ctx) .ToLocalChecked() ->Int32Value(ctx) .FromJust()");
     rt::check!(*set_was_called.p(), V8_Fatal, c"set_was_called");
-    let mut try_catch = rt::room!(TryCatch);
-    TryCatch::ctor(&raw mut try_catch, CcTest::isolate());
-    let _try_catch = rt::guard(&raw mut try_catch);
+    rt::local!(try_catch, TryCatch);
+    TryCatch::ctor(try_catch, CcTest::isolate());
+    let _try_catch = rt::guard(try_catch);
     *set_was_called.p() = false;
     // Redeclare function that is read-only.
     code = v8_str(c"function x() {return 43;};".as_ptr());
@@ -2150,7 +2138,7 @@ pub unsafe fn TestSetterCallbackFunctionDeclarationInterceptorThrow() {
         V8_Fatal,
         c"v8::Script::Compile(ctx, code).ToLocalChecked()->Run(ctx).IsEmpty()"
     );
-    rt::check!(TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"try_catch.HasCaught()");
+    rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
     rt::check!(!*set_was_called.p(), V8_Fatal, c"!set_was_called");
 }
 
@@ -2244,24 +2232,24 @@ pub unsafe fn TestDefinerCallbackGetAndDefine() {
             property_handler_flags::kNone,
         ),
     );
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
+    let _env = rt::guard(env);
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
-        LocalContext::local(&raw const env),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+        LocalContext::local(env),
         Local_Value::new_String_(v8_str(c"obj".as_ptr())),
         Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut Function::NewInstance(
             Local_Function::op_arrow(&MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
                 Local_FunctionTemplate::op_arrow(&raw const templ),
-                LocalContext::local(&raw const env),
+                LocalContext::local(env),
             ))),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         ))),
     ));
     rt::check!(!*get_was_called_in_order.p(), V8_Fatal, c"!get_was_called_in_order");
@@ -2270,7 +2258,7 @@ pub unsafe fn TestDefinerCallbackGetAndDefine() {
         v8_Local_Script_c65f6::op_arrow(&v8_compile(
             c"Object.defineProperty(obj, 'x', {set: function() {return 17;}});".as_ptr(),
         )),
-        LocalContext::local(&raw const env),
+        LocalContext::local(env),
     ));
     rt::check!(*get_was_called_in_order.p(), V8_Fatal, c"get_was_called_in_order");
     rt::check!(*define_was_called_in_order.p(), V8_Fatal, c"define_was_called_in_order");
@@ -2327,14 +2315,14 @@ pub unsafe fn ReturnUndefinedGetterCallback(
 
 pub unsafe fn TestInObjectLiteralDefinitionWithInterceptor() {
     let _scope = rt::scoped(HandleScope::new(CcTest::isolate()));
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
+    let _env = rt::guard(env);
     // Set up a context in which all global object definitions are intercepted.
     let templ = FunctionTemplate::New(
         CcTest::isolate(),
@@ -2378,9 +2366,9 @@ pub unsafe fn TestInObjectLiteralDefinitionWithInterceptor() {
     let mut code = v8_str(c"var o = {}; o.x = 5".as_ptr());
     {
         *getter_callback_was_called.p() = false;
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, CcTest::isolate());
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, CcTest::isolate());
+        let _try_catch = rt::guard(try_catch);
         rt::check!(
             Script::Run(
                 v8_Local_Script_c65f6::op_arrow(&v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
@@ -2394,16 +2382,16 @@ pub unsafe fn TestInObjectLiteralDefinitionWithInterceptor() {
             V8_Fatal,
             c"v8::Script::Compile(ctx, code).ToLocalChecked()->Run(ctx).IsEmpty()"
         );
-        rt::check!(TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"try_catch.HasCaught()");
+        rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
         rt::check!(*getter_callback_was_called.p(), V8_Fatal, c"getter_callback_was_called");
     }
     // Defining a property in the object literal should not throw
     // because the interceptor is not invoked.
     {
         *getter_callback_was_called.p() = false;
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, CcTest::isolate());
-        let _try_catch_2 = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, CcTest::isolate());
+        let _try_catch_2 = rt::guard(try_catch);
         code = v8_str(c"var l = {x: 5};".as_ptr());
         rt::check!(
             Value::IsUndefined(Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
@@ -2417,7 +2405,7 @@ pub unsafe fn TestInObjectLiteralDefinitionWithInterceptor() {
             V8_Fatal,
             c"v8::Script::Compile(ctx, code) .ToLocalChecked() ->Run(ctx) .ToLocalChecked() ->IsUndefined()"
         );
-        rt::check!(!TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"!try_catch.HasCaught()");
+        rt::check!(!TryCatch::HasCaught(try_catch), V8_Fatal, c"!try_catch.HasCaught()");
         rt::check!(!*getter_callback_was_called.p(), V8_Fatal, c"!getter_callback_was_called");
     }
 }
@@ -2449,15 +2437,15 @@ pub unsafe fn start_register_test_InObjectLiteralDefinitionWithInterceptor() {
 }
 
 pub unsafe fn TestInterceptorHasOwnProperty() {
-    let mut context = rt::room!(LocalContext);
+    rt::local!(context, LocalContext);
     LocalContext::ctor(
-        &raw mut context,
+        context,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _context = rt::guard(&raw mut context);
-    let isolate = LocalContext::isolate(&raw const context);
+    let _context = rt::guard(context);
+    let isolate = LocalContext::isolate(context);
     let _scope = rt::scoped(HandleScope::new(isolate));
     let fun_templ = FunctionTemplate::New(
         isolate,
@@ -2487,11 +2475,11 @@ pub unsafe fn TestInterceptorHasOwnProperty() {
     );
     let function = MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
         Local_FunctionTemplate::op_arrow(&raw const fun_templ),
-        LocalContext::local(&raw const context),
+        LocalContext::local(context),
     ));
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut context))),
-        LocalContext::local(&raw const context),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+        LocalContext::local(context),
         Local_Value::new_String_(v8_str(c"constructor".as_ptr())),
         Local_Value::new_Function(function),
     ));
@@ -2542,15 +2530,15 @@ pub unsafe fn start_register_test_InterceptorHasOwnProperty() {
 }
 
 pub unsafe fn TestInterceptorHasOwnPropertyCausingGC() {
-    let mut context = rt::room!(LocalContext);
+    rt::local!(context, LocalContext);
     LocalContext::ctor(
-        &raw mut context,
+        context,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _context = rt::guard(&raw mut context);
-    let isolate = LocalContext::isolate(&raw const context);
+    let _context = rt::guard(context);
+    let isolate = LocalContext::isolate(context);
     let _scope = rt::scoped(HandleScope::new(isolate));
     let fun_templ = FunctionTemplate::New(
         isolate,
@@ -2580,11 +2568,11 @@ pub unsafe fn TestInterceptorHasOwnPropertyCausingGC() {
     );
     let function = MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
         Local_FunctionTemplate::op_arrow(&raw const fun_templ),
-        LocalContext::local(&raw const context),
+        LocalContext::local(context),
     ));
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut context))),
-        LocalContext::local(&raw const context),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+        LocalContext::local(context),
         Local_Value::new_String_(v8_str(c"constructor".as_ptr())),
         Local_Value::new_Function(function),
     ));
@@ -2651,21 +2639,21 @@ pub unsafe fn CheckInterceptorIC_fn(
             flags,
         ),
     );
-    let mut context = rt::room!(LocalContext);
+    rt::local!(context, LocalContext);
     LocalContext::ctor(
-        &raw mut context,
+        context,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _context = rt::guard(&raw mut context);
+    let _context = rt::guard(context);
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut context))),
-        LocalContext::local(&raw const context),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+        LocalContext::local(context),
         Local_Value::new_String_(v8_str(c"o".as_ptr())),
         Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
             Local_ObjectTemplate::op_arrow(&raw const templ),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         ))),
     ));
     let value = CompileRun(source);
@@ -2674,7 +2662,7 @@ pub unsafe fn CheckInterceptorIC_fn(
             *optional_i32::__Cr_op_deref_ddeea(&raw mut expected),
             Maybe_i32::FromJust(&mut Value::Int32Value(
                 Local_Value::op_arrow(&raw const value),
-                LocalContext::local(&raw const context),
+                LocalContext::local(context),
             )),
         );
         rt::check!(_cmp, V8_Fatal, c"*expected == value->Int32Value(context.local()).FromJust()");
@@ -3163,21 +3151,21 @@ pub unsafe fn TestInterceptorLoadICWithCallbackOnHolder() {
         side_effect_type::kHasSideEffect,
         side_effect_type::kHasSideEffect,
     );
-    let mut context = rt::room!(LocalContext);
+    rt::local!(context, LocalContext);
     LocalContext::ctor(
-        &raw mut context,
+        context,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _context = rt::guard(&raw mut context);
+    let _context = rt::guard(context);
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut context))),
-        LocalContext::local(&raw const context),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+        LocalContext::local(context),
         Local_Value::new_String_(v8_str(c"o".as_ptr())),
         Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
             Local_ObjectTemplate::op_arrow(&raw const templ),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         ))),
     ));
     // Check the case when receiver and interceptor's holder
@@ -3187,7 +3175,7 @@ pub unsafe fn TestInterceptorLoadICWithCallbackOnHolder() {
         239,
         Maybe_i32::FromJust(&mut Value::Int32Value(
             Local_Value::op_arrow(&raw const value),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         )),
     );
     rt::check!(_cmp, V8_Fatal, c"239 == value->Int32Value(context.local()).FromJust()");
@@ -3198,7 +3186,7 @@ pub unsafe fn TestInterceptorLoadICWithCallbackOnHolder() {
         239,
         Maybe_i32::FromJust(&mut Value::Int32Value(
             Local_Value::op_arrow(&raw const value),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         )),
     );
     rt::check!(_cmp, V8_Fatal, c"239 == value->Int32Value(context.local()).FromJust()");
@@ -3257,30 +3245,30 @@ pub unsafe fn TestInterceptorLoadICWithCallbackOnProto() {
         side_effect_type::kHasSideEffect,
         side_effect_type::kHasSideEffect,
     );
-    let mut context = rt::room!(LocalContext);
+    rt::local!(context, LocalContext);
     LocalContext::ctor(
-        &raw mut context,
+        context,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _context = rt::guard(&raw mut context);
+    let _context = rt::guard(context);
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut context))),
-        LocalContext::local(&raw const context),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+        LocalContext::local(context),
         Local_Value::new_String_(v8_str(c"o".as_ptr())),
         Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
             Local_ObjectTemplate::op_arrow(&raw const templ_o),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         ))),
     ));
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut context))),
-        LocalContext::local(&raw const context),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+        LocalContext::local(context),
         Local_Value::new_String_(v8_str(c"p".as_ptr())),
         Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
             Local_ObjectTemplate::op_arrow(&raw const templ_p),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         ))),
     ));
     // Check the case when receiver and interceptor's holder
@@ -3291,7 +3279,7 @@ pub unsafe fn TestInterceptorLoadICWithCallbackOnProto() {
         239 + 42,
         Maybe_i32::FromJust(&mut Value::Int32Value(
             Local_Value::op_arrow(&raw const value),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         )),
     );
     rt::check!(_cmp, V8_Fatal, c"239 + 42 == value->Int32Value(context.local()).FromJust()");
@@ -3303,7 +3291,7 @@ pub unsafe fn TestInterceptorLoadICWithCallbackOnProto() {
         239 + 42,
         Maybe_i32::FromJust(&mut Value::Int32Value(
             Local_Value::op_arrow(&raw const value),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         )),
     );
     rt::check!(_cmp, V8_Fatal, c"239 + 42 == value->Int32Value(context.local()).FromJust()");
@@ -3361,21 +3349,21 @@ pub unsafe fn TestInterceptorLoadICForCallbackWithOverride() {
         side_effect_type::kHasSideEffect,
         side_effect_type::kHasSideEffect,
     );
-    let mut context = rt::room!(LocalContext);
+    rt::local!(context, LocalContext);
     LocalContext::ctor(
-        &raw mut context,
+        context,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _context = rt::guard(&raw mut context);
+    let _context = rt::guard(context);
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut context))),
-        LocalContext::local(&raw const context),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+        LocalContext::local(context),
         Local_Value::new_String_(v8_str(c"o".as_ptr())),
         Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
             Local_ObjectTemplate::op_arrow(&raw const templ),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         ))),
     ));
     let value = CompileRun(c"fst = new Object();  fst.__proto__ = o;snd = new Object();  snd.__proto__ = fst;var result1 = 0;for (var i = 0; i < 7;  i++) {  result1 = snd.x;}fst.x = 239;var result = 0;for (var i = 0; i < 7; i++) {  result = snd.x;}result + result1".as_ptr());
@@ -3383,7 +3371,7 @@ pub unsafe fn TestInterceptorLoadICForCallbackWithOverride() {
         239 + 42,
         Maybe_i32::FromJust(&mut Value::Int32Value(
             Local_Value::op_arrow(&raw const value),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         )),
     );
     rt::check!(_cmp, V8_Fatal, c"239 + 42 == value->Int32Value(context.local()).FromJust()");
@@ -3442,30 +3430,30 @@ pub unsafe fn TestInterceptorLoadICCallbackNotNeeded() {
         side_effect_type::kHasSideEffect,
         side_effect_type::kHasSideEffect,
     );
-    let mut context = rt::room!(LocalContext);
+    rt::local!(context, LocalContext);
     LocalContext::ctor(
-        &raw mut context,
+        context,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _context = rt::guard(&raw mut context);
+    let _context = rt::guard(context);
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut context))),
-        LocalContext::local(&raw const context),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+        LocalContext::local(context),
         Local_Value::new_String_(v8_str(c"o".as_ptr())),
         Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
             Local_ObjectTemplate::op_arrow(&raw const templ_o),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         ))),
     ));
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut context))),
-        LocalContext::local(&raw const context),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+        LocalContext::local(context),
         Local_Value::new_String_(v8_str(c"p".as_ptr())),
         Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
             Local_ObjectTemplate::op_arrow(&raw const templ_p),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         ))),
     ));
     let value = CompileRun(c"o.__proto__ = p;for (var i = 0; i < 7; i++) {  o.x;}var result = 0;for (var i = 0; i < 7; i++) {  result += o.x;}result".as_ptr());
@@ -3473,7 +3461,7 @@ pub unsafe fn TestInterceptorLoadICCallbackNotNeeded() {
         42 * 7,
         Maybe_i32::FromJust(&mut Value::Int32Value(
             Local_Value::op_arrow(&raw const value),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         )),
     );
     rt::check!(_cmp, V8_Fatal, c"42 * 7 == value->Int32Value(context.local()).FromJust()");
@@ -3532,30 +3520,30 @@ pub unsafe fn TestInterceptorLoadICInvalidatedCallback() {
         side_effect_type::kHasSideEffect,
         side_effect_type::kHasSideEffect,
     );
-    let mut context = rt::room!(LocalContext);
+    rt::local!(context, LocalContext);
     LocalContext::ctor(
-        &raw mut context,
+        context,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _context = rt::guard(&raw mut context);
+    let _context = rt::guard(context);
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut context))),
-        LocalContext::local(&raw const context),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+        LocalContext::local(context),
         Local_Value::new_String_(v8_str(c"o".as_ptr())),
         Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
             Local_ObjectTemplate::op_arrow(&raw const templ_o),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         ))),
     ));
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut context))),
-        LocalContext::local(&raw const context),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+        LocalContext::local(context),
         Local_Value::new_String_(v8_str(c"p".as_ptr())),
         Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
             Local_ObjectTemplate::op_arrow(&raw const templ_p),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         ))),
     ));
     let value = CompileRun(c"inbetween = new Object();o.__proto__ = inbetween;inbetween.__proto__ = p;for (var i = 0; i < 10; i++) {  o.y;}inbetween.y = 42;var result = 0;for (var i = 0; i < 10; i++) {  result += o.y;}result".as_ptr());
@@ -3563,7 +3551,7 @@ pub unsafe fn TestInterceptorLoadICInvalidatedCallback() {
         42 * 10,
         Maybe_i32::FromJust(&mut Value::Int32Value(
             Local_Value::op_arrow(&raw const value),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         )),
     );
     rt::check!(_cmp, V8_Fatal, c"42 * 10 == value->Int32Value(context.local()).FromJust()");
@@ -3622,30 +3610,30 @@ pub unsafe fn TestInterceptorLoadICInvalidatedCallbackViaGlobal() {
         side_effect_type::kHasSideEffect,
         side_effect_type::kHasSideEffect,
     );
-    let mut context = rt::room!(LocalContext);
+    rt::local!(context, LocalContext);
     LocalContext::ctor(
-        &raw mut context,
+        context,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _context = rt::guard(&raw mut context);
+    let _context = rt::guard(context);
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut context))),
-        LocalContext::local(&raw const context),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+        LocalContext::local(context),
         Local_Value::new_String_(v8_str(c"o".as_ptr())),
         Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
             Local_ObjectTemplate::op_arrow(&raw const templ_o),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         ))),
     ));
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut context))),
-        LocalContext::local(&raw const context),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+        LocalContext::local(context),
         Local_Value::new_String_(v8_str(c"p".as_ptr())),
         Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
             Local_ObjectTemplate::op_arrow(&raw const templ_p),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         ))),
     ));
     let value = CompileRun(c"o.__proto__ = this;this.__proto__ = p;for (var i = 0; i < 10; i++) {  if (o.y != 239) throw 'oops: ' + o.y;}this.y = 42;var result = 0;for (var i = 0; i < 10; i++) {  result += o.y;}result".as_ptr());
@@ -3653,7 +3641,7 @@ pub unsafe fn TestInterceptorLoadICInvalidatedCallbackViaGlobal() {
         42 * 10,
         Maybe_i32::FromJust(&mut Value::Int32Value(
             Local_Value::op_arrow(&raw const value),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         )),
     );
     rt::check!(_cmp, V8_Fatal, c"42 * 10 == value->Int32Value(context.local()).FromJust()");
@@ -3704,16 +3692,10 @@ pub unsafe fn InterceptorLoadGlobalICGlobalWithInterceptor(masking: bool) {
         config.flags = property_handler_flags::kNonMasking;
     }
     ObjectTemplate::SetHandler(Local_ObjectTemplate::op_arrow(&raw const templ_global), &raw const config);
-    let mut context = rt::room!(LocalContext);
-    LocalContext::ctor(
-        &raw mut context,
-        std::ptr::null_mut::<ExtensionConfiguration>(),
-        templ_global,
-        Local_Value::new(),
-    );
-    let _context = rt::guard(&raw mut context);
-    let global_proxy =
-        Utils::OpenDirectHandle_Object_JSReceiver(Context::Global(LocalContext::op_arrow(&raw mut context)));
+    rt::local!(context, LocalContext);
+    LocalContext::ctor(context, std::ptr::null_mut::<ExtensionConfiguration>(), templ_global, Local_Value::new());
+    let _context = rt::guard(context);
+    let global_proxy = Utils::OpenDirectHandle_Object_JSReceiver(Context::Global(LocalContext::op_arrow(context)));
     rt::check!(
         IsJSGlobalProxy_Tagged_HeapObject(global_proxy.op_deref().base),
         V8_Fatal,
@@ -3840,16 +3822,10 @@ pub unsafe fn InterceptorLoadICGlobalWithInterceptor(masking: bool) {
         config.flags = property_handler_flags::kNonMasking;
     }
     ObjectTemplate::SetHandler(Local_ObjectTemplate::op_arrow(&raw const templ_global), &raw const config);
-    let mut context = rt::room!(LocalContext);
-    LocalContext::ctor(
-        &raw mut context,
-        std::ptr::null_mut::<ExtensionConfiguration>(),
-        templ_global,
-        Local_Value::new(),
-    );
-    let _context = rt::guard(&raw mut context);
-    let global_proxy =
-        Utils::OpenDirectHandle_Object_JSReceiver(Context::Global(LocalContext::op_arrow(&raw mut context)));
+    rt::local!(context, LocalContext);
+    LocalContext::ctor(context, std::ptr::null_mut::<ExtensionConfiguration>(), templ_global, Local_Value::new());
+    let _context = rt::guard(context);
+    let global_proxy = Utils::OpenDirectHandle_Object_JSReceiver(Context::Global(LocalContext::op_arrow(context)));
     rt::check!(
         IsJSGlobalProxy_Tagged_HeapObject(global_proxy.op_deref().base),
         V8_Fatal,
@@ -4548,21 +4524,21 @@ pub unsafe fn TestInterceptorStoreIC() {
             property_handler_flags::kNone,
         ),
     );
-    let mut context = rt::room!(LocalContext);
+    rt::local!(context, LocalContext);
     LocalContext::ctor(
-        &raw mut context,
+        context,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _context = rt::guard(&raw mut context);
+    let _context = rt::guard(context);
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut context))),
-        LocalContext::local(&raw const context),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+        LocalContext::local(context),
         Local_Value::new_String_(v8_str(c"o".as_ptr())),
         Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
             Local_ObjectTemplate::op_arrow(&raw const templ),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         ))),
     ));
     CompileRun(c"for (var i = 0; i < 1000; i++) {  o.x = 42;}".as_ptr());
@@ -4610,21 +4586,21 @@ pub unsafe fn TestInterceptorStoreICWithNoSetter() {
             property_handler_flags::kNone,
         ),
     );
-    let mut context = rt::room!(LocalContext);
+    rt::local!(context, LocalContext);
     LocalContext::ctor(
-        &raw mut context,
+        context,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _context = rt::guard(&raw mut context);
+    let _context = rt::guard(context);
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut context))),
-        LocalContext::local(&raw const context),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+        LocalContext::local(context),
         Local_Value::new_String_(v8_str(c"o".as_ptr())),
         Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
             Local_ObjectTemplate::op_arrow(&raw const templ),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         ))),
     ));
     let value = CompileRun(c"for (var i = 0; i < 1000; i++) {  o.y = 239;}42 + o.y".as_ptr());
@@ -4632,7 +4608,7 @@ pub unsafe fn TestInterceptorStoreICWithNoSetter() {
         239 + 42,
         Maybe_i32::FromJust(&mut Value::Int32Value(
             Local_Value::op_arrow(&raw const value),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         )),
     );
     rt::check!(_cmp, V8_Fatal, c"239 + 42 == value->Int32Value(context.local()).FromJust()");
@@ -4767,21 +4743,21 @@ pub unsafe fn TestEmptyInterceptorDoesNotShadowAccessors() {
         Some(SimpleSetterCallback),
     );
     AddInterceptor(child, Some(EmptyInterceptorGetter_plain), Some(EmptyInterceptorSetter_plain));
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
+    let _env = rt::guard(env);
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
-        LocalContext::local(&raw const env),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+        LocalContext::local(env),
         Local_Value::new_String_(v8_str(c"Child".as_ptr())),
         Local_Value::new_Function(MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
             Local_FunctionTemplate::op_arrow(&raw const child),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         ))),
     ));
     CompileRun(c"var child = new Child;child.age = 10;".as_ptr());
@@ -4872,16 +4848,10 @@ pub unsafe fn CheckGlobalInterceptorIC(
         flags,
     );
     ObjectTemplate::SetHandler(Local_ObjectTemplate::op_arrow(&raw const templ_global), &raw const config);
-    let mut context = rt::room!(LocalContext);
-    LocalContext::ctor(
-        &raw mut context,
-        std::ptr::null_mut::<ExtensionConfiguration>(),
-        templ_global,
-        Local_Value::new(),
-    );
-    let _context = rt::guard(&raw mut context);
-    let global_proxy =
-        Utils::OpenDirectHandle_Object_JSReceiver(Context::Global(LocalContext::op_arrow(&raw mut context)));
+    rt::local!(context, LocalContext);
+    LocalContext::ctor(context, std::ptr::null_mut::<ExtensionConfiguration>(), templ_global, Local_Value::new());
+    let _context = rt::guard(context);
+    let global_proxy = Utils::OpenDirectHandle_Object_JSReceiver(Context::Global(LocalContext::op_arrow(context)));
     rt::check!(
         IsJSGlobalProxy_Tagged_HeapObject(global_proxy.op_deref().base),
         V8_Fatal,
@@ -4909,7 +4879,7 @@ pub unsafe fn CheckGlobalInterceptorIC(
             *optional_i32::__Cr_op_deref_ddeea(&raw mut expected),
             Maybe_i32::FromJust(&mut Value::Int32Value(
                 Local_Value::op_arrow(&raw const value),
-                LocalContext::local(&raw const context),
+                LocalContext::local(context),
             )),
         );
         rt::check!(_cmp, V8_Fatal, c"*expected == value->Int32Value(context.local()).FromJust()");
@@ -4993,14 +4963,14 @@ pub unsafe fn start_register_test_StoreGlobalICWithGlobalMaskingInterceptor() {
 }
 
 pub unsafe fn TestLegacyInterceptorDoesNotSeeSymbols() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
+    let _env = rt::guard(env);
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
     let parent = FunctionTemplate::New(
@@ -5034,17 +5004,17 @@ pub unsafe fn TestLegacyInterceptorDoesNotSeeSymbols() {
     AddAccessor(isolate, parent, Local_Name::new_Symbol(age), Some(SymbolGetterCallback), Some(SymbolSetterCallback));
     AddStringOnlyInterceptor(child, Some(InterceptorGetter_plain), Some(InterceptorSetter_plain));
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
-        LocalContext::local(&raw const env),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+        LocalContext::local(env),
         Local_Value::new_String_(v8_str(c"Child".as_ptr())),
         Local_Value::new_Function(MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
             Local_FunctionTemplate::op_arrow(&raw const child),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         ))),
     ));
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
-        LocalContext::local(&raw const env),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+        LocalContext::local(env),
         Local_Value::new_String_(v8_str(c"age".as_ptr())),
         Local_Value::new_Symbol(age),
     ));
@@ -5081,14 +5051,14 @@ pub unsafe fn start_register_test_LegacyInterceptorDoesNotSeeSymbols() {
 }
 
 pub unsafe fn TestGenericInterceptorDoesSeeSymbols() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
+    let _env = rt::guard(env);
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
     let parent = FunctionTemplate::New(
@@ -5123,23 +5093,23 @@ pub unsafe fn TestGenericInterceptorDoesSeeSymbols() {
     AddAccessor(isolate, parent, Local_Name::new_Symbol(age), Some(SymbolGetterCallback), Some(SymbolSetterCallback));
     AddInterceptor(child, Some(GenericInterceptorGetter_plain), Some(GenericInterceptorSetter_plain));
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
-        LocalContext::local(&raw const env),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+        LocalContext::local(env),
         Local_Value::new_String_(v8_str(c"Child".as_ptr())),
         Local_Value::new_Function(MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
             Local_FunctionTemplate::op_arrow(&raw const child),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         ))),
     ));
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
-        LocalContext::local(&raw const env),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+        LocalContext::local(env),
         Local_Value::new_String_(v8_str(c"age".as_ptr())),
         Local_Value::new_Symbol(age),
     ));
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
-        LocalContext::local(&raw const env),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+        LocalContext::local(env),
         Local_Value::new_String_(v8_str(c"anon".as_ptr())),
         Local_Value::new_Symbol(anon),
     ));
@@ -5212,49 +5182,49 @@ pub unsafe fn TestNamedPropertyHandlerGetter() {
             property_handler_flags::kNone,
         ),
     );
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
+    let _env = rt::guard(env);
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
-        LocalContext::local(&raw const env),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+        LocalContext::local(env),
         Local_Value::new_String_(v8_str(c"obj".as_ptr())),
         Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut Function::NewInstance(
             Local_Function::op_arrow(&MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
                 Local_FunctionTemplate::op_arrow(&raw const templ),
-                LocalContext::local(&raw const env),
+                LocalContext::local(env),
             ))),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         ))),
     ));
     let _cmp = CmpEQImpl_i32_i32(0, *echo_named_call_count.p());
     rt::check!(_cmp, V8_Fatal, c"0 == echo_named_call_count");
     MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
         v8_Local_Script_c65f6::op_arrow(&v8_compile(c"obj.x".as_ptr())),
-        LocalContext::local(&raw const env),
+        LocalContext::local(env),
     ));
     let _cmp = CmpEQImpl_i32_i32(1, *echo_named_call_count.p());
     rt::check!(_cmp, V8_Fatal, c"1 == echo_named_call_count");
     let code: *const i8 = c"var str = 'oddle'; obj[str] + obj.poddle;".as_ptr();
     let str_ = CompileRun(code);
-    let mut value = rt::room!(String__Utf8Value);
-    String__Utf8Value::ctor(&raw mut value, isolate, str_);
-    let _value = rt::guard(&raw mut value);
-    let _cmp = CmpEQImpl_i32_i32(0, strcmp(String__Utf8Value::op_deref(&raw mut value), c"oddlepoddle".as_ptr()));
+    rt::local!(value, String__Utf8Value);
+    String__Utf8Value::ctor(value, isolate, str_);
+    let _value = rt::guard(value);
+    let _cmp = CmpEQImpl_i32_i32(0, strcmp(String__Utf8Value::op_deref(value), c"oddlepoddle".as_ptr()));
     rt::check!(_cmp, V8_Fatal, c"0 == strcmp(*value, \"oddlepoddle\")");
     let _cmp = CmpEQImpl_i32_i32(
         10,
         Maybe_i32::FromJust(&mut Value::Int32Value(
             Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
                 v8_Local_Script_c65f6::op_arrow(&v8_compile(c"obj.flob = 10;".as_ptr())),
-                LocalContext::local(&raw const env),
+                LocalContext::local(env),
             ))),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         )),
     );
     rt::check!(_cmp, V8_Fatal, c"10 == v8_compile(\"obj.flob = 10;\") ->Run(env.local()) .ToLocalChecked() ->Int32Value(env.local()) .FromJust()");
@@ -5262,7 +5232,7 @@ pub unsafe fn TestNamedPropertyHandlerGetter() {
         Value::BooleanValue(
             Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
                 v8_Local_Script_c65f6::op_arrow(&v8_compile(c"'myProperty' in obj".as_ptr())),
-                LocalContext::local(&raw const env)
+                LocalContext::local(env)
             ))),
             isolate
         ),
@@ -5273,7 +5243,7 @@ pub unsafe fn TestNamedPropertyHandlerGetter() {
         Value::BooleanValue(
             Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
                 v8_Local_Script_c65f6::op_arrow(&v8_compile(c"delete obj.myProperty".as_ptr())),
-                LocalContext::local(&raw const env)
+                LocalContext::local(env)
             ))),
             isolate
         ),
@@ -5375,14 +5345,14 @@ pub unsafe fn CheckDescriptorInDefineCallback_plain(
 
 pub unsafe fn TestPropertyDefinerCallback() {
     let _scope = rt::scoped(HandleScope::new(CcTest::isolate()));
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
+    let _env = rt::guard(env);
     let templ = FunctionTemplate::New(
         CcTest::isolate(),
         None,
@@ -5412,15 +5382,15 @@ pub unsafe fn TestPropertyDefinerCallback() {
         ),
     );
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
-        LocalContext::local(&raw const env),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+        LocalContext::local(env),
         Local_Value::new_String_(v8_str(c"obj".as_ptr())),
         Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut Function::NewInstance(
             Local_Function::op_arrow(&MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
                 Local_FunctionTemplate::op_arrow(&raw const templ),
-                LocalContext::local(&raw const env),
+                LocalContext::local(env),
             ))),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         ))),
     ));
     let code: *const i8 = c"obj.x = 17; Object.defineProperty(obj, 'x', {value: 42});obj.x;".as_ptr();
@@ -5429,9 +5399,9 @@ pub unsafe fn TestPropertyDefinerCallback() {
         Maybe_i32::FromJust(&mut Value::Int32Value(
             Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
                 v8_Local_Script_c65f6::op_arrow(&v8_compile(code)),
-                LocalContext::local(&raw const env),
+                LocalContext::local(env),
             ))),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         )),
     );
     rt::check!(
@@ -5468,15 +5438,15 @@ pub unsafe fn TestPropertyDefinerCallback() {
         ),
     );
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
-        LocalContext::local(&raw const env),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+        LocalContext::local(env),
         Local_Value::new_String_(v8_str(c"obj".as_ptr())),
         Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut Function::NewInstance(
             Local_Function::op_arrow(&MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
                 Local_FunctionTemplate::op_arrow(&raw const templ),
-                LocalContext::local(&raw const env),
+                LocalContext::local(env),
             ))),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         ))),
     ));
     let code: *const i8 = c"obj.x = 17; Object.defineProperty(obj, 'x', {get: function(){ return 42; }, set: undefined,configurable: 0});obj.x;".as_ptr();
@@ -5485,9 +5455,9 @@ pub unsafe fn TestPropertyDefinerCallback() {
         Maybe_i32::FromJust(&mut Value::Int32Value(
             Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
                 v8_Local_Script_c65f6::op_arrow(&v8_compile(code)),
-                LocalContext::local(&raw const env),
+                LocalContext::local(env),
             ))),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         )),
     );
     rt::check!(
@@ -5524,15 +5494,15 @@ pub unsafe fn TestPropertyDefinerCallback() {
         ),
     );
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
-        LocalContext::local(&raw const env),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+        LocalContext::local(env),
         Local_Value::new_String_(v8_str(c"obj".as_ptr())),
         Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut Function::NewInstance(
             Local_Function::op_arrow(&MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
                 Local_FunctionTemplate::op_arrow(&raw const templ2),
-                LocalContext::local(&raw const env),
+                LocalContext::local(env),
             ))),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         ))),
     ));
     let code: *const i8 = c"obj.x = 17; Object.defineProperty(obj, 'x', {value: 42});obj.x;".as_ptr();
@@ -5541,9 +5511,9 @@ pub unsafe fn TestPropertyDefinerCallback() {
         Maybe_i32::FromJust(&mut Value::Int32Value(
             Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
                 v8_Local_Script_c65f6::op_arrow(&v8_compile(code)),
-                LocalContext::local(&raw const env),
+                LocalContext::local(env),
             ))),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         )),
     );
     rt::check!(
@@ -5622,14 +5592,14 @@ pub unsafe fn CheckDescriptorInDefineCallbackIndexed(
 
 pub unsafe fn TestPropertyDefinerCallbackIndexed() {
     let _scope = rt::scoped(HandleScope::new(CcTest::isolate()));
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
+    let _env = rt::guard(env);
     let templ = FunctionTemplate::New(
         CcTest::isolate(),
         None,
@@ -5659,15 +5629,15 @@ pub unsafe fn TestPropertyDefinerCallbackIndexed() {
         ),
     );
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
-        LocalContext::local(&raw const env),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+        LocalContext::local(env),
         Local_Value::new_String_(v8_str(c"obj".as_ptr())),
         Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut Function::NewInstance(
             Local_Function::op_arrow(&MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
                 Local_FunctionTemplate::op_arrow(&raw const templ),
-                LocalContext::local(&raw const env),
+                LocalContext::local(env),
             ))),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         ))),
     ));
     let code: *const i8 = c"obj[2] = 17; Object.defineProperty(obj, 2, {value: 42});obj[2];".as_ptr();
@@ -5676,9 +5646,9 @@ pub unsafe fn TestPropertyDefinerCallbackIndexed() {
         Maybe_i32::FromJust(&mut Value::Int32Value(
             Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
                 v8_Local_Script_c65f6::op_arrow(&v8_compile(code)),
-                LocalContext::local(&raw const env),
+                LocalContext::local(env),
             ))),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         )),
     );
     rt::check!(
@@ -5715,15 +5685,15 @@ pub unsafe fn TestPropertyDefinerCallbackIndexed() {
         ),
     );
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
-        LocalContext::local(&raw const env),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+        LocalContext::local(env),
         Local_Value::new_String_(v8_str(c"obj".as_ptr())),
         Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut Function::NewInstance(
             Local_Function::op_arrow(&MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
                 Local_FunctionTemplate::op_arrow(&raw const templ),
-                LocalContext::local(&raw const env),
+                LocalContext::local(env),
             ))),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         ))),
     ));
     let code: *const i8 = c"obj[2] = 17; Object.defineProperty(obj, 2, {get: function(){ return 42; }, set: undefined,enumerable: true});obj[2];".as_ptr();
@@ -5732,9 +5702,9 @@ pub unsafe fn TestPropertyDefinerCallbackIndexed() {
         Maybe_i32::FromJust(&mut Value::Int32Value(
             Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
                 v8_Local_Script_c65f6::op_arrow(&v8_compile(code)),
-                LocalContext::local(&raw const env),
+                LocalContext::local(env),
             ))),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         )),
     );
     rt::check!(
@@ -5771,15 +5741,15 @@ pub unsafe fn TestPropertyDefinerCallbackIndexed() {
         ),
     );
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
-        LocalContext::local(&raw const env),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+        LocalContext::local(env),
         Local_Value::new_String_(v8_str(c"obj".as_ptr())),
         Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut Function::NewInstance(
             Local_Function::op_arrow(&MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
                 Local_FunctionTemplate::op_arrow(&raw const templ2),
-                LocalContext::local(&raw const env),
+                LocalContext::local(env),
             ))),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         ))),
     ));
     let code: *const i8 = c"obj[2] = 17; Object.defineProperty(obj, 2, {value: 42});obj[2];".as_ptr();
@@ -5788,9 +5758,9 @@ pub unsafe fn TestPropertyDefinerCallbackIndexed() {
         Maybe_i32::FromJust(&mut Value::Int32Value(
             Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
                 v8_Local_Script_c65f6::op_arrow(&v8_compile(code)),
-                LocalContext::local(&raw const env),
+                LocalContext::local(env),
             ))),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         )),
     );
     rt::check!(
@@ -5829,14 +5799,14 @@ pub unsafe fn start_register_test_PropertyDefinerCallbackIndexed() {
 pub unsafe fn TestPropertyDefinerCallbackForFreeze() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
+    let _env = rt::guard(env);
     let templ = FunctionTemplate::New(
         isolate,
         None,
@@ -5866,15 +5836,15 @@ pub unsafe fn TestPropertyDefinerCallbackForFreeze() {
         ),
     );
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
-        LocalContext::local(&raw const env),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+        LocalContext::local(env),
         Local_Value::new_String_(v8_str(c"obj".as_ptr())),
         Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut Function::NewInstance(
             Local_Function::op_arrow(&MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
                 Local_FunctionTemplate::op_arrow(&raw const templ),
-                LocalContext::local(&raw const env),
+                LocalContext::local(env),
             ))),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         ))),
     ));
     let code: *const i8 = c"obj.x = 17; Object.freeze(obj.x); Object.isFrozen(obj.x);".as_ptr();
@@ -5882,7 +5852,7 @@ pub unsafe fn TestPropertyDefinerCallbackForFreeze() {
         Value::BooleanValue(
             Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
                 v8_Local_Script_c65f6::op_arrow(&v8_compile(code)),
-                LocalContext::local(&raw const env)
+                LocalContext::local(env)
             ))),
             isolate
         ),
@@ -5947,14 +5917,14 @@ pub unsafe fn CheckEnumerablePropertyDefineCallback_plain(
 
 pub unsafe fn TestPropertyDefinerCallbackEnumerable() {
     let _scope = rt::scoped(HandleScope::new(CcTest::isolate()));
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
+    let _env = rt::guard(env);
     let templ = FunctionTemplate::New(
         CcTest::isolate(),
         None,
@@ -5984,15 +5954,15 @@ pub unsafe fn TestPropertyDefinerCallbackEnumerable() {
         ),
     );
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
-        LocalContext::local(&raw const env),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+        LocalContext::local(env),
         Local_Value::new_String_(v8_str(c"obj".as_ptr())),
         Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut Function::NewInstance(
             Local_Function::op_arrow(&MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
                 Local_FunctionTemplate::op_arrow(&raw const templ),
-                LocalContext::local(&raw const env),
+                LocalContext::local(env),
             ))),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         ))),
     ));
     let code: *const i8 = c"obj.x = 17; Object.defineProperty(obj, 'x', {value: 42, enumerable: true});obj.x;".as_ptr();
@@ -6001,9 +5971,9 @@ pub unsafe fn TestPropertyDefinerCallbackEnumerable() {
         Maybe_i32::FromJust(&mut Value::Int32Value(
             Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
                 v8_Local_Script_c65f6::op_arrow(&v8_compile(code)),
-                LocalContext::local(&raw const env),
+                LocalContext::local(env),
             ))),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         )),
     );
     rt::check!(
@@ -6068,14 +6038,14 @@ pub unsafe fn CheckConfigurablePropertyDefineCallback_plain(
 
 pub unsafe fn TestPropertyDefinerCallbackConfigurable() {
     let _scope = rt::scoped(HandleScope::new(CcTest::isolate()));
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
+    let _env = rt::guard(env);
     let templ = FunctionTemplate::New(
         CcTest::isolate(),
         None,
@@ -6105,15 +6075,15 @@ pub unsafe fn TestPropertyDefinerCallbackConfigurable() {
         ),
     );
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
-        LocalContext::local(&raw const env),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+        LocalContext::local(env),
         Local_Value::new_String_(v8_str(c"obj".as_ptr())),
         Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut Function::NewInstance(
             Local_Function::op_arrow(&MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
                 Local_FunctionTemplate::op_arrow(&raw const templ),
-                LocalContext::local(&raw const env),
+                LocalContext::local(env),
             ))),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         ))),
     ));
     let code: *const i8 =
@@ -6123,9 +6093,9 @@ pub unsafe fn TestPropertyDefinerCallbackConfigurable() {
         Maybe_i32::FromJust(&mut Value::Int32Value(
             Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
                 v8_Local_Script_c65f6::op_arrow(&v8_compile(code)),
-                LocalContext::local(&raw const env),
+                LocalContext::local(env),
             ))),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         )),
     );
     rt::check!(
@@ -6181,14 +6151,14 @@ pub unsafe fn CheckWritablePropertyDefineCallback_plain(
 
 pub unsafe fn TestPropertyDefinerCallbackWritable() {
     let _scope = rt::scoped(HandleScope::new(CcTest::isolate()));
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
+    let _env = rt::guard(env);
     let templ = FunctionTemplate::New(
         CcTest::isolate(),
         None,
@@ -6218,15 +6188,15 @@ pub unsafe fn TestPropertyDefinerCallbackWritable() {
         ),
     );
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
-        LocalContext::local(&raw const env),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+        LocalContext::local(env),
         Local_Value::new_String_(v8_str(c"obj".as_ptr())),
         Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut Function::NewInstance(
             Local_Function::op_arrow(&MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
                 Local_FunctionTemplate::op_arrow(&raw const templ),
-                LocalContext::local(&raw const env),
+                LocalContext::local(env),
             ))),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         ))),
     ));
     let code: *const i8 = c"obj.x = 17; Object.defineProperty(obj, 'x', {value: 42, writable: true});obj.x;".as_ptr();
@@ -6235,9 +6205,9 @@ pub unsafe fn TestPropertyDefinerCallbackWritable() {
         Maybe_i32::FromJust(&mut Value::Int32Value(
             Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
                 v8_Local_Script_c65f6::op_arrow(&v8_compile(code)),
-                LocalContext::local(&raw const env),
+                LocalContext::local(env),
             ))),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         )),
     );
     rt::check!(
@@ -6293,14 +6263,14 @@ pub unsafe fn CheckGetterPropertyDefineCallback_plain(
 
 pub unsafe fn TestPropertyDefinerCallbackWithGetter() {
     let _scope = rt::scoped(HandleScope::new(CcTest::isolate()));
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
+    let _env = rt::guard(env);
     let templ = FunctionTemplate::New(
         CcTest::isolate(),
         None,
@@ -6330,15 +6300,15 @@ pub unsafe fn TestPropertyDefinerCallbackWithGetter() {
         ),
     );
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
-        LocalContext::local(&raw const env),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+        LocalContext::local(env),
         Local_Value::new_String_(v8_str(c"obj".as_ptr())),
         Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut Function::NewInstance(
             Local_Function::op_arrow(&MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
                 Local_FunctionTemplate::op_arrow(&raw const templ),
-                LocalContext::local(&raw const env),
+                LocalContext::local(env),
             ))),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         ))),
     ));
     let code: *const i8 = c"obj.x = 17;Object.defineProperty(obj, 'x', {get: function() {return 42;}});obj.x;".as_ptr();
@@ -6347,9 +6317,9 @@ pub unsafe fn TestPropertyDefinerCallbackWithGetter() {
         Maybe_i32::FromJust(&mut Value::Int32Value(
             Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
                 v8_Local_Script_c65f6::op_arrow(&v8_compile(code)),
-                LocalContext::local(&raw const env),
+                LocalContext::local(env),
             ))),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         )),
     );
     rt::check!(
@@ -6405,14 +6375,14 @@ pub unsafe fn CheckSetterPropertyDefineCallback_plain(
 
 pub unsafe fn TestPropertyDefinerCallbackWithSetter() {
     let _scope = rt::scoped(HandleScope::new(CcTest::isolate()));
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
+    let _env = rt::guard(env);
     let templ = FunctionTemplate::New(
         CcTest::isolate(),
         None,
@@ -6442,15 +6412,15 @@ pub unsafe fn TestPropertyDefinerCallbackWithSetter() {
         ),
     );
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
-        LocalContext::local(&raw const env),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+        LocalContext::local(env),
         Local_Value::new_String_(v8_str(c"obj".as_ptr())),
         Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut Function::NewInstance(
             Local_Function::op_arrow(&MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
                 Local_FunctionTemplate::op_arrow(&raw const templ),
-                LocalContext::local(&raw const env),
+                LocalContext::local(env),
             ))),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         ))),
     ));
     let code: *const i8 = c"Object.defineProperty(obj, 'x', {set: function() {return 42;}});obj.x = 17;".as_ptr();
@@ -6459,9 +6429,9 @@ pub unsafe fn TestPropertyDefinerCallbackWithSetter() {
         Maybe_i32::FromJust(&mut Value::Int32Value(
             Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
                 v8_Local_Script_c65f6::op_arrow(&v8_compile(code)),
-                LocalContext::local(&raw const env),
+                LocalContext::local(env),
             ))),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         )),
     );
     rt::check!(
@@ -6506,12 +6476,12 @@ pub unsafe fn LogDefinerCallsAndContinueCallback(
     desc: *const PropertyDescriptor,
     info: *const PropertyCallbackInfo_Boolean,
 ) -> Intercepted {
-    let mut utf8 = rt::room!(String__Utf8Value);
-    String__Utf8Value::ctor(&raw mut utf8, PropertyCallbackInfo_Boolean::GetIsolate(info), Local_Value::new_Name(name));
-    let _utf8 = rt::guard(&raw mut utf8);
+    rt::local!(utf8, String__Utf8Value);
+    String__Utf8Value::ctor(utf8, PropertyCallbackInfo_Boolean::GetIsolate(info), Local_Value::new_Name(name));
+    let _utf8 = rt::guard(utf8);
     {
         rt::temp!(t_1, string);
-        string::ctor_0(t_1.p(), String__Utf8Value::op_deref(&raw mut utf8), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), String__Utf8Value::op_deref(utf8), rt::zeroed!(allocator_i8));
         vector_string::__Cr_push_back_string_ref_206d1(definer_calls.p(), t_1.live());
     }
     intercepted::kNo
@@ -6530,12 +6500,12 @@ pub unsafe fn LogDefinerCallsAndStopCallback(
     desc: *const PropertyDescriptor,
     info: *const PropertyCallbackInfo_Boolean,
 ) -> Intercepted {
-    let mut utf8 = rt::room!(String__Utf8Value);
-    String__Utf8Value::ctor(&raw mut utf8, PropertyCallbackInfo_Boolean::GetIsolate(info), Local_Value::new_Name(name));
-    let _utf8 = rt::guard(&raw mut utf8);
+    rt::local!(utf8, String__Utf8Value);
+    String__Utf8Value::ctor(utf8, PropertyCallbackInfo_Boolean::GetIsolate(info), Local_Value::new_Name(name));
+    let _utf8 = rt::guard(utf8);
     {
         rt::temp!(t_1, string);
-        string::ctor_0(t_1.p(), String__Utf8Value::op_deref(&raw mut utf8), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), String__Utf8Value::op_deref(utf8), rt::zeroed!(allocator_i8));
         vector_string::__Cr_push_back_string_ref_206d1(definer_calls.p(), t_1.live());
     }
     intercepted::kYes
@@ -6586,7 +6556,7 @@ pub unsafe fn start_configs() {
         rt::temp!(t_6, [string; 3]);
         rt::temp!(t_9, [string; 3]);
         rt::temp!(t_12, [string; 3]);
-        rt::large_temp!(t_1, [DefineNamedOwnICInterceptorConfig; 4]);
+        rt::temp!(t_1, [DefineNamedOwnICInterceptorConfig; 4]);
         let a_2 = t_1.p() as *mut DefineNamedOwnICInterceptorConfig;
         string::ctor_0(&raw mut (*a_2).code, c"\n          class ClassWithNormalField extends Base {\n            field = (() => {\n              Object.defineProperty(\n                this,\n                'normalField',\n                { writable: true, configurable: true, value: 'initial'}\n              );\n              return 1;\n            })();\n            normalField = 'written';\n            constructor(arg) {\n              super(arg);\n            }\n          }\n          new ClassWithNormalField(obj);\n          stop ? (obj.field === undefined && obj.normalField === undefined)\n            : (obj.field === 1 && obj.normalField === 'written')".as_ptr(), rt::zeroed!(allocator_i8));
         let a_4 = t_3.p() as *mut string;
@@ -6736,56 +6706,56 @@ pub unsafe fn CheckPropertyDefinerCallbackInDefineNamedOwnIC(context: Local_Cont
 
 pub unsafe fn TestPropertyDefinerCallbackInDefineNamedOwnIC() {
     {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-        CheckPropertyDefinerCallbackInDefineNamedOwnIC(LocalContext::local(&raw const env), true);
+        let _env = rt::guard(env);
+        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+        CheckPropertyDefinerCallbackInDefineNamedOwnIC(LocalContext::local(env), true);
     }
     {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env_2 = rt::guard(&raw mut env);
-        let _scope_2 = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-        CheckPropertyDefinerCallbackInDefineNamedOwnIC(LocalContext::local(&raw const env), false);
-    }
-    {
-        FlagValue_bool::Set(&raw mut (*v8_flags.p()).lazy_feedback_allocation, false);
-        FlagList::EnforceFlagImplications();
-        let mut env = rt::room!(LocalContext);
-        LocalContext::ctor(
-            &raw mut env,
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            Local_ObjectTemplate::new(),
-            Local_Value::new(),
-        );
-        let _env_3 = rt::guard(&raw mut env);
-        let _scope_3 = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-        CheckPropertyDefinerCallbackInDefineNamedOwnIC(LocalContext::local(&raw const env), true);
+        let _env_2 = rt::guard(env);
+        let _scope_2 = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+        CheckPropertyDefinerCallbackInDefineNamedOwnIC(LocalContext::local(env), false);
     }
     {
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).lazy_feedback_allocation, false);
         FlagList::EnforceFlagImplications();
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env_4 = rt::guard(&raw mut env);
-        let _scope_4 = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-        CheckPropertyDefinerCallbackInDefineNamedOwnIC(LocalContext::local(&raw const env), false);
+        let _env_3 = rt::guard(env);
+        let _scope_3 = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+        CheckPropertyDefinerCallbackInDefineNamedOwnIC(LocalContext::local(env), true);
+    }
+    {
+        FlagValue_bool::Set(&raw mut (*v8_flags.p()).lazy_feedback_allocation, false);
+        FlagList::EnforceFlagImplications();
+        rt::local!(env, LocalContext);
+        LocalContext::ctor(
+            env,
+            std::ptr::null_mut::<ExtensionConfiguration>(),
+            Local_ObjectTemplate::new(),
+            Local_Value::new(),
+        );
+        let _env_4 = rt::guard(env);
+        let _scope_4 = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+        CheckPropertyDefinerCallbackInDefineNamedOwnIC(LocalContext::local(env), false);
     }
 }
 
@@ -6851,14 +6821,14 @@ pub unsafe fn CheckDescriptorInDefineNamedOwnICCallback_plain(
 
 pub unsafe fn TestPropertyDefinerCallbackDescriptorInDefineNamedOwnIC() {
     let _scope = rt::scoped(HandleScope::new(CcTest::isolate()));
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
+    let _env = rt::guard(env);
     let templ = FunctionTemplate::New(
         CcTest::isolate(),
         None,
@@ -6890,13 +6860,13 @@ pub unsafe fn TestPropertyDefinerCallbackDescriptorInDefineNamedOwnIC() {
     let obj = MaybeLocal_Object::ToLocalChecked(&mut Function::NewInstance(
         Local_Function::op_arrow(&MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
             Local_FunctionTemplate::op_arrow(&raw const templ),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         ))),
-        LocalContext::local(&raw const env),
+        LocalContext::local(env),
     ));
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
-        LocalContext::local(&raw const env),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+        LocalContext::local(env),
         Local_Value::new_String_(v8_str(c"obj".as_ptr())),
         Local_Value::new_Object(obj),
     ));
@@ -6967,14 +6937,14 @@ pub unsafe fn InterceptingPropertyDescriptorCallback_plain(
 
 pub unsafe fn TestPropertyDescriptorCallback() {
     let _scope = rt::scoped(HandleScope::new(CcTest::isolate()));
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
+    let _env = rt::guard(env);
     let templ = FunctionTemplate::New(
         CcTest::isolate(),
         None,
@@ -7004,15 +6974,15 @@ pub unsafe fn TestPropertyDescriptorCallback() {
         ),
     );
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
-        LocalContext::local(&raw const env),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+        LocalContext::local(env),
         Local_Value::new_String_(v8_str(c"obj".as_ptr())),
         Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut Function::NewInstance(
             Local_Function::op_arrow(&MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
                 Local_FunctionTemplate::op_arrow(&raw const templ),
-                LocalContext::local(&raw const env),
+                LocalContext::local(env),
             ))),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         ))),
     ));
     let code: *const i8 = c"obj.x = 17; var desc = Object.getOwnPropertyDescriptor(obj, 'x');desc.value;".as_ptr();
@@ -7021,9 +6991,9 @@ pub unsafe fn TestPropertyDescriptorCallback() {
         Maybe_i32::FromJust(&mut Value::Int32Value(
             Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
                 v8_Local_Script_c65f6::op_arrow(&v8_compile(code)),
-                LocalContext::local(&raw const env),
+                LocalContext::local(env),
             ))),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         )),
     );
     rt::check!(
@@ -7060,15 +7030,15 @@ pub unsafe fn TestPropertyDescriptorCallback() {
         ),
     );
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
-        LocalContext::local(&raw const env),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+        LocalContext::local(env),
         Local_Value::new_String_(v8_str(c"obj".as_ptr())),
         Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut Function::NewInstance(
             Local_Function::op_arrow(&MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
                 Local_FunctionTemplate::op_arrow(&raw const templ),
-                LocalContext::local(&raw const env),
+                LocalContext::local(env),
             ))),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         ))),
     ));
     let code: *const i8 = c"obj.x = 17; var desc = Object.getOwnPropertyDescriptor(obj, 'x');desc.value;".as_ptr();
@@ -7077,9 +7047,9 @@ pub unsafe fn TestPropertyDescriptorCallback() {
         Maybe_i32::FromJust(&mut Value::Int32Value(
             Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
                 v8_Local_Script_c65f6::op_arrow(&v8_compile(code)),
-                LocalContext::local(&raw const env),
+                LocalContext::local(env),
             ))),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         )),
     );
     rt::check!(
@@ -7163,24 +7133,24 @@ pub unsafe fn TestIndexedPropertyHandlerGetter() {
             property_handler_flags::kNone,
         ),
     );
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
+    let _env = rt::guard(env);
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
-        LocalContext::local(&raw const env),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+        LocalContext::local(env),
         Local_Value::new_String_(v8_str(c"obj".as_ptr())),
         Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut Function::NewInstance(
             Local_Function::op_arrow(&MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
                 Local_FunctionTemplate::op_arrow(&raw const templ),
-                LocalContext::local(&raw const env),
+                LocalContext::local(env),
             ))),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         ))),
     ));
     let script = v8_compile(c"obj[900]".as_ptr());
@@ -7189,9 +7159,9 @@ pub unsafe fn TestIndexedPropertyHandlerGetter() {
         Maybe_i32::FromJust(&mut Value::Int32Value(
             Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
                 v8_Local_Script_c65f6::op_arrow(&raw const script),
-                LocalContext::local(&raw const env),
+                LocalContext::local(env),
             ))),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         )),
     );
     rt::check!(
@@ -7228,15 +7198,15 @@ pub unsafe fn start_register_test_IndexedPropertyHandlerGetter() {
 }
 
 pub unsafe fn TestPropertyHandlerInPrototype() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
     let templ = FunctionTemplate::New(
         isolate,
@@ -7285,37 +7255,37 @@ pub unsafe fn TestPropertyHandlerInPrototype() {
     let bottom = MaybeLocal_Object::ToLocalChecked(&mut Function::NewInstance(
         Local_Function::op_arrow(&MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
             Local_FunctionTemplate::op_arrow(&raw const templ),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         ))),
-        LocalContext::local(&raw const env),
+        LocalContext::local(env),
     ));
     let top = MaybeLocal_Object::ToLocalChecked(&mut Function::NewInstance(
         Local_Function::op_arrow(&MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
             Local_FunctionTemplate::op_arrow(&raw const templ),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         ))),
-        LocalContext::local(&raw const env),
+        LocalContext::local(env),
     ));
     let middle = MaybeLocal_Object::ToLocalChecked(&mut Function::NewInstance(
         Local_Function::op_arrow(&MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
             Local_FunctionTemplate::op_arrow(&raw const templ),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         ))),
-        LocalContext::local(&raw const env),
+        LocalContext::local(env),
     ));
     Maybe_bool::FromJust(&mut Object::SetPrototype(
         Local_Object::op_arrow(&raw const bottom),
-        LocalContext::local(&raw const env),
+        LocalContext::local(env),
         Local_Value::new_Object(middle),
     ));
     Maybe_bool::FromJust(&mut Object::SetPrototype(
         Local_Object::op_arrow(&raw const middle),
-        LocalContext::local(&raw const env),
+        LocalContext::local(env),
         Local_Value::new_Object(top),
     ));
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
-        LocalContext::local(&raw const env),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+        LocalContext::local(env),
         Local_Value::new_String_(v8_str(c"obj".as_ptr())),
         Local_Value::new_Object(bottom),
     ));
@@ -7362,15 +7332,15 @@ pub unsafe fn start_register_test_PropertyHandlerInPrototype() {
 }
 
 pub unsafe fn TestPropertyHandlerInPrototypeWithDefine() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
     let templ = FunctionTemplate::New(
         isolate,
@@ -7421,37 +7391,37 @@ pub unsafe fn TestPropertyHandlerInPrototypeWithDefine() {
     let bottom = MaybeLocal_Object::ToLocalChecked(&mut Function::NewInstance(
         Local_Function::op_arrow(&MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
             Local_FunctionTemplate::op_arrow(&raw const templ),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         ))),
-        LocalContext::local(&raw const env),
+        LocalContext::local(env),
     ));
     let top = MaybeLocal_Object::ToLocalChecked(&mut Function::NewInstance(
         Local_Function::op_arrow(&MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
             Local_FunctionTemplate::op_arrow(&raw const templ),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         ))),
-        LocalContext::local(&raw const env),
+        LocalContext::local(env),
     ));
     let middle = MaybeLocal_Object::ToLocalChecked(&mut Function::NewInstance(
         Local_Function::op_arrow(&MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
             Local_FunctionTemplate::op_arrow(&raw const templ),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         ))),
-        LocalContext::local(&raw const env),
+        LocalContext::local(env),
     ));
     Maybe_bool::FromJust(&mut Object::SetPrototype(
         Local_Object::op_arrow(&raw const bottom),
-        LocalContext::local(&raw const env),
+        LocalContext::local(env),
         Local_Value::new_Object(middle),
     ));
     Maybe_bool::FromJust(&mut Object::SetPrototype(
         Local_Object::op_arrow(&raw const middle),
-        LocalContext::local(&raw const env),
+        LocalContext::local(env),
         Local_Value::new_Object(top),
     ));
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
-        LocalContext::local(&raw const env),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+        LocalContext::local(env),
         Local_Value::new_String_(v8_str(c"obj".as_ptr())),
         Local_Value::new_Object(bottom),
     ));
@@ -7564,21 +7534,21 @@ pub unsafe fn TestPrePropertyHandler() {
         ),
     );
     *is_bootstrapping.p() = true;
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         FunctionTemplate::InstanceTemplate(Local_FunctionTemplate::op_arrow(&raw const desc)),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
+    let _env = rt::guard(env);
     *is_bootstrapping.p() = false;
     CompileRun(c"var pre = 'Object: pre'; var on = 'Object: on';".as_ptr());
     let result_pre = CompileRun(c"pre".as_ptr());
     rt::check!(
         Maybe_bool::FromJust(&mut Value::Equals(
             Local_String_::op_arrow(&v8_str(c"PrePropertyHandler: pre".as_ptr())) as *const Value,
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
             result_pre
         )),
         V8_Fatal,
@@ -7588,7 +7558,7 @@ pub unsafe fn TestPrePropertyHandler() {
     rt::check!(
         Maybe_bool::FromJust(&mut Value::Equals(
             Local_String_::op_arrow(&v8_str(c"Object: on".as_ptr())) as *const Value,
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
             result_on
         )),
         V8_Fatal,
@@ -7640,21 +7610,21 @@ pub unsafe fn TestEmptyInterceptorBreakTransitions() {
         0,
     );
     AddInterceptor(templ, Some(EmptyInterceptorGetter_plain), Some(EmptyInterceptorSetter_plain));
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
+    let _env = rt::guard(env);
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
-        LocalContext::local(&raw const env),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+        LocalContext::local(env),
         Local_Value::new_String_(v8_str(c"Constructor".as_ptr())),
         Local_Value::new_Function(MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
             Local_FunctionTemplate::op_arrow(&raw const templ),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         ))),
     ));
     CompileRun(c"var o1 = new Constructor;o1.a = 1;Object.defineProperty(o1, 'x', {value: 10});".as_ptr());
@@ -7718,21 +7688,21 @@ pub unsafe fn TestEmptyInterceptorDoesNotShadowJSAccessors() {
     );
     FunctionTemplate::Inherit(Local_FunctionTemplate::op_arrow(&raw const child), parent);
     AddInterceptor(child, Some(EmptyInterceptorGetter_plain), Some(EmptyInterceptorSetter_plain));
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
+    let _env = rt::guard(env);
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
-        LocalContext::local(&raw const env),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+        LocalContext::local(env),
         Local_Value::new_String_(v8_str(c"Child".as_ptr())),
         Local_Value::new_Function(MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
             Local_FunctionTemplate::op_arrow(&raw const child),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         ))),
     ));
     CompileRun(c"var child = new Child;var parent = child.__proto__;Object.defineProperty(parent, 'age',   {get: function(){ return this.accessor_age; },    set: function(v){ this.accessor_age = v; },    enumerable: true, configurable: true});child.age = 10;".as_ptr());
@@ -7820,21 +7790,21 @@ pub unsafe fn TestEmptyInterceptorDoesNotShadowApiAccessors() {
     );
     FunctionTemplate::Inherit(Local_FunctionTemplate::op_arrow(&raw const child), parent);
     AddInterceptor(child, Some(EmptyInterceptorGetter_plain), Some(EmptyInterceptorSetter_plain));
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
+    let _env = rt::guard(env);
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
-        LocalContext::local(&raw const env),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+        LocalContext::local(env),
         Local_Value::new_String_(v8_str(c"Child".as_ptr())),
         Local_Value::new_Function(MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
             Local_FunctionTemplate::op_arrow(&raw const child),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         ))),
     ));
     CompileRun(c"var child = new Child;var parent = child.__proto__;".as_ptr());
@@ -7901,21 +7871,21 @@ pub unsafe fn TestEmptyInterceptorDoesNotAffectJSProperties() {
     );
     FunctionTemplate::Inherit(Local_FunctionTemplate::op_arrow(&raw const child), parent);
     AddInterceptor(child, Some(EmptyInterceptorGetter_plain), Some(EmptyInterceptorSetter_plain));
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
+    let _env = rt::guard(env);
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
-        LocalContext::local(&raw const env),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+        LocalContext::local(env),
         Local_Value::new_String_(v8_str(c"Child".as_ptr())),
         Local_Value::new_Function(MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
             Local_FunctionTemplate::op_arrow(&raw const child),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         ))),
     ));
     CompileRun(c"var child = new Child;var parent = child.__proto__;parent.name = 'Alice';".as_ptr());
@@ -7977,21 +7947,21 @@ pub unsafe fn TestSwitchFromInterceptorToAccessor() {
         Some(SimpleSetterCallback),
     );
     AddInterceptor(templ, Some(InterceptorGetter_plain), Some(InterceptorSetter_plain));
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
+    let _env = rt::guard(env);
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
-        LocalContext::local(&raw const env),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+        LocalContext::local(env),
         Local_Value::new_String_(v8_str(c"Obj".as_ptr())),
         Local_Value::new_Function(MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
             Local_FunctionTemplate::op_arrow(&raw const templ),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         ))),
     ));
     CompileRun(
@@ -8053,21 +8023,21 @@ pub unsafe fn TestSwitchFromAccessorToInterceptor() {
         Some(SimpleSetterCallback),
     );
     AddInterceptor(templ, Some(InterceptorGetter_plain), Some(InterceptorSetter_plain));
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
+    let _env = rt::guard(env);
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
-        LocalContext::local(&raw const env),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+        LocalContext::local(env),
         Local_Value::new_String_(v8_str(c"Obj".as_ptr())),
         Local_Value::new_Function(MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
             Local_FunctionTemplate::op_arrow(&raw const templ),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         ))),
     ));
     CompileRun(
@@ -8143,21 +8113,21 @@ pub unsafe fn TestSwitchFromInterceptorToAccessorWithInheritance() {
         Some(SimpleSetterCallback),
     );
     AddInterceptor(child, Some(InterceptorGetter_plain), Some(InterceptorSetter_plain));
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
+    let _env = rt::guard(env);
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
-        LocalContext::local(&raw const env),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+        LocalContext::local(env),
         Local_Value::new_String_(v8_str(c"Child".as_ptr())),
         Local_Value::new_Function(MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
             Local_FunctionTemplate::op_arrow(&raw const child),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         ))),
     ));
     CompileRun(
@@ -8235,21 +8205,21 @@ pub unsafe fn TestSwitchFromAccessorToInterceptorWithInheritance() {
         Some(SimpleSetterCallback),
     );
     AddInterceptor(child, Some(InterceptorGetter_plain), Some(InterceptorSetter_plain));
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
+    let _env = rt::guard(env);
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
-        LocalContext::local(&raw const env),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+        LocalContext::local(env),
         Local_Value::new_String_(v8_str(c"Child".as_ptr())),
         Local_Value::new_Function(MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
             Local_FunctionTemplate::op_arrow(&raw const child),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         ))),
     ));
     CompileRun(
@@ -8305,21 +8275,21 @@ pub unsafe fn TestSwitchFromInterceptorToJSAccessor() {
         0,
     );
     AddInterceptor(templ, Some(InterceptorGetter_plain), Some(InterceptorSetter_plain));
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
+    let _env = rt::guard(env);
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
-        LocalContext::local(&raw const env),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+        LocalContext::local(env),
         Local_Value::new_String_(v8_str(c"Obj".as_ptr())),
         Local_Value::new_Function(MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
             Local_FunctionTemplate::op_arrow(&raw const templ),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         ))),
     ));
     CompileRun(c"var obj = new Obj;function setter(i) { this.accessor_age = i; };function getter() { return this.accessor_age; };function setAge(i) { obj.age = i; };Object.defineProperty(obj, 'age', { get:getter, set:setter });for(var i = 0; i <= 10000; i++) setAge(i);".as_ptr());
@@ -8377,21 +8347,21 @@ pub unsafe fn TestSwitchFromJSAccessorToInterceptor() {
         0,
     );
     AddInterceptor(templ, Some(InterceptorGetter_plain), Some(InterceptorSetter_plain));
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
+    let _env = rt::guard(env);
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
-        LocalContext::local(&raw const env),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+        LocalContext::local(env),
         Local_Value::new_String_(v8_str(c"Obj".as_ptr())),
         Local_Value::new_Function(MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
             Local_FunctionTemplate::op_arrow(&raw const templ),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         ))),
     ));
     CompileRun(c"var obj = new Obj;function setter(i) { this.accessor_age = i; };function getter() { return this.accessor_age; };function setAge(i) { obj.age = i; };Object.defineProperty(obj, 'age', { get:getter, set:setter });for(var i = 20000; i >= 9999; i--) setAge(i);".as_ptr());
@@ -8463,21 +8433,21 @@ pub unsafe fn TestSwitchFromInterceptorToProperty() {
     );
     FunctionTemplate::Inherit(Local_FunctionTemplate::op_arrow(&raw const child), parent);
     AddInterceptor(child, Some(InterceptorGetter_plain), Some(InterceptorSetter_plain));
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
+    let _env = rt::guard(env);
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
-        LocalContext::local(&raw const env),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+        LocalContext::local(env),
         Local_Value::new_String_(v8_str(c"Child".as_ptr())),
         Local_Value::new_Function(MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
             Local_FunctionTemplate::op_arrow(&raw const child),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         ))),
     ));
     CompileRun(
@@ -8546,21 +8516,21 @@ pub unsafe fn TestSwitchFromPropertyToInterceptor() {
     );
     FunctionTemplate::Inherit(Local_FunctionTemplate::op_arrow(&raw const child), parent);
     AddInterceptor(child, Some(InterceptorGetter_plain), Some(InterceptorSetter_plain));
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
+    let _env = rt::guard(env);
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
-        LocalContext::local(&raw const env),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+        LocalContext::local(env),
         Local_Value::new_String_(v8_str(c"Child".as_ptr())),
         Local_Value::new_Function(MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
             Local_FunctionTemplate::op_arrow(&raw const child),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         ))),
     ));
     CompileRun(
@@ -8613,14 +8583,14 @@ pub unsafe fn InterceptorForHiddenProperties_plain(p0: usize, p1: *const Propert
 pub unsafe fn TestNoSideEffectPropertyHandler() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut context = rt::room!(LocalContext);
+    rt::local!(context, LocalContext);
     LocalContext::ctor(
-        &raw mut context,
+        context,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _context = rt::guard(&raw mut context);
+    let _context = rt::guard(context);
     let templ = ObjectTemplate::New(isolate, Local_FunctionTemplate::new());
     ObjectTemplate::SetHandler(
         Local_ObjectTemplate::op_arrow(&raw const templ),
@@ -8636,11 +8606,11 @@ pub unsafe fn TestNoSideEffectPropertyHandler() {
     );
     let object = MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
         Local_ObjectTemplate::op_arrow(&raw const templ),
-        LocalContext::local(&raw const context),
+        LocalContext::local(context),
     ));
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut context))),
-        LocalContext::local(&raw const context),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+        LocalContext::local(context),
         Local_Value::new_String_(v8_str(c"obj".as_ptr())),
         Local_Value::new_Object(object),
     ));
@@ -8665,11 +8635,11 @@ pub unsafe fn TestNoSideEffectPropertyHandler() {
     );
     let object2 = MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
         Local_ObjectTemplate::op_arrow(&raw const templ2),
-        LocalContext::local(&raw const context),
+        LocalContext::local(context),
     ));
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut context))),
-        LocalContext::local(&raw const context),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+        LocalContext::local(context),
         Local_Value::new_String_(v8_str(c"obj2".as_ptr())),
         Local_Value::new_Object(object2),
     ));
@@ -8722,15 +8692,15 @@ pub unsafe fn start_register_test_NoSideEffectPropertyHandler() {
 }
 
 pub unsafe fn TestHiddenPropertiesWithInterceptors() {
-    let mut context = rt::room!(LocalContext);
+    rt::local!(context, LocalContext);
     LocalContext::ctor(
-        &raw mut context,
+        context,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _context = rt::guard(&raw mut context);
-    let isolate = LocalContext::isolate(&raw const context);
+    let _context = rt::guard(context);
+    let isolate = LocalContext::isolate(context);
     let _scope = rt::scoped(HandleScope::new(isolate));
     *interceptor_for_hidden_properties_called.p() = false;
     let key = Private::New(isolate, v8_str(c"api-test::hidden-key".as_ptr()));
@@ -8763,16 +8733,16 @@ pub unsafe fn TestHiddenPropertiesWithInterceptors() {
     );
     let function = MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
         Local_FunctionTemplate::op_arrow(&raw const fun_templ),
-        LocalContext::local(&raw const context),
+        LocalContext::local(context),
     ));
     let obj = MaybeLocal_Object::ToLocalChecked(&mut Function::NewInstance(
         Local_Function::op_arrow(&raw const function),
-        LocalContext::local(&raw const context),
+        LocalContext::local(context),
     ));
     rt::check!(
         Maybe_bool::FromJust(&mut Object::SetPrivate(
             Local_Object::op_arrow(&raw const obj),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
             key,
             Local_Value::new_Integer(Integer::New(isolate, 2302))
         )),
@@ -8784,10 +8754,10 @@ pub unsafe fn TestHiddenPropertiesWithInterceptors() {
         Maybe_i32::FromJust(&mut Value::Int32Value(
             Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(&mut Object::GetPrivate(
                 Local_Object::op_arrow(&raw const obj),
-                LocalContext::local(&raw const context),
+                LocalContext::local(context),
                 key,
             ))),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         )),
     );
     rt::check!(
@@ -8855,33 +8825,33 @@ pub unsafe fn TestNamedInterceptorPropertyRead() {
             property_handler_flags::kNone,
         ),
     );
-    let mut context = rt::room!(LocalContext);
+    rt::local!(context, LocalContext);
     LocalContext::ctor(
-        &raw mut context,
+        context,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _context = rt::guard(&raw mut context);
+    let _context = rt::guard(context);
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut context))),
-        LocalContext::local(&raw const context),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+        LocalContext::local(context),
         Local_Value::new_String_(v8_str(c"obj".as_ptr())),
         Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
             Local_ObjectTemplate::op_arrow(&raw const templ),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         ))),
     ));
     let script = v8_compile(c"obj.x".as_ptr());
     for _ in 0..10i32 {
         let result = MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
             v8_Local_Script_c65f6::op_arrow(&raw const script),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         ));
         rt::check!(
             Maybe_bool::FromJust(&mut Value::Equals(
                 Local_Value::op_arrow(&raw const result),
-                LocalContext::local(&raw const context),
+                LocalContext::local(context),
                 Local_Value::new_String_(v8_str(c"x".as_ptr()))
             )),
             V8_Fatal,
@@ -8932,34 +8902,34 @@ pub unsafe fn TestNamedInterceptorDictionaryIC() {
             property_handler_flags::kNone,
         ),
     );
-    let mut context = rt::room!(LocalContext);
+    rt::local!(context, LocalContext);
     LocalContext::ctor(
-        &raw mut context,
+        context,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _context = rt::guard(&raw mut context);
+    let _context = rt::guard(context);
     // Create an object with a named interceptor.
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut context))),
-        LocalContext::local(&raw const context),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+        LocalContext::local(context),
         Local_Value::new_String_(v8_str(c"interceptor_obj".as_ptr())),
         Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
             Local_ObjectTemplate::op_arrow(&raw const templ),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         ))),
     ));
     let script = v8_compile(c"interceptor_obj.x".as_ptr());
     for _ in 0..10i32 {
         let result = MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
             v8_Local_Script_c65f6::op_arrow(&raw const script),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         ));
         rt::check!(
             Maybe_bool::FromJust(&mut Value::Equals(
                 Local_Value::op_arrow(&raw const result),
-                LocalContext::local(&raw const context),
+                LocalContext::local(context),
                 Local_Value::new_String_(v8_str(c"x".as_ptr()))
             )),
             V8_Fatal,
@@ -8975,7 +8945,7 @@ pub unsafe fn TestNamedInterceptorDictionaryIC() {
     rt::check!(
         Maybe_bool::FromJust(&mut Value::Equals(
             Local_Value::op_arrow(&raw const result),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
             Local_Value::new_String_(v8_str(c"x".as_ptr()))
         )),
         V8_Fatal,
@@ -9053,17 +9023,17 @@ pub unsafe fn TestNamedInterceptorDictionaryICMultipleContext() {
     {
         // Introduce the object into a different context.
         // Repeat named loads to exercise ICs.
-        let mut context2 = rt::room!(LocalContext);
+        rt::local!(context2, LocalContext);
         LocalContext::ctor(
-            &raw mut context2,
+            context2,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _context2 = rt::guard(&raw mut context2);
+        let _context2 = rt::guard(context2);
         Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-            Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut context2))),
-            LocalContext::local(&raw const context2),
+            Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context2))),
+            LocalContext::local(context2),
             Local_Value::new_String_(v8_str(c"interceptor_obj".as_ptr())),
             Local_Value::new_Object(object),
         ));
@@ -9071,7 +9041,7 @@ pub unsafe fn TestNamedInterceptorDictionaryICMultipleContext() {
         rt::check!(
             Maybe_bool::FromJust(&mut Value::Equals(
                 Local_Value::op_arrow(&raw const result),
-                LocalContext::local(&raw const context2),
+                LocalContext::local(context2),
                 Local_Value::new_String_(v8_str(c"x".as_ptr()))
             )),
             V8_Fatal,
@@ -9158,21 +9128,21 @@ pub unsafe fn TestNamedInterceptorMapTransitionRead() {
             property_handler_flags::kNone,
         ),
     );
-    let mut context = rt::room!(LocalContext);
+    rt::local!(context, LocalContext);
     LocalContext::ctor(
-        &raw mut context,
+        context,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _context = rt::guard(&raw mut context);
+    let _context = rt::guard(context);
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut context))),
-        LocalContext::local(&raw const context),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+        LocalContext::local(context),
         Local_Value::new_String_(v8_str(c"F".as_ptr())),
         Local_Value::new_Function(MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
             Local_FunctionTemplate::op_arrow(&raw const function_template),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         ))),
     ));
     // Create an instance of F and introduce a map transition for x.
@@ -9183,7 +9153,7 @@ pub unsafe fn TestNamedInterceptorMapTransitionRead() {
         23,
         Maybe_i32::FromJust(&mut Value::Int32Value(
             Local_Value::op_arrow(&raw const result),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         )),
     );
     rt::check!(_cmp, V8_Fatal, c"23 == result->Int32Value(context.local()).FromJust()");
@@ -9258,21 +9228,21 @@ pub unsafe fn TestIndexedInterceptorWithIndexedAccessor() {
             property_handler_flags::kNone,
         ),
     );
-    let mut context = rt::room!(LocalContext);
+    rt::local!(context, LocalContext);
     LocalContext::ctor(
-        &raw mut context,
+        context,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _context = rt::guard(&raw mut context);
+    let _context = rt::guard(context);
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut context))),
-        LocalContext::local(&raw const context),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+        LocalContext::local(context),
         Local_Value::new_String_(v8_str(c"obj".as_ptr())),
         Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
             Local_ObjectTemplate::op_arrow(&raw const templ),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         ))),
     ));
     let getter_script = v8_compile(c"obj.__defineGetter__(\"3\", function(){return 5;});obj[3];".as_ptr());
@@ -9283,12 +9253,12 @@ pub unsafe fn TestIndexedInterceptorWithIndexedAccessor() {
     let interceptor_getter_script = v8_compile(c"obj[37];".as_ptr());
     let mut result = MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
         v8_Local_Script_c65f6::op_arrow(&raw const getter_script),
-        LocalContext::local(&raw const context),
+        LocalContext::local(context),
     ));
     rt::check!(
         Maybe_bool::FromJust(&mut Value::Equals(
             Local_Number::op_arrow(&v8_num(5.0)) as *const Value,
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
             result
         )),
         V8_Fatal,
@@ -9296,12 +9266,12 @@ pub unsafe fn TestIndexedInterceptorWithIndexedAccessor() {
     );
     result = MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
         v8_Local_Script_c65f6::op_arrow(&raw const setter_script),
-        LocalContext::local(&raw const context),
+        LocalContext::local(context),
     ));
     rt::check!(
         Maybe_bool::FromJust(&mut Value::Equals(
             Local_Number::op_arrow(&v8_num(23.0)) as *const Value,
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
             result
         )),
         V8_Fatal,
@@ -9309,12 +9279,12 @@ pub unsafe fn TestIndexedInterceptorWithIndexedAccessor() {
     );
     result = MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
         v8_Local_Script_c65f6::op_arrow(&raw const interceptor_setter_script),
-        LocalContext::local(&raw const context),
+        LocalContext::local(context),
     ));
     rt::check!(
         Maybe_bool::FromJust(&mut Value::Equals(
             Local_Number::op_arrow(&v8_num(23.0)) as *const Value,
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
             result
         )),
         V8_Fatal,
@@ -9322,12 +9292,12 @@ pub unsafe fn TestIndexedInterceptorWithIndexedAccessor() {
     );
     result = MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
         v8_Local_Script_c65f6::op_arrow(&raw const interceptor_getter_script),
-        LocalContext::local(&raw const context),
+        LocalContext::local(context),
     ));
     rt::check!(
         Maybe_bool::FromJust(&mut Value::Equals(
             Local_Number::op_arrow(&v8_num(625.0)) as *const Value,
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
             result
         )),
         V8_Fatal,
@@ -9421,39 +9391,39 @@ pub unsafe fn TestIndexedInterceptorUnboxedDoubleWithIndexedAccessor() {
             property_handler_flags::kNone,
         ),
     );
-    let mut context = rt::room!(LocalContext);
+    rt::local!(context, LocalContext);
     LocalContext::ctor(
-        &raw mut context,
+        context,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _context = rt::guard(&raw mut context);
+    let _context = rt::guard(context);
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut context))),
-        LocalContext::local(&raw const context),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+        LocalContext::local(context),
         Local_Value::new_String_(v8_str(c"obj".as_ptr())),
         Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
             Local_ObjectTemplate::op_arrow(&raw const templ),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         ))),
     ));
     // When obj is created, force it to be Stored in a FastDoubleArray.
     let create_unboxed_double_script = v8_compile(c"obj[125000] = 1; for(i = 0; i < 80000; i+=2) { obj[i] = i; } key_count = 0; for (x in obj) {key_count++;};obj;".as_ptr());
     let mut result = MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
         v8_Local_Script_c65f6::op_arrow(&raw const create_unboxed_double_script),
-        LocalContext::local(&raw const context),
+        LocalContext::local(context),
     ));
-    rt::check!(Maybe_bool::FromJust(&mut Object::HasRealIndexedProperty(Local_Object::op_arrow(&MaybeLocal_Object::ToLocalChecked(&mut Value::ToObject(Local_Value::op_arrow(&raw const result), LocalContext::local(&raw const context)))), LocalContext::local(&raw const context), 2000)), V8_Fatal, c"result->ToObject(context.local()) .ToLocalChecked() ->HasRealIndexedProperty(context.local(), 2000) .FromJust()");
+    rt::check!(Maybe_bool::FromJust(&mut Object::HasRealIndexedProperty(Local_Object::op_arrow(&MaybeLocal_Object::ToLocalChecked(&mut Value::ToObject(Local_Value::op_arrow(&raw const result), LocalContext::local(context)))), LocalContext::local(context), 2000)), V8_Fatal, c"result->ToObject(context.local()) .ToLocalChecked() ->HasRealIndexedProperty(context.local(), 2000) .FromJust()");
     let key_count_check = v8_compile(c"key_count;".as_ptr());
     result = MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
         v8_Local_Script_c65f6::op_arrow(&raw const key_count_check),
-        LocalContext::local(&raw const context),
+        LocalContext::local(context),
     ));
     rt::check!(
         Maybe_bool::FromJust(&mut Value::Equals(
             Local_Number::op_arrow(&v8_num(40013.0)) as *const Value,
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
             result
         )),
         V8_Fatal,
@@ -9509,21 +9479,21 @@ pub unsafe fn TestIndexedInterceptorWithGetOwnPropertyDescriptor() {
             property_handler_flags::kNone,
         ),
     );
-    let mut context = rt::room!(LocalContext);
+    rt::local!(context, LocalContext);
     LocalContext::ctor(
-        &raw mut context,
+        context,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _context = rt::guard(&raw mut context);
+    let _context = rt::guard(context);
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut context))),
-        LocalContext::local(&raw const context),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+        LocalContext::local(context),
         Local_Value::new_String_(v8_str(c"obj".as_ptr())),
         Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
             Local_ObjectTemplate::op_arrow(&raw const templ),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         ))),
     ));
     // Check fast object case.
@@ -9578,21 +9548,21 @@ pub unsafe fn TestIndexedInterceptorWithNoSetter() {
             property_handler_flags::kNone,
         ),
     );
-    let mut context = rt::room!(LocalContext);
+    rt::local!(context, LocalContext);
     LocalContext::ctor(
-        &raw mut context,
+        context,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _context = rt::guard(&raw mut context);
+    let _context = rt::guard(context);
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut context))),
-        LocalContext::local(&raw const context),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+        LocalContext::local(context),
         Local_Value::new_String_(v8_str(c"obj".as_ptr())),
         Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
             Local_ObjectTemplate::op_arrow(&raw const templ),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         ))),
     ));
     let code: *const i8 = c"try {  obj[0] = 239;  for (var i = 0; i < 100; i++) {    var v = obj[0];    if (v != 0) throw 'Wrong value ' + v + ' at iteration ' + i;  }  'PASSED'} catch(e) {  e}".as_ptr();
@@ -9658,21 +9628,21 @@ pub unsafe fn TestIndexedInterceptorWithAccessorCheck() {
         Some(AccessAlwaysBlocked_plain),
         Local_Value::new(),
     );
-    let mut context = rt::room!(LocalContext);
+    rt::local!(context, LocalContext);
     LocalContext::ctor(
-        &raw mut context,
+        context,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _context = rt::guard(&raw mut context);
+    let _context = rt::guard(context);
     let obj = MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
         Local_ObjectTemplate::op_arrow(&raw const templ),
-        LocalContext::local(&raw const context),
+        LocalContext::local(context),
     ));
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut context))),
-        LocalContext::local(&raw const context),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+        LocalContext::local(context),
         Local_Value::new_String_(v8_str(c"obj".as_ptr())),
         Local_Value::new_Object(obj),
     ));
@@ -9722,21 +9692,21 @@ pub unsafe fn TestIndexedInterceptorWithDifferentIndices() {
             property_handler_flags::kNone,
         ),
     );
-    let mut context = rt::room!(LocalContext);
+    rt::local!(context, LocalContext);
     LocalContext::ctor(
-        &raw mut context,
+        context,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _context = rt::guard(&raw mut context);
+    let _context = rt::guard(context);
     let obj = MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
         Local_ObjectTemplate::op_arrow(&raw const templ),
-        LocalContext::local(&raw const context),
+        LocalContext::local(context),
     ));
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut context))),
-        LocalContext::local(&raw const context),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+        LocalContext::local(context),
         Local_Value::new_String_(v8_str(c"obj".as_ptr())),
         Local_Value::new_Object(obj),
     ));
@@ -9786,21 +9756,21 @@ pub unsafe fn TestIndexedInterceptorWithNegativeIndices() {
             property_handler_flags::kNone,
         ),
     );
-    let mut context = rt::room!(LocalContext);
+    rt::local!(context, LocalContext);
     LocalContext::ctor(
-        &raw mut context,
+        context,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _context = rt::guard(&raw mut context);
+    let _context = rt::guard(context);
     let obj = MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
         Local_ObjectTemplate::op_arrow(&raw const templ),
-        LocalContext::local(&raw const context),
+        LocalContext::local(context),
     ));
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut context))),
-        LocalContext::local(&raw const context),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+        LocalContext::local(context),
         Local_Value::new_String_(v8_str(c"obj".as_ptr())),
         Local_Value::new_Object(obj),
     ));
@@ -9850,21 +9820,21 @@ pub unsafe fn TestIndexedInterceptorWithNotSmiLookup() {
             property_handler_flags::kNone,
         ),
     );
-    let mut context = rt::room!(LocalContext);
+    rt::local!(context, LocalContext);
     LocalContext::ctor(
-        &raw mut context,
+        context,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _context = rt::guard(&raw mut context);
+    let _context = rt::guard(context);
     let obj = MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
         Local_ObjectTemplate::op_arrow(&raw const templ),
-        LocalContext::local(&raw const context),
+        LocalContext::local(context),
     ));
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut context))),
-        LocalContext::local(&raw const context),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+        LocalContext::local(context),
         Local_Value::new_String_(v8_str(c"obj".as_ptr())),
         Local_Value::new_Object(obj),
     ));
@@ -9914,21 +9884,21 @@ pub unsafe fn TestIndexedInterceptorGoingMegamorphic() {
             property_handler_flags::kNone,
         ),
     );
-    let mut context = rt::room!(LocalContext);
+    rt::local!(context, LocalContext);
     LocalContext::ctor(
-        &raw mut context,
+        context,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _context = rt::guard(&raw mut context);
+    let _context = rt::guard(context);
     let obj = MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
         Local_ObjectTemplate::op_arrow(&raw const templ),
-        LocalContext::local(&raw const context),
+        LocalContext::local(context),
     ));
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut context))),
-        LocalContext::local(&raw const context),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+        LocalContext::local(context),
         Local_Value::new_String_(v8_str(c"obj".as_ptr())),
         Local_Value::new_Object(obj),
     ));
@@ -9978,21 +9948,21 @@ pub unsafe fn TestIndexedInterceptorReceiverTurningSmi() {
             property_handler_flags::kNone,
         ),
     );
-    let mut context = rt::room!(LocalContext);
+    rt::local!(context, LocalContext);
     LocalContext::ctor(
-        &raw mut context,
+        context,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _context = rt::guard(&raw mut context);
+    let _context = rt::guard(context);
     let obj = MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
         Local_ObjectTemplate::op_arrow(&raw const templ),
-        LocalContext::local(&raw const context),
+        LocalContext::local(context),
     ));
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut context))),
-        LocalContext::local(&raw const context),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+        LocalContext::local(context),
         Local_Value::new_String_(v8_str(c"obj".as_ptr())),
         Local_Value::new_Object(obj),
     ));
@@ -10042,21 +10012,21 @@ pub unsafe fn TestIndexedInterceptorOnProto() {
             property_handler_flags::kNone,
         ),
     );
-    let mut context = rt::room!(LocalContext);
+    rt::local!(context, LocalContext);
     LocalContext::ctor(
-        &raw mut context,
+        context,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _context = rt::guard(&raw mut context);
+    let _context = rt::guard(context);
     let obj = MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
         Local_ObjectTemplate::op_arrow(&raw const templ),
-        LocalContext::local(&raw const context),
+        LocalContext::local(context),
     ));
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut context))),
-        LocalContext::local(&raw const context),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+        LocalContext::local(context),
         Local_Value::new_String_(v8_str(c"obj".as_ptr())),
         Local_Value::new_Object(obj),
     ));
@@ -10111,21 +10081,21 @@ pub unsafe fn CheckIndexedInterceptorHasIC(
             property_handler_flags::kNone,
         ),
     );
-    let mut context = rt::room!(LocalContext);
+    rt::local!(context, LocalContext);
     LocalContext::ctor(
-        &raw mut context,
+        context,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _context = rt::guard(&raw mut context);
+    let _context = rt::guard(context);
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut context))),
-        LocalContext::local(&raw const context),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+        LocalContext::local(context),
         Local_Value::new_String_(v8_str(c"o".as_ptr())),
         Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
             Local_ObjectTemplate::op_arrow(&raw const templ),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         ))),
     ));
     let value = CompileRun(source);
@@ -10133,7 +10103,7 @@ pub unsafe fn CheckIndexedInterceptorHasIC(
         expected,
         Maybe_i32::FromJust(&mut Value::Int32Value(
             Local_Value::op_arrow(&raw const value),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         )),
     );
     rt::check!(_cmp, V8_Fatal, c"expected == value->Int32Value(context.local()).FromJust()");
@@ -10437,28 +10407,28 @@ pub unsafe fn TestDeleter() {
             property_handler_flags::kNone,
         ),
     );
-    let mut context = rt::room!(LocalContext);
+    rt::local!(context, LocalContext);
     LocalContext::ctor(
-        &raw mut context,
+        context,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _context = rt::guard(&raw mut context);
+    let _context = rt::guard(context);
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut context))),
-        LocalContext::local(&raw const context),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+        LocalContext::local(context),
         Local_Value::new_String_(v8_str(c"k".as_ptr())),
         Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
             Local_ObjectTemplate::op_arrow(&raw const obj),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         ))),
     ));
     CompileRun(c"k.foo = 'foo';k.bar = 'bar';k[2] = 2;k[4] = 4;".as_ptr());
     rt::check!(
         Value::IsFalse(Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
             v8_Local_Script_c65f6::op_arrow(&v8_compile(c"delete k.foo".as_ptr())),
-            LocalContext::local(&raw const context)
+            LocalContext::local(context)
         )))),
         V8_Fatal,
         c"v8_compile(\"delete k.foo\") ->Run(context.local()) .ToLocalChecked() ->IsFalse()"
@@ -10466,16 +10436,16 @@ pub unsafe fn TestDeleter() {
     rt::check!(
         Value::IsTrue(Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
             v8_Local_Script_c65f6::op_arrow(&v8_compile(c"delete k.bar".as_ptr())),
-            LocalContext::local(&raw const context)
+            LocalContext::local(context)
         )))),
         V8_Fatal,
         c"v8_compile(\"delete k.bar\") ->Run(context.local()) .ToLocalChecked() ->IsTrue()"
     );
-    rt::check!(Maybe_bool::FromJust(&mut Value::Equals(Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(&mut Script::Run(v8_Local_Script_c65f6::op_arrow(&v8_compile(c"k.foo".as_ptr())), LocalContext::local(&raw const context)))), LocalContext::local(&raw const context), Local_Value::new_String_(v8_str(c"foo".as_ptr())))), V8_Fatal, c"v8_compile(\"k.foo\") ->Run(context.local()) .ToLocalChecked() ->Equals(context.local(), v8_str(\"foo\")) .FromJust()");
+    rt::check!(Maybe_bool::FromJust(&mut Value::Equals(Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(&mut Script::Run(v8_Local_Script_c65f6::op_arrow(&v8_compile(c"k.foo".as_ptr())), LocalContext::local(context)))), LocalContext::local(context), Local_Value::new_String_(v8_str(c"foo".as_ptr())))), V8_Fatal, c"v8_compile(\"k.foo\") ->Run(context.local()) .ToLocalChecked() ->Equals(context.local(), v8_str(\"foo\")) .FromJust()");
     rt::check!(
         Value::IsUndefined(Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
             v8_Local_Script_c65f6::op_arrow(&v8_compile(c"k.bar".as_ptr())),
-            LocalContext::local(&raw const context)
+            LocalContext::local(context)
         )))),
         V8_Fatal,
         c"v8_compile(\"k.bar\") ->Run(context.local()) .ToLocalChecked() ->IsUndefined()"
@@ -10483,7 +10453,7 @@ pub unsafe fn TestDeleter() {
     rt::check!(
         Value::IsFalse(Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
             v8_Local_Script_c65f6::op_arrow(&v8_compile(c"delete k[2]".as_ptr())),
-            LocalContext::local(&raw const context)
+            LocalContext::local(context)
         )))),
         V8_Fatal,
         c"v8_compile(\"delete k[2]\") ->Run(context.local()) .ToLocalChecked() ->IsFalse()"
@@ -10491,16 +10461,16 @@ pub unsafe fn TestDeleter() {
     rt::check!(
         Value::IsTrue(Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
             v8_Local_Script_c65f6::op_arrow(&v8_compile(c"delete k[4]".as_ptr())),
-            LocalContext::local(&raw const context)
+            LocalContext::local(context)
         )))),
         V8_Fatal,
         c"v8_compile(\"delete k[4]\") ->Run(context.local()) .ToLocalChecked() ->IsTrue()"
     );
-    rt::check!(Maybe_bool::FromJust(&mut Value::Equals(Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(&mut Script::Run(v8_Local_Script_c65f6::op_arrow(&v8_compile(c"k[2]".as_ptr())), LocalContext::local(&raw const context)))), LocalContext::local(&raw const context), Local_Value::new_Number(v8_num(2.0)))), V8_Fatal, c"v8_compile(\"k[2]\") ->Run(context.local()) .ToLocalChecked() ->Equals(context.local(), v8_num(2)) .FromJust()");
+    rt::check!(Maybe_bool::FromJust(&mut Value::Equals(Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(&mut Script::Run(v8_Local_Script_c65f6::op_arrow(&v8_compile(c"k[2]".as_ptr())), LocalContext::local(context)))), LocalContext::local(context), Local_Value::new_Number(v8_num(2.0)))), V8_Fatal, c"v8_compile(\"k[2]\") ->Run(context.local()) .ToLocalChecked() ->Equals(context.local(), v8_num(2)) .FromJust()");
     rt::check!(
         Value::IsUndefined(Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
             v8_Local_Script_c65f6::op_arrow(&v8_compile(c"k[4]".as_ptr())),
-            LocalContext::local(&raw const context)
+            LocalContext::local(context)
         )))),
         V8_Fatal,
         c"v8_compile(\"k[4]\")->Run(context.local()).ToLocalChecked()->IsUndefined()"
@@ -10658,43 +10628,43 @@ pub unsafe fn TestEnumerators() {
             property_handler_flags::kNone,
         ),
     );
-    let mut context = rt::room!(LocalContext);
+    rt::local!(context, LocalContext);
     LocalContext::ctor(
-        &raw mut context,
+        context,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _context = rt::guard(&raw mut context);
+    let _context = rt::guard(context);
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut context))),
-        LocalContext::local(&raw const context),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+        LocalContext::local(context),
         Local_Value::new_String_(v8_str(c"k".as_ptr())),
         Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
             Local_ObjectTemplate::op_arrow(&raw const obj),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         ))),
     ));
     let result: Local_Array = CompileRun(c"k[10] = 0;k.a = 0;k[5] = 0;k.b = 0;k[4294967294] = 0;k.c = 0;k[4294967295] = 0;k.d = 0;k[140000] = 0;k.e = 0;k[30000000000] = 0;k.f = 0;var result = [];for (var prop in k) {  result.push(prop);}result".as_ptr()).As_Array();
     let _cmp = CmpEQImpl_u32_u32(17, Array::Length(Local_Array::op_arrow(&raw const result)));
     rt::check!(_cmp, V8_Fatal, c"17u == result->Length()");
-    rt::check!(Maybe_bool::FromJust(&mut Value::Equals(Local_String_::op_arrow(&v8_str(c"5".as_ptr())) as *const Value, LocalContext::local(&raw const context), MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(Local_Array::op_arrow(&raw const result) as *mut Object, LocalContext::local(&raw const context), Local_Value::new_Integer(Integer::New(isolate, 0)))))), V8_Fatal, c"v8_str(\"5\") ->Equals(context.local(), result->Get(context.local(), v8::Integer::New(isolate, 0)) .ToLocalChecked()) .FromJust()");
-    rt::check!(Maybe_bool::FromJust(&mut Value::Equals(Local_String_::op_arrow(&v8_str(c"10".as_ptr())) as *const Value, LocalContext::local(&raw const context), MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(Local_Array::op_arrow(&raw const result) as *mut Object, LocalContext::local(&raw const context), Local_Value::new_Integer(Integer::New(isolate, 1)))))), V8_Fatal, c"v8_str(\"10\") ->Equals(context.local(), result->Get(context.local(), v8::Integer::New(isolate, 1)) .ToLocalChecked()) .FromJust()");
-    rt::check!(Maybe_bool::FromJust(&mut Value::Equals(Local_String_::op_arrow(&v8_str(c"140000".as_ptr())) as *const Value, LocalContext::local(&raw const context), MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(Local_Array::op_arrow(&raw const result) as *mut Object, LocalContext::local(&raw const context), Local_Value::new_Integer(Integer::New(isolate, 2)))))), V8_Fatal, c"v8_str(\"140000\") ->Equals(context.local(), result->Get(context.local(), v8::Integer::New(isolate, 2)) .ToLocalChecked()) .FromJust()");
-    rt::check!(Maybe_bool::FromJust(&mut Value::Equals(Local_String_::op_arrow(&v8_str(c"4294967294".as_ptr())) as *const Value, LocalContext::local(&raw const context), MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(Local_Array::op_arrow(&raw const result) as *mut Object, LocalContext::local(&raw const context), Local_Value::new_Integer(Integer::New(isolate, 3)))))), V8_Fatal, c"v8_str(\"4294967294\") ->Equals(context.local(), result->Get(context.local(), v8::Integer::New(isolate, 3)) .ToLocalChecked()) .FromJust()");
-    rt::check!(Maybe_bool::FromJust(&mut Value::Equals(Local_String_::op_arrow(&v8_str(c"0".as_ptr())) as *const Value, LocalContext::local(&raw const context), MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(Local_Array::op_arrow(&raw const result) as *mut Object, LocalContext::local(&raw const context), Local_Value::new_Integer(Integer::New(isolate, 4)))))), V8_Fatal, c"v8_str(\"0\") ->Equals(context.local(), result->Get(context.local(), v8::Integer::New(isolate, 4)) .ToLocalChecked()) .FromJust()");
-    rt::check!(Maybe_bool::FromJust(&mut Value::Equals(Local_String_::op_arrow(&v8_str(c"1".as_ptr())) as *const Value, LocalContext::local(&raw const context), MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(Local_Array::op_arrow(&raw const result) as *mut Object, LocalContext::local(&raw const context), Local_Value::new_Integer(Integer::New(isolate, 5)))))), V8_Fatal, c"v8_str(\"1\") ->Equals(context.local(), result->Get(context.local(), v8::Integer::New(isolate, 5)) .ToLocalChecked()) .FromJust()");
-    rt::check!(Maybe_bool::FromJust(&mut Value::Equals(Local_String_::op_arrow(&v8_str(c"a".as_ptr())) as *const Value, LocalContext::local(&raw const context), MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(Local_Array::op_arrow(&raw const result) as *mut Object, LocalContext::local(&raw const context), Local_Value::new_Integer(Integer::New(isolate, 6)))))), V8_Fatal, c"v8_str(\"a\") ->Equals(context.local(), result->Get(context.local(), v8::Integer::New(isolate, 6)) .ToLocalChecked()) .FromJust()");
-    rt::check!(Maybe_bool::FromJust(&mut Value::Equals(Local_String_::op_arrow(&v8_str(c"b".as_ptr())) as *const Value, LocalContext::local(&raw const context), MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(Local_Array::op_arrow(&raw const result) as *mut Object, LocalContext::local(&raw const context), Local_Value::new_Integer(Integer::New(isolate, 7)))))), V8_Fatal, c"v8_str(\"b\") ->Equals(context.local(), result->Get(context.local(), v8::Integer::New(isolate, 7)) .ToLocalChecked()) .FromJust()");
-    rt::check!(Maybe_bool::FromJust(&mut Value::Equals(Local_String_::op_arrow(&v8_str(c"c".as_ptr())) as *const Value, LocalContext::local(&raw const context), MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(Local_Array::op_arrow(&raw const result) as *mut Object, LocalContext::local(&raw const context), Local_Value::new_Integer(Integer::New(isolate, 8)))))), V8_Fatal, c"v8_str(\"c\") ->Equals(context.local(), result->Get(context.local(), v8::Integer::New(isolate, 8)) .ToLocalChecked()) .FromJust()");
-    rt::check!(Maybe_bool::FromJust(&mut Value::Equals(Local_String_::op_arrow(&v8_str(c"4294967295".as_ptr())) as *const Value, LocalContext::local(&raw const context), MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(Local_Array::op_arrow(&raw const result) as *mut Object, LocalContext::local(&raw const context), Local_Value::new_Integer(Integer::New(isolate, 9)))))), V8_Fatal, c"v8_str(\"4294967295\") ->Equals(context.local(), result->Get(context.local(), v8::Integer::New(isolate, 9)) .ToLocalChecked()) .FromJust()");
-    rt::check!(Maybe_bool::FromJust(&mut Value::Equals(Local_String_::op_arrow(&v8_str(c"d".as_ptr())) as *const Value, LocalContext::local(&raw const context), MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(Local_Array::op_arrow(&raw const result) as *mut Object, LocalContext::local(&raw const context), Local_Value::new_Integer(Integer::New(isolate, 10)))))), V8_Fatal, c"v8_str(\"d\") ->Equals(context.local(), result->Get(context.local(), v8::Integer::New(isolate, 10)) .ToLocalChecked()) .FromJust()");
-    rt::check!(Maybe_bool::FromJust(&mut Value::Equals(Local_String_::op_arrow(&v8_str(c"e".as_ptr())) as *const Value, LocalContext::local(&raw const context), MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(Local_Array::op_arrow(&raw const result) as *mut Object, LocalContext::local(&raw const context), Local_Value::new_Integer(Integer::New(isolate, 11)))))), V8_Fatal, c"v8_str(\"e\") ->Equals(context.local(), result->Get(context.local(), v8::Integer::New(isolate, 11)) .ToLocalChecked()) .FromJust()");
-    rt::check!(Maybe_bool::FromJust(&mut Value::Equals(Local_String_::op_arrow(&v8_str(c"30000000000".as_ptr())) as *const Value, LocalContext::local(&raw const context), MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(Local_Array::op_arrow(&raw const result) as *mut Object, LocalContext::local(&raw const context), Local_Value::new_Integer(Integer::New(isolate, 12)))))), V8_Fatal, c"v8_str(\"30000000000\") ->Equals(context.local(), result->Get(context.local(), v8::Integer::New(isolate, 12)) .ToLocalChecked()) .FromJust()");
-    rt::check!(Maybe_bool::FromJust(&mut Value::Equals(Local_String_::op_arrow(&v8_str(c"f".as_ptr())) as *const Value, LocalContext::local(&raw const context), MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(Local_Array::op_arrow(&raw const result) as *mut Object, LocalContext::local(&raw const context), Local_Value::new_Integer(Integer::New(isolate, 13)))))), V8_Fatal, c"v8_str(\"f\") ->Equals(context.local(), result->Get(context.local(), v8::Integer::New(isolate, 13)) .ToLocalChecked()) .FromJust()");
-    rt::check!(Maybe_bool::FromJust(&mut Value::Equals(Local_String_::op_arrow(&v8_str(c"foo".as_ptr())) as *const Value, LocalContext::local(&raw const context), MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(Local_Array::op_arrow(&raw const result) as *mut Object, LocalContext::local(&raw const context), Local_Value::new_Integer(Integer::New(isolate, 14)))))), V8_Fatal, c"v8_str(\"foo\") ->Equals(context.local(), result->Get(context.local(), v8::Integer::New(isolate, 14)) .ToLocalChecked()) .FromJust()");
-    rt::check!(Maybe_bool::FromJust(&mut Value::Equals(Local_String_::op_arrow(&v8_str(c"bar".as_ptr())) as *const Value, LocalContext::local(&raw const context), MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(Local_Array::op_arrow(&raw const result) as *mut Object, LocalContext::local(&raw const context), Local_Value::new_Integer(Integer::New(isolate, 15)))))), V8_Fatal, c"v8_str(\"bar\") ->Equals(context.local(), result->Get(context.local(), v8::Integer::New(isolate, 15)) .ToLocalChecked()) .FromJust()");
-    rt::check!(Maybe_bool::FromJust(&mut Value::Equals(Local_String_::op_arrow(&v8_str(c"baz".as_ptr())) as *const Value, LocalContext::local(&raw const context), MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(Local_Array::op_arrow(&raw const result) as *mut Object, LocalContext::local(&raw const context), Local_Value::new_Integer(Integer::New(isolate, 16)))))), V8_Fatal, c"v8_str(\"baz\") ->Equals(context.local(), result->Get(context.local(), v8::Integer::New(isolate, 16)) .ToLocalChecked()) .FromJust()");
+    rt::check!(Maybe_bool::FromJust(&mut Value::Equals(Local_String_::op_arrow(&v8_str(c"5".as_ptr())) as *const Value, LocalContext::local(context), MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(Local_Array::op_arrow(&raw const result) as *mut Object, LocalContext::local(context), Local_Value::new_Integer(Integer::New(isolate, 0)))))), V8_Fatal, c"v8_str(\"5\") ->Equals(context.local(), result->Get(context.local(), v8::Integer::New(isolate, 0)) .ToLocalChecked()) .FromJust()");
+    rt::check!(Maybe_bool::FromJust(&mut Value::Equals(Local_String_::op_arrow(&v8_str(c"10".as_ptr())) as *const Value, LocalContext::local(context), MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(Local_Array::op_arrow(&raw const result) as *mut Object, LocalContext::local(context), Local_Value::new_Integer(Integer::New(isolate, 1)))))), V8_Fatal, c"v8_str(\"10\") ->Equals(context.local(), result->Get(context.local(), v8::Integer::New(isolate, 1)) .ToLocalChecked()) .FromJust()");
+    rt::check!(Maybe_bool::FromJust(&mut Value::Equals(Local_String_::op_arrow(&v8_str(c"140000".as_ptr())) as *const Value, LocalContext::local(context), MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(Local_Array::op_arrow(&raw const result) as *mut Object, LocalContext::local(context), Local_Value::new_Integer(Integer::New(isolate, 2)))))), V8_Fatal, c"v8_str(\"140000\") ->Equals(context.local(), result->Get(context.local(), v8::Integer::New(isolate, 2)) .ToLocalChecked()) .FromJust()");
+    rt::check!(Maybe_bool::FromJust(&mut Value::Equals(Local_String_::op_arrow(&v8_str(c"4294967294".as_ptr())) as *const Value, LocalContext::local(context), MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(Local_Array::op_arrow(&raw const result) as *mut Object, LocalContext::local(context), Local_Value::new_Integer(Integer::New(isolate, 3)))))), V8_Fatal, c"v8_str(\"4294967294\") ->Equals(context.local(), result->Get(context.local(), v8::Integer::New(isolate, 3)) .ToLocalChecked()) .FromJust()");
+    rt::check!(Maybe_bool::FromJust(&mut Value::Equals(Local_String_::op_arrow(&v8_str(c"0".as_ptr())) as *const Value, LocalContext::local(context), MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(Local_Array::op_arrow(&raw const result) as *mut Object, LocalContext::local(context), Local_Value::new_Integer(Integer::New(isolate, 4)))))), V8_Fatal, c"v8_str(\"0\") ->Equals(context.local(), result->Get(context.local(), v8::Integer::New(isolate, 4)) .ToLocalChecked()) .FromJust()");
+    rt::check!(Maybe_bool::FromJust(&mut Value::Equals(Local_String_::op_arrow(&v8_str(c"1".as_ptr())) as *const Value, LocalContext::local(context), MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(Local_Array::op_arrow(&raw const result) as *mut Object, LocalContext::local(context), Local_Value::new_Integer(Integer::New(isolate, 5)))))), V8_Fatal, c"v8_str(\"1\") ->Equals(context.local(), result->Get(context.local(), v8::Integer::New(isolate, 5)) .ToLocalChecked()) .FromJust()");
+    rt::check!(Maybe_bool::FromJust(&mut Value::Equals(Local_String_::op_arrow(&v8_str(c"a".as_ptr())) as *const Value, LocalContext::local(context), MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(Local_Array::op_arrow(&raw const result) as *mut Object, LocalContext::local(context), Local_Value::new_Integer(Integer::New(isolate, 6)))))), V8_Fatal, c"v8_str(\"a\") ->Equals(context.local(), result->Get(context.local(), v8::Integer::New(isolate, 6)) .ToLocalChecked()) .FromJust()");
+    rt::check!(Maybe_bool::FromJust(&mut Value::Equals(Local_String_::op_arrow(&v8_str(c"b".as_ptr())) as *const Value, LocalContext::local(context), MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(Local_Array::op_arrow(&raw const result) as *mut Object, LocalContext::local(context), Local_Value::new_Integer(Integer::New(isolate, 7)))))), V8_Fatal, c"v8_str(\"b\") ->Equals(context.local(), result->Get(context.local(), v8::Integer::New(isolate, 7)) .ToLocalChecked()) .FromJust()");
+    rt::check!(Maybe_bool::FromJust(&mut Value::Equals(Local_String_::op_arrow(&v8_str(c"c".as_ptr())) as *const Value, LocalContext::local(context), MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(Local_Array::op_arrow(&raw const result) as *mut Object, LocalContext::local(context), Local_Value::new_Integer(Integer::New(isolate, 8)))))), V8_Fatal, c"v8_str(\"c\") ->Equals(context.local(), result->Get(context.local(), v8::Integer::New(isolate, 8)) .ToLocalChecked()) .FromJust()");
+    rt::check!(Maybe_bool::FromJust(&mut Value::Equals(Local_String_::op_arrow(&v8_str(c"4294967295".as_ptr())) as *const Value, LocalContext::local(context), MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(Local_Array::op_arrow(&raw const result) as *mut Object, LocalContext::local(context), Local_Value::new_Integer(Integer::New(isolate, 9)))))), V8_Fatal, c"v8_str(\"4294967295\") ->Equals(context.local(), result->Get(context.local(), v8::Integer::New(isolate, 9)) .ToLocalChecked()) .FromJust()");
+    rt::check!(Maybe_bool::FromJust(&mut Value::Equals(Local_String_::op_arrow(&v8_str(c"d".as_ptr())) as *const Value, LocalContext::local(context), MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(Local_Array::op_arrow(&raw const result) as *mut Object, LocalContext::local(context), Local_Value::new_Integer(Integer::New(isolate, 10)))))), V8_Fatal, c"v8_str(\"d\") ->Equals(context.local(), result->Get(context.local(), v8::Integer::New(isolate, 10)) .ToLocalChecked()) .FromJust()");
+    rt::check!(Maybe_bool::FromJust(&mut Value::Equals(Local_String_::op_arrow(&v8_str(c"e".as_ptr())) as *const Value, LocalContext::local(context), MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(Local_Array::op_arrow(&raw const result) as *mut Object, LocalContext::local(context), Local_Value::new_Integer(Integer::New(isolate, 11)))))), V8_Fatal, c"v8_str(\"e\") ->Equals(context.local(), result->Get(context.local(), v8::Integer::New(isolate, 11)) .ToLocalChecked()) .FromJust()");
+    rt::check!(Maybe_bool::FromJust(&mut Value::Equals(Local_String_::op_arrow(&v8_str(c"30000000000".as_ptr())) as *const Value, LocalContext::local(context), MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(Local_Array::op_arrow(&raw const result) as *mut Object, LocalContext::local(context), Local_Value::new_Integer(Integer::New(isolate, 12)))))), V8_Fatal, c"v8_str(\"30000000000\") ->Equals(context.local(), result->Get(context.local(), v8::Integer::New(isolate, 12)) .ToLocalChecked()) .FromJust()");
+    rt::check!(Maybe_bool::FromJust(&mut Value::Equals(Local_String_::op_arrow(&v8_str(c"f".as_ptr())) as *const Value, LocalContext::local(context), MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(Local_Array::op_arrow(&raw const result) as *mut Object, LocalContext::local(context), Local_Value::new_Integer(Integer::New(isolate, 13)))))), V8_Fatal, c"v8_str(\"f\") ->Equals(context.local(), result->Get(context.local(), v8::Integer::New(isolate, 13)) .ToLocalChecked()) .FromJust()");
+    rt::check!(Maybe_bool::FromJust(&mut Value::Equals(Local_String_::op_arrow(&v8_str(c"foo".as_ptr())) as *const Value, LocalContext::local(context), MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(Local_Array::op_arrow(&raw const result) as *mut Object, LocalContext::local(context), Local_Value::new_Integer(Integer::New(isolate, 14)))))), V8_Fatal, c"v8_str(\"foo\") ->Equals(context.local(), result->Get(context.local(), v8::Integer::New(isolate, 14)) .ToLocalChecked()) .FromJust()");
+    rt::check!(Maybe_bool::FromJust(&mut Value::Equals(Local_String_::op_arrow(&v8_str(c"bar".as_ptr())) as *const Value, LocalContext::local(context), MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(Local_Array::op_arrow(&raw const result) as *mut Object, LocalContext::local(context), Local_Value::new_Integer(Integer::New(isolate, 15)))))), V8_Fatal, c"v8_str(\"bar\") ->Equals(context.local(), result->Get(context.local(), v8::Integer::New(isolate, 15)) .ToLocalChecked()) .FromJust()");
+    rt::check!(Maybe_bool::FromJust(&mut Value::Equals(Local_String_::op_arrow(&v8_str(c"baz".as_ptr())) as *const Value, LocalContext::local(context), MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(Local_Array::op_arrow(&raw const result) as *mut Object, LocalContext::local(context), Local_Value::new_Integer(Integer::New(isolate, 16)))))), V8_Fatal, c"v8_str(\"baz\") ->Equals(context.local(), result->Get(context.local(), v8::Integer::New(isolate, 16)) .ToLocalChecked()) .FromJust()");
 }
 
 pub static register_Enumerators: rt::Global<RegisterThreadedTest> = rt::Global::zeroed();
@@ -10769,26 +10739,26 @@ pub unsafe fn TestInterceptorCallIC() {
             property_handler_flags::kNone,
         ),
     );
-    let mut context = rt::room!(LocalContext);
+    rt::local!(context, LocalContext);
     LocalContext::ctor(
-        &raw mut context,
+        context,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _context = rt::guard(&raw mut context);
+    let _context = rt::guard(context);
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut context))),
-        LocalContext::local(&raw const context),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+        LocalContext::local(context),
         Local_Value::new_String_(v8_str(c"o".as_ptr())),
         Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
             Local_ObjectTemplate::op_arrow(&raw const templ),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         ))),
     ));
     let call_ic_function = MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
         v8_Local_Script_c65f6::op_arrow(&v8_compile(c"function f(x) { return x + 1; }; f".as_ptr())),
-        LocalContext::local(&raw const context),
+        LocalContext::local(context),
     ));
     PersistentBase_Value::Reset_Value(
         call_ic_function_global.p() as *mut PersistentBase_Value,
@@ -10800,7 +10770,7 @@ pub unsafe fn TestInterceptorCallIC() {
         42,
         Maybe_i32::FromJust(&mut Value::Int32Value(
             Local_Value::op_arrow(&raw const value),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         )),
     );
     rt::check!(_cmp, V8_Fatal, c"42 == value->Int32Value(context.local()).FromJust()");
@@ -10849,21 +10819,21 @@ pub unsafe fn TestInterceptorCallICSeesOthers() {
             property_handler_flags::kNone,
         ),
     );
-    let mut context = rt::room!(LocalContext);
+    rt::local!(context, LocalContext);
     LocalContext::ctor(
-        &raw mut context,
+        context,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _context = rt::guard(&raw mut context);
+    let _context = rt::guard(context);
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut context))),
-        LocalContext::local(&raw const context),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+        LocalContext::local(context),
         Local_Value::new_String_(v8_str(c"o".as_ptr())),
         Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
             Local_ObjectTemplate::op_arrow(&raw const templ),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         ))),
     ));
     let value = CompileRun(
@@ -10874,7 +10844,7 @@ pub unsafe fn TestInterceptorCallICSeesOthers() {
         42,
         Maybe_i32::FromJust(&mut Value::Int32Value(
             Local_Value::op_arrow(&raw const value),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         )),
     );
     rt::check!(_cmp, V8_Fatal, c"42 == value->Int32Value(context.local()).FromJust()");
@@ -10948,26 +10918,26 @@ pub unsafe fn TestInterceptorCallICCacheableNotNeeded() {
             property_handler_flags::kNone,
         ),
     );
-    let mut context = rt::room!(LocalContext);
+    rt::local!(context, LocalContext);
     LocalContext::ctor(
-        &raw mut context,
+        context,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _context = rt::guard(&raw mut context);
+    let _context = rt::guard(context);
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut context))),
-        LocalContext::local(&raw const context),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+        LocalContext::local(context),
         Local_Value::new_String_(v8_str(c"o".as_ptr())),
         Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
             Local_ObjectTemplate::op_arrow(&raw const templ),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         ))),
     ));
     let call_ic_function4 = MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
         v8_Local_Script_c65f6::op_arrow(&v8_compile(c"function f(x) { return x - 1; }; f".as_ptr())),
-        LocalContext::local(&raw const context),
+        LocalContext::local(context),
     ));
     PersistentBase_Value::Reset_Value(
         call_ic_function4_global.p() as *mut PersistentBase_Value,
@@ -10979,7 +10949,7 @@ pub unsafe fn TestInterceptorCallICCacheableNotNeeded() {
         41,
         Maybe_i32::FromJust(&mut Value::Int32Value(
             Local_Value::op_arrow(&raw const value),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         )),
     );
     rt::check!(_cmp, V8_Fatal, c"41 == value->Int32Value(context.local()).FromJust()");
@@ -11028,21 +10998,21 @@ pub unsafe fn TestInterceptorCallICInvalidatedCacheable() {
             property_handler_flags::kNone,
         ),
     );
-    let mut context = rt::room!(LocalContext);
+    rt::local!(context, LocalContext);
     LocalContext::ctor(
-        &raw mut context,
+        context,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _context = rt::guard(&raw mut context);
+    let _context = rt::guard(context);
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut context))),
-        LocalContext::local(&raw const context),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+        LocalContext::local(context),
         Local_Value::new_String_(v8_str(c"o".as_ptr())),
         Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
             Local_ObjectTemplate::op_arrow(&raw const templ),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         ))),
     ));
     let value = CompileRun(c"proto1 = new Object();proto2 = new Object();o.__proto__ = proto1;proto1.__proto__ = proto2;proto2.y = function(x) { return x + 1; };for (var i = 0; i < 7; i++) {  o.y(42);}proto1.y = function(x) { return x - 1; };var result = 0;for (var i = 0; i < 7; i++) {  result += o.y(42);}".as_ptr());
@@ -11050,7 +11020,7 @@ pub unsafe fn TestInterceptorCallICInvalidatedCacheable() {
         41 * 7,
         Maybe_i32::FromJust(&mut Value::Int32Value(
             Local_Value::op_arrow(&raw const value),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         )),
     );
     rt::check!(_cmp, V8_Fatal, c"41 * 7 == value->Int32Value(context.local()).FromJust()");
@@ -11098,21 +11068,21 @@ pub unsafe fn TestInterceptorCallICConstantFunctionUsed() {
             property_handler_flags::kNone,
         ),
     );
-    let mut context = rt::room!(LocalContext);
+    rt::local!(context, LocalContext);
     LocalContext::ctor(
-        &raw mut context,
+        context,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _context = rt::guard(&raw mut context);
+    let _context = rt::guard(context);
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut context))),
-        LocalContext::local(&raw const context),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+        LocalContext::local(context),
         Local_Value::new_String_(v8_str(c"o".as_ptr())),
         Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
             Local_ObjectTemplate::op_arrow(&raw const templ),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         ))),
     ));
     let value = CompileRun(c"function inc(x) { return x + 1; };inc(1);o.x = inc;var result = 0;for (var i = 0; i < 1000; i++) {  result = o.x(42);}".as_ptr());
@@ -11120,7 +11090,7 @@ pub unsafe fn TestInterceptorCallICConstantFunctionUsed() {
         43,
         Maybe_i32::FromJust(&mut Value::Int32Value(
             Local_Value::op_arrow(&raw const value),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         )),
     );
     rt::check!(_cmp, V8_Fatal, c"43 == value->Int32Value(context.local()).FromJust()");
@@ -11193,26 +11163,26 @@ pub unsafe fn TestInterceptorCallICConstantFunctionNotNeeded() {
             property_handler_flags::kNone,
         ),
     );
-    let mut context = rt::room!(LocalContext);
+    rt::local!(context, LocalContext);
     LocalContext::ctor(
-        &raw mut context,
+        context,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _context = rt::guard(&raw mut context);
+    let _context = rt::guard(context);
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut context))),
-        LocalContext::local(&raw const context),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+        LocalContext::local(context),
         Local_Value::new_String_(v8_str(c"o".as_ptr())),
         Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
             Local_ObjectTemplate::op_arrow(&raw const templ),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         ))),
     ));
     let call_ic_function5 = MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
         v8_Local_Script_c65f6::op_arrow(&v8_compile(c"function f(x) { return x - 1; }; f".as_ptr())),
-        LocalContext::local(&raw const context),
+        LocalContext::local(context),
     ));
     PersistentBase_Value::Reset_Value(
         call_ic_function5_global.p() as *mut PersistentBase_Value,
@@ -11224,7 +11194,7 @@ pub unsafe fn TestInterceptorCallICConstantFunctionNotNeeded() {
         41,
         Maybe_i32::FromJust(&mut Value::Int32Value(
             Local_Value::op_arrow(&raw const value),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         )),
     );
     rt::check!(_cmp, V8_Fatal, c"41 == value->Int32Value(context.local()).FromJust()");
@@ -11299,26 +11269,26 @@ pub unsafe fn TestInterceptorCallICConstantFunctionNotNeededWrapped() {
             property_handler_flags::kNone,
         ),
     );
-    let mut context = rt::room!(LocalContext);
+    rt::local!(context, LocalContext);
     LocalContext::ctor(
-        &raw mut context,
+        context,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _context = rt::guard(&raw mut context);
+    let _context = rt::guard(context);
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut context))),
-        LocalContext::local(&raw const context),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+        LocalContext::local(context),
         Local_Value::new_String_(v8_str(c"o".as_ptr())),
         Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
             Local_ObjectTemplate::op_arrow(&raw const templ),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         ))),
     ));
     let call_ic_function6 = MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
         v8_Local_Script_c65f6::op_arrow(&v8_compile(c"function f(x) { return x - 1; }; f".as_ptr())),
-        LocalContext::local(&raw const context),
+        LocalContext::local(context),
     ));
     PersistentBase_Value::Reset_Value(
         call_ic_function6_global.p() as *mut PersistentBase_Value,
@@ -11330,7 +11300,7 @@ pub unsafe fn TestInterceptorCallICConstantFunctionNotNeededWrapped() {
         41,
         Maybe_i32::FromJust(&mut Value::Int32Value(
             Local_Value::op_arrow(&raw const value),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         )),
     );
     rt::check!(_cmp, V8_Fatal, c"41 == value->Int32Value(context.local()).FromJust()");
@@ -11380,21 +11350,21 @@ pub unsafe fn TestInterceptorCallICInvalidatedConstantFunction() {
             property_handler_flags::kNone,
         ),
     );
-    let mut context = rt::room!(LocalContext);
+    rt::local!(context, LocalContext);
     LocalContext::ctor(
-        &raw mut context,
+        context,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _context = rt::guard(&raw mut context);
+    let _context = rt::guard(context);
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut context))),
-        LocalContext::local(&raw const context),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+        LocalContext::local(context),
         Local_Value::new_String_(v8_str(c"o".as_ptr())),
         Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
             Local_ObjectTemplate::op_arrow(&raw const templ),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         ))),
     ));
     let value = CompileRun(c"function inc(x) { return x + 1; };inc(1);proto1 = new Object();proto2 = new Object();o.__proto__ = proto1;proto1.__proto__ = proto2;proto2.y = inc;for (var i = 0; i < 7; i++) {  o.y(42);}proto1.y = function(x) { return x - 1; };var result = 0;for (var i = 0; i < 7; i++) {  result += o.y(42);}".as_ptr());
@@ -11402,7 +11372,7 @@ pub unsafe fn TestInterceptorCallICInvalidatedConstantFunction() {
         41 * 7,
         Maybe_i32::FromJust(&mut Value::Int32Value(
             Local_Value::op_arrow(&raw const value),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         )),
     );
     rt::check!(_cmp, V8_Fatal, c"41 * 7 == value->Int32Value(context.local()).FromJust()");
@@ -11451,21 +11421,21 @@ pub unsafe fn TestInterceptorCallICInvalidatedConstantFunctionViaGlobal() {
             property_handler_flags::kNone,
         ),
     );
-    let mut context = rt::room!(LocalContext);
+    rt::local!(context, LocalContext);
     LocalContext::ctor(
-        &raw mut context,
+        context,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _context = rt::guard(&raw mut context);
+    let _context = rt::guard(context);
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut context))),
-        LocalContext::local(&raw const context),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+        LocalContext::local(context),
         Local_Value::new_String_(v8_str(c"o".as_ptr())),
         Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
             Local_ObjectTemplate::op_arrow(&raw const templ),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         ))),
     ));
     let value = CompileRun(c"function inc(x) { return x + 1; };inc(1);o.__proto__ = this;this.__proto__.y = inc;for (var i = 0; i < 7; i++) {  if (o.y(42) != 43) throw 'oops: ' + o.y(42);}this.y = function(x) { return x - 1; };var result = 0;for (var i = 0; i < 7; i++) {  result += o.y(42);}".as_ptr());
@@ -11473,7 +11443,7 @@ pub unsafe fn TestInterceptorCallICInvalidatedConstantFunctionViaGlobal() {
         41 * 7,
         Maybe_i32::FromJust(&mut Value::Int32Value(
             Local_Value::op_arrow(&raw const value),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         )),
     );
     rt::check!(_cmp, V8_Fatal, c"41 * 7 == value->Int32Value(context.local()).FromJust()");
@@ -11523,21 +11493,21 @@ pub unsafe fn TestInterceptorCallICCachedFromGlobal() {
             property_handler_flags::kNone,
         ),
     );
-    let mut context = rt::room!(LocalContext);
+    rt::local!(context, LocalContext);
     LocalContext::ctor(
-        &raw mut context,
+        context,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _context = rt::guard(&raw mut context);
+    let _context = rt::guard(context);
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut context))),
-        LocalContext::local(&raw const context),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+        LocalContext::local(context),
         Local_Value::new_String_(v8_str(c"o".as_ptr())),
         Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
             Local_ObjectTemplate::op_arrow(&raw const templ_o),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         ))),
     ));
     let value = CompileRun(c"try {  o.__proto__ = this;  for (var i = 0; i < 10; i++) {    var v = o.parseFloat('239');    if (v != 239) throw v;  }  var result = 0;  for (var i = 0; i < 10; i++) {    result += o.parseFloat('239');  }  result} catch(e) {  e};".as_ptr());
@@ -11545,7 +11515,7 @@ pub unsafe fn TestInterceptorCallICCachedFromGlobal() {
         239 * 10,
         Maybe_i32::FromJust(&mut Value::Int32Value(
             Local_Value::op_arrow(&raw const value),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         )),
     );
     rt::check!(_cmp, V8_Fatal, c"239 * 10 == value->Int32Value(context.local()).FromJust()");
@@ -11617,21 +11587,21 @@ pub unsafe fn TestInterceptorKeyedCallICKeyChange1() {
             property_handler_flags::kNone,
         ),
     );
-    let mut context = rt::room!(LocalContext);
+    rt::local!(context, LocalContext);
     LocalContext::ctor(
-        &raw mut context,
+        context,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _context = rt::guard(&raw mut context);
+    let _context = rt::guard(context);
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut context))),
-        LocalContext::local(&raw const context),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+        LocalContext::local(context),
         Local_Value::new_String_(v8_str(c"o".as_ptr())),
         Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
             Local_ObjectTemplate::op_arrow(&raw const templ),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         ))),
     ));
     CompileRun(c"proto = new Object();proto.y = function(x) { return x + 1; };proto.z = function(x) { return x - 1; };o.__proto__ = proto;var result = 0;var method = 'y';for (var i = 0; i < 10; i++) {  if (i == 5) { method = 'z'; };  result += o[method](41);}".as_ptr());
@@ -11639,11 +11609,11 @@ pub unsafe fn TestInterceptorKeyedCallICKeyChange1() {
         42 * 5 + 40 * 5,
         Maybe_i32::FromJust(&mut Value::Int32Value(
             Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-                Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut context))),
-                LocalContext::local(&raw const context),
+                Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+                LocalContext::local(context),
                 Local_Value::new_String_(v8_str(c"result".as_ptr())),
             ))),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         )),
     );
     rt::check!(_cmp, V8_Fatal, c"42 * 5 + 40 * 5 == context->Global() ->Get(context.local(), v8_str(\"result\")) .ToLocalChecked() ->Int32Value(context.local()) .FromJust()");
@@ -11691,26 +11661,26 @@ pub unsafe fn TestInterceptorKeyedCallICKeyChange2() {
             property_handler_flags::kNone,
         ),
     );
-    let mut context = rt::room!(LocalContext);
+    rt::local!(context, LocalContext);
     LocalContext::ctor(
-        &raw mut context,
+        context,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _context = rt::guard(&raw mut context);
+    let _context = rt::guard(context);
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut context))),
-        LocalContext::local(&raw const context),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+        LocalContext::local(context),
         Local_Value::new_String_(v8_str(c"proto1".as_ptr())),
         Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
             Local_ObjectTemplate::op_arrow(&raw const templ),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         ))),
     ));
     let keyed_call_ic_function = MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
         v8_Local_Script_c65f6::op_arrow(&v8_compile(c"function f(x) { return x - 1; }; f".as_ptr())),
-        LocalContext::local(&raw const context),
+        LocalContext::local(context),
     ));
     PersistentBase_Value::Reset_Value(
         keyed_call_ic_function_global.p() as *mut PersistentBase_Value,
@@ -11722,11 +11692,11 @@ pub unsafe fn TestInterceptorKeyedCallICKeyChange2() {
         42 * 5 + 40 * 5,
         Maybe_i32::FromJust(&mut Value::Int32Value(
             Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-                Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut context))),
-                LocalContext::local(&raw const context),
+                Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+                LocalContext::local(context),
                 Local_Value::new_String_(v8_str(c"result".as_ptr())),
             ))),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         )),
     );
     rt::check!(_cmp, V8_Fatal, c"42 * 5 + 40 * 5 == context->Global() ->Get(context.local(), v8_str(\"result\")) .ToLocalChecked() ->Int32Value(context.local()) .FromJust()");
@@ -11775,21 +11745,21 @@ pub unsafe fn TestInterceptorKeyedCallICKeyChangeOnGlobal() {
             property_handler_flags::kNone,
         ),
     );
-    let mut context = rt::room!(LocalContext);
+    rt::local!(context, LocalContext);
     LocalContext::ctor(
-        &raw mut context,
+        context,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _context = rt::guard(&raw mut context);
+    let _context = rt::guard(context);
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut context))),
-        LocalContext::local(&raw const context),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+        LocalContext::local(context),
         Local_Value::new_String_(v8_str(c"o".as_ptr())),
         Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
             Local_ObjectTemplate::op_arrow(&raw const templ),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         ))),
     ));
     CompileRun(c"function inc(x) { return x + 1; };inc(1);function dec(x) { return x - 1; };dec(1);o.__proto__ = this;this.__proto__.x = inc;this.__proto__.y = dec;var result = 0;var method = 'x';for (var i = 0; i < 10; i++) {  if (i == 5) { method = 'y'; };  result += o[method](41);}".as_ptr());
@@ -11797,11 +11767,11 @@ pub unsafe fn TestInterceptorKeyedCallICKeyChangeOnGlobal() {
         42 * 5 + 40 * 5,
         Maybe_i32::FromJust(&mut Value::Int32Value(
             Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-                Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut context))),
-                LocalContext::local(&raw const context),
+                Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+                LocalContext::local(context),
                 Local_Value::new_String_(v8_str(c"result".as_ptr())),
             ))),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         )),
     );
     rt::check!(_cmp, V8_Fatal, c"42 * 5 + 40 * 5 == context->Global() ->Get(context.local(), v8_str(\"result\")) .ToLocalChecked() ->Int32Value(context.local()) .FromJust()");
@@ -11849,21 +11819,21 @@ pub unsafe fn TestInterceptorKeyedCallICFromGlobal() {
             property_handler_flags::kNone,
         ),
     );
-    let mut context = rt::room!(LocalContext);
+    rt::local!(context, LocalContext);
     LocalContext::ctor(
-        &raw mut context,
+        context,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _context = rt::guard(&raw mut context);
+    let _context = rt::guard(context);
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut context))),
-        LocalContext::local(&raw const context),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+        LocalContext::local(context),
         Local_Value::new_String_(v8_str(c"o".as_ptr())),
         Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
             Local_ObjectTemplate::op_arrow(&raw const templ_o),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         ))),
     ));
     CompileRun(c"function len(x) { return x.length; };o.__proto__ = this;var m = 'parseFloat';var result = 0;for (var i = 0; i < 10; i++) {  if (i == 5) {    m = 'len';    saved_result = result;  };  result = o[m]('239');}".as_ptr());
@@ -11871,11 +11841,11 @@ pub unsafe fn TestInterceptorKeyedCallICFromGlobal() {
         3,
         Maybe_i32::FromJust(&mut Value::Int32Value(
             Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-                Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut context))),
-                LocalContext::local(&raw const context),
+                Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+                LocalContext::local(context),
                 Local_Value::new_String_(v8_str(c"result".as_ptr())),
             ))),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         )),
     );
     rt::check!(_cmp, V8_Fatal, c"3 == context->Global() ->Get(context.local(), v8_str(\"result\")) .ToLocalChecked() ->Int32Value(context.local()) .FromJust()");
@@ -11883,11 +11853,11 @@ pub unsafe fn TestInterceptorKeyedCallICFromGlobal() {
         239,
         Maybe_i32::FromJust(&mut Value::Int32Value(
             Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-                Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut context))),
-                LocalContext::local(&raw const context),
+                Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+                LocalContext::local(context),
                 Local_Value::new_String_(v8_str(c"saved_result".as_ptr())),
             ))),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         )),
     );
     rt::check!(_cmp, V8_Fatal, c"239 == context->Global() ->Get(context.local(), v8_str(\"saved_result\")) .ToLocalChecked() ->Int32Value(context.local()) .FromJust()");
@@ -11935,21 +11905,21 @@ pub unsafe fn TestInterceptorKeyedCallICMapChangeBefore() {
             property_handler_flags::kNone,
         ),
     );
-    let mut context = rt::room!(LocalContext);
+    rt::local!(context, LocalContext);
     LocalContext::ctor(
-        &raw mut context,
+        context,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _context = rt::guard(&raw mut context);
+    let _context = rt::guard(context);
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut context))),
-        LocalContext::local(&raw const context),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+        LocalContext::local(context),
         Local_Value::new_String_(v8_str(c"proto".as_ptr())),
         Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
             Local_ObjectTemplate::op_arrow(&raw const templ_o),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         ))),
     ));
     CompileRun(c"var o = new Object();o.__proto__ = proto;o.method = function(x) { return x + 1; };var m = 'method';var result = 0;for (var i = 0; i < 10; i++) {  if (i == 5) { o.method = function(x) { return x - 1; }; };  result += o[m](41);}".as_ptr());
@@ -11957,11 +11927,11 @@ pub unsafe fn TestInterceptorKeyedCallICMapChangeBefore() {
         42 * 5 + 40 * 5,
         Maybe_i32::FromJust(&mut Value::Int32Value(
             Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-                Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut context))),
-                LocalContext::local(&raw const context),
+                Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+                LocalContext::local(context),
                 Local_Value::new_String_(v8_str(c"result".as_ptr())),
             ))),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         )),
     );
     rt::check!(_cmp, V8_Fatal, c"42 * 5 + 40 * 5 == context->Global() ->Get(context.local(), v8_str(\"result\")) .ToLocalChecked() ->Int32Value(context.local()) .FromJust()");
@@ -12009,21 +11979,21 @@ pub unsafe fn TestInterceptorKeyedCallICMapChangeAfter() {
             property_handler_flags::kNone,
         ),
     );
-    let mut context = rt::room!(LocalContext);
+    rt::local!(context, LocalContext);
     LocalContext::ctor(
-        &raw mut context,
+        context,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _context = rt::guard(&raw mut context);
+    let _context = rt::guard(context);
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut context))),
-        LocalContext::local(&raw const context),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+        LocalContext::local(context),
         Local_Value::new_String_(v8_str(c"o".as_ptr())),
         Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
             Local_ObjectTemplate::op_arrow(&raw const templ_o),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         ))),
     ));
     CompileRun(c"var proto = new Object();o.__proto__ = proto;proto.method = function(x) { return x + 1; };var m = 'method';var result = 0;for (var i = 0; i < 10; i++) {  if (i == 5) { proto.method = function(x) { return x - 1; }; };  result += o[m](41);}".as_ptr());
@@ -12031,11 +12001,11 @@ pub unsafe fn TestInterceptorKeyedCallICMapChangeAfter() {
         42 * 5 + 40 * 5,
         Maybe_i32::FromJust(&mut Value::Int32Value(
             Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-                Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut context))),
-                LocalContext::local(&raw const context),
+                Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+                LocalContext::local(context),
                 Local_Value::new_String_(v8_str(c"result".as_ptr())),
             ))),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         )),
     );
     rt::check!(_cmp, V8_Fatal, c"42 * 5 + 40 * 5 == context->Global() ->Get(context.local(), v8_str(\"result\")) .ToLocalChecked() ->Int32Value(context.local()) .FromJust()");
@@ -12114,13 +12084,13 @@ pub unsafe fn TestInterceptorICReferenceErrors() {
         ),
     );
     *is_bootstrapping.p() = true;
-    let mut context = rt::room!(LocalContext);
-    LocalContext::ctor(&raw mut context, std::ptr::null_mut::<ExtensionConfiguration>(), templ, Local_Value::new());
-    let _context = rt::guard(&raw mut context);
+    rt::local!(context, LocalContext);
+    LocalContext::ctor(context, std::ptr::null_mut::<ExtensionConfiguration>(), templ, Local_Value::new());
+    let _context = rt::guard(context);
     *is_bootstrapping.p() = false;
     let call_ic_function2 = MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
         v8_Local_Script_c65f6::op_arrow(&v8_compile(c"function h(x) { return x; }; h".as_ptr())),
-        LocalContext::local(&raw const context),
+        LocalContext::local(context),
     ));
     PersistentBase_Value::Reset_Value(
         call_ic_function2_global.p() as *mut PersistentBase_Value,
@@ -12222,13 +12192,13 @@ pub unsafe fn TestInterceptorICGetterExceptions() {
         ),
     );
     *is_bootstrapping.p() = true;
-    let mut context = rt::room!(LocalContext);
-    LocalContext::ctor(&raw mut context, std::ptr::null_mut::<ExtensionConfiguration>(), templ, Local_Value::new());
-    let _context = rt::guard(&raw mut context);
+    rt::local!(context, LocalContext);
+    LocalContext::ctor(context, std::ptr::null_mut::<ExtensionConfiguration>(), templ, Local_Value::new());
+    let _context = rt::guard(context);
     *is_bootstrapping.p() = false;
     let call_ic_function3 = MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
         v8_Local_Script_c65f6::op_arrow(&v8_compile(c"function h(x) { return x; }; h".as_ptr())),
-        LocalContext::local(&raw const context),
+        LocalContext::local(context),
     ));
     PersistentBase_Value::Reset_Value(
         call_ic_function3_global.p() as *mut PersistentBase_Value,
@@ -12319,9 +12289,9 @@ pub unsafe fn TestInterceptorICSetterExceptions() {
             property_handler_flags::kNone,
         ),
     );
-    let mut context = rt::room!(LocalContext);
-    LocalContext::ctor(&raw mut context, std::ptr::null_mut::<ExtensionConfiguration>(), templ, Local_Value::new());
-    let _context = rt::guard(&raw mut context);
+    rt::local!(context, LocalContext);
+    LocalContext::ctor(context, std::ptr::null_mut::<ExtensionConfiguration>(), templ, Local_Value::new());
+    let _context = rt::guard(context);
     let value = CompileRun(c"function f() {  for (var i = 0; i < 100; i++) {    try { x = 42; } catch(e) { return true; }  }  return false;};f();".as_ptr());
     rt::check!(
         Value::BooleanValue(Local_Value::op_arrow(&raw const value), isolate),
@@ -12372,14 +12342,14 @@ pub unsafe fn TestNullNamedInterceptor() {
             property_handler_flags::kNone,
         ),
     );
-    let mut context = rt::room!(LocalContext);
+    rt::local!(context, LocalContext);
     LocalContext::ctor(
-        &raw mut context,
+        context,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _context = rt::guard(&raw mut context);
+    let _context = rt::guard(context);
     Template::Set_Isolate_ptr(
         Local_ObjectTemplate::op_arrow(&raw const templ) as *mut Template,
         CcTest::isolate(),
@@ -12389,11 +12359,11 @@ pub unsafe fn TestNullNamedInterceptor() {
     );
     let obj = MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
         Local_ObjectTemplate::op_arrow(&raw const templ),
-        LocalContext::local(&raw const context),
+        LocalContext::local(context),
     ));
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut context))),
-        LocalContext::local(&raw const context),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+        LocalContext::local(context),
         Local_Value::new_String_(v8_str(c"obj".as_ptr())),
         Local_Value::new_Object(obj),
     ));
@@ -12403,7 +12373,7 @@ pub unsafe fn TestNullNamedInterceptor() {
         42,
         Maybe_i32::FromJust(&mut Value::Int32Value(
             Local_Value::op_arrow(&raw const value),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         )),
     );
     rt::check!(_cmp, V8_Fatal, c"42 == value->Int32Value(context.local()).FromJust()");
@@ -12451,14 +12421,14 @@ pub unsafe fn TestNullIndexedInterceptor() {
             property_handler_flags::kNone,
         ),
     );
-    let mut context = rt::room!(LocalContext);
+    rt::local!(context, LocalContext);
     LocalContext::ctor(
-        &raw mut context,
+        context,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _context = rt::guard(&raw mut context);
+    let _context = rt::guard(context);
     Template::Set_Isolate_ptr(
         Local_ObjectTemplate::op_arrow(&raw const templ) as *mut Template,
         CcTest::isolate(),
@@ -12468,11 +12438,11 @@ pub unsafe fn TestNullIndexedInterceptor() {
     );
     let obj = MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
         Local_ObjectTemplate::op_arrow(&raw const templ),
-        LocalContext::local(&raw const context),
+        LocalContext::local(context),
     ));
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut context))),
-        LocalContext::local(&raw const context),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+        LocalContext::local(context),
         Local_Value::new_String_(v8_str(c"obj".as_ptr())),
         Local_Value::new_Object(obj),
     ));
@@ -12482,7 +12452,7 @@ pub unsafe fn TestNullIndexedInterceptor() {
         42,
         Maybe_i32::FromJust(&mut Value::Int32Value(
             Local_Value::op_arrow(&raw const value),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         )),
     );
     rt::check!(_cmp, V8_Fatal, c"42 == value->Int32Value(context.local()).FromJust()");
@@ -12544,24 +12514,24 @@ pub unsafe fn TestNamedPropertyHandlerGetterAttributes() {
             property_handler_flags::kNone,
         ),
     );
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
+    let _env = rt::guard(env);
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
-        LocalContext::local(&raw const env),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+        LocalContext::local(env),
         Local_Value::new_String_(v8_str(c"obj".as_ptr())),
         Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut Function::NewInstance(
             Local_Function::op_arrow(&MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
                 Local_FunctionTemplate::op_arrow(&raw const templ),
-                LocalContext::local(&raw const env),
+                LocalContext::local(env),
             ))),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         ))),
     ));
     ExpectTrue(c"obj.x === 42".as_ptr());
@@ -12599,17 +12569,17 @@ pub unsafe fn TestRegress256330() {
         return;
     }
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-    let mut context = rt::room!(LocalContext);
+    rt::local!(context, LocalContext);
     LocalContext::ctor(
-        &raw mut context,
+        context,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _context = rt::guard(&raw mut context);
-    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const context)));
+    let _context = rt::guard(context);
+    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(context)));
     let templ = FunctionTemplate::New(
-        LocalContext::isolate(&raw const context),
+        LocalContext::isolate(context),
         None,
         Local_Data::new(),
         Local_Signature::new(),
@@ -12623,12 +12593,12 @@ pub unsafe fn TestRegress256330() {
     );
     AddInterceptor(templ, Some(InterceptorGetter_plain), Some(InterceptorSetter_plain));
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut context))),
-        LocalContext::local(&raw const context),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+        LocalContext::local(context),
         Local_Value::new_String_(v8_str(c"Bug".as_ptr())),
         Local_Value::new_Function(MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
             Local_FunctionTemplate::op_arrow(&raw const templ),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         ))),
     ));
     CompileRun(c"\"use strict\"; var o = new Bug;function f(o) { o.x = 10; };%PrepareFunctionForOptimization(f);f(o); f(o); f(o);%OptimizeFunctionOnNextCall(f);f(o);".as_ptr());
@@ -12677,21 +12647,21 @@ pub unsafe fn TestOptimizedInterceptorSetter() {
         0,
     );
     AddInterceptor(templ, Some(InterceptorGetter_plain), Some(InterceptorSetter_plain));
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
+    let _env = rt::guard(env);
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
-        LocalContext::local(&raw const env),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+        LocalContext::local(env),
         Local_Value::new_String_(v8_str(c"Obj".as_ptr())),
         Local_Value::new_Function(MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
             Local_FunctionTemplate::op_arrow(&raw const templ),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         ))),
     ));
     CompileRun(c"var obj = new Obj;obj.age = 0;obj.accessor_age = 42;function setter(i) { this.accessor_age = i; };function getter() { return this.accessor_age; };function setAge(i) { obj.age = i; };Object.defineProperty(obj, 'age', { get:getter, set:setter });%PrepareFunctionForOptimization(setAge);setAge(1);setAge(2);setAge(3);%OptimizeFunctionOnNextCall(setAge);setAge(4);".as_ptr());
@@ -12743,21 +12713,21 @@ pub unsafe fn TestOptimizedInterceptorGetter() {
         0,
     );
     AddInterceptor(templ, Some(InterceptorGetter_plain), Some(InterceptorSetter_plain));
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
+    let _env = rt::guard(env);
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
-        LocalContext::local(&raw const env),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+        LocalContext::local(env),
         Local_Value::new_String_(v8_str(c"Obj".as_ptr())),
         Local_Value::new_Function(MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
             Local_FunctionTemplate::op_arrow(&raw const templ),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         ))),
     ));
     CompileRun(c"var obj = new Obj;obj.age = 1;obj.accessor_age = 42;function getter() { return this.accessor_age; };function getAge() { return obj.interceptor_age; };Object.defineProperty(obj, 'interceptor_age', { get:getter });%PrepareFunctionForOptimization(getAge);getAge();getAge();getAge();%OptimizeFunctionOnNextCall(getAge);".as_ptr());
@@ -12808,21 +12778,21 @@ pub unsafe fn TestOptimizedInterceptorFieldRead() {
         0,
     );
     AddInterceptor(templ, Some(InterceptorGetter_plain), Some(InterceptorSetter_plain));
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
+    let _env = rt::guard(env);
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
-        LocalContext::local(&raw const env),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+        LocalContext::local(env),
         Local_Value::new_String_(v8_str(c"Obj".as_ptr())),
         Local_Value::new_Function(MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
             Local_FunctionTemplate::op_arrow(&raw const templ),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         ))),
     ));
     CompileRun(c"var obj = new Obj;obj.__proto__.interceptor_age = 42;obj.age = 100;function getAge() { return obj.interceptor_age; };%PrepareFunctionForOptimization(getAge);".as_ptr());
@@ -12877,21 +12847,21 @@ pub unsafe fn TestOptimizedInterceptorFieldWrite() {
         0,
     );
     AddInterceptor(templ, Some(InterceptorGetter_plain), Some(InterceptorSetter_plain));
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
+    let _env = rt::guard(env);
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
-        LocalContext::local(&raw const env),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+        LocalContext::local(env),
         Local_Value::new_String_(v8_str(c"Obj".as_ptr())),
         Local_Value::new_Function(MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
             Local_FunctionTemplate::op_arrow(&raw const templ),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         ))),
     ));
     CompileRun(c"var obj = new Obj;obj.age = 100000;function setAge(i) { obj.age = i };%PrepareFunctionForOptimization(setAge);setAge(100);setAge(101);setAge(102);%OptimizeFunctionOnNextCall(setAge);setAge(103);".as_ptr());
@@ -12926,17 +12896,17 @@ pub unsafe fn start_register_test_OptimizedInterceptorFieldWrite() {
 }
 
 pub unsafe fn TestRegress149912() {
-    let mut context = rt::room!(LocalContext);
+    rt::local!(context, LocalContext);
     LocalContext::ctor(
-        &raw mut context,
+        context,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _context = rt::guard(&raw mut context);
-    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const context)));
+    let _context = rt::guard(context);
+    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(context)));
     let templ = FunctionTemplate::New(
-        LocalContext::isolate(&raw const context),
+        LocalContext::isolate(context),
         None,
         Local_Data::new(),
         Local_Signature::new(),
@@ -12950,12 +12920,12 @@ pub unsafe fn TestRegress149912() {
     );
     AddInterceptor(templ, Some(EmptyInterceptorGetter_plain), Some(EmptyInterceptorSetter_plain));
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut context))),
-        LocalContext::local(&raw const context),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+        LocalContext::local(context),
         Local_Value::new_String_(v8_str(c"Bug".as_ptr())),
         Local_Value::new_Function(MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
             Local_FunctionTemplate::op_arrow(&raw const templ),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         ))),
     ));
     CompileRun(c"Number.prototype.__proto__ = new Bug; var x = 0; x.foo();".as_ptr());
@@ -12984,17 +12954,17 @@ pub unsafe fn start_register_test_Regress149912() {
 }
 
 pub unsafe fn TestRegress625155() {
-    let mut context = rt::room!(LocalContext);
+    rt::local!(context, LocalContext);
     LocalContext::ctor(
-        &raw mut context,
+        context,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _context = rt::guard(&raw mut context);
-    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const context)));
+    let _context = rt::guard(context);
+    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(context)));
     let templ = FunctionTemplate::New(
-        LocalContext::isolate(&raw const context),
+        LocalContext::isolate(context),
         None,
         Local_Data::new(),
         Local_Signature::new(),
@@ -13008,12 +12978,12 @@ pub unsafe fn TestRegress625155() {
     );
     AddInterceptor(templ, Some(EmptyInterceptorGetter_plain), Some(EmptyInterceptorSetter_plain));
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut context))),
-        LocalContext::local(&raw const context),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+        LocalContext::local(context),
         Local_Value::new_String_(v8_str(c"Bug".as_ptr())),
         Local_Value::new_Function(MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
             Local_FunctionTemplate::op_arrow(&raw const templ),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         ))),
     ));
     CompileRun(
@@ -13060,21 +13030,21 @@ pub unsafe fn TestRegress125988() {
         0,
     );
     AddInterceptor(intercept, Some(EmptyInterceptorGetter_plain), Some(EmptyInterceptorSetter_plain));
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
+    let _env = rt::guard(env);
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
-        LocalContext::local(&raw const env),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+        LocalContext::local(env),
         Local_Value::new_String_(v8_str(c"Intercept".as_ptr())),
         Local_Value::new_Function(MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
             Local_FunctionTemplate::op_arrow(&raw const intercept),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         ))),
     ));
     CompileRun(c"var a = new Object();var b = new Intercept();var c = new Object();c.__proto__ = b;b.__proto__ = a;a.x = 23;for (var i = 0; i < 3; i++) c.x;".as_ptr());
@@ -13180,22 +13150,22 @@ pub unsafe fn TestGetOwnPropertyNamesWithInterceptor() {
             property_handler_flags::kNone,
         ),
     );
-    let mut context = rt::room!(LocalContext);
+    rt::local!(context, LocalContext);
     LocalContext::ctor(
-        &raw mut context,
+        context,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _context = rt::guard(&raw mut context);
-    let global = Context::Global(LocalContext::op_arrow(&raw mut context));
+    let _context = rt::guard(context);
+    let global = Context::Global(LocalContext::op_arrow(context));
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
         Local_Object::op_arrow(&raw const global),
-        LocalContext::local(&raw const context),
+        LocalContext::local(context),
         Local_Value::new_String_(v8_str(c"object".as_ptr())),
         Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
             Local_ObjectTemplate::op_arrow(&raw const obj_template),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         ))),
     ));
     let mut result = CompileRun(c"Object.getOwnPropertyNames(object)".as_ptr());
@@ -13206,7 +13176,7 @@ pub unsafe fn TestGetOwnPropertyNamesWithInterceptor() {
     rt::check!(
         Value::IsString(Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(&mut Object::Get(
             Local_Array::op_arrow(&raw const result_array) as *mut Object,
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
             0
         )))),
         V8_Fatal,
@@ -13215,7 +13185,7 @@ pub unsafe fn TestGetOwnPropertyNamesWithInterceptor() {
     rt::check!(
         Value::IsString(Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(&mut Object::Get(
             Local_Array::op_arrow(&raw const result_array) as *mut Object,
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
             1
         )))),
         V8_Fatal,
@@ -13224,10 +13194,10 @@ pub unsafe fn TestGetOwnPropertyNamesWithInterceptor() {
     rt::check!(
         Maybe_bool::FromJust(&mut Value::Equals(
             Local_String_::op_arrow(&v8_str(c"7".as_ptr())) as *const Value,
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
             MaybeLocal_Value::ToLocalChecked(&mut Object::Get(
                 Local_Array::op_arrow(&raw const result_array) as *mut Object,
-                LocalContext::local(&raw const context),
+                LocalContext::local(context),
                 0
             ))
         )),
@@ -13237,10 +13207,10 @@ pub unsafe fn TestGetOwnPropertyNamesWithInterceptor() {
     rt::check!(
         Maybe_bool::FromJust(&mut Value::Equals(
             Local_String_::op_arrow(&v8_str(c"x".as_ptr())) as *const Value,
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
             MaybeLocal_Value::ToLocalChecked(&mut Object::Get(
                 Local_Array::op_arrow(&raw const result_array) as *mut Object,
-                LocalContext::local(&raw const context),
+                LocalContext::local(context),
                 1
             ))
         )),
@@ -13255,7 +13225,7 @@ pub unsafe fn TestGetOwnPropertyNamesWithInterceptor() {
     rt::check!(
         Value::IsString(Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(&mut Object::Get(
             Local_Array::op_arrow(&raw const result_array) as *mut Object,
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
             0
         )))),
         V8_Fatal,
@@ -13264,7 +13234,7 @@ pub unsafe fn TestGetOwnPropertyNamesWithInterceptor() {
     rt::check!(
         Value::IsString(Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(&mut Object::Get(
             Local_Array::op_arrow(&raw const result_array) as *mut Object,
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
             1
         )))),
         V8_Fatal,
@@ -13273,10 +13243,10 @@ pub unsafe fn TestGetOwnPropertyNamesWithInterceptor() {
     rt::check!(
         Maybe_bool::FromJust(&mut Value::Equals(
             Local_String_::op_arrow(&v8_str(c"7".as_ptr())) as *const Value,
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
             MaybeLocal_Value::ToLocalChecked(&mut Object::Get(
                 Local_Array::op_arrow(&raw const result_array) as *mut Object,
-                LocalContext::local(&raw const context),
+                LocalContext::local(context),
                 0
             ))
         )),
@@ -13286,10 +13256,10 @@ pub unsafe fn TestGetOwnPropertyNamesWithInterceptor() {
     rt::check!(
         Maybe_bool::FromJust(&mut Value::Equals(
             Local_String_::op_arrow(&v8_str(c"x".as_ptr())) as *const Value,
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
             MaybeLocal_Value::ToLocalChecked(&mut Object::Get(
                 Local_Array::op_arrow(&raw const result_array) as *mut Object,
-                LocalContext::local(&raw const context),
+                LocalContext::local(context),
                 1
             ))
         )),
@@ -13301,7 +13271,7 @@ pub unsafe fn TestGetOwnPropertyNamesWithInterceptor() {
     result_array = result.As_Array();
     let _cmp = CmpEQImpl_u32_u32(1, Array::Length(Local_Array::op_arrow(&raw const result_array)));
     rt::check!(_cmp, V8_Fatal, c"1u == result_array->Length()");
-    rt::check!(Maybe_bool::FromJust(&mut Value::Equals(Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(&mut Object::Get(Local_Array::op_arrow(&raw const result_array) as *mut Object, LocalContext::local(&raw const context), 0))), LocalContext::local(&raw const context), Local_Value::new_Symbol(Symbol::GetIterator(isolate)))), V8_Fatal, c"result_array->Get(context.local(), 0) .ToLocalChecked() ->Equals(context.local(), v8::Symbol::GetIterator(isolate)) .FromJust()");
+    rt::check!(Maybe_bool::FromJust(&mut Value::Equals(Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(&mut Object::Get(Local_Array::op_arrow(&raw const result_array) as *mut Object, LocalContext::local(context), 0))), LocalContext::local(context), Local_Value::new_Symbol(Symbol::GetIterator(isolate)))), V8_Fatal, c"result_array->Get(context.local(), 0) .ToLocalChecked() ->Equals(context.local(), v8::Symbol::GetIterator(isolate)) .FromJust()");
 }
 
 pub static register_GetOwnPropertyNamesWithInterceptor: rt::Global<RegisterThreadedTest> = rt::Global::zeroed();
@@ -13365,22 +13335,22 @@ pub unsafe fn TestGetOwnPropertyNamesWithIndexedInterceptorExceptions_regress402
             property_handler_flags::kNone,
         ),
     );
-    let mut context = rt::room!(LocalContext);
+    rt::local!(context, LocalContext);
     LocalContext::ctor(
-        &raw mut context,
+        context,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _context = rt::guard(&raw mut context);
-    let global = Context::Global(LocalContext::op_arrow(&raw mut context));
+    let _context = rt::guard(context);
+    let global = Context::Global(LocalContext::op_arrow(context));
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
         Local_Object::op_arrow(&raw const global),
-        LocalContext::local(&raw const context),
+        LocalContext::local(context),
         Local_Value::new_String_(v8_str(c"object".as_ptr())),
         Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
             Local_ObjectTemplate::op_arrow(&raw const obj_template),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         ))),
     ));
     let mut result = CompileRun(
@@ -13390,7 +13360,7 @@ pub unsafe fn TestGetOwnPropertyNamesWithIndexedInterceptorExceptions_regress402
     rt::check!(
         Maybe_bool::FromJust(&mut Value::Equals(
             Local_Number::op_arrow(&v8_num(42.0)) as *const Value,
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
             result
         )),
         V8_Fatal,
@@ -13402,7 +13372,7 @@ pub unsafe fn TestGetOwnPropertyNamesWithIndexedInterceptorExceptions_regress402
     rt::check!(
         Maybe_bool::FromJust(&mut Value::Equals(
             Local_Number::op_arrow(&v8_num(42.0)) as *const Value,
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
             result
         )),
         V8_Fatal,
@@ -13473,22 +13443,22 @@ pub unsafe fn TestGetOwnPropertyNamesWithNamedInterceptorExceptions_regress4026(
             property_handler_flags::kNone,
         ),
     );
-    let mut context = rt::room!(LocalContext);
+    rt::local!(context, LocalContext);
     LocalContext::ctor(
-        &raw mut context,
+        context,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _context = rt::guard(&raw mut context);
-    let global = Context::Global(LocalContext::op_arrow(&raw mut context));
+    let _context = rt::guard(context);
+    let global = Context::Global(LocalContext::op_arrow(context));
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
         Local_Object::op_arrow(&raw const global),
-        LocalContext::local(&raw const context),
+        LocalContext::local(context),
         Local_Value::new_String_(v8_str(c"object".as_ptr())),
         Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
             Local_ObjectTemplate::op_arrow(&raw const obj_template),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         ))),
     ));
     let mut result = CompileRun(
@@ -13498,7 +13468,7 @@ pub unsafe fn TestGetOwnPropertyNamesWithNamedInterceptorExceptions_regress4026(
     rt::check!(
         Maybe_bool::FromJust(&mut Value::Equals(
             Local_Number::op_arrow(&v8_num(43.0)) as *const Value,
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
             result
         )),
         V8_Fatal,
@@ -13510,7 +13480,7 @@ pub unsafe fn TestGetOwnPropertyNamesWithNamedInterceptorExceptions_regress4026(
     rt::check!(
         Maybe_bool::FromJust(&mut Value::Equals(
             Local_Number::op_arrow(&v8_num(43.0)) as *const Value,
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
             result
         )),
         V8_Fatal,
@@ -13627,32 +13597,32 @@ pub unsafe fn PreprocessExceptionTestCallback(info: ExceptionPropagationMessage)
         ))),
         context,
     ));
-    let mut interface_name = rt::room!(String__Utf8Value);
+    rt::local!(interface_name, String__Utf8Value);
     String__Utf8Value::ctor(
-        &raw mut interface_name,
+        interface_name,
         isolate,
         Local_Value::new_String_(ExceptionPropagationMessage::GetInterfaceName(&raw const info)),
     );
-    let _interface_name = rt::guard(&raw mut interface_name);
-    let mut property_name = rt::room!(String__Utf8Value);
+    let _interface_name = rt::guard(interface_name);
+    rt::local!(property_name, String__Utf8Value);
     String__Utf8Value::ctor(
-        &raw mut property_name,
+        property_name,
         isolate,
         Local_Value::new_String_(ExceptionPropagationMessage::GetPropertyName(&raw const info)),
     );
-    let _property_name = rt::guard(&raw mut property_name);
-    let mut message = rt::room!(String__Utf8Value);
-    String__Utf8Value::ctor(&raw mut message, isolate, Local_Value::new_String_(message_value));
-    let _message = rt::guard(&raw mut message);
-    rt::large!(buf, array_i8_256);
+    let _property_name = rt::guard(property_name);
+    rt::local!(message, String__Utf8Value);
+    String__Utf8Value::ctor(message, isolate, Local_Value::new_String_(message_value));
+    let _message = rt::guard(message);
+    rt::local!(buf, array_i8_256);
     SNPrintF(
         span_i8::new_i8_256(buf),
         c"%s:%s:%s: %s".as_ptr(),
         rt::va!(
-            String__Utf8Value::op_deref(&raw mut interface_name),
-            String__Utf8Value::op_deref(&raw mut property_name),
+            String__Utf8Value::op_deref(interface_name),
+            String__Utf8Value::op_deref(property_name),
             ToString(ExceptionPropagationMessage::GetExceptionContext(&raw const info)),
-            String__Utf8Value::op_deref(&raw mut message)
+            String__Utf8Value::op_deref(message)
         ),
     );
     __ignore_type::op_assign_Maybe_bool(
@@ -13677,13 +13647,13 @@ pub unsafe fn CheckMessage(try_catch: *mut TryCatch, expected_message: *const i8
         Local_Value::new_String_(message_key),
     ));
     rt::check!(Value::IsString(Local_Value::op_arrow(&raw const result)), V8_Fatal, c"result->IsString()");
-    let mut message = rt::room!(String__Utf8Value);
-    String__Utf8Value::ctor(&raw mut message, isolate, Local_Value::new_String_(result.As_String_()));
-    let _message = rt::guard(&raw mut message);
+    rt::local!(message, String__Utf8Value);
+    String__Utf8Value::ctor(message, isolate, Local_Value::new_String_(result.As_String_()));
+    let _message = rt::guard(message);
     let _cmp: bool = {
         rt::temp!(t_1, string);
         rt::temp!(t_2, string);
-        string::ctor_0(t_1.p(), String__Utf8Value::op_deref(&raw mut message), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), String__Utf8Value::op_deref(message), rt::zeroed!(allocator_i8));
         CmpEQImpl_string_ref_string_ref(t_1.live(), {
             string::ctor_0(t_2.p(), expected_message, rt::zeroed!(allocator_i8));
             t_2.live()
@@ -13954,9 +13924,9 @@ pub unsafe fn TestPreprocessExceptionFromInterceptors(
     obj: Local_Object,
     is_descriptor_callback_available: bool,
 ) {
-    let mut try_catch = rt::room!(TryCatch);
-    TryCatch::ctor(&raw mut try_catch, isolate);
-    let _try_catch = rt::guard(&raw mut try_catch);
+    rt::local!(try_catch, TryCatch);
+    TryCatch::ctor(try_catch, isolate);
+    let _try_catch = rt::guard(try_catch);
     (*config).set_query_should_throw(true);
     (*config).set_getter_should_throw(true);
     (*config).set_descriptor_should_throw(true);
@@ -13972,7 +13942,7 @@ pub unsafe fn TestPreprocessExceptionFromInterceptors(
             Local_Value::new_String_(v8_str(c"foo".as_ptr())),
         ),
     );
-    CheckMessage(&raw mut try_catch, expected);
+    CheckMessage(try_catch, expected);
     __ignore_type::op_assign_Maybe_bool(
         ignore_.p(),
         &Object::HasOwnProperty_Local_Name(
@@ -13981,9 +13951,9 @@ pub unsafe fn TestPreprocessExceptionFromInterceptors(
             Local_Name::new_String_(v8_str(c"foo".as_ptr())),
         ),
     );
-    CheckMessage(&raw mut try_catch, expected);
+    CheckMessage(try_catch, expected);
     __ignore_type::op_assign_Local_Value(ignore_.p(), &CompileRun(c"Object.hasOwn(obj, 'foo');".as_ptr()));
-    CheckMessage(&raw mut try_catch, expected);
+    CheckMessage(try_catch, expected);
     expected = c"MyClass:1:IndexedQuery: Indexed query failed.".as_ptr();
     __ignore_type::op_assign_Maybe_PropertyAttribute(
         ignore_.p(),
@@ -13993,7 +13963,7 @@ pub unsafe fn TestPreprocessExceptionFromInterceptors(
             Local_Value::new_Integer(v8_uint(1)),
         ),
     );
-    CheckMessage(&raw mut try_catch, expected);
+    CheckMessage(try_catch, expected);
     __ignore_type::op_assign_Maybe_bool(
         ignore_.p(),
         &Object::HasOwnProperty_Local_Name(
@@ -14002,9 +13972,9 @@ pub unsafe fn TestPreprocessExceptionFromInterceptors(
             Local_Name::new_String_(v8_str(c"1".as_ptr())),
         ),
     );
-    CheckMessage(&raw mut try_catch, expected);
+    CheckMessage(try_catch, expected);
     __ignore_type::op_assign_Local_Value(ignore_.p(), &CompileRun(c"Object.hasOwn(obj, 1);".as_ptr()));
-    CheckMessage(&raw mut try_catch, expected);
+    CheckMessage(try_catch, expected);
     expected = c"MyClass:4294967294:IndexedQuery: Indexed query failed.".as_ptr();
     __ignore_type::op_assign_Maybe_PropertyAttribute(
         ignore_.p(),
@@ -14014,7 +13984,7 @@ pub unsafe fn TestPreprocessExceptionFromInterceptors(
             Local_Value::new_Integer(v8_uint(0xfffffffe)),
         ),
     );
-    CheckMessage(&raw mut try_catch, expected);
+    CheckMessage(try_catch, expected);
     __ignore_type::op_assign_Maybe_bool(
         ignore_.p(),
         &Object::HasOwnProperty_Local_Name(
@@ -14023,9 +13993,9 @@ pub unsafe fn TestPreprocessExceptionFromInterceptors(
             Local_Name::new_String_(v8_str(c"4294967294".as_ptr())),
         ),
     );
-    CheckMessage(&raw mut try_catch, expected);
+    CheckMessage(try_catch, expected);
     __ignore_type::op_assign_Local_Value(ignore_.p(), &CompileRun(c"Object.hasOwn(obj, 0xfffffffe);".as_ptr()));
-    CheckMessage(&raw mut try_catch, expected);
+    CheckMessage(try_catch, expected);
     expected = c"MyClass:4294967295:NamedQuery: Named query failed.".as_ptr();
     __ignore_type::op_assign_Maybe_PropertyAttribute(
         ignore_.p(),
@@ -14035,7 +14005,7 @@ pub unsafe fn TestPreprocessExceptionFromInterceptors(
             Local_Value::new_Integer(v8_uint(0xffffffff)),
         ),
     );
-    CheckMessage(&raw mut try_catch, expected);
+    CheckMessage(try_catch, expected);
     __ignore_type::op_assign_Maybe_bool(
         ignore_.p(),
         &Object::HasOwnProperty_Local_Name(
@@ -14044,9 +14014,9 @@ pub unsafe fn TestPreprocessExceptionFromInterceptors(
             Local_Name::new_String_(v8_str(c"4294967295".as_ptr())),
         ),
     );
-    CheckMessage(&raw mut try_catch, expected);
+    CheckMessage(try_catch, expected);
     __ignore_type::op_assign_Local_Value(ignore_.p(), &CompileRun(c"Object.hasOwn(obj, 0xffffffff);".as_ptr()));
-    CheckMessage(&raw mut try_catch, expected);
+    CheckMessage(try_catch, expected);
     //
     // Check getter callbacks.
     //
@@ -14059,11 +14029,11 @@ pub unsafe fn TestPreprocessExceptionFromInterceptors(
             Local_Value::new_String_(v8_str(c"foo".as_ptr())),
         ),
     );
-    CheckMessage(&raw mut try_catch, expected);
+    CheckMessage(try_catch, expected);
     __ignore_type::op_assign_Local_Value(ignore_.p(), &CompileRun(c"obj.foo".as_ptr()));
-    CheckMessage(&raw mut try_catch, expected);
+    CheckMessage(try_catch, expected);
     __ignore_type::op_assign_Local_Value(ignore_.p(), &CompileRun(c"obj['foo']".as_ptr()));
-    CheckMessage(&raw mut try_catch, expected);
+    CheckMessage(try_catch, expected);
     expected = c"MyClass:1:IndexedGetter: Indexed getter failed.".as_ptr();
     __ignore_type::op_assign_MaybeLocal_Value(
         ignore_.p(),
@@ -14073,9 +14043,9 @@ pub unsafe fn TestPreprocessExceptionFromInterceptors(
             Local_Value::new_Integer(v8_uint(1)),
         ),
     );
-    CheckMessage(&raw mut try_catch, expected);
+    CheckMessage(try_catch, expected);
     __ignore_type::op_assign_Local_Value(ignore_.p(), &CompileRun(c"obj[1]".as_ptr()));
-    CheckMessage(&raw mut try_catch, expected);
+    CheckMessage(try_catch, expected);
     expected = c"MyClass:4294967294:IndexedGetter: Indexed getter failed.".as_ptr();
     __ignore_type::op_assign_MaybeLocal_Value(
         ignore_.p(),
@@ -14085,9 +14055,9 @@ pub unsafe fn TestPreprocessExceptionFromInterceptors(
             Local_Value::new_Integer(v8_uint(0xfffffffe)),
         ),
     );
-    CheckMessage(&raw mut try_catch, expected);
+    CheckMessage(try_catch, expected);
     __ignore_type::op_assign_Local_Value(ignore_.p(), &CompileRun(c"obj[0xfffffffe]".as_ptr()));
-    CheckMessage(&raw mut try_catch, expected);
+    CheckMessage(try_catch, expected);
     expected = c"MyClass:4294967295:NamedGetter: Named getter failed.".as_ptr();
     __ignore_type::op_assign_MaybeLocal_Value(
         ignore_.p(),
@@ -14097,11 +14067,11 @@ pub unsafe fn TestPreprocessExceptionFromInterceptors(
             Local_Value::new_Integer(v8_uint(0xffffffff)),
         ),
     );
-    CheckMessage(&raw mut try_catch, expected);
+    CheckMessage(try_catch, expected);
     __ignore_type::op_assign_Local_Value(ignore_.p(), &CompileRun(c"obj[0xffffffff]".as_ptr()));
-    CheckMessage(&raw mut try_catch, expected);
+    CheckMessage(try_catch, expected);
     __ignore_type::op_assign_Local_Value(ignore_.p(), &CompileRun(c"obj[4294967295]".as_ptr()));
-    CheckMessage(&raw mut try_catch, expected);
+    CheckMessage(try_catch, expected);
     //
     // Check setter callbacks.
     //
@@ -14116,11 +14086,11 @@ pub unsafe fn TestPreprocessExceptionFromInterceptors(
             value,
         ),
     );
-    CheckMessage(&raw mut try_catch, expected);
+    CheckMessage(try_catch, expected);
     __ignore_type::op_assign_Local_Value(ignore_.p(), &CompileRun(c"obj.foo = 42;".as_ptr()));
-    CheckMessage(&raw mut try_catch, expected);
+    CheckMessage(try_catch, expected);
     __ignore_type::op_assign_Local_Value(ignore_.p(), &CompileRun(c"obj['foo'] = 42;".as_ptr()));
-    CheckMessage(&raw mut try_catch, expected);
+    CheckMessage(try_catch, expected);
     expected = c"MyClass:1:IndexedSetter: Indexed setter failed.".as_ptr();
     __ignore_type::op_assign_Maybe_bool(
         ignore_.p(),
@@ -14131,9 +14101,9 @@ pub unsafe fn TestPreprocessExceptionFromInterceptors(
             value,
         ),
     );
-    CheckMessage(&raw mut try_catch, expected);
+    CheckMessage(try_catch, expected);
     __ignore_type::op_assign_Local_Value(ignore_.p(), &CompileRun(c"obj[1] = 42;".as_ptr()));
-    CheckMessage(&raw mut try_catch, expected);
+    CheckMessage(try_catch, expected);
     expected = c"MyClass:4294967294:IndexedSetter: Indexed setter failed.".as_ptr();
     __ignore_type::op_assign_Maybe_bool(
         ignore_.p(),
@@ -14144,9 +14114,9 @@ pub unsafe fn TestPreprocessExceptionFromInterceptors(
             value,
         ),
     );
-    CheckMessage(&raw mut try_catch, expected);
+    CheckMessage(try_catch, expected);
     __ignore_type::op_assign_Local_Value(ignore_.p(), &CompileRun(c"obj[0xfffffffe] = 42;".as_ptr()));
-    CheckMessage(&raw mut try_catch, expected);
+    CheckMessage(try_catch, expected);
     expected = c"MyClass:4294967295:NamedSetter: Named setter failed.".as_ptr();
     __ignore_type::op_assign_Maybe_bool(
         ignore_.p(),
@@ -14157,9 +14127,9 @@ pub unsafe fn TestPreprocessExceptionFromInterceptors(
             value,
         ),
     );
-    CheckMessage(&raw mut try_catch, expected);
+    CheckMessage(try_catch, expected);
     __ignore_type::op_assign_Local_Value(ignore_.p(), &CompileRun(c"obj[0xffffffff] = 42;".as_ptr()));
-    CheckMessage(&raw mut try_catch, expected);
+    CheckMessage(try_catch, expected);
     //
     // Check deleter callbacks.
     //
@@ -14172,11 +14142,11 @@ pub unsafe fn TestPreprocessExceptionFromInterceptors(
             Local_Value::new_String_(v8_str(c"foo".as_ptr())),
         ),
     );
-    CheckMessage(&raw mut try_catch, expected);
+    CheckMessage(try_catch, expected);
     __ignore_type::op_assign_Local_Value(ignore_.p(), &CompileRun(c"delete obj.foo;".as_ptr()));
-    CheckMessage(&raw mut try_catch, expected);
+    CheckMessage(try_catch, expected);
     __ignore_type::op_assign_Local_Value(ignore_.p(), &CompileRun(c"delete obj['foo'];".as_ptr()));
-    CheckMessage(&raw mut try_catch, expected);
+    CheckMessage(try_catch, expected);
     expected = c"MyClass:1:IndexedDeleter: Indexed deleter failed.".as_ptr();
     __ignore_type::op_assign_Maybe_bool(
         ignore_.p(),
@@ -14186,9 +14156,9 @@ pub unsafe fn TestPreprocessExceptionFromInterceptors(
             Local_Value::new_String_(v8_str(c"1".as_ptr())),
         ),
     );
-    CheckMessage(&raw mut try_catch, expected);
+    CheckMessage(try_catch, expected);
     __ignore_type::op_assign_Local_Value(ignore_.p(), &CompileRun(c"delete obj[1];".as_ptr()));
-    CheckMessage(&raw mut try_catch, expected);
+    CheckMessage(try_catch, expected);
     expected = c"MyClass:4294967294:IndexedDeleter: Indexed deleter failed.".as_ptr();
     __ignore_type::op_assign_Maybe_bool(
         ignore_.p(),
@@ -14198,9 +14168,9 @@ pub unsafe fn TestPreprocessExceptionFromInterceptors(
             Local_Value::new_String_(v8_str(c"4294967294".as_ptr())),
         ),
     );
-    CheckMessage(&raw mut try_catch, expected);
+    CheckMessage(try_catch, expected);
     __ignore_type::op_assign_Local_Value(ignore_.p(), &CompileRun(c"delete obj[0xfffffffe];".as_ptr()));
-    CheckMessage(&raw mut try_catch, expected);
+    CheckMessage(try_catch, expected);
     expected = c"MyClass:4294967295:NamedDeleter: Named deleter failed.".as_ptr();
     __ignore_type::op_assign_Maybe_bool(
         ignore_.p(),
@@ -14210,9 +14180,9 @@ pub unsafe fn TestPreprocessExceptionFromInterceptors(
             Local_Value::new_String_(v8_str(c"4294967295".as_ptr())),
         ),
     );
-    CheckMessage(&raw mut try_catch, expected);
+    CheckMessage(try_catch, expected);
     __ignore_type::op_assign_Local_Value(ignore_.p(), &CompileRun(c"delete obj[0xffffffff];".as_ptr()));
-    CheckMessage(&raw mut try_catch, expected);
+    CheckMessage(try_catch, expected);
     //
     // Check descriptor callbacks.
     //
@@ -14229,12 +14199,12 @@ pub unsafe fn TestPreprocessExceptionFromInterceptors(
             Local_Name::new_String_(v8_str(c"foo".as_ptr())),
         ),
     );
-    CheckMessage(&raw mut try_catch, expected);
+    CheckMessage(try_catch, expected);
     __ignore_type::op_assign_Local_Value(
         ignore_.p(),
         &CompileRun(c"Object.getOwnPropertyDescriptor(obj, 'foo');".as_ptr()),
     );
-    CheckMessage(&raw mut try_catch, expected);
+    CheckMessage(try_catch, expected);
     expected = if is_descriptor_callback_available {
         c"MyClass:1:IndexedDescriptor: Indexed descriptor failed.".as_ptr()
     } else {
@@ -14248,12 +14218,12 @@ pub unsafe fn TestPreprocessExceptionFromInterceptors(
             Local_Name::new_String_(v8_str(c"1".as_ptr())),
         ),
     );
-    CheckMessage(&raw mut try_catch, expected);
+    CheckMessage(try_catch, expected);
     __ignore_type::op_assign_Local_Value(
         ignore_.p(),
         &CompileRun(c"Object.getOwnPropertyDescriptor(obj, 1);".as_ptr()),
     );
-    CheckMessage(&raw mut try_catch, expected);
+    CheckMessage(try_catch, expected);
     expected = if is_descriptor_callback_available {
         c"MyClass:4294967294:IndexedDescriptor: Indexed descriptor failed.".as_ptr()
     } else {
@@ -14267,12 +14237,12 @@ pub unsafe fn TestPreprocessExceptionFromInterceptors(
             Local_Name::new_String_(v8_str(c"4294967294".as_ptr())),
         ),
     );
-    CheckMessage(&raw mut try_catch, expected);
+    CheckMessage(try_catch, expected);
     __ignore_type::op_assign_Local_Value(
         ignore_.p(),
         &CompileRun(c"Object.getOwnPropertyDescriptor(obj, 0xfffffffe);".as_ptr()),
     );
-    CheckMessage(&raw mut try_catch, expected);
+    CheckMessage(try_catch, expected);
     expected = if is_descriptor_callback_available {
         c"MyClass:4294967295:NamedDescriptor: Named descriptor failed.".as_ptr()
     } else {
@@ -14286,12 +14256,12 @@ pub unsafe fn TestPreprocessExceptionFromInterceptors(
             Local_Name::new_String_(v8_str(c"4294967295".as_ptr())),
         ),
     );
-    CheckMessage(&raw mut try_catch, expected);
+    CheckMessage(try_catch, expected);
     __ignore_type::op_assign_Local_Value(
         ignore_.p(),
         &CompileRun(c"Object.getOwnPropertyDescriptor(obj, 0xffffffff);".as_ptr()),
     );
-    CheckMessage(&raw mut try_catch, expected);
+    CheckMessage(try_catch, expected);
     //
     // Check definer callbacks.
     //
@@ -14300,9 +14270,9 @@ pub unsafe fn TestPreprocessExceptionFromInterceptors(
     (*config).set_descriptor_should_throw(false);
     {
         let value = Local_Value::new_String_(v8_str(c"value".as_ptr()));
-        let mut descriptor = rt::room!(PropertyDescriptor);
-        PropertyDescriptor::ctor_Local_Value(&raw mut descriptor, value);
-        let _descriptor = rt::guard(&raw mut descriptor);
+        rt::local!(descriptor, PropertyDescriptor);
+        PropertyDescriptor::ctor_Local_Value(descriptor, value);
+        let _descriptor = rt::guard(descriptor);
         expected = c"MyClass:foo:NamedDefiner: Named definer failed.".as_ptr();
         __ignore_type::op_assign_Maybe_bool(
             ignore_.p(),
@@ -14314,22 +14284,22 @@ pub unsafe fn TestPreprocessExceptionFromInterceptors(
                 None_,
             ),
         );
-        CheckMessage(&raw mut try_catch, expected);
+        CheckMessage(try_catch, expected);
         __ignore_type::op_assign_Maybe_bool(
             ignore_.p(),
             &Object::DefineProperty(
                 Local_Object::op_arrow(&raw const obj),
                 ctx,
                 Local_Name::new_String_(v8_str(c"foo".as_ptr())),
-                &raw mut descriptor,
+                descriptor,
             ),
         );
-        CheckMessage(&raw mut try_catch, expected);
+        CheckMessage(try_catch, expected);
         __ignore_type::op_assign_Local_Value(
             ignore_.p(),
             &CompileRun(c"Object.defineProperty(obj, 'foo', {});".as_ptr()),
         );
-        CheckMessage(&raw mut try_catch, expected);
+        CheckMessage(try_catch, expected);
         expected = c"MyClass:1:IndexedDefiner: Indexed definer failed.".as_ptr();
         __ignore_type::op_assign_Maybe_bool(
             ignore_.p(),
@@ -14341,19 +14311,19 @@ pub unsafe fn TestPreprocessExceptionFromInterceptors(
                 None_,
             ),
         );
-        CheckMessage(&raw mut try_catch, expected);
+        CheckMessage(try_catch, expected);
         __ignore_type::op_assign_Maybe_bool(
             ignore_.p(),
             &Object::DefineProperty(
                 Local_Object::op_arrow(&raw const obj),
                 ctx,
                 Local_Name::new_String_(v8_str(c"1".as_ptr())),
-                &raw mut descriptor,
+                descriptor,
             ),
         );
-        CheckMessage(&raw mut try_catch, expected);
+        CheckMessage(try_catch, expected);
         __ignore_type::op_assign_Local_Value(ignore_.p(), &CompileRun(c"Object.defineProperty(obj, 1, {});".as_ptr()));
-        CheckMessage(&raw mut try_catch, expected);
+        CheckMessage(try_catch, expected);
         expected = c"MyClass:4294967294:IndexedDefiner: Indexed definer failed.".as_ptr();
         __ignore_type::op_assign_Maybe_bool(
             ignore_.p(),
@@ -14365,22 +14335,22 @@ pub unsafe fn TestPreprocessExceptionFromInterceptors(
                 None_,
             ),
         );
-        CheckMessage(&raw mut try_catch, expected);
+        CheckMessage(try_catch, expected);
         __ignore_type::op_assign_Maybe_bool(
             ignore_.p(),
             &Object::DefineProperty(
                 Local_Object::op_arrow(&raw const obj),
                 ctx,
                 Local_Name::new_String_(v8_str(c"4294967294".as_ptr())),
-                &raw mut descriptor,
+                descriptor,
             ),
         );
-        CheckMessage(&raw mut try_catch, expected);
+        CheckMessage(try_catch, expected);
         __ignore_type::op_assign_Local_Value(
             ignore_.p(),
             &CompileRun(c"Object.defineProperty(obj, 0xfffffffe, {});".as_ptr()),
         );
-        CheckMessage(&raw mut try_catch, expected);
+        CheckMessage(try_catch, expected);
         expected = c"MyClass:4294967295:NamedDefiner: Named definer failed.".as_ptr();
         __ignore_type::op_assign_Maybe_bool(
             ignore_.p(),
@@ -14392,22 +14362,22 @@ pub unsafe fn TestPreprocessExceptionFromInterceptors(
                 None_,
             ),
         );
-        CheckMessage(&raw mut try_catch, expected);
+        CheckMessage(try_catch, expected);
         __ignore_type::op_assign_Maybe_bool(
             ignore_.p(),
             &Object::DefineProperty(
                 Local_Object::op_arrow(&raw const obj),
                 ctx,
                 Local_Name::new_String_(v8_str(c"4294967295".as_ptr())),
-                &raw mut descriptor,
+                descriptor,
             ),
         );
-        CheckMessage(&raw mut try_catch, expected);
+        CheckMessage(try_catch, expected);
         __ignore_type::op_assign_Local_Value(
             ignore_.p(),
             &CompileRun(c"Object.defineProperty(obj, 0xffffffff, {});".as_ptr()),
         );
-        CheckMessage(&raw mut try_catch, expected);
+        CheckMessage(try_catch, expected);
     }
 }
 
@@ -14460,15 +14430,15 @@ pub unsafe fn TestPreprocessExceptionFromInterceptorsWithoutDescriptorCallback()
             property_handler_flags::kNone,
         ),
     );
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let ctx = LocalContext::local(&raw const env);
+    let _env = rt::guard(env);
+    let ctx = LocalContext::local(env);
     let obj = MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
         Local_ObjectTemplate::op_arrow(&raw const obj_template),
         ctx,
@@ -14550,15 +14520,15 @@ pub unsafe fn TestPreprocessExceptionFromInterceptorsWithDescriptorCallback() {
             property_handler_flags::kNone,
         ),
     );
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let ctx = LocalContext::local(&raw const env);
+    let _env = rt::guard(env);
+    let ctx = LocalContext::local(env);
     let obj = MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
         Local_ObjectTemplate::op_arrow(&raw const obj_template),
         ctx,
@@ -14802,9 +14772,9 @@ pub unsafe fn RunPreprocessExceptionOnWasmSecondaryStackTest(
         DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
     );
-    let mut context_scope = rt::room!(Context_Scope);
-    Context_Scope::ctor(&raw mut context_scope, ctx);
-    let _context_scope = rt::guard(&raw mut context_scope);
+    rt::local!(context_scope, Context_Scope);
+    Context_Scope::ctor(context_scope, ctx);
+    let _context_scope = rt::guard(context_scope);
     let global = Context::Global(Local_Context::op_arrow(&raw const ctx));
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
         Local_Object::op_arrow(&raw const global),
@@ -14895,9 +14865,9 @@ pub unsafe fn RunPreprocessExceptionOnWasmSecondaryStackTest(
     // 2. An exception thrown directly by the API callback on the central stack
     // after the JSPI call returns must still be preprocessed.
     {
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, isolate);
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, isolate);
+        let _try_catch = rt::guard(try_catch);
         __ignore_type::op_assign_MaybeLocal_Value(
             ignore_.p(),
             &CompileRun_Local_Context_i8_ptr(
@@ -14905,7 +14875,7 @@ pub unsafe fn RunPreprocessExceptionOnWasmSecondaryStackTest(
                 c"new MyClass(() => promising_probe({message: 'inner'}, 'B'.repeat(32)),            true);".as_ptr(),
             ),
         );
-        CheckMessage(&raw mut try_catch, c":MyClass:Constructor: Direct callback error.".as_ptr());
+        CheckMessage(try_catch, c":MyClass:Constructor: Direct callback error.".as_ptr());
     }
     // 3. An API interceptor invoked from C++ while the topmost V8 frame is on a
     // JSPI secondary stack must still have its direct exception preprocessed.
@@ -14916,13 +14886,13 @@ pub unsafe fn RunPreprocessExceptionOnWasmSecondaryStackTest(
             ctx,
             c"globalThis.caught_msg".as_ptr(),
         ));
-        let mut utf8 = rt::room!(String__Utf8Value);
-        String__Utf8Value::ctor(&raw mut utf8, isolate, msg);
-        let _utf8 = rt::guard(&raw mut utf8);
+        rt::local!(utf8, String__Utf8Value);
+        String__Utf8Value::ctor(utf8, isolate, msg);
+        let _utf8 = rt::guard(utf8);
         let _cmp: bool = {
             rt::temp!(t_2, string);
             rt::temp!(t_3, string);
-            string::ctor_0(t_2.p(), String__Utf8Value::op_deref(&raw mut utf8), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_2.p(), String__Utf8Value::op_deref(utf8), rt::zeroed!(allocator_i8));
             CmpEQImpl_string_ref_string_ref(t_2.live(), {
                 string::ctor_0(
                     t_3.p(),
@@ -14948,13 +14918,13 @@ pub unsafe fn RunPreprocessExceptionOnWasmSecondaryStackTest(
             ctx,
             c"globalThis.caught_msg".as_ptr(),
         ));
-        let mut utf8 = rt::room!(String__Utf8Value);
-        String__Utf8Value::ctor(&raw mut utf8, isolate, msg);
-        let _utf8_2 = rt::guard(&raw mut utf8);
+        rt::local!(utf8, String__Utf8Value);
+        String__Utf8Value::ctor(utf8, isolate, msg);
+        let _utf8_2 = rt::guard(utf8);
         let _cmp: bool = {
             rt::temp!(t_4, string);
             rt::temp!(t_5, string);
-            string::ctor_0(t_4.p(), String__Utf8Value::op_deref(&raw mut utf8), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_4.p(), String__Utf8Value::op_deref(utf8), rt::zeroed!(allocator_i8));
             CmpEQImpl_string_ref_string_ref(t_4.live(), {
                 string::ctor_0(t_5.p(), c"Fast API error.".as_ptr(), rt::zeroed!(allocator_i8));
                 t_5.live()
@@ -14968,22 +14938,22 @@ pub unsafe fn RunPreprocessExceptionOnWasmSecondaryStackTest(
     // SP, so a subsequent direct throw from that API callback is still
     // preprocessed.
     {
-        let mut stress_switch = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut stress_switch, &raw mut (*v8_flags.p()).stress_wasm_stack_switching, true);
-        let _stress_switch = rt::guard(&raw mut stress_switch);
+        rt::local!(stress_switch, FlagScope_bool);
+        FlagScope_bool::ctor(stress_switch, &raw mut (*v8_flags.p()).stress_wasm_stack_switching, true);
+        let _stress_switch = rt::guard(stress_switch);
         MaybeLocal_Value::ToLocalChecked(&mut CompileRun_Local_Context_i8_ptr(ctx, c"const stress_bytes = new Uint8Array([  0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00,  1, ...vec(1, 0x60, 0, 0),  3, ...vec(1, 0),  7, ...vec(1, ...str('stress_throw'), 0, 0),  10, ...vec(1, ...vec(0, 0x00, 0x0b))]);globalThis.stress_throw =    new WebAssembly.Instance(new WebAssembly.Module(stress_bytes))        .exports.stress_throw;globalThis.caught_msg = '';new MyClass(() => {  promising_call_fast(3).then(e => {    globalThis.caught_msg = e.message;  });}, false);".as_ptr()));
         Isolate::PerformMicrotaskCheckpoint(isolate);
         let msg = MaybeLocal_Value::ToLocalChecked(&mut CompileRun_Local_Context_i8_ptr(
             ctx,
             c"globalThis.caught_msg".as_ptr(),
         ));
-        let mut utf8 = rt::room!(String__Utf8Value);
-        String__Utf8Value::ctor(&raw mut utf8, isolate, msg);
-        let _utf8_3 = rt::guard(&raw mut utf8);
+        rt::local!(utf8, String__Utf8Value);
+        String__Utf8Value::ctor(utf8, isolate, msg);
+        let _utf8_3 = rt::guard(utf8);
         let _cmp: bool = {
             rt::temp!(t_6, string);
             rt::temp!(t_7, string);
-            string::ctor_0(t_6.p(), String__Utf8Value::op_deref(&raw mut utf8), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_6.p(), String__Utf8Value::op_deref(utf8), rt::zeroed!(allocator_i8));
             CmpEQImpl_string_ref_string_ref(t_6.live(), {
                 string::ctor_0(
                     t_7.p(),
@@ -15059,7 +15029,7 @@ impl WasmSecondaryStackExceptionThread {
 
     #[inline]
     pub unsafe fn Run(this: *mut Self) {
-        rt::large!(create_params, Isolate_CreateParams);
+        rt::local!(create_params, Isolate_CreateParams);
         Isolate_CreateParams::ctor(create_params);
         let _create_params = rt::guard(create_params);
         (*create_params).array_buffer_allocator = CcTest::array_buffer_allocator();
@@ -15092,7 +15062,7 @@ pub unsafe fn TestPreprocessExceptionOnWasmSecondaryStack() {
         page_size,
         PageAllocator::kNoAccess,
     );
-    rt::large!(thread, WasmSecondaryStackExceptionThread);
+    rt::local!(thread, WasmSecondaryStackExceptionThread);
     WasmSecondaryStackExceptionThread::ctor(thread, reserved_pages, reserve_size);
     let _thread = rt::guard(thread);
     rt::check!(Thread::Start(&raw mut (*thread).base.base), V8_Fatal, c"thread.Start()");
@@ -15229,14 +15199,14 @@ pub unsafe fn ShouldNamedSetterInterceptor_plain(
 pub unsafe fn TestNonMaskingInterceptorOwnProperty(with_setter: bool) {
     let isolate = CcTest::isolate();
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
-    let mut context = rt::room!(LocalContext);
+    rt::local!(context, LocalContext);
     LocalContext::ctor(
-        &raw mut context,
+        context,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _context = rt::guard(&raw mut context);
+    let _context = rt::guard(context);
     let mut intercept_data = rt::room!(ShouldInterceptData);
     intercept_data.value = 239;
     intercept_data.should_intercept = true;
@@ -15258,11 +15228,11 @@ pub unsafe fn TestNonMaskingInterceptorOwnProperty(with_setter: bool) {
     ObjectTemplate::SetHandler(Local_ObjectTemplate::op_arrow(&raw const interceptor_templ), &raw const conf);
     let interceptor = MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
         Local_ObjectTemplate::op_arrow(&raw const interceptor_templ),
-        LocalContext::local(&raw const context),
+        LocalContext::local(context),
     ));
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut context))),
-        LocalContext::local(&raw const context),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+        LocalContext::local(context),
         Local_Value::new_String_(v8_str(c"obj".as_ptr())),
         Local_Value::new_Object(interceptor),
     ));
@@ -15399,14 +15369,14 @@ pub unsafe fn start_register_test_NonMaskingInterceptorWithoutSetterOwnProperty(
 pub unsafe fn TestNonMaskingInterceptorPrototypeProperty(with_setter: bool) {
     let isolate = CcTest::isolate();
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
-    let mut context = rt::room!(LocalContext);
+    rt::local!(context, LocalContext);
     LocalContext::ctor(
-        &raw mut context,
+        context,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _context = rt::guard(&raw mut context);
+    let _context = rt::guard(context);
     let mut intercept_data = rt::room!(ShouldInterceptData);
     intercept_data.value = 239;
     intercept_data.should_intercept = true;
@@ -15428,11 +15398,11 @@ pub unsafe fn TestNonMaskingInterceptorPrototypeProperty(with_setter: bool) {
     ObjectTemplate::SetHandler(Local_ObjectTemplate::op_arrow(&raw const interceptor_templ), &raw const conf);
     let interceptor = MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
         Local_ObjectTemplate::op_arrow(&raw const interceptor_templ),
-        LocalContext::local(&raw const context),
+        LocalContext::local(context),
     ));
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut context))),
-        LocalContext::local(&raw const context),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+        LocalContext::local(context),
         Local_Value::new_String_(v8_str(c"obj".as_ptr())),
         Local_Value::new_Object(interceptor),
     ));
@@ -15529,14 +15499,14 @@ pub unsafe fn start_register_test_NonMaskingInterceptorWithoutSetterPrototypePro
 pub unsafe fn TestNonMaskingInterceptorPrototypePropertyIC() {
     let isolate = CcTest::isolate();
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
-    let mut context = rt::room!(LocalContext);
+    rt::local!(context, LocalContext);
     LocalContext::ctor(
-        &raw mut context,
+        context,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _context = rt::guard(&raw mut context);
+    let _context = rt::guard(context);
     let mut intercept_data = rt::room!(ShouldInterceptData);
     intercept_data.value = 239;
     intercept_data.should_intercept = true;
@@ -15555,11 +15525,11 @@ pub unsafe fn TestNonMaskingInterceptorPrototypePropertyIC() {
     ObjectTemplate::SetHandler(Local_ObjectTemplate::op_arrow(&raw const interceptor_templ), &raw const conf);
     let interceptor = MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
         Local_ObjectTemplate::op_arrow(&raw const interceptor_templ),
-        LocalContext::local(&raw const context),
+        LocalContext::local(context),
     ));
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut context))),
-        LocalContext::local(&raw const context),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+        LocalContext::local(context),
         Local_Value::new_String_(v8_str(c"obj".as_ptr())),
         Local_Value::new_Object(interceptor),
     ));
@@ -15625,15 +15595,15 @@ pub unsafe fn start_register_test_NonMaskingInterceptorPrototypePropertyIC() {
 }
 
 pub unsafe fn TestNonMaskingInterceptorOwnPropertyTransition() {
-    let mut context = rt::room!(LocalContext);
+    rt::local!(context, LocalContext);
     LocalContext::ctor(
-        &raw mut context,
+        context,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _context = rt::guard(&raw mut context);
-    let isolate = LocalContext::isolate(&raw const context);
+    let _context = rt::guard(context);
+    let isolate = LocalContext::isolate(context);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let mut intercept_data = rt::room!(ShouldInterceptData);
     intercept_data.value = 239;
@@ -15653,11 +15623,11 @@ pub unsafe fn TestNonMaskingInterceptorOwnPropertyTransition() {
     ObjectTemplate::SetHandler(Local_ObjectTemplate::op_arrow(&raw const interceptor_templ), &raw const conf);
     let interceptor = MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
         Local_ObjectTemplate::op_arrow(&raw const interceptor_templ),
-        LocalContext::local(&raw const context),
+        LocalContext::local(context),
     ));
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut context))),
-        LocalContext::local(&raw const context),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+        LocalContext::local(context),
         Local_Value::new_String_(v8_str(c"obj".as_ptr())),
         Local_Value::new_Object(interceptor),
     ));
@@ -15694,15 +15664,15 @@ pub unsafe fn start_register_test_NonMaskingInterceptorOwnPropertyTransition() {
 }
 
 pub unsafe fn TestNonMaskingIndexedInterceptorOwnProperty() {
-    let mut context = rt::room!(LocalContext);
+    rt::local!(context, LocalContext);
     LocalContext::ctor(
-        &raw mut context,
+        context,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _context = rt::guard(&raw mut context);
-    let isolate = LocalContext::isolate(&raw const context);
+    let _context = rt::guard(context);
+    let isolate = LocalContext::isolate(context);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let mut obj_data = rt::room!(ShouldInterceptData);
     obj_data.value = 239;
@@ -15731,7 +15701,7 @@ pub unsafe fn TestNonMaskingIndexedInterceptorOwnProperty() {
     );
     let proto = MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
         Local_ObjectTemplate::op_arrow(&raw const proto_templ),
-        LocalContext::local(&raw const context),
+        LocalContext::local(context),
     ));
     // Receiver object with a non-masking indexed interceptor.
     let obj_templ = ObjectTemplate::New(isolate, Local_FunctionTemplate::new());
@@ -15752,16 +15722,16 @@ pub unsafe fn TestNonMaskingIndexedInterceptorOwnProperty() {
     );
     let obj = MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
         Local_ObjectTemplate::op_arrow(&raw const obj_templ),
-        LocalContext::local(&raw const context),
+        LocalContext::local(context),
     ));
     Maybe_bool::FromJust(&mut Object::SetPrototype(
         Local_Object::op_arrow(&raw const obj),
-        LocalContext::local(&raw const context),
+        LocalContext::local(context),
         Local_Value::new_Object(proto),
     ));
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut context))),
-        LocalContext::local(&raw const context),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+        LocalContext::local(context),
         Local_Value::new_String_(v8_str(c"obj".as_ptr())),
         Local_Value::new_Object(obj),
     ));
@@ -15975,21 +15945,21 @@ pub unsafe fn TestEnumeratorsAndUnenumerableNamedProperties() {
             property_handler_flags::kNone,
         ),
     );
-    let mut context = rt::room!(LocalContext);
+    rt::local!(context, LocalContext);
     LocalContext::ctor(
-        &raw mut context,
+        context,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _context = rt::guard(&raw mut context);
+    let _context = rt::guard(context);
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut context))),
-        LocalContext::local(&raw const context),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+        LocalContext::local(context),
         Local_Value::new_String_(v8_str(c"obj".as_ptr())),
         Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
             Local_ObjectTemplate::op_arrow(&raw const obj),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         ))),
     ));
     ExpectInt32(c"Object.getOwnPropertyNames(obj).length".as_ptr(), 3);
@@ -16070,21 +16040,21 @@ pub unsafe fn TestEnumeratorsAndUnenumerableNamedPropertiesWithoutSet() {
             property_handler_flags::kNone,
         ),
     );
-    let mut context = rt::room!(LocalContext);
+    rt::local!(context, LocalContext);
     LocalContext::ctor(
-        &raw mut context,
+        context,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _context = rt::guard(&raw mut context);
+    let _context = rt::guard(context);
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut context))),
-        LocalContext::local(&raw const context),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+        LocalContext::local(context),
         Local_Value::new_String_(v8_str(c"obj".as_ptr())),
         Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
             Local_ObjectTemplate::op_arrow(&raw const obj),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         ))),
     ));
     ExpectInt32(c"Object.getOwnPropertyNames(obj).length".as_ptr(), 3);
@@ -16141,21 +16111,21 @@ pub unsafe fn TestEnumeratorsAndUnenumerableIndexedProperties() {
             property_handler_flags::kNone,
         ),
     );
-    let mut context = rt::room!(LocalContext);
+    rt::local!(context, LocalContext);
     LocalContext::ctor(
-        &raw mut context,
+        context,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _context = rt::guard(&raw mut context);
+    let _context = rt::guard(context);
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut context))),
-        LocalContext::local(&raw const context),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+        LocalContext::local(context),
         Local_Value::new_String_(v8_str(c"obj".as_ptr())),
         Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
             Local_ObjectTemplate::op_arrow(&raw const obj),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         ))),
     ));
     ExpectInt32(c"Object.getOwnPropertyNames(obj).length".as_ptr(), 3);
@@ -16216,21 +16186,21 @@ pub unsafe fn TestEnumeratorsAndForIn() {
             property_handler_flags::kNone,
         ),
     );
-    let mut context = rt::room!(LocalContext);
+    rt::local!(context, LocalContext);
     LocalContext::ctor(
-        &raw mut context,
+        context,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _context = rt::guard(&raw mut context);
+    let _context = rt::guard(context);
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut context))),
-        LocalContext::local(&raw const context),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+        LocalContext::local(context),
         Local_Value::new_String_(v8_str(c"obj".as_ptr())),
         Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
             Local_ObjectTemplate::op_arrow(&raw const obj),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         ))),
     ));
     ExpectInt32(c"Object.getOwnPropertyNames(obj).length".as_ptr(), 3);
@@ -16339,14 +16309,14 @@ pub unsafe fn DatabaseSetter_plain(p0: usize, p1: usize, p2: *const PropertyCall
 pub unsafe fn TestNonMaskingInterceptorGlobalEvalRegression() {
     let isolate = CcTest::isolate();
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
-    let mut context = rt::room!(LocalContext);
+    rt::local!(context, LocalContext);
     LocalContext::ctor(
-        &raw mut context,
+        context,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _context = rt::guard(&raw mut context);
+    let _context = rt::guard(context);
     let interceptor_templ = ObjectTemplate::New(isolate, Local_FunctionTemplate::new());
     let mut conf = NamedPropertyHandlerConfiguration::new(
         Some(DatabaseGetter_plain),
@@ -16360,21 +16330,21 @@ pub unsafe fn TestNonMaskingInterceptorGlobalEvalRegression() {
     conf.flags = property_handler_flags::kNonMasking;
     ObjectTemplate::SetHandler(Local_ObjectTemplate::op_arrow(&raw const interceptor_templ), &raw const conf);
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut context))),
-        LocalContext::local(&raw const context),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+        LocalContext::local(context),
         Local_Value::new_String_(v8_str(c"intercepted_1".as_ptr())),
         Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
             Local_ObjectTemplate::op_arrow(&raw const interceptor_templ),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         ))),
     ));
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut context))),
-        LocalContext::local(&raw const context),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+        LocalContext::local(context),
         Local_Value::new_String_(v8_str(c"intercepted_2".as_ptr())),
         Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
             Local_ObjectTemplate::op_arrow(&raw const interceptor_templ),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         ))),
     ));
     // Init dbs.
@@ -16511,14 +16481,14 @@ pub unsafe fn TestArrayLikeInterceptor() {
     let isolate = CcTest::isolate();
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).fast_api_indexof, true);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
-    let mut context = rt::room!(LocalContext);
+    rt::local!(context, LocalContext);
     LocalContext::ctor(
-        &raw mut context,
+        context,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _context = rt::guard(&raw mut context);
+    let _context = rt::guard(context);
     let N: usize = 512;
     let mut array_like = ArrayLike::new();
     let _array_like = rt::guard(&raw mut array_like);
@@ -16553,12 +16523,12 @@ pub unsafe fn TestArrayLikeInterceptor() {
         side_effect_type::kHasSideEffect,
     );
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut context))),
-        LocalContext::local(&raw const context),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+        LocalContext::local(context),
         Local_Value::new_String_(v8_str(c"interceptor".as_ptr())),
         Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
             Local_ObjectTemplate::op_arrow(&raw const interceptor_templ),
-            LocalContext::local(&raw const context),
+            LocalContext::local(context),
         ))),
     ));
     ExpectInt32(c"interceptor.length".as_ptr(), N as i32);
@@ -16661,15 +16631,15 @@ pub unsafe fn Regress42204611_Definer_plain(
 }
 
 pub unsafe fn TestRegress42204611() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let mut calls = vector_string::__Cr_new_5aa64();
     let _calls = rt::guard(&raw mut calls);
@@ -16699,9 +16669,9 @@ pub unsafe fn TestRegress42204611() {
         DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
     );
     {
-        let mut scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut scope, ctx);
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, Context_Scope);
+        Context_Scope::ctor(scope, ctx);
+        let _scope = rt::guard(scope);
         CompileRun(c"Object.defineProperty(globalThis, 'key', {  value: 9, enumerable: true, configurable: true, writable: true})".as_ptr());
     }
     let _cmp: bool = {
@@ -16771,15 +16741,15 @@ pub unsafe fn ThrowingQueryCallback(property: Local_Name, info: *const PropertyC
 }
 
 pub unsafe fn TestHasOwnPropertyWithInterceptorThrow() {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
     let fun_templ = FunctionTemplate::New(
         isolate,
@@ -16811,15 +16781,15 @@ pub unsafe fn TestHasOwnPropertyWithInterceptorThrow() {
     );
     let function = MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
         Local_FunctionTemplate::op_arrow(&raw const fun_templ),
-        LocalContext::local(&raw const env),
+        LocalContext::local(env),
     ));
     let obj = MaybeLocal_Object::ToLocalChecked(&mut Function::NewInstance(
         Local_Function::op_arrow(&raw const function),
-        LocalContext::local(&raw const env),
+        LocalContext::local(env),
     ));
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
-        LocalContext::local(&raw const env),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+        LocalContext::local(env),
         Local_Value::new_String_(v8_str(c"obj".as_ptr())),
         Local_Value::new_Object(obj),
     ));
@@ -16828,7 +16798,7 @@ pub unsafe fn TestHasOwnPropertyWithInterceptorThrow() {
     rt::check!(
         Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
             Local_Object::op_arrow(&raw const obj),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
             Local_Value::new_String_(v8_str(c"foo".as_ptr())),
             Local_Value::new_Number(v8_num(42.0))
         )),
@@ -16838,19 +16808,19 @@ pub unsafe fn TestHasOwnPropertyWithInterceptorThrow() {
     throw_on_query = true;
     // Check hasOwnProperty via api.
     {
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, isolate);
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, isolate);
+        let _try_catch = rt::guard(try_catch);
         let result = Object::HasOwnProperty_Local_Name(
             Local_Object::op_arrow(&raw const obj),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
             Local_Name::new_String_(v8_str(c"foo".as_ptr())),
         );
         rt::check!(result.IsNothing(), V8_Fatal, c"result.IsNothing()");
-        rt::check!(TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"try_catch.HasCaught()");
+        rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
         rt::check!(
             Value::StrictEquals(
-                Local_Value::op_arrow(&TryCatch::Exception(&raw const try_catch)),
+                Local_Value::op_arrow(&TryCatch::Exception(try_catch)),
                 Local_Value::new_String_(v8_str(c"interceptor exception".as_ptr()))
             ),
             V8_Fatal,
@@ -16859,9 +16829,9 @@ pub unsafe fn TestHasOwnPropertyWithInterceptorThrow() {
     }
     // Check hasOwnProperty via js.
     {
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, isolate);
-        let _try_catch_2 = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, isolate);
+        let _try_catch_2 = rt::guard(try_catch);
         let result = CompileRun(
             c"\n      var r;\n      try { r = obj.hasOwnProperty('foo'); } catch(e) { r = e; }\n      r;\n    "
                 .as_ptr(),
@@ -16912,17 +16882,16 @@ pub unsafe fn ReenterOnLexicalQuery_plain(p0: usize, p1: *const PropertyCallback
 // (full) ScriptContextTable into a fresh, larger table.
 pub unsafe fn ReenterOnLexicalQuery(property: Local_Name, info: *const PropertyCallbackInfo_Integer) -> Intercepted {
     let isolate = PropertyCallbackInfo_Integer::GetIsolate(info);
-    let mut name = rt::room!(String__Utf8Value);
-    String__Utf8Value::ctor(&raw mut name, isolate, Local_Value::new_Name(property));
-    let _name = rt::guard(&raw mut name);
-    if String__Utf8Value::op_deref(&raw mut name).is_null()
-        || strncmp(String__Utf8Value::op_deref(&raw mut name), c"v_".as_ptr(), 2) != 0
+    rt::local!(name, String__Utf8Value);
+    String__Utf8Value::ctor(name, isolate, Local_Value::new_Name(property));
+    let _name = rt::guard(name);
+    if String__Utf8Value::op_deref(name).is_null() || strncmp(String__Utf8Value::op_deref(name), c"v_".as_ptr(), 2) != 0
     {
         return intercepted::kNo;
     }
-    let mut inner = rt::room!(string);
-    string::ctor(&raw mut inner);
-    let _inner = rt::guard(&raw mut inner);
+    rt::local!(inner, string);
+    string::ctor(inner);
+    let _inner = rt::guard(inner);
     for i in 0..9i32 {
         {
             rt::temp!(t_3, string);
@@ -16939,11 +16908,11 @@ pub unsafe fn ReenterOnLexicalQuery(property: Local_Name, info: *const PropertyC
                 },
                 c" = 0;\n".as_ptr(),
             );
-            string::op_add_assign_string_ref(&raw mut inner, t_1.live())
+            string::op_add_assign_string_ref(inner, t_1.live())
         };
     }
-    string::op_add_assign_i8_ptr(&raw mut inner, c"let c_9 = 1234;\n".as_ptr());
-    CompileRun(string::c_str(&raw const inner));
+    string::op_add_assign_i8_ptr(inner, c"let c_9 = 1234;\n".as_ptr());
+    CompileRun(string::c_str(inner));
     intercepted::kNo
 }
 
@@ -17015,9 +16984,9 @@ pub unsafe fn TestScriptContextTableReentrancy() {
         DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
     );
-    let mut context_scope = rt::room!(Context_Scope);
-    Context_Scope::ctor(&raw mut context_scope, context);
-    let _context_scope = rt::guard(&raw mut context_scope);
+    rt::local!(context_scope, Context_Scope);
+    Context_Scope::ctor(context_scope, context);
+    let _context_scope = rt::guard(context_scope);
     FillScriptContextTableToCapacity(context);
     // Compiling the outer script grabs a handle to the now-full table and, via
     // the clash check for `v_0`, re-enters V8 through the interceptor, which
@@ -17057,12 +17026,10 @@ pub unsafe fn ReenterAndDeclareEarlierName(
     info: *const PropertyCallbackInfo_Integer,
 ) -> Intercepted {
     let isolate = PropertyCallbackInfo_Integer::GetIsolate(info);
-    let mut name = rt::room!(String__Utf8Value);
-    String__Utf8Value::ctor(&raw mut name, isolate, Local_Value::new_Name(property));
-    let _name = rt::guard(&raw mut name);
-    if String__Utf8Value::op_deref(&raw mut name).is_null()
-        || strcmp(String__Utf8Value::op_deref(&raw mut name), c"b".as_ptr()) != 0
-    {
+    rt::local!(name, String__Utf8Value);
+    String__Utf8Value::ctor(name, isolate, Local_Value::new_Name(property));
+    let _name = rt::guard(name);
+    if String__Utf8Value::op_deref(name).is_null() || strcmp(String__Utf8Value::op_deref(name), c"b".as_ptr()) != 0 {
         return intercepted::kNo;
     }
     let declared_a: *mut bool = GetData_bool_65ba(info);
@@ -17100,32 +17067,29 @@ pub unsafe fn TestScriptContextTableReentrantClash() {
         DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
     );
-    let mut context_scope = rt::room!(Context_Scope);
-    Context_Scope::ctor(&raw mut context_scope, context);
-    let _context_scope = rt::guard(&raw mut context_scope);
-    let mut try_catch = rt::room!(TryCatch);
-    TryCatch::ctor(&raw mut try_catch, isolate);
-    let _try_catch = rt::guard(&raw mut try_catch);
+    rt::local!(context_scope, Context_Scope);
+    Context_Scope::ctor(context_scope, context);
+    let _context_scope = rt::guard(context_scope);
+    rt::local!(try_catch, TryCatch);
+    TryCatch::ctor(try_catch, isolate);
+    let _try_catch = rt::guard(try_catch);
     CompileRun(c"let a; let b;".as_ptr());
-    rt::check!(TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"try_catch.HasCaught()");
+    rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
     rt::check!(
-        Value::IsNativeError(Local_Value::op_arrow(&TryCatch::Exception(&raw const try_catch))),
+        Value::IsNativeError(Local_Value::op_arrow(&TryCatch::Exception(try_catch))),
         V8_Fatal,
         c"try_catch.Exception()->IsNativeError()"
     );
-    let mut message = rt::room!(String__Utf8Value);
+    rt::local!(message, String__Utf8Value);
     String__Utf8Value::ctor(
-        &raw mut message,
+        message,
         isolate,
-        Local_Value::new_String_(Message::Get(Local_Message::op_arrow(&TryCatch::Message(&raw const try_catch)))),
+        Local_Value::new_String_(Message::Get(Local_Message::op_arrow(&TryCatch::Message(try_catch)))),
     );
-    let _message = rt::guard(&raw mut message);
+    let _message = rt::guard(message);
     rt::check!(
-        !strstr_i8_ptr_i8_ptr_f5909(
-            String__Utf8Value::op_deref(&raw mut message),
-            c"has already been declared".as_ptr()
-        )
-        .is_null(),
+        !strstr_i8_ptr_i8_ptr_f5909(String__Utf8Value::op_deref(message), c"has already been declared".as_ptr())
+            .is_null(),
         V8_Fatal,
         c"(strstr(*message, \"has already been declared\")) != nullptr"
     );
@@ -17176,14 +17140,14 @@ pub unsafe fn TestRegressKeyedStoreICMonomorphicBypassInterceptor() {
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
+    let _env = rt::guard(env);
     let mut setter_count: i32 = 0;
     let templ = FunctionTemplate::New(
         isolate,
@@ -17215,13 +17179,13 @@ pub unsafe fn TestRegressKeyedStoreICMonomorphicBypassInterceptor() {
     let obj = MaybeLocal_Object::ToLocalChecked(&mut Function::NewInstance(
         Local_Function::op_arrow(&MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
             Local_FunctionTemplate::op_arrow(&raw const templ),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         ))),
-        LocalContext::local(&raw const env),
+        LocalContext::local(env),
     ));
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
-        LocalContext::local(&raw const env),
+        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+        LocalContext::local(env),
         Local_Value::new_String_(v8_str(c"obj".as_ptr())),
         Local_Value::new_Object(obj),
     ));

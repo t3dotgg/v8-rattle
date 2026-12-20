@@ -179,14 +179,14 @@ impl V8ValueStringBuilder {
 
     #[inline]
     pub unsafe fn toString_Local_Value(ret: *mut String16, value: Local_Value, context: Local_Context) {
-        let mut builder = rt::room!(Self);
-        Self::ctor(&raw mut builder, context);
-        let _builder = rt::guard(&raw mut builder);
-        if !Self::append_Local_Value(&raw mut builder, value, 0) {
+        rt::local!(builder, Self);
+        Self::ctor(builder, context);
+        let _builder = rt::guard(builder);
+        if !Self::append_Local_Value(builder, value, 0) {
             String16::ctor(ret);
             return;
         }
-        Self::toString(ret, &raw mut builder);
+        Self::toString(ret, builder);
     }
 }
 
@@ -477,9 +477,9 @@ impl V8ConsoleMessage {
     }
 
     pub unsafe fn reportToFrontend(this: *const Self, frontend: *mut Frontend) {
-        let mut level_ = rt::room!(String16);
-        String16::ctor_i8_ptr(&raw mut level_, *ConsoleMessage_LevelEnum_Log.p());
-        let _level = rt::guard(&raw mut level_);
+        rt::local!(level_, String16);
+        String16::ctor_i8_ptr(level_, *ConsoleMessage_LevelEnum_Log.p());
+        let _level = rt::guard(level_);
         if (*this).m_type == console_api_type::kDebug
             || (*this).m_type == console_api_type::kCount
             || (*this).m_type == console_api_type::kTimeEnd
@@ -487,25 +487,25 @@ impl V8ConsoleMessage {
             {
                 rt::temp!(t_1, String16);
                 String16::ctor_i8_ptr(t_1.p(), *ConsoleMessage_LevelEnum_Debug.p());
-                String16::v8_inspector_op_assign_String16_ref_3cee2(&raw mut level_, t_1.live())
+                String16::v8_inspector_op_assign_String16_ref_3cee2(level_, t_1.live())
             };
         } else if (*this).m_type == console_api_type::kError || (*this).m_type == console_api_type::kAssert {
             {
                 rt::temp!(t_2, String16);
                 String16::ctor_i8_ptr(t_2.p(), *ConsoleMessage_LevelEnum_Error.p());
-                String16::v8_inspector_op_assign_String16_ref_3cee2(&raw mut level_, t_2.live())
+                String16::v8_inspector_op_assign_String16_ref_3cee2(level_, t_2.live())
             };
         } else if (*this).m_type == console_api_type::kWarning {
             {
                 rt::temp!(t_3, String16);
                 String16::ctor_i8_ptr(t_3.p(), *ConsoleMessage_LevelEnum_Warning.p());
-                String16::v8_inspector_op_assign_String16_ref_3cee2(&raw mut level_, t_3.live())
+                String16::v8_inspector_op_assign_String16_ref_3cee2(level_, t_3.live())
             };
         } else if (*this).m_type == console_api_type::kInfo {
             {
                 rt::temp!(t_4, String16);
                 String16::ctor_i8_ptr(t_4.p(), *ConsoleMessage_LevelEnum_Info.p());
-                String16::v8_inspector_op_assign_String16_ref_3cee2(&raw mut level_, t_4.live())
+                String16::v8_inspector_op_assign_String16_ref_3cee2(level_, t_4.live())
             };
         }
         let mut result: unique_ptr_ConsoleMessage = {
@@ -518,7 +518,7 @@ impl V8ConsoleMessage {
                         String16::ctor_i8_ptr(t_5.p(), *ConsoleMessage_SourceEnum_ConsoleApi.p());
                         t_5.live()
                     }),
-                    &raw const level_,
+                    level_,
                 ),
                 &raw const (*this).m_message,
             ))
@@ -583,16 +583,16 @@ impl V8ConsoleMessage {
                 if Value::IsArray(Local_Value::op_arrow(&raw const secondArgument)) {
                     columns = MaybeLocal_Array::new_Array(secondArgument.As_Array());
                 } else if Value::IsString(Local_Value::op_arrow(&raw const secondArgument)) {
-                    let mut tryCatch = rt::room!(TryCatch);
-                    TryCatch::ctor(&raw mut tryCatch, isolate);
-                    let _tryCatch = rt::guard(&raw mut tryCatch);
+                    rt::local!(tryCatch, TryCatch);
+                    TryCatch::ctor(tryCatch, isolate);
+                    let _tryCatch = rt::guard(tryCatch);
                     let array = Array::New(isolate, 0);
                     if Object::Set(Local_Array::op_arrow(&raw const array) as *mut Object, context, 0, secondArgument)
                         .IsJust()
                     {
                         columns = MaybeLocal_Array::new_Array(array);
                     }
-                    if TryCatch::HasTerminated(&raw const tryCatch) {
+                    if TryCatch::HasTerminated(tryCatch) {
                         return unique_ptr_vector_unique_ptr_RemoteObject::new_99c4(std::ptr::null_mut::<rt::c_void>());
                     }
                 }
@@ -667,9 +667,9 @@ impl V8ConsoleMessage {
         let contextGroupId = V8InspectorSessionImpl::contextGroupId(session);
         let inspector = V8InspectorSessionImpl::inspector(session);
         // Protect against reentrant debugger calls via interrupts.
-        let mut no_interrupts = rt::room!(PostponeInterruptsScope);
-        PostponeInterruptsScope::ctor(&raw mut no_interrupts, V8InspectorImpl::isolate(inspector));
-        let _no_interrupts = rt::guard(&raw mut no_interrupts);
+        rt::local!(no_interrupts, PostponeInterruptsScope);
+        PostponeInterruptsScope::ctor(no_interrupts, V8InspectorImpl::isolate(inspector));
+        let _no_interrupts = rt::guard(no_interrupts);
         let storage = V8InspectorImpl::consoleMessageStorage(inspector, contextGroupId);
         if storage.is_null() {
             return;
@@ -1183,7 +1183,7 @@ impl V8ConsoleMessageStorage {
             V8ConsoleMessage::type_(message.op_arrow()),
         );
         {
-            rt::large_temp!(t_1, __Cr_function_fn_313fc);
+            rt::temp!(t_1, __Cr_function_fn_313fc);
             __Cr_function_fn_313fc::__Cr_ctor_Lambda_void_Lambda_647_37991(
                 t_1.p(),
                 V8ConsoleMessageStorage_addMessage_Lambda { message: &raw mut message },
@@ -1248,7 +1248,7 @@ impl V8ConsoleMessageStorage {
         deque_unique_ptr_V8ConsoleMessage::clear(&raw mut (*this).m_messages);
         (*this).m_estimatedSize = 0;
         {
-            rt::large_temp!(t_1, __Cr_function_fn_313fc);
+            rt::temp!(t_1, __Cr_function_fn_313fc);
             V8InspectorImpl::forEachSession((*this).m_inspector, (*this).m_contextGroupId, {
                 __Cr_function_fn_313fc::__Cr_ctor_Lambda_void_Lambda_647_ab785(
                     t_1.p(),

@@ -66,7 +66,7 @@ impl Int32BinopInputShapeTester {
                 if i >= 0 && j >= 0 {
                     break;
                 }
-                rt::large!(m, RawMachineAssemblerTester_i32);
+                rt::local!(m, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
                     m,
                     (*this).isolate_,
@@ -2311,7 +2311,7 @@ impl RawMachineAssemblerTester_bool {
     pub unsafe fn Generate(this: *mut Self) -> usize {
         if (*this).code_.base.is_null() {
             let schedule = RawMachineAssembler::ExportForTest(&raw mut (*this).base_RawMachineAssembler);
-            rt::large!(info, OptimizedCompilationInfo);
+            rt::local!(info, OptimizedCompilationInfo);
             OptimizedCompilationInfo::ctor(
                 info,
                 string_view { __data_: c"testing".as_ptr(), __size_: 7 },
@@ -2338,7 +2338,7 @@ impl RawMachineAssemblerTester_f64 {
     pub unsafe fn Generate(this: *mut Self) -> usize {
         if (*this).code_.base.is_null() {
             let schedule = RawMachineAssembler::ExportForTest(&raw mut (*this).base_RawMachineAssembler);
-            rt::large!(info, OptimizedCompilationInfo);
+            rt::local!(info, OptimizedCompilationInfo);
             OptimizedCompilationInfo::ctor(
                 info,
                 string_view { __data_: c"testing".as_ptr(), __size_: 7 },
@@ -2365,7 +2365,7 @@ impl RawMachineAssemblerTester_i32_ptr {
     pub unsafe fn Generate(this: *mut Self) -> usize {
         if (*this).code_.base.is_null() {
             let schedule = RawMachineAssembler::ExportForTest(&raw mut (*this).base_RawMachineAssembler);
-            rt::large!(info, OptimizedCompilationInfo);
+            rt::local!(info, OptimizedCompilationInfo);
             OptimizedCompilationInfo::ctor(
                 info,
                 string_view { __data_: c"testing".as_ptr(), __size_: 7 },
@@ -2392,7 +2392,7 @@ impl RawMachineAssemblerTester_i32 {
     pub unsafe fn Generate(this: *mut Self) -> usize {
         if (*this).code_.base.is_null() {
             let schedule = RawMachineAssembler::ExportForTest(&raw mut (*this).base_RawMachineAssembler);
-            rt::large!(info, OptimizedCompilationInfo);
+            rt::local!(info, OptimizedCompilationInfo);
             OptimizedCompilationInfo::ctor(
                 info,
                 string_view { __data_: c"testing".as_ptr(), __size_: 7 },
@@ -2419,7 +2419,7 @@ impl RawMachineAssemblerTester_isize {
     pub unsafe fn Generate(this: *mut Self) -> usize {
         if (*this).code_.base.is_null() {
             let schedule = RawMachineAssembler::ExportForTest(&raw mut (*this).base_RawMachineAssembler);
-            rt::large!(info, OptimizedCompilationInfo);
+            rt::local!(info, OptimizedCompilationInfo);
             OptimizedCompilationInfo::ctor(
                 info,
                 string_view { __data_: c"testing".as_ptr(), __size_: 7 },
@@ -2446,7 +2446,7 @@ impl RawMachineAssemblerTester_i16 {
     pub unsafe fn Generate(this: *mut Self) -> usize {
         if (*this).code_.base.is_null() {
             let schedule = RawMachineAssembler::ExportForTest(&raw mut (*this).base_RawMachineAssembler);
-            rt::large!(info, OptimizedCompilationInfo);
+            rt::local!(info, OptimizedCompilationInfo);
             OptimizedCompilationInfo::ctor(
                 info,
                 string_view { __data_: c"testing".as_ptr(), __size_: 7 },
@@ -2473,7 +2473,7 @@ impl RawMachineAssemblerTester_i8 {
     pub unsafe fn Generate(this: *mut Self) -> usize {
         if (*this).code_.base.is_null() {
             let schedule = RawMachineAssembler::ExportForTest(&raw mut (*this).base_RawMachineAssembler);
-            rt::large!(info, OptimizedCompilationInfo);
+            rt::local!(info, OptimizedCompilationInfo);
             OptimizedCompilationInfo::ctor(
                 info,
                 string_view { __data_: c"testing".as_ptr(), __size_: 7 },
@@ -2500,7 +2500,7 @@ impl RawMachineAssemblerTester_u8 {
     pub unsafe fn Generate(this: *mut Self) -> usize {
         if (*this).code_.base.is_null() {
             let schedule = RawMachineAssembler::ExportForTest(&raw mut (*this).base_RawMachineAssembler);
-            rt::large!(info, OptimizedCompilationInfo);
+            rt::local!(info, OptimizedCompilationInfo);
             OptimizedCompilationInfo::ctor(
                 info,
                 string_view { __data_: c"testing".as_ptr(), __size_: 7 },
@@ -2527,7 +2527,7 @@ impl RawMachineAssemblerTester_u32 {
     pub unsafe fn Generate(this: *mut Self) -> usize {
         if (*this).code_.base.is_null() {
             let schedule = RawMachineAssembler::ExportForTest(&raw mut (*this).base_RawMachineAssembler);
-            rt::large!(info, OptimizedCompilationInfo);
+            rt::local!(info, OptimizedCompilationInfo);
             OptimizedCompilationInfo::ctor(
                 info,
                 string_view { __data_: c"testing".as_ptr(), __size_: 7 },
@@ -2554,7 +2554,7 @@ impl RawMachineAssemblerTester_usize {
     pub unsafe fn Generate(this: *mut Self) -> usize {
         if (*this).code_.base.is_null() {
             let schedule = RawMachineAssembler::ExportForTest(&raw mut (*this).base_RawMachineAssembler);
-            rt::large!(info, OptimizedCompilationInfo);
+            rt::local!(info, OptimizedCompilationInfo);
             OptimizedCompilationInfo::ctor(
                 info,
                 string_view { __data_: c"testing".as_ptr(), __size_: 7 },
@@ -2581,7 +2581,7 @@ impl RawMachineAssemblerTester_u16 {
     pub unsafe fn Generate(this: *mut Self) -> usize {
         if (*this).code_.base.is_null() {
             let schedule = RawMachineAssembler::ExportForTest(&raw mut (*this).base_RawMachineAssembler);
-            rt::large!(info, OptimizedCompilationInfo);
+            rt::local!(info, OptimizedCompilationInfo);
             OptimizedCompilationInfo::ctor(
                 info,
                 string_view { __data_: c"testing".as_ptr(), __size_: 7 },
@@ -2608,7 +2608,7 @@ impl RawMachineAssemblerTester_Tagged_Object {
     pub unsafe fn Generate(this: *mut Self) -> usize {
         if (*this).code_.base.is_null() {
             let schedule = RawMachineAssembler::ExportForTest(&raw mut (*this).base_RawMachineAssembler);
-            rt::large!(info, OptimizedCompilationInfo);
+            rt::local!(info, OptimizedCompilationInfo);
             OptimizedCompilationInfo::ctor(
                 info,
                 string_view { __data_: c"testing".as_ptr(), __size_: 7 },
@@ -2635,7 +2635,7 @@ impl RawMachineAssemblerTester_void_ptr {
     pub unsafe fn Generate(this: *mut Self) -> usize {
         if (*this).code_.base.is_null() {
             let schedule = RawMachineAssembler::ExportForTest(&raw mut (*this).base_RawMachineAssembler);
-            rt::large!(info, OptimizedCompilationInfo);
+            rt::local!(info, OptimizedCompilationInfo);
             OptimizedCompilationInfo::ctor(
                 info,
                 string_view { __data_: c"testing".as_ptr(), __size_: 7 },
@@ -2662,7 +2662,7 @@ impl RawMachineAssemblerTester_void {
     pub unsafe fn Generate(this: *mut Self) -> usize {
         if (*this).code_.base.is_null() {
             let schedule = RawMachineAssembler::ExportForTest(&raw mut (*this).base_RawMachineAssembler);
-            rt::large!(info, OptimizedCompilationInfo);
+            rt::local!(info, OptimizedCompilationInfo);
             OptimizedCompilationInfo::ctor(
                 info,
                 string_view { __data_: c"testing".as_ptr(), __size_: 7 },

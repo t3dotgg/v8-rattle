@@ -16,7 +16,7 @@ use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::{Tagged_Object, Tagged_PropertyArray};
 use crate::src::objects::tagged_field::{TaggedMember_Object, TaggedMember_Smi};
 use crate::src::objects::tagged_impl::TaggedImpl_0_u32;
-use std::mem::offset_of;
+use rt::offset_of;
 
 impl PropertyArray {
     #[inline]

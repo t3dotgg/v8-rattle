@@ -283,7 +283,7 @@ impl WasmInitExpr {
             kS128 => {
                 let mut value: [u8; 16] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
                 return {
-                    rt::large!(v_1, Self);
+                    rt::local!(v_1, Self);
                     Self::ctor(v_1, &raw mut value as *mut u8);
                     *v_1
                 };

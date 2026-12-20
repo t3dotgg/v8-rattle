@@ -308,9 +308,9 @@ impl DeserializeTest_Deserialize_Test {
         let mut cached_data = unique_ptr_CachedData::new_default_delete_CachedData_0();
         let _cached_data = rt::guard(&raw mut cached_data);
         {
-            let mut scope = rt::room!(DeserializeTest_IsolateAndContextScope);
-            DeserializeTest_IsolateAndContextScope::ctor(&raw mut scope, this as *mut DeserializeTest);
-            let _scope = rt::guard(&raw mut scope);
+            rt::local!(scope, DeserializeTest_IsolateAndContextScope);
+            DeserializeTest_IsolateAndContextScope::ctor(scope, this as *mut DeserializeTest);
+            let _scope = rt::guard(scope);
             let source_code =
                 DeserializeTest::NewString(this as *mut DeserializeTest, c"function foo() { return 42; }".as_ptr());
             let script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
@@ -340,9 +340,9 @@ impl DeserializeTest_Deserialize_Test {
             );
         }
         {
-            let mut scope = rt::room!(DeserializeTest_IsolateAndContextScope);
-            DeserializeTest_IsolateAndContextScope::ctor(&raw mut scope, this as *mut DeserializeTest);
-            let _scope_2 = rt::guard(&raw mut scope);
+            rt::local!(scope, DeserializeTest_IsolateAndContextScope);
+            DeserializeTest_IsolateAndContextScope::ctor(scope, this as *mut DeserializeTest);
+            let _scope_2 = rt::guard(scope);
             let source_code =
                 DeserializeTest::NewString(this as *mut DeserializeTest, c"function foo() { return 42; }".as_ptr());
             let mut source = ScriptCompiler_Source::new(
@@ -480,9 +480,9 @@ impl DeserializeTest_DeserializeRejectsDifferentSource_Test {
         let mut cached_data = unique_ptr_CachedData::new_default_delete_CachedData_0();
         let _cached_data = rt::guard(&raw mut cached_data);
         {
-            let mut scope = rt::room!(DeserializeTest_IsolateAndContextScope);
-            DeserializeTest_IsolateAndContextScope::ctor(&raw mut scope, this as *mut DeserializeTest);
-            let _scope = rt::guard(&raw mut scope);
+            rt::local!(scope, DeserializeTest_IsolateAndContextScope);
+            DeserializeTest_IsolateAndContextScope::ctor(scope, this as *mut DeserializeTest);
+            let _scope = rt::guard(scope);
             let source_code =
                 DeserializeTest::NewString(this as *mut DeserializeTest, c"function foo() { return 42; }".as_ptr());
             let script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
@@ -512,9 +512,9 @@ impl DeserializeTest_DeserializeRejectsDifferentSource_Test {
             );
         }
         {
-            let mut scope = rt::room!(DeserializeTest_IsolateAndContextScope);
-            DeserializeTest_IsolateAndContextScope::ctor(&raw mut scope, this as *mut DeserializeTest);
-            let _scope_2 = rt::guard(&raw mut scope);
+            rt::local!(scope, DeserializeTest_IsolateAndContextScope);
+            DeserializeTest_IsolateAndContextScope::ctor(scope, this as *mut DeserializeTest);
+            let _scope_2 = rt::guard(scope);
             // The source hash is based on the source length, so have to make sure that
             // this is different here.
             let source_code =
@@ -715,9 +715,9 @@ impl DeserializeTest_OffThreadDeserialize_Test {
         let mut cached_data = unique_ptr_CachedData::new_default_delete_CachedData_0();
         let _cached_data = rt::guard(&raw mut cached_data);
         {
-            let mut scope = rt::room!(DeserializeTest_IsolateAndContextScope);
-            DeserializeTest_IsolateAndContextScope::ctor(&raw mut scope, this as *mut DeserializeTest);
-            let _scope = rt::guard(&raw mut scope);
+            rt::local!(scope, DeserializeTest_IsolateAndContextScope);
+            DeserializeTest_IsolateAndContextScope::ctor(scope, this as *mut DeserializeTest);
+            let _scope = rt::guard(scope);
             let source_code =
                 DeserializeTest::NewString(this as *mut DeserializeTest, c"function foo() { return 42; }".as_ptr());
             let script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
@@ -747,10 +747,10 @@ impl DeserializeTest_OffThreadDeserialize_Test {
             );
         }
         {
-            let mut scope = rt::room!(DeserializeTest_IsolateAndContextScope);
-            DeserializeTest_IsolateAndContextScope::ctor(&raw mut scope, this as *mut DeserializeTest);
-            let _scope_2 = rt::guard(&raw mut scope);
-            rt::large!(deserialize_thread, DeserializeThread);
+            rt::local!(scope, DeserializeTest_IsolateAndContextScope);
+            DeserializeTest_IsolateAndContextScope::ctor(scope, this as *mut DeserializeTest);
+            let _scope_2 = rt::guard(scope);
+            rt::local!(deserialize_thread, DeserializeThread);
             DeserializeThread::ctor(
                 deserialize_thread,
                 ScriptCompiler::StartConsumingCodeCache(
@@ -908,9 +908,9 @@ pub unsafe fn CheckLongMagicCommentValues(isolate: *mut Isolate, script: v8_Loca
         ),
         i_isolate,
     );
-    let mut value = rt::room!(string);
-    LongMagicCommentValue(&raw mut value);
-    let _value = rt::guard(&raw mut value);
+    rt::local!(value, string);
+    LongMagicCommentValue(value);
+    let _value = rt::guard(value);
     // The source URL and debug ID are always sequential strings.
     let copied_fields: [Tagged_Object; 2] = [
         Tagged_Object::new_TaggedImpl_1_usize(
@@ -925,7 +925,7 @@ pub unsafe fn CheckLongMagicCommentValues(isolate: *mut Isolate, script: v8_Loca
         rt::check!(
             crate::src::objects::string::String_::IsEqualTo_0_u8(
                 Cast_String__Object_Tagged(field, SourceLocation::CurrentIfDebug()).op_arrow(),
-                OneByteVector_usize(string::data(&raw mut value), string::size(&raw const value))
+                OneByteVector_usize(string::data(value), string::size(value))
             ),
             V8_Fatal,
             c"i::Cast<i::String>(field)->IsEqualTo( base::OneByteVector(value.data(), value.size()))"
@@ -947,7 +947,7 @@ pub unsafe fn CheckLongMagicCommentValues(isolate: *mut Isolate, script: v8_Loca
     rt::check!(
         crate::src::objects::string::String_::IsEqualTo_0_u8(
             Cast_String__Object_Tagged(source_mapping_url, SourceLocation::CurrentIfDebug()).op_arrow(),
-            OneByteVector_usize(string::data(&raw mut value), string::size(&raw const value))
+            OneByteVector_usize(string::data(value), string::size(value))
         ),
         V8_Fatal,
         c"i::Cast<i::String>(source_mapping_url) ->IsEqualTo(base::OneByteVector(value.data(), value.size()))"
@@ -1001,19 +1001,19 @@ impl DeserializeTest_DeserializeLongMagicComments_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut cached_data = unique_ptr_CachedData::new_default_delete_CachedData_0();
         let _cached_data = rt::guard(&raw mut cached_data);
-        let mut source_text = rt::room!(string);
+        rt::local!(source_text, string);
         SourceWithLongMagicComments(
-            &raw mut source_text,
+            source_text,
             string_view { __data_: c"function foo() { return 42; }".as_ptr(), __size_: 29 },
         );
-        let _source_text = rt::guard(&raw mut source_text);
+        let _source_text = rt::guard(source_text);
         {
-            let mut scope = rt::room!(DeserializeTest_IsolateAndContextScope);
-            DeserializeTest_IsolateAndContextScope::ctor(&raw mut scope, this as *mut DeserializeTest);
-            let _scope = rt::guard(&raw mut scope);
+            rt::local!(scope, DeserializeTest_IsolateAndContextScope);
+            DeserializeTest_IsolateAndContextScope::ctor(scope, this as *mut DeserializeTest);
+            let _scope = rt::guard(scope);
             let script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
                 DeserializeTest::context(this as *mut DeserializeTest),
-                DeserializeTest::NewString(this as *mut DeserializeTest, string::c_str(&raw const source_text)),
+                DeserializeTest::NewString(this as *mut DeserializeTest, string::c_str(source_text)),
                 std::ptr::null_mut::<ScriptOrigin>(),
             ));
             CheckLongMagicCommentValues(DeserializeTest::isolate(this as *mut DeserializeTest), script, true);
@@ -1025,11 +1025,11 @@ impl DeserializeTest_DeserializeLongMagicComments_Test {
             );
         }
         {
-            let mut scope = rt::room!(DeserializeTest_IsolateAndContextScope);
-            DeserializeTest_IsolateAndContextScope::ctor(&raw mut scope, this as *mut DeserializeTest);
-            let _scope_2 = rt::guard(&raw mut scope);
+            rt::local!(scope, DeserializeTest_IsolateAndContextScope);
+            DeserializeTest_IsolateAndContextScope::ctor(scope, this as *mut DeserializeTest);
+            let _scope_2 = rt::guard(scope);
             let mut source = ScriptCompiler_Source::new(
-                DeserializeTest::NewString(this as *mut DeserializeTest, string::c_str(&raw const source_text)),
+                DeserializeTest::NewString(this as *mut DeserializeTest, string::c_str(source_text)),
                 unique_ptr_CachedData::release(&raw mut cached_data),
                 std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
             );
@@ -1163,19 +1163,19 @@ impl DeserializeTest_OffThreadDeserializeLongMagicComments_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut cached_data = unique_ptr_CachedData::new_default_delete_CachedData_0();
         let _cached_data = rt::guard(&raw mut cached_data);
-        let mut source_text = rt::room!(string);
+        rt::local!(source_text, string);
         SourceWithLongMagicComments(
-            &raw mut source_text,
+            source_text,
             string_view { __data_: c"function foo() { return 42; }".as_ptr(), __size_: 29 },
         );
-        let _source_text = rt::guard(&raw mut source_text);
+        let _source_text = rt::guard(source_text);
         {
-            let mut scope = rt::room!(DeserializeTest_IsolateAndContextScope);
-            DeserializeTest_IsolateAndContextScope::ctor(&raw mut scope, this as *mut DeserializeTest);
-            let _scope = rt::guard(&raw mut scope);
+            rt::local!(scope, DeserializeTest_IsolateAndContextScope);
+            DeserializeTest_IsolateAndContextScope::ctor(scope, this as *mut DeserializeTest);
+            let _scope = rt::guard(scope);
             let script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
                 DeserializeTest::context(this as *mut DeserializeTest),
-                DeserializeTest::NewString(this as *mut DeserializeTest, string::c_str(&raw const source_text)),
+                DeserializeTest::NewString(this as *mut DeserializeTest, string::c_str(source_text)),
                 std::ptr::null_mut::<ScriptOrigin>(),
             ));
             CheckLongMagicCommentValues(DeserializeTest::isolate(this as *mut DeserializeTest), script, true);
@@ -1187,10 +1187,10 @@ impl DeserializeTest_OffThreadDeserializeLongMagicComments_Test {
             );
         }
         {
-            let mut scope = rt::room!(DeserializeTest_IsolateAndContextScope);
-            DeserializeTest_IsolateAndContextScope::ctor(&raw mut scope, this as *mut DeserializeTest);
-            let _scope_2 = rt::guard(&raw mut scope);
-            rt::large!(deserialize_thread, DeserializeThread);
+            rt::local!(scope, DeserializeTest_IsolateAndContextScope);
+            DeserializeTest_IsolateAndContextScope::ctor(scope, this as *mut DeserializeTest);
+            let _scope_2 = rt::guard(scope);
+            rt::local!(deserialize_thread, DeserializeThread);
             DeserializeThread::ctor(
                 deserialize_thread,
                 ScriptCompiler::StartConsumingCodeCache(
@@ -1206,7 +1206,7 @@ impl DeserializeTest_OffThreadDeserializeLongMagicComments_Test {
             rt::check!(Thread::Start(deserialize_thread as *mut Thread), V8_Fatal, c"deserialize_thread.Start()");
             Thread::Join(deserialize_thread as *mut Thread);
             let mut source = ScriptCompiler_Source::new(
-                DeserializeTest::NewString(this as *mut DeserializeTest, string::c_str(&raw const source_text)),
+                DeserializeTest::NewString(this as *mut DeserializeTest, string::c_str(source_text)),
                 unique_ptr_CachedData::release(&raw mut cached_data),
                 unique_ptr_ConsumeCodeCacheTask::release(
                     &mut rt::scoped(DeserializeThread::TakeTask(deserialize_thread)).0,
@@ -1347,19 +1347,19 @@ impl DeserializeTest_DeserializeLongMagicCommentsFromTwoByteSource_Test {
         // deserialized) as one-byte strings.
         let mut cached_data = unique_ptr_CachedData::new_default_delete_CachedData_0();
         let _cached_data = rt::guard(&raw mut cached_data);
-        let mut source_text = rt::room!(string);
+        rt::local!(source_text, string);
         SourceWithLongMagicComments(
-            &raw mut source_text,
+            source_text,
             string_view { __data_: c"var s = 'א';\nfunction foo() { return 42; }".as_ptr(), __size_: 43 },
         );
-        let _source_text = rt::guard(&raw mut source_text);
+        let _source_text = rt::guard(source_text);
         {
-            let mut scope = rt::room!(DeserializeTest_IsolateAndContextScope);
-            DeserializeTest_IsolateAndContextScope::ctor(&raw mut scope, this as *mut DeserializeTest);
-            let _scope = rt::guard(&raw mut scope);
+            rt::local!(scope, DeserializeTest_IsolateAndContextScope);
+            DeserializeTest_IsolateAndContextScope::ctor(scope, this as *mut DeserializeTest);
+            let _scope = rt::guard(scope);
             let script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
                 DeserializeTest::context(this as *mut DeserializeTest),
-                DeserializeTest::NewString(this as *mut DeserializeTest, string::c_str(&raw const source_text)),
+                DeserializeTest::NewString(this as *mut DeserializeTest, string::c_str(source_text)),
                 std::ptr::null_mut::<ScriptOrigin>(),
             ));
             CheckLongMagicCommentValues(DeserializeTest::isolate(this as *mut DeserializeTest), script, true);
@@ -1404,9 +1404,9 @@ impl DeserializeTest_DeserializeLongMagicCommentsFromTwoByteSource_Test {
             *(&raw mut t_1 as *mut bool).add(1) = true;
             let range_1 = initializer_list_bool { __begin_: &raw mut t_1 as *const bool, __size_: 2 };
             for off_thread in rt::values(range_1.begin(), range_1.end()) {
-                let mut scope = rt::room!(DeserializeTest_IsolateAndContextScope);
-                DeserializeTest_IsolateAndContextScope::ctor(&raw mut scope, this as *mut DeserializeTest);
-                let _scope_2 = rt::guard(&raw mut scope);
+                rt::local!(scope, DeserializeTest_IsolateAndContextScope);
+                DeserializeTest_IsolateAndContextScope::ctor(scope, this as *mut DeserializeTest);
+                let _scope_2 = rt::guard(scope);
                 let mut data = make_unique_CachedData_01b0(
                     (*cached_data.op_arrow()).data,
                     (*cached_data.op_arrow()).length,
@@ -1416,7 +1416,7 @@ impl DeserializeTest_DeserializeLongMagicCommentsFromTwoByteSource_Test {
                 let mut task = unique_ptr_ConsumeCodeCacheTask::new_b1de();
                 let _task = rt::guard(&raw mut task);
                 if off_thread {
-                    rt::large!(deserialize_thread, DeserializeThread);
+                    rt::local!(deserialize_thread, DeserializeThread);
                     DeserializeThread::ctor(
                         deserialize_thread,
                         ScriptCompiler::StartConsumingCodeCache(
@@ -1441,7 +1441,7 @@ impl DeserializeTest_DeserializeLongMagicCommentsFromTwoByteSource_Test {
                     );
                 }
                 let mut source = ScriptCompiler_Source::new(
-                    DeserializeTest::NewString(this as *mut DeserializeTest, string::c_str(&raw const source_text)),
+                    DeserializeTest::NewString(this as *mut DeserializeTest, string::c_str(source_text)),
                     unique_ptr_CachedData::release(&raw mut data),
                     unique_ptr_ConsumeCodeCacheTask::release(&raw mut task),
                 );
@@ -1596,20 +1596,17 @@ impl DeserializeTest_DeserializeKeepsApiSourceMapURL_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut cached_data = unique_ptr_CachedData::new_default_delete_CachedData_0();
         let _cached_data = rt::guard(&raw mut cached_data);
-        let mut source_text = rt::room!(string);
+        rt::local!(source_text, string);
         SourceWithLongMagicComments(
-            &raw mut source_text,
+            source_text,
             string_view { __data_: c"function foo() { return 42; }".as_ptr(), __size_: 29 },
         );
-        let _source_text = rt::guard(&raw mut source_text);
-        let compile = DeserializeTest_DeserializeKeepsApiSourceMapURL_Test_TestBody_Lambda {
-            this_: this,
-            source_text: &raw mut source_text,
-        };
+        let _source_text = rt::guard(source_text);
+        let compile = DeserializeTest_DeserializeKeepsApiSourceMapURL_Test_TestBody_Lambda { this_: this, source_text };
         {
-            let mut scope = rt::room!(DeserializeTest_IsolateAndContextScope);
-            DeserializeTest_IsolateAndContextScope::ctor(&raw mut scope, this as *mut DeserializeTest);
-            let _scope = rt::guard(&raw mut scope);
+            rt::local!(scope, DeserializeTest_IsolateAndContextScope);
+            DeserializeTest_IsolateAndContextScope::ctor(scope, this as *mut DeserializeTest);
+            let _scope = rt::guard(scope);
             let script = DeserializeTest_DeserializeKeepsApiSourceMapURL_Test_TestBody_Lambda::call(
                 &raw const compile,
                 std::ptr::null_mut::<ScriptCompiler_CachedData>(),
@@ -1622,9 +1619,9 @@ impl DeserializeTest_DeserializeKeepsApiSourceMapURL_Test {
             );
         }
         {
-            let mut scope = rt::room!(DeserializeTest_IsolateAndContextScope);
-            DeserializeTest_IsolateAndContextScope::ctor(&raw mut scope, this as *mut DeserializeTest);
-            let _scope_2 = rt::guard(&raw mut scope);
+            rt::local!(scope, DeserializeTest_IsolateAndContextScope);
+            DeserializeTest_IsolateAndContextScope::ctor(scope, this as *mut DeserializeTest);
+            let _scope_2 = rt::guard(scope);
             DeserializeTest_DeserializeKeepsApiSourceMapURL_Test_TestBody_Lambda::call(
                 &raw const compile,
                 unique_ptr_CachedData::release(&raw mut cached_data),
@@ -1695,9 +1692,9 @@ pub struct DeserializeTest_DeserializeKeepsApiSourceMapURL_Test_TestBody_Lambda 
 impl DeserializeTest_DeserializeKeepsApiSourceMapURL_Test_TestBody_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, data: *mut ScriptCompiler_CachedData) -> v8_Local_Script_c65f6 {
-        let mut origin = rt::room!(ScriptOrigin);
+        rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
-            &raw mut origin,
+            origin,
             Local_Value::new_String_(DeserializeTest::NewString(
                 (*this).this_ as *mut DeserializeTest,
                 c"origin.js".as_ptr(),
@@ -1717,7 +1714,7 @@ impl DeserializeTest_DeserializeKeepsApiSourceMapURL_Test_TestBody_Lambda {
         );
         let mut source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
             DeserializeTest::NewString((*this).this_ as *mut DeserializeTest, string::c_str((*this).source_text)),
-            &raw const origin,
+            origin,
             data,
             std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
         );
@@ -1733,16 +1730,16 @@ impl DeserializeTest_DeserializeKeepsApiSourceMapURL_Test_TestBody_Lambda {
             V8_Fatal,
             c"!data || !source.GetCachedData()->rejected"
         );
-        let mut url = rt::room!(String__Utf8Value);
+        rt::local!(url, String__Utf8Value);
         String__Utf8Value::ctor(
-            &raw mut url,
+            url,
             DeserializeTest::isolate((*this).this_ as *mut DeserializeTest),
             UnboundScript::GetSourceMappingURL(Local_UnboundScript::op_arrow(&Script::GetUnboundScript(
                 v8_Local_Script_c65f6::op_arrow(&raw const script),
             ))),
         );
-        let _url = rt::guard(&raw mut url);
-        let _cmp = CmpEQImpl_i32_i32(0, strcmp(c"api.js.map".as_ptr(), String__Utf8Value::op_deref(&raw mut url)));
+        let _url = rt::guard(url);
+        let _cmp = CmpEQImpl_i32_i32(0, strcmp(c"api.js.map".as_ptr(), String__Utf8Value::op_deref(url)));
         rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"api.js.map\", *url)");
         script
     }
@@ -1798,9 +1795,9 @@ impl DeserializeTest_OffThreadDeserializeRejectsDifferentSource_Test {
         let mut cached_data = unique_ptr_CachedData::new_default_delete_CachedData_0();
         let _cached_data = rt::guard(&raw mut cached_data);
         {
-            let mut scope = rt::room!(DeserializeTest_IsolateAndContextScope);
-            DeserializeTest_IsolateAndContextScope::ctor(&raw mut scope, this as *mut DeserializeTest);
-            let _scope = rt::guard(&raw mut scope);
+            rt::local!(scope, DeserializeTest_IsolateAndContextScope);
+            DeserializeTest_IsolateAndContextScope::ctor(scope, this as *mut DeserializeTest);
+            let _scope = rt::guard(scope);
             let source_code =
                 DeserializeTest::NewString(this as *mut DeserializeTest, c"function foo() { return 42; }".as_ptr());
             let script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
@@ -1830,10 +1827,10 @@ impl DeserializeTest_OffThreadDeserializeRejectsDifferentSource_Test {
             );
         }
         {
-            let mut scope = rt::room!(DeserializeTest_IsolateAndContextScope);
-            DeserializeTest_IsolateAndContextScope::ctor(&raw mut scope, this as *mut DeserializeTest);
-            let _scope_2 = rt::guard(&raw mut scope);
-            rt::large!(deserialize_thread, DeserializeThread);
+            rt::local!(scope, DeserializeTest_IsolateAndContextScope);
+            DeserializeTest_IsolateAndContextScope::ctor(scope, this as *mut DeserializeTest);
+            let _scope_2 = rt::guard(scope);
+            rt::local!(deserialize_thread, DeserializeThread);
             DeserializeThread::ctor(
                 deserialize_thread,
                 ScriptCompiler::StartConsumingCodeCache(
@@ -1998,7 +1995,7 @@ impl DeserializeStarterThread {
 
     #[inline]
     pub unsafe fn Run(this: *mut Self) {
-        rt::large!(deserialize_thread, DeserializeThread);
+        rt::local!(deserialize_thread, DeserializeThread);
         DeserializeThread::ctor(
             deserialize_thread,
             ScriptCompiler::StartConsumingCodeCacheOnBackground(
@@ -2075,9 +2072,9 @@ impl DeserializeTest_OffThreadDeserializeStartedFromBackgroundThread_Test {
         let mut cached_data = unique_ptr_CachedData::new_default_delete_CachedData_0();
         let _cached_data = rt::guard(&raw mut cached_data);
         {
-            let mut scope = rt::room!(DeserializeTest_IsolateAndContextScope);
-            DeserializeTest_IsolateAndContextScope::ctor(&raw mut scope, this as *mut DeserializeTest);
-            let _scope = rt::guard(&raw mut scope);
+            rt::local!(scope, DeserializeTest_IsolateAndContextScope);
+            DeserializeTest_IsolateAndContextScope::ctor(scope, this as *mut DeserializeTest);
+            let _scope = rt::guard(scope);
             let source_code =
                 DeserializeTest::NewString(this as *mut DeserializeTest, c"function foo() { return 42; }".as_ptr());
             let script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
@@ -2107,10 +2104,10 @@ impl DeserializeTest_OffThreadDeserializeStartedFromBackgroundThread_Test {
             );
         }
         {
-            let mut scope = rt::room!(DeserializeTest_IsolateAndContextScope);
-            DeserializeTest_IsolateAndContextScope::ctor(&raw mut scope, this as *mut DeserializeTest);
-            let _scope_2 = rt::guard(&raw mut scope);
-            rt::large!(deserialize_starter_thread, DeserializeStarterThread);
+            rt::local!(scope, DeserializeTest_IsolateAndContextScope);
+            DeserializeTest_IsolateAndContextScope::ctor(scope, this as *mut DeserializeTest);
+            let _scope_2 = rt::guard(scope);
+            rt::local!(deserialize_starter_thread, DeserializeStarterThread);
             DeserializeStarterThread::ctor(
                 deserialize_starter_thread,
                 DeserializeTest::isolate(this as *mut DeserializeTest),
@@ -2272,9 +2269,9 @@ impl PersistentScriptOrigin {
 
     #[inline]
     pub unsafe fn AsScriptOrigin(this: *const Self) -> ScriptOrigin {
-        let mut v_1 = rt::room!(ScriptOrigin);
+        rt::local!(v_1, ScriptOrigin);
         ScriptOrigin::ctor(
-            &raw mut v_1,
+            v_1,
             PersistentBase_Value::Get(&raw const (*this).resource_name_.base, (*this).isolate_),
             0,
             0,
@@ -2286,7 +2283,7 @@ impl PersistentScriptOrigin {
             false,
             Local_Data::new(),
         );
-        v_1
+        *v_1
     }
 }
 
@@ -2703,9 +2700,9 @@ impl MergeDeserializedCodeTest {
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).merge_background_deserialized_script_with_compilation_cache, true);
         let mut cached_data = unique_ptr_CachedData::new_default_delete_CachedData_0();
         let _cached_data = rt::guard(&raw mut cached_data);
-        let mut scope = rt::room!(DeserializeTest_IsolateAndContextScope);
-        DeserializeTest_IsolateAndContextScope::ctor(&raw mut scope, this as *mut DeserializeTest);
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, DeserializeTest_IsolateAndContextScope);
+        DeserializeTest_IsolateAndContextScope::ctor(scope, this as *mut DeserializeTest);
+        let _scope = rt::guard(scope);
         let i_isolate =
             DeserializeTest::isolate(this as *mut DeserializeTest) as *mut crate::src::execution::isolate::Isolate;
         let mut default_origin = PersistentScriptOrigin::new(
@@ -2781,15 +2778,15 @@ impl MergeDeserializedCodeTest {
         }
         {
             // We need to invoke GC without stack, otherwise some objects may survive.
-            let mut no_css_scope = rt::room!(DisableConservativeStackScanningScopeForTesting);
+            rt::local!(no_css_scope, DisableConservativeStackScanningScopeForTesting);
             DisableConservativeStackScanningScopeForTesting::ctor(
-                &raw mut no_css_scope,
+                no_css_scope,
                 crate::src::execution::isolate::Isolate::heap(i_isolate),
             );
-            let _no_css_scope = rt::guard(&raw mut no_css_scope);
+            let _no_css_scope = rt::guard(no_css_scope);
             Self::AgeBytecodeAndGC(this, aged_before_background_merge, original_objects, i_isolate);
         }
-        rt::large!(deserialize_thread, DeserializeThread);
+        rt::local!(deserialize_thread, DeserializeThread);
         DeserializeThread::ctor(
             deserialize_thread,
             ScriptCompiler::StartConsumingCodeCache(
@@ -2829,7 +2826,7 @@ impl MergeDeserializedCodeTest {
         );
         rt::check!(_cmp, V8_Fatal, c"merge_expected == task->ShouldMergeWithExistingScript()");
         if merge_expected {
-            rt::large!(merge_thread, MergeDeserializedCodeTest_MergeThread);
+            rt::local!(merge_thread, MergeDeserializedCodeTest_MergeThread);
             MergeDeserializedCodeTest_MergeThread::ctor(merge_thread, task.get());
             let _merge_thread = rt::guard(merge_thread);
             rt::check!(Thread::Start(merge_thread as *mut Thread), V8_Fatal, c"merge_thread.Start()");
@@ -2872,12 +2869,12 @@ impl MergeDeserializedCodeTest {
         );
         {
             // We need to invoke GC without stack, otherwise some objects may survive.
-            let mut no_css_scope = rt::room!(DisableConservativeStackScanningScopeForTesting);
+            rt::local!(no_css_scope, DisableConservativeStackScanningScopeForTesting);
             DisableConservativeStackScanningScopeForTesting::ctor(
-                &raw mut no_css_scope,
+                no_css_scope,
                 crate::src::execution::isolate::Isolate::heap(i_isolate),
             );
-            let _no_css_scope_2 = rt::guard(&raw mut no_css_scope);
+            let _no_css_scope_2 = rt::guard(no_css_scope);
             Self::AgeBytecodeAndGC(this, aged_after_background_merge, original_objects, i_isolate);
         }
         let mut new_script = v8_Global_Script_b5d96::new();
@@ -2923,12 +2920,12 @@ impl MergeDeserializedCodeTest {
         // functions. GC again to clear it all out.
         {
             // We need to invoke GC without stack, otherwise some objects may survive.
-            let mut no_css_scope = rt::room!(DisableConservativeStackScanningScopeForTesting);
+            rt::local!(no_css_scope, DisableConservativeStackScanningScopeForTesting);
             DisableConservativeStackScanningScopeForTesting::ctor(
-                &raw mut no_css_scope,
+                no_css_scope,
                 crate::src::execution::isolate::Isolate::heap(i_isolate),
             );
-            let _no_css_scope_3 = rt::guard(&raw mut no_css_scope);
+            let _no_css_scope_3 = rt::guard(no_css_scope);
             InvokeMajorGC(i_isolate);
         }
         // All tracked objects from the original Script should have been reused if
@@ -4158,9 +4155,9 @@ impl MergeDeserializedCodeTest_MergeWithNoFollowUpWork_Test {
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).merge_background_deserialized_script_with_compilation_cache, true);
         let mut cached_data = unique_ptr_CachedData::new_default_delete_CachedData_0();
         let _cached_data = rt::guard(&raw mut cached_data);
-        let mut scope = rt::room!(DeserializeTest_IsolateAndContextScope);
-        DeserializeTest_IsolateAndContextScope::ctor(&raw mut scope, &raw mut (*this).base.base);
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, DeserializeTest_IsolateAndContextScope);
+        DeserializeTest_IsolateAndContextScope::ctor(scope, &raw mut (*this).base.base);
+        let _scope = rt::guard(scope);
         let i_isolate =
             DeserializeTest::isolate(&raw mut (*this).base.base) as *mut crate::src::execution::isolate::Isolate;
         let mut default_origin = PersistentScriptOrigin::new(
@@ -4206,18 +4203,18 @@ impl MergeDeserializedCodeTest_MergeWithNoFollowUpWork_Test {
         ));
         {
             // We need to invoke GC without stack, otherwise some objects may survive.
-            let mut no_css_scope = rt::room!(DisableConservativeStackScanningScopeForTesting);
+            rt::local!(no_css_scope, DisableConservativeStackScanningScopeForTesting);
             DisableConservativeStackScanningScopeForTesting::ctor(
-                &raw mut no_css_scope,
+                no_css_scope,
                 crate::src::execution::isolate::Isolate::heap(i_isolate),
             );
-            let _no_css_scope = rt::guard(&raw mut no_css_scope);
+            let _no_css_scope = rt::guard(no_css_scope);
             InvokeMajorGC(i_isolate);
             // A second round of GC is necessary in case incremental marking had already
             // started before the bytecode was aged.
             InvokeMajorGC(i_isolate);
         }
-        rt::large!(deserialize_thread, DeserializeThread);
+        rt::local!(deserialize_thread, DeserializeThread);
         DeserializeThread::ctor(
             deserialize_thread,
             ScriptCompiler::StartConsumingCodeCache(
@@ -4265,7 +4262,7 @@ impl MergeDeserializedCodeTest_MergeWithNoFollowUpWork_Test {
         // The background merge does nothing and requests no follow-up work on the
         // main thread because the original script has the same SFIs at the same level
         // of compiledness.
-        rt::large!(merge_thread, MergeDeserializedCodeTest_MergeThread);
+        rt::local!(merge_thread, MergeDeserializedCodeTest_MergeThread);
         MergeDeserializedCodeTest_MergeThread::ctor(merge_thread, task.get());
         let _merge_thread = rt::guard(merge_thread);
         rt::check!(Thread::Start(merge_thread as *mut Thread), V8_Fatal, c"merge_thread.Start()");
@@ -4408,9 +4405,9 @@ impl MergeDeserializedCodeTest_MergeThatCompilesLazyFunction_Test {
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).merge_background_deserialized_script_with_compilation_cache, true);
         let mut cached_data = unique_ptr_CachedData::new_default_delete_CachedData_0();
         let _cached_data = rt::guard(&raw mut cached_data);
-        let mut scope = rt::room!(DeserializeTest_IsolateAndContextScope);
-        DeserializeTest_IsolateAndContextScope::ctor(&raw mut scope, &raw mut (*this).base.base);
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, DeserializeTest_IsolateAndContextScope);
+        DeserializeTest_IsolateAndContextScope::ctor(scope, &raw mut (*this).base.base);
+        let _scope = rt::guard(scope);
         let i_isolate =
             DeserializeTest::isolate(&raw mut (*this).base.base) as *mut crate::src::execution::isolate::Isolate;
         let mut default_origin = PersistentScriptOrigin::new(
@@ -4487,18 +4484,18 @@ impl MergeDeserializedCodeTest_MergeThatCompilesLazyFunction_Test {
         }
         {
             // We need to invoke GC without stack, otherwise some objects may survive.
-            let mut no_css_scope = rt::room!(DisableConservativeStackScanningScopeForTesting);
+            rt::local!(no_css_scope, DisableConservativeStackScanningScopeForTesting);
             DisableConservativeStackScanningScopeForTesting::ctor(
-                &raw mut no_css_scope,
+                no_css_scope,
                 crate::src::execution::isolate::Isolate::heap(i_isolate),
             );
-            let _no_css_scope = rt::guard(&raw mut no_css_scope);
+            let _no_css_scope = rt::guard(no_css_scope);
             InvokeMajorGC(i_isolate);
             // A second round of GC is necessary in case incremental marking had already
             // started before the bytecode was aged.
             InvokeMajorGC(i_isolate);
         }
-        rt::large!(deserialize_thread, DeserializeThread);
+        rt::local!(deserialize_thread, DeserializeThread);
         DeserializeThread::ctor(
             deserialize_thread,
             ScriptCompiler::StartConsumingCodeCache(
@@ -4532,7 +4529,7 @@ impl MergeDeserializedCodeTest_MergeThatCompilesLazyFunction_Test {
             V8_Fatal,
             c"task->ShouldMergeWithExistingScript()"
         );
-        rt::large!(merge_thread, MergeDeserializedCodeTest_MergeThread);
+        rt::local!(merge_thread, MergeDeserializedCodeTest_MergeThread);
         MergeDeserializedCodeTest_MergeThread::ctor(merge_thread, task.get());
         let _merge_thread = rt::guard(merge_thread);
         rt::check!(Thread::Start(merge_thread as *mut Thread), V8_Fatal, c"merge_thread.Start()");
@@ -4697,9 +4694,9 @@ impl MergeDeserializedCodeTest_MergeThatCompilesLazyFunctionWithOuterScopeInfo_T
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).verify_code_merge, true);
         let mut cached_data = unique_ptr_CachedData::new_default_delete_CachedData_0();
         let _cached_data = rt::guard(&raw mut cached_data);
-        let mut scope = rt::room!(DeserializeTest_IsolateAndContextScope);
-        DeserializeTest_IsolateAndContextScope::ctor(&raw mut scope, &raw mut (*this).base.base);
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, DeserializeTest_IsolateAndContextScope);
+        DeserializeTest_IsolateAndContextScope::ctor(scope, &raw mut (*this).base.base);
+        let _scope = rt::guard(scope);
         let i_isolate =
             DeserializeTest::isolate(&raw mut (*this).base.base) as *mut crate::src::execution::isolate::Isolate;
         let mut default_origin = PersistentScriptOrigin::new(
@@ -4776,16 +4773,16 @@ impl MergeDeserializedCodeTest_MergeThatCompilesLazyFunctionWithOuterScopeInfo_T
         }
         {
             // We need to invoke GC without stack, otherwise some objects may survive.
-            let mut no_css_scope = rt::room!(DisableConservativeStackScanningScopeForTesting);
+            rt::local!(no_css_scope, DisableConservativeStackScanningScopeForTesting);
             DisableConservativeStackScanningScopeForTesting::ctor(
-                &raw mut no_css_scope,
+                no_css_scope,
                 crate::src::execution::isolate::Isolate::heap(i_isolate),
             );
-            let _no_css_scope = rt::guard(&raw mut no_css_scope);
+            let _no_css_scope = rt::guard(no_css_scope);
             InvokeMajorGC(i_isolate);
             InvokeMajorGC(i_isolate);
         }
-        rt::large!(deserialize_thread, DeserializeThread);
+        rt::local!(deserialize_thread, DeserializeThread);
         DeserializeThread::ctor(
             deserialize_thread,
             ScriptCompiler::StartConsumingCodeCache(
@@ -4830,7 +4827,7 @@ impl MergeDeserializedCodeTest_MergeThatCompilesLazyFunctionWithOuterScopeInfo_T
                 TimeDelta::FromSeconds(10),
             );
         }
-        rt::large!(merge_thread, MergeDeserializedCodeTest_MergeThread);
+        rt::local!(merge_thread, MergeDeserializedCodeTest_MergeThread);
         MergeDeserializedCodeTest_MergeThread::ctor(merge_thread, task.get());
         let _merge_thread = rt::guard(merge_thread);
         rt::check!(Thread::Start(merge_thread as *mut Thread), V8_Fatal, c"merge_thread.Start()");
@@ -5015,9 +5012,9 @@ impl MergeDeserializedCodeTest_DISABLED_ConcurrentLazyCompileDuringBackgroundMer
         let kNumPad: i32 = 60;
         let kPadInner: i32 = 400;
         let kNumQuick: i32 = 200;
-        let mut src = rt::room!(string);
-        string::ctor_0(&raw mut src, c"var pad = [];\n".as_ptr(), rt::zeroed!(allocator_i8));
-        let _src = rt::guard(&raw mut src);
+        rt::local!(src, string);
+        string::ctor_0(src, c"var pad = [];\n".as_ptr(), rt::zeroed!(allocator_i8));
+        let _src = rt::guard(src);
         for o in 0..kNumPad {
             {
                 rt::temp!(t_3, string);
@@ -5034,7 +5031,7 @@ impl MergeDeserializedCodeTest_DISABLED_ConcurrentLazyCompileDuringBackgroundMer
                     },
                     c"] = function(){\n".as_ptr(),
                 );
-                string::op_add_assign_string_ref(&raw mut src, t_1.live())
+                string::op_add_assign_string_ref(src, t_1.live())
             };
             for j in 0..kPadInner {
                 {
@@ -5072,12 +5069,12 @@ impl MergeDeserializedCodeTest_DISABLED_ConcurrentLazyCompileDuringBackgroundMer
                         },
                         c";};\n".as_ptr(),
                     );
-                    string::op_add_assign_string_ref(&raw mut src, t_4.live())
+                    string::op_add_assign_string_ref(src, t_4.live())
                 };
             }
-            string::op_add_assign_i8_ptr(&raw mut src, c"};\n".as_ptr());
+            string::op_add_assign_i8_ptr(src, c"};\n".as_ptr());
         }
-        string::op_add_assign_i8_ptr(&raw mut src, c"var quick = [];\n".as_ptr());
+        string::op_add_assign_i8_ptr(src, c"var quick = [];\n".as_ptr());
         for q in 0..kNumQuick {
             {
                 rt::temp!(t_12, string);
@@ -5094,14 +5091,14 @@ impl MergeDeserializedCodeTest_DISABLED_ConcurrentLazyCompileDuringBackgroundMer
                     },
                     c"] = function(){ let c=1; var i=function(){return c;}; };\n".as_ptr(),
                 );
-                string::op_add_assign_string_ref(&raw mut src, t_10.live())
+                string::op_add_assign_string_ref(src, t_10.live())
             };
         }
         let mut cached_data = unique_ptr_CachedData::new_default_delete_CachedData_0();
         let _cached_data = rt::guard(&raw mut cached_data);
-        let mut scope = rt::room!(DeserializeTest_IsolateAndContextScope);
-        DeserializeTest_IsolateAndContextScope::ctor(&raw mut scope, &raw mut (*this).base.base);
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, DeserializeTest_IsolateAndContextScope);
+        DeserializeTest_IsolateAndContextScope::ctor(scope, &raw mut (*this).base.base);
+        let _scope = rt::guard(scope);
         let i_isolate =
             DeserializeTest::isolate(&raw mut (*this).base.base) as *mut crate::src::execution::isolate::Isolate;
         let mut default_origin = PersistentScriptOrigin::new(
@@ -5118,7 +5115,7 @@ impl MergeDeserializedCodeTest_DISABLED_ConcurrentLazyCompileDuringBackgroundMer
             let mut origin = PersistentScriptOrigin::AsScriptOrigin(&raw const default_origin);
             let script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
                 DeserializeTest::context(&raw mut (*this).base.base),
-                DeserializeTest::NewString(&raw mut (*this).base.base, string::c_str(&raw const src)),
+                DeserializeTest::NewString(&raw mut (*this).base.base, string::c_str(src)),
                 &raw mut origin,
             ));
             rt::check!(
@@ -5169,20 +5166,20 @@ impl MergeDeserializedCodeTest_DISABLED_ConcurrentLazyCompileDuringBackgroundMer
             }
         }
         {
-            let mut no_css = rt::room!(DisableConservativeStackScanningScopeForTesting);
+            rt::local!(no_css, DisableConservativeStackScanningScopeForTesting);
             DisableConservativeStackScanningScopeForTesting::ctor(
-                &raw mut no_css,
+                no_css,
                 crate::src::execution::isolate::Isolate::heap(i_isolate),
             );
-            let _no_css = rt::guard(&raw mut no_css);
+            let _no_css = rt::guard(no_css);
             InvokeMajorGC(i_isolate);
             InvokeMajorGC(i_isolate);
         }
         // Pre-fetch the surviving quick JSFunctions so the lazy-compile loop below
         // has minimal overhead between merge_thread.Start() and the first SetScript.
-        let mut quick_funcs = rt::room!(vector_Global_Function);
-        vector_Global_Function::ctor(&raw mut quick_funcs, kNumQuick as usize);
-        let _quick_funcs = rt::guard(&raw mut quick_funcs);
+        rt::local!(quick_funcs, vector_Global_Function);
+        vector_Global_Function::ctor(quick_funcs, kNumQuick as usize);
+        let _quick_funcs = rt::guard(quick_funcs);
         {
             let _handle_scope_2 = rt::scoped(HandleScope::new(DeserializeTest::isolate(&raw mut (*this).base.base)));
             let arr: Local_Object = MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
@@ -5201,14 +5198,14 @@ impl MergeDeserializedCodeTest_DISABLED_ConcurrentLazyCompileDuringBackgroundMer
                 ));
                 rt::check!(Value::IsFunction(Local_Value::op_arrow(&raw const f)), V8_Fatal, c"f->IsFunction()");
                 PersistentBase_Function::Reset_Function(
-                    vector_Global_Function::op_index(&raw mut quick_funcs, q as usize) as *mut PersistentBase_Function,
+                    vector_Global_Function::op_index(quick_funcs, q as usize) as *mut PersistentBase_Function,
                     DeserializeTest::isolate(&raw mut (*this).base.base),
                     &f.As_Function(),
                 );
             }
         }
         // 2) Deserialise the (fully-populated) cache off-thread.
-        rt::large!(deserialize_thread, DeserializeThread);
+        rt::local!(deserialize_thread, DeserializeThread);
         DeserializeThread::ctor(
             deserialize_thread,
             ScriptCompiler::StartConsumingCodeCache(
@@ -5228,7 +5225,7 @@ impl MergeDeserializedCodeTest_DISABLED_ConcurrentLazyCompileDuringBackgroundMer
         ScriptCompiler_ConsumeCodeCacheTask::SourceTextAvailable(
             task.op_arrow(),
             DeserializeTest::isolate(&raw mut (*this).base.base),
-            DeserializeTest::NewString(&raw mut (*this).base.base, string::c_str(&raw const src)),
+            DeserializeTest::NewString(&raw mut (*this).base.base, string::c_str(src)),
             &PersistentScriptOrigin::AsScriptOrigin(&raw const default_origin),
         );
         rt::check!(
@@ -5251,7 +5248,7 @@ impl MergeDeserializedCodeTest_DISABLED_ConcurrentLazyCompileDuringBackgroundMer
         // mutate state reachable from old_script->infos() while the background
         // merge is reading and writing the same fields with plain non-atomic
         // accessors (e.g. TaggedField::load at tagged-field-inl.h:234).
-        rt::large!(merge_thread, MergeDeserializedCodeTest_MergeThread);
+        rt::local!(merge_thread, MergeDeserializedCodeTest_MergeThread);
         MergeDeserializedCodeTest_MergeThread::ctor(merge_thread, task.get());
         let _merge_thread = rt::guard(merge_thread);
         rt::check!(Thread::Start(merge_thread as *mut Thread), V8_Fatal, c"merge_thread.Start()");
@@ -5260,8 +5257,7 @@ impl MergeDeserializedCodeTest_DISABLED_ConcurrentLazyCompileDuringBackgroundMer
             for q in 0..kNumQuick {
                 MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
                     Local_Function::op_arrow(&PersistentBase_Function::Get(
-                        vector_Global_Function::op_index(&raw mut quick_funcs, q as usize)
-                            as *const PersistentBase_Function,
+                        vector_Global_Function::op_index(quick_funcs, q as usize) as *const PersistentBase_Function,
                         DeserializeTest::isolate(&raw mut (*this).base.base),
                     )),
                     DeserializeTest::context(&raw mut (*this).base.base),
@@ -5379,9 +5375,9 @@ impl MergeDeserializedCodeTest_MergeThatStartsButDoesNotFinish_Test {
         let kSimultaneousScripts: i32 = 10;
         let mut cached_data = vector_unique_ptr_CachedData::new();
         let _cached_data = rt::guard(&raw mut cached_data);
-        let mut scope = rt::room!(DeserializeTest_IsolateAndContextScope);
-        DeserializeTest_IsolateAndContextScope::ctor(&raw mut scope, &raw mut (*this).base.base);
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, DeserializeTest_IsolateAndContextScope);
+        DeserializeTest_IsolateAndContextScope::ctor(scope, &raw mut (*this).base.base);
+        let _scope = rt::guard(scope);
         let i_isolate =
             DeserializeTest::isolate(&raw mut (*this).base.base) as *mut crate::src::execution::isolate::Isolate;
         let mut default_origin = PersistentScriptOrigin::new(
@@ -5424,12 +5420,12 @@ impl MergeDeserializedCodeTest_MergeThatStartsButDoesNotFinish_Test {
             SharedFunctionInfo::EnsureOldForTesting(MergeDeserializedCodeTest::GetSharedFunctionInfo_Script(script));
         }
         {
-            let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+            rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
             DisableConservativeStackScanningScopeForTesting::ctor(
-                &raw mut no_stack_scanning,
+                no_stack_scanning,
                 crate::src::execution::isolate::Isolate::heap(i_isolate),
             );
-            let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+            let _no_stack_scanning = rt::guard(no_stack_scanning);
             InvokeMajorGC(i_isolate);
             // A second round of GC is necessary in case incremental marking had already
             // started before the bytecode was aged.
@@ -5676,9 +5672,9 @@ impl MergeDeserializedCodeTest_ModuleCacheClassicScriptMismatch_Test {
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).merge_background_deserialized_script_with_compilation_cache, true);
         let mut cached_data = unique_ptr_CachedData::new_default_delete_CachedData_0();
         let _cached_data = rt::guard(&raw mut cached_data);
-        let mut scope = rt::room!(DeserializeTest_IsolateAndContextScope);
-        DeserializeTest_IsolateAndContextScope::ctor(&raw mut scope, &raw mut (*this).base.base);
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, DeserializeTest_IsolateAndContextScope);
+        DeserializeTest_IsolateAndContextScope::ctor(scope, &raw mut (*this).base.base);
+        let _scope = rt::guard(scope);
         let i_isolate =
             DeserializeTest::isolate(&raw mut (*this).base.base) as *mut crate::src::execution::isolate::Isolate;
         let mut default_origin = PersistentScriptOrigin::new(
@@ -5735,9 +5731,9 @@ impl MergeDeserializedCodeTest_ModuleCacheClassicScriptMismatch_Test {
                 V8_Fatal,
                 c"!script->Run(context()).IsEmpty()"
             );
-            let mut module_origin = rt::room!(ScriptOrigin);
+            rt::local!(module_origin, ScriptOrigin);
             ScriptOrigin::ctor(
-                &raw mut module_origin,
+                module_origin,
                 Local_Value::new_String_(DeserializeTest::NewString(
                     &raw mut (*this).base.base,
                     c"http://example.com/test.js".as_ptr(),
@@ -5758,7 +5754,7 @@ impl MergeDeserializedCodeTest_ModuleCacheClassicScriptMismatch_Test {
                     MergeDeserializedCodeTest_ModuleCacheClassicScriptMismatch_Test_TestBody_kPolyglotSource.p()
                         as *const i8,
                 ),
-                &raw const module_origin,
+                module_origin,
                 std::ptr::null_mut::<ScriptCompiler_CachedData>(),
                 std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
             );
@@ -5779,12 +5775,12 @@ impl MergeDeserializedCodeTest_ModuleCacheClassicScriptMismatch_Test {
         }
         // Step 2: Flush the classic script's top-level bytecode via major GC.
         {
-            let mut no_css_scope = rt::room!(DisableConservativeStackScanningScopeForTesting);
+            rt::local!(no_css_scope, DisableConservativeStackScanningScopeForTesting);
             DisableConservativeStackScanningScopeForTesting::ctor(
-                &raw mut no_css_scope,
+                no_css_scope,
                 crate::src::execution::isolate::Isolate::heap(i_isolate),
             );
-            let _no_css_scope = rt::guard(&raw mut no_css_scope);
+            let _no_css_scope = rt::guard(no_css_scope);
             InvokeMajorGC(i_isolate);
             InvokeMajorGC(i_isolate);
         }
@@ -5797,7 +5793,7 @@ impl MergeDeserializedCodeTest_ModuleCacheClassicScriptMismatch_Test {
                 ScriptCompiler_CachedData::BufferNotOwned,
             );
             let _task_cached_data = rt::guard(&raw mut task_cached_data);
-            rt::large!(deserialize_thread, DeserializeThread);
+            rt::local!(deserialize_thread, DeserializeThread);
             DeserializeThread::ctor(
                 deserialize_thread,
                 ScriptCompiler::StartConsumingCodeCache(
@@ -5858,12 +5854,12 @@ impl MergeDeserializedCodeTest_ModuleCacheClassicScriptMismatch_Test {
             SharedFunctionInfo::EnsureOldForTesting(MergeDeserializedCodeTest::GetSharedFunctionInfo_Script(script));
         }
         {
-            let mut no_css_scope = rt::room!(DisableConservativeStackScanningScopeForTesting);
+            rt::local!(no_css_scope, DisableConservativeStackScanningScopeForTesting);
             DisableConservativeStackScanningScopeForTesting::ctor(
-                &raw mut no_css_scope,
+                no_css_scope,
                 crate::src::execution::isolate::Isolate::heap(i_isolate),
             );
-            let _no_css_scope_2 = rt::guard(&raw mut no_css_scope);
+            let _no_css_scope_2 = rt::guard(no_css_scope);
             InvokeMajorGC(i_isolate);
             InvokeMajorGC(i_isolate);
         }
@@ -5895,7 +5891,7 @@ impl MergeDeserializedCodeTest_ModuleCacheClassicScriptMismatch_Test {
                 ),
                 &PersistentScriptOrigin::AsScriptOrigin(&raw const default_origin),
             );
-            rt::large!(deserialize_thread, DeserializeThread);
+            rt::local!(deserialize_thread, DeserializeThread);
             DeserializeThread::ctor(deserialize_thread, unique_ptr_ConsumeCodeCacheTask::release(&raw mut task));
             let _deserialize_thread_2 = rt::guard(deserialize_thread);
             rt::check!(Thread::Start(deserialize_thread as *mut Thread), V8_Fatal, c"deserialize_thread.Start()");
@@ -6059,25 +6055,25 @@ impl MergeDeserializedCodeTest_ConcurrentScopeInfoMutationDuringCodeCacheSeriali
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut merge_scope = rt::room!(FlagScope_bool);
+        rt::local!(merge_scope, FlagScope_bool);
         FlagScope_bool::ctor(
-            &raw mut merge_scope,
+            merge_scope,
             &raw mut (*v8_flags.p()).merge_background_deserialized_script_with_compilation_cache,
             true,
         );
-        let _merge_scope = rt::guard(&raw mut merge_scope);
-        let mut lazy_scope = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut lazy_scope, &raw mut (*v8_flags.p()).lazy, true);
-        let _lazy_scope = rt::guard(&raw mut lazy_scope);
-        let mut flush_scope = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut flush_scope, &raw mut (*v8_flags.p()).flush_bytecode, true);
-        let _flush_scope = rt::guard(&raw mut flush_scope);
+        let _merge_scope = rt::guard(merge_scope);
+        rt::local!(lazy_scope, FlagScope_bool);
+        FlagScope_bool::ctor(lazy_scope, &raw mut (*v8_flags.p()).lazy, true);
+        let _lazy_scope = rt::guard(lazy_scope);
+        rt::local!(flush_scope, FlagScope_bool);
+        FlagScope_bool::ctor(flush_scope, &raw mut (*v8_flags.p()).flush_bytecode, true);
+        let _flush_scope = rt::guard(flush_scope);
         let mut raced_cache = unique_ptr_CachedData::new_default_delete_CachedData_0();
         let _raced_cache = rt::guard(&raw mut raced_cache);
         {
-            let mut scope = rt::room!(DeserializeTest_IsolateAndContextScope);
-            DeserializeTest_IsolateAndContextScope::ctor(&raw mut scope, &raw mut (*this).base.base);
-            let _scope = rt::guard(&raw mut scope);
+            rt::local!(scope, DeserializeTest_IsolateAndContextScope);
+            DeserializeTest_IsolateAndContextScope::ctor(scope, &raw mut (*this).base.base);
+            let _scope = rt::guard(scope);
             let i_isolate =
                 DeserializeTest::isolate(&raw mut (*this).base.base) as *mut crate::src::execution::isolate::Isolate;
             let mut default_origin = PersistentScriptOrigin::new(
@@ -6122,12 +6118,12 @@ impl MergeDeserializedCodeTest_ConcurrentScopeInfoMutationDuringCodeCacheSeriali
                     g_val.As_Function(),
                 ));
                 {
-                    let mut no_css = rt::room!(DisableConservativeStackScanningScopeForTesting);
+                    rt::local!(no_css, DisableConservativeStackScanningScopeForTesting);
                     DisableConservativeStackScanningScopeForTesting::ctor(
-                        &raw mut no_css,
+                        no_css,
                         crate::src::execution::isolate::Isolate::heap(i_isolate),
                     );
-                    let _no_css = rt::guard(&raw mut no_css);
+                    let _no_css = rt::guard(no_css);
                     InvokeMajorGC(i_isolate);
                     InvokeMajorGC(i_isolate);
                 }
@@ -6286,18 +6282,18 @@ impl MergeDeserializedCodeTest_ConcurrentScopeInfoMutationDuringCodeCacheSeriali
                 }
             }
             {
-                let mut no_css = rt::room!(DisableConservativeStackScanningScopeForTesting);
+                rt::local!(no_css, DisableConservativeStackScanningScopeForTesting);
                 DisableConservativeStackScanningScopeForTesting::ctor(
-                    &raw mut no_css,
+                    no_css,
                     crate::src::execution::isolate::Isolate::heap(i_isolate),
                 );
-                let _no_css_2 = rt::guard(&raw mut no_css);
+                let _no_css_2 = rt::guard(no_css);
                 InvokeMajorGC(i_isolate);
                 InvokeMajorGC(i_isolate);
             }
             // 3. Start background code-cache deserialization and set up the merge task
             // against old_script (whose top-level SFI is flushed).
-            rt::large!(deserialize_thread, DeserializeThread);
+            rt::local!(deserialize_thread, DeserializeThread);
             DeserializeThread::ctor(
                 deserialize_thread,
                 ScriptCompiler::StartConsumingCodeCache(
@@ -6373,13 +6369,13 @@ impl MergeDeserializedCodeTest_ConcurrentScopeInfoMutationDuringCodeCacheSeriali
             // merge (which mutates ScopeInfo::inferred_function_name to the heap string
             // "G.copyWithin") during that pause.
             {
-                let mut manual_gc_scope = rt::room!(ManualGCScope);
-                ManualGCScope::ctor(&raw mut manual_gc_scope, i_isolate);
-                let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
-                rt::large!(armed, Semaphore);
+                rt::local!(manual_gc_scope, ManualGCScope);
+                ManualGCScope::ctor(manual_gc_scope, i_isolate);
+                let _manual_gc_scope = rt::guard(manual_gc_scope);
+                rt::local!(armed, Semaphore);
                 Semaphore::ctor(armed, 0);
                 let _armed = rt::guard(armed);
-                rt::large!(merge_thread, MergeDeserializedCodeTest_ConcurrentScopeInfoMutationDuringCodeCacheSerialization_Test_TestBody_RaceMergeThread);
+                rt::local!(merge_thread, MergeDeserializedCodeTest_ConcurrentScopeInfoMutationDuringCodeCacheSerialization_Test_TestBody_RaceMergeThread);
                 MergeDeserializedCodeTest_ConcurrentScopeInfoMutationDuringCodeCacheSerialization_Test_TestBody_RaceMergeThread::ctor(merge_thread, task.get(), armed);
                 let _merge_thread = rt::guard(merge_thread);
                 rt::check!(Thread::Start(merge_thread as *mut Thread), V8_Fatal, c"merge_thread.Start()");
@@ -6428,16 +6424,16 @@ impl MergeDeserializedCodeTest_ConcurrentScopeInfoMutationDuringCodeCacheSeriali
         // Deserialize raced_cache in a fresh Isolate 2 and verify ScopeInfo is
         // valid and passes heap verification.
         {
-            let mut scope = rt::room!(DeserializeTest_IsolateAndContextScope);
-            DeserializeTest_IsolateAndContextScope::ctor(&raw mut scope, &raw mut (*this).base.base);
-            let _scope_2 = rt::guard(&raw mut scope);
+            rt::local!(scope, DeserializeTest_IsolateAndContextScope);
+            DeserializeTest_IsolateAndContextScope::ctor(scope, &raw mut (*this).base.base);
+            let _scope_2 = rt::guard(scope);
             let i_isolate =
                 DeserializeTest::isolate(&raw mut (*this).base.base) as *mut crate::src::execution::isolate::Isolate;
             // Match the GC flags active during CreateCodeCache so the code-cache flag
             // hash check succeeds.
-            let mut manual_gc_scope = rt::room!(ManualGCScope);
-            ManualGCScope::ctor(&raw mut manual_gc_scope, i_isolate);
-            let _manual_gc_scope_2 = rt::guard(&raw mut manual_gc_scope);
+            rt::local!(manual_gc_scope, ManualGCScope);
+            ManualGCScope::ctor(manual_gc_scope, i_isolate);
+            let _manual_gc_scope_2 = rt::guard(manual_gc_scope);
             let mut default_origin = PersistentScriptOrigin::new(
                 DeserializeTest::isolate(&raw mut (*this).base.base),
                 Local_Value::new_String_(DeserializeTest::NewString(

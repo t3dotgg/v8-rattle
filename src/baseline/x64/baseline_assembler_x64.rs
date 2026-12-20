@@ -44,7 +44,7 @@ use crate::src::objects::tagged::{Tagged_Smi, Tagged_TaggedIndex};
 use crate::src::roots::roots::RootIndex;
 use crate::src::runtime::runtime::Runtime;
 use crate::src::utils::utils::FeedbackSlot;
-use std::mem::offset_of;
+use rt::offset_of;
 
 // Avoid using kScratchRegister(==r10) since the macro-assembler doesn't use
 // this scope and will conflict.
@@ -91,7 +91,7 @@ impl BaselineAssembler {
     pub unsafe fn RegisterFrameOperand(
         interpreter_register: crate::src::interpreter::bytecode_register::Register,
     ) -> Operand {
-        rt::large!(v_1, Operand);
+        rt::local!(v_1, Operand);
         Operand::ctor_Register_i32(v_1, rbp, interpreter_register.ToOperand().wrapping_mul(kSystemPointerSize));
         *v_1
     }
@@ -103,7 +103,7 @@ impl BaselineAssembler {
         rscratch: Register,
     ) {
         Assembler::leaq_Register_Operand((*this).masm_ as *mut Assembler, rscratch, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, rbp, interpreter_register.ToOperand().wrapping_mul(kSystemPointerSize));
             *v_1
         });
@@ -111,14 +111,14 @@ impl BaselineAssembler {
 
     #[inline]
     pub unsafe fn FeedbackVectorOperand(this: *mut Self) -> Operand {
-        rt::large!(v_1, Operand);
+        rt::local!(v_1, Operand);
         Operand::ctor_Register_i32(v_1, rbp, UnoptimizedFrameConstants::kFeedbackVectorFromFp);
         *v_1
     }
 
     #[inline]
     pub unsafe fn FeedbackCellOperand(this: *mut Self) -> Operand {
-        rt::large!(v_1, Operand);
+        rt::local!(v_1, Operand);
         Operand::ctor_Register_i32(v_1, rbp, BaselineFrameConstants::kFeedbackCellFromFp);
         *v_1
     }
@@ -190,10 +190,10 @@ impl BaselineAssembler {
         target: *mut Label,
         distance: Label_Distance,
     ) {
-        let mut temps = rt::room!(BaselineAssembler_ScratchRegisterScope);
-        BaselineAssembler_ScratchRegisterScope::ctor(&raw mut temps, this);
-        let _temps = rt::guard(&raw mut temps);
-        let scratch = BaselineAssembler_ScratchRegisterScope::AcquireScratch(&raw mut temps);
+        rt::local!(temps, BaselineAssembler_ScratchRegisterScope);
+        BaselineAssembler_ScratchRegisterScope::ctor(temps, this);
+        let _temps = rt::guard(temps);
+        let scratch = BaselineAssembler_ScratchRegisterScope::AcquireScratch(temps);
         MacroAssembler::JumpIfJSAnyIsPrimitive((*this).masm_, heap_object, scratch, target, distance);
     }
 
@@ -206,10 +206,10 @@ impl BaselineAssembler {
         target: *mut Label,
         distance: Label_Distance,
     ) {
-        let mut temps = rt::room!(BaselineAssembler_ScratchRegisterScope);
-        BaselineAssembler_ScratchRegisterScope::ctor(&raw mut temps, this);
-        let _temps = rt::guard(&raw mut temps);
-        let scratch = BaselineAssembler_ScratchRegisterScope::AcquireScratch(&raw mut temps);
+        rt::local!(temps, BaselineAssembler_ScratchRegisterScope);
+        BaselineAssembler_ScratchRegisterScope::ctor(temps, this);
+        let _temps = rt::guard(temps);
+        let scratch = BaselineAssembler_ScratchRegisterScope::AcquireScratch(temps);
         if cc == kEqual || cc == kNotEqual {
             MacroAssembler::IsObjectType((*this).masm_, object, instance_type, scratch);
         } else {
@@ -253,10 +253,10 @@ impl BaselineAssembler {
         target: *mut Label,
         distance: Label_Distance,
     ) {
-        let mut temps = rt::room!(BaselineAssembler_ScratchRegisterScope);
-        BaselineAssembler_ScratchRegisterScope::ctor(&raw mut temps, this);
-        let _temps = rt::guard(&raw mut temps);
-        let tmp = BaselineAssembler_ScratchRegisterScope::AcquireScratch(&raw mut temps);
+        rt::local!(temps, BaselineAssembler_ScratchRegisterScope);
+        BaselineAssembler_ScratchRegisterScope::ctor(temps, this);
+        let _temps = rt::guard(temps);
+        let tmp = BaselineAssembler_ScratchRegisterScope::AcquireScratch(temps);
         Assembler::movq_Register_Register((*this).masm_ as *mut Assembler, tmp, lhs);
         Assembler::orq_Register_Register((*this).masm_ as *mut Assembler, tmp, rhs);
         MacroAssembler::JumpIfNotSmi_Register((*this).masm_, tmp, target, distance);
@@ -283,10 +283,10 @@ impl BaselineAssembler {
         overflow: *mut Label,
         distance: Label_Distance,
     ) {
-        let mut scope = rt::room!(BaselineAssembler_ScratchRegisterScope);
-        BaselineAssembler_ScratchRegisterScope::ctor(&raw mut scope, this);
-        let _scope = rt::guard(&raw mut scope);
-        let tmp = BaselineAssembler_ScratchRegisterScope::AcquireScratch(&raw mut scope);
+        rt::local!(scope, BaselineAssembler_ScratchRegisterScope);
+        BaselineAssembler_ScratchRegisterScope::ctor(scope, this);
+        let _scope = rt::guard(scope);
+        let tmp = BaselineAssembler_ScratchRegisterScope::AcquireScratch(scope);
         if SmiValuesAre31Bits() {
             Assembler::movl_Register_Register((*this).masm_ as *mut Assembler, tmp, value);
             Assembler::addl_Register_Immediate(
@@ -314,10 +314,10 @@ impl BaselineAssembler {
         overflow: *mut Label,
         distance: Label_Distance,
     ) {
-        let mut scope = rt::room!(BaselineAssembler_ScratchRegisterScope);
-        BaselineAssembler_ScratchRegisterScope::ctor(&raw mut scope, this);
-        let _scope = rt::guard(&raw mut scope);
-        let result = BaselineAssembler_ScratchRegisterScope::AcquireScratch(&raw mut scope);
+        rt::local!(scope, BaselineAssembler_ScratchRegisterScope);
+        BaselineAssembler_ScratchRegisterScope::ctor(scope, this);
+        let _scope = rt::guard(scope);
+        let result = BaselineAssembler_ScratchRegisterScope::AcquireScratch(scope);
         if SmiValuesAre31Bits() {
             Assembler::movl_Register_Register((*this).masm_ as *mut Assembler, result, lhs);
             match operation {
@@ -342,7 +342,7 @@ impl BaselineAssembler {
             Assembler::j_Label_ptr((*this).masm_ as *mut Assembler, kOverflow, overflow, distance);
             Assembler::movl_Register_Register((*this).masm_ as *mut Assembler, output, result);
         } else {
-            let tmp = BaselineAssembler_ScratchRegisterScope::AcquireScratch(&raw mut scope);
+            let tmp = BaselineAssembler_ScratchRegisterScope::AcquireScratch(scope);
             MacroAssembler::Move_Register_Tagged_Smi((*this).masm_, tmp, rhs);
             Assembler::movq_Register_Register((*this).masm_ as *mut Assembler, result, lhs);
             match operation {
@@ -404,10 +404,10 @@ impl BaselineAssembler {
                 }
             }
         } else {
-            let mut scope = rt::room!(BaselineAssembler_ScratchRegisterScope);
-            BaselineAssembler_ScratchRegisterScope::ctor(&raw mut scope, this);
-            let _scope = rt::guard(&raw mut scope);
-            let tmp = BaselineAssembler_ScratchRegisterScope::AcquireScratch(&raw mut scope);
+            rt::local!(scope, BaselineAssembler_ScratchRegisterScope);
+            BaselineAssembler_ScratchRegisterScope::ctor(scope, this);
+            let _scope = rt::guard(scope);
+            let tmp = BaselineAssembler_ScratchRegisterScope::AcquireScratch(scope);
             match operation {
                 operation::kShiftRight => {
                     let shift: i32 = rhs.value() & 31;
@@ -1691,10 +1691,10 @@ impl BaselineAssembler {
         weight: i32,
         skip_interrupt_label: *mut Label,
     ) {
-        let mut scratch_scope = rt::room!(BaselineAssembler_ScratchRegisterScope);
-        BaselineAssembler_ScratchRegisterScope::ctor(&raw mut scratch_scope, this);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
-        let feedback_cell = BaselineAssembler_ScratchRegisterScope::AcquireScratch(&raw mut scratch_scope);
+        rt::local!(scratch_scope, BaselineAssembler_ScratchRegisterScope);
+        BaselineAssembler_ScratchRegisterScope::ctor(scratch_scope, this);
+        let _scratch_scope = rt::guard(scratch_scope);
+        let feedback_cell = BaselineAssembler_ScratchRegisterScope::AcquireScratch(scratch_scope);
         Self::LoadFeedbackCell(this, feedback_cell);
         Assembler::addl_Operand_Immediate(
             (*this).masm_ as *mut Assembler,
@@ -1712,10 +1712,10 @@ impl BaselineAssembler {
         weight: Register,
         skip_interrupt_label: *mut Label,
     ) {
-        let mut scratch_scope = rt::room!(BaselineAssembler_ScratchRegisterScope);
-        BaselineAssembler_ScratchRegisterScope::ctor(&raw mut scratch_scope, this);
-        let _scratch_scope = rt::guard(&raw mut scratch_scope);
-        let feedback_cell = BaselineAssembler_ScratchRegisterScope::AcquireScratch(&raw mut scratch_scope);
+        rt::local!(scratch_scope, BaselineAssembler_ScratchRegisterScope);
+        BaselineAssembler_ScratchRegisterScope::ctor(scratch_scope, this);
+        let _scratch_scope = rt::guard(scratch_scope);
+        let feedback_cell = BaselineAssembler_ScratchRegisterScope::AcquireScratch(scratch_scope);
         Self::LoadFeedbackCell(this, feedback_cell);
         Assembler::addl_Operand_Register(
             (*this).masm_ as *mut Assembler,
@@ -1888,12 +1888,12 @@ impl BaselineAssembler {
         labels: *mut *mut Label,
         num_labels: i32,
     ) {
-        let mut scope = rt::room!(BaselineAssembler_ScratchRegisterScope);
-        BaselineAssembler_ScratchRegisterScope::ctor(&raw mut scope, this);
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, BaselineAssembler_ScratchRegisterScope);
+        BaselineAssembler_ScratchRegisterScope::ctor(scope, this);
+        let _scope = rt::guard(scope);
         MacroAssembler::Switch(
             (*this).masm_,
-            BaselineAssembler_ScratchRegisterScope::AcquireScratch(&raw mut scope),
+            BaselineAssembler_ScratchRegisterScope::AcquireScratch(scope),
             reg,
             case_value_base,
             labels,
@@ -1916,7 +1916,7 @@ impl BaselineAssembler {
         );
         Self::LoadContext(&raw mut basm, kContextRegister);
         Self::Push_Operand(&raw mut basm, {
-            rt::large!(v_1, Operand);
+            rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, rbp, StandardFrameConstants::kFunctionOffset);
             *v_1
         });
@@ -1924,13 +1924,13 @@ impl BaselineAssembler {
         Self::Pop_Register_Register(&raw mut basm, kInterpreterAccumulatorRegister, params_size);
         MacroAssembler::SmiUntagUnsigned(Self::masm(&raw mut basm), params_size);
         Self::Bind(&raw mut basm, &raw mut skip_interrupt_label);
-        let mut scope = rt::room!(BaselineAssembler_ScratchRegisterScope);
-        BaselineAssembler_ScratchRegisterScope::ctor(&raw mut scope, &raw mut basm);
-        let _scope = rt::guard(&raw mut scope);
-        let scratch = BaselineAssembler_ScratchRegisterScope::AcquireScratch(&raw mut scope);
+        rt::local!(scope, BaselineAssembler_ScratchRegisterScope);
+        BaselineAssembler_ScratchRegisterScope::ctor(scope, &raw mut basm);
+        let _scope = rt::guard(scope);
+        let scratch = BaselineAssembler_ScratchRegisterScope::AcquireScratch(scope);
         let actual_params_size = scratch;
         Assembler::movq_Register_Operand(Self::masm(&raw mut basm) as *mut Assembler, actual_params_size, {
-            rt::large!(v_2, Operand);
+            rt::local!(v_2, Operand);
             Operand::ctor_Register_i32(v_2, rbp, StandardFrameConstants::kArgCOffset);
             *v_2
         });

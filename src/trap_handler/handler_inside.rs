@@ -21,9 +21,9 @@ pub unsafe fn IsFaultAddressCovered(fault_addr: usize) -> bool {
     // only be taken when the guard is active on the current thread (the lock
     // constructor ensures this), in which case the trap handler will bail out
     // before trying to take the lock.
-    let mut lock_holder = rt::room!(MetadataLock);
-    MetadataLock::ctor(&raw mut lock_holder);
-    let _lock_holder = rt::guard(&raw mut lock_holder);
+    rt::local!(lock_holder, MetadataLock);
+    MetadataLock::ctor(lock_holder);
+    let _lock_holder = rt::guard(lock_holder);
     let mut i: usize = 0;
     while i < *gNumCodeObjects.p() {
         'next: {
@@ -63,9 +63,9 @@ pub unsafe fn IsFaultAddressCovered(fault_addr: usize) -> bool {
 }
 
 pub unsafe fn IsAccessedMemoryCovered(addr: usize) -> bool {
-    let mut lock_holder = rt::room!(CoveredMemoryRecordsLock);
-    CoveredMemoryRecordsLock::ctor(&raw mut lock_holder);
-    let _lock_holder = rt::guard(&raw mut lock_holder);
+    rt::local!(lock_holder, CoveredMemoryRecordsLock);
+    CoveredMemoryRecordsLock::ctor(lock_holder);
+    let _lock_holder = rt::guard(lock_holder);
     // Check if the access is inside any registered memory (including its
     // guard regions).
     let mut current = *gCoveredMemoryRecordsHead.p();

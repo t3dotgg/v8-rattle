@@ -1557,21 +1557,21 @@ impl CpuProfileJSONSerializer {
     }
 
     pub unsafe fn SerializePositionTicks(this: *mut Self, node: *const CpuProfileNode, lineCount: i32) {
-        let mut entries = rt::room!(vector_LineTick);
-        vector_LineTick::ctor(&raw mut entries, lineCount as usize);
-        let _entries = rt::guard(&raw mut entries);
-        if CpuProfileNode::GetLineTicks(node, vector_LineTick::op_index(&raw mut entries, 0), lineCount as u32) {
+        rt::local!(entries, vector_LineTick);
+        vector_LineTick::ctor(entries, lineCount as usize);
+        let _entries = rt::guard(entries);
+        if CpuProfileNode::GetLineTicks(node, vector_LineTick::op_index(entries, 0), lineCount as u32) {
             for i in 0..lineCount {
                 OutputStreamWriter::AddCharacter((*this).writer_, b'{' as i8);
                 OutputStreamWriter::AddString((*this).writer_, c"\"line\":".as_ptr());
                 OutputStreamWriter::AddNumber_i32(
                     (*this).writer_,
-                    (*vector_LineTick::op_index(&raw mut entries, i as usize)).line,
+                    (*vector_LineTick::op_index(entries, i as usize)).line,
                 );
                 OutputStreamWriter::AddString((*this).writer_, c",\"ticks\":".as_ptr());
                 OutputStreamWriter::AddNumber_u32(
                     (*this).writer_,
-                    (*vector_LineTick::op_index(&raw mut entries, i as usize)).hit_count,
+                    (*vector_LineTick::op_index(entries, i as usize)).hit_count,
                 );
                 OutputStreamWriter::AddCharacter((*this).writer_, b'}' as i8);
                 if i != lineCount.wrapping_sub(1) {

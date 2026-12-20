@@ -1009,18 +1009,18 @@ impl UnifiedHeapTestWithAllocationBeforeConfigureHeap_AllocationBeforeConfigureH
                     this as *const WithInternalIsolateMixin_4ce3,
                 )),
             ));
-        let mut weak_holder = rt::room!(BasicPersistent_Wrappable_WeakPersistentPolicy);
+        rt::local!(weak_holder, BasicPersistent_Wrappable_WeakPersistentPolicy);
         BasicPersistent_Wrappable_WeakPersistentPolicy::ctor_BasicPersistent_Wrappable_WeakPersistentPolicy_ref(
-            &raw mut weak_holder,
+            weak_holder,
             &raw mut (*(this as *mut WithCppHeapWithAllocationBeforeConfigureHeap_TestWithPlatform)).weak_holder_,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_94a51.p() }),
         );
-        let _weak_holder = rt::guard(&raw mut weak_holder);
+        let _weak_holder = rt::guard(weak_holder);
         WithHeapInternals_e674::InvokeMajorGC(this as *mut WithHeapInternals_e674);
         Sweeper::FinishIfRunning(HeapBase::sweeper(crate::src::heap::cppgc_js::cpp_heap::CppHeap::AsBase(cpp_heap)));
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_928c(&raw mut weak_holder),
+                assertion_result: AssertionResult::new_928c(weak_holder),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -1055,21 +1055,21 @@ impl UnifiedHeapTestWithAllocationBeforeConfigureHeap_AllocationBeforeConfigureH
             }
         }
         {
-            let mut stack_scope = rt::room!(EmbedderStackStateScope);
+            rt::local!(stack_scope, EmbedderStackStateScope);
             EmbedderStackStateScope::ctor(
-                &raw mut stack_scope,
+                stack_scope,
                 js_heap,
                 embedder_stack_state_origin::kExplicitInvocation,
                 embedder_stack_state::kNoHeapPointers,
             );
-            let _stack_scope = rt::guard(&raw mut stack_scope);
+            let _stack_scope = rt::guard(stack_scope);
             WithHeapInternals_e674::InvokeMajorGC(this as *mut WithHeapInternals_e674);
             Sweeper::FinishIfRunning(HeapBase::sweeper(crate::src::heap::cppgc_js::cpp_heap::CppHeap::AsBase(
                 cpp_heap,
             )));
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_928c(&raw mut weak_holder),
+                    assertion_result: AssertionResult::new_928c(weak_holder),
                     expected_result: false,
                 };
                 let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -1222,18 +1222,18 @@ impl UnifiedHeapDetachedTest_StandAloneCppGC_Test {
         let object = cppgc_MakeGarbageCollected_Wrappable_AllocationHandle_ref_336_f124e(CppHeap::GetAllocationHandle(
             heap.op_arrow(),
         ));
-        let mut weak_holder = rt::room!(BasicPersistent_Wrappable_WeakPersistentPolicy);
+        rt::local!(weak_holder, BasicPersistent_Wrappable_WeakPersistentPolicy);
         BasicPersistent_Wrappable_WeakPersistentPolicy::ctor(
-            &raw mut weak_holder,
+            weak_holder,
             object,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_fa169.p() }),
         );
-        let _weak_holder = rt::guard(&raw mut weak_holder);
+        let _weak_holder = rt::guard(weak_holder);
         CppHeap::EnableDetachedGarbageCollectionsForTesting(heap.op_arrow());
         CppHeap::CollectGarbageForTesting(heap.op_arrow(), embedder_stack_state::kMayContainHeapPointers);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_928c(&raw mut weak_holder),
+                assertion_result: AssertionResult::new_928c(weak_holder),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -1270,7 +1270,7 @@ impl UnifiedHeapDetachedTest_StandAloneCppGC_Test {
         CppHeap::CollectGarbageForTesting(heap.op_arrow(), embedder_stack_state::kNoHeapPointers);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_928c(&raw mut weak_holder),
+                assertion_result: AssertionResult::new_928c(weak_holder),
                 expected_result: false,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -1410,11 +1410,11 @@ impl UnifiedHeapDetachedTest_StandaloneTestingHeap_Test {
         );
         let _cpp_heap = rt::guard(&raw mut cpp_heap);
         CppHeap::EnableDetachedGarbageCollectionsForTesting(cpp_heap.op_arrow());
-        let mut heap = rt::room!(StandaloneTestingHeap);
-        StandaloneTestingHeap::ctor(&raw mut heap, CppHeap::GetHeapHandle(cpp_heap.op_arrow()));
-        StandaloneTestingHeap::StartGarbageCollection(&raw mut heap);
-        StandaloneTestingHeap::PerformMarkingStep(&raw mut heap, embedder_stack_state::kNoHeapPointers);
-        StandaloneTestingHeap::FinalizeGarbageCollection(&raw mut heap, embedder_stack_state::kNoHeapPointers);
+        rt::local!(heap, StandaloneTestingHeap);
+        StandaloneTestingHeap::ctor(heap, CppHeap::GetHeapHandle(cpp_heap.op_arrow()));
+        StandaloneTestingHeap::StartGarbageCollection(heap);
+        StandaloneTestingHeap::PerformMarkingStep(heap, embedder_stack_state::kNoHeapPointers);
+        StandaloneTestingHeap::FinalizeGarbageCollection(heap, embedder_stack_state::kNoHeapPointers);
     }
 
     #[inline]
@@ -1807,15 +1807,15 @@ impl UnifiedHeapWithCustomSpaceTest_CollectCustomSpaceStatisticsAtLastGC_Test {
             }
         }
         // State unpdated only after GC.
-        let mut live_obj = rt::room!(internal_BasicPersistent_GCed_StrongPersistentPolicy_1b139);
+        rt::local!(live_obj, internal_BasicPersistent_GCed_StrongPersistentPolicy_1b139);
         internal_BasicPersistent_GCed_StrongPersistentPolicy_1b139::ctor(
-            &raw mut live_obj,
+            live_obj,
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_eef50(WithUnifiedHeap_2329::allocation_handle(
                 this as *mut WithUnifiedHeap_2329,
             )),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_d4410.p() }),
         );
-        let _live_obj = rt::guard(&raw mut live_obj);
+        let _live_obj = rt::guard(live_obj);
         cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_eef50(WithUnifiedHeap_2329::allocation_handle(
             this as *mut WithUnifiedHeap_2329,
         ));
@@ -1929,15 +1929,15 @@ impl UnifiedHeapWithCustomSpaceTest_CollectCustomSpaceStatisticsAtLastGC_Test {
             }
         }
         // State callback delayed during sweeping.
-        let mut another_live_obj = rt::room!(internal_BasicPersistent_GCed_StrongPersistentPolicy_1b139);
+        rt::local!(another_live_obj, internal_BasicPersistent_GCed_StrongPersistentPolicy_1b139);
         internal_BasicPersistent_GCed_StrongPersistentPolicy_1b139::ctor(
-            &raw mut another_live_obj,
+            another_live_obj,
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_eef50(WithUnifiedHeap_2329::allocation_handle(
                 this as *mut WithUnifiedHeap_2329,
             )),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_d42f9.p() }),
         );
-        let _another_live_obj = rt::guard(&raw mut another_live_obj);
+        let _another_live_obj = rt::guard(another_live_obj);
         while PumpMessageLoop(
             V8::GetCurrentPlatform(),
             WithIsolateMixin_b231::v8_isolate(this as *const WithIsolateMixin_b231),
@@ -2462,12 +2462,12 @@ pub static UnifiedHeapTest_OnStackReferencesAreTemporary_Test_VTABLE: rt::Const<
 
 impl UnifiedHeapTest_OnStackReferencesAreTemporary_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut manual_gc = rt::room!(ManualGCScope);
+        rt::local!(manual_gc, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc,
+            manual_gc,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc = rt::guard(&raw mut manual_gc);
+        let _manual_gc = rt::guard(manual_gc);
         let mut observer = Global_Object::new();
         let _observer = rt::guard(&raw mut observer);
         {
@@ -2537,16 +2537,16 @@ impl UnifiedHeapTest_OnStackReferencesAreTemporary_Test {
         {
             // Conservative scanning may find stale pointers to on-stack handles.
             // Disable scanning, assuming the slots are overwritten.
-            let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+            rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
             DisableConservativeStackScanningScopeForTesting::ctor(
-                &raw mut no_stack_scanning,
+                no_stack_scanning,
                 crate::src::execution::isolate::Isolate::heap(
                     WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                         this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
                     ) as *mut crate::src::execution::isolate::Isolate,
                 ),
             );
-            let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+            let _no_stack_scanning = rt::guard(no_stack_scanning);
             UnifiedHeapTest::CollectGarbageWithoutEmbedderStack(
                 this as *mut UnifiedHeapTest,
                 heap_sweeping_type::kAtomic,
@@ -2686,12 +2686,12 @@ pub static UnifiedHeapTest_TracedReferenceOnStack_Test_VTABLE: rt::Const<(
 
 impl UnifiedHeapTest_TracedReferenceOnStack_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut manual_gc = rt::room!(ManualGCScope);
+        rt::local!(manual_gc, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc,
+            manual_gc,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc = rt::guard(&raw mut manual_gc);
+        let _manual_gc = rt::guard(manual_gc);
         let mut observer = Global_Object::new();
         let _observer = rt::guard(&raw mut observer);
         let mut stack_ref = TracedReference_Value::new();
@@ -2906,20 +2906,20 @@ impl GCedWithHeapRef {
 #[inline(never)]
 pub unsafe fn StackToHeapTest(v8_isolate: *mut Isolate, op: Operation, target_handling: TargetHandling) {
     let i_isolate = v8_isolate as *mut crate::src::execution::isolate::Isolate;
-    let mut manual_gc_scope = rt::room!(ManualGCScope);
-    ManualGCScope::ctor(&raw mut manual_gc_scope, i_isolate);
-    let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+    rt::local!(manual_gc_scope, ManualGCScope);
+    ManualGCScope::ctor(manual_gc_scope, i_isolate);
+    let _manual_gc_scope = rt::guard(manual_gc_scope);
     let mut observer = Global_Object::new();
     let _observer = rt::guard(&raw mut observer);
     let mut stack_handle = TracedReference_Value::new();
     let cpp_heap = Isolate::GetCppHeap(v8_isolate);
-    let mut cpp_heap_obj = rt::room!(BasicPersistent_GCedWithHeapRef_721a);
+    rt::local!(cpp_heap_obj, BasicPersistent_GCedWithHeapRef_721a);
     BasicPersistent_GCedWithHeapRef_721a::ctor(
-        &raw mut cpp_heap_obj,
+        cpp_heap_obj,
         MakeGarbageCollected_GCedWithHeapRef(CppHeap::GetAllocationHandle(cpp_heap)),
         SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_6e9a9.p() }),
     );
-    let _cpp_heap_obj = rt::guard(&raw mut cpp_heap_obj);
+    let _cpp_heap_obj = rt::guard(cpp_heap_obj);
     if target_handling != target_handling::kNonInitialized {
         let _scope = rt::scoped(HandleScope::new(v8_isolate));
         let to_object = WrapperHelper::CreateWrapper(
@@ -3012,7 +3012,7 @@ pub unsafe fn StackToHeapTest(v8_isolate: *mut Isolate, op: Operation, target_ha
             }
         }
         TracedReference_Value::Reset_Object(
-            &raw mut (*BasicPersistent_GCedWithHeapRef_721a::op_arrow(&raw const cpp_heap_obj)).heap_handle,
+            &raw mut (*BasicPersistent_GCedWithHeapRef_721a::op_arrow(cpp_heap_obj)).heap_handle,
             v8_isolate,
             &raw const to_object,
         );
@@ -3103,7 +3103,7 @@ pub unsafe fn StackToHeapTest(v8_isolate: *mut Isolate, op: Operation, target_ha
     }
     PerformOperation_TracedReference_Value(
         op,
-        &raw mut (*BasicPersistent_GCedWithHeapRef_721a::op_arrow(&raw const cpp_heap_obj)).heap_handle,
+        &raw mut (*BasicPersistent_GCedWithHeapRef_721a::op_arrow(cpp_heap_obj)).heap_handle,
         &raw mut stack_handle,
     );
     InvokeMajorGC(i_isolate);
@@ -3143,16 +3143,16 @@ pub unsafe fn StackToHeapTest(v8_isolate: *mut Isolate, op: Operation, target_ha
             }
         }
     }
-    BasicPersistent_GCedWithHeapRef_721a::Clear(&raw mut cpp_heap_obj);
+    BasicPersistent_GCedWithHeapRef_721a::Clear(cpp_heap_obj);
     {
         // Conservative scanning may find stale pointers to on-stack handles.
         // Disable scanning, assuming the slots are overwritten.
-        let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+        rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
         DisableConservativeStackScanningScopeForTesting::ctor(
-            &raw mut no_stack_scanning,
+            no_stack_scanning,
             crate::src::execution::isolate::Isolate::heap(i_isolate),
         );
-        let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+        let _no_stack_scanning = rt::guard(no_stack_scanning);
         InvokeMajorGC(i_isolate);
     }
     {
@@ -3197,20 +3197,20 @@ pub unsafe fn StackToHeapTest(v8_isolate: *mut Isolate, op: Operation, target_ha
 #[inline(never)]
 pub unsafe fn HeapToStackTest(v8_isolate: *mut Isolate, op: Operation, target_handling: TargetHandling) {
     let i_isolate = v8_isolate as *mut crate::src::execution::isolate::Isolate;
-    let mut manual_gc_scope = rt::room!(ManualGCScope);
-    ManualGCScope::ctor(&raw mut manual_gc_scope, i_isolate);
-    let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+    rt::local!(manual_gc_scope, ManualGCScope);
+    ManualGCScope::ctor(manual_gc_scope, i_isolate);
+    let _manual_gc_scope = rt::guard(manual_gc_scope);
     let mut observer = Global_Object::new();
     let _observer = rt::guard(&raw mut observer);
     let mut stack_handle = TracedReference_Value::new();
     let cpp_heap = Isolate::GetCppHeap(v8_isolate);
-    let mut cpp_heap_obj = rt::room!(BasicPersistent_GCedWithHeapRef_721a);
+    rt::local!(cpp_heap_obj, BasicPersistent_GCedWithHeapRef_721a);
     BasicPersistent_GCedWithHeapRef_721a::ctor(
-        &raw mut cpp_heap_obj,
+        cpp_heap_obj,
         MakeGarbageCollected_GCedWithHeapRef(CppHeap::GetAllocationHandle(cpp_heap)),
         SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_422cc.p() }),
     );
-    let _cpp_heap_obj = rt::guard(&raw mut cpp_heap_obj);
+    let _cpp_heap_obj = rt::guard(cpp_heap_obj);
     if target_handling != target_handling::kNonInitialized {
         let _scope = rt::scoped(HandleScope::new(v8_isolate));
         let to_object = WrapperHelper::CreateWrapper(
@@ -3312,7 +3312,7 @@ pub unsafe fn HeapToStackTest(v8_isolate: *mut Isolate, op: Operation, target_ha
             std::ptr::null::<i8>(),
         );
         TracedReference_Value::Reset_Object(
-            &raw mut (*BasicPersistent_GCedWithHeapRef_721a::op_arrow(&raw const cpp_heap_obj)).heap_handle,
+            &raw mut (*BasicPersistent_GCedWithHeapRef_721a::op_arrow(cpp_heap_obj)).heap_handle,
             v8_isolate,
             &raw const object,
         );
@@ -3395,7 +3395,7 @@ pub unsafe fn HeapToStackTest(v8_isolate: *mut Isolate, op: Operation, target_ha
     PerformOperation_TracedReference_Value(
         op,
         &raw mut stack_handle,
-        &raw mut (*BasicPersistent_GCedWithHeapRef_721a::op_arrow(&raw const cpp_heap_obj)).heap_handle,
+        &raw mut (*BasicPersistent_GCedWithHeapRef_721a::op_arrow(cpp_heap_obj)).heap_handle,
     );
     InvokeMajorGC(i_isolate);
     {
@@ -3438,12 +3438,12 @@ pub unsafe fn HeapToStackTest(v8_isolate: *mut Isolate, op: Operation, target_ha
     {
         // Conservative scanning may find stale pointers to on-stack handles.
         // Disable scanning, assuming the slots are overwritten.
-        let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+        rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
         DisableConservativeStackScanningScopeForTesting::ctor(
-            &raw mut no_stack_scanning,
+            no_stack_scanning,
             crate::src::execution::isolate::Isolate::heap(i_isolate),
         );
-        let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+        let _no_stack_scanning = rt::guard(no_stack_scanning);
         InvokeMajorGC(i_isolate);
     }
     {
@@ -3487,9 +3487,9 @@ pub unsafe fn HeapToStackTest(v8_isolate: *mut Isolate, op: Operation, target_ha
 #[inline(never)]
 pub unsafe fn StackToStackTest(v8_isolate: *mut Isolate, op: Operation, target_handling: TargetHandling) {
     let i_isolate = v8_isolate as *mut crate::src::execution::isolate::Isolate;
-    let mut manual_gc_scope = rt::room!(ManualGCScope);
-    ManualGCScope::ctor(&raw mut manual_gc_scope, i_isolate);
-    let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+    rt::local!(manual_gc_scope, ManualGCScope);
+    ManualGCScope::ctor(manual_gc_scope, i_isolate);
+    let _manual_gc_scope = rt::guard(manual_gc_scope);
     let mut observer = Global_Object::new();
     let _observer = rt::guard(&raw mut observer);
     let mut stack_handle1 = TracedReference_Value::new();
@@ -3713,12 +3713,12 @@ pub unsafe fn StackToStackTest(v8_isolate: *mut Isolate, op: Operation, target_h
     {
         // Conservative scanning may find stale pointers to on-stack handles.
         // Disable scanning, assuming the slots are overwritten.
-        let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+        rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
         DisableConservativeStackScanningScopeForTesting::ctor(
-            &raw mut no_stack_scanning,
+            no_stack_scanning,
             crate::src::execution::isolate::Isolate::heap(i_isolate),
         );
-        let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+        let _no_stack_scanning = rt::guard(no_stack_scanning);
         InvokeMajorGC(i_isolate);
     }
     {
@@ -3796,12 +3796,12 @@ pub static UnifiedHeapTest_TracedReferenceMove_Test_VTABLE: rt::Const<(
 
 impl UnifiedHeapTest_TracedReferenceMove_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut manual_gc = rt::room!(ManualGCScope);
+        rt::local!(manual_gc, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc,
+            manual_gc,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc = rt::guard(&raw mut manual_gc);
+        let _manual_gc = rt::guard(manual_gc);
         StackToHeapTest(
             WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                 this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
@@ -3963,12 +3963,12 @@ pub static UnifiedHeapTest_TracedReferenceCopy_Test_VTABLE: rt::Const<(
 
 impl UnifiedHeapTest_TracedReferenceCopy_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut manual_gc = rt::room!(ManualGCScope);
+        rt::local!(manual_gc, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc,
+            manual_gc,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc = rt::guard(&raw mut manual_gc);
+        let _manual_gc = rt::guard(manual_gc);
         StackToHeapTest(
             WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                 this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
@@ -4131,12 +4131,12 @@ pub static UnifiedHeapTest_TracingInEphemerons_Test_VTABLE: rt::Const<(
 impl UnifiedHeapTest_TracingInEphemerons_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // Tests that wrappers that are part of ephemerons are traced.
-        let mut manual_gc = rt::room!(ManualGCScope);
+        rt::local!(manual_gc, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc,
+            manual_gc,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc = rt::guard(&raw mut manual_gc);
+        let _manual_gc = rt::guard(manual_gc);
         *Wrappable_destructor_callcount.p() = 0;
         let key = Local_Object::New_Local_Object(
             WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
@@ -4352,12 +4352,12 @@ impl UnifiedHeapTest_TracedReferenceHandlesDoNotLeak_Test {
         // TracedReference handles are not cleared by the destructor of the embedder
         // object. To avoid leaks we need to mark these handles during GC.
         // This test checks that unmarked handles do not leak.
-        let mut manual_gc = rt::room!(ManualGCScope);
+        rt::local!(manual_gc, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc,
+            manual_gc,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc = rt::guard(&raw mut manual_gc);
+        let _manual_gc = rt::guard(manual_gc);
         let mut ref_ = TracedReference_Value::new();
         TracedReference_Value::Reset_Primitive(
             &raw mut ref_,
@@ -4676,12 +4676,12 @@ impl UnifiedHeapTest_CppgcSweepingDuringMinorV8Sweeping_Test {
         // Single threaded gc force non-concurrent sweeping in cppgc, which makes
         // CppHeap bail out of `FinishSweepingIfOutOfWork`.
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).single_threaded_gc, true);
-        let mut manual_gc = rt::room!(ManualGCScope);
+        rt::local!(manual_gc, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc,
+            manual_gc,
             WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
         );
-        let _manual_gc = rt::guard(&raw mut manual_gc);
+        let _manual_gc = rt::guard(manual_gc);
         let heap = crate::src::execution::isolate::Isolate::heap(WithInternalIsolateMixin_091f::isolate(
             this as *const WithInternalIsolateMixin_091f,
         ));
@@ -5146,25 +5146,25 @@ impl ThreadUsingV8Locker {
 
     #[inline]
     pub unsafe fn Run(this: *mut Self) {
-        let mut locker = rt::room!(Locker);
-        Locker::ctor(&raw mut locker, (*this).isolate_);
-        let _locker = rt::guard(&raw mut locker);
+        rt::local!(locker, Locker);
+        Locker::ctor(locker, (*this).isolate_);
+        let _locker = rt::guard(locker);
         let _isolate_scope = rt::scoped(Isolate_Scope::new((*this).isolate_));
         // This should not trigger a DCHECK (when allocating a persistent).
-        let mut obj = rt::room!(internal_BasicPersistent_Wrappable_StrongPersistentPolicy_e766a);
+        rt::local!(obj, internal_BasicPersistent_Wrappable_StrongPersistentPolicy_e766a);
         internal_BasicPersistent_Wrappable_StrongPersistentPolicy_e766a::ctor(
-            &raw mut obj,
+            obj,
             cppgc_MakeGarbageCollected_Wrappable_AllocationHandle_ref_336_f124e(HeapBase::object_allocator(
                 (*this).heap_ as *mut HeapBase,
             ) as *mut AllocationHandle),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_37657.p() }),
         );
-        let _obj = rt::guard(&raw mut obj);
+        let _obj = rt::guard(obj);
         // This should not trigger a DCHECK (when invoking prefinalizers).
         InvokeMajorGC(crate::src::heap::cppgc_js::cpp_heap::CppHeap::isolate((*this).heap_));
         // This should not trigger a DCHECK (upon assignment, due to pointer
         // policies).
-        internal_BasicPersistent_Wrappable_StrongPersistentPolicy_e766a::op_assign_BasicPersistent_Wrappable_StrongPersistentPolicy_ref((*this).holder_, &raw const obj);
+        internal_BasicPersistent_Wrappable_StrongPersistentPolicy_e766a::op_assign_BasicPersistent_Wrappable_StrongPersistentPolicy_ref((*this).holder_, obj);
     }
 }
 
@@ -5219,14 +5219,14 @@ impl UnifiedHeapMinimalTest_UsingV8Locker_Test {
         ));
         let _obj = rt::guard(&raw mut obj);
         {
-            let mut locker = rt::room!(Locker);
+            rt::local!(locker, Locker);
             Locker::ctor(
-                &raw mut locker,
+                locker,
                 WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                     this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
                 ),
             );
-            let _locker = rt::guard(&raw mut locker);
+            let _locker = rt::guard(locker);
             let _isolate_scope =
                 rt::scoped(Isolate_Scope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                     this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
@@ -5251,14 +5251,14 @@ impl UnifiedHeapMinimalTest_UsingV8Locker_Test {
         rt::check!(Thread::Start(thread.op_arrow() as *mut Thread), V8_Fatal, c"thread->Start()");
         Thread::Join(thread.op_arrow() as *mut Thread);
         {
-            let mut locker = rt::room!(Locker);
+            rt::local!(locker, Locker);
             Locker::ctor(
-                &raw mut locker,
+                locker,
                 WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                     this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
                 ),
             );
-            let _locker_2 = rt::guard(&raw mut locker);
+            let _locker_2 = rt::guard(locker);
             let _isolate_scope_2 =
                 rt::scoped(Isolate_Scope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                     this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,

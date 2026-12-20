@@ -98,11 +98,11 @@ impl SymbolsTest_Create_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kNumSymbols: i32 = 30;
         let mut symbols: [Handle_Symbol; 30] = {
-            rt::large!(v_1, [Handle_Symbol; 30]);
+            rt::local!(v_1, [Handle_Symbol; 30]);
             rt::construct_array(v_1 as *mut Handle_Symbol, 30usize, |e_2| *e_2 = Handle_Symbol::new());
             *v_1
         };
-        rt::large!(os, StdoutStream);
+        rt::local!(os, StdoutStream);
         StdoutStream::ctor(os);
         let _os = rt::guard(os);
         for i in 0..kNumSymbols {

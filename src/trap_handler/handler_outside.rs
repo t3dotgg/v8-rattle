@@ -18,7 +18,7 @@ use crate::src::trap_handler::trap_handler_internal::{
     CodeProtectionInfo, CodeProtectionInfoListEntry, CoveredMemoryRecord, CoveredMemoryRecordsLock, MetadataLock,
     SandboxRecord, SandboxRecordsLock, TrapHandlerGuard,
 };
-use std::mem::offset_of;
+use rt::offset_of;
 
 pub static gNextCodeObject: rt::Global<usize> = rt::Global::new(0);
 
@@ -69,9 +69,9 @@ pub unsafe fn RegisterHandlerData(
         abort();
     }
     let _active_guard = rt::scoped(TrapHandlerGuard::new());
-    let mut lock = rt::room!(MetadataLock);
-    MetadataLock::ctor(&raw mut lock);
-    let _lock = rt::guard(&raw mut lock);
+    rt::local!(lock, MetadataLock);
+    MetadataLock::ctor(lock);
+    let _lock = rt::guard(lock);
     if kEnableSlowChecks {}
     let i = *gNextCodeObject.p();
     // Explicitly convert std::numeric_limits<int>::max() to unsigned to avoid
@@ -134,9 +134,9 @@ pub unsafe fn ReleaseHandlerData(index: i32) {
     let mut data: *mut CodeProtectionInfo = std::ptr::null_mut::<CodeProtectionInfo>();
     {
         let _active_guard = rt::scoped(TrapHandlerGuard::new());
-        let mut lock = rt::room!(MetadataLock);
-        MetadataLock::ctor(&raw mut lock);
-        let _lock = rt::guard(&raw mut lock);
+        rt::local!(lock, MetadataLock);
+        MetadataLock::ctor(lock);
+        let _lock = rt::guard(lock);
         data = (*(*gCodeObjects.p()).offset(index as isize)).code_info;
         (*(*gCodeObjects.p()).offset(index as isize)).code_info = std::ptr::null_mut::<CodeProtectionInfo>();
         (*(*gCodeObjects.p()).offset(index as isize)).next_free = *gNextCodeObject.p();
@@ -148,9 +148,9 @@ pub unsafe fn ReleaseHandlerData(index: i32) {
 
 pub unsafe fn RegisterV8Sandbox(base: usize, size: usize) -> bool {
     let _active_guard = rt::scoped(TrapHandlerGuard::new());
-    let mut lock = rt::room!(SandboxRecordsLock);
-    SandboxRecordsLock::ctor(&raw mut lock);
-    let _lock = rt::guard(&raw mut lock);
+    rt::local!(lock, SandboxRecordsLock);
+    SandboxRecordsLock::ctor(lock);
+    let _lock = rt::guard(lock);
     let new_record = rt::malloc(size_of::<SandboxRecord>()) as *mut SandboxRecord;
     if new_record.is_null() {
         return false;
@@ -164,9 +164,9 @@ pub unsafe fn RegisterV8Sandbox(base: usize, size: usize) -> bool {
 
 pub unsafe fn UnregisterV8Sandbox(base: usize, size: usize) {
     let _active_guard = rt::scoped(TrapHandlerGuard::new());
-    let mut lock = rt::room!(SandboxRecordsLock);
-    SandboxRecordsLock::ctor(&raw mut lock);
-    let _lock = rt::guard(&raw mut lock);
+    rt::local!(lock, SandboxRecordsLock);
+    SandboxRecordsLock::ctor(lock);
+    let _lock = rt::guard(lock);
     let mut current = *gSandboxRecordsHead.p();
     let mut previous: *mut SandboxRecord = std::ptr::null_mut::<SandboxRecord>();
     while !current.is_null() {
@@ -228,9 +228,9 @@ pub unsafe fn RegisterCoveredMemory(base: usize, reserved_size: usize) -> bool {
     }
     // First validity check: the memory must be within the sandbox (if enabled).
     {
-        let mut sandbox_lock = rt::room!(SandboxRecordsLock);
-        SandboxRecordsLock::ctor(&raw mut sandbox_lock);
-        let _sandbox_lock = rt::guard(&raw mut sandbox_lock);
+        rt::local!(sandbox_lock, SandboxRecordsLock);
+        SandboxRecordsLock::ctor(sandbox_lock);
+        let _sandbox_lock = rt::guard(sandbox_lock);
         if !(*gSandboxRecordsHead.p()).is_null() {
             let mut within_sandbox: bool = false;
             let mut s = *gSandboxRecordsHead.p() as *const SandboxRecord;
@@ -245,9 +245,9 @@ pub unsafe fn RegisterCoveredMemory(base: usize, reserved_size: usize) -> bool {
             }
         }
     }
-    let mut lock = rt::room!(CoveredMemoryRecordsLock);
-    CoveredMemoryRecordsLock::ctor(&raw mut lock);
-    let _lock = rt::guard(&raw mut lock);
+    rt::local!(lock, CoveredMemoryRecordsLock);
+    CoveredMemoryRecordsLock::ctor(lock);
+    let _lock = rt::guard(lock);
     // Second validity check: the memory must not overlap with any existing
     // memory.
     let mut current = *gCoveredMemoryRecordsHead.p();
@@ -316,9 +316,9 @@ impl RegisterCoveredMemory_Lambda_312 {
 
 pub unsafe fn UnregisterCoveredMemory(base: usize, reserved_size: usize) {
     let _active_guard = rt::scoped(TrapHandlerGuard::new());
-    let mut lock = rt::room!(CoveredMemoryRecordsLock);
-    CoveredMemoryRecordsLock::ctor(&raw mut lock);
-    let _lock = rt::guard(&raw mut lock);
+    rt::local!(lock, CoveredMemoryRecordsLock);
+    CoveredMemoryRecordsLock::ctor(lock);
+    let _lock = rt::guard(lock);
     let mut current = *gCoveredMemoryRecordsHead.p();
     let mut previous: *mut CoveredMemoryRecord = std::ptr::null_mut::<CoveredMemoryRecord>();
     while !current.is_null() && (*current).base != base {

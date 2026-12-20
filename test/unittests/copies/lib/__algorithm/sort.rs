@@ -469,12 +469,12 @@ pub unsafe fn __insertion_sort_11fb(
         let mut j = i;
         j = j.sub(1);
         if RE2_Set_Compile_Lambda::call(__comp, i, j) {
-            let mut t = rt::room!(pair_string_Regexp_ptr);
+            rt::local!(t, pair_string_Regexp_ptr);
             pair_string_Regexp_ptr::ctor(
-                &raw mut t,
+                t,
                 _IterOps__ClassicAlgPolicy::__iter_move_pair_string_Regexp_ptr_ptr_ref_0(i),
             );
-            let ___t = rt::guard(&raw mut t);
+            let ___t = rt::guard(t);
             let mut k = j;
             j = i;
             loop {
@@ -484,7 +484,7 @@ pub unsafe fn __insertion_sort_11fb(
                 );
                 j = k;
                 if !(j != __first
-                    && RE2_Set_Compile_Lambda::call(__comp, &raw const t, {
+                    && RE2_Set_Compile_Lambda::call(__comp, t, {
                         k = k.sub(1);
                         k
                     }))
@@ -492,7 +492,7 @@ pub unsafe fn __insertion_sort_11fb(
                     break;
                 }
             }
-            pair_string_Regexp_ptr::op_assign(j, &raw mut t);
+            pair_string_Regexp_ptr::op_assign(j, t);
         }
         i = i.add(1);
     }
@@ -681,12 +681,12 @@ pub unsafe fn __insertion_sort_unguarded_a423(
     while i != __last {
         let mut j: *mut pair_string_Regexp_ptr = i.sub(1);
         if RE2_Set_Compile_Lambda::call(__comp, i, j) {
-            let mut t = rt::room!(pair_string_Regexp_ptr);
+            rt::local!(t, pair_string_Regexp_ptr);
             pair_string_Regexp_ptr::ctor(
-                &raw mut t,
+                t,
                 _IterOps__ClassicAlgPolicy::__iter_move_pair_string_Regexp_ptr_ptr_ref_0(i),
             );
-            let ___t = rt::guard(&raw mut t);
+            let ___t = rt::guard(t);
             let mut k = j;
             j = i;
             loop {
@@ -697,11 +697,11 @@ pub unsafe fn __insertion_sort_unguarded_a423(
                 j = k;
                 rt::check!(k != leftmost, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:293: libc++ Hardening assertion __k != __leftmost failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
                 k = k.sub(1);
-                if !RE2_Set_Compile_Lambda::call(__comp, &raw const t, k) {
+                if !RE2_Set_Compile_Lambda::call(__comp, t, k) {
                     break;
                 }
             }
-            pair_string_Regexp_ptr::op_assign(j, &raw mut t);
+            pair_string_Regexp_ptr::op_assign(j, t);
         }
         i = i.add(1);
     }
@@ -962,12 +962,12 @@ pub unsafe fn __insertion_sort_incomplete_ae6f(
     let mut i: *mut pair_string_Regexp_ptr = j.add(1);
     while i != __last {
         if RE2_Set_Compile_Lambda::call(__comp, i, j) {
-            let mut t = rt::room!(pair_string_Regexp_ptr);
+            rt::local!(t, pair_string_Regexp_ptr);
             pair_string_Regexp_ptr::ctor(
-                &raw mut t,
+                t,
                 _IterOps__ClassicAlgPolicy::__iter_move_pair_string_Regexp_ptr_ptr_ref_0(i),
             );
-            let ___t = rt::guard(&raw mut t);
+            let ___t = rt::guard(t);
             let mut k = j;
             j = i;
             loop {
@@ -977,7 +977,7 @@ pub unsafe fn __insertion_sort_incomplete_ae6f(
                 );
                 j = k;
                 if !(j != __first
-                    && RE2_Set_Compile_Lambda::call(__comp, &raw const t, {
+                    && RE2_Set_Compile_Lambda::call(__comp, t, {
                         k = k.sub(1);
                         k
                     }))
@@ -985,7 +985,7 @@ pub unsafe fn __insertion_sort_incomplete_ae6f(
                     break;
                 }
             }
-            pair_string_Regexp_ptr::op_assign(j, &raw mut t);
+            pair_string_Regexp_ptr::op_assign(j, t);
             count = count.wrapping_add(1);
             if count == limit {
                 i = i.add(1);
@@ -1438,19 +1438,19 @@ pub unsafe fn __partition_with_equals_on_right_088e(
 ) -> pair_pair_string_Regexp_ptr_ptr_bool {
     let begin = __first;
     let end = __last;
-    let mut pivot = rt::room!(pair_string_Regexp_ptr);
+    rt::local!(pivot, pair_string_Regexp_ptr);
     pair_string_Regexp_ptr::ctor(
-        &raw mut pivot,
+        pivot,
         _IterOps__ClassicAlgPolicy::__iter_move_pair_string_Regexp_ptr_ptr_ref_0(__first),
     );
-    let ___pivot = rt::guard(&raw mut pivot);
+    let ___pivot = rt::guard(pivot);
     // Find the first element greater or equal to the pivot.  It will be always
     // guarded because __introsort will do the median-of-three before calling
     // this.
     loop {
         __first = __first.add(1);
         rt::check!(__first != end, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:603: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
-        if !RE2_Set_Compile_Lambda::call(__comp, __first, &raw const pivot) {
+        if !RE2_Set_Compile_Lambda::call(__comp, __first, pivot) {
             break;
         }
     }
@@ -1463,7 +1463,7 @@ pub unsafe fn __partition_with_equals_on_right_088e(
                     __last = __last.sub(1);
                     __last
                 },
-                &raw const pivot,
+                pivot,
             )
         {}
     } else {
@@ -1471,7 +1471,7 @@ pub unsafe fn __partition_with_equals_on_right_088e(
         loop {
             rt::check!(__last != begin, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:615: libc++ Hardening assertion __last != __begin failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
             __last = __last.sub(1);
-            if RE2_Set_Compile_Lambda::call(__comp, __last, &raw const pivot) {
+            if RE2_Set_Compile_Lambda::call(__comp, __last, pivot) {
                 break;
             }
         }
@@ -1488,14 +1488,14 @@ pub unsafe fn __partition_with_equals_on_right_088e(
         loop {
             __first = __first.add(1);
             rt::check!(__first != end, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:633: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
-            if !RE2_Set_Compile_Lambda::call(__comp, __first, &raw const pivot) {
+            if !RE2_Set_Compile_Lambda::call(__comp, __first, pivot) {
                 break;
             }
         }
         loop {
             rt::check!(__last != begin, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:638: libc++ Hardening assertion __last != __begin failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
             __last = __last.sub(1);
-            if RE2_Set_Compile_Lambda::call(__comp, __last, &raw const pivot) {
+            if RE2_Set_Compile_Lambda::call(__comp, __last, pivot) {
                 break;
             }
         }
@@ -1508,7 +1508,7 @@ pub unsafe fn __partition_with_equals_on_right_088e(
             _IterOps__ClassicAlgPolicy::__iter_move_pair_string_Regexp_ptr_ptr_ref_0(pivot_pos),
         );
     }
-    pair_string_Regexp_ptr::op_assign(pivot_pos, &raw mut pivot);
+    pair_string_Regexp_ptr::op_assign(pivot_pos, pivot);
     make_pair_1c77(pivot_pos, already_partitioned)
 }
 
@@ -1789,18 +1789,18 @@ pub unsafe fn __partition_with_equals_on_left_9382(
 ) -> *mut pair_string_Regexp_ptr {
     let begin = __first;
     let end = __last;
-    let mut pivot = rt::room!(pair_string_Regexp_ptr);
+    rt::local!(pivot, pair_string_Regexp_ptr);
     pair_string_Regexp_ptr::ctor(
-        &raw mut pivot,
+        pivot,
         _IterOps__ClassicAlgPolicy::__iter_move_pair_string_Regexp_ptr_ptr_ref_0(__first),
     );
-    let ___pivot = rt::guard(&raw mut pivot);
-    if RE2_Set_Compile_Lambda::call(__comp, &raw const pivot, __last.sub(1)) {
+    let ___pivot = rt::guard(pivot);
+    if RE2_Set_Compile_Lambda::call(__comp, pivot, __last.sub(1)) {
         // Guarded.
         loop {
             __first = __first.add(1);
             rt::check!(__first != end, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:669: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
-            if RE2_Set_Compile_Lambda::call(__comp, &raw const pivot, __first) {
+            if RE2_Set_Compile_Lambda::call(__comp, pivot, __first) {
                 break;
             }
         }
@@ -1809,7 +1809,7 @@ pub unsafe fn __partition_with_equals_on_left_9382(
             __first = __first.add(1);
             __first
         } < __last
-            && !RE2_Set_Compile_Lambda::call(__comp, &raw const pivot, __first)
+            && !RE2_Set_Compile_Lambda::call(__comp, pivot, __first)
         {}
     }
     if __first < __last {
@@ -1818,7 +1818,7 @@ pub unsafe fn __partition_with_equals_on_left_9382(
         loop {
             rt::check!(__last != begin, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:682: libc++ Hardening assertion __last != __begin failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
             __last = __last.sub(1);
-            if !RE2_Set_Compile_Lambda::call(__comp, &raw const pivot, __last) {
+            if !RE2_Set_Compile_Lambda::call(__comp, pivot, __last) {
                 break;
             }
         }
@@ -1828,14 +1828,14 @@ pub unsafe fn __partition_with_equals_on_left_9382(
         loop {
             __first = __first.add(1);
             rt::check!(__first != end, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:692: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
-            if RE2_Set_Compile_Lambda::call(__comp, &raw const pivot, __first) {
+            if RE2_Set_Compile_Lambda::call(__comp, pivot, __first) {
                 break;
             }
         }
         loop {
             rt::check!(__last != begin, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:697: libc++ Hardening assertion __last != __begin failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
             __last = __last.sub(1);
-            if !RE2_Set_Compile_Lambda::call(__comp, &raw const pivot, __last) {
+            if !RE2_Set_Compile_Lambda::call(__comp, pivot, __last) {
                 break;
             }
         }
@@ -1847,7 +1847,7 @@ pub unsafe fn __partition_with_equals_on_left_9382(
             _IterOps__ClassicAlgPolicy::__iter_move_pair_string_Regexp_ptr_ptr_ref_0(pivot_pos),
         );
     }
-    pair_string_Regexp_ptr::op_assign(pivot_pos, &raw mut pivot);
+    pair_string_Regexp_ptr::op_assign(pivot_pos, pivot);
     __first
 }
 

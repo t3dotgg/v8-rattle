@@ -418,9 +418,9 @@ impl deque_string {
                 );
             }
         } else {
-            let mut buf = rt::room!(__split_buffer_string_ptr_3201);
+            rt::local!(buf, __split_buffer_string_ptr_3201);
             __split_buffer_string_ptr_3201::__Cr_ctor_usize_usize_allocator_string_ptr_ref_7db5b(
-                &raw mut buf,
+                buf,
                 2usize
                     .wrapping_mul(__split_buffer_pointer_layout_1e63::__Cr_capacity_const_e39ed(
                         &raw const (*this).__map_.base,
@@ -429,28 +429,25 @@ impl deque_string {
                 __split_buffer_pointer_layout_1e63::__Cr_size_const_47261(&raw const (*this).__map_.base),
                 *__split_buffer_pointer_layout_1e63::__Cr___get_allocator_69745(&raw mut (*this).__map_.base),
             );
-            let ___buf = rt::guard(&raw mut buf);
+            let ___buf = rt::guard(buf);
             let mut hold = unique_ptr_string_ptr_7010::new_8e76(
                 allocator_traits_allocator_string::__Cr_allocate_allocator_string_ref_usize_e85f8(a, 21),
                 __allocator_destructor_allocator_string::__Cr_new_allocator_string_ref_usize_cbae2(a, 21),
             );
             let ___hold = rt::guard(&raw mut hold);
             __split_buffer_string_ptr_3201::__Cr_emplace_back_string_ptr_string_ptr_ref_943_05558(
-                &raw mut buf,
+                buf,
                 &mut unique_ptr_string_ptr_7010::__Cr_get_const_a8dab(&raw const hold),
             );
             unique_ptr_string_ptr_7010::__Cr_release_94a0d(&raw mut hold);
             let mut i = __split_buffer_pointer_layout_1e63::__Cr_end_e8361(&raw mut (*this).__map_.base);
             while i != __split_buffer_pointer_layout_1e63::__Cr_begin_bc6c6(&raw mut (*this).__map_.base) {
                 i = i.sub(1);
-                __split_buffer_string_ptr_3201::__Cr_emplace_front_string_ptr_ref_string_ptr_ref_919_20a8e(
-                    &raw mut buf,
-                    i,
-                );
+                __split_buffer_string_ptr_3201::__Cr_emplace_front_string_ptr_ref_string_ptr_ref_919_20a8e(buf, i);
             }
             __split_buffer_string_ptr_3201::__Cr___swap_without_allocator___split_buffer_string_ptr_3201_ref_182f6(
                 &raw mut (*this).__map_,
-                &raw mut buf,
+                buf,
             );
         }
     }
@@ -488,32 +485,32 @@ impl deque_Block_ptr {
                 );
             }
         } else {
-            let mut buf = rt::room!(__split_buffer_Block_ptr_ptr_7b24);
+            rt::local!(buf, __split_buffer_Block_ptr_ptr_7b24);
             __split_buffer_Block_ptr_ptr_7b24::ctor(
-                &raw mut buf,
+                buf,
                 2usize
                     .wrapping_mul(__split_buffer_pointer_layout_d925::capacity(&raw const (*this).__map_.base))
                     .max(1),
                 __split_buffer_pointer_layout_d925::size(&raw const (*this).__map_.base),
                 *__split_buffer_pointer_layout_d925::__get_allocator(&raw mut (*this).__map_.base),
             );
-            let ___buf = rt::guard(&raw mut buf);
+            let ___buf = rt::guard(buf);
             let mut hold = unique_ptr_Block_ptr_ptr_a2cc::new_522e(
                 allocator_traits_allocator_Block_ptr::allocate(a, 64),
                 __allocator_destructor_allocator_Block_ptr::new(a, 64),
             );
             let ___hold = rt::guard(&raw mut hold);
             __split_buffer_Block_ptr_ptr_7b24::emplace_back_Block_ptr_ptr(
-                &raw mut buf,
+                buf,
                 &mut unique_ptr_Block_ptr_ptr_a2cc::get(&raw const hold),
             );
             unique_ptr_Block_ptr_ptr_a2cc::release(&raw mut hold);
             let mut i = __split_buffer_pointer_layout_d925::end(&raw mut (*this).__map_.base);
             while i != __split_buffer_pointer_layout_d925::begin(&raw mut (*this).__map_.base) {
                 i = i.sub(1);
-                __split_buffer_Block_ptr_ptr_7b24::emplace_front_Block_ptr_ptr_ref(&raw mut buf, i);
+                __split_buffer_Block_ptr_ptr_7b24::emplace_front_Block_ptr_ptr_ref(buf, i);
             }
-            __split_buffer_Block_ptr_ptr_7b24::__swap_without_allocator(&raw mut (*this).__map_, &raw mut buf);
+            __split_buffer_Block_ptr_ptr_7b24::__swap_without_allocator(&raw mut (*this).__map_, buf);
         }
     }
 

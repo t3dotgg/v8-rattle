@@ -117,15 +117,15 @@ pub unsafe fn CreateDynamicFunction(
         // TODO(verwaest): We would like to throw using the calling context instead
         // of the entered context but we don't currently have access to that.
         let impl_ = Isolate::handle_scope_implementer(isolate);
-        let mut save = rt::room!(SaveAndSwitchContext);
+        rt::local!(save, SaveAndSwitchContext);
         SaveAndSwitchContext::ctor(
-            &raw mut save,
+            save,
             isolate,
             Tagged_Context::new_NativeContext(Context::native_context(
                 HandleScopeImplementer::LastEnteredContext(impl_).op_arrow().op_arrow().op_arrow() as *const Context,
             )),
         );
-        let _save = rt::guard(&raw mut save);
+        let _save = rt::guard(save);
         let isolate__ = isolate;
         Isolate::Throw(
             isolate__,
@@ -179,28 +179,28 @@ pub unsafe fn CreateDynamicFunction(
     let mut source = DirectHandle_String_::new();
     let mut parameters_end_pos: i32 = kNoSourcePosition;
     {
-        let mut builder = rt::room!(IncrementalStringBuilder);
-        IncrementalStringBuilder::ctor(&raw mut builder, isolate);
-        IncrementalStringBuilder::AppendCharacter(&raw mut builder, b'(');
-        IncrementalStringBuilder::AppendCString_i8(&raw mut builder, token);
-        IncrementalStringBuilder::AppendCStringLiteral_12(&raw mut builder, c" anonymous(".as_ptr() as *const [i8; 12]);
+        rt::local!(builder, IncrementalStringBuilder);
+        IncrementalStringBuilder::ctor(builder, isolate);
+        IncrementalStringBuilder::AppendCharacter(builder, b'(');
+        IncrementalStringBuilder::AppendCString_i8(builder, token);
+        IncrementalStringBuilder::AppendCStringLiteral_12(builder, c" anonymous(".as_ptr() as *const [i8; 12]);
         let mut i: usize = 0;
         while i < DirectHandleVector_String_::size(&raw const parameter_strings) {
             if i > 0 {
-                IncrementalStringBuilder::AppendCharacter(&raw mut builder, b',');
+                IncrementalStringBuilder::AppendCharacter(builder, b',');
             }
             IncrementalStringBuilder::AppendString_DirectHandle_String_(
-                &raw mut builder,
+                builder,
                 *DirectHandleVector_String_::op_index(&raw mut parameter_strings, i),
             );
             i = i.wrapping_add(1);
         }
-        IncrementalStringBuilder::AppendCharacter(&raw mut builder, b'\n');
-        parameters_end_pos = IncrementalStringBuilder::Length(&raw const builder);
-        IncrementalStringBuilder::AppendCStringLiteral_5(&raw mut builder, c") {\n".as_ptr() as *const [i8; 5]);
-        IncrementalStringBuilder::AppendString_DirectHandle_String_(&raw mut builder, body_string);
-        IncrementalStringBuilder::AppendCStringLiteral_4(&raw mut builder, c"\n})".as_ptr() as *const [i8; 4]);
-        if !IncrementalStringBuilder::Finish(&raw mut builder, kThrowOnError).To_String_(&raw mut source) {
+        IncrementalStringBuilder::AppendCharacter(builder, b'\n');
+        parameters_end_pos = IncrementalStringBuilder::Length(builder);
+        IncrementalStringBuilder::AppendCStringLiteral_5(builder, c") {\n".as_ptr() as *const [i8; 5]);
+        IncrementalStringBuilder::AppendString_DirectHandle_String_(builder, body_string);
+        IncrementalStringBuilder::AppendCStringLiteral_4(builder, c"\n})".as_ptr() as *const [i8; 4]);
+        if !IncrementalStringBuilder::Finish(builder, kThrowOnError).To_String_(&raw mut source) {
             return MaybeDirectHandle_Object::new_NullMaybeType(kNullMaybe);
         }
     }
@@ -256,11 +256,11 @@ pub unsafe fn CreateDynamicFunction(
             isolate,
         );
         {
-            let mut t_1 = rt::room!(Factory_JSFunctionBuilder);
-            Factory_JSFunctionBuilder::ctor(&raw mut t_1, isolate, shared_info, context);
+            rt::local!(t_1, Factory_JSFunctionBuilder);
+            Factory_JSFunctionBuilder::ctor(t_1, isolate, shared_info, context);
             function = DirectHandle_JSFunction::new_JSFunction(Factory_JSFunctionBuilder::Build(
                 Factory_JSFunctionBuilder::set_allocation_type(
-                    Factory_JSFunctionBuilder::set_map(&raw mut t_1, initial_map),
+                    Factory_JSFunctionBuilder::set_map(t_1, initial_map),
                     allocation_type::kYoung,
                 ),
             ));
@@ -418,14 +418,14 @@ pub unsafe fn DoFunctionBind(
     let mut this_arg = DirectHandle_JSAny::new_Undefined(FactoryBase_Factory::undefined_value(
         Isolate::factory(isolate) as *mut FactoryBase_Factory,
     ));
-    let mut argv = rt::room!(DirectHandleVector_Object);
-    DirectHandleVector_Object::ctor_Isolate(&raw mut argv, isolate, args.length().wrapping_sub(2).max(0) as usize);
-    let _argv = rt::guard(&raw mut argv);
+    rt::local!(argv, DirectHandleVector_Object);
+    DirectHandleVector_Object::ctor_Isolate(argv, isolate, args.length().wrapping_sub(2).max(0) as usize);
+    let _argv = rt::guard(argv);
     if args.length() > 1 {
         this_arg = DirectHandle_JSAny::new_JSAny(BuiltinArguments::at_JSAny(&raw const args, 1));
         let mut i: i32 = 2;
         while i < args.length() {
-            *DirectHandleVector_Object::op_index(&raw mut argv, i.wrapping_sub(2) as usize) =
+            *DirectHandleVector_Object::op_index(argv, i.wrapping_sub(2) as usize) =
                 DirectHandle_Object::new_Object(BuiltinArguments::at_Object(&raw const args, i));
             i = i.wrapping_add(1);
         }
@@ -459,8 +459,8 @@ pub unsafe fn DoFunctionBind(
         target,
         this_arg,
         Vector_DirectHandle_Object::new_DirectHandle_Object_ptr(
-            DirectHandleVector_Object::data(&raw mut argv),
-            DirectHandleVector_Object::size(&raw const argv),
+            DirectHandleVector_Object::data(argv),
+            DirectHandleVector_Object::size(argv),
         ),
         proto,
     )
@@ -477,7 +477,7 @@ pub unsafe fn DoFunctionBind(
         DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::bound__string(
             Isolate::factory(isolate) as *mut FactoryBase_Factory
         )),
-        DirectHandleVector_Object::size(&raw const argv) as i32,
+        DirectHandleVector_Object::size(argv) as i32,
     );
     if result.IsNothing() {
         return Tagged_Object::new_TaggedImpl_1_usize(

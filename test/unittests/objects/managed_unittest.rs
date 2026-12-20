@@ -154,12 +154,12 @@ impl ManagedTest_GCCausesDestruction_Test {
             ))];
         }
         // We need to invoke GC without stack, otherwise the objects may survive.
-        let mut scope = rt::room!(DisableConservativeStackScanningScopeForTesting);
+        rt::local!(scope, DisableConservativeStackScanningScopeForTesting);
         DisableConservativeStackScanningScopeForTesting::ctor(
-            &raw mut scope,
+            scope,
             Isolate::heap(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
         );
-        let _scope_2 = rt::guard(&raw mut scope);
+        let _scope_2 = rt::guard(scope);
         InvokeMemoryReducingMajorGCs(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate));
         let _cmp = CmpEQImpl_i32_i32(1, deleted1);
         rt::check!(_cmp, V8_Fatal, c"1 == deleted1");
@@ -279,12 +279,12 @@ impl ManagedTest_CppGCManagedGCCausesDestruction_Test {
                 allocation_type::kYoung,
             ))];
         }
-        let mut scope = rt::room!(DisableConservativeStackScanningScopeForTesting);
+        rt::local!(scope, DisableConservativeStackScanningScopeForTesting);
         DisableConservativeStackScanningScopeForTesting::ctor(
-            &raw mut scope,
+            scope,
             Isolate::heap(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
         );
-        let _scope_2 = rt::guard(&raw mut scope);
+        let _scope_2 = rt::guard(scope);
         InvokeMemoryReducingMajorGCs(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate));
         let _cmp = CmpEQImpl_i32_i32(1, deleted);
         rt::check!(_cmp, V8_Fatal, c"1 == deleted");
@@ -386,7 +386,7 @@ impl ManagedTest_DisposeCausesDestruction1_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(create_params, Isolate_CreateParams);
+        rt::local!(create_params, Isolate_CreateParams);
         Isolate_CreateParams::ctor(create_params);
         let _create_params = rt::guard(create_params);
         (*create_params).array_buffer_allocator =
@@ -506,7 +506,7 @@ impl ManagedTest_DisposeCausesDestruction2_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(create_params, Isolate_CreateParams);
+        rt::local!(create_params, Isolate_CreateParams);
         Isolate_CreateParams::ctor(create_params);
         let _create_params = rt::guard(create_params);
         (*create_params).array_buffer_allocator =
@@ -643,7 +643,7 @@ impl ManagedTest_DisposeWithAnotherSharedPtr_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(create_params, Isolate_CreateParams);
+        rt::local!(create_params, Isolate_CreateParams);
         Isolate_CreateParams::ctor(create_params);
         let _create_params = rt::guard(create_params);
         (*create_params).array_buffer_allocator =
@@ -763,10 +763,10 @@ pub static TestWithZone_DisposeAcrossIsolatesShared_Test_VTABLE: rt::Const<(
 
 impl TestWithZone_DisposeAcrossIsolatesShared_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut shared_heap_flag_scope = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut shared_heap_flag_scope, &raw mut (*v8_flags.p()).shared_heap, true);
-        let _shared_heap_flag_scope = rt::guard(&raw mut shared_heap_flag_scope);
-        rt::large!(create_params, Isolate_CreateParams);
+        rt::local!(shared_heap_flag_scope, FlagScope_bool);
+        FlagScope_bool::ctor(shared_heap_flag_scope, &raw mut (*v8_flags.p()).shared_heap, true);
+        let _shared_heap_flag_scope = rt::guard(shared_heap_flag_scope);
+        rt::local!(create_params, Isolate_CreateParams);
         Isolate_CreateParams::ctor(create_params);
         let _create_params = rt::guard(create_params);
         (*create_params).array_buffer_allocator = ArrayBuffer_Allocator::NewDefaultAllocator();
@@ -930,7 +930,7 @@ impl ManagedTest_DisposeAcrossIsolates_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(create_params, Isolate_CreateParams);
+        rt::local!(create_params, Isolate_CreateParams);
         Isolate_CreateParams::ctor(create_params);
         let _create_params = rt::guard(create_params);
         (*create_params).array_buffer_allocator =
@@ -1076,7 +1076,7 @@ impl ManagedTest_CollectAcrossIsolates_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(create_params, Isolate_CreateParams);
+        rt::local!(create_params, Isolate_CreateParams);
         Isolate_CreateParams::ctor(create_params);
         let _create_params = rt::guard(create_params);
         (*create_params).array_buffer_allocator =
@@ -1125,9 +1125,9 @@ impl ManagedTest_CollectAcrossIsolates_Test {
         // Should be deleted after the first isolate is destroyed.
         // We need to invoke GC without stack, otherwise the object may survive.
         {
-            let mut scope = rt::room!(DisableConservativeStackScanningScopeForTesting);
-            DisableConservativeStackScanningScopeForTesting::ctor(&raw mut scope, Isolate::heap(i_isolate1));
-            let _scope_2 = rt::guard(&raw mut scope);
+            rt::local!(scope, DisableConservativeStackScanningScopeForTesting);
+            DisableConservativeStackScanningScopeForTesting::ctor(scope, Isolate::heap(i_isolate1));
+            let _scope_2 = rt::guard(scope);
             InvokeMemoryReducingMajorGCs(i_isolate1);
         }
         let _cmp = CmpEQImpl_i32_i32(1, deleted);
@@ -1295,12 +1295,12 @@ impl ManagedTest_TrustedManaged_Test {
             );
             rt::check!(_cmp, V8_Fatal, c"expected == trusted_managed->unsafe_raw()");
         }
-        let mut scope = rt::room!(DisableConservativeStackScanningScopeForTesting);
+        rt::local!(scope, DisableConservativeStackScanningScopeForTesting);
         DisableConservativeStackScanningScopeForTesting::ctor(
-            &raw mut scope,
+            scope,
             Isolate::heap(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
         );
-        let _scope_2 = rt::guard(&raw mut scope);
+        let _scope_2 = rt::guard(scope);
         InvokeMemoryReducingMajorGCs(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate));
         let _cmp = CmpEQImpl_i32_i32(1, deleted);
         rt::check!(_cmp, V8_Fatal, c"1 == deleted");

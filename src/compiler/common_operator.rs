@@ -389,9 +389,9 @@ impl SparseInputMask {
     }
 
     pub unsafe fn IterateOverInputs(this: *mut Self, node: *mut Node) -> SparseInputMask_InputIterator {
-        let mut v_1 = rt::room!(SparseInputMask_InputIterator);
-        SparseInputMask_InputIterator::ctor(&raw mut v_1, (*this).bit_mask_, node);
-        v_1
+        rt::local!(v_1, SparseInputMask_InputIterator);
+        SparseInputMask_InputIterator::ctor(v_1, (*this).bit_mask_, node);
+        *v_1
     }
 }
 

@@ -363,7 +363,7 @@ pub unsafe fn InitMergeRegion(
     mut new_stack_offset: i32,
     parallel_move: *mut ParallelMove,
 ) {
-    rt::large!(register_reuse_map, RegisterReuseMap);
+    rt::local!(register_reuse_map, RegisterReuseMap);
     RegisterReuseMap::ctor(register_reuse_map);
     let _register_reuse_map = rt::guard(register_reuse_map);
     let source_end: *const LiftoffVarState = source.offset(count as isize);
@@ -510,7 +510,7 @@ impl LiftoffAssembler {
                 }
             }
         }
-        rt::large!(parallel_move, ParallelMove);
+        rt::local!(parallel_move, ParallelMove);
         ParallelMove::ctor(parallel_move, this);
         let _parallel_move = rt::guard(parallel_move);
         // The merge region is often empty, hence check for this before doing any
@@ -781,7 +781,7 @@ impl LiftoffAssembler {
             WasmValue::to_i64(&LiftoffVarState::constant(&raw const slot)) >> 32
         } as i32;
         Self::LoadConstant(this, dst, {
-            rt::large!(v_1, WasmValue);
+            rt::local!(v_1, WasmValue);
             WasmValue::ctor_i32(v_1, half_word);
             *v_1
         });
@@ -902,7 +902,7 @@ impl LiftoffAssembler {
     pub unsafe fn MergeFullStackWith(this: *mut Self, target: *mut LiftoffAssembler_CacheState) {
         // TODO(clemensb): Reuse the same ParallelMove object to save some
         // allocations.
-        rt::large!(parallel_move, ParallelMove);
+        rt::local!(parallel_move, ParallelMove);
         ParallelMove::ctor(parallel_move, this);
         let _parallel_move = rt::guard(parallel_move);
         let mut i: u32 = 0;
@@ -942,7 +942,7 @@ impl LiftoffAssembler {
         let target_stack_height = LiftoffAssembler_CacheState::stack_height(target);
         let stack_base: u32 = stack_height.wrapping_sub(arity);
         let target_stack_base: u32 = target_stack_height.wrapping_sub(arity);
-        rt::large!(parallel_move, ParallelMove);
+        rt::local!(parallel_move, ParallelMove);
         ParallelMove::ctor(parallel_move, this);
         let _parallel_move = rt::guard(parallel_move);
         for i in 0..target_stack_base {
@@ -1150,10 +1150,10 @@ impl LiftoffAssembler {
         call_descriptor: *mut CallDescriptor,
         params: initializer_list_LiftoffVarState,
     ) {
-        rt::large!(stack_slots, LiftoffStackSlots);
+        rt::local!(stack_slots, LiftoffStackSlots);
         LiftoffStackSlots::ctor(stack_slots, this);
         let _stack_slots = rt::guard(stack_slots);
-        rt::large!(parallel_move, ParallelMove);
+        rt::local!(parallel_move, ParallelMove);
         ParallelMove::ctor(parallel_move, this);
         let _parallel_move = rt::guard(parallel_move);
         let mut param_regs = LiftoffRegList::new();
@@ -1178,10 +1178,10 @@ impl LiftoffAssembler {
         mut target_instance_data: Register,
     ) {
         let num_params = Signature_ValueKind::parameter_count(sig) as u32;
-        rt::large!(stack_slots, LiftoffStackSlots);
+        rt::local!(stack_slots, LiftoffStackSlots);
         LiftoffStackSlots::ctor(stack_slots, this);
         let _stack_slots = rt::guard(stack_slots);
-        rt::large!(parallel_move, ParallelMove);
+        rt::local!(parallel_move, ParallelMove);
         ParallelMove::ctor(parallel_move, this);
         let _parallel_move = rt::guard(parallel_move);
         let mut param_regs = LiftoffRegList::new();
@@ -1346,7 +1346,7 @@ impl LiftoffAssembler {
             // Use the {ParallelMove} to move pairs, as the registers in the
             // pairs might overlap.
             {
-                rt::large_temp!(t_1, ParallelMove);
+                rt::temp!(t_1, ParallelMove);
                 ParallelMove::ctor(t_1.p(), this);
                 ParallelMove::MoveRegister(t_1.live(), dst, src, kind);
             }
@@ -1364,7 +1364,7 @@ impl LiftoffAssembler {
     }
 
     pub unsafe fn ParallelRegisterMove(this: *mut Self, tuples: Vector_const_ParallelRegisterMoveTuple) {
-        rt::large!(parallel_move, ParallelMove);
+        rt::local!(parallel_move, ParallelMove);
         ParallelMove::ctor(parallel_move, this);
         let _parallel_move = rt::guard(parallel_move);
         for tuple in rt::values(tuples.begin(), tuples.end()) {
@@ -1413,14 +1413,14 @@ impl LiftoffAssembler {
         sig: *const FunctionSig,
         descriptor: *mut CallDescriptor,
     ) {
-        rt::large!(parallel_move, ParallelMove);
+        rt::local!(parallel_move, ParallelMove);
         ParallelMove::ctor(parallel_move, this);
         let _parallel_move = rt::guard(parallel_move);
         // We sometimes allocate a register to perform stack-to-stack moves, which can
         // cause a spill in the cache state. Conservatively save and restore the
         // original state in case it is needed after the current instruction
         // (conditional branch).
-        rt::large!(saved_state, SaveAndUnfreezeCacheState);
+        rt::local!(saved_state, SaveAndUnfreezeCacheState);
         SaveAndUnfreezeCacheState::ctor(saved_state, &raw mut (*this).cache_state_, Self::zone(this));
         let _saved_state = rt::guard(saved_state);
         let mut call_desc_return_idx: i32 = 0;
@@ -1803,11 +1803,7 @@ impl LiftoffAssembler_CacheState {
             &raw mut (*p1).stack_state,
         );
         (*this).used_registers = (*p1).used_registers;
-        rt::memcpy_inline(
-            &raw mut (*this).register_use_count as *mut rt::c_void,
-            &raw mut (*p1).register_use_count as *const rt::c_void,
-            96usize,
-        );
+        (*this).register_use_count = (*p1).register_use_count;
         (*this).last_spilled_regs = (*p1).last_spilled_regs;
         (*this).cached_instance_data = (*p1).cached_instance_data;
         (*this).cached_mem_index = (*p1).cached_mem_index;
@@ -2052,11 +2048,7 @@ impl LiftoffAssembler_CacheState {
             &raw const (*p1).stack_state,
         );
         (*this).used_registers = (*p1).used_registers;
-        rt::memcpy_inline(
-            &raw mut (*this).register_use_count as *mut rt::c_void,
-            &raw const (*p1).register_use_count as *const rt::c_void,
-            96usize,
-        );
+        (*this).register_use_count = (*p1).register_use_count;
         (*this).last_spilled_regs = (*p1).last_spilled_regs;
         (*this).cached_instance_data = (*p1).cached_instance_data;
         (*this).cached_mem_index = (*p1).cached_mem_index;

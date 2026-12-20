@@ -193,67 +193,67 @@ impl FeedbackVectorTest_VectorStructure_Test {
         )));
         let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
         let factory = Isolate::factory(isolate);
-        let mut zone = rt::room!(Zone);
-        Zone::ctor(&raw mut zone, Isolate::allocator(isolate), c"TestBody".as_ptr());
-        let _zone = rt::guard(&raw mut zone);
+        rt::local!(zone, Zone);
+        Zone::ctor(zone, Isolate::allocator(isolate), c"TestBody".as_ptr());
+        let _zone = rt::guard(zone);
         let mut vector = Handle_FeedbackVector::new();
         {
-            let mut one_slot = rt::room!(FeedbackVectorSpec);
-            FeedbackVectorSpec::ctor(&raw mut one_slot, &raw mut zone);
-            FeedbackVectorSpec::AddForInSlot(&raw mut one_slot);
-            vector = NewFeedbackVector_FeedbackVectorSpec(isolate, &raw mut one_slot);
-            let mut helper = rt::room!(FeedbackVectorHelper);
-            FeedbackVectorHelper::ctor(&raw mut helper, vector);
-            let _helper = rt::guard(&raw mut helper);
-            let _cmp = CmpEQImpl_i32_i32(1, FeedbackVectorHelper::slot_count(&raw const helper));
+            rt::local!(one_slot, FeedbackVectorSpec);
+            FeedbackVectorSpec::ctor(one_slot, zone);
+            FeedbackVectorSpec::AddForInSlot(one_slot);
+            vector = NewFeedbackVector_FeedbackVectorSpec(isolate, one_slot);
+            rt::local!(helper, FeedbackVectorHelper);
+            FeedbackVectorHelper::ctor(helper, vector);
+            let _helper = rt::guard(helper);
+            let _cmp = CmpEQImpl_i32_i32(1, FeedbackVectorHelper::slot_count(helper));
             rt::check!(_cmp, V8_Fatal, c"1 == helper.slot_count()");
         }
         {
-            let mut one_icslot = rt::room!(FeedbackVectorSpec);
-            FeedbackVectorSpec::ctor(&raw mut one_icslot, &raw mut zone);
-            FeedbackVectorSpec::AddCallICSlot(&raw mut one_icslot);
-            vector = NewFeedbackVector_FeedbackVectorSpec(isolate, &raw mut one_icslot);
-            let mut helper = rt::room!(FeedbackVectorHelper);
-            FeedbackVectorHelper::ctor(&raw mut helper, vector);
-            let _helper_2 = rt::guard(&raw mut helper);
-            let _cmp = CmpEQImpl_i32_i32(1, FeedbackVectorHelper::slot_count(&raw const helper));
+            rt::local!(one_icslot, FeedbackVectorSpec);
+            FeedbackVectorSpec::ctor(one_icslot, zone);
+            FeedbackVectorSpec::AddCallICSlot(one_icslot);
+            vector = NewFeedbackVector_FeedbackVectorSpec(isolate, one_icslot);
+            rt::local!(helper, FeedbackVectorHelper);
+            FeedbackVectorHelper::ctor(helper, vector);
+            let _helper_2 = rt::guard(helper);
+            let _cmp = CmpEQImpl_i32_i32(1, FeedbackVectorHelper::slot_count(helper));
             rt::check!(_cmp, V8_Fatal, c"1 == helper.slot_count()");
         }
         {
-            let mut spec_ = rt::room!(FeedbackVectorSpec);
-            FeedbackVectorSpec::ctor(&raw mut spec_, &raw mut zone);
+            rt::local!(spec_, FeedbackVectorSpec);
+            FeedbackVectorSpec::ctor(spec_, zone);
             for _ in 0..3i32 {
-                FeedbackVectorSpec::AddForInSlot(&raw mut spec_);
+                FeedbackVectorSpec::AddForInSlot(spec_);
             }
             for _ in 0..5i32 {
-                FeedbackVectorSpec::AddCallICSlot(&raw mut spec_);
+                FeedbackVectorSpec::AddCallICSlot(spec_);
             }
-            vector = NewFeedbackVector_FeedbackVectorSpec(isolate, &raw mut spec_);
-            let mut helper = rt::room!(FeedbackVectorHelper);
-            FeedbackVectorHelper::ctor(&raw mut helper, vector);
-            let _helper_3 = rt::guard(&raw mut helper);
-            let _cmp = CmpEQImpl_i32_i32(8, FeedbackVectorHelper::slot_count(&raw const helper));
+            vector = NewFeedbackVector_FeedbackVectorSpec(isolate, spec_);
+            rt::local!(helper, FeedbackVectorHelper);
+            FeedbackVectorHelper::ctor(helper, vector);
+            let _helper_3 = rt::guard(helper);
+            let _cmp = CmpEQImpl_i32_i32(8, FeedbackVectorHelper::slot_count(helper));
             rt::check!(_cmp, V8_Fatal, c"8 == helper.slot_count()");
-            let mut index = FeedbackVector::GetIndex(FeedbackVectorHelper::slot(&raw const helper, 0));
+            let mut index = FeedbackVector::GetIndex(FeedbackVectorHelper::slot(helper, 0));
             let _cmp = CmpEQImpl_FeedbackSlot_ref_f50c(
-                FeedbackVectorHelper::slot(&raw const helper, 0),
+                FeedbackVectorHelper::slot(helper, 0),
                 FeedbackVector::ToSlot(index as isize),
             );
             rt::check!(_cmp, V8_Fatal, c"helper.slot(0) == vector->ToSlot(index)");
-            index = FeedbackVector::GetIndex(FeedbackVectorHelper::slot(&raw const helper, 3));
+            index = FeedbackVector::GetIndex(FeedbackVectorHelper::slot(helper, 3));
             let _cmp = CmpEQImpl_FeedbackSlot_ref_f50c(
-                FeedbackVectorHelper::slot(&raw const helper, 3),
+                FeedbackVectorHelper::slot(helper, 3),
                 FeedbackVector::ToSlot(index as isize),
             );
             rt::check!(_cmp, V8_Fatal, c"helper.slot(3) == vector->ToSlot(index)");
-            index = FeedbackVector::GetIndex(FeedbackVectorHelper::slot(&raw const helper, 7));
+            index = FeedbackVector::GetIndex(FeedbackVectorHelper::slot(helper, 7));
             let _cmp = CmpEQImpl_i32_i32(
                 3i32.wrapping_add(4i32.wrapping_mul(FeedbackMetadata::GetSlotSize(feedback_slot_kind::kCall))),
                 index,
             );
             rt::check!(_cmp, V8_Fatal, c"3 + 4 * FeedbackMetadata::GetSlotSize(FeedbackSlotKind::kCall) == index");
             let _cmp = CmpEQImpl_FeedbackSlot_ref_f50c(
-                FeedbackVectorHelper::slot(&raw const helper, 7),
+                FeedbackVectorHelper::slot(helper, 7),
                 FeedbackVector::ToSlot(index as isize),
             );
             rt::check!(_cmp, V8_Fatal, c"helper.slot(7) == vector->ToSlot(index)");
@@ -268,15 +268,15 @@ impl FeedbackVectorTest_VectorStructure_Test {
             );
         }
         {
-            let mut spec_ = rt::room!(FeedbackVectorSpec);
-            FeedbackVectorSpec::ctor(&raw mut spec_, &raw mut zone);
-            FeedbackVectorSpec::AddForInSlot(&raw mut spec_);
-            FeedbackVectorSpec::AddCreateClosureParameterCount(&raw mut spec_, 0);
-            FeedbackVectorSpec::AddForInSlot(&raw mut spec_);
-            vector = NewFeedbackVector_FeedbackVectorSpec(isolate, &raw mut spec_);
-            let mut helper = rt::room!(FeedbackVectorHelper);
-            FeedbackVectorHelper::ctor(&raw mut helper, vector);
-            let _helper_4 = rt::guard(&raw mut helper);
+            rt::local!(spec_, FeedbackVectorSpec);
+            FeedbackVectorSpec::ctor(spec_, zone);
+            FeedbackVectorSpec::AddForInSlot(spec_);
+            FeedbackVectorSpec::AddCreateClosureParameterCount(spec_, 0);
+            FeedbackVectorSpec::AddForInSlot(spec_);
+            vector = NewFeedbackVector_FeedbackVectorSpec(isolate, spec_);
+            rt::local!(helper, FeedbackVectorHelper);
+            FeedbackVectorHelper::ctor(helper, vector);
+            let _helper_4 = rt::guard(helper);
             let cell = FeedbackVector::closure_feedback_cell(vector.op_arrow().op_arrow(), 0);
             let _cmp = CmpEQImpl_93e0(
                 FeedbackCell::value(cell.op_arrow()),
@@ -386,34 +386,34 @@ impl FeedbackVectorTest_VectorICMetadata_Test {
             this as *const WithIsolateMixin_TestWithPlatform,
         )));
         let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
-        let mut zone = rt::room!(Zone);
-        Zone::ctor(&raw mut zone, Isolate::allocator(isolate), c"TestBody".as_ptr());
-        let _zone = rt::guard(&raw mut zone);
-        let mut spec_ = rt::room!(FeedbackVectorSpec);
-        FeedbackVectorSpec::ctor(&raw mut spec_, &raw mut zone);
+        rt::local!(zone, Zone);
+        Zone::ctor(zone, Isolate::allocator(isolate), c"TestBody".as_ptr());
+        let _zone = rt::guard(zone);
+        rt::local!(spec_, FeedbackVectorSpec);
+        FeedbackVectorSpec::ctor(spec_, zone);
         // Set metadata.
         for i in 0..40i32 {
             match i % 4 {
                 0 => {
-                    FeedbackVectorSpec::AddForInSlot(&raw mut spec_);
+                    FeedbackVectorSpec::AddForInSlot(spec_);
                 }
                 1 => {
-                    FeedbackVectorSpec::AddCallICSlot(&raw mut spec_);
+                    FeedbackVectorSpec::AddCallICSlot(spec_);
                 }
                 2 => {
-                    FeedbackVectorSpec::AddLoadICSlot(&raw mut spec_);
+                    FeedbackVectorSpec::AddLoadICSlot(spec_);
                 }
                 3 => {
-                    FeedbackVectorSpec::AddKeyedLoadICSlot(&raw mut spec_);
+                    FeedbackVectorSpec::AddKeyedLoadICSlot(spec_);
                 }
                 _ => {}
             }
         }
-        let vector = NewFeedbackVector_FeedbackVectorSpec(isolate, &raw mut spec_);
-        let mut helper = rt::room!(FeedbackVectorHelper);
-        FeedbackVectorHelper::ctor(&raw mut helper, vector);
-        let _helper = rt::guard(&raw mut helper);
-        let _cmp = CmpEQImpl_i32_i32(40, FeedbackVectorHelper::slot_count(&raw const helper));
+        let vector = NewFeedbackVector_FeedbackVectorSpec(isolate, spec_);
+        rt::local!(helper, FeedbackVectorHelper);
+        FeedbackVectorHelper::ctor(helper, vector);
+        let _helper = rt::guard(helper);
+        let _cmp = CmpEQImpl_i32_i32(40, FeedbackVectorHelper::slot_count(helper));
         rt::check!(_cmp, V8_Fatal, c"40 == helper.slot_count()");
         // Meanwhile set some feedback values and type feedback values to
         // verify the data structure remains intact.
@@ -425,8 +425,7 @@ impl FeedbackVectorTest_VectorICMetadata_Test {
         );
         // Verify the metadata is correctly set up from the spec.
         for i in 0..40i32 {
-            let kind =
-                FeedbackVector::GetKind(vector.op_arrow().op_arrow(), FeedbackVectorHelper::slot(&raw const helper, i));
+            let kind = FeedbackVector::GetKind(vector.op_arrow().op_arrow(), FeedbackVectorHelper::slot(helper, i));
             match i % 4 {
                 0 => {
                     let _cmp = CmpEQImpl_FeedbackSlotKind_073e(feedback_slot_kind::kForIn, kind);
@@ -566,19 +565,16 @@ impl FeedbackVectorTest_VectorCallICStates_Test {
             isolate,
         );
         let slot = FeedbackSlot::new_i32(0);
-        let mut nexus = rt::room!(FeedbackNexus);
-        FeedbackNexus::ctor(&raw mut nexus, isolate, feedback_vector, slot);
-        let _cmp =
-            CmpEQImpl_InlineCacheState_609f(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(&raw const nexus));
+        rt::local!(nexus, FeedbackNexus);
+        FeedbackNexus::ctor(nexus, isolate, feedback_vector, slot);
+        let _cmp = CmpEQImpl_InlineCacheState_609f(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(nexus));
         rt::check!(_cmp, V8_Fatal, c"InlineCacheState::MONOMORPHIC == nexus.ic_state()");
         v8_TestWithIsolate::TryRunJS(this as *mut v8_TestWithIsolate, c"f(function() { return 16; })".as_ptr());
-        let _cmp =
-            CmpEQImpl_InlineCacheState_609f(inline_cache_state::GENERIC, FeedbackNexus::ic_state(&raw const nexus));
+        let _cmp = CmpEQImpl_InlineCacheState_609f(inline_cache_state::GENERIC, FeedbackNexus::ic_state(nexus));
         rt::check!(_cmp, V8_Fatal, c"InlineCacheState::GENERIC == nexus.ic_state()");
         // After a collection, state should remain GENERIC.
         v8_TestWithIsolate::InvokeMajorGC(this as *mut v8_TestWithIsolate, std::ptr::null_mut::<Isolate>());
-        let _cmp =
-            CmpEQImpl_InlineCacheState_609f(inline_cache_state::GENERIC, FeedbackNexus::ic_state(&raw const nexus));
+        let _cmp = CmpEQImpl_InlineCacheState_609f(inline_cache_state::GENERIC, FeedbackNexus::ic_state(nexus));
         rt::check!(_cmp, V8_Fatal, c"InlineCacheState::GENERIC == nexus.ic_state()");
     }
 }
@@ -696,36 +692,32 @@ impl FeedbackVectorTest_VectorCallICStateApply_Test {
             isolate,
         );
         let slot = FeedbackSlot::new_i32(4);
-        let mut nexus = rt::room!(FeedbackNexus);
+        rt::local!(nexus, FeedbackNexus);
         FeedbackNexus::ctor(
-            &raw mut nexus,
+            nexus,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             feedback_vector,
             slot,
         );
-        let _cmp =
-            CmpEQImpl_InlineCacheState_609f(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(&raw const nexus));
+        let _cmp = CmpEQImpl_InlineCacheState_609f(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(nexus));
         rt::check!(_cmp, V8_Fatal, c"InlineCacheState::MONOMORPHIC == nexus.ic_state()");
-        let _cmp =
-            CmpEQImpl_2767(call_feedback_content::kReceiver, FeedbackNexus::GetCallFeedbackContent(&raw mut nexus));
+        let _cmp = CmpEQImpl_2767(call_feedback_content::kReceiver, FeedbackNexus::GetCallFeedbackContent(nexus));
         rt::check!(_cmp, V8_Fatal, c"CallFeedbackContent::kReceiver == nexus.GetCallFeedbackContent()");
         let mut heap_object = Tagged_HeapObject::new();
         rt::check!(
-            FeedbackNexus::GetFeedback(&raw const nexus).base.GetHeapObjectIfWeak(&raw mut heap_object),
+            FeedbackNexus::GetFeedback(nexus).base.GetHeapObjectIfWeak(&raw mut heap_object),
             V8_Fatal,
             c"nexus.GetFeedback().GetHeapObjectIfWeak(&heap_object)"
         );
         let _cmp = CmpEQImpl_1324(F.op_deref(), heap_object);
         rt::check!(_cmp, V8_Fatal, c"*F == heap_object");
         v8_TestWithIsolate::TryRunJS(this as *mut v8_TestWithIsolate, c"F = Math.max;foo();".as_ptr());
-        let _cmp =
-            CmpEQImpl_InlineCacheState_609f(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(&raw const nexus));
+        let _cmp = CmpEQImpl_InlineCacheState_609f(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(nexus));
         rt::check!(_cmp, V8_Fatal, c"InlineCacheState::MONOMORPHIC == nexus.ic_state()");
-        let _cmp =
-            CmpEQImpl_2767(call_feedback_content::kTarget, FeedbackNexus::GetCallFeedbackContent(&raw mut nexus));
+        let _cmp = CmpEQImpl_2767(call_feedback_content::kTarget, FeedbackNexus::GetCallFeedbackContent(nexus));
         rt::check!(_cmp, V8_Fatal, c"CallFeedbackContent::kTarget == nexus.GetCallFeedbackContent()");
         rt::check!(
-            FeedbackNexus::GetFeedback(&raw const nexus).base.GetHeapObjectIfWeak(&raw mut heap_object),
+            FeedbackNexus::GetFeedback(nexus).base.GetHeapObjectIfWeak(&raw mut heap_object),
             V8_Fatal,
             c"nexus.GetFeedback().GetHeapObjectIfWeak(&heap_object)"
         );
@@ -735,8 +727,7 @@ impl FeedbackVectorTest_VectorCallICStateApply_Test {
             this as *mut v8_TestWithIsolate,
             c"F.apply = (function () { return; });foo();".as_ptr(),
         );
-        let _cmp =
-            CmpEQImpl_InlineCacheState_609f(inline_cache_state::GENERIC, FeedbackNexus::ic_state(&raw const nexus));
+        let _cmp = CmpEQImpl_InlineCacheState_609f(inline_cache_state::GENERIC, FeedbackNexus::ic_state(nexus));
         rt::check!(_cmp, V8_Fatal, c"InlineCacheState::GENERIC == nexus.ic_state()");
     }
 }
@@ -857,27 +848,25 @@ impl FeedbackVectorTest_VectorCallFeedback_Test {
             isolate,
         );
         let slot = FeedbackSlot::new_i32(0);
-        let mut nexus = rt::room!(FeedbackNexus);
+        rt::local!(nexus, FeedbackNexus);
         FeedbackNexus::ctor(
-            &raw mut nexus,
+            nexus,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             feedback_vector,
             slot,
         );
-        let _cmp =
-            CmpEQImpl_InlineCacheState_609f(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(&raw const nexus));
+        let _cmp = CmpEQImpl_InlineCacheState_609f(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(nexus));
         rt::check!(_cmp, V8_Fatal, c"InlineCacheState::MONOMORPHIC == nexus.ic_state()");
         let mut heap_object = Tagged_HeapObject::new();
         rt::check!(
-            FeedbackNexus::GetFeedback(&raw const nexus).base.GetHeapObjectIfWeak(&raw mut heap_object),
+            FeedbackNexus::GetFeedback(nexus).base.GetHeapObjectIfWeak(&raw mut heap_object),
             V8_Fatal,
             c"nexus.GetFeedback().GetHeapObjectIfWeak(&heap_object)"
         );
         let _cmp = CmpEQImpl_1324(foo.op_deref(), heap_object);
         rt::check!(_cmp, V8_Fatal, c"*foo == heap_object");
         v8_TestWithIsolate::InvokeMajorGC(this as *mut v8_TestWithIsolate, std::ptr::null_mut::<Isolate>());
-        let _cmp =
-            CmpEQImpl_InlineCacheState_609f(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(&raw const nexus));
+        let _cmp = CmpEQImpl_InlineCacheState_609f(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(nexus));
         rt::check!(_cmp, V8_Fatal, c"InlineCacheState::MONOMORPHIC == nexus.ic_state()");
     }
 }
@@ -998,19 +987,18 @@ impl FeedbackVectorTest_VectorPolymorphicCallFeedback_Test {
             isolate,
         );
         let slot = FeedbackSlot::new_i32(0);
-        let mut nexus = rt::room!(FeedbackNexus);
+        rt::local!(nexus, FeedbackNexus);
         FeedbackNexus::ctor(
-            &raw mut nexus,
+            nexus,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             feedback_vector,
             slot,
         );
-        let _cmp =
-            CmpEQImpl_InlineCacheState_609f(inline_cache_state::POLYMORPHIC, FeedbackNexus::ic_state(&raw const nexus));
+        let _cmp = CmpEQImpl_InlineCacheState_609f(inline_cache_state::POLYMORPHIC, FeedbackNexus::ic_state(nexus));
         rt::check!(_cmp, V8_Fatal, c"InlineCacheState::POLYMORPHIC == nexus.ic_state()");
         let mut heap_object = Tagged_HeapObject::new();
         rt::check!(
-            FeedbackNexus::GetFeedback(&raw const nexus).base.GetHeapObjectIfWeak(&raw mut heap_object),
+            FeedbackNexus::GetFeedback(nexus).base.GetHeapObjectIfWeak(&raw mut heap_object),
             V8_Fatal,
             c"nexus.GetFeedback().GetHeapObjectIfWeak(&heap_object)"
         );
@@ -1137,27 +1125,25 @@ impl FeedbackVectorTest_VectorCallFeedbackForArray_Test {
             isolate,
         );
         let slot = FeedbackSlot::new_i32(0);
-        let mut nexus = rt::room!(FeedbackNexus);
+        rt::local!(nexus, FeedbackNexus);
         FeedbackNexus::ctor(
-            &raw mut nexus,
+            nexus,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             feedback_vector,
             slot,
         );
-        let _cmp =
-            CmpEQImpl_InlineCacheState_609f(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(&raw const nexus));
+        let _cmp = CmpEQImpl_InlineCacheState_609f(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(nexus));
         rt::check!(_cmp, V8_Fatal, c"InlineCacheState::MONOMORPHIC == nexus.ic_state()");
         let mut heap_object = Tagged_HeapObject::new();
         rt::check!(
-            FeedbackNexus::GetFeedback(&raw const nexus).base.GetHeapObjectIfWeak(&raw mut heap_object),
+            FeedbackNexus::GetFeedback(nexus).base.GetHeapObjectIfWeak(&raw mut heap_object),
             V8_Fatal,
             c"nexus.GetFeedback().GetHeapObjectIfWeak(&heap_object)"
         );
         let _cmp = CmpEQImpl_1324(Isolate::array_function(isolate).op_deref(), heap_object);
         rt::check!(_cmp, V8_Fatal, c"*isolate->array_function() == heap_object");
         v8_TestWithIsolate::InvokeMajorGC(this as *mut v8_TestWithIsolate, std::ptr::null_mut::<Isolate>());
-        let _cmp =
-            CmpEQImpl_InlineCacheState_609f(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(&raw const nexus));
+        let _cmp = CmpEQImpl_InlineCacheState_609f(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(nexus));
         rt::check!(_cmp, V8_Fatal, c"InlineCacheState::MONOMORPHIC == nexus.ic_state()");
     }
 }
@@ -1277,28 +1263,25 @@ impl FeedbackVectorTest_VectorCallCounts_Test {
             isolate,
         );
         let slot = FeedbackSlot::new_i32(0);
-        let mut nexus = rt::room!(FeedbackNexus);
+        rt::local!(nexus, FeedbackNexus);
         FeedbackNexus::ctor(
-            &raw mut nexus,
+            nexus,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             feedback_vector,
             slot,
         );
-        let _cmp =
-            CmpEQImpl_InlineCacheState_609f(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(&raw const nexus));
+        let _cmp = CmpEQImpl_InlineCacheState_609f(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(nexus));
         rt::check!(_cmp, V8_Fatal, c"InlineCacheState::MONOMORPHIC == nexus.ic_state()");
         v8_TestWithIsolate::TryRunJS(this as *mut v8_TestWithIsolate, c"f(foo); f(foo);".as_ptr());
-        let _cmp =
-            CmpEQImpl_InlineCacheState_609f(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(&raw const nexus));
+        let _cmp = CmpEQImpl_InlineCacheState_609f(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(nexus));
         rt::check!(_cmp, V8_Fatal, c"InlineCacheState::MONOMORPHIC == nexus.ic_state()");
-        let _cmp = CmpEQImpl_i32_i32(3, FeedbackNexus::GetCallCount(&raw mut nexus));
+        let _cmp = CmpEQImpl_i32_i32(3, FeedbackNexus::GetCallCount(nexus));
         rt::check!(_cmp, V8_Fatal, c"3 == nexus.GetCallCount()");
         // Send the IC megamorphic, but we should still have incrementing counts.
         v8_TestWithIsolate::TryRunJS(this as *mut v8_TestWithIsolate, c"f(function() { return 12; });".as_ptr());
-        let _cmp =
-            CmpEQImpl_InlineCacheState_609f(inline_cache_state::GENERIC, FeedbackNexus::ic_state(&raw const nexus));
+        let _cmp = CmpEQImpl_InlineCacheState_609f(inline_cache_state::GENERIC, FeedbackNexus::ic_state(nexus));
         rt::check!(_cmp, V8_Fatal, c"InlineCacheState::GENERIC == nexus.ic_state()");
-        let _cmp = CmpEQImpl_i32_i32(4, FeedbackNexus::GetCallCount(&raw mut nexus));
+        let _cmp = CmpEQImpl_i32_i32(4, FeedbackNexus::GetCallCount(nexus));
         rt::check!(_cmp, V8_Fatal, c"4 == nexus.GetCallCount()");
     }
 }
@@ -1417,15 +1400,14 @@ impl FeedbackVectorTest_VectorConstructCounts_Test {
             isolate,
         );
         let slot = FeedbackSlot::new_i32(0);
-        let mut nexus = rt::room!(FeedbackNexus);
+        rt::local!(nexus, FeedbackNexus);
         FeedbackNexus::ctor(
-            &raw mut nexus,
+            nexus,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             feedback_vector,
             slot,
         );
-        let _cmp =
-            CmpEQImpl_InlineCacheState_609f(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(&raw const nexus));
+        let _cmp = CmpEQImpl_InlineCacheState_609f(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(nexus));
         rt::check!(_cmp, V8_Fatal, c"InlineCacheState::MONOMORPHIC == nexus.ic_state()");
         rt::check!(
             FeedbackVector::Get(feedback_vector.op_arrow().op_arrow(), slot).base.IsWeak(),
@@ -1433,17 +1415,15 @@ impl FeedbackVectorTest_VectorConstructCounts_Test {
             c"feedback_vector->Get(slot).IsWeak()"
         );
         v8_TestWithIsolate::TryRunJS(this as *mut v8_TestWithIsolate, c"f(Foo); f(Foo);".as_ptr());
-        let _cmp =
-            CmpEQImpl_InlineCacheState_609f(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(&raw const nexus));
+        let _cmp = CmpEQImpl_InlineCacheState_609f(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(nexus));
         rt::check!(_cmp, V8_Fatal, c"InlineCacheState::MONOMORPHIC == nexus.ic_state()");
-        let _cmp = CmpEQImpl_i32_i32(3, FeedbackNexus::GetCallCount(&raw mut nexus));
+        let _cmp = CmpEQImpl_i32_i32(3, FeedbackNexus::GetCallCount(nexus));
         rt::check!(_cmp, V8_Fatal, c"3 == nexus.GetCallCount()");
         // Send the IC megamorphic, but we should still have incrementing counts.
         v8_TestWithIsolate::TryRunJS(this as *mut v8_TestWithIsolate, c"f(function() {});".as_ptr());
-        let _cmp =
-            CmpEQImpl_InlineCacheState_609f(inline_cache_state::GENERIC, FeedbackNexus::ic_state(&raw const nexus));
+        let _cmp = CmpEQImpl_InlineCacheState_609f(inline_cache_state::GENERIC, FeedbackNexus::ic_state(nexus));
         rt::check!(_cmp, V8_Fatal, c"InlineCacheState::GENERIC == nexus.ic_state()");
-        let _cmp = CmpEQImpl_i32_i32(4, FeedbackNexus::GetCallCount(&raw mut nexus));
+        let _cmp = CmpEQImpl_i32_i32(4, FeedbackNexus::GetCallCount(nexus));
         rt::check!(_cmp, V8_Fatal, c"4 == nexus.GetCallCount()");
     }
 }
@@ -1562,41 +1542,41 @@ impl FeedbackVectorTest_VectorSpeculationMode_Test {
             isolate,
         );
         let slot = FeedbackSlot::new_i32(0);
-        let mut nexus = rt::room!(FeedbackNexus);
+        rt::local!(nexus, FeedbackNexus);
         FeedbackNexus::ctor(
-            &raw mut nexus,
+            nexus,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             feedback_vector,
             slot,
         );
         let _cmp = CmpEQImpl_SpeculationMode_SpeculationMode(
             speculation_mode::kAllowSpeculation,
-            FeedbackNexus::GetSpeculationMode(&raw mut nexus),
+            FeedbackNexus::GetSpeculationMode(nexus),
         );
         rt::check!(_cmp, V8_Fatal, c"SpeculationMode::kAllowSpeculation == nexus.GetSpeculationMode()");
         v8_TestWithIsolate::TryRunJS(this as *mut v8_TestWithIsolate, c"f(Foo); f(Foo);".as_ptr());
-        let _cmp = CmpEQImpl_i32_i32(3, FeedbackNexus::GetCallCount(&raw mut nexus));
+        let _cmp = CmpEQImpl_i32_i32(3, FeedbackNexus::GetCallCount(nexus));
         rt::check!(_cmp, V8_Fatal, c"3 == nexus.GetCallCount()");
         let _cmp = CmpEQImpl_SpeculationMode_SpeculationMode(
             speculation_mode::kAllowSpeculation,
-            FeedbackNexus::GetSpeculationMode(&raw mut nexus),
+            FeedbackNexus::GetSpeculationMode(nexus),
         );
         rt::check!(_cmp, V8_Fatal, c"SpeculationMode::kAllowSpeculation == nexus.GetSpeculationMode()");
-        FeedbackNexus::SetSpeculationMode(&raw mut nexus, speculation_mode::kDisallowSpeculation);
+        FeedbackNexus::SetSpeculationMode(nexus, speculation_mode::kDisallowSpeculation);
         let _cmp = CmpEQImpl_SpeculationMode_SpeculationMode(
             speculation_mode::kDisallowSpeculation,
-            FeedbackNexus::GetSpeculationMode(&raw mut nexus),
+            FeedbackNexus::GetSpeculationMode(nexus),
         );
         rt::check!(_cmp, V8_Fatal, c"SpeculationMode::kDisallowSpeculation == nexus.GetSpeculationMode()");
-        let _cmp = CmpEQImpl_i32_i32(3, FeedbackNexus::GetCallCount(&raw mut nexus));
+        let _cmp = CmpEQImpl_i32_i32(3, FeedbackNexus::GetCallCount(nexus));
         rt::check!(_cmp, V8_Fatal, c"3 == nexus.GetCallCount()");
-        FeedbackNexus::SetSpeculationMode(&raw mut nexus, speculation_mode::kAllowSpeculation);
+        FeedbackNexus::SetSpeculationMode(nexus, speculation_mode::kAllowSpeculation);
         let _cmp = CmpEQImpl_SpeculationMode_SpeculationMode(
             speculation_mode::kAllowSpeculation,
-            FeedbackNexus::GetSpeculationMode(&raw mut nexus),
+            FeedbackNexus::GetSpeculationMode(nexus),
         );
         rt::check!(_cmp, V8_Fatal, c"SpeculationMode::kAllowSpeculation == nexus.GetSpeculationMode()");
-        let _cmp = CmpEQImpl_i32_i32(3, FeedbackNexus::GetCallCount(&raw mut nexus));
+        let _cmp = CmpEQImpl_i32_i32(3, FeedbackNexus::GetCallCount(nexus));
         rt::check!(_cmp, V8_Fatal, c"3 == nexus.GetCallCount()");
     }
 }
@@ -1720,50 +1700,44 @@ impl FeedbackVectorTest_VectorCallSpeculationModeAndFeedbackContent_Test {
             isolate,
         );
         let slot = FeedbackSlot::new_i32(6);
-        let mut nexus = rt::room!(FeedbackNexus);
+        rt::local!(nexus, FeedbackNexus);
         FeedbackNexus::ctor(
-            &raw mut nexus,
+            nexus,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             feedback_vector,
             slot,
         );
-        let _cmp =
-            CmpEQImpl_InlineCacheState_609f(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(&raw const nexus));
+        let _cmp = CmpEQImpl_InlineCacheState_609f(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(nexus));
         rt::check!(_cmp, V8_Fatal, c"InlineCacheState::MONOMORPHIC == nexus.ic_state()");
         let _cmp = CmpEQImpl_SpeculationMode_SpeculationMode(
             speculation_mode::kAllowSpeculation,
-            FeedbackNexus::GetSpeculationMode(&raw mut nexus),
+            FeedbackNexus::GetSpeculationMode(nexus),
         );
         rt::check!(_cmp, V8_Fatal, c"SpeculationMode::kAllowSpeculation == nexus.GetSpeculationMode()");
-        let _cmp =
-            CmpEQImpl_2767(call_feedback_content::kReceiver, FeedbackNexus::GetCallFeedbackContent(&raw mut nexus));
+        let _cmp = CmpEQImpl_2767(call_feedback_content::kReceiver, FeedbackNexus::GetCallFeedbackContent(nexus));
         rt::check!(_cmp, V8_Fatal, c"CallFeedbackContent::kReceiver == nexus.GetCallFeedbackContent()");
         v8_TestWithIsolate::TryRunJS(
             this as *mut v8_TestWithIsolate,
             c"%OptimizeFunctionOnNextCall(f); f(1);".as_ptr(),
         );
-        let _cmp =
-            CmpEQImpl_InlineCacheState_609f(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(&raw const nexus));
+        let _cmp = CmpEQImpl_InlineCacheState_609f(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(nexus));
         rt::check!(_cmp, V8_Fatal, c"InlineCacheState::MONOMORPHIC == nexus.ic_state()");
         let _cmp = CmpEQImpl_SpeculationMode_SpeculationMode(
             speculation_mode::kAllowSpeculation,
-            FeedbackNexus::GetSpeculationMode(&raw mut nexus),
+            FeedbackNexus::GetSpeculationMode(nexus),
         );
         rt::check!(_cmp, V8_Fatal, c"SpeculationMode::kAllowSpeculation == nexus.GetSpeculationMode()");
-        let _cmp =
-            CmpEQImpl_2767(call_feedback_content::kReceiver, FeedbackNexus::GetCallFeedbackContent(&raw mut nexus));
+        let _cmp = CmpEQImpl_2767(call_feedback_content::kReceiver, FeedbackNexus::GetCallFeedbackContent(nexus));
         rt::check!(_cmp, V8_Fatal, c"CallFeedbackContent::kReceiver == nexus.GetCallFeedbackContent()");
         v8_TestWithIsolate::TryRunJS(this as *mut v8_TestWithIsolate, c"f({});".as_ptr());
-        let _cmp =
-            CmpEQImpl_InlineCacheState_609f(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(&raw const nexus));
+        let _cmp = CmpEQImpl_InlineCacheState_609f(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(nexus));
         rt::check!(_cmp, V8_Fatal, c"InlineCacheState::MONOMORPHIC == nexus.ic_state()");
         let _cmp = CmpEQImpl_SpeculationMode_SpeculationMode(
             speculation_mode::kDisallowSpeculation,
-            FeedbackNexus::GetSpeculationMode(&raw mut nexus),
+            FeedbackNexus::GetSpeculationMode(nexus),
         );
         rt::check!(_cmp, V8_Fatal, c"SpeculationMode::kDisallowSpeculation == nexus.GetSpeculationMode()");
-        let _cmp =
-            CmpEQImpl_2767(call_feedback_content::kReceiver, FeedbackNexus::GetCallFeedbackContent(&raw mut nexus));
+        let _cmp = CmpEQImpl_2767(call_feedback_content::kReceiver, FeedbackNexus::GetCallFeedbackContent(nexus));
         rt::check!(_cmp, V8_Fatal, c"CallFeedbackContent::kReceiver == nexus.GetCallFeedbackContent()");
     }
 }
@@ -1884,15 +1858,14 @@ impl FeedbackVectorTest_VectorLoadICStates_Test {
             isolate,
         );
         let slot = FeedbackSlot::new_i32(0);
-        let mut nexus = rt::room!(FeedbackNexus);
+        rt::local!(nexus, FeedbackNexus);
         FeedbackNexus::ctor(
-            &raw mut nexus,
+            nexus,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             feedback_vector,
             slot,
         );
-        let _cmp =
-            CmpEQImpl_InlineCacheState_609f(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(&raw const nexus));
+        let _cmp = CmpEQImpl_InlineCacheState_609f(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(nexus));
         rt::check!(_cmp, V8_Fatal, c"InlineCacheState::MONOMORPHIC == nexus.ic_state()");
         // Verify that the monomorphic map is the one we expect.
         let mut v8_o = Object::Get_Local_Context_Local_Value(
@@ -1911,26 +1884,23 @@ impl FeedbackVectorTest_VectorLoadICStates_Test {
         );
         let _cmp = CmpEQImpl_Tagged_Map_ref_Tagged_Map_ref(
             HeapObject::map(&raw const (*o.op_arrow().op_arrow().op_arrow()).base.base),
-            FeedbackNexus::GetFirstMap(&raw const nexus),
+            FeedbackNexus::GetFirstMap(nexus),
         );
         rt::check!(_cmp, V8_Fatal, c"o->map() == nexus.GetFirstMap()");
         // Now go polymorphic.
         v8_TestWithIsolate::TryRunJS(this as *mut v8_TestWithIsolate, c"f({ blarg: 3, foo: 2 })".as_ptr());
-        let _cmp =
-            CmpEQImpl_InlineCacheState_609f(inline_cache_state::POLYMORPHIC, FeedbackNexus::ic_state(&raw const nexus));
+        let _cmp = CmpEQImpl_InlineCacheState_609f(inline_cache_state::POLYMORPHIC, FeedbackNexus::ic_state(nexus));
         rt::check!(_cmp, V8_Fatal, c"InlineCacheState::POLYMORPHIC == nexus.ic_state()");
         v8_TestWithIsolate::TryRunJS(this as *mut v8_TestWithIsolate, c"delete o.foo;f(o)".as_ptr());
-        let _cmp =
-            CmpEQImpl_InlineCacheState_609f(inline_cache_state::POLYMORPHIC, FeedbackNexus::ic_state(&raw const nexus));
+        let _cmp = CmpEQImpl_InlineCacheState_609f(inline_cache_state::POLYMORPHIC, FeedbackNexus::ic_state(nexus));
         rt::check!(_cmp, V8_Fatal, c"InlineCacheState::POLYMORPHIC == nexus.ic_state()");
         v8_TestWithIsolate::TryRunJS(this as *mut v8_TestWithIsolate, c"f({ blarg: 3, torino: 10, foo: 2 })".as_ptr());
-        let _cmp =
-            CmpEQImpl_InlineCacheState_609f(inline_cache_state::POLYMORPHIC, FeedbackNexus::ic_state(&raw const nexus));
+        let _cmp = CmpEQImpl_InlineCacheState_609f(inline_cache_state::POLYMORPHIC, FeedbackNexus::ic_state(nexus));
         rt::check!(_cmp, V8_Fatal, c"InlineCacheState::POLYMORPHIC == nexus.ic_state()");
-        rt::large!(maps, MapHandles);
+        rt::local!(maps, MapHandles);
         MapHandles::ctor_Isolate(maps, isolate);
         let _maps = rt::guard(maps);
-        FeedbackNexus::ExtractMaps(&raw const nexus, maps);
+        FeedbackNexus::ExtractMaps(nexus, maps);
         let _cmp = CmpEQImpl_i32_usize(4, MapHandles::size(maps));
         rt::check!(_cmp, V8_Fatal, c"4 == maps.size()");
         // Finally driven megamorphic.
@@ -1938,18 +1908,12 @@ impl FeedbackVectorTest_VectorLoadICStates_Test {
             this as *mut v8_TestWithIsolate,
             c"f({ blarg: 3, gran: 3, torino: 10, foo: 2 })".as_ptr(),
         );
-        let _cmp =
-            CmpEQImpl_InlineCacheState_609f(inline_cache_state::MEGAMORPHIC, FeedbackNexus::ic_state(&raw const nexus));
+        let _cmp = CmpEQImpl_InlineCacheState_609f(inline_cache_state::MEGAMORPHIC, FeedbackNexus::ic_state(nexus));
         rt::check!(_cmp, V8_Fatal, c"InlineCacheState::MEGAMORPHIC == nexus.ic_state()");
-        rt::check!(
-            FeedbackNexus::GetFirstMap(&raw const nexus).base.is_null(),
-            V8_Fatal,
-            c"nexus.GetFirstMap().is_null()"
-        );
+        rt::check!(FeedbackNexus::GetFirstMap(nexus).base.is_null(), V8_Fatal, c"nexus.GetFirstMap().is_null()");
         // After a collection, state should not be reset to PREMONOMORPHIC.
         v8_TestWithIsolate::InvokeMajorGC(this as *mut v8_TestWithIsolate, std::ptr::null_mut::<Isolate>());
-        let _cmp =
-            CmpEQImpl_InlineCacheState_609f(inline_cache_state::MEGAMORPHIC, FeedbackNexus::ic_state(&raw const nexus));
+        let _cmp = CmpEQImpl_InlineCacheState_609f(inline_cache_state::MEGAMORPHIC, FeedbackNexus::ic_state(nexus));
         rt::check!(_cmp, V8_Fatal, c"InlineCacheState::MEGAMORPHIC == nexus.ic_state()");
     }
 }
@@ -2069,16 +2033,16 @@ impl FeedbackVectorTest_VectorLoadGlobalICSlotSharing_Test {
             JSFunction::feedback_vector(f.op_arrow().op_arrow().op_arrow()),
             isolate,
         );
-        let mut helper = rt::room!(FeedbackVectorHelper);
-        FeedbackVectorHelper::ctor(&raw mut helper, feedback_vector);
-        let _helper = rt::guard(&raw mut helper);
-        let _cmp = CmpEQImpl_i32_i32(4, FeedbackVectorHelper::slot_count(&raw const helper));
+        rt::local!(helper, FeedbackVectorHelper);
+        FeedbackVectorHelper::ctor(helper, feedback_vector);
+        let _helper = rt::guard(helper);
+        let _cmp = CmpEQImpl_i32_i32(4, FeedbackVectorHelper::slot_count(helper));
         rt::check!(_cmp, V8_Fatal, c"4 == helper.slot_count()");
         let _cmp = CmpEQImpl_FeedbackSlotKind_073e(
             feedback_slot_kind::kLoadGlobalNotInsideTypeof,
             FeedbackVector::GetKind(
-                FeedbackVectorHelper::vector(&raw mut helper).op_arrow().op_arrow().op_arrow(),
-                FeedbackVectorHelper::slot(&raw const helper, 0),
+                FeedbackVectorHelper::vector(helper).op_arrow().op_arrow().op_arrow(),
+                FeedbackVectorHelper::slot(helper, 0),
             ),
         );
         rt::check!(
@@ -2089,8 +2053,8 @@ impl FeedbackVectorTest_VectorLoadGlobalICSlotSharing_Test {
         let _cmp = CmpEQImpl_FeedbackSlotKind_073e(
             feedback_slot_kind::kLoadGlobalInsideTypeof,
             FeedbackVector::GetKind(
-                FeedbackVectorHelper::vector(&raw mut helper).op_arrow().op_arrow().op_arrow(),
-                FeedbackVectorHelper::slot(&raw const helper, 1),
+                FeedbackVectorHelper::vector(helper).op_arrow().op_arrow().op_arrow(),
+                FeedbackVectorHelper::slot(helper, 1),
             ),
         );
         rt::check!(
@@ -2101,32 +2065,32 @@ impl FeedbackVectorTest_VectorLoadGlobalICSlotSharing_Test {
         let _cmp = CmpEQImpl_FeedbackSlotKind_073e(
             feedback_slot_kind::kTypeOf,
             FeedbackVector::GetKind(
-                FeedbackVectorHelper::vector(&raw mut helper).op_arrow().op_arrow().op_arrow(),
-                FeedbackVectorHelper::slot(&raw const helper, 2),
+                FeedbackVectorHelper::vector(helper).op_arrow().op_arrow().op_arrow(),
+                FeedbackVectorHelper::slot(helper, 2),
             ),
         );
         rt::check!(_cmp, V8_Fatal, c"FeedbackSlotKind::kTypeOf == helper.vector()->GetKind(helper.slot(2))");
         let _cmp = CmpEQImpl_FeedbackSlotKind_073e(
             feedback_slot_kind::kTypeOf,
             FeedbackVector::GetKind(
-                FeedbackVectorHelper::vector(&raw mut helper).op_arrow().op_arrow().op_arrow(),
-                FeedbackVectorHelper::slot(&raw const helper, 3),
+                FeedbackVectorHelper::vector(helper).op_arrow().op_arrow().op_arrow(),
+                FeedbackVectorHelper::slot(helper, 3),
             ),
         );
         rt::check!(_cmp, V8_Fatal, c"FeedbackSlotKind::kTypeOf == helper.vector()->GetKind(helper.slot(3))");
-        let slot1 = FeedbackVectorHelper::slot(&raw const helper, 0);
-        let slot2 = FeedbackVectorHelper::slot(&raw const helper, 1);
-        let slot3 = FeedbackVectorHelper::slot(&raw const helper, 2);
-        let slot4 = FeedbackVectorHelper::slot(&raw const helper, 3);
+        let slot1 = FeedbackVectorHelper::slot(helper, 0);
+        let slot2 = FeedbackVectorHelper::slot(helper, 1);
+        let slot3 = FeedbackVectorHelper::slot(helper, 2);
+        let slot4 = FeedbackVectorHelper::slot(helper, 3);
         let _cmp: bool = {
-            let mut t_1 = rt::room!(FeedbackNexus);
+            rt::local!(t_1, FeedbackNexus);
             FeedbackNexus::ctor(
-                &raw mut t_1,
+                t_1,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 feedback_vector,
                 slot1,
             );
-            CmpEQImpl_InlineCacheState_609f(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(&raw mut t_1))
+            CmpEQImpl_InlineCacheState_609f(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(t_1))
         };
         rt::check!(
             _cmp,
@@ -2134,14 +2098,14 @@ impl FeedbackVectorTest_VectorLoadGlobalICSlotSharing_Test {
             c"InlineCacheState::MONOMORPHIC == FeedbackNexus(i_isolate(), feedback_vector, slot1).ic_state()"
         );
         let _cmp: bool = {
-            let mut t_2 = rt::room!(FeedbackNexus);
+            rt::local!(t_2, FeedbackNexus);
             FeedbackNexus::ctor(
-                &raw mut t_2,
+                t_2,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 feedback_vector,
                 slot2,
             );
-            CmpEQImpl_InlineCacheState_609f(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(&raw mut t_2))
+            CmpEQImpl_InlineCacheState_609f(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(t_2))
         };
         rt::check!(
             _cmp,
@@ -2149,14 +2113,14 @@ impl FeedbackVectorTest_VectorLoadGlobalICSlotSharing_Test {
             c"InlineCacheState::MONOMORPHIC == FeedbackNexus(i_isolate(), feedback_vector, slot2).ic_state()"
         );
         let _cmp: bool = {
-            let mut t_3 = rt::room!(FeedbackNexus);
+            rt::local!(t_3, FeedbackNexus);
             FeedbackNexus::ctor(
-                &raw mut t_3,
+                t_3,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 feedback_vector,
                 slot3,
             );
-            CmpEQImpl_InlineCacheState_609f(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(&raw mut t_3))
+            CmpEQImpl_InlineCacheState_609f(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(t_3))
         };
         rt::check!(
             _cmp,
@@ -2164,14 +2128,14 @@ impl FeedbackVectorTest_VectorLoadGlobalICSlotSharing_Test {
             c"InlineCacheState::MONOMORPHIC == FeedbackNexus(i_isolate(), feedback_vector, slot3).ic_state()"
         );
         let _cmp: bool = {
-            let mut t_4 = rt::room!(FeedbackNexus);
+            rt::local!(t_4, FeedbackNexus);
             FeedbackNexus::ctor(
-                &raw mut t_4,
+                t_4,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 feedback_vector,
                 slot4,
             );
-            CmpEQImpl_InlineCacheState_609f(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(&raw mut t_4))
+            CmpEQImpl_InlineCacheState_609f(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(t_4))
         };
         rt::check!(
             _cmp,
@@ -2298,30 +2262,28 @@ impl FeedbackVectorTest_VectorLoadICOnSmi_Test {
             isolate,
         );
         let slot = FeedbackSlot::new_i32(0);
-        let mut nexus = rt::room!(FeedbackNexus);
+        rt::local!(nexus, FeedbackNexus);
         FeedbackNexus::ctor(
-            &raw mut nexus,
+            nexus,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             feedback_vector,
             slot,
         );
-        let _cmp =
-            CmpEQImpl_InlineCacheState_609f(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(&raw const nexus));
+        let _cmp = CmpEQImpl_InlineCacheState_609f(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(nexus));
         rt::check!(_cmp, V8_Fatal, c"InlineCacheState::MONOMORPHIC == nexus.ic_state()");
         // Verify that the monomorphic map is the one we expect.
         let number_map = Tagged_Map::new_ReadOnly_Map(ReadOnlyRoots::new(heap).heap_number_map());
-        let a_2 = FeedbackNexus::GetFirstMap(&raw const nexus);
+        let a_2 = FeedbackNexus::GetFirstMap(nexus);
         let _cmp: bool = CmpEQImpl_Tagged_Map_ref_Tagged_Map_ref(number_map, a_2);
         rt::check!(_cmp, V8_Fatal, c"number_map == nexus.GetFirstMap()");
         // Now go polymorphic on o.
         v8_TestWithIsolate::TryRunJS(this as *mut v8_TestWithIsolate, c"f(o)".as_ptr());
-        let _cmp =
-            CmpEQImpl_InlineCacheState_609f(inline_cache_state::POLYMORPHIC, FeedbackNexus::ic_state(&raw const nexus));
+        let _cmp = CmpEQImpl_InlineCacheState_609f(inline_cache_state::POLYMORPHIC, FeedbackNexus::ic_state(nexus));
         rt::check!(_cmp, V8_Fatal, c"InlineCacheState::POLYMORPHIC == nexus.ic_state()");
-        rt::large!(maps, MapHandles);
+        rt::local!(maps, MapHandles);
         MapHandles::ctor_Isolate(maps, isolate);
         let _maps = rt::guard(maps);
-        FeedbackNexus::ExtractMaps(&raw const nexus, maps);
+        FeedbackNexus::ExtractMaps(nexus, maps);
         let _cmp = CmpEQImpl_i32_usize(2, MapHandles::size(maps));
         rt::check!(_cmp, V8_Fatal, c"2 == maps.size()");
         // One of the maps should be the o map.
@@ -2360,13 +2322,12 @@ impl FeedbackVectorTest_VectorLoadICOnSmi_Test {
         rt::check!(number_map_found && o_map_found, V8_Fatal, c"number_map_found && o_map_found");
         // The degree of polymorphism doesn't change.
         v8_TestWithIsolate::TryRunJS(this as *mut v8_TestWithIsolate, c"f(100)".as_ptr());
-        let _cmp =
-            CmpEQImpl_InlineCacheState_609f(inline_cache_state::POLYMORPHIC, FeedbackNexus::ic_state(&raw const nexus));
+        let _cmp = CmpEQImpl_InlineCacheState_609f(inline_cache_state::POLYMORPHIC, FeedbackNexus::ic_state(nexus));
         rt::check!(_cmp, V8_Fatal, c"InlineCacheState::POLYMORPHIC == nexus.ic_state()");
-        rt::large!(maps2, MapHandles);
+        rt::local!(maps2, MapHandles);
         MapHandles::ctor_Isolate(maps2, isolate);
         let _maps2 = rt::guard(maps2);
-        FeedbackNexus::ExtractMaps(&raw const nexus, maps2);
+        FeedbackNexus::ExtractMaps(nexus, maps2);
         let _cmp = CmpEQImpl_i32_usize(2, MapHandles::size(maps2));
         rt::check!(_cmp, V8_Fatal, c"2 == maps2.size()");
     }
@@ -2485,16 +2446,16 @@ impl FeedbackVectorTest_ReferenceContextAllocatesNoSlots_Test {
                 JSFunction::feedback_vector(f.op_arrow().op_arrow().op_arrow()),
                 isolate,
             );
-            let mut helper = rt::room!(FeedbackVectorHelper);
-            FeedbackVectorHelper::ctor(&raw mut helper, feedback_vector);
-            let _helper = rt::guard(&raw mut helper);
-            let _cmp = CmpEQImpl_i32_i32(3, FeedbackVectorHelper::slot_count(&raw const helper));
+            rt::local!(helper, FeedbackVectorHelper);
+            FeedbackVectorHelper::ctor(helper, feedback_vector);
+            let _helper = rt::guard(helper);
+            let _cmp = CmpEQImpl_i32_i32(3, FeedbackVectorHelper::slot_count(helper));
             rt::check!(_cmp, V8_Fatal, c"3 == helper.slot_count()");
             let _cmp = CmpEQImpl_FeedbackSlotKind_073e(
                 feedback_slot_kind::kStoreGlobalSloppy,
                 FeedbackVector::GetKind(
-                    FeedbackVectorHelper::vector(&raw mut helper).op_arrow().op_arrow().op_arrow(),
-                    FeedbackVectorHelper::slot(&raw const helper, 0),
+                    FeedbackVectorHelper::vector(helper).op_arrow().op_arrow().op_arrow(),
+                    FeedbackVectorHelper::slot(helper, 0),
                 ),
             );
             rt::check!(
@@ -2505,8 +2466,8 @@ impl FeedbackVectorTest_ReferenceContextAllocatesNoSlots_Test {
             let _cmp = CmpEQImpl_FeedbackSlotKind_073e(
                 feedback_slot_kind::kLoadGlobalNotInsideTypeof,
                 FeedbackVector::GetKind(
-                    FeedbackVectorHelper::vector(&raw mut helper).op_arrow().op_arrow().op_arrow(),
-                    FeedbackVectorHelper::slot(&raw const helper, 1),
+                    FeedbackVectorHelper::vector(helper).op_arrow().op_arrow().op_arrow(),
+                    FeedbackVectorHelper::slot(helper, 1),
                 ),
             );
             rt::check!(
@@ -2517,8 +2478,8 @@ impl FeedbackVectorTest_ReferenceContextAllocatesNoSlots_Test {
             let _cmp = CmpEQImpl_FeedbackSlotKind_073e(
                 feedback_slot_kind::kLoadGlobalNotInsideTypeof,
                 FeedbackVector::GetKind(
-                    FeedbackVectorHelper::vector(&raw mut helper).op_arrow().op_arrow().op_arrow(),
-                    FeedbackVectorHelper::slot(&raw const helper, 2),
+                    FeedbackVectorHelper::vector(helper).op_arrow().op_arrow().op_arrow(),
+                    FeedbackVectorHelper::slot(helper, 2),
                 ),
             );
             rt::check!(
@@ -2535,16 +2496,16 @@ impl FeedbackVectorTest_ReferenceContextAllocatesNoSlots_Test {
                 JSFunction::feedback_vector(f.op_arrow().op_arrow().op_arrow()),
                 isolate,
             );
-            let mut helper = rt::room!(FeedbackVectorHelper);
-            FeedbackVectorHelper::ctor(&raw mut helper, feedback_vector);
-            let _helper_2 = rt::guard(&raw mut helper);
-            let _cmp = CmpEQImpl_i32_i32(2, FeedbackVectorHelper::slot_count(&raw const helper));
+            rt::local!(helper, FeedbackVectorHelper);
+            FeedbackVectorHelper::ctor(helper, feedback_vector);
+            let _helper_2 = rt::guard(helper);
+            let _cmp = CmpEQImpl_i32_i32(2, FeedbackVectorHelper::slot_count(helper));
             rt::check!(_cmp, V8_Fatal, c"2 == helper.slot_count()");
             let _cmp = CmpEQImpl_FeedbackSlotKind_073e(
                 feedback_slot_kind::kLoadGlobalNotInsideTypeof,
                 FeedbackVector::GetKind(
-                    FeedbackVectorHelper::vector(&raw mut helper).op_arrow().op_arrow().op_arrow(),
-                    FeedbackVectorHelper::slot(&raw const helper, 0),
+                    FeedbackVectorHelper::vector(helper).op_arrow().op_arrow().op_arrow(),
+                    FeedbackVectorHelper::slot(helper, 0),
                 ),
             );
             rt::check!(
@@ -2555,8 +2516,8 @@ impl FeedbackVectorTest_ReferenceContextAllocatesNoSlots_Test {
             let _cmp = CmpEQImpl_FeedbackSlotKind_073e(
                 feedback_slot_kind::kSetNamedStrict,
                 FeedbackVector::GetKind(
-                    FeedbackVectorHelper::vector(&raw mut helper).op_arrow().op_arrow().op_arrow(),
-                    FeedbackVectorHelper::slot(&raw const helper, 1),
+                    FeedbackVectorHelper::vector(helper).op_arrow().op_arrow().op_arrow(),
+                    FeedbackVectorHelper::slot(helper, 1),
                 ),
             );
             rt::check!(
@@ -2574,24 +2535,24 @@ impl FeedbackVectorTest_ReferenceContextAllocatesNoSlots_Test {
                 JSFunction::feedback_vector(f.op_arrow().op_arrow().op_arrow()),
                 isolate,
             );
-            let mut helper = rt::room!(FeedbackVectorHelper);
-            FeedbackVectorHelper::ctor(&raw mut helper, feedback_vector);
-            let _helper_3 = rt::guard(&raw mut helper);
-            let _cmp = CmpEQImpl_i32_i32(5, FeedbackVectorHelper::slot_count(&raw const helper));
+            rt::local!(helper, FeedbackVectorHelper);
+            FeedbackVectorHelper::ctor(helper, feedback_vector);
+            let _helper_3 = rt::guard(helper);
+            let _cmp = CmpEQImpl_i32_i32(5, FeedbackVectorHelper::slot_count(helper));
             rt::check!(_cmp, V8_Fatal, c"5 == helper.slot_count()");
             let _cmp = CmpEQImpl_FeedbackSlotKind_073e(
                 feedback_slot_kind::kCall,
                 FeedbackVector::GetKind(
-                    FeedbackVectorHelper::vector(&raw mut helper).op_arrow().op_arrow().op_arrow(),
-                    FeedbackVectorHelper::slot(&raw const helper, 0),
+                    FeedbackVectorHelper::vector(helper).op_arrow().op_arrow().op_arrow(),
+                    FeedbackVectorHelper::slot(helper, 0),
                 ),
             );
             rt::check!(_cmp, V8_Fatal, c"FeedbackSlotKind::kCall == helper.vector()->GetKind(helper.slot(0))");
             let _cmp = CmpEQImpl_FeedbackSlotKind_073e(
                 feedback_slot_kind::kLoadGlobalNotInsideTypeof,
                 FeedbackVector::GetKind(
-                    FeedbackVectorHelper::vector(&raw mut helper).op_arrow().op_arrow().op_arrow(),
-                    FeedbackVectorHelper::slot(&raw const helper, 1),
+                    FeedbackVectorHelper::vector(helper).op_arrow().op_arrow().op_arrow(),
+                    FeedbackVectorHelper::slot(helper, 1),
                 ),
             );
             rt::check!(
@@ -2602,8 +2563,8 @@ impl FeedbackVectorTest_ReferenceContextAllocatesNoSlots_Test {
             let _cmp = CmpEQImpl_FeedbackSlotKind_073e(
                 feedback_slot_kind::kSetNamedSloppy,
                 FeedbackVector::GetKind(
-                    FeedbackVectorHelper::vector(&raw mut helper).op_arrow().op_arrow().op_arrow(),
-                    FeedbackVectorHelper::slot(&raw const helper, 2),
+                    FeedbackVectorHelper::vector(helper).op_arrow().op_arrow().op_arrow(),
+                    FeedbackVectorHelper::slot(helper, 2),
                 ),
             );
             rt::check!(
@@ -2614,16 +2575,16 @@ impl FeedbackVectorTest_ReferenceContextAllocatesNoSlots_Test {
             let _cmp = CmpEQImpl_FeedbackSlotKind_073e(
                 feedback_slot_kind::kCall,
                 FeedbackVector::GetKind(
-                    FeedbackVectorHelper::vector(&raw mut helper).op_arrow().op_arrow().op_arrow(),
-                    FeedbackVectorHelper::slot(&raw const helper, 3),
+                    FeedbackVectorHelper::vector(helper).op_arrow().op_arrow().op_arrow(),
+                    FeedbackVectorHelper::slot(helper, 3),
                 ),
             );
             rt::check!(_cmp, V8_Fatal, c"FeedbackSlotKind::kCall == helper.vector()->GetKind(helper.slot(3))");
             let _cmp = CmpEQImpl_FeedbackSlotKind_073e(
                 feedback_slot_kind::kLoadProperty,
                 FeedbackVector::GetKind(
-                    FeedbackVectorHelper::vector(&raw mut helper).op_arrow().op_arrow().op_arrow(),
-                    FeedbackVectorHelper::slot(&raw const helper, 4),
+                    FeedbackVectorHelper::vector(helper).op_arrow().op_arrow().op_arrow(),
+                    FeedbackVectorHelper::slot(helper, 4),
                 ),
             );
             rt::check!(_cmp, V8_Fatal, c"FeedbackSlotKind::kLoadProperty == helper.vector()->GetKind(helper.slot(4))");
@@ -2637,16 +2598,16 @@ impl FeedbackVectorTest_ReferenceContextAllocatesNoSlots_Test {
                 JSFunction::feedback_vector(f.op_arrow().op_arrow().op_arrow()),
                 isolate,
             );
-            let mut helper = rt::room!(FeedbackVectorHelper);
-            FeedbackVectorHelper::ctor(&raw mut helper, feedback_vector);
-            let _helper_4 = rt::guard(&raw mut helper);
-            let _cmp = CmpEQImpl_i32_i32(3, FeedbackVectorHelper::slot_count(&raw const helper));
+            rt::local!(helper, FeedbackVectorHelper);
+            FeedbackVectorHelper::ctor(helper, feedback_vector);
+            let _helper_4 = rt::guard(helper);
+            let _cmp = CmpEQImpl_i32_i32(3, FeedbackVectorHelper::slot_count(helper));
             rt::check!(_cmp, V8_Fatal, c"3 == helper.slot_count()");
             let _cmp = CmpEQImpl_FeedbackSlotKind_073e(
                 feedback_slot_kind::kLoadGlobalNotInsideTypeof,
                 FeedbackVector::GetKind(
-                    FeedbackVectorHelper::vector(&raw mut helper).op_arrow().op_arrow().op_arrow(),
-                    FeedbackVectorHelper::slot(&raw const helper, 0),
+                    FeedbackVectorHelper::vector(helper).op_arrow().op_arrow().op_arrow(),
+                    FeedbackVectorHelper::slot(helper, 0),
                 ),
             );
             rt::check!(
@@ -2657,8 +2618,8 @@ impl FeedbackVectorTest_ReferenceContextAllocatesNoSlots_Test {
             let _cmp = CmpEQImpl_FeedbackSlotKind_073e(
                 feedback_slot_kind::kSetKeyedSloppy,
                 FeedbackVector::GetKind(
-                    FeedbackVectorHelper::vector(&raw mut helper).op_arrow().op_arrow().op_arrow(),
-                    FeedbackVectorHelper::slot(&raw const helper, 1),
+                    FeedbackVectorHelper::vector(helper).op_arrow().op_arrow().op_arrow(),
+                    FeedbackVectorHelper::slot(helper, 1),
                 ),
             );
             rt::check!(
@@ -2669,8 +2630,8 @@ impl FeedbackVectorTest_ReferenceContextAllocatesNoSlots_Test {
             let _cmp = CmpEQImpl_FeedbackSlotKind_073e(
                 feedback_slot_kind::kLoadKeyed,
                 FeedbackVector::GetKind(
-                    FeedbackVectorHelper::vector(&raw mut helper).op_arrow().op_arrow().op_arrow(),
-                    FeedbackVectorHelper::slot(&raw const helper, 2),
+                    FeedbackVectorHelper::vector(helper).op_arrow().op_arrow().op_arrow(),
+                    FeedbackVectorHelper::slot(helper, 2),
                 ),
             );
             rt::check!(_cmp, V8_Fatal, c"FeedbackSlotKind::kLoadKeyed == helper.vector()->GetKind(helper.slot(2))");
@@ -2684,16 +2645,16 @@ impl FeedbackVectorTest_ReferenceContextAllocatesNoSlots_Test {
                 JSFunction::feedback_vector(f.op_arrow().op_arrow().op_arrow()),
                 isolate,
             );
-            let mut helper = rt::room!(FeedbackVectorHelper);
-            FeedbackVectorHelper::ctor(&raw mut helper, feedback_vector);
-            let _helper_5 = rt::guard(&raw mut helper);
-            let _cmp = CmpEQImpl_i32_i32(3, FeedbackVectorHelper::slot_count(&raw const helper));
+            rt::local!(helper, FeedbackVectorHelper);
+            FeedbackVectorHelper::ctor(helper, feedback_vector);
+            let _helper_5 = rt::guard(helper);
+            let _cmp = CmpEQImpl_i32_i32(3, FeedbackVectorHelper::slot_count(helper));
             rt::check!(_cmp, V8_Fatal, c"3 == helper.slot_count()");
             let _cmp = CmpEQImpl_FeedbackSlotKind_073e(
                 feedback_slot_kind::kLoadGlobalNotInsideTypeof,
                 FeedbackVector::GetKind(
-                    FeedbackVectorHelper::vector(&raw mut helper).op_arrow().op_arrow().op_arrow(),
-                    FeedbackVectorHelper::slot(&raw const helper, 0),
+                    FeedbackVectorHelper::vector(helper).op_arrow().op_arrow().op_arrow(),
+                    FeedbackVectorHelper::slot(helper, 0),
                 ),
             );
             rt::check!(
@@ -2704,8 +2665,8 @@ impl FeedbackVectorTest_ReferenceContextAllocatesNoSlots_Test {
             let _cmp = CmpEQImpl_FeedbackSlotKind_073e(
                 feedback_slot_kind::kSetKeyedStrict,
                 FeedbackVector::GetKind(
-                    FeedbackVectorHelper::vector(&raw mut helper).op_arrow().op_arrow().op_arrow(),
-                    FeedbackVectorHelper::slot(&raw const helper, 1),
+                    FeedbackVectorHelper::vector(helper).op_arrow().op_arrow().op_arrow(),
+                    FeedbackVectorHelper::slot(helper, 1),
                 ),
             );
             rt::check!(
@@ -2716,8 +2677,8 @@ impl FeedbackVectorTest_ReferenceContextAllocatesNoSlots_Test {
             let _cmp = CmpEQImpl_FeedbackSlotKind_073e(
                 feedback_slot_kind::kLoadKeyed,
                 FeedbackVector::GetKind(
-                    FeedbackVectorHelper::vector(&raw mut helper).op_arrow().op_arrow().op_arrow(),
-                    FeedbackVectorHelper::slot(&raw const helper, 2),
+                    FeedbackVectorHelper::vector(helper).op_arrow().op_arrow().op_arrow(),
+                    FeedbackVectorHelper::slot(helper, 2),
                 ),
             );
             rt::check!(_cmp, V8_Fatal, c"FeedbackSlotKind::kLoadKeyed == helper.vector()->GetKind(helper.slot(2))");
@@ -2732,16 +2693,16 @@ impl FeedbackVectorTest_ReferenceContextAllocatesNoSlots_Test {
                 JSFunction::feedback_vector(f.op_arrow().op_arrow().op_arrow()),
                 isolate,
             );
-            let mut helper = rt::room!(FeedbackVectorHelper);
-            FeedbackVectorHelper::ctor(&raw mut helper, feedback_vector);
-            let _helper_6 = rt::guard(&raw mut helper);
-            let _cmp = CmpEQImpl_i32_i32(6, FeedbackVectorHelper::slot_count(&raw const helper));
+            rt::local!(helper, FeedbackVectorHelper);
+            FeedbackVectorHelper::ctor(helper, feedback_vector);
+            let _helper_6 = rt::guard(helper);
+            let _cmp = CmpEQImpl_i32_i32(6, FeedbackVectorHelper::slot_count(helper));
             rt::check!(_cmp, V8_Fatal, c"6 == helper.slot_count()");
             let _cmp = CmpEQImpl_FeedbackSlotKind_073e(
                 feedback_slot_kind::kLoadGlobalNotInsideTypeof,
                 FeedbackVector::GetKind(
-                    FeedbackVectorHelper::vector(&raw mut helper).op_arrow().op_arrow().op_arrow(),
-                    FeedbackVectorHelper::slot(&raw const helper, 0),
+                    FeedbackVectorHelper::vector(helper).op_arrow().op_arrow().op_arrow(),
+                    FeedbackVectorHelper::slot(helper, 0),
                 ),
             );
             rt::check!(
@@ -2752,8 +2713,8 @@ impl FeedbackVectorTest_ReferenceContextAllocatesNoSlots_Test {
             let _cmp = CmpEQImpl_FeedbackSlotKind_073e(
                 feedback_slot_kind::kSetNamedStrict,
                 FeedbackVector::GetKind(
-                    FeedbackVectorHelper::vector(&raw mut helper).op_arrow().op_arrow().op_arrow(),
-                    FeedbackVectorHelper::slot(&raw const helper, 1),
+                    FeedbackVectorHelper::vector(helper).op_arrow().op_arrow().op_arrow(),
+                    FeedbackVectorHelper::slot(helper, 1),
                 ),
             );
             rt::check!(
@@ -2764,8 +2725,8 @@ impl FeedbackVectorTest_ReferenceContextAllocatesNoSlots_Test {
             let _cmp = CmpEQImpl_FeedbackSlotKind_073e(
                 feedback_slot_kind::kSetNamedStrict,
                 FeedbackVector::GetKind(
-                    FeedbackVectorHelper::vector(&raw mut helper).op_arrow().op_arrow().op_arrow(),
-                    FeedbackVectorHelper::slot(&raw const helper, 2),
+                    FeedbackVectorHelper::vector(helper).op_arrow().op_arrow().op_arrow(),
+                    FeedbackVectorHelper::slot(helper, 2),
                 ),
             );
             rt::check!(
@@ -2776,8 +2737,8 @@ impl FeedbackVectorTest_ReferenceContextAllocatesNoSlots_Test {
             let _cmp = CmpEQImpl_FeedbackSlotKind_073e(
                 feedback_slot_kind::kSetNamedStrict,
                 FeedbackVector::GetKind(
-                    FeedbackVectorHelper::vector(&raw mut helper).op_arrow().op_arrow().op_arrow(),
-                    FeedbackVectorHelper::slot(&raw const helper, 3),
+                    FeedbackVectorHelper::vector(helper).op_arrow().op_arrow().op_arrow(),
+                    FeedbackVectorHelper::slot(helper, 3),
                 ),
             );
             rt::check!(
@@ -2788,16 +2749,16 @@ impl FeedbackVectorTest_ReferenceContextAllocatesNoSlots_Test {
             let _cmp = CmpEQImpl_FeedbackSlotKind_073e(
                 feedback_slot_kind::kLoadProperty,
                 FeedbackVector::GetKind(
-                    FeedbackVectorHelper::vector(&raw mut helper).op_arrow().op_arrow().op_arrow(),
-                    FeedbackVectorHelper::slot(&raw const helper, 4),
+                    FeedbackVectorHelper::vector(helper).op_arrow().op_arrow().op_arrow(),
+                    FeedbackVectorHelper::slot(helper, 4),
                 ),
             );
             rt::check!(_cmp, V8_Fatal, c"FeedbackSlotKind::kLoadProperty == helper.vector()->GetKind(helper.slot(4))");
             let _cmp = CmpEQImpl_FeedbackSlotKind_073e(
                 feedback_slot_kind::kLoadProperty,
                 FeedbackVector::GetKind(
-                    FeedbackVectorHelper::vector(&raw mut helper).op_arrow().op_arrow().op_arrow(),
-                    FeedbackVectorHelper::slot(&raw const helper, 5),
+                    FeedbackVectorHelper::vector(helper).op_arrow().op_arrow().op_arrow(),
+                    FeedbackVectorHelper::slot(helper, 5),
                 ),
             );
             rt::check!(_cmp, V8_Fatal, c"FeedbackSlotKind::kLoadProperty == helper.vector()->GetKind(helper.slot(5))");
@@ -2919,21 +2880,20 @@ impl FeedbackVectorTest_VectorStoreICBasic_Test {
             JSFunction::feedback_vector(f.op_arrow().op_arrow().op_arrow()),
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
         );
-        let mut helper = rt::room!(FeedbackVectorHelper);
-        FeedbackVectorHelper::ctor(&raw mut helper, feedback_vector);
-        let _helper = rt::guard(&raw mut helper);
-        let _cmp = CmpEQImpl_i32_i32(1, FeedbackVectorHelper::slot_count(&raw const helper));
+        rt::local!(helper, FeedbackVectorHelper);
+        FeedbackVectorHelper::ctor(helper, feedback_vector);
+        let _helper = rt::guard(helper);
+        let _cmp = CmpEQImpl_i32_i32(1, FeedbackVectorHelper::slot_count(helper));
         rt::check!(_cmp, V8_Fatal, c"1 == helper.slot_count()");
         let slot = FeedbackSlot::new_i32(0);
-        let mut nexus = rt::room!(FeedbackNexus);
+        rt::local!(nexus, FeedbackNexus);
         FeedbackNexus::ctor(
-            &raw mut nexus,
+            nexus,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             feedback_vector,
             slot,
         );
-        let _cmp =
-            CmpEQImpl_InlineCacheState_609f(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(&raw const nexus));
+        let _cmp = CmpEQImpl_InlineCacheState_609f(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(nexus));
         rt::check!(_cmp, V8_Fatal, c"InlineCacheState::MONOMORPHIC == nexus.ic_state()");
     }
 }
@@ -3051,36 +3011,35 @@ impl FeedbackVectorTest_DefineNamedOwnInLiteralIC_Test {
             JSFunction::feedback_vector(f.op_arrow().op_arrow().op_arrow()),
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
         );
-        let mut helper = rt::room!(FeedbackVectorHelper);
-        FeedbackVectorHelper::ctor(&raw mut helper, feedback_vector);
-        let _helper = rt::guard(&raw mut helper);
-        let _cmp = CmpEQImpl_i32_i32(2, FeedbackVectorHelper::slot_count(&raw const helper));
+        rt::local!(helper, FeedbackVectorHelper);
+        FeedbackVectorHelper::ctor(helper, feedback_vector);
+        let _helper = rt::guard(helper);
+        let _cmp = CmpEQImpl_i32_i32(2, FeedbackVectorHelper::slot_count(helper));
         rt::check!(_cmp, V8_Fatal, c"2 == helper.slot_count()");
         let _cmp = CmpEQImpl_FeedbackSlotKind_073e(
             feedback_slot_kind::kLiteral,
             FeedbackVector::GetKind(
-                FeedbackVectorHelper::vector(&raw mut helper).op_arrow().op_arrow().op_arrow(),
-                FeedbackVectorHelper::slot(&raw const helper, 0),
+                FeedbackVectorHelper::vector(helper).op_arrow().op_arrow().op_arrow(),
+                FeedbackVectorHelper::slot(helper, 0),
             ),
         );
         rt::check!(_cmp, V8_Fatal, c"FeedbackSlotKind::kLiteral == helper.vector()->GetKind(helper.slot(0))");
         let _cmp = CmpEQImpl_FeedbackSlotKind_073e(
             feedback_slot_kind::kDefineNamedOwn,
             FeedbackVector::GetKind(
-                FeedbackVectorHelper::vector(&raw mut helper).op_arrow().op_arrow().op_arrow(),
-                FeedbackVectorHelper::slot(&raw const helper, 1),
+                FeedbackVectorHelper::vector(helper).op_arrow().op_arrow().op_arrow(),
+                FeedbackVectorHelper::slot(helper, 1),
             ),
         );
         rt::check!(_cmp, V8_Fatal, c"FeedbackSlotKind::kDefineNamedOwn == helper.vector()->GetKind(helper.slot(1))");
-        let mut nexus = rt::room!(FeedbackNexus);
+        rt::local!(nexus, FeedbackNexus);
         FeedbackNexus::ctor(
-            &raw mut nexus,
+            nexus,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             feedback_vector,
-            FeedbackVectorHelper::slot(&raw const helper, 1),
+            FeedbackVectorHelper::slot(helper, 1),
         );
-        let _cmp =
-            CmpEQImpl_InlineCacheState_609f(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(&raw const nexus));
+        let _cmp = CmpEQImpl_InlineCacheState_609f(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(nexus));
         rt::check!(_cmp, V8_Fatal, c"InlineCacheState::MONOMORPHIC == nexus.ic_state()");
     }
 }
@@ -3209,23 +3168,22 @@ impl FeedbackVectorTest_DefineNamedOwnIC_Test {
             JSFunction::feedback_vector(initializer.op_arrow().op_arrow().op_arrow()),
             isolate,
         );
-        let mut helper = rt::room!(FeedbackVectorHelper);
-        FeedbackVectorHelper::ctor(&raw mut helper, feedback_vector);
-        let _helper = rt::guard(&raw mut helper);
-        let _cmp = CmpEQImpl_i32_i32(1, FeedbackVectorHelper::slot_count(&raw const helper));
+        rt::local!(helper, FeedbackVectorHelper);
+        FeedbackVectorHelper::ctor(helper, feedback_vector);
+        let _helper = rt::guard(helper);
+        let _cmp = CmpEQImpl_i32_i32(1, FeedbackVectorHelper::slot_count(helper));
         rt::check!(_cmp, V8_Fatal, c"1 == helper.slot_count()");
         let _cmp = CmpEQImpl_FeedbackSlotKind_073e(
             feedback_slot_kind::kDefineNamedOwn,
             FeedbackVector::GetKind(
-                FeedbackVectorHelper::vector(&raw mut helper).op_arrow().op_arrow().op_arrow(),
-                FeedbackVectorHelper::slot(&raw const helper, 0),
+                FeedbackVectorHelper::vector(helper).op_arrow().op_arrow().op_arrow(),
+                FeedbackVectorHelper::slot(helper, 0),
             ),
         );
         rt::check!(_cmp, V8_Fatal, c"FeedbackSlotKind::kDefineNamedOwn == helper.vector()->GetKind(helper.slot(0))");
-        let mut nexus = rt::room!(FeedbackNexus);
-        FeedbackNexus::ctor(&raw mut nexus, isolate, feedback_vector, FeedbackVectorHelper::slot(&raw const helper, 0));
-        let _cmp =
-            CmpEQImpl_InlineCacheState_609f(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(&raw const nexus));
+        rt::local!(nexus, FeedbackNexus);
+        FeedbackNexus::ctor(nexus, isolate, feedback_vector, FeedbackVectorHelper::slot(helper, 0));
+        let _cmp = CmpEQImpl_InlineCacheState_609f(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(nexus));
         rt::check!(_cmp, V8_Fatal, c"InlineCacheState::MONOMORPHIC == nexus.ic_state()");
     }
 }

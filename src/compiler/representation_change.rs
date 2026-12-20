@@ -2399,7 +2399,7 @@ impl RepresentationChanger {
     ) -> *mut Node {
         (*this).type_error_ = true;
         if !(*this).testing_type_errors_ {
-            rt::large!(out_str, ostringstream);
+            rt::local!(out_str, ostringstream);
             ostringstream::ctor(out_str);
             let _out_str = rt::guard(out_str);
             op_shl_char_traits_i8_i8_ptr(
@@ -2408,7 +2408,7 @@ impl RepresentationChanger {
             );
             Type::PrintTo(&raw const output_type, out_str as *mut ostream);
             op_shl_char_traits_i8_i8_ptr(out_str as *mut ostream, c")".as_ptr());
-            rt::large!(use_str, ostringstream);
+            rt::local!(use_str, ostringstream);
             ostringstream::ctor(use_str);
             let _use_str = rt::guard(use_str);
             op_shl_MachineRepresentation(use_str as *mut ostream, use_);

@@ -7512,7 +7512,7 @@ impl CombineCompares_3_usize {
 impl CombineCompares_4_u32 {
     #[inline]
     pub unsafe fn Expected(this: *mut Self, inputs: *mut array_u32_4) -> u32 {
-        rt::large!(compare_results, array_u32_5);
+        rt::local!(compare_results, array_u32_5);
         for i in 0..Self::NumCompares {
             let cmp_lhs = *array_u32_4::at(inputs, (2u32.wrapping_mul(i) % Self::NumInputs) as usize);
             let cmp_rhs = *array_u32_4::at(inputs, (2u32.wrapping_mul(i).wrapping_add(1) % Self::NumInputs) as usize);
@@ -7577,7 +7577,7 @@ impl CombineCompares_4_u32 {
 impl CombineCompares_5_u32 {
     #[inline]
     pub unsafe fn Expected(this: *mut Self, inputs: *mut array_u32_4) -> u32 {
-        rt::large!(compare_results, array_u32_6);
+        rt::local!(compare_results, array_u32_6);
         for i in 0..Self::NumCompares {
             let cmp_lhs = *array_u32_4::at(inputs, (2u32.wrapping_mul(i) % Self::NumInputs) as usize);
             let cmp_rhs = *array_u32_4::at(inputs, (2u32.wrapping_mul(i).wrapping_add(1) % Self::NumInputs) as usize);
@@ -9342,14 +9342,14 @@ pub unsafe fn CombineCompareLogic1_CombineCompareFloat32_1_f32_3(
                 for invert_pattern in rt::values_in(kInvertPatterns.p()) {
                     for branch_pattern in rt::values_in(kBranchPatterns.p()) {
                         let _scope = rt::scoped(HandleScope::new(isolate));
-                        let mut zone = rt::room!(Zone);
-                        Zone::ctor(&raw mut zone, Isolate::allocator(isolate), c"CombineCompareLogic1".as_ptr());
-                        let _zone = rt::guard(&raw mut zone);
-                        rt::large!(m, RawMachineAssemblerTester_u32);
+                        rt::local!(zone, Zone);
+                        Zone::ctor(zone, Isolate::allocator(isolate), c"CombineCompareLogic1".as_ptr());
+                        let _zone = rt::guard(zone);
+                        rt::local!(m, RawMachineAssemblerTester_u32);
                         RawMachineAssemblerTester_u32::ctor_MachineType_8989(
                             m,
                             isolate,
-                            &raw mut zone,
+                            zone,
                             rt::known(input_type)(),
                             rt::known(input_type)(),
                             rt::known(input_type)(),
@@ -9411,14 +9411,14 @@ pub unsafe fn CombineCompareLogic1_CombineCompareFloat64_1_f64_3(
                 for invert_pattern in rt::values_in(kInvertPatterns.p()) {
                     for branch_pattern in rt::values_in(kBranchPatterns.p()) {
                         let _scope = rt::scoped(HandleScope::new(isolate));
-                        let mut zone = rt::room!(Zone);
-                        Zone::ctor(&raw mut zone, Isolate::allocator(isolate), c"CombineCompareLogic1".as_ptr());
-                        let _zone = rt::guard(&raw mut zone);
-                        rt::large!(m, RawMachineAssemblerTester_u32);
+                        rt::local!(zone, Zone);
+                        Zone::ctor(zone, Isolate::allocator(isolate), c"CombineCompareLogic1".as_ptr());
+                        let _zone = rt::guard(zone);
+                        rt::local!(m, RawMachineAssemblerTester_u32);
                         RawMachineAssemblerTester_u32::ctor_MachineType_8989(
                             m,
                             isolate,
-                            &raw mut zone,
+                            zone,
                             rt::known(input_type)(),
                             rt::known(input_type)(),
                             rt::known(input_type)(),
@@ -9480,14 +9480,14 @@ pub unsafe fn CombineCompareLogic1_CombineCompareWord32_1_u32_6(
                 for invert_pattern in rt::values_in(kInvertPatterns.p()) {
                     for branch_pattern in rt::values_in(kBranchPatterns.p()) {
                         let _scope = rt::scoped(HandleScope::new(isolate));
-                        let mut zone = rt::room!(Zone);
-                        Zone::ctor(&raw mut zone, Isolate::allocator(isolate), c"CombineCompareLogic1".as_ptr());
-                        let _zone = rt::guard(&raw mut zone);
-                        rt::large!(m, RawMachineAssemblerTester_u32);
+                        rt::local!(zone, Zone);
+                        Zone::ctor(zone, Isolate::allocator(isolate), c"CombineCompareLogic1".as_ptr());
+                        let _zone = rt::guard(zone);
+                        rt::local!(m, RawMachineAssemblerTester_u32);
                         RawMachineAssemblerTester_u32::ctor_MachineType_8989(
                             m,
                             isolate,
-                            &raw mut zone,
+                            zone,
                             rt::known(input_type)(),
                             rt::known(input_type)(),
                             rt::known(input_type)(),
@@ -9549,14 +9549,14 @@ pub unsafe fn CombineCompareLogic1_CombineCompareWord64_1_usize_5(
                 for invert_pattern in rt::values_in(kInvertPatterns.p()) {
                     for branch_pattern in rt::values_in(kBranchPatterns.p()) {
                         let _scope = rt::scoped(HandleScope::new(isolate));
-                        let mut zone = rt::room!(Zone);
-                        Zone::ctor(&raw mut zone, Isolate::allocator(isolate), c"CombineCompareLogic1".as_ptr());
-                        let _zone = rt::guard(&raw mut zone);
-                        rt::large!(m, RawMachineAssemblerTester_u32);
+                        rt::local!(zone, Zone);
+                        Zone::ctor(zone, Isolate::allocator(isolate), c"CombineCompareLogic1".as_ptr());
+                        let _zone = rt::guard(zone);
+                        rt::local!(m, RawMachineAssemblerTester_u32);
                         RawMachineAssemblerTester_u32::ctor_MachineType_8989(
                             m,
                             isolate,
-                            &raw mut zone,
+                            zone,
                             rt::known(input_type)(),
                             rt::known(input_type)(),
                             rt::known(input_type)(),
@@ -10048,14 +10048,14 @@ pub unsafe fn CombineCompareLogic2_CombineCompareFloat32_2_f32_3(
         for logic1 in rt::values_in(kLogicOpcodes.p()) {
             for invert_pattern in rt::values_in(kInvertPatterns.p()) {
                 let _scope = rt::scoped(HandleScope::new(isolate));
-                let mut zone = rt::room!(Zone);
-                Zone::ctor(&raw mut zone, Isolate::allocator(isolate), c"CombineCompareLogic2".as_ptr());
-                let _zone = rt::guard(&raw mut zone);
-                rt::large!(m, RawMachineAssemblerTester_u32);
+                rt::local!(zone, Zone);
+                Zone::ctor(zone, Isolate::allocator(isolate), c"CombineCompareLogic2".as_ptr());
+                let _zone = rt::guard(zone);
+                rt::local!(m, RawMachineAssemblerTester_u32);
                 RawMachineAssemblerTester_u32::ctor_MachineType_8989(
                     m,
                     isolate,
-                    &raw mut zone,
+                    zone,
                     rt::known(input_type)(),
                     rt::known(input_type)(),
                     rt::known(input_type)(),
@@ -10104,14 +10104,14 @@ pub unsafe fn CombineCompareLogic2_CombineCompareFloat64_2_f64_3(
         for logic1 in rt::values_in(kLogicOpcodes.p()) {
             for invert_pattern in rt::values_in(kInvertPatterns.p()) {
                 let _scope = rt::scoped(HandleScope::new(isolate));
-                let mut zone = rt::room!(Zone);
-                Zone::ctor(&raw mut zone, Isolate::allocator(isolate), c"CombineCompareLogic2".as_ptr());
-                let _zone = rt::guard(&raw mut zone);
-                rt::large!(m, RawMachineAssemblerTester_u32);
+                rt::local!(zone, Zone);
+                Zone::ctor(zone, Isolate::allocator(isolate), c"CombineCompareLogic2".as_ptr());
+                let _zone = rt::guard(zone);
+                rt::local!(m, RawMachineAssemblerTester_u32);
                 RawMachineAssemblerTester_u32::ctor_MachineType_8989(
                     m,
                     isolate,
-                    &raw mut zone,
+                    zone,
                     rt::known(input_type)(),
                     rt::known(input_type)(),
                     rt::known(input_type)(),
@@ -10160,14 +10160,14 @@ pub unsafe fn CombineCompareLogic2_CombineCompareWord32_2_u32_6(
         for logic1 in rt::values_in(kLogicOpcodes.p()) {
             for invert_pattern in rt::values_in(kInvertPatterns.p()) {
                 let _scope = rt::scoped(HandleScope::new(isolate));
-                let mut zone = rt::room!(Zone);
-                Zone::ctor(&raw mut zone, Isolate::allocator(isolate), c"CombineCompareLogic2".as_ptr());
-                let _zone = rt::guard(&raw mut zone);
-                rt::large!(m, RawMachineAssemblerTester_u32);
+                rt::local!(zone, Zone);
+                Zone::ctor(zone, Isolate::allocator(isolate), c"CombineCompareLogic2".as_ptr());
+                let _zone = rt::guard(zone);
+                rt::local!(m, RawMachineAssemblerTester_u32);
                 RawMachineAssemblerTester_u32::ctor_MachineType_8989(
                     m,
                     isolate,
-                    &raw mut zone,
+                    zone,
                     rt::known(input_type)(),
                     rt::known(input_type)(),
                     rt::known(input_type)(),
@@ -10216,14 +10216,14 @@ pub unsafe fn CombineCompareLogic2_CombineCompareWord64_2_usize_5(
         for logic1 in rt::values_in(kLogicOpcodes.p()) {
             for invert_pattern in rt::values_in(kInvertPatterns.p()) {
                 let _scope = rt::scoped(HandleScope::new(isolate));
-                let mut zone = rt::room!(Zone);
-                Zone::ctor(&raw mut zone, Isolate::allocator(isolate), c"CombineCompareLogic2".as_ptr());
-                let _zone = rt::guard(&raw mut zone);
-                rt::large!(m, RawMachineAssemblerTester_u32);
+                rt::local!(zone, Zone);
+                Zone::ctor(zone, Isolate::allocator(isolate), c"CombineCompareLogic2".as_ptr());
+                let _zone = rt::guard(zone);
+                rt::local!(m, RawMachineAssemblerTester_u32);
                 RawMachineAssemblerTester_u32::ctor_MachineType_8989(
                     m,
                     isolate,
-                    &raw mut zone,
+                    zone,
                     rt::known(input_type)(),
                     rt::known(input_type)(),
                     rt::known(input_type)(),
@@ -10706,14 +10706,14 @@ pub unsafe fn CombineCompareLogic3Zero_CombineCompareWord32_3_u32_6(
                 for shape in rt::values_in(kGraphShapes.p()) {
                     for invert_pattern in rt::values_in(kInvertPatterns.p()) {
                         let _scope = rt::scoped(HandleScope::new(isolate));
-                        let mut zone = rt::room!(Zone);
-                        Zone::ctor(&raw mut zone, Isolate::allocator(isolate), c"CombineCompareLogic3Zero".as_ptr());
-                        let _zone = rt::guard(&raw mut zone);
-                        rt::large!(m, RawMachineAssemblerTester_u32);
+                        rt::local!(zone, Zone);
+                        Zone::ctor(zone, Isolate::allocator(isolate), c"CombineCompareLogic3Zero".as_ptr());
+                        let _zone = rt::guard(zone);
+                        rt::local!(m, RawMachineAssemblerTester_u32);
                         RawMachineAssemblerTester_u32::ctor_MachineType_8989(
                             m,
                             isolate,
-                            &raw mut zone,
+                            zone,
                             rt::known(input_type)(),
                             rt::known(input_type)(),
                             rt::known(input_type)(),
@@ -10773,14 +10773,14 @@ pub unsafe fn CombineCompareLogic3Zero_CombineCompareWord64_3_usize_5(
                 for shape in rt::values_in(kGraphShapes.p()) {
                     for invert_pattern in rt::values_in(kInvertPatterns.p()) {
                         let _scope = rt::scoped(HandleScope::new(isolate));
-                        let mut zone = rt::room!(Zone);
-                        Zone::ctor(&raw mut zone, Isolate::allocator(isolate), c"CombineCompareLogic3Zero".as_ptr());
-                        let _zone = rt::guard(&raw mut zone);
-                        rt::large!(m, RawMachineAssemblerTester_u32);
+                        rt::local!(zone, Zone);
+                        Zone::ctor(zone, Isolate::allocator(isolate), c"CombineCompareLogic3Zero".as_ptr());
+                        let _zone = rt::guard(zone);
+                        rt::local!(m, RawMachineAssemblerTester_u32);
                         RawMachineAssemblerTester_u32::ctor_MachineType_8989(
                             m,
                             isolate,
-                            &raw mut zone,
+                            zone,
                             rt::known(input_type)(),
                             rt::known(input_type)(),
                             rt::known(input_type)(),
@@ -11057,14 +11057,14 @@ pub unsafe fn CombineCompareLogic3One_CombineCompareWord32_3_u32_6(
                 for shape in rt::values_in(kGraphShapes.p()) {
                     for invert_pattern in rt::values_in(kInvertPatterns.p()) {
                         let _scope = rt::scoped(HandleScope::new(isolate));
-                        let mut zone = rt::room!(Zone);
-                        Zone::ctor(&raw mut zone, Isolate::allocator(isolate), c"CombineCompareLogic3One".as_ptr());
-                        let _zone = rt::guard(&raw mut zone);
-                        rt::large!(m, RawMachineAssemblerTester_u32);
+                        rt::local!(zone, Zone);
+                        Zone::ctor(zone, Isolate::allocator(isolate), c"CombineCompareLogic3One".as_ptr());
+                        let _zone = rt::guard(zone);
+                        rt::local!(m, RawMachineAssemblerTester_u32);
                         RawMachineAssemblerTester_u32::ctor_MachineType_8989(
                             m,
                             isolate,
-                            &raw mut zone,
+                            zone,
                             rt::known(input_type)(),
                             rt::known(input_type)(),
                             rt::known(input_type)(),
@@ -11124,14 +11124,14 @@ pub unsafe fn CombineCompareLogic3One_CombineCompareWord64_3_usize_5(
                 for shape in rt::values_in(kGraphShapes.p()) {
                     for invert_pattern in rt::values_in(kInvertPatterns.p()) {
                         let _scope = rt::scoped(HandleScope::new(isolate));
-                        let mut zone = rt::room!(Zone);
-                        Zone::ctor(&raw mut zone, Isolate::allocator(isolate), c"CombineCompareLogic3One".as_ptr());
-                        let _zone = rt::guard(&raw mut zone);
-                        rt::large!(m, RawMachineAssemblerTester_u32);
+                        rt::local!(zone, Zone);
+                        Zone::ctor(zone, Isolate::allocator(isolate), c"CombineCompareLogic3One".as_ptr());
+                        let _zone = rt::guard(zone);
+                        rt::local!(m, RawMachineAssemblerTester_u32);
                         RawMachineAssemblerTester_u32::ctor_MachineType_8989(
                             m,
                             isolate,
-                            &raw mut zone,
+                            zone,
                             rt::known(input_type)(),
                             rt::known(input_type)(),
                             rt::known(input_type)(),
@@ -11408,18 +11408,14 @@ pub unsafe fn CombineCompareLogic3ThirtyTwo_CombineCompareWord32_3_u32_6(
                 for shape in rt::values_in(kGraphShapes.p()) {
                     for invert_pattern in rt::values_in(kInvertPatterns.p()) {
                         let _scope = rt::scoped(HandleScope::new(isolate));
-                        let mut zone = rt::room!(Zone);
-                        Zone::ctor(
-                            &raw mut zone,
-                            Isolate::allocator(isolate),
-                            c"CombineCompareLogic3ThirtyTwo".as_ptr(),
-                        );
-                        let _zone = rt::guard(&raw mut zone);
-                        rt::large!(m, RawMachineAssemblerTester_u32);
+                        rt::local!(zone, Zone);
+                        Zone::ctor(zone, Isolate::allocator(isolate), c"CombineCompareLogic3ThirtyTwo".as_ptr());
+                        let _zone = rt::guard(zone);
+                        rt::local!(m, RawMachineAssemblerTester_u32);
                         RawMachineAssemblerTester_u32::ctor_MachineType_8989(
                             m,
                             isolate,
-                            &raw mut zone,
+                            zone,
                             rt::known(input_type)(),
                             rt::known(input_type)(),
                             rt::known(input_type)(),
@@ -11479,18 +11475,14 @@ pub unsafe fn CombineCompareLogic3ThirtyTwo_CombineCompareWord64_3_usize_5(
                 for shape in rt::values_in(kGraphShapes.p()) {
                     for invert_pattern in rt::values_in(kInvertPatterns.p()) {
                         let _scope = rt::scoped(HandleScope::new(isolate));
-                        let mut zone = rt::room!(Zone);
-                        Zone::ctor(
-                            &raw mut zone,
-                            Isolate::allocator(isolate),
-                            c"CombineCompareLogic3ThirtyTwo".as_ptr(),
-                        );
-                        let _zone = rt::guard(&raw mut zone);
-                        rt::large!(m, RawMachineAssemblerTester_u32);
+                        rt::local!(zone, Zone);
+                        Zone::ctor(zone, Isolate::allocator(isolate), c"CombineCompareLogic3ThirtyTwo".as_ptr());
+                        let _zone = rt::guard(zone);
+                        rt::local!(m, RawMachineAssemblerTester_u32);
                         RawMachineAssemblerTester_u32::ctor_MachineType_8989(
                             m,
                             isolate,
-                            &raw mut zone,
+                            zone,
                             rt::known(input_type)(),
                             rt::known(input_type)(),
                             rt::known(input_type)(),
@@ -11809,18 +11801,18 @@ impl TurboshaftCompareCombineTest_CombineCompareMaxDepth_Test {
         };
         for invert_pattern in rt::values_in(kInvertPatterns.p()) {
             let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
-            let mut zone = rt::room!(Zone);
+            rt::local!(zone, Zone);
             Zone::ctor(
-                &raw mut zone,
+                zone,
                 Isolate::allocator(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
                 c"TestBody".as_ptr(),
             );
-            let _zone = rt::guard(&raw mut zone);
-            rt::large!(m, RawMachineAssemblerTester_u32);
+            let _zone = rt::guard(zone);
+            rt::local!(m, RawMachineAssemblerTester_u32);
             RawMachineAssemblerTester_u32::ctor_MachineType_8989(
                 m,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-                &raw mut zone,
+                zone,
                 MachineType::Uint32(),
                 MachineType::Uint32(),
                 MachineType::Uint32(),
@@ -11973,18 +11965,18 @@ impl TurboshaftCompareCombineTest_CombineCompareBranchesMaxDepth_Test {
             for invert_pattern in rt::values_in(kInvertPatterns.p()) {
                 let _scope =
                     rt::scoped(HandleScope::new(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
-                let mut zone = rt::room!(Zone);
+                rt::local!(zone, Zone);
                 Zone::ctor(
-                    &raw mut zone,
+                    zone,
                     Isolate::allocator(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
                     c"TestBody".as_ptr(),
                 );
-                let _zone = rt::guard(&raw mut zone);
-                rt::large!(m, RawMachineAssemblerTester_u32);
+                let _zone = rt::guard(zone);
+                rt::local!(m, RawMachineAssemblerTester_u32);
                 RawMachineAssemblerTester_u32::ctor_MachineType_8989(
                     m,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-                    &raw mut zone,
+                    zone,
                     MachineType::Uint32(),
                     MachineType::Uint32(),
                     MachineType::Uint32(),
@@ -12141,18 +12133,18 @@ impl TurboshaftCompareCombineTest_CombineCompareMaxDepthPlusOne_Test {
             for invert_pattern in rt::values_in(kInvertPatterns.p()) {
                 let _scope =
                     rt::scoped(HandleScope::new(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
-                let mut zone = rt::room!(Zone);
+                rt::local!(zone, Zone);
                 Zone::ctor(
-                    &raw mut zone,
+                    zone,
                     Isolate::allocator(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
                     c"TestBody".as_ptr(),
                 );
-                let _zone = rt::guard(&raw mut zone);
-                rt::large!(m, RawMachineAssemblerTester_u32);
+                let _zone = rt::guard(zone);
+                rt::local!(m, RawMachineAssemblerTester_u32);
                 RawMachineAssemblerTester_u32::ctor_MachineType_8989(
                     m,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-                    &raw mut zone,
+                    zone,
                     MachineType::Uint32(),
                     MachineType::Uint32(),
                     MachineType::Uint32(),
@@ -12294,18 +12286,18 @@ impl TurboshaftCompareCombineTest_CombineCompareTwoLogicInputs_Test {
         //         -- logic --
         let run = TurboshaftCompareCombineTest_CombineCompareTwoLogicInputs_Test_TestBody_Lambda { _empty: 0 };
         let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
-        let mut zone = rt::room!(Zone);
+        rt::local!(zone, Zone);
         Zone::ctor(
-            &raw mut zone,
+            zone,
             Isolate::allocator(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
             c"TestBody".as_ptr(),
         );
-        let _zone = rt::guard(&raw mut zone);
-        rt::large!(m, RawMachineAssemblerTester_u32);
+        let _zone = rt::guard(zone);
+        rt::local!(m, RawMachineAssemblerTester_u32);
         RawMachineAssemblerTester_u32::ctor_MachineType_8989(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-            &raw mut zone,
+            zone,
             MachineType::Uint32(),
             MachineType::Uint32(),
             MachineType::Uint32(),
@@ -12593,18 +12585,18 @@ impl TurboshaftCompareCombineTest_CombineCompareFloatAndIntMaxDepth_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let run = TurboshaftCompareCombineTest_CombineCompareFloatAndIntMaxDepth_Test_TestBody_Lambda { _empty: 0 };
         let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
-        let mut zone = rt::room!(Zone);
+        rt::local!(zone, Zone);
         Zone::ctor(
-            &raw mut zone,
+            zone,
             Isolate::allocator(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
             c"TestBody".as_ptr(),
         );
-        let _zone = rt::guard(&raw mut zone);
-        rt::large!(m, RawMachineAssemblerTester_u32);
+        let _zone = rt::guard(zone);
+        rt::local!(m, RawMachineAssemblerTester_u32);
         RawMachineAssemblerTester_u32::ctor_MachineType_8989(
             m,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-            &raw mut zone,
+            zone,
             MachineType::Uint32(),
             MachineType::Uint32(),
             MachineType::Float32(),

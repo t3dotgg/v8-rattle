@@ -185,9 +185,9 @@ pub unsafe fn CompileRun(context: Local_Context, source: Local_String_) -> Maybe
 
 pub unsafe fn DoLoop(info: *const FunctionCallbackInfo_Value) {
     rt::check!(ValidateCallbackInfo_Value(info), V8_Fatal, c"i::ValidateCallbackInfo(info)");
-    let mut try_catch = rt::room!(TryCatch);
-    TryCatch::ctor(&raw mut try_catch, FunctionCallbackInfo_Value::GetIsolate(info));
-    let _try_catch = rt::guard(&raw mut try_catch);
+    rt::local!(try_catch, TryCatch);
+    TryCatch::ctor(try_catch, FunctionCallbackInfo_Value::GetIsolate(info));
+    let _try_catch = rt::guard(try_catch);
     rt::check!(
         !Isolate::IsExecutionTerminating(FunctionCallbackInfo_Value::GetIsolate(info)),
         V8_Fatal,
@@ -195,14 +195,14 @@ pub unsafe fn DoLoop(info: *const FunctionCallbackInfo_Value) {
     );
     let result = CompileRun_Local_Context(Isolate::GetCurrentContext(FunctionCallbackInfo_Value::GetIsolate(info)), c"function f() {  var term = true;  try {    while(true) {      if (term) terminate();      term = false;    }    fail();  } catch(e) {    fail();  }}f()".as_ptr());
     rt::check!(result.IsEmpty(), V8_Fatal, c"result.IsEmpty()");
-    rt::check!(TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"try_catch.HasCaught()");
+    rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
     rt::check!(
-        Value::IsNull(Local_Value::op_arrow(&TryCatch::Exception(&raw const try_catch))),
+        Value::IsNull(Local_Value::op_arrow(&TryCatch::Exception(try_catch))),
         V8_Fatal,
         c"try_catch.Exception()->IsNull()"
     );
-    rt::check!(TryCatch::Message(&raw const try_catch).base.base.IsEmpty(), V8_Fatal, c"try_catch.Message().IsEmpty()");
-    rt::check!(!TryCatch::CanContinue(&raw const try_catch), V8_Fatal, c"!try_catch.CanContinue()");
+    rt::check!(TryCatch::Message(try_catch).base.base.IsEmpty(), V8_Fatal, c"try_catch.Message().IsEmpty()");
+    rt::check!(!TryCatch::CanContinue(try_catch), V8_Fatal, c"!try_catch.CanContinue()");
     rt::check!(
         Isolate::IsExecutionTerminating(FunctionCallbackInfo_Value::GetIsolate(info)),
         V8_Fatal,
@@ -290,7 +290,7 @@ impl ThreadTerminationTest {
         let p_1 = rt::operator_new(size_of::<Semaphore>()) as *mut Semaphore;
         Semaphore::ctor(p_1, 0);
         *semaphore.p() = p_1;
-        rt::large!(thread, TerminatorThread);
+        rt::local!(thread, TerminatorThread);
         TerminatorThread::ctor(thread, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
         let _thread = rt::guard(thread);
         rt::check!(Thread::Start(thread as *mut Thread), V8_Fatal, c"thread.Start()");
@@ -311,9 +311,9 @@ impl ThreadTerminationTest {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         rt::check!(
             !Isolate::IsExecutionTerminating(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)),
             V8_Fatal,
@@ -349,9 +349,9 @@ impl ThreadTerminationTest {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         rt::check!(
             !Isolate::IsExecutionTerminating(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)),
             V8_Fatal,
@@ -450,9 +450,9 @@ impl ThreadTerminationTest {
 
 pub unsafe fn DoLoopNoCall(info: *const FunctionCallbackInfo_Value) {
     rt::check!(ValidateCallbackInfo_Value(info), V8_Fatal, c"i::ValidateCallbackInfo(info)");
-    let mut try_catch = rt::room!(TryCatch);
-    TryCatch::ctor(&raw mut try_catch, FunctionCallbackInfo_Value::GetIsolate(info));
-    let _try_catch = rt::guard(&raw mut try_catch);
+    rt::local!(try_catch, TryCatch);
+    TryCatch::ctor(try_catch, FunctionCallbackInfo_Value::GetIsolate(info));
+    let _try_catch = rt::guard(try_catch);
     rt::check!(
         !Isolate::IsExecutionTerminating(FunctionCallbackInfo_Value::GetIsolate(info)),
         V8_Fatal,
@@ -463,14 +463,14 @@ pub unsafe fn DoLoopNoCall(info: *const FunctionCallbackInfo_Value) {
         c"var term = true;while(true) {  if (term) terminate();  term = false;}".as_ptr(),
     );
     rt::check!(result.IsEmpty(), V8_Fatal, c"result.IsEmpty()");
-    rt::check!(TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"try_catch.HasCaught()");
+    rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
     rt::check!(
-        Value::IsNull(Local_Value::op_arrow(&TryCatch::Exception(&raw const try_catch))),
+        Value::IsNull(Local_Value::op_arrow(&TryCatch::Exception(try_catch))),
         V8_Fatal,
         c"try_catch.Exception()->IsNull()"
     );
-    rt::check!(TryCatch::Message(&raw const try_catch).base.base.IsEmpty(), V8_Fatal, c"try_catch.Message().IsEmpty()");
-    rt::check!(!TryCatch::CanContinue(&raw const try_catch), V8_Fatal, c"!try_catch.CanContinue()");
+    rt::check!(TryCatch::Message(try_catch).base.base.IsEmpty(), V8_Fatal, c"try_catch.Message().IsEmpty()");
+    rt::check!(!TryCatch::CanContinue(try_catch), V8_Fatal, c"!try_catch.CanContinue()");
     rt::check!(
         Isolate::IsExecutionTerminating(FunctionCallbackInfo_Value::GetIsolate(info)),
         V8_Fatal,
@@ -534,9 +534,9 @@ impl ThreadTerminationTest_TerminateOnlyV8ThreadFromThreadItself_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         rt::check!(
             !Isolate::IsExecutionTerminating(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)),
             V8_Fatal,
@@ -677,9 +677,9 @@ impl ThreadTerminationTest_TerminateOnlyV8ThreadFromThreadItselfNoLoop_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         rt::check!(
             !Isolate::IsExecutionTerminating(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)),
             V8_Fatal,
@@ -1652,9 +1652,9 @@ impl ThreadTerminationTest_TerminateGetBigIntDescription_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         let mut val = v8_TestWithIsolate::RunJS(this as *mut v8_TestWithIsolate, c"1n << (64n * 20000n)".as_ptr());
         rt::check!(Value::IsBigInt(Local_Value::op_arrow(&raw const val)), V8_Fatal, c"val->IsBigInt()");
         let mut bigint: Local_BigInt = val.As_BigInt();
@@ -1680,12 +1680,12 @@ impl ThreadTerminationTest_TerminateGetBigIntDescription_Test {
         // Subsequent JS execution must be terminated, proving termination was
         // preserved.
         {
-            let mut try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-            let _try_catch = rt::guard(&raw mut try_catch);
+            rt::local!(try_catch, TryCatch);
+            TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+            let _try_catch = rt::guard(try_catch);
             let res = v8_TestWithIsolate::TryRunJS(this as *mut v8_TestWithIsolate, c"1 + 1".as_ptr());
             rt::check!(res.IsEmpty(), V8_Fatal, c"res.IsEmpty()");
-            rt::check!(TryCatch::HasTerminated(&raw const try_catch), V8_Fatal, c"try_catch.HasTerminated()");
+            rt::check!(TryCatch::HasTerminated(try_catch), V8_Fatal, c"try_catch.HasTerminated()");
         }
         // Cancel termination for cleanup and value verification.
         Isolate::CancelTerminateExecution(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
@@ -1774,9 +1774,9 @@ impl ThreadTerminationTest_TerminateGetBigIntDescription_Test {
         // GetBigIntDescription call, it should not be left in a terminated state,
         // while subsequent JS execution should still terminate.
         {
-            let mut try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-            let _try_catch_2 = rt::guard(&raw mut try_catch);
+            rt::local!(try_catch, TryCatch);
+            TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+            let _try_catch_2 = rt::guard(try_catch);
             Isolate::TerminateExecution(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
             desc = GetBigIntDescription(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate), bigint);
             rt::check!(!desc.base.base.IsEmpty(), V8_Fatal, c"!desc.IsEmpty()");
@@ -1787,13 +1787,13 @@ impl ThreadTerminationTest_TerminateGetBigIntDescription_Test {
                 V8_Fatal,
                 c"!i_isolate()->has_exception()"
             );
-            rt::check!(!TryCatch::HasTerminated(&raw const try_catch), V8_Fatal, c"!try_catch.HasTerminated()");
-            rt::check!(!TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"!try_catch.HasCaught()");
-            rt::check!(TryCatch::CanContinue(&raw const try_catch), V8_Fatal, c"try_catch.CanContinue()");
+            rt::check!(!TryCatch::HasTerminated(try_catch), V8_Fatal, c"!try_catch.HasTerminated()");
+            rt::check!(!TryCatch::HasCaught(try_catch), V8_Fatal, c"!try_catch.HasCaught()");
+            rt::check!(TryCatch::CanContinue(try_catch), V8_Fatal, c"try_catch.CanContinue()");
             let res = v8_TestWithIsolate::TryRunJS(this as *mut v8_TestWithIsolate, c"1 + 1".as_ptr());
             rt::check!(res.IsEmpty(), V8_Fatal, c"res.IsEmpty()");
-            rt::check!(TryCatch::HasTerminated(&raw const try_catch), V8_Fatal, c"try_catch.HasTerminated()");
-            TryCatch::Reset(&raw mut try_catch);
+            rt::check!(TryCatch::HasTerminated(try_catch), V8_Fatal, c"try_catch.HasTerminated()");
+            TryCatch::Reset(try_catch);
             Isolate::CancelTerminateExecution(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
         }
     }
@@ -1908,9 +1908,9 @@ impl ThreadTerminationTest_TerminateGetBigIntStringValue_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         let mut val = v8_TestWithIsolate::RunJS(this as *mut v8_TestWithIsolate, c"1n << (64n * 20000n)".as_ptr());
         rt::check!(Value::IsBigInt(Local_Value::op_arrow(&raw const val)), V8_Fatal, c"val->IsBigInt()");
         let mut bigint: Local_BigInt = val.As_BigInt();
@@ -1936,12 +1936,12 @@ impl ThreadTerminationTest_TerminateGetBigIntStringValue_Test {
         // Subsequent JS execution must be terminated, proving termination was
         // preserved.
         {
-            let mut try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-            let _try_catch = rt::guard(&raw mut try_catch);
+            rt::local!(try_catch, TryCatch);
+            TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+            let _try_catch = rt::guard(try_catch);
             let res = v8_TestWithIsolate::TryRunJS(this as *mut v8_TestWithIsolate, c"1 + 1".as_ptr());
             rt::check!(res.IsEmpty(), V8_Fatal, c"res.IsEmpty()");
-            rt::check!(TryCatch::HasTerminated(&raw const try_catch), V8_Fatal, c"try_catch.HasTerminated()");
+            rt::check!(TryCatch::HasTerminated(try_catch), V8_Fatal, c"try_catch.HasTerminated()");
         }
         // Cancel termination for cleanup and value verification.
         Isolate::CancelTerminateExecution(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
@@ -2083,9 +2083,9 @@ impl ThreadTerminationTest_TerminateGetBigIntStringValue_Test {
 
 pub unsafe fn LoopGetProperty(info: *const FunctionCallbackInfo_Value) {
     rt::check!(ValidateCallbackInfo_Value(info), V8_Fatal, c"i::ValidateCallbackInfo(info)");
-    let mut try_catch = rt::room!(TryCatch);
-    TryCatch::ctor(&raw mut try_catch, FunctionCallbackInfo_Value::GetIsolate(info));
-    let _try_catch = rt::guard(&raw mut try_catch);
+    rt::local!(try_catch, TryCatch);
+    TryCatch::ctor(try_catch, FunctionCallbackInfo_Value::GetIsolate(info));
+    let _try_catch = rt::guard(try_catch);
     rt::check!(
         !Isolate::IsExecutionTerminating(FunctionCallbackInfo_Value::GetIsolate(info)),
         V8_Fatal,
@@ -2093,14 +2093,14 @@ pub unsafe fn LoopGetProperty(info: *const FunctionCallbackInfo_Value) {
     );
     let result = CompileRun_Local_Context(Isolate::GetCurrentContext(FunctionCallbackInfo_Value::GetIsolate(info)), c"function f() {  try {    while(true) {      terminate_or_return_object().x;    }    fail();  } catch(e) {    (function() {})();    fail();  }}f()".as_ptr());
     rt::check!(result.IsEmpty(), V8_Fatal, c"result.IsEmpty()");
-    rt::check!(TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"try_catch.HasCaught()");
+    rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
     rt::check!(
-        Value::IsNull(Local_Value::op_arrow(&TryCatch::Exception(&raw const try_catch))),
+        Value::IsNull(Local_Value::op_arrow(&TryCatch::Exception(try_catch))),
         V8_Fatal,
         c"try_catch.Exception()->IsNull()"
     );
-    rt::check!(TryCatch::Message(&raw const try_catch).base.base.IsEmpty(), V8_Fatal, c"try_catch.Message().IsEmpty()");
-    rt::check!(!TryCatch::CanContinue(&raw const try_catch), V8_Fatal, c"!try_catch.CanContinue()");
+    rt::check!(TryCatch::Message(try_catch).base.base.IsEmpty(), V8_Fatal, c"try_catch.Message().IsEmpty()");
+    rt::check!(!TryCatch::CanContinue(try_catch), V8_Fatal, c"!try_catch.CanContinue()");
     rt::check!(
         Isolate::IsExecutionTerminating(FunctionCallbackInfo_Value::GetIsolate(info)),
         V8_Fatal,
@@ -2249,9 +2249,9 @@ impl ThreadTerminationTest_TerminateLoadICException_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         rt::check!(
             !Isolate::IsExecutionTerminating(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)),
             V8_Fatal,
@@ -2351,25 +2351,25 @@ pub unsafe fn start_reenter_script_2() { rt::at_exit(reenter_script_2.p()); }
 pub unsafe fn DoLoopCancelTerminate(info: *const FunctionCallbackInfo_Value) {
     rt::check!(ValidateCallbackInfo_Value(info), V8_Fatal, c"i::ValidateCallbackInfo(info)");
     let isolate = FunctionCallbackInfo_Value::GetIsolate(info);
-    let mut try_catch = rt::room!(TryCatch);
-    TryCatch::ctor(&raw mut try_catch, isolate);
-    let _try_catch = rt::guard(&raw mut try_catch);
+    rt::local!(try_catch, TryCatch);
+    TryCatch::ctor(try_catch, isolate);
+    let _try_catch = rt::guard(try_catch);
     rt::check!(!Isolate::IsExecutionTerminating(isolate), V8_Fatal, c"!isolate->IsExecutionTerminating()");
     let result = CompileRun_Local_Context(
         Isolate::GetCurrentContext(isolate),
         c"var term = true;while(true) {  if (term) terminate();  term = false;}fail();".as_ptr(),
     );
     rt::check!(result.IsEmpty(), V8_Fatal, c"result.IsEmpty()");
-    rt::check!(TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"try_catch.HasCaught()");
+    rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
     rt::check!(
-        Value::IsNull(Local_Value::op_arrow(&TryCatch::Exception(&raw const try_catch))),
+        Value::IsNull(Local_Value::op_arrow(&TryCatch::Exception(try_catch))),
         V8_Fatal,
         c"try_catch.Exception()->IsNull()"
     );
-    rt::check!(TryCatch::Message(&raw const try_catch).base.base.IsEmpty(), V8_Fatal, c"try_catch.Message().IsEmpty()");
-    rt::check!(!TryCatch::CanContinue(&raw const try_catch), V8_Fatal, c"!try_catch.CanContinue()");
+    rt::check!(TryCatch::Message(try_catch).base.base.IsEmpty(), V8_Fatal, c"try_catch.Message().IsEmpty()");
+    rt::check!(!TryCatch::CanContinue(try_catch), V8_Fatal, c"!try_catch.CanContinue()");
     rt::check!(Isolate::IsExecutionTerminating(isolate), V8_Fatal, c"isolate->IsExecutionTerminating()");
-    rt::check!(TryCatch::HasTerminated(&raw const try_catch), V8_Fatal, c"try_catch.HasTerminated()");
+    rt::check!(TryCatch::HasTerminated(try_catch), V8_Fatal, c"try_catch.HasTerminated()");
     Isolate::CancelTerminateExecution(isolate);
     rt::check!(!Isolate::IsExecutionTerminating(isolate), V8_Fatal, c"!isolate->IsExecutionTerminating()");
 }
@@ -2430,9 +2430,9 @@ impl ThreadTerminationTest_TerminateCancelTerminateFromThreadItself_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         rt::check!(
             !Isolate::IsExecutionTerminating(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)),
             V8_Fatal,
@@ -2588,7 +2588,7 @@ impl ThreadTerminationTest_TerminateFromOtherThreadWhileMicrotaskRunning_Test {
         let p_1 = rt::operator_new(size_of::<Semaphore>()) as *mut Semaphore;
         Semaphore::ctor(p_1, 0);
         *semaphore.p() = p_1;
-        rt::large!(thread, TerminatorThread);
+        rt::local!(thread, TerminatorThread);
         TerminatorThread::ctor(thread, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
         let _thread = rt::guard(thread);
         rt::check!(Thread::Start(thread as *mut Thread), V8_Fatal, c"thread.Start()");
@@ -2613,9 +2613,9 @@ impl ThreadTerminationTest_TerminateFromOtherThreadWhileMicrotaskRunning_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         let microtask_queue = Context::GetMicrotaskQueue(Local_Context::op_arrow(&raw const context));
         crate::src::execution::microtask_queue::MicrotaskQueue::EnqueueMicrotask_Isolate_ptr_Local_Function(
             microtask_queue as *mut crate::src::execution::microtask_queue::MicrotaskQueue,
@@ -2780,20 +2780,20 @@ impl ThreadTerminationTest_PostponeTerminateException_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+        let _try_catch = rt::guard(try_catch);
         {
-            let mut p1 = rt::room!(PostponeInterruptsScope);
+            rt::local!(p1, PostponeInterruptsScope);
             PostponeInterruptsScope::ctor(
-                &raw mut p1,
+                p1,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                 StackGuard::TERMINATE_EXECUTION,
             );
-            let _p1 = rt::guard(&raw mut p1);
+            let _p1 = rt::guard(p1);
             // API interrupts should still be triggered.
             Isolate::RequestInterrupt(
                 v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
@@ -2806,17 +2806,17 @@ impl ThreadTerminationTest_PostponeTerminateException_Test {
                 this as *mut v8_TestWithIsolate,
                 *ThreadTerminationTest_PostponeTerminateException_Test_TestBody_terminate_and_loop.p(),
             );
-            rt::check!(!TryCatch::HasTerminated(&raw const try_catch), V8_Fatal, c"!try_catch.HasTerminated()");
+            rt::check!(!TryCatch::HasTerminated(try_catch), V8_Fatal, c"!try_catch.HasTerminated()");
             let _cmp = CmpEQImpl_i32_i32(1, *callback_counter.p());
             rt::check!(_cmp, V8_Fatal, c"1 == callback_counter");
             {
-                let mut p2 = rt::room!(PostponeInterruptsScope);
+                rt::local!(p2, PostponeInterruptsScope);
                 PostponeInterruptsScope::ctor(
-                    &raw mut p2,
+                    p2,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                     StackGuard::API_INTERRUPT,
                 );
-                let _p2 = rt::guard(&raw mut p2);
+                let _p2 = rt::guard(p2);
                 // None of the two interrupts should trigger.
                 Isolate::RequestInterrupt(
                     v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
@@ -2827,7 +2827,7 @@ impl ThreadTerminationTest_PostponeTerminateException_Test {
                     this as *mut v8_TestWithIsolate,
                     *ThreadTerminationTest_PostponeTerminateException_Test_TestBody_terminate_and_loop.p(),
                 );
-                rt::check!(!TryCatch::HasTerminated(&raw const try_catch), V8_Fatal, c"!try_catch.HasTerminated()");
+                rt::check!(!TryCatch::HasTerminated(try_catch), V8_Fatal, c"!try_catch.HasTerminated()");
                 let _cmp = CmpEQImpl_i32_i32(1, *callback_counter.p());
                 rt::check!(_cmp, V8_Fatal, c"1 == callback_counter");
             }
@@ -2836,13 +2836,13 @@ impl ThreadTerminationTest_PostponeTerminateException_Test {
                 this as *mut v8_TestWithIsolate,
                 *ThreadTerminationTest_PostponeTerminateException_Test_TestBody_terminate_and_loop.p(),
             );
-            rt::check!(!TryCatch::HasTerminated(&raw const try_catch), V8_Fatal, c"!try_catch.HasTerminated()");
+            rt::check!(!TryCatch::HasTerminated(try_catch), V8_Fatal, c"!try_catch.HasTerminated()");
             let _cmp = CmpEQImpl_i32_i32(2, *callback_counter.p());
             rt::check!(_cmp, V8_Fatal, c"2 == callback_counter");
         }
         // Now the previously requested terminate execution interrupt should trigger.
         v8_TestWithIsolate::TryRunJS(this as *mut v8_TestWithIsolate, c"for (var i = 0; i < 10000; i++);".as_ptr());
-        rt::check!(TryCatch::HasTerminated(&raw const try_catch), V8_Fatal, c"try_catch.HasTerminated()");
+        rt::check!(TryCatch::HasTerminated(try_catch), V8_Fatal, c"try_catch.HasTerminated()");
         let _cmp = CmpEQImpl_i32_i32(2, *callback_counter.p());
         rt::check!(_cmp, V8_Fatal, c"2 == callback_counter");
     }
@@ -2911,11 +2911,11 @@ pub static ThreadTerminationTest_PostponeTerminateException_Test_TestBody_termin
     rt::Global::new(c"terminate(); for (var i = 0; i < 10000; i++);".as_ptr());
 
 pub unsafe fn AssertFinishedCodeRun(isolate: *mut Isolate) {
-    let mut try_catch = rt::room!(TryCatch);
-    TryCatch::ctor(&raw mut try_catch, isolate);
-    let _try_catch = rt::guard(&raw mut try_catch);
+    rt::local!(try_catch, TryCatch);
+    TryCatch::ctor(try_catch, isolate);
+    let _try_catch = rt::guard(try_catch);
     CompileRun_Local_Context(Isolate::GetCurrentContext(isolate), c"for (var i = 0; i < 10000; i++);".as_ptr());
-    rt::check!(!TryCatch::HasTerminated(&raw const try_catch), V8_Fatal, c"!try_catch.HasTerminated()");
+    rt::check!(!TryCatch::HasTerminated(try_catch), V8_Fatal, c"!try_catch.HasTerminated()");
 }
 
 pub unsafe fn RequestTermianteAndCallAPI(info: *const FunctionCallbackInfo_Value) {
@@ -2974,9 +2974,9 @@ impl ThreadTerminationTest_ErrorObjectAfterTermination_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         Isolate::TerminateExecution(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
         let error = Exception::Error(
             v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, c"error".as_ptr()),
@@ -3165,15 +3165,15 @@ impl ThreadTerminationTest_TerminationInInnerTryCall_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         {
-            let mut try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-            let _try_catch = rt::guard(&raw mut try_catch);
+            rt::local!(try_catch, TryCatch);
+            TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+            let _try_catch = rt::guard(try_catch);
             v8_TestWithIsolate::TryRunJS(this as *mut v8_TestWithIsolate, c"inner_try_call_terminate()".as_ptr());
-            rt::check!(TryCatch::HasTerminated(&raw const try_catch), V8_Fatal, c"try_catch.HasTerminated()");
+            rt::check!(TryCatch::HasTerminated(try_catch), V8_Fatal, c"try_catch.HasTerminated()");
             rt::check!(
                 Isolate::IsExecutionTerminating(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)),
                 V8_Fatal,
@@ -3310,18 +3310,18 @@ impl ThreadTerminationTest_TerminateAndTryCall_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         rt::check!(
             !Isolate::IsExecutionTerminating(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)),
             V8_Fatal,
             c"!isolate()->IsExecutionTerminating()"
         );
         {
-            let mut try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-            let _try_catch = rt::guard(&raw mut try_catch);
+            rt::local!(try_catch, TryCatch);
+            TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+            let _try_catch = rt::guard(try_catch);
             rt::check!(
                 !Isolate::IsExecutionTerminating(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)),
                 V8_Fatal,
@@ -3336,7 +3336,7 @@ impl ThreadTerminationTest_TerminateAndTryCall_Test {
                 V8_Fatal,
                 c"TryRunJS(\"terminate(); reference_error();\").IsEmpty()"
             );
-            rt::check!(TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"try_catch.HasCaught()");
+            rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
             rt::check!(
                 !Isolate::IsExecutionTerminating(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)),
                 V8_Fatal,
@@ -3595,9 +3595,9 @@ impl ThreadTerminationTest_TerminateConsole_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         {
             // setup console global.
             let _inner_scope =
@@ -3624,9 +3624,9 @@ impl ThreadTerminationTest_TerminateConsole_Test {
             V8_Fatal,
             c"!isolate()->IsExecutionTerminating()"
         );
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+        let _try_catch = rt::guard(try_catch);
         rt::check!(
             !Isolate::IsExecutionTerminating(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)),
             V8_Fatal,
@@ -3641,7 +3641,7 @@ impl ThreadTerminationTest_TerminateConsole_Test {
             V8_Fatal,
             c"TryRunJS(\"terminate(); console.log(); fail();\").IsEmpty()"
         );
-        rt::check!(TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"try_catch.HasCaught()");
+        rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
         rt::check!(
             Isolate::IsExecutionTerminating(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)),
             V8_Fatal,
@@ -3766,15 +3766,15 @@ impl ThreadTerminationTest_TerminationClearArrayJoinStack_Test {
                 DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
                 DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             );
-            let mut context_scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(&raw mut context_scope, context);
-            let _context_scope = rt::guard(&raw mut context_scope);
+            rt::local!(context_scope, Context_Scope);
+            Context_Scope::ctor(context_scope, context);
+            let _context_scope = rt::guard(context_scope);
             {
-                let mut try_catch = rt::room!(TryCatch);
-                TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-                let _try_catch = rt::guard(&raw mut try_catch);
+                rt::local!(try_catch, TryCatch);
+                TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+                let _try_catch = rt::guard(try_catch);
                 v8_TestWithIsolate::TryRunJS(this as *mut v8_TestWithIsolate, c"var error = false;var a = [{toString(){if(error)loop()}}];function Join(){ return a.join();}; %PrepareFunctionForOptimization(Join);Join();%OptimizeFunctionOnNextCall(Join);error = true;Join();".as_ptr());
-                rt::check!(TryCatch::HasTerminated(&raw const try_catch), V8_Fatal, c"try_catch.HasTerminated()");
+                rt::check!(TryCatch::HasTerminated(try_catch), V8_Fatal, c"try_catch.HasTerminated()");
                 rt::check!(
                     Isolate::IsExecutionTerminating(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)),
                     V8_Fatal,
@@ -3821,18 +3821,18 @@ impl ThreadTerminationTest_TerminationClearArrayJoinStack_Test {
                 DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
                 DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             );
-            let mut context_scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(&raw mut context_scope, context);
-            let _context_scope_2 = rt::guard(&raw mut context_scope);
+            rt::local!(context_scope, Context_Scope);
+            Context_Scope::ctor(context_scope, context);
+            let _context_scope_2 = rt::guard(context_scope);
             {
-                let mut try_catch = rt::room!(TryCatch);
-                TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-                let _try_catch_2 = rt::guard(&raw mut try_catch);
+                rt::local!(try_catch, TryCatch);
+                TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+                let _try_catch_2 = rt::guard(try_catch);
                 v8_TestWithIsolate::TryRunJS(
                     this as *mut v8_TestWithIsolate,
                     c"var a = [{toString(){loop()}}];function Join(){ return a.join();}; Join();".as_ptr(),
                 );
-                rt::check!(TryCatch::HasTerminated(&raw const try_catch), V8_Fatal, c"try_catch.HasTerminated()");
+                rt::check!(TryCatch::HasTerminated(try_catch), V8_Fatal, c"try_catch.HasTerminated()");
                 rt::check!(
                     Isolate::IsExecutionTerminating(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)),
                     V8_Fatal,
@@ -3888,9 +3888,9 @@ impl ThreadTerminationTest_TerminationClearArrayJoinStack_Test {
                 DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
                 DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             );
-            let mut context_scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(&raw mut context_scope, context);
-            let _context_scope_3 = rt::guard(&raw mut context_scope);
+            rt::local!(context_scope, Context_Scope);
+            Context_Scope::ctor(context_scope, context);
+            let _context_scope_3 = rt::guard(context_scope);
             {
                 // setup console global.
                 let _inner_scope =
@@ -3920,16 +3920,16 @@ impl ThreadTerminationTest_TerminationClearArrayJoinStack_Test {
                 c"!isolate()->IsExecutionTerminating()"
             );
             {
-                let mut try_catch = rt::room!(TryCatch);
-                TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-                let _try_catch_3 = rt::guard(&raw mut try_catch);
+                rt::local!(try_catch, TryCatch);
+                TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+                let _try_catch_3 = rt::guard(try_catch);
                 rt::check!(
                     !Isolate::IsExecutionTerminating(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)),
                     V8_Fatal,
                     c"!isolate()->IsExecutionTerminating()"
                 );
                 rt::check!(v8_TestWithIsolate::TryRunJS(this as *mut v8_TestWithIsolate, c"var a = [{toString(){terminate();console.log();fail()}}];function Join() {return a.join();}Join();".as_ptr()).IsEmpty(), V8_Fatal, c"TryRunJS(\"var a = [{toString(){terminate();console.log();fail()}}];\" \"function Join() {return a.join();}\" \"Join();\") .IsEmpty()");
-                rt::check!(TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"try_catch.HasCaught()");
+                rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
                 rt::check!(
                     Isolate::IsExecutionTerminating(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)),
                     V8_Fatal,
@@ -4145,17 +4145,17 @@ impl ThreadTerminationTest_TerminateRegExp_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         rt::check!(
             !Isolate::IsExecutionTerminating(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)),
             V8_Fatal,
             c"!isolate()->IsExecutionTerminating()"
         );
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+        let _try_catch = rt::guard(try_catch);
         rt::check!(
             !Isolate::IsExecutionTerminating(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)),
             V8_Fatal,
@@ -4174,7 +4174,7 @@ impl ThreadTerminationTest_TerminateRegExp_Test {
             V8_Fatal,
             c"!isolate()->IsExecutionTerminating()"
         );
-        rt::large!(terminator, TerminatorSleeperThread);
+        rt::local!(terminator, TerminatorSleeperThread);
         TerminatorSleeperThread::ctor(terminator, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate), 100);
         let _terminator = rt::guard(terminator);
         rt::check!(Thread::Start(terminator as *mut Thread), V8_Fatal, c"terminator.Start()");
@@ -4187,7 +4187,7 @@ impl ThreadTerminationTest_TerminateRegExp_Test {
             V8_Fatal,
             c"TryRunJS(\"re.test('xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'); fail();\") .IsEmpty()"
         );
-        rt::check!(TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"try_catch.HasCaught()");
+        rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
         rt::check!(
             Isolate::IsExecutionTerminating(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)),
             V8_Fatal,
@@ -4292,9 +4292,9 @@ pub static ThreadTerminationTest_TerminateInMicrotask_Test_VTABLE: rt::Const<(
 
 impl ThreadTerminationTest_TerminateInMicrotask_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut locker = rt::room!(Locker);
-        Locker::ctor(&raw mut locker, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-        let _locker = rt::guard(&raw mut locker);
+        rt::local!(locker, Locker);
+        Locker::ctor(locker, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+        let _locker = rt::guard(locker);
         Isolate::SetMicrotasksPolicy(
             v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
             microtasks_policy::kExplicit,
@@ -4327,13 +4327,13 @@ impl ThreadTerminationTest_TerminateInMicrotask_Test {
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
         {
-            let mut try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-            let _try_catch = rt::guard(&raw mut try_catch);
+            rt::local!(try_catch, TryCatch);
+            TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+            let _try_catch = rt::guard(try_catch);
             {
-                let mut context_scope = rt::room!(Context_Scope);
-                Context_Scope::ctor(&raw mut context_scope, context1);
-                let _context_scope = rt::guard(&raw mut context_scope);
+                rt::local!(context_scope, Context_Scope);
+                Context_Scope::ctor(context_scope, context1);
+                let _context_scope = rt::guard(context_scope);
                 rt::check!(
                     !Isolate::IsExecutionTerminating(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)),
                     V8_Fatal,
@@ -4350,12 +4350,12 @@ impl ThreadTerminationTest_TerminateInMicrotask_Test {
                     V8_Fatal,
                     c"!RunJS(\"Promise.resolve().then(function() {\" \"terminate(); loop(); fail();})\") .IsEmpty()"
                 );
-                rt::check!(!TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"!try_catch.HasCaught()");
+                rt::check!(!TryCatch::HasCaught(try_catch), V8_Fatal, c"!try_catch.HasCaught()");
             }
             {
-                let mut context_scope = rt::room!(Context_Scope);
-                Context_Scope::ctor(&raw mut context_scope, context2);
-                let _context_scope_2 = rt::guard(&raw mut context_scope);
+                rt::local!(context_scope, Context_Scope);
+                Context_Scope::ctor(context_scope, context2);
+                let _context_scope_2 = rt::guard(context_scope);
                 rt::check!(
                     Local_Context::op_eq_Context(
                         &raw const context2,
@@ -4398,8 +4398,8 @@ impl ThreadTerminationTest_TerminateInMicrotask_Test {
                     V8_Fatal,
                     c"context2 == isolate()->GetEnteredOrMicrotaskContext()"
                 );
-                rt::check!(TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"try_catch.HasCaught()");
-                rt::check!(TryCatch::HasTerminated(&raw const try_catch), V8_Fatal, c"try_catch.HasTerminated()");
+                rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
+                rt::check!(TryCatch::HasTerminated(try_catch), V8_Fatal, c"try_catch.HasTerminated()");
                 rt::check!(
                     Isolate::IsExecutionTerminating(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)),
                     V8_Fatal,
@@ -4497,9 +4497,9 @@ pub unsafe fn TerminationMicrotask(data: Local_Data) {
     let context = *(External::Value(Local_External::op_arrow(&data.As_External()), kExternalPointerTypeTagDefault)
         as *mut Local_Context);
     Isolate::TerminateExecution(isolate);
-    let mut context_scope = rt::room!(Context_Scope);
-    Context_Scope::ctor(&raw mut context_scope, context);
-    let _context_scope = rt::guard(&raw mut context_scope);
+    rt::local!(context_scope, Context_Scope);
+    Context_Scope::ctor(context_scope, context);
+    let _context_scope = rt::guard(context_scope);
     CompileRun_Local_Context(context, rt::EMPTY.as_ptr());
 }
 
@@ -4547,9 +4547,9 @@ pub static ThreadTerminationTest_TerminateInApiMicrotask_Test_VTABLE: rt::Const<
 
 impl ThreadTerminationTest_TerminateInApiMicrotask_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut locker = rt::room!(Locker);
-        Locker::ctor(&raw mut locker, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-        let _locker = rt::guard(&raw mut locker);
+        rt::local!(locker, Locker);
+        Locker::ctor(locker, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+        let _locker = rt::guard(locker);
         Isolate::SetMicrotasksPolicy(
             v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
             microtasks_policy::kExplicit,
@@ -4572,13 +4572,13 @@ impl ThreadTerminationTest_TerminateInApiMicrotask_Test {
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
         {
-            let mut try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-            let _try_catch = rt::guard(&raw mut try_catch);
+            rt::local!(try_catch, TryCatch);
+            TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+            let _try_catch = rt::guard(try_catch);
             {
-                let mut context_scope = rt::room!(Context_Scope);
-                Context_Scope::ctor(&raw mut context_scope, context);
-                let _context_scope = rt::guard(&raw mut context_scope);
+                rt::local!(context_scope, Context_Scope);
+                Context_Scope::ctor(context_scope, context);
+                let _context_scope = rt::guard(context_scope);
                 rt::check!(
                     !Isolate::IsExecutionTerminating(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)),
                     V8_Fatal,
@@ -4606,8 +4606,8 @@ impl ThreadTerminationTest_TerminateInApiMicrotask_Test {
             }
             // Trigger microtask checkpoint without active context.
             Isolate::PerformMicrotaskCheckpoint(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-            rt::check!(TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"try_catch.HasCaught()");
-            rt::check!(TryCatch::HasTerminated(&raw const try_catch), V8_Fatal, c"try_catch.HasTerminated()");
+            rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
+            rt::check!(TryCatch::HasTerminated(try_catch), V8_Fatal, c"try_catch.HasTerminated()");
             rt::check!(
                 Isolate::IsExecutionTerminating(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)),
                 V8_Fatal,

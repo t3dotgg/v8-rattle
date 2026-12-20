@@ -47,9 +47,9 @@ pub unsafe fn exists_file_status(__s: *mut file_status) -> bool {
 
 #[inline]
 pub unsafe fn exists(__p: *const path) -> bool {
-    let mut t_1 = rt::room!(file_status);
-    __status(&raw mut t_1, __p, std::ptr::null_mut::<error_code>());
-    exists_file_status(&raw mut t_1)
+    rt::local!(t_1, file_status);
+    __status(t_1, __p, std::ptr::null_mut::<error_code>());
+    exists_file_status(t_1)
 }
 
 #[inline]
@@ -59,9 +59,9 @@ pub unsafe fn is_directory_file_status(__s: *mut file_status) -> bool {
 
 #[inline]
 pub unsafe fn is_directory(__p: *const path) -> bool {
-    let mut t_1 = rt::room!(file_status);
-    __status(&raw mut t_1, __p, std::ptr::null_mut::<error_code>());
-    is_directory_file_status(&raw mut t_1)
+    rt::local!(t_1, file_status);
+    __status(t_1, __p, std::ptr::null_mut::<error_code>());
+    is_directory_file_status(t_1)
 }
 
 #[cfg(feature = "unittests")]

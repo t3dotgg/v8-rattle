@@ -157,7 +157,7 @@ impl Writer {
         (*this).pos_ = (*this).pos_.add(size_of::<i32>());
         if FlagValues::trace_wasm_serialization.to_bool() {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_StdoutStream_usize_0(
@@ -185,7 +185,7 @@ impl Writer {
         (*this).pos_ = (*this).pos_.add(size_of::<u8>());
         if FlagValues::trace_wasm_serialization.to_bool() {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_StdoutStream_usize_0(
@@ -213,7 +213,7 @@ impl Writer {
         (*this).pos_ = (*this).pos_.add(size_of::<u32>());
         if FlagValues::trace_wasm_serialization.to_bool() {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_StdoutStream_usize_0(
@@ -241,7 +241,7 @@ impl Writer {
         (*this).pos_ = (*this).pos_.add(size_of::<usize>());
         if FlagValues::trace_wasm_serialization.to_bool() {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_StdoutStream_usize_0(
@@ -269,7 +269,7 @@ impl Writer {
         (*this).pos_ = (*this).pos_.add(size_of::<ExecutionTier>());
         if FlagValues::trace_wasm_serialization.to_bool() {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_StdoutStream_usize_0(
@@ -297,7 +297,7 @@ impl Writer {
         (*this).pos_ = (*this).pos_.add(size_of::<WasmCode_Kind>());
         if FlagValues::trace_wasm_serialization.to_bool() {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_StdoutStream_usize_0(
@@ -332,7 +332,7 @@ impl Writer {
         }
         if FlagValues::trace_wasm_serialization.to_bool() {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_6a92d(
@@ -370,7 +370,7 @@ impl Writer {
         }
         if FlagValues::trace_wasm_serialization.to_bool() {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_6a92d(
@@ -408,7 +408,7 @@ impl Writer {
         }
         if FlagValues::trace_wasm_serialization.to_bool() {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_6a92d(
@@ -463,7 +463,7 @@ impl Reader {
         (*this).pos_ = (*this).pos_.add(size_of::<i32>());
         if FlagValues::trace_wasm_serialization.to_bool() {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_StdoutStream_usize_0(
@@ -492,7 +492,7 @@ impl Reader {
         (*this).pos_ = (*this).pos_.add(size_of::<u8>());
         if FlagValues::trace_wasm_serialization.to_bool() {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_StdoutStream_usize_0(
@@ -521,7 +521,7 @@ impl Reader {
         (*this).pos_ = (*this).pos_.add(size_of::<u32>());
         if FlagValues::trace_wasm_serialization.to_bool() {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_StdoutStream_usize_0(
@@ -550,7 +550,7 @@ impl Reader {
         (*this).pos_ = (*this).pos_.add(size_of::<usize>());
         if FlagValues::trace_wasm_serialization.to_bool() {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_StdoutStream_usize_0(
@@ -579,7 +579,7 @@ impl Reader {
         (*this).pos_ = (*this).pos_.add(size_of::<ExecutionTier>());
         if FlagValues::trace_wasm_serialization.to_bool() {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_StdoutStream_usize_0(
@@ -608,7 +608,7 @@ impl Reader {
         (*this).pos_ = (*this).pos_.add(size_of::<WasmCode_Kind>());
         if FlagValues::trace_wasm_serialization.to_bool() {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_StdoutStream_usize_0(
@@ -637,7 +637,7 @@ impl Reader {
         (*this).pos_ = (*this).pos_.add(size.wrapping_mul(size_of::<u8>()));
         if FlagValues::trace_wasm_serialization.to_bool() {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(
@@ -675,7 +675,7 @@ impl Reader {
         (*this).pos_ = (*this).pos_.add(size.wrapping_mul(size_of::<u8>()));
         if FlagValues::trace_wasm_serialization.to_bool() {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(
@@ -713,7 +713,7 @@ impl Reader {
         (*this).pos_ = (*this).pos_.add(size.wrapping_mul(size_of::<WellKnownImport>()));
         if FlagValues::trace_wasm_serialization.to_bool() {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(
@@ -2941,7 +2941,7 @@ pub unsafe fn local_TranslateEffectHandlersTable_Lambda_Vector_const_u8_Lambda_3
             *v_1.tag_and_kind() = tag_and_kind_val;
             v_1
         };
-        rt::large!(buf, [u8; 5]);
+        rt::local!(buf, [u8; 5]);
         let mut ptr = buf as *mut u8;
         LEBHelper::write_u32v(&raw mut ptr, pc_offset);
         vector_u8::insert_u8_ptr_0(
@@ -3008,7 +3008,7 @@ pub unsafe fn local_TranslateEffectHandlersTable_Lambda_Vector_const_u8_Lambda_3
             *v_1.tag_and_kind() = tag_and_kind_val;
             v_1
         };
-        rt::large!(buf, [u8; 5]);
+        rt::local!(buf, [u8; 5]);
         let mut ptr = buf as *mut u8;
         LEBHelper::write_u32v(&raw mut ptr, pc_offset);
         vector_u8::insert_u8_ptr_0(
@@ -3112,14 +3112,14 @@ impl NativeModuleSerializer {
         if (*v8_flags.p()).wasm_code_coverage.to_bool() {
             return size_of::<u8>();
         }
-        let mut effect_handlers = rt::room!(UniqueArray_u8);
-        Self::TranslateEffectHandlersToModuleRelative(&raw mut effect_handlers, this, WasmCode::effect_handlers(code));
-        let _effect_handlers = rt::guard(&raw mut effect_handlers);
-        let effect_handlers_size = UniqueArray_u8::size(&raw const effect_handlers);
+        rt::local!(effect_handlers, UniqueArray_u8);
+        Self::TranslateEffectHandlersToModuleRelative(effect_handlers, this, WasmCode::effect_handlers(code));
+        let _effect_handlers = rt::guard(effect_handlers);
+        let effect_handlers_size = UniqueArray_u8::size(effect_handlers);
         unordered_map_dce0::emplace_WasmCode_ptr_ref_UniqueArray_u8(
             &raw mut (*this).translated_effect_handlers_,
             &raw mut code,
-            &raw mut effect_handlers,
+            effect_handlers,
         );
         kCodeHeaderSize
             .wrapping_add(WasmCode::instructions(code).size())
@@ -3252,9 +3252,9 @@ impl NativeModuleSerializer {
         rt::memcpy(code_start as *mut rt::c_void, WasmCode::instructions(code).begin() as *const rt::c_void, code_size);
         // Relocate the code.
         let kMask: i32 = 16320;
-        let mut orig_iter = rt::room!(RelocIterator);
+        rt::local!(orig_iter, RelocIterator);
         RelocIterator::ctor_Vector_u8(
-            &raw mut orig_iter,
+            orig_iter,
             WasmCode::instructions(code),
             WasmCode::reloc_info(code),
             WasmCode::constant_pool(code),
@@ -3269,78 +3269,101 @@ impl NativeModuleSerializer {
         );
         let _jit_allocation = rt::guard(&raw mut jit_allocation);
         {
-            let mut iter = rt::room!(WritableRelocIterator);
+            rt::local!(iter, WritableRelocIterator);
             WritableRelocIterator::ctor_Vector_u8(
-                &raw mut iter,
+                iter,
                 &raw mut jit_allocation,
                 Vector_u8::new_u8_ptr(code_start, WasmCode::instructions(code).size()),
                 WasmCode::reloc_info(code),
                 (code_start as usize).wrapping_add(WasmCode::constant_pool_offset(code) as usize),
                 kMask,
             );
-            while !RelocIteratorBase_WritableRelocInfo::done(&raw const iter.base) {
-                let mode = RelocInfo::rmode(RelocIteratorBase_RelocInfo::rinfo(&raw mut orig_iter.base));
+            while !RelocIteratorBase_WritableRelocInfo::done(iter as *const RelocIteratorBase_WritableRelocInfo) {
+                let mode =
+                    RelocInfo::rmode(RelocIteratorBase_RelocInfo::rinfo(orig_iter as *mut RelocIteratorBase_RelocInfo));
                 match mode {
                     RelocInfo::WASM_CALL => {
-                        let orig_target =
-                            RelocInfo::wasm_call_address(RelocIteratorBase_RelocInfo::rinfo(&raw mut orig_iter.base));
+                        let orig_target = RelocInfo::wasm_call_address(RelocIteratorBase_RelocInfo::rinfo(
+                            orig_iter as *mut RelocIteratorBase_RelocInfo,
+                        ));
                         let tag = NativeModule::GetFunctionIndexFromJumpTableSlot((*this).native_module_, orig_target);
-                        SetWasmCalleeTag(RelocIteratorBase_WritableRelocInfo::rinfo(&raw mut iter.base), tag);
+                        SetWasmCalleeTag(
+                            RelocIteratorBase_WritableRelocInfo::rinfo(
+                                iter as *mut RelocIteratorBase_WritableRelocInfo,
+                            ),
+                            tag,
+                        );
                     }
                     RelocInfo::WASM_STUB_CALL => {
                         let target = RelocInfo::wasm_stub_call_address(RelocIteratorBase_RelocInfo::rinfo(
-                            &raw mut orig_iter.base,
+                            orig_iter as *mut RelocIteratorBase_RelocInfo,
                         ));
                         let tag = NativeModule::GetBuiltinInJumptableSlot((*this).native_module_, target) as u32;
-                        SetWasmCalleeTag(RelocIteratorBase_WritableRelocInfo::rinfo(&raw mut iter.base), tag);
+                        SetWasmCalleeTag(
+                            RelocIteratorBase_WritableRelocInfo::rinfo(
+                                iter as *mut RelocIteratorBase_WritableRelocInfo,
+                            ),
+                            tag,
+                        );
                     }
                     RelocInfo::WASM_CANONICAL_SIG_ID => {
                         let canonical_sig_id = RelocInfo::wasm_canonical_sig_id(RelocIteratorBase_RelocInfo::rinfo(
-                            &raw mut orig_iter.base,
+                            orig_iter as *mut RelocIteratorBase_RelocInfo,
                         ));
                         let module_local_sig_id = Self::CanonicalSigIdToModuleLocalTypeId(this, canonical_sig_id);
                         WritableRelocInfo::set_wasm_canonical_sig_id(
-                            RelocIteratorBase_WritableRelocInfo::rinfo(&raw mut iter.base),
+                            RelocIteratorBase_WritableRelocInfo::rinfo(
+                                iter as *mut RelocIteratorBase_WritableRelocInfo,
+                            ),
                             module_local_sig_id,
                         );
                     }
                     RelocInfo::WASM_CODE_POINTER_TABLE_ENTRY => {
                         let target = RelocInfo::wasm_code_pointer_table_entry(RelocIteratorBase_RelocInfo::rinfo(
-                            &raw mut orig_iter.base,
+                            orig_iter as *mut RelocIteratorBase_RelocInfo,
                         ));
                         let function_index = *raw_hash_map_991b::at_WasmCodePointer_7cda(
                             function_index_map as *const raw_hash_map_991b,
                             &raw const target,
                         );
                         WritableRelocInfo::set_wasm_code_pointer_table_entry(
-                            RelocIteratorBase_WritableRelocInfo::rinfo(&raw mut iter.base),
+                            RelocIteratorBase_WritableRelocInfo::rinfo(
+                                iter as *mut RelocIteratorBase_WritableRelocInfo,
+                            ),
                             WasmCodePointer::new_u32(function_index),
                             SKIP_ICACHE_FLUSH,
                         );
                     }
                     RelocInfo::WASM_CODE_POINTER => {
                         WritableRelocInfo::set_wasm_code_pointer(
-                            RelocIteratorBase_WritableRelocInfo::rinfo(&raw mut iter.base),
+                            RelocIteratorBase_WritableRelocInfo::rinfo(
+                                iter as *mut RelocIteratorBase_WritableRelocInfo,
+                            ),
                             0,
                         );
                     }
                     RelocInfo::EXTERNAL_REFERENCE => {
                         let orig_target = RelocInfo::target_external_reference(RelocIteratorBase_RelocInfo::rinfo(
-                            &raw mut orig_iter.base,
+                            orig_iter as *mut RelocIteratorBase_RelocInfo,
                         ));
                         let ext_ref_tag =
                             ExternalReferenceList::tag_from_address(ExternalReferenceList::Get(), orig_target);
-                        SetWasmCalleeTag(RelocIteratorBase_WritableRelocInfo::rinfo(&raw mut iter.base), ext_ref_tag);
+                        SetWasmCalleeTag(
+                            RelocIteratorBase_WritableRelocInfo::rinfo(
+                                iter as *mut RelocIteratorBase_WritableRelocInfo,
+                            ),
+                            ext_ref_tag,
+                        );
                     }
                     RelocInfo::INTERNAL_REFERENCE | RelocInfo::INTERNAL_REFERENCE_ENCODED => {
                         let orig_target = RelocInfo::target_internal_reference(RelocIteratorBase_RelocInfo::rinfo(
-                            &raw mut orig_iter.base,
+                            orig_iter as *mut RelocIteratorBase_RelocInfo,
                         ));
                         let offset: usize = orig_target.wrapping_sub(WasmCode::instruction_start(code));
                         Assembler::deserialization_set_target_internal_reference_at(
-                            RelocInfo::pc(
-                                RelocIteratorBase_WritableRelocInfo::rinfo(&raw mut iter.base) as *const RelocInfo
-                            ),
+                            RelocInfo::pc(RelocIteratorBase_WritableRelocInfo::rinfo(
+                                iter as *mut RelocIteratorBase_WritableRelocInfo,
+                            ) as *const RelocInfo),
                             offset,
                             &raw mut jit_allocation,
                             mode,
@@ -3350,8 +3373,8 @@ impl NativeModuleSerializer {
                         rt::fatal!(V8_Fatal, c"unreachable code");
                     }
                 }
-                RelocIteratorBase_WritableRelocInfo::next(&raw mut iter.base);
-                RelocIteratorBase_RelocInfo::next(&raw mut orig_iter.base);
+                RelocIteratorBase_WritableRelocInfo::next(iter as *mut RelocIteratorBase_WritableRelocInfo);
+                RelocIteratorBase_RelocInfo::next(orig_iter as *mut RelocIteratorBase_RelocInfo);
             }
         }
         // If we copied to an aligned buffer, copy code into serialized buffer.
@@ -3445,11 +3468,11 @@ impl NativeModuleSerializer {
             }
         }
         Self::WriteHeader(this, writer, total_code_size);
-        let mut function_index_map = rt::room!(flat_hash_map_WasmCodePointer_5673);
-        NativeModule::CreateIndirectCallTargetToFunctionIndexMap(&raw mut function_index_map, (*this).native_module_);
-        let _function_index_map = rt::guard(&raw mut function_index_map);
+        rt::local!(function_index_map, flat_hash_map_WasmCodePointer_5673);
+        NativeModule::CreateIndirectCallTargetToFunctionIndexMap(function_index_map, (*this).native_module_);
+        let _function_index_map = rt::guard(function_index_map);
         for code in rt::values((*this).code_table_.begin(), (*this).code_table_.end()) {
-            Self::WriteCode(this, code, writer, &raw const function_index_map);
+            Self::WriteCode(this, code, writer, function_index_map);
         }
         // No TurboFan-compiled functions in jitless mode.
         if !FlagValues::wasm_jitless.to_bool() && !(*v8_flags.p()).wasm_code_coverage.to_bool() {
@@ -3483,7 +3506,7 @@ impl WasmSerializer {
     }
 
     pub unsafe fn GetSerializedNativeModuleSize(this: *const Self) -> usize {
-        rt::large!(serializer, NativeModuleSerializer);
+        rt::local!(serializer, NativeModuleSerializer);
         NativeModuleSerializer::ctor(
             serializer,
             (*this).native_module_,
@@ -3497,7 +3520,7 @@ impl WasmSerializer {
     }
 
     pub unsafe fn SerializeNativeModule(this: *const Self, buffer: Vector_u8) -> bool {
-        rt::large!(serializer, NativeModuleSerializer);
+        rt::local!(serializer, NativeModuleSerializer);
         NativeModuleSerializer::ctor(
             serializer,
             (*this).native_module_,
@@ -3784,9 +3807,9 @@ impl DeserializeCodeTask {
         if __atomic_base_bool_0::exchange(&raw mut (*this).publishing_.base, true, memory_order_relaxed) {
             return false;
         }
-        let mut code_scope = rt::room!(WasmCodeRefScope);
-        WasmCodeRefScope::ctor(&raw mut code_scope);
-        let _code_scope = rt::guard(&raw mut code_scope);
+        rt::local!(code_scope, WasmCodeRefScope);
+        WasmCodeRefScope::ctor(code_scope);
+        let _code_scope = rt::guard(code_scope);
         loop {
             let mut yield_: bool = false;
             while !yield_ {
@@ -3836,18 +3859,18 @@ impl NativeModuleDeserializer {
         Self::ReadHeader(this, reader);
         let total_fns = NativeModule::num_functions((*this).native_module_);
         let first_wasm_fn = NativeModule::num_imported_functions((*this).native_module_);
-        let mut wasm_code_ref_scope = rt::room!(WasmCodeRefScope);
-        WasmCodeRefScope::ctor(&raw mut wasm_code_ref_scope);
-        let _wasm_code_ref_scope = rt::guard(&raw mut wasm_code_ref_scope);
-        let mut reloc_queue = rt::room!(DeserializationQueue);
-        DeserializationQueue::ctor(&raw mut reloc_queue);
-        let _reloc_queue = rt::guard(&raw mut reloc_queue);
+        rt::local!(wasm_code_ref_scope, WasmCodeRefScope);
+        WasmCodeRefScope::ctor(wasm_code_ref_scope);
+        let _wasm_code_ref_scope = rt::guard(wasm_code_ref_scope);
+        rt::local!(reloc_queue, DeserializationQueue);
+        DeserializationQueue::ctor(reloc_queue);
+        let _reloc_queue = rt::guard(reloc_queue);
         // Create a new job without any workers; those are spawned on
         // {NotifyConcurrencyIncrease}.
         let mut job_handle = Platform::CreateJob(
             V8::GetCurrentPlatform(),
             task_priority::kUserVisible,
-            __Cr_unique_ptr_JobTask_1a2db::new_0fd1(&mut rt::scoped(make_unique_febf(this, &raw mut reloc_queue)).0),
+            __Cr_unique_ptr_JobTask_1a2db::new_0fd1(&mut rt::scoped(make_unique_febf(this, reloc_queue)).0),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_925b7.p() }),
         );
         let _job_handle = rt::guard(&raw mut job_handle);
@@ -3868,7 +3891,7 @@ impl NativeModuleDeserializer {
             vector_DeserializationUnit::emplace_back_DeserializationUnit(&raw mut batch, &raw mut unit);
             if batch_size >= batch_limit {
                 DeserializationQueue::Add(
-                    &raw mut reloc_queue,
+                    reloc_queue,
                     &mut rt::scoped(vector_DeserializationUnit::new_vector_DeserializationUnit_ref(&raw mut batch)).0,
                 );
                 batch_size = 0;
@@ -3878,7 +3901,7 @@ impl NativeModuleDeserializer {
         }
         if !vector_DeserializationUnit::empty(&raw const batch) {
             DeserializationQueue::Add(
-                &raw mut reloc_queue,
+                reloc_queue,
                 &mut rt::scoped(vector_DeserializationUnit::new_vector_DeserializationUnit_ref(&raw mut batch)).0,
             );
             let this_2 = job_handle.op_arrow();
@@ -3990,9 +4013,9 @@ impl NativeModuleDeserializer {
         let deopt_data = Reader::ReadVector_u8(reader, deopt_data_size as usize);
         let trapping_instructions = Reader::ReadVector_u8(reader, trapping_instructions_size as usize);
         let raw_effect_handlers = Reader::ReadVector_u8(reader, effect_handlers_size as usize);
-        let mut effect_handlers = rt::room!(UniqueArray_u8);
-        Self::TranslateEffectHandlersToCanonical(&raw mut effect_handlers, this, raw_effect_handlers);
-        let _effect_handlers = rt::guard(&raw mut effect_handlers);
+        rt::local!(effect_handlers, UniqueArray_u8);
+        Self::TranslateEffectHandlersToCanonical(effect_handlers, this, raw_effect_handlers);
+        let _effect_handlers = rt::guard(effect_handlers);
         let instructions: Vector_u8 = (*this).current_code_space_.SubVector(0, code_size as usize);
         Vector_u8::op_add_assign(&raw mut (*this).current_code_space_, code_size as usize);
         (*this).remaining_code_size_ = (*this).remaining_code_size_.wrapping_sub(code_size as usize);
@@ -4018,7 +4041,7 @@ impl NativeModuleDeserializer {
                 deopt_data,
                 kind,
                 tier,
-                Vector_const_u8::new_u8_18446744073709551615(UniqueArray_u8::as_span(&raw const effect_handlers)),
+                Vector_const_u8::new_u8_18446744073709551615(UniqueArray_u8::as_span(effect_handlers)),
             ))
             .0,
         );
@@ -4060,17 +4083,17 @@ impl NativeModuleDeserializer_TranslateEffectHandlersToCanonical_Lambda {
 
 impl NativeModuleDeserializer {
     pub unsafe fn CopyAndRelocate(this: *mut Self, unit: *const DeserializationUnit) {
-        let mut jit_allocation = rt::room!(WritableJitAllocation);
+        rt::local!(jit_allocation, WritableJitAllocation);
         ThreadIsolation::RegisterJitAllocation(
-            &raw mut jit_allocation,
+            jit_allocation,
             WasmCode::instructions((*unit).code.op_arrow()).begin() as usize,
             WasmCode::instructions((*unit).code.op_arrow()).size(),
             thread_isolation_jit_allocation_type::kWasmCode,
             false,
         );
-        let _jit_allocation = rt::guard(&raw mut jit_allocation);
+        let _jit_allocation = rt::guard(jit_allocation);
         WritableJitAllocation::CopyCode(
-            &raw mut jit_allocation,
+            jit_allocation,
             0,
             (*unit).src_code_buffer.begin(),
             (*unit).src_code_buffer.size(),
@@ -4085,45 +4108,49 @@ impl NativeModuleDeserializer {
             | RelocInfo::ModeMask(RelocInfo::INTERNAL_REFERENCE)
             | RelocInfo::ModeMask(RelocInfo::INTERNAL_REFERENCE_ENCODED);
         {
-            let mut iter = rt::room!(WritableRelocIterator);
+            rt::local!(iter, WritableRelocIterator);
             WritableRelocIterator::ctor_Vector_u8(
-                &raw mut iter,
-                &raw mut jit_allocation,
+                iter,
+                jit_allocation,
                 WasmCode::instructions((*unit).code.op_arrow()),
                 WasmCode::reloc_info((*unit).code.op_arrow()),
                 WasmCode::constant_pool((*unit).code.op_arrow()),
                 kMask,
             );
-            while !RelocIteratorBase_WritableRelocInfo::done(&raw const iter.base) {
-                let mode = RelocInfo::rmode(
-                    RelocIteratorBase_WritableRelocInfo::rinfo(&raw mut iter.base) as *const RelocInfo
-                );
+            while !RelocIteratorBase_WritableRelocInfo::done(iter as *const RelocIteratorBase_WritableRelocInfo) {
+                let mode = RelocInfo::rmode(RelocIteratorBase_WritableRelocInfo::rinfo(
+                    iter as *mut RelocIteratorBase_WritableRelocInfo,
+                ) as *const RelocInfo);
                 match mode {
                     RelocInfo::WASM_CALL => {
-                        let tag = GetWasmCalleeTag(
-                            RelocIteratorBase_WritableRelocInfo::rinfo(&raw mut iter.base) as *mut RelocInfo
-                        );
+                        let tag = GetWasmCalleeTag(RelocIteratorBase_WritableRelocInfo::rinfo(
+                            iter as *mut RelocIteratorBase_WritableRelocInfo,
+                        ) as *mut RelocInfo);
                         let target = NativeModule::GetNearCallTargetForFunction(
                             (*this).native_module_,
                             tag,
                             &raw const (*unit).jump_tables,
                         );
                         WritableRelocInfo::set_wasm_call_address(
-                            RelocIteratorBase_WritableRelocInfo::rinfo(&raw mut iter.base),
+                            RelocIteratorBase_WritableRelocInfo::rinfo(
+                                iter as *mut RelocIteratorBase_WritableRelocInfo,
+                            ),
                             target,
                         );
                     }
                     RelocInfo::WASM_STUB_CALL => {
-                        let tag = GetWasmCalleeTag(
-                            RelocIteratorBase_WritableRelocInfo::rinfo(&raw mut iter.base) as *mut RelocInfo
-                        );
+                        let tag = GetWasmCalleeTag(RelocIteratorBase_WritableRelocInfo::rinfo(
+                            iter as *mut RelocIteratorBase_WritableRelocInfo,
+                        ) as *mut RelocInfo);
                         let target = NativeModule::GetJumpTableEntryForBuiltin(
                             (*this).native_module_,
                             tag as Builtin,
                             &raw const (*unit).jump_tables,
                         );
                         WritableRelocInfo::set_wasm_stub_call_address(
-                            RelocIteratorBase_WritableRelocInfo::rinfo(&raw mut iter.base),
+                            RelocIteratorBase_WritableRelocInfo::rinfo(
+                                iter as *mut RelocIteratorBase_WritableRelocInfo,
+                            ),
                             target,
                         );
                     }
@@ -4136,7 +4163,7 @@ impl NativeModuleDeserializer {
                         let module_local_sig_id = ModuleTypeIndex {
                             base: TypeIndex {
                                 index: RelocInfo::wasm_canonical_sig_id(RelocIteratorBase_WritableRelocInfo::rinfo(
-                                    &raw mut iter.base,
+                                    iter as *mut RelocIteratorBase_WritableRelocInfo,
                                 )
                                     as *const RelocInfo),
                             },
@@ -4146,13 +4173,16 @@ impl NativeModuleDeserializer {
                             module_local_sig_id,
                         );
                         WritableRelocInfo::set_wasm_canonical_sig_id(
-                            RelocIteratorBase_WritableRelocInfo::rinfo(&raw mut iter.base),
+                            RelocIteratorBase_WritableRelocInfo::rinfo(
+                                iter as *mut RelocIteratorBase_WritableRelocInfo,
+                            ),
                             canonical_sig_id.base.index,
                         );
                     }
                     RelocInfo::WASM_CODE_POINTER_TABLE_ENTRY => {
                         let function_index = RelocInfo::wasm_code_pointer_table_entry(
-                            RelocIteratorBase_WritableRelocInfo::rinfo(&raw mut iter.base) as *const RelocInfo,
+                            RelocIteratorBase_WritableRelocInfo::rinfo(iter as *mut RelocIteratorBase_WritableRelocInfo)
+                                as *const RelocInfo,
                         )
                         .value() as usize;
                         let target = NativeModule::GetCodePointerHandle(
@@ -4160,39 +4190,45 @@ impl NativeModuleDeserializer {
                             checked_cast_u32_CheckOnFailure_usize(function_index) as i32,
                         );
                         WritableRelocInfo::set_wasm_code_pointer_table_entry(
-                            RelocIteratorBase_WritableRelocInfo::rinfo(&raw mut iter.base),
+                            RelocIteratorBase_WritableRelocInfo::rinfo(
+                                iter as *mut RelocIteratorBase_WritableRelocInfo,
+                            ),
                             target,
                             SKIP_ICACHE_FLUSH,
                         );
                     }
                     RelocInfo::WASM_CODE_POINTER => {
                         WritableRelocInfo::set_wasm_code_pointer(
-                            RelocIteratorBase_WritableRelocInfo::rinfo(&raw mut iter.base),
+                            RelocIteratorBase_WritableRelocInfo::rinfo(
+                                iter as *mut RelocIteratorBase_WritableRelocInfo,
+                            ),
                             (*unit).code.get() as usize,
                         );
                     }
                     RelocInfo::EXTERNAL_REFERENCE => {
-                        let tag = GetWasmCalleeTag(
-                            RelocIteratorBase_WritableRelocInfo::rinfo(&raw mut iter.base) as *mut RelocInfo
-                        );
+                        let tag = GetWasmCalleeTag(RelocIteratorBase_WritableRelocInfo::rinfo(
+                            iter as *mut RelocIteratorBase_WritableRelocInfo,
+                        ) as *mut RelocInfo);
                         let address = ExternalReferenceList::address_from_tag(ExternalReferenceList::Get(), tag);
                         WritableRelocInfo::set_target_external_reference(
-                            RelocIteratorBase_WritableRelocInfo::rinfo(&raw mut iter.base),
+                            RelocIteratorBase_WritableRelocInfo::rinfo(
+                                iter as *mut RelocIteratorBase_WritableRelocInfo,
+                            ),
                             address,
                             SKIP_ICACHE_FLUSH,
                         );
                     }
                     RelocInfo::INTERNAL_REFERENCE | RelocInfo::INTERNAL_REFERENCE_ENCODED => {
                         let offset = RelocInfo::target_internal_reference(RelocIteratorBase_WritableRelocInfo::rinfo(
-                            &raw mut iter.base,
+                            iter as *mut RelocIteratorBase_WritableRelocInfo,
                         ) as *mut RelocInfo);
                         let target: usize = WasmCode::instruction_start((*unit).code.op_arrow()).wrapping_add(offset);
                         Assembler::deserialization_set_target_internal_reference_at(
-                            RelocInfo::pc(
-                                RelocIteratorBase_WritableRelocInfo::rinfo(&raw mut iter.base) as *const RelocInfo
-                            ),
+                            RelocInfo::pc(RelocIteratorBase_WritableRelocInfo::rinfo(
+                                iter as *mut RelocIteratorBase_WritableRelocInfo,
+                            ) as *const RelocInfo),
                             target,
-                            &raw mut jit_allocation,
+                            jit_allocation,
                             mode,
                         );
                     }
@@ -4200,7 +4236,7 @@ impl NativeModuleDeserializer {
                         rt::fatal!(V8_Fatal, c"unreachable code");
                     }
                 }
-                RelocIteratorBase_WritableRelocInfo::next(&raw mut iter.base);
+                RelocIteratorBase_WritableRelocInfo::next(iter as *mut RelocIteratorBase_WritableRelocInfo);
             }
         }
         // Finally, flush the icache for that code.
@@ -4244,17 +4280,16 @@ impl NativeModuleDeserializer {
                 .0,
             );
         }
-        let mut published_codes = rt::room!(vector_WasmCode_ptr);
+        rt::local!(published_codes, vector_WasmCode_ptr);
         NativeModule::PublishCode_Vector_UnpublishedWasmCode(
-            &raw mut published_codes,
+            published_codes,
             (*this).native_module_,
             VectorOf_vector_UnpublishedWasmCode_ref(&raw mut codes),
         );
-        let _published_codes = rt::guard(&raw mut published_codes);
-        for wasm_code in rt::values(
-            vector_WasmCode_ptr::begin(&raw mut published_codes).__i_,
-            vector_WasmCode_ptr::end(&raw mut published_codes).__i_,
-        ) {
+        let _published_codes = rt::guard(published_codes);
+        for wasm_code in
+            rt::values(vector_WasmCode_ptr::begin(published_codes).__i_, vector_WasmCode_ptr::end(published_codes).__i_)
+        {
             WasmCode::MaybePrint(wasm_code);
             WasmCode::Validate(wasm_code);
         }
@@ -4270,7 +4305,7 @@ pub unsafe fn HeaderMatches(
     if data.size() < header_size {
         return false;
     }
-    rt::large!(current_header, SmallVector_u8_32);
+    rt::local!(current_header, SmallVector_u8_32);
     SmallVector_u8_32::ctor(current_header, header_size, rt::zeroed!(allocator_u8));
     let _current_header = rt::guard(current_header);
     let mut writer = Writer::new(VectorOf_SmallVector_u8_32_ref(current_header));
@@ -4293,9 +4328,9 @@ pub unsafe fn DeserializeNativeModule(
         return MaybeDirectHandle_WasmModuleObject::new();
     }
     let mut detected_features = WasmDetectedFeatures::new();
-    let mut decode_result = rt::room!(Result__shared_ptr_WasmModule);
+    rt::local!(decode_result, Result__shared_ptr_WasmModule);
     DecodeWasmModule_Isolate_ptr(
-        &raw mut decode_result,
+        decode_result,
         isolate,
         enabled_features,
         Vector_const_u8::new_const_u8_18446744073709551615(UniqueArray_const_u8::as_span(wire_bytes_vec)),
@@ -4303,10 +4338,10 @@ pub unsafe fn DeserializeNativeModule(
         decoding_method::kDeserialize,
         &raw mut detected_features,
     );
-    let _decode_result = rt::guard(&raw mut decode_result);
-    rt::check!(!Result__shared_ptr_WasmModule::failed(&raw const decode_result), V8_Fatal, c"!decode_result.failed()");
+    let _decode_result = rt::guard(decode_result);
+    rt::check!(!Result__shared_ptr_WasmModule::failed(decode_result), V8_Fatal, c"!decode_result.failed()");
     let mut module = shared_ptr_WasmModule::__Cr_new_shared_ptr_WasmModule_ref_4aa13(
-        Result__shared_ptr_WasmModule::value(&raw mut decode_result),
+        Result__shared_ptr_WasmModule::value(decode_result),
     );
     let _module = rt::guard(&raw mut module);
     rt::check!(!op_eq_WasmModule(module, std::ptr::null_mut::<rt::c_void>()), V8_Fatal, c"(module) != nullptr");
@@ -4358,15 +4393,15 @@ pub unsafe fn DeserializeNativeModule(
                 t_3.live()
             });
         }
-        let mut deserializer = rt::room!(NativeModuleDeserializer);
-        NativeModuleDeserializer::ctor(&raw mut deserializer, shared_native_module.get());
-        let _deserializer = rt::guard(&raw mut deserializer);
+        rt::local!(deserializer, NativeModuleDeserializer);
+        NativeModuleDeserializer::ctor(deserializer, shared_native_module.get());
+        let _deserializer = rt::guard(deserializer);
         let mut reader = Reader::new(data.op_add(MeasureHeader(compile_imports)));
-        NativeModuleDeserializer::Read(&raw mut deserializer, &raw mut reader);
+        NativeModuleDeserializer::Read(deserializer, &raw mut reader);
         CompilationState::InitializeAfterDeserialization(
             NativeModule::compilation_state(shared_native_module.op_arrow()),
-            NativeModuleDeserializer::lazy_functions(&raw mut deserializer),
-            NativeModuleDeserializer::eager_functions(&raw mut deserializer),
+            NativeModuleDeserializer::lazy_functions(deserializer),
+            NativeModuleDeserializer::eager_functions(deserializer),
         );
         &mut rt::scoped(WasmEngine::UpdateNativeModuleCache(
             wasm_engine,

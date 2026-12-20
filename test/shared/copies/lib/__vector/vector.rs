@@ -1608,20 +1608,20 @@ impl vector_unique_ptr_WasmFunctionCompiler {
         this: *mut Self,
         __args: *mut *mut WasmFunctionCompiler,
     ) -> *mut unique_ptr_WasmFunctionCompiler {
-        let mut v = rt::room!(__split_buffer_6ca1);
+        rt::local!(v, __split_buffer_6ca1);
         __split_buffer_6ca1::ctor(
-            &raw mut v,
+            v,
             Self::__recommend(this, Self::size(this).wrapping_add(1)),
             Self::size(this),
             *__vector_layout_dcd4::__alloc(&raw mut (*this).__layout_),
         );
-        let ___v = rt::guard(&raw mut v);
+        let ___v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
-        let mut end = __split_buffer_size_layout_acf2::end(&raw mut v.base);
+        let mut end = __split_buffer_size_layout_acf2::end(v as *mut __split_buffer_size_layout_acf2);
         allocator_traits_beb2::construct_dc34(*__vector_layout_dcd4::__alloc(&raw mut (*this).__layout_), end, *__args);
         end = end.add(1);
-        __split_buffer_size_layout_acf2::__set_sentinel(&raw mut v.base, end);
-        __vector_layout_dcd4::__relocate(&raw mut (*this).__layout_, &raw mut v);
+        __split_buffer_size_layout_acf2::__set_sentinel(v as *mut __split_buffer_size_layout_acf2, end);
+        __vector_layout_dcd4::__relocate(&raw mut (*this).__layout_, v);
         end
     }
 }
@@ -1629,24 +1629,24 @@ impl vector_unique_ptr_WasmFunctionCompiler {
 impl vector_vector_i32 {
     #[inline]
     pub unsafe fn __emplace_back_slow_path_vector_i32(this: *mut Self, __args: *mut vector_i32) -> *mut vector_i32 {
-        let mut v = rt::room!(__split_buffer_vector_i32_efb5);
+        rt::local!(v, __split_buffer_vector_i32_efb5);
         __split_buffer_vector_i32_efb5::ctor(
-            &raw mut v,
+            v,
             Self::__recommend(this, Self::size(this).wrapping_add(1)),
             Self::size(this),
             *__vector_layout_vector_i32_allocator_vector_i32::__alloc(&raw mut (*this).__layout_),
         );
-        let ___v = rt::guard(&raw mut v);
+        let ___v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
-        let mut end = __split_buffer_size_layout_2541::end(&raw mut v.base);
+        let mut end = __split_buffer_size_layout_2541::end(v as *mut __split_buffer_size_layout_2541);
         allocator_traits_allocator_vector_i32::construct_vector_i32_vector_i32_0(
             *__vector_layout_vector_i32_allocator_vector_i32::__alloc(&raw mut (*this).__layout_),
             end,
             __args,
         );
         end = end.add(1);
-        __split_buffer_size_layout_2541::__set_sentinel(&raw mut v.base, end);
-        __vector_layout_vector_i32_allocator_vector_i32::__relocate(&raw mut (*this).__layout_, &raw mut v);
+        __split_buffer_size_layout_2541::__set_sentinel(v as *mut __split_buffer_size_layout_2541, end);
+        __vector_layout_vector_i32_allocator_vector_i32::__relocate(&raw mut (*this).__layout_, v);
         end
     }
 }
@@ -1657,24 +1657,24 @@ impl vector_Chunk {
         this: *mut Self,
         __args: *mut Collector_i8_Chunk,
     ) -> *mut Collector_i8_Chunk {
-        let mut v = rt::room!(__split_buffer_Chunk_dd2f);
+        rt::local!(v, __split_buffer_Chunk_dd2f);
         __split_buffer_Chunk_dd2f::ctor(
-            &raw mut v,
+            v,
             Self::__recommend(this, Self::size(this).wrapping_add(1)),
             Self::size(this),
             *__vector_layout_Chunk_allocator_Chunk::__alloc(&raw mut (*this).__layout_),
         );
-        let ___v = rt::guard(&raw mut v);
+        let ___v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
-        let mut end = __split_buffer_size_layout_7621::end(&raw mut v.base);
+        let mut end = __split_buffer_size_layout_7621::end(v as *mut __split_buffer_size_layout_7621);
         allocator_traits_allocator_Chunk::construct_Chunk_Chunk_0(
             *__vector_layout_Chunk_allocator_Chunk::__alloc(&raw mut (*this).__layout_),
             end,
             __args,
         );
         end = end.add(1);
-        __split_buffer_size_layout_7621::__set_sentinel(&raw mut v.base, end);
-        __vector_layout_Chunk_allocator_Chunk::__relocate(&raw mut (*this).__layout_, &raw mut v);
+        __split_buffer_size_layout_7621::__set_sentinel(v as *mut __split_buffer_size_layout_7621, end);
+        __vector_layout_Chunk_allocator_Chunk::__relocate(&raw mut (*this).__layout_, v);
         end
     }
 }
@@ -1682,24 +1682,24 @@ impl vector_Chunk {
 impl vector_Handle_Object {
     #[inline]
     pub unsafe fn __emplace_back_slow_path_Handle_Object(this: *mut Self, __args: Handle_Object) -> *mut Handle_Object {
-        let mut v = rt::room!(__split_buffer_Handle_Object_ae8b);
+        rt::local!(v, __split_buffer_Handle_Object_ae8b);
         __split_buffer_Handle_Object_ae8b::ctor(
-            &raw mut v,
+            v,
             Self::__recommend(this, Self::size(this).wrapping_add(1)),
             Self::size(this),
             *__vector_layout_Handle_Object_091b::__alloc(&raw mut (*this).__layout_),
         );
-        let ___v = rt::guard(&raw mut v);
+        let ___v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
-        let mut end = __split_buffer_size_layout_9159::end(&raw mut v.base);
+        let mut end = __split_buffer_size_layout_9159::end(v as *mut __split_buffer_size_layout_9159);
         allocator_traits_allocator_Handle_Object::construct_Handle_Object_Handle_Object_0(
             *__vector_layout_Handle_Object_091b::__alloc(&raw mut (*this).__layout_),
             end,
             __args,
         );
         end = end.add(1);
-        __split_buffer_size_layout_9159::__set_sentinel(&raw mut v.base, end);
-        __vector_layout_Handle_Object_091b::__relocate(&raw mut (*this).__layout_, &raw mut v);
+        __split_buffer_size_layout_9159::__set_sentinel(v as *mut __split_buffer_size_layout_9159, end);
+        __vector_layout_Handle_Object_091b::__relocate(&raw mut (*this).__layout_, v);
         end
     }
 }
@@ -1710,24 +1710,24 @@ impl vector_HeapEntry_ptr {
         this: *mut Self,
         __args: *mut HeapEntry,
     ) -> *mut *mut HeapEntry {
-        let mut v = rt::room!(__split_buffer_HeapEntry_ptr_b53f);
+        rt::local!(v, __split_buffer_HeapEntry_ptr_b53f);
         __split_buffer_HeapEntry_ptr_b53f::ctor(
-            &raw mut v,
+            v,
             Self::__recommend(this, Self::size(this).wrapping_add(1)),
             Self::size(this),
             *__vector_layout_HeapEntry_ptr_2de6::__alloc(&raw mut (*this).__layout_),
         );
-        let ___v = rt::guard(&raw mut v);
+        let ___v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
-        let mut end = __split_buffer_size_layout_7807::end(&raw mut v.base);
+        let mut end = __split_buffer_size_layout_7807::end(v as *mut __split_buffer_size_layout_7807);
         allocator_traits_allocator_HeapEntry_ptr::construct_HeapEntry_ptr_b057(
             *__vector_layout_HeapEntry_ptr_2de6::__alloc(&raw mut (*this).__layout_),
             end,
             __args,
         );
         end = end.add(1);
-        __split_buffer_size_layout_7807::__set_sentinel(&raw mut v.base, end);
-        __vector_layout_HeapEntry_ptr_2de6::__relocate(&raw mut (*this).__layout_, &raw mut v);
+        __split_buffer_size_layout_7807::__set_sentinel(v as *mut __split_buffer_size_layout_7807, end);
+        __vector_layout_HeapEntry_ptr_2de6::__relocate(&raw mut (*this).__layout_, v);
         end
     }
 }
@@ -2064,16 +2064,16 @@ impl vector_DirectHandleUnchecked_JSFunction {
             if __new_size <= Self::capacity(this) {
                 Self::__construct_at_end(this, __new_size.wrapping_sub(current_size));
             } else {
-                let mut v = rt::room!(__split_buffer_4f96);
+                rt::local!(v, __split_buffer_4f96);
                 __split_buffer_4f96::ctor(
-                    &raw mut v,
+                    v,
                     Self::__recommend(this, __new_size),
                     current_size,
                     *__vector_layout_1e46::__alloc(&raw mut (*this).__layout_),
                 );
-                let ___v = rt::guard(&raw mut v);
-                __split_buffer_4f96::__construct_at_end(&raw mut v, __new_size.wrapping_sub(current_size));
-                __vector_layout_1e46::__relocate(&raw mut (*this).__layout_, &raw mut v);
+                let ___v = rt::guard(v);
+                __split_buffer_4f96::__construct_at_end(v, __new_size.wrapping_sub(current_size));
+                __vector_layout_1e46::__relocate(&raw mut (*this).__layout_, v);
             }
         } else if current_size > __new_size {
             Self::__destruct_at_end(

@@ -111,22 +111,22 @@ pub static UnwinderCodePagesTest_Unwind_BadState_Fail_CodePagesAPI_Test_VTABLE: 
 impl UnwinderCodePagesTest_Unwind_BadState_Fail_CodePagesAPI_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let entry_stubs = JSEntryStubs::new();
-        let mut register_state = rt::room!(RegisterState);
-        RegisterState::ctor(&raw mut register_state);
-        let _register_state = rt::guard(&raw mut register_state);
+        rt::local!(register_state, RegisterState);
+        RegisterState::ctor(register_state);
+        let _register_state = rt::guard(register_state);
         let pages_length: usize = 0;
         let code_pages: *mut MemoryRange = std::ptr::null_mut::<MemoryRange>();
         let unwound = Unwinder::TryUnwindV8Frames(
             &raw const entry_stubs,
             pages_length,
             code_pages,
-            &raw mut register_state,
+            register_state,
             *fake_stack_base.p(),
         );
         rt::check!(!unwound, V8_Fatal, c"!unwound");
-        rt::check!(register_state.fp.is_null(), V8_Fatal, c"(register_state.fp) == nullptr");
-        rt::check!(register_state.sp.is_null(), V8_Fatal, c"(register_state.sp) == nullptr");
-        rt::check!(register_state.pc.is_null(), V8_Fatal, c"(register_state.pc) == nullptr");
+        rt::check!((*register_state).fp.is_null(), V8_Fatal, c"(register_state.fp) == nullptr");
+        rt::check!((*register_state).sp.is_null(), V8_Fatal, c"(register_state.sp) == nullptr");
+        rt::check!((*register_state).pc.is_null(), V8_Fatal, c"(register_state.pc) == nullptr");
     }
 
     #[inline]
@@ -229,19 +229,19 @@ pub static UnwinderCodePagesTest_Unwind_BuiltinPCInMiddle_Success_CodePagesAPI_T
 
 impl UnwinderCodePagesTest_Unwind_BuiltinPCInMiddle_Success_CodePagesAPI_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let isolate = LocalContext::isolate(&raw const env);
+        let _env = rt::guard(env);
+        let isolate = LocalContext::isolate(env);
         let i_isolate = isolate as *mut Isolate;
         let entry_stubs = crate::include::v8_isolate::Isolate::GetJSEntryStubs(isolate);
         let mut code_pages: [MemoryRange; 32] = {
-            rt::large!(v_1, [MemoryRange; 32]);
+            rt::local!(v_1, [MemoryRange; 32]);
             rt::construct_array(v_1 as *mut MemoryRange, 32usize, |e_2| *e_2 = MemoryRange::new());
             *v_1
         };
@@ -252,9 +252,9 @@ impl UnwinderCodePagesTest_Unwind_BuiltinPCInMiddle_Success_CodePagesAPI_Test {
         );
         let _cmp = CmpLEImpl_usize_usize(pages_length, size_of::<[i8; 32]>());
         rt::check!(_cmp, V8_Fatal, c"pages_length <= (sizeof(ArraySizeHelper(code_pages)))");
-        let mut register_state = rt::room!(RegisterState);
-        RegisterState::ctor(&raw mut register_state);
-        let _register_state = rt::guard(&raw mut register_state);
+        rt::local!(register_state, RegisterState);
+        RegisterState::ctor(register_state);
+        let _register_state = rt::guard(register_state);
         // {stack} here mocks the stack, where the top of the stack (i.e the lowest
         // addresses) are represented by lower indices.
         let mut stack = rt::room!([usize; 3]);
@@ -264,27 +264,27 @@ impl UnwinderCodePagesTest_Unwind_BuiltinPCInMiddle_Success_CodePagesAPI_Test {
         stack[0] = (&raw mut stack as *mut usize).add(2) as usize;
         stack[1] = 202;
         stack[2] = (&raw mut stack as *mut usize).add(2) as usize;
-        register_state.sp = &raw mut stack as *mut rt::c_void;
-        register_state.fp = &raw mut stack as *mut rt::c_void;
+        (*register_state).sp = &raw mut stack as *mut rt::c_void;
+        (*register_state).fp = &raw mut stack as *mut rt::c_void;
         // Put the current PC inside of a valid builtin.
         let builtin: Tagged_Code = Builtins::code_handle(Isolate::builtins(i_isolate), builtin::StringEqual).op_deref();
         let offset: usize = 40;
         let _cmp = CmpLTImpl_usize_i32(offset, Code::instruction_size(builtin.op_arrow()));
         rt::check!(_cmp, V8_Fatal, c"offset < builtin->instruction_size()");
-        register_state.pc = Code::instruction_start(builtin.op_arrow()).wrapping_add(offset) as *mut rt::c_void;
+        (*register_state).pc = Code::instruction_start(builtin.op_arrow()).wrapping_add(offset) as *mut rt::c_void;
         let unwound = Unwinder::TryUnwindV8Frames(
             &raw const entry_stubs,
             pages_length,
             &raw mut code_pages as *const MemoryRange,
-            &raw mut register_state,
+            register_state,
             stack_base,
         );
         rt::check!(unwound, V8_Fatal, c"unwound");
-        let _cmp = CmpEQImpl_void_ptr_void_ptr(stack[0] as *mut rt::c_void, register_state.fp);
+        let _cmp = CmpEQImpl_void_ptr_void_ptr(stack[0] as *mut rt::c_void, (*register_state).fp);
         rt::check!(_cmp, V8_Fatal, c"reinterpret_cast<void*>(stack[topmost_fp_index]) == register_state.fp");
-        let _cmp = CmpEQImpl_void_ptr_void_ptr(stack[1] as *mut rt::c_void, register_state.pc);
+        let _cmp = CmpEQImpl_void_ptr_void_ptr(stack[1] as *mut rt::c_void, (*register_state).pc);
         rt::check!(_cmp, V8_Fatal, c"reinterpret_cast<void*>(stack[topmost_fp_index + 1]) == register_state.pc");
-        let _cmp = CmpEQImpl_void_ptr_void_ptr(stack[2] as *mut rt::c_void, register_state.sp);
+        let _cmp = CmpEQImpl_void_ptr_void_ptr(stack[2] as *mut rt::c_void, (*register_state).sp);
         rt::check!(_cmp, V8_Fatal, c"reinterpret_cast<void*>(stack[topmost_fp_index + 2]) == register_state.sp");
     }
 
@@ -389,25 +389,25 @@ pub static UnwinderCodePagesTest_Unwind_BuiltinPCAtStart_Success_CodePagesAPI_Te
 
 impl UnwinderCodePagesTest_Unwind_BuiltinPCAtStart_Success_CodePagesAPI_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let isolate = LocalContext::isolate(&raw const env);
+        let _env = rt::guard(env);
+        let isolate = LocalContext::isolate(env);
         let i_isolate = isolate as *mut Isolate;
         let entry_stubs = crate::include::v8_isolate::Isolate::GetJSEntryStubs(isolate);
         let mut code_pages: [MemoryRange; 32] = {
-            rt::large!(v_1, [MemoryRange; 32]);
+            rt::local!(v_1, [MemoryRange; 32]);
             rt::construct_array(v_1 as *mut MemoryRange, 32usize, |e_2| *e_2 = MemoryRange::new());
             *v_1
         };
-        let mut register_state = rt::room!(RegisterState);
-        RegisterState::ctor(&raw mut register_state);
-        let _register_state = rt::guard(&raw mut register_state);
+        rt::local!(register_state, RegisterState);
+        RegisterState::ctor(register_state);
+        let _register_state = rt::guard(register_state);
         let code_length: usize = 40;
         let mut code: [usize; 40] = [
             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
@@ -426,7 +426,7 @@ impl UnwinderCodePagesTest_Unwind_BuiltinPCAtStart_Success_CodePagesAPI_Test {
         );
         let _cmp = CmpLEImpl_usize_usize(pages_length, size_of::<[i8; 32]>());
         rt::check!(_cmp, V8_Fatal, c"pages_length <= (sizeof(ArraySizeHelper(code_pages)))");
-        rt::large!(stack, [usize; 6]);
+        rt::local!(stack, [usize; 6]);
         let stack_base = (stack as *mut usize).add(size_of::<[i8; 6]>()) as *mut rt::c_void;
         (*stack)[0] = 101;
         // Return address into JS code. It doesn't matter that this is not actually in
@@ -438,25 +438,25 @@ impl UnwinderCodePagesTest_Unwind_BuiltinPCAtStart_Success_CodePagesAPI_Test {
         (*stack)[3] = 303;
         (*stack)[4] = (stack as *mut usize).add(4) as usize;
         (*stack)[5] = 505;
-        register_state.sp = stack as *mut rt::c_void;
-        register_state.fp = (stack as *mut usize).add(2) as *mut rt::c_void;
+        (*register_state).sp = stack as *mut rt::c_void;
+        (*register_state).fp = (stack as *mut usize).add(2) as *mut rt::c_void;
         // Put the current PC at the start of a valid builtin, so that we are setting
         // up the frame.
         let builtin: Tagged_Code = Builtins::code_handle(Isolate::builtins(i_isolate), builtin::StringEqual).op_deref();
-        register_state.pc = Code::instruction_start(builtin.op_arrow()) as *mut rt::c_void;
+        (*register_state).pc = Code::instruction_start(builtin.op_arrow()) as *mut rt::c_void;
         let unwound = Unwinder::TryUnwindV8Frames(
             &raw const entry_stubs,
             pages_length,
             &raw mut code_pages as *const MemoryRange,
-            &raw mut register_state,
+            register_state,
             stack_base,
         );
         rt::check!(unwound, V8_Fatal, c"unwound");
-        let _cmp = CmpEQImpl_void_ptr_void_ptr((*stack)[2] as *mut rt::c_void, register_state.fp);
+        let _cmp = CmpEQImpl_void_ptr_void_ptr((*stack)[2] as *mut rt::c_void, (*register_state).fp);
         rt::check!(_cmp, V8_Fatal, c"reinterpret_cast<void*>(stack[topmost_fp_index]) == register_state.fp");
-        let _cmp = CmpEQImpl_void_ptr_void_ptr((*stack)[3] as *mut rt::c_void, register_state.pc);
+        let _cmp = CmpEQImpl_void_ptr_void_ptr((*stack)[3] as *mut rt::c_void, (*register_state).pc);
         rt::check!(_cmp, V8_Fatal, c"reinterpret_cast<void*>(stack[topmost_fp_index + 1]) == register_state.pc");
-        let _cmp = CmpEQImpl_void_ptr_void_ptr((*stack)[4] as *mut rt::c_void, register_state.sp);
+        let _cmp = CmpEQImpl_void_ptr_void_ptr((*stack)[4] as *mut rt::c_void, (*register_state).sp);
         rt::check!(_cmp, V8_Fatal, c"reinterpret_cast<void*>(stack[topmost_fp_index + 2]) == register_state.sp");
     }
 
@@ -584,26 +584,26 @@ pub static UnwinderCodePagesTest_Unwind_CodeObjectPCInMiddle_Success_CodePagesAP
 impl UnwinderCodePagesTest_Unwind_CodeObjectPCInMiddle_Success_CodePagesAPI_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let isolate = LocalContext::isolate(&raw const env);
+        let _env = rt::guard(env);
+        let isolate = LocalContext::isolate(env);
         let i_isolate = isolate as *mut Isolate;
         let _scope = rt::scoped(HandleScope::new(i_isolate));
         let entry_stubs = crate::include::v8_isolate::Isolate::GetJSEntryStubs(isolate);
         let mut code_pages: [MemoryRange; 32] = {
-            rt::large!(v_1, [MemoryRange; 32]);
+            rt::local!(v_1, [MemoryRange; 32]);
             rt::construct_array(v_1 as *mut MemoryRange, 32usize, |e_2| *e_2 = MemoryRange::new());
             *v_1
         };
-        let mut register_state = rt::room!(RegisterState);
-        RegisterState::ctor(&raw mut register_state);
-        let _register_state = rt::guard(&raw mut register_state);
+        rt::local!(register_state, RegisterState);
+        RegisterState::ctor(register_state);
+        let _register_state = rt::guard(register_state);
         let mut stack = rt::room!([usize; 3]);
         let stack_base = (&raw mut stack as *mut usize).add(size_of::<[i8; 3]>()) as *mut rt::c_void;
         // Index on the stack for the topmost fp (i.e the one right before the C++
@@ -611,15 +611,15 @@ impl UnwinderCodePagesTest_Unwind_CodeObjectPCInMiddle_Success_CodePagesAPI_Test
         stack[0] = (&raw mut stack as *mut usize).add(2) as usize;
         stack[1] = 202;
         stack[2] = (&raw mut stack as *mut usize).add(2) as usize;
-        register_state.sp = &raw mut stack as *mut rt::c_void;
-        register_state.fp = &raw mut stack as *mut rt::c_void;
+        (*register_state).sp = &raw mut stack as *mut rt::c_void;
+        (*register_state).fp = &raw mut stack as *mut rt::c_void;
         // Create an on-heap code object. Make sure we run the function so that it is
         // compiled and not just marked for lazy compilation.
         CompileRun(*foo_source.p());
         let local_foo =
             Local_Function::Cast_Value(MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-                Local_Object::op_arrow(&Context::Global(Local_Context::op_arrow(&LocalContext::local(&raw const env)))),
-                LocalContext::local(&raw const env),
+                Local_Object::op_arrow(&Context::Global(Local_Context::op_arrow(&LocalContext::local(env)))),
+                LocalContext::local(env),
                 Local_Value::new_String_(v8_str(c"foo".as_ptr())),
             )));
         let foo = Cast_JSFunction_d281(
@@ -640,7 +640,7 @@ impl UnwinderCodePagesTest_Unwind_CodeObjectPCInMiddle_Success_CodePagesAPI_Test
         let _cmp = CmpLTImpl_usize_i32(offset, Code::instruction_size(code.op_arrow()));
         rt::check!(_cmp, V8_Fatal, c"offset < code->instruction_size()");
         let pc: usize = Code::instruction_start(code.op_arrow()).wrapping_add(offset);
-        register_state.pc = pc as *mut rt::c_void;
+        (*register_state).pc = pc as *mut rt::c_void;
         // Get code pages from the API now that the code obejct exists and check that
         // our code objects is on one of the pages.
         let pages_length = crate::include::v8_isolate::Isolate::CopyCodePages(
@@ -659,15 +659,15 @@ impl UnwinderCodePagesTest_Unwind_CodeObjectPCInMiddle_Success_CodePagesAPI_Test
             &raw const entry_stubs,
             pages_length,
             &raw mut code_pages as *const MemoryRange,
-            &raw mut register_state,
+            register_state,
             stack_base,
         );
         rt::check!(unwound, V8_Fatal, c"unwound");
-        let _cmp = CmpEQImpl_void_ptr_void_ptr(stack[0] as *mut rt::c_void, register_state.fp);
+        let _cmp = CmpEQImpl_void_ptr_void_ptr(stack[0] as *mut rt::c_void, (*register_state).fp);
         rt::check!(_cmp, V8_Fatal, c"reinterpret_cast<void*>(stack[topmost_fp_index]) == register_state.fp");
-        let _cmp = CmpEQImpl_void_ptr_void_ptr(stack[1] as *mut rt::c_void, register_state.pc);
+        let _cmp = CmpEQImpl_void_ptr_void_ptr(stack[1] as *mut rt::c_void, (*register_state).pc);
         rt::check!(_cmp, V8_Fatal, c"reinterpret_cast<void*>(stack[topmost_fp_index + 1]) == register_state.pc");
-        let _cmp = CmpEQImpl_void_ptr_void_ptr(stack[2] as *mut rt::c_void, register_state.sp);
+        let _cmp = CmpEQImpl_void_ptr_void_ptr(stack[2] as *mut rt::c_void, (*register_state).sp);
         rt::check!(_cmp, V8_Fatal, c"reinterpret_cast<void*>(stack[topmost_fp_index + 2]) == register_state.sp");
     }
 
@@ -772,15 +772,15 @@ pub static UnwinderCodePagesTest_Unwind_JSEntryBeforeFrame_Fail_CodePagesAPI_Tes
 
 impl UnwinderCodePagesTest_Unwind_JSEntryBeforeFrame_Fail_CodePagesAPI_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let isolate = LocalContext::isolate(&raw const env);
+        let _env = rt::guard(env);
+        let isolate = LocalContext::isolate(env);
         let mut entry_stubs = crate::include::v8_isolate::Isolate::GetJSEntryStubs(isolate);
         let mut code_pages: [MemoryRange; 1] = {
             let mut v_1 = rt::room!([MemoryRange; 1]);
@@ -788,9 +788,9 @@ impl UnwinderCodePagesTest_Unwind_JSEntryBeforeFrame_Fail_CodePagesAPI_Test {
             v_1
         };
         let pages_length: usize = 1;
-        let mut register_state = rt::room!(RegisterState);
-        RegisterState::ctor(&raw mut register_state);
-        let _register_state = rt::guard(&raw mut register_state);
+        rt::local!(register_state, RegisterState);
+        RegisterState::ctor(register_state);
+        let _register_state = rt::guard(register_state);
         let code_length: usize = 40;
         let mut code: [usize; 40] = [
             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
@@ -801,7 +801,7 @@ impl UnwinderCodePagesTest_Unwind_JSEntryBeforeFrame_Fail_CodePagesAPI_Test {
         // Pretend that it takes 5 instructions to set up the frame in JSEntry.
         entry_stubs.js_entry_stub.code.start = (&raw mut code as *mut usize).add(10) as *const rt::c_void;
         entry_stubs.js_entry_stub.code.length_in_bytes = 10 * size_of::<usize>();
-        rt::large!(stack, [usize; 10]);
+        rt::local!(stack, [usize; 10]);
         let stack_base = (stack as *mut usize).add(size_of::<[i8; 10]>()) as *mut rt::c_void;
         (*stack)[0] = 101;
         (*stack)[1] = 111;
@@ -814,41 +814,41 @@ impl UnwinderCodePagesTest_Unwind_JSEntryBeforeFrame_Fail_CodePagesAPI_Test {
         (*stack)[7] = 303;
         (*stack)[8] = 404;
         (*stack)[9] = 505;
-        register_state.sp = &raw mut (*stack)[5] as *mut rt::c_void;
-        register_state.fp = &raw mut (*stack)[9] as *mut rt::c_void;
+        (*register_state).sp = &raw mut (*stack)[5] as *mut rt::c_void;
+        (*register_state).fp = &raw mut (*stack)[9] as *mut rt::c_void;
         // Put the current PC inside of JSEntry, before the frame is set up.
         let mut jsentry_pc_value: *mut usize = (&raw mut code as *mut usize).add(12);
-        register_state.pc = jsentry_pc_value as *mut rt::c_void;
+        (*register_state).pc = jsentry_pc_value as *mut rt::c_void;
         let mut unwound = Unwinder::TryUnwindV8Frames(
             &raw const entry_stubs,
             pages_length,
             &raw mut code_pages as *const MemoryRange,
-            &raw mut register_state,
+            register_state,
             stack_base,
         );
         rt::check!(!unwound, V8_Fatal, c"!unwound");
-        let _cmp = CmpEQImpl_void_ptr_void_ptr(&raw mut (*stack)[9] as *mut rt::c_void, register_state.fp);
+        let _cmp = CmpEQImpl_void_ptr_void_ptr(&raw mut (*stack)[9] as *mut rt::c_void, (*register_state).fp);
         rt::check!(_cmp, V8_Fatal, c"reinterpret_cast<void*>(&stack[9]) == register_state.fp");
-        let _cmp = CmpEQImpl_void_ptr_void_ptr(&raw mut (*stack)[5] as *mut rt::c_void, register_state.sp);
+        let _cmp = CmpEQImpl_void_ptr_void_ptr(&raw mut (*stack)[5] as *mut rt::c_void, (*register_state).sp);
         rt::check!(_cmp, V8_Fatal, c"reinterpret_cast<void*>(&stack[5]) == register_state.sp");
-        let _cmp = CmpEQImpl_usize_ptr_void_ptr(jsentry_pc_value, register_state.pc);
+        let _cmp = CmpEQImpl_usize_ptr_void_ptr(jsentry_pc_value, (*register_state).pc);
         rt::check!(_cmp, V8_Fatal, c"jsentry_pc_value == register_state.pc");
         // Change the PC to a few instructions later, after the frame is set up.
         jsentry_pc_value = (&raw mut code as *mut usize).add(16);
-        register_state.pc = jsentry_pc_value as *mut rt::c_void;
+        (*register_state).pc = jsentry_pc_value as *mut rt::c_void;
         unwound = Unwinder::TryUnwindV8Frames(
             &raw const entry_stubs,
             pages_length,
             &raw mut code_pages as *const MemoryRange,
-            &raw mut register_state,
+            register_state,
             stack_base,
         );
         rt::check!(!unwound, V8_Fatal, c"!unwound");
-        let _cmp = CmpEQImpl_void_ptr_void_ptr(&raw mut (*stack)[9] as *mut rt::c_void, register_state.fp);
+        let _cmp = CmpEQImpl_void_ptr_void_ptr(&raw mut (*stack)[9] as *mut rt::c_void, (*register_state).fp);
         rt::check!(_cmp, V8_Fatal, c"reinterpret_cast<void*>(&stack[9]) == register_state.fp");
-        let _cmp = CmpEQImpl_void_ptr_void_ptr(&raw mut (*stack)[5] as *mut rt::c_void, register_state.sp);
+        let _cmp = CmpEQImpl_void_ptr_void_ptr(&raw mut (*stack)[5] as *mut rt::c_void, (*register_state).sp);
         rt::check!(_cmp, V8_Fatal, c"reinterpret_cast<void*>(&stack[5]) == register_state.sp");
-        let _cmp = CmpEQImpl_usize_ptr_void_ptr(jsentry_pc_value, register_state.pc);
+        let _cmp = CmpEQImpl_usize_ptr_void_ptr(jsentry_pc_value, (*register_state).pc);
         rt::check!(_cmp, V8_Fatal, c"jsentry_pc_value == register_state.pc");
     }
 
@@ -952,15 +952,15 @@ pub static UnwinderCodePagesTest_Unwind_TwoJSFrames_Success_CodePagesAPI_Test_VT
 
 impl UnwinderCodePagesTest_Unwind_TwoJSFrames_Success_CodePagesAPI_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let isolate = LocalContext::isolate(&raw const env);
+        let _env = rt::guard(env);
+        let isolate = LocalContext::isolate(env);
         let mut entry_stubs = crate::include::v8_isolate::Isolate::GetJSEntryStubs(isolate);
         let mut code_pages: [MemoryRange; 1] = {
             let mut v_1 = rt::room!([MemoryRange; 1]);
@@ -968,9 +968,9 @@ impl UnwinderCodePagesTest_Unwind_TwoJSFrames_Success_CodePagesAPI_Test {
             v_1
         };
         let pages_length: usize = 1;
-        let mut register_state = rt::room!(RegisterState);
-        RegisterState::ctor(&raw mut register_state);
-        let _register_state = rt::guard(&raw mut register_state);
+        rt::local!(register_state, RegisterState);
+        RegisterState::ctor(register_state);
+        let _register_state = rt::guard(register_state);
         // Use a fake code range so that we can initialize it to 0s.
         let code_length: usize = 40;
         let mut code: [usize; 40] = [
@@ -981,7 +981,7 @@ impl UnwinderCodePagesTest_Unwind_TwoJSFrames_Success_CodePagesAPI_Test {
         code_pages[0].length_in_bytes = code_length.wrapping_mul(size_of::<usize>());
         // Our fake stack has three frames - one C++ frame and two JS frames (on top).
         // The stack grows from high addresses to low addresses.
-        rt::large!(stack, [usize; 8]);
+        rt::local!(stack, [usize; 8]);
         let stack_base = (stack as *mut usize).add(size_of::<[i8; 8]>()) as *mut rt::c_void;
         (*stack)[0] = 101;
         (*stack)[1] = 111;
@@ -991,10 +991,10 @@ impl UnwinderCodePagesTest_Unwind_TwoJSFrames_Success_CodePagesAPI_Test {
         (*stack)[3] = jsentry_pc as usize;
         (*stack)[4] = 141;
         BuildJSEntryStack(&raw mut (*stack)[5]);
-        register_state.sp = stack as *mut rt::c_void;
-        register_state.fp = (stack as *mut usize).add(2) as *mut rt::c_void;
+        (*register_state).sp = stack as *mut rt::c_void;
+        (*register_state).fp = (stack as *mut usize).add(2) as *mut rt::c_void;
         // Put the current PC inside of the code range so it looks valid.
-        register_state.pc = (&raw mut code as *mut usize).add(30) as *mut rt::c_void;
+        (*register_state).pc = (&raw mut code as *mut usize).add(30) as *mut rt::c_void;
         // Put the PC in the JSEntryRange.
         entry_stubs.js_entry_stub.code.start = jsentry_pc;
         entry_stubs.js_entry_stub.code.length_in_bytes = size_of::<usize>();
@@ -1002,15 +1002,15 @@ impl UnwinderCodePagesTest_Unwind_TwoJSFrames_Success_CodePagesAPI_Test {
             &raw const entry_stubs,
             pages_length,
             &raw mut code_pages as *const MemoryRange,
-            &raw mut register_state,
+            register_state,
             stack_base,
         );
         rt::check!(unwound, V8_Fatal, c"unwound");
-        let _cmp = CmpEQImpl_void_ptr_void_ptr((*stack)[5] as *mut rt::c_void, register_state.fp);
+        let _cmp = CmpEQImpl_void_ptr_void_ptr((*stack)[5] as *mut rt::c_void, (*register_state).fp);
         rt::check!(_cmp, V8_Fatal, c"reinterpret_cast<void*>(stack[top_of_js_entry + kFPOffset]) == register_state.fp");
-        let _cmp = CmpEQImpl_void_ptr_void_ptr((*stack)[6] as *mut rt::c_void, register_state.pc);
+        let _cmp = CmpEQImpl_void_ptr_void_ptr((*stack)[6] as *mut rt::c_void, (*register_state).pc);
         rt::check!(_cmp, V8_Fatal, c"reinterpret_cast<void*>(stack[top_of_js_entry + kPCOffset]) == register_state.pc");
-        let _cmp = CmpEQImpl_void_ptr_void_ptr((*stack)[7] as *mut rt::c_void, register_state.sp);
+        let _cmp = CmpEQImpl_void_ptr_void_ptr((*stack)[7] as *mut rt::c_void, (*register_state).sp);
         rt::check!(_cmp, V8_Fatal, c"reinterpret_cast<void*>(stack[top_of_js_entry + kSPOffset]) == register_state.sp");
     }
 
@@ -1114,19 +1114,19 @@ pub static UnwinderCodePagesTest_Unwind_JSEntry_Fail_CodePagesAPI_Test_VTABLE: r
 
 impl UnwinderCodePagesTest_Unwind_JSEntry_Fail_CodePagesAPI_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let isolate = LocalContext::isolate(&raw const env);
+        let _env = rt::guard(env);
+        let isolate = LocalContext::isolate(env);
         let i_isolate = isolate as *mut Isolate;
         let entry_stubs = crate::include::v8_isolate::Isolate::GetJSEntryStubs(isolate);
         let mut code_pages: [MemoryRange; 32] = {
-            rt::large!(v_1, [MemoryRange; 32]);
+            rt::local!(v_1, [MemoryRange; 32]);
             rt::construct_array(v_1 as *mut MemoryRange, 32usize, |e_2| *e_2 = MemoryRange::new());
             *v_1
         };
@@ -1137,23 +1137,23 @@ impl UnwinderCodePagesTest_Unwind_JSEntry_Fail_CodePagesAPI_Test {
         );
         let _cmp = CmpLEImpl_usize_usize(pages_length, size_of::<[i8; 32]>());
         rt::check!(_cmp, V8_Fatal, c"pages_length <= (sizeof(ArraySizeHelper(code_pages)))");
-        let mut register_state = rt::room!(RegisterState);
-        RegisterState::ctor(&raw mut register_state);
-        let _register_state = rt::guard(&raw mut register_state);
+        rt::local!(register_state, RegisterState);
+        RegisterState::ctor(register_state);
+        let _register_state = rt::guard(register_state);
         let js_entry: Tagged_Code = Builtins::code_handle(Isolate::builtins(i_isolate), builtin::JSEntry).op_deref();
         let start = Code::instruction_start(js_entry.op_arrow()) as *mut u8;
-        register_state.pc = start.add(10) as *mut rt::c_void;
+        (*register_state).pc = start.add(10) as *mut rt::c_void;
         let unwound = Unwinder::TryUnwindV8Frames(
             &raw const entry_stubs,
             pages_length,
             &raw mut code_pages as *const MemoryRange,
-            &raw mut register_state,
+            register_state,
             *fake_stack_base.p(),
         );
         rt::check!(!unwound, V8_Fatal, c"!unwound");
-        rt::check!(register_state.fp.is_null(), V8_Fatal, c"(register_state.fp) == nullptr");
-        rt::check!(register_state.sp.is_null(), V8_Fatal, c"(register_state.sp) == nullptr");
-        let _cmp = CmpEQImpl_u8_ptr_void_ptr(start.add(10), register_state.pc);
+        rt::check!((*register_state).fp.is_null(), V8_Fatal, c"(register_state.fp) == nullptr");
+        rt::check!((*register_state).sp.is_null(), V8_Fatal, c"(register_state.sp) == nullptr");
+        let _cmp = CmpEQImpl_u8_ptr_void_ptr(start.add(10), (*register_state).pc);
         rt::check!(_cmp, V8_Fatal, c"start + 10 == register_state.pc");
     }
 
@@ -1256,15 +1256,15 @@ pub static UnwinderCodePagesTest_Unwind_StackBounds_Basic_CodePagesAPI_Test_VTAB
 
 impl UnwinderCodePagesTest_Unwind_StackBounds_Basic_CodePagesAPI_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let isolate = LocalContext::isolate(&raw const env);
+        let _env = rt::guard(env);
+        let isolate = LocalContext::isolate(env);
         let entry_stubs = crate::include::v8_isolate::Isolate::GetJSEntryStubs(isolate);
         let mut code_pages: [MemoryRange; 1] = {
             let mut v_1 = rt::room!([MemoryRange; 1]);
@@ -1272,9 +1272,9 @@ impl UnwinderCodePagesTest_Unwind_StackBounds_Basic_CodePagesAPI_Test {
             v_1
         };
         let pages_length: usize = 1;
-        let mut register_state = rt::room!(RegisterState);
-        RegisterState::ctor(&raw mut register_state);
-        let _register_state = rt::guard(&raw mut register_state);
+        rt::local!(register_state, RegisterState);
+        RegisterState::ctor(register_state);
+        let _register_state = rt::guard(register_state);
         let code_length: usize = 10;
         let mut code: [usize; 10] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
         code_pages[0].start = &raw mut code as *const rt::c_void;
@@ -1283,16 +1283,16 @@ impl UnwinderCodePagesTest_Unwind_StackBounds_Basic_CodePagesAPI_Test {
         stack[0] = (&raw mut stack as *mut usize).add(2) as usize;
         stack[1] = 202;
         stack[2] = 303;
-        register_state.sp = &raw mut stack as *mut rt::c_void;
-        register_state.fp = &raw mut stack as *mut rt::c_void;
-        register_state.pc = &raw mut code as *mut rt::c_void;
+        (*register_state).sp = &raw mut stack as *mut rt::c_void;
+        (*register_state).fp = &raw mut stack as *mut rt::c_void;
+        (*register_state).pc = &raw mut code as *mut rt::c_void;
         let wrong_stack_base =
             (&raw mut stack as *mut usize as usize).wrapping_sub(size_of::<usize>()) as *mut rt::c_void;
         let mut unwound = Unwinder::TryUnwindV8Frames(
             &raw const entry_stubs,
             pages_length,
             &raw mut code_pages as *const MemoryRange,
-            &raw mut register_state,
+            register_state,
             wrong_stack_base,
         );
         rt::check!(!unwound, V8_Fatal, c"!unwound");
@@ -1302,7 +1302,7 @@ impl UnwinderCodePagesTest_Unwind_StackBounds_Basic_CodePagesAPI_Test {
             &raw const entry_stubs,
             pages_length,
             &raw mut code_pages as *const MemoryRange,
-            &raw mut register_state,
+            register_state,
             correct_stack_base,
         );
         rt::check!(unwound, V8_Fatal, c"unwound");
@@ -1408,15 +1408,15 @@ pub static UnwinderCodePagesTest_Unwind_StackBounds_WithUnwinding_CodePagesAPI_T
 
 impl UnwinderCodePagesTest_Unwind_StackBounds_WithUnwinding_CodePagesAPI_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let isolate = LocalContext::isolate(&raw const env);
+        let _env = rt::guard(env);
+        let isolate = LocalContext::isolate(env);
         let mut entry_stubs = crate::include::v8_isolate::Isolate::GetJSEntryStubs(isolate);
         let mut code_pages: [MemoryRange; 1] = {
             let mut v_1 = rt::room!([MemoryRange; 1]);
@@ -1424,9 +1424,9 @@ impl UnwinderCodePagesTest_Unwind_StackBounds_WithUnwinding_CodePagesAPI_Test {
             v_1
         };
         let pages_length: usize = 1;
-        let mut register_state = rt::room!(RegisterState);
-        RegisterState::ctor(&raw mut register_state);
-        let _register_state = rt::guard(&raw mut register_state);
+        rt::local!(register_state, RegisterState);
+        RegisterState::ctor(register_state);
+        let _register_state = rt::guard(register_state);
         // Use a fake code range so that we can initialize it to 0s.
         let code_length: usize = 40;
         let mut code: [usize; 40] = [
@@ -1437,7 +1437,7 @@ impl UnwinderCodePagesTest_Unwind_StackBounds_WithUnwinding_CodePagesAPI_Test {
         code_pages[0].length_in_bytes = code_length.wrapping_mul(size_of::<usize>());
         // Our fake stack has two frames - one C++ frame and one JS frame (on top).
         // The stack grows from high addresses to low addresses.
-        rt::large!(stack, [usize; 12]);
+        rt::local!(stack, [usize; 12]);
         let stack_base = (stack as *mut usize).add(size_of::<[i8; 12]>()) as *mut rt::c_void;
         (*stack)[0] = 101;
         (*stack)[1] = 111;
@@ -1454,10 +1454,10 @@ impl UnwinderCodePagesTest_Unwind_StackBounds_WithUnwinding_CodePagesAPI_Test {
         (*stack)[9] =
             (stack as *mut usize as usize).wrapping_add((9 + kJSEntryFrameSpace + 1) as usize * size_of::<usize>());
         (*stack)[10] = (&raw mut code as *mut usize).add(20) as usize;
-        register_state.sp = stack as *mut rt::c_void;
-        register_state.fp = (stack as *mut usize).add(5) as *mut rt::c_void;
+        (*register_state).sp = stack as *mut rt::c_void;
+        (*register_state).fp = (stack as *mut usize).add(5) as *mut rt::c_void;
         // Put the current PC inside of the code range so it looks valid.
-        register_state.pc = (&raw mut code as *mut usize).add(30) as *mut rt::c_void;
+        (*register_state).pc = (&raw mut code as *mut usize).add(30) as *mut rt::c_void;
         // Put the PC in the JSEntryRange.
         entry_stubs.js_entry_stub.code.start = jsentry_pc;
         entry_stubs.js_entry_stub.code.length_in_bytes = size_of::<usize>();
@@ -1466,7 +1466,7 @@ impl UnwinderCodePagesTest_Unwind_StackBounds_WithUnwinding_CodePagesAPI_Test {
             &raw const entry_stubs,
             pages_length,
             &raw mut code_pages as *const MemoryRange,
-            &raw mut register_state,
+            register_state,
             stack_base,
         );
         rt::check!(!unwound, V8_Fatal, c"!unwound");
@@ -1478,7 +1478,7 @@ impl UnwinderCodePagesTest_Unwind_StackBounds_WithUnwinding_CodePagesAPI_Test {
             &raw const entry_stubs,
             pages_length,
             &raw mut code_pages as *const MemoryRange,
-            &raw mut register_state,
+            register_state,
             stack_base,
         );
         rt::check!(unwound, V8_Fatal, c"unwound");
@@ -1695,18 +1695,18 @@ pub static UnwinderCodePagesTest_PCIsInV8_ValidStateNullPC_Fail_CodePagesAPI_Tes
 
 impl UnwinderCodePagesTest_PCIsInV8_ValidStateNullPC_Fail_CodePagesAPI_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let isolate = LocalContext::isolate(&raw const env);
+        let _env = rt::guard(env);
+        let isolate = LocalContext::isolate(env);
         let pc: *mut rt::c_void = std::ptr::null_mut::<rt::c_void>();
         let mut code_pages: [MemoryRange; 32] = {
-            rt::large!(v_1, [MemoryRange; 32]);
+            rt::local!(v_1, [MemoryRange; 32]);
             rt::construct_array(v_1 as *mut MemoryRange, 32usize, |e_2| *e_2 = MemoryRange::new());
             *v_1
         };
@@ -1868,17 +1868,17 @@ pub static UnwinderCodePagesTest_PCIsInV8_InAllCodePages_CodePagesAPI_Test_VTABL
 
 impl UnwinderCodePagesTest_PCIsInV8_InAllCodePages_CodePagesAPI_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let isolate = LocalContext::isolate(&raw const env);
+        let _env = rt::guard(env);
+        let isolate = LocalContext::isolate(env);
         let mut code_pages: [MemoryRange; 32] = {
-            rt::large!(v_1, [MemoryRange; 32]);
+            rt::local!(v_1, [MemoryRange; 32]);
             rt::construct_array(v_1 as *mut MemoryRange, 32usize, |e_2| *e_2 = MemoryRange::new());
             *v_1
         };
@@ -1996,18 +1996,18 @@ pub static UnwinderCodePagesTest_PCIsInV8_InJSEntryRange_CodePagesAPI_Test_VTABL
 
 impl UnwinderCodePagesTest_PCIsInV8_InJSEntryRange_CodePagesAPI_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let isolate = LocalContext::isolate(&raw const env);
+        let _env = rt::guard(env);
+        let isolate = LocalContext::isolate(env);
         let i_isolate = isolate as *mut Isolate;
         let mut code_pages: [MemoryRange; 32] = {
-            rt::large!(v_1, [MemoryRange; 32]);
+            rt::local!(v_1, [MemoryRange; 32]);
             rt::construct_array(v_1 as *mut MemoryRange, 32usize, |e_2| *e_2 = MemoryRange::new());
             *v_1
         };
@@ -2142,15 +2142,15 @@ pub static UnwinderCodePagesTest_PCIsInV8_LargeCodeObject_CodePagesAPI_Test_VTAB
 impl UnwinderCodePagesTest_PCIsInV8_LargeCodeObject_CodePagesAPI_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let isolate = LocalContext::isolate(&raw const env);
+        let _env = rt::guard(env);
+        let isolate = LocalContext::isolate(env);
         let i_isolate = isolate as *mut Isolate;
         let _scope = rt::scoped(HandleScope::new(i_isolate));
         // Create a big function that ends up in CODE_LO_SPACE.
@@ -2170,9 +2170,9 @@ impl UnwinderCodePagesTest_PCIsInV8_LargeCodeObject_CodePagesAPI_Test {
         desc.unwinding_info_size = 0;
         desc.origin = std::ptr::null_mut::<Assembler>();
         let foo_code: DirectHandle_Code = {
-            let mut t_2 = rt::room!(Factory_CodeBuilder);
-            Factory_CodeBuilder::ctor(&raw mut t_2, i_isolate, &raw const desc, code_kind::FOR_TESTING);
-            DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(&raw mut t_2))
+            rt::local!(t_2, Factory_CodeBuilder);
+            Factory_CodeBuilder::ctor(t_2, i_isolate, &raw const desc, code_kind::FOR_TESTING);
+            DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(t_2))
         };
         rt::check!(
             Heap::InSpace(
@@ -2185,7 +2185,7 @@ impl UnwinderCodePagesTest_PCIsInV8_LargeCodeObject_CodePagesAPI_Test {
         );
         let start = Code::instruction_start(foo_code.op_arrow().op_arrow().op_arrow()) as *mut u8;
         let mut code_pages: [MemoryRange; 32] = {
-            rt::large!(v_3, [MemoryRange; 32]);
+            rt::local!(v_3, [MemoryRange; 32]);
             rt::construct_array(v_3 as *mut MemoryRange, 32usize, |e_4| *e_4 = MemoryRange::new());
             *v_3
         };

@@ -888,14 +888,14 @@ impl LazyCompileDispatcherTest_Construct_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut platform = rt::room!(MockPlatform);
-        MockPlatform::ctor(&raw mut platform);
-        let _platform = rt::guard(&raw mut platform);
-        rt::large!(dispatcher, LazyCompileDispatcher);
+        rt::local!(platform, MockPlatform);
+        MockPlatform::ctor(platform);
+        let _platform = rt::guard(platform);
+        rt::local!(dispatcher, LazyCompileDispatcher);
         LazyCompileDispatcher::ctor(
             dispatcher,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-            &raw mut platform as *mut Platform,
+            platform as *mut Platform,
             (*v8_flags.p()).stack_size.to_i32() as usize,
         );
         let _dispatcher = rt::guard(dispatcher);
@@ -998,14 +998,14 @@ impl LazyCompileDispatcherTest_IsEnqueued_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut platform = rt::room!(MockPlatform);
-        MockPlatform::ctor(&raw mut platform);
-        let _platform = rt::guard(&raw mut platform);
-        rt::large!(dispatcher, LazyCompileDispatcher);
+        rt::local!(platform, MockPlatform);
+        MockPlatform::ctor(platform);
+        let _platform = rt::guard(platform);
+        rt::local!(dispatcher, LazyCompileDispatcher);
         LazyCompileDispatcher::ctor(
             dispatcher,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-            &raw mut platform as *mut Platform,
+            platform as *mut Platform,
             (*v8_flags.p()).stack_size.to_i32() as usize,
         );
         let _dispatcher = rt::guard(dispatcher);
@@ -1184,7 +1184,7 @@ impl LazyCompileDispatcherTest_IsEnqueued_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(MockPlatform::IdleTaskPending(&raw mut platform)),
+                assertion_result: AssertionResult::new_bool_0(MockPlatform::IdleTaskPending(platform)),
                 expected_result: false,
             };
             let _gtest_are__5 = rt::guard(&raw mut gtest_are_);
@@ -1222,7 +1222,7 @@ impl LazyCompileDispatcherTest_IsEnqueued_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(MockPlatform::JobTaskPending(&raw mut platform)),
+                assertion_result: AssertionResult::new_bool_0(MockPlatform::JobTaskPending(platform)),
                 expected_result: true,
             };
             let _gtest_are__6 = rt::guard(&raw mut gtest_are_);
@@ -1356,14 +1356,14 @@ impl LazyCompileDispatcherTest_FinishNow_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut platform = rt::room!(MockPlatform);
-        MockPlatform::ctor(&raw mut platform);
-        let _platform = rt::guard(&raw mut platform);
-        rt::large!(dispatcher, LazyCompileDispatcher);
+        rt::local!(platform, MockPlatform);
+        MockPlatform::ctor(platform);
+        let _platform = rt::guard(platform);
+        rt::local!(dispatcher, LazyCompileDispatcher);
         LazyCompileDispatcher::ctor(
             dispatcher,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-            &raw mut platform as *mut Platform,
+            platform as *mut Platform,
             (*v8_flags.p()).stack_size.to_i32() as usize,
         );
         let _dispatcher = rt::guard(dispatcher);
@@ -1540,7 +1540,7 @@ impl LazyCompileDispatcherTest_FinishNow_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(MockPlatform::IdleTaskPending(&raw mut platform)),
+                assertion_result: AssertionResult::new_bool_0(MockPlatform::IdleTaskPending(platform)),
                 expected_result: false,
             };
             let _gtest_are__5 = rt::guard(&raw mut gtest_are_);
@@ -1676,14 +1676,14 @@ impl LazyCompileDispatcherTest_CompileAndFinalize_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut platform = rt::room!(MockPlatform);
-        MockPlatform::ctor(&raw mut platform);
-        let _platform = rt::guard(&raw mut platform);
-        rt::large!(dispatcher, LazyCompileDispatcher);
+        rt::local!(platform, MockPlatform);
+        MockPlatform::ctor(platform);
+        let _platform = rt::guard(platform);
+        rt::local!(dispatcher, LazyCompileDispatcher);
         LazyCompileDispatcher::ctor(
             dispatcher,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-            &raw mut platform as *mut Platform,
+            platform as *mut Platform,
             (*v8_flags.p()).stack_size.to_i32() as usize,
         );
         let _dispatcher = rt::guard(dispatcher);
@@ -1733,7 +1733,7 @@ impl LazyCompileDispatcherTest_CompileAndFinalize_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(MockPlatform::IdleTaskPending(&raw mut platform)),
+                assertion_result: AssertionResult::new_bool_0(MockPlatform::IdleTaskPending(platform)),
                 expected_result: false,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -1776,7 +1776,7 @@ impl LazyCompileDispatcherTest_CompileAndFinalize_Test {
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(MockPlatform::JobTaskPending(&raw mut platform)),
+                assertion_result: AssertionResult::new_bool_0(MockPlatform::JobTaskPending(platform)),
                 expected_result: true,
             };
             let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
@@ -1813,7 +1813,7 @@ impl LazyCompileDispatcherTest_CompileAndFinalize_Test {
             }
         }
         // Run compile steps.
-        MockPlatform::RunJobTasksAndBlock(&raw mut platform, V8::GetCurrentPlatform());
+        MockPlatform::RunJobTasksAndBlock(platform, V8::GetCurrentPlatform());
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SharedFunctionInfo::is_compiled(
@@ -1856,7 +1856,7 @@ impl LazyCompileDispatcherTest_CompileAndFinalize_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(MockPlatform::IdleTaskPending(&raw mut platform)),
+                assertion_result: AssertionResult::new_bool_0(MockPlatform::IdleTaskPending(platform)),
                 expected_result: true,
             };
             let _gtest_are__5 = rt::guard(&raw mut gtest_are_);
@@ -1892,7 +1892,7 @@ impl LazyCompileDispatcherTest_CompileAndFinalize_Test {
                 return;
             }
         }
-        MockPlatform::RunIdleTask(&raw mut platform, 1000.0, 0.0);
+        MockPlatform::RunIdleTask(platform, 1000.0, 0.0);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(LazyCompileDispatcher::IsEnqueued(
@@ -1976,7 +1976,7 @@ impl LazyCompileDispatcherTest_CompileAndFinalize_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(MockPlatform::JobTaskPending(&raw mut platform)),
+                assertion_result: AssertionResult::new_bool_0(MockPlatform::JobTaskPending(platform)),
                 expected_result: false,
             };
             let _gtest_are__8 = rt::guard(&raw mut gtest_are_);
@@ -2014,7 +2014,7 @@ impl LazyCompileDispatcherTest_CompileAndFinalize_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(MockPlatform::IdleTaskPending(&raw mut platform)),
+                assertion_result: AssertionResult::new_bool_0(MockPlatform::IdleTaskPending(platform)),
                 expected_result: false,
             };
             let _gtest_are__9 = rt::guard(&raw mut gtest_are_);
@@ -2150,14 +2150,14 @@ impl LazyCompileDispatcherTest_IdleTaskNoIdleTime_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut platform = rt::room!(MockPlatform);
-        MockPlatform::ctor(&raw mut platform);
-        let _platform = rt::guard(&raw mut platform);
-        rt::large!(dispatcher, LazyCompileDispatcher);
+        rt::local!(platform, MockPlatform);
+        MockPlatform::ctor(platform);
+        let _platform = rt::guard(platform);
+        rt::local!(dispatcher, LazyCompileDispatcher);
         LazyCompileDispatcher::ctor(
             dispatcher,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-            &raw mut platform as *mut Platform,
+            platform as *mut Platform,
             (*v8_flags.p()).stack_size.to_i32() as usize,
         );
         let _dispatcher = rt::guard(dispatcher);
@@ -2207,7 +2207,7 @@ impl LazyCompileDispatcherTest_IdleTaskNoIdleTime_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(MockPlatform::IdleTaskPending(&raw mut platform)),
+                assertion_result: AssertionResult::new_bool_0(MockPlatform::IdleTaskPending(platform)),
                 expected_result: false,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -2305,7 +2305,7 @@ impl LazyCompileDispatcherTest_IdleTaskNoIdleTime_Test {
             }
         }
         // Run compile steps.
-        MockPlatform::RunJobTasksAndBlock(&raw mut platform, V8::GetCurrentPlatform());
+        MockPlatform::RunJobTasksAndBlock(platform, V8::GetCurrentPlatform());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_u32(
@@ -2397,7 +2397,7 @@ impl LazyCompileDispatcherTest_IdleTaskNoIdleTime_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(MockPlatform::IdleTaskPending(&raw mut platform)),
+                assertion_result: AssertionResult::new_bool_0(MockPlatform::IdleTaskPending(platform)),
                 expected_result: true,
             };
             let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
@@ -2434,7 +2434,7 @@ impl LazyCompileDispatcherTest_IdleTaskNoIdleTime_Test {
             }
         }
         // Grant no idle time and have time advance beyond it in one step.
-        MockPlatform::RunIdleTask(&raw mut platform, 0.0, 1.0);
+        MockPlatform::RunIdleTask(platform, 0.0, 1.0);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(LazyCompileDispatcher::IsEnqueued(
@@ -2518,7 +2518,7 @@ impl LazyCompileDispatcherTest_IdleTaskNoIdleTime_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(MockPlatform::IdleTaskPending(&raw mut platform)),
+                assertion_result: AssertionResult::new_bool_0(MockPlatform::IdleTaskPending(platform)),
                 expected_result: true,
             };
             let _gtest_are__6 = rt::guard(&raw mut gtest_are_);
@@ -2616,7 +2616,7 @@ impl LazyCompileDispatcherTest_IdleTaskNoIdleTime_Test {
             }
         }
         // Now grant a lot of idle time and freeze time.
-        MockPlatform::RunIdleTask(&raw mut platform, 1000.0, 0.0);
+        MockPlatform::RunIdleTask(platform, 1000.0, 0.0);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(LazyCompileDispatcher::IsEnqueued(
@@ -2700,7 +2700,7 @@ impl LazyCompileDispatcherTest_IdleTaskNoIdleTime_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(MockPlatform::IdleTaskPending(&raw mut platform)),
+                assertion_result: AssertionResult::new_bool_0(MockPlatform::IdleTaskPending(platform)),
                 expected_result: false,
             };
             let _gtest_are__9 = rt::guard(&raw mut gtest_are_);
@@ -2738,7 +2738,7 @@ impl LazyCompileDispatcherTest_IdleTaskNoIdleTime_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(MockPlatform::JobTaskPending(&raw mut platform)),
+                assertion_result: AssertionResult::new_bool_0(MockPlatform::JobTaskPending(platform)),
                 expected_result: false,
             };
             let _gtest_are__10 = rt::guard(&raw mut gtest_are_);
@@ -2874,14 +2874,14 @@ impl LazyCompileDispatcherTest_IdleTaskSmallIdleTime_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut platform = rt::room!(MockPlatform);
-        MockPlatform::ctor(&raw mut platform);
-        let _platform = rt::guard(&raw mut platform);
-        rt::large!(dispatcher, LazyCompileDispatcher);
+        rt::local!(platform, MockPlatform);
+        MockPlatform::ctor(platform);
+        let _platform = rt::guard(platform);
+        rt::local!(dispatcher, LazyCompileDispatcher);
         LazyCompileDispatcher::ctor(
             dispatcher,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-            &raw mut platform as *mut Platform,
+            platform as *mut Platform,
             (*v8_flags.p()).stack_size.to_i32() as usize,
         );
         let _dispatcher = rt::guard(dispatcher);
@@ -3040,7 +3040,7 @@ impl LazyCompileDispatcherTest_IdleTaskSmallIdleTime_Test {
             }
         }
         // Run compile steps.
-        MockPlatform::RunJobTasksAndBlock(&raw mut platform, V8::GetCurrentPlatform());
+        MockPlatform::RunJobTasksAndBlock(platform, V8::GetCurrentPlatform());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_u32(
@@ -3165,7 +3165,7 @@ impl LazyCompileDispatcherTest_IdleTaskSmallIdleTime_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(MockPlatform::IdleTaskPending(&raw mut platform)),
+                assertion_result: AssertionResult::new_bool_0(MockPlatform::IdleTaskPending(platform)),
                 expected_result: true,
             };
             let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
@@ -3203,7 +3203,7 @@ impl LazyCompileDispatcherTest_IdleTaskSmallIdleTime_Test {
         }
         // Grant a small anount of idle time and have time advance beyond it in one
         // step.
-        MockPlatform::RunIdleTask(&raw mut platform, 2.0, 1.0);
+        MockPlatform::RunIdleTask(platform, 2.0, 1.0);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_u32(
@@ -3396,7 +3396,7 @@ impl LazyCompileDispatcherTest_IdleTaskSmallIdleTime_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(MockPlatform::IdleTaskPending(&raw mut platform)),
+                assertion_result: AssertionResult::new_bool_0(MockPlatform::IdleTaskPending(platform)),
                 expected_result: true,
             };
             let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
@@ -3433,7 +3433,7 @@ impl LazyCompileDispatcherTest_IdleTaskSmallIdleTime_Test {
             }
         }
         // Now grant a lot of idle time and freeze time.
-        MockPlatform::RunIdleTask(&raw mut platform, 1000.0, 0.0);
+        MockPlatform::RunIdleTask(platform, 1000.0, 0.0);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(LazyCompileDispatcher::IsEnqueued(
@@ -3598,7 +3598,7 @@ impl LazyCompileDispatcherTest_IdleTaskSmallIdleTime_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(MockPlatform::IdleTaskPending(&raw mut platform)),
+                assertion_result: AssertionResult::new_bool_0(MockPlatform::IdleTaskPending(platform)),
                 expected_result: false,
             };
             let _gtest_are__9 = rt::guard(&raw mut gtest_are_);
@@ -3636,7 +3636,7 @@ impl LazyCompileDispatcherTest_IdleTaskSmallIdleTime_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(MockPlatform::JobTaskPending(&raw mut platform)),
+                assertion_result: AssertionResult::new_bool_0(MockPlatform::JobTaskPending(platform)),
                 expected_result: false,
             };
             let _gtest_are__10 = rt::guard(&raw mut gtest_are_);
@@ -3773,30 +3773,30 @@ impl LazyCompileDispatcherTest_IdleTaskException_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut platform = rt::room!(MockPlatform);
-        MockPlatform::ctor(&raw mut platform);
-        let _platform = rt::guard(&raw mut platform);
-        rt::large!(dispatcher, LazyCompileDispatcher);
+        rt::local!(platform, MockPlatform);
+        MockPlatform::ctor(platform);
+        let _platform = rt::guard(platform);
+        rt::local!(dispatcher, LazyCompileDispatcher);
         LazyCompileDispatcher::ctor(
             dispatcher,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-            &raw mut platform as *mut Platform,
+            platform as *mut Platform,
             50,
         );
         let _dispatcher = rt::guard(dispatcher);
-        let mut raw_script = rt::room!(string);
-        string::ctor_0(&raw mut raw_script, c"(x) { var a = ".as_ptr(), rt::zeroed!(allocator_i8));
-        let _raw_script = rt::guard(&raw mut raw_script);
+        rt::local!(raw_script, string);
+        string::ctor_0(raw_script, c"(x) { var a = ".as_ptr(), rt::zeroed!(allocator_i8));
+        let _raw_script = rt::guard(raw_script);
         for _ in 0..1000i32 {
             // Alternate + and - to avoid n-ary operation nodes.
-            string::op_add_assign_i8_ptr(&raw mut raw_script, c"'x' + 'x' - ".as_ptr());
+            string::op_add_assign_i8_ptr(raw_script, c"'x' + 'x' - ".as_ptr());
         }
-        string::op_add_assign_i8_ptr(&raw mut raw_script, c" 'x'; };".as_ptr());
+        string::op_add_assign_i8_ptr(raw_script, c" 'x'; };".as_ptr());
         let script: *mut ScriptResource = rt::new_at(
             rt::operator_new(size_of::<ScriptResource>()) as *mut ScriptResource,
             ScriptResource::new(
-                string::c_str(&raw const raw_script),
-                rt::strlen(string::c_str(&raw const raw_script)),
+                string::c_str(raw_script),
+                rt::strlen(string::c_str(raw_script)),
                 JSParameterCount(1) as u16,
             ),
         );
@@ -3847,8 +3847,8 @@ impl LazyCompileDispatcherTest_IdleTaskException_Test {
             shared,
         );
         // Run compile steps and finalize.
-        MockPlatform::RunJobTasksAndBlock(&raw mut platform, V8::GetCurrentPlatform());
-        MockPlatform::RunIdleTask(&raw mut platform, 1000.0, 0.0);
+        MockPlatform::RunJobTasksAndBlock(platform, V8::GetCurrentPlatform());
+        MockPlatform::RunIdleTask(platform, 1000.0, 0.0);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(LazyCompileDispatcher::IsEnqueued(
@@ -4071,14 +4071,14 @@ impl LazyCompileDispatcherTest_FinishNowWithWorkerTask_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut platform = rt::room!(MockPlatform);
-        MockPlatform::ctor(&raw mut platform);
-        let _platform = rt::guard(&raw mut platform);
-        rt::large!(dispatcher, LazyCompileDispatcher);
+        rt::local!(platform, MockPlatform);
+        MockPlatform::ctor(platform);
+        let _platform = rt::guard(platform);
+        rt::local!(dispatcher, LazyCompileDispatcher);
         LazyCompileDispatcher::ctor(
             dispatcher,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-            &raw mut platform as *mut Platform,
+            platform as *mut Platform,
             (*v8_flags.p()).stack_size.to_i32() as usize,
         );
         let _dispatcher = rt::guard(dispatcher);
@@ -4303,7 +4303,7 @@ impl LazyCompileDispatcherTest_FinishNowWithWorkerTask_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(MockPlatform::JobTaskPending(&raw mut platform)),
+                assertion_result: AssertionResult::new_bool_0(MockPlatform::JobTaskPending(platform)),
                 expected_result: true,
             };
             let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
@@ -4340,7 +4340,7 @@ impl LazyCompileDispatcherTest_FinishNowWithWorkerTask_Test {
             }
         }
         // This does not block, but races with the FinishNow() call below.
-        MockPlatform::RunJobTasks(&raw mut platform, V8::GetCurrentPlatform());
+        MockPlatform::RunJobTasks(platform, V8::GetCurrentPlatform());
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(LazyCompileDispatcher::FinishNow(
@@ -4463,12 +4463,12 @@ impl LazyCompileDispatcherTest_FinishNowWithWorkerTask_Test {
                 return;
             }
         }
-        if MockPlatform::IdleTaskPending(&raw mut platform) {
-            MockPlatform::ClearIdleTask(&raw mut platform);
+        if MockPlatform::IdleTaskPending(platform) {
+            MockPlatform::ClearIdleTask(platform);
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(MockPlatform::JobTaskPending(&raw mut platform)),
+                assertion_result: AssertionResult::new_bool_0(MockPlatform::JobTaskPending(platform)),
                 expected_result: false,
             };
             let _gtest_are__8 = rt::guard(&raw mut gtest_are_);
@@ -4605,14 +4605,14 @@ impl LazyCompileDispatcherTest_IdleTaskMultipleJobs_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut platform = rt::room!(MockPlatform);
-        MockPlatform::ctor(&raw mut platform);
-        let _platform = rt::guard(&raw mut platform);
-        rt::large!(dispatcher, LazyCompileDispatcher);
+        rt::local!(platform, MockPlatform);
+        MockPlatform::ctor(platform);
+        let _platform = rt::guard(platform);
+        rt::local!(dispatcher, LazyCompileDispatcher);
         LazyCompileDispatcher::ctor(
             dispatcher,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-            &raw mut platform as *mut Platform,
+            platform as *mut Platform,
             (*v8_flags.p()).stack_size.to_i32() as usize,
         );
         let _dispatcher = rt::guard(dispatcher);
@@ -4797,8 +4797,8 @@ impl LazyCompileDispatcherTest_IdleTaskMultipleJobs_Test {
             }
         }
         // Run compile steps and finalize.
-        MockPlatform::RunJobTasksAndBlock(&raw mut platform, V8::GetCurrentPlatform());
-        MockPlatform::RunIdleTask(&raw mut platform, 1000.0, 0.0);
+        MockPlatform::RunJobTasksAndBlock(platform, V8::GetCurrentPlatform());
+        MockPlatform::RunIdleTask(platform, 1000.0, 0.0);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(LazyCompileDispatcher::IsEnqueued(
@@ -4963,7 +4963,7 @@ impl LazyCompileDispatcherTest_IdleTaskMultipleJobs_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(MockPlatform::IdleTaskPending(&raw mut platform)),
+                assertion_result: AssertionResult::new_bool_0(MockPlatform::IdleTaskPending(platform)),
                 expected_result: false,
             };
             let _gtest_are__9 = rt::guard(&raw mut gtest_are_);
@@ -5001,7 +5001,7 @@ impl LazyCompileDispatcherTest_IdleTaskMultipleJobs_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(MockPlatform::JobTaskPending(&raw mut platform)),
+                assertion_result: AssertionResult::new_bool_0(MockPlatform::JobTaskPending(platform)),
                 expected_result: false,
             };
             let _gtest_are__10 = rt::guard(&raw mut gtest_are_);
@@ -5137,30 +5137,30 @@ impl LazyCompileDispatcherTest_FinishNowException_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut platform = rt::room!(MockPlatform);
-        MockPlatform::ctor(&raw mut platform);
-        let _platform = rt::guard(&raw mut platform);
-        rt::large!(dispatcher, LazyCompileDispatcher);
+        rt::local!(platform, MockPlatform);
+        MockPlatform::ctor(platform);
+        let _platform = rt::guard(platform);
+        rt::local!(dispatcher, LazyCompileDispatcher);
         LazyCompileDispatcher::ctor(
             dispatcher,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-            &raw mut platform as *mut Platform,
+            platform as *mut Platform,
             50,
         );
         let _dispatcher = rt::guard(dispatcher);
-        let mut raw_script = rt::room!(string);
-        string::ctor_0(&raw mut raw_script, c"(x) { var a = ".as_ptr(), rt::zeroed!(allocator_i8));
-        let _raw_script = rt::guard(&raw mut raw_script);
+        rt::local!(raw_script, string);
+        string::ctor_0(raw_script, c"(x) { var a = ".as_ptr(), rt::zeroed!(allocator_i8));
+        let _raw_script = rt::guard(raw_script);
         for _ in 0..1000i32 {
             // Alternate + and - to avoid n-ary operation nodes.
-            string::op_add_assign_i8_ptr(&raw mut raw_script, c"'x' + 'x' - ".as_ptr());
+            string::op_add_assign_i8_ptr(raw_script, c"'x' + 'x' - ".as_ptr());
         }
-        string::op_add_assign_i8_ptr(&raw mut raw_script, c" 'x'; };".as_ptr());
+        string::op_add_assign_i8_ptr(raw_script, c" 'x'; };".as_ptr());
         let script: *mut ScriptResource = rt::new_at(
             rt::operator_new(size_of::<ScriptResource>()) as *mut ScriptResource,
             ScriptResource::new(
-                string::c_str(&raw const raw_script),
-                rt::strlen(string::c_str(&raw const raw_script)),
+                string::c_str(raw_script),
+                rt::strlen(string::c_str(raw_script)),
                 JSParameterCount(1) as u16,
             ),
         );
@@ -5375,7 +5375,7 @@ impl LazyCompileDispatcherTest_FinishNowException_Test {
         Isolate::clear_exception(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(MockPlatform::IdleTaskPending(&raw mut platform)),
+                assertion_result: AssertionResult::new_bool_0(MockPlatform::IdleTaskPending(platform)),
                 expected_result: false,
             };
             let _gtest_are__6 = rt::guard(&raw mut gtest_are_);
@@ -5511,14 +5511,14 @@ impl LazyCompileDispatcherTest_AbortJobNotStarted_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut platform = rt::room!(MockPlatform);
-        MockPlatform::ctor(&raw mut platform);
-        let _platform = rt::guard(&raw mut platform);
-        rt::large!(dispatcher, LazyCompileDispatcher);
+        rt::local!(platform, MockPlatform);
+        MockPlatform::ctor(platform);
+        let _platform = rt::guard(platform);
+        rt::local!(dispatcher, LazyCompileDispatcher);
         LazyCompileDispatcher::ctor(
             dispatcher,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-            &raw mut platform as *mut Platform,
+            platform as *mut Platform,
             (*v8_flags.p()).stack_size.to_i32() as usize,
         );
         let _dispatcher = rt::guard(dispatcher);
@@ -5702,7 +5702,7 @@ impl LazyCompileDispatcherTest_AbortJobNotStarted_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(MockPlatform::JobTaskPending(&raw mut platform)),
+                assertion_result: AssertionResult::new_bool_0(MockPlatform::JobTaskPending(platform)),
                 expected_result: true,
             };
             let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
@@ -5781,7 +5781,7 @@ impl LazyCompileDispatcherTest_AbortJobNotStarted_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(MockPlatform::IdleTaskPending(&raw mut platform)),
+                assertion_result: AssertionResult::new_bool_0(MockPlatform::IdleTaskPending(platform)),
                 expected_result: false,
             };
             let _gtest_are__5 = rt::guard(&raw mut gtest_are_);
@@ -5918,14 +5918,14 @@ impl LazyCompileDispatcherTest_AbortJobAlreadyStarted_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut platform = rt::room!(MockPlatform);
-        MockPlatform::ctor(&raw mut platform);
-        let _platform = rt::guard(&raw mut platform);
-        rt::large!(dispatcher, LazyCompileDispatcher);
+        rt::local!(platform, MockPlatform);
+        MockPlatform::ctor(platform);
+        let _platform = rt::guard(platform);
+        rt::local!(dispatcher, LazyCompileDispatcher);
         LazyCompileDispatcher::ctor(
             dispatcher,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-            &raw mut platform as *mut Platform,
+            platform as *mut Platform,
             (*v8_flags.p()).stack_size.to_i32() as usize,
         );
         let _dispatcher = rt::guard(dispatcher);
@@ -6109,7 +6109,7 @@ impl LazyCompileDispatcherTest_AbortJobAlreadyStarted_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(MockPlatform::JobTaskPending(&raw mut platform)),
+                assertion_result: AssertionResult::new_bool_0(MockPlatform::JobTaskPending(platform)),
                 expected_result: true,
             };
             let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
@@ -6151,7 +6151,7 @@ impl LazyCompileDispatcherTest_AbortJobAlreadyStarted_Test {
             AtomicValue_bool::SetValue(&raw mut (*dispatcher).block_for_testing_, true);
         }
         // Start background thread and wait until it is about to run the job.
-        MockPlatform::RunJobTasks(&raw mut platform, V8::GetCurrentPlatform());
+        MockPlatform::RunJobTasks(platform, V8::GetCurrentPlatform());
         while AtomicValue_bool::Value(&raw const (*dispatcher).block_for_testing_) {}
         // Now abort while dispatcher is in the middle of running the job.
         LazyCompileDispatcher::AbortJob(dispatcher, DirectHandle_SharedFunctionInfo::new_SharedFunctionInfo(shared));
@@ -6160,7 +6160,7 @@ impl LazyCompileDispatcherTest_AbortJobAlreadyStarted_Test {
             let _lock_2 = rt::scoped(MutexGuard::new(&raw mut (*dispatcher).mutex_));
             Semaphore::Signal(&raw mut (*dispatcher).semaphore_for_testing_);
         }
-        MockPlatform::BlockUntilComplete(&raw mut platform);
+        MockPlatform::BlockUntilComplete(platform);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SharedFunctionInfo::is_compiled(
@@ -6292,7 +6292,7 @@ impl LazyCompileDispatcherTest_AbortJobAlreadyStarted_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(MockPlatform::JobTaskPending(&raw mut platform)),
+                assertion_result: AssertionResult::new_bool_0(MockPlatform::JobTaskPending(platform)),
                 expected_result: false,
             };
             let _gtest_are__5 = rt::guard(&raw mut gtest_are_);
@@ -6330,7 +6330,7 @@ impl LazyCompileDispatcherTest_AbortJobAlreadyStarted_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(MockPlatform::IdleTaskPending(&raw mut platform)),
+                assertion_result: AssertionResult::new_bool_0(MockPlatform::IdleTaskPending(platform)),
                 expected_result: true,
             };
             let _gtest_are__6 = rt::guard(&raw mut gtest_are_);
@@ -6367,7 +6367,7 @@ impl LazyCompileDispatcherTest_AbortJobAlreadyStarted_Test {
             }
         }
         // Runt the pending idle task
-        MockPlatform::RunIdleTask(&raw mut platform, 1000.0, 0.0);
+        MockPlatform::RunIdleTask(platform, 1000.0, 0.0);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SharedFunctionInfo::is_compiled(
@@ -6410,7 +6410,7 @@ impl LazyCompileDispatcherTest_AbortJobAlreadyStarted_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(MockPlatform::IdleTaskPending(&raw mut platform)),
+                assertion_result: AssertionResult::new_bool_0(MockPlatform::IdleTaskPending(platform)),
                 expected_result: false,
             };
             let _gtest_are__8 = rt::guard(&raw mut gtest_are_);
@@ -6448,7 +6448,7 @@ impl LazyCompileDispatcherTest_AbortJobAlreadyStarted_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(MockPlatform::JobTaskPending(&raw mut platform)),
+                assertion_result: AssertionResult::new_bool_0(MockPlatform::JobTaskPending(platform)),
                 expected_result: false,
             };
             let _gtest_are__9 = rt::guard(&raw mut gtest_are_);
@@ -7320,14 +7320,14 @@ impl LazyCompileDispatcherTest_CompileMultipleOnBackgroundThread_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut platform = rt::room!(MockPlatform);
-        MockPlatform::ctor(&raw mut platform);
-        let _platform = rt::guard(&raw mut platform);
-        rt::large!(dispatcher, LazyCompileDispatcher);
+        rt::local!(platform, MockPlatform);
+        MockPlatform::ctor(platform);
+        let _platform = rt::guard(platform);
+        rt::local!(dispatcher, LazyCompileDispatcher);
         LazyCompileDispatcher::ctor(
             dispatcher,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-            &raw mut platform as *mut Platform,
+            platform as *mut Platform,
             (*v8_flags.p()).stack_size.to_i32() as usize,
         );
         let _dispatcher = rt::guard(dispatcher);
@@ -7715,7 +7715,7 @@ impl LazyCompileDispatcherTest_CompileMultipleOnBackgroundThread_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(MockPlatform::IdleTaskPending(&raw mut platform)),
+                assertion_result: AssertionResult::new_bool_0(MockPlatform::IdleTaskPending(platform)),
                 expected_result: false,
             };
             let _gtest_are__7 = rt::guard(&raw mut gtest_are_);
@@ -7753,7 +7753,7 @@ impl LazyCompileDispatcherTest_CompileMultipleOnBackgroundThread_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(MockPlatform::JobTaskPending(&raw mut platform)),
+                assertion_result: AssertionResult::new_bool_0(MockPlatform::JobTaskPending(platform)),
                 expected_result: true,
             };
             let _gtest_are__8 = rt::guard(&raw mut gtest_are_);
@@ -7789,10 +7789,10 @@ impl LazyCompileDispatcherTest_CompileMultipleOnBackgroundThread_Test {
                 return;
             }
         }
-        MockPlatform::RunJobTasksAndBlock(&raw mut platform, V8::GetCurrentPlatform());
+        MockPlatform::RunJobTasksAndBlock(platform, V8::GetCurrentPlatform());
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(MockPlatform::IdleTaskPending(&raw mut platform)),
+                assertion_result: AssertionResult::new_bool_0(MockPlatform::IdleTaskPending(platform)),
                 expected_result: true,
             };
             let _gtest_are__9 = rt::guard(&raw mut gtest_are_);
@@ -7830,7 +7830,7 @@ impl LazyCompileDispatcherTest_CompileMultipleOnBackgroundThread_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(MockPlatform::JobTaskPending(&raw mut platform)),
+                assertion_result: AssertionResult::new_bool_0(MockPlatform::JobTaskPending(platform)),
                 expected_result: false,
             };
             let _gtest_are__10 = rt::guard(&raw mut gtest_are_);
@@ -7989,7 +7989,7 @@ impl LazyCompileDispatcherTest_CompileMultipleOnBackgroundThread_Test {
             }
         }
         // Now grant a lot of idle time and freeze time.
-        MockPlatform::RunIdleTask(&raw mut platform, 1000.0, 0.0);
+        MockPlatform::RunIdleTask(platform, 1000.0, 0.0);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(LazyCompileDispatcher::IsEnqueued(
@@ -8154,7 +8154,7 @@ impl LazyCompileDispatcherTest_CompileMultipleOnBackgroundThread_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(MockPlatform::IdleTaskPending(&raw mut platform)),
+                assertion_result: AssertionResult::new_bool_0(MockPlatform::IdleTaskPending(platform)),
                 expected_result: false,
             };
             let _gtest_are__15 = rt::guard(&raw mut gtest_are_);

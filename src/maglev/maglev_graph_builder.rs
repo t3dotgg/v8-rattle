@@ -378,7 +378,7 @@ use crate::src::zone::zone_containers::{
     ZoneVector_MergeStatePtr, ZoneVector_OptionalObjectRef, ZoneVector_PropertyAccessInfo, ZoneVector_ValueNode_ptr,
     ZoneVector_ZoneVector_MapRef, ZoneVector_bool, internal_ZoneVector_Node_ptr_61005,
 };
-use std::mem::offset_of;
+use rt::offset_of;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2623,13 +2623,13 @@ impl MaglevGraphBuilder_MaglevSubGraphBuilder {
             loop_vars,
         );
         let _loop_end = rt::guard(&raw mut loop_end);
-        let mut loop_header = rt::room!(MaglevGraphBuilder_MaglevSubGraphBuilder_LoopLabel);
-        Self::BeginLoop(&raw mut loop_header, this, loop_vars);
-        let _loop_header = rt::guard(&raw mut loop_header);
+        rt::local!(loop_header, MaglevGraphBuilder_MaglevSubGraphBuilder_LoopLabel);
+        Self::BeginLoop(loop_header, this, loop_vars);
+        let _loop_header = rt::guard(loop_header);
         let body_result =
             MaglevGraphBuilder_TryReduceArrayIteratingBuiltin_Lambda::call(body_fn, &raw mut loop_end).base;
         rt::check!(body_result.IsDone(), V8_Fatal, c"body_result.IsDone()");
-        Self::EndLoop(this, &raw mut loop_header);
+        Self::EndLoop(this, loop_header);
         SubgraphBase_3fd1::TrimPredecessorsAndBind(this as *mut SubgraphBase_3fd1, &raw mut loop_end)
     }
 
@@ -2644,14 +2644,14 @@ impl MaglevGraphBuilder_MaglevSubGraphBuilder {
             loop_vars,
         );
         let _loop_end = rt::guard(&raw mut loop_end);
-        let mut loop_header = rt::room!(MaglevGraphBuilder_MaglevSubGraphBuilder_LoopLabel);
-        Self::BeginLoop(&raw mut loop_header, this, loop_vars);
-        let _loop_header = rt::guard(&raw mut loop_header);
+        rt::local!(loop_header, MaglevGraphBuilder_MaglevSubGraphBuilder_LoopLabel);
+        Self::BeginLoop(loop_header, this, loop_vars);
+        let _loop_header = rt::guard(loop_header);
         let body_result =
             MaglevGraphBuilder_TryReduceStringPrototypeStartsWith_Lambda_call_Lambda::call(body_fn, &raw mut loop_end)
                 .base;
         rt::check!(body_result.IsDone(), V8_Fatal, c"body_result.IsDone()");
-        Self::EndLoop(this, &raw mut loop_header);
+        Self::EndLoop(this, loop_header);
         SubgraphBase_3fd1::TrimPredecessorsAndBind(this as *mut SubgraphBase_3fd1, &raw mut loop_end)
     }
 
@@ -2666,13 +2666,13 @@ impl MaglevGraphBuilder_MaglevSubGraphBuilder {
             loop_vars,
         );
         let _loop_end = rt::guard(&raw mut loop_end);
-        let mut loop_header = rt::room!(MaglevGraphBuilder_MaglevSubGraphBuilder_LoopLabel);
-        Self::BeginLoop(&raw mut loop_header, this, loop_vars);
-        let _loop_header = rt::guard(&raw mut loop_header);
+        rt::local!(loop_header, MaglevGraphBuilder_MaglevSubGraphBuilder_LoopLabel);
+        Self::BeginLoop(loop_header, this, loop_vars);
+        let _loop_header = rt::guard(loop_header);
         let body_result =
             MaglevGraphBuilder_BuildCollectionIteratorStep_Lambda_9257::call(body_fn, &raw mut loop_end).base;
         rt::check!(body_result.IsDone(), V8_Fatal, c"body_result.IsDone()");
-        Self::EndLoop(this, &raw mut loop_header);
+        Self::EndLoop(this, loop_header);
         SubgraphBase_3fd1::TrimPredecessorsAndBind(this as *mut SubgraphBase_3fd1, &raw mut loop_end)
     }
 
@@ -2687,9 +2687,9 @@ impl MaglevGraphBuilder_MaglevSubGraphBuilder {
             loop_vars,
         );
         let _loop_end = rt::guard(&raw mut loop_end);
-        let mut loop_header = rt::room!(MaglevGraphBuilder_MaglevSubGraphBuilder_LoopLabel);
-        Self::BeginLoop(&raw mut loop_header, this, loop_vars);
-        let _loop_header = rt::guard(&raw mut loop_header);
+        rt::local!(loop_header, MaglevGraphBuilder_MaglevSubGraphBuilder_LoopLabel);
+        Self::BeginLoop(loop_header, this, loop_vars);
+        let _loop_header = rt::guard(loop_header);
         let body_result =
             maglev_MaglevGraphBuilder_TryReduceArrayPrototypeSort_Lambda_call_Lambda_call_Lambda_9772_6de02::call(
                 body_fn,
@@ -2697,7 +2697,7 @@ impl MaglevGraphBuilder_MaglevSubGraphBuilder {
             )
             .base;
         rt::check!(body_result.IsDone(), V8_Fatal, c"body_result.IsDone()");
-        Self::EndLoop(this, &raw mut loop_header);
+        Self::EndLoop(this, loop_header);
         SubgraphBase_3fd1::TrimPredecessorsAndBind(this as *mut SubgraphBase_3fd1, &raw mut loop_end)
     }
 
@@ -2712,9 +2712,9 @@ impl MaglevGraphBuilder_MaglevSubGraphBuilder {
             loop_vars,
         );
         let _loop_end = rt::guard(&raw mut loop_end);
-        let mut loop_header = rt::room!(MaglevGraphBuilder_MaglevSubGraphBuilder_LoopLabel);
-        Self::BeginLoop(&raw mut loop_header, this, loop_vars);
-        let _loop_header = rt::guard(&raw mut loop_header);
+        rt::local!(loop_header, MaglevGraphBuilder_MaglevSubGraphBuilder_LoopLabel);
+        Self::BeginLoop(loop_header, this, loop_vars);
+        let _loop_header = rt::guard(loop_header);
         let body_result =
             maglev_MaglevGraphBuilder_TryReduceArrayPrototypeSort_Lambda_call_Lambda_call_Lambda_9772_c63fe::call(
                 body_fn,
@@ -2722,7 +2722,7 @@ impl MaglevGraphBuilder_MaglevSubGraphBuilder {
             )
             .base;
         rt::check!(body_result.IsDone(), V8_Fatal, c"body_result.IsDone()");
-        Self::EndLoop(this, &raw mut loop_header);
+        Self::EndLoop(this, loop_header);
         SubgraphBase_3fd1::TrimPredecessorsAndBind(this as *mut SubgraphBase_3fd1, &raw mut loop_end)
     }
 
@@ -2737,16 +2737,16 @@ impl MaglevGraphBuilder_MaglevSubGraphBuilder {
             loop_vars,
         );
         let _loop_end = rt::guard(&raw mut loop_end);
-        let mut loop_header = rt::room!(MaglevGraphBuilder_MaglevSubGraphBuilder_LoopLabel);
-        Self::BeginLoop(&raw mut loop_header, this, loop_vars);
-        let _loop_header = rt::guard(&raw mut loop_header);
+        rt::local!(loop_header, MaglevGraphBuilder_MaglevSubGraphBuilder_LoopLabel);
+        Self::BeginLoop(loop_header, this, loop_vars);
+        let _loop_header = rt::guard(loop_header);
         let body_result = maglev_MaglevGraphBuilder_TryReduceArrayPrototypeSort_Lambda_call_Lambda_9772_fcbe5::call(
             body_fn,
             &raw mut loop_end,
         )
         .base;
         rt::check!(body_result.IsDone(), V8_Fatal, c"body_result.IsDone()");
-        Self::EndLoop(this, &raw mut loop_header);
+        Self::EndLoop(this, loop_header);
         SubgraphBase_3fd1::TrimPredecessorsAndBind(this as *mut SubgraphBase_3fd1, &raw mut loop_end)
     }
 
@@ -3305,26 +3305,22 @@ impl MaglevGraphBuilder {
             // OSR'ing into the middle of a loop is currently not supported. There
             // should not be any issue with OSR'ing outside of loops, just we currently
             // dont do it...
-            let mut it = rt::room!(BytecodeArrayIterator);
-            BytecodeArrayIterator::ctor(&raw mut it, BytecodeArrayRef::object(&Self::bytecode(this)), 0);
-            let _it = rt::guard(&raw mut it);
-            BytecodeArrayIterator::AdvanceTo(
-                &raw mut it,
-                MaglevCompilationUnit::osr_offset((*this).compilation_unit_).ToInt(),
-            );
+            rt::local!(it, BytecodeArrayIterator);
+            BytecodeArrayIterator::ctor(it, BytecodeArrayRef::object(&Self::bytecode(this)), 0);
+            let _it = rt::guard(it);
+            BytecodeArrayIterator::AdvanceTo(it, MaglevCompilationUnit::osr_offset((*this).compilation_unit_).ToInt());
             rt::check!(
-                BytecodeArrayIterator::CurrentBytecodeIsValidOSREntry(&raw const it),
+                BytecodeArrayIterator::CurrentBytecodeIsValidOSREntry(it),
                 V8_Fatal,
                 c"it.CurrentBytecodeIsValidOSREntry()"
             );
-            let _cmp =
-                CmpEQImpl_i32_i32((*this).entrypoint_, BytecodeArrayIterator::GetJumpTargetOffset(&raw const it));
+            let _cmp = CmpEQImpl_i32_i32((*this).entrypoint_, BytecodeArrayIterator::GetJumpTargetOffset(it));
             rt::check!(_cmp, V8_Fatal, c"entrypoint_ == it.GetJumpTargetOffset()");
             BytecodeArrayIterator::AdvanceTo(&raw mut (*this).iterator_, (*this).entrypoint_);
             if Self::is_tracing(this) {
                 {
                     rt::temp!(t_5, Tracer);
-                    rt::large_temp!(t_4, TraceLogger);
+                    rt::temp!(t_4, TraceLogger);
                     TraceLogger::ctor(t_4.p(), {
                         Self::tracer(t_5.p(), this);
                         t_5.live()
@@ -3512,27 +3508,22 @@ impl MaglevGraphBuilder_BuildRegisterFrameInitialization_Lambda {
 impl MaglevGraphBuilder {
     pub unsafe fn BuildMergeStates(this: *mut Self) {
         if BytecodeArrayRef::handler_table_size(&Self::bytecode(this)) > 0 {
-            let mut table = rt::room!(HandlerTable);
-            HandlerTable::ctor_Tagged_BytecodeArray(
-                &raw mut table,
-                BytecodeArrayRef::object(&Self::bytecode(this)).op_deref(),
-            );
+            rt::local!(table, HandlerTable);
+            HandlerTable::ctor_Tagged_BytecodeArray(table, BytecodeArrayRef::object(&Self::bytecode(this)).op_deref());
             let mut i: u32 = 0;
-            while i < HandlerTable::NumberOfRangeEntries(&raw const table) {
+            while i < HandlerTable::NumberOfRangeEntries(table) {
                 'next: {
-                    let offset = HandlerTable::GetRangeHandler(&raw const table, i);
-                    if HandlerTable::GetRangeStart(&raw const table, i)
-                        == HandlerTable::GetRangeEnd(&raw const table, i)
-                    {
+                    let offset = HandlerTable::GetRangeHandler(table, i);
+                    if HandlerTable::GetRangeStart(table, i) == HandlerTable::GetRangeEnd(table, i) {
                         break 'next;
                     }
-                    let was_used = HandlerTable::HandlerWasUsed(&raw const table, i);
-                    let context_reg = Register::new(HandlerTable::GetRangeData(&raw const table, i));
+                    let was_used = HandlerTable::HandlerWasUsed(table, i);
+                    let context_reg = Register::new(HandlerTable::GetRangeData(table, i));
                     let liveness = Self::GetInLivenessFor(this, offset);
                     if Self::is_tracing(this) {
                         {
                             rt::temp!(t_2, Tracer);
-                            rt::large_temp!(t_1, TraceLogger);
+                            rt::temp!(t_1, TraceLogger);
                             TraceLogger::ctor(t_1.p(), {
                                 Self::tracer(t_2.p(), this);
                                 t_2.live()
@@ -8396,7 +8387,7 @@ impl MaglevGraphBuilder {
     pub unsafe fn BuildGenericUnaryOperationNode_12(this: *mut Self) -> ReduceResult {
         let value = Self::GetAccumulator(this);
         {
-            let mut t_1 = rt::room!(EmbeddedFeedbackSource);
+            rt::local!(t_1, EmbeddedFeedbackSource);
             Self::SetAccumulator(
                 this,
                 Self::AddNewNode_a1db(
@@ -8407,7 +8398,7 @@ impl MaglevGraphBuilder {
                     },
                     {
                         EmbeddedFeedbackSource::ctor(
-                            &raw mut t_1,
+                            t_1,
                             indirect_handle_BytecodeArray_LocalIsolate_ptr(
                                 BytecodeArrayIterator::bytecode_array(&raw const (*this).iterator_),
                                 Self::local_isolate(this),
@@ -8417,7 +8408,7 @@ impl MaglevGraphBuilder {
                                 kUnaryEmbeddedFeedbackOperandIndex,
                             ),
                         );
-                        &raw mut t_1
+                        t_1
                     },
                 ),
             )
@@ -8427,7 +8418,7 @@ impl MaglevGraphBuilder {
     pub unsafe fn BuildGenericUnaryOperationNode_15(this: *mut Self) -> ReduceResult {
         let value = Self::GetAccumulator(this);
         {
-            let mut t_1 = rt::room!(EmbeddedFeedbackSource);
+            rt::local!(t_1, EmbeddedFeedbackSource);
             Self::SetAccumulator(
                 this,
                 Self::AddNewNode_GenericDecrement_7e50(
@@ -8438,7 +8429,7 @@ impl MaglevGraphBuilder {
                     },
                     {
                         EmbeddedFeedbackSource::ctor(
-                            &raw mut t_1,
+                            t_1,
                             indirect_handle_BytecodeArray_LocalIsolate_ptr(
                                 BytecodeArrayIterator::bytecode_array(&raw const (*this).iterator_),
                                 Self::local_isolate(this),
@@ -8448,7 +8439,7 @@ impl MaglevGraphBuilder {
                                 kUnaryEmbeddedFeedbackOperandIndex,
                             ),
                         );
-                        &raw mut t_1
+                        t_1
                     },
                 ),
             )
@@ -8458,7 +8449,7 @@ impl MaglevGraphBuilder {
     pub unsafe fn BuildGenericUnaryOperationNode_14(this: *mut Self) -> ReduceResult {
         let value = Self::GetAccumulator(this);
         {
-            let mut t_1 = rt::room!(EmbeddedFeedbackSource);
+            rt::local!(t_1, EmbeddedFeedbackSource);
             Self::SetAccumulator(
                 this,
                 Self::AddNewNode_GenericIncrement_bc17(
@@ -8469,7 +8460,7 @@ impl MaglevGraphBuilder {
                     },
                     {
                         EmbeddedFeedbackSource::ctor(
-                            &raw mut t_1,
+                            t_1,
                             indirect_handle_BytecodeArray_LocalIsolate_ptr(
                                 BytecodeArrayIterator::bytecode_array(&raw const (*this).iterator_),
                                 Self::local_isolate(this),
@@ -8479,7 +8470,7 @@ impl MaglevGraphBuilder {
                                 kUnaryEmbeddedFeedbackOperandIndex,
                             ),
                         );
-                        &raw mut t_1
+                        t_1
                     },
                 ),
             )
@@ -8489,7 +8480,7 @@ impl MaglevGraphBuilder {
     pub unsafe fn BuildGenericUnaryOperationNode_13(this: *mut Self) -> ReduceResult {
         let value = Self::GetAccumulator(this);
         {
-            let mut t_1 = rt::room!(EmbeddedFeedbackSource);
+            rt::local!(t_1, EmbeddedFeedbackSource);
             Self::SetAccumulator(
                 this,
                 Self::AddNewNode_GenericNegate_823f(
@@ -8500,7 +8491,7 @@ impl MaglevGraphBuilder {
                     },
                     {
                         EmbeddedFeedbackSource::ctor(
-                            &raw mut t_1,
+                            t_1,
                             indirect_handle_BytecodeArray_LocalIsolate_ptr(
                                 BytecodeArrayIterator::bytecode_array(&raw const (*this).iterator_),
                                 Self::local_isolate(this),
@@ -8510,7 +8501,7 @@ impl MaglevGraphBuilder {
                                 kUnaryEmbeddedFeedbackOperandIndex,
                             ),
                         );
-                        &raw mut t_1
+                        t_1
                     },
                 ),
             )
@@ -8521,7 +8512,7 @@ impl MaglevGraphBuilder {
         let left = Self::LoadRegister(this, 0);
         let right = Self::GetAccumulator(this);
         {
-            let mut t_1 = rt::room!(EmbeddedFeedbackSource);
+            rt::local!(t_1, EmbeddedFeedbackSource);
             Self::SetAccumulator(
                 this,
                 Self::AddNewNode_GenericAdd_e8ae(
@@ -8532,14 +8523,14 @@ impl MaglevGraphBuilder {
                     },
                     {
                         EmbeddedFeedbackSource::ctor(
-                            &raw mut t_1,
+                            t_1,
                             indirect_handle_BytecodeArray_LocalIsolate_ptr(
                                 BytecodeArrayIterator::bytecode_array(&raw const (*this).iterator_),
                                 Self::local_isolate(this),
                             ),
                             BytecodeArrayIterator::GetEmbeddedFeedbackOffset(&raw const (*this).iterator_, 1),
                         );
-                        &raw mut t_1
+                        t_1
                     },
                 ),
             )
@@ -8550,7 +8541,7 @@ impl MaglevGraphBuilder {
         let left = Self::LoadRegister(this, 0);
         let right = Self::GetAccumulator(this);
         {
-            let mut t_1 = rt::room!(EmbeddedFeedbackSource);
+            rt::local!(t_1, EmbeddedFeedbackSource);
             Self::SetAccumulator(
                 this,
                 Self::AddNewNode_d90d(
@@ -8561,14 +8552,14 @@ impl MaglevGraphBuilder {
                     },
                     {
                         EmbeddedFeedbackSource::ctor(
-                            &raw mut t_1,
+                            t_1,
                             indirect_handle_BytecodeArray_LocalIsolate_ptr(
                                 BytecodeArrayIterator::bytecode_array(&raw const (*this).iterator_),
                                 Self::local_isolate(this),
                             ),
                             BytecodeArrayIterator::GetEmbeddedFeedbackOffset(&raw const (*this).iterator_, 1),
                         );
-                        &raw mut t_1
+                        t_1
                     },
                 ),
             )
@@ -8579,7 +8570,7 @@ impl MaglevGraphBuilder {
         let left = Self::LoadRegister(this, 0);
         let right = Self::GetAccumulator(this);
         {
-            let mut t_1 = rt::room!(EmbeddedFeedbackSource);
+            rt::local!(t_1, EmbeddedFeedbackSource);
             Self::SetAccumulator(
                 this,
                 Self::AddNewNode_GenericBitwiseOr_0aa9(
@@ -8590,14 +8581,14 @@ impl MaglevGraphBuilder {
                     },
                     {
                         EmbeddedFeedbackSource::ctor(
-                            &raw mut t_1,
+                            t_1,
                             indirect_handle_BytecodeArray_LocalIsolate_ptr(
                                 BytecodeArrayIterator::bytecode_array(&raw const (*this).iterator_),
                                 Self::local_isolate(this),
                             ),
                             BytecodeArrayIterator::GetEmbeddedFeedbackOffset(&raw const (*this).iterator_, 1),
                         );
-                        &raw mut t_1
+                        t_1
                     },
                 ),
             )
@@ -8608,7 +8599,7 @@ impl MaglevGraphBuilder {
         let left = Self::LoadRegister(this, 0);
         let right = Self::GetAccumulator(this);
         {
-            let mut t_1 = rt::room!(EmbeddedFeedbackSource);
+            rt::local!(t_1, EmbeddedFeedbackSource);
             Self::SetAccumulator(
                 this,
                 Self::AddNewNode_0706(
@@ -8619,14 +8610,14 @@ impl MaglevGraphBuilder {
                     },
                     {
                         EmbeddedFeedbackSource::ctor(
-                            &raw mut t_1,
+                            t_1,
                             indirect_handle_BytecodeArray_LocalIsolate_ptr(
                                 BytecodeArrayIterator::bytecode_array(&raw const (*this).iterator_),
                                 Self::local_isolate(this),
                             ),
                             BytecodeArrayIterator::GetEmbeddedFeedbackOffset(&raw const (*this).iterator_, 1),
                         );
-                        &raw mut t_1
+                        t_1
                     },
                 ),
             )
@@ -8637,7 +8628,7 @@ impl MaglevGraphBuilder {
         let left = Self::LoadRegister(this, 0);
         let right = Self::GetAccumulator(this);
         {
-            let mut t_1 = rt::room!(EmbeddedFeedbackSource);
+            rt::local!(t_1, EmbeddedFeedbackSource);
             Self::SetAccumulator(
                 this,
                 Self::AddNewNode_GenericDivide_c0a4(
@@ -8648,14 +8639,14 @@ impl MaglevGraphBuilder {
                     },
                     {
                         EmbeddedFeedbackSource::ctor(
-                            &raw mut t_1,
+                            t_1,
                             indirect_handle_BytecodeArray_LocalIsolate_ptr(
                                 BytecodeArrayIterator::bytecode_array(&raw const (*this).iterator_),
                                 Self::local_isolate(this),
                             ),
                             BytecodeArrayIterator::GetEmbeddedFeedbackOffset(&raw const (*this).iterator_, 1),
                         );
-                        &raw mut t_1
+                        t_1
                     },
                 ),
             )
@@ -8666,7 +8657,7 @@ impl MaglevGraphBuilder {
         let left = Self::LoadRegister(this, 0);
         let right = Self::GetAccumulator(this);
         {
-            let mut t_1 = rt::room!(EmbeddedFeedbackSource);
+            rt::local!(t_1, EmbeddedFeedbackSource);
             Self::SetAccumulator(
                 this,
                 Self::AddNewNode_GenericEqual_e357(
@@ -8677,14 +8668,14 @@ impl MaglevGraphBuilder {
                     },
                     {
                         EmbeddedFeedbackSource::ctor(
-                            &raw mut t_1,
+                            t_1,
                             indirect_handle_BytecodeArray_LocalIsolate_ptr(
                                 BytecodeArrayIterator::bytecode_array(&raw const (*this).iterator_),
                                 Self::local_isolate(this),
                             ),
                             BytecodeArrayIterator::GetEmbeddedFeedbackOffset(&raw const (*this).iterator_, 1),
                         );
-                        &raw mut t_1
+                        t_1
                     },
                 ),
             )
@@ -8695,7 +8686,7 @@ impl MaglevGraphBuilder {
         let left = Self::LoadRegister(this, 0);
         let right = Self::GetAccumulator(this);
         {
-            let mut t_1 = rt::room!(EmbeddedFeedbackSource);
+            rt::local!(t_1, EmbeddedFeedbackSource);
             Self::SetAccumulator(
                 this,
                 Self::AddNewNode_c0fe(
@@ -8706,14 +8697,14 @@ impl MaglevGraphBuilder {
                     },
                     {
                         EmbeddedFeedbackSource::ctor(
-                            &raw mut t_1,
+                            t_1,
                             indirect_handle_BytecodeArray_LocalIsolate_ptr(
                                 BytecodeArrayIterator::bytecode_array(&raw const (*this).iterator_),
                                 Self::local_isolate(this),
                             ),
                             BytecodeArrayIterator::GetEmbeddedFeedbackOffset(&raw const (*this).iterator_, 1),
                         );
-                        &raw mut t_1
+                        t_1
                     },
                 ),
             )
@@ -8724,7 +8715,7 @@ impl MaglevGraphBuilder {
         let left = Self::LoadRegister(this, 0);
         let right = Self::GetAccumulator(this);
         {
-            let mut t_1 = rt::room!(EmbeddedFeedbackSource);
+            rt::local!(t_1, EmbeddedFeedbackSource);
             Self::SetAccumulator(
                 this,
                 Self::AddNewNode_10ad(
@@ -8735,14 +8726,14 @@ impl MaglevGraphBuilder {
                     },
                     {
                         EmbeddedFeedbackSource::ctor(
-                            &raw mut t_1,
+                            t_1,
                             indirect_handle_BytecodeArray_LocalIsolate_ptr(
                                 BytecodeArrayIterator::bytecode_array(&raw const (*this).iterator_),
                                 Self::local_isolate(this),
                             ),
                             BytecodeArrayIterator::GetEmbeddedFeedbackOffset(&raw const (*this).iterator_, 1),
                         );
-                        &raw mut t_1
+                        t_1
                     },
                 ),
             )
@@ -8753,7 +8744,7 @@ impl MaglevGraphBuilder {
         let left = Self::LoadRegister(this, 0);
         let right = Self::GetAccumulator(this);
         {
-            let mut t_1 = rt::room!(EmbeddedFeedbackSource);
+            rt::local!(t_1, EmbeddedFeedbackSource);
             Self::SetAccumulator(
                 this,
                 Self::AddNewNode_1e6e(
@@ -8764,14 +8755,14 @@ impl MaglevGraphBuilder {
                     },
                     {
                         EmbeddedFeedbackSource::ctor(
-                            &raw mut t_1,
+                            t_1,
                             indirect_handle_BytecodeArray_LocalIsolate_ptr(
                                 BytecodeArrayIterator::bytecode_array(&raw const (*this).iterator_),
                                 Self::local_isolate(this),
                             ),
                             BytecodeArrayIterator::GetEmbeddedFeedbackOffset(&raw const (*this).iterator_, 1),
                         );
-                        &raw mut t_1
+                        t_1
                     },
                 ),
             )
@@ -8782,7 +8773,7 @@ impl MaglevGraphBuilder {
         let left = Self::LoadRegister(this, 0);
         let right = Self::GetAccumulator(this);
         {
-            let mut t_1 = rt::room!(EmbeddedFeedbackSource);
+            rt::local!(t_1, EmbeddedFeedbackSource);
             Self::SetAccumulator(
                 this,
                 Self::AddNewNode_GenericLessThan_be13(
@@ -8793,14 +8784,14 @@ impl MaglevGraphBuilder {
                     },
                     {
                         EmbeddedFeedbackSource::ctor(
-                            &raw mut t_1,
+                            t_1,
                             indirect_handle_BytecodeArray_LocalIsolate_ptr(
                                 BytecodeArrayIterator::bytecode_array(&raw const (*this).iterator_),
                                 Self::local_isolate(this),
                             ),
                             BytecodeArrayIterator::GetEmbeddedFeedbackOffset(&raw const (*this).iterator_, 1),
                         );
-                        &raw mut t_1
+                        t_1
                     },
                 ),
             )
@@ -8811,7 +8802,7 @@ impl MaglevGraphBuilder {
         let left = Self::LoadRegister(this, 0);
         let right = Self::GetAccumulator(this);
         {
-            let mut t_1 = rt::room!(EmbeddedFeedbackSource);
+            rt::local!(t_1, EmbeddedFeedbackSource);
             Self::SetAccumulator(
                 this,
                 Self::AddNewNode_ef49(
@@ -8822,14 +8813,14 @@ impl MaglevGraphBuilder {
                     },
                     {
                         EmbeddedFeedbackSource::ctor(
-                            &raw mut t_1,
+                            t_1,
                             indirect_handle_BytecodeArray_LocalIsolate_ptr(
                                 BytecodeArrayIterator::bytecode_array(&raw const (*this).iterator_),
                                 Self::local_isolate(this),
                             ),
                             BytecodeArrayIterator::GetEmbeddedFeedbackOffset(&raw const (*this).iterator_, 1),
                         );
-                        &raw mut t_1
+                        t_1
                     },
                 ),
             )
@@ -8840,7 +8831,7 @@ impl MaglevGraphBuilder {
         let left = Self::LoadRegister(this, 0);
         let right = Self::GetAccumulator(this);
         {
-            let mut t_1 = rt::room!(EmbeddedFeedbackSource);
+            rt::local!(t_1, EmbeddedFeedbackSource);
             Self::SetAccumulator(
                 this,
                 Self::AddNewNode_GenericModulus_d508(
@@ -8851,14 +8842,14 @@ impl MaglevGraphBuilder {
                     },
                     {
                         EmbeddedFeedbackSource::ctor(
-                            &raw mut t_1,
+                            t_1,
                             indirect_handle_BytecodeArray_LocalIsolate_ptr(
                                 BytecodeArrayIterator::bytecode_array(&raw const (*this).iterator_),
                                 Self::local_isolate(this),
                             ),
                             BytecodeArrayIterator::GetEmbeddedFeedbackOffset(&raw const (*this).iterator_, 1),
                         );
-                        &raw mut t_1
+                        t_1
                     },
                 ),
             )
@@ -8869,7 +8860,7 @@ impl MaglevGraphBuilder {
         let left = Self::LoadRegister(this, 0);
         let right = Self::GetAccumulator(this);
         {
-            let mut t_1 = rt::room!(EmbeddedFeedbackSource);
+            rt::local!(t_1, EmbeddedFeedbackSource);
             Self::SetAccumulator(
                 this,
                 Self::AddNewNode_GenericMultiply_423a(
@@ -8880,14 +8871,14 @@ impl MaglevGraphBuilder {
                     },
                     {
                         EmbeddedFeedbackSource::ctor(
-                            &raw mut t_1,
+                            t_1,
                             indirect_handle_BytecodeArray_LocalIsolate_ptr(
                                 BytecodeArrayIterator::bytecode_array(&raw const (*this).iterator_),
                                 Self::local_isolate(this),
                             ),
                             BytecodeArrayIterator::GetEmbeddedFeedbackOffset(&raw const (*this).iterator_, 1),
                         );
-                        &raw mut t_1
+                        t_1
                     },
                 ),
             )
@@ -8898,7 +8889,7 @@ impl MaglevGraphBuilder {
         let left = Self::LoadRegister(this, 0);
         let right = Self::GetAccumulator(this);
         {
-            let mut t_1 = rt::room!(EmbeddedFeedbackSource);
+            rt::local!(t_1, EmbeddedFeedbackSource);
             Self::SetAccumulator(
                 this,
                 Self::AddNewNode_GenericShiftLeft_7e44(
@@ -8909,14 +8900,14 @@ impl MaglevGraphBuilder {
                     },
                     {
                         EmbeddedFeedbackSource::ctor(
-                            &raw mut t_1,
+                            t_1,
                             indirect_handle_BytecodeArray_LocalIsolate_ptr(
                                 BytecodeArrayIterator::bytecode_array(&raw const (*this).iterator_),
                                 Self::local_isolate(this),
                             ),
                             BytecodeArrayIterator::GetEmbeddedFeedbackOffset(&raw const (*this).iterator_, 1),
                         );
-                        &raw mut t_1
+                        t_1
                     },
                 ),
             )
@@ -8927,7 +8918,7 @@ impl MaglevGraphBuilder {
         let left = Self::LoadRegister(this, 0);
         let right = Self::GetAccumulator(this);
         {
-            let mut t_1 = rt::room!(EmbeddedFeedbackSource);
+            rt::local!(t_1, EmbeddedFeedbackSource);
             Self::SetAccumulator(
                 this,
                 Self::AddNewNode_ca9c(
@@ -8938,14 +8929,14 @@ impl MaglevGraphBuilder {
                     },
                     {
                         EmbeddedFeedbackSource::ctor(
-                            &raw mut t_1,
+                            t_1,
                             indirect_handle_BytecodeArray_LocalIsolate_ptr(
                                 BytecodeArrayIterator::bytecode_array(&raw const (*this).iterator_),
                                 Self::local_isolate(this),
                             ),
                             BytecodeArrayIterator::GetEmbeddedFeedbackOffset(&raw const (*this).iterator_, 1),
                         );
-                        &raw mut t_1
+                        t_1
                     },
                 ),
             )
@@ -8956,7 +8947,7 @@ impl MaglevGraphBuilder {
         let left = Self::LoadRegister(this, 0);
         let right = Self::GetAccumulator(this);
         {
-            let mut t_1 = rt::room!(EmbeddedFeedbackSource);
+            rt::local!(t_1, EmbeddedFeedbackSource);
             Self::SetAccumulator(
                 this,
                 Self::AddNewNode_cf5b(
@@ -8967,14 +8958,14 @@ impl MaglevGraphBuilder {
                     },
                     {
                         EmbeddedFeedbackSource::ctor(
-                            &raw mut t_1,
+                            t_1,
                             indirect_handle_BytecodeArray_LocalIsolate_ptr(
                                 BytecodeArrayIterator::bytecode_array(&raw const (*this).iterator_),
                                 Self::local_isolate(this),
                             ),
                             BytecodeArrayIterator::GetEmbeddedFeedbackOffset(&raw const (*this).iterator_, 1),
                         );
-                        &raw mut t_1
+                        t_1
                     },
                 ),
             )
@@ -8985,7 +8976,7 @@ impl MaglevGraphBuilder {
         let left = Self::LoadRegister(this, 0);
         let right = Self::GetAccumulator(this);
         {
-            let mut t_1 = rt::room!(EmbeddedFeedbackSource);
+            rt::local!(t_1, EmbeddedFeedbackSource);
             Self::SetAccumulator(
                 this,
                 Self::AddNewNode_faae(
@@ -8996,14 +8987,14 @@ impl MaglevGraphBuilder {
                     },
                     {
                         EmbeddedFeedbackSource::ctor(
-                            &raw mut t_1,
+                            t_1,
                             indirect_handle_BytecodeArray_LocalIsolate_ptr(
                                 BytecodeArrayIterator::bytecode_array(&raw const (*this).iterator_),
                                 Self::local_isolate(this),
                             ),
                             BytecodeArrayIterator::GetEmbeddedFeedbackOffset(&raw const (*this).iterator_, 1),
                         );
-                        &raw mut t_1
+                        t_1
                     },
                 ),
             )
@@ -9014,7 +9005,7 @@ impl MaglevGraphBuilder {
         let left = Self::LoadRegister(this, 0);
         let right = Self::GetAccumulator(this);
         {
-            let mut t_1 = rt::room!(EmbeddedFeedbackSource);
+            rt::local!(t_1, EmbeddedFeedbackSource);
             Self::SetAccumulator(
                 this,
                 Self::AddNewNode_GenericSubtract_2a12(
@@ -9025,14 +9016,14 @@ impl MaglevGraphBuilder {
                     },
                     {
                         EmbeddedFeedbackSource::ctor(
-                            &raw mut t_1,
+                            t_1,
                             indirect_handle_BytecodeArray_LocalIsolate_ptr(
                                 BytecodeArrayIterator::bytecode_array(&raw const (*this).iterator_),
                                 Self::local_isolate(this),
                             ),
                             BytecodeArrayIterator::GetEmbeddedFeedbackOffset(&raw const (*this).iterator_, 1),
                         );
-                        &raw mut t_1
+                        t_1
                     },
                 ),
             )
@@ -9044,7 +9035,7 @@ impl MaglevGraphBuilder {
         let constant = BytecodeArrayIterator::GetImmediateOperand(&raw const (*this).iterator_, 0);
         let right: *mut ValueNode = &raw mut (*Self::GetSmiConstant(this, constant)).base.base.base.base;
         {
-            let mut t_1 = rt::room!(EmbeddedFeedbackSource);
+            rt::local!(t_1, EmbeddedFeedbackSource);
             Self::SetAccumulator(
                 this,
                 Self::AddNewNode_GenericAdd_e8ae(
@@ -9055,14 +9046,14 @@ impl MaglevGraphBuilder {
                     },
                     {
                         EmbeddedFeedbackSource::ctor(
-                            &raw mut t_1,
+                            t_1,
                             indirect_handle_BytecodeArray_LocalIsolate_ptr(
                                 BytecodeArrayIterator::bytecode_array(&raw const (*this).iterator_),
                                 Self::local_isolate(this),
                             ),
                             BytecodeArrayIterator::GetEmbeddedFeedbackOffset(&raw const (*this).iterator_, 1),
                         );
-                        &raw mut t_1
+                        t_1
                     },
                 ),
             )
@@ -9074,7 +9065,7 @@ impl MaglevGraphBuilder {
         let constant = BytecodeArrayIterator::GetImmediateOperand(&raw const (*this).iterator_, 0);
         let right: *mut ValueNode = &raw mut (*Self::GetSmiConstant(this, constant)).base.base.base.base;
         {
-            let mut t_1 = rt::room!(EmbeddedFeedbackSource);
+            rt::local!(t_1, EmbeddedFeedbackSource);
             Self::SetAccumulator(
                 this,
                 Self::AddNewNode_d90d(
@@ -9085,14 +9076,14 @@ impl MaglevGraphBuilder {
                     },
                     {
                         EmbeddedFeedbackSource::ctor(
-                            &raw mut t_1,
+                            t_1,
                             indirect_handle_BytecodeArray_LocalIsolate_ptr(
                                 BytecodeArrayIterator::bytecode_array(&raw const (*this).iterator_),
                                 Self::local_isolate(this),
                             ),
                             BytecodeArrayIterator::GetEmbeddedFeedbackOffset(&raw const (*this).iterator_, 1),
                         );
-                        &raw mut t_1
+                        t_1
                     },
                 ),
             )
@@ -9104,7 +9095,7 @@ impl MaglevGraphBuilder {
         let constant = BytecodeArrayIterator::GetImmediateOperand(&raw const (*this).iterator_, 0);
         let right: *mut ValueNode = &raw mut (*Self::GetSmiConstant(this, constant)).base.base.base.base;
         {
-            let mut t_1 = rt::room!(EmbeddedFeedbackSource);
+            rt::local!(t_1, EmbeddedFeedbackSource);
             Self::SetAccumulator(
                 this,
                 Self::AddNewNode_GenericBitwiseOr_0aa9(
@@ -9115,14 +9106,14 @@ impl MaglevGraphBuilder {
                     },
                     {
                         EmbeddedFeedbackSource::ctor(
-                            &raw mut t_1,
+                            t_1,
                             indirect_handle_BytecodeArray_LocalIsolate_ptr(
                                 BytecodeArrayIterator::bytecode_array(&raw const (*this).iterator_),
                                 Self::local_isolate(this),
                             ),
                             BytecodeArrayIterator::GetEmbeddedFeedbackOffset(&raw const (*this).iterator_, 1),
                         );
-                        &raw mut t_1
+                        t_1
                     },
                 ),
             )
@@ -9134,7 +9125,7 @@ impl MaglevGraphBuilder {
         let constant = BytecodeArrayIterator::GetImmediateOperand(&raw const (*this).iterator_, 0);
         let right: *mut ValueNode = &raw mut (*Self::GetSmiConstant(this, constant)).base.base.base.base;
         {
-            let mut t_1 = rt::room!(EmbeddedFeedbackSource);
+            rt::local!(t_1, EmbeddedFeedbackSource);
             Self::SetAccumulator(
                 this,
                 Self::AddNewNode_0706(
@@ -9145,14 +9136,14 @@ impl MaglevGraphBuilder {
                     },
                     {
                         EmbeddedFeedbackSource::ctor(
-                            &raw mut t_1,
+                            t_1,
                             indirect_handle_BytecodeArray_LocalIsolate_ptr(
                                 BytecodeArrayIterator::bytecode_array(&raw const (*this).iterator_),
                                 Self::local_isolate(this),
                             ),
                             BytecodeArrayIterator::GetEmbeddedFeedbackOffset(&raw const (*this).iterator_, 1),
                         );
-                        &raw mut t_1
+                        t_1
                     },
                 ),
             )
@@ -9164,7 +9155,7 @@ impl MaglevGraphBuilder {
         let constant = BytecodeArrayIterator::GetImmediateOperand(&raw const (*this).iterator_, 0);
         let right: *mut ValueNode = &raw mut (*Self::GetSmiConstant(this, constant)).base.base.base.base;
         {
-            let mut t_1 = rt::room!(EmbeddedFeedbackSource);
+            rt::local!(t_1, EmbeddedFeedbackSource);
             Self::SetAccumulator(
                 this,
                 Self::AddNewNode_GenericDivide_c0a4(
@@ -9175,14 +9166,14 @@ impl MaglevGraphBuilder {
                     },
                     {
                         EmbeddedFeedbackSource::ctor(
-                            &raw mut t_1,
+                            t_1,
                             indirect_handle_BytecodeArray_LocalIsolate_ptr(
                                 BytecodeArrayIterator::bytecode_array(&raw const (*this).iterator_),
                                 Self::local_isolate(this),
                             ),
                             BytecodeArrayIterator::GetEmbeddedFeedbackOffset(&raw const (*this).iterator_, 1),
                         );
-                        &raw mut t_1
+                        t_1
                     },
                 ),
             )
@@ -9194,7 +9185,7 @@ impl MaglevGraphBuilder {
         let constant = BytecodeArrayIterator::GetImmediateOperand(&raw const (*this).iterator_, 0);
         let right: *mut ValueNode = &raw mut (*Self::GetSmiConstant(this, constant)).base.base.base.base;
         {
-            let mut t_1 = rt::room!(EmbeddedFeedbackSource);
+            rt::local!(t_1, EmbeddedFeedbackSource);
             Self::SetAccumulator(
                 this,
                 Self::AddNewNode_c0fe(
@@ -9205,14 +9196,14 @@ impl MaglevGraphBuilder {
                     },
                     {
                         EmbeddedFeedbackSource::ctor(
-                            &raw mut t_1,
+                            t_1,
                             indirect_handle_BytecodeArray_LocalIsolate_ptr(
                                 BytecodeArrayIterator::bytecode_array(&raw const (*this).iterator_),
                                 Self::local_isolate(this),
                             ),
                             BytecodeArrayIterator::GetEmbeddedFeedbackOffset(&raw const (*this).iterator_, 1),
                         );
-                        &raw mut t_1
+                        t_1
                     },
                 ),
             )
@@ -9224,7 +9215,7 @@ impl MaglevGraphBuilder {
         let constant = BytecodeArrayIterator::GetImmediateOperand(&raw const (*this).iterator_, 0);
         let right: *mut ValueNode = &raw mut (*Self::GetSmiConstant(this, constant)).base.base.base.base;
         {
-            let mut t_1 = rt::room!(EmbeddedFeedbackSource);
+            rt::local!(t_1, EmbeddedFeedbackSource);
             Self::SetAccumulator(
                 this,
                 Self::AddNewNode_GenericModulus_d508(
@@ -9235,14 +9226,14 @@ impl MaglevGraphBuilder {
                     },
                     {
                         EmbeddedFeedbackSource::ctor(
-                            &raw mut t_1,
+                            t_1,
                             indirect_handle_BytecodeArray_LocalIsolate_ptr(
                                 BytecodeArrayIterator::bytecode_array(&raw const (*this).iterator_),
                                 Self::local_isolate(this),
                             ),
                             BytecodeArrayIterator::GetEmbeddedFeedbackOffset(&raw const (*this).iterator_, 1),
                         );
-                        &raw mut t_1
+                        t_1
                     },
                 ),
             )
@@ -9254,7 +9245,7 @@ impl MaglevGraphBuilder {
         let constant = BytecodeArrayIterator::GetImmediateOperand(&raw const (*this).iterator_, 0);
         let right: *mut ValueNode = &raw mut (*Self::GetSmiConstant(this, constant)).base.base.base.base;
         {
-            let mut t_1 = rt::room!(EmbeddedFeedbackSource);
+            rt::local!(t_1, EmbeddedFeedbackSource);
             Self::SetAccumulator(
                 this,
                 Self::AddNewNode_GenericMultiply_423a(
@@ -9265,14 +9256,14 @@ impl MaglevGraphBuilder {
                     },
                     {
                         EmbeddedFeedbackSource::ctor(
-                            &raw mut t_1,
+                            t_1,
                             indirect_handle_BytecodeArray_LocalIsolate_ptr(
                                 BytecodeArrayIterator::bytecode_array(&raw const (*this).iterator_),
                                 Self::local_isolate(this),
                             ),
                             BytecodeArrayIterator::GetEmbeddedFeedbackOffset(&raw const (*this).iterator_, 1),
                         );
-                        &raw mut t_1
+                        t_1
                     },
                 ),
             )
@@ -9284,7 +9275,7 @@ impl MaglevGraphBuilder {
         let constant = BytecodeArrayIterator::GetImmediateOperand(&raw const (*this).iterator_, 0);
         let right: *mut ValueNode = &raw mut (*Self::GetSmiConstant(this, constant)).base.base.base.base;
         {
-            let mut t_1 = rt::room!(EmbeddedFeedbackSource);
+            rt::local!(t_1, EmbeddedFeedbackSource);
             Self::SetAccumulator(
                 this,
                 Self::AddNewNode_GenericShiftLeft_7e44(
@@ -9295,14 +9286,14 @@ impl MaglevGraphBuilder {
                     },
                     {
                         EmbeddedFeedbackSource::ctor(
-                            &raw mut t_1,
+                            t_1,
                             indirect_handle_BytecodeArray_LocalIsolate_ptr(
                                 BytecodeArrayIterator::bytecode_array(&raw const (*this).iterator_),
                                 Self::local_isolate(this),
                             ),
                             BytecodeArrayIterator::GetEmbeddedFeedbackOffset(&raw const (*this).iterator_, 1),
                         );
-                        &raw mut t_1
+                        t_1
                     },
                 ),
             )
@@ -9314,7 +9305,7 @@ impl MaglevGraphBuilder {
         let constant = BytecodeArrayIterator::GetImmediateOperand(&raw const (*this).iterator_, 0);
         let right: *mut ValueNode = &raw mut (*Self::GetSmiConstant(this, constant)).base.base.base.base;
         {
-            let mut t_1 = rt::room!(EmbeddedFeedbackSource);
+            rt::local!(t_1, EmbeddedFeedbackSource);
             Self::SetAccumulator(
                 this,
                 Self::AddNewNode_ca9c(
@@ -9325,14 +9316,14 @@ impl MaglevGraphBuilder {
                     },
                     {
                         EmbeddedFeedbackSource::ctor(
-                            &raw mut t_1,
+                            t_1,
                             indirect_handle_BytecodeArray_LocalIsolate_ptr(
                                 BytecodeArrayIterator::bytecode_array(&raw const (*this).iterator_),
                                 Self::local_isolate(this),
                             ),
                             BytecodeArrayIterator::GetEmbeddedFeedbackOffset(&raw const (*this).iterator_, 1),
                         );
-                        &raw mut t_1
+                        t_1
                     },
                 ),
             )
@@ -9344,7 +9335,7 @@ impl MaglevGraphBuilder {
         let constant = BytecodeArrayIterator::GetImmediateOperand(&raw const (*this).iterator_, 0);
         let right: *mut ValueNode = &raw mut (*Self::GetSmiConstant(this, constant)).base.base.base.base;
         {
-            let mut t_1 = rt::room!(EmbeddedFeedbackSource);
+            rt::local!(t_1, EmbeddedFeedbackSource);
             Self::SetAccumulator(
                 this,
                 Self::AddNewNode_cf5b(
@@ -9355,14 +9346,14 @@ impl MaglevGraphBuilder {
                     },
                     {
                         EmbeddedFeedbackSource::ctor(
-                            &raw mut t_1,
+                            t_1,
                             indirect_handle_BytecodeArray_LocalIsolate_ptr(
                                 BytecodeArrayIterator::bytecode_array(&raw const (*this).iterator_),
                                 Self::local_isolate(this),
                             ),
                             BytecodeArrayIterator::GetEmbeddedFeedbackOffset(&raw const (*this).iterator_, 1),
                         );
-                        &raw mut t_1
+                        t_1
                     },
                 ),
             )
@@ -9374,7 +9365,7 @@ impl MaglevGraphBuilder {
         let constant = BytecodeArrayIterator::GetImmediateOperand(&raw const (*this).iterator_, 0);
         let right: *mut ValueNode = &raw mut (*Self::GetSmiConstant(this, constant)).base.base.base.base;
         {
-            let mut t_1 = rt::room!(EmbeddedFeedbackSource);
+            rt::local!(t_1, EmbeddedFeedbackSource);
             Self::SetAccumulator(
                 this,
                 Self::AddNewNode_GenericSubtract_2a12(
@@ -9385,14 +9376,14 @@ impl MaglevGraphBuilder {
                     },
                     {
                         EmbeddedFeedbackSource::ctor(
-                            &raw mut t_1,
+                            t_1,
                             indirect_handle_BytecodeArray_LocalIsolate_ptr(
                                 BytecodeArrayIterator::bytecode_array(&raw const (*this).iterator_),
                                 Self::local_isolate(this),
                             ),
                             BytecodeArrayIterator::GetEmbeddedFeedbackOffset(&raw const (*this).iterator_, 1),
                         );
-                        &raw mut t_1
+                        t_1
                     },
                 ),
             )
@@ -18003,7 +17994,7 @@ impl MaglevGraphBuilder {
             if Self::is_tracing(this) {
                 {
                     rt::temp!(t_2, Tracer);
-                    rt::large_temp!(t_1, TraceLogger);
+                    rt::temp!(t_1, TraceLogger);
                     TraceLogger::ctor(t_1.p(), {
                         Self::tracer(t_2.p(), this);
                         t_2.live()
@@ -18300,7 +18291,7 @@ impl MaglevGraphBuilder {
         if Self::is_tracing(this) {
             {
                 rt::temp!(t_2, Tracer);
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), {
                     Self::tracer(t_2.p(), this);
                     t_2.live()
@@ -18326,7 +18317,7 @@ impl MaglevGraphBuilder {
                 )
             };
         }
-        rt::large!(result, KnownNodeAspects_ContextStoreResult);
+        rt::local!(result, KnownNodeAspects_ContextStoreResult);
         KnownNodeAspects::RecordContextSlotStore(
             result,
             Self::known_node_aspects(this),
@@ -19362,9 +19353,9 @@ impl MaglevGraphBuilder {
     pub unsafe fn VisitLdaGlobal(this: *mut Self) -> ReduceResult {
         let name = Self::GetRefOperand_Name(this, MaglevGraphBuilder_VisitLdaGlobal_kNameOperandIndex);
         let slot = Self::GetSlotOperand(this, MaglevGraphBuilder_VisitLdaGlobal_kSlotOperandIndex);
-        let mut feedback_source = rt::room!(FeedbackSource);
-        FeedbackSource::ctor(&raw mut feedback_source, Self::feedback(this), slot);
-        Self::BuildLoadGlobal(this, name, &raw mut feedback_source, typeof_mode::kNotInside)
+        rt::local!(feedback_source, FeedbackSource);
+        FeedbackSource::ctor(feedback_source, Self::feedback(this), slot);
+        Self::BuildLoadGlobal(this, name, feedback_source, typeof_mode::kNotInside)
     }
 }
 
@@ -19376,9 +19367,9 @@ impl MaglevGraphBuilder {
     pub unsafe fn VisitLdaGlobalInsideTypeof(this: *mut Self) -> ReduceResult {
         let name = Self::GetRefOperand_Name(this, MaglevGraphBuilder_VisitLdaGlobalInsideTypeof_kNameOperandIndex);
         let slot = Self::GetSlotOperand(this, MaglevGraphBuilder_VisitLdaGlobalInsideTypeof_kSlotOperandIndex);
-        let mut feedback_source = rt::room!(FeedbackSource);
-        FeedbackSource::ctor(&raw mut feedback_source, Self::feedback(this), slot);
-        Self::BuildLoadGlobal(this, name, &raw mut feedback_source, typeof_mode::kInside)
+        rt::local!(feedback_source, FeedbackSource);
+        FeedbackSource::ctor(feedback_source, Self::feedback(this), slot);
+        Self::BuildLoadGlobal(this, name, feedback_source, typeof_mode::kInside)
     }
 }
 
@@ -19390,10 +19381,10 @@ impl MaglevGraphBuilder {
     pub unsafe fn VisitStaGlobal(this: *mut Self) -> ReduceResult {
         // StaGlobal <name_index> <slot>
         let slot = Self::GetSlotOperand(this, 1);
-        let mut feedback_source = rt::room!(FeedbackSource);
-        FeedbackSource::ctor(&raw mut feedback_source, Self::feedback(this), slot);
+        rt::local!(feedback_source, FeedbackSource);
+        FeedbackSource::ctor(feedback_source, Self::feedback(this), slot);
         let access_feedback: *const ProcessedFeedback =
-            JSHeapBroker::GetFeedbackForGlobalAccess(Self::broker(this), &raw const feedback_source);
+            JSHeapBroker::GetFeedbackForGlobalAccess(Self::broker(this), feedback_source);
         if (*access_feedback).IsInsufficient() {
             return MaglevReducer_MaglevGraphBuilder::EmitUnconditionalDeopt(
                 &raw mut (*this).reducer_,
@@ -19415,7 +19406,7 @@ impl MaglevGraphBuilder {
                 __size_: 2,
             },
             &raw mut name,
-            &raw mut feedback_source,
+            feedback_source,
         )
     }
 
@@ -19581,9 +19572,9 @@ impl MaglevGraphBuilder {
             BytecodeArrayIterator::GetUnsignedImmediateOperand(&raw const (*this).iterator_, 2) as usize,
         ) {
             let slot = Self::GetSlotOperand(this, 1);
-            let mut feedback_source = rt::room!(FeedbackSource);
-            FeedbackSource::ctor(&raw mut feedback_source, Self::feedback(this), slot);
-            Self::BuildLoadGlobal(this, name, &raw mut feedback_source, typeof_mode::kNotInside)
+            rt::local!(feedback_source, FeedbackSource);
+            FeedbackSource::ctor(feedback_source, Self::feedback(this), slot);
+            Self::BuildLoadGlobal(this, name, feedback_source, typeof_mode::kNotInside)
         } else {
             let name_node = Self::GetConstant(this, name.base.base);
             let slot: *mut ValueNode = &raw mut (*Self::GetTaggedIndexConstant(
@@ -20646,7 +20637,7 @@ impl MaglevGraphBuilder {
             } else {
                 convert_receiver_mode::kAny
             };
-            rt::large!(args, CallArguments);
+            rt::local!(args, CallArguments);
             CallArguments::ctor_ConvertReceiverMode_initializer_list_ValueNode_(
                 args,
                 receiver_mode,
@@ -20670,7 +20661,7 @@ impl MaglevGraphBuilder {
                 return MaybeReduceResult::new();
             }
             let templ = ObjectRef::AsFunctionTemplateInfo(&raw const constant);
-            rt::large!(args, CallArguments);
+            rt::local!(args, CallArguments);
             CallArguments::ctor_ConvertReceiverMode_initializer_list_ValueNode_(
                 args,
                 convert_receiver_mode::kNotNullOrUndefined,
@@ -20694,7 +20685,7 @@ impl MaglevGraphBuilder {
     ) -> MaybeReduceResult {
         let constant: ObjectRef = PropertyAccessInfo::constant(access_info).value();
         if ObjectRef::IsJSFunction(&raw const constant) {
-            rt::large!(args, CallArguments);
+            rt::local!(args, CallArguments);
             CallArguments::ctor_ConvertReceiverMode_initializer_list_ValueNode_(
                 args,
                 convert_receiver_mode::kNotNullOrUndefined,
@@ -20717,7 +20708,7 @@ impl MaglevGraphBuilder {
             }
         } else {
             let templ = ObjectRef::AsFunctionTemplateInfo(&raw const constant);
-            rt::large!(args, CallArguments);
+            rt::local!(args, CallArguments);
             CallArguments::ctor_ConvertReceiverMode_initializer_list_ValueNode_(
                 args,
                 convert_receiver_mode::kNotNullOrUndefined,
@@ -21749,7 +21740,7 @@ impl MaglevGraphBuilder {
                             *ZoneVector_OptionalObjectRef::op_index_const(NamedAccessFeedback::handlers(feedback), idx);
                     }
                 }
-                rt::large!(access_info, PropertyAccessInfo);
+                rt::local!(access_info, PropertyAccessInfo);
                 JSHeapBroker::GetPropertyAccessInfo(
                     access_info,
                     Self::broker(this),
@@ -21765,14 +21756,14 @@ impl MaglevGraphBuilder {
             }
             ZoneCompactSet_MapRef_const_iterator::op_inc(&raw mut begin_1);
         }
-        let mut access_info_factory = rt::room!(AccessInfoFactory);
-        AccessInfoFactory::ctor(&raw mut access_info_factory, Self::broker(this), Self::zone(this));
+        rt::local!(access_info_factory, AccessInfoFactory);
+        AccessInfoFactory::ctor(access_info_factory, Self::broker(this), Self::zone(this));
         if {
-            let mut t_1 = rt::room!(ZoneVector_PropertyAccessInfo);
-            ZoneVector_PropertyAccessInfo::ctor(&raw mut t_1, &raw const access_infos_for_feedback);
+            rt::local!(t_1, ZoneVector_PropertyAccessInfo);
+            ZoneVector_PropertyAccessInfo::ctor(t_1, &raw const access_infos_for_feedback);
             !AccessInfoFactory::FinalizePropertyAccessInfos(
-                &raw const access_info_factory,
-                &raw mut t_1,
+                access_info_factory,
+                t_1,
                 access_mode,
                 &raw mut access_infos,
             )
@@ -22025,7 +22016,7 @@ impl MaglevGraphBuilder {
                             *ZoneVector_OptionalObjectRef::op_index_const(NamedAccessFeedback::handlers(feedback), idx);
                     }
                 }
-                rt::large!(access_info, PropertyAccessInfo);
+                rt::local!(access_info, PropertyAccessInfo);
                 JSHeapBroker::GetPropertyAccessInfo(
                     access_info,
                     Self::broker(this),
@@ -22041,14 +22032,14 @@ impl MaglevGraphBuilder {
             }
             ZoneCompactSet_MapRef_const_iterator::op_inc(&raw mut begin_1);
         }
-        let mut access_info_factory = rt::room!(AccessInfoFactory);
-        AccessInfoFactory::ctor(&raw mut access_info_factory, Self::broker(this), Self::zone(this));
+        rt::local!(access_info_factory, AccessInfoFactory);
+        AccessInfoFactory::ctor(access_info_factory, Self::broker(this), Self::zone(this));
         if {
-            let mut t_1 = rt::room!(ZoneVector_PropertyAccessInfo);
-            ZoneVector_PropertyAccessInfo::ctor(&raw mut t_1, &raw const access_infos_for_feedback);
+            rt::local!(t_1, ZoneVector_PropertyAccessInfo);
+            ZoneVector_PropertyAccessInfo::ctor(t_1, &raw const access_infos_for_feedback);
             !AccessInfoFactory::FinalizePropertyAccessInfos(
-                &raw const access_info_factory,
-                &raw mut t_1,
+                access_info_factory,
+                t_1,
                 access_mode,
                 &raw mut access_infos,
             )
@@ -22301,7 +22292,7 @@ impl MaglevGraphBuilder {
                             *ZoneVector_OptionalObjectRef::op_index_const(NamedAccessFeedback::handlers(feedback), idx);
                     }
                 }
-                rt::large!(access_info, PropertyAccessInfo);
+                rt::local!(access_info, PropertyAccessInfo);
                 JSHeapBroker::GetPropertyAccessInfo(
                     access_info,
                     Self::broker(this),
@@ -22317,14 +22308,14 @@ impl MaglevGraphBuilder {
             }
             ZoneCompactSet_MapRef_const_iterator::op_inc(&raw mut begin_1);
         }
-        let mut access_info_factory = rt::room!(AccessInfoFactory);
-        AccessInfoFactory::ctor(&raw mut access_info_factory, Self::broker(this), Self::zone(this));
+        rt::local!(access_info_factory, AccessInfoFactory);
+        AccessInfoFactory::ctor(access_info_factory, Self::broker(this), Self::zone(this));
         if {
-            let mut t_1 = rt::room!(ZoneVector_PropertyAccessInfo);
-            ZoneVector_PropertyAccessInfo::ctor(&raw mut t_1, &raw const access_infos_for_feedback);
+            rt::local!(t_1, ZoneVector_PropertyAccessInfo);
+            ZoneVector_PropertyAccessInfo::ctor(t_1, &raw const access_infos_for_feedback);
             !AccessInfoFactory::FinalizePropertyAccessInfos(
-                &raw const access_info_factory,
-                &raw mut t_1,
+                access_info_factory,
+                t_1,
                 access_mode,
                 &raw mut access_infos,
             )
@@ -22577,7 +22568,7 @@ impl MaglevGraphBuilder {
                             *ZoneVector_OptionalObjectRef::op_index_const(NamedAccessFeedback::handlers(feedback), idx);
                     }
                 }
-                rt::large!(access_info, PropertyAccessInfo);
+                rt::local!(access_info, PropertyAccessInfo);
                 JSHeapBroker::GetPropertyAccessInfo(
                     access_info,
                     Self::broker(this),
@@ -22593,14 +22584,14 @@ impl MaglevGraphBuilder {
             }
             ZoneCompactSet_MapRef_const_iterator::op_inc(&raw mut begin_1);
         }
-        let mut access_info_factory = rt::room!(AccessInfoFactory);
-        AccessInfoFactory::ctor(&raw mut access_info_factory, Self::broker(this), Self::zone(this));
+        rt::local!(access_info_factory, AccessInfoFactory);
+        AccessInfoFactory::ctor(access_info_factory, Self::broker(this), Self::zone(this));
         if {
-            let mut t_1 = rt::room!(ZoneVector_PropertyAccessInfo);
-            ZoneVector_PropertyAccessInfo::ctor(&raw mut t_1, &raw const access_infos_for_feedback);
+            rt::local!(t_1, ZoneVector_PropertyAccessInfo);
+            ZoneVector_PropertyAccessInfo::ctor(t_1, &raw const access_infos_for_feedback);
             !AccessInfoFactory::FinalizePropertyAccessInfos(
-                &raw const access_info_factory,
-                &raw mut t_1,
+                access_info_factory,
+                t_1,
                 access_mode,
                 &raw mut access_infos,
             )
@@ -22853,7 +22844,7 @@ impl MaglevGraphBuilder {
                             *ZoneVector_OptionalObjectRef::op_index_const(NamedAccessFeedback::handlers(feedback), idx);
                     }
                 }
-                rt::large!(access_info, PropertyAccessInfo);
+                rt::local!(access_info, PropertyAccessInfo);
                 JSHeapBroker::GetPropertyAccessInfo(
                     access_info,
                     Self::broker(this),
@@ -22869,14 +22860,14 @@ impl MaglevGraphBuilder {
             }
             ZoneCompactSet_MapRef_const_iterator::op_inc(&raw mut begin_1);
         }
-        let mut access_info_factory = rt::room!(AccessInfoFactory);
-        AccessInfoFactory::ctor(&raw mut access_info_factory, Self::broker(this), Self::zone(this));
+        rt::local!(access_info_factory, AccessInfoFactory);
+        AccessInfoFactory::ctor(access_info_factory, Self::broker(this), Self::zone(this));
         if {
-            let mut t_1 = rt::room!(ZoneVector_PropertyAccessInfo);
-            ZoneVector_PropertyAccessInfo::ctor(&raw mut t_1, &raw const access_infos_for_feedback);
+            rt::local!(t_1, ZoneVector_PropertyAccessInfo);
+            ZoneVector_PropertyAccessInfo::ctor(t_1, &raw const access_infos_for_feedback);
             !AccessInfoFactory::FinalizePropertyAccessInfos(
-                &raw const access_info_factory,
-                &raw mut t_1,
+                access_info_factory,
+                t_1,
                 access_mode,
                 &raw mut access_infos,
             )
@@ -23129,7 +23120,7 @@ impl MaglevGraphBuilder {
                             *ZoneVector_OptionalObjectRef::op_index_const(NamedAccessFeedback::handlers(feedback), idx);
                     }
                 }
-                rt::large!(access_info, PropertyAccessInfo);
+                rt::local!(access_info, PropertyAccessInfo);
                 JSHeapBroker::GetPropertyAccessInfo(
                     access_info,
                     Self::broker(this),
@@ -23145,14 +23136,14 @@ impl MaglevGraphBuilder {
             }
             ZoneCompactSet_MapRef_const_iterator::op_inc(&raw mut begin_1);
         }
-        let mut access_info_factory = rt::room!(AccessInfoFactory);
-        AccessInfoFactory::ctor(&raw mut access_info_factory, Self::broker(this), Self::zone(this));
+        rt::local!(access_info_factory, AccessInfoFactory);
+        AccessInfoFactory::ctor(access_info_factory, Self::broker(this), Self::zone(this));
         if {
-            let mut t_1 = rt::room!(ZoneVector_PropertyAccessInfo);
-            ZoneVector_PropertyAccessInfo::ctor(&raw mut t_1, &raw const access_infos_for_feedback);
+            rt::local!(t_1, ZoneVector_PropertyAccessInfo);
+            ZoneVector_PropertyAccessInfo::ctor(t_1, &raw const access_infos_for_feedback);
             !AccessInfoFactory::FinalizePropertyAccessInfos(
-                &raw const access_info_factory,
-                &raw mut t_1,
+                access_info_factory,
+                t_1,
                 access_mode,
                 &raw mut access_infos,
             )
@@ -23405,7 +23396,7 @@ impl MaglevGraphBuilder {
                             *ZoneVector_OptionalObjectRef::op_index_const(NamedAccessFeedback::handlers(feedback), idx);
                     }
                 }
-                rt::large!(access_info, PropertyAccessInfo);
+                rt::local!(access_info, PropertyAccessInfo);
                 JSHeapBroker::GetPropertyAccessInfo(
                     access_info,
                     Self::broker(this),
@@ -23421,14 +23412,14 @@ impl MaglevGraphBuilder {
             }
             ZoneCompactSet_MapRef_const_iterator::op_inc(&raw mut begin_1);
         }
-        let mut access_info_factory = rt::room!(AccessInfoFactory);
-        AccessInfoFactory::ctor(&raw mut access_info_factory, Self::broker(this), Self::zone(this));
+        rt::local!(access_info_factory, AccessInfoFactory);
+        AccessInfoFactory::ctor(access_info_factory, Self::broker(this), Self::zone(this));
         if {
-            let mut t_1 = rt::room!(ZoneVector_PropertyAccessInfo);
-            ZoneVector_PropertyAccessInfo::ctor(&raw mut t_1, &raw const access_infos_for_feedback);
+            rt::local!(t_1, ZoneVector_PropertyAccessInfo);
+            ZoneVector_PropertyAccessInfo::ctor(t_1, &raw const access_infos_for_feedback);
             !AccessInfoFactory::FinalizePropertyAccessInfos(
-                &raw const access_info_factory,
-                &raw mut t_1,
+                access_info_factory,
+                t_1,
                 access_mode,
                 &raw mut access_infos,
             )
@@ -24559,10 +24550,10 @@ impl MaglevGraphBuilder {
                     value: &raw mut value,
                 };
                 if is_store_handling_oob {
-                    let mut subgraph = rt::room!(Subgraph_MaglevGraphBuilder);
-                    Subgraph_MaglevGraphBuilder::ctor(&raw mut subgraph, &raw mut (*this).reducer_, 0);
-                    let _subgraph = rt::guard(&raw mut subgraph);
-                    return Subgraph_MaglevGraphBuilder::maglev_Branch_Lambda_Lambda_Lambda_initializer_list_Variable_ptr_Lambda_Lambda_Lam_3e51a(&raw mut subgraph, std__initializer_list_Variable_ptr_efc17::new(), MaglevGraphBuilder_TryBuildElementAccessOnTypedArray_Lambda_5246 { index: &raw mut index, length: &raw mut length }, emit_store, MaglevGraphBuilder_TryBuildElementAccessOnTypedArray_Lambda_5249 { _empty: 0 }).base;
+                    rt::local!(subgraph, Subgraph_MaglevGraphBuilder);
+                    Subgraph_MaglevGraphBuilder::ctor(subgraph, &raw mut (*this).reducer_, 0);
+                    let _subgraph = rt::guard(subgraph);
+                    return Subgraph_MaglevGraphBuilder::maglev_Branch_Lambda_Lambda_Lambda_initializer_list_Variable_ptr_Lambda_Lambda_Lam_3e51a(subgraph, std__initializer_list_Variable_ptr_efc17::new(), MaglevGraphBuilder_TryBuildElementAccessOnTypedArray_Lambda_5246 { index: &raw mut index, length: &raw mut length }, emit_store, MaglevGraphBuilder_TryBuildElementAccessOnTypedArray_Lambda_5249 { _empty: 0 }).base;
                 }
                 return MaglevGraphBuilder_TryBuildElementAccessOnTypedArray_Lambda_5229::call(&raw const emit_store)
                     .base;
@@ -25327,9 +25318,9 @@ impl MaglevGraphBuilder {
         // Map checks for these must be inserted below.
         let inference = MapInference_MaglevGraphBuilder::new(this, object);
         let mut possible_maps = MapInference_MaglevGraphBuilder::TryGetPossibleMaps(&raw const inference);
-        let mut refined_feedback = rt::room!(ElementAccessFeedback);
+        rt::local!(refined_feedback, ElementAccessFeedback);
         ElementAccessFeedback::ctor(
-            &raw mut refined_feedback,
+            refined_feedback,
             if possible_maps.to_bool() {
                 ElementAccessFeedback::Refine_ZoneCompactSet_MapRef_ref(
                     feedback,
@@ -25341,23 +25332,20 @@ impl MaglevGraphBuilder {
                 feedback
             },
         );
-        if ElementAccessFeedback::HasOnlyStringMaps(&raw const refined_feedback, Self::broker(this)) {
+        if ElementAccessFeedback::HasOnlyStringMaps(refined_feedback, Self::broker(this)) {
             return Self::TryBuildElementAccessOnString(
                 this,
                 object,
                 index_object,
-                &raw const refined_feedback,
+                refined_feedback,
                 &raw const keyed_mode,
             );
         }
-        let mut access_info_factory = rt::room!(AccessInfoFactory);
-        AccessInfoFactory::ctor(&raw mut access_info_factory, Self::broker(this), Self::zone(this));
+        rt::local!(access_info_factory, AccessInfoFactory);
+        AccessInfoFactory::ctor(access_info_factory, Self::broker(this), Self::zone(this));
         let mut access_infos = ZoneVector_ElementAccessInfo::new(Self::zone(this));
-        if !AccessInfoFactory::ComputeElementAccessInfos(
-            &raw const access_info_factory,
-            &raw const refined_feedback,
-            &raw mut access_infos,
-        ) || ZoneVector_ElementAccessInfo::empty(&raw const access_infos)
+        if !AccessInfoFactory::ComputeElementAccessInfos(access_info_factory, refined_feedback, &raw mut access_infos)
+            || ZoneVector_ElementAccessInfo::empty(&raw const access_infos)
         {
             return MaybeReduceResult::new();
         }
@@ -25396,7 +25384,7 @@ impl MaglevGraphBuilder {
                     // we need to guard against changes to that below).
                     if (IsHoleyOrDictionaryElementsKind(MapRef::elements_kind(&raw const receiver_map))
                         || StoreModeCanGrow(KeyedAccessMode::store_mode(&ElementAccessFeedback::keyed_mode(
-                            &raw const refined_feedback,
+                            refined_feedback,
                         ))))
                         && !MapRef::PrototypesElementsDoNotHaveAccessorsOrThrow(
                             &raw mut receiver_map,
@@ -25536,9 +25524,9 @@ impl MaglevGraphBuilder {
         // Map checks for these must be inserted below.
         let inference = MapInference_MaglevGraphBuilder::new(this, object);
         let mut possible_maps = MapInference_MaglevGraphBuilder::TryGetPossibleMaps(&raw const inference);
-        let mut refined_feedback = rt::room!(ElementAccessFeedback);
+        rt::local!(refined_feedback, ElementAccessFeedback);
         ElementAccessFeedback::ctor(
-            &raw mut refined_feedback,
+            refined_feedback,
             if possible_maps.to_bool() {
                 ElementAccessFeedback::Refine_ZoneCompactSet_MapRef_ref(
                     feedback,
@@ -25550,23 +25538,20 @@ impl MaglevGraphBuilder {
                 feedback
             },
         );
-        if ElementAccessFeedback::HasOnlyStringMaps(&raw const refined_feedback, Self::broker(this)) {
+        if ElementAccessFeedback::HasOnlyStringMaps(refined_feedback, Self::broker(this)) {
             return Self::TryBuildElementAccessOnString(
                 this,
                 object,
                 index_object,
-                &raw const refined_feedback,
+                refined_feedback,
                 &raw const keyed_mode,
             );
         }
-        let mut access_info_factory = rt::room!(AccessInfoFactory);
-        AccessInfoFactory::ctor(&raw mut access_info_factory, Self::broker(this), Self::zone(this));
+        rt::local!(access_info_factory, AccessInfoFactory);
+        AccessInfoFactory::ctor(access_info_factory, Self::broker(this), Self::zone(this));
         let mut access_infos = ZoneVector_ElementAccessInfo::new(Self::zone(this));
-        if !AccessInfoFactory::ComputeElementAccessInfos(
-            &raw const access_info_factory,
-            &raw const refined_feedback,
-            &raw mut access_infos,
-        ) || ZoneVector_ElementAccessInfo::empty(&raw const access_infos)
+        if !AccessInfoFactory::ComputeElementAccessInfos(access_info_factory, refined_feedback, &raw mut access_infos)
+            || ZoneVector_ElementAccessInfo::empty(&raw const access_infos)
         {
             return MaybeReduceResult::new();
         }
@@ -25605,7 +25590,7 @@ impl MaglevGraphBuilder {
                     // we need to guard against changes to that below).
                     if (IsHoleyOrDictionaryElementsKind(MapRef::elements_kind(&raw const receiver_map))
                         || StoreModeCanGrow(KeyedAccessMode::store_mode(&ElementAccessFeedback::keyed_mode(
-                            &raw const refined_feedback,
+                            refined_feedback,
                         ))))
                         && !MapRef::PrototypesElementsDoNotHaveAccessorsOrThrow(
                             &raw mut receiver_map,
@@ -25745,9 +25730,9 @@ impl MaglevGraphBuilder {
         // Map checks for these must be inserted below.
         let inference = MapInference_MaglevGraphBuilder::new(this, object);
         let mut possible_maps = MapInference_MaglevGraphBuilder::TryGetPossibleMaps(&raw const inference);
-        let mut refined_feedback = rt::room!(ElementAccessFeedback);
+        rt::local!(refined_feedback, ElementAccessFeedback);
         ElementAccessFeedback::ctor(
-            &raw mut refined_feedback,
+            refined_feedback,
             if possible_maps.to_bool() {
                 ElementAccessFeedback::Refine_ZoneCompactSet_MapRef_ref(
                     feedback,
@@ -25759,23 +25744,20 @@ impl MaglevGraphBuilder {
                 feedback
             },
         );
-        if ElementAccessFeedback::HasOnlyStringMaps(&raw const refined_feedback, Self::broker(this)) {
+        if ElementAccessFeedback::HasOnlyStringMaps(refined_feedback, Self::broker(this)) {
             return Self::TryBuildElementAccessOnString(
                 this,
                 object,
                 index_object,
-                &raw const refined_feedback,
+                refined_feedback,
                 &raw const keyed_mode,
             );
         }
-        let mut access_info_factory = rt::room!(AccessInfoFactory);
-        AccessInfoFactory::ctor(&raw mut access_info_factory, Self::broker(this), Self::zone(this));
+        rt::local!(access_info_factory, AccessInfoFactory);
+        AccessInfoFactory::ctor(access_info_factory, Self::broker(this), Self::zone(this));
         let mut access_infos = ZoneVector_ElementAccessInfo::new(Self::zone(this));
-        if !AccessInfoFactory::ComputeElementAccessInfos(
-            &raw const access_info_factory,
-            &raw const refined_feedback,
-            &raw mut access_infos,
-        ) || ZoneVector_ElementAccessInfo::empty(&raw const access_infos)
+        if !AccessInfoFactory::ComputeElementAccessInfos(access_info_factory, refined_feedback, &raw mut access_infos)
+            || ZoneVector_ElementAccessInfo::empty(&raw const access_infos)
         {
             return MaybeReduceResult::new();
         }
@@ -25814,7 +25796,7 @@ impl MaglevGraphBuilder {
                     // we need to guard against changes to that below).
                     if (IsHoleyOrDictionaryElementsKind(MapRef::elements_kind(&raw const receiver_map))
                         || StoreModeCanGrow(KeyedAccessMode::store_mode(&ElementAccessFeedback::keyed_mode(
-                            &raw const refined_feedback,
+                            refined_feedback,
                         ))))
                         && !MapRef::PrototypesElementsDoNotHaveAccessorsOrThrow(
                             &raw mut receiver_map,
@@ -25938,9 +25920,9 @@ impl MaglevGraphBuilder {
         let is_any_store = IsAnyStore(KeyedAccessMode::access_mode(keyed_mode));
         let access_info_count = ZoneVector_ElementAccessInfo::size(access_infos) as i32;
         // Stores don't return a value, so we don't need a variable for the result.
-        let mut sub_graph = rt::room!(MaglevGraphBuilder_MaglevSubGraphBuilder);
-        MaglevGraphBuilder_MaglevSubGraphBuilder::ctor(&raw mut sub_graph, this, if is_any_store { 0 } else { 1 });
-        let _sub_graph = rt::guard(&raw mut sub_graph);
+        rt::local!(sub_graph, MaglevGraphBuilder_MaglevSubGraphBuilder);
+        MaglevGraphBuilder_MaglevSubGraphBuilder::ctor(sub_graph, this, if is_any_store { 0 } else { 1 });
+        let _sub_graph = rt::guard(sub_graph);
         let mut ret_val = __Cr_optional_Variable_0b236::new();
         let mut done = optional_Label::new();
         let _done = rt::guard(&raw mut done);
@@ -25999,7 +25981,7 @@ impl MaglevGraphBuilder {
                     object_map,
                     ElementAccessInfo::transition_sources(access_info),
                     transition_target,
-                    &raw mut sub_graph,
+                    sub_graph,
                     &raw mut check_next_map,
                 )
                 .base;
@@ -26011,7 +25993,7 @@ impl MaglevGraphBuilder {
                     base_VectorOf_ZoneVector_MapRef_ref_ZoneVector_MapRef_ref_256_e052d(
                         ElementAccessInfo::lookup_start_object_maps(access_info),
                     ),
-                    &raw mut sub_graph,
+                    sub_graph,
                     &raw mut check_next_map,
                     optional_i32::__Cr_new_nullopt_t_c84d6(nullopt),
                 )
@@ -26022,7 +26004,7 @@ impl MaglevGraphBuilder {
                 // so don't emit any code for it.
                 if __optional_storage_base_Label::has_value(&raw const check_next_map.base.base.base.base.base) {
                     MaglevGraphBuilder_MaglevSubGraphBuilder::Bind(
-                        &raw mut sub_graph,
+                        sub_graph,
                         optional_Label::op_deref(&raw mut check_next_map),
                     );
                 }
@@ -26049,14 +26031,14 @@ impl MaglevGraphBuilder {
                         if is_any_store {
                             optional_Label::emplace_97b4(
                                 &raw mut done,
-                                &mut &raw mut sub_graph,
+                                &mut { sub_graph },
                                 &raw const possible_predecessors,
                             );
                         } else {
                             __Cr_optional_Variable_0b236::emplace_i32_0(&raw mut ret_val, &mut 0);
                             optional_Label::emplace_5bd5(
                                 &raw mut done,
-                                &mut &raw mut sub_graph,
+                                &mut { sub_graph },
                                 &raw const possible_predecessors,
                                 &mut std__initializer_list_Variable_ptr_efc17 {
                                     __begin_: &[__Cr_optional_Variable_0b236::op_deref(&raw mut ret_val)]
@@ -26069,15 +26051,12 @@ impl MaglevGraphBuilder {
                     }
                     if !is_any_store {
                         SubgraphBase_3fd1::set(
-                            &raw mut sub_graph.base,
+                            sub_graph as *mut SubgraphBase_3fd1,
                             *__Cr_optional_Variable_0b236::op_deref(&raw mut ret_val),
                             result.value(),
                         );
                     }
-                    MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(
-                        &raw mut sub_graph,
-                        optional_Label::op_deref(&raw mut done),
-                    );
+                    MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(sub_graph, optional_Label::op_deref(&raw mut done));
                 }
                 MaybeReduceResult::kFail => {
                     if !__optional_storage_base_Label::has_value(&raw const generic_access.base.base.base.base.base) {
@@ -26086,12 +26065,12 @@ impl MaglevGraphBuilder {
                         // TODO(pthier): Find a better way to do that.
                         optional_Label::emplace_MaglevSubGraphBuilder_ptr_i32_0(
                             &raw mut generic_access,
-                            &mut &raw mut sub_graph,
+                            &mut { sub_graph },
                             &mut access_info_count.wrapping_sub(i),
                         );
                     }
                     MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(
-                        &raw mut sub_graph,
+                        sub_graph,
                         optional_Label::op_deref(&raw mut generic_access),
                     );
                 }
@@ -26100,7 +26079,7 @@ impl MaglevGraphBuilder {
             }
             if __optional_storage_base_Label::has_value(&raw const check_next_map.base.base.base.base.base) {
                 MaglevGraphBuilder_MaglevSubGraphBuilder::Bind(
-                    &raw mut sub_graph,
+                    sub_graph,
                     optional_Label::op_deref(&raw mut check_next_map),
                 );
             } else if i != access_info_count.wrapping_sub(1) {
@@ -26112,7 +26091,7 @@ impl MaglevGraphBuilder {
         }
         if __optional_storage_base_Label::has_value(&raw const generic_access.base.base.base.base.base)
             && !SubgraphBase_3fd1::TrimPredecessorsAndBind(
-                &raw mut sub_graph.base,
+                sub_graph as *mut SubgraphBase_3fd1,
                 optional_Label::op_deref(&raw mut generic_access),
             )
             .base
@@ -26132,16 +26111,16 @@ impl MaglevGraphBuilder {
             }
             if !is_any_store {
                 SubgraphBase_3fd1::set(
-                    &raw mut sub_graph.base,
+                    sub_graph as *mut SubgraphBase_3fd1,
                     *__Cr_optional_Variable_0b236::op_deref(&raw mut ret_val),
                     generic_result.base.value(),
                 );
             }
-            MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(&raw mut sub_graph, optional_Label::op_deref(&raw mut done));
+            MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(sub_graph, optional_Label::op_deref(&raw mut done));
         }
         if __optional_storage_base_Label::has_value(&raw const done.base.base.base.base.base) {
             if SubgraphBase_3fd1::TrimPredecessorsAndBind(
-                &raw mut sub_graph.base,
+                sub_graph as *mut SubgraphBase_3fd1,
                 optional_Label::op_deref(&raw mut done),
             )
             .base
@@ -26153,7 +26132,7 @@ impl MaglevGraphBuilder {
                 ReduceResult::Done()
             } else {
                 ReduceResult::new_Node_ptr(SubgraphBase_3fd1::get(
-                    &raw const sub_graph.base,
+                    sub_graph as *const SubgraphBase_3fd1,
                     *__Cr_optional_Variable_0b236::op_deref(&raw mut ret_val),
                 ) as *mut Node)
             })
@@ -26180,9 +26159,9 @@ impl MaglevGraphBuilder {
         let is_any_store = IsAnyStore(KeyedAccessMode::access_mode(keyed_mode));
         let access_info_count = ZoneVector_ElementAccessInfo::size(access_infos) as i32;
         // Stores don't return a value, so we don't need a variable for the result.
-        let mut sub_graph = rt::room!(MaglevGraphBuilder_MaglevSubGraphBuilder);
-        MaglevGraphBuilder_MaglevSubGraphBuilder::ctor(&raw mut sub_graph, this, if is_any_store { 0 } else { 1 });
-        let _sub_graph = rt::guard(&raw mut sub_graph);
+        rt::local!(sub_graph, MaglevGraphBuilder_MaglevSubGraphBuilder);
+        MaglevGraphBuilder_MaglevSubGraphBuilder::ctor(sub_graph, this, if is_any_store { 0 } else { 1 });
+        let _sub_graph = rt::guard(sub_graph);
         let mut ret_val = __Cr_optional_Variable_0b236::new();
         let mut done = optional_Label::new();
         let _done = rt::guard(&raw mut done);
@@ -26241,7 +26220,7 @@ impl MaglevGraphBuilder {
                     object_map,
                     ElementAccessInfo::transition_sources(access_info),
                     transition_target,
-                    &raw mut sub_graph,
+                    sub_graph,
                     &raw mut check_next_map,
                 )
                 .base;
@@ -26253,7 +26232,7 @@ impl MaglevGraphBuilder {
                     base_VectorOf_ZoneVector_MapRef_ref_ZoneVector_MapRef_ref_256_e052d(
                         ElementAccessInfo::lookup_start_object_maps(access_info),
                     ),
-                    &raw mut sub_graph,
+                    sub_graph,
                     &raw mut check_next_map,
                     optional_i32::__Cr_new_nullopt_t_c84d6(nullopt),
                 )
@@ -26264,7 +26243,7 @@ impl MaglevGraphBuilder {
                 // so don't emit any code for it.
                 if __optional_storage_base_Label::has_value(&raw const check_next_map.base.base.base.base.base) {
                     MaglevGraphBuilder_MaglevSubGraphBuilder::Bind(
-                        &raw mut sub_graph,
+                        sub_graph,
                         optional_Label::op_deref(&raw mut check_next_map),
                     );
                 }
@@ -26291,14 +26270,14 @@ impl MaglevGraphBuilder {
                         if is_any_store {
                             optional_Label::emplace_97b4(
                                 &raw mut done,
-                                &mut &raw mut sub_graph,
+                                &mut { sub_graph },
                                 &raw const possible_predecessors,
                             );
                         } else {
                             __Cr_optional_Variable_0b236::emplace_i32_0(&raw mut ret_val, &mut 0);
                             optional_Label::emplace_5bd5(
                                 &raw mut done,
-                                &mut &raw mut sub_graph,
+                                &mut { sub_graph },
                                 &raw const possible_predecessors,
                                 &mut std__initializer_list_Variable_ptr_efc17 {
                                     __begin_: &[__Cr_optional_Variable_0b236::op_deref(&raw mut ret_val)]
@@ -26311,15 +26290,12 @@ impl MaglevGraphBuilder {
                     }
                     if !is_any_store {
                         SubgraphBase_3fd1::set(
-                            &raw mut sub_graph.base,
+                            sub_graph as *mut SubgraphBase_3fd1,
                             *__Cr_optional_Variable_0b236::op_deref(&raw mut ret_val),
                             result.value(),
                         );
                     }
-                    MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(
-                        &raw mut sub_graph,
-                        optional_Label::op_deref(&raw mut done),
-                    );
+                    MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(sub_graph, optional_Label::op_deref(&raw mut done));
                 }
                 MaybeReduceResult::kFail => {
                     if !__optional_storage_base_Label::has_value(&raw const generic_access.base.base.base.base.base) {
@@ -26328,12 +26304,12 @@ impl MaglevGraphBuilder {
                         // TODO(pthier): Find a better way to do that.
                         optional_Label::emplace_MaglevSubGraphBuilder_ptr_i32_0(
                             &raw mut generic_access,
-                            &mut &raw mut sub_graph,
+                            &mut { sub_graph },
                             &mut access_info_count.wrapping_sub(i),
                         );
                     }
                     MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(
-                        &raw mut sub_graph,
+                        sub_graph,
                         optional_Label::op_deref(&raw mut generic_access),
                     );
                 }
@@ -26342,7 +26318,7 @@ impl MaglevGraphBuilder {
             }
             if __optional_storage_base_Label::has_value(&raw const check_next_map.base.base.base.base.base) {
                 MaglevGraphBuilder_MaglevSubGraphBuilder::Bind(
-                    &raw mut sub_graph,
+                    sub_graph,
                     optional_Label::op_deref(&raw mut check_next_map),
                 );
             } else if i != access_info_count.wrapping_sub(1) {
@@ -26354,7 +26330,7 @@ impl MaglevGraphBuilder {
         }
         if __optional_storage_base_Label::has_value(&raw const generic_access.base.base.base.base.base)
             && !SubgraphBase_3fd1::TrimPredecessorsAndBind(
-                &raw mut sub_graph.base,
+                sub_graph as *mut SubgraphBase_3fd1,
                 optional_Label::op_deref(&raw mut generic_access),
             )
             .base
@@ -26374,16 +26350,16 @@ impl MaglevGraphBuilder {
             }
             if !is_any_store {
                 SubgraphBase_3fd1::set(
-                    &raw mut sub_graph.base,
+                    sub_graph as *mut SubgraphBase_3fd1,
                     *__Cr_optional_Variable_0b236::op_deref(&raw mut ret_val),
                     generic_result.base.value(),
                 );
             }
-            MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(&raw mut sub_graph, optional_Label::op_deref(&raw mut done));
+            MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(sub_graph, optional_Label::op_deref(&raw mut done));
         }
         if __optional_storage_base_Label::has_value(&raw const done.base.base.base.base.base) {
             if SubgraphBase_3fd1::TrimPredecessorsAndBind(
-                &raw mut sub_graph.base,
+                sub_graph as *mut SubgraphBase_3fd1,
                 optional_Label::op_deref(&raw mut done),
             )
             .base
@@ -26395,7 +26371,7 @@ impl MaglevGraphBuilder {
                 ReduceResult::Done()
             } else {
                 ReduceResult::new_Node_ptr(SubgraphBase_3fd1::get(
-                    &raw const sub_graph.base,
+                    sub_graph as *const SubgraphBase_3fd1,
                     *__Cr_optional_Variable_0b236::op_deref(&raw mut ret_val),
                 ) as *mut Node)
             })
@@ -26422,9 +26398,9 @@ impl MaglevGraphBuilder {
         let is_any_store = IsAnyStore(KeyedAccessMode::access_mode(keyed_mode));
         let access_info_count = ZoneVector_ElementAccessInfo::size(access_infos) as i32;
         // Stores don't return a value, so we don't need a variable for the result.
-        let mut sub_graph = rt::room!(MaglevGraphBuilder_MaglevSubGraphBuilder);
-        MaglevGraphBuilder_MaglevSubGraphBuilder::ctor(&raw mut sub_graph, this, if is_any_store { 0 } else { 1 });
-        let _sub_graph = rt::guard(&raw mut sub_graph);
+        rt::local!(sub_graph, MaglevGraphBuilder_MaglevSubGraphBuilder);
+        MaglevGraphBuilder_MaglevSubGraphBuilder::ctor(sub_graph, this, if is_any_store { 0 } else { 1 });
+        let _sub_graph = rt::guard(sub_graph);
         let mut ret_val = __Cr_optional_Variable_0b236::new();
         let mut done = optional_Label::new();
         let _done = rt::guard(&raw mut done);
@@ -26483,7 +26459,7 @@ impl MaglevGraphBuilder {
                     object_map,
                     ElementAccessInfo::transition_sources(access_info),
                     transition_target,
-                    &raw mut sub_graph,
+                    sub_graph,
                     &raw mut check_next_map,
                 )
                 .base;
@@ -26495,7 +26471,7 @@ impl MaglevGraphBuilder {
                     base_VectorOf_ZoneVector_MapRef_ref_ZoneVector_MapRef_ref_256_e052d(
                         ElementAccessInfo::lookup_start_object_maps(access_info),
                     ),
-                    &raw mut sub_graph,
+                    sub_graph,
                     &raw mut check_next_map,
                     optional_i32::__Cr_new_nullopt_t_c84d6(nullopt),
                 )
@@ -26506,7 +26482,7 @@ impl MaglevGraphBuilder {
                 // so don't emit any code for it.
                 if __optional_storage_base_Label::has_value(&raw const check_next_map.base.base.base.base.base) {
                     MaglevGraphBuilder_MaglevSubGraphBuilder::Bind(
-                        &raw mut sub_graph,
+                        sub_graph,
                         optional_Label::op_deref(&raw mut check_next_map),
                     );
                 }
@@ -26533,14 +26509,14 @@ impl MaglevGraphBuilder {
                         if is_any_store {
                             optional_Label::emplace_97b4(
                                 &raw mut done,
-                                &mut &raw mut sub_graph,
+                                &mut { sub_graph },
                                 &raw const possible_predecessors,
                             );
                         } else {
                             __Cr_optional_Variable_0b236::emplace_i32_0(&raw mut ret_val, &mut 0);
                             optional_Label::emplace_5bd5(
                                 &raw mut done,
-                                &mut &raw mut sub_graph,
+                                &mut { sub_graph },
                                 &raw const possible_predecessors,
                                 &mut std__initializer_list_Variable_ptr_efc17 {
                                     __begin_: &[__Cr_optional_Variable_0b236::op_deref(&raw mut ret_val)]
@@ -26553,15 +26529,12 @@ impl MaglevGraphBuilder {
                     }
                     if !is_any_store {
                         SubgraphBase_3fd1::set(
-                            &raw mut sub_graph.base,
+                            sub_graph as *mut SubgraphBase_3fd1,
                             *__Cr_optional_Variable_0b236::op_deref(&raw mut ret_val),
                             result.value(),
                         );
                     }
-                    MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(
-                        &raw mut sub_graph,
-                        optional_Label::op_deref(&raw mut done),
-                    );
+                    MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(sub_graph, optional_Label::op_deref(&raw mut done));
                 }
                 MaybeReduceResult::kFail => {
                     if !__optional_storage_base_Label::has_value(&raw const generic_access.base.base.base.base.base) {
@@ -26570,12 +26543,12 @@ impl MaglevGraphBuilder {
                         // TODO(pthier): Find a better way to do that.
                         optional_Label::emplace_MaglevSubGraphBuilder_ptr_i32_0(
                             &raw mut generic_access,
-                            &mut &raw mut sub_graph,
+                            &mut { sub_graph },
                             &mut access_info_count.wrapping_sub(i),
                         );
                     }
                     MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(
-                        &raw mut sub_graph,
+                        sub_graph,
                         optional_Label::op_deref(&raw mut generic_access),
                     );
                 }
@@ -26584,7 +26557,7 @@ impl MaglevGraphBuilder {
             }
             if __optional_storage_base_Label::has_value(&raw const check_next_map.base.base.base.base.base) {
                 MaglevGraphBuilder_MaglevSubGraphBuilder::Bind(
-                    &raw mut sub_graph,
+                    sub_graph,
                     optional_Label::op_deref(&raw mut check_next_map),
                 );
             } else if i != access_info_count.wrapping_sub(1) {
@@ -26596,7 +26569,7 @@ impl MaglevGraphBuilder {
         }
         if __optional_storage_base_Label::has_value(&raw const generic_access.base.base.base.base.base)
             && !SubgraphBase_3fd1::TrimPredecessorsAndBind(
-                &raw mut sub_graph.base,
+                sub_graph as *mut SubgraphBase_3fd1,
                 optional_Label::op_deref(&raw mut generic_access),
             )
             .base
@@ -26616,16 +26589,16 @@ impl MaglevGraphBuilder {
             }
             if !is_any_store {
                 SubgraphBase_3fd1::set(
-                    &raw mut sub_graph.base,
+                    sub_graph as *mut SubgraphBase_3fd1,
                     *__Cr_optional_Variable_0b236::op_deref(&raw mut ret_val),
                     generic_result.base.value(),
                 );
             }
-            MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(&raw mut sub_graph, optional_Label::op_deref(&raw mut done));
+            MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(sub_graph, optional_Label::op_deref(&raw mut done));
         }
         if __optional_storage_base_Label::has_value(&raw const done.base.base.base.base.base) {
             if SubgraphBase_3fd1::TrimPredecessorsAndBind(
-                &raw mut sub_graph.base,
+                sub_graph as *mut SubgraphBase_3fd1,
                 optional_Label::op_deref(&raw mut done),
             )
             .base
@@ -26637,7 +26610,7 @@ impl MaglevGraphBuilder {
                 ReduceResult::Done()
             } else {
                 ReduceResult::new_Node_ptr(SubgraphBase_3fd1::get(
-                    &raw const sub_graph.base,
+                    sub_graph as *const SubgraphBase_3fd1,
                     *__Cr_optional_Variable_0b236::op_deref(&raw mut ret_val),
                 ) as *mut Node)
             })
@@ -26673,7 +26646,7 @@ impl MaglevGraphBuilder {
                 }
                 if MapRef::IsHeapNumberMap(&raw const map) {
                     Self::GetOrCreateInfoFor(this, lookup_start_object);
-                    rt::large!(known_maps, SmallVector_MapRef_1);
+                    rt::local!(known_maps, SmallVector_MapRef_1);
                     SmallVector_MapRef_1::ctor(
                         known_maps,
                         initializer_list_MapRef { __begin_: &[map] as *const [MapRef; 1] as *const MapRef, __size_: 1 },
@@ -26703,9 +26676,9 @@ impl MaglevGraphBuilder {
             continuation = Self::FindContinuationForPolymorphicPropertyLoad(this);
         }
         // Stores don't return a value, so we don't need a variable for the result.
-        let mut sub_graph = rt::room!(MaglevGraphBuilder_MaglevSubGraphBuilder);
-        MaglevGraphBuilder_MaglevSubGraphBuilder::ctor(&raw mut sub_graph, this, if is_any_store { 0 } else { 1 });
-        let _sub_graph = rt::guard(&raw mut sub_graph);
+        rt::local!(sub_graph, MaglevGraphBuilder_MaglevSubGraphBuilder);
+        MaglevGraphBuilder_MaglevSubGraphBuilder::ctor(sub_graph, this, if is_any_store { 0 } else { 1 });
+        let _sub_graph = rt::guard(sub_graph);
         let mut ret_val = __Cr_optional_Variable_0b236::new();
         let mut done = optional_Label::new();
         let _done = rt::guard(&raw mut done);
@@ -26719,21 +26692,17 @@ impl MaglevGraphBuilder {
                 optional_Label::emplace_d9cf(
                     &raw mut is_number,
                     &mut rt::scoped(SubgraphBase_3fd1_LabelForTrackingInterpreterFrameState::new(
-                        &raw mut sub_graph as *mut SubgraphBase_3fd1,
+                        sub_graph as *mut SubgraphBase_3fd1,
                         2,
                         future_bind_offset,
                     ))
                     .0,
                 );
             } else {
-                optional_Label::emplace_MaglevSubGraphBuilder_ptr_i32_0(
-                    &raw mut is_number,
-                    &mut &raw mut sub_graph,
-                    &mut 2,
-                );
+                optional_Label::emplace_MaglevSubGraphBuilder_ptr_i32_0(&raw mut is_number, &mut { sub_graph }, &mut 2);
             }
             if MaglevGraphBuilder_MaglevSubGraphBuilder::GotoIfTrue_BranchIfSmi(
-                &raw mut sub_graph,
+                sub_graph,
                 optional_Label::op_deref(&raw mut is_number),
                 initializer_list_ValueNode_ptr {
                     __begin_: &[lookup_start_object] as *const [*mut ValueNode; 1] as *const *mut ValueNode,
@@ -26792,7 +26761,7 @@ impl MaglevGraphBuilder {
             );
             if __optional_storage_base_Label::has_value(&raw const check_next_map.base.base.base.base.base) {
                 MaglevGraphBuilder_MaglevSubGraphBuilder::Bind(
-                    &raw mut sub_graph,
+                    sub_graph,
                     optional_Label::op_deref(&raw mut check_next_map),
                 );
                 __optional_destruct_base_Label_0::reset(&raw mut check_next_map.base.base.base.base.base.base);
@@ -26823,7 +26792,7 @@ impl MaglevGraphBuilder {
                     lookup_start_object,
                     lookup_start_object_map,
                     base_VectorOf_ZoneVector_MapRef_ref_ZoneVector_MapRef_ref_256_e052d(maps),
-                    &raw mut sub_graph,
+                    sub_graph,
                     &raw mut check_next_map,
                     future_bind_offset,
                 )
@@ -26841,14 +26810,8 @@ impl MaglevGraphBuilder {
                 continue;
             }
             if i == number_map_index_for_smi {
-                MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(
-                    &raw mut sub_graph,
-                    optional_Label::op_deref(&raw mut is_number),
-                );
-                MaglevGraphBuilder_MaglevSubGraphBuilder::Bind(
-                    &raw mut sub_graph,
-                    optional_Label::op_deref(&raw mut is_number),
-                );
+                MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(sub_graph, optional_Label::op_deref(&raw mut is_number));
+                MaglevGraphBuilder_MaglevSubGraphBuilder::Bind(sub_graph, optional_Label::op_deref(&raw mut is_number));
             }
             let mut result = MaybeReduceResult::new();
             if is_any_store {
@@ -26881,7 +26844,7 @@ impl MaglevGraphBuilder {
                         if is_any_store {
                             optional_Label::emplace_97b4(
                                 &raw mut done,
-                                &mut &raw mut sub_graph,
+                                &mut { sub_graph },
                                 &raw const possible_predecessors,
                             );
                         } else {
@@ -26894,7 +26857,7 @@ impl MaglevGraphBuilder {
                                     rt::temp!(t_1, SubgraphBase_3fd1_LabelForTrackingInterpreterFrameState);
                                     SubgraphBase_3fd1_LabelForTrackingInterpreterFrameState::ctor(
                                         t_1.p(),
-                                        &raw mut sub_graph as *mut SubgraphBase_3fd1,
+                                        sub_graph as *mut SubgraphBase_3fd1,
                                         possible_predecessors,
                                         std__initializer_list_Variable_ptr_efc17 {
                                             __begin_: {
@@ -26911,7 +26874,7 @@ impl MaglevGraphBuilder {
                             } else {
                                 optional_Label::emplace_5bd5(
                                     &raw mut done,
-                                    &mut &raw mut sub_graph,
+                                    &mut { sub_graph },
                                     &raw const possible_predecessors,
                                     &mut std__initializer_list_Variable_ptr_efc17 {
                                         __begin_: &[__Cr_optional_Variable_0b236::op_deref(&raw mut ret_val)]
@@ -26925,7 +26888,7 @@ impl MaglevGraphBuilder {
                     }
                     if is_any_store {
                         MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(
-                            &raw mut sub_graph,
+                            sub_graph,
                             optional_Label::op_deref(&raw mut done),
                         );
                     } else if continuation.to_bool() {
@@ -26941,23 +26904,23 @@ impl MaglevGraphBuilder {
                             // The continuation stored its value into the accumulator. Take
                             // that value as our value.
                             SubgraphBase_3fd1::set(
-                                &raw mut sub_graph.base,
+                                sub_graph as *mut SubgraphBase_3fd1,
                                 *__Cr_optional_Variable_0b236::op_deref(&raw mut ret_val),
                                 (*this).current_interpreter_frame_.get(Register::virtual_accumulator()),
                             );
                             MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(
-                                &raw mut sub_graph,
+                                sub_graph,
                                 optional_Label::op_deref(&raw mut done),
                             );
                         }
                     } else {
                         SubgraphBase_3fd1::set(
-                            &raw mut sub_graph.base,
+                            sub_graph as *mut SubgraphBase_3fd1,
                             *__Cr_optional_Variable_0b236::op_deref(&raw mut ret_val),
                             result.value(),
                         );
                         MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(
-                            &raw mut sub_graph,
+                            sub_graph,
                             optional_Label::op_deref(&raw mut done),
                         );
                     }
@@ -26978,12 +26941,12 @@ impl MaglevGraphBuilder {
                         // TODO(pthier): Find a better way to do that.
                         optional_Label::emplace_MaglevSubGraphBuilder_ptr_i32_0(
                             &raw mut generic_access,
-                            &mut &raw mut sub_graph,
+                            &mut { sub_graph },
                             &mut access_info_count.wrapping_sub(i),
                         );
                     }
                     MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(
-                        &raw mut sub_graph,
+                        sub_graph,
                         optional_Label::op_deref(&raw mut generic_access),
                     );
                 }
@@ -27010,7 +26973,7 @@ impl MaglevGraphBuilder {
             // The generic path is guaranteed to have at least one live predecessor
             // (the kFail arm's jump), so it can never abort.
             let bind_result = SubgraphBase_3fd1::TrimPredecessorsAndBind(
-                &raw mut sub_graph.base,
+                sub_graph as *mut SubgraphBase_3fd1,
                 optional_Label::op_deref(&raw mut generic_access),
             );
             let generic_result = MaglevGraphBuilder_TryBuildLoadNamedProperty_Lambda::call(build_generic_access).base;
@@ -27024,17 +26987,17 @@ impl MaglevGraphBuilder {
             }
             if !is_any_store {
                 SubgraphBase_3fd1::set(
-                    &raw mut sub_graph.base,
+                    sub_graph as *mut SubgraphBase_3fd1,
                     *__Cr_optional_Variable_0b236::op_deref(&raw mut ret_val),
                     generic_result.value(),
                 );
             }
-            MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(&raw mut sub_graph, optional_Label::op_deref(&raw mut done));
+            MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(sub_graph, optional_Label::op_deref(&raw mut done));
         }
         if __optional_storage_base_Label::has_value(&raw const done.base.base.base.base.base) {
             if continuation.to_bool() {}
             if SubgraphBase_3fd1::TrimPredecessorsAndBind(
-                &raw mut sub_graph.base,
+                sub_graph as *mut SubgraphBase_3fd1,
                 optional_Label::op_deref(&raw mut done),
             )
             .base
@@ -27046,7 +27009,7 @@ impl MaglevGraphBuilder {
                 ReduceResult::Done()
             } else {
                 ReduceResult::new_Node_ptr(SubgraphBase_3fd1::get(
-                    &raw const sub_graph.base,
+                    sub_graph as *const SubgraphBase_3fd1,
                     *__Cr_optional_Variable_0b236::op_deref(&raw mut ret_val),
                 ) as *mut Node)
             })
@@ -27087,7 +27050,7 @@ impl MaglevGraphBuilder {
                 }
                 if MapRef::IsHeapNumberMap(&raw const map) {
                     Self::GetOrCreateInfoFor(this, lookup_start_object);
-                    rt::large!(known_maps, SmallVector_MapRef_1);
+                    rt::local!(known_maps, SmallVector_MapRef_1);
                     SmallVector_MapRef_1::ctor(
                         known_maps,
                         initializer_list_MapRef { __begin_: &[map] as *const [MapRef; 1] as *const MapRef, __size_: 1 },
@@ -27117,9 +27080,9 @@ impl MaglevGraphBuilder {
             continuation = Self::FindContinuationForPolymorphicPropertyLoad(this);
         }
         // Stores don't return a value, so we don't need a variable for the result.
-        let mut sub_graph = rt::room!(MaglevGraphBuilder_MaglevSubGraphBuilder);
-        MaglevGraphBuilder_MaglevSubGraphBuilder::ctor(&raw mut sub_graph, this, if is_any_store { 0 } else { 1 });
-        let _sub_graph = rt::guard(&raw mut sub_graph);
+        rt::local!(sub_graph, MaglevGraphBuilder_MaglevSubGraphBuilder);
+        MaglevGraphBuilder_MaglevSubGraphBuilder::ctor(sub_graph, this, if is_any_store { 0 } else { 1 });
+        let _sub_graph = rt::guard(sub_graph);
         let mut ret_val = __Cr_optional_Variable_0b236::new();
         let mut done = optional_Label::new();
         let _done = rt::guard(&raw mut done);
@@ -27133,21 +27096,17 @@ impl MaglevGraphBuilder {
                 optional_Label::emplace_d9cf(
                     &raw mut is_number,
                     &mut rt::scoped(SubgraphBase_3fd1_LabelForTrackingInterpreterFrameState::new(
-                        &raw mut sub_graph as *mut SubgraphBase_3fd1,
+                        sub_graph as *mut SubgraphBase_3fd1,
                         2,
                         future_bind_offset,
                     ))
                     .0,
                 );
             } else {
-                optional_Label::emplace_MaglevSubGraphBuilder_ptr_i32_0(
-                    &raw mut is_number,
-                    &mut &raw mut sub_graph,
-                    &mut 2,
-                );
+                optional_Label::emplace_MaglevSubGraphBuilder_ptr_i32_0(&raw mut is_number, &mut { sub_graph }, &mut 2);
             }
             if MaglevGraphBuilder_MaglevSubGraphBuilder::GotoIfTrue_BranchIfSmi(
-                &raw mut sub_graph,
+                sub_graph,
                 optional_Label::op_deref(&raw mut is_number),
                 initializer_list_ValueNode_ptr {
                     __begin_: &[lookup_start_object] as *const [*mut ValueNode; 1] as *const *mut ValueNode,
@@ -27206,7 +27165,7 @@ impl MaglevGraphBuilder {
             );
             if __optional_storage_base_Label::has_value(&raw const check_next_map.base.base.base.base.base) {
                 MaglevGraphBuilder_MaglevSubGraphBuilder::Bind(
-                    &raw mut sub_graph,
+                    sub_graph,
                     optional_Label::op_deref(&raw mut check_next_map),
                 );
                 __optional_destruct_base_Label_0::reset(&raw mut check_next_map.base.base.base.base.base.base);
@@ -27237,7 +27196,7 @@ impl MaglevGraphBuilder {
                     lookup_start_object,
                     lookup_start_object_map,
                     base_VectorOf_ZoneVector_MapRef_ref_ZoneVector_MapRef_ref_256_e052d(maps),
-                    &raw mut sub_graph,
+                    sub_graph,
                     &raw mut check_next_map,
                     future_bind_offset,
                 )
@@ -27255,14 +27214,8 @@ impl MaglevGraphBuilder {
                 continue;
             }
             if i == number_map_index_for_smi {
-                MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(
-                    &raw mut sub_graph,
-                    optional_Label::op_deref(&raw mut is_number),
-                );
-                MaglevGraphBuilder_MaglevSubGraphBuilder::Bind(
-                    &raw mut sub_graph,
-                    optional_Label::op_deref(&raw mut is_number),
-                );
+                MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(sub_graph, optional_Label::op_deref(&raw mut is_number));
+                MaglevGraphBuilder_MaglevSubGraphBuilder::Bind(sub_graph, optional_Label::op_deref(&raw mut is_number));
             }
             let mut result = MaybeReduceResult::new();
             if is_any_store {
@@ -27295,7 +27248,7 @@ impl MaglevGraphBuilder {
                         if is_any_store {
                             optional_Label::emplace_97b4(
                                 &raw mut done,
-                                &mut &raw mut sub_graph,
+                                &mut { sub_graph },
                                 &raw const possible_predecessors,
                             );
                         } else {
@@ -27308,7 +27261,7 @@ impl MaglevGraphBuilder {
                                     rt::temp!(t_1, SubgraphBase_3fd1_LabelForTrackingInterpreterFrameState);
                                     SubgraphBase_3fd1_LabelForTrackingInterpreterFrameState::ctor(
                                         t_1.p(),
-                                        &raw mut sub_graph as *mut SubgraphBase_3fd1,
+                                        sub_graph as *mut SubgraphBase_3fd1,
                                         possible_predecessors,
                                         std__initializer_list_Variable_ptr_efc17 {
                                             __begin_: {
@@ -27325,7 +27278,7 @@ impl MaglevGraphBuilder {
                             } else {
                                 optional_Label::emplace_5bd5(
                                     &raw mut done,
-                                    &mut &raw mut sub_graph,
+                                    &mut { sub_graph },
                                     &raw const possible_predecessors,
                                     &mut std__initializer_list_Variable_ptr_efc17 {
                                         __begin_: &[__Cr_optional_Variable_0b236::op_deref(&raw mut ret_val)]
@@ -27339,7 +27292,7 @@ impl MaglevGraphBuilder {
                     }
                     if is_any_store {
                         MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(
-                            &raw mut sub_graph,
+                            sub_graph,
                             optional_Label::op_deref(&raw mut done),
                         );
                     } else if continuation.to_bool() {
@@ -27355,23 +27308,23 @@ impl MaglevGraphBuilder {
                             // The continuation stored its value into the accumulator. Take
                             // that value as our value.
                             SubgraphBase_3fd1::set(
-                                &raw mut sub_graph.base,
+                                sub_graph as *mut SubgraphBase_3fd1,
                                 *__Cr_optional_Variable_0b236::op_deref(&raw mut ret_val),
                                 (*this).current_interpreter_frame_.get(Register::virtual_accumulator()),
                             );
                             MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(
-                                &raw mut sub_graph,
+                                sub_graph,
                                 optional_Label::op_deref(&raw mut done),
                             );
                         }
                     } else {
                         SubgraphBase_3fd1::set(
-                            &raw mut sub_graph.base,
+                            sub_graph as *mut SubgraphBase_3fd1,
                             *__Cr_optional_Variable_0b236::op_deref(&raw mut ret_val),
                             result.value(),
                         );
                         MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(
-                            &raw mut sub_graph,
+                            sub_graph,
                             optional_Label::op_deref(&raw mut done),
                         );
                     }
@@ -27392,12 +27345,12 @@ impl MaglevGraphBuilder {
                         // TODO(pthier): Find a better way to do that.
                         optional_Label::emplace_MaglevSubGraphBuilder_ptr_i32_0(
                             &raw mut generic_access,
-                            &mut &raw mut sub_graph,
+                            &mut { sub_graph },
                             &mut access_info_count.wrapping_sub(i),
                         );
                     }
                     MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(
-                        &raw mut sub_graph,
+                        sub_graph,
                         optional_Label::op_deref(&raw mut generic_access),
                     );
                 }
@@ -27424,7 +27377,7 @@ impl MaglevGraphBuilder {
             // The generic path is guaranteed to have at least one live predecessor
             // (the kFail arm's jump), so it can never abort.
             let bind_result = SubgraphBase_3fd1::TrimPredecessorsAndBind(
-                &raw mut sub_graph.base,
+                sub_graph as *mut SubgraphBase_3fd1,
                 optional_Label::op_deref(&raw mut generic_access),
             );
             let generic_result =
@@ -27439,17 +27392,17 @@ impl MaglevGraphBuilder {
             }
             if !is_any_store {
                 SubgraphBase_3fd1::set(
-                    &raw mut sub_graph.base,
+                    sub_graph as *mut SubgraphBase_3fd1,
                     *__Cr_optional_Variable_0b236::op_deref(&raw mut ret_val),
                     generic_result.value(),
                 );
             }
-            MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(&raw mut sub_graph, optional_Label::op_deref(&raw mut done));
+            MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(sub_graph, optional_Label::op_deref(&raw mut done));
         }
         if __optional_storage_base_Label::has_value(&raw const done.base.base.base.base.base) {
             if continuation.to_bool() {}
             if SubgraphBase_3fd1::TrimPredecessorsAndBind(
-                &raw mut sub_graph.base,
+                sub_graph as *mut SubgraphBase_3fd1,
                 optional_Label::op_deref(&raw mut done),
             )
             .base
@@ -27461,7 +27414,7 @@ impl MaglevGraphBuilder {
                 ReduceResult::Done()
             } else {
                 ReduceResult::new_Node_ptr(SubgraphBase_3fd1::get(
-                    &raw const sub_graph.base,
+                    sub_graph as *const SubgraphBase_3fd1,
                     *__Cr_optional_Variable_0b236::op_deref(&raw mut ret_val),
                 ) as *mut Node)
             })
@@ -27502,7 +27455,7 @@ impl MaglevGraphBuilder {
                 }
                 if MapRef::IsHeapNumberMap(&raw const map) {
                     Self::GetOrCreateInfoFor(this, lookup_start_object);
-                    rt::large!(known_maps, SmallVector_MapRef_1);
+                    rt::local!(known_maps, SmallVector_MapRef_1);
                     SmallVector_MapRef_1::ctor(
                         known_maps,
                         initializer_list_MapRef { __begin_: &[map] as *const [MapRef; 1] as *const MapRef, __size_: 1 },
@@ -27532,9 +27485,9 @@ impl MaglevGraphBuilder {
             continuation = Self::FindContinuationForPolymorphicPropertyLoad(this);
         }
         // Stores don't return a value, so we don't need a variable for the result.
-        let mut sub_graph = rt::room!(MaglevGraphBuilder_MaglevSubGraphBuilder);
-        MaglevGraphBuilder_MaglevSubGraphBuilder::ctor(&raw mut sub_graph, this, if is_any_store { 0 } else { 1 });
-        let _sub_graph = rt::guard(&raw mut sub_graph);
+        rt::local!(sub_graph, MaglevGraphBuilder_MaglevSubGraphBuilder);
+        MaglevGraphBuilder_MaglevSubGraphBuilder::ctor(sub_graph, this, if is_any_store { 0 } else { 1 });
+        let _sub_graph = rt::guard(sub_graph);
         let mut ret_val = __Cr_optional_Variable_0b236::new();
         let mut done = optional_Label::new();
         let _done = rt::guard(&raw mut done);
@@ -27548,21 +27501,17 @@ impl MaglevGraphBuilder {
                 optional_Label::emplace_d9cf(
                     &raw mut is_number,
                     &mut rt::scoped(SubgraphBase_3fd1_LabelForTrackingInterpreterFrameState::new(
-                        &raw mut sub_graph as *mut SubgraphBase_3fd1,
+                        sub_graph as *mut SubgraphBase_3fd1,
                         2,
                         future_bind_offset,
                     ))
                     .0,
                 );
             } else {
-                optional_Label::emplace_MaglevSubGraphBuilder_ptr_i32_0(
-                    &raw mut is_number,
-                    &mut &raw mut sub_graph,
-                    &mut 2,
-                );
+                optional_Label::emplace_MaglevSubGraphBuilder_ptr_i32_0(&raw mut is_number, &mut { sub_graph }, &mut 2);
             }
             if MaglevGraphBuilder_MaglevSubGraphBuilder::GotoIfTrue_BranchIfSmi(
-                &raw mut sub_graph,
+                sub_graph,
                 optional_Label::op_deref(&raw mut is_number),
                 initializer_list_ValueNode_ptr {
                     __begin_: &[lookup_start_object] as *const [*mut ValueNode; 1] as *const *mut ValueNode,
@@ -27621,7 +27570,7 @@ impl MaglevGraphBuilder {
             );
             if __optional_storage_base_Label::has_value(&raw const check_next_map.base.base.base.base.base) {
                 MaglevGraphBuilder_MaglevSubGraphBuilder::Bind(
-                    &raw mut sub_graph,
+                    sub_graph,
                     optional_Label::op_deref(&raw mut check_next_map),
                 );
                 __optional_destruct_base_Label_0::reset(&raw mut check_next_map.base.base.base.base.base.base);
@@ -27652,7 +27601,7 @@ impl MaglevGraphBuilder {
                     lookup_start_object,
                     lookup_start_object_map,
                     base_VectorOf_ZoneVector_MapRef_ref_ZoneVector_MapRef_ref_256_e052d(maps),
-                    &raw mut sub_graph,
+                    sub_graph,
                     &raw mut check_next_map,
                     future_bind_offset,
                 )
@@ -27670,14 +27619,8 @@ impl MaglevGraphBuilder {
                 continue;
             }
             if i == number_map_index_for_smi {
-                MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(
-                    &raw mut sub_graph,
-                    optional_Label::op_deref(&raw mut is_number),
-                );
-                MaglevGraphBuilder_MaglevSubGraphBuilder::Bind(
-                    &raw mut sub_graph,
-                    optional_Label::op_deref(&raw mut is_number),
-                );
+                MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(sub_graph, optional_Label::op_deref(&raw mut is_number));
+                MaglevGraphBuilder_MaglevSubGraphBuilder::Bind(sub_graph, optional_Label::op_deref(&raw mut is_number));
             }
             let mut result = MaybeReduceResult::new();
             if is_any_store {
@@ -27710,7 +27653,7 @@ impl MaglevGraphBuilder {
                         if is_any_store {
                             optional_Label::emplace_97b4(
                                 &raw mut done,
-                                &mut &raw mut sub_graph,
+                                &mut { sub_graph },
                                 &raw const possible_predecessors,
                             );
                         } else {
@@ -27723,7 +27666,7 @@ impl MaglevGraphBuilder {
                                     rt::temp!(t_1, SubgraphBase_3fd1_LabelForTrackingInterpreterFrameState);
                                     SubgraphBase_3fd1_LabelForTrackingInterpreterFrameState::ctor(
                                         t_1.p(),
-                                        &raw mut sub_graph as *mut SubgraphBase_3fd1,
+                                        sub_graph as *mut SubgraphBase_3fd1,
                                         possible_predecessors,
                                         std__initializer_list_Variable_ptr_efc17 {
                                             __begin_: {
@@ -27740,7 +27683,7 @@ impl MaglevGraphBuilder {
                             } else {
                                 optional_Label::emplace_5bd5(
                                     &raw mut done,
-                                    &mut &raw mut sub_graph,
+                                    &mut { sub_graph },
                                     &raw const possible_predecessors,
                                     &mut std__initializer_list_Variable_ptr_efc17 {
                                         __begin_: &[__Cr_optional_Variable_0b236::op_deref(&raw mut ret_val)]
@@ -27754,7 +27697,7 @@ impl MaglevGraphBuilder {
                     }
                     if is_any_store {
                         MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(
-                            &raw mut sub_graph,
+                            sub_graph,
                             optional_Label::op_deref(&raw mut done),
                         );
                     } else if continuation.to_bool() {
@@ -27770,23 +27713,23 @@ impl MaglevGraphBuilder {
                             // The continuation stored its value into the accumulator. Take
                             // that value as our value.
                             SubgraphBase_3fd1::set(
-                                &raw mut sub_graph.base,
+                                sub_graph as *mut SubgraphBase_3fd1,
                                 *__Cr_optional_Variable_0b236::op_deref(&raw mut ret_val),
                                 (*this).current_interpreter_frame_.get(Register::virtual_accumulator()),
                             );
                             MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(
-                                &raw mut sub_graph,
+                                sub_graph,
                                 optional_Label::op_deref(&raw mut done),
                             );
                         }
                     } else {
                         SubgraphBase_3fd1::set(
-                            &raw mut sub_graph.base,
+                            sub_graph as *mut SubgraphBase_3fd1,
                             *__Cr_optional_Variable_0b236::op_deref(&raw mut ret_val),
                             result.value(),
                         );
                         MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(
-                            &raw mut sub_graph,
+                            sub_graph,
                             optional_Label::op_deref(&raw mut done),
                         );
                     }
@@ -27807,12 +27750,12 @@ impl MaglevGraphBuilder {
                         // TODO(pthier): Find a better way to do that.
                         optional_Label::emplace_MaglevSubGraphBuilder_ptr_i32_0(
                             &raw mut generic_access,
-                            &mut &raw mut sub_graph,
+                            &mut { sub_graph },
                             &mut access_info_count.wrapping_sub(i),
                         );
                     }
                     MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(
-                        &raw mut sub_graph,
+                        sub_graph,
                         optional_Label::op_deref(&raw mut generic_access),
                     );
                 }
@@ -27839,7 +27782,7 @@ impl MaglevGraphBuilder {
             // The generic path is guaranteed to have at least one live predecessor
             // (the kFail arm's jump), so it can never abort.
             let bind_result = SubgraphBase_3fd1::TrimPredecessorsAndBind(
-                &raw mut sub_graph.base,
+                sub_graph as *mut SubgraphBase_3fd1,
                 optional_Label::op_deref(&raw mut generic_access),
             );
             let generic_result = MaglevGraphBuilder_BuildGetKeyedProperty_Lambda::call(build_generic_access).base;
@@ -27853,17 +27796,17 @@ impl MaglevGraphBuilder {
             }
             if !is_any_store {
                 SubgraphBase_3fd1::set(
-                    &raw mut sub_graph.base,
+                    sub_graph as *mut SubgraphBase_3fd1,
                     *__Cr_optional_Variable_0b236::op_deref(&raw mut ret_val),
                     generic_result.value(),
                 );
             }
-            MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(&raw mut sub_graph, optional_Label::op_deref(&raw mut done));
+            MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(sub_graph, optional_Label::op_deref(&raw mut done));
         }
         if __optional_storage_base_Label::has_value(&raw const done.base.base.base.base.base) {
             if continuation.to_bool() {}
             if SubgraphBase_3fd1::TrimPredecessorsAndBind(
-                &raw mut sub_graph.base,
+                sub_graph as *mut SubgraphBase_3fd1,
                 optional_Label::op_deref(&raw mut done),
             )
             .base
@@ -27875,7 +27818,7 @@ impl MaglevGraphBuilder {
                 ReduceResult::Done()
             } else {
                 ReduceResult::new_Node_ptr(SubgraphBase_3fd1::get(
-                    &raw const sub_graph.base,
+                    sub_graph as *const SubgraphBase_3fd1,
                     *__Cr_optional_Variable_0b236::op_deref(&raw mut ret_val),
                 ) as *mut Node)
             })
@@ -27916,7 +27859,7 @@ impl MaglevGraphBuilder {
                 }
                 if MapRef::IsHeapNumberMap(&raw const map) {
                     Self::GetOrCreateInfoFor(this, lookup_start_object);
-                    rt::large!(known_maps, SmallVector_MapRef_1);
+                    rt::local!(known_maps, SmallVector_MapRef_1);
                     SmallVector_MapRef_1::ctor(
                         known_maps,
                         initializer_list_MapRef { __begin_: &[map] as *const [MapRef; 1] as *const MapRef, __size_: 1 },
@@ -27946,9 +27889,9 @@ impl MaglevGraphBuilder {
             continuation = Self::FindContinuationForPolymorphicPropertyLoad(this);
         }
         // Stores don't return a value, so we don't need a variable for the result.
-        let mut sub_graph = rt::room!(MaglevGraphBuilder_MaglevSubGraphBuilder);
-        MaglevGraphBuilder_MaglevSubGraphBuilder::ctor(&raw mut sub_graph, this, if is_any_store { 0 } else { 1 });
-        let _sub_graph = rt::guard(&raw mut sub_graph);
+        rt::local!(sub_graph, MaglevGraphBuilder_MaglevSubGraphBuilder);
+        MaglevGraphBuilder_MaglevSubGraphBuilder::ctor(sub_graph, this, if is_any_store { 0 } else { 1 });
+        let _sub_graph = rt::guard(sub_graph);
         let mut ret_val = __Cr_optional_Variable_0b236::new();
         let mut done = optional_Label::new();
         let _done = rt::guard(&raw mut done);
@@ -27962,21 +27905,17 @@ impl MaglevGraphBuilder {
                 optional_Label::emplace_d9cf(
                     &raw mut is_number,
                     &mut rt::scoped(SubgraphBase_3fd1_LabelForTrackingInterpreterFrameState::new(
-                        &raw mut sub_graph as *mut SubgraphBase_3fd1,
+                        sub_graph as *mut SubgraphBase_3fd1,
                         2,
                         future_bind_offset,
                     ))
                     .0,
                 );
             } else {
-                optional_Label::emplace_MaglevSubGraphBuilder_ptr_i32_0(
-                    &raw mut is_number,
-                    &mut &raw mut sub_graph,
-                    &mut 2,
-                );
+                optional_Label::emplace_MaglevSubGraphBuilder_ptr_i32_0(&raw mut is_number, &mut { sub_graph }, &mut 2);
             }
             if MaglevGraphBuilder_MaglevSubGraphBuilder::GotoIfTrue_BranchIfSmi(
-                &raw mut sub_graph,
+                sub_graph,
                 optional_Label::op_deref(&raw mut is_number),
                 initializer_list_ValueNode_ptr {
                     __begin_: &[lookup_start_object] as *const [*mut ValueNode; 1] as *const *mut ValueNode,
@@ -28035,7 +27974,7 @@ impl MaglevGraphBuilder {
             );
             if __optional_storage_base_Label::has_value(&raw const check_next_map.base.base.base.base.base) {
                 MaglevGraphBuilder_MaglevSubGraphBuilder::Bind(
-                    &raw mut sub_graph,
+                    sub_graph,
                     optional_Label::op_deref(&raw mut check_next_map),
                 );
                 __optional_destruct_base_Label_0::reset(&raw mut check_next_map.base.base.base.base.base.base);
@@ -28066,7 +28005,7 @@ impl MaglevGraphBuilder {
                     lookup_start_object,
                     lookup_start_object_map,
                     base_VectorOf_ZoneVector_MapRef_ref_ZoneVector_MapRef_ref_256_e052d(maps),
-                    &raw mut sub_graph,
+                    sub_graph,
                     &raw mut check_next_map,
                     future_bind_offset,
                 )
@@ -28084,14 +28023,8 @@ impl MaglevGraphBuilder {
                 continue;
             }
             if i == number_map_index_for_smi {
-                MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(
-                    &raw mut sub_graph,
-                    optional_Label::op_deref(&raw mut is_number),
-                );
-                MaglevGraphBuilder_MaglevSubGraphBuilder::Bind(
-                    &raw mut sub_graph,
-                    optional_Label::op_deref(&raw mut is_number),
-                );
+                MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(sub_graph, optional_Label::op_deref(&raw mut is_number));
+                MaglevGraphBuilder_MaglevSubGraphBuilder::Bind(sub_graph, optional_Label::op_deref(&raw mut is_number));
             }
             let mut result = MaybeReduceResult::new();
             if is_any_store {
@@ -28124,7 +28057,7 @@ impl MaglevGraphBuilder {
                         if is_any_store {
                             optional_Label::emplace_97b4(
                                 &raw mut done,
-                                &mut &raw mut sub_graph,
+                                &mut { sub_graph },
                                 &raw const possible_predecessors,
                             );
                         } else {
@@ -28137,7 +28070,7 @@ impl MaglevGraphBuilder {
                                     rt::temp!(t_1, SubgraphBase_3fd1_LabelForTrackingInterpreterFrameState);
                                     SubgraphBase_3fd1_LabelForTrackingInterpreterFrameState::ctor(
                                         t_1.p(),
-                                        &raw mut sub_graph as *mut SubgraphBase_3fd1,
+                                        sub_graph as *mut SubgraphBase_3fd1,
                                         possible_predecessors,
                                         std__initializer_list_Variable_ptr_efc17 {
                                             __begin_: {
@@ -28154,7 +28087,7 @@ impl MaglevGraphBuilder {
                             } else {
                                 optional_Label::emplace_5bd5(
                                     &raw mut done,
-                                    &mut &raw mut sub_graph,
+                                    &mut { sub_graph },
                                     &raw const possible_predecessors,
                                     &mut std__initializer_list_Variable_ptr_efc17 {
                                         __begin_: &[__Cr_optional_Variable_0b236::op_deref(&raw mut ret_val)]
@@ -28168,7 +28101,7 @@ impl MaglevGraphBuilder {
                     }
                     if is_any_store {
                         MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(
-                            &raw mut sub_graph,
+                            sub_graph,
                             optional_Label::op_deref(&raw mut done),
                         );
                     } else if continuation.to_bool() {
@@ -28184,23 +28117,23 @@ impl MaglevGraphBuilder {
                             // The continuation stored its value into the accumulator. Take
                             // that value as our value.
                             SubgraphBase_3fd1::set(
-                                &raw mut sub_graph.base,
+                                sub_graph as *mut SubgraphBase_3fd1,
                                 *__Cr_optional_Variable_0b236::op_deref(&raw mut ret_val),
                                 (*this).current_interpreter_frame_.get(Register::virtual_accumulator()),
                             );
                             MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(
-                                &raw mut sub_graph,
+                                sub_graph,
                                 optional_Label::op_deref(&raw mut done),
                             );
                         }
                     } else {
                         SubgraphBase_3fd1::set(
-                            &raw mut sub_graph.base,
+                            sub_graph as *mut SubgraphBase_3fd1,
                             *__Cr_optional_Variable_0b236::op_deref(&raw mut ret_val),
                             result.value(),
                         );
                         MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(
-                            &raw mut sub_graph,
+                            sub_graph,
                             optional_Label::op_deref(&raw mut done),
                         );
                     }
@@ -28221,12 +28154,12 @@ impl MaglevGraphBuilder {
                         // TODO(pthier): Find a better way to do that.
                         optional_Label::emplace_MaglevSubGraphBuilder_ptr_i32_0(
                             &raw mut generic_access,
-                            &mut &raw mut sub_graph,
+                            &mut { sub_graph },
                             &mut access_info_count.wrapping_sub(i),
                         );
                     }
                     MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(
-                        &raw mut sub_graph,
+                        sub_graph,
                         optional_Label::op_deref(&raw mut generic_access),
                     );
                 }
@@ -28253,7 +28186,7 @@ impl MaglevGraphBuilder {
             // The generic path is guaranteed to have at least one live predecessor
             // (the kFail arm's jump), so it can never abort.
             let bind_result = SubgraphBase_3fd1::TrimPredecessorsAndBind(
-                &raw mut sub_graph.base,
+                sub_graph as *mut SubgraphBase_3fd1,
                 optional_Label::op_deref(&raw mut generic_access),
             );
             let generic_result = MaglevGraphBuilder_VisitSetNamedProperty_Lambda::call(build_generic_access).base;
@@ -28267,17 +28200,17 @@ impl MaglevGraphBuilder {
             }
             if !is_any_store {
                 SubgraphBase_3fd1::set(
-                    &raw mut sub_graph.base,
+                    sub_graph as *mut SubgraphBase_3fd1,
                     *__Cr_optional_Variable_0b236::op_deref(&raw mut ret_val),
                     generic_result.value(),
                 );
             }
-            MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(&raw mut sub_graph, optional_Label::op_deref(&raw mut done));
+            MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(sub_graph, optional_Label::op_deref(&raw mut done));
         }
         if __optional_storage_base_Label::has_value(&raw const done.base.base.base.base.base) {
             if continuation.to_bool() {}
             if SubgraphBase_3fd1::TrimPredecessorsAndBind(
-                &raw mut sub_graph.base,
+                sub_graph as *mut SubgraphBase_3fd1,
                 optional_Label::op_deref(&raw mut done),
             )
             .base
@@ -28289,7 +28222,7 @@ impl MaglevGraphBuilder {
                 ReduceResult::Done()
             } else {
                 ReduceResult::new_Node_ptr(SubgraphBase_3fd1::get(
-                    &raw const sub_graph.base,
+                    sub_graph as *const SubgraphBase_3fd1,
                     *__Cr_optional_Variable_0b236::op_deref(&raw mut ret_val),
                 ) as *mut Node)
             })
@@ -28330,7 +28263,7 @@ impl MaglevGraphBuilder {
                 }
                 if MapRef::IsHeapNumberMap(&raw const map) {
                     Self::GetOrCreateInfoFor(this, lookup_start_object);
-                    rt::large!(known_maps, SmallVector_MapRef_1);
+                    rt::local!(known_maps, SmallVector_MapRef_1);
                     SmallVector_MapRef_1::ctor(
                         known_maps,
                         initializer_list_MapRef { __begin_: &[map] as *const [MapRef; 1] as *const MapRef, __size_: 1 },
@@ -28360,9 +28293,9 @@ impl MaglevGraphBuilder {
             continuation = Self::FindContinuationForPolymorphicPropertyLoad(this);
         }
         // Stores don't return a value, so we don't need a variable for the result.
-        let mut sub_graph = rt::room!(MaglevGraphBuilder_MaglevSubGraphBuilder);
-        MaglevGraphBuilder_MaglevSubGraphBuilder::ctor(&raw mut sub_graph, this, if is_any_store { 0 } else { 1 });
-        let _sub_graph = rt::guard(&raw mut sub_graph);
+        rt::local!(sub_graph, MaglevGraphBuilder_MaglevSubGraphBuilder);
+        MaglevGraphBuilder_MaglevSubGraphBuilder::ctor(sub_graph, this, if is_any_store { 0 } else { 1 });
+        let _sub_graph = rt::guard(sub_graph);
         let mut ret_val = __Cr_optional_Variable_0b236::new();
         let mut done = optional_Label::new();
         let _done = rt::guard(&raw mut done);
@@ -28376,21 +28309,17 @@ impl MaglevGraphBuilder {
                 optional_Label::emplace_d9cf(
                     &raw mut is_number,
                     &mut rt::scoped(SubgraphBase_3fd1_LabelForTrackingInterpreterFrameState::new(
-                        &raw mut sub_graph as *mut SubgraphBase_3fd1,
+                        sub_graph as *mut SubgraphBase_3fd1,
                         2,
                         future_bind_offset,
                     ))
                     .0,
                 );
             } else {
-                optional_Label::emplace_MaglevSubGraphBuilder_ptr_i32_0(
-                    &raw mut is_number,
-                    &mut &raw mut sub_graph,
-                    &mut 2,
-                );
+                optional_Label::emplace_MaglevSubGraphBuilder_ptr_i32_0(&raw mut is_number, &mut { sub_graph }, &mut 2);
             }
             if MaglevGraphBuilder_MaglevSubGraphBuilder::GotoIfTrue_BranchIfSmi(
-                &raw mut sub_graph,
+                sub_graph,
                 optional_Label::op_deref(&raw mut is_number),
                 initializer_list_ValueNode_ptr {
                     __begin_: &[lookup_start_object] as *const [*mut ValueNode; 1] as *const *mut ValueNode,
@@ -28449,7 +28378,7 @@ impl MaglevGraphBuilder {
             );
             if __optional_storage_base_Label::has_value(&raw const check_next_map.base.base.base.base.base) {
                 MaglevGraphBuilder_MaglevSubGraphBuilder::Bind(
-                    &raw mut sub_graph,
+                    sub_graph,
                     optional_Label::op_deref(&raw mut check_next_map),
                 );
                 __optional_destruct_base_Label_0::reset(&raw mut check_next_map.base.base.base.base.base.base);
@@ -28480,7 +28409,7 @@ impl MaglevGraphBuilder {
                     lookup_start_object,
                     lookup_start_object_map,
                     base_VectorOf_ZoneVector_MapRef_ref_ZoneVector_MapRef_ref_256_e052d(maps),
-                    &raw mut sub_graph,
+                    sub_graph,
                     &raw mut check_next_map,
                     future_bind_offset,
                 )
@@ -28498,14 +28427,8 @@ impl MaglevGraphBuilder {
                 continue;
             }
             if i == number_map_index_for_smi {
-                MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(
-                    &raw mut sub_graph,
-                    optional_Label::op_deref(&raw mut is_number),
-                );
-                MaglevGraphBuilder_MaglevSubGraphBuilder::Bind(
-                    &raw mut sub_graph,
-                    optional_Label::op_deref(&raw mut is_number),
-                );
+                MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(sub_graph, optional_Label::op_deref(&raw mut is_number));
+                MaglevGraphBuilder_MaglevSubGraphBuilder::Bind(sub_graph, optional_Label::op_deref(&raw mut is_number));
             }
             let mut result = MaybeReduceResult::new();
             if is_any_store {
@@ -28538,7 +28461,7 @@ impl MaglevGraphBuilder {
                         if is_any_store {
                             optional_Label::emplace_97b4(
                                 &raw mut done,
-                                &mut &raw mut sub_graph,
+                                &mut { sub_graph },
                                 &raw const possible_predecessors,
                             );
                         } else {
@@ -28551,7 +28474,7 @@ impl MaglevGraphBuilder {
                                     rt::temp!(t_1, SubgraphBase_3fd1_LabelForTrackingInterpreterFrameState);
                                     SubgraphBase_3fd1_LabelForTrackingInterpreterFrameState::ctor(
                                         t_1.p(),
-                                        &raw mut sub_graph as *mut SubgraphBase_3fd1,
+                                        sub_graph as *mut SubgraphBase_3fd1,
                                         possible_predecessors,
                                         std__initializer_list_Variable_ptr_efc17 {
                                             __begin_: {
@@ -28568,7 +28491,7 @@ impl MaglevGraphBuilder {
                             } else {
                                 optional_Label::emplace_5bd5(
                                     &raw mut done,
-                                    &mut &raw mut sub_graph,
+                                    &mut { sub_graph },
                                     &raw const possible_predecessors,
                                     &mut std__initializer_list_Variable_ptr_efc17 {
                                         __begin_: &[__Cr_optional_Variable_0b236::op_deref(&raw mut ret_val)]
@@ -28582,7 +28505,7 @@ impl MaglevGraphBuilder {
                     }
                     if is_any_store {
                         MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(
-                            &raw mut sub_graph,
+                            sub_graph,
                             optional_Label::op_deref(&raw mut done),
                         );
                     } else if continuation.to_bool() {
@@ -28598,23 +28521,23 @@ impl MaglevGraphBuilder {
                             // The continuation stored its value into the accumulator. Take
                             // that value as our value.
                             SubgraphBase_3fd1::set(
-                                &raw mut sub_graph.base,
+                                sub_graph as *mut SubgraphBase_3fd1,
                                 *__Cr_optional_Variable_0b236::op_deref(&raw mut ret_val),
                                 (*this).current_interpreter_frame_.get(Register::virtual_accumulator()),
                             );
                             MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(
-                                &raw mut sub_graph,
+                                sub_graph,
                                 optional_Label::op_deref(&raw mut done),
                             );
                         }
                     } else {
                         SubgraphBase_3fd1::set(
-                            &raw mut sub_graph.base,
+                            sub_graph as *mut SubgraphBase_3fd1,
                             *__Cr_optional_Variable_0b236::op_deref(&raw mut ret_val),
                             result.value(),
                         );
                         MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(
-                            &raw mut sub_graph,
+                            sub_graph,
                             optional_Label::op_deref(&raw mut done),
                         );
                     }
@@ -28635,12 +28558,12 @@ impl MaglevGraphBuilder {
                         // TODO(pthier): Find a better way to do that.
                         optional_Label::emplace_MaglevSubGraphBuilder_ptr_i32_0(
                             &raw mut generic_access,
-                            &mut &raw mut sub_graph,
+                            &mut { sub_graph },
                             &mut access_info_count.wrapping_sub(i),
                         );
                     }
                     MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(
-                        &raw mut sub_graph,
+                        sub_graph,
                         optional_Label::op_deref(&raw mut generic_access),
                     );
                 }
@@ -28667,7 +28590,7 @@ impl MaglevGraphBuilder {
             // The generic path is guaranteed to have at least one live predecessor
             // (the kFail arm's jump), so it can never abort.
             let bind_result = SubgraphBase_3fd1::TrimPredecessorsAndBind(
-                &raw mut sub_graph.base,
+                sub_graph as *mut SubgraphBase_3fd1,
                 optional_Label::op_deref(&raw mut generic_access),
             );
             let generic_result = MaglevGraphBuilder_VisitGetPrivateField_Lambda::call(build_generic_access).base;
@@ -28681,17 +28604,17 @@ impl MaglevGraphBuilder {
             }
             if !is_any_store {
                 SubgraphBase_3fd1::set(
-                    &raw mut sub_graph.base,
+                    sub_graph as *mut SubgraphBase_3fd1,
                     *__Cr_optional_Variable_0b236::op_deref(&raw mut ret_val),
                     generic_result.value(),
                 );
             }
-            MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(&raw mut sub_graph, optional_Label::op_deref(&raw mut done));
+            MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(sub_graph, optional_Label::op_deref(&raw mut done));
         }
         if __optional_storage_base_Label::has_value(&raw const done.base.base.base.base.base) {
             if continuation.to_bool() {}
             if SubgraphBase_3fd1::TrimPredecessorsAndBind(
-                &raw mut sub_graph.base,
+                sub_graph as *mut SubgraphBase_3fd1,
                 optional_Label::op_deref(&raw mut done),
             )
             .base
@@ -28703,7 +28626,7 @@ impl MaglevGraphBuilder {
                 ReduceResult::Done()
             } else {
                 ReduceResult::new_Node_ptr(SubgraphBase_3fd1::get(
-                    &raw const sub_graph.base,
+                    sub_graph as *const SubgraphBase_3fd1,
                     *__Cr_optional_Variable_0b236::op_deref(&raw mut ret_val),
                 ) as *mut Node)
             })
@@ -28744,7 +28667,7 @@ impl MaglevGraphBuilder {
                 }
                 if MapRef::IsHeapNumberMap(&raw const map) {
                     Self::GetOrCreateInfoFor(this, lookup_start_object);
-                    rt::large!(known_maps, SmallVector_MapRef_1);
+                    rt::local!(known_maps, SmallVector_MapRef_1);
                     SmallVector_MapRef_1::ctor(
                         known_maps,
                         initializer_list_MapRef { __begin_: &[map] as *const [MapRef; 1] as *const MapRef, __size_: 1 },
@@ -28774,9 +28697,9 @@ impl MaglevGraphBuilder {
             continuation = Self::FindContinuationForPolymorphicPropertyLoad(this);
         }
         // Stores don't return a value, so we don't need a variable for the result.
-        let mut sub_graph = rt::room!(MaglevGraphBuilder_MaglevSubGraphBuilder);
-        MaglevGraphBuilder_MaglevSubGraphBuilder::ctor(&raw mut sub_graph, this, if is_any_store { 0 } else { 1 });
-        let _sub_graph = rt::guard(&raw mut sub_graph);
+        rt::local!(sub_graph, MaglevGraphBuilder_MaglevSubGraphBuilder);
+        MaglevGraphBuilder_MaglevSubGraphBuilder::ctor(sub_graph, this, if is_any_store { 0 } else { 1 });
+        let _sub_graph = rt::guard(sub_graph);
         let mut ret_val = __Cr_optional_Variable_0b236::new();
         let mut done = optional_Label::new();
         let _done = rt::guard(&raw mut done);
@@ -28790,21 +28713,17 @@ impl MaglevGraphBuilder {
                 optional_Label::emplace_d9cf(
                     &raw mut is_number,
                     &mut rt::scoped(SubgraphBase_3fd1_LabelForTrackingInterpreterFrameState::new(
-                        &raw mut sub_graph as *mut SubgraphBase_3fd1,
+                        sub_graph as *mut SubgraphBase_3fd1,
                         2,
                         future_bind_offset,
                     ))
                     .0,
                 );
             } else {
-                optional_Label::emplace_MaglevSubGraphBuilder_ptr_i32_0(
-                    &raw mut is_number,
-                    &mut &raw mut sub_graph,
-                    &mut 2,
-                );
+                optional_Label::emplace_MaglevSubGraphBuilder_ptr_i32_0(&raw mut is_number, &mut { sub_graph }, &mut 2);
             }
             if MaglevGraphBuilder_MaglevSubGraphBuilder::GotoIfTrue_BranchIfSmi(
-                &raw mut sub_graph,
+                sub_graph,
                 optional_Label::op_deref(&raw mut is_number),
                 initializer_list_ValueNode_ptr {
                     __begin_: &[lookup_start_object] as *const [*mut ValueNode; 1] as *const *mut ValueNode,
@@ -28863,7 +28782,7 @@ impl MaglevGraphBuilder {
             );
             if __optional_storage_base_Label::has_value(&raw const check_next_map.base.base.base.base.base) {
                 MaglevGraphBuilder_MaglevSubGraphBuilder::Bind(
-                    &raw mut sub_graph,
+                    sub_graph,
                     optional_Label::op_deref(&raw mut check_next_map),
                 );
                 __optional_destruct_base_Label_0::reset(&raw mut check_next_map.base.base.base.base.base.base);
@@ -28894,7 +28813,7 @@ impl MaglevGraphBuilder {
                     lookup_start_object,
                     lookup_start_object_map,
                     base_VectorOf_ZoneVector_MapRef_ref_ZoneVector_MapRef_ref_256_e052d(maps),
-                    &raw mut sub_graph,
+                    sub_graph,
                     &raw mut check_next_map,
                     future_bind_offset,
                 )
@@ -28912,14 +28831,8 @@ impl MaglevGraphBuilder {
                 continue;
             }
             if i == number_map_index_for_smi {
-                MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(
-                    &raw mut sub_graph,
-                    optional_Label::op_deref(&raw mut is_number),
-                );
-                MaglevGraphBuilder_MaglevSubGraphBuilder::Bind(
-                    &raw mut sub_graph,
-                    optional_Label::op_deref(&raw mut is_number),
-                );
+                MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(sub_graph, optional_Label::op_deref(&raw mut is_number));
+                MaglevGraphBuilder_MaglevSubGraphBuilder::Bind(sub_graph, optional_Label::op_deref(&raw mut is_number));
             }
             let mut result = MaybeReduceResult::new();
             if is_any_store {
@@ -28952,7 +28865,7 @@ impl MaglevGraphBuilder {
                         if is_any_store {
                             optional_Label::emplace_97b4(
                                 &raw mut done,
-                                &mut &raw mut sub_graph,
+                                &mut { sub_graph },
                                 &raw const possible_predecessors,
                             );
                         } else {
@@ -28965,7 +28878,7 @@ impl MaglevGraphBuilder {
                                     rt::temp!(t_1, SubgraphBase_3fd1_LabelForTrackingInterpreterFrameState);
                                     SubgraphBase_3fd1_LabelForTrackingInterpreterFrameState::ctor(
                                         t_1.p(),
-                                        &raw mut sub_graph as *mut SubgraphBase_3fd1,
+                                        sub_graph as *mut SubgraphBase_3fd1,
                                         possible_predecessors,
                                         std__initializer_list_Variable_ptr_efc17 {
                                             __begin_: {
@@ -28982,7 +28895,7 @@ impl MaglevGraphBuilder {
                             } else {
                                 optional_Label::emplace_5bd5(
                                     &raw mut done,
-                                    &mut &raw mut sub_graph,
+                                    &mut { sub_graph },
                                     &raw const possible_predecessors,
                                     &mut std__initializer_list_Variable_ptr_efc17 {
                                         __begin_: &[__Cr_optional_Variable_0b236::op_deref(&raw mut ret_val)]
@@ -28996,7 +28909,7 @@ impl MaglevGraphBuilder {
                     }
                     if is_any_store {
                         MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(
-                            &raw mut sub_graph,
+                            sub_graph,
                             optional_Label::op_deref(&raw mut done),
                         );
                     } else if continuation.to_bool() {
@@ -29012,23 +28925,23 @@ impl MaglevGraphBuilder {
                             // The continuation stored its value into the accumulator. Take
                             // that value as our value.
                             SubgraphBase_3fd1::set(
-                                &raw mut sub_graph.base,
+                                sub_graph as *mut SubgraphBase_3fd1,
                                 *__Cr_optional_Variable_0b236::op_deref(&raw mut ret_val),
                                 (*this).current_interpreter_frame_.get(Register::virtual_accumulator()),
                             );
                             MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(
-                                &raw mut sub_graph,
+                                sub_graph,
                                 optional_Label::op_deref(&raw mut done),
                             );
                         }
                     } else {
                         SubgraphBase_3fd1::set(
-                            &raw mut sub_graph.base,
+                            sub_graph as *mut SubgraphBase_3fd1,
                             *__Cr_optional_Variable_0b236::op_deref(&raw mut ret_val),
                             result.value(),
                         );
                         MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(
-                            &raw mut sub_graph,
+                            sub_graph,
                             optional_Label::op_deref(&raw mut done),
                         );
                     }
@@ -29049,12 +28962,12 @@ impl MaglevGraphBuilder {
                         // TODO(pthier): Find a better way to do that.
                         optional_Label::emplace_MaglevSubGraphBuilder_ptr_i32_0(
                             &raw mut generic_access,
-                            &mut &raw mut sub_graph,
+                            &mut { sub_graph },
                             &mut access_info_count.wrapping_sub(i),
                         );
                     }
                     MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(
-                        &raw mut sub_graph,
+                        sub_graph,
                         optional_Label::op_deref(&raw mut generic_access),
                     );
                 }
@@ -29081,7 +28994,7 @@ impl MaglevGraphBuilder {
             // The generic path is guaranteed to have at least one live predecessor
             // (the kFail arm's jump), so it can never abort.
             let bind_result = SubgraphBase_3fd1::TrimPredecessorsAndBind(
-                &raw mut sub_graph.base,
+                sub_graph as *mut SubgraphBase_3fd1,
                 optional_Label::op_deref(&raw mut generic_access),
             );
             let generic_result =
@@ -29096,17 +29009,17 @@ impl MaglevGraphBuilder {
             }
             if !is_any_store {
                 SubgraphBase_3fd1::set(
-                    &raw mut sub_graph.base,
+                    sub_graph as *mut SubgraphBase_3fd1,
                     *__Cr_optional_Variable_0b236::op_deref(&raw mut ret_val),
                     generic_result.value(),
                 );
             }
-            MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(&raw mut sub_graph, optional_Label::op_deref(&raw mut done));
+            MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(sub_graph, optional_Label::op_deref(&raw mut done));
         }
         if __optional_storage_base_Label::has_value(&raw const done.base.base.base.base.base) {
             if continuation.to_bool() {}
             if SubgraphBase_3fd1::TrimPredecessorsAndBind(
-                &raw mut sub_graph.base,
+                sub_graph as *mut SubgraphBase_3fd1,
                 optional_Label::op_deref(&raw mut done),
             )
             .base
@@ -29118,7 +29031,7 @@ impl MaglevGraphBuilder {
                 ReduceResult::Done()
             } else {
                 ReduceResult::new_Node_ptr(SubgraphBase_3fd1::get(
-                    &raw const sub_graph.base,
+                    sub_graph as *const SubgraphBase_3fd1,
                     *__Cr_optional_Variable_0b236::op_deref(&raw mut ret_val),
                 ) as *mut Node)
             })
@@ -29159,7 +29072,7 @@ impl MaglevGraphBuilder {
                 }
                 if MapRef::IsHeapNumberMap(&raw const map) {
                     Self::GetOrCreateInfoFor(this, lookup_start_object);
-                    rt::large!(known_maps, SmallVector_MapRef_1);
+                    rt::local!(known_maps, SmallVector_MapRef_1);
                     SmallVector_MapRef_1::ctor(
                         known_maps,
                         initializer_list_MapRef { __begin_: &[map] as *const [MapRef; 1] as *const MapRef, __size_: 1 },
@@ -29189,9 +29102,9 @@ impl MaglevGraphBuilder {
             continuation = Self::FindContinuationForPolymorphicPropertyLoad(this);
         }
         // Stores don't return a value, so we don't need a variable for the result.
-        let mut sub_graph = rt::room!(MaglevGraphBuilder_MaglevSubGraphBuilder);
-        MaglevGraphBuilder_MaglevSubGraphBuilder::ctor(&raw mut sub_graph, this, if is_any_store { 0 } else { 1 });
-        let _sub_graph = rt::guard(&raw mut sub_graph);
+        rt::local!(sub_graph, MaglevGraphBuilder_MaglevSubGraphBuilder);
+        MaglevGraphBuilder_MaglevSubGraphBuilder::ctor(sub_graph, this, if is_any_store { 0 } else { 1 });
+        let _sub_graph = rt::guard(sub_graph);
         let mut ret_val = __Cr_optional_Variable_0b236::new();
         let mut done = optional_Label::new();
         let _done = rt::guard(&raw mut done);
@@ -29205,21 +29118,17 @@ impl MaglevGraphBuilder {
                 optional_Label::emplace_d9cf(
                     &raw mut is_number,
                     &mut rt::scoped(SubgraphBase_3fd1_LabelForTrackingInterpreterFrameState::new(
-                        &raw mut sub_graph as *mut SubgraphBase_3fd1,
+                        sub_graph as *mut SubgraphBase_3fd1,
                         2,
                         future_bind_offset,
                     ))
                     .0,
                 );
             } else {
-                optional_Label::emplace_MaglevSubGraphBuilder_ptr_i32_0(
-                    &raw mut is_number,
-                    &mut &raw mut sub_graph,
-                    &mut 2,
-                );
+                optional_Label::emplace_MaglevSubGraphBuilder_ptr_i32_0(&raw mut is_number, &mut { sub_graph }, &mut 2);
             }
             if MaglevGraphBuilder_MaglevSubGraphBuilder::GotoIfTrue_BranchIfSmi(
-                &raw mut sub_graph,
+                sub_graph,
                 optional_Label::op_deref(&raw mut is_number),
                 initializer_list_ValueNode_ptr {
                     __begin_: &[lookup_start_object] as *const [*mut ValueNode; 1] as *const *mut ValueNode,
@@ -29278,7 +29187,7 @@ impl MaglevGraphBuilder {
             );
             if __optional_storage_base_Label::has_value(&raw const check_next_map.base.base.base.base.base) {
                 MaglevGraphBuilder_MaglevSubGraphBuilder::Bind(
-                    &raw mut sub_graph,
+                    sub_graph,
                     optional_Label::op_deref(&raw mut check_next_map),
                 );
                 __optional_destruct_base_Label_0::reset(&raw mut check_next_map.base.base.base.base.base.base);
@@ -29309,7 +29218,7 @@ impl MaglevGraphBuilder {
                     lookup_start_object,
                     lookup_start_object_map,
                     base_VectorOf_ZoneVector_MapRef_ref_ZoneVector_MapRef_ref_256_e052d(maps),
-                    &raw mut sub_graph,
+                    sub_graph,
                     &raw mut check_next_map,
                     future_bind_offset,
                 )
@@ -29327,14 +29236,8 @@ impl MaglevGraphBuilder {
                 continue;
             }
             if i == number_map_index_for_smi {
-                MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(
-                    &raw mut sub_graph,
-                    optional_Label::op_deref(&raw mut is_number),
-                );
-                MaglevGraphBuilder_MaglevSubGraphBuilder::Bind(
-                    &raw mut sub_graph,
-                    optional_Label::op_deref(&raw mut is_number),
-                );
+                MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(sub_graph, optional_Label::op_deref(&raw mut is_number));
+                MaglevGraphBuilder_MaglevSubGraphBuilder::Bind(sub_graph, optional_Label::op_deref(&raw mut is_number));
             }
             let mut result = MaybeReduceResult::new();
             if is_any_store {
@@ -29367,7 +29270,7 @@ impl MaglevGraphBuilder {
                         if is_any_store {
                             optional_Label::emplace_97b4(
                                 &raw mut done,
-                                &mut &raw mut sub_graph,
+                                &mut { sub_graph },
                                 &raw const possible_predecessors,
                             );
                         } else {
@@ -29380,7 +29283,7 @@ impl MaglevGraphBuilder {
                                     rt::temp!(t_1, SubgraphBase_3fd1_LabelForTrackingInterpreterFrameState);
                                     SubgraphBase_3fd1_LabelForTrackingInterpreterFrameState::ctor(
                                         t_1.p(),
-                                        &raw mut sub_graph as *mut SubgraphBase_3fd1,
+                                        sub_graph as *mut SubgraphBase_3fd1,
                                         possible_predecessors,
                                         std__initializer_list_Variable_ptr_efc17 {
                                             __begin_: {
@@ -29397,7 +29300,7 @@ impl MaglevGraphBuilder {
                             } else {
                                 optional_Label::emplace_5bd5(
                                     &raw mut done,
-                                    &mut &raw mut sub_graph,
+                                    &mut { sub_graph },
                                     &raw const possible_predecessors,
                                     &mut std__initializer_list_Variable_ptr_efc17 {
                                         __begin_: &[__Cr_optional_Variable_0b236::op_deref(&raw mut ret_val)]
@@ -29411,7 +29314,7 @@ impl MaglevGraphBuilder {
                     }
                     if is_any_store {
                         MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(
-                            &raw mut sub_graph,
+                            sub_graph,
                             optional_Label::op_deref(&raw mut done),
                         );
                     } else if continuation.to_bool() {
@@ -29427,23 +29330,23 @@ impl MaglevGraphBuilder {
                             // The continuation stored its value into the accumulator. Take
                             // that value as our value.
                             SubgraphBase_3fd1::set(
-                                &raw mut sub_graph.base,
+                                sub_graph as *mut SubgraphBase_3fd1,
                                 *__Cr_optional_Variable_0b236::op_deref(&raw mut ret_val),
                                 (*this).current_interpreter_frame_.get(Register::virtual_accumulator()),
                             );
                             MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(
-                                &raw mut sub_graph,
+                                sub_graph,
                                 optional_Label::op_deref(&raw mut done),
                             );
                         }
                     } else {
                         SubgraphBase_3fd1::set(
-                            &raw mut sub_graph.base,
+                            sub_graph as *mut SubgraphBase_3fd1,
                             *__Cr_optional_Variable_0b236::op_deref(&raw mut ret_val),
                             result.value(),
                         );
                         MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(
-                            &raw mut sub_graph,
+                            sub_graph,
                             optional_Label::op_deref(&raw mut done),
                         );
                     }
@@ -29464,12 +29367,12 @@ impl MaglevGraphBuilder {
                         // TODO(pthier): Find a better way to do that.
                         optional_Label::emplace_MaglevSubGraphBuilder_ptr_i32_0(
                             &raw mut generic_access,
-                            &mut &raw mut sub_graph,
+                            &mut { sub_graph },
                             &mut access_info_count.wrapping_sub(i),
                         );
                     }
                     MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(
-                        &raw mut sub_graph,
+                        sub_graph,
                         optional_Label::op_deref(&raw mut generic_access),
                     );
                 }
@@ -29496,7 +29399,7 @@ impl MaglevGraphBuilder {
             // The generic path is guaranteed to have at least one live predecessor
             // (the kFail arm's jump), so it can never abort.
             let bind_result = SubgraphBase_3fd1::TrimPredecessorsAndBind(
-                &raw mut sub_graph.base,
+                sub_graph as *mut SubgraphBase_3fd1,
                 optional_Label::op_deref(&raw mut generic_access),
             );
             let generic_result = (*build_generic_access).call().base;
@@ -29510,17 +29413,17 @@ impl MaglevGraphBuilder {
             }
             if !is_any_store {
                 SubgraphBase_3fd1::set(
-                    &raw mut sub_graph.base,
+                    sub_graph as *mut SubgraphBase_3fd1,
                     *__Cr_optional_Variable_0b236::op_deref(&raw mut ret_val),
                     generic_result.value(),
                 );
             }
-            MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(&raw mut sub_graph, optional_Label::op_deref(&raw mut done));
+            MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(sub_graph, optional_Label::op_deref(&raw mut done));
         }
         if __optional_storage_base_Label::has_value(&raw const done.base.base.base.base.base) {
             if continuation.to_bool() {}
             if SubgraphBase_3fd1::TrimPredecessorsAndBind(
-                &raw mut sub_graph.base,
+                sub_graph as *mut SubgraphBase_3fd1,
                 optional_Label::op_deref(&raw mut done),
             )
             .base
@@ -29532,7 +29435,7 @@ impl MaglevGraphBuilder {
                 ReduceResult::Done()
             } else {
                 ReduceResult::new_Node_ptr(SubgraphBase_3fd1::get(
-                    &raw const sub_graph.base,
+                    sub_graph as *const SubgraphBase_3fd1,
                     *__Cr_optional_Variable_0b236::op_deref(&raw mut ret_val),
                 ) as *mut Node)
             })
@@ -29565,13 +29468,10 @@ impl MaglevGraphBuilder {
         // Try-block starts are not visible as control flow or basic blocks, so detect
         // them using the bytecode offset.
         let mut next_handler_change: i32 = kMaxInt;
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(
-            &raw mut table,
-            BytecodeArrayRef::object(&Self::bytecode(this)).op_deref(),
-        );
-        if (*this).next_handler_table_index_ < HandlerTable::NumberOfRangeEntries(&raw const table) {
-            next_handler_change = HandlerTable::GetRangeStart(&raw const table, (*this).next_handler_table_index_);
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, BytecodeArrayRef::object(&Self::bytecode(this)).op_deref());
+        if (*this).next_handler_table_index_ < HandlerTable::NumberOfRangeEntries(table) {
+            next_handler_change = HandlerTable::GetRangeStart(table, (*this).next_handler_table_index_);
         }
         // Try-block ends are detected via the top end offset in the current handler
         // stack.
@@ -29925,7 +29825,7 @@ impl MaglevGraphBuilder {
         let expected_handler_map = ProxyFeedback::handler_map(feedback);
         let trap_method = ProxyFeedback::trap_method(feedback);
         let trap_name = JSHeapBroker::get_string(Self::broker(this)).base.base;
-        rt::large!(handler_access_info, PropertyAccessInfo);
+        rt::local!(handler_access_info, PropertyAccessInfo);
         JSHeapBroker::GetPropertyAccessInfo(
             handler_access_info,
             Self::broker(this),
@@ -30047,7 +29947,7 @@ impl MaglevGraphBuilder {
         }
         let trap_js_function_ref = ObjectRef::AsJSFunction(&raw const trap_method);
         let mut argument_name = Self::GetConstant(this, name.base.base);
-        rt::large!(args, CallArguments);
+        rt::local!(args, CallArguments);
         CallArguments::ctor_ConvertReceiverMode_initializer_list_ValueNode_(
             args,
             convert_receiver_mode::kNotNullOrUndefined,
@@ -30061,7 +29961,7 @@ impl MaglevGraphBuilder {
         let _args = rt::guard(args);
         let mut result = std::ptr::null_mut::<ValueNode>();
         {
-            rt::large!(deopt_continuation, MaglevReducer_MaglevGraphBuilder_LazyDeoptFrameScope);
+            rt::local!(deopt_continuation, MaglevReducer_MaglevGraphBuilder_LazyDeoptFrameScope);
             MaglevReducer_MaglevGraphBuilder_LazyDeoptFrameScope::ctor_Builtin(
                 deopt_continuation,
                 &raw mut (*this).reducer_,
@@ -30153,7 +30053,7 @@ impl MaglevGraphBuilder {
         let expected_handler_map = ProxyFeedback::handler_map(feedback);
         let trap_method = ProxyFeedback::trap_method(feedback);
         let trap_name = JSHeapBroker::get_string(Self::broker(this)).base.base;
-        rt::large!(handler_access_info, PropertyAccessInfo);
+        rt::local!(handler_access_info, PropertyAccessInfo);
         JSHeapBroker::GetPropertyAccessInfo(
             handler_access_info,
             Self::broker(this),
@@ -30275,7 +30175,7 @@ impl MaglevGraphBuilder {
         }
         let trap_js_function_ref = ObjectRef::AsJSFunction(&raw const trap_method);
         let mut argument_name = Self::GetConstant(this, name.base.base);
-        rt::large!(args, CallArguments);
+        rt::local!(args, CallArguments);
         CallArguments::ctor_ConvertReceiverMode_initializer_list_ValueNode_(
             args,
             convert_receiver_mode::kNotNullOrUndefined,
@@ -30289,7 +30189,7 @@ impl MaglevGraphBuilder {
         let _args = rt::guard(args);
         let mut result = std::ptr::null_mut::<ValueNode>();
         {
-            rt::large!(deopt_continuation, MaglevReducer_MaglevGraphBuilder_LazyDeoptFrameScope);
+            rt::local!(deopt_continuation, MaglevReducer_MaglevGraphBuilder_LazyDeoptFrameScope);
             MaglevReducer_MaglevGraphBuilder_LazyDeoptFrameScope::ctor_Builtin(
                 deopt_continuation,
                 &raw mut (*this).reducer_,
@@ -30381,7 +30281,7 @@ impl MaglevGraphBuilder {
         let expected_handler_map = ProxyFeedback::handler_map(feedback);
         let trap_method = ProxyFeedback::trap_method(feedback);
         let trap_name = JSHeapBroker::get_string(Self::broker(this)).base.base;
-        rt::large!(handler_access_info, PropertyAccessInfo);
+        rt::local!(handler_access_info, PropertyAccessInfo);
         JSHeapBroker::GetPropertyAccessInfo(
             handler_access_info,
             Self::broker(this),
@@ -30503,7 +30403,7 @@ impl MaglevGraphBuilder {
         }
         let trap_js_function_ref = ObjectRef::AsJSFunction(&raw const trap_method);
         let mut argument_name = Self::GetConstant(this, name.base.base);
-        rt::large!(args, CallArguments);
+        rt::local!(args, CallArguments);
         CallArguments::ctor_ConvertReceiverMode_initializer_list_ValueNode_(
             args,
             convert_receiver_mode::kNotNullOrUndefined,
@@ -30517,7 +30417,7 @@ impl MaglevGraphBuilder {
         let _args = rt::guard(args);
         let mut result = std::ptr::null_mut::<ValueNode>();
         {
-            rt::large!(deopt_continuation, MaglevReducer_MaglevGraphBuilder_LazyDeoptFrameScope);
+            rt::local!(deopt_continuation, MaglevReducer_MaglevGraphBuilder_LazyDeoptFrameScope);
             MaglevReducer_MaglevGraphBuilder_LazyDeoptFrameScope::ctor_Builtin(
                 deopt_continuation,
                 &raw mut (*this).reducer_,
@@ -30923,9 +30823,9 @@ impl MaglevGraphBuilder {
         let object = Self::LoadRegister(this, 0);
         let mut name = Self::GetRefOperand_Name(this, 1);
         let slot = Self::GetSlotOperand(this, 2);
-        let mut feedback_source = rt::room!(FeedbackSource);
-        FeedbackSource::ctor(&raw mut feedback_source, Self::feedback(this), slot);
-        let mut res = Self::TryBuildLoadNamedProperty(this, object, name, &raw mut feedback_source);
+        rt::local!(feedback_source, FeedbackSource);
+        FeedbackSource::ctor(feedback_source, Self::feedback(this), slot);
+        let mut res = Self::TryBuildLoadNamedProperty(this, object, name, feedback_source);
         if res.IsDone() {
             if res.IsDoneWithValue() {
                 Self::SetAccumulator_ValueNode(this, res.value());
@@ -30943,7 +30843,7 @@ impl MaglevGraphBuilder {
                     __size_: 2,
                 },
                 &raw mut name,
-                &raw mut feedback_source,
+                feedback_source,
             ),
         )
     }
@@ -30954,8 +30854,8 @@ impl MaglevGraphBuilder {
         let home_object = Self::GetAccumulator(this);
         let mut name = Self::GetRefOperand_Name(this, 1);
         let slot = Self::GetSlotOperand(this, 2);
-        let mut feedback_source = rt::room!(FeedbackSource);
-        FeedbackSource::ctor(&raw mut feedback_source, Self::feedback(this), slot);
+        rt::local!(feedback_source, FeedbackSource);
+        FeedbackSource::ctor(feedback_source, Self::feedback(this), slot);
         // {home_object} is guaranteed to be a HeapObject.
         let mut res = Self::BuildLoadMap(this, home_object).base;
         if res.IsDoneWithAbort() {
@@ -30982,7 +30882,7 @@ impl MaglevGraphBuilder {
             receiver: &raw mut receiver,
             lookup_start_object: &raw mut lookup_start_object,
             name: &raw mut name,
-            feedback_source: &raw mut feedback_source,
+            feedback_source,
         };
         let mut res =
             Self::maglev_TryBuildLoadNamedProperty_Lambda_ref_ValueNode_ptr_ValueNode_ptr_NameRef_FeedbackSou_3f2f3(
@@ -30990,7 +30890,7 @@ impl MaglevGraphBuilder {
                 receiver,
                 lookup_start_object,
                 name,
-                &raw mut feedback_source,
+                feedback_source,
                 &raw mut build_generic_access,
             );
         if res.IsDone() {
@@ -31255,11 +31155,11 @@ impl MaglevGraphBuilder {
         // TODO(leszeks): We don't need to tag the key if it's an Int32 and a simple
         // monomorphic element load.
         let slot = Self::GetSlotOperand(this, 1);
-        let mut feedback_source = rt::room!(FeedbackSource);
-        FeedbackSource::ctor(&raw mut feedback_source, Self::feedback(this), slot);
+        rt::local!(feedback_source, FeedbackSource);
+        FeedbackSource::ctor(feedback_source, Self::feedback(this), slot);
         let mut processed_feedback = JSHeapBroker::GetFeedbackForPropertyAccess(
             Self::broker(this),
-            &raw const feedback_source,
+            feedback_source,
             access_mode::kLoad,
             OptionalNameRef::new_nullopt_t(nullopt),
             false,
@@ -31286,23 +31186,23 @@ impl MaglevGraphBuilder {
                 }
             }
         }
-        Self::BuildGetKeyedProperty(this, object, &raw const feedback_source, processed_feedback)
+        Self::BuildGetKeyedProperty(this, object, feedback_source, processed_feedback)
     }
 
     pub unsafe fn VisitGetEnumeratedKeyedProperty(this: *mut Self) -> ReduceResult {
         // GetEnumeratedKeyedProperty <object> <enum_index> <cache_type> <slot>
         let object = Self::LoadRegister(this, 0);
         let slot = Self::GetSlotOperand(this, 3);
-        let mut feedback_source = rt::room!(FeedbackSource);
-        FeedbackSource::ctor(&raw mut feedback_source, Self::feedback(this), slot);
+        rt::local!(feedback_source, FeedbackSource);
+        FeedbackSource::ctor(feedback_source, Self::feedback(this), slot);
         let processed_feedback: *const ProcessedFeedback = JSHeapBroker::GetFeedbackForPropertyAccess(
             Self::broker(this),
-            &raw const feedback_source,
+            feedback_source,
             access_mode::kLoad,
             OptionalNameRef::new_nullopt_t(nullopt),
             false,
         );
-        Self::BuildGetKeyedProperty(this, object, &raw const feedback_source, processed_feedback)
+        Self::BuildGetKeyedProperty(this, object, feedback_source, processed_feedback)
     }
 
     pub unsafe fn VisitLdaModuleVariable(this: *mut Self) -> ReduceResult {
@@ -31526,11 +31426,11 @@ impl MaglevGraphBuilder {
         let object = Self::LoadRegister(this, 0);
         let mut name = Self::GetRefOperand_Name(this, 1);
         let slot = Self::GetSlotOperand(this, 2);
-        let mut feedback_source = rt::room!(FeedbackSource);
-        FeedbackSource::ctor(&raw mut feedback_source, Self::feedback(this), slot);
+        rt::local!(feedback_source, FeedbackSource);
+        FeedbackSource::ctor(feedback_source, Self::feedback(this), slot);
         let processed_feedback: *const ProcessedFeedback = JSHeapBroker::GetFeedbackForPropertyAccess(
             Self::broker(this),
-            &raw const feedback_source,
+            feedback_source,
             access_mode::kStore,
             OptionalNameRef::new_NameRef(name),
             false,
@@ -31539,7 +31439,7 @@ impl MaglevGraphBuilder {
             this_: this,
             object,
             name: &raw mut name,
-            feedback_source: &raw mut feedback_source,
+            feedback_source,
         };
         match (*processed_feedback).kind() {
             ProcessedFeedback::kInsufficient => {
@@ -31555,7 +31455,7 @@ impl MaglevGraphBuilder {
                         object,
                         object,
                         ProcessedFeedback::AsNamedAccess(processed_feedback),
-                        &raw const feedback_source,
+                        feedback_source,
                         access_mode::kStore,
                         &raw mut build_generic_access,
                     );
@@ -31617,21 +31517,17 @@ impl MaglevGraphBuilder {
         let name: *mut ValueNode = NodeBase::Cast_ValueNode(&raw mut (*res.value()).base.base);
         let object = Self::LoadRegister(this, 3);
         let slot = Self::GetSlotOperand(this, 4);
-        let mut feedback_source = rt::room!(FeedbackSource);
-        FeedbackSource::ctor(&raw mut feedback_source, Self::feedback(this), slot);
+        rt::local!(feedback_source, FeedbackSource);
+        FeedbackSource::ctor(feedback_source, Self::feedback(this), slot);
         let processed_feedback: *const ProcessedFeedback = JSHeapBroker::GetFeedbackForPropertyAccess(
             Self::broker(this),
-            &raw const feedback_source,
+            feedback_source,
             access_mode::kLoad,
             OptionalNameRef::new_nullopt_t(nullopt),
             false,
         );
-        let mut build_generic_access = MaglevGraphBuilder_VisitGetPrivateField_Lambda {
-            this_: this,
-            object,
-            name,
-            feedback_source: &raw mut feedback_source,
-        };
+        let mut build_generic_access =
+            MaglevGraphBuilder_VisitGetPrivateField_Lambda { this_: this, object, name, feedback_source };
         match (*processed_feedback).kind() {
             ProcessedFeedback::kInsufficient => {
                 return MaglevReducer_MaglevGraphBuilder::EmitUnconditionalDeopt(
@@ -31666,7 +31562,7 @@ impl MaglevGraphBuilder {
                         object,
                         object,
                         ProcessedFeedback::AsNamedAccess(processed_feedback),
-                        &raw const feedback_source,
+                        feedback_source,
                         access_mode::kLoad,
                         &raw mut build_generic_access,
                     );
@@ -31733,27 +31629,23 @@ impl MaglevGraphBuilder {
         let name: *mut ValueNode = NodeBase::Cast_ValueNode(&raw mut (*res.value()).base.base);
         let object = Self::LoadRegister(this, 3);
         let slot = Self::GetSlotOperand(this, 4);
-        let mut feedback_source = rt::room!(FeedbackSource);
-        FeedbackSource::ctor(&raw mut feedback_source, Self::feedback(this), slot);
+        rt::local!(feedback_source, FeedbackSource);
+        FeedbackSource::ctor(feedback_source, Self::feedback(this), slot);
         let processed_feedback: *const ProcessedFeedback = JSHeapBroker::GetFeedbackForPropertyAccess(
             Self::broker(this),
-            &raw const feedback_source,
+            feedback_source,
             access_mode::kStore,
             OptionalNameRef::new_nullopt_t(nullopt),
             false,
         );
-        let build_generic_access = MaglevGraphBuilder_VisitSetPrivateField_Lambda {
-            this_: this,
-            object,
-            name,
-            feedback_source: &raw mut feedback_source,
-        };
+        let build_generic_access =
+            MaglevGraphBuilder_VisitSetPrivateField_Lambda { this_: this, object, name, feedback_source };
         Self::BuildSetKeyedProperty(
             this,
             object,
             name,
             access_mode::kStore,
-            &raw const feedback_source,
+            feedback_source,
             processed_feedback,
             base_FunctionRef_fn_0cb56::base_new_Lambda_Lambda_ref_102_762d6(&raw const build_generic_access),
         )
@@ -31834,11 +31726,11 @@ impl MaglevGraphBuilder {
         let object = Self::LoadRegister(this, 0);
         let mut name = Self::GetRefOperand_Name(this, 1);
         let slot = Self::GetSlotOperand(this, 2);
-        let mut feedback_source = rt::room!(FeedbackSource);
-        FeedbackSource::ctor(&raw mut feedback_source, Self::feedback(this), slot);
+        rt::local!(feedback_source, FeedbackSource);
+        FeedbackSource::ctor(feedback_source, Self::feedback(this), slot);
         let processed_feedback: *const ProcessedFeedback = JSHeapBroker::GetFeedbackForPropertyAccess(
             Self::broker(this),
-            &raw const feedback_source,
+            feedback_source,
             access_mode::kStore,
             OptionalNameRef::new_NameRef(name),
             false,
@@ -31848,7 +31740,7 @@ impl MaglevGraphBuilder {
             object,
             name: &raw mut name,
             in_literal,
-            feedback_source: &raw mut feedback_source,
+            feedback_source,
         };
         match (*processed_feedback).kind() {
             ProcessedFeedback::kInsufficient => {
@@ -31864,7 +31756,7 @@ impl MaglevGraphBuilder {
                         object,
                         object,
                         ProcessedFeedback::AsNamedAccess(processed_feedback),
-                        &raw const feedback_source,
+                        feedback_source,
                         if in_literal { access_mode::kStoreInLiteral } else { access_mode::kDefine },
                         &raw mut build_generic_access,
                     );
@@ -31973,27 +31865,23 @@ impl MaglevGraphBuilder {
         let object = Self::LoadRegister(this, 0);
         let key = Self::LoadRegister(this, 1);
         let slot = Self::GetSlotOperand(this, 2);
-        let mut feedback_source = rt::room!(FeedbackSource);
-        FeedbackSource::ctor(&raw mut feedback_source, Self::feedback(this), slot);
+        rt::local!(feedback_source, FeedbackSource);
+        FeedbackSource::ctor(feedback_source, Self::feedback(this), slot);
         let processed_feedback: *const ProcessedFeedback = JSHeapBroker::GetFeedbackForPropertyAccess(
             Self::broker(this),
-            &raw const feedback_source,
+            feedback_source,
             access_mode::kStore,
             OptionalNameRef::new_nullopt_t(nullopt),
             false,
         );
-        let build_generic_access = MaglevGraphBuilder_VisitSetKeyedProperty_Lambda {
-            this_: this,
-            object,
-            key,
-            feedback_source: &raw mut feedback_source,
-        };
+        let build_generic_access =
+            MaglevGraphBuilder_VisitSetKeyedProperty_Lambda { this_: this, object, key, feedback_source };
         Self::BuildSetKeyedProperty(
             this,
             object,
             key,
             access_mode::kStore,
-            &raw const feedback_source,
+            feedback_source,
             processed_feedback,
             base_FunctionRef_fn_0cb56::base_new_Lambda_Lambda_ref_102_6bf51(&raw const build_generic_access),
         )
@@ -32032,27 +31920,23 @@ impl MaglevGraphBuilder {
         let object = Self::LoadRegister(this, 0);
         let key = Self::LoadRegister(this, 1);
         let slot = Self::GetSlotOperand(this, 3);
-        let mut feedback_source = rt::room!(FeedbackSource);
-        FeedbackSource::ctor(&raw mut feedback_source, Self::feedback(this), slot);
+        rt::local!(feedback_source, FeedbackSource);
+        FeedbackSource::ctor(feedback_source, Self::feedback(this), slot);
         let processed_feedback: *const ProcessedFeedback = JSHeapBroker::GetFeedbackForPropertyAccess(
             Self::broker(this),
-            &raw const feedback_source,
+            feedback_source,
             access_mode::kDefine,
             OptionalNameRef::new_nullopt_t(nullopt),
             false,
         );
-        let build_generic_access = MaglevGraphBuilder_VisitDefineKeyedOwnProperty_Lambda {
-            this_: this,
-            object,
-            key,
-            feedback_source: &raw mut feedback_source,
-        };
+        let build_generic_access =
+            MaglevGraphBuilder_VisitDefineKeyedOwnProperty_Lambda { this_: this, object, key, feedback_source };
         Self::BuildSetKeyedProperty(
             this,
             object,
             key,
             access_mode::kDefine,
-            &raw const feedback_source,
+            feedback_source,
             processed_feedback,
             base_FunctionRef_fn_0cb56::base_new_Lambda_Lambda_ref_102_31719(&raw const build_generic_access),
         )
@@ -32099,21 +31983,17 @@ impl MaglevGraphBuilder {
         let object = Self::LoadRegister(this, 0);
         let index = Self::LoadRegister(this, 1);
         let slot = Self::GetSlotOperand(this, 2);
-        let mut feedback_source = rt::room!(FeedbackSource);
-        FeedbackSource::ctor(&raw mut feedback_source, Self::feedback(this), slot);
+        rt::local!(feedback_source, FeedbackSource);
+        FeedbackSource::ctor(feedback_source, Self::feedback(this), slot);
         let processed_feedback: *const ProcessedFeedback = JSHeapBroker::GetFeedbackForPropertyAccess(
             Self::broker(this),
-            &raw const feedback_source,
+            feedback_source,
             access_mode::kStoreInLiteral,
             OptionalNameRef::new_nullopt_t(nullopt),
             false,
         );
-        let mut build_generic_access = MaglevGraphBuilder_VisitStaInArrayLiteral_Lambda {
-            this_: this,
-            object,
-            index,
-            feedback_source: &raw mut feedback_source,
-        };
+        let mut build_generic_access =
+            MaglevGraphBuilder_VisitStaInArrayLiteral_Lambda { this_: this, object, index, feedback_source };
         match (*processed_feedback).kind() {
             ProcessedFeedback::kInsufficient => {
                 return MaglevReducer_MaglevGraphBuilder::EmitUnconditionalDeopt(
@@ -32128,7 +32008,7 @@ impl MaglevGraphBuilder {
                         object,
                         index,
                         ProcessedFeedback::AsElementAccess(processed_feedback),
-                        &raw const feedback_source,
+                        feedback_source,
                         &raw mut build_generic_access,
                     );
                 if res.IsDone() {
@@ -32579,14 +32459,9 @@ impl MaglevGraphBuilder {
                     } else {
                         // We've already stored "true" into result.first, so a deopt here just
                         // has to store result.second.
-                        let mut new_location = rt::room!(MaglevGraphBuilder_LazyDeoptResultLocationScope);
-                        MaglevGraphBuilder_LazyDeoptResultLocationScope::ctor(
-                            &raw mut new_location,
-                            this,
-                            result.second,
-                            1,
-                        );
-                        let _new_location = rt::guard(&raw mut new_location);
+                        rt::local!(new_location, MaglevGraphBuilder_LazyDeoptResultLocationScope);
+                        MaglevGraphBuilder_LazyDeoptResultLocationScope::ctor(new_location, this, result.second, 1);
+                        let _new_location = rt::guard(new_location);
                         let res = Self::BuildCallBuiltinWithTaggedInputs_63(
                             this,
                             initializer_list_ValueNode_ptr {
@@ -32692,7 +32567,7 @@ impl MaglevGraphBuilder {
             } else if Self::is_tracing(this) {
                 {
                     rt::temp!(t_2, Tracer);
-                    rt::large_temp!(t_1, TraceLogger);
+                    rt::temp!(t_1, TraceLogger);
                     TraceLogger::ctor(t_1.p(), {
                         Self::tracer(t_2.p(), this);
                         t_2.live()
@@ -32708,15 +32583,15 @@ impl MaglevGraphBuilder {
             }
         }
         {
-            let mut t_4 = rt::room!(OptimizedCompilationInfo_InlinedFunctionHolder);
+            rt::local!(t_4, OptimizedCompilationInfo_InlinedFunctionHolder);
             ZoneVector_InlinedFunctionHolder::push_back(Graph::inlined_functions(Self::graph(this)), {
                 OptimizedCompilationInfo_InlinedFunctionHolder::ctor(
-                    &raw mut t_4,
+                    t_4,
                     SharedFunctionInfoRef::object(&raw const shared),
                     BytecodeArrayRef::object(&raw const bytecode),
                     call_site_position,
                 );
-                &raw mut t_4
+                t_4
             });
         }
         if FeedbackVector::invocation_count_before_stable_RelaxedLoadTag(
@@ -32789,7 +32664,7 @@ impl MaglevGraphBuilder {
                 if Self::is_tracing(this) {
                     {
                         rt::temp!(t_6, Tracer);
-                        rt::large_temp!(t_5, TraceLogger);
+                        rt::temp!(t_5, TraceLogger);
                         TraceLogger::ctor(t_5.p(), {
                             Self::tracer(t_6.p(), this);
                             t_6.live()
@@ -32811,7 +32686,7 @@ impl MaglevGraphBuilder {
         if Self::is_tracing(this) {
             {
                 rt::temp!(t_9, Tracer);
-                rt::large_temp!(t_8, TraceLogger);
+                rt::temp!(t_8, TraceLogger);
                 TraceLogger::ctor(t_8.p(), {
                     Self::tracer(t_9.p(), this);
                     t_9.live()
@@ -32844,7 +32719,7 @@ impl MaglevGraphBuilder {
                 && Tracer::IsEnabled(&raw const (*this).tracer_)
             {
                 {
-                    rt::large_temp!(t_1, TraceLogger);
+                    rt::temp!(t_1, TraceLogger);
                     TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_b8b65(
                         TraceLogger::op_shl_TraceInlineEager_ref(t_1.live(), &{
@@ -32881,7 +32756,7 @@ impl MaglevGraphBuilder {
                     && Tracer::IsEnabled(&raw const (*this).tracer_)
                 {
                     {
-                        rt::large_temp!(t_3, TraceLogger);
+                        rt::temp!(t_3, TraceLogger);
                         TraceLogger::ctor(t_3.p(), &raw const (*this).tracer_);
                         TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_2d4be(
                             TraceLogger::op_shl_TraceInlineEager_ref(t_3.live(), &{
@@ -32918,7 +32793,7 @@ impl MaglevGraphBuilder {
                 && Tracer::IsEnabled(&raw const (*this).tracer_)
             {
                 {
-                    rt::large_temp!(t_1, TraceLogger);
+                    rt::temp!(t_1, TraceLogger);
                     TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_fb935(
                         TraceLogger::op_shl_TraceSkip_ref(t_1.live(), &{
@@ -32942,7 +32817,7 @@ impl MaglevGraphBuilder {
                 && Tracer::IsEnabled(&raw const (*this).tracer_)
             {
                 {
-                    rt::large_temp!(t_3, TraceLogger);
+                    rt::temp!(t_3, TraceLogger);
                     TraceLogger::ctor(t_3.p(), &raw const (*this).tracer_);
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_4c2ea(
                         TraceLogger::op_shl_i32(
@@ -32987,7 +32862,7 @@ impl MaglevGraphBuilder {
                 && Tracer::IsEnabled(&raw const (*this).tracer_)
             {
                 {
-                    rt::large_temp!(t_1, TraceLogger);
+                    rt::temp!(t_1, TraceLogger);
                     TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_840f6(
                         TraceLogger::op_shl_TraceSkip_ref(t_1.live(), &{
@@ -33056,7 +32931,7 @@ impl MaglevGraphBuilder {
                 && Tracer::IsEnabled(&raw const (*this).tracer_)
             {
                 {
-                    rt::large_temp!(t_3, TraceLogger);
+                    rt::temp!(t_3, TraceLogger);
                     TraceLogger::ctor(t_3.p(), &raw const (*this).tracer_);
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_4c2ea(
                         TraceLogger::op_shl_i32(
@@ -33106,7 +32981,7 @@ impl MaglevGraphBuilder {
                     && Tracer::IsEnabled(&raw const (*this).tracer_)
                 {
                     {
-                        rt::large_temp!(t_6, TraceLogger);
+                        rt::temp!(t_6, TraceLogger);
                         TraceLogger::ctor(t_6.p(), &raw const (*this).tracer_);
                         TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_8e723(
                             TraceLogger::op_shl_TraceSkip_ref(t_6.live(), &{
@@ -33130,7 +33005,7 @@ impl MaglevGraphBuilder {
                     && Tracer::IsEnabled(&raw const (*this).tracer_)
                 {
                     {
-                        rt::large_temp!(t_8, TraceLogger);
+                        rt::temp!(t_8, TraceLogger);
                         TraceLogger::ctor(t_8.p(), &raw const (*this).tracer_);
                         TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_a3353(
                             TraceLogger::op_shl_TraceSkip_ref(t_8.live(), &{
@@ -33184,7 +33059,7 @@ impl MaglevGraphBuilder {
         let mut score = ((call_frequency / BytecodeArrayRef::length(&raw const bytecode) as f32) as f64
             * if Self::IsInsideLoop(this) { 1.5 } else { 1.0 }) as f32;
         let call_site: *mut MaglevCallSiteInfo = {
-            rt::large_temp!(t_10, MaglevCallerDetails);
+            rt::temp!(t_10, MaglevCallerDetails);
             Zone::New_c8b5(
                 Self::zone(this),
                 {
@@ -33215,7 +33090,7 @@ impl MaglevGraphBuilder {
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
             {
-                rt::large_temp!(t_12, TraceLogger);
+                rt::temp!(t_12, TraceLogger);
                 TraceLogger::ctor(t_12.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_i32(
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_45071(
@@ -33308,7 +33183,7 @@ impl MaglevGraphBuilder {
             &raw mut (*this).current_inlining_tree_debug_info_,
         );
         // Create a new graph builder for the inlined function.
-        rt::large!(inner_graph_builder, Self);
+        rt::local!(inner_graph_builder, Self);
         Self::ctor(inner_graph_builder, (*this).local_isolate_, inner_unit, (*this).graph_, caller_details);
         let _inner_graph_builder = rt::guard(inner_graph_builder);
         // Set the inner graph builder to build in the current block.
@@ -33367,7 +33242,7 @@ impl MaglevGraphBuilder {
             if Self::is_tracing(this) {
                 {
                     rt::temp!(t_2, Tracer);
-                    rt::large_temp!(t_1, TraceLogger);
+                    rt::temp!(t_1, TraceLogger);
                     TraceLogger::ctor(t_1.p(), {
                         Self::tracer(t_2.p(), this);
                         t_2.live()
@@ -33401,7 +33276,7 @@ impl MaglevGraphBuilder {
             if Self::is_tracing(this) {
                 {
                     rt::temp!(t_4, Tracer);
-                    rt::large_temp!(t_3, TraceLogger);
+                    rt::temp!(t_3, TraceLogger);
                     TraceLogger::ctor(t_3.p(), {
                         Self::tracer(t_4.p(), this);
                         t_4.live()
@@ -33438,7 +33313,7 @@ impl MaglevGraphBuilder {
             if Self::is_tracing(this) {
                 {
                     rt::temp!(t_6, Tracer);
-                    rt::large_temp!(t_5, TraceLogger);
+                    rt::temp!(t_5, TraceLogger);
                     TraceLogger::ctor(t_5.p(), {
                         Self::tracer(t_6.p(), this);
                         t_6.live()
@@ -33453,7 +33328,7 @@ impl MaglevGraphBuilder {
             if Self::is_tracing(this) {
                 {
                     rt::temp!(t_8, Tracer);
-                    rt::large_temp!(t_7, TraceLogger);
+                    rt::temp!(t_7, TraceLogger);
                     TraceLogger::ctor(t_7.p(), {
                         Self::tracer(t_8.p(), this);
                         t_8.live()
@@ -33487,7 +33362,7 @@ impl MaglevGraphBuilder {
             if Self::is_tracing(this) {
                 {
                     rt::temp!(t_10, Tracer);
-                    rt::large_temp!(t_9, TraceLogger);
+                    rt::temp!(t_9, TraceLogger);
                     TraceLogger::ctor(t_9.p(), {
                         Self::tracer(t_10.p(), this);
                         t_10.live()
@@ -33615,7 +33490,7 @@ impl MaglevGraphBuilder {
             if Self::is_tracing(this) {
                 {
                     rt::temp!(t_2, Tracer);
-                    rt::large_temp!(t_1, TraceLogger);
+                    rt::temp!(t_1, TraceLogger);
                     TraceLogger::ctor(t_1.p(), {
                         Self::tracer(t_2.p(), this);
                         t_2.live()
@@ -33853,7 +33728,7 @@ impl MaglevGraphBuilder {
             if Self::is_tracing(this) {
                 {
                     rt::temp!(t_2, Tracer);
-                    rt::large_temp!(t_1, TraceLogger);
+                    rt::temp!(t_1, TraceLogger);
                     TraceLogger::ctor(t_1.p(), {
                         Self::tracer(t_2.p(), this);
                         t_2.live()
@@ -33893,7 +33768,7 @@ impl MaglevGraphBuilder {
             if Self::is_tracing(this) {
                 {
                     rt::temp!(t_4, Tracer);
-                    rt::large_temp!(t_3, TraceLogger);
+                    rt::temp!(t_3, TraceLogger);
                     TraceLogger::ctor(t_3.p(), {
                         Self::tracer(t_4.p(), this);
                         t_4.live()
@@ -33936,7 +33811,7 @@ impl MaglevGraphBuilder {
             if Self::is_tracing(this) {
                 {
                     rt::temp!(t_6, Tracer);
-                    rt::large_temp!(t_5, TraceLogger);
+                    rt::temp!(t_5, TraceLogger);
                     TraceLogger::ctor(t_5.p(), {
                         Self::tracer(t_6.p(), this);
                         t_6.live()
@@ -33982,7 +33857,7 @@ impl MaglevGraphBuilder {
             if Self::is_tracing(this) {
                 {
                     rt::temp!(t_8, Tracer);
-                    rt::large_temp!(t_7, TraceLogger);
+                    rt::temp!(t_7, TraceLogger);
                     TraceLogger::ctor(t_7.p(), {
                         Self::tracer(t_8.p(), this);
                         t_8.live()
@@ -34021,7 +33896,7 @@ impl MaglevGraphBuilder {
             if Self::is_tracing(this) {
                 {
                     rt::temp!(t_10, Tracer);
-                    rt::large_temp!(t_9, TraceLogger);
+                    rt::temp!(t_9, TraceLogger);
                     TraceLogger::ctor(t_9.p(), {
                         Self::tracer(t_10.p(), this);
                         t_10.live()
@@ -34083,7 +33958,7 @@ impl MaglevGraphBuilder {
         ) {
             // ThrowIfNotCallable is wrapped in a lazy_deopt_scope to make sure the
             // exception has the right call stack.
-            rt::large!(lazy_deopt_frame_scope, MaglevReducer_MaglevGraphBuilder_LazyDeoptFrameScope);
+            rt::local!(lazy_deopt_frame_scope, MaglevReducer_MaglevGraphBuilder_LazyDeoptFrameScope);
             let a_11 = target;
             let a_12 = receiver;
             let a_13 = callback;
@@ -34134,9 +34009,9 @@ impl MaglevGraphBuilder {
         }
         let mut receiver_maps_before_loop = *optional_ZoneCompactSet_MapRef::op_deref(&raw mut possible_maps);
         // Create a sub graph builder with two variables (index and length).
-        let mut sub_builder = rt::room!(MaglevGraphBuilder_MaglevSubGraphBuilder);
-        MaglevGraphBuilder_MaglevSubGraphBuilder::ctor(&raw mut sub_builder, this, 2);
-        let _sub_builder = rt::guard(&raw mut sub_builder);
+        rt::local!(sub_builder, MaglevGraphBuilder_MaglevSubGraphBuilder);
+        MaglevGraphBuilder_MaglevSubGraphBuilder::ctor(sub_builder, this, 2);
+        let _sub_builder = rt::guard(sub_builder);
         let mut var_index = SubgraphBase_3fd1_Variable::new(0);
         let mut var_length = SubgraphBase_3fd1_Variable::new(1);
         // ```
@@ -34144,9 +34019,9 @@ impl MaglevGraphBuilder {
         // bind loop_header
         // ```
         let a_18 = &raw mut (*Self::GetSmiConstant(this, 0)).base.base.base.base;
-        SubgraphBase_3fd1::set(&raw mut sub_builder.base, var_index, a_18);
-        SubgraphBase_3fd1::set(&raw mut sub_builder.base, var_length, original_length);
-        if MaglevGraphBuilder_MaglevSubGraphBuilder::maglev_BuildLoop_Lambda_initializer_list_Variable_ptr_Lambda_ref_517_0ee39(&raw mut sub_builder, std__initializer_list_Variable_ptr_efc17 { __begin_: &[&raw mut var_index, &raw mut var_length] as *const [*mut SubgraphBase_3fd1_Variable; 2] as *const *mut SubgraphBase_3fd1_Variable, __size_: 2 }, &mut MaglevGraphBuilder_TryReduceArrayIteratingBuiltin_Lambda { receiver_maps_were_unstable: &raw mut receiver_maps_were_unstable, this_: this, receiver: &raw mut receiver, receiver_maps_before_loop: &raw mut receiver_maps_before_loop, node_info: &raw mut node_info, sub_builder: &raw mut sub_builder, var_length: &raw mut var_length, var_index: &raw mut var_index, original_length_int32: &raw mut original_length_int32, get_eager_deopt_scope: &raw mut get_eager_deopt_scope, target: &raw mut target, callback: &raw mut callback, this_arg: &raw mut this_arg, original_length: &raw mut original_length, elements_kind: &raw mut elements_kind, get_lazy_deopt_scope: &raw mut get_lazy_deopt_scope, args, process_element_callback }).base.IsDoneWithAbort() {
+        SubgraphBase_3fd1::set(sub_builder as *mut SubgraphBase_3fd1, var_index, a_18);
+        SubgraphBase_3fd1::set(sub_builder as *mut SubgraphBase_3fd1, var_length, original_length);
+        if MaglevGraphBuilder_MaglevSubGraphBuilder::maglev_BuildLoop_Lambda_initializer_list_Variable_ptr_Lambda_ref_517_0ee39(sub_builder, std__initializer_list_Variable_ptr_efc17 { __begin_: &[&raw mut var_index, &raw mut var_length] as *const [*mut SubgraphBase_3fd1_Variable; 2] as *const *mut SubgraphBase_3fd1_Variable, __size_: 2 }, &mut MaglevGraphBuilder_TryReduceArrayIteratingBuiltin_Lambda { receiver_maps_were_unstable: &raw mut receiver_maps_were_unstable, this_: this, receiver: &raw mut receiver, receiver_maps_before_loop: &raw mut receiver_maps_before_loop, node_info: &raw mut node_info, sub_builder, var_length: &raw mut var_length, var_index: &raw mut var_index, original_length_int32: &raw mut original_length_int32, get_eager_deopt_scope: &raw mut get_eager_deopt_scope, target: &raw mut target, callback: &raw mut callback, this_arg: &raw mut this_arg, original_length: &raw mut original_length, elements_kind: &raw mut elements_kind, get_lazy_deopt_scope: &raw mut get_lazy_deopt_scope, args, process_element_callback }).base.IsDoneWithAbort() {
             return ReduceResult::DoneWithAbort().base;
         }
         ReduceResult::Done().base
@@ -34280,7 +34155,7 @@ impl MaglevGraphBuilder_TryReduceArrayIteratingBuiltin_Lambda {
         }
         let mut next_index_int32: *mut ValueNode = std::ptr::null_mut::<ValueNode>();
         {
-            rt::large!(eager_deopt_scope, MaglevReducer_MaglevGraphBuilder_EagerDeoptFrameScope);
+            rt::local!(eager_deopt_scope, MaglevReducer_MaglevGraphBuilder_EagerDeoptFrameScope);
             base_FunctionRef_fn_80711::call(
                 eager_deopt_scope,
                 *(*this).get_eager_deopt_scope,
@@ -34453,7 +34328,7 @@ impl MaglevGraphBuilder_TryReduceArrayIteratingBuiltin_Lambda_call_Lambda {
     pub unsafe fn call(this: *const Self) -> ReduceResult {
         let mut value = std::ptr::null_mut::<ValueNode>();
         {
-            rt::large!(lazy_deopt_scope, MaglevReducer_MaglevGraphBuilder_LazyDeoptFrameScope);
+            rt::local!(lazy_deopt_scope, MaglevReducer_MaglevGraphBuilder_LazyDeoptFrameScope);
             base_FunctionRef_fn_d9bc1::call(
                 lazy_deopt_scope,
                 *(*this).get_lazy_deopt_scope,
@@ -34466,7 +34341,7 @@ impl MaglevGraphBuilder_TryReduceArrayIteratingBuiltin_Lambda_call_Lambda {
                 *(*this).original_length,
             );
             let _lazy_deopt_scope = rt::guard(lazy_deopt_scope);
-            rt::large!(call_args, CallArguments);
+            rt::local!(call_args, CallArguments);
             if CallArguments::count((*this).args) < 2 {
                 CallArguments::ctor_ConvertReceiverMode_initializer_list_ValueNode_(
                     call_args,
@@ -34531,7 +34406,7 @@ impl MaglevGraphBuilder_TryReduceArrayIteratingBuiltin_Lambda_call_Lambda {
                 }
             }
         }
-        rt::large!(eager_deopt_scope, MaglevReducer_MaglevGraphBuilder_EagerDeoptFrameScope);
+        rt::local!(eager_deopt_scope, MaglevReducer_MaglevGraphBuilder_EagerDeoptFrameScope);
         base_FunctionRef_fn_80711::call(
             eager_deopt_scope,
             *(*this).get_eager_deopt_scope,
@@ -34747,9 +34622,9 @@ impl MaglevGraphBuilder {
             return ReduceResult::DoneWithAbort().base;
         }
         let mut continuation: *mut ValueNode = NodeBase::Cast_ValueNode(&raw mut (*res.value()).base.base);
-        let mut subgraph = rt::room!(MaglevGraphBuilder_MaglevSubGraphBuilder);
-        MaglevGraphBuilder_MaglevSubGraphBuilder::ctor(&raw mut subgraph, this, 1);
-        let _subgraph = rt::guard(&raw mut subgraph);
+        rt::local!(subgraph, MaglevGraphBuilder_MaglevSubGraphBuilder);
+        MaglevGraphBuilder_MaglevSubGraphBuilder::ctor(subgraph, this, 1);
+        let _subgraph = rt::guard(subgraph);
         let mut ret_value = SubgraphBase_3fd1_Variable::new(0);
         let mut closed_constant: *mut ValueNode =
             &raw mut (*Self::GetSmiConstant(this, JSGeneratorObject::kGeneratorClosed)).base.base.base.base;
@@ -34800,14 +34675,14 @@ impl MaglevGraphBuilder {
         // defeats that as would pay for the protocol and allocate anyway.
         let can_skip_allocation: bool = Self::GetCurrentTryCatchBlock(this).ref_.is_null();
         if SubgraphBase_3fd1::maglev_WithFallback_Lambda_Lambda_initializer_list_Variable_ptr_Lambda_ref_Lambda_24342(
-            &raw mut subgraph.base,
+            subgraph as *mut SubgraphBase_3fd1,
             std__initializer_list_Variable_ptr_efc17 {
                 __begin_: &[&raw mut ret_value] as *const [*mut SubgraphBase_3fd1_Variable; 1]
                     as *const *mut SubgraphBase_3fd1_Variable,
                 __size_: 1,
             },
             &mut maglev_MaglevGraphBuilder_TryReduceGeneratorPrototypeNext_Lambda_8378_fc82f {
-                subgraph: &raw mut subgraph,
+                subgraph,
                 continuation: &raw mut continuation,
                 closed_constant: &raw mut closed_constant,
                 this_: this,
@@ -34828,7 +34703,7 @@ impl MaglevGraphBuilder {
                 this_: this,
                 undefined_constant: &raw mut undefined_constant,
                 true_constant: &raw mut true_constant,
-                subgraph: &raw mut subgraph,
+                subgraph,
                 ret_value: &raw mut ret_value,
             },
             SubgraphBase_3fd1::kMaxFallbackPredecessors,
@@ -34838,7 +34713,9 @@ impl MaglevGraphBuilder {
         {
             return ReduceResult::DoneWithAbort().base;
         }
-        MaybeReduceResult::new_Node_ptr(SubgraphBase_3fd1::get(&raw const subgraph.base, ret_value) as *mut Node)
+        MaybeReduceResult::new_Node_ptr(
+            SubgraphBase_3fd1::get(subgraph as *const SubgraphBase_3fd1, ret_value) as *mut Node
+        )
     }
 }
 
@@ -34984,7 +34861,7 @@ impl maglev_MaglevGraphBuilder_TryReduceGeneratorPrototypeNext_Lambda_8378_fc82f
         rt::check!(MaglevGraphBuilder::BuildStoreTaggedFieldNoWriteBarrier((*this).this_, *(*this).receiver, if *(*this).can_skip_allocation { *(*this).try_skip_alloc_constant } else { *(*this).next_constant }, offset_of!(JSGeneratorObject, resume_mode_) as i32, store_tagged_mode::kDefault, PropertyKey::None_()).IsDoneWithoutAbort(), V8_Fatal, c"BuildStoreTaggedFieldNoWriteBarrier( receiver, can_skip_allocation ? try_skip_alloc_constant : next_constant, offsetof(JSGeneratorObject, resume_mode_), StoreTaggedMode::kDefault) .IsDoneWithoutAbort()");
         let mut result = std::ptr::null_mut::<ValueNode>();
         {
-            rt::large!(lazy_deopt_scope, MaglevReducer_MaglevGraphBuilder_LazyDeoptFrameScope);
+            rt::local!(lazy_deopt_scope, MaglevReducer_MaglevGraphBuilder_LazyDeoptFrameScope);
             MaglevReducer_MaglevGraphBuilder_LazyDeoptFrameScope::ctor_Builtin(
                 lazy_deopt_scope,
                 &raw mut (*(*this).this_).reducer_,
@@ -35174,7 +35051,7 @@ impl MaglevGraphBuilder {
             if Self::is_tracing(this) {
                 {
                     rt::temp!(t_2, Tracer);
-                    rt::large_temp!(t_1, TraceLogger);
+                    rt::temp!(t_1, TraceLogger);
                     TraceLogger::ctor(t_1.p(), {
                         Self::tracer(t_2.p(), this);
                         t_2.live()
@@ -35204,11 +35081,11 @@ impl MaglevGraphBuilder {
         }
         let mut map_inference = optional_MapInference_MaglevGraphBuilder::new();
         let mut iterated_object = VirtualObject::get(iterator, offset_of!(JSArrayIterator, iterated_object_) as u32);
-        rt::large!(double_maps, SmallZoneVector_MapRef_4);
+        rt::local!(double_maps, SmallZoneVector_MapRef_4);
         SmallZoneVector_MapRef_4::ctor(double_maps, Self::zone(this));
-        rt::large!(tagged_maps, SmallZoneVector_MapRef_4);
+        rt::local!(tagged_maps, SmallZoneVector_MapRef_4);
         SmallZoneVector_MapRef_4::ctor(tagged_maps, Self::zone(this));
-        rt::large!(all_maps, SmallZoneVector_MapRef_4);
+        rt::local!(all_maps, SmallZoneVector_MapRef_4);
         SmallZoneVector_MapRef_4::ctor(all_maps, Self::zone(this));
         let process_map = MaglevGraphBuilder_TryReduceArrayIteratorPrototypeNext_Lambda_8536 {
             this_: this,
@@ -35236,7 +35113,7 @@ impl MaglevGraphBuilder {
                 if Self::is_tracing(this) {
                     {
                         rt::temp!(t_4, Tracer);
-                        rt::large_temp!(t_3, TraceLogger);
+                        rt::temp!(t_3, TraceLogger);
                         TraceLogger::ctor(t_3.p(), {
                             Self::tracer(t_4.p(), this);
                             t_4.live()
@@ -35333,7 +35210,7 @@ impl MaglevGraphBuilder {
             if Self::is_tracing(this) {
                 {
                     rt::temp!(t_6, Tracer);
-                    rt::large_temp!(t_5, TraceLogger);
+                    rt::temp!(t_5, TraceLogger);
                     TraceLogger::ctor(t_5.p(), {
                         Self::tracer(t_6.p(), this);
                         t_6.live()
@@ -35368,7 +35245,7 @@ impl MaglevGraphBuilder {
             if Self::is_tracing(this) {
                 {
                     rt::temp!(t_8, Tracer);
-                    rt::large_temp!(t_7, TraceLogger);
+                    rt::temp!(t_7, TraceLogger);
                     TraceLogger::ctor(t_7.p(), {
                         Self::tracer(t_8.p(), this);
                         t_8.live()
@@ -35454,12 +35331,12 @@ impl MaglevGraphBuilder {
         }
         let mut uint32_length: *mut ValueNode = NodeBase::Cast_ValueNode(&raw mut (*res.value()).base.base);
         // Check next index is below length
-        let mut subgraph = rt::room!(Subgraph_MaglevGraphBuilder);
-        Subgraph_MaglevGraphBuilder::ctor(&raw mut subgraph, &raw mut (*this).reducer_, 2);
-        let _subgraph = rt::guard(&raw mut subgraph);
+        rt::local!(subgraph, Subgraph_MaglevGraphBuilder);
+        Subgraph_MaglevGraphBuilder::ctor(subgraph, &raw mut (*this).reducer_, 2);
+        let _subgraph = rt::guard(subgraph);
         let mut is_done = SubgraphBase_3fd1_Variable::new(0);
         let mut ret_value = SubgraphBase_3fd1_Variable::new(1);
-        if Subgraph_MaglevGraphBuilder::maglev_Branch_Lambda_Lambda_Lambda_initializer_list_Variable_ptr_Lambda_Lambda_Lam_c39f5(&raw mut subgraph, std__initializer_list_Variable_ptr_efc17 { __begin_: &[&raw mut is_done, &raw mut ret_value] as *const [*mut SubgraphBase_3fd1_Variable; 2] as *const *mut SubgraphBase_3fd1_Variable, __size_: 2 }, maglev_MaglevGraphBuilder_TryReduceArrayIteratorPrototypeNext_Lambda_8629_99a97 { this_: this, uint32_index: &raw mut uint32_index, uint32_length: &raw mut uint32_length }, maglev_MaglevGraphBuilder_TryReduceArrayIteratorPrototypeNext_Lambda_8629_a77f3 { this_: this, uint32_index: &raw mut uint32_index, subgraph: &raw mut subgraph, is_done: &raw mut is_done, iterator: &raw mut iterator, ret_value: &raw mut ret_value, index: &raw mut index, double_maps, tagged_maps, iterated_object: &raw mut iterated_object, all_maps, tagged_kind: &raw mut tagged_kind, double_kind: &raw mut double_kind, receiver: &raw mut receiver }, maglev_MaglevGraphBuilder_TryReduceArrayIteratorPrototypeNext_Lambda_8629_3bef9 { subgraph: &raw mut subgraph, is_done: &raw mut is_done, this_: this, ret_value: &raw mut ret_value, receiver: &raw mut receiver }).base.IsDoneWithAbort() {
+        if Subgraph_MaglevGraphBuilder::maglev_Branch_Lambda_Lambda_Lambda_initializer_list_Variable_ptr_Lambda_Lambda_Lam_c39f5(subgraph, std__initializer_list_Variable_ptr_efc17 { __begin_: &[&raw mut is_done, &raw mut ret_value] as *const [*mut SubgraphBase_3fd1_Variable; 2] as *const *mut SubgraphBase_3fd1_Variable, __size_: 2 }, maglev_MaglevGraphBuilder_TryReduceArrayIteratorPrototypeNext_Lambda_8629_99a97 { this_: this, uint32_index: &raw mut uint32_index, uint32_length: &raw mut uint32_length }, maglev_MaglevGraphBuilder_TryReduceArrayIteratorPrototypeNext_Lambda_8629_a77f3 { this_: this, uint32_index: &raw mut uint32_index, subgraph, is_done: &raw mut is_done, iterator: &raw mut iterator, ret_value: &raw mut ret_value, index: &raw mut index, double_maps, tagged_maps, iterated_object: &raw mut iterated_object, all_maps, tagged_kind: &raw mut tagged_kind, double_kind: &raw mut double_kind, receiver: &raw mut receiver }, maglev_MaglevGraphBuilder_TryReduceArrayIteratorPrototypeNext_Lambda_8629_3bef9 { subgraph, is_done: &raw mut is_done, this_: this, ret_value: &raw mut ret_value, receiver: &raw mut receiver }).base.IsDoneWithAbort() {
             return ReduceResult::DoneWithAbort().base;
         }
         // Allocate result object and return.
@@ -35470,8 +35347,8 @@ impl MaglevGraphBuilder {
         let iter_result = MaglevReducer_MaglevGraphBuilder::CreateJSIteratorResult(
             &raw mut (*this).reducer_,
             map,
-            SubgraphBase_3fd1::get(&raw const subgraph.base.base, ret_value),
-            SubgraphBase_3fd1::get(&raw const subgraph.base.base, is_done),
+            SubgraphBase_3fd1::get(&raw const (*subgraph).base.base, ret_value),
+            SubgraphBase_3fd1::get(&raw const (*subgraph).base.base, is_done),
         );
         MaglevReducer_MaglevGraphBuilder::BuildInlinedAllocation(
             &raw mut (*this).reducer_,
@@ -35889,13 +35766,13 @@ impl MaglevGraphBuilder {
         }
         let mut search_length: *mut ValueNode = NodeBase::Cast_ValueNode(&raw mut (*res.value()).base.base);
         // TODO(all): Introduce a ForInt32 helper.
-        let mut sub_graph = rt::room!(MaglevGraphBuilder_MaglevSubGraphBuilder);
-        MaglevGraphBuilder_MaglevSubGraphBuilder::ctor(&raw mut sub_graph, this, 2);
-        let _sub_graph = rt::guard(&raw mut sub_graph);
+        rt::local!(sub_graph, MaglevGraphBuilder_MaglevSubGraphBuilder);
+        MaglevGraphBuilder_MaglevSubGraphBuilder::ctor(sub_graph, this, 2);
+        let _sub_graph = rt::guard(sub_graph);
         let mut ret_val = SubgraphBase_3fd1_Variable::new(0);
         let mut var_i = SubgraphBase_3fd1_Variable::new(1);
         if SubgraphBase_3fd1::maglev_WithFallback_Lambda_Lambda_initializer_list_Variable_ptr_Lambda_ref_Lambda_62333(
-            &raw mut sub_graph.base,
+            sub_graph as *mut SubgraphBase_3fd1,
             std__initializer_list_Variable_ptr_efc17 {
                 __begin_: &[&raw mut ret_val] as *const [*mut SubgraphBase_3fd1_Variable; 1]
                     as *const *mut SubgraphBase_3fd1_Variable,
@@ -35905,7 +35782,7 @@ impl MaglevGraphBuilder {
                 this_: this,
                 receiver_length: &raw mut receiver_length,
                 clamped_start: &raw mut clamped_start,
-                sub_graph: &raw mut sub_graph,
+                sub_graph,
                 search_length: &raw mut search_length,
                 var_i: &raw mut var_i,
                 receiver: &raw mut receiver,
@@ -35913,7 +35790,7 @@ impl MaglevGraphBuilder {
                 ret_val: &raw mut ret_val,
             },
             &mut maglev_MaglevGraphBuilder_TryReduceStringPrototypeStartsWith_Lambda_8835_37ccb {
-                sub_graph: &raw mut sub_graph,
+                sub_graph,
                 ret_val: &raw mut ret_val,
                 this_: this,
             },
@@ -35924,7 +35801,9 @@ impl MaglevGraphBuilder {
         {
             return ReduceResult::DoneWithAbort().base;
         }
-        MaybeReduceResult::new_Node_ptr(SubgraphBase_3fd1::get(&raw const sub_graph.base, ret_val) as *mut Node)
+        MaybeReduceResult::new_Node_ptr(
+            SubgraphBase_3fd1::get(sub_graph as *const SubgraphBase_3fd1, ret_val) as *mut Node
+        )
     }
 }
 
@@ -36115,7 +35994,7 @@ impl MaglevGraphBuilder {
             if Self::is_tracing(this) {
                 {
                     rt::temp!(t_2, Tracer);
-                    rt::large_temp!(t_1, TraceLogger);
+                    rt::temp!(t_1, TraceLogger);
                     TraceLogger::ctor(t_1.p(), {
                         Self::tracer(t_2.p(), this);
                         t_2.live()
@@ -36202,7 +36081,7 @@ impl AllOfInstanceTypesUnsafe_Lambda {
 pub unsafe fn AllOfInstanceTypesAre(maps: *const ZoneCompactSet_MapRef, type_: InstanceType) -> bool {
     rt::check!(!IsString_InstanceType(type_), V8_Fatal, c"!InstanceTypeChecker::IsString(type)");
     {
-        rt::large_temp!(t_1, __Cr_function_fn_ada66);
+        rt::temp!(t_1, __Cr_function_fn_ada66);
         __Cr_function_fn_ada66::__Cr_ctor_Lambda_void_Lambda_647_02962(t_1.p(), AllOfInstanceTypesAre_Lambda { type_ });
         AllOfInstanceTypesUnsafe(maps, t_1.live())
     }
@@ -36750,7 +36629,7 @@ impl MaglevGraphBuilder {
             if Self::is_tracing(this) {
                 {
                     rt::temp!(t_2, Tracer);
-                    rt::large_temp!(t_1, TraceLogger);
+                    rt::temp!(t_1, TraceLogger);
                     TraceLogger::ctor(t_1.p(), {
                         Self::tracer(t_2.p(), this);
                         t_2.live()
@@ -36840,13 +36719,13 @@ impl MaglevGraphBuilder {
         let native_context = JSHeapBroker::target_native_context(Self::broker(this));
         let is_map_collection: bool = collection_kind == collection_kind::kMap;
         // The iterator kinds of this native context, the common for-of kind first.
-        rt::large!(kind_maps, SmallVector_pair_InstanceType_MapRef_3);
+        rt::local!(kind_maps, SmallVector_pair_InstanceType_MapRef_3);
         SmallVector_pair_InstanceType_MapRef_3::ctor(kind_maps);
         let _kind_maps = rt::guard(kind_maps);
         if is_map_collection {
             {
                 let mut t_2 = rt::room!([pair_InstanceType_MapRef; 3]);
-                rt::large_temp!(t_1, SmallVector_pair_InstanceType_MapRef_3);
+                rt::temp!(t_1, SmallVector_pair_InstanceType_MapRef_3);
                 SmallVector_pair_InstanceType_MapRef_3::ctor_initializer_list_pair_InstanceType_MapRef(
                     t_1.p(),
                     initializer_list_pair_InstanceType_MapRef {
@@ -36885,7 +36764,7 @@ impl MaglevGraphBuilder {
         } else {
             {
                 let mut t_4 = rt::room!([pair_InstanceType_MapRef; 2]);
-                rt::large_temp!(t_3, SmallVector_pair_InstanceType_MapRef_3);
+                rt::temp!(t_3, SmallVector_pair_InstanceType_MapRef_3);
                 SmallVector_pair_InstanceType_MapRef_3::ctor_initializer_list_pair_InstanceType_MapRef(
                     t_3.p(),
                     initializer_list_pair_InstanceType_MapRef {
@@ -36915,9 +36794,9 @@ impl MaglevGraphBuilder {
                 SmallVector_pair_InstanceType_MapRef_3::op_assign(kind_maps, t_3.live())
             };
         }
-        let mut sub_builder = rt::room!(MaglevGraphBuilder_MaglevSubGraphBuilder);
-        MaglevGraphBuilder_MaglevSubGraphBuilder::ctor(&raw mut sub_builder, this, 4);
-        let _sub_builder = rt::guard(&raw mut sub_builder);
+        rt::local!(sub_builder, MaglevGraphBuilder_MaglevSubGraphBuilder);
+        MaglevGraphBuilder_MaglevSubGraphBuilder::ctor(sub_builder, this, 4);
+        let _sub_builder = rt::guard(sub_builder);
         let mut var_index = SubgraphBase_3fd1_Variable::new(0);
         let mut var_value = SubgraphBase_3fd1_Variable::new(1);
         let mut var_done = SubgraphBase_3fd1_Variable::new(2);
@@ -36939,7 +36818,7 @@ impl MaglevGraphBuilder {
                 if Self::is_tracing(this) {
                     {
                         rt::temp!(t_6, Tracer);
-                        rt::large_temp!(t_5, TraceLogger);
+                        rt::temp!(t_5, TraceLogger);
                         TraceLogger::ctor(t_5.p(), {
                             Self::tracer(t_6.p(), this);
                             t_6.live()
@@ -36973,7 +36852,7 @@ impl MaglevGraphBuilder {
                 if Self::is_tracing(this) {
                     {
                         rt::temp!(t_8, Tracer);
-                        rt::large_temp!(t_7, TraceLogger);
+                        rt::temp!(t_7, TraceLogger);
                         TraceLogger::ctor(t_7.p(), {
                             Self::tracer(t_8.p(), this);
                             t_8.live()
@@ -37022,7 +36901,7 @@ impl MaglevGraphBuilder {
                         if Self::is_tracing(this) {
                             {
                                 rt::temp!(t_10, Tracer);
-                                rt::large_temp!(t_9, TraceLogger);
+                                rt::temp!(t_9, TraceLogger);
                                 TraceLogger::ctor(t_9.p(), {
                                     Self::tracer(t_10.p(), this);
                                     t_10.live()
@@ -37070,7 +36949,7 @@ impl MaglevGraphBuilder {
                     return ReduceResult::DoneWithAbort().base;
                 }
             } else {
-                rt::large!(maps, SmallVector_MapRef_3);
+                rt::local!(maps, SmallVector_MapRef_3);
                 SmallVector_MapRef_3::ctor(maps);
                 let _maps = rt::guard(maps);
                 for at_2 in rt::each(
@@ -37102,7 +36981,7 @@ impl MaglevGraphBuilder {
             // The map is one of {kind_maps} by now, so the last kind needs no
             // comparison of its own.
             let mut kind_determined = SubgraphBase_3fd1_Label::new_SubgraphBase_3fd1_ptr_i32_initializer_list_Vari(
-                &raw mut sub_builder as *mut SubgraphBase_3fd1,
+                sub_builder as *mut SubgraphBase_3fd1,
                 SmallVector_pair_InstanceType_MapRef_3::size(kind_maps) as i32,
                 std__initializer_list_Variable_ptr_efc17 {
                     __begin_: &[&raw mut var_kind] as *const [*mut SubgraphBase_3fd1_Variable; 1]
@@ -37122,9 +37001,9 @@ impl MaglevGraphBuilder {
                     this,
                     (*SmallVector_pair_InstanceType_MapRef_3::op_index(kind_maps, i)).first as i32,
                 ) as *mut ValueNode;
-                SubgraphBase_3fd1::set(&raw mut sub_builder.base, var_kind, a_12);
+                SubgraphBase_3fd1::set(sub_builder as *mut SubgraphBase_3fd1, var_kind, a_12);
                 if MaglevGraphBuilder_MaglevSubGraphBuilder::GotoIfTrue_BranchIfReferenceEqual(
-                    &raw mut sub_builder,
+                    sub_builder,
                     &raw mut kind_determined,
                     initializer_list_ValueNode_ptr {
                         __begin_: &[
@@ -37147,17 +37026,20 @@ impl MaglevGraphBuilder {
             let a_14 =
                 Self::GetInt32Constant(this, (*SmallVector_pair_InstanceType_MapRef_3::back(kind_maps)).first as i32)
                     as *mut ValueNode;
-            SubgraphBase_3fd1::set(&raw mut sub_builder.base, var_kind, a_14);
-            MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(&raw mut sub_builder, &raw mut kind_determined);
-            if SubgraphBase_3fd1::TrimPredecessorsAndBind(&raw mut sub_builder.base, &raw mut kind_determined)
-                .base
-                .IsDoneWithAbort()
+            SubgraphBase_3fd1::set(sub_builder as *mut SubgraphBase_3fd1, var_kind, a_14);
+            MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(sub_builder, &raw mut kind_determined);
+            if SubgraphBase_3fd1::TrimPredecessorsAndBind(
+                sub_builder as *mut SubgraphBase_3fd1,
+                &raw mut kind_determined,
+            )
+            .base
+            .IsDoneWithAbort()
             {
                 return ReduceResult::DoneWithAbort().base;
             }
             if MaglevReducer_MaglevGraphBuilder::RecordType(
                 &raw mut (*this).reducer_,
-                SubgraphBase_3fd1::get(&raw const sub_builder.base, var_kind),
+                SubgraphBase_3fd1::get(sub_builder as *const SubgraphBase_3fd1, var_kind),
                 node_type::kSmi,
                 std::ptr::null_mut::<NodeType>(),
             )
@@ -37167,7 +37049,7 @@ impl MaglevGraphBuilder {
                 return ReduceResult::DoneWithAbort().base;
             }
         }
-        if MaglevGraphBuilder_MaglevSubGraphBuilder::maglev_BuildLoop_Lambda_initializer_list_Variable_ptr_Lambda_ref_517_03822(&raw mut sub_builder, std__initializer_list_Variable_ptr_efc17::new(), &mut MaglevGraphBuilder_BuildCollectionIteratorStep_Lambda_9257 { this_: this, receiver: &raw mut receiver, sub_builder: &raw mut sub_builder }).base.IsDoneWithAbort() {
+        if MaglevGraphBuilder_MaglevSubGraphBuilder::maglev_BuildLoop_Lambda_initializer_list_Variable_ptr_Lambda_ref_517_03822(sub_builder, std__initializer_list_Variable_ptr_efc17::new(), &mut MaglevGraphBuilder_BuildCollectionIteratorStep_Lambda_9257 { this_: this, receiver: &raw mut receiver, sub_builder }).base.IsDoneWithAbort() {
             return ReduceResult::DoneWithAbort().base;
         }
         let res = Self::BuildLoadTaggedField(
@@ -37285,13 +37167,13 @@ impl MaglevGraphBuilder {
             1i32.wrapping_add(SmallVector_pair_InstanceType_MapRef_3::size(kind_maps) as i32)
         };
         let mut exhausted =
-            SubgraphBase_3fd1_Label::new_SubgraphBase_3fd1_ptr_i32(&raw mut sub_builder as *mut SubgraphBase_3fd1, 1);
+            SubgraphBase_3fd1_Label::new_SubgraphBase_3fd1_ptr_i32(sub_builder as *mut SubgraphBase_3fd1, 1);
         let _exhausted = rt::guard(&raw mut exhausted);
         let mut found =
-            SubgraphBase_3fd1_Label::new_SubgraphBase_3fd1_ptr_i32(&raw mut sub_builder as *mut SubgraphBase_3fd1, 1);
+            SubgraphBase_3fd1_Label::new_SubgraphBase_3fd1_ptr_i32(sub_builder as *mut SubgraphBase_3fd1, 1);
         let _found = rt::guard(&raw mut found);
         let mut done = SubgraphBase_3fd1_Label::new_SubgraphBase_3fd1_ptr_i32_initializer_list_Vari(
-            &raw mut sub_builder as *mut SubgraphBase_3fd1,
+            sub_builder as *mut SubgraphBase_3fd1,
             done_predecessors,
             std__initializer_list_Variable_ptr_efc17 {
                 __begin_: &[&raw mut var_value, &raw mut var_done] as *const [*mut SubgraphBase_3fd1_Variable; 2]
@@ -37300,24 +37182,25 @@ impl MaglevGraphBuilder {
             },
         );
         let _done = rt::guard(&raw mut done);
-        SubgraphBase_3fd1::set(&raw mut sub_builder.base, var_index, index_tagged);
+        SubgraphBase_3fd1::set(sub_builder as *mut SubgraphBase_3fd1, var_index, index_tagged);
         let a_16 = Self::GetRootConstant(this, root_index::kUndefinedValue) as *mut ValueNode;
-        SubgraphBase_3fd1::set(&raw mut sub_builder.base, var_value, a_16);
+        SubgraphBase_3fd1::set(sub_builder as *mut SubgraphBase_3fd1, var_value, a_16);
         let a_18 = Self::GetBooleanConstant(this, true) as *mut ValueNode;
-        SubgraphBase_3fd1::set(&raw mut sub_builder.base, var_done, a_18);
-        let mut scan_loop = rt::room!(MaglevGraphBuilder_MaglevSubGraphBuilder_LoopLabel);
+        SubgraphBase_3fd1::set(sub_builder as *mut SubgraphBase_3fd1, var_done, a_18);
+        rt::local!(scan_loop, MaglevGraphBuilder_MaglevSubGraphBuilder_LoopLabel);
         MaglevGraphBuilder_MaglevSubGraphBuilder::BeginLoop(
-            &raw mut scan_loop,
-            &raw mut sub_builder,
+            scan_loop,
+            sub_builder,
             std__initializer_list_Variable_ptr_efc17 {
                 __begin_: &[&raw mut var_index] as *const [*mut SubgraphBase_3fd1_Variable; 1]
                     as *const *mut SubgraphBase_3fd1_Variable,
                 __size_: 1,
             },
         );
-        let _scan_loop = rt::guard(&raw mut scan_loop);
-        let loop_index_tagged =
-            NodeBase::Cast_Phi(&raw mut (*SubgraphBase_3fd1::get(&raw const sub_builder.base, var_index)).base.base);
+        let _scan_loop = rt::guard(scan_loop);
+        let loop_index_tagged = NodeBase::Cast_Phi(
+            &raw mut (*SubgraphBase_3fd1::get(sub_builder as *const SubgraphBase_3fd1, var_index)).base.base,
+        );
         if MaglevReducer_MaglevGraphBuilder::RecordType(
             &raw mut (*this).reducer_,
             loop_index_tagged as *mut ValueNode,
@@ -37335,7 +37218,7 @@ impl MaglevGraphBuilder {
         }
         let loop_index: *mut ValueNode = NodeBase::Cast_ValueNode(&raw mut (*res.value()).base.base);
         if MaglevGraphBuilder_MaglevSubGraphBuilder::GotoIfFalse_BranchIfInt32Compare_Operation(
-            &raw mut sub_builder,
+            sub_builder,
             &raw mut exhausted,
             initializer_list_ValueNode_ptr {
                 __begin_: &[loop_index, used_capacity] as *const [*mut ValueNode; 2] as *const *mut ValueNode,
@@ -37416,7 +37299,7 @@ impl MaglevGraphBuilder {
         }
         let next_index: *mut ValueNode = NodeBase::Cast_ValueNode(&raw mut (*res.value()).base.base);
         if MaglevGraphBuilder_MaglevSubGraphBuilder::GotoIfFalse_BranchIfRootConstant_RootIndex(
-            &raw mut sub_builder,
+            sub_builder,
             &raw mut found,
             initializer_list_ValueNode_ptr {
                 __begin_: &[entry_key] as *const [*mut ValueNode; 1] as *const *mut ValueNode,
@@ -37429,9 +37312,11 @@ impl MaglevGraphBuilder {
         {
             return ReduceResult::DoneWithAbort().base;
         }
-        SubgraphBase_3fd1::set(&raw mut sub_builder.base, var_index, next_index);
-        MaglevGraphBuilder_MaglevSubGraphBuilder::EndLoop(&raw mut sub_builder, &raw mut scan_loop);
-        if SubgraphBase_3fd1::TrimPredecessorsAndBind(&raw mut sub_builder.base, &raw mut found).base.IsDoneWithAbort()
+        SubgraphBase_3fd1::set(sub_builder as *mut SubgraphBase_3fd1, var_index, next_index);
+        MaglevGraphBuilder_MaglevSubGraphBuilder::EndLoop(sub_builder, scan_loop);
+        if SubgraphBase_3fd1::TrimPredecessorsAndBind(sub_builder as *mut SubgraphBase_3fd1, &raw mut found)
+            .base
+            .IsDoneWithAbort()
         {
             return ReduceResult::DoneWithAbort().base;
         }
@@ -37465,7 +37350,7 @@ impl MaglevGraphBuilder {
             table: &raw mut table,
         };
         let a_20 = Self::GetBooleanConstant(this, false) as *mut ValueNode;
-        SubgraphBase_3fd1::set(&raw mut sub_builder.base, var_done, a_20);
+        SubgraphBase_3fd1::set(sub_builder as *mut SubgraphBase_3fd1, var_done, a_20);
         if static_instance_type.base.base.base.base.base.has_value() {
             let mut value = entry_key;
             match *optional_InstanceType::op_deref(&raw mut static_instance_type) {
@@ -37499,19 +37384,17 @@ impl MaglevGraphBuilder {
                     rt::fatal!(V8_Fatal, c"unreachable code");
                 }
             }
-            SubgraphBase_3fd1::set(&raw mut sub_builder.base, var_value, value);
-            MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(&raw mut sub_builder, &raw mut done);
+            SubgraphBase_3fd1::set(sub_builder as *mut SubgraphBase_3fd1, var_value, value);
+            MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(sub_builder, &raw mut done);
         } else if is_map_collection {
-            let kind = SubgraphBase_3fd1::get(&raw const sub_builder.base, var_kind);
+            let kind = SubgraphBase_3fd1::get(sub_builder as *const SubgraphBase_3fd1, var_kind);
             // The for-of kind is the common one, so settle it with a single
             // comparison.
-            let mut not_key_value = SubgraphBase_3fd1_Label::new_SubgraphBase_3fd1_ptr_i32(
-                &raw mut sub_builder as *mut SubgraphBase_3fd1,
-                1,
-            );
+            let mut not_key_value =
+                SubgraphBase_3fd1_Label::new_SubgraphBase_3fd1_ptr_i32(sub_builder as *mut SubgraphBase_3fd1, 1);
             let _not_key_value = rt::guard(&raw mut not_key_value);
             if MaglevGraphBuilder_MaglevSubGraphBuilder::GotoIfFalse_BranchIfInt32Compare_Operation(
-                &raw mut sub_builder,
+                sub_builder,
                 &raw mut not_key_value,
                 initializer_list_ValueNode_ptr {
                     __begin_: &[
@@ -37538,17 +37421,17 @@ impl MaglevGraphBuilder {
                 return ReduceResult::DoneWithAbort().base;
             }
             let pair: *mut ValueNode = NodeBase::Cast_ValueNode(&raw mut (*res.value()).base.base);
-            SubgraphBase_3fd1::set(&raw mut sub_builder.base, var_value, pair);
-            MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(&raw mut sub_builder, &raw mut done);
-            if SubgraphBase_3fd1::TrimPredecessorsAndBind(&raw mut sub_builder.base, &raw mut not_key_value)
+            SubgraphBase_3fd1::set(sub_builder as *mut SubgraphBase_3fd1, var_value, pair);
+            MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(sub_builder, &raw mut done);
+            if SubgraphBase_3fd1::TrimPredecessorsAndBind(sub_builder as *mut SubgraphBase_3fd1, &raw mut not_key_value)
                 .base
                 .IsDoneWithAbort()
             {
                 return ReduceResult::DoneWithAbort().base;
             }
-            SubgraphBase_3fd1::set(&raw mut sub_builder.base, var_value, entry_key);
+            SubgraphBase_3fd1::set(sub_builder as *mut SubgraphBase_3fd1, var_value, entry_key);
             if MaglevGraphBuilder_MaglevSubGraphBuilder::GotoIfTrue_BranchIfInt32Compare_Operation(
-                &raw mut sub_builder,
+                sub_builder,
                 &raw mut done,
                 initializer_list_ValueNode_ptr {
                     __begin_: &[kind, Self::GetInt32Constant(this, JS_MAP_KEY_ITERATOR_TYPE as i32) as *mut ValueNode]
@@ -37568,13 +37451,13 @@ impl MaglevGraphBuilder {
                 return ReduceResult::DoneWithAbort().base;
             }
             let entry_value: *mut ValueNode = NodeBase::Cast_ValueNode(&raw mut (*res.value()).base.base);
-            SubgraphBase_3fd1::set(&raw mut sub_builder.base, var_value, entry_value);
-            MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(&raw mut sub_builder, &raw mut done);
+            SubgraphBase_3fd1::set(sub_builder as *mut SubgraphBase_3fd1, var_value, entry_value);
+            MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(sub_builder, &raw mut done);
         } else {
-            let kind = SubgraphBase_3fd1::get(&raw const sub_builder.base, var_kind);
-            SubgraphBase_3fd1::set(&raw mut sub_builder.base, var_value, entry_key);
+            let kind = SubgraphBase_3fd1::get(sub_builder as *const SubgraphBase_3fd1, var_kind);
+            SubgraphBase_3fd1::set(sub_builder as *mut SubgraphBase_3fd1, var_value, entry_key);
             if MaglevGraphBuilder_MaglevSubGraphBuilder::GotoIfTrue_BranchIfInt32Compare_Operation(
-                &raw mut sub_builder,
+                sub_builder,
                 &raw mut done,
                 initializer_list_ValueNode_ptr {
                     __begin_: &[kind, Self::GetInt32Constant(this, JS_SET_VALUE_ITERATOR_TYPE as i32) as *mut ValueNode]
@@ -37593,10 +37476,10 @@ impl MaglevGraphBuilder {
                 return ReduceResult::DoneWithAbort().base;
             }
             let pair: *mut ValueNode = NodeBase::Cast_ValueNode(&raw mut (*res.value()).base.base);
-            SubgraphBase_3fd1::set(&raw mut sub_builder.base, var_value, pair);
-            MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(&raw mut sub_builder, &raw mut done);
+            SubgraphBase_3fd1::set(sub_builder as *mut SubgraphBase_3fd1, var_value, pair);
+            MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(sub_builder, &raw mut done);
         }
-        if SubgraphBase_3fd1::TrimPredecessorsAndBind(&raw mut sub_builder.base, &raw mut exhausted)
+        if SubgraphBase_3fd1::TrimPredecessorsAndBind(sub_builder as *mut SubgraphBase_3fd1, &raw mut exhausted)
             .base
             .IsDoneWithAbort()
         {
@@ -37616,17 +37499,20 @@ impl MaglevGraphBuilder {
             return ReduceResult::DoneWithAbort().base;
         }
         let a_22 = Self::GetRootConstant(this, root_index::kUndefinedValue) as *mut ValueNode;
-        SubgraphBase_3fd1::set(&raw mut sub_builder.base, var_value, a_22);
+        SubgraphBase_3fd1::set(sub_builder as *mut SubgraphBase_3fd1, var_value, a_22);
         let a_24 = Self::GetBooleanConstant(this, true) as *mut ValueNode;
-        SubgraphBase_3fd1::set(&raw mut sub_builder.base, var_done, a_24);
-        MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(&raw mut sub_builder, &raw mut done);
-        if SubgraphBase_3fd1::TrimPredecessorsAndBind(&raw mut sub_builder.base, &raw mut done).base.IsDoneWithAbort() {
+        SubgraphBase_3fd1::set(sub_builder as *mut SubgraphBase_3fd1, var_done, a_24);
+        MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(sub_builder, &raw mut done);
+        if SubgraphBase_3fd1::TrimPredecessorsAndBind(sub_builder as *mut SubgraphBase_3fd1, &raw mut done)
+            .base
+            .IsDoneWithAbort()
+        {
             return ReduceResult::DoneWithAbort().base;
         }
         build_result
             .call(
-                SubgraphBase_3fd1::get(&raw const sub_builder.base, var_value),
-                SubgraphBase_3fd1::get(&raw const sub_builder.base, var_done),
+                SubgraphBase_3fd1::get(sub_builder as *const SubgraphBase_3fd1, var_value),
+                SubgraphBase_3fd1::get(sub_builder as *const SubgraphBase_3fd1, var_done),
             )
             .base
     }
@@ -37843,7 +37729,7 @@ impl MaglevGraphBuilder {
             if Self::is_tracing(this) {
                 {
                     rt::temp!(t_2, Tracer);
-                    rt::large_temp!(t_1, TraceLogger);
+                    rt::temp!(t_1, TraceLogger);
                     TraceLogger::ctor(t_1.p(), {
                         Self::tracer(t_2.p(), this);
                         t_2.live()
@@ -37875,7 +37761,7 @@ impl MaglevGraphBuilder {
             if Self::is_tracing(this) {
                 {
                     rt::temp!(t_4, Tracer);
-                    rt::large_temp!(t_3, TraceLogger);
+                    rt::temp!(t_3, TraceLogger);
                     TraceLogger::ctor(t_3.p(), {
                         Self::tracer(t_4.p(), this);
                         t_4.live()
@@ -37912,7 +37798,7 @@ impl MaglevGraphBuilder {
             if Self::is_tracing(this) {
                 {
                     rt::temp!(t_6, Tracer);
-                    rt::large_temp!(t_5, TraceLogger);
+                    rt::temp!(t_5, TraceLogger);
                     TraceLogger::ctor(t_5.p(), {
                         Self::tracer(t_6.p(), this);
                         t_6.live()
@@ -37956,7 +37842,7 @@ impl MaglevGraphBuilder {
             if Self::is_tracing(this) {
                 {
                     rt::temp!(t_8, Tracer);
-                    rt::large_temp!(t_7, TraceLogger);
+                    rt::temp!(t_7, TraceLogger);
                     TraceLogger::ctor(t_7.p(), {
                         Self::tracer(t_8.p(), this);
                         t_8.live()
@@ -38054,7 +37940,7 @@ impl MaglevGraphBuilder {
             if Self::is_tracing(this) {
                 {
                     rt::temp!(t_2, Tracer);
-                    rt::large_temp!(t_1, TraceLogger);
+                    rt::temp!(t_1, TraceLogger);
                     TraceLogger::ctor(t_1.p(), {
                         Self::tracer(t_2.p(), this);
                         t_2.live()
@@ -38086,7 +37972,7 @@ impl MaglevGraphBuilder {
             if Self::is_tracing(this) {
                 {
                     rt::temp!(t_4, Tracer);
-                    rt::large_temp!(t_3, TraceLogger);
+                    rt::temp!(t_3, TraceLogger);
                     TraceLogger::ctor(t_3.p(), {
                         Self::tracer(t_4.p(), this);
                         t_4.live()
@@ -38121,7 +38007,7 @@ impl MaglevGraphBuilder {
             if Self::is_tracing(this) {
                 {
                     rt::temp!(t_6, Tracer);
-                    rt::large_temp!(t_5, TraceLogger);
+                    rt::temp!(t_5, TraceLogger);
                     TraceLogger::ctor(t_5.p(), {
                         Self::tracer(t_6.p(), this);
                         t_6.live()
@@ -38159,7 +38045,7 @@ impl MaglevGraphBuilder {
             if Self::is_tracing(this) {
                 {
                     rt::temp!(t_8, Tracer);
-                    rt::large_temp!(t_7, TraceLogger);
+                    rt::temp!(t_7, TraceLogger);
                     TraceLogger::ctor(t_7.p(), {
                         Self::tracer(t_8.p(), this);
                         t_8.live()
@@ -38227,7 +38113,7 @@ impl MaglevGraphBuilder {
             if Self::is_tracing(this) {
                 {
                     rt::temp!(t_2, Tracer);
-                    rt::large_temp!(t_1, TraceLogger);
+                    rt::temp!(t_1, TraceLogger);
                     TraceLogger::ctor(t_1.p(), {
                         Self::tracer(t_2.p(), this);
                         t_2.live()
@@ -38261,7 +38147,7 @@ impl MaglevGraphBuilder {
             if Self::is_tracing(this) {
                 {
                     rt::temp!(t_4, Tracer);
-                    rt::large_temp!(t_3, TraceLogger);
+                    rt::temp!(t_3, TraceLogger);
                     TraceLogger::ctor(t_3.p(), {
                         Self::tracer(t_4.p(), this);
                         t_4.live()
@@ -38305,7 +38191,7 @@ impl MaglevGraphBuilder {
             if Self::is_tracing(this) {
                 {
                     rt::temp!(t_6, Tracer);
-                    rt::large_temp!(t_5, TraceLogger);
+                    rt::temp!(t_5, TraceLogger);
                     TraceLogger::ctor(t_5.p(), {
                         Self::tracer(t_6.p(), this);
                         t_6.live()
@@ -38383,7 +38269,7 @@ impl MaglevGraphBuilder {
             if Self::is_tracing(this) {
                 {
                     rt::temp!(t_2, Tracer);
-                    rt::large_temp!(t_1, TraceLogger);
+                    rt::temp!(t_1, TraceLogger);
                     TraceLogger::ctor(t_1.p(), {
                         Self::tracer(t_2.p(), this);
                         t_2.live()
@@ -38418,7 +38304,7 @@ impl MaglevGraphBuilder {
             if Self::is_tracing(this) {
                 {
                     rt::temp!(t_4, Tracer);
-                    rt::large_temp!(t_3, TraceLogger);
+                    rt::temp!(t_3, TraceLogger);
                     TraceLogger::ctor(t_3.p(), {
                         Self::tracer(t_4.p(), this);
                         t_4.live()
@@ -38455,7 +38341,7 @@ impl MaglevGraphBuilder {
             if Self::is_tracing(this) {
                 {
                     rt::temp!(t_6, Tracer);
-                    rt::large_temp!(t_5, TraceLogger);
+                    rt::temp!(t_5, TraceLogger);
                     TraceLogger::ctor(t_5.p(), {
                         Self::tracer(t_6.p(), this);
                         t_6.live()
@@ -38495,7 +38381,7 @@ impl MaglevGraphBuilder {
             if Self::is_tracing(this) {
                 {
                     rt::temp!(t_8, Tracer);
-                    rt::large_temp!(t_7, TraceLogger);
+                    rt::temp!(t_7, TraceLogger);
                     TraceLogger::ctor(t_7.p(), {
                         Self::tracer(t_8.p(), this);
                         t_8.live()
@@ -38531,7 +38417,7 @@ impl MaglevGraphBuilder {
             if Self::is_tracing(this) {
                 {
                     rt::temp!(t_10, Tracer);
-                    rt::large_temp!(t_9, TraceLogger);
+                    rt::temp!(t_9, TraceLogger);
                     TraceLogger::ctor(t_9.p(), {
                         Self::tracer(t_10.p(), this);
                         t_10.live()
@@ -38566,7 +38452,7 @@ impl MaglevGraphBuilder {
             if Self::is_tracing(this) {
                 {
                     rt::temp!(t_12, Tracer);
-                    rt::large_temp!(t_11, TraceLogger);
+                    rt::temp!(t_11, TraceLogger);
                     TraceLogger::ctor(t_11.p(), {
                         Self::tracer(t_12.p(), this);
                         t_12.live()
@@ -38598,7 +38484,7 @@ impl MaglevGraphBuilder {
             if Self::is_tracing(this) {
                 {
                     rt::temp!(t_14, Tracer);
-                    rt::large_temp!(t_13, TraceLogger);
+                    rt::temp!(t_13, TraceLogger);
                     TraceLogger::ctor(t_13.p(), {
                         Self::tracer(t_14.p(), this);
                         t_14.live()
@@ -38656,7 +38542,7 @@ impl MaglevGraphBuilder {
                     if Self::is_tracing(this) {
                         {
                             rt::temp!(t_16, Tracer);
-                            rt::large_temp!(t_15, TraceLogger);
+                            rt::temp!(t_15, TraceLogger);
                             TraceLogger::ctor(t_15.p(), {
                                 Self::tracer(t_16.p(), this);
                                 t_16.live()
@@ -38693,7 +38579,7 @@ impl MaglevGraphBuilder {
             if Self::is_tracing(this) {
                 {
                     rt::temp!(t_18, Tracer);
-                    rt::large_temp!(t_17, TraceLogger);
+                    rt::temp!(t_17, TraceLogger);
                     TraceLogger::ctor(t_17.p(), {
                         Self::tracer(t_18.p(), this);
                         t_18.live()
@@ -38747,17 +38633,17 @@ impl MaglevGraphBuilder {
         // Three SubGraph variables: var_i (outer sort index), var_j (inner sort
         // index), var_copy (reused for the copy-in and copy-back loops).  All hold
         // int32 values; Phi representations are resolved automatically.
-        let mut sub_builder = rt::room!(MaglevGraphBuilder_MaglevSubGraphBuilder);
-        MaglevGraphBuilder_MaglevSubGraphBuilder::ctor(&raw mut sub_builder, this, 3);
-        let _sub_builder = rt::guard(&raw mut sub_builder);
+        rt::local!(sub_builder, MaglevGraphBuilder_MaglevSubGraphBuilder);
+        MaglevGraphBuilder_MaglevSubGraphBuilder::ctor(sub_builder, this, 3);
+        let _sub_builder = rt::guard(sub_builder);
         let mut var_i = SubgraphBase_3fd1_Variable::new(0);
         let mut var_j = SubgraphBase_3fd1_Variable::new(1);
         let mut var_copy = SubgraphBase_3fd1_Variable::new(2);
         if SubgraphBase_3fd1::maglev_WithFallback_Lambda_Lambda_initializer_list_Variable_ptr_Lambda_ref_Lambda_e4422(
-            &raw mut sub_builder.base,
+            sub_builder as *mut SubgraphBase_3fd1,
             std__initializer_list_Variable_ptr_efc17::new(),
             &mut maglev_MaglevGraphBuilder_TryReduceArrayPrototypeSort_Lambda_9772_da1e8 {
-                sub_builder: &raw mut sub_builder,
+                sub_builder,
                 length: &raw mut length,
                 this_: this,
                 receiver: &raw mut receiver,
@@ -38924,7 +38810,7 @@ impl maglev_MaglevGraphBuilder_TryReduceArrayPrototypeSort_Lambda_9772_da1e8 {
         let elements: *mut ValueNode = NodeBase::Cast_ValueNode(&raw mut (*res.value()).base.base);
         let mut temp_array = std::ptr::null_mut::<ValueNode>();
         {
-            rt::large!(smis, SmallVector_ValueNode_ptr_16);
+            rt::local!(smis, SmallVector_ValueNode_ptr_16);
             SmallVector_ValueNode_ptr_16::ctor(smis);
             let _smis = rt::guard(smis);
             for _ in 0..MaglevGraphBuilder_TryReduceArrayPrototypeSort_kMaxInlineSortSize {
@@ -38968,7 +38854,7 @@ impl maglev_MaglevGraphBuilder_TryReduceArrayPrototypeSort_Lambda_9772_da1e8 {
         let p_1 = (*this).var_i;
         let a_2 = MaglevGraphBuilder::GetInt32Constant((*this).this_, 1) as *mut ValueNode;
         SubgraphBase_3fd1::set((*this).sub_builder as *mut SubgraphBase_3fd1, *p_1, a_2);
-        rt::large!(eager_deopt_scope, MaglevReducer_MaglevGraphBuilder_EagerDeoptFrameScope);
+        rt::local!(eager_deopt_scope, MaglevReducer_MaglevGraphBuilder_EagerDeoptFrameScope);
         MaglevReducer_MaglevGraphBuilder_EagerDeoptFrameScope::ctor(
             eager_deopt_scope,
             &raw mut (*(*this).this_).reducer_,
@@ -39235,7 +39121,7 @@ impl maglev_MaglevGraphBuilder_TryReduceArrayPrototypeSort_Lambda_call_Lambda_ca
         let elem: *mut ValueNode = NodeBase::Cast_ValueNode(&raw mut (*res.value()).base.base);
         let mut cmp_result = std::ptr::null_mut::<ValueNode>();
         {
-            rt::large!(cmp_args, CallArguments);
+            rt::local!(cmp_args, CallArguments);
             CallArguments::ctor_ConvertReceiverMode_initializer_list_ValueNode_(
                 cmp_args,
                 convert_receiver_mode::kNullOrUndefined,
@@ -39246,7 +39132,7 @@ impl maglev_MaglevGraphBuilder_TryReduceArrayPrototypeSort_Lambda_call_Lambda_ca
                 CallArguments::kDefault,
             );
             let _cmp_args = rt::guard(cmp_args);
-            rt::large!(restart_sort, MaglevReducer_MaglevGraphBuilder_LazyDeoptFrameScope);
+            rt::local!(restart_sort, MaglevReducer_MaglevGraphBuilder_LazyDeoptFrameScope);
             MaglevReducer_MaglevGraphBuilder_LazyDeoptFrameScope::ctor_Builtin(
                 restart_sort,
                 &raw mut (*(*this).this_).reducer_,
@@ -39442,7 +39328,7 @@ impl MaglevGraphBuilder {
             if Self::is_tracing(this) {
                 {
                     rt::temp!(t_2, Tracer);
-                    rt::large_temp!(t_1, TraceLogger);
+                    rt::temp!(t_1, TraceLogger);
                     TraceLogger::ctor(t_1.p(), {
                         Self::tracer(t_2.p(), this);
                         t_2.live()
@@ -39474,7 +39360,7 @@ impl MaglevGraphBuilder {
             if Self::is_tracing(this) {
                 {
                     rt::temp!(t_4, Tracer);
-                    rt::large_temp!(t_3, TraceLogger);
+                    rt::temp!(t_3, TraceLogger);
                     TraceLogger::ctor(t_3.p(), {
                         Self::tracer(t_4.p(), this);
                         t_4.live()
@@ -39511,7 +39397,7 @@ impl MaglevGraphBuilder {
             if Self::is_tracing(this) {
                 {
                     rt::temp!(t_6, Tracer);
-                    rt::large_temp!(t_5, TraceLogger);
+                    rt::temp!(t_5, TraceLogger);
                     TraceLogger::ctor(t_5.p(), {
                         Self::tracer(t_6.p(), this);
                         t_6.live()
@@ -39552,7 +39438,7 @@ impl MaglevGraphBuilder {
             if Self::is_tracing(this) {
                 {
                     rt::temp!(t_8, Tracer);
-                    rt::large_temp!(t_7, TraceLogger);
+                    rt::temp!(t_7, TraceLogger);
                     TraceLogger::ctor(t_7.p(), {
                         Self::tracer(t_8.p(), this);
                         t_8.live()
@@ -39583,7 +39469,7 @@ impl MaglevGraphBuilder {
         }
         // Check that inlining resizing array builtins is supported and group maps
         // by elements kind.
-        rt::large!(map_kinds, array_SmallZoneVector_MapRef_2_3);
+        rt::local!(map_kinds, array_SmallZoneVector_MapRef_2_3);
         SmallZoneVector_MapRef_2::ctor(
             &raw mut (*map_kinds).__elems_ as *mut SmallZoneVector_MapRef_2,
             Self::zone(this),
@@ -39614,7 +39500,7 @@ impl MaglevGraphBuilder {
             if Self::is_tracing(this) {
                 {
                     rt::temp!(t_10, Tracer);
-                    rt::large_temp!(t_9, TraceLogger);
+                    rt::temp!(t_9, TraceLogger);
                     TraceLogger::ctor(t_9.p(), {
                         Self::tracer(t_10.p(), this);
                         t_10.live()
@@ -39665,15 +39551,15 @@ impl MaglevGraphBuilder {
             array_SmallZoneVector_MapRef_2_3::op_index(map_kinds, object_index as usize)
                 as *const SmallVector_MapRef_2_ZoneAllocator_MapRef,
         );
-        let mut sub_graph = rt::room!(MaglevGraphBuilder_MaglevSubGraphBuilder);
-        MaglevGraphBuilder_MaglevSubGraphBuilder::ctor(&raw mut sub_graph, this, 0);
-        let _sub_graph = rt::guard(&raw mut sub_graph);
+        rt::local!(sub_graph, MaglevGraphBuilder_MaglevSubGraphBuilder);
+        MaglevGraphBuilder_MaglevSubGraphBuilder::ctor(sub_graph, this, 0);
+        let _sub_graph = rt::guard(sub_graph);
         let mut do_return = optional_Label::new();
         let _do_return = rt::guard(&raw mut do_return);
         if (!make_smi_fallthrough_to_object && unique_kind_count > 1) || unique_kind_count > 2 {
             optional_Label::emplace_MaglevSubGraphBuilder_ptr_i32_0(
                 &raw mut do_return,
-                &mut &raw mut sub_graph,
+                &mut { sub_graph },
                 &mut unique_kind_count.wrapping_sub(if make_smi_fallthrough_to_object { 1 } else { 0 }),
             );
         }
@@ -39754,7 +39640,7 @@ impl MaglevGraphBuilder {
             this,
             receiver,
             map_kinds,
-            &raw mut sub_graph,
+            sub_graph,
             &raw mut do_return,
             unique_kind_count,
             &raw mut index_to_elements_kind,
@@ -39766,10 +39652,7 @@ impl MaglevGraphBuilder {
             return ReduceResult::DoneWithAbort().base;
         }
         if __optional_storage_base_Label::has_value(&raw const do_return.base.base.base.base.base) {
-            MaglevGraphBuilder_MaglevSubGraphBuilder::Bind(
-                &raw mut sub_graph,
-                optional_Label::op_deref(&raw mut do_return),
-            );
+            MaglevGraphBuilder_MaglevSubGraphBuilder::Bind(sub_graph, optional_Label::op_deref(&raw mut do_return));
         }
         MaglevReducer_MaglevGraphBuilder::RecordKnownProperty(
             &raw mut (*this).reducer_,
@@ -39838,7 +39721,7 @@ impl MaglevGraphBuilder_TryReduceArrayPrototypePush_Lambda_10175 {
             }
             return ReduceResult::Done();
         }
-        rt::large!(args_to_store, SmallVector_ValueNode_ptr_16);
+        rt::local!(args_to_store, SmallVector_ValueNode_ptr_16);
         SmallVector_ValueNode_ptr_16::ctor(args_to_store);
         let _args_to_store = rt::guard(args_to_store);
         SmallVector_ValueNode_ptr_16::reserve(args_to_store, CallArguments::count((*this).args));
@@ -39975,7 +39858,7 @@ impl MaglevGraphBuilder {
             if Self::is_tracing(this) {
                 {
                     rt::temp!(t_2, Tracer);
-                    rt::large_temp!(t_1, TraceLogger);
+                    rt::temp!(t_1, TraceLogger);
                     TraceLogger::ctor(t_1.p(), {
                         Self::tracer(t_2.p(), this);
                         t_2.live()
@@ -40012,7 +39895,7 @@ impl MaglevGraphBuilder {
             if Self::is_tracing(this) {
                 {
                     rt::temp!(t_4, Tracer);
-                    rt::large_temp!(t_3, TraceLogger);
+                    rt::temp!(t_3, TraceLogger);
                     TraceLogger::ctor(t_3.p(), {
                         Self::tracer(t_4.p(), this);
                         t_4.live()
@@ -40053,7 +39936,7 @@ impl MaglevGraphBuilder {
             if Self::is_tracing(this) {
                 {
                     rt::temp!(t_6, Tracer);
-                    rt::large_temp!(t_5, TraceLogger);
+                    rt::temp!(t_5, TraceLogger);
                     TraceLogger::ctor(t_5.p(), {
                         Self::tracer(t_6.p(), this);
                         t_6.live()
@@ -40081,7 +39964,7 @@ impl MaglevGraphBuilder {
             }
             return MaybeReduceResult::new();
         }
-        rt::large!(map_kinds, array_SmallZoneVector_MapRef_2_4);
+        rt::local!(map_kinds, array_SmallZoneVector_MapRef_2_4);
         SmallZoneVector_MapRef_2::ctor(
             &raw mut (*map_kinds).__elems_ as *mut SmallZoneVector_MapRef_2,
             Self::zone(this),
@@ -40127,7 +40010,7 @@ impl MaglevGraphBuilder {
             if Self::is_tracing(this) {
                 {
                     rt::temp!(t_8, Tracer);
-                    rt::large_temp!(t_7, TraceLogger);
+                    rt::temp!(t_7, TraceLogger);
                     TraceLogger::ctor(t_7.p(), {
                         Self::tracer(t_8.p(), this);
                         t_8.live()
@@ -40160,9 +40043,9 @@ impl MaglevGraphBuilder {
         {
             return ReduceResult::DoneWithAbort().base;
         }
-        let mut sub_graph = rt::room!(MaglevGraphBuilder_MaglevSubGraphBuilder);
-        MaglevGraphBuilder_MaglevSubGraphBuilder::ctor(&raw mut sub_graph, this, 2);
-        let _sub_graph = rt::guard(&raw mut sub_graph);
+        rt::local!(sub_graph, MaglevGraphBuilder_MaglevSubGraphBuilder);
+        MaglevGraphBuilder_MaglevSubGraphBuilder::ctor(sub_graph, this, 2);
+        let _sub_graph = rt::guard(sub_graph);
         let mut var_value = SubgraphBase_3fd1_Variable::new(0);
         let mut var_new_array_length = SubgraphBase_3fd1_Variable::new(1);
         let res = Self::GetSmiValue_ReduceResult(
@@ -40176,7 +40059,7 @@ impl MaglevGraphBuilder {
         }
         let mut old_array_length_smi: *mut ValueNode = NodeBase::Cast_ValueNode(&raw mut (*res.value()).base.base);
         if SubgraphBase_3fd1::maglev_WithFallback_Lambda_Lambda_initializer_list_Variable_ptr_Lambda_ref_Lambda_dcf47(
-            &raw mut sub_graph.base,
+            sub_graph as *mut SubgraphBase_3fd1,
             std__initializer_list_Variable_ptr_efc17 {
                 __begin_: &[&raw mut var_value, &raw mut var_new_array_length]
                     as *const [*mut SubgraphBase_3fd1_Variable; 2]
@@ -40184,7 +40067,7 @@ impl MaglevGraphBuilder {
                 __size_: 2,
             },
             &mut maglev_MaglevGraphBuilder_TryReduceArrayPrototypePop_Lambda_10348_09c9b {
-                sub_graph: &raw mut sub_graph,
+                sub_graph,
                 old_array_length_smi: &raw mut old_array_length_smi,
                 this_: this,
                 receiver: &raw mut receiver,
@@ -40195,7 +40078,7 @@ impl MaglevGraphBuilder {
                 index_to_elements_kind: &raw mut index_to_elements_kind,
             },
             &mut maglev_MaglevGraphBuilder_TryReduceArrayPrototypePop_Lambda_10348_461ab {
-                sub_graph: &raw mut sub_graph,
+                sub_graph,
                 var_new_array_length: &raw mut var_new_array_length,
                 this_: this,
                 var_value: &raw mut var_value,
@@ -40211,11 +40094,13 @@ impl MaglevGraphBuilder {
             &raw mut (*this).reducer_,
             receiver,
             PropertyKey::new_NameRef(JSHeapBroker::length_string(Self::broker(this)).base.base),
-            SubgraphBase_3fd1::get(&raw const sub_graph.base, var_new_array_length),
+            SubgraphBase_3fd1::get(sub_graph as *const SubgraphBase_3fd1, var_new_array_length),
             property_constness::kMutable,
             access_mode::kStore,
         );
-        MaybeReduceResult::new_Node_ptr(SubgraphBase_3fd1::get(&raw const sub_graph.base, var_value) as *mut Node)
+        MaybeReduceResult::new_Node_ptr(
+            SubgraphBase_3fd1::get(sub_graph as *const SubgraphBase_3fd1, var_value) as *mut Node
+        )
     }
 }
 
@@ -40620,12 +40505,12 @@ impl MaglevGraphBuilder {
             return ReduceResult::DoneWithAbort().base;
         }
         //  Replace builtin call with several internalized string comparisons.
-        let mut sub_graph = rt::room!(MaglevGraphBuilder_MaglevSubGraphBuilder);
-        MaglevGraphBuilder_MaglevSubGraphBuilder::ctor(&raw mut sub_graph, this, 1);
-        let _sub_graph = rt::guard(&raw mut sub_graph);
+        rt::local!(sub_graph, MaglevGraphBuilder_MaglevSubGraphBuilder);
+        MaglevGraphBuilder_MaglevSubGraphBuilder::ctor(sub_graph, this, 1);
+        let _sub_graph = rt::guard(sub_graph);
         let mut var_result = SubgraphBase_3fd1_Variable::new(0);
         let mut done = SubgraphBase_3fd1_Label::new_SubgraphBase_3fd1_ptr_i32_initializer_list_Vari(
-            &raw mut sub_graph as *mut SubgraphBase_3fd1,
+            sub_graph as *mut SubgraphBase_3fd1,
             nof.wrapping_add(1),
             std__initializer_list_Variable_ptr_efc17 {
                 __begin_: &[&raw mut var_result] as *const [*mut SubgraphBase_3fd1_Variable; 1]
@@ -40644,9 +40529,9 @@ impl MaglevGraphBuilder {
                 DescriptorArrayRef::GetPropertyKey(&raw const descriptor_array, Self::broker(this), key_index);
             let lhs = Self::GetConstant(this, receiver_key.base.base);
             let a_2 = Self::GetRootConstant(this, root_index::kTrueValue) as *mut ValueNode;
-            SubgraphBase_3fd1::set(&raw mut sub_graph.base, var_result, a_2);
+            SubgraphBase_3fd1::set(sub_graph as *mut SubgraphBase_3fd1, var_result, a_2);
             if MaglevGraphBuilder_MaglevSubGraphBuilder::GotoIfTrue_BranchIfReferenceEqual(
-                &raw mut sub_graph,
+                sub_graph,
                 &raw mut done,
                 initializer_list_ValueNode_ptr {
                     __begin_: &[lhs, CallArguments::op_index(args, 0)] as *const [*mut ValueNode; 2]
@@ -40662,10 +40547,12 @@ impl MaglevGraphBuilder {
             InternalIndex::op_inc(&raw mut begin_1);
         }
         let a_4 = Self::GetRootConstant(this, root_index::kFalseValue) as *mut ValueNode;
-        SubgraphBase_3fd1::set(&raw mut sub_graph.base, var_result, a_4);
-        MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(&raw mut sub_graph, &raw mut done);
-        MaglevGraphBuilder_MaglevSubGraphBuilder::Bind(&raw mut sub_graph, &raw mut done);
-        MaybeReduceResult::new_Node_ptr(SubgraphBase_3fd1::get(&raw const sub_graph.base, var_result) as *mut Node)
+        SubgraphBase_3fd1::set(sub_graph as *mut SubgraphBase_3fd1, var_result, a_4);
+        MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(sub_graph, &raw mut done);
+        MaglevGraphBuilder_MaglevSubGraphBuilder::Bind(sub_graph, &raw mut done);
+        MaybeReduceResult::new_Node_ptr(
+            SubgraphBase_3fd1::get(sub_graph as *const SubgraphBase_3fd1, var_result) as *mut Node
+        )
     }
 
     pub unsafe fn TryReduceGetProto(this: *mut Self, object: *mut ValueNode) -> MaybeReduceResult {
@@ -40969,7 +40856,7 @@ impl MaglevGraphBuilder {
         } else {
             Self::GetRootConstant(this, root_index::kUndefinedValue) as *mut ValueNode
         };
-        rt::large!(new_args, CallArguments);
+        rt::local!(new_args, CallArguments);
         CallArguments::ctor_ConvertReceiverMode_initializer_list_ValueNode_(
             new_args,
             convert_receiver_mode::kAny,
@@ -41104,7 +40991,7 @@ impl MaglevGraphBuilder {
         if Self::is_tracing(this) {
             {
                 rt::temp!(t_2, Tracer);
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), {
                     Self::tracer(t_2.p(), this);
                     t_2.live()
@@ -42859,7 +42746,7 @@ impl MaglevGraphBuilder {
         }
         let _saved = rt::scoped(MaglevGraphBuilder_SaveCallSpeculationScope::new(this, FeedbackSource::new()));
         if CallArguments::count(args) == 0 {
-            rt::large!(empty_args, CallArguments);
+            rt::local!(empty_args, CallArguments);
             CallArguments::ctor_ConvertReceiverMode(empty_args, convert_receiver_mode::kNullOrUndefined);
             let _empty_args = rt::guard(empty_args);
             return Self::ReduceCall(this, function, empty_args, feedback_source).base;
@@ -42923,7 +42810,7 @@ pub struct MaglevGraphBuilder_TryReduceFunctionPrototypeApplyCallWithReceiver_La
 impl MaglevGraphBuilder_TryReduceFunctionPrototypeApplyCallWithReceiver_Lambda_11479 {
     #[inline]
     pub unsafe fn call(this: *const Self) -> ReduceResult {
-        rt::large!(new_args, CallArguments);
+        rt::local!(new_args, CallArguments);
         CallArguments::ctor_ConvertReceiverMode_initializer_list_ValueNode_(
             new_args,
             convert_receiver_mode::kAny,
@@ -42951,7 +42838,7 @@ pub struct MaglevGraphBuilder_TryReduceFunctionPrototypeApplyCallWithReceiver_La
 impl MaglevGraphBuilder_TryReduceFunctionPrototypeApplyCallWithReceiver_Lambda_11487 {
     #[inline]
     pub unsafe fn call(this: *const Self) -> ReduceResult {
-        rt::large!(new_args, CallArguments);
+        rt::local!(new_args, CallArguments);
         CallArguments::ctor_ConvertReceiverMode_initializer_list_ValueNode_(
             new_args,
             convert_receiver_mode::kAny,
@@ -43325,7 +43212,7 @@ impl MaglevGraphBuilder_TryExtractArgumentsFromElements_Lambda_11612 {
             return;
         }
         let mut has_hole: bool = false;
-        rt::large!(arg_list, SmallVector_ValueNode_ptr_8);
+        rt::local!(arg_list, SmallVector_ValueNode_ptr_8);
         SmallVector_ValueNode_ptr_8::ctor(arg_list);
         let _arg_list = rt::guard(arg_list);
         let has_receiver: bool = CallArguments::receiver_mode((*this).args) != convert_receiver_mode::kNullOrUndefined;
@@ -43388,7 +43275,7 @@ impl MaglevGraphBuilder_TryExtractArgumentsFromElements_Lambda_11612 {
             return;
         }
         let mut has_hole: bool = false;
-        rt::large!(arg_list, SmallVector_ValueNode_ptr_8);
+        rt::local!(arg_list, SmallVector_ValueNode_ptr_8);
         SmallVector_ValueNode_ptr_8::ctor(arg_list);
         let _arg_list = rt::guard(arg_list);
         let has_receiver: bool = CallArguments::receiver_mode((*this).args) != convert_receiver_mode::kNullOrUndefined;
@@ -43451,7 +43338,7 @@ impl MaglevGraphBuilder_TryExtractArgumentsFromElements_Lambda_11612 {
             return;
         }
         let mut has_hole: bool = false;
-        rt::large!(arg_list, SmallVector_ValueNode_ptr_8);
+        rt::local!(arg_list, SmallVector_ValueNode_ptr_8);
         SmallVector_ValueNode_ptr_8::ctor(arg_list);
         let _arg_list = rt::guard(arg_list);
         let has_receiver: bool = CallArguments::receiver_mode((*this).args) != convert_receiver_mode::kNullOrUndefined;
@@ -43514,7 +43401,7 @@ impl MaglevGraphBuilder_TryExtractArgumentsFromElements_Lambda_11612 {
             return;
         }
         let mut has_hole: bool = false;
-        rt::large!(arg_list, SmallVector_ValueNode_ptr_8);
+        rt::local!(arg_list, SmallVector_ValueNode_ptr_8);
         SmallVector_ValueNode_ptr_8::ctor(arg_list);
         let _arg_list = rt::guard(arg_list);
         let has_receiver: bool = CallArguments::receiver_mode((*this).args) != convert_receiver_mode::kNullOrUndefined;
@@ -43577,7 +43464,7 @@ impl MaglevGraphBuilder_TryExtractArgumentsFromElements_Lambda_11612 {
             return;
         }
         let mut has_hole: bool = false;
-        rt::large!(arg_list, SmallVector_ValueNode_ptr_8);
+        rt::local!(arg_list, SmallVector_ValueNode_ptr_8);
         SmallVector_ValueNode_ptr_8::ctor(arg_list);
         let _arg_list = rt::guard(arg_list);
         let has_receiver: bool = CallArguments::receiver_mode((*this).args) != convert_receiver_mode::kNullOrUndefined;
@@ -43778,7 +43665,7 @@ impl MaglevGraphBuilder {
                 arguments_elements,
             );
         }
-        rt::large!(arg_list, optional_SmallVector_ValueNode_ptr_8);
+        rt::local!(arg_list, optional_SmallVector_ValueNode_ptr_8);
         Self::TryExtractArgumentsFromElements(
             arg_list,
             this,
@@ -43793,7 +43680,7 @@ impl MaglevGraphBuilder {
             // On fallthrough, create a generic call.
             return Self::BuildGenericCall(this, target_node, call_target_type::kAny, args, feedback_source);
         }
-        rt::large!(new_args, CallArguments);
+        rt::local!(new_args, CallArguments);
         CallArguments::ctor_ConvertReceiverMode_SmallVector_ValueNode_ptr_8(
             new_args,
             convert_receiver_mode::kAny,
@@ -43834,7 +43721,7 @@ impl MaglevGraphBuilder {
             )
             .base;
         }
-        rt::large!(arg_list, optional_SmallVector_ValueNode_ptr_8);
+        rt::local!(arg_list, optional_SmallVector_ValueNode_ptr_8);
         Self::TryExtractArgumentsFromElements(
             arg_list,
             this,
@@ -43851,7 +43738,7 @@ impl MaglevGraphBuilder {
         if !CompilationDependencies::DependOnArrayIteratorProtector(JSHeapBroker::dependencies(Self::broker(this))) {
             return MaybeReduceResult::new();
         }
-        rt::large!(new_args, CallArguments);
+        rt::local!(new_args, CallArguments);
         CallArguments::ctor_ConvertReceiverMode_SmallVector_ValueNode_ptr_8(
             new_args,
             convert_receiver_mode::kNullOrUndefined,
@@ -44029,7 +43916,7 @@ impl MaglevGraphBuilder {
             )
             .base;
         }
-        rt::large!(arg_list, optional_SmallVector_ValueNode_ptr_8);
+        rt::local!(arg_list, optional_SmallVector_ValueNode_ptr_8);
         Self::TryExtractArgumentsFromElements(
             arg_list,
             this,
@@ -44046,7 +43933,7 @@ impl MaglevGraphBuilder {
         if !CompilationDependencies::DependOnArrayIteratorProtector(JSHeapBroker::dependencies(Self::broker(this))) {
             return MaybeReduceResult::new();
         }
-        rt::large!(new_args, CallArguments);
+        rt::local!(new_args, CallArguments);
         CallArguments::ctor_ConvertReceiverMode_SmallVector_ValueNode_ptr_8(
             new_args,
             convert_receiver_mode::kAny,
@@ -44126,9 +44013,9 @@ impl MaglevGraphBuilder {
         let target = Self::LoadRegister(this, 0);
         let reg_list = BytecodeArrayIterator::GetRegisterListOperand(&raw const (*this).iterator_, 1);
         let slot = Self::GetSlotOperand(this, 3);
-        let mut feedback_source = rt::room!(FeedbackSource);
-        FeedbackSource::ctor(&raw mut feedback_source, Self::feedback(this), slot);
-        rt::large!(args, CallArguments);
+        rt::local!(feedback_source, FeedbackSource);
+        FeedbackSource::ctor(feedback_source, Self::feedback(this), slot);
+        rt::local!(args, CallArguments);
         CallArguments::ctor_ConvertReceiverMode_RegisterList_InterpreterFra(
             args,
             receiver_mode,
@@ -44137,7 +44024,7 @@ impl MaglevGraphBuilder {
             CallArguments::kDefault,
         );
         let _args = rt::guard(args);
-        Self::BuildCallWithFeedback(this, target, args, &raw const feedback_source)
+        Self::BuildCallWithFeedback(this, target, args, feedback_source)
     }
 
     pub unsafe fn BuildCallFromRegisters(
@@ -44149,17 +44036,17 @@ impl MaglevGraphBuilder {
         let receiver_count: i32 = if receiver_mode == convert_receiver_mode::kNullOrUndefined { 0 } else { 1 };
         let reg_count: i32 = arg_count.wrapping_add(receiver_count);
         let slot = Self::GetSlotOperand(this, reg_count.wrapping_add(1));
-        let mut feedback_source = rt::room!(FeedbackSource);
-        FeedbackSource::ctor(&raw mut feedback_source, Self::feedback(this), slot);
+        rt::local!(feedback_source, FeedbackSource);
+        FeedbackSource::ctor(feedback_source, Self::feedback(this), slot);
         match reg_count {
             0 => {
-                rt::large!(args, CallArguments);
+                rt::local!(args, CallArguments);
                 CallArguments::ctor_ConvertReceiverMode(args, receiver_mode);
                 let _args = rt::guard(args);
-                Self::BuildCallWithFeedback(this, target, args, &raw const feedback_source)
+                Self::BuildCallWithFeedback(this, target, args, feedback_source)
             }
             1 => {
-                rt::large!(args, CallArguments);
+                rt::local!(args, CallArguments);
                 CallArguments::ctor_ConvertReceiverMode_initializer_list_ValueNode_(
                     args,
                     receiver_mode,
@@ -44170,10 +44057,10 @@ impl MaglevGraphBuilder {
                     CallArguments::kDefault,
                 );
                 let _args_2 = rt::guard(args);
-                Self::BuildCallWithFeedback(this, target, args, &raw const feedback_source)
+                Self::BuildCallWithFeedback(this, target, args, feedback_source)
             }
             2 => {
-                rt::large!(args, CallArguments);
+                rt::local!(args, CallArguments);
                 CallArguments::ctor_ConvertReceiverMode_initializer_list_ValueNode_(
                     args,
                     receiver_mode,
@@ -44185,10 +44072,10 @@ impl MaglevGraphBuilder {
                     CallArguments::kDefault,
                 );
                 let _args_3 = rt::guard(args);
-                Self::BuildCallWithFeedback(this, target, args, &raw const feedback_source)
+                Self::BuildCallWithFeedback(this, target, args, feedback_source)
             }
             3 => {
-                rt::large!(args, CallArguments);
+                rt::local!(args, CallArguments);
                 CallArguments::ctor_ConvertReceiverMode_initializer_list_ValueNode_(
                     args,
                     receiver_mode,
@@ -44203,7 +44090,7 @@ impl MaglevGraphBuilder {
                     CallArguments::kDefault,
                 );
                 let _args_4 = rt::guard(args);
-                Self::BuildCallWithFeedback(this, target, args, &raw const feedback_source)
+                Self::BuildCallWithFeedback(this, target, args, feedback_source)
             }
             _ => rt::fatal!(V8_Fatal, c"unreachable code"),
         }
@@ -44249,9 +44136,9 @@ impl MaglevGraphBuilder {
         let function = Self::LoadRegister(this, 0);
         let reglist = BytecodeArrayIterator::GetRegisterListOperand(&raw const (*this).iterator_, 1);
         let slot = Self::GetSlotOperand(this, 3);
-        let mut feedback_source = rt::room!(FeedbackSource);
-        FeedbackSource::ctor(&raw mut feedback_source, Self::feedback(this), slot);
-        rt::large!(args, CallArguments);
+        rt::local!(feedback_source, FeedbackSource);
+        FeedbackSource::ctor(feedback_source, Self::feedback(this), slot);
+        rt::local!(args, CallArguments);
         CallArguments::ctor_ConvertReceiverMode_RegisterList_InterpreterFra(
             args,
             convert_receiver_mode::kAny,
@@ -44260,7 +44147,7 @@ impl MaglevGraphBuilder {
             CallArguments::kWithSpread,
         );
         let _args = rt::guard(args);
-        Self::BuildCallWithFeedback(this, function, args, &raw const feedback_source)
+        Self::BuildCallWithFeedback(this, function, args, feedback_source)
     }
 
     pub unsafe fn VisitCallRuntime(this: *mut Self) -> ReduceResult {
@@ -44427,7 +44314,7 @@ impl MaglevGraphBuilder {
         let callee: *mut ValueNode = NodeBase::Cast_ValueNode(&raw mut (*res.value()).base.base);
         // Call the function.
         let reglist = BytecodeArrayIterator::GetRegisterListOperand(&raw const (*this).iterator_, 1);
-        rt::large!(args, CallArguments);
+        rt::local!(args, CallArguments);
         CallArguments::ctor_ConvertReceiverMode_RegisterList_InterpreterFra(
             args,
             convert_receiver_mode::kNullOrUndefined,
@@ -44657,14 +44544,14 @@ impl MaglevGraphBuilder {
             return ReduceResult::DoneWithAbort();
         }
         let mut mode: *mut ValueNode = NodeBase::Cast_ValueNode(&raw mut (*res.value()).base.base);
-        let mut subgraph = rt::room!(Subgraph_MaglevGraphBuilder);
-        Subgraph_MaglevGraphBuilder::ctor(&raw mut subgraph, &raw mut (*this).reducer_, 1);
-        let _subgraph = rt::guard(&raw mut subgraph);
+        rt::local!(subgraph, Subgraph_MaglevGraphBuilder);
+        Subgraph_MaglevGraphBuilder::ctor(subgraph, &raw mut (*this).reducer_, 1);
+        let _subgraph = rt::guard(subgraph);
         let mut ret_val = SubgraphBase_3fd1_Variable::new(0);
-        if Subgraph_MaglevGraphBuilder::maglev_Branch_Lambda_Lambda_Lambda_initializer_list_Variable_ptr_Lambda_Lambda_Lam_2f97b(&raw mut subgraph, std__initializer_list_Variable_ptr_efc17 { __begin_: &[&raw mut ret_val] as *const [*mut SubgraphBase_3fd1_Variable; 1] as *const *mut SubgraphBase_3fd1_Variable, __size_: 1 }, maglev_MaglevGraphBuilder_VisitIntrinsicGeneratorYieldResult_Lambda_12305_4ea5e { this_: this, mode: &raw mut mode }, maglev_MaglevGraphBuilder_VisitIntrinsicGeneratorYieldResult_Lambda_12305_683d3 { this_: this, generator: &raw mut generator, subgraph: &raw mut subgraph, ret_val: &raw mut ret_val, value: &raw mut value }, maglev_MaglevGraphBuilder_VisitIntrinsicGeneratorYieldResult_Lambda_12305_a8d4d { this_: this, map: &raw mut map, value: &raw mut value, subgraph: &raw mut subgraph, ret_val: &raw mut ret_val }).base.IsDoneWithAbort() {
+        if Subgraph_MaglevGraphBuilder::maglev_Branch_Lambda_Lambda_Lambda_initializer_list_Variable_ptr_Lambda_Lambda_Lam_2f97b(subgraph, std__initializer_list_Variable_ptr_efc17 { __begin_: &[&raw mut ret_val] as *const [*mut SubgraphBase_3fd1_Variable; 1] as *const *mut SubgraphBase_3fd1_Variable, __size_: 1 }, maglev_MaglevGraphBuilder_VisitIntrinsicGeneratorYieldResult_Lambda_12305_4ea5e { this_: this, mode: &raw mut mode }, maglev_MaglevGraphBuilder_VisitIntrinsicGeneratorYieldResult_Lambda_12305_683d3 { this_: this, generator: &raw mut generator, subgraph, ret_val: &raw mut ret_val, value: &raw mut value }, maglev_MaglevGraphBuilder_VisitIntrinsicGeneratorYieldResult_Lambda_12305_a8d4d { this_: this, map: &raw mut map, value: &raw mut value, subgraph, ret_val: &raw mut ret_val }).base.IsDoneWithAbort() {
             return ReduceResult::DoneWithAbort();
         }
-        Self::SetAccumulator_ValueNode(this, SubgraphBase_3fd1::get(&raw const subgraph.base.base, ret_val));
+        Self::SetAccumulator_ValueNode(this, SubgraphBase_3fd1::get(&raw const (*subgraph).base.base, ret_val));
         ReduceResult::Done()
     }
 }
@@ -44924,19 +44811,19 @@ impl MaglevGraphBuilder {
             return ReduceResult::DoneWithAbort();
         }
         let mut outer_promise: *mut ValueNode = NodeBase::Cast_ValueNode(&raw mut (*res.value()).base.base);
-        let mut sub_graph = rt::room!(MaglevGraphBuilder_MaglevSubGraphBuilder);
-        MaglevGraphBuilder_MaglevSubGraphBuilder::ctor(&raw mut sub_graph, this, 1);
-        let _sub_graph = rt::guard(&raw mut sub_graph);
+        rt::local!(sub_graph, MaglevGraphBuilder_MaglevSubGraphBuilder);
+        MaglevGraphBuilder_MaglevSubGraphBuilder::ctor(sub_graph, this, 1);
+        let _sub_graph = rt::guard(sub_graph);
         let mut ret_val = SubgraphBase_3fd1_Variable::new(0);
         if SubgraphBase_3fd1::maglev_WithFallback_Lambda_Lambda_initializer_list_Variable_ptr_Lambda_ref_Lambda_b5098(
-            &raw mut sub_graph.base,
+            sub_graph as *mut SubgraphBase_3fd1,
             std__initializer_list_Variable_ptr_efc17 {
                 __begin_: &[&raw mut ret_val] as *const [*mut SubgraphBase_3fd1_Variable; 1]
                     as *const *mut SubgraphBase_3fd1_Variable,
                 __size_: 1,
             },
             &mut maglev_MaglevGraphBuilder_VisitIntrinsicAsyncFunctionAwait_Lambda_12427_8d9f9 {
-                sub_graph: &raw mut sub_graph,
+                sub_graph,
                 value: &raw mut value,
                 this_: this,
                 promise_map: &raw mut promise_map,
@@ -44945,7 +44832,7 @@ impl MaglevGraphBuilder {
                 outer_promise: &raw mut outer_promise,
             },
             &mut maglev_MaglevGraphBuilder_VisitIntrinsicAsyncFunctionAwait_Lambda_12427_3c6fe {
-                sub_graph: &raw mut sub_graph,
+                sub_graph,
                 ret_val: &raw mut ret_val,
                 this_: this,
                 async_function_object: &raw mut async_function_object,
@@ -44958,7 +44845,7 @@ impl MaglevGraphBuilder {
         {
             return ReduceResult::DoneWithAbort();
         }
-        Self::SetAccumulator_ValueNode(this, SubgraphBase_3fd1::get(&raw const sub_graph.base, ret_val));
+        Self::SetAccumulator_ValueNode(this, SubgraphBase_3fd1::get(sub_graph as *const SubgraphBase_3fd1, ret_val));
         ReduceResult::Done()
     }
 }
@@ -45167,7 +45054,7 @@ impl MaglevGraphBuilder {
         // Creating the AsyncFunction object.
         // Create the register file.
         let undefined = Self::GetRootConstant(this, root_index::kUndefinedValue);
-        rt::large!(values, SmallVector_ValueNode_ptr_16);
+        rt::local!(values, SmallVector_ValueNode_ptr_16);
         SmallVector_ValueNode_ptr_16::ctor_usize(
             values,
             register_count as usize,
@@ -45253,7 +45140,7 @@ impl MaglevGraphBuilder {
         // {frame_state} that will ensure that lazy deoptimizations at this
         // point will still return the {promise} instead of the result of the
         // JSRejectPromise operation (which yields undefined).
-        rt::large!(deopt_continuation, MaglevReducer_MaglevGraphBuilder_LazyDeoptFrameScope);
+        rt::local!(deopt_continuation, MaglevReducer_MaglevGraphBuilder_LazyDeoptFrameScope);
         MaglevReducer_MaglevGraphBuilder_LazyDeoptFrameScope::ctor_Builtin(
             deopt_continuation,
             &raw mut (*this).reducer_,
@@ -45397,7 +45284,7 @@ impl MaglevGraphBuilder {
             // {frame_state} that will ensure that lazy deoptimizations at this
             // point will still return the {promise} instead of the result of the
             // JSResolvePromise operation (which yields undefined).
-            rt::large!(deopt_continuation, MaglevReducer_MaglevGraphBuilder_LazyDeoptFrameScope);
+            rt::local!(deopt_continuation, MaglevReducer_MaglevGraphBuilder_LazyDeoptFrameScope);
             MaglevReducer_MaglevGraphBuilder_LazyDeoptFrameScope::ctor_Builtin(
                 deopt_continuation,
                 &raw mut (*this).reducer_,
@@ -45701,7 +45588,7 @@ impl MaglevGraphBuilder {
             return MaybeReduceResult::new();
         }
         let undefined = Self::GetRootConstant(this, root_index::kUndefinedValue);
-        rt::large!(values, SmallVector_ValueNode_ptr_16);
+        rt::local!(values, SmallVector_ValueNode_ptr_16);
         SmallVector_ValueNode_ptr_16::ctor_usize(
             values,
             length as usize,
@@ -45789,7 +45676,7 @@ impl MaglevGraphBuilder {
         } else {
             the_hole_value = Self::GetRootConstant(this, root_index::kTheHoleValue) as *mut ValueNode;
         }
-        rt::large!(values, SmallVector_ValueNode_ptr_16);
+        rt::local!(values, SmallVector_ValueNode_ptr_16);
         SmallVector_ValueNode_ptr_16::ctor_usize(
             values,
             length as usize,
@@ -46010,7 +45897,7 @@ impl MaglevGraphBuilder {
         let mut values_any_nonnumber: bool = false;
         let is_undefined = MaglevGraphBuilder_TryReduceConstructArrayConstructor_Lambda_12983 { _empty: 0 };
         let mut has_undefined: bool = false;
-        rt::large!(values, SmallVector_ValueNode_ptr_16);
+        rt::local!(values, SmallVector_ValueNode_ptr_16);
         SmallVector_ValueNode_ptr_16::ctor(values);
         let _values = rt::guard(values);
         SmallVector_ValueNode_ptr_16::reserve(values, arity as usize);
@@ -46270,7 +46157,7 @@ impl MaglevGraphBuilder {
                 if CallArguments::count(args) == 0 {
                     value = Self::GetRootConstant(this, root_index::kempty_string) as *mut ValueNode;
                 } else {
-                    rt::large!(deopt_continuation, MaglevReducer_MaglevGraphBuilder_LazyDeoptFrameScope);
+                    rt::local!(deopt_continuation, MaglevReducer_MaglevGraphBuilder_LazyDeoptFrameScope);
                     MaglevReducer_MaglevGraphBuilder_LazyDeoptFrameScope::ctor_Builtin(
                         deopt_continuation,
                         &raw mut (*this).reducer_,
@@ -46303,7 +46190,7 @@ impl MaglevGraphBuilder {
                 // TODO(victorgomes): specialize more known constants builtin targets.
             }
             builtin::TypedArrayConstructor => {
-                rt::large!(construct, MaglevReducer_MaglevGraphBuilder_LazyDeoptFrameScope);
+                rt::local!(construct, MaglevReducer_MaglevGraphBuilder_LazyDeoptFrameScope);
                 MaglevReducer_MaglevGraphBuilder_LazyDeoptFrameScope::ctor(
                     construct,
                     &raw mut (*this).reducer_,
@@ -46344,7 +46231,7 @@ impl MaglevGraphBuilder {
             CallArguments::set_receiver(args, implicit_receiver);
             let mut call_result = std::ptr::null_mut::<ValueNode>();
             {
-                rt::large!(construct, MaglevReducer_MaglevGraphBuilder_LazyDeoptFrameScope);
+                rt::local!(construct, MaglevReducer_MaglevGraphBuilder_LazyDeoptFrameScope);
                 MaglevReducer_MaglevGraphBuilder_LazyDeoptFrameScope::ctor(
                     construct,
                     &raw mut (*this).reducer_,
@@ -46461,7 +46348,7 @@ impl MaglevGraphBuilder {
         CallArguments::set_receiver(args, implicit_receiver);
         let mut call_result = std::ptr::null_mut::<ValueNode>();
         {
-            rt::large!(construct, MaglevReducer_MaglevGraphBuilder_LazyDeoptFrameScope);
+            rt::local!(construct, MaglevReducer_MaglevGraphBuilder_LazyDeoptFrameScope);
             MaglevReducer_MaglevGraphBuilder_LazyDeoptFrameScope::ctor(
                 construct,
                 &raw mut (*this).reducer_,
@@ -46693,9 +46580,9 @@ impl MaglevGraphBuilder {
         let target = Self::LoadRegister(this, 0);
         let reg_list = BytecodeArrayIterator::GetRegisterListOperand(&raw const (*this).iterator_, 1);
         let slot = Self::GetSlotOperand(this, 3);
-        let mut feedback_source = rt::room!(FeedbackSource);
-        FeedbackSource::ctor(&raw mut feedback_source, Self::feedback(this), slot);
-        rt::large!(args, CallArguments);
+        rt::local!(feedback_source, FeedbackSource);
+        FeedbackSource::ctor(feedback_source, Self::feedback(this), slot);
+        rt::local!(args, CallArguments);
         CallArguments::ctor_ConvertReceiverMode_RegisterList_InterpreterFra(
             args,
             convert_receiver_mode::kNullOrUndefined,
@@ -46704,7 +46591,7 @@ impl MaglevGraphBuilder {
             CallArguments::kDefault,
         );
         let _args = rt::guard(args);
-        Self::BuildConstruct(this, target, new_target, args, &raw const feedback_source)
+        Self::BuildConstruct(this, target, new_target, args, feedback_source)
     }
 
     pub unsafe fn VisitConstructWithSpread(this: *mut Self) -> ReduceResult {
@@ -46712,9 +46599,9 @@ impl MaglevGraphBuilder {
         let target = Self::LoadRegister(this, 0);
         let reglist = BytecodeArrayIterator::GetRegisterListOperand(&raw const (*this).iterator_, 1);
         let slot = Self::GetSlotOperand(this, 3);
-        let mut feedback_source = rt::room!(FeedbackSource);
-        FeedbackSource::ctor(&raw mut feedback_source, Self::feedback(this), slot);
-        rt::large!(args, CallArguments);
+        rt::local!(feedback_source, FeedbackSource);
+        FeedbackSource::ctor(feedback_source, Self::feedback(this), slot);
+        rt::local!(args, CallArguments);
         CallArguments::ctor_ConvertReceiverMode_RegisterList_InterpreterFra(
             args,
             convert_receiver_mode::kNullOrUndefined,
@@ -46723,18 +46610,18 @@ impl MaglevGraphBuilder {
             CallArguments::kWithSpread,
         );
         let _args = rt::guard(args);
-        Self::BuildConstruct(this, target, new_target, args, &raw const feedback_source)
+        Self::BuildConstruct(this, target, new_target, args, feedback_source)
     }
 
     pub unsafe fn VisitConstructForwardAllArgs(this: *mut Self) -> ReduceResult {
         let new_target = Self::GetAccumulator(this);
         let target = Self::LoadRegister(this, 0);
         let slot = Self::GetSlotOperand(this, 1);
-        let mut feedback_source = rt::room!(FeedbackSource);
-        FeedbackSource::ctor(&raw mut feedback_source, Self::feedback(this), slot);
+        rt::local!(feedback_source, FeedbackSource);
+        FeedbackSource::ctor(feedback_source, Self::feedback(this), slot);
         if Self::is_inline(this) {
             let kSkipReceiver: i32 = 1;
-            rt::large!(forwarded_args, SmallVector_ValueNode_ptr_8);
+            rt::local!(forwarded_args, SmallVector_ValueNode_ptr_8);
             SmallVector_ValueNode_ptr_8::ctor_usize(
                 forwarded_args,
                 Self::argument_count(this).wrapping_sub(kSkipReceiver) as usize,
@@ -46747,7 +46634,7 @@ impl MaglevGraphBuilder {
                     Self::GetInlinedArgument(this, i);
                 i = i.wrapping_add(1);
             }
-            rt::large!(args, CallArguments);
+            rt::local!(args, CallArguments);
             CallArguments::ctor_ConvertReceiverMode_SmallVector_ValueNode_ptr_8(
                 args,
                 convert_receiver_mode::kNullOrUndefined,
@@ -46755,7 +46642,7 @@ impl MaglevGraphBuilder {
                 CallArguments::kDefault,
             );
             let _args = rt::guard(args);
-            Self::BuildConstruct(this, target, new_target, args, &raw const feedback_source)
+            Self::BuildConstruct(this, target, new_target, args, feedback_source)
         } else {
             // TODO(syg): Add ConstructForwardAllArgs reductions and support inlining.
             Self::SetAccumulator(
@@ -46766,7 +46653,7 @@ impl MaglevGraphBuilder {
                         __begin_: &[target, new_target] as *const [*mut ValueNode; 2] as *const *mut ValueNode,
                         __size_: 2,
                     },
-                    &raw const feedback_source,
+                    feedback_source,
                     CallBuiltin::kTaggedIndex,
                 ),
             )
@@ -46790,15 +46677,15 @@ impl MaglevGraphBuilder {
         let object = Self::LoadRegister(this, 0);
         let callable = Self::GetAccumulator(this);
         let slot = Self::GetSlotOperand(this, 1);
-        let mut feedback_source = rt::room!(FeedbackSource);
-        FeedbackSource::ctor(&raw mut feedback_source, Self::feedback(this), slot);
+        rt::local!(feedback_source, FeedbackSource);
+        FeedbackSource::ctor(feedback_source, Self::feedback(this), slot);
         let context = Self::GetContext(this);
         let result = MaglevReducer_MaglevGraphBuilder::TryBuildFastInstanceOfWithFeedback(
             &raw mut (*this).reducer_,
             context,
             object,
             callable,
-            feedback_source,
+            *feedback_source,
         );
         let mut res = result;
         if res.IsDone() {
@@ -46815,7 +46702,7 @@ impl MaglevGraphBuilder {
                     __begin_: &[context, object, callable] as *const [*mut ValueNode; 3] as *const *mut ValueNode,
                     __size_: 3,
                 },
-                &raw mut feedback_source,
+                feedback_source,
             ),
         )
     }
@@ -46825,8 +46712,8 @@ impl MaglevGraphBuilder {
         let object = Self::GetAccumulator(this);
         let name = Self::LoadRegister(this, 0);
         let slot = Self::GetSlotOperand(this, 1);
-        let mut feedback_source = rt::room!(FeedbackSource);
-        FeedbackSource::ctor(&raw mut feedback_source, Self::feedback(this), slot);
+        rt::local!(feedback_source, FeedbackSource);
+        FeedbackSource::ctor(feedback_source, Self::feedback(this), slot);
         Self::SetAccumulator(
             this,
             Self::BuildCallBuiltinWithTaggedInputs_516(
@@ -46835,7 +46722,7 @@ impl MaglevGraphBuilder {
                     __begin_: &[object, name] as *const [*mut ValueNode; 2] as *const *mut ValueNode,
                     __size_: 2,
                 },
-                &raw const feedback_source,
+                feedback_source,
                 CallBuiltin::kTaggedIndex,
             ),
         )
@@ -46958,10 +46845,10 @@ impl MaglevGraphBuilder {
         }
         let slot = Self::GetSlotOperand(this, 0);
         match {
-            let mut t_1 = rt::room!(FeedbackSource);
+            rt::local!(t_1, FeedbackSource);
             JSHeapBroker::GetFeedbackForBinaryOperation(Self::broker(this), {
-                FeedbackSource::ctor(&raw mut t_1, Self::feedback(this), slot);
-                &raw mut t_1
+                FeedbackSource::ctor(t_1, Self::feedback(this), slot);
+                t_1
             })
         } {
             binary_operation_hint::kSignedSmall => {
@@ -47075,10 +46962,10 @@ impl MaglevGraphBuilder {
         let mut pattern = Self::GetRefOperand_String_(this, 0);
         let slot = Self::GetSlotOperand(this, 1);
         let mut flags = Self::GetFlag16Operand(this, 2);
-        let mut feedback_source = rt::room!(FeedbackSource);
-        FeedbackSource::ctor(&raw mut feedback_source, Self::feedback(this), slot);
+        rt::local!(feedback_source, FeedbackSource);
+        FeedbackSource::ctor(feedback_source, Self::feedback(this), slot);
         let processed_feedback: *const ProcessedFeedback =
-            JSHeapBroker::GetFeedbackForRegExpLiteral(Self::broker(this), &raw const feedback_source);
+            JSHeapBroker::GetFeedbackForRegExpLiteral(Self::broker(this), feedback_source);
         if !(*processed_feedback).IsInsufficient() {
             let literal: RegExpBoilerplateDescriptionRef =
                 (*ProcessedFeedback::AsRegExpLiteral(processed_feedback)).base.value();
@@ -47107,7 +46994,7 @@ impl MaglevGraphBuilder {
                 this,
                 initializer_list_ValueNode_ptr::new(),
                 &raw mut pattern,
-                &raw mut feedback_source,
+                feedback_source,
                 &raw mut flags,
             ),
         )
@@ -47118,10 +47005,10 @@ impl MaglevGraphBuilder {
         let slot_index = Self::GetSlotOperand(this, 1);
         let bytecode_flags = Self::GetFlag8Operand(this, 2) as i32;
         let mut literal_flags = BitField_i32_0_5_u8::decode(bytecode_flags as u8);
-        let mut feedback_source = rt::room!(FeedbackSource);
-        FeedbackSource::ctor(&raw mut feedback_source, Self::feedback(this), slot_index);
+        rt::local!(feedback_source, FeedbackSource);
+        FeedbackSource::ctor(feedback_source, Self::feedback(this), slot_index);
         let processed_feedback: *const ProcessedFeedback =
-            JSHeapBroker::GetFeedbackForArrayOrObjectLiteral(Self::broker(this), &raw const feedback_source);
+            JSHeapBroker::GetFeedbackForArrayOrObjectLiteral(Self::broker(this), feedback_source);
         if (*processed_feedback).IsInsufficient() {
             return MaglevReducer_MaglevGraphBuilder::EmitUnconditionalDeopt(
                 &raw mut (*this).reducer_,
@@ -47147,7 +47034,7 @@ impl MaglevGraphBuilder {
                     this,
                     initializer_list_ValueNode_ptr::new(),
                     &raw mut constant_elements,
-                    &raw mut feedback_source,
+                    feedback_source,
                     &raw mut literal_flags,
                 ),
             )
@@ -47158,7 +47045,7 @@ impl MaglevGraphBuilder {
                     this,
                     initializer_list_ValueNode_ptr::new(),
                     &raw mut constant_elements,
-                    &raw mut feedback_source,
+                    feedback_source,
                     &raw mut literal_flags,
                 ),
             )
@@ -47192,7 +47079,7 @@ impl MaglevGraphBuilder {
         let minus_one_node: *mut ValueNode = &raw mut (*Self::GetSmiConstant(this, -1)).base.base.base.base;
         let mut iterator = std::ptr::null_mut::<ValueNode>();
         {
-            rt::large!(lazy_deopt_scope, MaglevReducer_MaglevGraphBuilder_LazyDeoptFrameScope);
+            rt::local!(lazy_deopt_scope, MaglevReducer_MaglevGraphBuilder_LazyDeoptFrameScope);
             MaglevReducer_MaglevGraphBuilder_LazyDeoptFrameScope::ctor_Builtin(
                 lazy_deopt_scope,
                 &raw mut (*this).reducer_,
@@ -47221,7 +47108,7 @@ impl MaglevGraphBuilder {
         let next_string = Self::GetConstant(this, JSHeapBroker::next_string(Self::broker(this)).base.base.base.base);
         let mut next_method = std::ptr::null_mut::<ValueNode>();
         {
-            rt::large!(lazy_deopt_scope, MaglevReducer_MaglevGraphBuilder_LazyDeoptFrameScope);
+            rt::local!(lazy_deopt_scope, MaglevReducer_MaglevGraphBuilder_LazyDeoptFrameScope);
             MaglevReducer_MaglevGraphBuilder_LazyDeoptFrameScope::ctor_Builtin(
                 lazy_deopt_scope,
                 &raw mut (*this).reducer_,
@@ -47247,14 +47134,14 @@ impl MaglevGraphBuilder {
             next_method = NodeBase::Cast_ValueNode(&raw mut (*res.value()).base.base);
         }
         if count == 0 {
-            let mut result_location_scope = rt::room!(MaglevGraphBuilder_LazyDeoptResultLocationScope);
+            rt::local!(result_location_scope, MaglevGraphBuilder_LazyDeoptResultLocationScope);
             MaglevGraphBuilder_LazyDeoptResultLocationScope::ctor(
-                &raw mut result_location_scope,
+                result_location_scope,
                 this,
                 Register::invalid_value(),
                 0,
             );
-            let _result_location_scope = rt::guard(&raw mut result_location_scope);
+            let _result_location_scope = rt::guard(result_location_scope);
             return Self::BuildCallBuiltinWithTaggedInputs_1137(
                 this,
                 initializer_list_ValueNode_ptr {
@@ -47265,27 +47152,27 @@ impl MaglevGraphBuilder {
         }
         let mut true_node = Self::GetBooleanConstant(this, true) as *mut ValueNode;
         let mut false_node = Self::GetBooleanConstant(this, false) as *mut ValueNode;
-        let mut subgraph = rt::room!(Subgraph_MaglevGraphBuilder);
-        Subgraph_MaglevGraphBuilder::ctor(&raw mut subgraph, &raw mut (*this).reducer_, 2);
-        let _subgraph = rt::guard(&raw mut subgraph);
+        rt::local!(subgraph, Subgraph_MaglevGraphBuilder);
+        Subgraph_MaglevGraphBuilder::ctor(subgraph, &raw mut (*this).reducer_, 2);
+        let _subgraph = rt::guard(subgraph);
         let mut var_iterator_is_done = SubgraphBase_3fd1_Variable::new(0);
         let mut var_element = SubgraphBase_3fd1_Variable::new(1);
-        SubgraphBase_3fd1::set(&raw mut subgraph.base.base, var_iterator_is_done, false_node);
+        SubgraphBase_3fd1::set(&raw mut (*subgraph).base.base, var_iterator_is_done, false_node);
         let mut i: u32 = 0;
         while i < count {
             let mut index_node: *mut ValueNode = &raw mut (*Self::GetSmiConstant(this, i as i32)).base.base.base.base;
-            let mut current_is_done = SubgraphBase_3fd1::get(&raw const subgraph.base.base, var_iterator_is_done);
-            let result = SubgraphBase_3fd1::maglev_WithFallback_Lambda_Lambda_initializer_list_Variable_ptr_Lambda_ref_Lambda_0d6ee(&raw mut subgraph.base.base, std__initializer_list_Variable_ptr_efc17 { __begin_: &[&raw mut var_iterator_is_done, &raw mut var_element] as *const [*mut SubgraphBase_3fd1_Variable; 2] as *const *mut SubgraphBase_3fd1_Variable, __size_: 2 }, &mut MaglevGraphBuilder_VisitArrayDestructure_Lambda_13714 { i: &raw mut i, subgraph: &raw mut subgraph, current_is_done: &raw mut current_is_done, this_: this, iterator: &raw mut iterator, next_method: &raw mut next_method, index_node: &raw mut index_node, first_reg_node: &raw mut first_reg_node, count_node: &raw mut count_node, outputs: &raw mut outputs, count: &raw mut count, undefined: &raw mut undefined, var_iterator_is_done: &raw mut var_iterator_is_done, false_node: &raw mut false_node, var_element: &raw mut var_element }, &mut MaglevGraphBuilder_VisitArrayDestructure_Lambda_13761 { subgraph: &raw mut subgraph, var_iterator_is_done: &raw mut var_iterator_is_done, true_node: &raw mut true_node, var_element: &raw mut var_element, undefined: &raw mut undefined }, SubgraphBase_3fd1::kMaxFallbackPredecessors);
+            let mut current_is_done = SubgraphBase_3fd1::get(&raw const (*subgraph).base.base, var_iterator_is_done);
+            let result = SubgraphBase_3fd1::maglev_WithFallback_Lambda_Lambda_initializer_list_Variable_ptr_Lambda_ref_Lambda_0d6ee(&raw mut (*subgraph).base.base, std__initializer_list_Variable_ptr_efc17 { __begin_: &[&raw mut var_iterator_is_done, &raw mut var_element] as *const [*mut SubgraphBase_3fd1_Variable; 2] as *const *mut SubgraphBase_3fd1_Variable, __size_: 2 }, &mut MaglevGraphBuilder_VisitArrayDestructure_Lambda_13714 { i: &raw mut i, subgraph, current_is_done: &raw mut current_is_done, this_: this, iterator: &raw mut iterator, next_method: &raw mut next_method, index_node: &raw mut index_node, first_reg_node: &raw mut first_reg_node, count_node: &raw mut count_node, outputs: &raw mut outputs, count: &raw mut count, undefined: &raw mut undefined, var_iterator_is_done: &raw mut var_iterator_is_done, false_node: &raw mut false_node, var_element: &raw mut var_element }, &mut MaglevGraphBuilder_VisitArrayDestructure_Lambda_13761 { subgraph, var_iterator_is_done: &raw mut var_iterator_is_done, true_node: &raw mut true_node, var_element: &raw mut var_element, undefined: &raw mut undefined }, SubgraphBase_3fd1::kMaxFallbackPredecessors);
             rt::check!(result.IsDoneWithoutAbort(), V8_Fatal, c"result.IsDoneWithoutAbort()");
             Self::StoreRegister_ValueNode(
                 this,
                 outputs.op_index(i as usize),
-                SubgraphBase_3fd1::get(&raw const subgraph.base.base, var_element),
+                SubgraphBase_3fd1::get(&raw const (*subgraph).base.base, var_element),
             );
             i = i.wrapping_add(1);
         }
         // If var_is_done is false, the iterator is not done yet, so we must close it.
-        Subgraph_MaglevGraphBuilder::maglev_Branch_Lambda_Lambda_Lambda_initializer_list_Variable_ptr_Lambda_Lambda_Lam_26681(&raw mut subgraph, std__initializer_list_Variable_ptr_efc17::new(), MaglevGraphBuilder_VisitArrayDestructure_Lambda_13773 { this_: this, subgraph: &raw mut subgraph, var_iterator_is_done: &raw mut var_iterator_is_done }, MaglevGraphBuilder_VisitArrayDestructure_Lambda_13777 { _empty: 0 }, MaglevGraphBuilder_VisitArrayDestructure_Lambda_13778 { this_: this, iterator: &raw mut iterator })
+        Subgraph_MaglevGraphBuilder::maglev_Branch_Lambda_Lambda_Lambda_initializer_list_Variable_ptr_Lambda_Lambda_Lam_26681(subgraph, std__initializer_list_Variable_ptr_efc17::new(), MaglevGraphBuilder_VisitArrayDestructure_Lambda_13773 { this_: this, subgraph, var_iterator_is_done: &raw mut var_iterator_is_done }, MaglevGraphBuilder_VisitArrayDestructure_Lambda_13777 { _empty: 0 }, MaglevGraphBuilder_VisitArrayDestructure_Lambda_13778 { this_: this, iterator: &raw mut iterator })
     }
 }
 
@@ -47317,7 +47204,7 @@ impl MaglevGraphBuilder_VisitArrayDestructure_Lambda_13714 {
         }
         let mut step_result = std::ptr::null_mut::<ValueNode>();
         {
-            rt::large!(lazy_deopt_scope, MaglevReducer_MaglevGraphBuilder_LazyDeoptFrameScope);
+            rt::local!(lazy_deopt_scope, MaglevReducer_MaglevGraphBuilder_LazyDeoptFrameScope);
             MaglevReducer_MaglevGraphBuilder_LazyDeoptFrameScope::ctor_Builtin(
                 lazy_deopt_scope,
                 &raw mut (*(*this).this_).reducer_,
@@ -47341,14 +47228,14 @@ impl MaglevGraphBuilder_VisitArrayDestructure_Lambda_13714 {
             // registers. This ensures that the `i` register values already
             // written with StoreRegister into the DeoptFrame are considered
             // "live" by the compiler.
-            let mut result_location_scope = rt::room!(MaglevGraphBuilder_LazyDeoptResultLocationScope);
+            rt::local!(result_location_scope, MaglevGraphBuilder_LazyDeoptResultLocationScope);
             MaglevGraphBuilder_LazyDeoptResultLocationScope::ctor(
-                &raw mut result_location_scope,
+                result_location_scope,
                 (*this).this_,
                 (*(*this).outputs).op_index(*(*this).i as usize),
                 (*(*this).count).wrapping_sub(*(*this).i) as i32,
             );
-            let _result_location_scope = rt::guard(&raw mut result_location_scope);
+            let _result_location_scope = rt::guard(result_location_scope);
             let res = MaglevGraphBuilder::BuildCallBuiltinWithTaggedInputs_1134(
                 (*this).this_,
                 initializer_list_ValueNode_ptr {
@@ -47443,14 +47330,14 @@ pub struct MaglevGraphBuilder_VisitArrayDestructure_Lambda_13778 {
 impl MaglevGraphBuilder_VisitArrayDestructure_Lambda_13778 {
     #[inline]
     pub unsafe fn call(this: *const Self) -> ReduceResult {
-        let mut result_location_scope = rt::room!(MaglevGraphBuilder_LazyDeoptResultLocationScope);
+        rt::local!(result_location_scope, MaglevGraphBuilder_LazyDeoptResultLocationScope);
         MaglevGraphBuilder_LazyDeoptResultLocationScope::ctor(
-            &raw mut result_location_scope,
+            result_location_scope,
             (*this).this_,
             Register::invalid_value(),
             0,
         );
-        let _result_location_scope = rt::guard(&raw mut result_location_scope);
+        let _result_location_scope = rt::guard(result_location_scope);
         MaglevGraphBuilder::BuildCallBuiltinWithTaggedInputs_1137(
             (*this).this_,
             initializer_list_ValueNode_ptr {
@@ -47464,10 +47351,10 @@ impl MaglevGraphBuilder_VisitArrayDestructure_Lambda_13778 {
 impl MaglevGraphBuilder {
     pub unsafe fn VisitCreateEmptyArrayLiteral(this: *mut Self) -> ReduceResult {
         let slot_index = Self::GetSlotOperand(this, 0);
-        let mut feedback_source = rt::room!(FeedbackSource);
-        FeedbackSource::ctor(&raw mut feedback_source, Self::feedback(this), slot_index);
+        rt::local!(feedback_source, FeedbackSource);
+        FeedbackSource::ctor(feedback_source, Self::feedback(this), slot_index);
         let processed_feedback: *const ProcessedFeedback =
-            JSHeapBroker::GetFeedbackForArrayOrObjectLiteral(Self::broker(this), &raw const feedback_source);
+            JSHeapBroker::GetFeedbackForArrayOrObjectLiteral(Self::broker(this), feedback_source);
         if (*processed_feedback).IsInsufficient() {
             return MaglevReducer_MaglevGraphBuilder::EmitUnconditionalDeopt(
                 &raw mut (*this).reducer_,
@@ -47517,9 +47404,9 @@ impl MaglevGraphBuilder {
             return optional_VirtualObject_ptr::new();
         }
         // Prevent concurrent migrations of boilerplate objects.
-        let mut boilerplate_access_guard = rt::room!(JSHeapBroker_BoilerplateMigrationGuardIfNeeded);
-        JSHeapBroker_BoilerplateMigrationGuardIfNeeded::ctor(&raw mut boilerplate_access_guard, Self::broker(this));
-        let _boilerplate_access_guard = rt::guard(&raw mut boilerplate_access_guard);
+        rt::local!(boilerplate_access_guard, JSHeapBroker_BoilerplateMigrationGuardIfNeeded);
+        JSHeapBroker_BoilerplateMigrationGuardIfNeeded::ctor(boilerplate_access_guard, Self::broker(this));
+        let _boilerplate_access_guard = rt::guard(boilerplate_access_guard);
         // Now that we hold the migration lock, get the current map.
         let boilerplate_map = HeapObjectRef::map(&raw const boilerplate.base.base, Self::broker(this));
         // Protect against concurrent changes to the boilerplate object by checking
@@ -47760,7 +47647,7 @@ impl MaglevGraphBuilder {
                 }
                 let boilerplate_elements_as_fda =
                     ObjectRef::AsFixedDoubleArray(&raw const boilerplate_elements.base.base);
-                rt::large!(values, SmallVector_ValueNode_ptr_16);
+                rt::local!(values, SmallVector_ValueNode_ptr_16);
                 SmallVector_ValueNode_ptr_16::ctor(values);
                 let _values = rt::guard(values);
                 SmallVector_ValueNode_ptr_16::reserve(values, elements_length as usize);
@@ -47793,7 +47680,7 @@ impl MaglevGraphBuilder {
                 if size > kMaxRegularHeapObjectSize {
                     return optional_VirtualObject_ptr::new();
                 }
-                rt::large!(values, SmallVector_ValueNode_ptr_16);
+                rt::local!(values, SmallVector_ValueNode_ptr_16);
                 SmallVector_ValueNode_ptr_16::ctor_usize(
                     values,
                     elements_length as usize,
@@ -47873,7 +47760,7 @@ impl MaglevGraphBuilder {
         if length == 0 {
             return Self::GetRootConstant(this, root_index::kEmptyFixedArray) as *mut ValueNode;
         }
-        rt::large!(values, SmallVector_ValueNode_ptr_16);
+        rt::local!(values, SmallVector_ValueNode_ptr_16);
         SmallVector_ValueNode_ptr_16::ctor_usize(
             values,
             length as usize,
@@ -48944,10 +48831,10 @@ impl MaglevGraphBuilder {
         let slot_index = Self::GetSlotOperand(this, 1);
         let bytecode_flags = Self::GetFlag8Operand(this, 2) as i32;
         let mut literal_flags = BitField_i32_0_5_u8::decode(bytecode_flags as u8);
-        let mut feedback_source = rt::room!(FeedbackSource);
-        FeedbackSource::ctor(&raw mut feedback_source, Self::feedback(this), slot_index);
+        rt::local!(feedback_source, FeedbackSource);
+        FeedbackSource::ctor(feedback_source, Self::feedback(this), slot_index);
         let processed_feedback: *const ProcessedFeedback =
-            JSHeapBroker::GetFeedbackForArrayOrObjectLiteral(Self::broker(this), &raw const feedback_source);
+            JSHeapBroker::GetFeedbackForArrayOrObjectLiteral(Self::broker(this), feedback_source);
         if (*processed_feedback).IsInsufficient() {
             return MaglevReducer_MaglevGraphBuilder::EmitUnconditionalDeopt(
                 &raw mut (*this).reducer_,
@@ -48973,7 +48860,7 @@ impl MaglevGraphBuilder {
                     this,
                     initializer_list_ValueNode_ptr::new(),
                     &raw mut boilerplate_desc,
-                    &raw mut feedback_source,
+                    feedback_source,
                     &raw mut literal_flags,
                 ),
             )
@@ -48984,7 +48871,7 @@ impl MaglevGraphBuilder {
                     this,
                     initializer_list_ValueNode_ptr::new(),
                     &raw mut boilerplate_desc,
-                    &raw mut feedback_source,
+                    feedback_source,
                     &raw mut literal_flags,
                 ),
             )
@@ -49017,8 +48904,8 @@ impl MaglevGraphBuilder {
                 .base
                 .base;
         let slot = Self::GetSlotOperand(this, 2);
-        let mut feedback_source = rt::room!(FeedbackSource);
-        FeedbackSource::ctor(&raw mut feedback_source, Self::feedback(this), slot);
+        rt::local!(feedback_source, FeedbackSource);
+        FeedbackSource::ctor(feedback_source, Self::feedback(this), slot);
         Self::SetAccumulator(
             this,
             Self::BuildCallBuiltinWithTaggedInputs_513(
@@ -49027,7 +48914,7 @@ impl MaglevGraphBuilder {
                     __begin_: &[source, flags] as *const [*mut ValueNode; 2] as *const *mut ValueNode,
                     __size_: 2,
                 },
-                &raw const feedback_source,
+                feedback_source,
                 CallBuiltin::kTaggedIndex,
             ),
         )
@@ -49038,10 +48925,10 @@ impl MaglevGraphBuilder {
         let mut shared_function_info = MaglevCompilationUnit::shared_function_info((*this).compilation_unit_);
         let description = Self::GetConstant(this, Self::GetRefOperand_HeapObject(this, 0).base);
         let slot = Self::GetSlotOperand(this, 1);
-        let mut feedback_source = rt::room!(FeedbackSource);
-        FeedbackSource::ctor(&raw mut feedback_source, Self::feedback(this), slot);
+        rt::local!(feedback_source, FeedbackSource);
+        FeedbackSource::ctor(feedback_source, Self::feedback(this), slot);
         let feedback: *const ProcessedFeedback =
-            JSHeapBroker::GetFeedbackForTemplateObject(Self::broker(this), &raw const feedback_source);
+            JSHeapBroker::GetFeedbackForTemplateObject(Self::broker(this), feedback_source);
         if (*feedback).IsInsufficient() {
             return Self::SetAccumulator(
                 this,
@@ -49052,7 +48939,7 @@ impl MaglevGraphBuilder {
                         __size_: 1,
                     },
                     &raw mut shared_function_info,
-                    &raw mut feedback_source,
+                    feedback_source,
                 ),
             );
         }
@@ -49482,7 +49369,7 @@ impl MaglevGraphBuilder {
         if Self::is_tracing(this) {
             {
                 rt::temp!(t_2, Tracer);
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), {
                     Self::tracer(t_2.p(), this);
                     t_2.live()
@@ -49571,14 +49458,10 @@ impl MaglevGraphBuilder {
         }
         (*this).peeled_iteration_count_ = (*this).peeled_iteration_count_.wrapping_sub(1);
         // Reset position in exception handler table to before the loop.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(
-            &raw mut table,
-            BytecodeArrayRef::object(&Self::bytecode(this)).op_deref(),
-        );
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, BytecodeArrayRef::object(&Self::bytecode(this)).op_deref());
         while (*this).next_handler_table_index_ > 0 {
-            let start =
-                HandlerTable::GetRangeStart(&raw const table, (*this).next_handler_table_index_.wrapping_sub(1));
+            let start = HandlerTable::GetRangeStart(table, (*this).next_handler_table_index_.wrapping_sub(1));
             if start < loop_header {
                 break;
             }
@@ -49759,7 +49642,7 @@ impl MaglevGraphBuilder {
             if Self::in_optimistic_peeling_iteration(this) {
                 // Let's see if we can finish this loop without peeling it.
                 if {
-                    rt::large_temp!(t_1, __Cr_function_fn_6bf79);
+                    rt::temp!(t_1, __Cr_function_fn_6bf79);
                     !LoopMergePointInterpreterFrameState::TryMergeLoop(
                         MergePointInterpreterFrameState::AsLoopHeader(MaglevGraphBuilder_MergeStatePtr::op_arrow(
                             ZoneVector_MergeStatePtr::op_index(&raw mut (*this).merge_states_, target as usize),
@@ -49931,7 +49814,7 @@ impl MaglevGraphBuilder {
             if Self::is_tracing(this) {
                 {
                     rt::temp!(t_2, Tracer);
-                    rt::large_temp!(t_1, TraceLogger);
+                    rt::temp!(t_1, TraceLogger);
                     TraceLogger::ctor(t_1.p(), {
                         Self::tracer(t_2.p(), this);
                         t_2.live()
@@ -49989,7 +49872,7 @@ impl MaglevGraphBuilder {
                         if Self::is_tracing(this) {
                             {
                                 rt::temp!(t_2, Tracer);
-                                rt::large_temp!(t_1, TraceLogger);
+                                rt::temp!(t_1, TraceLogger);
                                 TraceLogger::ctor(t_1.p(), {
                                     Self::tracer(t_2.p(), this);
                                     t_2.live()
@@ -50262,14 +50145,9 @@ impl MaglevGraphBuilder {
         // If the node we're checking is in the accumulator, swap it in the branch
         // with the checked value. Cache whether we want to swap, since after we've
         // swapped the accumulator isn't the original node anymore.
-        let mut scope = rt::room!(MaglevGraphBuilder_BytecodeBranchBuilder_PatchAccumulatorInBranchScope);
-        MaglevGraphBuilder_BytecodeBranchBuilder_PatchAccumulatorInBranchScope::ctor(
-            &raw mut scope,
-            builder,
-            node,
-            root_index,
-        );
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, MaglevGraphBuilder_BytecodeBranchBuilder_PatchAccumulatorInBranchScope);
+        MaglevGraphBuilder_BytecodeBranchBuilder_PatchAccumulatorInBranchScope::ctor(scope, builder, node, root_index);
+        let _scope = rt::guard(scope);
         if ValueNode::is_holey_float64(node) {
             if root_index == root_index::kUndefinedValue {
                 return MaglevGraphBuilder_BytecodeBranchBuilder::Build_BranchIfFloat64IsUndefinedOrHole(
@@ -51407,14 +51285,14 @@ impl MaglevGraphBuilder {
         // Catch the receiver value passed from ForInEnumerate.
         let receiver = (*this).current_for_in_state.receiver;
         let slot = Self::GetSlotOperand(this, 1);
-        let mut feedback_source = rt::room!(FeedbackSource);
-        FeedbackSource::ctor(&raw mut feedback_source, Self::feedback(this), slot);
+        rt::local!(feedback_source, FeedbackSource);
+        FeedbackSource::ctor(feedback_source, Self::feedback(this), slot);
         // TODO(v8:7700): Use feedback and create fast path.
         let context = Self::GetContext(this);
         let cache_type_reg = BytecodeArrayIterator::GetRegisterOperand(&raw const (*this).iterator_, 0);
         let cache_array_reg = Register::new(cache_type_reg.index().wrapping_add(1));
         let cache_length_reg = Register::new(cache_type_reg.index().wrapping_add(2));
-        let hint = JSHeapBroker::GetFeedbackForForIn(Self::broker(this), &raw const feedback_source);
+        let hint = JSHeapBroker::GetFeedbackForForIn(Self::broker(this), feedback_source);
         (*this).current_for_in_state = MaglevGraphBuilder_ForInState::new();
         match hint {
             for_in_hint::kNone | for_in_hint::kEnumCacheKeysAndIndices | for_in_hint::kEnumCacheKeys => {
@@ -51539,7 +51417,7 @@ impl MaglevGraphBuilder {
                         __begin_: &[context, enumerator] as *const [*mut ValueNode; 2] as *const *mut ValueNode,
                         __size_: 2,
                     },
-                    &raw mut feedback_source,
+                    feedback_source,
                 )
                 .base;
                 if res.IsDoneWithAbort() {
@@ -51574,9 +51452,9 @@ impl MaglevGraphBuilder {
         let cache_type: *mut ValueNode = (*this).current_interpreter_frame_.get(cache_type_reg);
         let cache_array: *mut ValueNode = (*this).current_interpreter_frame_.get(cache_array_reg);
         let slot = Self::GetSlotOperand(this, 3);
-        let mut feedback_source = rt::room!(FeedbackSource);
-        FeedbackSource::ctor(&raw mut feedback_source, Self::feedback(this), slot);
-        let hint = JSHeapBroker::GetFeedbackForForIn(Self::broker(this), &raw const feedback_source);
+        rt::local!(feedback_source, FeedbackSource);
+        FeedbackSource::ctor(feedback_source, Self::feedback(this), slot);
+        let hint = JSHeapBroker::GetFeedbackForForIn(Self::broker(this), feedback_source);
         match hint {
             for_in_hint::kNone | for_in_hint::kEnumCacheKeysAndIndices | for_in_hint::kEnumCacheKeys => {
                 let index = Self::LoadRegister(this, 1);
@@ -51653,7 +51531,7 @@ impl MaglevGraphBuilder {
                                 as *const *mut ValueNode,
                             __size_: 5,
                         },
-                        &raw mut feedback_source,
+                        feedback_source,
                     ),
                 );
             }
@@ -52325,14 +52203,14 @@ impl MaglevGraphBuilder {
     ) -> MaybeReduceResult {
         // Load iterator method property.
         let load_slot = FeedbackVector::ToSlot(load_slot_index as isize);
-        let mut load_feedback = rt::room!(FeedbackSource);
-        FeedbackSource::ctor(&raw mut load_feedback, Self::feedback(this), load_slot);
+        rt::local!(load_feedback, FeedbackSource);
+        FeedbackSource::ctor(load_feedback, Self::feedback(this), load_slot);
         let iterator_symbol = JSHeapBroker::iterator_symbol(Self::broker(this)).base;
         let mut iterator_method = std::ptr::null_mut::<ValueNode>();
         {
             // TryBuildLoadNamedProperty can eager deopt on e.g. a failed map check --
             // this shouldn't pick up this lazy deopt frame.
-            rt::large!(deopt_continuation, MaglevReducer_MaglevGraphBuilder_LazyDeoptFrameScope);
+            rt::local!(deopt_continuation, MaglevReducer_MaglevGraphBuilder_LazyDeoptFrameScope);
             MaglevReducer_MaglevGraphBuilder_LazyDeoptFrameScope::ctor_Builtin(
                 deopt_continuation,
                 &raw mut (*this).reducer_,
@@ -52349,7 +52227,7 @@ impl MaglevGraphBuilder {
                 }),
             );
             let _deopt_continuation = rt::guard(deopt_continuation);
-            let result_load = Self::TryBuildLoadNamedProperty(this, receiver, iterator_symbol, &raw mut load_feedback);
+            let result_load = Self::TryBuildLoadNamedProperty(this, receiver, iterator_symbol, load_feedback);
             if result_load.IsDoneWithAbort() || result_load.IsFail() {
                 return result_load;
             }
@@ -52434,7 +52312,7 @@ impl MaglevGraphBuilder_TryReduceGetIterator_Lambda_15929 {
     pub unsafe fn call(this: *const Self) -> ReduceResult {
         // If the call eager deopts (e.g. because of incorrect speculation of the
         // call target), we need to do the full call in the continuation.
-        rt::large!(eager_deopt_continuation, MaglevReducer_MaglevGraphBuilder_EagerDeoptFrameScope);
+        rt::local!(eager_deopt_continuation, MaglevReducer_MaglevGraphBuilder_EagerDeoptFrameScope);
         MaglevReducer_MaglevGraphBuilder_EagerDeoptFrameScope::ctor(
             eager_deopt_continuation,
             &raw mut (*(*this).this_).reducer_,
@@ -52461,7 +52339,7 @@ impl MaglevGraphBuilder_TryReduceGetIterator_Lambda_15929 {
         let _eager_deopt_continuation = rt::guard(eager_deopt_continuation);
         // If the call lazy deopts, we can assume the call itself happened and the
         // continuation only has to do the post-call checks.
-        rt::large!(deopt_continuation, MaglevReducer_MaglevGraphBuilder_LazyDeoptFrameScope);
+        rt::local!(deopt_continuation, MaglevReducer_MaglevGraphBuilder_LazyDeoptFrameScope);
         MaglevReducer_MaglevGraphBuilder_LazyDeoptFrameScope::ctor_Builtin(
             deopt_continuation,
             &raw mut (*(*this).this_).reducer_,
@@ -52472,9 +52350,9 @@ impl MaglevGraphBuilder_TryReduceGetIterator_Lambda_15929 {
         );
         let _deopt_continuation = rt::guard(deopt_continuation);
         let call_slot = FeedbackVector::ToSlot(*(*this).call_slot_index as isize);
-        let mut call_feedback = rt::room!(FeedbackSource);
-        FeedbackSource::ctor(&raw mut call_feedback, MaglevGraphBuilder::feedback((*this).this_), call_slot);
-        rt::large!(args, CallArguments);
+        rt::local!(call_feedback, FeedbackSource);
+        FeedbackSource::ctor(call_feedback, MaglevGraphBuilder::feedback((*this).this_), call_slot);
+        rt::local!(args, CallArguments);
         CallArguments::ctor_ConvertReceiverMode_initializer_list_ValueNode_(
             args,
             convert_receiver_mode::kAny,
@@ -52485,12 +52363,8 @@ impl MaglevGraphBuilder_TryReduceGetIterator_Lambda_15929 {
             CallArguments::kDefault,
         );
         let _args = rt::guard(args);
-        let mut result_call = MaglevGraphBuilder::BuildCallWithFeedback(
-            (*this).this_,
-            *(*this).iterator_method,
-            args,
-            &raw const call_feedback,
-        );
+        let mut result_call =
+            MaglevGraphBuilder::BuildCallWithFeedback((*this).this_, *(*this).iterator_method, args, call_feedback);
         if result_call.base.IsDoneWithAbort() {
             return result_call;
         }
@@ -52595,12 +52469,8 @@ impl MaglevGraphBuilder {
         next_method: *mut ValueNode,
         call_slot: i32,
     ) -> MaybeReduceResult {
-        let mut feedback_source = rt::room!(FeedbackSource);
-        FeedbackSource::ctor(
-            &raw mut feedback_source,
-            Self::feedback(this),
-            FeedbackVector::ToSlot(call_slot as isize),
-        );
+        rt::local!(feedback_source, FeedbackSource);
+        FeedbackSource::ctor(feedback_source, Self::feedback(this), FeedbackVector::ToSlot(call_slot as isize));
         // The feedback for ForOfNext is laid out as:
         // - Call feedback for the .next() call.
         // - Load feedback for the iterated object (dummy loadic).
@@ -52609,20 +52479,20 @@ impl MaglevGraphBuilder {
         let call_slot_size = FeedbackMetadata::GetSlotSize(feedback_slot_kind::kCall);
         let load_slot_size = FeedbackMetadata::GetSlotSize(feedback_slot_kind::kLoadProperty);
         let iterated_object_slot = FeedbackSlot::new_i32(call_slot.wrapping_add(call_slot_size));
-        let mut iterated_object_feedback = rt::room!(FeedbackSource);
+        rt::local!(iterated_object_feedback, FeedbackSource);
         FeedbackSource::ctor_Handle_FeedbackVector(
-            &raw mut iterated_object_feedback,
-            feedback_source.vector,
+            iterated_object_feedback,
+            (*feedback_source).vector,
             iterated_object_slot,
         );
         let value_slot = FeedbackSlot::new_i32(iterated_object_slot.ToInt().wrapping_add(load_slot_size));
-        let mut value_feedback = rt::room!(FeedbackSource);
-        FeedbackSource::ctor_Handle_FeedbackVector(&raw mut value_feedback, feedback_source.vector, value_slot);
+        rt::local!(value_feedback, FeedbackSource);
+        FeedbackSource::ctor_Handle_FeedbackVector(value_feedback, (*feedback_source).vector, value_slot);
         let done_slot = FeedbackSlot::new_i32(value_slot.ToInt().wrapping_add(load_slot_size));
-        let mut done_feedback = rt::room!(FeedbackSource);
-        FeedbackSource::ctor_Handle_FeedbackVector(&raw mut done_feedback, feedback_source.vector, done_slot);
+        rt::local!(done_feedback, FeedbackSource);
+        FeedbackSource::ctor_Handle_FeedbackVector(done_feedback, (*feedback_source).vector, done_slot);
         let processed_feedback: *const ProcessedFeedback =
-            JSHeapBroker::GetFeedbackForCall(Self::broker(this), &raw const feedback_source);
+            JSHeapBroker::GetFeedbackForCall(Self::broker(this), feedback_source);
         if (*processed_feedback).IsInsufficient() {
             return MaybeReduceResult::new();
         }
@@ -52643,10 +52513,10 @@ impl MaglevGraphBuilder {
                     this,
                     iterator,
                     next_method,
-                    &raw mut feedback_source,
-                    &raw mut done_feedback,
-                    &raw mut value_feedback,
-                    &raw mut iterated_object_feedback,
+                    feedback_source,
+                    done_feedback,
+                    value_feedback,
+                    iterated_object_feedback,
                 );
                 if res.IsDone() {
                     if res.IsDoneWithValue() {
@@ -52658,14 +52528,7 @@ impl MaglevGraphBuilder {
         }
         Self::SetAccumulator(
             this,
-            Self::BuildForOfNextFallback(
-                this,
-                iterator,
-                next_method,
-                &raw mut feedback_source,
-                &raw mut done_feedback,
-                &raw mut value_feedback,
-            ),
+            Self::BuildForOfNextFallback(this, iterator, next_method, feedback_source, done_feedback, value_feedback),
         )
         .base
     }
@@ -52979,20 +52842,20 @@ impl maglev_MaglevGraphBuilder_TryReduceArrayIteratorForOfNext_Lambda_16108_edef
             return ReduceResult::DoneWithAbort();
         }
         let mut int32_length: *mut ValueNode = NodeBase::Cast_ValueNode(&raw mut (*res.value()).base.base);
-        let mut subgraph = rt::room!(MaglevGraphBuilder_MaglevSubGraphBuilder);
-        MaglevGraphBuilder_MaglevSubGraphBuilder::ctor(&raw mut subgraph, (*this).this_, 2);
-        let _subgraph = rt::guard(&raw mut subgraph);
+        rt::local!(subgraph, MaglevGraphBuilder_MaglevSubGraphBuilder);
+        MaglevGraphBuilder_MaglevSubGraphBuilder::ctor(subgraph, (*this).this_, 2);
+        let _subgraph = rt::guard(subgraph);
         let mut ret_value = SubgraphBase_3fd1_Variable::new(0);
         let mut loaded_element = SubgraphBase_3fd1_Variable::new(1);
         if SubgraphBase_3fd1::maglev_WithFallback_Lambda_Lambda_initializer_list_Variable_ptr_Lambda_ref_Lambda_9844f(
-            &raw mut subgraph.base,
+            subgraph as *mut SubgraphBase_3fd1,
             std__initializer_list_Variable_ptr_efc17 {
                 __begin_: &[&raw mut ret_value] as *const [*mut SubgraphBase_3fd1_Variable; 1]
                     as *const *mut SubgraphBase_3fd1_Variable,
                 __size_: 1,
             },
             &mut maglev_MaglevGraphBuilder_TryReduceArrayIteratorForOfNext_Lambda_call_Lambda_16108_9326d {
-                subgraph: &raw mut subgraph,
+                subgraph,
                 int32_index: &raw mut int32_index,
                 int32_length: &raw mut int32_length,
                 double_maps: (*this).double_maps,
@@ -53006,7 +52869,7 @@ impl maglev_MaglevGraphBuilder_TryReduceArrayIteratorForOfNext_Lambda_16108_edef
                 iterator: (*this).iterator,
             },
             &mut maglev_MaglevGraphBuilder_TryReduceArrayIteratorForOfNext_Lambda_call_Lambda_16108_94095 {
-                subgraph: &raw mut subgraph,
+                subgraph,
                 ret_value: &raw mut ret_value,
                 this_: (*this).this_,
             },
@@ -53017,7 +52880,7 @@ impl maglev_MaglevGraphBuilder_TryReduceArrayIteratorForOfNext_Lambda_16108_edef
         {
             return ReduceResult::DoneWithAbort();
         }
-        ReduceResult::new_Node_ptr(SubgraphBase_3fd1::get(&raw const subgraph.base, ret_value) as *mut Node)
+        ReduceResult::new_Node_ptr(SubgraphBase_3fd1::get(subgraph as *const SubgraphBase_3fd1, ret_value) as *mut Node)
     }
 }
 
@@ -53211,7 +53074,7 @@ impl MaglevGraphBuilder {
         value_feedback: *mut FeedbackSource,
     ) -> ReduceResult {
         let mut result_object = std::ptr::null_mut::<ValueNode>();
-        rt::large!(args, CallArguments);
+        rt::local!(args, CallArguments);
         CallArguments::ctor_ConvertReceiverMode_initializer_list_ValueNode_(
             args,
             convert_receiver_mode::kAny,
@@ -53223,7 +53086,7 @@ impl MaglevGraphBuilder {
         );
         let _args = rt::guard(args);
         {
-            rt::large!(lazy_call_scope, MaglevReducer_MaglevGraphBuilder_LazyDeoptFrameScope);
+            rt::local!(lazy_call_scope, MaglevReducer_MaglevGraphBuilder_LazyDeoptFrameScope);
             MaglevReducer_MaglevGraphBuilder_LazyDeoptFrameScope::ctor_Builtin(
                 lazy_call_scope,
                 &raw mut (*this).reducer_,
@@ -53241,7 +53104,7 @@ impl MaglevGraphBuilder {
         }
         let mut done = std::ptr::null_mut::<ValueNode>();
         {
-            rt::large!(eager_done_scope, MaglevReducer_MaglevGraphBuilder_EagerDeoptFrameScope);
+            rt::local!(eager_done_scope, MaglevReducer_MaglevGraphBuilder_EagerDeoptFrameScope);
             MaglevReducer_MaglevGraphBuilder_EagerDeoptFrameScope::ctor(
                 eager_done_scope,
                 &raw mut (*this).reducer_,
@@ -53257,7 +53120,7 @@ impl MaglevGraphBuilder {
             if Self::BuildCheckJSReceiver(this, result_object).base.IsDoneWithAbort() {
                 return ReduceResult::DoneWithAbort();
             }
-            rt::large!(lazy_done_scope, MaglevReducer_MaglevGraphBuilder_LazyDeoptFrameScope);
+            rt::local!(lazy_done_scope, MaglevReducer_MaglevGraphBuilder_LazyDeoptFrameScope);
             MaglevReducer_MaglevGraphBuilder_LazyDeoptFrameScope::ctor_Builtin(
                 lazy_done_scope,
                 &raw mut (*this).reducer_,
@@ -53371,7 +53234,7 @@ impl maglev_MaglevGraphBuilder_BuildForOfNextFallback_Lambda_16310_f07b9 {
 impl maglev_MaglevGraphBuilder_BuildForOfNextFallback_Lambda_16310_b30ee {
     #[inline]
     pub unsafe fn call(this: *const Self) -> ReduceResult {
-        rt::large!(eager_value_scope, MaglevReducer_MaglevGraphBuilder_EagerDeoptFrameScope);
+        rt::local!(eager_value_scope, MaglevReducer_MaglevGraphBuilder_EagerDeoptFrameScope);
         MaglevReducer_MaglevGraphBuilder_EagerDeoptFrameScope::ctor(
             eager_value_scope,
             &raw mut (*(*this).this_).reducer_,
@@ -53384,7 +53247,7 @@ impl maglev_MaglevGraphBuilder_BuildForOfNextFallback_Lambda_16310_b30ee {
             }),
         );
         let _eager_value_scope = rt::guard(eager_value_scope);
-        rt::large!(lazy_value_scope, MaglevReducer_MaglevGraphBuilder_LazyDeoptFrameScope);
+        rt::local!(lazy_value_scope, MaglevReducer_MaglevGraphBuilder_LazyDeoptFrameScope);
         MaglevReducer_MaglevGraphBuilder_LazyDeoptFrameScope::ctor_Builtin(
             lazy_value_scope,
             &raw mut (*(*this).this_).reducer_,
@@ -53673,9 +53536,9 @@ impl MaglevGraphBuilder {
         let restore =
             MaglevGraphBuilder_OsrPrewalk_Lambda_16530 { last_register: &raw const last_register, this_: this };
         let context_scope_of = MaglevGraphBuilder_OsrPrewalk_Lambda_16537 { _empty: 0 };
-        let mut saved_states = rt::room!(ZoneMap_i32_OsrScopeState);
-        ZoneMap_i32_OsrScopeState::ctor(&raw mut saved_states, Self::zone(this));
-        let _saved_states = rt::guard(&raw mut saved_states);
+        rt::local!(saved_states, ZoneMap_i32_OsrScopeState);
+        ZoneMap_i32_OsrScopeState::ctor(saved_states, Self::zone(this));
+        let _saved_states = rt::guard(saved_states);
         let mut is_reachable =
             ZoneVector_bool::new_usize_bool_Zone_ptr(bytecode_length.wrapping_add(1) as usize, false, Self::zone(this));
         let has_handlers: bool = BytecodeArrayRef::handler_table_size(&Self::bytecode(this)) > 0;
@@ -53686,10 +53549,8 @@ impl MaglevGraphBuilder {
                 &mut BytecodeArrayRef::object(&Self::bytecode(this)).op_deref(),
             );
         }
-        let propagate = MaglevGraphBuilder_OsrPrewalk_Lambda_16548 {
-            is_reachable: &raw mut is_reachable,
-            saved_states: &raw mut saved_states,
-        };
+        let propagate =
+            MaglevGraphBuilder_OsrPrewalk_Lambda_16548 { is_reachable: &raw mut is_reachable, saved_states };
         *ZoneVector_bool::op_index(&raw mut is_reachable, 0) = true;
         let mut previous_fallsthrough: bool = true;
         let mut next_handler_record: u32 = 0;
@@ -53703,8 +53564,8 @@ impl MaglevGraphBuilder {
                     previous_fallsthrough = false;
                     break 'next;
                 }
-                let it = map_i32_6c5d::find(&raw mut saved_states.base, &raw const offset);
-                if op_ne___map_iterator_e269_ref(it, map_i32_6c5d::end(&raw mut saved_states.base)) {
+                let it = map_i32_6c5d::find(saved_states as *mut map_i32_6c5d, &raw const offset);
+                if op_ne___map_iterator_e269_ref(it, map_i32_6c5d::end(saved_states as *mut map_i32_6c5d)) {
                     if !previous_fallsthrough {
                         MaglevGraphBuilder_OsrPrewalk_Lambda_16530::call(
                             &raw const restore,
@@ -53809,8 +53670,8 @@ impl MaglevGraphBuilder {
             return;
         }
         if !previous_fallsthrough {
-            let it = map_i32_6c5d::find(&raw mut saved_states.base, &raw const (*this).entrypoint_);
-            if op_ne___map_iterator_e269_ref(it, map_i32_6c5d::end(&raw mut saved_states.base)) {
+            let it = map_i32_6c5d::find(saved_states as *mut map_i32_6c5d, &raw const (*this).entrypoint_);
+            if op_ne___map_iterator_e269_ref(it, map_i32_6c5d::end(saved_states as *mut map_i32_6c5d)) {
                 MaglevGraphBuilder_OsrPrewalk_Lambda_16530::call(
                     &raw const restore,
                     &raw const (*__map_iterator_e269::op_arrow(&raw const it)).second,
@@ -53824,8 +53685,8 @@ impl MaglevGraphBuilder {
             )),
             Self::GetCurrentScopeInfo(this),
         );
-        let mut begin_2 = map_i32_6c5d::begin(&raw mut saved_states.base);
-        let end_2 = map_i32_6c5d::end(&raw mut saved_states.base);
+        let mut begin_2 = map_i32_6c5d::begin(saved_states as *mut map_i32_6c5d);
+        let end_2 = map_i32_6c5d::end(saved_states as *mut map_i32_6c5d);
         while op_ne___map_iterator_e269_ref(begin_2, end_2) {
             'next: {
                 let parts: *mut pair_const_i32_OsrScopeState = __map_iterator_e269::op_deref(&raw const begin_2);
@@ -54089,7 +53950,7 @@ impl MaglevGraphBuilder {
         if Self::is_tracing(this) {
             {
                 rt::temp!(t_2, Tracer);
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), {
                     Self::tracer(t_2.p(), this);
                     t_2.live()
@@ -54179,7 +54040,7 @@ impl MaglevGraphBuilder {
                 if Self::is_tracing(this) {
                     {
                         rt::temp!(t_2, Tracer);
-                        rt::large_temp!(t_1, TraceLogger);
+                        rt::temp!(t_1, TraceLogger);
                         TraceLogger::ctor(t_1.p(), {
                             Self::tracer(t_2.p(), this);
                             t_2.live()
@@ -54283,7 +54144,7 @@ impl MaglevGraphBuilder {
                 if Self::is_tracing(this) {
                     {
                         rt::temp!(t_2, Tracer);
-                        rt::large_temp!(t_1, TraceLogger);
+                        rt::temp!(t_1, TraceLogger);
                         TraceLogger::ctor(t_1.p(), {
                             Self::tracer(t_2.p(), this);
                             t_2.live()
@@ -54472,7 +54333,7 @@ impl MaglevGraphBuilder {
             if Self::is_tracing(this) {
                 {
                     rt::temp!(t_2, Tracer);
-                    rt::large_temp!(t_1, TraceLogger);
+                    rt::temp!(t_1, TraceLogger);
                     TraceLogger::ctor(t_1.p(), {
                         Self::tracer(t_2.p(), this);
                         t_2.live()
@@ -54512,20 +54373,20 @@ impl MaglevGraphBuilder {
         let target = BytecodeArrayIterator::GetJumpTargetOffset(&raw const (*this).iterator_);
         // Since we ended up not peeling we must kill all the doubly accounted
         // jumps out of the loop.
-        let mut iterator = rt::room!(BytecodeArrayIterator);
-        BytecodeArrayIterator::ctor(&raw mut iterator, BytecodeArrayRef::object(&Self::bytecode(this)), 0);
-        let _iterator = rt::guard(&raw mut iterator);
-        BytecodeArrayIterator::SetOffset(&raw mut iterator, target);
-        while BytecodeArrayIterator::current_offset(&raw const iterator)
+        rt::local!(iterator, BytecodeArrayIterator);
+        BytecodeArrayIterator::ctor(iterator, BytecodeArrayRef::object(&Self::bytecode(this)), 0);
+        let _iterator = rt::guard(iterator);
+        BytecodeArrayIterator::SetOffset(iterator, target);
+        while BytecodeArrayIterator::current_offset(iterator)
             < BytecodeArrayIterator::current_offset(&raw const (*this).iterator_)
         {
-            let bc = BytecodeArrayIterator::current_bytecode(&raw const iterator);
+            let bc = BytecodeArrayIterator::current_bytecode(iterator);
             let mut kill: i32 = -1;
             if Bytecodes::IsJump(bc)
-                && BytecodeArrayIterator::GetJumpTargetOffset(&raw const iterator)
+                && BytecodeArrayIterator::GetJumpTargetOffset(iterator)
                     > BytecodeArrayIterator::current_offset(&raw const (*this).iterator_)
             {
-                kill = BytecodeArrayIterator::GetJumpTargetOffset(&raw const iterator);
+                kill = BytecodeArrayIterator::GetJumpTargetOffset(iterator);
             } else if Self::is_inline(this) && Bytecodes::Returns(bc) {
                 kill = Self::inline_exit_offset(this);
             }
@@ -54548,7 +54409,7 @@ impl MaglevGraphBuilder {
                 }
                 Self::UpdatePredecessorCount(this, kill as u32, peelings.wrapping_neg());
             }
-            BytecodeArrayIterator::Advance(&raw mut iterator);
+            BytecodeArrayIterator::Advance(iterator);
         }
     }
 
@@ -54581,7 +54442,7 @@ impl MaglevGraphBuilder {
         if Self::is_tracing(this) {
             {
                 rt::temp!(t_2, Tracer);
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), {
                     Self::tracer(t_2.p(), this);
                     t_2.live()
@@ -54706,22 +54567,19 @@ impl MaglevGraphBuilder {
         }
         // Push new entries from interpreter handler table where offset >= start
         // && offset < end.
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(
-            &raw mut table,
-            BytecodeArrayRef::object(&Self::bytecode(this)).op_deref(),
-        );
-        while (*this).next_handler_table_index_ < HandlerTable::NumberOfRangeEntries(&raw const table) {
-            let start = HandlerTable::GetRangeStart(&raw const table, (*this).next_handler_table_index_);
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, BytecodeArrayRef::object(&Self::bytecode(this)).op_deref());
+        while (*this).next_handler_table_index_ < HandlerTable::NumberOfRangeEntries(table) {
+            let start = HandlerTable::GetRangeStart(table, (*this).next_handler_table_index_);
             if offset < start {
                 break;
             }
-            let end = HandlerTable::GetRangeEnd(&raw const table, (*this).next_handler_table_index_);
+            let end = HandlerTable::GetRangeEnd(table, (*this).next_handler_table_index_);
             if offset >= end {
                 (*this).next_handler_table_index_ = (*this).next_handler_table_index_.wrapping_add(1);
                 continue;
             }
-            let handler = HandlerTable::GetRangeHandler(&raw const table, (*this).next_handler_table_index_);
+            let handler = HandlerTable::GetRangeHandler(table, (*this).next_handler_table_index_);
             stack_430e::push(
                 &raw mut (*this).catch_block_stack_.base,
                 &mut MaglevGraphBuilder_HandlerTableEntry { end, handler },
@@ -54743,7 +54601,7 @@ impl MaglevGraphBuilder {
         if Self::is_tracing(this) {
             {
                 rt::temp!(t_2, Tracer);
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), {
                     Self::tracer(t_2.p(), this);
                     t_2.live()
@@ -54803,7 +54661,7 @@ impl MaglevGraphBuilder {
             if Self::is_tracing(this) {
                 {
                     rt::temp!(t_6, Tracer);
-                    rt::large_temp!(t_5, TraceLogger);
+                    rt::temp!(t_5, TraceLogger);
                     TraceLogger::ctor(t_5.p(), {
                         Self::tracer(t_6.p(), this);
                         t_6.live()
@@ -59514,7 +59372,7 @@ impl MaglevGraphBuilder {
             if Self::is_tracing(this) {
                 {
                     rt::temp!(t_2, Tracer);
-                    rt::large_temp!(t_1, TraceLogger);
+                    rt::temp!(t_1, TraceLogger);
                     TraceLogger::ctor(t_1.p(), {
                         Self::tracer(t_2.p(), this);
                         t_2.live()
@@ -59615,28 +59473,28 @@ impl MaglevGraphBuilder {
         // We count jumps from peeled loops to outside of the loop twice.
         let mut is_loop_peeling_iteration: bool = false;
         let mut peeled_loop_end = optional_i32::__Cr_new_c1160();
-        let mut iterator = rt::room!(BytecodeArrayIterator);
-        BytecodeArrayIterator::ctor(&raw mut iterator, BytecodeArrayRef::object(&Self::bytecode(this)), 0);
-        let _iterator = rt::guard(&raw mut iterator);
-        BytecodeArrayIterator::AdvanceTo(&raw mut iterator, (*this).entrypoint_);
-        while !BytecodeArrayIterator::done(&raw const iterator) {
-            let bytecode = BytecodeArrayIterator::current_bytecode(&raw const iterator);
+        rt::local!(iterator, BytecodeArrayIterator);
+        BytecodeArrayIterator::ctor(iterator, BytecodeArrayRef::object(&Self::bytecode(this)), 0);
+        let _iterator = rt::guard(iterator);
+        BytecodeArrayIterator::AdvanceTo(iterator, (*this).entrypoint_);
+        while !BytecodeArrayIterator::done(iterator) {
+            let bytecode = BytecodeArrayIterator::current_bytecode(iterator);
             if (*this).allow_loop_peeling_
                 && BytecodeAnalysis::IsLoopHeader(
                     Self::bytecode_analysis(this),
-                    BytecodeArrayIterator::current_offset(&raw const iterator),
+                    BytecodeArrayIterator::current_offset(iterator),
                 )
             {
                 let loop_info: *const LoopInfo = BytecodeAnalysis::GetLoopInfoFor(
                     Self::bytecode_analysis(this),
-                    BytecodeArrayIterator::current_offset(&raw const iterator),
+                    BytecodeArrayIterator::current_offset(iterator),
                 );
                 // Generators use irreducible control flow, which makes loop peeling too
                 // complicated.
                 let size: i32 = LoopInfo::loop_end(loop_info).wrapping_sub(LoopInfo::loop_start(loop_info));
                 if LoopInfo::innermost(loop_info)
                     && !LoopInfo::resumable(loop_info)
-                    && BytecodeArrayIterator::next_offset(&raw const iterator) < LoopInfo::loop_end(loop_info)
+                    && BytecodeArrayIterator::next_offset(iterator) < LoopInfo::loop_end(loop_info)
                     && size < (*v8_flags.p()).maglev_loop_peeling_max_size.to_i32()
                     && size.wrapping_add(Graph::total_peeled_bytecode_size((*this).graph_))
                         < (*v8_flags.p()).maglev_loop_peeling_max_size_cumulative.to_i32()
@@ -59649,7 +59507,7 @@ impl MaglevGraphBuilder {
                             Graph::peelable_loops((*this).graph_),
                             &mut MaglevLoopPeelInfo {
                                 unit: Self::compilation_unit(this),
-                                loop_header_offset: BytecodeArrayIterator::current_offset(&raw const iterator),
+                                loop_header_offset: BytecodeArrayIterator::current_offset(iterator),
                                 bytecode_size: size,
                                 header: std::ptr::null_mut::<BasicBlock>(),
                             },
@@ -59659,12 +59517,12 @@ impl MaglevGraphBuilder {
                         is_loop_peeling_iteration = true;
                         BitVector::Add(
                             &raw mut (*this).loop_headers_to_peel_,
-                            BytecodeArrayIterator::current_offset(&raw const iterator),
+                            BytecodeArrayIterator::current_offset(iterator),
                         );
                         peeled_loop_end = optional_i32::__Cr_new_i32_0_i32_ref_389_cba67(
                             BytecodeAnalysis::GetLoopEndOffsetForInnermost(
                                 Self::bytecode_analysis(this),
-                                BytecodeArrayIterator::current_offset(&raw const iterator),
+                                BytecodeArrayIterator::current_offset(iterator),
                             ),
                         );
                     }
@@ -59675,18 +59533,14 @@ impl MaglevGraphBuilder {
                     is_loop_peeling_iteration = false;
                     peeled_loop_end = optional_i32::__Cr_new_c1160();
                 }
-                if BytecodeArrayIterator::GetJumpTargetOffset(&raw const iterator) < (*this).entrypoint_ {
-                    if Self::predecessor_count(
-                        this,
-                        BytecodeArrayIterator::GetJumpTargetOffset(&raw const iterator) as u32,
-                    ) == 1
-                    {
+                if BytecodeArrayIterator::GetJumpTargetOffset(iterator) < (*this).entrypoint_ {
+                    if Self::predecessor_count(this, BytecodeArrayIterator::GetJumpTargetOffset(iterator) as u32) == 1 {
                         // We encountered a JumpLoop whose loop header is not reachable
                         // otherwise. This loop is either dead or the JumpLoop will bail
                         // with DeoptimizeReason::kOSREarlyExit.
                         Self::InitializePredecessorCount(
                             this,
-                            BytecodeArrayIterator::GetJumpTargetOffset(&raw const iterator) as u32,
+                            BytecodeArrayIterator::GetJumpTargetOffset(iterator) as u32,
                             0,
                         );
                     }
@@ -59696,36 +59550,28 @@ impl MaglevGraphBuilder {
                     // creates the loop merge state.
                     BitVector::Add(
                         &raw mut (*this).loop_headers_,
-                        BytecodeArrayIterator::GetJumpTargetOffset(&raw const iterator),
+                        BytecodeArrayIterator::GetJumpTargetOffset(iterator),
                     );
                 } else {
-                    Self::UpdatePredecessorCount(
-                        this,
-                        BytecodeArrayIterator::GetJumpTargetOffset(&raw const iterator) as u32,
-                        1,
-                    );
+                    Self::UpdatePredecessorCount(this, BytecodeArrayIterator::GetJumpTargetOffset(iterator) as u32, 1);
                 }
                 if is_loop_peeling_iteration
-                    && BytecodeArrayIterator::GetJumpTargetOffset(&raw const iterator)
+                    && BytecodeArrayIterator::GetJumpTargetOffset(iterator)
                         >= *optional_i32::__Cr_op_deref_ddeea(&raw mut peeled_loop_end)
                 {
                     // Jumps from within the peeled loop to outside need to be counted
                     // twice, once for the peeled and once for the regular loop body.
                     Self::UpdatePredecessorCount(
                         this,
-                        BytecodeArrayIterator::GetJumpTargetOffset(&raw const iterator) as u32,
+                        BytecodeArrayIterator::GetJumpTargetOffset(iterator) as u32,
                         max_peelings,
                     );
                 }
                 if !Bytecodes::IsConditionalJump(bytecode) {
-                    Self::UpdatePredecessorCount(
-                        this,
-                        BytecodeArrayIterator::next_offset(&raw const iterator) as u32,
-                        -1,
-                    );
+                    Self::UpdatePredecessorCount(this, BytecodeArrayIterator::next_offset(iterator) as u32, -1);
                 }
             } else if Bytecodes::IsSwitch(bytecode) {
-                let range_1 = BytecodeArrayIterator::GetJumpTableTargetOffsets(&raw const iterator);
+                let range_1 = BytecodeArrayIterator::GetJumpTableTargetOffsets(iterator);
                 let mut begin_1 = JumpTableTargetOffsets::begin(&raw const range_1);
                 let end_1 = JumpTableTargetOffsets::end(&raw const range_1);
                 while JumpTableTargetOffsets_iterator::op_ne(&raw mut begin_1, &raw const end_1) {
@@ -59734,7 +59580,7 @@ impl MaglevGraphBuilder {
                     JumpTableTargetOffsets_iterator::op_inc(&raw mut begin_1);
                 }
             } else if Bytecodes::Returns(bytecode) || Bytecodes::UnconditionallyThrows(bytecode) {
-                Self::UpdatePredecessorCount(this, BytecodeArrayIterator::next_offset(&raw const iterator) as u32, -1);
+                Self::UpdatePredecessorCount(this, BytecodeArrayIterator::next_offset(iterator) as u32, -1);
                 // Collect inline return jumps in the slot after the last bytecode.
                 if Self::is_inline(this) && Bytecodes::Returns(bytecode) {
                     Self::UpdatePredecessorCount(this, array_length.wrapping_sub(1), 1);
@@ -59743,7 +59589,7 @@ impl MaglevGraphBuilder {
                     }
                 }
             }
-            BytecodeArrayIterator::Advance(&raw mut iterator);
+            BytecodeArrayIterator::Advance(iterator);
         }
         if !Self::is_inline(this) {}
     }
@@ -61376,10 +61222,10 @@ impl MaglevGraphBuilder {
         let mut t_2 = rt::room!(FeedbackVectorRef);
         let mut t_3 = rt::room!(NexusConfig);
         {
-            let mut v_1 = rt::room!(FeedbackNexus);
+            rt::local!(v_1, FeedbackNexus);
             t_2 = Self::feedback(this);
             FeedbackNexus::ctor_Handle_FeedbackVector(
-                &raw mut v_1,
+                v_1,
                 FeedbackVectorRef::object(&raw const t_2),
                 Self::GetSlotOperand(this, slot_operand_index),
                 {
@@ -61387,7 +61233,7 @@ impl MaglevGraphBuilder {
                     &raw const t_3
                 },
             );
-            v_1
+            *v_1
         }
     }
 
@@ -61396,13 +61242,13 @@ impl MaglevGraphBuilder {
         let mut t_2 = rt::room!(FeedbackVectorRef);
         let mut t_3 = rt::room!(NexusConfig);
         {
-            let mut v_1 = rt::room!(FeedbackNexus);
+            rt::local!(v_1, FeedbackNexus);
             t_2 = Self::feedback(this);
-            FeedbackNexus::ctor_Handle_FeedbackVector(&raw mut v_1, FeedbackVectorRef::object(&raw const t_2), slot, {
+            FeedbackNexus::ctor_Handle_FeedbackVector(v_1, FeedbackVectorRef::object(&raw const t_2), slot, {
                 t_3 = JSHeapBroker::feedback_nexus_config(Self::broker(this));
                 &raw const t_3
             });
-            v_1
+            *v_1
         }
     }
 

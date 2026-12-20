@@ -1457,7 +1457,7 @@ impl DebuggableStackFrameIterator {
     pub unsafe fn GetTopValidFrame(ret: *mut FrameSummary, this: *const Self) {
         // Like FrameSummary::GetInnermost, but additionally observes
         // DebuggableStackFrameIterator filtering semantics.
-        rt::large!(summaries, FrameSummaries);
+        rt::local!(summaries, FrameSummaries);
         let this_1 = Self::frame(this) as *const CommonFrame;
         ((**(this_1 as *const *const CommonFrame_vtable)).Summarize)(
             summaries,
@@ -2273,9 +2273,9 @@ impl BuiltinExitFrame {
             &mut tie_Tagged_Code_i32(&raw mut code, &raw mut code_offset),
             &raw mut t_2,
         );
-        let mut summary = rt::room!(FrameSummary_JavaScriptFrameSummary);
+        rt::local!(summary, FrameSummary_JavaScriptFrameSummary);
         FrameSummary_JavaScriptFrameSummary::ctor(
-            &raw mut summary,
+            summary,
             StackFrame::isolate(this as *const StackFrame),
             Self::receiver(this),
             Self::function(this),
@@ -2283,7 +2283,7 @@ impl BuiltinExitFrame {
             code_offset,
             Self::IsConstructor(this),
         );
-        FrameSummaries::ctor_FrameSummary(ret, &mut rt::scoped(FrameSummary::new_JavaScriptFrameSummary(summary)).0);
+        FrameSummaries::ctor_FrameSummary(ret, &mut rt::scoped(FrameSummary::new_JavaScriptFrameSummary(*summary)).0);
     }
 
     pub unsafe fn function(this: *const Self) -> Tagged_JSFunction {
@@ -2382,9 +2382,9 @@ impl ApiCallbackExitFrame {
             &mut tie_Tagged_Code_i32(&raw mut code, &raw mut code_offset),
             &raw mut t_2,
         );
-        let mut summary = rt::room!(FrameSummary_JavaScriptFrameSummary);
+        rt::local!(summary, FrameSummary_JavaScriptFrameSummary);
         FrameSummary_JavaScriptFrameSummary::ctor(
-            &raw mut summary,
+            summary,
             StackFrame::isolate(this as *const StackFrame),
             Self::receiver(this),
             function.op_deref(),
@@ -2392,7 +2392,7 @@ impl ApiCallbackExitFrame {
             code_offset,
             is_constructor,
         );
-        FrameSummaries::ctor_FrameSummary(ret, &mut rt::scoped(FrameSummary::new_JavaScriptFrameSummary(summary)).0);
+        FrameSummaries::ctor_FrameSummary(ret, &mut rt::scoped(FrameSummary::new_JavaScriptFrameSummary(*summary)).0);
     }
 }
 
@@ -2842,19 +2842,16 @@ pub unsafe fn GetSafepointEntryFromCodeCache(
     entry: *mut InnerPointerToCodeCache_Entry,
 ) -> *mut SafepointEntry {
     if !InnerPointerToCodeCache_Entry::safepoint_is_initialized(entry) {
-        let mut table = rt::room!(SafepointTable);
+        rt::local!(table, SafepointTable);
         SafepointTable::ctor_Isolate_ptr_usize_Tagged_GcSafeCode(
-            &raw mut table,
+            table,
             isolate,
             inner_pointer,
             *optional_Tagged_GcSafeCode::value(&raw mut (*entry).code),
         );
-        let _table = rt::guard(&raw mut table);
+        let _table = rt::guard(table);
         InnerPointerToCodeCache_Entry::ToSafepoint(entry);
-        SafepointEntry::CopyFrom(
-            &raw mut (*entry).safepoint_entry,
-            SafepointTable::FindEntry(&raw mut table, inner_pointer),
-        );
+        SafepointEntry::CopyFrom(&raw mut (*entry).safepoint_entry, SafepointTable::FindEntry(table, inner_pointer));
     }
     &raw mut (*entry).safepoint_entry
 }
@@ -3337,7 +3334,7 @@ impl MaglevFrame {
     }
 
     pub unsafe fn GetInnermostFunction(this: *const Self) -> DirectHandle_JSFunction {
-        rt::large_temp!(t_1, FrameSummaries);
+        rt::temp!(t_1, FrameSummaries);
         OptimizedJSFrame::Summarize(t_1.p(), this as *const OptimizedJSFrame, AllowAllocation::new(true));
         DirectHandle_JSFunction::new_JSFunction(FrameSummary_JavaScriptFrameSummary::function(
             FrameSummary::AsJavaScript(SmallVector_FrameSummary_3::back(&raw mut (*t_1.live()).frames)),
@@ -3352,27 +3349,32 @@ impl MaglevFrame {
             rt::check!(data.base.is_null(), V8_Fatal, c"data.is_null()");
             rt::fatal!(V8_Fatal, c"Missing deoptimization information for OptimizedJSFrame::Summarize.");
         }
-        let mut it = rt::room!(DeoptimizationFrameTranslation_Iterator_);
+        rt::local!(it, DeoptimizationFrameTranslation_Iterator_);
         DeoptimizationFrameTranslation_Iterator_::ctor(
-            &raw mut it,
+            it,
             DeoptimizationData::FrameTranslation(data.op_arrow()),
             DeoptimizationData::TranslationIndex(data.op_arrow(), deopt_index).value(),
         );
         // Search the innermost interpreter frame and get its bailout id. The
         // translation stores frames bottom up.
-        let mut js_frames = DeoptTranslationIterator::EnterBeginOpcode(&raw mut it.base).js_frame_count;
+        let mut js_frames =
+            DeoptTranslationIterator::EnterBeginOpcode(it as *mut DeoptTranslationIterator).js_frame_count;
         let mut offset = BytecodeOffset::None_();
         while js_frames > 0 {
-            let frame = DeoptTranslationIterator::SeekNextJSFrame(&raw mut it.base);
+            let frame = DeoptTranslationIterator::SeekNextJSFrame(it as *mut DeoptTranslationIterator);
             js_frames = js_frames.wrapping_sub(1);
             if IsTranslationInterpreterFrameOpcode(frame) {
-                offset = BytecodeOffset::new(DeoptTranslationIterator::NextOperand(&raw mut it.base));
+                offset =
+                    BytecodeOffset::new(DeoptTranslationIterator::NextOperand(it as *mut DeoptTranslationIterator));
                 DeoptTranslationIterator::SkipOperands(
-                    &raw mut it.base,
+                    it as *mut DeoptTranslationIterator,
                     TranslationOpcodeOperandCount(frame).wrapping_sub(1),
                 );
             } else {
-                DeoptTranslationIterator::SkipOperands(&raw mut it.base, TranslationOpcodeOperandCount(frame));
+                DeoptTranslationIterator::SkipOperands(
+                    it as *mut DeoptTranslationIterator,
+                    TranslationOpcodeOperandCount(frame),
+                );
             }
         }
         offset
@@ -3512,9 +3514,9 @@ impl StubFrame {
             &mut tie_Tagged_Code_i32(&raw mut code, &raw mut pc_offset),
             &raw mut t_2,
         );
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor(&raw mut table, code);
-        HandlerTable::LookupReturn(&raw mut table, pc_offset)
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor(table, code);
+        HandlerTable::LookupReturn(table, pc_offset)
     }
 
     pub unsafe fn Summarize(ret: *mut FrameSummaries, this: *const Self, allow_allocation: AllowAllocation) {
@@ -3535,15 +3537,15 @@ impl StubFrame {
             | builtin::ThrowIndexOfCalledOnNull
             | builtin::ThrowToLowerCaseCalledOnNull
             | builtin::WasmIntToString => {
-                let mut summary = rt::room!(FrameSummary_BuiltinFrameSummary);
+                rt::local!(summary, FrameSummary_BuiltinFrameSummary);
                 FrameSummary_BuiltinFrameSummary::ctor(
-                    &raw mut summary,
+                    summary,
                     StackFrame::isolate(this as *const StackFrame),
                     Code::builtin_id(code.op_arrow()),
                 );
                 SmallVector_FrameSummary_3::push_back(
                     &raw mut (*ret).frames,
-                    &mut rt::scoped(FrameSummary::new_BuiltinFrameSummary(summary)).0,
+                    &mut rt::scoped(FrameSummary::new_BuiltinFrameSummary(*summary)).0,
                 );
             }
             _ => {}
@@ -3677,9 +3679,9 @@ impl CommonFrameWithJSLinkage {
             FrameSummaries::ctor(ret);
             return;
         }
-        let mut summary = rt::room!(FrameSummary_JavaScriptFrameSummary);
+        rt::local!(summary, FrameSummary_JavaScriptFrameSummary);
         FrameSummary_JavaScriptFrameSummary::ctor(
-            &raw mut summary,
+            summary,
             StackFrame::isolate(this as *const StackFrame),
             Self::receiver(this),
             ((**(this as *const *const CommonFrameWithJSLinkage_vtable)).function)(this),
@@ -3687,7 +3689,7 @@ impl CommonFrameWithJSLinkage {
             offset,
             ((**(this as *const *const CommonFrameWithJSLinkage_vtable)).IsConstructor)(this),
         );
-        FrameSummaries::ctor_FrameSummary(ret, &mut rt::scoped(FrameSummary::new_JavaScriptFrameSummary(summary)).0);
+        FrameSummaries::ctor_FrameSummary(ret, &mut rt::scoped(FrameSummary::new_JavaScriptFrameSummary(*summary)).0);
     }
 }
 
@@ -3779,11 +3781,11 @@ impl JavaScriptFrame {
 
     pub unsafe fn PrintTop(isolate: *mut Isolate, file: *mut _IO_FILE, print_args: bool, print_line_number: bool) {
         // constructor calls
-        let mut it = rt::room!(JavaScriptStackFrameIterator);
-        JavaScriptStackFrameIterator::ctor(&raw mut it, isolate);
-        while !JavaScriptStackFrameIterator::done(&raw const it) {
-            if StackFrame::is_javascript(JavaScriptStackFrameIterator::frame(&raw const it) as *const StackFrame) {
-                let frame = JavaScriptStackFrameIterator::frame(&raw const it);
+        rt::local!(it, JavaScriptStackFrameIterator);
+        JavaScriptStackFrameIterator::ctor(it, isolate);
+        while !JavaScriptStackFrameIterator::done(it) {
+            if StackFrame::is_javascript(JavaScriptStackFrameIterator::frame(it) as *const StackFrame) {
+                let frame = JavaScriptStackFrameIterator::frame(it);
                 if Self::IsConstructor(frame) {
                     PrintF__IO_FILE_ptr(file, c"new ".as_ptr(), rt::va!());
                 }
@@ -3820,7 +3822,7 @@ impl JavaScriptFrame {
                 }
                 break;
             }
-            JavaScriptStackFrameIterator::Advance(&raw mut it);
+            JavaScriptStackFrameIterator::Advance(it);
         }
     }
 
@@ -4301,7 +4303,7 @@ impl FrameSummary {
     }
 
     pub unsafe fn GetInnermost(ret: *mut Self, frame: *const CommonFrame) {
-        rt::large!(summaries, FrameSummaries);
+        rt::local!(summaries, FrameSummaries);
         ((**(frame as *const *const CommonFrame_vtable)).Summarize)(
             summaries,
             frame,
@@ -4312,7 +4314,7 @@ impl FrameSummary {
     }
 
     pub unsafe fn Get(ret: *mut Self, frame: *const CommonFrame, index: i32) {
-        rt::large!(summaries, FrameSummaries);
+        rt::local!(summaries, FrameSummaries);
         ((**(frame as *const *const CommonFrame_vtable)).Summarize)(
             summaries,
             frame,
@@ -4429,7 +4431,7 @@ impl FrameSummary {
 
 impl OptimizedJSFrame {
     pub unsafe fn Summarize(ret: *mut FrameSummaries, this: *const Self, allow_allocation: AllowAllocation) {
-        rt::large!(summaries, FrameSummaries);
+        rt::local!(summaries, FrameSummaries);
         FrameSummaries::ctor(summaries);
         let _summaries = rt::guard(summaries);
         // Delegate to JS frame in absence of deoptimization info.
@@ -4473,9 +4475,9 @@ impl OptimizedJSFrame {
                     ),
                     StackFrame::isolate(this as *const StackFrame),
                 );
-                let mut summary = rt::room!(FrameSummary_JavaScriptFrameSummary);
+                rt::local!(summary, FrameSummary_JavaScriptFrameSummary);
                 FrameSummary_JavaScriptFrameSummary::ctor(
-                    &raw mut summary,
+                    summary,
                     StackFrame::isolate(this as *const StackFrame),
                     CommonFrameWithJSLinkage::receiver(this as *const CommonFrameWithJSLinkage),
                     JavaScriptFrame::function(this as *const JavaScriptFrame),
@@ -4485,7 +4487,7 @@ impl OptimizedJSFrame {
                 );
                 SmallVector_FrameSummary_3::push_back(
                     &raw mut (*summaries).frames,
-                    &mut rt::scoped(FrameSummary::new_JavaScriptFrameSummary(summary)).0,
+                    &mut rt::scoped(FrameSummary::new_JavaScriptFrameSummary(*summary)).0,
                 );
                 FrameSummaries::ctor_FrameSummaries_ref(ret, summaries);
                 return;
@@ -4498,22 +4500,26 @@ impl OptimizedJSFrame {
         // and build JavaScriptFrameSummary objects directly.
         let mut needs_full_walk: bool = false;
         {
-            let mut it = rt::room!(DeoptimizationFrameTranslation_Iterator_);
+            rt::local!(it, DeoptimizationFrameTranslation_Iterator_);
             DeoptimizationFrameTranslation_Iterator_::ctor(
-                &raw mut it,
+                it,
                 DeoptimizationData::FrameTranslation(data.op_arrow()),
                 DeoptimizationData::TranslationIndex(data.op_arrow(), deopt_index).value(),
             );
             let mut is_constructor: bool = JavaScriptFrame::IsConstructor(this as *const JavaScriptFrame);
-            let mut remaining = DeoptTranslationIterator::EnterBeginOpcode(&raw mut it.base).total_frame_count;
+            let mut remaining =
+                DeoptTranslationIterator::EnterBeginOpcode(it as *mut DeoptTranslationIterator).total_frame_count;
             while remaining > 0 {
-                let opcode = DeoptTranslationIterator::SeekNextFrame(&raw mut it.base);
+                let opcode = DeoptTranslationIterator::SeekNextFrame(it as *mut DeoptTranslationIterator);
                 remaining = remaining.wrapping_sub(1);
                 if opcode == translation_opcode::CONSTRUCT_CREATE_STUB_FRAME
                     || opcode == translation_opcode::CONSTRUCT_INVOKE_STUB_FRAME
                 {
                     is_constructor = true;
-                    DeoptTranslationIterator::SkipOperands(&raw mut it.base, TranslationOpcodeOperandCount(opcode));
+                    DeoptTranslationIterator::SkipOperands(
+                        it as *mut DeoptTranslationIterator,
+                        TranslationOpcodeOperandCount(opcode),
+                    );
                     continue;
                 }
                 if !IsTranslationJsFrameOpcode(opcode) {
@@ -4523,20 +4529,23 @@ impl OptimizedJSFrame {
                         needs_full_walk = true;
                         break;
                     }
-                    DeoptTranslationIterator::SkipOperands(&raw mut it.base, TranslationOpcodeOperandCount(opcode));
+                    DeoptTranslationIterator::SkipOperands(
+                        it as *mut DeoptTranslationIterator,
+                        TranslationOpcodeOperandCount(opcode),
+                    );
                     continue;
                 }
                 let is_builtin_cont: bool = opcode == translation_opcode::JAVASCRIPT_BUILTIN_CONTINUATION_FRAME
                     || opcode == translation_opcode::JAVASCRIPT_BUILTIN_CONTINUATION_WITH_CATCH_FRAME;
-                let bytecode_offset = DeoptTranslationIterator::NextOperand(&raw mut it.base);
-                let sfi_id = DeoptTranslationIterator::NextOperand(&raw mut it.base);
+                let bytecode_offset = DeoptTranslationIterator::NextOperand(it as *mut DeoptTranslationIterator);
+                let sfi_id = DeoptTranslationIterator::NextOperand(it as *mut DeoptTranslationIterator);
                 let sfi = Cast_SharedFunctionInfo_Object_Tagged(
                     DeoptimizationLiteralArray::get(literal_array.op_arrow(), sfi_id),
                     SourceLocation::CurrentIfDebug(),
                 );
                 // Skip remaining header operands to reach the values.
                 DeoptTranslationIterator::SkipOperands(
-                    &raw mut it.base,
+                    it as *mut DeoptTranslationIterator,
                     TranslationOpcodeOperandCount(opcode).wrapping_sub(2),
                 );
                 // Resolve closure and receiver from the live frame.  The closure is
@@ -4546,12 +4555,12 @@ impl OptimizedJSFrame {
                 // for an unboxed Float64). Fall back to the full materialization path
                 // in that case.
                 let mut function_obj = TranslatedState::TryResolveTaggedValue(
-                    &raw mut it as *mut DeoptTranslationIterator,
+                    it as *mut DeoptTranslationIterator,
                     StackFrame::fp(this as *const StackFrame),
                     literal_array,
                 );
                 let mut receiver_obj = TranslatedState::TryResolveTaggedValue(
-                    &raw mut it as *mut DeoptTranslationIterator,
+                    it as *mut DeoptTranslationIterator,
                     StackFrame::fp(this as *const StackFrame),
                     literal_array,
                 );
@@ -4580,9 +4589,9 @@ impl OptimizedJSFrame {
                         SourceLocation::CurrentIfDebug(),
                     );
                 }
-                let mut summary = rt::room!(FrameSummary_JavaScriptFrameSummary);
+                rt::local!(summary, FrameSummary_JavaScriptFrameSummary);
                 FrameSummary_JavaScriptFrameSummary::ctor(
-                    &raw mut summary,
+                    summary,
                     StackFrame::isolate(this as *const StackFrame),
                     *optional_Tagged_Object::op_deref(&raw mut receiver_obj),
                     Cast_JSFunction_Object_Tagged(
@@ -4595,7 +4604,7 @@ impl OptimizedJSFrame {
                 );
                 SmallVector_FrameSummary_3::push_back(
                     &raw mut (*summaries).frames,
-                    &mut rt::scoped(FrameSummary::new_JavaScriptFrameSummary(summary)).0,
+                    &mut rt::scoped(FrameSummary::new_JavaScriptFrameSummary(*summary)).0,
                 );
                 is_constructor = false;
             }
@@ -4621,7 +4630,7 @@ impl OptimizedJSFrame {
         let _summaries = rt::guard(ret);
         // Prepare iteration over translation.  We must not materialize values here
         // because we do not deoptimize the function.
-        rt::large!(translated, TranslatedState);
+        rt::local!(translated, TranslatedState);
         TranslatedState::ctor_JavaScriptFrame_ptr(translated, this as *const JavaScriptFrame);
         let _translated = rt::guard(translated);
         TranslatedState::Prepare(translated, StackFrame::fp(this as *const StackFrame));
@@ -4709,9 +4718,9 @@ impl OptimizedJSFrame {
                     );
                 }
                 // Append full summary of the encountered JS frame.
-                let mut summary = rt::room!(FrameSummary_JavaScriptFrameSummary);
+                rt::local!(summary, FrameSummary_JavaScriptFrameSummary);
                 FrameSummary_JavaScriptFrameSummary::ctor(
-                    &raw mut summary,
+                    summary,
                     StackFrame::isolate(this as *const StackFrame),
                     receiver.op_deref(),
                     function.op_deref(),
@@ -4721,7 +4730,7 @@ impl OptimizedJSFrame {
                 );
                 SmallVector_FrameSummary_3::push_back(
                     &raw mut (*ret).frames,
-                    &mut rt::scoped(FrameSummary::new_JavaScriptFrameSummary(summary)).0,
+                    &mut rt::scoped(FrameSummary::new_JavaScriptFrameSummary(*summary)).0,
                 );
                 is_constructor = false;
             } else if TranslatedFrame::kind(it) == TranslatedFrame::kConstructCreateStub
@@ -4737,9 +4746,9 @@ impl OptimizedJSFrame {
                     StackFrame::isolate(this as *const StackFrame),
                 );
                 let func_index = WasmExportedFunctionData::function_index(function_data.op_arrow());
-                let mut summary = rt::room!(FrameSummary_WasmInlinedFrameSummary);
+                rt::local!(summary, FrameSummary_WasmInlinedFrameSummary);
                 FrameSummary_WasmInlinedFrameSummary::ctor(
-                    &raw mut summary,
+                    summary,
                     StackFrame::isolate(this as *const StackFrame),
                     instance,
                     func_index,
@@ -4747,7 +4756,7 @@ impl OptimizedJSFrame {
                 );
                 SmallVector_FrameSummary_3::push_back(
                     &raw mut (*ret).frames,
-                    &mut rt::scoped(FrameSummary::new_WasmInlinedFrameSummary(summary)).0,
+                    &mut rt::scoped(FrameSummary::new_WasmInlinedFrameSummary(*summary)).0,
                 );
             }
             it = it.add(1);
@@ -4773,9 +4782,9 @@ impl OptimizedJSFrame {
             &mut tie_Tagged_Code_i32(&raw mut code, &raw mut pc_offset),
             &raw mut t_2,
         );
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor(&raw mut table, code);
-        if HandlerTable::NumberOfReturnEntries(&raw const table) == 0 {
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor(table, code);
+        if HandlerTable::NumberOfReturnEntries(table) == 0 {
             return -1;
         }
         // When the return pc has been replaced by a trampoline there won't be
@@ -4786,7 +4795,7 @@ impl OptimizedJSFrame {
                 // Lazy deoptimize the function in case the handler table entry flags that
                 // it wants to be lazily deoptimized on throw. This allows the optimizing
                 // compiler to omit catch blocks that were never reached in practice.
-                let optimized_exception_handler = HandlerTable::LookupReturn(&raw mut table, pc_offset);
+                let optimized_exception_handler = HandlerTable::LookupReturn(table, pc_offset);
                 if optimized_exception_handler != HandlerTable::kLazyDeopt {
                     return optimized_exception_handler;
                 }
@@ -4802,34 +4811,34 @@ impl OptimizedJSFrame {
                 pc_offset,
             );
         }
-        HandlerTable::LookupReturn(&raw mut table, pc_offset)
+        HandlerTable::LookupReturn(table, pc_offset)
     }
 }
 
 impl MaglevFrame {
     pub unsafe fn FindReturnPCForTrampoline(this: *const Self, code: Tagged_Code, trampoline_pc: i32) -> i32 {
-        let mut safepoints = rt::room!(MaglevSafepointTable);
+        rt::local!(safepoints, MaglevSafepointTable);
         MaglevSafepointTable::ctor_Isolate_ptr_usize_Tagged_Code(
-            &raw mut safepoints,
+            safepoints,
             StackFrame::isolate(this as *const StackFrame),
             StackFrame::pc(this as *const StackFrame),
             code,
         );
-        MaglevSafepointTable::find_return_pc(&raw mut safepoints, trampoline_pc)
+        MaglevSafepointTable::find_return_pc(safepoints, trampoline_pc)
     }
 }
 
 impl TurbofanJSFrame {
     pub unsafe fn FindReturnPCForTrampoline(this: *const Self, code: Tagged_Code, trampoline_pc: i32) -> i32 {
-        let mut safepoints = rt::room!(SafepointTable);
+        rt::local!(safepoints, SafepointTable);
         SafepointTable::ctor_Isolate_ptr_usize_Tagged_Code(
-            &raw mut safepoints,
+            safepoints,
             StackFrame::isolate(this as *const StackFrame),
             StackFrame::pc(this as *const StackFrame),
             code,
         );
-        let _safepoints = rt::guard(&raw mut safepoints);
-        SafepointTable::FindReturnPC(&raw mut safepoints, trampoline_pc)
+        let _safepoints = rt::guard(safepoints);
+        SafepointTable::FindReturnPC(safepoints, trampoline_pc)
     }
 }
 
@@ -4842,18 +4851,18 @@ impl OptimizedJSFrame {
         deopt_index: *mut i32,
     ) -> Tagged_DeoptimizationData {
         if Code::is_maglevved(code.op_arrow()) {
-            let mut table = rt::room!(MaglevSafepointTable);
-            MaglevSafepointTable::ctor_Isolate_ptr_usize_Tagged_Code(&raw mut table, isolate, pc, code);
-            let safepoint_entry = MaglevSafepointTable::FindEntry(&raw const table, pc);
+            rt::local!(table, MaglevSafepointTable);
+            MaglevSafepointTable::ctor_Isolate_ptr_usize_Tagged_Code(table, isolate, pc, code);
+            let safepoint_entry = MaglevSafepointTable::FindEntry(table, pc);
             if safepoint_entry.base.has_deoptimization_index() {
                 *deopt_index = safepoint_entry.base.deoptimization_index();
                 return Code::deoptimization_data(code.op_arrow());
             }
         } else {
-            let mut table = rt::room!(SafepointTable);
-            SafepointTable::ctor_Isolate_ptr_usize_Tagged_Code(&raw mut table, isolate, pc, code);
-            let _table = rt::guard(&raw mut table);
-            let safepoint_entry: *mut SafepointEntry = SafepointTable::FindEntry_NoStackSlots(&raw mut table, pc);
+            rt::local!(table, SafepointTable);
+            SafepointTable::ctor_Isolate_ptr_usize_Tagged_Code(table, isolate, pc, code);
+            let _table = rt::guard(table);
+            let safepoint_entry: *mut SafepointEntry = SafepointTable::FindEntry_NoStackSlots(table, pc);
             if (*safepoint_entry).base.has_deoptimization_index() {
                 *deopt_index = (*safepoint_entry).base.deoptimization_index();
                 return Code::deoptimization_data(code.op_arrow());
@@ -4886,23 +4895,24 @@ impl OptimizedJSFrame {
         let mut deopt_index: i32 = SafepointEntryBase::kNoDeoptIndex;
         let data = Self::GetDeoptimizationData(this, code, &raw mut deopt_index);
         let literal_array = DeoptimizationData::LiteralArray(data.op_arrow());
-        let mut it = rt::room!(DeoptimizationFrameTranslation_Iterator_);
+        rt::local!(it, DeoptimizationFrameTranslation_Iterator_);
         DeoptimizationFrameTranslation_Iterator_::ctor(
-            &raw mut it,
+            it,
             DeoptimizationData::FrameTranslation(data.op_arrow()),
             DeoptimizationData::TranslationIndex(data.op_arrow(), deopt_index).value(),
         );
-        let mut jsframe_count = DeoptTranslationIterator::EnterBeginOpcode(&raw mut it.base).js_frame_count;
+        let mut jsframe_count =
+            DeoptTranslationIterator::EnterBeginOpcode(it as *mut DeoptTranslationIterator).js_frame_count;
         // We insert the frames in reverse order because the frames
         // in the deoptimization translation are ordered bottom-to-top.
         while jsframe_count != 0 {
-            let opcode = DeoptTranslationIterator::SeekNextJSFrame(&raw mut it.base);
-            DeoptTranslationIterator::NextOperand(&raw mut it.base);
+            let opcode = DeoptTranslationIterator::SeekNextJSFrame(it as *mut DeoptTranslationIterator);
+            DeoptTranslationIterator::NextOperand(it as *mut DeoptTranslationIterator);
             jsframe_count = jsframe_count.wrapping_sub(1);
             // The second operand of the frame points to the function.
             let shared = DeoptimizationLiteralArray::get(
                 literal_array.op_arrow(),
-                DeoptTranslationIterator::NextOperand(&raw mut it.base),
+                DeoptTranslationIterator::NextOperand(it as *mut DeoptTranslationIterator),
             );
             vector_Tagged_SharedFunctionInfo::__Cr_push_back_Tagged_SharedFunctionInfo_ref_e1b73(
                 functions,
@@ -4910,7 +4920,7 @@ impl OptimizedJSFrame {
             );
             // Skip over remaining operands to advance to the next opcode.
             DeoptTranslationIterator::SkipOperands(
-                &raw mut it.base,
+                it as *mut DeoptTranslationIterator,
                 TranslationOpcodeOperandCount(opcode).wrapping_sub(2),
             );
         }
@@ -4933,22 +4943,22 @@ impl UnoptimizedJSFrame {
         context_register: *mut i32,
         prediction: *mut HandlerTable_CatchPrediction,
     ) -> i32 {
-        let mut table = rt::room!(HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(&raw mut table, Self::GetBytecodeArray(this));
+        rt::local!(table, HandlerTable);
+        HandlerTable::ctor_Tagged_BytecodeArray(table, Self::GetBytecodeArray(this));
         let handler_index = HandlerTable::LookupHandlerIndexForRange(
-            &raw const table,
+            table,
             ((**(this as *const *const UnoptimizedJSFrame_vtable)).GetBytecodeOffset)(this),
         );
         if handler_index != HandlerTable::kNoHandlerFound {
             let index = handler_index as u32;
             if !context_register.is_null() {
-                *context_register = HandlerTable::GetRangeData(&raw const table, index);
+                *context_register = HandlerTable::GetRangeData(table, index);
             }
             if !prediction.is_null() {
-                *prediction = HandlerTable::GetRangePrediction(&raw const table, index);
+                *prediction = HandlerTable::GetRangePrediction(table, index);
             }
-            HandlerTable::MarkHandlerUsed(&raw mut table, index);
-            return HandlerTable::GetRangeHandler(&raw const table, index);
+            HandlerTable::MarkHandlerUsed(table, index);
+            return HandlerTable::GetRangeHandler(table, index);
         }
         handler_index
     }
@@ -5011,9 +5021,9 @@ impl UnoptimizedJSFrame {
             Cast_AbstractCode_c297(Self::GetBytecodeArray(this), SourceLocation::CurrentIfDebug()),
             StackFrame::isolate(this as *const StackFrame),
         );
-        let mut summary = rt::room!(FrameSummary_JavaScriptFrameSummary);
+        rt::local!(summary, FrameSummary_JavaScriptFrameSummary);
         FrameSummary_JavaScriptFrameSummary::ctor(
-            &raw mut summary,
+            summary,
             StackFrame::isolate(this as *const StackFrame),
             CommonFrameWithJSLinkage::receiver(this as *const CommonFrameWithJSLinkage),
             JavaScriptFrame::function(this as *const JavaScriptFrame),
@@ -5021,7 +5031,7 @@ impl UnoptimizedJSFrame {
             ((**(this as *const *const UnoptimizedJSFrame_vtable)).GetBytecodeOffset)(this),
             JavaScriptFrame::IsConstructor(this as *const JavaScriptFrame),
         );
-        FrameSummaries::ctor_FrameSummary(ret, &mut rt::scoped(FrameSummary::new_JavaScriptFrameSummary(summary)).0);
+        FrameSummaries::ctor_FrameSummary(ret, &mut rt::scoped(FrameSummary::new_JavaScriptFrameSummary(*summary)).0);
     }
 }
 
@@ -5168,9 +5178,9 @@ impl WasmFrame {
             );
             return;
         }
-        let mut code_ref_scope = rt::room!(WasmCodeRefScope);
-        WasmCodeRefScope::ctor(&raw mut code_ref_scope);
-        let _code_ref_scope = rt::guard(&raw mut code_ref_scope);
+        rt::local!(code_ref_scope, WasmCodeRefScope);
+        WasmCodeRefScope::ctor(code_ref_scope);
+        let _code_ref_scope = rt::guard(code_ref_scope);
         StringStream::Add(
             accumulator,
             string_view::__Cr_new_i8_ptr_1bb49(if StackFrame::is_wasm_to_js(this as *const StackFrame) {
@@ -5181,14 +5191,14 @@ impl WasmFrame {
         );
         StringStream::PrintName(accumulator, Script::name(Self::script(this).op_arrow()));
         let top_summary: FrameSummary_WasmFrameSummary = {
-            rt::large_temp!(t_1, FrameSummary);
+            rt::temp!(t_1, FrameSummary);
             FrameSummary::GetInnermost(t_1.p(), this as *const CommonFrame);
             *FrameSummary::AsWasm(t_1.live())
         };
         let func_index = FrameSummary_WasmFrameSummary::function_index(&raw const top_summary) as i32;
         let raw_func_name = WasmModuleObject::GetRawFunctionName(Self::module_object(this).op_arrow(), func_index);
         let kMaxPrintedFunctionName: i32 = 64;
-        rt::large!(func_name, [i8; 65]);
+        rt::local!(func_name, [i8; 65]);
         let func_name_len: i32 = kMaxPrintedFunctionName.min(raw_func_name.length());
         rt::memcpy(func_name as *mut rt::c_void, raw_func_name.begin() as *const rt::c_void, func_name_len as usize);
         *(func_name as *mut i8).offset(func_name_len as isize) = 0;
@@ -5342,9 +5352,9 @@ impl WasmFrame {
             let was_tail_call: *const bool = get_1_i32_bool_SourcePosition_1110(&raw const parts);
             let caller_pos: *const SourcePosition = get_2_i32_bool_SourcePosition_1110(&raw const parts);
             if !child_was_tail_call {
-                let mut summary = rt::room!(FrameSummary_WasmFrameSummary);
+                rt::local!(summary, FrameSummary_WasmFrameSummary);
                 FrameSummary_WasmFrameSummary::ctor(
-                    &raw mut summary,
+                    summary,
                     StackFrame::isolate(this as *const StackFrame),
                     instance_data,
                     code,
@@ -5353,7 +5363,7 @@ impl WasmFrame {
                 );
                 SmallVector_FrameSummary_3::push_back(
                     &raw mut (*ret).frames,
-                    &mut rt::scoped(FrameSummary::new(summary)).0,
+                    &mut rt::scoped(FrameSummary::new(*summary)).0,
                 );
             }
             pos = *caller_pos;
@@ -5361,9 +5371,9 @@ impl WasmFrame {
         }
         if !child_was_tail_call {
             let func_index = WasmCode::index(code);
-            let mut summary = rt::room!(FrameSummary_WasmFrameSummary);
+            rt::local!(summary, FrameSummary_WasmFrameSummary);
             FrameSummary_WasmFrameSummary::ctor(
-                &raw mut summary,
+                summary,
                 StackFrame::isolate(this as *const StackFrame),
                 instance_data,
                 code,
@@ -5372,7 +5382,7 @@ impl WasmFrame {
             );
             SmallVector_FrameSummary_3::push_back(
                 &raw mut (*ret).frames,
-                &mut rt::scoped(FrameSummary::new(summary)).0,
+                &mut rt::scoped(FrameSummary::new(*summary)).0,
             );
         }
         // The caller has to be on top.
@@ -5390,11 +5400,11 @@ impl WasmFrame {
             StackFrame::maybe_unauthenticated_pc(this as *const StackFrame),
         );
         if !WasmCode::IsAnonymous(code) && WasmCode::handler_table_size(code) > 0 {
-            let mut table = rt::room!(HandlerTable);
-            HandlerTable::ctor_WasmCode_ptr(&raw mut table, code);
+            rt::local!(table, HandlerTable);
+            HandlerTable::ctor_WasmCode_ptr(table, code);
             let pc_offset = StackFrame::maybe_unauthenticated_pc(this as *const StackFrame)
                 .wrapping_sub(WasmCode::instruction_start(code)) as i32;
-            return HandlerTable::LookupReturn(&raw mut table, pc_offset);
+            return HandlerTable::LookupReturn(table, pc_offset);
         }
         -1
     }
@@ -5673,7 +5683,7 @@ impl WasmLiftoffSetupFrame {
 
 pub unsafe fn PrintFunctionSource(accumulator: *mut StringStream, shared: Tagged_SharedFunctionInfo) {
     if (*v8_flags.p()).max_stack_trace_source_length.to_i32() != 0 {
-        rt::large!(os, ostringstream);
+        rt::local!(os, ostringstream);
         ostringstream::ctor(os);
         let _os = rt::guard(os);
         op_shl_char_traits_i8_i8_ptr(
@@ -6176,6 +6186,9 @@ pub struct StackHandler {
     pub _empty: u8,
 }
 
+pub static StackFrame_TYPE_INFO: rt::Const<rt::TypeInfo> =
+    rt::Const::new(rt::TypeInfo::new(c"N2v88internal10StackFrameE"));
+
 // Abstract base class for all stack frames.
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -6200,7 +6213,7 @@ pub struct StackFrame {
 
 pub static StackFrame_VTABLE: rt::Const<(rt::VTable<StackFrame_vtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: StackFrame_TYPE_INFO.p(),
     slots: StackFrame_vtable {
         type_: |p0| rt::pure_virtual(),
         unchecked_code: |p0| rt::pure_virtual(),
@@ -9568,30 +9581,23 @@ impl UnoptimizedFrameInfo {
         is_topmost: bool,
         pad_arguments: bool,
     ) -> Self {
-        let mut v_1 = rt::room!(Self);
+        rt::local!(v_1, Self);
         Self::ctor(
-            &raw mut v_1,
+            v_1,
             parameters_count_with_receiver,
             translation_height,
             is_topmost,
             pad_arguments,
             frame_info_kind::kPrecise,
         );
-        v_1
+        *v_1
     }
 
     #[inline]
     pub unsafe fn Conservative(parameters_count_with_receiver: i32, locals_count: i32) -> Self {
-        let mut v_1 = rt::room!(Self);
-        Self::ctor(
-            &raw mut v_1,
-            parameters_count_with_receiver,
-            locals_count,
-            false,
-            true,
-            frame_info_kind::kConservative,
-        );
-        v_1
+        rt::local!(v_1, Self);
+        Self::ctor(v_1, parameters_count_with_receiver, locals_count, false, true, frame_info_kind::kConservative);
+        *v_1
     }
 
     #[inline]
@@ -9614,16 +9620,16 @@ pub struct ConstructStubFrameInfo {
 impl ConstructStubFrameInfo {
     #[inline]
     pub unsafe fn Precise(translation_height: i32, is_topmost: bool) -> Self {
-        let mut v_1 = rt::room!(Self);
-        Self::ctor(&raw mut v_1, translation_height, is_topmost, frame_info_kind::kPrecise);
-        v_1
+        rt::local!(v_1, Self);
+        Self::ctor(v_1, translation_height, is_topmost, frame_info_kind::kPrecise);
+        *v_1
     }
 
     #[inline]
     pub unsafe fn Conservative(parameters_count: i32) -> Self {
-        let mut v_1 = rt::room!(Self);
-        Self::ctor(&raw mut v_1, parameters_count, false, frame_info_kind::kConservative);
-        v_1
+        rt::local!(v_1, Self);
+        Self::ctor(v_1, parameters_count, false, frame_info_kind::kConservative);
+        *v_1
     }
 
     #[inline]
@@ -9643,18 +9649,18 @@ pub struct FastConstructStubFrameInfo {
 impl FastConstructStubFrameInfo {
     #[inline]
     pub unsafe fn Precise(is_topmost: bool) -> Self {
-        let mut v_1 = rt::room!(Self);
-        Self::ctor(&raw mut v_1, is_topmost);
-        v_1
+        rt::local!(v_1, Self);
+        Self::ctor(v_1, is_topmost);
+        *v_1
     }
 
     #[inline]
     pub unsafe fn Conservative() -> Self {
         // Assume it is the top most frame when conservative.
         {
-            let mut v_1 = rt::room!(Self);
-            Self::ctor(&raw mut v_1, true);
-            v_1
+            rt::local!(v_1, Self);
+            Self::ctor(v_1, true);
+            *v_1
         }
     }
 
@@ -9685,9 +9691,9 @@ impl BuiltinContinuationFrameInfo {
         deopt_kind: DeoptimizeKind,
         continuation_mode: BuiltinContinuationMode,
     ) -> Self {
-        let mut v_1 = rt::room!(Self);
+        rt::local!(v_1, Self);
         Self::ctor(
-            &raw mut v_1,
+            v_1,
             translation_height,
             continuation_descriptor,
             register_config,
@@ -9696,7 +9702,7 @@ impl BuiltinContinuationFrameInfo {
             continuation_mode,
             frame_info_kind::kPrecise,
         );
-        v_1
+        *v_1
     }
 
     #[inline]
@@ -9708,9 +9714,9 @@ impl BuiltinContinuationFrameInfo {
         // It doesn't matter what we pass as is_topmost, deopt_kind and
         // continuation_mode; these values are ignored in conservative mode.
         {
-            let mut v_1 = rt::room!(Self);
+            rt::local!(v_1, Self);
             Self::ctor(
-                &raw mut v_1,
+                v_1,
                 parameters_count,
                 continuation_descriptor,
                 register_config,
@@ -9719,7 +9725,7 @@ impl BuiltinContinuationFrameInfo {
                 builtin_continuation_mode::STUB,
                 frame_info_kind::kConservative,
             );
-            v_1
+            *v_1
         }
     }
 

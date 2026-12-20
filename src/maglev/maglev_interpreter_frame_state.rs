@@ -328,7 +328,7 @@ impl InterpreterFrameState {
         if (*v8_flags.p()).trace_maglev_graph_building.to_bool() && MaglevCompilationInfo::is_tracing_enabled(info) {
             {
                 rt::temp!(t_2, Tracer);
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), {
                     Tracer::ctor_MaglevCompilationInfo_ptr(t_2.p(), info);
                     t_2.live()
@@ -810,7 +810,7 @@ pub unsafe fn PrintBeforeMerge(
     if !is_tracing {
         return;
     }
-    rt::large!(logger, TraceLogger);
+    rt::local!(logger, TraceLogger);
     {
         rt::temp!(t_1, Tracer);
         Tracer::ctor_MaglevCompilationInfo_ptr(t_1.p(), Graph::compilation_info(graph));
@@ -882,7 +882,7 @@ pub unsafe fn PrintAfterMerge(
     if !is_tracing {
         return;
     }
-    rt::large!(logger, TraceLogger);
+    rt::local!(logger, TraceLogger);
     {
         rt::temp!(t_1, Tracer);
         Tracer::ctor_MaglevCompilationInfo_ptr(t_1.p(), Graph::compilation_info(graph));
@@ -1014,7 +1014,7 @@ impl MergePointInterpreterFrameState {
         if (*v8_flags.p()).trace_maglev_graph_building.to_bool() && MaglevCompilationInfo::is_tracing_enabled(info) {
             {
                 rt::temp!(t_2, Tracer);
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), {
                     Tracer::ctor_MaglevCompilationInfo_ptr(t_2.p(), info);
                     t_2.live()
@@ -1082,7 +1082,7 @@ impl MergePointInterpreterFrameState {
         if is_tracing {
             {
                 rt::temp!(t_2, Tracer);
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), {
                     Tracer::ctor_MaglevCompilationInfo_ptr(t_2.p(), Graph::compilation_info(graph));
                     t_2.live()
@@ -1124,7 +1124,7 @@ impl LoopMergePointInterpreterFrameState {
         if (*v8_flags.p()).trace_maglev_graph_building.to_bool() && MaglevCompilationInfo::is_tracing_enabled(info) {
             {
                 rt::temp!(t_2, Tracer);
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), {
                     Tracer::ctor_MaglevCompilationInfo_ptr(t_2.p(), info);
                     t_2.live()
@@ -1203,7 +1203,7 @@ impl LoopMergePointInterpreterFrameState {
             {
                 {
                     rt::temp!(t_2, Tracer);
-                    rt::large_temp!(t_1, TraceLogger);
+                    rt::temp!(t_1, TraceLogger);
                     TraceLogger::ctor(t_1.p(), {
                         Tracer::ctor_MaglevCompilationInfo_ptr(t_2.p(), info);
                         t_2.live()
@@ -1249,7 +1249,7 @@ impl LoopMergePointInterpreterFrameState {
         if (*v8_flags.p()).trace_maglev_graph_building.to_bool() && MaglevCompilationInfo::is_tracing_enabled(info) {
             {
                 rt::temp!(t_4, Tracer);
-                rt::large_temp!(t_3, TraceLogger);
+                rt::temp!(t_3, TraceLogger);
                 TraceLogger::ctor(t_3.p(), {
                     Tracer::ctor_MaglevCompilationInfo_ptr(t_4.p(), info);
                     t_4.live()
@@ -1315,7 +1315,7 @@ impl LoopMergePointInterpreterFrameState_TryMergeLoop_Lambda_455 {
                 if (*v8_flags.p()).trace_maglev_loop_speeling.to_bool() {
                     {
                         rt::temp!(t_2, Tracer);
-                        rt::large_temp!(t_1, TraceLogger);
+                        rt::temp!(t_1, TraceLogger);
                         TraceLogger::ctor(t_1.p(), {
                             Tracer::ctor_MaglevCompilationInfo_ptr(
                                 t_2.p(),
@@ -1396,7 +1396,7 @@ impl MergePointInterpreterFrameState {
         if (*v8_flags.p()).trace_maglev_graph_building.to_bool() && MaglevCompilationInfo::is_tracing_enabled(info) {
             {
                 rt::temp!(t_2, Tracer);
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), {
                     Tracer::ctor_MaglevCompilationInfo_ptr(t_2.p(), info);
                     t_2.live()
@@ -2112,7 +2112,7 @@ impl MergePointInterpreterFrameState {
         if (*v8_flags.p()).trace_maglev_graph_building.to_bool() && MaglevCompilationInfo::is_tracing_enabled(info) {
             {
                 rt::temp!(t_2, Tracer);
-                rt::large_temp!(t_1, TraceLogger);
+                rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), {
                     Tracer::ctor_MaglevCompilationInfo_ptr(t_2.p(), info);
                     t_2.live()
@@ -2135,7 +2135,7 @@ impl MergePointInterpreterFrameState {
             {
                 {
                     rt::temp!(t_5, Tracer);
-                    rt::large_temp!(t_4, TraceLogger);
+                    rt::temp!(t_4, TraceLogger);
                     TraceLogger::ctor(t_4.p(), {
                         Tracer::ctor_MaglevCompilationInfo_ptr(t_5.p(), info);
                         t_5.live()

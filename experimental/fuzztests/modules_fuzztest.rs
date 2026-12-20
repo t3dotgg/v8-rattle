@@ -127,7 +127,7 @@ pub unsafe fn op_shl_SourceModuleSpec(os: *mut ostream, t: *const SourceModuleSp
 }
 
 pub unsafe fn AbslStringify_FormatSink_DriverActionSpec(sink: *mut FormatSink, t: *const DriverActionSpec) {
-    rt::large!(os, ostringstream);
+    rt::local!(os, ostringstream);
     ostringstream::ctor(os);
     let _os = rt::guard(os);
     DriverActionSpec::Print(t, os as *mut ostream);
@@ -139,7 +139,7 @@ pub unsafe fn AbslStringify_FormatSink_DriverActionSpec(sink: *mut FormatSink, t
 }
 
 pub unsafe fn AbslStringify_FormatSink_EdgeSpec(sink: *mut FormatSink, t: *const EdgeSpec) {
-    rt::large!(os, ostringstream);
+    rt::local!(os, ostringstream);
     ostringstream::ctor(os);
     let _os = rt::guard(os);
     EdgeSpec::Print(t, os as *mut ostream);
@@ -151,7 +151,7 @@ pub unsafe fn AbslStringify_FormatSink_EdgeSpec(sink: *mut FormatSink, t: *const
 }
 
 pub unsafe fn AbslStringify_FormatSink_ModuleGraphSpec(sink: *mut FormatSink, t: *const ModuleGraphSpec) {
-    rt::large!(os, ostringstream);
+    rt::local!(os, ostringstream);
     ostringstream::ctor(os);
     let _os = rt::guard(os);
     ModuleGraphSpec::Print(t, os as *mut ostream);
@@ -163,7 +163,7 @@ pub unsafe fn AbslStringify_FormatSink_ModuleGraphSpec(sink: *mut FormatSink, t:
 }
 
 pub unsafe fn AbslStringify_FormatSink_SourceModuleSpec(sink: *mut FormatSink, t: *const SourceModuleSpec) {
-    rt::large!(os, ostringstream);
+    rt::local!(os, ostringstream);
     ostringstream::ctor(os);
     let _os = rt::guard(os);
     SourceModuleSpec::Print(t, os as *mut ostream);
@@ -175,7 +175,7 @@ pub unsafe fn AbslStringify_FormatSink_SourceModuleSpec(sink: *mut FormatSink, t
 }
 
 pub unsafe fn AbslStringify_FormatSink_StmtSpec(sink: *mut FormatSink, t: *const StmtSpec) {
-    rt::large!(os, ostringstream);
+    rt::local!(os, ostringstream);
     ostringstream::ctor(os);
     let _os = rt::guard(os);
     StmtSpec::Print(t, os as *mut ostream);
@@ -187,7 +187,7 @@ pub unsafe fn AbslStringify_FormatSink_StmtSpec(sink: *mut FormatSink, t: *const
 }
 
 pub unsafe fn AbslStringify_FormatSink_ThenExportSpec(sink: *mut FormatSink, t: *const ThenExportSpec) {
-    rt::large!(os, ostringstream);
+    rt::local!(os, ostringstream);
     ostringstream::ctor(os);
     let _os = rt::guard(os);
     ThenExportSpec::Print(t, os as *mut ostream);
@@ -880,39 +880,35 @@ impl ModuleGraphTest {
         {
             return false;
         }
-        let mut key = rt::room!(String__Utf8Value);
+        rt::local!(key, String__Utf8Value);
         String__Utf8Value::ctor(
-            &raw mut key,
+            key,
             isolate,
             FixedArray::Get(Local_FixedArray::op_arrow(&raw const import_attributes), 0).As_Value(),
         );
-        let _key = rt::guard(&raw mut key);
-        let mut val = rt::room!(String__Utf8Value);
+        let _key = rt::guard(key);
+        rt::local!(val, String__Utf8Value);
         String__Utf8Value::ctor(
-            &raw mut val,
+            val,
             isolate,
             FixedArray::Get(Local_FixedArray::op_arrow(&raw const import_attributes), 1).As_Value(),
         );
-        let _val = rt::guard(&raw mut val);
+        let _val = rt::guard(val);
         {
             rt::temp!(t_1, string);
             rt::temp!(t_2, string);
-            (!String__Utf8Value::op_deref(&raw mut key).is_null()
+            (!String__Utf8Value::op_deref(key).is_null()
                 && !op_eq_i8_char_traits_i8_allocator_i8(
                     {
-                        string::ctor_0(t_1.p(), String__Utf8Value::op_deref(&raw mut key), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_1.p(), String__Utf8Value::op_deref(key), rt::zeroed!(allocator_i8));
                         t_1.live()
                     },
                     c"type".as_ptr(),
                 ))
-                || (!String__Utf8Value::op_deref(&raw mut val).is_null()
+                || (!String__Utf8Value::op_deref(val).is_null()
                     && !op_eq_i8_char_traits_i8_allocator_i8(
                         {
-                            string::ctor_0(
-                                t_2.p(),
-                                String__Utf8Value::op_deref(&raw mut val),
-                                rt::zeroed!(allocator_i8),
-                            );
+                            string::ctor_0(t_2.p(), String__Utf8Value::op_deref(val), rt::zeroed!(allocator_i8));
                             t_2.live()
                         },
                         c"json".as_ptr(),
@@ -989,24 +985,21 @@ impl ModuleGraphTest {
             Isolate::ThrowError_29(isolate, c"Unsupported import attribute".as_ptr() as *const [i8; 29]);
             return MaybeLocal_Module::new();
         }
-        let mut spec_utf8 = rt::room!(String__Utf8Value);
-        String__Utf8Value::ctor(&raw mut spec_utf8, isolate, Local_Value::new_String_(specifier));
-        let _spec_utf8 = rt::guard(&raw mut spec_utf8);
-        let mut key = rt::room!(string);
+        rt::local!(spec_utf8, String__Utf8Value);
+        String__Utf8Value::ctor(spec_utf8, isolate, Local_Value::new_String_(specifier));
+        let _spec_utf8 = rt::guard(spec_utf8);
+        rt::local!(key, string);
         string::ctor_0(
-            &raw mut key,
-            if !String__Utf8Value::op_deref(&raw mut spec_utf8).is_null() {
-                String__Utf8Value::op_deref(&raw mut spec_utf8)
+            key,
+            if !String__Utf8Value::op_deref(spec_utf8).is_null() {
+                String__Utf8Value::op_deref(spec_utf8)
             } else {
                 rt::EMPTY.as_ptr()
             },
             rt::zeroed!(allocator_i8),
         );
-        let _key = rt::guard(&raw mut key);
-        let it = map_string_Global_Module::find(
-            &raw mut (**ModuleGraphTest_active_instance_.p()).module_map_,
-            &raw const key,
-        );
+        let _key = rt::guard(key);
+        let it = map_string_Global_Module::find(&raw mut (**ModuleGraphTest_active_instance_.p()).module_map_, key);
         if op_eq___map_iterator_63d6_ref(
             it,
             map_string_Global_Module::end(&raw mut (**ModuleGraphTest_active_instance_.p()).module_map_),
@@ -1037,26 +1030,23 @@ impl ModuleGraphTest {
             Isolate::ThrowError_29(isolate, c"Unsupported import attribute".as_ptr() as *const [i8; 29]);
             return MaybeLocal_Object::new();
         }
-        let mut spec_utf8 = rt::room!(String__Utf8Value);
-        String__Utf8Value::ctor(&raw mut spec_utf8, isolate, Local_Value::new_String_(specifier));
-        let _spec_utf8 = rt::guard(&raw mut spec_utf8);
-        let mut key = rt::room!(string);
+        rt::local!(spec_utf8, String__Utf8Value);
+        String__Utf8Value::ctor(spec_utf8, isolate, Local_Value::new_String_(specifier));
+        let _spec_utf8 = rt::guard(spec_utf8);
+        rt::local!(key, string);
         string::ctor_0(
-            &raw mut key,
-            if !String__Utf8Value::op_deref(&raw mut spec_utf8).is_null() {
-                String__Utf8Value::op_deref(&raw mut spec_utf8)
+            key,
+            if !String__Utf8Value::op_deref(spec_utf8).is_null() {
+                String__Utf8Value::op_deref(spec_utf8)
             } else {
                 rt::EMPTY.as_ptr()
             },
             rt::zeroed!(allocator_i8),
         );
-        let _key = rt::guard(&raw mut key);
-        if string::find_i8_ptr_usize_const(&raw const key, c".syn".as_ptr(), 0) != usize::MAX
+        let _key = rt::guard(key);
+        if string::find_i8_ptr_usize_const(key, c".syn".as_ptr(), 0) != usize::MAX
             || op_eq___map_iterator_63d6_ref(
-                map_string_Global_Module::find(
-                    &raw mut (**ModuleGraphTest_active_instance_.p()).module_map_,
-                    &raw const key,
-                ),
+                map_string_Global_Module::find(&raw mut (**ModuleGraphTest_active_instance_.p()).module_map_, key),
                 map_string_Global_Module::end(&raw mut (**ModuleGraphTest_active_instance_.p()).module_map_),
             )
         {
@@ -1197,13 +1187,13 @@ impl ModuleGraphTest {
             return;
         }
         let mut i_isolate = isolate as *mut crate::src::execution::isolate::Isolate;
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, isolate);
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, isolate);
+        let _try_catch = rt::guard(try_catch);
         let reject_from_try_catch = ModuleGraphTest_DoDynamicImportMicrotask_Lambda {
             isolate: &raw mut isolate,
             i_isolate: &raw mut i_isolate,
-            try_catch: &raw mut try_catch,
+            try_catch,
             resolver: &raw mut resolver,
             context: &raw mut context,
         };
@@ -1555,9 +1545,9 @@ impl ModuleGraphTest {
                                 Local_Module::op_arrow(&raw const m0),
                                 module_import_phase::kDefer,
                             );
-                            let mut tc = rt::room!(TryCatch);
-                            TryCatch::ctor(&raw mut tc, isolate);
-                            let _tc = rt::guard(&raw mut tc);
+                            rt::local!(tc, TryCatch);
+                            TryCatch::ctor(tc, isolate);
+                            let _tc = rt::guard(tc);
                             {
                                 let unused_tmp_array_for_use_macro: [Use; 1] =
                                     [Use::new_MaybeLocal_Value(&mut Object::Get_Local_Context_Local_Value(
@@ -2206,7 +2196,7 @@ impl ModuleGraphTest {
         stmt_id: usize,
         ns_vars: *const vector_string,
     ) {
-        rt::large!(out, ostringstream);
+        rt::local!(out, ostringstream);
         ostringstream::ctor(out);
         let _out = rt::guard(out);
         match (*stmt).wrapper {
@@ -2685,10 +2675,10 @@ impl ModuleGraphTest {
         m: *const SourceModuleSpec,
         num_source: usize,
     ) {
-        rt::large!(head, ostringstream);
+        rt::local!(head, ostringstream);
         ostringstream::ctor(head);
         let _head = rt::guard(head);
-        rt::large!(body, ostringstream);
+        rt::local!(body, ostringstream);
         ostringstream::ctor(body);
         let _body = rt::guard(body);
         let mut ns_vars = vector_string::__Cr_new_5aa64();
@@ -3449,12 +3439,9 @@ impl ModuleGraphTest {
         phase: ModuleImportPhase,
         global_name: *const i8,
     ) -> bool {
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(
-            &raw mut try_catch,
-            WithIsolateScopeMixin_7a61::isolate(this as *const WithIsolateScopeMixin_7a61),
-        );
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, WithIsolateScopeMixin_7a61::isolate(this as *const WithIsolateScopeMixin_7a61));
+        let _try_catch = rt::guard(try_catch);
         if (Module::GetStatus(Local_Module::op_arrow(&raw const target_mod)) as i32) < Module::kInstantiated as i32 {
             let unused_tmp_array_for_use_macro: [Use; 1] =
                 [Use::new_Maybe_bool(&mut Module::v8_InstantiateModule_Local_Context_fn_fn_5d8f8(
@@ -3631,12 +3618,9 @@ impl ModuleGraphTest {
         )) {
             return;
         }
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(
-            &raw mut try_catch,
-            WithIsolateScopeMixin_7a61::isolate(this as *const WithIsolateScopeMixin_7a61),
-        );
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, WithIsolateScopeMixin_7a61::isolate(this as *const WithIsolateScopeMixin_7a61));
+        let _try_catch = rt::guard(try_catch);
         let mut src_str = Local_String_::new();
         if !MaybeLocal_String_::ToLocal_String_(
             &String_::NewFromUtf8(
@@ -3713,9 +3697,9 @@ impl ModuleGraphTest {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         {
             rt::temp!(t_1, string);
             string::ctor_0(t_1.p(), c"globalThis.__nsReaders = {};globalThis.__accessNs = function(ns, id) {  const fn = (globalThis.__nsReaders[id] ??= new Function('ns',    'for (let i = 0; i < 4; i++) {' +    '  try { ns.val; } catch (e) {}' +    '  try { ns.l_val; } catch (e) {}' +    '  try { ns.fn; } catch (e) {}' +    '  try { ns.default; } catch (e) {}' +    '  try { ns.then; } catch (e) {}' +    '  try { ns[\"quoted name\"]; } catch (e) {}' +    '  try { ns[\"another one\"]; } catch (e) {}' +    '  try { ns.hoisted; } catch (e) {}' +    '  try { ns.Klass; } catch (e) {}' +    '  try { ns.afn; } catch (e) {}' +    '  try { ns.gen; } catch (e) {}' +    '  try { ns.late; } catch (e) {}' +    '  try { ns.d1; } catch (e) {}' +    '  try { ns.d2; } catch (e) {}' +    '}'));  fn(ns);  for (let i = 0; i < 4; i++) {    try { ns.val; } catch (e) {}    try { ns.l_val; } catch (e) {}    try { ns.default; } catch (e) {}    try { ns.then; } catch (e) {}    try { ns['quoted name']; } catch (e) {}    try { ns.hoisted; } catch (e) {}  }};".as_ptr(), rt::zeroed!(allocator_i8));
@@ -3781,21 +3765,18 @@ impl ModuleGraphTest {
                 );
             }
             let _name = rt::guard(&raw mut name);
-            let mut source_code = rt::room!(string);
+            rt::local!(source_code, string);
             Self::BuildModuleSource(
-                &raw mut source_code,
+                source_code,
                 this,
                 i,
                 vector_SourceModuleSpec::op_index(&raw const (*spec_).source_modules, i),
                 num_source,
             );
-            let _source_code = rt::guard(&raw mut source_code);
-            let mut try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(
-                &raw mut try_catch,
-                WithIsolateScopeMixin_7a61::isolate(this as *const WithIsolateScopeMixin_7a61),
-            );
-            let _try_catch = rt::guard(&raw mut try_catch);
+            let _source_code = rt::guard(source_code);
+            rt::local!(try_catch, TryCatch);
+            TryCatch::ctor(try_catch, WithIsolateScopeMixin_7a61::isolate(this as *const WithIsolateScopeMixin_7a61));
+            let _try_catch = rt::guard(try_catch);
             let url_str = MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromUtf8(
                 WithIsolateScopeMixin_7a61::isolate(this as *const WithIsolateScopeMixin_7a61),
                 string::c_str(&raw const name),
@@ -3806,7 +3787,7 @@ impl ModuleGraphTest {
             if !MaybeLocal_String_::ToLocal_String_(
                 &String_::NewFromUtf8(
                     WithIsolateScopeMixin_7a61::isolate(this as *const WithIsolateScopeMixin_7a61),
-                    string::c_str(&raw const source_code),
+                    string::c_str(source_code),
                     new_string_type::kNormal,
                     -1,
                 ),
@@ -3814,9 +3795,9 @@ impl ModuleGraphTest {
             ) {
                 continue;
             }
-            let mut origin = rt::room!(ScriptOrigin);
+            rt::local!(origin, ScriptOrigin);
             ScriptOrigin::ctor(
-                &raw mut origin,
+                origin,
                 Local_Value::new_String_(url_str),
                 0,
                 0,
@@ -3830,7 +3811,7 @@ impl ModuleGraphTest {
             );
             let mut source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
                 src_str,
-                &raw const origin,
+                origin,
                 std::ptr::null_mut::<ScriptCompiler_CachedData>(),
                 std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
             );
@@ -3867,15 +3848,15 @@ impl ModuleGraphTest {
             c"val".as_ptr() as *const [i8; 4],
             new_string_type::kNormal,
         );
-        let mut synth_exports = rt::room!(vector_Local_String_);
+        rt::local!(synth_exports, vector_Local_String_);
         vector_Local_String_::ctor(
-            &raw mut synth_exports,
+            synth_exports,
             initializer_list_Local_String_ {
                 __begin_: &[default_export_name, val_export_name] as *const [Local_String_; 2] as *const Local_String_,
                 __size_: 2,
             },
         );
-        let _synth_exports = rt::guard(&raw mut synth_exports);
+        let _synth_exports = rt::guard(synth_exports);
         for j in 0..num_synth {
             let mut name = rt::room!(string);
             {
@@ -3905,7 +3886,7 @@ impl ModuleGraphTest {
             let synth = Module::v8_CreateSyntheticModule_Isolate_ptr_Local_String__span_const_Local_Stri_8176e(
                 WithIsolateScopeMixin_7a61::isolate(this as *const WithIsolateScopeMixin_7a61),
                 name_str,
-                &span_const_Local_String_::new_vector_Local_String__ref(&raw mut synth_exports),
+                &span_const_Local_String_::new_vector_Local_String__ref(synth_exports),
                 Some(Self::SyntheticModuleEvaluationSteps_plain),
                 host_options,
             );
@@ -3940,12 +3921,12 @@ impl ModuleGraphTest {
             );
             match (*action).kind {
                 driver_action_kind::kInstantiate => {
-                    let mut try_catch = rt::room!(TryCatch);
+                    rt::local!(try_catch, TryCatch);
                     TryCatch::ctor(
-                        &raw mut try_catch,
+                        try_catch,
                         WithIsolateScopeMixin_7a61::isolate(this as *const WithIsolateScopeMixin_7a61),
                     );
-                    let _try_catch_2 = rt::guard(&raw mut try_catch);
+                    let _try_catch_2 = rt::guard(try_catch);
                     {
                         let unused_tmp_array_for_use_macro: [Use; 1] =
                             [Use::new_Maybe_bool(&mut Module::v8_InstantiateModule_Local_Context_fn_fn_5d8f8(
@@ -3957,12 +3938,12 @@ impl ModuleGraphTest {
                     }
                 }
                 driver_action_kind::kEvaluate => {
-                    let mut try_catch = rt::room!(TryCatch);
+                    rt::local!(try_catch, TryCatch);
                     TryCatch::ctor(
-                        &raw mut try_catch,
+                        try_catch,
                         WithIsolateScopeMixin_7a61::isolate(this as *const WithIsolateScopeMixin_7a61),
                     );
-                    let _try_catch_3 = rt::guard(&raw mut try_catch);
+                    let _try_catch_3 = rt::guard(try_catch);
                     if Module::v8_InstantiateModule_Local_Context_fn_fn_5d8f8(
                         Local_Module::op_arrow(&raw const target_mod),
                         context,
@@ -3980,12 +3961,12 @@ impl ModuleGraphTest {
                     }
                 }
                 driver_action_kind::kEvaluateForImportDefer => {
-                    let mut try_catch = rt::room!(TryCatch);
+                    rt::local!(try_catch, TryCatch);
                     TryCatch::ctor(
-                        &raw mut try_catch,
+                        try_catch,
                         WithIsolateScopeMixin_7a61::isolate(this as *const WithIsolateScopeMixin_7a61),
                     );
-                    let _try_catch_4 = rt::guard(&raw mut try_catch);
+                    let _try_catch_4 = rt::guard(try_catch);
                     if Module::v8_InstantiateModule_Local_Context_fn_fn_5d8f8(
                         Local_Module::op_arrow(&raw const target_mod),
                         context,
@@ -4003,12 +3984,12 @@ impl ModuleGraphTest {
                     }
                 }
                 driver_action_kind::kEvaluateWithMicrotaskTerminate => {
-                    let mut try_catch = rt::room!(TryCatch);
+                    rt::local!(try_catch, TryCatch);
                     TryCatch::ctor(
-                        &raw mut try_catch,
+                        try_catch,
                         WithIsolateScopeMixin_7a61::isolate(this as *const WithIsolateScopeMixin_7a61),
                     );
-                    let _try_catch_5 = rt::guard(&raw mut try_catch);
+                    let _try_catch_5 = rt::guard(try_catch);
                     if Module::v8_InstantiateModule_Local_Context_fn_fn_5d8f8(
                         Local_Module::op_arrow(&raw const target_mod),
                         context,
@@ -4153,12 +4134,12 @@ impl ModuleGraphTest {
                     Self::RunScriptIgnoringExceptions(this, context, t_24.live());
                 }
                 driver_action_kind::kDrainMicrotasks => {
-                    let mut try_catch = rt::room!(TryCatch);
+                    rt::local!(try_catch, TryCatch);
                     TryCatch::ctor(
-                        &raw mut try_catch,
+                        try_catch,
                         WithIsolateScopeMixin_7a61::isolate(this as *const WithIsolateScopeMixin_7a61),
                     );
-                    let _try_catch_6 = rt::guard(&raw mut try_catch);
+                    let _try_catch_6 = rt::guard(try_catch);
                     Isolate::PerformMicrotaskCheckpoint(WithIsolateScopeMixin_7a61::isolate(
                         this as *const WithIsolateScopeMixin_7a61,
                     ));
@@ -4200,12 +4181,9 @@ impl ModuleGraphTest {
             this as *const WithIsolateScopeMixin_7a61,
         ));
         {
-            let mut try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(
-                &raw mut try_catch,
-                WithIsolateScopeMixin_7a61::isolate(this as *const WithIsolateScopeMixin_7a61),
-            );
-            let _try_catch_7 = rt::guard(&raw mut try_catch);
+            rt::local!(try_catch, TryCatch);
+            TryCatch::ctor(try_catch, WithIsolateScopeMixin_7a61::isolate(this as *const WithIsolateScopeMixin_7a61));
+            let _try_catch_7 = rt::guard(try_catch);
             Isolate::PerformMicrotaskCheckpoint(WithIsolateScopeMixin_7a61::isolate(
                 this as *const WithIsolateScopeMixin_7a61,
             ));
@@ -4247,8 +4225,8 @@ pub unsafe fn AnyEdgeKind(ret: *mut ElementOfImpl_EdgeKind) {
 
 pub unsafe fn AnyEdgeSpec(ret: *mut AggregateOfImpl_EdgeSpec_1_4dbe) {
     {
-        rt::large_temp!(t_1, ArbitraryImpl_u8);
-        rt::large_temp!(t_2, ElementOfImpl_EdgeKind);
+        rt::temp!(t_1, ArbitraryImpl_u8);
+        rt::temp!(t_2, ElementOfImpl_EdgeKind);
         Arbitrary_u8(t_1.p());
         StructOf_EdgeSpec_4b49(ret, t_1.live(), {
             AnyEdgeKind(t_2.p());
@@ -4349,10 +4327,10 @@ pub unsafe fn AnyOpKind(ret: *mut ElementOfImpl_OpKind) {
 
 pub unsafe fn AnyStmtSpec(ret: *mut AggregateOfImpl_StmtSpec_1_041e) {
     {
-        rt::large_temp!(t_1, ElementOfImpl_WrapperKind);
-        rt::large_temp!(t_2, ElementOfImpl_OpKind);
-        rt::large_temp!(t_3, ElementOfImpl_OpKind);
-        rt::large_temp!(t_4, ArbitraryImpl_u8);
+        rt::temp!(t_1, ElementOfImpl_WrapperKind);
+        rt::temp!(t_2, ElementOfImpl_OpKind);
+        rt::temp!(t_3, ElementOfImpl_OpKind);
+        rt::temp!(t_4, ArbitraryImpl_u8);
         AnyWrapperKind(t_1.p());
         StructOf_StmtSpec_cab9(
             ret,
@@ -4376,9 +4354,9 @@ pub unsafe fn AnyStmtSpec(ret: *mut AggregateOfImpl_StmtSpec_1_041e) {
 pub unsafe fn AnyThenExportSpec(ret: *mut AggregateOfImpl_ThenExportSpec_1_e32b) {
     {
         let mut t_4 = rt::room!([ThenSettleKind; 4]);
-        rt::large_temp!(t_1, ElementOfImpl_ThenSettleKind);
-        rt::large_temp!(t_2, ElementOfImpl_OpKind);
-        rt::large_temp!(t_3, ArbitraryImpl_u8);
+        rt::temp!(t_1, ElementOfImpl_ThenSettleKind);
+        rt::temp!(t_2, ElementOfImpl_OpKind);
+        rt::temp!(t_3, ArbitraryImpl_u8);
         ElementOf_ThenSettleKind(
             t_1.p(),
             initializer_list_ThenSettleKind {
@@ -4411,15 +4389,15 @@ pub unsafe fn AnyThenExportSpec(ret: *mut AggregateOfImpl_ThenExportSpec_1_e32b)
 
 pub unsafe fn AnySourceModuleSpec(ret: *mut AggregateOfImpl_SourceModuleSpec_d111) {
     {
-        rt::large_temp!(t_3, AggregateOfImpl_EdgeSpec_1_4dbe);
-        rt::large_temp!(t_2, SequenceContainerOfImpl_vector_EdgeSpec_0b25);
-        rt::large_temp!(t_1, SequenceContainerOfImpl_vector_EdgeSpec_0b25);
-        rt::large_temp!(t_4, ElementOfImpl_DefaultExportKind);
-        rt::large_temp!(t_5, InRangeImpl_u8);
-        rt::large_temp!(t_6, AggregateOfImpl_ThenExportSpec_1_e32b);
-        rt::large_temp!(t_9, AggregateOfImpl_StmtSpec_1_041e);
-        rt::large_temp!(t_8, SequenceContainerOfImpl_vector_StmtSpec_3667);
-        rt::large_temp!(t_7, SequenceContainerOfImpl_vector_StmtSpec_3667);
+        rt::temp!(t_3, AggregateOfImpl_EdgeSpec_1_4dbe);
+        rt::temp!(t_2, SequenceContainerOfImpl_vector_EdgeSpec_0b25);
+        rt::temp!(t_1, SequenceContainerOfImpl_vector_EdgeSpec_0b25);
+        rt::temp!(t_4, ElementOfImpl_DefaultExportKind);
+        rt::temp!(t_5, InRangeImpl_u8);
+        rt::temp!(t_6, AggregateOfImpl_ThenExportSpec_1_e32b);
+        rt::temp!(t_9, AggregateOfImpl_StmtSpec_1_041e);
+        rt::temp!(t_8, SequenceContainerOfImpl_vector_StmtSpec_3667);
+        rt::temp!(t_7, SequenceContainerOfImpl_vector_StmtSpec_3667);
         SequenceContainerOfImpl_vector_EdgeSpec_0b25::internal_ctor_SequenceContainerOfImpl_vector_EdgeSpec_0b25_re_143be(t_1.p(), ContainerOfImplBase_89a0::WithMaxSize(ContainerOfImplBase_89a0::WithMinSize({
             VectorOf_a9e5(t_2.p(), {
                 AnyEdgeSpec(t_3.p());
@@ -4474,8 +4452,8 @@ pub unsafe fn AnySyntheticModuleKind(ret: *mut ElementOfImpl_SyntheticModuleKind
 pub unsafe fn AnyDriverActionSpec(ret: *mut AggregateOfImpl_DriverActionSpec_3f17) {
     {
         let mut t_3 = rt::room!([DriverActionKind; 13]);
-        rt::large_temp!(t_1, ElementOfImpl_DriverActionKind);
-        rt::large_temp!(t_2, ArbitraryImpl_u8);
+        rt::temp!(t_1, ElementOfImpl_DriverActionKind);
+        rt::temp!(t_2, ArbitraryImpl_u8);
         ElementOf_DriverActionKind(
             t_1.p(),
             initializer_list_DriverActionKind {
@@ -4509,15 +4487,15 @@ pub unsafe fn AnyDriverActionSpec(ret: *mut AggregateOfImpl_DriverActionSpec_3f1
 
 pub unsafe fn AnyModuleGraphSpec(ret: *mut AggregateOfImpl_ModuleGraphSpec_b23a) {
     {
-        rt::large_temp!(t_3, AggregateOfImpl_SourceModuleSpec_d111);
-        rt::large_temp!(t_2, SequenceContainerOfImpl_4edc);
-        rt::large_temp!(t_1, SequenceContainerOfImpl_4edc);
-        rt::large_temp!(t_6, ElementOfImpl_SyntheticModuleKind);
-        rt::large_temp!(t_5, SequenceContainerOfImpl_0fef);
-        rt::large_temp!(t_4, SequenceContainerOfImpl_0fef);
-        rt::large_temp!(t_9, AggregateOfImpl_DriverActionSpec_3f17);
-        rt::large_temp!(t_8, SequenceContainerOfImpl_cccd);
-        rt::large_temp!(t_7, SequenceContainerOfImpl_cccd);
+        rt::temp!(t_3, AggregateOfImpl_SourceModuleSpec_d111);
+        rt::temp!(t_2, SequenceContainerOfImpl_4edc);
+        rt::temp!(t_1, SequenceContainerOfImpl_4edc);
+        rt::temp!(t_6, ElementOfImpl_SyntheticModuleKind);
+        rt::temp!(t_5, SequenceContainerOfImpl_0fef);
+        rt::temp!(t_4, SequenceContainerOfImpl_0fef);
+        rt::temp!(t_9, AggregateOfImpl_DriverActionSpec_3f17);
+        rt::temp!(t_8, SequenceContainerOfImpl_cccd);
+        rt::temp!(t_7, SequenceContainerOfImpl_cccd);
         SequenceContainerOfImpl_4edc::internal_ctor_SequenceContainerOfImpl_4edc_ref_7dc9f(
             t_1.p(),
             ContainerOfImplBase_db18::WithMaxSize(
@@ -4749,7 +4727,7 @@ pub unsafe fn start_fuzztest_reg___ModuleGraphFuzzTest___FuzzModuleGraph() {
         rt::temp!(t_4, string);
         rt::temp!(t_5, string);
         rt::temp!(t_2, Registration_bda9);
-        rt::large_temp!(t_6, AggregateOfImpl_ModuleGraphSpec_b23a);
+        rt::temp!(t_6, AggregateOfImpl_ModuleGraphSpec_b23a);
         rt::temp!(t_1, Registration_168e);
         *RegistrationToken::op_assign_4ada(&mut RegistrationToken { _empty: 0 }, {
             Registration_bda9::WithDomains_0eb6(

@@ -196,7 +196,7 @@ pub unsafe fn op_shl_u32(sb: *mut StringBuilder, mut n: u32) -> *mut StringBuild
         *StringBuilder::allocate(sb, 1) = b'0' as i8;
         return sb;
     }
-    rt::large!(buffer, [i8; 10]);
+    rt::local!(buffer, [i8; 10]);
     let end: *mut i8 = (buffer as *mut i8).add(op_shl_kBufferSize);
     let mut out = end;
     while n != 0 {

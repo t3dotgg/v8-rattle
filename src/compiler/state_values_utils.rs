@@ -491,7 +491,7 @@ impl StateValuesAccess {
 
     #[inline]
     pub unsafe fn begin(self) -> StateValuesAccess_iterator {
-        rt::large!(v_1, StateValuesAccess_iterator);
+        rt::local!(v_1, StateValuesAccess_iterator);
         StateValuesAccess_iterator::ctor_Node_ptr(v_1, self.node_);
         *v_1
     }
@@ -513,7 +513,7 @@ impl StateValuesAccess {
 
     #[inline]
     pub unsafe fn end(self) -> StateValuesAccess_iterator {
-        rt::large!(v_1, StateValuesAccess_iterator);
+        rt::local!(v_1, StateValuesAccess_iterator);
         StateValuesAccess_iterator::ctor(v_1);
         *v_1
     }

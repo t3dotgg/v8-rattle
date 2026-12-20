@@ -68,16 +68,16 @@ impl MemorySpanTest_Simple_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut v = rt::room!(vector_i32);
+        rt::local!(v, vector_i32);
         vector_i32::ctor_initializer_list_i32(
-            &raw mut v,
+            v,
             initializer_list_i32 {
                 __begin_: &[1i32, 2, 3, 4, 5, 6, 7, 8, 9, 10] as *const [i32; 10] as *const i32,
                 __size_: 10,
             },
         );
-        let _v = rt::guard(&raw mut v);
-        let span = span_i32::new_7c8f(vector_i32::begin(&raw mut v), vector_i32::end(&raw mut v));
+        let _v = rt::guard(v);
+        let span = span_i32::new_7c8f(vector_i32::begin(v), vector_i32::end(v));
         let mut count: i32 = 0;
         let mut sum: i32 = 0;
         for i in rt::values(span.begin().__i_, span.end().__i_) {
@@ -490,18 +490,18 @@ impl MemorySpanTest_ImplicitConversions_Test {
             55,
         );
         {
-            let mut v = rt::room!(vector_i32);
+            rt::local!(v, vector_i32);
             vector_i32::ctor_initializer_list_i32(
-                &raw mut v,
+                v,
                 initializer_list_i32 {
                     __begin_: &[1i32, 2, 3, 4, 5, 6, 7, 8, 9, 10] as *const [i32; 10] as *const i32,
                     __size_: 10,
                 },
             );
-            let _v = rt::guard(&raw mut v);
+            let _v = rt::guard(v);
             MemorySpanTest_ImplicitConversions_Test_TestBody_Lambda::call(
                 &raw const test,
-                &span_i32::new_vector_i32_ref(&raw mut v),
+                &span_i32::new_vector_i32_ref(v),
                 10,
                 55,
             );

@@ -107,7 +107,7 @@ impl LocalHandlesThread {
 
     #[inline]
     pub unsafe fn Run(this: *mut Self) {
-        rt::large!(local_heap, LocalHeap);
+        rt::local!(local_heap, LocalHeap);
         LocalHeap::ctor(
             local_heap,
             (*this).heap_,
@@ -117,9 +117,9 @@ impl LocalHandlesThread {
         );
         let _local_heap = rt::guard(local_heap);
         let _unparked_scope = rt::scoped(UnparkedScope::new(local_heap));
-        let mut scope = rt::room!(LocalHandleScope);
-        LocalHandleScope::ctor(&raw mut scope, local_heap);
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, LocalHandleScope);
+        LocalHandleScope::ctor(scope, local_heap);
+        let _scope = rt::guard(scope);
         let mut handles = vector_Handle_HeapNumber::new();
         let _handles = rt::guard(&raw mut handles);
         vector_Handle_HeapNumber::reserve(&raw mut handles, LocalHandlesThread_Run_kNumHandles as usize);
@@ -216,10 +216,10 @@ impl LocalHandlesTest_CreateLocalHandles_Test {
             ));
             object = HeapObject::address(&raw const (*number.op_arrow().op_arrow().op_arrow()).base.base);
         }
-        rt::large!(sema_started, Semaphore);
+        rt::local!(sema_started, Semaphore);
         Semaphore::ctor(sema_started, 0);
         let _sema_started = rt::guard(sema_started);
-        rt::large!(sema_gc_finished, Semaphore);
+        rt::local!(sema_gc_finished, Semaphore);
         Semaphore::ctor(sema_gc_finished, 0);
         let _sema_gc_finished = rt::guard(sema_gc_finished);
         let p_1 = rt::operator_new(size_of::<LocalHandlesThread>()) as *mut LocalHandlesThread;
@@ -447,7 +447,7 @@ impl LocalHandlesTest_DereferenceLocalHandle_Test {
             ph = PersistentHandles::NewHandle_HeapNumber(phs.op_arrow(), number);
         }
         {
-            rt::large!(local_heap, LocalHeap);
+            rt::local!(local_heap, LocalHeap);
             LocalHeap::ctor(
                 local_heap,
                 Isolate::heap(isolate),
@@ -457,9 +457,9 @@ impl LocalHandlesTest_DereferenceLocalHandle_Test {
             );
             let _local_heap = rt::guard(local_heap);
             let _unparked_scope = rt::scoped(UnparkedScope::new(local_heap));
-            let mut scope = rt::room!(LocalHandleScope);
-            LocalHandleScope::ctor(&raw mut scope, local_heap);
-            let _scope = rt::guard(&raw mut scope);
+            rt::local!(scope, LocalHandleScope);
+            LocalHandleScope::ctor(scope, local_heap);
+            let _scope = rt::guard(scope);
             let local_number = direct_handle_HeapNumber(ph.op_deref(), local_heap);
             let _cmp = CmpEQImpl_i32_f64(42, HeapNumber::value(local_number.op_arrow().op_arrow().op_arrow()));
             rt::check!(_cmp, V8_Fatal, c"42 == local_number->value()");
@@ -578,7 +578,7 @@ impl LocalHandlesTest_DereferenceLocalHandleFailsWhenDisallowed_Test {
             ph = PersistentHandles::NewHandle_HeapNumber(phs.op_arrow(), number);
         }
         {
-            rt::large!(local_heap, LocalHeap);
+            rt::local!(local_heap, LocalHeap);
             LocalHeap::ctor(
                 local_heap,
                 Isolate::heap(isolate),
@@ -588,9 +588,9 @@ impl LocalHandlesTest_DereferenceLocalHandleFailsWhenDisallowed_Test {
             );
             let _local_heap = rt::guard(local_heap);
             let _unparked_scope = rt::scoped(UnparkedScope::new(local_heap));
-            let mut scope = rt::room!(LocalHandleScope);
-            LocalHandleScope::ctor(&raw mut scope, local_heap);
-            let _scope = rt::guard(&raw mut scope);
+            rt::local!(scope, LocalHandleScope);
+            LocalHandleScope::ctor(scope, local_heap);
+            let _scope = rt::guard(scope);
             let local_number = direct_handle_HeapNumber(ph.op_deref(), local_heap);
             let _cmp = CmpEQImpl_i32_f64(42, HeapNumber::value(local_number.op_arrow().op_arrow().op_arrow()));
             rt::check!(_cmp, V8_Fatal, c"42 == local_number->value()");

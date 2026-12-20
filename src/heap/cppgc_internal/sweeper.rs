@@ -370,7 +370,7 @@ impl ThreadSafeStack_SweptPageState {
             optional_SweptPageState::ctor(ret, nullopt);
             return;
         }
-        rt::large!(top, SweepingState_SweptPageState);
+        rt::local!(top, SweepingState_SweptPageState);
         SweepingState_SweptPageState::ctor_SweptPageState_ref(
             top,
             vector_SweptPageState::back(&raw mut (*this).vector_),
@@ -919,7 +919,7 @@ pub unsafe fn SweepNormalPage_0a5c(
     page_allocator: *mut PageAllocator,
     sticky_bits: StickyBits,
 ) {
-    rt::large!(builder, DeferredFinalizationBuilder_DiscardingFreeHandler);
+    rt::local!(builder, DeferredFinalizationBuilder_DiscardingFreeHandler);
     DeferredFinalizationBuilder_DiscardingFreeHandler::ctor(builder, page as *mut BasePage, page_allocator);
     let _builder = rt::guard(builder);
     let bitmap: *mut ObjectStartBitmap = NormalPage::object_start_bitmap(page);
@@ -999,7 +999,7 @@ pub unsafe fn SweepNormalPage_97f5(
     page_allocator: *mut PageAllocator,
     sticky_bits: StickyBits,
 ) {
-    rt::large!(builder, DeferredFinalizationBuilder_RegularFreeHandler);
+    rt::local!(builder, DeferredFinalizationBuilder_RegularFreeHandler);
     DeferredFinalizationBuilder_RegularFreeHandler::ctor(builder, page as *mut BasePage, page_allocator);
     let _builder = rt::guard(builder);
     let bitmap: *mut ObjectStartBitmap = NormalPage::object_start_bitmap(page);
@@ -1079,7 +1079,7 @@ pub unsafe fn SweepNormalPage_a1bd(
     page_allocator: *mut PageAllocator,
     sticky_bits: StickyBits,
 ) {
-    rt::large!(builder, InlinedFinalizationBuilder_DiscardingFreeHandler);
+    rt::local!(builder, InlinedFinalizationBuilder_DiscardingFreeHandler);
     InlinedFinalizationBuilder_DiscardingFreeHandler::ctor(builder, page as *mut BasePage, page_allocator);
     let bitmap: *mut ObjectStartBitmap = NormalPage::object_start_bitmap(page);
     let mut live_bytes: usize = 0;
@@ -1158,7 +1158,7 @@ pub unsafe fn SweepNormalPage_5966(
     page_allocator: *mut PageAllocator,
     sticky_bits: StickyBits,
 ) {
-    rt::large!(builder, InlinedFinalizationBuilder_RegularFreeHandler);
+    rt::local!(builder, InlinedFinalizationBuilder_RegularFreeHandler);
     InlinedFinalizationBuilder_RegularFreeHandler::ctor(builder, page as *mut BasePage, page_allocator);
     let bitmap: *mut ObjectStartBitmap = NormalPage::object_start_bitmap(page);
     let mut live_bytes: usize = 0;
@@ -1370,7 +1370,7 @@ impl SweepFinalizer {
     #[inline]
     pub unsafe fn Finalize_SweepingState_ref(this: *mut Self, state: *mut SweepingState) {
         loop {
-            rt::large!(page_state, optional_SweptPageState);
+            rt::local!(page_state, optional_SweptPageState);
             ThreadSafeStack_SweptPageState::Pop(page_state, &raw mut (*state).swept_unfinalized_pages);
             let _page_state = rt::guard(page_state);
             if !optional_SweptPageState::to_bool(page_state) {
@@ -1397,7 +1397,7 @@ impl SweepFinalizer {
         let _finalize_scope = rt::scoped(StatsCollector_InternalScope_1_0::new((*this).stats_collector_, scope_id));
         let mut deadline_check = DeadlineChecker::new(deadline);
         loop {
-            rt::large!(page_state, optional_SweptPageState);
+            rt::local!(page_state, optional_SweptPageState);
             ThreadSafeStack_SweptPageState::Pop(page_state, &raw mut (*state).swept_unfinalized_pages);
             let _page_state = rt::guard(page_state);
             if !optional_SweptPageState::to_bool(page_state) {
@@ -1429,7 +1429,7 @@ impl SweepFinalizer {
         let _finalize_scope = rt::scoped(StatsCollector_InternalScope_1_0::new((*this).stats_collector_, scope_id));
         let mut deadline_check = DeadlineChecker::new(deadline);
         loop {
-            rt::large!(page_state, optional_SweptPageState);
+            rt::local!(page_state, optional_SweptPageState);
             ThreadSafeStack_SweptPageState::Pop(page_state, &raw mut (*state).swept_unfinalized_pages);
             let _page_state = rt::guard(page_state);
             if !optional_SweptPageState::to_bool(page_state) {
@@ -1705,7 +1705,7 @@ impl MutatorThreadSweeper {
         if ShouldDiscardMemory((*this).free_memory_handling_) {
             BasePage::ResetDiscardedMemory(page as *mut BasePage);
         }
-        rt::large!(result, InlinedFinalizationBuilderBase_ResultType);
+        rt::local!(result, InlinedFinalizationBuilderBase_ResultType);
         if ShouldDiscardMemory((*this).free_memory_handling_) {
             SweepNormalPage_a1bd(
                 result,
@@ -1890,7 +1890,7 @@ impl ConcurrentSweepTask {
         if ShouldDiscardMemory((*this).free_memory_handling_) {
             BasePage::ResetDiscardedMemory(page as *mut BasePage);
         }
-        rt::large!(sweep_result, SweepingState_SweptPageState);
+        rt::local!(sweep_result, SweepingState_SweptPageState);
         if ShouldDiscardMemory((*this).free_memory_handling_) {
             SweepNormalPage_0a5c(sweep_result, page, (*this).page_allocator_, (*this).sticky_bits_);
         } else {
@@ -1898,7 +1898,7 @@ impl ConcurrentSweepTask {
         }
         let _sweep_result = rt::guard(sweep_result);
         {
-            rt::large_temp!(t_1, SweepingState_SweptPageState);
+            rt::temp!(t_1, SweepingState_SweptPageState);
             ThreadSafeStack_SweptPageState::Push(
                 &raw mut (*(*this).current_sweeping_state_).swept_unfinalized_pages,
                 {
@@ -1922,7 +1922,7 @@ impl ConcurrentSweepTask {
         // Avoid directly destroying large pages here as counter updates and
         // backend access in BasePage::Destroy() are not concurrency safe.
         {
-            rt::large_temp!(t_1, SweepingState_SweptPageState);
+            rt::temp!(t_1, SweepingState_SweptPageState);
             ThreadSafeStack_SweptPageState::Push(
                 &raw mut (*(*this).current_sweeping_state_).swept_unfinalized_pages,
                 {
@@ -2005,29 +2005,29 @@ impl PrepareForSweepVisitor {
             c"!space.linear_allocation_buffer().size()"
         );
         FreeList::Clear(NormalPageSpace::free_list(space));
-        let mut space_pages = rt::room!(vector_BasePage_ptr);
-        BaseSpace::RemoveAllPages(&raw mut space_pages, space as *mut BaseSpace);
-        let _space_pages = rt::guard(&raw mut space_pages);
+        rt::local!(space_pages, vector_BasePage_ptr);
+        BaseSpace::RemoveAllPages(space_pages, space as *mut BaseSpace);
+        let _space_pages = rt::guard(space_pages);
         sort_b0e4(
-            vector_BasePage_ptr::begin(&raw mut space_pages),
-            vector_BasePage_ptr::end(&raw mut space_pages),
+            vector_BasePage_ptr::begin(space_pages),
+            vector_BasePage_ptr::end(space_pages),
             PrepareForSweepVisitor_VisitNormalPageSpace_Lambda_927 { _empty: 0 },
         );
         let first_non_empty_page = find_if_17ef(
-            vector_BasePage_ptr::begin(&raw mut space_pages),
-            vector_BasePage_ptr::end(&raw mut space_pages),
+            vector_BasePage_ptr::begin(space_pages),
+            vector_BasePage_ptr::end(space_pages),
             PrepareForSweepVisitor_VisitNormalPageSpace_Lambda_932 { _empty: 0 },
         );
         ThreadSafeStack_BasePage_ptr::Insert___wrap_iter_BasePage_ptr_ptr(
             &raw mut (*(*this).empty_normal_pages_).unswept_pages,
-            vector_BasePage_ptr::begin(&raw mut space_pages),
+            vector_BasePage_ptr::begin(space_pages),
             first_non_empty_page,
         );
         ThreadSafeStack_BasePage_ptr::Insert___wrap_iter_BasePage_ptr_ptr(
             &raw mut (*SpaceStates::op_index((*this).space_states_, BaseSpace::index(space as *const BaseSpace)))
                 .unswept_pages,
             first_non_empty_page,
-            vector_BasePage_ptr::end(&raw mut space_pages),
+            vector_BasePage_ptr::end(space_pages),
         );
         true
     }
@@ -2060,13 +2060,11 @@ impl PrepareForSweepVisitor_VisitNormalPageSpace_Lambda_932 {
 impl PrepareForSweepVisitor {
     #[inline]
     pub unsafe fn VisitLargePageSpace(this: *mut Self, space: *mut LargePageSpace) -> bool {
-        let mut space_pages = rt::room!(vector_BasePage_ptr);
-        BaseSpace::RemoveAllPages(&raw mut space_pages, space as *mut BaseSpace);
-        let _space_pages = rt::guard(&raw mut space_pages);
-        for page in rt::values(
-            vector_BasePage_ptr::begin(&raw mut space_pages).__i_,
-            vector_BasePage_ptr::end(&raw mut space_pages).__i_,
-        ) {
+        rt::local!(space_pages, vector_BasePage_ptr);
+        BaseSpace::RemoveAllPages(space_pages, space as *mut BaseSpace);
+        let _space_pages = rt::guard(space_pages);
+        for page in rt::values(vector_BasePage_ptr::begin(space_pages).__i_, vector_BasePage_ptr::end(space_pages).__i_)
+        {
             if BasePage::marked_bytes(page) != 0 {
                 MutatorThreadSweeper::SweepLiveLargePage(
                     LargePage::internal_From_BasePage_ptr_458e0(page),
@@ -2330,9 +2328,9 @@ impl Sweeper_SweeperImpl {
             (*this).stats_collector_,
             StatsCollector::kSweepOnAllocation,
         ));
-        let mut sweeping_in_progress = rt::room!(Sweeper_SweeperImpl_MutatorThreadSweepingScope);
-        Sweeper_SweeperImpl_MutatorThreadSweepingScope::ctor(&raw mut sweeping_in_progress, this);
-        let _sweeping_in_progress = rt::guard(&raw mut sweeping_in_progress);
+        rt::local!(sweeping_in_progress, Sweeper_SweeperImpl_MutatorThreadSweepingScope);
+        Sweeper_SweeperImpl_MutatorThreadSweepingScope::ctor(sweeping_in_progress, this);
+        let _sweeping_in_progress = rt::guard(sweeping_in_progress);
         let deadline: TimeTicks = TimeTicks::Now().base.op_add(max_duration);
         let mut finalizer = SweepFinalizer::new(
             (*this).platform_,
@@ -2408,9 +2406,9 @@ impl Sweeper_SweeperImpl {
             (*this).stats_collector_,
             StatsCollector::kSweepOnAllocation,
         ));
-        let mut sweeping_in_progress = rt::room!(Sweeper_SweeperImpl_MutatorThreadSweepingScope);
-        Sweeper_SweeperImpl_MutatorThreadSweepingScope::ctor(&raw mut sweeping_in_progress, this);
-        let _sweeping_in_progress = rt::guard(&raw mut sweeping_in_progress);
+        rt::local!(sweeping_in_progress, Sweeper_SweeperImpl_MutatorThreadSweepingScope);
+        Sweeper_SweeperImpl_MutatorThreadSweepingScope::ctor(sweeping_in_progress, this);
+        let _sweeping_in_progress = rt::guard(sweeping_in_progress);
         let deadline: TimeTicks = TimeTicks::Now().base.op_add(max_duration);
         let mut finalizer = SweepFinalizer::new(
             (*this).platform_,
@@ -2616,9 +2614,9 @@ impl Sweeper_SweeperImpl_FinishIfOutOfWork_Lambda {
 impl Sweeper_SweeperImpl {
     #[inline]
     pub unsafe fn Finish(this: *mut Self) {
-        let mut sweeping_in_progress = rt::room!(Sweeper_SweeperImpl_MutatorThreadSweepingScope);
-        Sweeper_SweeperImpl_MutatorThreadSweepingScope::ctor(&raw mut sweeping_in_progress, this);
-        let _sweeping_in_progress = rt::guard(&raw mut sweeping_in_progress);
+        rt::local!(sweeping_in_progress, Sweeper_SweeperImpl_MutatorThreadSweepingScope);
+        Sweeper_SweeperImpl_MutatorThreadSweepingScope::ctor(sweeping_in_progress, this);
+        let _sweeping_in_progress = rt::guard(sweeping_in_progress);
         // First, call finalizers on the mutator thread. This is just an
         // optimization as we need to call finalizers after sweeping as well. It
         // allows to spend the time in the concurrent sweeper for actual sweeping.
@@ -2696,9 +2694,9 @@ impl Sweeper_SweeperImpl {
         if !(*this).is_in_progress_ {
             return true;
         }
-        let mut sweeping_in_progress = rt::room!(Sweeper_SweeperImpl_MutatorThreadSweepingScope);
-        Sweeper_SweeperImpl_MutatorThreadSweepingScope::ctor(&raw mut sweeping_in_progress, this);
-        let _sweeping_in_progress = rt::guard(&raw mut sweeping_in_progress);
+        rt::local!(sweeping_in_progress, Sweeper_SweeperImpl_MutatorThreadSweepingScope);
+        Sweeper_SweeperImpl_MutatorThreadSweepingScope::ctor(sweeping_in_progress, this);
+        let _sweeping_in_progress = rt::guard(sweeping_in_progress);
         {
             let _stats_scope = rt::scoped(StatsCollector_InternalScope_0_0::new(
                 (*this).stats_collector_,

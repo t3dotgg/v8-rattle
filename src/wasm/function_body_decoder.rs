@@ -29,7 +29,7 @@ pub unsafe fn DecodeLocalDecls_FullValidationTag(
     zone: *mut Zone,
 ) -> bool {
     let mut unused_detected_features = WasmDetectedFeatures::new();
-    rt::large!(decoder, WasmDecoder_FullValidationTag);
+    rt::local!(decoder, WasmDecoder_FullValidationTag);
     WasmDecoder_FullValidationTag::ctor(
         decoder,
         zone,
@@ -61,7 +61,7 @@ pub unsafe fn DecodeLocalDecls_NoValidationTag(
     zone: *mut Zone,
 ) -> bool {
     let mut unused_detected_features = WasmDetectedFeatures::new();
-    rt::large!(decoder, WasmDecoder_NoValidationTag);
+    rt::local!(decoder, WasmDecoder_NoValidationTag);
     WasmDecoder_NoValidationTag::ctor(
         decoder,
         zone,
@@ -142,7 +142,7 @@ pub unsafe fn ValidateFunctionBody(
     detected: *mut WasmDetectedFeatures,
     body: *const FunctionBody,
 ) {
-    rt::large!(decoder, WasmFullDecoder_FullValidationTag_EmptyInterface);
+    rt::local!(decoder, WasmFullDecoder_FullValidationTag_EmptyInterface);
     WasmFullDecoder_FullValidationTag_EmptyInterface::ctor(decoder, zone, module, enabled, detected, body);
     let _decoder = rt::guard(decoder);
     WasmFullDecoder_FullValidationTag_EmptyInterface::Decode(decoder);
@@ -154,7 +154,7 @@ pub unsafe fn OpcodeLength(pc: *const u8, end: *const u8) -> u32 {
     let no_zone: *mut Zone = std::ptr::null_mut::<Zone>();
     let no_module: *mut WasmModule = std::ptr::null_mut::<WasmModule>();
     let no_sig: *mut FunctionSig = std::ptr::null_mut::<FunctionSig>();
-    rt::large!(decoder, WasmDecoder_NoValidationTag);
+    rt::local!(decoder, WasmDecoder_NoValidationTag);
     WasmDecoder_NoValidationTag::ctor(
         decoder,
         no_zone,
@@ -182,7 +182,7 @@ pub unsafe fn AnalyzeLoopAssignmentForTesting(
     let no_features = WasmEnabledFeatures::None_();
     let mut unused_detected_features = WasmDetectedFeatures::new();
     // TODO(14616): Extend this to shared functions.
-    rt::large!(decoder, WasmDecoder_FullValidationTag);
+    rt::local!(decoder, WasmDecoder_FullValidationTag);
     WasmDecoder_FullValidationTag::ctor(
         decoder,
         zone,

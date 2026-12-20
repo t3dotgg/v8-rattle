@@ -199,19 +199,19 @@ impl IsCBORMessage_SomeSmokeTests_Test {
                 }
             }
         }
-        let mut hello = rt::room!(vector_u8);
+        rt::local!(hello, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut hello,
+            hello,
             initializer_list_u8 {
                 __begin_: &[b'H', b'e', b'l', b'o', b' ', b't', b'h', b'e', b'r', b'e', b'!'] as *const [u8; 11]
                     as *const u8,
                 __size_: 11,
             },
         );
-        let _hello = rt::guard(&raw mut hello);
+        let _hello = rt::guard(hello);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(IsCBORMessage(SpanFrom_vector_u8_void(&raw const hello))),
+                assertion_result: AssertionResult::new_bool_0(IsCBORMessage(SpanFrom_vector_u8_void(hello))),
                 expected_result: false,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -245,17 +245,15 @@ impl IsCBORMessage_SomeSmokeTests_Test {
                 }
             }
         }
-        let mut example = rt::room!(vector_u8);
+        rt::local!(example, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut example,
+            example,
             initializer_list_u8 { __begin_: &[0xd8u8, 0x5a, 0, 0, 0, 0] as *const [u8; 6] as *const u8, __size_: 6 },
         );
-        let _example = rt::guard(&raw mut example);
+        let _example = rt::guard(example);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(IsCBORMessage(SpanFrom_vector_u8_void(
-                    &raw const example,
-                ))),
+                assertion_result: AssertionResult::new_bool_0(IsCBORMessage(SpanFrom_vector_u8_void(example))),
                 expected_result: true,
             };
             let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
@@ -289,15 +287,15 @@ impl IsCBORMessage_SomeSmokeTests_Test {
                 }
             }
         }
-        let mut one = rt::room!(vector_u8);
+        rt::local!(one, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut one,
+            one,
             initializer_list_u8 { __begin_: &[0xd8u8, 0x5a, 0, 0, 0, 1, 1] as *const [u8; 7] as *const u8, __size_: 7 },
         );
-        let _one = rt::guard(&raw mut one);
+        let _one = rt::guard(one);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(IsCBORMessage(SpanFrom_vector_u8_void(&raw const one))),
+                assertion_result: AssertionResult::new_bool_0(IsCBORMessage(SpanFrom_vector_u8_void(one))),
                 expected_result: true,
             };
             let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
@@ -430,17 +428,17 @@ impl CheckCBORMessage_SmallestValidExample_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // The smallest example that we consider valid for this lightweight check is
         // an empty dictionary inside of an envelope.
-        let mut empty_dict = rt::room!(vector_u8);
+        rt::local!(empty_dict, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut empty_dict,
+            empty_dict,
             initializer_list_u8 {
                 __begin_: &[0xd8u8, 0x5a, 0, 0, 0, 2, EncodeIndefiniteLengthMapStart(), EncodeStop()] as *const [u8; 8]
                     as *const u8,
                 __size_: 8,
             },
         );
-        let _empty_dict = rt::guard(&raw mut empty_dict);
-        let status = CheckCBORMessage(SpanFrom_vector_u8_void(&raw const empty_dict));
+        let _empty_dict = rt::guard(empty_dict);
+        let status = CheckCBORMessage(SpanFrom_vector_u8_void(empty_dict));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -577,20 +575,20 @@ impl CheckCBORMessage_ValidCBORButNotValidMessage_Test {
         // The CBOR parser supports parsing values that aren't messages. E.g., this is
         // the encoded unsigned int 7 (CBOR really encodes it as a single byte with
         // value 7).
-        let mut not_a_message = rt::room!(vector_u8);
+        rt::local!(not_a_message, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut not_a_message,
+            not_a_message,
             initializer_list_u8 { __begin_: &[7u8] as *const [u8; 1] as *const u8, __size_: 1 },
         );
-        let _not_a_message = rt::guard(&raw mut not_a_message);
+        let _not_a_message = rt::guard(not_a_message);
         // Show that the parser (happily) decodes it into JSON
-        let mut json = rt::room!(string);
-        string::ctor(&raw mut json);
-        let _json = rt::guard(&raw mut json);
+        rt::local!(json, string);
+        string::ctor(json);
+        let _json = rt::guard(json);
         let mut status = Status::new();
-        let mut json_writer = NewJSONEncoder(&raw mut json, &raw mut status);
+        let mut json_writer = NewJSONEncoder(json, &raw mut status);
         let _json_writer = rt::guard(&raw mut json_writer);
-        ParseCBOR(SpanFrom_vector_u8_void(&raw const not_a_message), json_writer.get());
+        ParseCBOR(SpanFrom_vector_u8_void(not_a_message), json_writer.get());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -632,7 +630,7 @@ impl CheckCBORMessage_ValidCBORButNotValidMessage_Test {
                 c"\"7\"".as_ptr(),
                 c"json".as_ptr(),
                 c"7".as_ptr() as *const [i8; 2],
-                &raw const json,
+                json,
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -665,7 +663,7 @@ impl CheckCBORMessage_ValidCBORButNotValidMessage_Test {
                     &raw mut gtest_ar,
                     t_9.live(),
                     c"CheckCBORMessage(SpanFrom(not_a_message))".as_ptr(),
-                    &CheckCBORMessage(SpanFrom_vector_u8_void(&raw const not_a_message)),
+                    &CheckCBORMessage(SpanFrom_vector_u8_void(not_a_message)),
                 );
             }
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -1052,12 +1050,12 @@ impl CheckCBORMessage_InvalidEnvelopes_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut bytes = rt::room!(vector_u8);
+        rt::local!(bytes, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut bytes,
+            bytes,
             initializer_list_u8 { __begin_: &[0xd8u8, 0x5a] as *const [u8; 2] as *const u8, __size_: 2 },
         );
-        let _bytes = rt::guard(&raw mut bytes);
+        let _bytes = rt::guard(bytes);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -1071,7 +1069,7 @@ impl CheckCBORMessage_InvalidEnvelopes_Test {
                     &raw mut gtest_ar,
                     t_1.live(),
                     c"CheckCBORMessage(SpanFrom(bytes))".as_ptr(),
-                    &CheckCBORMessage(SpanFrom_vector_u8_void(&raw const bytes)),
+                    &CheckCBORMessage(SpanFrom_vector_u8_void(bytes)),
                 );
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1093,7 +1091,7 @@ impl CheckCBORMessage_InvalidEnvelopes_Test {
             }
         }
         vector_u8::op_assign_initializer_list_u8(
-            &raw mut bytes,
+            bytes,
             initializer_list_u8 { __begin_: &[0xd8u8, 0x5a, 0] as *const [u8; 3] as *const u8, __size_: 3 },
         );
         {
@@ -1109,7 +1107,7 @@ impl CheckCBORMessage_InvalidEnvelopes_Test {
                     &raw mut gtest_ar,
                     t_6.live(),
                     c"CheckCBORMessage(SpanFrom(bytes))".as_ptr(),
-                    &CheckCBORMessage(SpanFrom_vector_u8_void(&raw const bytes)),
+                    &CheckCBORMessage(SpanFrom_vector_u8_void(bytes)),
                 );
             }
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -1131,7 +1129,7 @@ impl CheckCBORMessage_InvalidEnvelopes_Test {
             }
         }
         vector_u8::op_assign_initializer_list_u8(
-            &raw mut bytes,
+            bytes,
             initializer_list_u8 { __begin_: &[0xd8u8, 0x5a, 0, 0] as *const [u8; 4] as *const u8, __size_: 4 },
         );
         {
@@ -1147,7 +1145,7 @@ impl CheckCBORMessage_InvalidEnvelopes_Test {
                     &raw mut gtest_ar,
                     t_11.live(),
                     c"CheckCBORMessage(SpanFrom(bytes))".as_ptr(),
-                    &CheckCBORMessage(SpanFrom_vector_u8_void(&raw const bytes)),
+                    &CheckCBORMessage(SpanFrom_vector_u8_void(bytes)),
                 );
             }
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -1169,7 +1167,7 @@ impl CheckCBORMessage_InvalidEnvelopes_Test {
             }
         }
         vector_u8::op_assign_initializer_list_u8(
-            &raw mut bytes,
+            bytes,
             initializer_list_u8 { __begin_: &[0xd8u8, 0x5a, 0, 0, 0] as *const [u8; 5] as *const u8, __size_: 5 },
         );
         {
@@ -1185,7 +1183,7 @@ impl CheckCBORMessage_InvalidEnvelopes_Test {
                     &raw mut gtest_ar,
                     t_16.live(),
                     c"CheckCBORMessage(SpanFrom(bytes))".as_ptr(),
-                    &CheckCBORMessage(SpanFrom_vector_u8_void(&raw const bytes)),
+                    &CheckCBORMessage(SpanFrom_vector_u8_void(bytes)),
                 );
             }
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
@@ -1207,7 +1205,7 @@ impl CheckCBORMessage_InvalidEnvelopes_Test {
             }
         }
         vector_u8::op_assign_initializer_list_u8(
-            &raw mut bytes,
+            bytes,
             initializer_list_u8 { __begin_: &[0xd8u8, 0x5a, 0, 0, 0, 0] as *const [u8; 6] as *const u8, __size_: 6 },
         );
         {
@@ -1223,7 +1221,7 @@ impl CheckCBORMessage_InvalidEnvelopes_Test {
                     &raw mut gtest_ar,
                     t_21.live(),
                     c"CheckCBORMessage(SpanFrom(bytes))".as_ptr(),
-                    &CheckCBORMessage(SpanFrom_vector_u8_void(&raw const bytes)),
+                    &CheckCBORMessage(SpanFrom_vector_u8_void(bytes)),
                 );
             }
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
@@ -1341,12 +1339,12 @@ impl CheckCBORMessage_MapStartExpected_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut bytes = rt::room!(vector_u8);
+        rt::local!(bytes, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut bytes,
+            bytes,
             initializer_list_u8 { __begin_: &[0xd8u8, 0x5a, 0, 0, 0, 1] as *const [u8; 6] as *const u8, __size_: 6 },
         );
-        let _bytes = rt::guard(&raw mut bytes);
+        let _bytes = rt::guard(bytes);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -1360,7 +1358,7 @@ impl CheckCBORMessage_MapStartExpected_Test {
                     &raw mut gtest_ar,
                     t_1.live(),
                     c"CheckCBORMessage(SpanFrom(bytes))".as_ptr(),
-                    &CheckCBORMessage(SpanFrom_vector_u8_void(&raw const bytes)),
+                    &CheckCBORMessage(SpanFrom_vector_u8_void(bytes)),
                 );
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1522,9 +1520,9 @@ impl EncodeDecodeInt32Test_Roundtrips23_Test {
             }
         }
         // Reverse direction: decode with CBORTokenizer.
-        let mut tokenizer = rt::room!(CBORTokenizer);
-        CBORTokenizer::ctor(&raw mut tokenizer, SpanFrom_vector_u8_void(&raw const encoded));
-        let _tokenizer = rt::guard(&raw mut tokenizer);
+        rt::local!(tokenizer, CBORTokenizer);
+        CBORTokenizer::ctor(tokenizer, SpanFrom_vector_u8_void(&raw const encoded));
+        let _tokenizer = rt::guard(tokenizer);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_CBORTokenTag_CBORTokenTag(
@@ -1532,7 +1530,7 @@ impl EncodeDecodeInt32Test_Roundtrips23_Test {
                 c"CBORTokenTag::INT32".as_ptr(),
                 c"tokenizer.TokenTag()".as_ptr(),
                 &cbor_token_tag::INT32,
-                &CBORTokenizer::TokenTag(&raw const tokenizer),
+                &CBORTokenizer::TokenTag(tokenizer),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1559,7 +1557,7 @@ impl EncodeDecodeInt32Test_Roundtrips23_Test {
                 c"23".as_ptr(),
                 c"tokenizer.GetInt32()".as_ptr(),
                 &23,
-                &CBORTokenizer::GetInt32(&raw const tokenizer),
+                &CBORTokenizer::GetInt32(tokenizer),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1579,7 +1577,7 @@ impl EncodeDecodeInt32Test_Roundtrips23_Test {
                 }
             }
         }
-        CBORTokenizer::Next(&raw mut tokenizer);
+        CBORTokenizer::Next(tokenizer);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_CBORTokenTag_CBORTokenTag(
@@ -1587,7 +1585,7 @@ impl EncodeDecodeInt32Test_Roundtrips23_Test {
                 c"CBORTokenTag::DONE".as_ptr(),
                 c"tokenizer.TokenTag()".as_ptr(),
                 &cbor_token_tag::DONE,
-                &CBORTokenizer::TokenTag(&raw const tokenizer),
+                &CBORTokenizer::TokenTag(tokenizer),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1749,9 +1747,9 @@ impl EncodeDecodeInt32Test_RoundtripsUint8_Test {
             }
         }
         // Reverse direction: decode with CBORTokenizer.
-        let mut tokenizer = rt::room!(CBORTokenizer);
-        CBORTokenizer::ctor(&raw mut tokenizer, SpanFrom_vector_u8_void(&raw const encoded));
-        let _tokenizer = rt::guard(&raw mut tokenizer);
+        rt::local!(tokenizer, CBORTokenizer);
+        CBORTokenizer::ctor(tokenizer, SpanFrom_vector_u8_void(&raw const encoded));
+        let _tokenizer = rt::guard(tokenizer);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_CBORTokenTag_CBORTokenTag(
@@ -1759,7 +1757,7 @@ impl EncodeDecodeInt32Test_RoundtripsUint8_Test {
                 c"CBORTokenTag::INT32".as_ptr(),
                 c"tokenizer.TokenTag()".as_ptr(),
                 &cbor_token_tag::INT32,
-                &CBORTokenizer::TokenTag(&raw const tokenizer),
+                &CBORTokenizer::TokenTag(tokenizer),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1786,7 +1784,7 @@ impl EncodeDecodeInt32Test_RoundtripsUint8_Test {
                 c"42".as_ptr(),
                 c"tokenizer.GetInt32()".as_ptr(),
                 &42,
-                &CBORTokenizer::GetInt32(&raw const tokenizer),
+                &CBORTokenizer::GetInt32(tokenizer),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1806,7 +1804,7 @@ impl EncodeDecodeInt32Test_RoundtripsUint8_Test {
                 }
             }
         }
-        CBORTokenizer::Next(&raw mut tokenizer);
+        CBORTokenizer::Next(tokenizer);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_CBORTokenTag_CBORTokenTag(
@@ -1814,7 +1812,7 @@ impl EncodeDecodeInt32Test_RoundtripsUint8_Test {
                 c"CBORTokenTag::DONE".as_ptr(),
                 c"tokenizer.TokenTag()".as_ptr(),
                 &cbor_token_tag::DONE,
-                &CBORTokenizer::TokenTag(&raw const tokenizer),
+                &CBORTokenizer::TokenTag(tokenizer),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2044,9 +2042,9 @@ impl EncodeDecodeInt32Test_RoundtripsUint16_Test {
             }
         }
         // Reverse direction: decode with CBORTokenizer.
-        let mut tokenizer = rt::room!(CBORTokenizer);
-        CBORTokenizer::ctor(&raw mut tokenizer, SpanFrom_vector_u8_void(&raw const encoded));
-        let _tokenizer = rt::guard(&raw mut tokenizer);
+        rt::local!(tokenizer, CBORTokenizer);
+        CBORTokenizer::ctor(tokenizer, SpanFrom_vector_u8_void(&raw const encoded));
+        let _tokenizer = rt::guard(tokenizer);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_CBORTokenTag_CBORTokenTag(
@@ -2054,7 +2052,7 @@ impl EncodeDecodeInt32Test_RoundtripsUint16_Test {
                 c"CBORTokenTag::INT32".as_ptr(),
                 c"tokenizer.TokenTag()".as_ptr(),
                 &cbor_token_tag::INT32,
-                &CBORTokenizer::TokenTag(&raw const tokenizer),
+                &CBORTokenizer::TokenTag(tokenizer),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2081,7 +2079,7 @@ impl EncodeDecodeInt32Test_RoundtripsUint16_Test {
                 c"500".as_ptr(),
                 c"tokenizer.GetInt32()".as_ptr(),
                 &500,
-                &CBORTokenizer::GetInt32(&raw const tokenizer),
+                &CBORTokenizer::GetInt32(tokenizer),
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2101,7 +2099,7 @@ impl EncodeDecodeInt32Test_RoundtripsUint16_Test {
                 }
             }
         }
-        CBORTokenizer::Next(&raw mut tokenizer);
+        CBORTokenizer::Next(tokenizer);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_CBORTokenTag_CBORTokenTag(
@@ -2109,7 +2107,7 @@ impl EncodeDecodeInt32Test_RoundtripsUint16_Test {
                 c"CBORTokenTag::DONE".as_ptr(),
                 c"tokenizer.TokenTag()".as_ptr(),
                 &cbor_token_tag::DONE,
-                &CBORTokenizer::TokenTag(&raw const tokenizer),
+                &CBORTokenizer::TokenTag(tokenizer),
             );
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2270,9 +2268,9 @@ impl EncodeDecodeInt32Test_RoundtripsInt32Max_Test {
             }
         }
         // Reverse direction: decode with CBORTokenizer.
-        let mut tokenizer = rt::room!(CBORTokenizer);
-        CBORTokenizer::ctor(&raw mut tokenizer, SpanFrom_vector_u8_void(&raw const encoded));
-        let _tokenizer = rt::guard(&raw mut tokenizer);
+        rt::local!(tokenizer, CBORTokenizer);
+        CBORTokenizer::ctor(tokenizer, SpanFrom_vector_u8_void(&raw const encoded));
+        let _tokenizer = rt::guard(tokenizer);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_CBORTokenTag_CBORTokenTag(
@@ -2280,7 +2278,7 @@ impl EncodeDecodeInt32Test_RoundtripsInt32Max_Test {
                 c"CBORTokenTag::INT32".as_ptr(),
                 c"tokenizer.TokenTag()".as_ptr(),
                 &cbor_token_tag::INT32,
-                &CBORTokenizer::TokenTag(&raw const tokenizer),
+                &CBORTokenizer::TokenTag(tokenizer),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2307,7 +2305,7 @@ impl EncodeDecodeInt32Test_RoundtripsInt32Max_Test {
                 c"std::numeric_limits<int32_t>::max()".as_ptr(),
                 c"tokenizer.GetInt32()".as_ptr(),
                 &i32::MAX,
-                &CBORTokenizer::GetInt32(&raw const tokenizer),
+                &CBORTokenizer::GetInt32(tokenizer),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2327,7 +2325,7 @@ impl EncodeDecodeInt32Test_RoundtripsInt32Max_Test {
                 }
             }
         }
-        CBORTokenizer::Next(&raw mut tokenizer);
+        CBORTokenizer::Next(tokenizer);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_CBORTokenTag_CBORTokenTag(
@@ -2335,7 +2333,7 @@ impl EncodeDecodeInt32Test_RoundtripsInt32Max_Test {
                 c"CBORTokenTag::DONE".as_ptr(),
                 c"tokenizer.TokenTag()".as_ptr(),
                 &cbor_token_tag::DONE,
-                &CBORTokenizer::TokenTag(&raw const tokenizer),
+                &CBORTokenizer::TokenTag(tokenizer),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2498,9 +2496,9 @@ impl EncodeDecodeInt32Test_RoundtripsInt32Min_Test {
             }
         }
         // Reverse direction: decode with CBORTokenizer.
-        let mut tokenizer = rt::room!(CBORTokenizer);
-        CBORTokenizer::ctor(&raw mut tokenizer, SpanFrom_vector_u8_void(&raw const encoded));
-        let _tokenizer = rt::guard(&raw mut tokenizer);
+        rt::local!(tokenizer, CBORTokenizer);
+        CBORTokenizer::ctor(tokenizer, SpanFrom_vector_u8_void(&raw const encoded));
+        let _tokenizer = rt::guard(tokenizer);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_CBORTokenTag_CBORTokenTag(
@@ -2508,7 +2506,7 @@ impl EncodeDecodeInt32Test_RoundtripsInt32Min_Test {
                 c"CBORTokenTag::INT32".as_ptr(),
                 c"tokenizer.TokenTag()".as_ptr(),
                 &cbor_token_tag::INT32,
-                &CBORTokenizer::TokenTag(&raw const tokenizer),
+                &CBORTokenizer::TokenTag(tokenizer),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2535,7 +2533,7 @@ impl EncodeDecodeInt32Test_RoundtripsInt32Min_Test {
                 c"std::numeric_limits<int32_t>::min()".as_ptr(),
                 c"tokenizer.GetInt32()".as_ptr(),
                 &i32::MIN,
-                &CBORTokenizer::GetInt32(&raw const tokenizer),
+                &CBORTokenizer::GetInt32(tokenizer),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2565,7 +2563,7 @@ impl EncodeDecodeInt32Test_RoundtripsInt32Min_Test {
                 c"expected".as_ptr(),
                 c"tokenizer.GetInt32()".as_ptr(),
                 &raw const expected,
-                &CBORTokenizer::GetInt32(&raw const tokenizer),
+                &CBORTokenizer::GetInt32(tokenizer),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2585,7 +2583,7 @@ impl EncodeDecodeInt32Test_RoundtripsInt32Min_Test {
                 }
             }
         }
-        CBORTokenizer::Next(&raw mut tokenizer);
+        CBORTokenizer::Next(tokenizer);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_CBORTokenTag_CBORTokenTag(
@@ -2593,7 +2591,7 @@ impl EncodeDecodeInt32Test_RoundtripsInt32Min_Test {
                 c"CBORTokenTag::DONE".as_ptr(),
                 c"tokenizer.TokenTag()".as_ptr(),
                 &cbor_token_tag::DONE,
-                &CBORTokenizer::TokenTag(&raw const tokenizer),
+                &CBORTokenizer::TokenTag(tokenizer),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2759,9 +2757,9 @@ impl EncodeDecodeInt32Test_CantRoundtripUint32_Test {
             }
         }
         // Now try to decode; we treat this as an invalid INT32.
-        let mut tokenizer = rt::room!(CBORTokenizer);
-        CBORTokenizer::ctor(&raw mut tokenizer, SpanFrom_vector_u8_void(&raw const encoded));
-        let _tokenizer = rt::guard(&raw mut tokenizer);
+        rt::local!(tokenizer, CBORTokenizer);
+        CBORTokenizer::ctor(tokenizer, SpanFrom_vector_u8_void(&raw const encoded));
+        let _tokenizer = rt::guard(tokenizer);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_CBORTokenTag_CBORTokenTag(
@@ -2769,7 +2767,7 @@ impl EncodeDecodeInt32Test_CantRoundtripUint32_Test {
                 c"CBORTokenTag::ERROR_VALUE".as_ptr(),
                 c"tokenizer.TokenTag()".as_ptr(),
                 &cbor_token_tag::ERROR_VALUE,
-                &CBORTokenizer::TokenTag(&raw const tokenizer),
+                &CBORTokenizer::TokenTag(tokenizer),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2802,7 +2800,7 @@ impl EncodeDecodeInt32Test_CantRoundtripUint32_Test {
                     &raw mut gtest_ar,
                     t_10.live(),
                     c"tokenizer.Status()".as_ptr(),
-                    &CBORTokenizer::Status(&raw const tokenizer),
+                    &CBORTokenizer::Status(tokenizer),
                 );
             }
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -2920,9 +2918,9 @@ impl EncodeDecodeInt32Test_DecodeErrorCases_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut tests = rt::room!(__Cr_vector_TestCase_af2b2);
+        rt::local!(tests, __Cr_vector_TestCase_af2b2);
         {
-            rt::large_temp!(t_1, [EncodeDecodeInt32Test_DecodeErrorCases_Test_TestBody_TestCase; 6]);
+            rt::temp!(t_1, [EncodeDecodeInt32Test_DecodeErrorCases_Test_TestBody_TestCase; 6]);
             let a_2 = t_1.p() as *mut EncodeDecodeInt32Test_DecodeErrorCases_Test_TestBody_TestCase;
             let t_8: [u8; 1] = [24];
             vector_u8::ctor_initializer_list_u8(
@@ -2990,29 +2988,27 @@ impl EncodeDecodeInt32Test_DecodeErrorCases_Test {
                 rt::zeroed!(allocator_i8),
             );
             __Cr_vector_TestCase_af2b2::ctor(
-                &raw mut tests,
+                tests,
                 std__initializer_list_TestCase_027be {
                     __begin_: t_1.live() as *const EncodeDecodeInt32Test_DecodeErrorCases_Test_TestBody_TestCase,
                     __size_: 6,
                 },
             );
         }
-        let _tests = rt::guard(&raw mut tests);
-        for test in rt::each(
-            __Cr_vector_TestCase_af2b2::begin(&raw mut tests).__i_,
-            __Cr_vector_TestCase_af2b2::end(&raw mut tests).__i_,
-        ) {
-            let mut gtest_trace_260 = rt::room!(ScopedTrace);
+        let _tests = rt::guard(tests);
+        for test in rt::each(__Cr_vector_TestCase_af2b2::begin(tests).__i_, __Cr_vector_TestCase_af2b2::end(tests).__i_)
+        {
+            rt::local!(gtest_trace_260, ScopedTrace);
             ScopedTrace::ctor_string_ref(
-                &raw mut gtest_trace_260,
+                gtest_trace_260,
                 c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                 260,
                 &raw const (*test).msg,
             );
-            let _gtest_trace_260 = rt::guard(&raw mut gtest_trace_260);
-            let mut tokenizer = rt::room!(CBORTokenizer);
-            CBORTokenizer::ctor(&raw mut tokenizer, SpanFrom_vector_u8_void(&raw const (*test).data));
-            let _tokenizer = rt::guard(&raw mut tokenizer);
+            let _gtest_trace_260 = rt::guard(gtest_trace_260);
+            rt::local!(tokenizer, CBORTokenizer);
+            CBORTokenizer::ctor(tokenizer, SpanFrom_vector_u8_void(&raw const (*test).data));
+            let _tokenizer = rt::guard(tokenizer);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_CBORTokenTag_CBORTokenTag(
@@ -3020,7 +3016,7 @@ impl EncodeDecodeInt32Test_DecodeErrorCases_Test {
                     c"CBORTokenTag::ERROR_VALUE".as_ptr(),
                     c"tokenizer.TokenTag()".as_ptr(),
                     &cbor_token_tag::ERROR_VALUE,
-                    &CBORTokenizer::TokenTag(&raw const tokenizer),
+                    &CBORTokenizer::TokenTag(tokenizer),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3053,7 +3049,7 @@ impl EncodeDecodeInt32Test_DecodeErrorCases_Test {
                         &raw mut gtest_ar,
                         t_17.live(),
                         c"tokenizer.Status()".as_ptr(),
-                        &CBORTokenizer::Status(&raw const tokenizer),
+                        &CBORTokenizer::Status(tokenizer),
                     );
                 }
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -3248,9 +3244,9 @@ impl EncodeDecodeInt32Test_RoundtripsMinus24_Test {
             }
         }
         // Reverse direction: decode with CBORTokenizer.
-        let mut tokenizer = rt::room!(CBORTokenizer);
-        CBORTokenizer::ctor(&raw mut tokenizer, SpanFrom_vector_u8_void(&raw const encoded));
-        let _tokenizer = rt::guard(&raw mut tokenizer);
+        rt::local!(tokenizer, CBORTokenizer);
+        CBORTokenizer::ctor(tokenizer, SpanFrom_vector_u8_void(&raw const encoded));
+        let _tokenizer = rt::guard(tokenizer);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_CBORTokenTag_CBORTokenTag(
@@ -3258,7 +3254,7 @@ impl EncodeDecodeInt32Test_RoundtripsMinus24_Test {
                 c"CBORTokenTag::INT32".as_ptr(),
                 c"tokenizer.TokenTag()".as_ptr(),
                 &cbor_token_tag::INT32,
-                &CBORTokenizer::TokenTag(&raw const tokenizer),
+                &CBORTokenizer::TokenTag(tokenizer),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3285,7 +3281,7 @@ impl EncodeDecodeInt32Test_RoundtripsMinus24_Test {
                 c"-24".as_ptr(),
                 c"tokenizer.GetInt32()".as_ptr(),
                 &-24,
-                &CBORTokenizer::GetInt32(&raw const tokenizer),
+                &CBORTokenizer::GetInt32(tokenizer),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3305,7 +3301,7 @@ impl EncodeDecodeInt32Test_RoundtripsMinus24_Test {
                 }
             }
         }
-        CBORTokenizer::Next(&raw mut tokenizer);
+        CBORTokenizer::Next(tokenizer);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_CBORTokenTag_CBORTokenTag(
@@ -3313,7 +3309,7 @@ impl EncodeDecodeInt32Test_RoundtripsMinus24_Test {
                 c"CBORTokenTag::DONE".as_ptr(),
                 c"tokenizer.TokenTag()".as_ptr(),
                 &cbor_token_tag::DONE,
-                &CBORTokenizer::TokenTag(&raw const tokenizer),
+                &CBORTokenizer::TokenTag(tokenizer),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3433,9 +3429,9 @@ impl EncodeDecodeInt32Test_RoundtripsAdditionalNegativeExamples_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut examples = rt::room!(vector_i32);
+        rt::local!(examples, vector_i32);
         vector_i32::ctor_initializer_list_i32(
-            &raw mut examples,
+            examples,
             initializer_list_i32 {
                 __begin_: &[
                     -1i32,
@@ -3452,15 +3448,15 @@ impl EncodeDecodeInt32Test_RoundtripsAdditionalNegativeExamples_Test {
                 __size_: 10,
             },
         );
-        let _examples = rt::guard(&raw mut examples);
-        for example in rt::values(vector_i32::begin(&raw mut examples).__i_, vector_i32::end(&raw mut examples).__i_) {
-            let mut gtest_trace_299 = rt::room!(ScopedTrace);
+        let _examples = rt::guard(examples);
+        for example in rt::values(vector_i32::begin(examples).__i_, vector_i32::end(examples).__i_) {
+            rt::local!(gtest_trace_299, ScopedTrace);
             {
                 rt::temp!(t_2, string);
                 rt::temp!(t_3, string);
                 rt::temp!(t_1, string);
                 ScopedTrace::ctor_string_ref(
-                    &raw mut gtest_trace_299,
+                    gtest_trace_299,
                     c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                     299,
                     {
@@ -3479,13 +3475,13 @@ impl EncodeDecodeInt32Test_RoundtripsAdditionalNegativeExamples_Test {
                     },
                 );
             }
-            let _gtest_trace_299 = rt::guard(&raw mut gtest_trace_299);
+            let _gtest_trace_299 = rt::guard(gtest_trace_299);
             let mut encoded = vector_u8::new();
             let _encoded = rt::guard(&raw mut encoded);
             EncodeInt32(example, &raw mut encoded);
-            let mut tokenizer = rt::room!(CBORTokenizer);
-            CBORTokenizer::ctor(&raw mut tokenizer, SpanFrom_vector_u8_void(&raw const encoded));
-            let _tokenizer = rt::guard(&raw mut tokenizer);
+            rt::local!(tokenizer, CBORTokenizer);
+            CBORTokenizer::ctor(tokenizer, SpanFrom_vector_u8_void(&raw const encoded));
+            let _tokenizer = rt::guard(tokenizer);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_CBORTokenTag_CBORTokenTag(
@@ -3493,7 +3489,7 @@ impl EncodeDecodeInt32Test_RoundtripsAdditionalNegativeExamples_Test {
                     c"CBORTokenTag::INT32".as_ptr(),
                     c"tokenizer.TokenTag()".as_ptr(),
                     &cbor_token_tag::INT32,
-                    &CBORTokenizer::TokenTag(&raw const tokenizer),
+                    &CBORTokenizer::TokenTag(tokenizer),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3520,7 +3516,7 @@ impl EncodeDecodeInt32Test_RoundtripsAdditionalNegativeExamples_Test {
                     c"example".as_ptr(),
                     c"tokenizer.GetInt32()".as_ptr(),
                     &raw const example,
-                    &CBORTokenizer::GetInt32(&raw const tokenizer),
+                    &CBORTokenizer::GetInt32(tokenizer),
                 );
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3540,7 +3536,7 @@ impl EncodeDecodeInt32Test_RoundtripsAdditionalNegativeExamples_Test {
                     }
                 }
             }
-            CBORTokenizer::Next(&raw mut tokenizer);
+            CBORTokenizer::Next(tokenizer);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_CBORTokenTag_CBORTokenTag(
@@ -3548,7 +3544,7 @@ impl EncodeDecodeInt32Test_RoundtripsAdditionalNegativeExamples_Test {
                     c"CBORTokenTag::DONE".as_ptr(),
                     c"tokenizer.TokenTag()".as_ptr(),
                     &cbor_token_tag::DONE,
-                    &CBORTokenizer::TokenTag(&raw const tokenizer),
+                    &CBORTokenizer::TokenTag(tokenizer),
                 );
                 let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3728,9 +3724,9 @@ impl EncodeDecodeString16Test_RoundtripsEmpty_Test {
             }
         }
         // Reverse direction: decode with CBORTokenizer.
-        let mut tokenizer = rt::room!(CBORTokenizer);
-        CBORTokenizer::ctor(&raw mut tokenizer, SpanFrom_vector_u8_void(&raw const encoded));
-        let _tokenizer = rt::guard(&raw mut tokenizer);
+        rt::local!(tokenizer, CBORTokenizer);
+        CBORTokenizer::ctor(tokenizer, SpanFrom_vector_u8_void(&raw const encoded));
+        let _tokenizer = rt::guard(tokenizer);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_CBORTokenTag_CBORTokenTag(
@@ -3738,7 +3734,7 @@ impl EncodeDecodeString16Test_RoundtripsEmpty_Test {
                 c"CBORTokenTag::STRING16".as_ptr(),
                 c"tokenizer.TokenTag()".as_ptr(),
                 &cbor_token_tag::STRING16,
-                &CBORTokenizer::TokenTag(&raw const tokenizer),
+                &CBORTokenizer::TokenTag(tokenizer),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3758,7 +3754,7 @@ impl EncodeDecodeString16Test_RoundtripsEmpty_Test {
                 }
             }
         }
-        let decoded_string16_wirerep = CBORTokenizer::GetString16WireRep(&raw const tokenizer);
+        let decoded_string16_wirerep = CBORTokenizer::GetString16WireRep(tokenizer);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(decoded_string16_wirerep.empty()),
@@ -3795,7 +3791,7 @@ impl EncodeDecodeString16Test_RoundtripsEmpty_Test {
                 }
             }
         }
-        CBORTokenizer::Next(&raw mut tokenizer);
+        CBORTokenizer::Next(tokenizer);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_CBORTokenTag_CBORTokenTag(
@@ -3803,7 +3799,7 @@ impl EncodeDecodeString16Test_RoundtripsEmpty_Test {
                 c"CBORTokenTag::DONE".as_ptr(),
                 c"tokenizer.TokenTag()".as_ptr(),
                 &cbor_token_tag::DONE,
-                &CBORTokenizer::TokenTag(&raw const tokenizer),
+                &CBORTokenizer::TokenTag(tokenizer),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4026,9 +4022,9 @@ impl EncodeDecodeString16Test_RoundtripsHelloWorld_Test {
             }
         }
         // Now decode to complete the roundtrip.
-        let mut tokenizer = rt::room!(CBORTokenizer);
-        CBORTokenizer::ctor(&raw mut tokenizer, SpanFrom_vector_u8_void(&raw const encoded));
-        let _tokenizer = rt::guard(&raw mut tokenizer);
+        rt::local!(tokenizer, CBORTokenizer);
+        CBORTokenizer::ctor(tokenizer, SpanFrom_vector_u8_void(&raw const encoded));
+        let _tokenizer = rt::guard(tokenizer);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_CBORTokenTag_CBORTokenTag(
@@ -4036,7 +4032,7 @@ impl EncodeDecodeString16Test_RoundtripsHelloWorld_Test {
                 c"CBORTokenTag::STRING16".as_ptr(),
                 c"tokenizer.TokenTag()".as_ptr(),
                 &cbor_token_tag::STRING16,
-                &CBORTokenizer::TokenTag(&raw const tokenizer),
+                &CBORTokenizer::TokenTag(tokenizer),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4056,9 +4052,9 @@ impl EncodeDecodeString16Test_RoundtripsHelloWorld_Test {
                 }
             }
         }
-        let mut decoded = rt::room!(__Cr_vector_u16_afb8d);
-        String16WireRepToHost(&raw mut decoded, CBORTokenizer::GetString16WireRep(&raw const tokenizer));
-        let _decoded = rt::guard(&raw mut decoded);
+        rt::local!(decoded, __Cr_vector_u16_afb8d);
+        String16WireRepToHost(decoded, CBORTokenizer::GetString16WireRep(tokenizer));
+        let _decoded = rt::guard(decoded);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -4072,7 +4068,7 @@ impl EncodeDecodeString16Test_RoundtripsHelloWorld_Test {
                     &raw mut gtest_ar,
                     t_9.live(),
                     c"decoded".as_ptr(),
-                    &raw const decoded,
+                    decoded,
                 );
             }
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -4093,7 +4089,7 @@ impl EncodeDecodeString16Test_RoundtripsHelloWorld_Test {
                 }
             }
         }
-        CBORTokenizer::Next(&raw mut tokenizer);
+        CBORTokenizer::Next(tokenizer);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_CBORTokenTag_CBORTokenTag(
@@ -4101,7 +4097,7 @@ impl EncodeDecodeString16Test_RoundtripsHelloWorld_Test {
                 c"CBORTokenTag::DONE".as_ptr(),
                 c"tokenizer.TokenTag()".as_ptr(),
                 &cbor_token_tag::DONE,
-                &CBORTokenizer::TokenTag(&raw const tokenizer),
+                &CBORTokenizer::TokenTag(tokenizer),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4123,9 +4119,9 @@ impl EncodeDecodeString16Test_RoundtripsHelloWorld_Test {
         }
         // For bonus points, we look at the decoded message in UTF8 as well so we can
         // easily see it on the terminal screen.
-        let mut utf8_decoded = rt::room!(string);
-        UTF16ToUTF8(&raw mut utf8_decoded, SpanFrom_vector_u16_void(&raw const decoded));
-        let _utf8_decoded = rt::guard(&raw mut utf8_decoded);
+        rt::local!(utf8_decoded, string);
+        UTF16ToUTF8(utf8_decoded, SpanFrom_vector_u16_void(decoded));
+        let _utf8_decoded = rt::guard(utf8_decoded);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_i8_array_string_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415_802f4(
@@ -4133,7 +4129,7 @@ impl EncodeDecodeString16Test_RoundtripsHelloWorld_Test {
                 c"\"Hello, 🌎.\"".as_ptr(),
                 c"utf8_decoded".as_ptr(),
                 c"Hello, 🌎.".as_ptr() as *const [i8; 13],
-                &raw const utf8_decoded,
+                utf8_decoded,
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4374,9 +4370,9 @@ impl EncodeDecodeString16Test_Roundtrips500_Test {
             }
         }
         // Now decode to complete the roundtrip.
-        let mut tokenizer = rt::room!(CBORTokenizer);
-        CBORTokenizer::ctor(&raw mut tokenizer, SpanFrom_vector_u8_void(&raw const encoded));
-        let _tokenizer = rt::guard(&raw mut tokenizer);
+        rt::local!(tokenizer, CBORTokenizer);
+        CBORTokenizer::ctor(tokenizer, SpanFrom_vector_u8_void(&raw const encoded));
+        let _tokenizer = rt::guard(tokenizer);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_CBORTokenTag_CBORTokenTag(
@@ -4384,7 +4380,7 @@ impl EncodeDecodeString16Test_Roundtrips500_Test {
                 c"CBORTokenTag::STRING16".as_ptr(),
                 c"tokenizer.TokenTag()".as_ptr(),
                 &cbor_token_tag::STRING16,
-                &CBORTokenizer::TokenTag(&raw const tokenizer),
+                &CBORTokenizer::TokenTag(tokenizer),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4404,9 +4400,9 @@ impl EncodeDecodeString16Test_Roundtrips500_Test {
                 }
             }
         }
-        let mut decoded = rt::room!(__Cr_vector_u16_afb8d);
-        String16WireRepToHost(&raw mut decoded, CBORTokenizer::GetString16WireRep(&raw const tokenizer));
-        let _decoded = rt::guard(&raw mut decoded);
+        rt::local!(decoded, __Cr_vector_u16_afb8d);
+        String16WireRepToHost(decoded, CBORTokenizer::GetString16WireRep(tokenizer));
+        let _decoded = rt::guard(decoded);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -4420,7 +4416,7 @@ impl EncodeDecodeString16Test_Roundtrips500_Test {
                     &raw mut gtest_ar,
                     t_16.live(),
                     c"decoded".as_ptr(),
-                    &raw const decoded,
+                    decoded,
                 );
             }
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
@@ -4441,7 +4437,7 @@ impl EncodeDecodeString16Test_Roundtrips500_Test {
                 }
             }
         }
-        CBORTokenizer::Next(&raw mut tokenizer);
+        CBORTokenizer::Next(tokenizer);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_CBORTokenTag_CBORTokenTag(
@@ -4449,7 +4445,7 @@ impl EncodeDecodeString16Test_Roundtrips500_Test {
                 c"CBORTokenTag::DONE".as_ptr(),
                 c"tokenizer.TokenTag()".as_ptr(),
                 &cbor_token_tag::DONE,
-                &CBORTokenizer::TokenTag(&raw const tokenizer),
+                &CBORTokenizer::TokenTag(tokenizer),
             );
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4566,9 +4562,9 @@ impl EncodeDecodeString16Test_ErrorCases_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut tests = rt::room!(__Cr_vector_TestCase_9bb8e);
+        rt::local!(tests, __Cr_vector_TestCase_9bb8e);
         {
-            rt::large_temp!(t_1, [EncodeDecodeString16Test_ErrorCases_Test_TestBody_TestCase; 4]);
+            rt::temp!(t_1, [EncodeDecodeString16Test_ErrorCases_Test_TestBody_TestCase; 4]);
             let a_2 = t_1.p() as *mut EncodeDecodeString16Test_ErrorCases_Test_TestBody_TestCase;
             let t_6: [u8; 2] = [(2 << 5) | 1, b'a'];
             vector_u8::ctor_initializer_list_u8(
@@ -4614,29 +4610,27 @@ impl EncodeDecodeString16Test_ErrorCases_Test {
                 rt::zeroed!(allocator_i8),
             );
             __Cr_vector_TestCase_9bb8e::ctor(
-                &raw mut tests,
+                tests,
                 std__initializer_list_TestCase_a04d9 {
                     __begin_: t_1.live() as *const EncodeDecodeString16Test_ErrorCases_Test_TestBody_TestCase,
                     __size_: 4,
                 },
             );
         }
-        let _tests = rt::guard(&raw mut tests);
-        for test in rt::each(
-            __Cr_vector_TestCase_9bb8e::begin(&raw mut tests).__i_,
-            __Cr_vector_TestCase_9bb8e::end(&raw mut tests).__i_,
-        ) {
-            let mut gtest_trace_422 = rt::room!(ScopedTrace);
+        let _tests = rt::guard(tests);
+        for test in rt::each(__Cr_vector_TestCase_9bb8e::begin(tests).__i_, __Cr_vector_TestCase_9bb8e::end(tests).__i_)
+        {
+            rt::local!(gtest_trace_422, ScopedTrace);
             ScopedTrace::ctor_string_ref(
-                &raw mut gtest_trace_422,
+                gtest_trace_422,
                 c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                 422,
                 &raw const (*test).msg,
             );
-            let _gtest_trace_422 = rt::guard(&raw mut gtest_trace_422);
-            let mut tokenizer = rt::room!(CBORTokenizer);
-            CBORTokenizer::ctor(&raw mut tokenizer, SpanFrom_vector_u8_void(&raw const (*test).data));
-            let _tokenizer = rt::guard(&raw mut tokenizer);
+            let _gtest_trace_422 = rt::guard(gtest_trace_422);
+            rt::local!(tokenizer, CBORTokenizer);
+            CBORTokenizer::ctor(tokenizer, SpanFrom_vector_u8_void(&raw const (*test).data));
+            let _tokenizer = rt::guard(tokenizer);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_CBORTokenTag_CBORTokenTag(
@@ -4644,7 +4638,7 @@ impl EncodeDecodeString16Test_ErrorCases_Test {
                     c"CBORTokenTag::ERROR_VALUE".as_ptr(),
                     c"tokenizer.TokenTag()".as_ptr(),
                     &cbor_token_tag::ERROR_VALUE,
-                    &CBORTokenizer::TokenTag(&raw const tokenizer),
+                    &CBORTokenizer::TokenTag(tokenizer),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4677,7 +4671,7 @@ impl EncodeDecodeString16Test_ErrorCases_Test {
                         &raw mut gtest_ar,
                         t_13.live(),
                         c"tokenizer.Status()".as_ptr(),
-                        &CBORTokenizer::Status(&raw const tokenizer),
+                        &CBORTokenizer::Status(tokenizer),
                     );
                 }
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -4828,19 +4822,15 @@ impl EncodeDecodeString8Test_RoundtripsHelloWorld_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // This roundtrips the hello world message which is given here in utf8
         // characters. 🌎 is a four byte utf8 character.
-        let mut utf8_msg = rt::room!(string);
-        string::ctor_0(&raw mut utf8_msg, c"Hello, 🌎.".as_ptr(), rt::zeroed!(allocator_i8));
-        let _utf8_msg = rt::guard(&raw mut utf8_msg);
-        let mut msg = rt::room!(vector_u8);
-        vector_u8::ctor___wrap_iter_i8_ptr_0(
-            &raw mut msg,
-            string::begin(&raw mut utf8_msg),
-            string::end(&raw mut utf8_msg),
-        );
-        let _msg = rt::guard(&raw mut msg);
+        rt::local!(utf8_msg, string);
+        string::ctor_0(utf8_msg, c"Hello, 🌎.".as_ptr(), rt::zeroed!(allocator_i8));
+        let _utf8_msg = rt::guard(utf8_msg);
+        rt::local!(msg, vector_u8);
+        vector_u8::ctor___wrap_iter_i8_ptr_0(msg, string::begin(utf8_msg), string::end(utf8_msg));
+        let _msg = rt::guard(msg);
         let mut encoded = vector_u8::new();
         let _encoded = rt::guard(&raw mut encoded);
-        EncodeString8(SpanFrom_string_ref(&raw const utf8_msg), &raw mut encoded);
+        EncodeString8(SpanFrom_string_ref(utf8_msg), &raw mut encoded);
         // This will be encoded as STRING of length 12, so the 12 is encoded in
         // the additional info part of the initial byte. Payload is one byte per
         // utf8 byte.
@@ -4883,9 +4873,9 @@ impl EncodeDecodeString8Test_RoundtripsHelloWorld_Test {
             }
         }
         // Now decode to complete the roundtrip.
-        let mut tokenizer = rt::room!(CBORTokenizer);
-        CBORTokenizer::ctor(&raw mut tokenizer, SpanFrom_vector_u8_void(&raw const encoded));
-        let _tokenizer = rt::guard(&raw mut tokenizer);
+        rt::local!(tokenizer, CBORTokenizer);
+        CBORTokenizer::ctor(tokenizer, SpanFrom_vector_u8_void(&raw const encoded));
+        let _tokenizer = rt::guard(tokenizer);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_CBORTokenTag_CBORTokenTag(
@@ -4893,7 +4883,7 @@ impl EncodeDecodeString8Test_RoundtripsHelloWorld_Test {
                 c"CBORTokenTag::STRING8".as_ptr(),
                 c"tokenizer.TokenTag()".as_ptr(),
                 &cbor_token_tag::STRING8,
-                &CBORTokenizer::TokenTag(&raw const tokenizer),
+                &CBORTokenizer::TokenTag(tokenizer),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4913,27 +4903,27 @@ impl EncodeDecodeString8Test_RoundtripsHelloWorld_Test {
                 }
             }
         }
-        let mut decoded = rt::room!(vector_u8);
+        rt::local!(decoded, vector_u8);
         vector_u8::ctor___wrap_iter_const_u8_ptr_0(
-            &raw mut decoded,
-            CBORTokenizer::GetString8(&raw const tokenizer).begin(),
-            CBORTokenizer::GetString8(&raw const tokenizer).end(),
+            decoded,
+            CBORTokenizer::GetString8(tokenizer).begin(),
+            CBORTokenizer::GetString8(tokenizer).end(),
         );
-        let _decoded = rt::guard(&raw mut decoded);
+        let _decoded = rt::guard(decoded);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t_10, ElementsAreArrayMatcher_u8);
                 rt::temp!(t_9, PredicateFormatterFromMatcher_ElementsAreArrayMatcher_u8);
                 MakePredicateFormatterFromMatcher_ElementsAreArrayMatcher_u8(t_9.p(), {
-                    ElementsAreArray_vector_u8(t_10.p(), &raw const msg);
+                    ElementsAreArray_vector_u8(t_10.p(), msg);
                     t_10.live()
                 });
                 PredicateFormatterFromMatcher_ElementsAreArrayMatcher_u8::call_vector_u8(
                     &raw mut gtest_ar,
                     t_9.live(),
                     c"decoded".as_ptr(),
-                    &raw const decoded,
+                    decoded,
                 );
             }
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -4954,7 +4944,7 @@ impl EncodeDecodeString8Test_RoundtripsHelloWorld_Test {
                 }
             }
         }
-        CBORTokenizer::Next(&raw mut tokenizer);
+        CBORTokenizer::Next(tokenizer);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_CBORTokenTag_CBORTokenTag(
@@ -4962,7 +4952,7 @@ impl EncodeDecodeString8Test_RoundtripsHelloWorld_Test {
                 c"CBORTokenTag::DONE".as_ptr(),
                 c"tokenizer.TokenTag()".as_ptr(),
                 &cbor_token_tag::DONE,
-                &CBORTokenizer::TokenTag(&raw const tokenizer),
+                &CBORTokenizer::TokenTag(tokenizer),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5079,9 +5069,9 @@ impl EncodeDecodeString8Test_ErrorCases_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut tests = rt::room!(__Cr_vector_TestCase_dd348);
+        rt::local!(tests, __Cr_vector_TestCase_dd348);
         {
-            rt::large_temp!(t_1, [EncodeDecodeString8Test_ErrorCases_Test_TestBody_TestCase; 3]);
+            rt::temp!(t_1, [EncodeDecodeString8Test_ErrorCases_Test_TestBody_TestCase; 3]);
             let a_2 = t_1.p() as *mut EncodeDecodeString8Test_ErrorCases_Test_TestBody_TestCase;
             let t_5: [u8; 1] = [(3 << 5) | 29];
             vector_u8::ctor_initializer_list_u8(
@@ -5116,29 +5106,27 @@ impl EncodeDecodeString8Test_ErrorCases_Test {
                 rt::zeroed!(allocator_i8),
             );
             __Cr_vector_TestCase_dd348::ctor(
-                &raw mut tests,
+                tests,
                 std__initializer_list_TestCase_c6583 {
                     __begin_: t_1.live() as *const EncodeDecodeString8Test_ErrorCases_Test_TestBody_TestCase,
                     __size_: 3,
                 },
             );
         }
-        let _tests = rt::guard(&raw mut tests);
-        for test in rt::each(
-            __Cr_vector_TestCase_dd348::begin(&raw mut tests).__i_,
-            __Cr_vector_TestCase_dd348::end(&raw mut tests).__i_,
-        ) {
-            let mut gtest_trace_471 = rt::room!(ScopedTrace);
+        let _tests = rt::guard(tests);
+        for test in rt::each(__Cr_vector_TestCase_dd348::begin(tests).__i_, __Cr_vector_TestCase_dd348::end(tests).__i_)
+        {
+            rt::local!(gtest_trace_471, ScopedTrace);
             ScopedTrace::ctor_string_ref(
-                &raw mut gtest_trace_471,
+                gtest_trace_471,
                 c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                 471,
                 &raw const (*test).msg,
             );
-            let _gtest_trace_471 = rt::guard(&raw mut gtest_trace_471);
-            let mut tokenizer = rt::room!(CBORTokenizer);
-            CBORTokenizer::ctor(&raw mut tokenizer, SpanFrom_vector_u8_void(&raw const (*test).data));
-            let _tokenizer = rt::guard(&raw mut tokenizer);
+            let _gtest_trace_471 = rt::guard(gtest_trace_471);
+            rt::local!(tokenizer, CBORTokenizer);
+            CBORTokenizer::ctor(tokenizer, SpanFrom_vector_u8_void(&raw const (*test).data));
+            let _tokenizer = rt::guard(tokenizer);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_CBORTokenTag_CBORTokenTag(
@@ -5146,7 +5134,7 @@ impl EncodeDecodeString8Test_ErrorCases_Test {
                     c"CBORTokenTag::ERROR_VALUE".as_ptr(),
                     c"tokenizer.TokenTag()".as_ptr(),
                     &cbor_token_tag::ERROR_VALUE,
-                    &CBORTokenizer::TokenTag(&raw const tokenizer),
+                    &CBORTokenizer::TokenTag(tokenizer),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5179,7 +5167,7 @@ impl EncodeDecodeString8Test_ErrorCases_Test {
                         &raw mut gtest_ar,
                         t_11.live(),
                         c"tokenizer.Status()".as_ptr(),
-                        &CBORTokenizer::Status(&raw const tokenizer),
+                        &CBORTokenizer::Status(tokenizer),
                     );
                 }
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -5328,9 +5316,9 @@ impl EncodeFromLatin1Test_ConvertsToUTF8IfNeeded_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut examples = rt::room!(vector_pair_string_string);
+        rt::local!(examples, vector_pair_string_string);
         {
-            rt::large_temp!(t_1, [pair_string_string; 3]);
+            rt::temp!(t_1, [pair_string_string; 3]);
             let a_2 = t_1.p() as *mut pair_string_string;
             pair_string_string::__Cr_ctor_i8_array_ref_i8_array_ref_0_i8_array_ref_i8_array_ref_155_4965e(
                 a_2,
@@ -5348,23 +5336,23 @@ impl EncodeFromLatin1Test_ConvertsToUTF8IfNeeded_Test {
                 c"¥ 500 are about £ 3.50; a y with umlaut is ÿ".as_ptr() as *const [i8; 48],
             );
             vector_pair_string_string::__Cr_ctor_initializer_list_pair_string_string_8eb35(
-                &raw mut examples,
+                examples,
                 initializer_list_pair_string_string { __begin_: t_1.live() as *const pair_string_string, __size_: 3 },
             );
         }
-        let _examples = rt::guard(&raw mut examples);
+        let _examples = rt::guard(examples);
         for example in rt::each(
-            vector_pair_string_string::__Cr_begin_5f106(&raw mut examples).__i_,
-            vector_pair_string_string::__Cr_end_7b29e(&raw mut examples).__i_,
+            vector_pair_string_string::__Cr_begin_5f106(examples).__i_,
+            vector_pair_string_string::__Cr_end_7b29e(examples).__i_,
         ) {
             let latin1: *const string = &raw const (*example).first;
             let expected_utf8: *const string = &raw const (*example).second;
             let mut encoded = vector_u8::new();
             let _encoded = rt::guard(&raw mut encoded);
             EncodeFromLatin1(SpanFrom_string_ref(latin1), &raw mut encoded);
-            let mut tokenizer = rt::room!(CBORTokenizer);
-            CBORTokenizer::ctor(&raw mut tokenizer, SpanFrom_vector_u8_void(&raw const encoded));
-            let _tokenizer = rt::guard(&raw mut tokenizer);
+            rt::local!(tokenizer, CBORTokenizer);
+            CBORTokenizer::ctor(tokenizer, SpanFrom_vector_u8_void(&raw const encoded));
+            let _tokenizer = rt::guard(tokenizer);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_CBORTokenTag_CBORTokenTag(
@@ -5372,7 +5360,7 @@ impl EncodeFromLatin1Test_ConvertsToUTF8IfNeeded_Test {
                     c"CBORTokenTag::STRING8".as_ptr(),
                     c"tokenizer.TokenTag()".as_ptr(),
                     &cbor_token_tag::STRING8,
-                    &CBORTokenizer::TokenTag(&raw const tokenizer),
+                    &CBORTokenizer::TokenTag(tokenizer),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5392,21 +5380,21 @@ impl EncodeFromLatin1Test_ConvertsToUTF8IfNeeded_Test {
                     }
                 }
             }
-            let mut decoded = rt::room!(vector_u8);
+            rt::local!(decoded, vector_u8);
             vector_u8::ctor___wrap_iter_const_u8_ptr_0(
-                &raw mut decoded,
-                CBORTokenizer::GetString8(&raw const tokenizer).begin(),
-                CBORTokenizer::GetString8(&raw const tokenizer).end(),
+                decoded,
+                CBORTokenizer::GetString8(tokenizer).begin(),
+                CBORTokenizer::GetString8(tokenizer).end(),
             );
-            let _decoded = rt::guard(&raw mut decoded);
-            let mut decoded_str = rt::room!(string);
+            let _decoded = rt::guard(decoded);
+            rt::local!(decoded_str, string);
             string::ctor___wrap_iter_u8_ptr_0(
-                &raw mut decoded_str,
-                vector_u8::begin(&raw mut decoded),
-                vector_u8::end(&raw mut decoded),
+                decoded_str,
+                vector_u8::begin(decoded),
+                vector_u8::end(decoded),
                 rt::zeroed!(allocator_i8),
             );
-            let _decoded_str = rt::guard(&raw mut decoded_str);
+            let _decoded_str = rt::guard(decoded_str);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -5424,7 +5412,7 @@ impl EncodeFromLatin1Test_ConvertsToUTF8IfNeeded_Test {
                         &raw mut gtest_ar,
                         t_6.live(),
                         c"decoded_str".as_ptr(),
-                        &raw const decoded_str,
+                        decoded_str,
                     );
                 }
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -5544,21 +5532,21 @@ impl EncodeFromUTF16Test_ConvertsToUTF8IfEasy_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut ascii = rt::room!(__Cr_vector_u16_afb8d);
+        rt::local!(ascii, __Cr_vector_u16_afb8d);
         __Cr_vector_u16_afb8d::ctor_initializer_list_u16(
-            &raw mut ascii,
+            ascii,
             initializer_list_u16 {
                 __begin_: &[b'e' as u16, b'a' as u16, b's' as u16, b'y' as u16] as *const [u16; 4] as *const u16,
                 __size_: 4,
             },
         );
-        let _ascii = rt::guard(&raw mut ascii);
+        let _ascii = rt::guard(ascii);
         let mut encoded = vector_u8::new();
         let _encoded = rt::guard(&raw mut encoded);
-        EncodeFromUTF16(span_const_u16::new_vector_u16_ref(&raw mut ascii), &raw mut encoded);
-        let mut tokenizer = rt::room!(CBORTokenizer);
-        CBORTokenizer::ctor(&raw mut tokenizer, SpanFrom_vector_u8_void(&raw const encoded));
-        let _tokenizer = rt::guard(&raw mut tokenizer);
+        EncodeFromUTF16(span_const_u16::new_vector_u16_ref(ascii), &raw mut encoded);
+        rt::local!(tokenizer, CBORTokenizer);
+        CBORTokenizer::ctor(tokenizer, SpanFrom_vector_u8_void(&raw const encoded));
+        let _tokenizer = rt::guard(tokenizer);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_CBORTokenTag_CBORTokenTag(
@@ -5566,7 +5554,7 @@ impl EncodeFromUTF16Test_ConvertsToUTF8IfEasy_Test {
                 c"CBORTokenTag::STRING8".as_ptr(),
                 c"tokenizer.TokenTag()".as_ptr(),
                 &cbor_token_tag::STRING8,
-                &CBORTokenizer::TokenTag(&raw const tokenizer),
+                &CBORTokenizer::TokenTag(tokenizer),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5586,28 +5574,28 @@ impl EncodeFromUTF16Test_ConvertsToUTF8IfEasy_Test {
                 }
             }
         }
-        let mut decoded = rt::room!(vector_u8);
+        rt::local!(decoded, vector_u8);
         vector_u8::ctor___wrap_iter_const_u8_ptr_0(
-            &raw mut decoded,
-            CBORTokenizer::GetString8(&raw const tokenizer).begin(),
-            CBORTokenizer::GetString8(&raw const tokenizer).end(),
+            decoded,
+            CBORTokenizer::GetString8(tokenizer).begin(),
+            CBORTokenizer::GetString8(tokenizer).end(),
         );
-        let _decoded = rt::guard(&raw mut decoded);
-        let mut decoded_str = rt::room!(string);
+        let _decoded = rt::guard(decoded);
+        rt::local!(decoded_str, string);
         string::ctor___wrap_iter_u8_ptr_0(
-            &raw mut decoded_str,
-            vector_u8::begin(&raw mut decoded),
-            vector_u8::end(&raw mut decoded),
+            decoded_str,
+            vector_u8::begin(decoded),
+            vector_u8::end(decoded),
             rt::zeroed!(allocator_i8),
         );
-        let _decoded_str = rt::guard(&raw mut decoded_str);
+        let _decoded_str = rt::guard(decoded_str);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher_EqMatcher_const_i8_ptr::call_string(
                 &raw mut gtest_ar,
                 &MakePredicateFormatterFromMatcher_EqMatcher_const_i8_ptr(Eq_const_i8_ptr(c"easy".as_ptr())),
                 c"decoded_str".as_ptr(),
-                &raw const decoded_str,
+                decoded_str,
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5729,9 +5717,9 @@ impl EncodeFromUTF16Test_EncodesAsString16IfNeeded_Test {
         // Since this message contains non-ASCII characters, the routine is
         // forced to encode as UTF16. We see this below by checking that the
         // token tag is STRING16.
-        let mut msg = rt::room!(__Cr_vector_u16_afb8d);
+        rt::local!(msg, __Cr_vector_u16_afb8d);
         __Cr_vector_u16_afb8d::ctor_initializer_list_u16(
-            &raw mut msg,
+            msg,
             initializer_list_u16 {
                 __begin_: &[
                     b'H' as u16,
@@ -5748,13 +5736,13 @@ impl EncodeFromUTF16Test_EncodesAsString16IfNeeded_Test {
                 __size_: 10,
             },
         );
-        let _msg = rt::guard(&raw mut msg);
+        let _msg = rt::guard(msg);
         let mut encoded = vector_u8::new();
         let _encoded = rt::guard(&raw mut encoded);
-        EncodeFromUTF16(span_const_u16::new_vector_u16_ref(&raw mut msg), &raw mut encoded);
-        let mut tokenizer = rt::room!(CBORTokenizer);
-        CBORTokenizer::ctor(&raw mut tokenizer, SpanFrom_vector_u8_void(&raw const encoded));
-        let _tokenizer = rt::guard(&raw mut tokenizer);
+        EncodeFromUTF16(span_const_u16::new_vector_u16_ref(msg), &raw mut encoded);
+        rt::local!(tokenizer, CBORTokenizer);
+        CBORTokenizer::ctor(tokenizer, SpanFrom_vector_u8_void(&raw const encoded));
+        let _tokenizer = rt::guard(tokenizer);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_CBORTokenTag_CBORTokenTag(
@@ -5762,7 +5750,7 @@ impl EncodeFromUTF16Test_EncodesAsString16IfNeeded_Test {
                 c"CBORTokenTag::STRING16".as_ptr(),
                 c"tokenizer.TokenTag()".as_ptr(),
                 &cbor_token_tag::STRING16,
-                &CBORTokenizer::TokenTag(&raw const tokenizer),
+                &CBORTokenizer::TokenTag(tokenizer),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5782,12 +5770,12 @@ impl EncodeFromUTF16Test_EncodesAsString16IfNeeded_Test {
                 }
             }
         }
-        let mut decoded = rt::room!(__Cr_vector_u16_afb8d);
-        String16WireRepToHost(&raw mut decoded, CBORTokenizer::GetString16WireRep(&raw const tokenizer));
-        let _decoded = rt::guard(&raw mut decoded);
-        let mut utf8_decoded = rt::room!(string);
-        UTF16ToUTF8(&raw mut utf8_decoded, SpanFrom_vector_u16_void(&raw const decoded));
-        let _utf8_decoded = rt::guard(&raw mut utf8_decoded);
+        rt::local!(decoded, __Cr_vector_u16_afb8d);
+        String16WireRepToHost(decoded, CBORTokenizer::GetString16WireRep(tokenizer));
+        let _decoded = rt::guard(decoded);
+        rt::local!(utf8_decoded, string);
+        UTF16ToUTF8(utf8_decoded, SpanFrom_vector_u16_void(decoded));
+        let _utf8_decoded = rt::guard(utf8_decoded);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_i8_array_string_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415_802f4(
@@ -5795,7 +5783,7 @@ impl EncodeFromUTF16Test_EncodesAsString16IfNeeded_Test {
                 c"\"Hello, 🌎.\"".as_ptr(),
                 c"utf8_decoded".as_ptr(),
                 c"Hello, 🌎.".as_ptr() as *const [i8; 13],
-                &raw const utf8_decoded,
+                utf8_decoded,
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5914,19 +5902,19 @@ impl EncodeDecodeBinaryTest_RoundtripsHelloWorld_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut binary = rt::room!(vector_u8);
+        rt::local!(binary, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut binary,
+            binary,
             initializer_list_u8 {
                 __begin_: &[b'H', b'e', b'l', b'l', b'o', b',', b' ', b'w', b'o', b'r', b'l', b'd', b'.']
                     as *const [u8; 13] as *const u8,
                 __size_: 13,
             },
         );
-        let _binary = rt::guard(&raw mut binary);
+        let _binary = rt::guard(binary);
         let mut encoded = vector_u8::new();
         let _encoded = rt::guard(&raw mut encoded);
-        EncodeBinary(span_const_u8::__Cr_new_vector_u8_ref_vector_u8_ref_465_9386c(&raw mut binary), &raw mut encoded);
+        EncodeBinary(span_const_u8::__Cr_new_vector_u8_ref_vector_u8_ref_465_9386c(binary), &raw mut encoded);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -5985,9 +5973,9 @@ impl EncodeDecodeBinaryTest_RoundtripsHelloWorld_Test {
         }
         let mut decoded = vector_u8::new();
         let _decoded = rt::guard(&raw mut decoded);
-        let mut tokenizer = rt::room!(CBORTokenizer);
-        CBORTokenizer::ctor(&raw mut tokenizer, SpanFrom_vector_u8_void(&raw const encoded));
-        let _tokenizer = rt::guard(&raw mut tokenizer);
+        rt::local!(tokenizer, CBORTokenizer);
+        CBORTokenizer::ctor(tokenizer, SpanFrom_vector_u8_void(&raw const encoded));
+        let _tokenizer = rt::guard(tokenizer);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_CBORTokenTag_CBORTokenTag(
@@ -5995,7 +5983,7 @@ impl EncodeDecodeBinaryTest_RoundtripsHelloWorld_Test {
                 c"CBORTokenTag::BINARY".as_ptr(),
                 c"tokenizer.TokenTag()".as_ptr(),
                 &cbor_token_tag::BINARY,
-                &CBORTokenizer::TokenTag(&raw const tokenizer),
+                &CBORTokenizer::TokenTag(tokenizer),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -6028,7 +6016,7 @@ impl EncodeDecodeBinaryTest_RoundtripsHelloWorld_Test {
                     &raw mut gtest_ar,
                     t_10.live(),
                     c"tokenizer.Status()".as_ptr(),
-                    &CBORTokenizer::Status(&raw const tokenizer),
+                    &CBORTokenizer::Status(tokenizer),
                 );
             }
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -6053,8 +6041,8 @@ impl EncodeDecodeBinaryTest_RoundtripsHelloWorld_Test {
             rt::temp!(t_15, vector_u8);
             vector_u8::ctor___wrap_iter_const_u8_ptr_0(
                 t_15.p(),
-                CBORTokenizer::GetBinary(&raw const tokenizer).begin(),
-                CBORTokenizer::GetBinary(&raw const tokenizer).end(),
+                CBORTokenizer::GetBinary(tokenizer).begin(),
+                CBORTokenizer::GetBinary(tokenizer).end(),
             );
             vector_u8::__Cr_op_assign_vector_u8_ref_1d503(&raw mut decoded, t_15.live())
         };
@@ -6064,7 +6052,7 @@ impl EncodeDecodeBinaryTest_RoundtripsHelloWorld_Test {
                 rt::temp!(t_17, ElementsAreArrayMatcher_u8);
                 rt::temp!(t_16, PredicateFormatterFromMatcher_ElementsAreArrayMatcher_u8);
                 MakePredicateFormatterFromMatcher_ElementsAreArrayMatcher_u8(t_16.p(), {
-                    ElementsAreArray_vector_u8(t_17.p(), &raw const binary);
+                    ElementsAreArray_vector_u8(t_17.p(), binary);
                     t_17.live()
                 });
                 PredicateFormatterFromMatcher_ElementsAreArrayMatcher_u8::call_vector_u8(
@@ -6092,7 +6080,7 @@ impl EncodeDecodeBinaryTest_RoundtripsHelloWorld_Test {
                 }
             }
         }
-        CBORTokenizer::Next(&raw mut tokenizer);
+        CBORTokenizer::Next(tokenizer);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_CBORTokenTag_CBORTokenTag(
@@ -6100,7 +6088,7 @@ impl EncodeDecodeBinaryTest_RoundtripsHelloWorld_Test {
                 c"CBORTokenTag::DONE".as_ptr(),
                 c"tokenizer.TokenTag()".as_ptr(),
                 &cbor_token_tag::DONE,
-                &CBORTokenizer::TokenTag(&raw const tokenizer),
+                &CBORTokenizer::TokenTag(tokenizer),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -6217,7 +6205,7 @@ impl EncodeDecodeBinaryTest_ErrorCases_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut tests = rt::room!(__Cr_vector_TestCase_a292e);
+        rt::local!(tests, __Cr_vector_TestCase_a292e);
         {
             rt::temp!(t_1, [EncodeDecodeBinaryTest_ErrorCases_Test_TestBody_TestCase; 1]);
             let a_2 = t_1.p() as *mut EncodeDecodeBinaryTest_ErrorCases_Test_TestBody_TestCase;
@@ -6232,29 +6220,27 @@ impl EncodeDecodeBinaryTest_ErrorCases_Test {
                 rt::zeroed!(allocator_i8),
             );
             __Cr_vector_TestCase_a292e::ctor(
-                &raw mut tests,
+                tests,
                 std__initializer_list_TestCase_94462 {
                     __begin_: t_1.live() as *const EncodeDecodeBinaryTest_ErrorCases_Test_TestBody_TestCase,
                     __size_: 1,
                 },
             );
         }
-        let _tests = rt::guard(&raw mut tests);
-        for test in rt::each(
-            __Cr_vector_TestCase_a292e::begin(&raw mut tests).__i_,
-            __Cr_vector_TestCase_a292e::end(&raw mut tests).__i_,
-        ) {
-            let mut gtest_trace_568 = rt::room!(ScopedTrace);
+        let _tests = rt::guard(tests);
+        for test in rt::each(__Cr_vector_TestCase_a292e::begin(tests).__i_, __Cr_vector_TestCase_a292e::end(tests).__i_)
+        {
+            rt::local!(gtest_trace_568, ScopedTrace);
             ScopedTrace::ctor_string_ref(
-                &raw mut gtest_trace_568,
+                gtest_trace_568,
                 c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                 568,
                 &raw const (*test).msg,
             );
-            let _gtest_trace_568 = rt::guard(&raw mut gtest_trace_568);
-            let mut tokenizer = rt::room!(CBORTokenizer);
-            CBORTokenizer::ctor(&raw mut tokenizer, SpanFrom_vector_u8_void(&raw const (*test).data));
-            let _tokenizer = rt::guard(&raw mut tokenizer);
+            let _gtest_trace_568 = rt::guard(gtest_trace_568);
+            rt::local!(tokenizer, CBORTokenizer);
+            CBORTokenizer::ctor(tokenizer, SpanFrom_vector_u8_void(&raw const (*test).data));
+            let _tokenizer = rt::guard(tokenizer);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_CBORTokenTag_CBORTokenTag(
@@ -6262,7 +6248,7 @@ impl EncodeDecodeBinaryTest_ErrorCases_Test {
                     c"CBORTokenTag::ERROR_VALUE".as_ptr(),
                     c"tokenizer.TokenTag()".as_ptr(),
                     &cbor_token_tag::ERROR_VALUE,
-                    &CBORTokenizer::TokenTag(&raw const tokenizer),
+                    &CBORTokenizer::TokenTag(tokenizer),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -6295,7 +6281,7 @@ impl EncodeDecodeBinaryTest_ErrorCases_Test {
                         &raw mut gtest_ar,
                         t_7.live(),
                         c"tokenizer.Status()".as_ptr(),
-                        &CBORTokenizer::Status(&raw const tokenizer),
+                        &CBORTokenizer::Status(tokenizer),
                     );
                 }
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -6488,9 +6474,9 @@ impl EncodeDecodeDoubleTest_RoundtripsWikipediaExample_Test {
             }
         }
         // Reverse direction: decode and compare with original value.
-        let mut tokenizer = rt::room!(CBORTokenizer);
-        CBORTokenizer::ctor(&raw mut tokenizer, SpanFrom_vector_u8_void(&raw const encoded));
-        let _tokenizer = rt::guard(&raw mut tokenizer);
+        rt::local!(tokenizer, CBORTokenizer);
+        CBORTokenizer::ctor(tokenizer, SpanFrom_vector_u8_void(&raw const encoded));
+        let _tokenizer = rt::guard(tokenizer);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_CBORTokenTag_CBORTokenTag(
@@ -6498,7 +6484,7 @@ impl EncodeDecodeDoubleTest_RoundtripsWikipediaExample_Test {
                 c"CBORTokenTag::DOUBLE".as_ptr(),
                 c"tokenizer.TokenTag()".as_ptr(),
                 &cbor_token_tag::DOUBLE,
-                &CBORTokenizer::TokenTag(&raw const tokenizer),
+                &CBORTokenizer::TokenTag(tokenizer),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -6524,7 +6510,7 @@ impl EncodeDecodeDoubleTest_RoundtripsWikipediaExample_Test {
                 &raw mut gtest_ar,
                 &MakePredicateFormatterFromMatcher_FloatingEqMatcher_f64(DoubleEq(kOriginalValue)),
                 c"tokenizer.GetDouble()".as_ptr(),
-                &CBORTokenizer::GetDouble(&raw const tokenizer),
+                &CBORTokenizer::GetDouble(tokenizer),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -6544,7 +6530,7 @@ impl EncodeDecodeDoubleTest_RoundtripsWikipediaExample_Test {
                 }
             }
         }
-        CBORTokenizer::Next(&raw mut tokenizer);
+        CBORTokenizer::Next(tokenizer);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_CBORTokenTag_CBORTokenTag(
@@ -6552,7 +6538,7 @@ impl EncodeDecodeDoubleTest_RoundtripsWikipediaExample_Test {
                 c"CBORTokenTag::DONE".as_ptr(),
                 c"tokenizer.TokenTag()".as_ptr(),
                 &cbor_token_tag::DONE,
-                &CBORTokenizer::TokenTag(&raw const tokenizer),
+                &CBORTokenizer::TokenTag(tokenizer),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -6673,24 +6659,24 @@ impl EncodeDecodeDoubleTest_RoundtripsAdditionalExamples_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut examples = rt::room!(vector_f64);
+        rt::local!(examples, vector_f64);
         vector_f64::ctor_initializer_list_f64(
-            &raw mut examples,
+            examples,
             initializer_list_f64 {
                 __begin_: &[0.0f64, 1.0, -1.0, 3.1415, f64::MIN_POSITIVE, f64::MAX, f64::INFINITY, f64::NAN]
                     as *const [f64; 8] as *const f64,
                 __size_: 8,
             },
         );
-        let _examples = rt::guard(&raw mut examples);
-        for example in rt::values(vector_f64::begin(&raw mut examples).__i_, vector_f64::end(&raw mut examples).__i_) {
-            let mut gtest_trace_611 = rt::room!(ScopedTrace);
+        let _examples = rt::guard(examples);
+        for example in rt::values(vector_f64::begin(examples).__i_, vector_f64::end(examples).__i_) {
+            rt::local!(gtest_trace_611, ScopedTrace);
             {
                 rt::temp!(t_2, string);
                 rt::temp!(t_3, string);
                 rt::temp!(t_1, string);
                 ScopedTrace::ctor_string_ref(
-                    &raw mut gtest_trace_611,
+                    gtest_trace_611,
                     c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                     611,
                     {
@@ -6709,13 +6695,13 @@ impl EncodeDecodeDoubleTest_RoundtripsAdditionalExamples_Test {
                     },
                 );
             }
-            let _gtest_trace_611 = rt::guard(&raw mut gtest_trace_611);
+            let _gtest_trace_611 = rt::guard(gtest_trace_611);
             let mut encoded = vector_u8::new();
             let _encoded = rt::guard(&raw mut encoded);
             EncodeDouble(example, &raw mut encoded);
-            let mut tokenizer = rt::room!(CBORTokenizer);
-            CBORTokenizer::ctor(&raw mut tokenizer, SpanFrom_vector_u8_void(&raw const encoded));
-            let _tokenizer = rt::guard(&raw mut tokenizer);
+            rt::local!(tokenizer, CBORTokenizer);
+            CBORTokenizer::ctor(tokenizer, SpanFrom_vector_u8_void(&raw const encoded));
+            let _tokenizer = rt::guard(tokenizer);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_CBORTokenTag_CBORTokenTag(
@@ -6723,7 +6709,7 @@ impl EncodeDecodeDoubleTest_RoundtripsAdditionalExamples_Test {
                     c"CBORTokenTag::DOUBLE".as_ptr(),
                     c"tokenizer.TokenTag()".as_ptr(),
                     &cbor_token_tag::DOUBLE,
-                    &CBORTokenizer::TokenTag(&raw const tokenizer),
+                    &CBORTokenizer::TokenTag(tokenizer),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -6746,9 +6732,7 @@ impl EncodeDecodeDoubleTest_RoundtripsAdditionalExamples_Test {
             if isnan_f64(example) {
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(isnan_f64(CBORTokenizer::GetDouble(
-                            &raw const tokenizer,
-                        ))),
+                        assertion_result: AssertionResult::new_bool_0(isnan_f64(CBORTokenizer::GetDouble(tokenizer))),
                         expected_result: true,
                     };
                     let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -6789,7 +6773,7 @@ impl EncodeDecodeDoubleTest_RoundtripsAdditionalExamples_Test {
                         &raw mut gtest_ar,
                         &MakePredicateFormatterFromMatcher_FloatingEqMatcher_f64(DoubleEq(example)),
                         c"tokenizer.GetDouble()".as_ptr(),
-                        &CBORTokenizer::GetDouble(&raw const tokenizer),
+                        &CBORTokenizer::GetDouble(tokenizer),
                     );
                     let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -6810,7 +6794,7 @@ impl EncodeDecodeDoubleTest_RoundtripsAdditionalExamples_Test {
                     }
                 }
             }
-            CBORTokenizer::Next(&raw mut tokenizer);
+            CBORTokenizer::Next(tokenizer);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_CBORTokenTag_CBORTokenTag(
@@ -6818,7 +6802,7 @@ impl EncodeDecodeDoubleTest_RoundtripsAdditionalExamples_Test {
                     c"CBORTokenTag::DONE".as_ptr(),
                     c"tokenizer.TokenTag()".as_ptr(),
                     &cbor_token_tag::DONE,
-                    &CBORTokenizer::TokenTag(&raw const tokenizer),
+                    &CBORTokenizer::TokenTag(tokenizer),
                 );
                 let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -6965,9 +6949,9 @@ impl EncodeDecodeEnvelopesTest_MessageWithNestingAndEnvelopeContentsAccess_Test 
         EnvelopeEncoder::EncodeStop(&raw mut inner_envelope, &raw mut message);
         vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut message, &mut EncodeStop());
         EnvelopeEncoder::EncodeStop(&raw mut envelope, &raw mut message);
-        let mut tokenizer = rt::room!(CBORTokenizer);
-        CBORTokenizer::ctor(&raw mut tokenizer, SpanFrom_vector_u8_void(&raw const message));
-        let _tokenizer = rt::guard(&raw mut tokenizer);
+        rt::local!(tokenizer, CBORTokenizer);
+        CBORTokenizer::ctor(tokenizer, SpanFrom_vector_u8_void(&raw const message));
+        let _tokenizer = rt::guard(tokenizer);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_CBORTokenTag_CBORTokenTag(
@@ -6975,7 +6959,7 @@ impl EncodeDecodeEnvelopesTest_MessageWithNestingAndEnvelopeContentsAccess_Test 
                 c"CBORTokenTag::ENVELOPE".as_ptr(),
                 c"tokenizer.TokenTag()".as_ptr(),
                 &cbor_token_tag::ENVELOPE,
-                &CBORTokenizer::TokenTag(&raw const tokenizer),
+                &CBORTokenizer::TokenTag(tokenizer),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -7003,7 +6987,7 @@ impl EncodeDecodeEnvelopesTest_MessageWithNestingAndEnvelopeContentsAccess_Test 
                 c"message.size()".as_ptr(),
                 c"tokenizer.GetEnvelope().size()".as_ptr(),
                 &vector_u8::size(&raw const message),
-                &CBORTokenizer::GetEnvelope(&raw const tokenizer).size(),
+                &CBORTokenizer::GetEnvelope(tokenizer).size(),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -7030,7 +7014,7 @@ impl EncodeDecodeEnvelopesTest_MessageWithNestingAndEnvelopeContentsAccess_Test 
                 c"message.data()".as_ptr(),
                 c"tokenizer.GetEnvelope().data()".as_ptr(),
                 &vector_u8::data(&raw mut message),
-                &CBORTokenizer::GetEnvelope(&raw const tokenizer).data(),
+                &CBORTokenizer::GetEnvelope(tokenizer).data(),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -7057,7 +7041,7 @@ impl EncodeDecodeEnvelopesTest_MessageWithNestingAndEnvelopeContentsAccess_Test 
                 c"message.data() + pos_after_header".as_ptr(),
                 c"tokenizer.GetEnvelopeContents().data()".as_ptr(),
                 &vector_u8::data(&raw mut message).add(pos_after_header),
-                &CBORTokenizer::GetEnvelopeContents(&raw const tokenizer).data(),
+                &CBORTokenizer::GetEnvelopeContents(tokenizer).data(),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -7084,7 +7068,7 @@ impl EncodeDecodeEnvelopesTest_MessageWithNestingAndEnvelopeContentsAccess_Test 
                 c"message.size() - pos_after_header".as_ptr(),
                 c"tokenizer.GetEnvelopeContents().size()".as_ptr(),
                 &vector_u8::size(&raw const message).wrapping_sub(pos_after_header),
-                &CBORTokenizer::GetEnvelopeContents(&raw const tokenizer).size(),
+                &CBORTokenizer::GetEnvelopeContents(tokenizer).size(),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -7104,7 +7088,7 @@ impl EncodeDecodeEnvelopesTest_MessageWithNestingAndEnvelopeContentsAccess_Test 
                 }
             }
         }
-        CBORTokenizer::EnterEnvelope(&raw mut tokenizer);
+        CBORTokenizer::EnterEnvelope(tokenizer);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_CBORTokenTag_CBORTokenTag(
@@ -7112,7 +7096,7 @@ impl EncodeDecodeEnvelopesTest_MessageWithNestingAndEnvelopeContentsAccess_Test 
                 c"CBORTokenTag::MAP_START".as_ptr(),
                 c"tokenizer.TokenTag()".as_ptr(),
                 &cbor_token_tag::MAP_START,
-                &CBORTokenizer::TokenTag(&raw const tokenizer),
+                &CBORTokenizer::TokenTag(tokenizer),
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -7133,7 +7117,7 @@ impl EncodeDecodeEnvelopesTest_MessageWithNestingAndEnvelopeContentsAccess_Test 
                 return;
             }
         }
-        CBORTokenizer::Next(&raw mut tokenizer);
+        CBORTokenizer::Next(tokenizer);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_CBORTokenTag_CBORTokenTag(
@@ -7141,7 +7125,7 @@ impl EncodeDecodeEnvelopesTest_MessageWithNestingAndEnvelopeContentsAccess_Test 
                 c"CBORTokenTag::STRING8".as_ptr(),
                 c"tokenizer.TokenTag()".as_ptr(),
                 &cbor_token_tag::STRING8,
-                &CBORTokenizer::TokenTag(&raw const tokenizer),
+                &CBORTokenizer::TokenTag(tokenizer),
             );
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -7174,8 +7158,8 @@ impl EncodeDecodeEnvelopesTest_MessageWithNestingAndEnvelopeContentsAccess_Test 
                     {
                         string::ctor___wrap_iter_const_u8_ptr_0(
                             t_22.p(),
-                            CBORTokenizer::GetString8(&raw const tokenizer).begin(),
-                            CBORTokenizer::GetString8(&raw const tokenizer).end(),
+                            CBORTokenizer::GetString8(tokenizer).begin(),
+                            CBORTokenizer::GetString8(tokenizer).end(),
                             rt::zeroed!(allocator_i8),
                         );
                         t_22.live()
@@ -7200,7 +7184,7 @@ impl EncodeDecodeEnvelopesTest_MessageWithNestingAndEnvelopeContentsAccess_Test 
                 }
             }
         }
-        CBORTokenizer::Next(&raw mut tokenizer);
+        CBORTokenizer::Next(tokenizer);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_CBORTokenTag_CBORTokenTag(
@@ -7208,7 +7192,7 @@ impl EncodeDecodeEnvelopesTest_MessageWithNestingAndEnvelopeContentsAccess_Test 
                 c"CBORTokenTag::ENVELOPE".as_ptr(),
                 c"tokenizer.TokenTag()".as_ptr(),
                 &cbor_token_tag::ENVELOPE,
-                &CBORTokenizer::TokenTag(&raw const tokenizer),
+                &CBORTokenizer::TokenTag(tokenizer),
             );
             let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -7236,7 +7220,7 @@ impl EncodeDecodeEnvelopesTest_MessageWithNestingAndEnvelopeContentsAccess_Test 
                 c"message.data() + pos_inside_inner".as_ptr(),
                 c"tokenizer.GetEnvelope().data()".as_ptr(),
                 &vector_u8::data(&raw mut message).add(pos_inside_inner),
-                &CBORTokenizer::GetEnvelope(&raw const tokenizer).data(),
+                &CBORTokenizer::GetEnvelope(tokenizer).data(),
             );
             let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -7263,7 +7247,7 @@ impl EncodeDecodeEnvelopesTest_MessageWithNestingAndEnvelopeContentsAccess_Test 
                 c"pos_after_inner - pos_inside_inner".as_ptr(),
                 c"tokenizer.GetEnvelope().size()".as_ptr(),
                 &pos_after_inner.wrapping_sub(pos_inside_inner),
-                &CBORTokenizer::GetEnvelope(&raw const tokenizer).size(),
+                &CBORTokenizer::GetEnvelope(tokenizer).size(),
             );
             let _gtest_ar_11 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -7290,7 +7274,7 @@ impl EncodeDecodeEnvelopesTest_MessageWithNestingAndEnvelopeContentsAccess_Test 
                 c"message.data() + pos_inside_inner_contents".as_ptr(),
                 c"tokenizer.GetEnvelopeContents().data()".as_ptr(),
                 &vector_u8::data(&raw mut message).add(pos_inside_inner_contents),
-                &CBORTokenizer::GetEnvelopeContents(&raw const tokenizer).data(),
+                &CBORTokenizer::GetEnvelopeContents(tokenizer).data(),
             );
             let _gtest_ar_12 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -7317,7 +7301,7 @@ impl EncodeDecodeEnvelopesTest_MessageWithNestingAndEnvelopeContentsAccess_Test 
                 c"pos_after_inner - pos_inside_inner_contents".as_ptr(),
                 c"tokenizer.GetEnvelopeContents().size()".as_ptr(),
                 &pos_after_inner.wrapping_sub(pos_inside_inner_contents),
-                &CBORTokenizer::GetEnvelopeContents(&raw const tokenizer).size(),
+                &CBORTokenizer::GetEnvelopeContents(tokenizer).size(),
             );
             let _gtest_ar_13 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -7337,7 +7321,7 @@ impl EncodeDecodeEnvelopesTest_MessageWithNestingAndEnvelopeContentsAccess_Test 
                 }
             }
         }
-        CBORTokenizer::EnterEnvelope(&raw mut tokenizer);
+        CBORTokenizer::EnterEnvelope(tokenizer);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_CBORTokenTag_CBORTokenTag(
@@ -7345,7 +7329,7 @@ impl EncodeDecodeEnvelopesTest_MessageWithNestingAndEnvelopeContentsAccess_Test 
                 c"CBORTokenTag::MAP_START".as_ptr(),
                 c"tokenizer.TokenTag()".as_ptr(),
                 &cbor_token_tag::MAP_START,
-                &CBORTokenizer::TokenTag(&raw const tokenizer),
+                &CBORTokenizer::TokenTag(tokenizer),
             );
             let _gtest_ar_14 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -7366,7 +7350,7 @@ impl EncodeDecodeEnvelopesTest_MessageWithNestingAndEnvelopeContentsAccess_Test 
                 return;
             }
         }
-        CBORTokenizer::Next(&raw mut tokenizer);
+        CBORTokenizer::Next(tokenizer);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_CBORTokenTag_CBORTokenTag(
@@ -7374,7 +7358,7 @@ impl EncodeDecodeEnvelopesTest_MessageWithNestingAndEnvelopeContentsAccess_Test 
                 c"CBORTokenTag::STRING8".as_ptr(),
                 c"tokenizer.TokenTag()".as_ptr(),
                 &cbor_token_tag::STRING8,
-                &CBORTokenizer::TokenTag(&raw const tokenizer),
+                &CBORTokenizer::TokenTag(tokenizer),
             );
             let _gtest_ar_15 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -7407,8 +7391,8 @@ impl EncodeDecodeEnvelopesTest_MessageWithNestingAndEnvelopeContentsAccess_Test 
                     {
                         string::ctor___wrap_iter_const_u8_ptr_0(
                             t_47.p(),
-                            CBORTokenizer::GetString8(&raw const tokenizer).begin(),
-                            CBORTokenizer::GetString8(&raw const tokenizer).end(),
+                            CBORTokenizer::GetString8(tokenizer).begin(),
+                            CBORTokenizer::GetString8(tokenizer).end(),
                             rt::zeroed!(allocator_i8),
                         );
                         t_47.live()
@@ -7433,7 +7417,7 @@ impl EncodeDecodeEnvelopesTest_MessageWithNestingAndEnvelopeContentsAccess_Test 
                 }
             }
         }
-        CBORTokenizer::Next(&raw mut tokenizer);
+        CBORTokenizer::Next(tokenizer);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_CBORTokenTag_CBORTokenTag(
@@ -7441,7 +7425,7 @@ impl EncodeDecodeEnvelopesTest_MessageWithNestingAndEnvelopeContentsAccess_Test 
                 c"CBORTokenTag::STRING8".as_ptr(),
                 c"tokenizer.TokenTag()".as_ptr(),
                 &cbor_token_tag::STRING8,
-                &CBORTokenizer::TokenTag(&raw const tokenizer),
+                &CBORTokenizer::TokenTag(tokenizer),
             );
             let _gtest_ar_17 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -7474,8 +7458,8 @@ impl EncodeDecodeEnvelopesTest_MessageWithNestingAndEnvelopeContentsAccess_Test 
                     {
                         string::ctor___wrap_iter_const_u8_ptr_0(
                             t_54.p(),
-                            CBORTokenizer::GetString8(&raw const tokenizer).begin(),
-                            CBORTokenizer::GetString8(&raw const tokenizer).end(),
+                            CBORTokenizer::GetString8(tokenizer).begin(),
+                            CBORTokenizer::GetString8(tokenizer).end(),
                             rt::zeroed!(allocator_i8),
                         );
                         t_54.live()
@@ -7500,7 +7484,7 @@ impl EncodeDecodeEnvelopesTest_MessageWithNestingAndEnvelopeContentsAccess_Test 
                 }
             }
         }
-        CBORTokenizer::Next(&raw mut tokenizer);
+        CBORTokenizer::Next(tokenizer);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_CBORTokenTag_CBORTokenTag(
@@ -7508,7 +7492,7 @@ impl EncodeDecodeEnvelopesTest_MessageWithNestingAndEnvelopeContentsAccess_Test 
                 c"CBORTokenTag::STOP".as_ptr(),
                 c"tokenizer.TokenTag()".as_ptr(),
                 &cbor_token_tag::STOP,
-                &CBORTokenizer::TokenTag(&raw const tokenizer),
+                &CBORTokenizer::TokenTag(tokenizer),
             );
             let _gtest_ar_19 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -7529,7 +7513,7 @@ impl EncodeDecodeEnvelopesTest_MessageWithNestingAndEnvelopeContentsAccess_Test 
                 return;
             }
         }
-        CBORTokenizer::Next(&raw mut tokenizer);
+        CBORTokenizer::Next(tokenizer);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_CBORTokenTag_CBORTokenTag(
@@ -7537,7 +7521,7 @@ impl EncodeDecodeEnvelopesTest_MessageWithNestingAndEnvelopeContentsAccess_Test 
                 c"CBORTokenTag::STOP".as_ptr(),
                 c"tokenizer.TokenTag()".as_ptr(),
                 &cbor_token_tag::STOP,
-                &CBORTokenizer::TokenTag(&raw const tokenizer),
+                &CBORTokenizer::TokenTag(tokenizer),
             );
             let _gtest_ar_20 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -7558,7 +7542,7 @@ impl EncodeDecodeEnvelopesTest_MessageWithNestingAndEnvelopeContentsAccess_Test 
                 return;
             }
         }
-        CBORTokenizer::Next(&raw mut tokenizer);
+        CBORTokenizer::Next(tokenizer);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_CBORTokenTag_CBORTokenTag(
@@ -7566,7 +7550,7 @@ impl EncodeDecodeEnvelopesTest_MessageWithNestingAndEnvelopeContentsAccess_Test 
                 c"CBORTokenTag::DONE".as_ptr(),
                 c"tokenizer.TokenTag()".as_ptr(),
                 &cbor_token_tag::DONE,
-                &CBORTokenizer::TokenTag(&raw const tokenizer),
+                &CBORTokenizer::TokenTag(tokenizer),
             );
             let _gtest_ar_21 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -7694,19 +7678,19 @@ impl JSONToCBOREncoderTest_SevenBitStrings_Test {
         let mut status = Status::new();
         let mut encoder = NewCBOREncoder(&raw mut encoded, &raw mut status);
         let _encoder = rt::guard(&raw mut encoder);
-        let mut utf16 = rt::room!(__Cr_vector_u16_afb8d);
+        rt::local!(utf16, __Cr_vector_u16_afb8d);
         __Cr_vector_u16_afb8d::ctor_initializer_list_u16(
-            &raw mut utf16,
+            utf16,
             initializer_list_u16 {
                 __begin_: &[b'f' as u16, b'o' as u16, b'o' as u16] as *const [u16; 3] as *const u16,
                 __size_: 3,
             },
         );
-        let _utf16 = rt::guard(&raw mut utf16);
+        let _utf16 = rt::guard(utf16);
         let this_1 = encoder.op_arrow();
         ((**(this_1 as *const *const ParserHandler_vtable)).HandleString16)(
             this_1,
-            span_const_u16::new_vector_u16_ref(&raw mut utf16),
+            span_const_u16::new_vector_u16_ref(utf16),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -7879,62 +7863,62 @@ impl JsonCborRoundtrip_EncodingDecoding_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // Hits all the cases except binary and error in ParserHandler, first
         // parsing a JSON message into CBOR, then parsing it back from CBOR into JSON.
-        let mut json = rt::room!(string);
-        string::ctor_0(&raw mut json, c"{\"string\":\"Hello, \\ud83c\\udf0e.\",\"double\":3.1415,\"int\":1,\"negative int\":-1,\"bool\":true,\"null\":null,\"array\":[1,2,3]}".as_ptr(), rt::zeroed!(allocator_i8));
-        let _json = rt::guard(&raw mut json);
+        rt::local!(json, string);
+        string::ctor_0(json, c"{\"string\":\"Hello, \\ud83c\\udf0e.\",\"double\":3.1415,\"int\":1,\"negative int\":-1,\"bool\":true,\"null\":null,\"array\":[1,2,3]}".as_ptr(), rt::zeroed!(allocator_i8));
+        let _json = rt::guard(json);
         let mut encoded = vector_u8::new();
         let _encoded = rt::guard(&raw mut encoded);
         let mut status = Status::new();
         let mut encoder = NewCBOREncoder(&raw mut encoded, &raw mut status);
         let _encoder = rt::guard(&raw mut encoder);
-        let ascii_in = SpanFrom_string_ref(&raw const json);
+        let ascii_in = SpanFrom_string_ref(json);
         ParseJSON(ascii_in, encoder.get());
-        let mut expected = rt::room!(vector_u8);
+        rt::local!(expected, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut expected,
+            expected,
             initializer_list_u8 {
                 __begin_: &[0xd8u8, 0x18, 0x5a, 0, 0, 0, 95] as *const [u8; 7] as *const u8,
                 __size_: 7,
             },
         );
-        let _expected = rt::guard(&raw mut expected);
-        vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut expected, &mut 0xbf);
-        EncodeString8(SpanFrom(c"string".as_ptr()), &raw mut expected);
+        let _expected = rt::guard(expected);
+        vector_u8::__Cr_push_back_u8_ref_069f1(expected, &mut 0xbf);
+        EncodeString8(SpanFrom(c"string".as_ptr()), expected);
         // This is followed by the encoded string for "Hello, 🌎."
         // So, it's the same bytes that we tested above in
         // EncodeDecodeString16Test.RoundtripsHelloWorld.
-        vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut expected, &mut ((2 << 5) | 20));
+        vector_u8::__Cr_push_back_u8_ref_069f1(expected, &mut ((2 << 5) | 20));
         let mut range_1 = array_u8_20 {
             __elems_: [b'H', 0, b'e', 0, b'l', 0, b'l', 0, b'o', 0, b',', 0, b' ', 0, 0x3c, 0xd8, 0x0e, 0xdf, b'.', 0],
         };
         for ch in rt::values(array_u8_20::begin(&raw mut range_1).__i_, array_u8_20::end(&raw mut range_1).__i_) {
-            vector_u8::__Cr_push_back_u8_ref_b487e(&raw mut expected, &raw const ch);
+            vector_u8::__Cr_push_back_u8_ref_b487e(expected, &raw const ch);
         }
-        EncodeString8(SpanFrom(c"double".as_ptr()), &raw mut expected);
-        EncodeDouble(3.1415, &raw mut expected);
-        EncodeString8(SpanFrom(c"int".as_ptr()), &raw mut expected);
-        EncodeInt32(1, &raw mut expected);
-        EncodeString8(SpanFrom(c"negative int".as_ptr()), &raw mut expected);
-        EncodeInt32(-1, &raw mut expected);
-        EncodeString8(SpanFrom(c"bool".as_ptr()), &raw mut expected);
-        vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut expected, &mut ((7 << 5) | 21));
-        EncodeString8(SpanFrom(c"null".as_ptr()), &raw mut expected);
-        vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut expected, &mut ((7 << 5) | 22));
-        EncodeString8(SpanFrom(c"array".as_ptr()), &raw mut expected);
-        vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut expected, &mut 0xd8);
-        vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut expected, &mut 0x18);
-        vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut expected, &mut 0x5a);
+        EncodeString8(SpanFrom(c"double".as_ptr()), expected);
+        EncodeDouble(3.1415, expected);
+        EncodeString8(SpanFrom(c"int".as_ptr()), expected);
+        EncodeInt32(1, expected);
+        EncodeString8(SpanFrom(c"negative int".as_ptr()), expected);
+        EncodeInt32(-1, expected);
+        EncodeString8(SpanFrom(c"bool".as_ptr()), expected);
+        vector_u8::__Cr_push_back_u8_ref_069f1(expected, &mut ((7 << 5) | 21));
+        EncodeString8(SpanFrom(c"null".as_ptr()), expected);
+        vector_u8::__Cr_push_back_u8_ref_069f1(expected, &mut ((7 << 5) | 22));
+        EncodeString8(SpanFrom(c"array".as_ptr()), expected);
+        vector_u8::__Cr_push_back_u8_ref_069f1(expected, &mut 0xd8);
+        vector_u8::__Cr_push_back_u8_ref_069f1(expected, &mut 0x18);
+        vector_u8::__Cr_push_back_u8_ref_069f1(expected, &mut 0x5a);
         // the length is 5 bytes (that's up to end indef length array below).
         let mut range_2 = array_u8_4 { __elems_: [0, 0, 0, 5] };
         for ch in rt::values(array_u8_4::begin(&raw mut range_2).__i_, array_u8_4::end(&raw mut range_2).__i_) {
-            vector_u8::__Cr_push_back_u8_ref_b487e(&raw mut expected, &raw const ch);
+            vector_u8::__Cr_push_back_u8_ref_b487e(expected, &raw const ch);
         }
-        vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut expected, &mut 0x9f);
-        vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut expected, &mut 1);
-        vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut expected, &mut 2);
-        vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut expected, &mut 3);
-        vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut expected, &mut 0xff);
-        vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut expected, &mut 0xff);
+        vector_u8::__Cr_push_back_u8_ref_069f1(expected, &mut 0x9f);
+        vector_u8::__Cr_push_back_u8_ref_069f1(expected, &mut 1);
+        vector_u8::__Cr_push_back_u8_ref_069f1(expected, &mut 2);
+        vector_u8::__Cr_push_back_u8_ref_069f1(expected, &mut 3);
+        vector_u8::__Cr_push_back_u8_ref_069f1(expected, &mut 0xff);
+        vector_u8::__Cr_push_back_u8_ref_069f1(expected, &mut 0xff);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(status.ok()),
@@ -7977,7 +7961,7 @@ impl JsonCborRoundtrip_EncodingDecoding_Test {
                 rt::temp!(t_6, ElementsAreArrayMatcher_u8);
                 rt::temp!(t_5, PredicateFormatterFromMatcher_ElementsAreArrayMatcher_u8);
                 MakePredicateFormatterFromMatcher_ElementsAreArrayMatcher_u8(t_5.p(), {
-                    ElementsAreArray_vector_u8(t_6.p(), &raw const expected);
+                    ElementsAreArray_vector_u8(t_6.p(), expected);
                     t_6.live()
                 });
                 PredicateFormatterFromMatcher_ElementsAreArrayMatcher_u8::call_vector_u8(
@@ -8006,10 +7990,10 @@ impl JsonCborRoundtrip_EncodingDecoding_Test {
             }
         }
         // And now we roundtrip, decoding the message we just encoded.
-        let mut decoded = rt::room!(string);
-        string::ctor(&raw mut decoded);
-        let _decoded = rt::guard(&raw mut decoded);
-        let mut json_encoder = NewJSONEncoder(&raw mut decoded, &raw mut status);
+        rt::local!(decoded, string);
+        string::ctor(decoded);
+        let _decoded = rt::guard(decoded);
+        let mut json_encoder = NewJSONEncoder(decoded, &raw mut status);
         let _json_encoder = rt::guard(&raw mut json_encoder);
         ParseCBOR(span_const_u8::__Cr_new_vector_u8_ref_vector_u8_ref_465_9386c(&raw mut encoded), json_encoder.get());
         {
@@ -8048,13 +8032,7 @@ impl JsonCborRoundtrip_EncodingDecoding_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_string_string(
-                &raw mut gtest_ar,
-                c"json".as_ptr(),
-                c"decoded".as_ptr(),
-                &raw const json,
-                &raw const decoded,
-            );
+            EqHelper::Compare_string_string(&raw mut gtest_ar, c"json".as_ptr(), c"decoded".as_ptr(), json, decoded);
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -8171,28 +8149,27 @@ impl JsonCborRoundtrip_MoreRoundtripExamples_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut examples = rt::room!(vector_string);
+        rt::local!(examples, vector_string);
         {
             rt::temp!(t_1, [string; 2]);
             let a_2 = t_1.p() as *mut string;
             string::ctor_0(a_2, c"{\"foo\":{\"bar\":1},\"baz\":2}".as_ptr(), rt::zeroed!(allocator_i8));
             string::ctor_0(a_2.add(1), c"{\"foo\":[1,2,3],\"baz\":2}".as_ptr(), rt::zeroed!(allocator_i8));
             vector_string::__Cr_ctor_initializer_list_string_a6bf0(
-                &raw mut examples,
+                examples,
                 initializer_list_string { __begin_: t_1.live() as *const string, __size_: 2 },
             );
         }
-        let _examples = rt::guard(&raw mut examples);
-        for json in rt::each(
-            vector_string::__Cr_begin_03773(&raw mut examples).__i_,
-            vector_string::__Cr_end_a9b74(&raw mut examples).__i_,
-        ) {
-            let mut gtest_trace_785 = rt::room!(ScopedTrace);
+        let _examples = rt::guard(examples);
+        for json in
+            rt::each(vector_string::__Cr_begin_03773(examples).__i_, vector_string::__Cr_end_a9b74(examples).__i_)
+        {
+            rt::local!(gtest_trace_785, ScopedTrace);
             {
                 rt::temp!(t_4, string);
                 rt::temp!(t_3, string);
                 ScopedTrace::ctor_string_ref(
-                    &raw mut gtest_trace_785,
+                    gtest_trace_785,
                     c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                     785,
                     {
@@ -8208,7 +8185,7 @@ impl JsonCborRoundtrip_MoreRoundtripExamples_Test {
                     },
                 );
             }
-            let _gtest_trace_785 = rt::guard(&raw mut gtest_trace_785);
+            let _gtest_trace_785 = rt::guard(gtest_trace_785);
             let mut encoded = vector_u8::new();
             let _encoded = rt::guard(&raw mut encoded);
             let mut status = Status::new();
@@ -8216,10 +8193,10 @@ impl JsonCborRoundtrip_MoreRoundtripExamples_Test {
             let _encoder = rt::guard(&raw mut encoder);
             let ascii_in = SpanFrom_string_ref(json);
             ParseJSON(ascii_in, encoder.get());
-            let mut decoded = rt::room!(string);
-            string::ctor(&raw mut decoded);
-            let _decoded = rt::guard(&raw mut decoded);
-            let mut json_writer = NewJSONEncoder(&raw mut decoded, &raw mut status);
+            rt::local!(decoded, string);
+            string::ctor(decoded);
+            let _decoded = rt::guard(decoded);
+            let mut json_writer = NewJSONEncoder(decoded, &raw mut status);
             let _json_writer = rt::guard(&raw mut json_writer);
             ParseCBOR(
                 span_const_u8::__Cr_new_vector_u8_ref_vector_u8_ref_465_9386c(&raw mut encoded),
@@ -8266,7 +8243,7 @@ impl JsonCborRoundtrip_MoreRoundtripExamples_Test {
                     c"json".as_ptr(),
                     c"decoded".as_ptr(),
                     json,
-                    &raw const decoded,
+                    decoded,
                 );
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -8402,20 +8379,17 @@ impl JSONToCBOREncoderTest_HelloWorldBinary_WithTripToJson_Test {
         let this_1 = encoder.op_arrow();
         ((**(this_1 as *const *const ParserHandler_vtable)).HandleMapBegin)(this_1);
         // Emit a key.
-        let mut key = rt::room!(__Cr_vector_u16_afb8d);
+        rt::local!(key, __Cr_vector_u16_afb8d);
         __Cr_vector_u16_afb8d::ctor_initializer_list_u16(
-            &raw mut key,
+            key,
             initializer_list_u16 {
                 __begin_: &[b'f' as u16, b'o' as u16, b'o' as u16] as *const [u16; 3] as *const u16,
                 __size_: 3,
             },
         );
-        let _key = rt::guard(&raw mut key);
+        let _key = rt::guard(key);
         let this_2 = encoder.op_arrow();
-        ((**(this_2 as *const *const ParserHandler_vtable)).HandleString16)(
-            this_2,
-            SpanFrom_vector_u16_void(&raw const key),
-        );
+        ((**(this_2 as *const *const ParserHandler_vtable)).HandleString16)(this_2, SpanFrom_vector_u16_void(key));
         // Emit the binary payload, an arbitrary array of bytes that happens to
         // be the ascii message "Hello, world.".
         {
@@ -8476,10 +8450,10 @@ impl JSONToCBOREncoderTest_HelloWorldBinary_WithTripToJson_Test {
             }
         }
         // Now drive the json writer via the CBOR decoder.
-        let mut decoded = rt::room!(string);
-        string::ctor(&raw mut decoded);
-        let _decoded = rt::guard(&raw mut decoded);
-        let mut json_writer = NewJSONEncoder(&raw mut decoded, &raw mut status);
+        rt::local!(decoded, string);
+        string::ctor(decoded);
+        let _decoded = rt::guard(decoded);
+        let mut json_writer = NewJSONEncoder(decoded, &raw mut status);
         let _json_writer = rt::guard(&raw mut json_writer);
         ParseCBOR(SpanFrom_vector_u8_void(&raw const encoded), json_writer.get());
         {
@@ -8523,7 +8497,7 @@ impl JSONToCBOREncoderTest_HelloWorldBinary_WithTripToJson_Test {
                 c"\"{\\\"foo\\\":\\\"SGVsbG8sIHdvcmxkLg==\\\"}\"".as_ptr(),
                 c"decoded".as_ptr(),
                 c"{\"foo\":\"SGVsbG8sIHdvcmxkLg==\"}".as_ptr() as *const [i8; 31],
-                &raw const decoded,
+                decoded,
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -8644,22 +8618,22 @@ impl ParseCBORTest_ParseEmptyCBORMessage_Test {
         // An envelope starting with 0xd8, 0x5a, with the byte length
         // of 2, containing a map that's empty (0xbf for map
         // start, and 0xff for map end).
-        let mut in_ = rt::room!(vector_u8);
+        rt::local!(in_, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut in_,
+            in_,
             initializer_list_u8 {
                 __begin_: &[0xd8u8, 0x5a, 0, 0, 0, 2, 0xbf, 0xff] as *const [u8; 8] as *const u8,
                 __size_: 8,
             },
         );
-        let _in = rt::guard(&raw mut in_);
-        let mut out = rt::room!(string);
-        string::ctor(&raw mut out);
-        let _out = rt::guard(&raw mut out);
+        let _in = rt::guard(in_);
+        rt::local!(out, string);
+        string::ctor(out);
+        let _out = rt::guard(out);
         let mut status = Status::new();
-        let mut json_writer = NewJSONEncoder(&raw mut out, &raw mut status);
+        let mut json_writer = NewJSONEncoder(out, &raw mut status);
         let _json_writer = rt::guard(&raw mut json_writer);
-        ParseCBOR(span_const_u8::__Cr_new_vector_u8_ref_vector_u8_ref_465_9386c(&raw mut in_), json_writer.get());
+        ParseCBOR(span_const_u8::__Cr_new_vector_u8_ref_vector_u8_ref_465_9386c(in_), json_writer.get());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -8701,7 +8675,7 @@ impl ParseCBORTest_ParseEmptyCBORMessage_Test {
                 c"\"{}\"".as_ptr(),
                 c"out".as_ptr(),
                 c"{}".as_ptr() as *const [i8; 3],
-                &raw const out,
+                out,
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -8819,27 +8793,27 @@ impl ParseCBORTest_ParseCBORHelloWorld_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kPayloadLen: u8 = 27;
-        let mut bytes = rt::room!(vector_u8);
+        rt::local!(bytes, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut bytes,
+            bytes,
             initializer_list_u8 {
                 __begin_: &[0xd8u8, 0x5a, 0, 0, 0, kPayloadLen] as *const [u8; 6] as *const u8,
                 __size_: 6,
             },
         );
-        let _bytes = rt::guard(&raw mut bytes);
-        vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut bytes, &mut 0xbf);
-        EncodeString8(SpanFrom(c"msg".as_ptr()), &raw mut bytes);
+        let _bytes = rt::guard(bytes);
+        vector_u8::__Cr_push_back_u8_ref_069f1(bytes, &mut 0xbf);
+        EncodeString8(SpanFrom(c"msg".as_ptr()), bytes);
         // Now write the value, the familiar "Hello, 🌎." where the globe is expressed
         // as two utf16 chars.
-        vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut bytes, &mut ((2 << 5) | 20));
+        vector_u8::__Cr_push_back_u8_ref_069f1(bytes, &mut ((2 << 5) | 20));
         let mut range_1 = array_u8_20 {
             __elems_: [b'H', 0, b'e', 0, b'l', 0, b'l', 0, b'o', 0, b',', 0, b' ', 0, 0x3c, 0xd8, 0x0e, 0xdf, b'.', 0],
         };
         for ch in rt::values(array_u8_20::begin(&raw mut range_1).__i_, array_u8_20::end(&raw mut range_1).__i_) {
-            vector_u8::__Cr_push_back_u8_ref_b487e(&raw mut bytes, &raw const ch);
+            vector_u8::__Cr_push_back_u8_ref_b487e(bytes, &raw const ch);
         }
-        vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut bytes, &mut 0xff);
+        vector_u8::__Cr_push_back_u8_ref_069f1(bytes, &mut 0xff);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u8_usize(
@@ -8847,7 +8821,7 @@ impl ParseCBORTest_ParseCBORHelloWorld_Test {
                 c"kPayloadLen".as_ptr(),
                 c"bytes.size() - 6".as_ptr(),
                 &raw const kPayloadLen,
-                &vector_u8::size(&raw const bytes).wrapping_sub(6),
+                &vector_u8::size(bytes).wrapping_sub(6),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -8867,13 +8841,13 @@ impl ParseCBORTest_ParseCBORHelloWorld_Test {
                 }
             }
         }
-        let mut out = rt::room!(string);
-        string::ctor(&raw mut out);
-        let _out = rt::guard(&raw mut out);
+        rt::local!(out, string);
+        string::ctor(out);
+        let _out = rt::guard(out);
         let mut status = Status::new();
-        let mut json_writer = NewJSONEncoder(&raw mut out, &raw mut status);
+        let mut json_writer = NewJSONEncoder(out, &raw mut status);
         let _json_writer = rt::guard(&raw mut json_writer);
-        ParseCBOR(span_const_u8::__Cr_new_vector_u8_ref_vector_u8_ref_465_9386c(&raw mut bytes), json_writer.get());
+        ParseCBOR(span_const_u8::__Cr_new_vector_u8_ref_vector_u8_ref_465_9386c(bytes), json_writer.get());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -8915,7 +8889,7 @@ impl ParseCBORTest_ParseCBORHelloWorld_Test {
                 c"\"{\\\"msg\\\":\\\"Hello, \\\\ud83c\\\\udf0e.\\\"}\"".as_ptr(),
                 c"out".as_ptr(),
                 c"{\"msg\":\"Hello, \\ud83c\\udf0e.\"}".as_ptr() as *const [i8; 31],
-                &raw const out,
+                out,
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -9033,21 +9007,21 @@ impl ParseCBORTest_UTF8IsSupportedInKeys_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kPayloadLen: u8 = 11;
-        let mut bytes = rt::room!(vector_u8);
+        rt::local!(bytes, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut bytes,
+            bytes,
             initializer_list_u8 {
                 __begin_: &[0xd8u8, 0x5a, 0, 0, 0, kPayloadLen] as *const [u8; 6] as *const u8,
                 __size_: 6,
             },
         );
-        let _bytes = rt::guard(&raw mut bytes);
-        vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut bytes, &mut EncodeIndefiniteLengthMapStart());
+        let _bytes = rt::guard(bytes);
+        vector_u8::__Cr_push_back_u8_ref_069f1(bytes, &mut EncodeIndefiniteLengthMapStart());
         // Two UTF16 chars.
-        EncodeString8(SpanFrom(c"🌎".as_ptr()), &raw mut bytes);
+        EncodeString8(SpanFrom(c"🌎".as_ptr()), bytes);
         // Can be encoded as a single UTF16 char.
-        EncodeString8(SpanFrom(c"☾".as_ptr()), &raw mut bytes);
-        vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut bytes, &mut EncodeStop());
+        EncodeString8(SpanFrom(c"☾".as_ptr()), bytes);
+        vector_u8::__Cr_push_back_u8_ref_069f1(bytes, &mut EncodeStop());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u8_usize(
@@ -9055,7 +9029,7 @@ impl ParseCBORTest_UTF8IsSupportedInKeys_Test {
                 c"kPayloadLen".as_ptr(),
                 c"bytes.size() - 6".as_ptr(),
                 &raw const kPayloadLen,
-                &vector_u8::size(&raw const bytes).wrapping_sub(6),
+                &vector_u8::size(bytes).wrapping_sub(6),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -9075,13 +9049,13 @@ impl ParseCBORTest_UTF8IsSupportedInKeys_Test {
                 }
             }
         }
-        let mut out = rt::room!(string);
-        string::ctor(&raw mut out);
-        let _out = rt::guard(&raw mut out);
+        rt::local!(out, string);
+        string::ctor(out);
+        let _out = rt::guard(out);
         let mut status = Status::new();
-        let mut json_writer = NewJSONEncoder(&raw mut out, &raw mut status);
+        let mut json_writer = NewJSONEncoder(out, &raw mut status);
         let _json_writer = rt::guard(&raw mut json_writer);
-        ParseCBOR(span_const_u8::__Cr_new_vector_u8_ref_vector_u8_ref_465_9386c(&raw mut bytes), json_writer.get());
+        ParseCBOR(span_const_u8::__Cr_new_vector_u8_ref_vector_u8_ref_465_9386c(bytes), json_writer.get());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -9123,7 +9097,7 @@ impl ParseCBORTest_UTF8IsSupportedInKeys_Test {
                 c"\"{\\\"\\\\ud83c\\\\udf0e\\\":\\\"\\\\u263e\\\"}\"".as_ptr(),
                 c"out".as_ptr(),
                 c"{\"\\ud83c\\udf0e\":\"\\u263e\"}".as_ptr() as *const [i8; 26],
-                &raw const out,
+                out,
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -9241,11 +9215,11 @@ impl ParseCBORTest_NoInputError_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut in_ = vector_u8::new();
         let _in = rt::guard(&raw mut in_);
-        let mut out = rt::room!(string);
-        string::ctor(&raw mut out);
-        let _out = rt::guard(&raw mut out);
+        rt::local!(out, string);
+        string::ctor(out);
+        let _out = rt::guard(out);
         let mut status = Status::new();
-        let mut json_writer = NewJSONEncoder(&raw mut out, &raw mut status);
+        let mut json_writer = NewJSONEncoder(out, &raw mut status);
         let _json_writer = rt::guard(&raw mut json_writer);
         ParseCBOR(span_const_u8::__Cr_new_vector_u8_ref_vector_u8_ref_465_9386c(&raw mut in_), json_writer.get());
         {
@@ -9289,7 +9263,7 @@ impl ParseCBORTest_NoInputError_Test {
                 c"\"\"".as_ptr(),
                 c"out".as_ptr(),
                 rt::EMPTY.as_ptr() as *const [i8; 1],
-                &raw const out,
+                out,
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -9409,17 +9383,17 @@ impl ParseCBORTest_UnexpectedEofExpectedValueError_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kPayloadLen: u8 = 5;
-        let mut bytes = rt::room!(vector_u8);
+        rt::local!(bytes, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut bytes,
+            bytes,
             initializer_list_u8 {
                 __begin_: &[0xd8u8, 0x5a, 0, 0, 0, kPayloadLen, 0xbf] as *const [u8; 7] as *const u8,
                 __size_: 7,
             },
         );
-        let _bytes = rt::guard(&raw mut bytes);
+        let _bytes = rt::guard(bytes);
         // A key; so value would be next.
-        EncodeString8(SpanFrom(c"key".as_ptr()), &raw mut bytes);
+        EncodeString8(SpanFrom(c"key".as_ptr()), bytes);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u8_usize(
@@ -9427,7 +9401,7 @@ impl ParseCBORTest_UnexpectedEofExpectedValueError_Test {
                 c"kPayloadLen".as_ptr(),
                 c"bytes.size() - 6".as_ptr(),
                 &raw const kPayloadLen,
-                &vector_u8::size(&raw const bytes).wrapping_sub(6),
+                &vector_u8::size(bytes).wrapping_sub(6),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -9447,20 +9421,20 @@ impl ParseCBORTest_UnexpectedEofExpectedValueError_Test {
                 }
             }
         }
-        let mut out = rt::room!(string);
-        string::ctor(&raw mut out);
-        let _out = rt::guard(&raw mut out);
+        rt::local!(out, string);
+        string::ctor(out);
+        let _out = rt::guard(out);
         let mut status = Status::new();
-        let mut json_writer = NewJSONEncoder(&raw mut out, &raw mut status);
+        let mut json_writer = NewJSONEncoder(out, &raw mut status);
         let _json_writer = rt::guard(&raw mut json_writer);
-        ParseCBOR(span_const_u8::__Cr_new_vector_u8_ref_vector_u8_ref_465_9386c(&raw mut bytes), json_writer.get());
+        ParseCBOR(span_const_u8::__Cr_new_vector_u8_ref_vector_u8_ref_465_9386c(bytes), json_writer.get());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t_5, Matcher_Status);
                 rt::temp!(t_4, PredicateFormatterFromMatcher_Matcher_Status);
                 MakePredicateFormatterFromMatcher_Matcher_Status(t_4.p(), {
-                    StatusIs(t_5.p(), error::CBOR_UNEXPECTED_EOF_EXPECTED_VALUE, vector_u8::size(&raw const bytes));
+                    StatusIs(t_5.p(), error::CBOR_UNEXPECTED_EOF_EXPECTED_VALUE, vector_u8::size(bytes));
                     t_5.live()
                 });
                 PredicateFormatterFromMatcher_Matcher_Status::call_Status(
@@ -9495,7 +9469,7 @@ impl ParseCBORTest_UnexpectedEofExpectedValueError_Test {
                 c"\"\"".as_ptr(),
                 c"out".as_ptr(),
                 rt::EMPTY.as_ptr() as *const [i8; 1],
-                &raw const out,
+                out,
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -9614,18 +9588,18 @@ impl ParseCBORTest_UnexpectedEofInArrayError_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kPayloadLen: u8 = 8;
-        let mut bytes = rt::room!(vector_u8);
+        rt::local!(bytes, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut bytes,
+            bytes,
             initializer_list_u8 {
                 __begin_: &[0xd8u8, 0x5a, 0, 0, 0, kPayloadLen, 0xbf] as *const [u8; 7] as *const u8,
                 __size_: 7,
             },
         );
-        let _bytes = rt::guard(&raw mut bytes);
+        let _bytes = rt::guard(bytes);
         // A key; so value would be next.
-        EncodeString8(SpanFrom(c"array".as_ptr()), &raw mut bytes);
-        vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut bytes, &mut 0x9f);
+        EncodeString8(SpanFrom(c"array".as_ptr()), bytes);
+        vector_u8::__Cr_push_back_u8_ref_069f1(bytes, &mut 0x9f);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u8_usize(
@@ -9633,7 +9607,7 @@ impl ParseCBORTest_UnexpectedEofInArrayError_Test {
                 c"kPayloadLen".as_ptr(),
                 c"bytes.size() - 6".as_ptr(),
                 &raw const kPayloadLen,
-                &vector_u8::size(&raw const bytes).wrapping_sub(6),
+                &vector_u8::size(bytes).wrapping_sub(6),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -9653,20 +9627,20 @@ impl ParseCBORTest_UnexpectedEofInArrayError_Test {
                 }
             }
         }
-        let mut out = rt::room!(string);
-        string::ctor(&raw mut out);
-        let _out = rt::guard(&raw mut out);
+        rt::local!(out, string);
+        string::ctor(out);
+        let _out = rt::guard(out);
         let mut status = Status::new();
-        let mut json_writer = NewJSONEncoder(&raw mut out, &raw mut status);
+        let mut json_writer = NewJSONEncoder(out, &raw mut status);
         let _json_writer = rt::guard(&raw mut json_writer);
-        ParseCBOR(span_const_u8::__Cr_new_vector_u8_ref_vector_u8_ref_465_9386c(&raw mut bytes), json_writer.get());
+        ParseCBOR(span_const_u8::__Cr_new_vector_u8_ref_vector_u8_ref_465_9386c(bytes), json_writer.get());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t_5, Matcher_Status);
                 rt::temp!(t_4, PredicateFormatterFromMatcher_Matcher_Status);
                 MakePredicateFormatterFromMatcher_Matcher_Status(t_4.p(), {
-                    StatusIs(t_5.p(), error::CBOR_UNEXPECTED_EOF_IN_ARRAY, vector_u8::size(&raw const bytes));
+                    StatusIs(t_5.p(), error::CBOR_UNEXPECTED_EOF_IN_ARRAY, vector_u8::size(bytes));
                     t_5.live()
                 });
                 PredicateFormatterFromMatcher_Matcher_Status::call_Status(
@@ -9701,7 +9675,7 @@ impl ParseCBORTest_UnexpectedEofInArrayError_Test {
                 c"\"\"".as_ptr(),
                 c"out".as_ptr(),
                 rt::EMPTY.as_ptr() as *const [i8; 1],
-                &raw const out,
+                out,
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -9819,15 +9793,15 @@ impl ParseCBORTest_UnexpectedEofInMapError_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kPayloadLen: u8 = 1;
-        let mut bytes = rt::room!(vector_u8);
+        rt::local!(bytes, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut bytes,
+            bytes,
             initializer_list_u8 {
                 __begin_: &[0xd8u8, 0x5a, 0, 0, 0, kPayloadLen, 0xbf] as *const [u8; 7] as *const u8,
                 __size_: 7,
             },
         );
-        let _bytes = rt::guard(&raw mut bytes);
+        let _bytes = rt::guard(bytes);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u8_usize(
@@ -9835,7 +9809,7 @@ impl ParseCBORTest_UnexpectedEofInMapError_Test {
                 c"kPayloadLen".as_ptr(),
                 c"bytes.size() - 6".as_ptr(),
                 &raw const kPayloadLen,
-                &vector_u8::size(&raw const bytes).wrapping_sub(6),
+                &vector_u8::size(bytes).wrapping_sub(6),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -9855,13 +9829,13 @@ impl ParseCBORTest_UnexpectedEofInMapError_Test {
                 }
             }
         }
-        let mut out = rt::room!(string);
-        string::ctor(&raw mut out);
-        let _out = rt::guard(&raw mut out);
+        rt::local!(out, string);
+        string::ctor(out);
+        let _out = rt::guard(out);
         let mut status = Status::new();
-        let mut json_writer = NewJSONEncoder(&raw mut out, &raw mut status);
+        let mut json_writer = NewJSONEncoder(out, &raw mut status);
         let _json_writer = rt::guard(&raw mut json_writer);
-        ParseCBOR(span_const_u8::__Cr_new_vector_u8_ref_vector_u8_ref_465_9386c(&raw mut bytes), json_writer.get());
+        ParseCBOR(span_const_u8::__Cr_new_vector_u8_ref_vector_u8_ref_465_9386c(bytes), json_writer.get());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -9903,7 +9877,7 @@ impl ParseCBORTest_UnexpectedEofInMapError_Test {
                 c"\"\"".as_ptr(),
                 c"out".as_ptr(),
                 rt::EMPTY.as_ptr() as *const [i8; 1],
-                &raw const out,
+                out,
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -10021,26 +9995,26 @@ impl ParseCBORTest_EnvelopeEncodingLegacy_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kPayloadLen: u8 = 8;
-        let mut bytes = rt::room!(vector_u8);
+        rt::local!(bytes, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut bytes,
+            bytes,
             initializer_list_u8 {
                 __begin_: &[0xd8u8, 0x5a, 0, 0, 0, kPayloadLen] as *const [u8; 6] as *const u8,
                 __size_: 6,
             },
         );
-        let _bytes = rt::guard(&raw mut bytes);
-        vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut bytes, &mut EncodeIndefiniteLengthMapStart());
-        EncodeString8(SpanFrom(c"foo".as_ptr()), &raw mut bytes);
-        EncodeInt32(42, &raw mut bytes);
-        vector_u8::emplace_back_u8(&raw mut bytes, &mut EncodeStop());
-        let mut out = rt::room!(string);
-        string::ctor(&raw mut out);
-        let _out = rt::guard(&raw mut out);
+        let _bytes = rt::guard(bytes);
+        vector_u8::__Cr_push_back_u8_ref_069f1(bytes, &mut EncodeIndefiniteLengthMapStart());
+        EncodeString8(SpanFrom(c"foo".as_ptr()), bytes);
+        EncodeInt32(42, bytes);
+        vector_u8::emplace_back_u8(bytes, &mut EncodeStop());
+        rt::local!(out, string);
+        string::ctor(out);
+        let _out = rt::guard(out);
         let mut status = Status::new();
-        let mut json_writer = NewJSONEncoder(&raw mut out, &raw mut status);
+        let mut json_writer = NewJSONEncoder(out, &raw mut status);
         let _json_writer = rt::guard(&raw mut json_writer);
-        ParseCBOR(span_const_u8::__Cr_new_vector_u8_ref_vector_u8_ref_465_9386c(&raw mut bytes), json_writer.get());
+        ParseCBOR(span_const_u8::__Cr_new_vector_u8_ref_vector_u8_ref_465_9386c(bytes), json_writer.get());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -10081,7 +10055,7 @@ impl ParseCBORTest_EnvelopeEncodingLegacy_Test {
                 &raw mut gtest_ar,
                 c"out".as_ptr(),
                 c"\"{\\\"foo\\\":42}\"".as_ptr(),
-                &raw const out,
+                out,
                 c"{\"foo\":42}".as_ptr() as *const [i8; 11],
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -10200,26 +10174,26 @@ impl ParseCBORTest_EnvelopeEncodingBySpec_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kPayloadLen: u8 = 8;
-        let mut bytes = rt::room!(vector_u8);
+        rt::local!(bytes, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut bytes,
+            bytes,
             initializer_list_u8 {
                 __begin_: &[0xd8u8, 0x18, 0x5a, 0, 0, 0, kPayloadLen] as *const [u8; 7] as *const u8,
                 __size_: 7,
             },
         );
-        let _bytes = rt::guard(&raw mut bytes);
-        vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut bytes, &mut EncodeIndefiniteLengthMapStart());
-        EncodeString8(SpanFrom(c"foo".as_ptr()), &raw mut bytes);
-        EncodeInt32(42, &raw mut bytes);
-        vector_u8::emplace_back_u8(&raw mut bytes, &mut EncodeStop());
-        let mut out = rt::room!(string);
-        string::ctor(&raw mut out);
-        let _out = rt::guard(&raw mut out);
+        let _bytes = rt::guard(bytes);
+        vector_u8::__Cr_push_back_u8_ref_069f1(bytes, &mut EncodeIndefiniteLengthMapStart());
+        EncodeString8(SpanFrom(c"foo".as_ptr()), bytes);
+        EncodeInt32(42, bytes);
+        vector_u8::emplace_back_u8(bytes, &mut EncodeStop());
+        rt::local!(out, string);
+        string::ctor(out);
+        let _out = rt::guard(out);
         let mut status = Status::new();
-        let mut json_writer = NewJSONEncoder(&raw mut out, &raw mut status);
+        let mut json_writer = NewJSONEncoder(out, &raw mut status);
         let _json_writer = rt::guard(&raw mut json_writer);
-        ParseCBOR(span_const_u8::__Cr_new_vector_u8_ref_vector_u8_ref_465_9386c(&raw mut bytes), json_writer.get());
+        ParseCBOR(span_const_u8::__Cr_new_vector_u8_ref_vector_u8_ref_465_9386c(bytes), json_writer.get());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -10260,7 +10234,7 @@ impl ParseCBORTest_EnvelopeEncodingBySpec_Test {
                 &raw mut gtest_ar,
                 c"out".as_ptr(),
                 c"\"{\\\"foo\\\":42}\"".as_ptr(),
-                &raw const out,
+                out,
                 c"{\"foo\":42}".as_ptr() as *const [i8; 11],
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -10378,26 +10352,26 @@ impl ParseCBORTest_NoEmptyEnvelopesAllowed_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut bytes = rt::room!(vector_u8);
+        rt::local!(bytes, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut bytes,
+            bytes,
             initializer_list_u8 { __begin_: &[0xd8u8, 0x5a, 0, 0, 0, 0] as *const [u8; 6] as *const u8, __size_: 6 },
         );
-        let _bytes = rt::guard(&raw mut bytes);
-        let mut out = rt::room!(string);
-        string::ctor(&raw mut out);
-        let _out = rt::guard(&raw mut out);
+        let _bytes = rt::guard(bytes);
+        rt::local!(out, string);
+        string::ctor(out);
+        let _out = rt::guard(out);
         let mut status = Status::new();
-        let mut json_writer = NewJSONEncoder(&raw mut out, &raw mut status);
+        let mut json_writer = NewJSONEncoder(out, &raw mut status);
         let _json_writer = rt::guard(&raw mut json_writer);
-        ParseCBOR(span_const_u8::__Cr_new_vector_u8_ref_vector_u8_ref_465_9386c(&raw mut bytes), json_writer.get());
+        ParseCBOR(span_const_u8::__Cr_new_vector_u8_ref_vector_u8_ref_465_9386c(bytes), json_writer.get());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t_2, Matcher_Status);
                 rt::temp!(t_1, PredicateFormatterFromMatcher_Matcher_Status);
                 MakePredicateFormatterFromMatcher_Matcher_Status(t_1.p(), {
-                    StatusIs(t_2.p(), error::CBOR_MAP_OR_ARRAY_EXPECTED_IN_ENVELOPE, vector_u8::size(&raw const bytes));
+                    StatusIs(t_2.p(), error::CBOR_MAP_OR_ARRAY_EXPECTED_IN_ENVELOPE, vector_u8::size(bytes));
                     t_2.live()
                 });
                 PredicateFormatterFromMatcher_Matcher_Status::call_Status(
@@ -10432,7 +10406,7 @@ impl ParseCBORTest_NoEmptyEnvelopesAllowed_Test {
                 c"\"\"".as_ptr(),
                 c"out".as_ptr(),
                 rt::EMPTY.as_ptr() as *const [i8; 1],
-                &raw const out,
+                out,
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -10557,19 +10531,19 @@ impl ParseCBORTest_OnlyMapsAndArraysSupportedInsideEnvelopes_Test {
         // allow numbers to be contained in an envelope though, only
         // maps and arrays.
         let kPayloadLen: u8 = 8;
-        let mut bytes = rt::room!(vector_u8);
+        rt::local!(bytes, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut bytes,
+            bytes,
             initializer_list_u8 {
                 __begin_: &[0xd8u8, 0x5a, 0, 0, 0, kPayloadLen, EncodeIndefiniteLengthMapStart()] as *const [u8; 7]
                     as *const u8,
                 __size_: 7,
             },
         );
-        let _bytes = rt::guard(&raw mut bytes);
-        EncodeString8(SpanFrom(c"foo".as_ptr()), &raw mut bytes);
+        let _bytes = rt::guard(bytes);
+        EncodeString8(SpanFrom(c"foo".as_ptr()), bytes);
         {
-            rt::large!(t_1, [i32; 6]);
+            rt::local!(t_1, [i32; 6]);
             *(t_1 as *mut i32) = 0xd8;
             *(t_1 as *mut i32).add(1) = 0x5a;
             *(t_1 as *mut i32).add(2) = 0;
@@ -10579,19 +10553,19 @@ impl ParseCBORTest_OnlyMapsAndArraysSupportedInsideEnvelopes_Test {
             let range_1 = initializer_list_i32 { __begin_: t_1 as *const i32, __size_: 6 };
             for at_1 in rt::each(range_1.begin(), range_1.end()) {
                 let mut byte = *at_1 as u8;
-                vector_u8::__Cr_emplace_back_u8_ref_u8_ref_1084_a52ce(&raw mut bytes, &raw mut byte);
+                vector_u8::__Cr_emplace_back_u8_ref_u8_ref_1084_a52ce(bytes, &raw mut byte);
             }
         }
-        let error_pos = vector_u8::size(&raw const bytes);
-        vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut bytes, &mut 1);
-        vector_u8::emplace_back_u8(&raw mut bytes, &mut EncodeStop());
-        let mut out = rt::room!(string);
-        string::ctor(&raw mut out);
-        let _out = rt::guard(&raw mut out);
+        let error_pos = vector_u8::size(bytes);
+        vector_u8::__Cr_push_back_u8_ref_069f1(bytes, &mut 1);
+        vector_u8::emplace_back_u8(bytes, &mut EncodeStop());
+        rt::local!(out, string);
+        string::ctor(out);
+        let _out = rt::guard(out);
         let mut status = Status::new();
-        let mut json_writer = NewJSONEncoder(&raw mut out, &raw mut status);
+        let mut json_writer = NewJSONEncoder(out, &raw mut status);
         let _json_writer = rt::guard(&raw mut json_writer);
-        ParseCBOR(span_const_u8::__Cr_new_vector_u8_ref_vector_u8_ref_465_9386c(&raw mut bytes), json_writer.get());
+        ParseCBOR(span_const_u8::__Cr_new_vector_u8_ref_vector_u8_ref_465_9386c(bytes), json_writer.get());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -10633,7 +10607,7 @@ impl ParseCBORTest_OnlyMapsAndArraysSupportedInsideEnvelopes_Test {
                 c"\"\"".as_ptr(),
                 c"out".as_ptr(),
                 rt::EMPTY.as_ptr() as *const [i8; 1],
-                &raw const out,
+                out,
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -10752,15 +10726,15 @@ impl ParseCBORTest_InvalidMapKeyError_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kPayloadLen: u8 = 2;
-        let mut bytes = rt::room!(vector_u8);
+        rt::local!(bytes, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut bytes,
+            bytes,
             initializer_list_u8 {
                 __begin_: &[0xd8u8, 0x5a, 0, 0, 0, kPayloadLen, 0xbf, (7 << 5) | 22] as *const [u8; 8] as *const u8,
                 __size_: 8,
             },
         );
-        let _bytes = rt::guard(&raw mut bytes);
+        let _bytes = rt::guard(bytes);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u8_usize(
@@ -10768,7 +10742,7 @@ impl ParseCBORTest_InvalidMapKeyError_Test {
                 c"kPayloadLen".as_ptr(),
                 c"bytes.size() - 6".as_ptr(),
                 &raw const kPayloadLen,
-                &vector_u8::size(&raw const bytes).wrapping_sub(6),
+                &vector_u8::size(bytes).wrapping_sub(6),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -10788,13 +10762,13 @@ impl ParseCBORTest_InvalidMapKeyError_Test {
                 }
             }
         }
-        let mut out = rt::room!(string);
-        string::ctor(&raw mut out);
-        let _out = rt::guard(&raw mut out);
+        rt::local!(out, string);
+        string::ctor(out);
+        let _out = rt::guard(out);
         let mut status = Status::new();
-        let mut json_writer = NewJSONEncoder(&raw mut out, &raw mut status);
+        let mut json_writer = NewJSONEncoder(out, &raw mut status);
         let _json_writer = rt::guard(&raw mut json_writer);
-        ParseCBOR(span_const_u8::__Cr_new_vector_u8_ref_vector_u8_ref_465_9386c(&raw mut bytes), json_writer.get());
+        ParseCBOR(span_const_u8::__Cr_new_vector_u8_ref_vector_u8_ref_465_9386c(bytes), json_writer.get());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -10836,7 +10810,7 @@ impl ParseCBORTest_InvalidMapKeyError_Test {
                 c"\"\"".as_ptr(),
                 c"out".as_ptr(),
                 rt::EMPTY.as_ptr() as *const [i8; 1],
-                &raw const out,
+                out,
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -10974,16 +10948,16 @@ impl ParseCBORTest_StackLimitExceededError_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut bytes = rt::room!(vector_u8);
-            MakeNestedCBOR(&raw mut bytes, 3);
-            let _bytes = rt::guard(&raw mut bytes);
-            let mut out = rt::room!(string);
-            string::ctor(&raw mut out);
-            let _out = rt::guard(&raw mut out);
+            rt::local!(bytes, vector_u8);
+            MakeNestedCBOR(bytes, 3);
+            let _bytes = rt::guard(bytes);
+            rt::local!(out, string);
+            string::ctor(out);
+            let _out = rt::guard(out);
             let mut status = Status::new();
-            let mut json_writer = NewJSONEncoder(&raw mut out, &raw mut status);
+            let mut json_writer = NewJSONEncoder(out, &raw mut status);
             let _json_writer = rt::guard(&raw mut json_writer);
-            ParseCBOR(span_const_u8::__Cr_new_vector_u8_ref_vector_u8_ref_465_9386c(&raw mut bytes), json_writer.get());
+            ParseCBOR(span_const_u8::__Cr_new_vector_u8_ref_vector_u8_ref_465_9386c(bytes), json_writer.get());
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -11025,7 +10999,7 @@ impl ParseCBORTest_StackLimitExceededError_Test {
                     c"\"{\\\"key\\\":{\\\"key\\\":{\\\"key\\\":\\\"innermost_value\\\"}}}\"".as_ptr(),
                     c"out".as_ptr(),
                     c"{\"key\":{\"key\":{\"key\":\"innermost_value\"}}}".as_ptr() as *const [i8; 42],
-                    &raw const out,
+                    out,
                 );
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -11047,16 +11021,16 @@ impl ParseCBORTest_StackLimitExceededError_Test {
             }
         }
         {
-            let mut bytes = rt::room!(vector_u8);
-            MakeNestedCBOR(&raw mut bytes, 300);
-            let _bytes_2 = rt::guard(&raw mut bytes);
-            let mut out = rt::room!(string);
-            string::ctor(&raw mut out);
-            let _out_2 = rt::guard(&raw mut out);
+            rt::local!(bytes, vector_u8);
+            MakeNestedCBOR(bytes, 300);
+            let _bytes_2 = rt::guard(bytes);
+            rt::local!(out, string);
+            string::ctor(out);
+            let _out_2 = rt::guard(out);
             let mut status = Status::new();
-            let mut json_writer = NewJSONEncoder(&raw mut out, &raw mut status);
+            let mut json_writer = NewJSONEncoder(out, &raw mut status);
             let _json_writer_2 = rt::guard(&raw mut json_writer);
-            ParseCBOR(span_const_u8::__Cr_new_vector_u8_ref_vector_u8_ref_465_9386c(&raw mut bytes), json_writer.get());
+            ParseCBOR(span_const_u8::__Cr_new_vector_u8_ref_vector_u8_ref_465_9386c(bytes), json_writer.get());
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -11095,26 +11069,26 @@ impl ParseCBORTest_StackLimitExceededError_Test {
         // We just want to know the length of one opening map so we can compute
         // where the error is encountered. So we look at a small example and find
         // the second envelope start.
-        let mut small_example = rt::room!(vector_u8);
-        MakeNestedCBOR(&raw mut small_example, 3);
-        let _small_example = rt::guard(&raw mut small_example);
+        rt::local!(small_example, vector_u8);
+        MakeNestedCBOR(small_example, 3);
+        let _small_example = rt::guard(small_example);
         let mut opening_segment_size: usize = 1;
-        while opening_segment_size < vector_u8::size(&raw const small_example)
-            && *vector_u8::op_index(&raw mut small_example, opening_segment_size) != 0xd8
+        while opening_segment_size < vector_u8::size(small_example)
+            && *vector_u8::op_index(small_example, opening_segment_size) != 0xd8
         {
             opening_segment_size = opening_segment_size.wrapping_add(1);
         }
         {
-            let mut bytes = rt::room!(vector_u8);
-            MakeNestedCBOR(&raw mut bytes, 301);
-            let _bytes_3 = rt::guard(&raw mut bytes);
-            let mut out = rt::room!(string);
-            string::ctor(&raw mut out);
-            let _out_3 = rt::guard(&raw mut out);
+            rt::local!(bytes, vector_u8);
+            MakeNestedCBOR(bytes, 301);
+            let _bytes_3 = rt::guard(bytes);
+            rt::local!(out, string);
+            string::ctor(out);
+            let _out_3 = rt::guard(out);
             let mut status = Status::new();
-            let mut json_writer = NewJSONEncoder(&raw mut out, &raw mut status);
+            let mut json_writer = NewJSONEncoder(out, &raw mut status);
             let _json_writer_3 = rt::guard(&raw mut json_writer);
-            ParseCBOR(span_const_u8::__Cr_new_vector_u8_ref_vector_u8_ref_465_9386c(&raw mut bytes), json_writer.get());
+            ParseCBOR(span_const_u8::__Cr_new_vector_u8_ref_vector_u8_ref_465_9386c(bytes), json_writer.get());
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -11151,16 +11125,16 @@ impl ParseCBORTest_StackLimitExceededError_Test {
             }
         }
         {
-            let mut bytes = rt::room!(vector_u8);
-            MakeNestedCBOR(&raw mut bytes, 320);
-            let _bytes_4 = rt::guard(&raw mut bytes);
-            let mut out = rt::room!(string);
-            string::ctor(&raw mut out);
-            let _out_4 = rt::guard(&raw mut out);
+            rt::local!(bytes, vector_u8);
+            MakeNestedCBOR(bytes, 320);
+            let _bytes_4 = rt::guard(bytes);
+            rt::local!(out, string);
+            string::ctor(out);
+            let _out_4 = rt::guard(out);
             let mut status = Status::new();
-            let mut json_writer = NewJSONEncoder(&raw mut out, &raw mut status);
+            let mut json_writer = NewJSONEncoder(out, &raw mut status);
             let _json_writer_4 = rt::guard(&raw mut json_writer);
-            ParseCBOR(span_const_u8::__Cr_new_vector_u8_ref_vector_u8_ref_465_9386c(&raw mut bytes), json_writer.get());
+            ParseCBOR(span_const_u8::__Cr_new_vector_u8_ref_vector_u8_ref_465_9386c(bytes), json_writer.get());
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -11294,18 +11268,18 @@ impl ParseCBORTest_UnsupportedValueError_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kPayloadLen: u8 = 6;
-        let mut bytes = rt::room!(vector_u8);
+        rt::local!(bytes, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut bytes,
+            bytes,
             initializer_list_u8 {
                 __begin_: &[0xd8u8, 0x5a, 0, 0, 0, kPayloadLen, 0xbf] as *const [u8; 7] as *const u8,
                 __size_: 7,
             },
         );
-        let _bytes = rt::guard(&raw mut bytes);
-        EncodeString8(SpanFrom(c"key".as_ptr()), &raw mut bytes);
-        let error_pos = vector_u8::size(&raw const bytes);
-        vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut bytes, &mut ((6 << 5) | 5));
+        let _bytes = rt::guard(bytes);
+        EncodeString8(SpanFrom(c"key".as_ptr()), bytes);
+        let error_pos = vector_u8::size(bytes);
+        vector_u8::__Cr_push_back_u8_ref_069f1(bytes, &mut ((6 << 5) | 5));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u8_usize(
@@ -11313,7 +11287,7 @@ impl ParseCBORTest_UnsupportedValueError_Test {
                 c"kPayloadLen".as_ptr(),
                 c"bytes.size() - 6".as_ptr(),
                 &raw const kPayloadLen,
-                &vector_u8::size(&raw const bytes).wrapping_sub(6),
+                &vector_u8::size(bytes).wrapping_sub(6),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -11333,13 +11307,13 @@ impl ParseCBORTest_UnsupportedValueError_Test {
                 }
             }
         }
-        let mut out = rt::room!(string);
-        string::ctor(&raw mut out);
-        let _out = rt::guard(&raw mut out);
+        rt::local!(out, string);
+        string::ctor(out);
+        let _out = rt::guard(out);
         let mut status = Status::new();
-        let mut json_writer = NewJSONEncoder(&raw mut out, &raw mut status);
+        let mut json_writer = NewJSONEncoder(out, &raw mut status);
         let _json_writer = rt::guard(&raw mut json_writer);
-        ParseCBOR(span_const_u8::__Cr_new_vector_u8_ref_vector_u8_ref_465_9386c(&raw mut bytes), json_writer.get());
+        ParseCBOR(span_const_u8::__Cr_new_vector_u8_ref_vector_u8_ref_465_9386c(bytes), json_writer.get());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -11381,7 +11355,7 @@ impl ParseCBORTest_UnsupportedValueError_Test {
                 c"\"\"".as_ptr(),
                 c"out".as_ptr(),
                 rt::EMPTY.as_ptr() as *const [i8; 1],
-                &raw const out,
+                out,
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -11499,23 +11473,23 @@ impl ParseCBORTest_InvalidString16Error_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kPayloadLen: u8 = 11;
-        let mut bytes = rt::room!(vector_u8);
+        rt::local!(bytes, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut bytes,
+            bytes,
             initializer_list_u8 {
                 __begin_: &[0xd8u8, 0x5a, 0, 0, 0, kPayloadLen, 0xbf] as *const [u8; 7] as *const u8,
                 __size_: 7,
             },
         );
-        let _bytes = rt::guard(&raw mut bytes);
-        EncodeString8(SpanFrom(c"key".as_ptr()), &raw mut bytes);
-        let error_pos = vector_u8::size(&raw const bytes);
+        let _bytes = rt::guard(bytes);
+        EncodeString8(SpanFrom(c"key".as_ptr()), bytes);
+        let error_pos = vector_u8::size(bytes);
         // a BYTE_STRING of length 5 as value; since we interpret these as string16,
         // it's going to be invalid as each character would need two bytes, but
         // 5 isn't divisible by 2.
-        vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut bytes, &mut ((2 << 5) | 5));
+        vector_u8::__Cr_push_back_u8_ref_069f1(bytes, &mut ((2 << 5) | 5));
         for _ in 0..5i32 {
-            vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut bytes, &mut b' ');
+            vector_u8::__Cr_push_back_u8_ref_069f1(bytes, &mut b' ');
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -11524,7 +11498,7 @@ impl ParseCBORTest_InvalidString16Error_Test {
                 c"kPayloadLen".as_ptr(),
                 c"bytes.size() - 6".as_ptr(),
                 &raw const kPayloadLen,
-                &vector_u8::size(&raw const bytes).wrapping_sub(6),
+                &vector_u8::size(bytes).wrapping_sub(6),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -11544,13 +11518,13 @@ impl ParseCBORTest_InvalidString16Error_Test {
                 }
             }
         }
-        let mut out = rt::room!(string);
-        string::ctor(&raw mut out);
-        let _out = rt::guard(&raw mut out);
+        rt::local!(out, string);
+        string::ctor(out);
+        let _out = rt::guard(out);
         let mut status = Status::new();
-        let mut json_writer = NewJSONEncoder(&raw mut out, &raw mut status);
+        let mut json_writer = NewJSONEncoder(out, &raw mut status);
         let _json_writer = rt::guard(&raw mut json_writer);
-        ParseCBOR(span_const_u8::__Cr_new_vector_u8_ref_vector_u8_ref_465_9386c(&raw mut bytes), json_writer.get());
+        ParseCBOR(span_const_u8::__Cr_new_vector_u8_ref_vector_u8_ref_465_9386c(bytes), json_writer.get());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -11592,7 +11566,7 @@ impl ParseCBORTest_InvalidString16Error_Test {
                 c"\"\"".as_ptr(),
                 c"out".as_ptr(),
                 rt::EMPTY.as_ptr() as *const [i8; 1],
-                &raw const out,
+                out,
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -11710,20 +11684,20 @@ impl ParseCBORTest_InvalidString8Error_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kPayloadLen: u8 = 6;
-        let mut bytes = rt::room!(vector_u8);
+        rt::local!(bytes, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut bytes,
+            bytes,
             initializer_list_u8 {
                 __begin_: &[0xd8u8, 0x5a, 0, 0, 0, kPayloadLen, 0xbf] as *const [u8; 7] as *const u8,
                 __size_: 7,
             },
         );
-        let _bytes = rt::guard(&raw mut bytes);
-        EncodeString8(SpanFrom(c"key".as_ptr()), &raw mut bytes);
-        let error_pos = vector_u8::size(&raw const bytes);
+        let _bytes = rt::guard(bytes);
+        EncodeString8(SpanFrom(c"key".as_ptr()), bytes);
+        let error_pos = vector_u8::size(bytes);
         // a STRING of length 5 as value, but we're at the end of the bytes array
         // so it can't be decoded successfully.
-        vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut bytes, &mut ((3 << 5) | 5));
+        vector_u8::__Cr_push_back_u8_ref_069f1(bytes, &mut ((3 << 5) | 5));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u8_usize(
@@ -11731,7 +11705,7 @@ impl ParseCBORTest_InvalidString8Error_Test {
                 c"kPayloadLen".as_ptr(),
                 c"bytes.size() - 6".as_ptr(),
                 &raw const kPayloadLen,
-                &vector_u8::size(&raw const bytes).wrapping_sub(6),
+                &vector_u8::size(bytes).wrapping_sub(6),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -11751,13 +11725,13 @@ impl ParseCBORTest_InvalidString8Error_Test {
                 }
             }
         }
-        let mut out = rt::room!(string);
-        string::ctor(&raw mut out);
-        let _out = rt::guard(&raw mut out);
+        rt::local!(out, string);
+        string::ctor(out);
+        let _out = rt::guard(out);
         let mut status = Status::new();
-        let mut json_writer = NewJSONEncoder(&raw mut out, &raw mut status);
+        let mut json_writer = NewJSONEncoder(out, &raw mut status);
         let _json_writer = rt::guard(&raw mut json_writer);
-        ParseCBOR(span_const_u8::__Cr_new_vector_u8_ref_vector_u8_ref_465_9386c(&raw mut bytes), json_writer.get());
+        ParseCBOR(span_const_u8::__Cr_new_vector_u8_ref_vector_u8_ref_465_9386c(bytes), json_writer.get());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -11799,7 +11773,7 @@ impl ParseCBORTest_InvalidString8Error_Test {
                 c"\"\"".as_ptr(),
                 c"out".as_ptr(),
                 rt::EMPTY.as_ptr() as *const [i8; 1],
-                &raw const out,
+                out,
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -11917,22 +11891,22 @@ impl ParseCBORTest_InvalidBinaryError_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kPayloadLen: u8 = 9;
-        let mut bytes = rt::room!(vector_u8);
+        rt::local!(bytes, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut bytes,
+            bytes,
             initializer_list_u8 {
                 __begin_: &[0xd8u8, 0x5a, 0, 0, 0, kPayloadLen, 0xbf] as *const [u8; 7] as *const u8,
                 __size_: 7,
             },
         );
-        let _bytes = rt::guard(&raw mut bytes);
-        EncodeString8(SpanFrom(c"key".as_ptr()), &raw mut bytes);
-        let error_pos = vector_u8::size(&raw const bytes);
-        vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut bytes, &mut ((6 << 5) | 22));
-        vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut bytes, &mut ((2 << 5) | 10));
+        let _bytes = rt::guard(bytes);
+        EncodeString8(SpanFrom(c"key".as_ptr()), bytes);
+        let error_pos = vector_u8::size(bytes);
+        vector_u8::__Cr_push_back_u8_ref_069f1(bytes, &mut ((6 << 5) | 22));
+        vector_u8::__Cr_push_back_u8_ref_069f1(bytes, &mut ((2 << 5) | 10));
         // Just two garbage bytes, not enough for the binary.
-        vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut bytes, &mut 0x31);
-        vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut bytes, &mut 0x23);
+        vector_u8::__Cr_push_back_u8_ref_069f1(bytes, &mut 0x31);
+        vector_u8::__Cr_push_back_u8_ref_069f1(bytes, &mut 0x23);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u8_usize(
@@ -11940,7 +11914,7 @@ impl ParseCBORTest_InvalidBinaryError_Test {
                 c"kPayloadLen".as_ptr(),
                 c"bytes.size() - 6".as_ptr(),
                 &raw const kPayloadLen,
-                &vector_u8::size(&raw const bytes).wrapping_sub(6),
+                &vector_u8::size(bytes).wrapping_sub(6),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -11960,13 +11934,13 @@ impl ParseCBORTest_InvalidBinaryError_Test {
                 }
             }
         }
-        let mut out = rt::room!(string);
-        string::ctor(&raw mut out);
-        let _out = rt::guard(&raw mut out);
+        rt::local!(out, string);
+        string::ctor(out);
+        let _out = rt::guard(out);
         let mut status = Status::new();
-        let mut json_writer = NewJSONEncoder(&raw mut out, &raw mut status);
+        let mut json_writer = NewJSONEncoder(out, &raw mut status);
         let _json_writer = rt::guard(&raw mut json_writer);
-        ParseCBOR(span_const_u8::__Cr_new_vector_u8_ref_vector_u8_ref_465_9386c(&raw mut bytes), json_writer.get());
+        ParseCBOR(span_const_u8::__Cr_new_vector_u8_ref_vector_u8_ref_465_9386c(bytes), json_writer.get());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -12008,7 +11982,7 @@ impl ParseCBORTest_InvalidBinaryError_Test {
                 c"\"\"".as_ptr(),
                 c"out".as_ptr(),
                 rt::EMPTY.as_ptr() as *const [i8; 1],
-                &raw const out,
+                out,
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -12126,21 +12100,21 @@ impl ParseCBORTest_InvalidDoubleError_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kPayloadLen: u8 = 8;
-        let mut bytes = rt::room!(vector_u8);
+        rt::local!(bytes, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut bytes,
+            bytes,
             initializer_list_u8 {
                 __begin_: &[0xd8u8, 0x5a, 0, 0, 0, kPayloadLen, 0xbf] as *const [u8; 7] as *const u8,
                 __size_: 7,
             },
         );
-        let _bytes = rt::guard(&raw mut bytes);
-        EncodeString8(SpanFrom(c"key".as_ptr()), &raw mut bytes);
-        let error_pos = vector_u8::size(&raw const bytes);
-        vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut bytes, &mut ((7 << 5) | 27));
+        let _bytes = rt::guard(bytes);
+        EncodeString8(SpanFrom(c"key".as_ptr()), bytes);
+        let error_pos = vector_u8::size(bytes);
+        vector_u8::__Cr_push_back_u8_ref_069f1(bytes, &mut ((7 << 5) | 27));
         // Just two garbage bytes, not enough to represent an actual double.
-        vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut bytes, &mut 0x31);
-        vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut bytes, &mut 0x23);
+        vector_u8::__Cr_push_back_u8_ref_069f1(bytes, &mut 0x31);
+        vector_u8::__Cr_push_back_u8_ref_069f1(bytes, &mut 0x23);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u8_usize(
@@ -12148,7 +12122,7 @@ impl ParseCBORTest_InvalidDoubleError_Test {
                 c"kPayloadLen".as_ptr(),
                 c"bytes.size() - 6".as_ptr(),
                 &raw const kPayloadLen,
-                &vector_u8::size(&raw const bytes).wrapping_sub(6),
+                &vector_u8::size(bytes).wrapping_sub(6),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -12168,13 +12142,13 @@ impl ParseCBORTest_InvalidDoubleError_Test {
                 }
             }
         }
-        let mut out = rt::room!(string);
-        string::ctor(&raw mut out);
-        let _out = rt::guard(&raw mut out);
+        rt::local!(out, string);
+        string::ctor(out);
+        let _out = rt::guard(out);
         let mut status = Status::new();
-        let mut json_writer = NewJSONEncoder(&raw mut out, &raw mut status);
+        let mut json_writer = NewJSONEncoder(out, &raw mut status);
         let _json_writer = rt::guard(&raw mut json_writer);
-        ParseCBOR(span_const_u8::__Cr_new_vector_u8_ref_vector_u8_ref_465_9386c(&raw mut bytes), json_writer.get());
+        ParseCBOR(span_const_u8::__Cr_new_vector_u8_ref_vector_u8_ref_465_9386c(bytes), json_writer.get());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -12216,7 +12190,7 @@ impl ParseCBORTest_InvalidDoubleError_Test {
                 c"\"\"".as_ptr(),
                 c"out".as_ptr(),
                 rt::EMPTY.as_ptr() as *const [i8; 1],
-                &raw const out,
+                out,
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -12334,20 +12308,20 @@ impl ParseCBORTest_InvalidSignedError_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kPayloadLen: u8 = 14;
-        let mut bytes = rt::room!(vector_u8);
+        rt::local!(bytes, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut bytes,
+            bytes,
             initializer_list_u8 {
                 __begin_: &[0xd8u8, 0x5a, 0, 0, 0, kPayloadLen, 0xbf] as *const [u8; 7] as *const u8,
                 __size_: 7,
             },
         );
-        let _bytes = rt::guard(&raw mut bytes);
-        EncodeString8(SpanFrom(c"key".as_ptr()), &raw mut bytes);
-        let error_pos = vector_u8::size(&raw const bytes);
+        let _bytes = rt::guard(bytes);
+        EncodeString8(SpanFrom(c"key".as_ptr()), bytes);
+        let error_pos = vector_u8::size(bytes);
         // uint64_t max is a perfectly fine value to encode as CBOR unsigned,
         // but we don't support this since we only cover the int32_t range.
-        WriteTokenStart(major_type::UNSIGNED, usize::MAX, &raw mut bytes);
+        WriteTokenStart(major_type::UNSIGNED, usize::MAX, bytes);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u8_usize(
@@ -12355,7 +12329,7 @@ impl ParseCBORTest_InvalidSignedError_Test {
                 c"kPayloadLen".as_ptr(),
                 c"bytes.size() - 6".as_ptr(),
                 &raw const kPayloadLen,
-                &vector_u8::size(&raw const bytes).wrapping_sub(6),
+                &vector_u8::size(bytes).wrapping_sub(6),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -12375,13 +12349,13 @@ impl ParseCBORTest_InvalidSignedError_Test {
                 }
             }
         }
-        let mut out = rt::room!(string);
-        string::ctor(&raw mut out);
-        let _out = rt::guard(&raw mut out);
+        rt::local!(out, string);
+        string::ctor(out);
+        let _out = rt::guard(out);
         let mut status = Status::new();
-        let mut json_writer = NewJSONEncoder(&raw mut out, &raw mut status);
+        let mut json_writer = NewJSONEncoder(out, &raw mut status);
         let _json_writer = rt::guard(&raw mut json_writer);
-        ParseCBOR(span_const_u8::__Cr_new_vector_u8_ref_vector_u8_ref_465_9386c(&raw mut bytes), json_writer.get());
+        ParseCBOR(span_const_u8::__Cr_new_vector_u8_ref_vector_u8_ref_465_9386c(bytes), json_writer.get());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -12423,7 +12397,7 @@ impl ParseCBORTest_InvalidSignedError_Test {
                 c"\"\"".as_ptr(),
                 c"out".as_ptr(),
                 rt::EMPTY.as_ptr() as *const [i8; 1],
-                &raw const out,
+                out,
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -12540,18 +12514,18 @@ impl ParseCBORTest_TrailingJunk_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kPayloadLen: u8 = 12;
-        let mut bytes = rt::room!(vector_u8);
+        rt::local!(bytes, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut bytes,
+            bytes,
             initializer_list_u8 {
                 __begin_: &[0xd8u8, 0x5a, 0, 0, 0, kPayloadLen, 0xbf] as *const [u8; 7] as *const u8,
                 __size_: 7,
             },
         );
-        let _bytes = rt::guard(&raw mut bytes);
-        EncodeString8(SpanFrom(c"key".as_ptr()), &raw mut bytes);
-        EncodeString8(SpanFrom(c"value".as_ptr()), &raw mut bytes);
-        vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut bytes, &mut 0xff);
+        let _bytes = rt::guard(bytes);
+        EncodeString8(SpanFrom(c"key".as_ptr()), bytes);
+        EncodeString8(SpanFrom(c"value".as_ptr()), bytes);
+        vector_u8::__Cr_push_back_u8_ref_069f1(bytes, &mut 0xff);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u8_usize(
@@ -12559,7 +12533,7 @@ impl ParseCBORTest_TrailingJunk_Test {
                 c"kPayloadLen".as_ptr(),
                 c"bytes.size() - 6".as_ptr(),
                 &raw const kPayloadLen,
-                &vector_u8::size(&raw const bytes).wrapping_sub(6),
+                &vector_u8::size(bytes).wrapping_sub(6),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -12580,17 +12554,17 @@ impl ParseCBORTest_TrailingJunk_Test {
                 return;
             }
         }
-        let error_pos = vector_u8::size(&raw const bytes);
+        let error_pos = vector_u8::size(bytes);
         // Now write some trailing junk after the message.
-        EncodeString8(SpanFrom(c"trailing junk".as_ptr()), &raw mut bytes);
-        WriteTokenStart(major_type::UNSIGNED, usize::MAX, &raw mut bytes);
-        let mut out = rt::room!(string);
-        string::ctor(&raw mut out);
-        let _out = rt::guard(&raw mut out);
+        EncodeString8(SpanFrom(c"trailing junk".as_ptr()), bytes);
+        WriteTokenStart(major_type::UNSIGNED, usize::MAX, bytes);
+        rt::local!(out, string);
+        string::ctor(out);
+        let _out = rt::guard(out);
         let mut status = Status::new();
-        let mut json_writer = NewJSONEncoder(&raw mut out, &raw mut status);
+        let mut json_writer = NewJSONEncoder(out, &raw mut status);
         let _json_writer = rt::guard(&raw mut json_writer);
-        ParseCBOR(span_const_u8::__Cr_new_vector_u8_ref_vector_u8_ref_465_9386c(&raw mut bytes), json_writer.get());
+        ParseCBOR(span_const_u8::__Cr_new_vector_u8_ref_vector_u8_ref_465_9386c(bytes), json_writer.get());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -12632,7 +12606,7 @@ impl ParseCBORTest_TrailingJunk_Test {
                 c"\"\"".as_ptr(),
                 c"out".as_ptr(),
                 rt::EMPTY.as_ptr() as *const [i8; 1],
-                &raw const out,
+                out,
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -12752,23 +12726,23 @@ impl ParseCBORTest_EnvelopeContentsLengthMismatch_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kPartialPayloadLen: u8 = 5;
-        let mut bytes = rt::room!(vector_u8);
+        rt::local!(bytes, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut bytes,
+            bytes,
             initializer_list_u8 {
                 __begin_: &[0xd8u8, 0x5a, 0, 0, 0, kPartialPayloadLen, 0xbf] as *const [u8; 7] as *const u8,
                 __size_: 7,
             },
         );
-        let _bytes = rt::guard(&raw mut bytes);
-        EncodeString8(SpanFrom(c"key".as_ptr()), &raw mut bytes);
+        let _bytes = rt::guard(bytes);
+        EncodeString8(SpanFrom(c"key".as_ptr()), bytes);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_u8(
                 &raw mut gtest_ar,
                 c"bytes.size() - 6".as_ptr(),
                 c"kPartialPayloadLen".as_ptr(),
-                &vector_u8::size(&raw const bytes).wrapping_sub(6),
+                &vector_u8::size(bytes).wrapping_sub(6),
                 &raw const kPartialPayloadLen,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -12789,22 +12763,22 @@ impl ParseCBORTest_EnvelopeContentsLengthMismatch_Test {
                 }
             }
         }
-        EncodeString8(SpanFrom(c"value".as_ptr()), &raw mut bytes);
-        vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut bytes, &mut 0xff);
-        let mut out = rt::room!(string);
-        string::ctor(&raw mut out);
-        let _out = rt::guard(&raw mut out);
+        EncodeString8(SpanFrom(c"value".as_ptr()), bytes);
+        vector_u8::__Cr_push_back_u8_ref_069f1(bytes, &mut 0xff);
+        rt::local!(out, string);
+        string::ctor(out);
+        let _out = rt::guard(out);
         let mut status = Status::new();
-        let mut json_writer = NewJSONEncoder(&raw mut out, &raw mut status);
+        let mut json_writer = NewJSONEncoder(out, &raw mut status);
         let _json_writer = rt::guard(&raw mut json_writer);
-        ParseCBOR(span_const_u8::__Cr_new_vector_u8_ref_vector_u8_ref_465_9386c(&raw mut bytes), json_writer.get());
+        ParseCBOR(span_const_u8::__Cr_new_vector_u8_ref_vector_u8_ref_465_9386c(bytes), json_writer.get());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t_5, Matcher_Status);
                 rt::temp!(t_4, PredicateFormatterFromMatcher_Matcher_Status);
                 MakePredicateFormatterFromMatcher_Matcher_Status(t_4.p(), {
-                    StatusIs(t_5.p(), error::CBOR_ENVELOPE_CONTENTS_LENGTH_MISMATCH, vector_u8::size(&raw const bytes));
+                    StatusIs(t_5.p(), error::CBOR_ENVELOPE_CONTENTS_LENGTH_MISMATCH, vector_u8::size(bytes));
                     t_5.live()
                 });
                 PredicateFormatterFromMatcher_Matcher_Status::call_Status(
@@ -12839,7 +12813,7 @@ impl ParseCBORTest_EnvelopeContentsLengthMismatch_Test {
                 c"\"\"".as_ptr(),
                 c"out".as_ptr(),
                 rt::EMPTY.as_ptr() as *const [i8; 1],
-                &raw const out,
+                out,
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -12956,16 +12930,16 @@ impl EnvelopeHeaderTest_EnvelopeStartLegacy_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut bytes = rt::room!(vector_u8);
+        rt::local!(bytes, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut bytes,
+            bytes,
             initializer_list_u8 {
                 __begin_: &[0xd8u8, 0x5a, 0, 0, 0, 2, 0xbf, 0xff] as *const [u8; 8] as *const u8,
                 __size_: 8,
             },
         );
-        let _bytes = rt::guard(&raw mut bytes);
-        let mut result = EnvelopeHeader::Parse(SpanFrom_vector_u8_void(&raw const bytes));
+        let _bytes = rt::guard(bytes);
+        let mut result = EnvelopeHeader::Parse(SpanFrom_vector_u8_void(bytes));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -13178,16 +13152,16 @@ impl EnvelopeHeaderTest_EnvelopeStartSpecCompliant_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut bytes = rt::room!(vector_u8);
+        rt::local!(bytes, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut bytes,
+            bytes,
             initializer_list_u8 {
                 __begin_: &[0xd8u8, 0x18, 0x5a, 0, 0, 0, 2, 0xbf, 0xff] as *const [u8; 9] as *const u8,
                 __size_: 9,
             },
         );
-        let _bytes = rt::guard(&raw mut bytes);
-        let mut result = EnvelopeHeader::Parse(SpanFrom_vector_u8_void(&raw const bytes));
+        let _bytes = rt::guard(bytes);
+        let mut result = EnvelopeHeader::Parse(SpanFrom_vector_u8_void(bytes));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -13399,16 +13373,16 @@ impl EnvelopeHeaderTest_EnvelopeStartShortLen_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut bytes = rt::room!(vector_u8);
+        rt::local!(bytes, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut bytes,
+            bytes,
             initializer_list_u8 {
                 __begin_: &[0xd8u8, 0x18, 0x58, 2, 0xbf, 0xff] as *const [u8; 6] as *const u8,
                 __size_: 6,
             },
         );
-        let _bytes = rt::guard(&raw mut bytes);
-        let mut result = EnvelopeHeader::Parse(SpanFrom_vector_u8_void(&raw const bytes));
+        let _bytes = rt::guard(bytes);
+        let mut result = EnvelopeHeader::Parse(SpanFrom_vector_u8_void(bytes));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -13619,16 +13593,16 @@ impl EnvelopeHeaderTest_ParseFragment_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut bytes = rt::room!(vector_u8);
+        rt::local!(bytes, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut bytes,
+            bytes,
             initializer_list_u8 {
                 __begin_: &[0xd8u8, 0x18, 0x5a, 0, 0, 0, 20, 0xbf] as *const [u8; 8] as *const u8,
                 __size_: 8,
             },
         );
-        let _bytes = rt::guard(&raw mut bytes);
-        let mut result = EnvelopeHeader::ParseFromFragment(SpanFrom_vector_u8_void(&raw const bytes));
+        let _bytes = rt::guard(bytes);
+        let mut result = EnvelopeHeader::ParseFromFragment(SpanFrom_vector_u8_void(bytes));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -13742,7 +13716,7 @@ impl EnvelopeHeaderTest_ParseFragment_Test {
                 }
             }
         }
-        result = EnvelopeHeader::Parse(SpanFrom_vector_u8_void(&raw const bytes));
+        result = EnvelopeHeader::Parse(SpanFrom_vector_u8_void(bytes));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -13971,19 +13945,19 @@ impl AppendString8EntryToMapTest_AppendsEntrySuccessfully_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kPayloadLen: u8 = 12;
-        let mut bytes = rt::room!(vector_u8);
+        rt::local!(bytes, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut bytes,
+            bytes,
             initializer_list_u8 {
                 __begin_: &[0xd8u8, 0x5a, 0, 0, 0, kPayloadLen, 0xbf] as *const [u8; 7] as *const u8,
                 __size_: 7,
             },
         );
-        let _bytes = rt::guard(&raw mut bytes);
-        let pos_before_payload: usize = vector_u8::size(&raw const bytes).wrapping_sub(1);
-        EncodeString8(SpanFrom(c"key".as_ptr()), &raw mut bytes);
-        EncodeString8(SpanFrom(c"value".as_ptr()), &raw mut bytes);
-        vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut bytes, &mut 0xff);
+        let _bytes = rt::guard(bytes);
+        let pos_before_payload: usize = vector_u8::size(bytes).wrapping_sub(1);
+        EncodeString8(SpanFrom(c"key".as_ptr()), bytes);
+        EncodeString8(SpanFrom(c"value".as_ptr()), bytes);
+        vector_u8::__Cr_push_back_u8_ref_069f1(bytes, &mut 0xff);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u8_usize(
@@ -13991,7 +13965,7 @@ impl AppendString8EntryToMapTest_AppendsEntrySuccessfully_Test {
                 c"kPayloadLen".as_ptr(),
                 c"bytes.size() - pos_before_payload".as_ptr(),
                 &raw const kPayloadLen,
-                &vector_u8::size(&raw const bytes).wrapping_sub(pos_before_payload),
+                &vector_u8::size(bytes).wrapping_sub(pos_before_payload),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -14011,15 +13985,10 @@ impl AppendString8EntryToMapTest_AppendsEntrySuccessfully_Test {
                 }
             }
         }
-        let mut msg = rt::room!(vector_u8);
-        vector_u8::ctor___wrap_iter_u8_ptr_0(
-            &raw mut msg,
-            vector_u8::begin(&raw mut bytes),
-            vector_u8::end(&raw mut bytes),
-        );
-        let _msg = rt::guard(&raw mut msg);
-        let mut status =
-            AppendString8EntryToCBORMap(SpanFrom(c"foo".as_ptr()), SpanFrom(c"bar".as_ptr()), &raw mut msg);
+        rt::local!(msg, vector_u8);
+        vector_u8::ctor___wrap_iter_u8_ptr_0(msg, vector_u8::begin(bytes), vector_u8::end(bytes));
+        let _msg = rt::guard(msg);
+        let mut status = AppendString8EntryToCBORMap(SpanFrom(c"foo".as_ptr()), SpanFrom(c"bar".as_ptr()), msg);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -14054,12 +14023,12 @@ impl AppendString8EntryToMapTest_AppendsEntrySuccessfully_Test {
                 }
             }
         }
-        let mut out = rt::room!(string);
-        string::ctor(&raw mut out);
-        let _out = rt::guard(&raw mut out);
-        let mut json_writer = NewJSONEncoder(&raw mut out, &raw mut status);
+        rt::local!(out, string);
+        string::ctor(out);
+        let _out = rt::guard(out);
+        let mut json_writer = NewJSONEncoder(out, &raw mut status);
         let _json_writer = rt::guard(&raw mut json_writer);
-        ParseCBOR(SpanFrom_vector_u8_void(&raw const msg), json_writer.get());
+        ParseCBOR(SpanFrom_vector_u8_void(msg), json_writer.get());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_i8_array_string_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415_af470(
@@ -14067,7 +14036,7 @@ impl AppendString8EntryToMapTest_AppendsEntrySuccessfully_Test {
                 c"\"{\\\"key\\\":\\\"value\\\",\\\"foo\\\":\\\"bar\\\"}\"".as_ptr(),
                 c"out".as_ptr(),
                 c"{\"key\":\"value\",\"foo\":\"bar\"}".as_ptr() as *const [i8; 28],
-                &raw const out,
+                out,
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -14222,16 +14191,16 @@ impl AppendString8EntryToMapTest_AppendThreeEntries_Test_string {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut encoded = rt::room!(vector_u8);
+        rt::local!(encoded, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut encoded,
+            encoded,
             initializer_list_u8 {
                 __begin_: &[0xd8u8, 0x5a, 0, 0, 0, 2, EncodeIndefiniteLengthMapStart(), EncodeStop()] as *const [u8; 8]
                     as *const u8,
                 __size_: 8,
             },
         );
-        let _encoded = rt::guard(&raw mut encoded);
+        let _encoded = rt::guard(encoded);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -14245,11 +14214,7 @@ impl AppendString8EntryToMapTest_AppendThreeEntries_Test_string {
                     &raw mut gtest_ar,
                     t_1.live(),
                     c"AppendString8EntryToCBORMap(SpanFrom(\"key\"), SpanFrom(\"value\"), &encoded)".as_ptr(),
-                    &AppendString8EntryToCBORMap(
-                        SpanFrom(c"key".as_ptr()),
-                        SpanFrom(c"value".as_ptr()),
-                        &raw mut encoded,
-                    ),
+                    &AppendString8EntryToCBORMap(SpanFrom(c"key".as_ptr()), SpanFrom(c"value".as_ptr()), encoded),
                 );
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -14283,11 +14248,7 @@ impl AppendString8EntryToMapTest_AppendThreeEntries_Test_string {
                     &raw mut gtest_ar,
                     t_6.live(),
                     c"AppendString8EntryToCBORMap(SpanFrom(\"key1\"), SpanFrom(\"value1\"), &encoded)".as_ptr(),
-                    &AppendString8EntryToCBORMap(
-                        SpanFrom(c"key1".as_ptr()),
-                        SpanFrom(c"value1".as_ptr()),
-                        &raw mut encoded,
-                    ),
+                    &AppendString8EntryToCBORMap(SpanFrom(c"key1".as_ptr()), SpanFrom(c"value1".as_ptr()), encoded),
                 );
             }
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -14321,11 +14282,7 @@ impl AppendString8EntryToMapTest_AppendThreeEntries_Test_string {
                     &raw mut gtest_ar,
                     t_11.live(),
                     c"AppendString8EntryToCBORMap(SpanFrom(\"key2\"), SpanFrom(\"value2\"), &encoded)".as_ptr(),
-                    &AppendString8EntryToCBORMap(
-                        SpanFrom(c"key2".as_ptr()),
-                        SpanFrom(c"value2".as_ptr()),
-                        &raw mut encoded,
-                    ),
+                    &AppendString8EntryToCBORMap(SpanFrom(c"key2".as_ptr()), SpanFrom(c"value2".as_ptr()), encoded),
                 );
             }
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -14346,21 +14303,21 @@ impl AppendString8EntryToMapTest_AppendThreeEntries_Test_string {
                 }
             }
         }
-        let mut msg = rt::room!(string);
+        rt::local!(msg, string);
         string::ctor___wrap_iter_u8_ptr_0(
-            &raw mut msg,
-            vector_u8::begin(&raw mut encoded),
-            vector_u8::end(&raw mut encoded),
+            msg,
+            vector_u8::begin(encoded),
+            vector_u8::end(encoded),
             rt::zeroed!(allocator_i8),
         );
-        let _msg = rt::guard(&raw mut msg);
-        let mut out = rt::room!(string);
-        string::ctor(&raw mut out);
-        let _out = rt::guard(&raw mut out);
+        let _msg = rt::guard(msg);
+        rt::local!(out, string);
+        string::ctor(out);
+        let _out = rt::guard(out);
         let mut status = Status::new();
-        let mut json_writer = NewJSONEncoder(&raw mut out, &raw mut status);
+        let mut json_writer = NewJSONEncoder(out, &raw mut status);
         let _json_writer = rt::guard(&raw mut json_writer);
-        ParseCBOR(SpanFrom_string_ref(&raw const msg), json_writer.get());
+        ParseCBOR(SpanFrom_string_ref(msg), json_writer.get());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_i8_array_string_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415_e9da2(
@@ -14368,7 +14325,7 @@ impl AppendString8EntryToMapTest_AppendThreeEntries_Test_string {
                 c"\"{\\\"key\\\":\\\"value\\\",\\\"key1\\\":\\\"value1\\\",\\\"key2\\\":\\\"value2\\\"}\"".as_ptr(),
                 c"out".as_ptr(),
                 c"{\"key\":\"value\",\"key1\":\"value1\",\"key2\":\"value2\"}".as_ptr() as *const [i8; 48],
-                &raw const out,
+                out,
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -14477,16 +14434,16 @@ impl AppendString8EntryToMapTest_AppendThreeEntries_Test_vector_u8 {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut encoded = rt::room!(vector_u8);
+        rt::local!(encoded, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut encoded,
+            encoded,
             initializer_list_u8 {
                 __begin_: &[0xd8u8, 0x5a, 0, 0, 0, 2, EncodeIndefiniteLengthMapStart(), EncodeStop()] as *const [u8; 8]
                     as *const u8,
                 __size_: 8,
             },
         );
-        let _encoded = rt::guard(&raw mut encoded);
+        let _encoded = rt::guard(encoded);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -14500,11 +14457,7 @@ impl AppendString8EntryToMapTest_AppendThreeEntries_Test_vector_u8 {
                     &raw mut gtest_ar,
                     t_1.live(),
                     c"AppendString8EntryToCBORMap(SpanFrom(\"key\"), SpanFrom(\"value\"), &encoded)".as_ptr(),
-                    &AppendString8EntryToCBORMap(
-                        SpanFrom(c"key".as_ptr()),
-                        SpanFrom(c"value".as_ptr()),
-                        &raw mut encoded,
-                    ),
+                    &AppendString8EntryToCBORMap(SpanFrom(c"key".as_ptr()), SpanFrom(c"value".as_ptr()), encoded),
                 );
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -14538,11 +14491,7 @@ impl AppendString8EntryToMapTest_AppendThreeEntries_Test_vector_u8 {
                     &raw mut gtest_ar,
                     t_6.live(),
                     c"AppendString8EntryToCBORMap(SpanFrom(\"key1\"), SpanFrom(\"value1\"), &encoded)".as_ptr(),
-                    &AppendString8EntryToCBORMap(
-                        SpanFrom(c"key1".as_ptr()),
-                        SpanFrom(c"value1".as_ptr()),
-                        &raw mut encoded,
-                    ),
+                    &AppendString8EntryToCBORMap(SpanFrom(c"key1".as_ptr()), SpanFrom(c"value1".as_ptr()), encoded),
                 );
             }
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -14576,11 +14525,7 @@ impl AppendString8EntryToMapTest_AppendThreeEntries_Test_vector_u8 {
                     &raw mut gtest_ar,
                     t_11.live(),
                     c"AppendString8EntryToCBORMap(SpanFrom(\"key2\"), SpanFrom(\"value2\"), &encoded)".as_ptr(),
-                    &AppendString8EntryToCBORMap(
-                        SpanFrom(c"key2".as_ptr()),
-                        SpanFrom(c"value2".as_ptr()),
-                        &raw mut encoded,
-                    ),
+                    &AppendString8EntryToCBORMap(SpanFrom(c"key2".as_ptr()), SpanFrom(c"value2".as_ptr()), encoded),
                 );
             }
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -14601,20 +14546,16 @@ impl AppendString8EntryToMapTest_AppendThreeEntries_Test_vector_u8 {
                 }
             }
         }
-        let mut msg = rt::room!(vector_u8);
-        vector_u8::ctor___wrap_iter_u8_ptr_0(
-            &raw mut msg,
-            vector_u8::begin(&raw mut encoded),
-            vector_u8::end(&raw mut encoded),
-        );
-        let _msg = rt::guard(&raw mut msg);
-        let mut out = rt::room!(string);
-        string::ctor(&raw mut out);
-        let _out = rt::guard(&raw mut out);
+        rt::local!(msg, vector_u8);
+        vector_u8::ctor___wrap_iter_u8_ptr_0(msg, vector_u8::begin(encoded), vector_u8::end(encoded));
+        let _msg = rt::guard(msg);
+        rt::local!(out, string);
+        string::ctor(out);
+        let _out = rt::guard(out);
         let mut status = Status::new();
-        let mut json_writer = NewJSONEncoder(&raw mut out, &raw mut status);
+        let mut json_writer = NewJSONEncoder(out, &raw mut status);
         let _json_writer = rt::guard(&raw mut json_writer);
-        ParseCBOR(SpanFrom_vector_u8_void(&raw const msg), json_writer.get());
+        ParseCBOR(SpanFrom_vector_u8_void(msg), json_writer.get());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_i8_array_string_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415_e9da2(
@@ -14622,7 +14563,7 @@ impl AppendString8EntryToMapTest_AppendThreeEntries_Test_vector_u8 {
                 c"\"{\\\"key\\\":\\\"value\\\",\\\"key1\\\":\\\"value1\\\",\\\"key2\\\":\\\"value2\\\"}\"".as_ptr(),
                 c"out".as_ptr(),
                 c"{\"key\":\"value\",\"key1\":\"value1\",\"key2\":\"value2\"}".as_ptr() as *const [i8; 48],
-                &raw const out,
+                out,
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -14765,17 +14706,17 @@ impl AppendString8EntryToMapTest_MapStartExpected_Error_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut msg = rt::room!(vector_u8);
+        rt::local!(msg, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut msg,
+            msg,
             initializer_list_u8 {
                 __begin_: &[0xd8u8, 0x5a, 0, 0, 0, 1, EncodeIndefiniteLengthArrayStart()] as *const [u8; 7]
                     as *const u8,
                 __size_: 7,
             },
         );
-        let _msg = rt::guard(&raw mut msg);
-        let status = AppendString8EntryToCBORMap(SpanFrom(c"key".as_ptr()), SpanFrom(c"value".as_ptr()), &raw mut msg);
+        let _msg = rt::guard(msg);
+        let status = AppendString8EntryToCBORMap(SpanFrom(c"key".as_ptr()), SpanFrom(c"value".as_ptr()), msg);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -14911,17 +14852,17 @@ impl AppendString8EntryToMapTest_MapStopExpected_Error_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut msg = rt::room!(vector_u8);
+        rt::local!(msg, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut msg,
+            msg,
             initializer_list_u8 {
                 __begin_: &[0xd8u8, 0x5a, 0, 0, 0, 2, EncodeIndefiniteLengthMapStart(), 42] as *const [u8; 8]
                     as *const u8,
                 __size_: 8,
             },
         );
-        let _msg = rt::guard(&raw mut msg);
-        let status = AppendString8EntryToCBORMap(SpanFrom(c"key".as_ptr()), SpanFrom(c"value".as_ptr()), &raw mut msg);
+        let _msg = rt::guard(msg);
+        let status = AppendString8EntryToCBORMap(SpanFrom(c"key".as_ptr()), SpanFrom(c"value".as_ptr()), msg);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -15058,18 +14999,17 @@ impl AppendString8EntryToMapTest_InvalidEnvelope_Error_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut msg = rt::room!(vector_u8);
+            rt::local!(msg, vector_u8);
             vector_u8::ctor_initializer_list_u8(
-                &raw mut msg,
+                msg,
                 initializer_list_u8 {
                     __begin_: &[0x5au8, 0, 0, 0, 2, EncodeIndefiniteLengthMapStart(), EncodeStop(), 0] as *const [u8; 8]
                         as *const u8,
                     __size_: 8,
                 },
             );
-            let _msg = rt::guard(&raw mut msg);
-            let status =
-                AppendString8EntryToCBORMap(SpanFrom(c"key".as_ptr()), SpanFrom(c"value".as_ptr()), &raw mut msg);
+            let _msg = rt::guard(msg);
+            let status = AppendString8EntryToCBORMap(SpanFrom(c"key".as_ptr()), SpanFrom(c"value".as_ptr()), msg);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -15106,18 +15046,17 @@ impl AppendString8EntryToMapTest_InvalidEnvelope_Error_Test {
             }
         }
         {
-            let mut msg = rt::room!(vector_u8);
+            rt::local!(msg, vector_u8);
             vector_u8::ctor_initializer_list_u8(
-                &raw mut msg,
+                msg,
                 initializer_list_u8 {
                     __begin_: &[0xd8u8, 0x7a, 0, 0, 0, 2, EncodeIndefiniteLengthMapStart(), EncodeStop()]
                         as *const [u8; 8] as *const u8,
                     __size_: 8,
                 },
             );
-            let _msg_2 = rt::guard(&raw mut msg);
-            let status =
-                AppendString8EntryToCBORMap(SpanFrom(c"key".as_ptr()), SpanFrom(c"value".as_ptr()), &raw mut msg);
+            let _msg_2 = rt::guard(msg);
+            let status = AppendString8EntryToCBORMap(SpanFrom(c"key".as_ptr()), SpanFrom(c"value".as_ptr()), msg);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -15154,18 +15093,17 @@ impl AppendString8EntryToMapTest_InvalidEnvelope_Error_Test {
             }
         }
         {
-            let mut msg = rt::room!(vector_u8);
+            rt::local!(msg, vector_u8);
             vector_u8::ctor_initializer_list_u8(
-                &raw mut msg,
+                msg,
                 initializer_list_u8 {
                     __begin_: &[0xd8u8, 0x5a, 0, 0, 0, 3, EncodeIndefiniteLengthMapStart(), EncodeStop()]
                         as *const [u8; 8] as *const u8,
                     __size_: 8,
                 },
             );
-            let _msg_3 = rt::guard(&raw mut msg);
-            let status =
-                AppendString8EntryToCBORMap(SpanFrom(c"key".as_ptr()), SpanFrom(c"value".as_ptr()), &raw mut msg);
+            let _msg_3 = rt::guard(msg);
+            let status = AppendString8EntryToCBORMap(SpanFrom(c"key".as_ptr()), SpanFrom(c"value".as_ptr()), msg);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -15202,18 +15140,17 @@ impl AppendString8EntryToMapTest_InvalidEnvelope_Error_Test {
             }
         }
         {
-            let mut msg = rt::room!(vector_u8);
+            rt::local!(msg, vector_u8);
             vector_u8::ctor_initializer_list_u8(
-                &raw mut msg,
+                msg,
                 initializer_list_u8 {
                     __begin_: &[0xd8u8, 0x5a, 0, 0, 0, 1, EncodeIndefiniteLengthMapStart(), EncodeStop()]
                         as *const [u8; 8] as *const u8,
                     __size_: 8,
                 },
             );
-            let _msg_4 = rt::guard(&raw mut msg);
-            let status =
-                AppendString8EntryToCBORMap(SpanFrom(c"key".as_ptr()), SpanFrom(c"value".as_ptr()), &raw mut msg);
+            let _msg_4 = rt::guard(msg);
+            let status = AppendString8EntryToCBORMap(SpanFrom(c"key".as_ptr()), SpanFrom(c"value".as_ptr()), msg);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -15350,16 +15287,16 @@ impl GetString8ValueFromMapTest_HandlesEmptyStringKey_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut encoded = rt::room!(vector_u8);
+        rt::local!(encoded, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut encoded,
+            encoded,
             initializer_list_u8 {
                 __begin_: &[0xd8u8, 0x5a, 0, 0, 0, 2, EncodeIndefiniteLengthMapStart(), EncodeStop()] as *const [u8; 8]
                     as *const u8,
                 __size_: 8,
             },
         );
-        let _encoded = rt::guard(&raw mut encoded);
+        let _encoded = rt::guard(encoded);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -15373,11 +15310,7 @@ impl GetString8ValueFromMapTest_HandlesEmptyStringKey_Test {
                     &raw mut gtest_ar,
                     t_1.live(),
                     c"AppendString8EntryToCBORMap(SpanFrom(\"\"), SpanFrom(\"value1\"), &encoded)".as_ptr(),
-                    &AppendString8EntryToCBORMap(
-                        SpanFrom(rt::EMPTY.as_ptr()),
-                        SpanFrom(c"value1".as_ptr()),
-                        &raw mut encoded,
-                    ),
+                    &AppendString8EntryToCBORMap(SpanFrom(rt::EMPTY.as_ptr()), SpanFrom(c"value1".as_ptr()), encoded),
                 );
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -15411,11 +15344,7 @@ impl GetString8ValueFromMapTest_HandlesEmptyStringKey_Test {
                     &raw mut gtest_ar,
                     t_6.live(),
                     c"AppendString8EntryToCBORMap(SpanFrom(\"key2\"), SpanFrom(\"value2\"), &encoded)".as_ptr(),
-                    &AppendString8EntryToCBORMap(
-                        SpanFrom(c"key2".as_ptr()),
-                        SpanFrom(c"value2".as_ptr()),
-                        &raw mut encoded,
-                    ),
+                    &AppendString8EntryToCBORMap(SpanFrom(c"key2".as_ptr()), SpanFrom(c"value2".as_ptr()), encoded),
                 );
             }
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -15436,7 +15365,7 @@ impl GetString8ValueFromMapTest_HandlesEmptyStringKey_Test {
                 }
             }
         }
-        let result1 = GetString8ValueFromMap(SpanFrom_vector_u8_void(&raw const encoded), SpanFrom(rt::EMPTY.as_ptr()));
+        let result1 = GetString8ValueFromMap(SpanFrom_vector_u8_void(encoded), SpanFrom(rt::EMPTY.as_ptr()));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -15475,7 +15404,7 @@ impl GetString8ValueFromMapTest_HandlesEmptyStringKey_Test {
                 }
             }
         }
-        let result2 = GetString8ValueFromMap(SpanFrom_vector_u8_void(&raw const encoded), SpanFrom(c"key2".as_ptr()));
+        let result2 = GetString8ValueFromMap(SpanFrom_vector_u8_void(encoded), SpanFrom(c"key2".as_ptr()));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -15615,16 +15544,16 @@ impl GetString8ValueFromMapTest_ExtractsValueSuccessfully_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut encoded = rt::room!(vector_u8);
+        rt::local!(encoded, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut encoded,
+            encoded,
             initializer_list_u8 {
                 __begin_: &[0xd8u8, 0x5a, 0, 0, 0, 2, EncodeIndefiniteLengthMapStart(), EncodeStop()] as *const [u8; 8]
                     as *const u8,
                 __size_: 8,
             },
         );
-        let _encoded = rt::guard(&raw mut encoded);
+        let _encoded = rt::guard(encoded);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -15638,11 +15567,7 @@ impl GetString8ValueFromMapTest_ExtractsValueSuccessfully_Test {
                     &raw mut gtest_ar,
                     t_1.live(),
                     c"AppendString8EntryToCBORMap(SpanFrom(\"key1\"), SpanFrom(\"value1\"), &encoded)".as_ptr(),
-                    &AppendString8EntryToCBORMap(
-                        SpanFrom(c"key1".as_ptr()),
-                        SpanFrom(c"value1".as_ptr()),
-                        &raw mut encoded,
-                    ),
+                    &AppendString8EntryToCBORMap(SpanFrom(c"key1".as_ptr()), SpanFrom(c"value1".as_ptr()), encoded),
                 );
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -15676,11 +15601,7 @@ impl GetString8ValueFromMapTest_ExtractsValueSuccessfully_Test {
                     &raw mut gtest_ar,
                     t_6.live(),
                     c"AppendString8EntryToCBORMap(SpanFrom(\"key2\"), SpanFrom(\"value2\"), &encoded)".as_ptr(),
-                    &AppendString8EntryToCBORMap(
-                        SpanFrom(c"key2".as_ptr()),
-                        SpanFrom(c"value2".as_ptr()),
-                        &raw mut encoded,
-                    ),
+                    &AppendString8EntryToCBORMap(SpanFrom(c"key2".as_ptr()), SpanFrom(c"value2".as_ptr()), encoded),
                 );
             }
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -15701,7 +15622,7 @@ impl GetString8ValueFromMapTest_ExtractsValueSuccessfully_Test {
                 }
             }
         }
-        let result1 = GetString8ValueFromMap(SpanFrom_vector_u8_void(&raw const encoded), SpanFrom(c"key1".as_ptr()));
+        let result1 = GetString8ValueFromMap(SpanFrom_vector_u8_void(encoded), SpanFrom(c"key1".as_ptr()));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -15740,7 +15661,7 @@ impl GetString8ValueFromMapTest_ExtractsValueSuccessfully_Test {
                 }
             }
         }
-        let result2 = GetString8ValueFromMap(SpanFrom_vector_u8_void(&raw const encoded), SpanFrom(c"key2".as_ptr()));
+        let result2 = GetString8ValueFromMap(SpanFrom_vector_u8_void(encoded), SpanFrom(c"key2".as_ptr()));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -15879,16 +15800,16 @@ impl GetString8ValueFromMapTest_HandlesMissingKey_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut encoded = rt::room!(vector_u8);
+        rt::local!(encoded, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut encoded,
+            encoded,
             initializer_list_u8 {
                 __begin_: &[0xd8u8, 0x5a, 0, 0, 0, 2, EncodeIndefiniteLengthMapStart(), EncodeStop()] as *const [u8; 8]
                     as *const u8,
                 __size_: 8,
             },
         );
-        let _encoded = rt::guard(&raw mut encoded);
+        let _encoded = rt::guard(encoded);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -15902,11 +15823,7 @@ impl GetString8ValueFromMapTest_HandlesMissingKey_Test {
                     &raw mut gtest_ar,
                     t_1.live(),
                     c"AppendString8EntryToCBORMap(SpanFrom(\"key1\"), SpanFrom(\"value1\"), &encoded)".as_ptr(),
-                    &AppendString8EntryToCBORMap(
-                        SpanFrom(c"key1".as_ptr()),
-                        SpanFrom(c"value1".as_ptr()),
-                        &raw mut encoded,
-                    ),
+                    &AppendString8EntryToCBORMap(SpanFrom(c"key1".as_ptr()), SpanFrom(c"value1".as_ptr()), encoded),
                 );
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -15927,8 +15844,7 @@ impl GetString8ValueFromMapTest_HandlesMissingKey_Test {
                 }
             }
         }
-        let result =
-            GetString8ValueFromMap(SpanFrom_vector_u8_void(&raw const encoded), SpanFrom(c"missing_key".as_ptr()));
+        let result = GetString8ValueFromMap(SpanFrom_vector_u8_void(encoded), SpanFrom(c"missing_key".as_ptr()));
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(result.empty()),
@@ -16258,18 +16174,18 @@ impl GetString8ValueFromMapTest_HandlesErrorValue_Test {
         // [Map Start (0xbf), String Start length 1 (0x61)].
         // The string key is truncated (missing its data byte), which triggers
         // CBORTokenTag::ERROR_VALUE.
-        let mut encoded = rt::room!(vector_u8);
+        rt::local!(encoded, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut encoded,
+            encoded,
             initializer_list_u8 {
                 __begin_: &[0xd8u8, 0x5a, 0, 0, 0, 2, EncodeIndefiniteLengthMapStart(), 0x61] as *const [u8; 8]
                     as *const u8,
                 __size_: 8,
             },
         );
-        let _encoded = rt::guard(&raw mut encoded);
+        let _encoded = rt::guard(encoded);
         // Without the fix for the infinite loop, this call would never return.
-        let result = GetString8ValueFromMap(SpanFrom_vector_u8_void(&raw const encoded), SpanFrom(c"key".as_ptr()));
+        let result = GetString8ValueFromMap(SpanFrom_vector_u8_void(encoded), SpanFrom(c"key".as_ptr()));
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(result.empty()),
@@ -16712,17 +16628,17 @@ impl GetString8ValueFromMapTest_RejectsString16Values_Test {
         vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut encoded, &mut EncodeIndefiniteLengthMapStart());
         EncodeString8(SpanFrom(c"key".as_ptr()), &raw mut encoded);
         // "value16" in UTF-16LE
-        let mut value16 = rt::room!(__Cr_vector_u16_afb8d);
+        rt::local!(value16, __Cr_vector_u16_afb8d);
         __Cr_vector_u16_afb8d::ctor_initializer_list_u16(
-            &raw mut value16,
+            value16,
             initializer_list_u16 {
                 __begin_: &[b'v' as u16, b'a' as u16, b'l' as u16, b'u' as u16, b'e' as u16, b'1' as u16, b'6' as u16]
                     as *const [u16; 7] as *const u16,
                 __size_: 7,
             },
         );
-        let _value16 = rt::guard(&raw mut value16);
-        EncodeString16(SpanFrom_vector_u16_void(&raw const value16), &raw mut encoded);
+        let _value16 = rt::guard(value16);
+        EncodeString16(SpanFrom_vector_u16_void(value16), &raw mut encoded);
         vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut encoded, &mut EncodeStop());
         EnvelopeEncoder::EncodeStop(&raw mut envelope, &raw mut encoded);
         let result = GetString8ValueFromMap(SpanFrom_vector_u8_void(&raw const encoded), SpanFrom(c"key".as_ptr()));
@@ -17155,17 +17071,17 @@ impl GetString8ValueFromMapTest_InvalidMessage_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut msg = rt::room!(vector_u8);
+        rt::local!(msg, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut msg,
+            msg,
             initializer_list_u8 {
                 __begin_: &[0xd8u8, 0x5a, 0, 0, 0, 2, EncodeIndefiniteLengthMapStart(), 42] as *const [u8; 8]
                     as *const u8,
                 __size_: 8,
             },
         );
-        let _msg = rt::guard(&raw mut msg);
-        let result = GetString8ValueFromMap(SpanFrom_vector_u8_void(&raw const msg), SpanFrom(c"key".as_ptr()));
+        let _msg = rt::guard(msg);
+        let result = GetString8ValueFromMap(SpanFrom_vector_u8_void(msg), SpanFrom(c"key".as_ptr()));
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(result.empty()),
@@ -17986,20 +17902,20 @@ impl HasKeyInMapTest_HandlesErrorValue_Test {
         // [Map Start (0xbf), String Start length 1 (0x61)].
         // The string key is truncated (missing its data byte), which triggers
         // CBORTokenTag::ERROR_VALUE.
-        let mut encoded = rt::room!(vector_u8);
+        rt::local!(encoded, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut encoded,
+            encoded,
             initializer_list_u8 {
                 __begin_: &[0xd8u8, 0x5a, 0, 0, 0, 2, EncodeIndefiniteLengthMapStart(), 0x61] as *const [u8; 8]
                     as *const u8,
                 __size_: 8,
             },
         );
-        let _encoded = rt::guard(&raw mut encoded);
+        let _encoded = rt::guard(encoded);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(HasKeyInMap(
-                    SpanFrom_vector_u8_void(&raw const encoded),
+                    SpanFrom_vector_u8_void(encoded),
                     SpanFrom(c"key".as_ptr()),
                 )),
                 expected_result: false,
@@ -18691,20 +18607,20 @@ impl HasKeyInMapTest_InvalidMessage_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut msg = rt::room!(vector_u8);
+        rt::local!(msg, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut msg,
+            msg,
             initializer_list_u8 {
                 __begin_: &[0xd8u8, 0x5a, 0, 0, 0, 2, EncodeIndefiniteLengthMapStart(), 42] as *const [u8; 8]
                     as *const u8,
                 __size_: 8,
             },
         );
-        let _msg = rt::guard(&raw mut msg);
+        let _msg = rt::guard(msg);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(HasKeyInMap(
-                    SpanFrom_vector_u8_void(&raw const msg),
+                    SpanFrom_vector_u8_void(msg),
                     SpanFrom(c"key".as_ptr()),
                 )),
                 expected_result: false,

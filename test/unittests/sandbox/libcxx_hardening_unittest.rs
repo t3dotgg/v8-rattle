@@ -76,12 +76,12 @@ impl LibcxxHardeningTest_VectorOutOfBounds_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut jump: i32 = 0;
-        let mut v = rt::room!(vector_i32);
+        rt::local!(v, vector_i32);
         vector_i32::ctor_initializer_list_i32(
-            &raw mut v,
+            v,
             initializer_list_i32 { __begin_: &[1i32, 2, 3] as *const [i32; 3] as *const i32, __size_: 3 },
         );
-        let _v = rt::guard(&raw mut v);
+        let _v = rt::guard(v);
         loop {
             if jump == 0 && AlwaysTrue() {
                 let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
@@ -116,7 +116,7 @@ impl LibcxxHardeningTest_VectorOutOfBounds_Test {
                         DeathTest::EXECUTE_TEST => {
                             let _gtest_sentinel = rt::scoped(DeathTest_ReturnSentinel::new(gtest_dt));
                             if AlwaysTrue() {
-                                vector_i32::op_index(&raw mut v, 3);
+                                vector_i32::op_index(v, 3);
                             }
                             DeathTestImpl::Abort(gtest_dt as *mut DeathTestImpl, DeathTest::TEST_DID_NOT_DIE);
                         }

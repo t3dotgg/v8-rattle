@@ -460,9 +460,9 @@ impl MeasureMemoryDelegate {
         let wasm_code = result.wasm_code_size_in_bytes;
         let wasm_metadata = result.wasm_metadata_size_in_bytes;
         let v8_context = PersistentBase_Context::Get(&raw const (*this).context_.base, (*this).isolate_);
-        let mut scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut scope, v8_context);
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, Context_Scope);
+        Context_Scope::ctor(scope, v8_context);
+        let _scope = rt::guard(scope);
         let mut total_size: usize = 0;
         let mut current_size: usize = 0;
         for i in 0..(*result.contexts).size() {
@@ -668,7 +668,7 @@ impl MemoryMeasurement {
         }
         (*this).reporting_task_pending_ = true;
         {
-            rt::large_temp!(t_1, __Cr_function_fn_d0930);
+            rt::temp!(t_1, __Cr_function_fn_d0930);
             rt::temp!(t_2, unique_ptr_CancelableTask);
             TaskRunner::PostTask(
                 (*this).task_runner_.op_arrow(),
@@ -736,7 +736,7 @@ impl MemoryMeasurement {
         }
         Self::SetGCTaskPending(this, execution);
         let mut task: unique_ptr_CancelableTask = {
-            rt::large_temp!(t_1, __Cr_function_fn_d0930);
+            rt::temp!(t_1, __Cr_function_fn_d0930);
             MakeCancelableTask((*this).isolate_, {
                 __Cr_function_fn_d0930::__Cr_ctor_Lambda_void_Lambda_647_ab144(
                     t_1.p(),

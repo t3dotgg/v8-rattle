@@ -5485,20 +5485,20 @@ impl RegexLiteralDomain_192_kStrCharSet0 {
         let mut result = ASTNode::new();
         let _result = rt::guard(&raw mut result);
         result.type_id = *optional_i32::__Cr_op_deref_ddeea(&raw mut type_id);
-        let mut path = rt::room!(optional_vector_Edge);
+        rt::local!(path, optional_vector_Edge);
         InRegexpImpl::ParseCorpus(
-            &raw mut path,
+            path,
             Self::GetInnerRegexpDomain(),
             (*optional_Span_const_IRObject::op_deref(&raw mut subs)).op_index(2),
         );
-        let _path = rt::guard(&raw mut path);
-        if !optional_vector_Edge::to_bool(&raw const path) {
+        let _path = rt::guard(path);
+        if !optional_vector_Edge::to_bool(path) {
             *ret = optional_ASTNode::new_nullopt_t(nullopt);
             return;
         }
         variant_monostate_0335::emplace_vector_Edge_vector_Edge_ref_1_0(
             &raw mut result.children,
-            optional_vector_Edge::__Cr_op_deref_c4609(&raw mut path),
+            optional_vector_Edge::__Cr_op_deref_c4609(path),
         );
         optional_ASTNode::ctor_ASTNode_0(ret, &raw mut result);
     }
@@ -5516,20 +5516,20 @@ impl RegexLiteralDomain_193_kStrCharSet17 {
         let mut result = ASTNode::new();
         let _result = rt::guard(&raw mut result);
         result.type_id = *optional_i32::__Cr_op_deref_ddeea(&raw mut type_id);
-        let mut path = rt::room!(optional_vector_Edge);
+        rt::local!(path, optional_vector_Edge);
         InRegexpImpl::ParseCorpus(
-            &raw mut path,
+            path,
             Self::GetInnerRegexpDomain(),
             (*optional_Span_const_IRObject::op_deref(&raw mut subs)).op_index(2),
         );
-        let _path = rt::guard(&raw mut path);
-        if !optional_vector_Edge::to_bool(&raw const path) {
+        let _path = rt::guard(path);
+        if !optional_vector_Edge::to_bool(path) {
             *ret = optional_ASTNode::new_nullopt_t(nullopt);
             return;
         }
         variant_monostate_0335::emplace_vector_Edge_vector_Edge_ref_1_0(
             &raw mut result.children,
-            optional_vector_Edge::__Cr_op_deref_c4609(&raw mut path),
+            optional_vector_Edge::__Cr_op_deref_c4609(path),
         );
         optional_ASTNode::ctor_ASTNode_0(ret, &raw mut result);
     }
@@ -5547,20 +5547,20 @@ impl RegexLiteralDomain_195_kStrCharSet9 {
         let mut result = ASTNode::new();
         let _result = rt::guard(&raw mut result);
         result.type_id = *optional_i32::__Cr_op_deref_ddeea(&raw mut type_id);
-        let mut path = rt::room!(optional_vector_Edge);
+        rt::local!(path, optional_vector_Edge);
         InRegexpImpl::ParseCorpus(
-            &raw mut path,
+            path,
             Self::GetInnerRegexpDomain(),
             (*optional_Span_const_IRObject::op_deref(&raw mut subs)).op_index(2),
         );
-        let _path = rt::guard(&raw mut path);
-        if !optional_vector_Edge::to_bool(&raw const path) {
+        let _path = rt::guard(path);
+        if !optional_vector_Edge::to_bool(path) {
             *ret = optional_ASTNode::new_nullopt_t(nullopt);
             return;
         }
         variant_monostate_0335::emplace_vector_Edge_vector_Edge_ref_1_0(
             &raw mut result.children,
-            optional_vector_Edge::__Cr_op_deref_c4609(&raw mut path),
+            optional_vector_Edge::__Cr_op_deref_c4609(path),
         );
         optional_ASTNode::ctor_ASTNode_0(ret, &raw mut result);
     }
@@ -5578,20 +5578,20 @@ impl RegexLiteralDomain_196_kStrCharSet5 {
         let mut result = ASTNode::new();
         let _result = rt::guard(&raw mut result);
         result.type_id = *optional_i32::__Cr_op_deref_ddeea(&raw mut type_id);
-        let mut path = rt::room!(optional_vector_Edge);
+        rt::local!(path, optional_vector_Edge);
         InRegexpImpl::ParseCorpus(
-            &raw mut path,
+            path,
             Self::GetInnerRegexpDomain(),
             (*optional_Span_const_IRObject::op_deref(&raw mut subs)).op_index(2),
         );
-        let _path = rt::guard(&raw mut path);
-        if !optional_vector_Edge::to_bool(&raw const path) {
+        let _path = rt::guard(path);
+        if !optional_vector_Edge::to_bool(path) {
             *ret = optional_ASTNode::new_nullopt_t(nullopt);
             return;
         }
         variant_monostate_0335::emplace_vector_Edge_vector_Edge_ref_1_0(
             &raw mut result.children,
-            optional_vector_Edge::__Cr_op_deref_c4609(&raw mut path),
+            optional_vector_Edge::__Cr_op_deref_c4609(path),
         );
         optional_ASTNode::ctor_ASTNode_0(ret, &raw mut result);
     }
@@ -5609,20 +5609,20 @@ impl RegexLiteralDomain_197_kStrCharSet7 {
         let mut result = ASTNode::new();
         let _result = rt::guard(&raw mut result);
         result.type_id = *optional_i32::__Cr_op_deref_ddeea(&raw mut type_id);
-        let mut path = rt::room!(optional_vector_Edge);
+        rt::local!(path, optional_vector_Edge);
         InRegexpImpl::ParseCorpus(
-            &raw mut path,
+            path,
             Self::GetInnerRegexpDomain(),
             (*optional_Span_const_IRObject::op_deref(&raw mut subs)).op_index(2),
         );
-        let _path = rt::guard(&raw mut path);
-        if !optional_vector_Edge::to_bool(&raw const path) {
+        let _path = rt::guard(path);
+        if !optional_vector_Edge::to_bool(path) {
             *ret = optional_ASTNode::new_nullopt_t(nullopt);
             return;
         }
         variant_monostate_0335::emplace_vector_Edge_vector_Edge_ref_1_0(
             &raw mut result.children,
-            optional_vector_Edge::__Cr_op_deref_c4609(&raw mut path),
+            optional_vector_Edge::__Cr_op_deref_c4609(path),
         );
         optional_ASTNode::ctor_ASTNode_0(ret, &raw mut result);
     }
@@ -5640,20 +5640,20 @@ impl RegexLiteralDomain_198_kStrCharSet6 {
         let mut result = ASTNode::new();
         let _result = rt::guard(&raw mut result);
         result.type_id = *optional_i32::__Cr_op_deref_ddeea(&raw mut type_id);
-        let mut path = rt::room!(optional_vector_Edge);
+        rt::local!(path, optional_vector_Edge);
         InRegexpImpl::ParseCorpus(
-            &raw mut path,
+            path,
             Self::GetInnerRegexpDomain(),
             (*optional_Span_const_IRObject::op_deref(&raw mut subs)).op_index(2),
         );
-        let _path = rt::guard(&raw mut path);
-        if !optional_vector_Edge::to_bool(&raw const path) {
+        let _path = rt::guard(path);
+        if !optional_vector_Edge::to_bool(path) {
             *ret = optional_ASTNode::new_nullopt_t(nullopt);
             return;
         }
         variant_monostate_0335::emplace_vector_Edge_vector_Edge_ref_1_0(
             &raw mut result.children,
-            optional_vector_Edge::__Cr_op_deref_c4609(&raw mut path),
+            optional_vector_Edge::__Cr_op_deref_c4609(path),
         );
         optional_ASTNode::ctor_ASTNode_0(ret, &raw mut result);
     }
@@ -5671,20 +5671,20 @@ impl RegexLiteralDomain_199_kStrCharSet15 {
         let mut result = ASTNode::new();
         let _result = rt::guard(&raw mut result);
         result.type_id = *optional_i32::__Cr_op_deref_ddeea(&raw mut type_id);
-        let mut path = rt::room!(optional_vector_Edge);
+        rt::local!(path, optional_vector_Edge);
         InRegexpImpl::ParseCorpus(
-            &raw mut path,
+            path,
             Self::GetInnerRegexpDomain(),
             (*optional_Span_const_IRObject::op_deref(&raw mut subs)).op_index(2),
         );
-        let _path = rt::guard(&raw mut path);
-        if !optional_vector_Edge::to_bool(&raw const path) {
+        let _path = rt::guard(path);
+        if !optional_vector_Edge::to_bool(path) {
             *ret = optional_ASTNode::new_nullopt_t(nullopt);
             return;
         }
         variant_monostate_0335::emplace_vector_Edge_vector_Edge_ref_1_0(
             &raw mut result.children,
-            optional_vector_Edge::__Cr_op_deref_c4609(&raw mut path),
+            optional_vector_Edge::__Cr_op_deref_c4609(path),
         );
         optional_ASTNode::ctor_ASTNode_0(ret, &raw mut result);
     }
@@ -5702,20 +5702,20 @@ impl RegexLiteralDomain_200_kStrCharSet2 {
         let mut result = ASTNode::new();
         let _result = rt::guard(&raw mut result);
         result.type_id = *optional_i32::__Cr_op_deref_ddeea(&raw mut type_id);
-        let mut path = rt::room!(optional_vector_Edge);
+        rt::local!(path, optional_vector_Edge);
         InRegexpImpl::ParseCorpus(
-            &raw mut path,
+            path,
             Self::GetInnerRegexpDomain(),
             (*optional_Span_const_IRObject::op_deref(&raw mut subs)).op_index(2),
         );
-        let _path = rt::guard(&raw mut path);
-        if !optional_vector_Edge::to_bool(&raw const path) {
+        let _path = rt::guard(path);
+        if !optional_vector_Edge::to_bool(path) {
             *ret = optional_ASTNode::new_nullopt_t(nullopt);
             return;
         }
         variant_monostate_0335::emplace_vector_Edge_vector_Edge_ref_1_0(
             &raw mut result.children,
-            optional_vector_Edge::__Cr_op_deref_c4609(&raw mut path),
+            optional_vector_Edge::__Cr_op_deref_c4609(path),
         );
         optional_ASTNode::ctor_ASTNode_0(ret, &raw mut result);
     }
@@ -5733,20 +5733,20 @@ impl RegexLiteralDomain_201_kStrCharSet1 {
         let mut result = ASTNode::new();
         let _result = rt::guard(&raw mut result);
         result.type_id = *optional_i32::__Cr_op_deref_ddeea(&raw mut type_id);
-        let mut path = rt::room!(optional_vector_Edge);
+        rt::local!(path, optional_vector_Edge);
         InRegexpImpl::ParseCorpus(
-            &raw mut path,
+            path,
             Self::GetInnerRegexpDomain(),
             (*optional_Span_const_IRObject::op_deref(&raw mut subs)).op_index(2),
         );
-        let _path = rt::guard(&raw mut path);
-        if !optional_vector_Edge::to_bool(&raw const path) {
+        let _path = rt::guard(path);
+        if !optional_vector_Edge::to_bool(path) {
             *ret = optional_ASTNode::new_nullopt_t(nullopt);
             return;
         }
         variant_monostate_0335::emplace_vector_Edge_vector_Edge_ref_1_0(
             &raw mut result.children,
-            optional_vector_Edge::__Cr_op_deref_c4609(&raw mut path),
+            optional_vector_Edge::__Cr_op_deref_c4609(path),
         );
         optional_ASTNode::ctor_ASTNode_0(ret, &raw mut result);
     }
@@ -5764,20 +5764,20 @@ impl RegexLiteralDomain_202_kStrCharSet3 {
         let mut result = ASTNode::new();
         let _result = rt::guard(&raw mut result);
         result.type_id = *optional_i32::__Cr_op_deref_ddeea(&raw mut type_id);
-        let mut path = rt::room!(optional_vector_Edge);
+        rt::local!(path, optional_vector_Edge);
         InRegexpImpl::ParseCorpus(
-            &raw mut path,
+            path,
             Self::GetInnerRegexpDomain(),
             (*optional_Span_const_IRObject::op_deref(&raw mut subs)).op_index(2),
         );
-        let _path = rt::guard(&raw mut path);
-        if !optional_vector_Edge::to_bool(&raw const path) {
+        let _path = rt::guard(path);
+        if !optional_vector_Edge::to_bool(path) {
             *ret = optional_ASTNode::new_nullopt_t(nullopt);
             return;
         }
         variant_monostate_0335::emplace_vector_Edge_vector_Edge_ref_1_0(
             &raw mut result.children,
-            optional_vector_Edge::__Cr_op_deref_c4609(&raw mut path),
+            optional_vector_Edge::__Cr_op_deref_c4609(path),
         );
         optional_ASTNode::ctor_ASTNode_0(ret, &raw mut result);
     }
@@ -5795,20 +5795,20 @@ impl RegexLiteralDomain_203_kStrCharSet12 {
         let mut result = ASTNode::new();
         let _result = rt::guard(&raw mut result);
         result.type_id = *optional_i32::__Cr_op_deref_ddeea(&raw mut type_id);
-        let mut path = rt::room!(optional_vector_Edge);
+        rt::local!(path, optional_vector_Edge);
         InRegexpImpl::ParseCorpus(
-            &raw mut path,
+            path,
             Self::GetInnerRegexpDomain(),
             (*optional_Span_const_IRObject::op_deref(&raw mut subs)).op_index(2),
         );
-        let _path = rt::guard(&raw mut path);
-        if !optional_vector_Edge::to_bool(&raw const path) {
+        let _path = rt::guard(path);
+        if !optional_vector_Edge::to_bool(path) {
             *ret = optional_ASTNode::new_nullopt_t(nullopt);
             return;
         }
         variant_monostate_0335::emplace_vector_Edge_vector_Edge_ref_1_0(
             &raw mut result.children,
-            optional_vector_Edge::__Cr_op_deref_c4609(&raw mut path),
+            optional_vector_Edge::__Cr_op_deref_c4609(path),
         );
         optional_ASTNode::ctor_ASTNode_0(ret, &raw mut result);
     }
@@ -5826,20 +5826,20 @@ impl RegexLiteralDomain_204_kStrCharSet13 {
         let mut result = ASTNode::new();
         let _result = rt::guard(&raw mut result);
         result.type_id = *optional_i32::__Cr_op_deref_ddeea(&raw mut type_id);
-        let mut path = rt::room!(optional_vector_Edge);
+        rt::local!(path, optional_vector_Edge);
         InRegexpImpl::ParseCorpus(
-            &raw mut path,
+            path,
             Self::GetInnerRegexpDomain(),
             (*optional_Span_const_IRObject::op_deref(&raw mut subs)).op_index(2),
         );
-        let _path = rt::guard(&raw mut path);
-        if !optional_vector_Edge::to_bool(&raw const path) {
+        let _path = rt::guard(path);
+        if !optional_vector_Edge::to_bool(path) {
             *ret = optional_ASTNode::new_nullopt_t(nullopt);
             return;
         }
         variant_monostate_0335::emplace_vector_Edge_vector_Edge_ref_1_0(
             &raw mut result.children,
-            optional_vector_Edge::__Cr_op_deref_c4609(&raw mut path),
+            optional_vector_Edge::__Cr_op_deref_c4609(path),
         );
         optional_ASTNode::ctor_ASTNode_0(ret, &raw mut result);
     }
@@ -5857,20 +5857,20 @@ impl RegexLiteralDomain_205_kStrCharSet10 {
         let mut result = ASTNode::new();
         let _result = rt::guard(&raw mut result);
         result.type_id = *optional_i32::__Cr_op_deref_ddeea(&raw mut type_id);
-        let mut path = rt::room!(optional_vector_Edge);
+        rt::local!(path, optional_vector_Edge);
         InRegexpImpl::ParseCorpus(
-            &raw mut path,
+            path,
             Self::GetInnerRegexpDomain(),
             (*optional_Span_const_IRObject::op_deref(&raw mut subs)).op_index(2),
         );
-        let _path = rt::guard(&raw mut path);
-        if !optional_vector_Edge::to_bool(&raw const path) {
+        let _path = rt::guard(path);
+        if !optional_vector_Edge::to_bool(path) {
             *ret = optional_ASTNode::new_nullopt_t(nullopt);
             return;
         }
         variant_monostate_0335::emplace_vector_Edge_vector_Edge_ref_1_0(
             &raw mut result.children,
-            optional_vector_Edge::__Cr_op_deref_c4609(&raw mut path),
+            optional_vector_Edge::__Cr_op_deref_c4609(path),
         );
         optional_ASTNode::ctor_ASTNode_0(ret, &raw mut result);
     }
@@ -5888,20 +5888,20 @@ impl RegexLiteralDomain_206_kStrCharSet8 {
         let mut result = ASTNode::new();
         let _result = rt::guard(&raw mut result);
         result.type_id = *optional_i32::__Cr_op_deref_ddeea(&raw mut type_id);
-        let mut path = rt::room!(optional_vector_Edge);
+        rt::local!(path, optional_vector_Edge);
         InRegexpImpl::ParseCorpus(
-            &raw mut path,
+            path,
             Self::GetInnerRegexpDomain(),
             (*optional_Span_const_IRObject::op_deref(&raw mut subs)).op_index(2),
         );
-        let _path = rt::guard(&raw mut path);
-        if !optional_vector_Edge::to_bool(&raw const path) {
+        let _path = rt::guard(path);
+        if !optional_vector_Edge::to_bool(path) {
             *ret = optional_ASTNode::new_nullopt_t(nullopt);
             return;
         }
         variant_monostate_0335::emplace_vector_Edge_vector_Edge_ref_1_0(
             &raw mut result.children,
-            optional_vector_Edge::__Cr_op_deref_c4609(&raw mut path),
+            optional_vector_Edge::__Cr_op_deref_c4609(path),
         );
         optional_ASTNode::ctor_ASTNode_0(ret, &raw mut result);
     }
@@ -5919,20 +5919,20 @@ impl RegexLiteralDomain_207_kStrCharSet4 {
         let mut result = ASTNode::new();
         let _result = rt::guard(&raw mut result);
         result.type_id = *optional_i32::__Cr_op_deref_ddeea(&raw mut type_id);
-        let mut path = rt::room!(optional_vector_Edge);
+        rt::local!(path, optional_vector_Edge);
         InRegexpImpl::ParseCorpus(
-            &raw mut path,
+            path,
             Self::GetInnerRegexpDomain(),
             (*optional_Span_const_IRObject::op_deref(&raw mut subs)).op_index(2),
         );
-        let _path = rt::guard(&raw mut path);
-        if !optional_vector_Edge::to_bool(&raw const path) {
+        let _path = rt::guard(path);
+        if !optional_vector_Edge::to_bool(path) {
             *ret = optional_ASTNode::new_nullopt_t(nullopt);
             return;
         }
         variant_monostate_0335::emplace_vector_Edge_vector_Edge_ref_1_0(
             &raw mut result.children,
-            optional_vector_Edge::__Cr_op_deref_c4609(&raw mut path),
+            optional_vector_Edge::__Cr_op_deref_c4609(path),
         );
         optional_ASTNode::ctor_ASTNode_0(ret, &raw mut result);
     }
@@ -5950,20 +5950,20 @@ impl RegexLiteralDomain_208_kStrCharSet14 {
         let mut result = ASTNode::new();
         let _result = rt::guard(&raw mut result);
         result.type_id = *optional_i32::__Cr_op_deref_ddeea(&raw mut type_id);
-        let mut path = rt::room!(optional_vector_Edge);
+        rt::local!(path, optional_vector_Edge);
         InRegexpImpl::ParseCorpus(
-            &raw mut path,
+            path,
             Self::GetInnerRegexpDomain(),
             (*optional_Span_const_IRObject::op_deref(&raw mut subs)).op_index(2),
         );
-        let _path = rt::guard(&raw mut path);
-        if !optional_vector_Edge::to_bool(&raw const path) {
+        let _path = rt::guard(path);
+        if !optional_vector_Edge::to_bool(path) {
             *ret = optional_ASTNode::new_nullopt_t(nullopt);
             return;
         }
         variant_monostate_0335::emplace_vector_Edge_vector_Edge_ref_1_0(
             &raw mut result.children,
-            optional_vector_Edge::__Cr_op_deref_c4609(&raw mut path),
+            optional_vector_Edge::__Cr_op_deref_c4609(path),
         );
         optional_ASTNode::ctor_ASTNode_0(ret, &raw mut result);
     }
@@ -5981,20 +5981,20 @@ impl RegexLiteralDomain_209_kStrCharSet11 {
         let mut result = ASTNode::new();
         let _result = rt::guard(&raw mut result);
         result.type_id = *optional_i32::__Cr_op_deref_ddeea(&raw mut type_id);
-        let mut path = rt::room!(optional_vector_Edge);
+        rt::local!(path, optional_vector_Edge);
         InRegexpImpl::ParseCorpus(
-            &raw mut path,
+            path,
             Self::GetInnerRegexpDomain(),
             (*optional_Span_const_IRObject::op_deref(&raw mut subs)).op_index(2),
         );
-        let _path = rt::guard(&raw mut path);
-        if !optional_vector_Edge::to_bool(&raw const path) {
+        let _path = rt::guard(path);
+        if !optional_vector_Edge::to_bool(path) {
             *ret = optional_ASTNode::new_nullopt_t(nullopt);
             return;
         }
         variant_monostate_0335::emplace_vector_Edge_vector_Edge_ref_1_0(
             &raw mut result.children,
-            optional_vector_Edge::__Cr_op_deref_c4609(&raw mut path),
+            optional_vector_Edge::__Cr_op_deref_c4609(path),
         );
         optional_ASTNode::ctor_ASTNode_0(ret, &raw mut result);
     }
@@ -6012,20 +6012,20 @@ impl RegexLiteralDomain_210_kStrCharSet18 {
         let mut result = ASTNode::new();
         let _result = rt::guard(&raw mut result);
         result.type_id = *optional_i32::__Cr_op_deref_ddeea(&raw mut type_id);
-        let mut path = rt::room!(optional_vector_Edge);
+        rt::local!(path, optional_vector_Edge);
         InRegexpImpl::ParseCorpus(
-            &raw mut path,
+            path,
             Self::GetInnerRegexpDomain(),
             (*optional_Span_const_IRObject::op_deref(&raw mut subs)).op_index(2),
         );
-        let _path = rt::guard(&raw mut path);
-        if !optional_vector_Edge::to_bool(&raw const path) {
+        let _path = rt::guard(path);
+        if !optional_vector_Edge::to_bool(path) {
             *ret = optional_ASTNode::new_nullopt_t(nullopt);
             return;
         }
         variant_monostate_0335::emplace_vector_Edge_vector_Edge_ref_1_0(
             &raw mut result.children,
-            optional_vector_Edge::__Cr_op_deref_c4609(&raw mut path),
+            optional_vector_Edge::__Cr_op_deref_c4609(path),
         );
         optional_ASTNode::ctor_ASTNode_0(ret, &raw mut result);
     }
@@ -16065,7 +16065,7 @@ impl TupleDomain_106_Literal33_efb2 {
     #[inline]
     pub unsafe fn InitWithBudget(ret: *mut ASTNode, prng: BitGenRef, generation_budget: i32) {
         *ret = {
-            rt::large_temp!(t_2, [ASTNode; 4]);
+            rt::temp!(t_2, [ASTNode; 4]);
             rt::temp!(t_1, vector_ASTNode);
             vector_ASTNode::ctor_initializer_list_ASTNode(
                 t_1.p(),
@@ -16206,7 +16206,7 @@ impl TupleDomain_113_CharSet18_5027 {
     #[inline]
     pub unsafe fn InitWithBudget(ret: *mut ASTNode, prng: BitGenRef, generation_budget: i32) {
         *ret = {
-            rt::large_temp!(t_2, [ASTNode; 4]);
+            rt::temp!(t_2, [ASTNode; 4]);
             rt::temp!(t_1, vector_ASTNode);
             vector_ASTNode::ctor_initializer_list_ASTNode(
                 t_1.p(),
@@ -16255,7 +16255,7 @@ impl TupleDomain_12_HexDigitNode_4818 {
     #[inline]
     pub unsafe fn InitWithBudget(ret: *mut ASTNode, prng: BitGenRef, generation_budget: i32) {
         *ret = {
-            rt::large_temp!(t_2, [ASTNode; 4]);
+            rt::temp!(t_2, [ASTNode; 4]);
             rt::temp!(t_1, vector_ASTNode);
             vector_ASTNode::ctor_initializer_list_ASTNode(
                 t_1.p(),
@@ -16303,7 +16303,7 @@ impl TupleDomain_121_6442 {
     #[inline]
     pub unsafe fn InitWithBudget(ret: *mut ASTNode, prng: BitGenRef, generation_budget: i32) {
         *ret = {
-            rt::large_temp!(t_2, [ASTNode; 4]);
+            rt::temp!(t_2, [ASTNode; 4]);
             rt::temp!(t_1, vector_ASTNode);
             vector_ASTNode::ctor_initializer_list_ASTNode(
                 t_1.p(),
@@ -16351,7 +16351,7 @@ impl TupleDomain_123_c113 {
     #[inline]
     pub unsafe fn InitWithBudget(ret: *mut ASTNode, prng: BitGenRef, generation_budget: i32) {
         *ret = {
-            rt::large_temp!(t_2, [ASTNode; 4]);
+            rt::temp!(t_2, [ASTNode; 4]);
             rt::temp!(t_1, vector_ASTNode);
             vector_ASTNode::ctor_initializer_list_ASTNode(
                 t_1.p(),
@@ -16513,7 +16513,7 @@ impl TupleDomain_134_Literal9_cad5 {
     #[inline]
     pub unsafe fn InitWithBudget(ret: *mut ASTNode, prng: BitGenRef, generation_budget: i32) {
         *ret = {
-            rt::large_temp!(t_2, [ASTNode; 4]);
+            rt::temp!(t_2, [ASTNode; 4]);
             rt::temp!(t_1, vector_ASTNode);
             vector_ASTNode::ctor_initializer_list_ASTNode(
                 t_1.p(),
@@ -17120,7 +17120,7 @@ impl TupleDomain_48_Literal9_8203 {
     #[inline]
     pub unsafe fn InitWithBudget(ret: *mut ASTNode, prng: BitGenRef, generation_budget: i32) {
         *ret = {
-            rt::large_temp!(t_2, [ASTNode; 4]);
+            rt::temp!(t_2, [ASTNode; 4]);
             rt::temp!(t_1, vector_ASTNode);
             vector_ASTNode::ctor_initializer_list_ASTNode(
                 t_1.p(),
@@ -17264,7 +17264,7 @@ impl TupleDomain_62_CharSet15_413b {
     #[inline]
     pub unsafe fn InitWithBudget(ret: *mut ASTNode, prng: BitGenRef, generation_budget: i32) {
         *ret = {
-            rt::large_temp!(t_2, [ASTNode; 4]);
+            rt::temp!(t_2, [ASTNode; 4]);
             rt::temp!(t_1, vector_ASTNode);
             vector_ASTNode::ctor_initializer_list_ASTNode(
                 t_1.p(),
@@ -17733,7 +17733,7 @@ impl TupleDomain_94_Literal42_eb3c {
     #[inline]
     pub unsafe fn InitWithBudget(ret: *mut ASTNode, prng: BitGenRef, generation_budget: i32) {
         *ret = {
-            rt::large_temp!(t_2, [ASTNode; 5]);
+            rt::temp!(t_2, [ASTNode; 5]);
             rt::temp!(t_1, vector_ASTNode);
             vector_ASTNode::ctor_initializer_list_ASTNode(
                 t_1.p(),
@@ -17782,7 +17782,7 @@ impl TupleDomain_97_Literal43_cdeb {
     #[inline]
     pub unsafe fn InitWithBudget(ret: *mut ASTNode, prng: BitGenRef, generation_budget: i32) {
         *ret = {
-            rt::large_temp!(t_2, [ASTNode; 4]);
+            rt::temp!(t_2, [ASTNode; 4]);
             rt::temp!(t_1, vector_ASTNode);
             vector_ASTNode::ctor_initializer_list_ASTNode(
                 t_1.p(),
@@ -54593,22 +54593,22 @@ impl VariantDomain_1_0_CharSet1_Literal0_Literal1 {
     #[inline]
     pub unsafe fn Mutate(val: *mut ASTNode, mut prng: BitGenRef, metadata: *const MutationMetadata, only_shrink: bool) {
         let has_alternative: bool = true;
-        let mut current_value = rt::room!(ASTNode);
+        rt::local!(current_value, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut current_value,
+            current_value,
             vector_ASTNode::front(get_vector_ASTNode_5f90(&raw mut (*val).children)),
         );
-        let _current_value = rt::guard(&raw mut current_value);
-        let current_value_id = current_value.type_id;
+        let _current_value = rt::guard(current_value);
+        let current_value_id = (*current_value).type_id;
         let mut is_current_value_mutable = false;
         if RegexLiteralDomain_201_kStrCharSet1::TypeId() == current_value_id {
-            is_current_value_mutable = RegexLiteralDomain_201_kStrCharSet1::IsMutable(&raw const current_value);
+            is_current_value_mutable = RegexLiteralDomain_201_kStrCharSet1::IsMutable(current_value);
         }
         if StringLiteralDomain_143_kStrLiteral0::TypeId() == current_value_id {
-            is_current_value_mutable = StringLiteralDomain_143_kStrLiteral0::IsMutable(&raw const current_value);
+            is_current_value_mutable = StringLiteralDomain_143_kStrLiteral0::IsMutable(current_value);
         }
         if StringLiteralDomain_181_kStrLiteral1::TypeId() == current_value_id {
-            is_current_value_mutable = StringLiteralDomain_181_kStrLiteral1::IsMutable(&raw const current_value);
+            is_current_value_mutable = StringLiteralDomain_181_kStrLiteral1::IsMutable(current_value);
         }
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -54650,19 +54650,19 @@ impl VariantDomain_11_0_0b4a {
     #[inline]
     pub unsafe fn Mutate(val: *mut ASTNode, mut prng: BitGenRef, metadata: *const MutationMetadata, only_shrink: bool) {
         let has_alternative: bool = true;
-        let mut current_value = rt::room!(ASTNode);
+        rt::local!(current_value, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut current_value,
+            current_value,
             vector_ASTNode::front(get_vector_ASTNode_5f90(&raw mut (*val).children)),
         );
-        let _current_value = rt::guard(&raw mut current_value);
-        let current_value_id = current_value.type_id;
+        let _current_value = rt::guard(current_value);
+        let current_value_id = (*current_value).type_id;
         let mut is_current_value_mutable = false;
         if TupleDomain_79_Literal33_Hex4DigitsNode::TypeId() == current_value_id {
-            is_current_value_mutable = TupleDomain_79_Literal33_Hex4DigitsNode::IsMutable(&raw const current_value);
+            is_current_value_mutable = TupleDomain_79_Literal33_Hex4DigitsNode::IsMutable(current_value);
         }
         if TupleDomain_80_Literal34_a7da::TypeId() == current_value_id {
-            is_current_value_mutable = TupleDomain_80_Literal34_a7da::IsMutable(&raw const current_value);
+            is_current_value_mutable = TupleDomain_80_Literal34_a7da::IsMutable(current_value);
         }
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -54704,19 +54704,19 @@ impl VariantDomain_16_0_AssertionNode_TermSubNode14 {
     #[inline]
     pub unsafe fn Mutate(val: *mut ASTNode, mut prng: BitGenRef, metadata: *const MutationMetadata, only_shrink: bool) {
         let has_alternative: bool = true;
-        let mut current_value = rt::room!(ASTNode);
+        rt::local!(current_value, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut current_value,
+            current_value,
             vector_ASTNode::front(get_vector_ASTNode_5f90(&raw mut (*val).children)),
         );
-        let _current_value = rt::guard(&raw mut current_value);
-        let current_value_id = current_value.type_id;
+        let _current_value = rt::guard(current_value);
+        let current_value_id = (*current_value).type_id;
         let mut is_current_value_mutable = false;
         if VariantDomain_17_0_CharSet8_5edf::TypeId() == current_value_id {
-            is_current_value_mutable = VariantDomain_17_0_CharSet8_5edf::IsMutable(&raw const current_value);
+            is_current_value_mutable = VariantDomain_17_0_CharSet8_5edf::IsMutable(current_value);
         }
         if TupleDomain_84_AtomNode_TermSubNode13::TypeId() == current_value_id {
-            is_current_value_mutable = TupleDomain_84_AtomNode_TermSubNode13::IsMutable(&raw const current_value);
+            is_current_value_mutable = TupleDomain_84_AtomNode_TermSubNode13::IsMutable(current_value);
         }
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -54758,34 +54758,34 @@ impl VariantDomain_17_0_CharSet8_5edf {
     #[inline]
     pub unsafe fn Mutate(val: *mut ASTNode, mut prng: BitGenRef, metadata: *const MutationMetadata, only_shrink: bool) {
         let has_alternative: bool = true;
-        let mut current_value = rt::room!(ASTNode);
+        rt::local!(current_value, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut current_value,
+            current_value,
             vector_ASTNode::front(get_vector_ASTNode_5f90(&raw mut (*val).children)),
         );
-        let _current_value = rt::guard(&raw mut current_value);
-        let current_value_id = current_value.type_id;
+        let _current_value = rt::guard(current_value);
+        let current_value_id = (*current_value).type_id;
         let mut is_current_value_mutable = false;
         if RegexLiteralDomain_206_kStrCharSet8::TypeId() == current_value_id {
-            is_current_value_mutable = RegexLiteralDomain_206_kStrCharSet8::IsMutable(&raw const current_value);
+            is_current_value_mutable = RegexLiteralDomain_206_kStrCharSet8::IsMutable(current_value);
         }
         if TupleDomain_85_CharSet15_Literal11::TypeId() == current_value_id {
-            is_current_value_mutable = TupleDomain_85_CharSet15_Literal11::IsMutable(&raw const current_value);
+            is_current_value_mutable = TupleDomain_85_CharSet15_Literal11::IsMutable(current_value);
         }
         if TupleDomain_86_CharSet15_Literal35::TypeId() == current_value_id {
-            is_current_value_mutable = TupleDomain_86_CharSet15_Literal35::IsMutable(&raw const current_value);
+            is_current_value_mutable = TupleDomain_86_CharSet15_Literal35::IsMutable(current_value);
         }
         if TupleDomain_87_Literal36_9c04::TypeId() == current_value_id {
-            is_current_value_mutable = TupleDomain_87_Literal36_9c04::IsMutable(&raw const current_value);
+            is_current_value_mutable = TupleDomain_87_Literal36_9c04::IsMutable(current_value);
         }
         if TupleDomain_88_Literal38_6cdb::TypeId() == current_value_id {
-            is_current_value_mutable = TupleDomain_88_Literal38_6cdb::IsMutable(&raw const current_value);
+            is_current_value_mutable = TupleDomain_88_Literal38_6cdb::IsMutable(current_value);
         }
         if TupleDomain_89_Literal39_65fb::TypeId() == current_value_id {
-            is_current_value_mutable = TupleDomain_89_Literal39_65fb::IsMutable(&raw const current_value);
+            is_current_value_mutable = TupleDomain_89_Literal39_65fb::IsMutable(current_value);
         }
         if TupleDomain_90_Literal40_ea90::TypeId() == current_value_id {
-            is_current_value_mutable = TupleDomain_90_Literal40_ea90::IsMutable(&raw const current_value);
+            is_current_value_mutable = TupleDomain_90_Literal40_ea90::IsMutable(current_value);
         }
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -54827,19 +54827,19 @@ impl VariantDomain_19_0_CharSet9_8b3b {
     #[inline]
     pub unsafe fn Mutate(val: *mut ASTNode, mut prng: BitGenRef, metadata: *const MutationMetadata, only_shrink: bool) {
         let has_alternative: bool = true;
-        let mut current_value = rt::room!(ASTNode);
+        rt::local!(current_value, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut current_value,
+            current_value,
             vector_ASTNode::front(get_vector_ASTNode_5f90(&raw mut (*val).children)),
         );
-        let _current_value = rt::guard(&raw mut current_value);
-        let current_value_id = current_value.type_id;
+        let _current_value = rt::guard(current_value);
+        let current_value_id = (*current_value).type_id;
         let mut is_current_value_mutable = false;
         if RegexLiteralDomain_195_kStrCharSet9::TypeId() == current_value_id {
-            is_current_value_mutable = RegexLiteralDomain_195_kStrCharSet9::IsMutable(&raw const current_value);
+            is_current_value_mutable = RegexLiteralDomain_195_kStrCharSet9::IsMutable(current_value);
         }
         if TupleDomain_94_Literal42_eb3c::TypeId() == current_value_id {
-            is_current_value_mutable = TupleDomain_94_Literal42_eb3c::IsMutable(&raw const current_value);
+            is_current_value_mutable = TupleDomain_94_Literal42_eb3c::IsMutable(current_value);
         }
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -54881,22 +54881,22 @@ impl VariantDomain_2_0_CharSet2_Literal0_CharSet3 {
     #[inline]
     pub unsafe fn Mutate(val: *mut ASTNode, mut prng: BitGenRef, metadata: *const MutationMetadata, only_shrink: bool) {
         let has_alternative: bool = true;
-        let mut current_value = rt::room!(ASTNode);
+        rt::local!(current_value, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut current_value,
+            current_value,
             vector_ASTNode::front(get_vector_ASTNode_5f90(&raw mut (*val).children)),
         );
-        let _current_value = rt::guard(&raw mut current_value);
-        let current_value_id = current_value.type_id;
+        let _current_value = rt::guard(current_value);
+        let current_value_id = (*current_value).type_id;
         let mut is_current_value_mutable = false;
         if RegexLiteralDomain_200_kStrCharSet2::TypeId() == current_value_id {
-            is_current_value_mutable = RegexLiteralDomain_200_kStrCharSet2::IsMutable(&raw const current_value);
+            is_current_value_mutable = RegexLiteralDomain_200_kStrCharSet2::IsMutable(current_value);
         }
         if StringLiteralDomain_143_kStrLiteral0::TypeId() == current_value_id {
-            is_current_value_mutable = StringLiteralDomain_143_kStrLiteral0::IsMutable(&raw const current_value);
+            is_current_value_mutable = StringLiteralDomain_143_kStrLiteral0::IsMutable(current_value);
         }
         if RegexLiteralDomain_202_kStrCharSet3::TypeId() == current_value_id {
-            is_current_value_mutable = RegexLiteralDomain_202_kStrCharSet3::IsMutable(&raw const current_value);
+            is_current_value_mutable = RegexLiteralDomain_202_kStrCharSet3::IsMutable(current_value);
         }
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -54938,31 +54938,31 @@ impl VariantDomain_20_1_84bd {
     #[inline]
     pub unsafe fn Mutate(val: *mut ASTNode, mut prng: BitGenRef, metadata: *const MutationMetadata, only_shrink: bool) {
         let has_alternative: bool = true;
-        let mut current_value = rt::room!(ASTNode);
+        rt::local!(current_value, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut current_value,
+            current_value,
             vector_ASTNode::front(get_vector_ASTNode_5f90(&raw mut (*val).children)),
         );
-        let _current_value = rt::guard(&raw mut current_value);
-        let current_value_id = current_value.type_id;
+        let _current_value = rt::guard(current_value);
+        let current_value_id = (*current_value).type_id;
         let mut is_current_value_mutable = false;
         if TupleDomain_22_SourceCharacterNode::TypeId() == current_value_id {
-            is_current_value_mutable = TupleDomain_22_SourceCharacterNode::IsMutable(&raw const current_value);
+            is_current_value_mutable = TupleDomain_22_SourceCharacterNode::IsMutable(current_value);
         }
         if StringLiteralDomain_160_kStrLiteral2::TypeId() == current_value_id {
-            is_current_value_mutable = StringLiteralDomain_160_kStrLiteral2::IsMutable(&raw const current_value);
+            is_current_value_mutable = StringLiteralDomain_160_kStrLiteral2::IsMutable(current_value);
         }
         if TupleDomain_95_CharSet15_AtomEscapeNode::TypeId() == current_value_id {
-            is_current_value_mutable = TupleDomain_95_CharSet15_AtomEscapeNode::IsMutable(&raw const current_value);
+            is_current_value_mutable = TupleDomain_95_CharSet15_AtomEscapeNode::IsMutable(current_value);
         }
         if TupleDomain_48_Literal9_8203::TypeId() == current_value_id {
-            is_current_value_mutable = TupleDomain_48_Literal9_8203::IsMutable(&raw const current_value);
+            is_current_value_mutable = TupleDomain_48_Literal9_8203::IsMutable(current_value);
         }
         if TupleDomain_97_Literal43_cdeb::TypeId() == current_value_id {
-            is_current_value_mutable = TupleDomain_97_Literal43_cdeb::IsMutable(&raw const current_value);
+            is_current_value_mutable = TupleDomain_97_Literal43_cdeb::IsMutable(current_value);
         }
         if TupleDomain_98_Literal44_7329::TypeId() == current_value_id {
-            is_current_value_mutable = TupleDomain_98_Literal44_7329::IsMutable(&raw const current_value);
+            is_current_value_mutable = TupleDomain_98_Literal44_7329::IsMutable(current_value);
         }
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -55004,25 +55004,25 @@ impl VariantDomain_23_1_aed7 {
     #[inline]
     pub unsafe fn Mutate(val: *mut ASTNode, mut prng: BitGenRef, metadata: *const MutationMetadata, only_shrink: bool) {
         let has_alternative: bool = true;
-        let mut current_value = rt::room!(ASTNode);
+        rt::local!(current_value, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut current_value,
+            current_value,
             vector_ASTNode::front(get_vector_ASTNode_5f90(&raw mut (*val).children)),
         );
-        let _current_value = rt::guard(&raw mut current_value);
-        let current_value_id = current_value.type_id;
+        let _current_value = rt::guard(current_value);
+        let current_value_id = (*current_value).type_id;
         let mut is_current_value_mutable = false;
         if TupleDomain_38_3abc::TypeId() == current_value_id {
-            is_current_value_mutable = TupleDomain_38_3abc::IsMutable(&raw const current_value);
+            is_current_value_mutable = TupleDomain_38_3abc::IsMutable(current_value);
         }
         if VariantDomain_39_0_CharSet14_cda5::TypeId() == current_value_id {
-            is_current_value_mutable = VariantDomain_39_0_CharSet14_cda5::IsMutable(&raw const current_value);
+            is_current_value_mutable = VariantDomain_39_0_CharSet14_cda5::IsMutable(current_value);
         }
         if VariantDomain_24_2_ecca::TypeId() == current_value_id {
-            is_current_value_mutable = VariantDomain_24_2_ecca::IsMutable(&raw const current_value);
+            is_current_value_mutable = VariantDomain_24_2_ecca::IsMutable(current_value);
         }
         if TupleDomain_99_Literal45_GroupNameNode::TypeId() == current_value_id {
-            is_current_value_mutable = TupleDomain_99_Literal45_GroupNameNode::IsMutable(&raw const current_value);
+            is_current_value_mutable = TupleDomain_99_Literal45_GroupNameNode::IsMutable(current_value);
         }
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -55064,31 +55064,31 @@ impl VariantDomain_24_2_ecca {
     #[inline]
     pub unsafe fn Mutate(val: *mut ASTNode, mut prng: BitGenRef, metadata: *const MutationMetadata, only_shrink: bool) {
         let has_alternative: bool = true;
-        let mut current_value = rt::room!(ASTNode);
+        rt::local!(current_value, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut current_value,
+            current_value,
             vector_ASTNode::front(get_vector_ASTNode_5f90(&raw mut (*val).children)),
         );
-        let _current_value = rt::guard(&raw mut current_value);
-        let current_value_id = current_value.type_id;
+        let _current_value = rt::guard(current_value);
+        let current_value_id = (*current_value).type_id;
         let mut is_current_value_mutable = false;
         if TupleDomain_25_CharSet11::TypeId() == current_value_id {
-            is_current_value_mutable = TupleDomain_25_CharSet11::IsMutable(&raw const current_value);
+            is_current_value_mutable = TupleDomain_25_CharSet11::IsMutable(current_value);
         }
         if TupleDomain_100_Literal46_AsciiLetterNode::TypeId() == current_value_id {
-            is_current_value_mutable = TupleDomain_100_Literal46_AsciiLetterNode::IsMutable(&raw const current_value);
+            is_current_value_mutable = TupleDomain_100_Literal46_AsciiLetterNode::IsMutable(current_value);
         }
         if StringLiteralDomain_163_kStrLiteral3::TypeId() == current_value_id {
-            is_current_value_mutable = StringLiteralDomain_163_kStrLiteral3::IsMutable(&raw const current_value);
+            is_current_value_mutable = StringLiteralDomain_163_kStrLiteral3::IsMutable(current_value);
         }
         if VariantDomain_11_0_0b4a::TypeId() == current_value_id {
-            is_current_value_mutable = VariantDomain_11_0_0b4a::IsMutable(&raw const current_value);
+            is_current_value_mutable = VariantDomain_11_0_0b4a::IsMutable(current_value);
         }
         if VariantDomain_31_0_7ef9::TypeId() == current_value_id {
-            is_current_value_mutable = VariantDomain_31_0_7ef9::IsMutable(&raw const current_value);
+            is_current_value_mutable = VariantDomain_31_0_7ef9::IsMutable(current_value);
         }
         if VariantDomain_37_0_103b::TypeId() == current_value_id {
-            is_current_value_mutable = VariantDomain_37_0_103b::IsMutable(&raw const current_value);
+            is_current_value_mutable = VariantDomain_37_0_103b::IsMutable(current_value);
         }
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -55130,23 +55130,22 @@ impl VariantDomain_29_0_854d {
     #[inline]
     pub unsafe fn Mutate(val: *mut ASTNode, mut prng: BitGenRef, metadata: *const MutationMetadata, only_shrink: bool) {
         let has_alternative: bool = true;
-        let mut current_value = rt::room!(ASTNode);
+        rt::local!(current_value, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut current_value,
+            current_value,
             vector_ASTNode::front(get_vector_ASTNode_5f90(&raw mut (*val).children)),
         );
-        let _current_value = rt::guard(&raw mut current_value);
-        let current_value_id = current_value.type_id;
+        let _current_value = rt::guard(current_value);
+        let current_value_id = (*current_value).type_id;
         let mut is_current_value_mutable = false;
         if VariantDomain_1_0_CharSet1_Literal0_Literal1::TypeId() == current_value_id {
-            is_current_value_mutable =
-                VariantDomain_1_0_CharSet1_Literal0_Literal1::IsMutable(&raw const current_value);
+            is_current_value_mutable = VariantDomain_1_0_CharSet1_Literal0_Literal1::IsMutable(current_value);
         }
         if TupleDomain_102_CharSet15_f48a::TypeId() == current_value_id {
-            is_current_value_mutable = TupleDomain_102_CharSet15_f48a::IsMutable(&raw const current_value);
+            is_current_value_mutable = TupleDomain_102_CharSet15_f48a::IsMutable(current_value);
         }
         if TupleDomain_103_91eb::TypeId() == current_value_id {
-            is_current_value_mutable = TupleDomain_103_91eb::IsMutable(&raw const current_value);
+            is_current_value_mutable = TupleDomain_103_91eb::IsMutable(current_value);
         }
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -55188,23 +55187,22 @@ impl VariantDomain_30_0_31f2 {
     #[inline]
     pub unsafe fn Mutate(val: *mut ASTNode, mut prng: BitGenRef, metadata: *const MutationMetadata, only_shrink: bool) {
         let has_alternative: bool = true;
-        let mut current_value = rt::room!(ASTNode);
+        rt::local!(current_value, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut current_value,
+            current_value,
             vector_ASTNode::front(get_vector_ASTNode_5f90(&raw mut (*val).children)),
         );
-        let _current_value = rt::guard(&raw mut current_value);
-        let current_value_id = current_value.type_id;
+        let _current_value = rt::guard(current_value);
+        let current_value_id = (*current_value).type_id;
         let mut is_current_value_mutable = false;
         if VariantDomain_2_0_CharSet2_Literal0_CharSet3::TypeId() == current_value_id {
-            is_current_value_mutable =
-                VariantDomain_2_0_CharSet2_Literal0_CharSet3::IsMutable(&raw const current_value);
+            is_current_value_mutable = VariantDomain_2_0_CharSet2_Literal0_CharSet3::IsMutable(current_value);
         }
         if TupleDomain_104_CharSet15_b6cb::TypeId() == current_value_id {
-            is_current_value_mutable = TupleDomain_104_CharSet15_b6cb::IsMutable(&raw const current_value);
+            is_current_value_mutable = TupleDomain_104_CharSet15_b6cb::IsMutable(current_value);
         }
         if TupleDomain_105_d927::TypeId() == current_value_id {
-            is_current_value_mutable = TupleDomain_105_d927::IsMutable(&raw const current_value);
+            is_current_value_mutable = TupleDomain_105_d927::IsMutable(current_value);
         }
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -55246,31 +55244,31 @@ impl VariantDomain_31_0_7ef9 {
     #[inline]
     pub unsafe fn Mutate(val: *mut ASTNode, mut prng: BitGenRef, metadata: *const MutationMetadata, only_shrink: bool) {
         let has_alternative: bool = true;
-        let mut current_value = rt::room!(ASTNode);
+        rt::local!(current_value, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut current_value,
+            current_value,
             vector_ASTNode::front(get_vector_ASTNode_5f90(&raw mut (*val).children)),
         );
-        let _current_value = rt::guard(&raw mut current_value);
-        let current_value_id = current_value.type_id;
+        let _current_value = rt::guard(current_value);
+        let current_value_id = (*current_value).type_id;
         let mut is_current_value_mutable = false;
         if TupleDomain_106_Literal33_efb2::TypeId() == current_value_id {
-            is_current_value_mutable = TupleDomain_106_Literal33_efb2::IsMutable(&raw const current_value);
+            is_current_value_mutable = TupleDomain_106_Literal33_efb2::IsMutable(current_value);
         }
         if TupleDomain_107_Literal33_bddb::TypeId() == current_value_id {
-            is_current_value_mutable = TupleDomain_107_Literal33_bddb::IsMutable(&raw const current_value);
+            is_current_value_mutable = TupleDomain_107_Literal33_bddb::IsMutable(current_value);
         }
         if TupleDomain_108_Literal33_0ca2::TypeId() == current_value_id {
-            is_current_value_mutable = TupleDomain_108_Literal33_0ca2::IsMutable(&raw const current_value);
+            is_current_value_mutable = TupleDomain_108_Literal33_0ca2::IsMutable(current_value);
         }
         if TupleDomain_109_Literal33_bb28::TypeId() == current_value_id {
-            is_current_value_mutable = TupleDomain_109_Literal33_bb28::IsMutable(&raw const current_value);
+            is_current_value_mutable = TupleDomain_109_Literal33_bb28::IsMutable(current_value);
         }
         if TupleDomain_110_Literal33_Hex4DigitsNode::TypeId() == current_value_id {
-            is_current_value_mutable = TupleDomain_110_Literal33_Hex4DigitsNode::IsMutable(&raw const current_value);
+            is_current_value_mutable = TupleDomain_110_Literal33_Hex4DigitsNode::IsMutable(current_value);
         }
         if TupleDomain_111_Literal34_daef::TypeId() == current_value_id {
-            is_current_value_mutable = TupleDomain_111_Literal34_daef::IsMutable(&raw const current_value);
+            is_current_value_mutable = TupleDomain_111_Literal34_daef::IsMutable(current_value);
         }
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -55312,22 +55310,22 @@ impl VariantDomain_37_0_103b {
     #[inline]
     pub unsafe fn Mutate(val: *mut ASTNode, mut prng: BitGenRef, metadata: *const MutationMetadata, only_shrink: bool) {
         let has_alternative: bool = true;
-        let mut current_value = rt::room!(ASTNode);
+        rt::local!(current_value, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut current_value,
+            current_value,
             vector_ASTNode::front(get_vector_ASTNode_5f90(&raw mut (*val).children)),
         );
-        let _current_value = rt::guard(&raw mut current_value);
-        let current_value_id = current_value.type_id;
+        let _current_value = rt::guard(current_value);
+        let current_value_id = (*current_value).type_id;
         let mut is_current_value_mutable = false;
         if TupleDomain_21_CharSet10::TypeId() == current_value_id {
-            is_current_value_mutable = TupleDomain_21_CharSet10::IsMutable(&raw const current_value);
+            is_current_value_mutable = TupleDomain_21_CharSet10::IsMutable(current_value);
         }
         if StringLiteralDomain_162_kStrLiteral7::TypeId() == current_value_id {
-            is_current_value_mutable = StringLiteralDomain_162_kStrLiteral7::IsMutable(&raw const current_value);
+            is_current_value_mutable = StringLiteralDomain_162_kStrLiteral7::IsMutable(current_value);
         }
         if TupleDomain_0_CharSet0::TypeId() == current_value_id {
-            is_current_value_mutable = TupleDomain_0_CharSet0::IsMutable(&raw const current_value);
+            is_current_value_mutable = TupleDomain_0_CharSet0::IsMutable(current_value);
         }
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -55369,19 +55367,19 @@ impl VariantDomain_39_0_CharSet14_cda5 {
     #[inline]
     pub unsafe fn Mutate(val: *mut ASTNode, mut prng: BitGenRef, metadata: *const MutationMetadata, only_shrink: bool) {
         let has_alternative: bool = true;
-        let mut current_value = rt::room!(ASTNode);
+        rt::local!(current_value, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut current_value,
+            current_value,
             vector_ASTNode::front(get_vector_ASTNode_5f90(&raw mut (*val).children)),
         );
-        let _current_value = rt::guard(&raw mut current_value);
-        let current_value_id = current_value.type_id;
+        let _current_value = rt::guard(current_value);
+        let current_value_id = (*current_value).type_id;
         let mut is_current_value_mutable = false;
         if RegexLiteralDomain_208_kStrCharSet14::TypeId() == current_value_id {
-            is_current_value_mutable = RegexLiteralDomain_208_kStrCharSet14::IsMutable(&raw const current_value);
+            is_current_value_mutable = RegexLiteralDomain_208_kStrCharSet14::IsMutable(current_value);
         }
         if TupleDomain_113_CharSet18_5027::TypeId() == current_value_id {
-            is_current_value_mutable = TupleDomain_113_CharSet18_5027::IsMutable(&raw const current_value);
+            is_current_value_mutable = TupleDomain_113_CharSet18_5027::IsMutable(current_value);
         }
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -55423,19 +55421,19 @@ impl VariantDomain_40_0_82eb {
     #[inline]
     pub unsafe fn Mutate(val: *mut ASTNode, mut prng: BitGenRef, metadata: *const MutationMetadata, only_shrink: bool) {
         let has_alternative: bool = true;
-        let mut current_value = rt::room!(ASTNode);
+        rt::local!(current_value, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut current_value,
+            current_value,
             vector_ASTNode::front(get_vector_ASTNode_5f90(&raw mut (*val).children)),
         );
-        let _current_value = rt::guard(&raw mut current_value);
-        let current_value_id = current_value.type_id;
+        let _current_value = rt::guard(current_value);
+        let current_value_id = (*current_value).type_id;
         let mut is_current_value_mutable = false;
         if TupleDomain_114_6754::TypeId() == current_value_id {
-            is_current_value_mutable = TupleDomain_114_6754::IsMutable(&raw const current_value);
+            is_current_value_mutable = TupleDomain_114_6754::IsMutable(current_value);
         }
         if TupleDomain_44_1fd7::TypeId() == current_value_id {
-            is_current_value_mutable = TupleDomain_44_1fd7::IsMutable(&raw const current_value);
+            is_current_value_mutable = TupleDomain_44_1fd7::IsMutable(current_value);
         }
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -55477,19 +55475,19 @@ impl VariantDomain_46_1_1619 {
     #[inline]
     pub unsafe fn Mutate(val: *mut ASTNode, mut prng: BitGenRef, metadata: *const MutationMetadata, only_shrink: bool) {
         let has_alternative: bool = true;
-        let mut current_value = rt::room!(ASTNode);
+        rt::local!(current_value, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut current_value,
+            current_value,
             vector_ASTNode::front(get_vector_ASTNode_5f90(&raw mut (*val).children)),
         );
-        let _current_value = rt::guard(&raw mut current_value);
-        let current_value_id = current_value.type_id;
+        let _current_value = rt::guard(current_value);
+        let current_value_id = (*current_value).type_id;
         let mut is_current_value_mutable = false;
         if VariantDomain_47_0_AsciiLetterNode_Literal8::TypeId() == current_value_id {
-            is_current_value_mutable = VariantDomain_47_0_AsciiLetterNode_Literal8::IsMutable(&raw const current_value);
+            is_current_value_mutable = VariantDomain_47_0_AsciiLetterNode_Literal8::IsMutable(current_value);
         }
         if TupleDomain_6_CharSet5::TypeId() == current_value_id {
-            is_current_value_mutable = TupleDomain_6_CharSet5::IsMutable(&raw const current_value);
+            is_current_value_mutable = TupleDomain_6_CharSet5::IsMutable(current_value);
         }
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -55531,19 +55529,19 @@ impl VariantDomain_47_0_AsciiLetterNode_Literal8 {
     #[inline]
     pub unsafe fn Mutate(val: *mut ASTNode, mut prng: BitGenRef, metadata: *const MutationMetadata, only_shrink: bool) {
         let has_alternative: bool = true;
-        let mut current_value = rt::room!(ASTNode);
+        rt::local!(current_value, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut current_value,
+            current_value,
             vector_ASTNode::front(get_vector_ASTNode_5f90(&raw mut (*val).children)),
         );
-        let _current_value = rt::guard(&raw mut current_value);
-        let current_value_id = current_value.type_id;
+        let _current_value = rt::guard(current_value);
+        let current_value_id = (*current_value).type_id;
         let mut is_current_value_mutable = false;
         if TupleDomain_3_CharSet4::TypeId() == current_value_id {
-            is_current_value_mutable = TupleDomain_3_CharSet4::IsMutable(&raw const current_value);
+            is_current_value_mutable = TupleDomain_3_CharSet4::IsMutable(current_value);
         }
         if StringLiteralDomain_158_kStrLiteral8::TypeId() == current_value_id {
-            is_current_value_mutable = StringLiteralDomain_158_kStrLiteral8::IsMutable(&raw const current_value);
+            is_current_value_mutable = StringLiteralDomain_158_kStrLiteral8::IsMutable(current_value);
         }
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -55585,20 +55583,19 @@ impl VariantDomain_49_0_f078 {
     #[inline]
     pub unsafe fn Mutate(val: *mut ASTNode, mut prng: BitGenRef, metadata: *const MutationMetadata, only_shrink: bool) {
         let has_alternative: bool = true;
-        let mut current_value = rt::room!(ASTNode);
+        rt::local!(current_value, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut current_value,
+            current_value,
             vector_ASTNode::front(get_vector_ASTNode_5f90(&raw mut (*val).children)),
         );
-        let _current_value = rt::guard(&raw mut current_value);
-        let current_value_id = current_value.type_id;
+        let _current_value = rt::guard(current_value);
+        let current_value_id = (*current_value).type_id;
         let mut is_current_value_mutable = false;
         if VectorDomain_118_NonemptyClassRangesNode_0_1::TypeId() == current_value_id {
-            is_current_value_mutable =
-                VectorDomain_118_NonemptyClassRangesNode_0_1::IsMutable(&raw const current_value);
+            is_current_value_mutable = VectorDomain_118_NonemptyClassRangesNode_0_1::IsMutable(current_value);
         }
         if VectorDomain_119_ClassSetExpressionNode_0_1::TypeId() == current_value_id {
-            is_current_value_mutable = VectorDomain_119_ClassSetExpressionNode_0_1::IsMutable(&raw const current_value);
+            is_current_value_mutable = VectorDomain_119_ClassSetExpressionNode_0_1::IsMutable(current_value);
         }
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -55640,22 +55637,22 @@ impl VariantDomain_50_0_7e5a {
     #[inline]
     pub unsafe fn Mutate(val: *mut ASTNode, mut prng: BitGenRef, metadata: *const MutationMetadata, only_shrink: bool) {
         let has_alternative: bool = true;
-        let mut current_value = rt::room!(ASTNode);
+        rt::local!(current_value, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut current_value,
+            current_value,
             vector_ASTNode::front(get_vector_ASTNode_5f90(&raw mut (*val).children)),
         );
-        let _current_value = rt::guard(&raw mut current_value);
-        let current_value_id = current_value.type_id;
+        let _current_value = rt::guard(current_value);
+        let current_value_id = (*current_value).type_id;
         let mut is_current_value_mutable = false;
         if VariantDomain_52_0_Literal8_716d::TypeId() == current_value_id {
-            is_current_value_mutable = VariantDomain_52_0_Literal8_716d::IsMutable(&raw const current_value);
+            is_current_value_mutable = VariantDomain_52_0_Literal8_716d::IsMutable(current_value);
         }
         if TupleDomain_120_a45e::TypeId() == current_value_id {
-            is_current_value_mutable = TupleDomain_120_a45e::IsMutable(&raw const current_value);
+            is_current_value_mutable = TupleDomain_120_a45e::IsMutable(current_value);
         }
         if TupleDomain_121_6442::TypeId() == current_value_id {
-            is_current_value_mutable = TupleDomain_121_6442::IsMutable(&raw const current_value);
+            is_current_value_mutable = TupleDomain_121_6442::IsMutable(current_value);
         }
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -55697,22 +55694,22 @@ impl VariantDomain_51_0_d708 {
     #[inline]
     pub unsafe fn Mutate(val: *mut ASTNode, mut prng: BitGenRef, metadata: *const MutationMetadata, only_shrink: bool) {
         let has_alternative: bool = true;
-        let mut current_value = rt::room!(ASTNode);
+        rt::local!(current_value, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut current_value,
+            current_value,
             vector_ASTNode::front(get_vector_ASTNode_5f90(&raw mut (*val).children)),
         );
-        let _current_value = rt::guard(&raw mut current_value);
-        let current_value_id = current_value.type_id;
+        let _current_value = rt::guard(current_value);
+        let current_value_id = (*current_value).type_id;
         let mut is_current_value_mutable = false;
         if VariantDomain_52_0_Literal8_716d::TypeId() == current_value_id {
-            is_current_value_mutable = VariantDomain_52_0_Literal8_716d::IsMutable(&raw const current_value);
+            is_current_value_mutable = VariantDomain_52_0_Literal8_716d::IsMutable(current_value);
         }
         if TupleDomain_122_e1ec::TypeId() == current_value_id {
-            is_current_value_mutable = TupleDomain_122_e1ec::IsMutable(&raw const current_value);
+            is_current_value_mutable = TupleDomain_122_e1ec::IsMutable(current_value);
         }
         if TupleDomain_123_c113::TypeId() == current_value_id {
-            is_current_value_mutable = TupleDomain_123_c113::IsMutable(&raw const current_value);
+            is_current_value_mutable = TupleDomain_123_c113::IsMutable(current_value);
         }
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -55754,19 +55751,19 @@ impl VariantDomain_52_0_Literal8_716d {
     #[inline]
     pub unsafe fn Mutate(val: *mut ASTNode, mut prng: BitGenRef, metadata: *const MutationMetadata, only_shrink: bool) {
         let has_alternative: bool = true;
-        let mut current_value = rt::room!(ASTNode);
+        rt::local!(current_value, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut current_value,
+            current_value,
             vector_ASTNode::front(get_vector_ASTNode_5f90(&raw mut (*val).children)),
         );
-        let _current_value = rt::guard(&raw mut current_value);
-        let current_value_id = current_value.type_id;
+        let _current_value = rt::guard(current_value);
+        let current_value_id = (*current_value).type_id;
         let mut is_current_value_mutable = false;
         if StringLiteralDomain_158_kStrLiteral8::TypeId() == current_value_id {
-            is_current_value_mutable = StringLiteralDomain_158_kStrLiteral8::IsMutable(&raw const current_value);
+            is_current_value_mutable = StringLiteralDomain_158_kStrLiteral8::IsMutable(current_value);
         }
         if VariantDomain_53_0_e129::TypeId() == current_value_id {
-            is_current_value_mutable = VariantDomain_53_0_e129::IsMutable(&raw const current_value);
+            is_current_value_mutable = VariantDomain_53_0_e129::IsMutable(current_value);
         }
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -55808,19 +55805,19 @@ impl VariantDomain_53_0_e129 {
     #[inline]
     pub unsafe fn Mutate(val: *mut ASTNode, mut prng: BitGenRef, metadata: *const MutationMetadata, only_shrink: bool) {
         let has_alternative: bool = true;
-        let mut current_value = rt::room!(ASTNode);
+        rt::local!(current_value, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut current_value,
+            current_value,
             vector_ASTNode::front(get_vector_ASTNode_5f90(&raw mut (*val).children)),
         );
-        let _current_value = rt::guard(&raw mut current_value);
-        let current_value_id = current_value.type_id;
+        let _current_value = rt::guard(current_value);
+        let current_value_id = (*current_value).type_id;
         let mut is_current_value_mutable = false;
         if TupleDomain_0_CharSet0::TypeId() == current_value_id {
-            is_current_value_mutable = TupleDomain_0_CharSet0::IsMutable(&raw const current_value);
+            is_current_value_mutable = TupleDomain_0_CharSet0::IsMutable(current_value);
         }
         if TupleDomain_124_CharSet15_ClassEscapeNode::TypeId() == current_value_id {
-            is_current_value_mutable = TupleDomain_124_CharSet15_ClassEscapeNode::IsMutable(&raw const current_value);
+            is_current_value_mutable = TupleDomain_124_CharSet15_ClassEscapeNode::IsMutable(current_value);
         }
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -55862,25 +55859,25 @@ impl VariantDomain_54_0_Literal11_081b {
     #[inline]
     pub unsafe fn Mutate(val: *mut ASTNode, mut prng: BitGenRef, metadata: *const MutationMetadata, only_shrink: bool) {
         let has_alternative: bool = true;
-        let mut current_value = rt::room!(ASTNode);
+        rt::local!(current_value, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut current_value,
+            current_value,
             vector_ASTNode::front(get_vector_ASTNode_5f90(&raw mut (*val).children)),
         );
-        let _current_value = rt::guard(&raw mut current_value);
-        let current_value_id = current_value.type_id;
+        let _current_value = rt::guard(current_value);
+        let current_value_id = (*current_value).type_id;
         let mut is_current_value_mutable = false;
         if StringLiteralDomain_183_kStrLiteral11::TypeId() == current_value_id {
-            is_current_value_mutable = StringLiteralDomain_183_kStrLiteral11::IsMutable(&raw const current_value);
+            is_current_value_mutable = StringLiteralDomain_183_kStrLiteral11::IsMutable(current_value);
         }
         if StringLiteralDomain_158_kStrLiteral8::TypeId() == current_value_id {
-            is_current_value_mutable = StringLiteralDomain_158_kStrLiteral8::IsMutable(&raw const current_value);
+            is_current_value_mutable = StringLiteralDomain_158_kStrLiteral8::IsMutable(current_value);
         }
         if VariantDomain_39_0_CharSet14_cda5::TypeId() == current_value_id {
-            is_current_value_mutable = VariantDomain_39_0_CharSet14_cda5::IsMutable(&raw const current_value);
+            is_current_value_mutable = VariantDomain_39_0_CharSet14_cda5::IsMutable(current_value);
         }
         if VariantDomain_24_2_ecca::TypeId() == current_value_id {
-            is_current_value_mutable = VariantDomain_24_2_ecca::IsMutable(&raw const current_value);
+            is_current_value_mutable = VariantDomain_24_2_ecca::IsMutable(current_value);
         }
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -55922,22 +55919,22 @@ impl VariantDomain_55_0_cb66 {
     #[inline]
     pub unsafe fn Mutate(val: *mut ASTNode, mut prng: BitGenRef, metadata: *const MutationMetadata, only_shrink: bool) {
         let has_alternative: bool = true;
-        let mut current_value = rt::room!(ASTNode);
+        rt::local!(current_value, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut current_value,
+            current_value,
             vector_ASTNode::front(get_vector_ASTNode_5f90(&raw mut (*val).children)),
         );
-        let _current_value = rt::guard(&raw mut current_value);
-        let current_value_id = current_value.type_id;
+        let _current_value = rt::guard(current_value);
+        let current_value_id = (*current_value).type_id;
         let mut is_current_value_mutable = false;
         if VariantDomain_56_0_0da9::TypeId() == current_value_id {
-            is_current_value_mutable = VariantDomain_56_0_0da9::IsMutable(&raw const current_value);
+            is_current_value_mutable = VariantDomain_56_0_0da9::IsMutable(current_value);
         }
         if TupleDomain_57_7c6f::TypeId() == current_value_id {
-            is_current_value_mutable = TupleDomain_57_7c6f::IsMutable(&raw const current_value);
+            is_current_value_mutable = TupleDomain_57_7c6f::IsMutable(current_value);
         }
         if TupleDomain_58_1419::TypeId() == current_value_id {
-            is_current_value_mutable = TupleDomain_58_1419::IsMutable(&raw const current_value);
+            is_current_value_mutable = TupleDomain_58_1419::IsMutable(current_value);
         }
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -55979,19 +55976,19 @@ impl VariantDomain_56_0_0da9 {
     #[inline]
     pub unsafe fn Mutate(val: *mut ASTNode, mut prng: BitGenRef, metadata: *const MutationMetadata, only_shrink: bool) {
         let has_alternative: bool = true;
-        let mut current_value = rt::room!(ASTNode);
+        rt::local!(current_value, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut current_value,
+            current_value,
             vector_ASTNode::front(get_vector_ASTNode_5f90(&raw mut (*val).children)),
         );
-        let _current_value = rt::guard(&raw mut current_value);
-        let current_value_id = current_value.type_id;
+        let _current_value = rt::guard(current_value);
+        let current_value_id = (*current_value).type_id;
         let mut is_current_value_mutable = false;
         if TupleDomain_126_e499::TypeId() == current_value_id {
-            is_current_value_mutable = TupleDomain_126_e499::IsMutable(&raw const current_value);
+            is_current_value_mutable = TupleDomain_126_e499::IsMutable(current_value);
         }
         if TupleDomain_128_d4a7::TypeId() == current_value_id {
-            is_current_value_mutable = TupleDomain_128_d4a7::IsMutable(&raw const current_value);
+            is_current_value_mutable = TupleDomain_128_d4a7::IsMutable(current_value);
         }
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -56033,22 +56030,22 @@ impl VariantDomain_60_2_3a50 {
     #[inline]
     pub unsafe fn Mutate(val: *mut ASTNode, mut prng: BitGenRef, metadata: *const MutationMetadata, only_shrink: bool) {
         let has_alternative: bool = true;
-        let mut current_value = rt::room!(ASTNode);
+        rt::local!(current_value, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut current_value,
+            current_value,
             vector_ASTNode::front(get_vector_ASTNode_5f90(&raw mut (*val).children)),
         );
-        let _current_value = rt::guard(&raw mut current_value);
-        let current_value_id = current_value.type_id;
+        let _current_value = rt::guard(current_value);
+        let current_value_id = (*current_value).type_id;
         let mut is_current_value_mutable = false;
         if VariantDomain_61_1_69d8::TypeId() == current_value_id {
-            is_current_value_mutable = VariantDomain_61_1_69d8::IsMutable(&raw const current_value);
+            is_current_value_mutable = VariantDomain_61_1_69d8::IsMutable(current_value);
         }
         if TupleDomain_62_CharSet15_413b::TypeId() == current_value_id {
-            is_current_value_mutable = TupleDomain_62_CharSet15_413b::IsMutable(&raw const current_value);
+            is_current_value_mutable = TupleDomain_62_CharSet15_413b::IsMutable(current_value);
         }
         if VariantDomain_66_0_41d5::TypeId() == current_value_id {
-            is_current_value_mutable = VariantDomain_66_0_41d5::IsMutable(&raw const current_value);
+            is_current_value_mutable = VariantDomain_66_0_41d5::IsMutable(current_value);
         }
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -56090,19 +56087,19 @@ impl VariantDomain_61_1_69d8 {
     #[inline]
     pub unsafe fn Mutate(val: *mut ASTNode, mut prng: BitGenRef, metadata: *const MutationMetadata, only_shrink: bool) {
         let has_alternative: bool = true;
-        let mut current_value = rt::room!(ASTNode);
+        rt::local!(current_value, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut current_value,
+            current_value,
             vector_ASTNode::front(get_vector_ASTNode_5f90(&raw mut (*val).children)),
         );
-        let _current_value = rt::guard(&raw mut current_value);
-        let current_value_id = current_value.type_id;
+        let _current_value = rt::guard(current_value);
+        let current_value_id = (*current_value).type_id;
         let mut is_current_value_mutable = false;
         if TupleDomain_134_Literal9_cad5::TypeId() == current_value_id {
-            is_current_value_mutable = TupleDomain_134_Literal9_cad5::IsMutable(&raw const current_value);
+            is_current_value_mutable = TupleDomain_134_Literal9_cad5::IsMutable(current_value);
         }
         if TupleDomain_135_CharSet15_1ad9::TypeId() == current_value_id {
-            is_current_value_mutable = TupleDomain_135_CharSet15_1ad9::IsMutable(&raw const current_value);
+            is_current_value_mutable = TupleDomain_135_CharSet15_1ad9::IsMutable(current_value);
         }
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -56144,25 +56141,25 @@ impl VariantDomain_66_0_41d5 {
     #[inline]
     pub unsafe fn Mutate(val: *mut ASTNode, mut prng: BitGenRef, metadata: *const MutationMetadata, only_shrink: bool) {
         let has_alternative: bool = true;
-        let mut current_value = rt::room!(ASTNode);
+        rt::local!(current_value, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut current_value,
+            current_value,
             vector_ASTNode::front(get_vector_ASTNode_5f90(&raw mut (*val).children)),
         );
-        let _current_value = rt::guard(&raw mut current_value);
-        let current_value_id = current_value.type_id;
+        let _current_value = rt::guard(current_value);
+        let current_value_id = (*current_value).type_id;
         let mut is_current_value_mutable = false;
         if TupleDomain_0_CharSet0::TypeId() == current_value_id {
-            is_current_value_mutable = TupleDomain_0_CharSet0::IsMutable(&raw const current_value);
+            is_current_value_mutable = TupleDomain_0_CharSet0::IsMutable(current_value);
         }
         if TupleDomain_138_CharSet15_53f1::TypeId() == current_value_id {
-            is_current_value_mutable = TupleDomain_138_CharSet15_53f1::IsMutable(&raw const current_value);
+            is_current_value_mutable = TupleDomain_138_CharSet15_53f1::IsMutable(current_value);
         }
         if TupleDomain_139_CharSet15_fabd::TypeId() == current_value_id {
-            is_current_value_mutable = TupleDomain_139_CharSet15_fabd::IsMutable(&raw const current_value);
+            is_current_value_mutable = TupleDomain_139_CharSet15_fabd::IsMutable(current_value);
         }
         if TupleDomain_140_CharSet15_Literal11::TypeId() == current_value_id {
-            is_current_value_mutable = TupleDomain_140_CharSet15_Literal11::IsMutable(&raw const current_value);
+            is_current_value_mutable = TupleDomain_140_CharSet15_Literal11::IsMutable(current_value);
         }
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -56218,20 +56215,20 @@ impl VariantDomain_1_0_CharSet1_Literal0_Literal1 {
                 ));
             }
         }
-        let mut child = rt::room!(ASTNode);
+        rt::local!(child, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut child,
+            child,
             vector_ASTNode::front_const(get_vector_ASTNode_ed5d(&raw const (*val).children)),
         );
-        let _child = rt::guard(&raw mut child);
-        if RegexLiteralDomain_201_kStrCharSet1::TypeId() == child.type_id {
-            RegexLiteralDomain_201_kStrCharSet1::ToString(output, &raw const child);
+        let _child = rt::guard(child);
+        if RegexLiteralDomain_201_kStrCharSet1::TypeId() == (*child).type_id {
+            RegexLiteralDomain_201_kStrCharSet1::ToString(output, child);
         }
-        if StringLiteralDomain_143_kStrLiteral0::TypeId() == child.type_id {
-            StringLiteralDomain_143_kStrLiteral0::ToString(output, &raw const child);
+        if StringLiteralDomain_143_kStrLiteral0::TypeId() == (*child).type_id {
+            StringLiteralDomain_143_kStrLiteral0::ToString(output, child);
         }
-        if StringLiteralDomain_181_kStrLiteral1::TypeId() == child.type_id {
-            StringLiteralDomain_181_kStrLiteral1::ToString(output, &raw const child);
+        if StringLiteralDomain_181_kStrLiteral1::TypeId() == (*child).type_id {
+            StringLiteralDomain_181_kStrLiteral1::ToString(output, child);
         }
     }
 }
@@ -56254,17 +56251,17 @@ impl VariantDomain_11_0_0b4a {
                 ));
             }
         }
-        let mut child = rt::room!(ASTNode);
+        rt::local!(child, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut child,
+            child,
             vector_ASTNode::front_const(get_vector_ASTNode_ed5d(&raw const (*val).children)),
         );
-        let _child = rt::guard(&raw mut child);
-        if TupleDomain_79_Literal33_Hex4DigitsNode::TypeId() == child.type_id {
-            TupleDomain_79_Literal33_Hex4DigitsNode::ToString(output, &raw const child);
+        let _child = rt::guard(child);
+        if TupleDomain_79_Literal33_Hex4DigitsNode::TypeId() == (*child).type_id {
+            TupleDomain_79_Literal33_Hex4DigitsNode::ToString(output, child);
         }
-        if TupleDomain_80_Literal34_a7da::TypeId() == child.type_id {
-            TupleDomain_80_Literal34_a7da::ToString(output, &raw const child);
+        if TupleDomain_80_Literal34_a7da::TypeId() == (*child).type_id {
+            TupleDomain_80_Literal34_a7da::ToString(output, child);
         }
     }
 }
@@ -56287,17 +56284,17 @@ impl VariantDomain_16_0_AssertionNode_TermSubNode14 {
                 ));
             }
         }
-        let mut child = rt::room!(ASTNode);
+        rt::local!(child, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut child,
+            child,
             vector_ASTNode::front_const(get_vector_ASTNode_ed5d(&raw const (*val).children)),
         );
-        let _child = rt::guard(&raw mut child);
-        if VariantDomain_17_0_CharSet8_5edf::TypeId() == child.type_id {
-            VariantDomain_17_0_CharSet8_5edf::ToString(output, &raw const child);
+        let _child = rt::guard(child);
+        if VariantDomain_17_0_CharSet8_5edf::TypeId() == (*child).type_id {
+            VariantDomain_17_0_CharSet8_5edf::ToString(output, child);
         }
-        if TupleDomain_84_AtomNode_TermSubNode13::TypeId() == child.type_id {
-            TupleDomain_84_AtomNode_TermSubNode13::ToString(output, &raw const child);
+        if TupleDomain_84_AtomNode_TermSubNode13::TypeId() == (*child).type_id {
+            TupleDomain_84_AtomNode_TermSubNode13::ToString(output, child);
         }
     }
 }
@@ -56320,32 +56317,32 @@ impl VariantDomain_17_0_CharSet8_5edf {
                 ));
             }
         }
-        let mut child = rt::room!(ASTNode);
+        rt::local!(child, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut child,
+            child,
             vector_ASTNode::front_const(get_vector_ASTNode_ed5d(&raw const (*val).children)),
         );
-        let _child = rt::guard(&raw mut child);
-        if RegexLiteralDomain_206_kStrCharSet8::TypeId() == child.type_id {
-            RegexLiteralDomain_206_kStrCharSet8::ToString(output, &raw const child);
+        let _child = rt::guard(child);
+        if RegexLiteralDomain_206_kStrCharSet8::TypeId() == (*child).type_id {
+            RegexLiteralDomain_206_kStrCharSet8::ToString(output, child);
         }
-        if TupleDomain_85_CharSet15_Literal11::TypeId() == child.type_id {
-            TupleDomain_85_CharSet15_Literal11::ToString(output, &raw const child);
+        if TupleDomain_85_CharSet15_Literal11::TypeId() == (*child).type_id {
+            TupleDomain_85_CharSet15_Literal11::ToString(output, child);
         }
-        if TupleDomain_86_CharSet15_Literal35::TypeId() == child.type_id {
-            TupleDomain_86_CharSet15_Literal35::ToString(output, &raw const child);
+        if TupleDomain_86_CharSet15_Literal35::TypeId() == (*child).type_id {
+            TupleDomain_86_CharSet15_Literal35::ToString(output, child);
         }
-        if TupleDomain_87_Literal36_9c04::TypeId() == child.type_id {
-            TupleDomain_87_Literal36_9c04::ToString(output, &raw const child);
+        if TupleDomain_87_Literal36_9c04::TypeId() == (*child).type_id {
+            TupleDomain_87_Literal36_9c04::ToString(output, child);
         }
-        if TupleDomain_88_Literal38_6cdb::TypeId() == child.type_id {
-            TupleDomain_88_Literal38_6cdb::ToString(output, &raw const child);
+        if TupleDomain_88_Literal38_6cdb::TypeId() == (*child).type_id {
+            TupleDomain_88_Literal38_6cdb::ToString(output, child);
         }
-        if TupleDomain_89_Literal39_65fb::TypeId() == child.type_id {
-            TupleDomain_89_Literal39_65fb::ToString(output, &raw const child);
+        if TupleDomain_89_Literal39_65fb::TypeId() == (*child).type_id {
+            TupleDomain_89_Literal39_65fb::ToString(output, child);
         }
-        if TupleDomain_90_Literal40_ea90::TypeId() == child.type_id {
-            TupleDomain_90_Literal40_ea90::ToString(output, &raw const child);
+        if TupleDomain_90_Literal40_ea90::TypeId() == (*child).type_id {
+            TupleDomain_90_Literal40_ea90::ToString(output, child);
         }
     }
 }
@@ -56368,17 +56365,17 @@ impl VariantDomain_19_0_CharSet9_8b3b {
                 ));
             }
         }
-        let mut child = rt::room!(ASTNode);
+        rt::local!(child, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut child,
+            child,
             vector_ASTNode::front_const(get_vector_ASTNode_ed5d(&raw const (*val).children)),
         );
-        let _child = rt::guard(&raw mut child);
-        if RegexLiteralDomain_195_kStrCharSet9::TypeId() == child.type_id {
-            RegexLiteralDomain_195_kStrCharSet9::ToString(output, &raw const child);
+        let _child = rt::guard(child);
+        if RegexLiteralDomain_195_kStrCharSet9::TypeId() == (*child).type_id {
+            RegexLiteralDomain_195_kStrCharSet9::ToString(output, child);
         }
-        if TupleDomain_94_Literal42_eb3c::TypeId() == child.type_id {
-            TupleDomain_94_Literal42_eb3c::ToString(output, &raw const child);
+        if TupleDomain_94_Literal42_eb3c::TypeId() == (*child).type_id {
+            TupleDomain_94_Literal42_eb3c::ToString(output, child);
         }
     }
 }
@@ -56401,20 +56398,20 @@ impl VariantDomain_2_0_CharSet2_Literal0_CharSet3 {
                 ));
             }
         }
-        let mut child = rt::room!(ASTNode);
+        rt::local!(child, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut child,
+            child,
             vector_ASTNode::front_const(get_vector_ASTNode_ed5d(&raw const (*val).children)),
         );
-        let _child = rt::guard(&raw mut child);
-        if RegexLiteralDomain_200_kStrCharSet2::TypeId() == child.type_id {
-            RegexLiteralDomain_200_kStrCharSet2::ToString(output, &raw const child);
+        let _child = rt::guard(child);
+        if RegexLiteralDomain_200_kStrCharSet2::TypeId() == (*child).type_id {
+            RegexLiteralDomain_200_kStrCharSet2::ToString(output, child);
         }
-        if StringLiteralDomain_143_kStrLiteral0::TypeId() == child.type_id {
-            StringLiteralDomain_143_kStrLiteral0::ToString(output, &raw const child);
+        if StringLiteralDomain_143_kStrLiteral0::TypeId() == (*child).type_id {
+            StringLiteralDomain_143_kStrLiteral0::ToString(output, child);
         }
-        if RegexLiteralDomain_202_kStrCharSet3::TypeId() == child.type_id {
-            RegexLiteralDomain_202_kStrCharSet3::ToString(output, &raw const child);
+        if RegexLiteralDomain_202_kStrCharSet3::TypeId() == (*child).type_id {
+            RegexLiteralDomain_202_kStrCharSet3::ToString(output, child);
         }
     }
 }
@@ -56437,29 +56434,29 @@ impl VariantDomain_20_1_84bd {
                 ));
             }
         }
-        let mut child = rt::room!(ASTNode);
+        rt::local!(child, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut child,
+            child,
             vector_ASTNode::front_const(get_vector_ASTNode_ed5d(&raw const (*val).children)),
         );
-        let _child = rt::guard(&raw mut child);
-        if TupleDomain_22_SourceCharacterNode::TypeId() == child.type_id {
-            TupleDomain_22_SourceCharacterNode::ToString(output, &raw const child);
+        let _child = rt::guard(child);
+        if TupleDomain_22_SourceCharacterNode::TypeId() == (*child).type_id {
+            TupleDomain_22_SourceCharacterNode::ToString(output, child);
         }
-        if StringLiteralDomain_160_kStrLiteral2::TypeId() == child.type_id {
-            StringLiteralDomain_160_kStrLiteral2::ToString(output, &raw const child);
+        if StringLiteralDomain_160_kStrLiteral2::TypeId() == (*child).type_id {
+            StringLiteralDomain_160_kStrLiteral2::ToString(output, child);
         }
-        if TupleDomain_95_CharSet15_AtomEscapeNode::TypeId() == child.type_id {
-            TupleDomain_95_CharSet15_AtomEscapeNode::ToString(output, &raw const child);
+        if TupleDomain_95_CharSet15_AtomEscapeNode::TypeId() == (*child).type_id {
+            TupleDomain_95_CharSet15_AtomEscapeNode::ToString(output, child);
         }
-        if TupleDomain_48_Literal9_8203::TypeId() == child.type_id {
-            TupleDomain_48_Literal9_8203::ToString(output, &raw const child);
+        if TupleDomain_48_Literal9_8203::TypeId() == (*child).type_id {
+            TupleDomain_48_Literal9_8203::ToString(output, child);
         }
-        if TupleDomain_97_Literal43_cdeb::TypeId() == child.type_id {
-            TupleDomain_97_Literal43_cdeb::ToString(output, &raw const child);
+        if TupleDomain_97_Literal43_cdeb::TypeId() == (*child).type_id {
+            TupleDomain_97_Literal43_cdeb::ToString(output, child);
         }
-        if TupleDomain_98_Literal44_7329::TypeId() == child.type_id {
-            TupleDomain_98_Literal44_7329::ToString(output, &raw const child);
+        if TupleDomain_98_Literal44_7329::TypeId() == (*child).type_id {
+            TupleDomain_98_Literal44_7329::ToString(output, child);
         }
     }
 }
@@ -56482,23 +56479,23 @@ impl VariantDomain_23_1_aed7 {
                 ));
             }
         }
-        let mut child = rt::room!(ASTNode);
+        rt::local!(child, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut child,
+            child,
             vector_ASTNode::front_const(get_vector_ASTNode_ed5d(&raw const (*val).children)),
         );
-        let _child = rt::guard(&raw mut child);
-        if TupleDomain_38_3abc::TypeId() == child.type_id {
-            TupleDomain_38_3abc::ToString(output, &raw const child);
+        let _child = rt::guard(child);
+        if TupleDomain_38_3abc::TypeId() == (*child).type_id {
+            TupleDomain_38_3abc::ToString(output, child);
         }
-        if VariantDomain_39_0_CharSet14_cda5::TypeId() == child.type_id {
-            VariantDomain_39_0_CharSet14_cda5::ToString(output, &raw const child);
+        if VariantDomain_39_0_CharSet14_cda5::TypeId() == (*child).type_id {
+            VariantDomain_39_0_CharSet14_cda5::ToString(output, child);
         }
-        if VariantDomain_24_2_ecca::TypeId() == child.type_id {
-            VariantDomain_24_2_ecca::ToString(output, &raw const child);
+        if VariantDomain_24_2_ecca::TypeId() == (*child).type_id {
+            VariantDomain_24_2_ecca::ToString(output, child);
         }
-        if TupleDomain_99_Literal45_GroupNameNode::TypeId() == child.type_id {
-            TupleDomain_99_Literal45_GroupNameNode::ToString(output, &raw const child);
+        if TupleDomain_99_Literal45_GroupNameNode::TypeId() == (*child).type_id {
+            TupleDomain_99_Literal45_GroupNameNode::ToString(output, child);
         }
     }
 }
@@ -56521,29 +56518,29 @@ impl VariantDomain_24_2_ecca {
                 ));
             }
         }
-        let mut child = rt::room!(ASTNode);
+        rt::local!(child, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut child,
+            child,
             vector_ASTNode::front_const(get_vector_ASTNode_ed5d(&raw const (*val).children)),
         );
-        let _child = rt::guard(&raw mut child);
-        if TupleDomain_25_CharSet11::TypeId() == child.type_id {
-            TupleDomain_25_CharSet11::ToString(output, &raw const child);
+        let _child = rt::guard(child);
+        if TupleDomain_25_CharSet11::TypeId() == (*child).type_id {
+            TupleDomain_25_CharSet11::ToString(output, child);
         }
-        if TupleDomain_100_Literal46_AsciiLetterNode::TypeId() == child.type_id {
-            TupleDomain_100_Literal46_AsciiLetterNode::ToString(output, &raw const child);
+        if TupleDomain_100_Literal46_AsciiLetterNode::TypeId() == (*child).type_id {
+            TupleDomain_100_Literal46_AsciiLetterNode::ToString(output, child);
         }
-        if StringLiteralDomain_163_kStrLiteral3::TypeId() == child.type_id {
-            StringLiteralDomain_163_kStrLiteral3::ToString(output, &raw const child);
+        if StringLiteralDomain_163_kStrLiteral3::TypeId() == (*child).type_id {
+            StringLiteralDomain_163_kStrLiteral3::ToString(output, child);
         }
-        if VariantDomain_11_0_0b4a::TypeId() == child.type_id {
-            VariantDomain_11_0_0b4a::ToString(output, &raw const child);
+        if VariantDomain_11_0_0b4a::TypeId() == (*child).type_id {
+            VariantDomain_11_0_0b4a::ToString(output, child);
         }
-        if VariantDomain_31_0_7ef9::TypeId() == child.type_id {
-            VariantDomain_31_0_7ef9::ToString(output, &raw const child);
+        if VariantDomain_31_0_7ef9::TypeId() == (*child).type_id {
+            VariantDomain_31_0_7ef9::ToString(output, child);
         }
-        if VariantDomain_37_0_103b::TypeId() == child.type_id {
-            VariantDomain_37_0_103b::ToString(output, &raw const child);
+        if VariantDomain_37_0_103b::TypeId() == (*child).type_id {
+            VariantDomain_37_0_103b::ToString(output, child);
         }
     }
 }
@@ -56566,20 +56563,20 @@ impl VariantDomain_29_0_854d {
                 ));
             }
         }
-        let mut child = rt::room!(ASTNode);
+        rt::local!(child, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut child,
+            child,
             vector_ASTNode::front_const(get_vector_ASTNode_ed5d(&raw const (*val).children)),
         );
-        let _child = rt::guard(&raw mut child);
-        if VariantDomain_1_0_CharSet1_Literal0_Literal1::TypeId() == child.type_id {
-            VariantDomain_1_0_CharSet1_Literal0_Literal1::ToString(output, &raw const child);
+        let _child = rt::guard(child);
+        if VariantDomain_1_0_CharSet1_Literal0_Literal1::TypeId() == (*child).type_id {
+            VariantDomain_1_0_CharSet1_Literal0_Literal1::ToString(output, child);
         }
-        if TupleDomain_102_CharSet15_f48a::TypeId() == child.type_id {
-            TupleDomain_102_CharSet15_f48a::ToString(output, &raw const child);
+        if TupleDomain_102_CharSet15_f48a::TypeId() == (*child).type_id {
+            TupleDomain_102_CharSet15_f48a::ToString(output, child);
         }
-        if TupleDomain_103_91eb::TypeId() == child.type_id {
-            TupleDomain_103_91eb::ToString(output, &raw const child);
+        if TupleDomain_103_91eb::TypeId() == (*child).type_id {
+            TupleDomain_103_91eb::ToString(output, child);
         }
     }
 }
@@ -56602,20 +56599,20 @@ impl VariantDomain_30_0_31f2 {
                 ));
             }
         }
-        let mut child = rt::room!(ASTNode);
+        rt::local!(child, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut child,
+            child,
             vector_ASTNode::front_const(get_vector_ASTNode_ed5d(&raw const (*val).children)),
         );
-        let _child = rt::guard(&raw mut child);
-        if VariantDomain_2_0_CharSet2_Literal0_CharSet3::TypeId() == child.type_id {
-            VariantDomain_2_0_CharSet2_Literal0_CharSet3::ToString(output, &raw const child);
+        let _child = rt::guard(child);
+        if VariantDomain_2_0_CharSet2_Literal0_CharSet3::TypeId() == (*child).type_id {
+            VariantDomain_2_0_CharSet2_Literal0_CharSet3::ToString(output, child);
         }
-        if TupleDomain_104_CharSet15_b6cb::TypeId() == child.type_id {
-            TupleDomain_104_CharSet15_b6cb::ToString(output, &raw const child);
+        if TupleDomain_104_CharSet15_b6cb::TypeId() == (*child).type_id {
+            TupleDomain_104_CharSet15_b6cb::ToString(output, child);
         }
-        if TupleDomain_105_d927::TypeId() == child.type_id {
-            TupleDomain_105_d927::ToString(output, &raw const child);
+        if TupleDomain_105_d927::TypeId() == (*child).type_id {
+            TupleDomain_105_d927::ToString(output, child);
         }
     }
 }
@@ -56638,29 +56635,29 @@ impl VariantDomain_31_0_7ef9 {
                 ));
             }
         }
-        let mut child = rt::room!(ASTNode);
+        rt::local!(child, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut child,
+            child,
             vector_ASTNode::front_const(get_vector_ASTNode_ed5d(&raw const (*val).children)),
         );
-        let _child = rt::guard(&raw mut child);
-        if TupleDomain_106_Literal33_efb2::TypeId() == child.type_id {
-            TupleDomain_106_Literal33_efb2::ToString(output, &raw const child);
+        let _child = rt::guard(child);
+        if TupleDomain_106_Literal33_efb2::TypeId() == (*child).type_id {
+            TupleDomain_106_Literal33_efb2::ToString(output, child);
         }
-        if TupleDomain_107_Literal33_bddb::TypeId() == child.type_id {
-            TupleDomain_107_Literal33_bddb::ToString(output, &raw const child);
+        if TupleDomain_107_Literal33_bddb::TypeId() == (*child).type_id {
+            TupleDomain_107_Literal33_bddb::ToString(output, child);
         }
-        if TupleDomain_108_Literal33_0ca2::TypeId() == child.type_id {
-            TupleDomain_108_Literal33_0ca2::ToString(output, &raw const child);
+        if TupleDomain_108_Literal33_0ca2::TypeId() == (*child).type_id {
+            TupleDomain_108_Literal33_0ca2::ToString(output, child);
         }
-        if TupleDomain_109_Literal33_bb28::TypeId() == child.type_id {
-            TupleDomain_109_Literal33_bb28::ToString(output, &raw const child);
+        if TupleDomain_109_Literal33_bb28::TypeId() == (*child).type_id {
+            TupleDomain_109_Literal33_bb28::ToString(output, child);
         }
-        if TupleDomain_110_Literal33_Hex4DigitsNode::TypeId() == child.type_id {
-            TupleDomain_110_Literal33_Hex4DigitsNode::ToString(output, &raw const child);
+        if TupleDomain_110_Literal33_Hex4DigitsNode::TypeId() == (*child).type_id {
+            TupleDomain_110_Literal33_Hex4DigitsNode::ToString(output, child);
         }
-        if TupleDomain_111_Literal34_daef::TypeId() == child.type_id {
-            TupleDomain_111_Literal34_daef::ToString(output, &raw const child);
+        if TupleDomain_111_Literal34_daef::TypeId() == (*child).type_id {
+            TupleDomain_111_Literal34_daef::ToString(output, child);
         }
     }
 }
@@ -56683,20 +56680,20 @@ impl VariantDomain_37_0_103b {
                 ));
             }
         }
-        let mut child = rt::room!(ASTNode);
+        rt::local!(child, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut child,
+            child,
             vector_ASTNode::front_const(get_vector_ASTNode_ed5d(&raw const (*val).children)),
         );
-        let _child = rt::guard(&raw mut child);
-        if TupleDomain_21_CharSet10::TypeId() == child.type_id {
-            TupleDomain_21_CharSet10::ToString(output, &raw const child);
+        let _child = rt::guard(child);
+        if TupleDomain_21_CharSet10::TypeId() == (*child).type_id {
+            TupleDomain_21_CharSet10::ToString(output, child);
         }
-        if StringLiteralDomain_162_kStrLiteral7::TypeId() == child.type_id {
-            StringLiteralDomain_162_kStrLiteral7::ToString(output, &raw const child);
+        if StringLiteralDomain_162_kStrLiteral7::TypeId() == (*child).type_id {
+            StringLiteralDomain_162_kStrLiteral7::ToString(output, child);
         }
-        if TupleDomain_0_CharSet0::TypeId() == child.type_id {
-            TupleDomain_0_CharSet0::ToString(output, &raw const child);
+        if TupleDomain_0_CharSet0::TypeId() == (*child).type_id {
+            TupleDomain_0_CharSet0::ToString(output, child);
         }
     }
 }
@@ -56719,17 +56716,17 @@ impl VariantDomain_39_0_CharSet14_cda5 {
                 ));
             }
         }
-        let mut child = rt::room!(ASTNode);
+        rt::local!(child, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut child,
+            child,
             vector_ASTNode::front_const(get_vector_ASTNode_ed5d(&raw const (*val).children)),
         );
-        let _child = rt::guard(&raw mut child);
-        if RegexLiteralDomain_208_kStrCharSet14::TypeId() == child.type_id {
-            RegexLiteralDomain_208_kStrCharSet14::ToString(output, &raw const child);
+        let _child = rt::guard(child);
+        if RegexLiteralDomain_208_kStrCharSet14::TypeId() == (*child).type_id {
+            RegexLiteralDomain_208_kStrCharSet14::ToString(output, child);
         }
-        if TupleDomain_113_CharSet18_5027::TypeId() == child.type_id {
-            TupleDomain_113_CharSet18_5027::ToString(output, &raw const child);
+        if TupleDomain_113_CharSet18_5027::TypeId() == (*child).type_id {
+            TupleDomain_113_CharSet18_5027::ToString(output, child);
         }
     }
 }
@@ -56752,17 +56749,17 @@ impl VariantDomain_40_0_82eb {
                 ));
             }
         }
-        let mut child = rt::room!(ASTNode);
+        rt::local!(child, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut child,
+            child,
             vector_ASTNode::front_const(get_vector_ASTNode_ed5d(&raw const (*val).children)),
         );
-        let _child = rt::guard(&raw mut child);
-        if TupleDomain_114_6754::TypeId() == child.type_id {
-            TupleDomain_114_6754::ToString(output, &raw const child);
+        let _child = rt::guard(child);
+        if TupleDomain_114_6754::TypeId() == (*child).type_id {
+            TupleDomain_114_6754::ToString(output, child);
         }
-        if TupleDomain_44_1fd7::TypeId() == child.type_id {
-            TupleDomain_44_1fd7::ToString(output, &raw const child);
+        if TupleDomain_44_1fd7::TypeId() == (*child).type_id {
+            TupleDomain_44_1fd7::ToString(output, child);
         }
     }
 }
@@ -56785,17 +56782,17 @@ impl VariantDomain_46_1_1619 {
                 ));
             }
         }
-        let mut child = rt::room!(ASTNode);
+        rt::local!(child, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut child,
+            child,
             vector_ASTNode::front_const(get_vector_ASTNode_ed5d(&raw const (*val).children)),
         );
-        let _child = rt::guard(&raw mut child);
-        if VariantDomain_47_0_AsciiLetterNode_Literal8::TypeId() == child.type_id {
-            VariantDomain_47_0_AsciiLetterNode_Literal8::ToString(output, &raw const child);
+        let _child = rt::guard(child);
+        if VariantDomain_47_0_AsciiLetterNode_Literal8::TypeId() == (*child).type_id {
+            VariantDomain_47_0_AsciiLetterNode_Literal8::ToString(output, child);
         }
-        if TupleDomain_6_CharSet5::TypeId() == child.type_id {
-            TupleDomain_6_CharSet5::ToString(output, &raw const child);
+        if TupleDomain_6_CharSet5::TypeId() == (*child).type_id {
+            TupleDomain_6_CharSet5::ToString(output, child);
         }
     }
 }
@@ -56818,17 +56815,17 @@ impl VariantDomain_47_0_AsciiLetterNode_Literal8 {
                 ));
             }
         }
-        let mut child = rt::room!(ASTNode);
+        rt::local!(child, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut child,
+            child,
             vector_ASTNode::front_const(get_vector_ASTNode_ed5d(&raw const (*val).children)),
         );
-        let _child = rt::guard(&raw mut child);
-        if TupleDomain_3_CharSet4::TypeId() == child.type_id {
-            TupleDomain_3_CharSet4::ToString(output, &raw const child);
+        let _child = rt::guard(child);
+        if TupleDomain_3_CharSet4::TypeId() == (*child).type_id {
+            TupleDomain_3_CharSet4::ToString(output, child);
         }
-        if StringLiteralDomain_158_kStrLiteral8::TypeId() == child.type_id {
-            StringLiteralDomain_158_kStrLiteral8::ToString(output, &raw const child);
+        if StringLiteralDomain_158_kStrLiteral8::TypeId() == (*child).type_id {
+            StringLiteralDomain_158_kStrLiteral8::ToString(output, child);
         }
     }
 }
@@ -56851,17 +56848,17 @@ impl VariantDomain_49_0_f078 {
                 ));
             }
         }
-        let mut child = rt::room!(ASTNode);
+        rt::local!(child, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut child,
+            child,
             vector_ASTNode::front_const(get_vector_ASTNode_ed5d(&raw const (*val).children)),
         );
-        let _child = rt::guard(&raw mut child);
-        if VectorDomain_118_NonemptyClassRangesNode_0_1::TypeId() == child.type_id {
-            VectorDomain_118_NonemptyClassRangesNode_0_1::ToString(output, &raw const child);
+        let _child = rt::guard(child);
+        if VectorDomain_118_NonemptyClassRangesNode_0_1::TypeId() == (*child).type_id {
+            VectorDomain_118_NonemptyClassRangesNode_0_1::ToString(output, child);
         }
-        if VectorDomain_119_ClassSetExpressionNode_0_1::TypeId() == child.type_id {
-            VectorDomain_119_ClassSetExpressionNode_0_1::ToString(output, &raw const child);
+        if VectorDomain_119_ClassSetExpressionNode_0_1::TypeId() == (*child).type_id {
+            VectorDomain_119_ClassSetExpressionNode_0_1::ToString(output, child);
         }
     }
 }
@@ -56884,20 +56881,20 @@ impl VariantDomain_50_0_7e5a {
                 ));
             }
         }
-        let mut child = rt::room!(ASTNode);
+        rt::local!(child, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut child,
+            child,
             vector_ASTNode::front_const(get_vector_ASTNode_ed5d(&raw const (*val).children)),
         );
-        let _child = rt::guard(&raw mut child);
-        if VariantDomain_52_0_Literal8_716d::TypeId() == child.type_id {
-            VariantDomain_52_0_Literal8_716d::ToString(output, &raw const child);
+        let _child = rt::guard(child);
+        if VariantDomain_52_0_Literal8_716d::TypeId() == (*child).type_id {
+            VariantDomain_52_0_Literal8_716d::ToString(output, child);
         }
-        if TupleDomain_120_a45e::TypeId() == child.type_id {
-            TupleDomain_120_a45e::ToString(output, &raw const child);
+        if TupleDomain_120_a45e::TypeId() == (*child).type_id {
+            TupleDomain_120_a45e::ToString(output, child);
         }
-        if TupleDomain_121_6442::TypeId() == child.type_id {
-            TupleDomain_121_6442::ToString(output, &raw const child);
+        if TupleDomain_121_6442::TypeId() == (*child).type_id {
+            TupleDomain_121_6442::ToString(output, child);
         }
     }
 }
@@ -56920,20 +56917,20 @@ impl VariantDomain_51_0_d708 {
                 ));
             }
         }
-        let mut child = rt::room!(ASTNode);
+        rt::local!(child, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut child,
+            child,
             vector_ASTNode::front_const(get_vector_ASTNode_ed5d(&raw const (*val).children)),
         );
-        let _child = rt::guard(&raw mut child);
-        if VariantDomain_52_0_Literal8_716d::TypeId() == child.type_id {
-            VariantDomain_52_0_Literal8_716d::ToString(output, &raw const child);
+        let _child = rt::guard(child);
+        if VariantDomain_52_0_Literal8_716d::TypeId() == (*child).type_id {
+            VariantDomain_52_0_Literal8_716d::ToString(output, child);
         }
-        if TupleDomain_122_e1ec::TypeId() == child.type_id {
-            TupleDomain_122_e1ec::ToString(output, &raw const child);
+        if TupleDomain_122_e1ec::TypeId() == (*child).type_id {
+            TupleDomain_122_e1ec::ToString(output, child);
         }
-        if TupleDomain_123_c113::TypeId() == child.type_id {
-            TupleDomain_123_c113::ToString(output, &raw const child);
+        if TupleDomain_123_c113::TypeId() == (*child).type_id {
+            TupleDomain_123_c113::ToString(output, child);
         }
     }
 }
@@ -56956,17 +56953,17 @@ impl VariantDomain_52_0_Literal8_716d {
                 ));
             }
         }
-        let mut child = rt::room!(ASTNode);
+        rt::local!(child, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut child,
+            child,
             vector_ASTNode::front_const(get_vector_ASTNode_ed5d(&raw const (*val).children)),
         );
-        let _child = rt::guard(&raw mut child);
-        if StringLiteralDomain_158_kStrLiteral8::TypeId() == child.type_id {
-            StringLiteralDomain_158_kStrLiteral8::ToString(output, &raw const child);
+        let _child = rt::guard(child);
+        if StringLiteralDomain_158_kStrLiteral8::TypeId() == (*child).type_id {
+            StringLiteralDomain_158_kStrLiteral8::ToString(output, child);
         }
-        if VariantDomain_53_0_e129::TypeId() == child.type_id {
-            VariantDomain_53_0_e129::ToString(output, &raw const child);
+        if VariantDomain_53_0_e129::TypeId() == (*child).type_id {
+            VariantDomain_53_0_e129::ToString(output, child);
         }
     }
 }
@@ -56989,17 +56986,17 @@ impl VariantDomain_53_0_e129 {
                 ));
             }
         }
-        let mut child = rt::room!(ASTNode);
+        rt::local!(child, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut child,
+            child,
             vector_ASTNode::front_const(get_vector_ASTNode_ed5d(&raw const (*val).children)),
         );
-        let _child = rt::guard(&raw mut child);
-        if TupleDomain_0_CharSet0::TypeId() == child.type_id {
-            TupleDomain_0_CharSet0::ToString(output, &raw const child);
+        let _child = rt::guard(child);
+        if TupleDomain_0_CharSet0::TypeId() == (*child).type_id {
+            TupleDomain_0_CharSet0::ToString(output, child);
         }
-        if TupleDomain_124_CharSet15_ClassEscapeNode::TypeId() == child.type_id {
-            TupleDomain_124_CharSet15_ClassEscapeNode::ToString(output, &raw const child);
+        if TupleDomain_124_CharSet15_ClassEscapeNode::TypeId() == (*child).type_id {
+            TupleDomain_124_CharSet15_ClassEscapeNode::ToString(output, child);
         }
     }
 }
@@ -57022,23 +57019,23 @@ impl VariantDomain_54_0_Literal11_081b {
                 ));
             }
         }
-        let mut child = rt::room!(ASTNode);
+        rt::local!(child, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut child,
+            child,
             vector_ASTNode::front_const(get_vector_ASTNode_ed5d(&raw const (*val).children)),
         );
-        let _child = rt::guard(&raw mut child);
-        if StringLiteralDomain_183_kStrLiteral11::TypeId() == child.type_id {
-            StringLiteralDomain_183_kStrLiteral11::ToString(output, &raw const child);
+        let _child = rt::guard(child);
+        if StringLiteralDomain_183_kStrLiteral11::TypeId() == (*child).type_id {
+            StringLiteralDomain_183_kStrLiteral11::ToString(output, child);
         }
-        if StringLiteralDomain_158_kStrLiteral8::TypeId() == child.type_id {
-            StringLiteralDomain_158_kStrLiteral8::ToString(output, &raw const child);
+        if StringLiteralDomain_158_kStrLiteral8::TypeId() == (*child).type_id {
+            StringLiteralDomain_158_kStrLiteral8::ToString(output, child);
         }
-        if VariantDomain_39_0_CharSet14_cda5::TypeId() == child.type_id {
-            VariantDomain_39_0_CharSet14_cda5::ToString(output, &raw const child);
+        if VariantDomain_39_0_CharSet14_cda5::TypeId() == (*child).type_id {
+            VariantDomain_39_0_CharSet14_cda5::ToString(output, child);
         }
-        if VariantDomain_24_2_ecca::TypeId() == child.type_id {
-            VariantDomain_24_2_ecca::ToString(output, &raw const child);
+        if VariantDomain_24_2_ecca::TypeId() == (*child).type_id {
+            VariantDomain_24_2_ecca::ToString(output, child);
         }
     }
 }
@@ -57061,20 +57058,20 @@ impl VariantDomain_55_0_cb66 {
                 ));
             }
         }
-        let mut child = rt::room!(ASTNode);
+        rt::local!(child, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut child,
+            child,
             vector_ASTNode::front_const(get_vector_ASTNode_ed5d(&raw const (*val).children)),
         );
-        let _child = rt::guard(&raw mut child);
-        if VariantDomain_56_0_0da9::TypeId() == child.type_id {
-            VariantDomain_56_0_0da9::ToString(output, &raw const child);
+        let _child = rt::guard(child);
+        if VariantDomain_56_0_0da9::TypeId() == (*child).type_id {
+            VariantDomain_56_0_0da9::ToString(output, child);
         }
-        if TupleDomain_57_7c6f::TypeId() == child.type_id {
-            TupleDomain_57_7c6f::ToString(output, &raw const child);
+        if TupleDomain_57_7c6f::TypeId() == (*child).type_id {
+            TupleDomain_57_7c6f::ToString(output, child);
         }
-        if TupleDomain_58_1419::TypeId() == child.type_id {
-            TupleDomain_58_1419::ToString(output, &raw const child);
+        if TupleDomain_58_1419::TypeId() == (*child).type_id {
+            TupleDomain_58_1419::ToString(output, child);
         }
     }
 }
@@ -57097,17 +57094,17 @@ impl VariantDomain_56_0_0da9 {
                 ));
             }
         }
-        let mut child = rt::room!(ASTNode);
+        rt::local!(child, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut child,
+            child,
             vector_ASTNode::front_const(get_vector_ASTNode_ed5d(&raw const (*val).children)),
         );
-        let _child = rt::guard(&raw mut child);
-        if TupleDomain_126_e499::TypeId() == child.type_id {
-            TupleDomain_126_e499::ToString(output, &raw const child);
+        let _child = rt::guard(child);
+        if TupleDomain_126_e499::TypeId() == (*child).type_id {
+            TupleDomain_126_e499::ToString(output, child);
         }
-        if TupleDomain_128_d4a7::TypeId() == child.type_id {
-            TupleDomain_128_d4a7::ToString(output, &raw const child);
+        if TupleDomain_128_d4a7::TypeId() == (*child).type_id {
+            TupleDomain_128_d4a7::ToString(output, child);
         }
     }
 }
@@ -57130,20 +57127,20 @@ impl VariantDomain_60_2_3a50 {
                 ));
             }
         }
-        let mut child = rt::room!(ASTNode);
+        rt::local!(child, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut child,
+            child,
             vector_ASTNode::front_const(get_vector_ASTNode_ed5d(&raw const (*val).children)),
         );
-        let _child = rt::guard(&raw mut child);
-        if VariantDomain_61_1_69d8::TypeId() == child.type_id {
-            VariantDomain_61_1_69d8::ToString(output, &raw const child);
+        let _child = rt::guard(child);
+        if VariantDomain_61_1_69d8::TypeId() == (*child).type_id {
+            VariantDomain_61_1_69d8::ToString(output, child);
         }
-        if TupleDomain_62_CharSet15_413b::TypeId() == child.type_id {
-            TupleDomain_62_CharSet15_413b::ToString(output, &raw const child);
+        if TupleDomain_62_CharSet15_413b::TypeId() == (*child).type_id {
+            TupleDomain_62_CharSet15_413b::ToString(output, child);
         }
-        if VariantDomain_66_0_41d5::TypeId() == child.type_id {
-            VariantDomain_66_0_41d5::ToString(output, &raw const child);
+        if VariantDomain_66_0_41d5::TypeId() == (*child).type_id {
+            VariantDomain_66_0_41d5::ToString(output, child);
         }
     }
 }
@@ -57166,17 +57163,17 @@ impl VariantDomain_61_1_69d8 {
                 ));
             }
         }
-        let mut child = rt::room!(ASTNode);
+        rt::local!(child, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut child,
+            child,
             vector_ASTNode::front_const(get_vector_ASTNode_ed5d(&raw const (*val).children)),
         );
-        let _child = rt::guard(&raw mut child);
-        if TupleDomain_134_Literal9_cad5::TypeId() == child.type_id {
-            TupleDomain_134_Literal9_cad5::ToString(output, &raw const child);
+        let _child = rt::guard(child);
+        if TupleDomain_134_Literal9_cad5::TypeId() == (*child).type_id {
+            TupleDomain_134_Literal9_cad5::ToString(output, child);
         }
-        if TupleDomain_135_CharSet15_1ad9::TypeId() == child.type_id {
-            TupleDomain_135_CharSet15_1ad9::ToString(output, &raw const child);
+        if TupleDomain_135_CharSet15_1ad9::TypeId() == (*child).type_id {
+            TupleDomain_135_CharSet15_1ad9::ToString(output, child);
         }
     }
 }
@@ -57199,23 +57196,23 @@ impl VariantDomain_66_0_41d5 {
                 ));
             }
         }
-        let mut child = rt::room!(ASTNode);
+        rt::local!(child, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut child,
+            child,
             vector_ASTNode::front_const(get_vector_ASTNode_ed5d(&raw const (*val).children)),
         );
-        let _child = rt::guard(&raw mut child);
-        if TupleDomain_0_CharSet0::TypeId() == child.type_id {
-            TupleDomain_0_CharSet0::ToString(output, &raw const child);
+        let _child = rt::guard(child);
+        if TupleDomain_0_CharSet0::TypeId() == (*child).type_id {
+            TupleDomain_0_CharSet0::ToString(output, child);
         }
-        if TupleDomain_138_CharSet15_53f1::TypeId() == child.type_id {
-            TupleDomain_138_CharSet15_53f1::ToString(output, &raw const child);
+        if TupleDomain_138_CharSet15_53f1::TypeId() == (*child).type_id {
+            TupleDomain_138_CharSet15_53f1::ToString(output, child);
         }
-        if TupleDomain_139_CharSet15_fabd::TypeId() == child.type_id {
-            TupleDomain_139_CharSet15_fabd::ToString(output, &raw const child);
+        if TupleDomain_139_CharSet15_fabd::TypeId() == (*child).type_id {
+            TupleDomain_139_CharSet15_fabd::ToString(output, child);
         }
-        if TupleDomain_140_CharSet15_Literal11::TypeId() == child.type_id {
-            TupleDomain_140_CharSet15_Literal11::ToString(output, &raw const child);
+        if TupleDomain_140_CharSet15_Literal11::TypeId() == (*child).type_id {
+            TupleDomain_140_CharSet15_Literal11::ToString(output, child);
         }
     }
 }
@@ -60897,32 +60894,32 @@ impl VariantDomain_1_0_CharSet1_Literal0_Literal1 {
         }
         OkStatus(ret);
         let _status = rt::guard(ret);
-        let mut child = rt::room!(ASTNode);
+        rt::local!(child, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut child,
+            child,
             vector_ASTNode::front_const(get_vector_ASTNode_ed5d(&raw const (*astnode).children)),
         );
-        let _child = rt::guard(&raw mut child);
+        let _child = rt::guard(child);
         {
             rt::temp!(t_1, Status);
             rt::temp!(t_2, Status);
             rt::temp!(t_3, Status);
-            if if RegexLiteralDomain_201_kStrCharSet1::TypeId() == child.type_id {
-                RegexLiteralDomain_201_kStrCharSet1::ValidateCorpusValue(t_1.p(), &raw const child);
+            if if RegexLiteralDomain_201_kStrCharSet1::TypeId() == (*child).type_id {
+                RegexLiteralDomain_201_kStrCharSet1::ValidateCorpusValue(t_1.p(), child);
                 Status::Update(ret, t_1.live());
                 Status::ok(ret)
             } else {
                 true
             } {
-                if if StringLiteralDomain_143_kStrLiteral0::TypeId() == child.type_id {
-                    StringLiteralDomain_143_kStrLiteral0::ValidateCorpusValue(t_2.p(), &raw const child);
+                if if StringLiteralDomain_143_kStrLiteral0::TypeId() == (*child).type_id {
+                    StringLiteralDomain_143_kStrLiteral0::ValidateCorpusValue(t_2.p(), child);
                     Status::Update(ret, t_2.live());
                     Status::ok(ret)
                 } else {
                     true
                 } {
-                    if StringLiteralDomain_181_kStrLiteral1::TypeId() == child.type_id {
-                        StringLiteralDomain_181_kStrLiteral1::ValidateCorpusValue(t_3.p(), &raw const child);
+                    if StringLiteralDomain_181_kStrLiteral1::TypeId() == (*child).type_id {
+                        StringLiteralDomain_181_kStrLiteral1::ValidateCorpusValue(t_3.p(), child);
                         Status::Update(ret, t_3.live());
                     }
                 }
@@ -60961,24 +60958,24 @@ impl VariantDomain_11_0_0b4a {
         }
         OkStatus(ret);
         let _status = rt::guard(ret);
-        let mut child = rt::room!(ASTNode);
+        rt::local!(child, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut child,
+            child,
             vector_ASTNode::front_const(get_vector_ASTNode_ed5d(&raw const (*astnode).children)),
         );
-        let _child = rt::guard(&raw mut child);
+        let _child = rt::guard(child);
         {
             rt::temp!(t_1, Status);
             rt::temp!(t_2, Status);
-            if if TupleDomain_79_Literal33_Hex4DigitsNode::TypeId() == child.type_id {
-                TupleDomain_79_Literal33_Hex4DigitsNode::ValidateCorpusValue(t_1.p(), &raw const child);
+            if if TupleDomain_79_Literal33_Hex4DigitsNode::TypeId() == (*child).type_id {
+                TupleDomain_79_Literal33_Hex4DigitsNode::ValidateCorpusValue(t_1.p(), child);
                 Status::Update(ret, t_1.live());
                 Status::ok(ret)
             } else {
                 true
             } {
-                if TupleDomain_80_Literal34_a7da::TypeId() == child.type_id {
-                    TupleDomain_80_Literal34_a7da::ValidateCorpusValue(t_2.p(), &raw const child);
+                if TupleDomain_80_Literal34_a7da::TypeId() == (*child).type_id {
+                    TupleDomain_80_Literal34_a7da::ValidateCorpusValue(t_2.p(), child);
                     Status::Update(ret, t_2.live());
                 }
             }
@@ -61016,24 +61013,24 @@ impl VariantDomain_16_0_AssertionNode_TermSubNode14 {
         }
         OkStatus(ret);
         let _status = rt::guard(ret);
-        let mut child = rt::room!(ASTNode);
+        rt::local!(child, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut child,
+            child,
             vector_ASTNode::front_const(get_vector_ASTNode_ed5d(&raw const (*astnode).children)),
         );
-        let _child = rt::guard(&raw mut child);
+        let _child = rt::guard(child);
         {
             rt::temp!(t_1, Status);
             rt::temp!(t_2, Status);
-            if if VariantDomain_17_0_CharSet8_5edf::TypeId() == child.type_id {
-                VariantDomain_17_0_CharSet8_5edf::ValidateCorpusValue(t_1.p(), &raw const child);
+            if if VariantDomain_17_0_CharSet8_5edf::TypeId() == (*child).type_id {
+                VariantDomain_17_0_CharSet8_5edf::ValidateCorpusValue(t_1.p(), child);
                 Status::Update(ret, t_1.live());
                 Status::ok(ret)
             } else {
                 true
             } {
-                if TupleDomain_84_AtomNode_TermSubNode13::TypeId() == child.type_id {
-                    TupleDomain_84_AtomNode_TermSubNode13::ValidateCorpusValue(t_2.p(), &raw const child);
+                if TupleDomain_84_AtomNode_TermSubNode13::TypeId() == (*child).type_id {
+                    TupleDomain_84_AtomNode_TermSubNode13::ValidateCorpusValue(t_2.p(), child);
                     Status::Update(ret, t_2.live());
                 }
             }
@@ -61071,12 +61068,12 @@ impl VariantDomain_17_0_CharSet8_5edf {
         }
         OkStatus(ret);
         let _status = rt::guard(ret);
-        let mut child = rt::room!(ASTNode);
+        rt::local!(child, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut child,
+            child,
             vector_ASTNode::front_const(get_vector_ASTNode_ed5d(&raw const (*astnode).children)),
         );
-        let _child = rt::guard(&raw mut child);
+        let _child = rt::guard(child);
         {
             rt::temp!(t_1, Status);
             rt::temp!(t_2, Status);
@@ -61085,50 +61082,50 @@ impl VariantDomain_17_0_CharSet8_5edf {
             rt::temp!(t_5, Status);
             rt::temp!(t_6, Status);
             rt::temp!(t_7, Status);
-            if if RegexLiteralDomain_206_kStrCharSet8::TypeId() == child.type_id {
-                RegexLiteralDomain_206_kStrCharSet8::ValidateCorpusValue(t_1.p(), &raw const child);
+            if if RegexLiteralDomain_206_kStrCharSet8::TypeId() == (*child).type_id {
+                RegexLiteralDomain_206_kStrCharSet8::ValidateCorpusValue(t_1.p(), child);
                 Status::Update(ret, t_1.live());
                 Status::ok(ret)
             } else {
                 true
             } {
-                if if TupleDomain_85_CharSet15_Literal11::TypeId() == child.type_id {
-                    TupleDomain_85_CharSet15_Literal11::ValidateCorpusValue(t_2.p(), &raw const child);
+                if if TupleDomain_85_CharSet15_Literal11::TypeId() == (*child).type_id {
+                    TupleDomain_85_CharSet15_Literal11::ValidateCorpusValue(t_2.p(), child);
                     Status::Update(ret, t_2.live());
                     Status::ok(ret)
                 } else {
                     true
                 } {
-                    if if TupleDomain_86_CharSet15_Literal35::TypeId() == child.type_id {
-                        TupleDomain_86_CharSet15_Literal35::ValidateCorpusValue(t_3.p(), &raw const child);
+                    if if TupleDomain_86_CharSet15_Literal35::TypeId() == (*child).type_id {
+                        TupleDomain_86_CharSet15_Literal35::ValidateCorpusValue(t_3.p(), child);
                         Status::Update(ret, t_3.live());
                         Status::ok(ret)
                     } else {
                         true
                     } {
-                        if if TupleDomain_87_Literal36_9c04::TypeId() == child.type_id {
-                            TupleDomain_87_Literal36_9c04::ValidateCorpusValue(t_4.p(), &raw const child);
+                        if if TupleDomain_87_Literal36_9c04::TypeId() == (*child).type_id {
+                            TupleDomain_87_Literal36_9c04::ValidateCorpusValue(t_4.p(), child);
                             Status::Update(ret, t_4.live());
                             Status::ok(ret)
                         } else {
                             true
                         } {
-                            if if TupleDomain_88_Literal38_6cdb::TypeId() == child.type_id {
-                                TupleDomain_88_Literal38_6cdb::ValidateCorpusValue(t_5.p(), &raw const child);
+                            if if TupleDomain_88_Literal38_6cdb::TypeId() == (*child).type_id {
+                                TupleDomain_88_Literal38_6cdb::ValidateCorpusValue(t_5.p(), child);
                                 Status::Update(ret, t_5.live());
                                 Status::ok(ret)
                             } else {
                                 true
                             } {
-                                if if TupleDomain_89_Literal39_65fb::TypeId() == child.type_id {
-                                    TupleDomain_89_Literal39_65fb::ValidateCorpusValue(t_6.p(), &raw const child);
+                                if if TupleDomain_89_Literal39_65fb::TypeId() == (*child).type_id {
+                                    TupleDomain_89_Literal39_65fb::ValidateCorpusValue(t_6.p(), child);
                                     Status::Update(ret, t_6.live());
                                     Status::ok(ret)
                                 } else {
                                     true
                                 } {
-                                    if TupleDomain_90_Literal40_ea90::TypeId() == child.type_id {
-                                        TupleDomain_90_Literal40_ea90::ValidateCorpusValue(t_7.p(), &raw const child);
+                                    if TupleDomain_90_Literal40_ea90::TypeId() == (*child).type_id {
+                                        TupleDomain_90_Literal40_ea90::ValidateCorpusValue(t_7.p(), child);
                                         Status::Update(ret, t_7.live());
                                     }
                                 }
@@ -61171,24 +61168,24 @@ impl VariantDomain_19_0_CharSet9_8b3b {
         }
         OkStatus(ret);
         let _status = rt::guard(ret);
-        let mut child = rt::room!(ASTNode);
+        rt::local!(child, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut child,
+            child,
             vector_ASTNode::front_const(get_vector_ASTNode_ed5d(&raw const (*astnode).children)),
         );
-        let _child = rt::guard(&raw mut child);
+        let _child = rt::guard(child);
         {
             rt::temp!(t_1, Status);
             rt::temp!(t_2, Status);
-            if if RegexLiteralDomain_195_kStrCharSet9::TypeId() == child.type_id {
-                RegexLiteralDomain_195_kStrCharSet9::ValidateCorpusValue(t_1.p(), &raw const child);
+            if if RegexLiteralDomain_195_kStrCharSet9::TypeId() == (*child).type_id {
+                RegexLiteralDomain_195_kStrCharSet9::ValidateCorpusValue(t_1.p(), child);
                 Status::Update(ret, t_1.live());
                 Status::ok(ret)
             } else {
                 true
             } {
-                if TupleDomain_94_Literal42_eb3c::TypeId() == child.type_id {
-                    TupleDomain_94_Literal42_eb3c::ValidateCorpusValue(t_2.p(), &raw const child);
+                if TupleDomain_94_Literal42_eb3c::TypeId() == (*child).type_id {
+                    TupleDomain_94_Literal42_eb3c::ValidateCorpusValue(t_2.p(), child);
                     Status::Update(ret, t_2.live());
                 }
             }
@@ -61226,32 +61223,32 @@ impl VariantDomain_2_0_CharSet2_Literal0_CharSet3 {
         }
         OkStatus(ret);
         let _status = rt::guard(ret);
-        let mut child = rt::room!(ASTNode);
+        rt::local!(child, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut child,
+            child,
             vector_ASTNode::front_const(get_vector_ASTNode_ed5d(&raw const (*astnode).children)),
         );
-        let _child = rt::guard(&raw mut child);
+        let _child = rt::guard(child);
         {
             rt::temp!(t_1, Status);
             rt::temp!(t_2, Status);
             rt::temp!(t_3, Status);
-            if if RegexLiteralDomain_200_kStrCharSet2::TypeId() == child.type_id {
-                RegexLiteralDomain_200_kStrCharSet2::ValidateCorpusValue(t_1.p(), &raw const child);
+            if if RegexLiteralDomain_200_kStrCharSet2::TypeId() == (*child).type_id {
+                RegexLiteralDomain_200_kStrCharSet2::ValidateCorpusValue(t_1.p(), child);
                 Status::Update(ret, t_1.live());
                 Status::ok(ret)
             } else {
                 true
             } {
-                if if StringLiteralDomain_143_kStrLiteral0::TypeId() == child.type_id {
-                    StringLiteralDomain_143_kStrLiteral0::ValidateCorpusValue(t_2.p(), &raw const child);
+                if if StringLiteralDomain_143_kStrLiteral0::TypeId() == (*child).type_id {
+                    StringLiteralDomain_143_kStrLiteral0::ValidateCorpusValue(t_2.p(), child);
                     Status::Update(ret, t_2.live());
                     Status::ok(ret)
                 } else {
                     true
                 } {
-                    if RegexLiteralDomain_202_kStrCharSet3::TypeId() == child.type_id {
-                        RegexLiteralDomain_202_kStrCharSet3::ValidateCorpusValue(t_3.p(), &raw const child);
+                    if RegexLiteralDomain_202_kStrCharSet3::TypeId() == (*child).type_id {
+                        RegexLiteralDomain_202_kStrCharSet3::ValidateCorpusValue(t_3.p(), child);
                         Status::Update(ret, t_3.live());
                     }
                 }
@@ -61290,12 +61287,12 @@ impl VariantDomain_20_1_84bd {
         }
         OkStatus(ret);
         let _status = rt::guard(ret);
-        let mut child = rt::room!(ASTNode);
+        rt::local!(child, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut child,
+            child,
             vector_ASTNode::front_const(get_vector_ASTNode_ed5d(&raw const (*astnode).children)),
         );
-        let _child = rt::guard(&raw mut child);
+        let _child = rt::guard(child);
         {
             rt::temp!(t_1, Status);
             rt::temp!(t_2, Status);
@@ -61303,43 +61300,43 @@ impl VariantDomain_20_1_84bd {
             rt::temp!(t_4, Status);
             rt::temp!(t_5, Status);
             rt::temp!(t_6, Status);
-            if if TupleDomain_22_SourceCharacterNode::TypeId() == child.type_id {
-                TupleDomain_22_SourceCharacterNode::ValidateCorpusValue(t_1.p(), &raw const child);
+            if if TupleDomain_22_SourceCharacterNode::TypeId() == (*child).type_id {
+                TupleDomain_22_SourceCharacterNode::ValidateCorpusValue(t_1.p(), child);
                 Status::Update(ret, t_1.live());
                 Status::ok(ret)
             } else {
                 true
             } {
-                if if StringLiteralDomain_160_kStrLiteral2::TypeId() == child.type_id {
-                    StringLiteralDomain_160_kStrLiteral2::ValidateCorpusValue(t_2.p(), &raw const child);
+                if if StringLiteralDomain_160_kStrLiteral2::TypeId() == (*child).type_id {
+                    StringLiteralDomain_160_kStrLiteral2::ValidateCorpusValue(t_2.p(), child);
                     Status::Update(ret, t_2.live());
                     Status::ok(ret)
                 } else {
                     true
                 } {
-                    if if TupleDomain_95_CharSet15_AtomEscapeNode::TypeId() == child.type_id {
-                        TupleDomain_95_CharSet15_AtomEscapeNode::ValidateCorpusValue(t_3.p(), &raw const child);
+                    if if TupleDomain_95_CharSet15_AtomEscapeNode::TypeId() == (*child).type_id {
+                        TupleDomain_95_CharSet15_AtomEscapeNode::ValidateCorpusValue(t_3.p(), child);
                         Status::Update(ret, t_3.live());
                         Status::ok(ret)
                     } else {
                         true
                     } {
-                        if if TupleDomain_48_Literal9_8203::TypeId() == child.type_id {
-                            TupleDomain_48_Literal9_8203::ValidateCorpusValue(t_4.p(), &raw const child);
+                        if if TupleDomain_48_Literal9_8203::TypeId() == (*child).type_id {
+                            TupleDomain_48_Literal9_8203::ValidateCorpusValue(t_4.p(), child);
                             Status::Update(ret, t_4.live());
                             Status::ok(ret)
                         } else {
                             true
                         } {
-                            if if TupleDomain_97_Literal43_cdeb::TypeId() == child.type_id {
-                                TupleDomain_97_Literal43_cdeb::ValidateCorpusValue(t_5.p(), &raw const child);
+                            if if TupleDomain_97_Literal43_cdeb::TypeId() == (*child).type_id {
+                                TupleDomain_97_Literal43_cdeb::ValidateCorpusValue(t_5.p(), child);
                                 Status::Update(ret, t_5.live());
                                 Status::ok(ret)
                             } else {
                                 true
                             } {
-                                if TupleDomain_98_Literal44_7329::TypeId() == child.type_id {
-                                    TupleDomain_98_Literal44_7329::ValidateCorpusValue(t_6.p(), &raw const child);
+                                if TupleDomain_98_Literal44_7329::TypeId() == (*child).type_id {
+                                    TupleDomain_98_Literal44_7329::ValidateCorpusValue(t_6.p(), child);
                                     Status::Update(ret, t_6.live());
                                 }
                             }
@@ -61381,40 +61378,40 @@ impl VariantDomain_23_1_aed7 {
         }
         OkStatus(ret);
         let _status = rt::guard(ret);
-        let mut child = rt::room!(ASTNode);
+        rt::local!(child, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut child,
+            child,
             vector_ASTNode::front_const(get_vector_ASTNode_ed5d(&raw const (*astnode).children)),
         );
-        let _child = rt::guard(&raw mut child);
+        let _child = rt::guard(child);
         {
             rt::temp!(t_1, Status);
             rt::temp!(t_2, Status);
             rt::temp!(t_3, Status);
             rt::temp!(t_4, Status);
-            if if TupleDomain_38_3abc::TypeId() == child.type_id {
-                TupleDomain_38_3abc::ValidateCorpusValue(t_1.p(), &raw const child);
+            if if TupleDomain_38_3abc::TypeId() == (*child).type_id {
+                TupleDomain_38_3abc::ValidateCorpusValue(t_1.p(), child);
                 Status::Update(ret, t_1.live());
                 Status::ok(ret)
             } else {
                 true
             } {
-                if if VariantDomain_39_0_CharSet14_cda5::TypeId() == child.type_id {
-                    VariantDomain_39_0_CharSet14_cda5::ValidateCorpusValue(t_2.p(), &raw const child);
+                if if VariantDomain_39_0_CharSet14_cda5::TypeId() == (*child).type_id {
+                    VariantDomain_39_0_CharSet14_cda5::ValidateCorpusValue(t_2.p(), child);
                     Status::Update(ret, t_2.live());
                     Status::ok(ret)
                 } else {
                     true
                 } {
-                    if if VariantDomain_24_2_ecca::TypeId() == child.type_id {
-                        VariantDomain_24_2_ecca::ValidateCorpusValue(t_3.p(), &raw const child);
+                    if if VariantDomain_24_2_ecca::TypeId() == (*child).type_id {
+                        VariantDomain_24_2_ecca::ValidateCorpusValue(t_3.p(), child);
                         Status::Update(ret, t_3.live());
                         Status::ok(ret)
                     } else {
                         true
                     } {
-                        if TupleDomain_99_Literal45_GroupNameNode::TypeId() == child.type_id {
-                            TupleDomain_99_Literal45_GroupNameNode::ValidateCorpusValue(t_4.p(), &raw const child);
+                        if TupleDomain_99_Literal45_GroupNameNode::TypeId() == (*child).type_id {
+                            TupleDomain_99_Literal45_GroupNameNode::ValidateCorpusValue(t_4.p(), child);
                             Status::Update(ret, t_4.live());
                         }
                     }
@@ -61454,12 +61451,12 @@ impl VariantDomain_24_2_ecca {
         }
         OkStatus(ret);
         let _status = rt::guard(ret);
-        let mut child = rt::room!(ASTNode);
+        rt::local!(child, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut child,
+            child,
             vector_ASTNode::front_const(get_vector_ASTNode_ed5d(&raw const (*astnode).children)),
         );
-        let _child = rt::guard(&raw mut child);
+        let _child = rt::guard(child);
         {
             rt::temp!(t_1, Status);
             rt::temp!(t_2, Status);
@@ -61467,43 +61464,43 @@ impl VariantDomain_24_2_ecca {
             rt::temp!(t_4, Status);
             rt::temp!(t_5, Status);
             rt::temp!(t_6, Status);
-            if if TupleDomain_25_CharSet11::TypeId() == child.type_id {
-                TupleDomain_25_CharSet11::ValidateCorpusValue(t_1.p(), &raw const child);
+            if if TupleDomain_25_CharSet11::TypeId() == (*child).type_id {
+                TupleDomain_25_CharSet11::ValidateCorpusValue(t_1.p(), child);
                 Status::Update(ret, t_1.live());
                 Status::ok(ret)
             } else {
                 true
             } {
-                if if TupleDomain_100_Literal46_AsciiLetterNode::TypeId() == child.type_id {
-                    TupleDomain_100_Literal46_AsciiLetterNode::ValidateCorpusValue(t_2.p(), &raw const child);
+                if if TupleDomain_100_Literal46_AsciiLetterNode::TypeId() == (*child).type_id {
+                    TupleDomain_100_Literal46_AsciiLetterNode::ValidateCorpusValue(t_2.p(), child);
                     Status::Update(ret, t_2.live());
                     Status::ok(ret)
                 } else {
                     true
                 } {
-                    if if StringLiteralDomain_163_kStrLiteral3::TypeId() == child.type_id {
-                        StringLiteralDomain_163_kStrLiteral3::ValidateCorpusValue(t_3.p(), &raw const child);
+                    if if StringLiteralDomain_163_kStrLiteral3::TypeId() == (*child).type_id {
+                        StringLiteralDomain_163_kStrLiteral3::ValidateCorpusValue(t_3.p(), child);
                         Status::Update(ret, t_3.live());
                         Status::ok(ret)
                     } else {
                         true
                     } {
-                        if if VariantDomain_11_0_0b4a::TypeId() == child.type_id {
-                            VariantDomain_11_0_0b4a::ValidateCorpusValue(t_4.p(), &raw const child);
+                        if if VariantDomain_11_0_0b4a::TypeId() == (*child).type_id {
+                            VariantDomain_11_0_0b4a::ValidateCorpusValue(t_4.p(), child);
                             Status::Update(ret, t_4.live());
                             Status::ok(ret)
                         } else {
                             true
                         } {
-                            if if VariantDomain_31_0_7ef9::TypeId() == child.type_id {
-                                VariantDomain_31_0_7ef9::ValidateCorpusValue(t_5.p(), &raw const child);
+                            if if VariantDomain_31_0_7ef9::TypeId() == (*child).type_id {
+                                VariantDomain_31_0_7ef9::ValidateCorpusValue(t_5.p(), child);
                                 Status::Update(ret, t_5.live());
                                 Status::ok(ret)
                             } else {
                                 true
                             } {
-                                if VariantDomain_37_0_103b::TypeId() == child.type_id {
-                                    VariantDomain_37_0_103b::ValidateCorpusValue(t_6.p(), &raw const child);
+                                if VariantDomain_37_0_103b::TypeId() == (*child).type_id {
+                                    VariantDomain_37_0_103b::ValidateCorpusValue(t_6.p(), child);
                                     Status::Update(ret, t_6.live());
                                 }
                             }
@@ -61545,32 +61542,32 @@ impl VariantDomain_29_0_854d {
         }
         OkStatus(ret);
         let _status = rt::guard(ret);
-        let mut child = rt::room!(ASTNode);
+        rt::local!(child, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut child,
+            child,
             vector_ASTNode::front_const(get_vector_ASTNode_ed5d(&raw const (*astnode).children)),
         );
-        let _child = rt::guard(&raw mut child);
+        let _child = rt::guard(child);
         {
             rt::temp!(t_1, Status);
             rt::temp!(t_2, Status);
             rt::temp!(t_3, Status);
-            if if VariantDomain_1_0_CharSet1_Literal0_Literal1::TypeId() == child.type_id {
-                VariantDomain_1_0_CharSet1_Literal0_Literal1::ValidateCorpusValue(t_1.p(), &raw const child);
+            if if VariantDomain_1_0_CharSet1_Literal0_Literal1::TypeId() == (*child).type_id {
+                VariantDomain_1_0_CharSet1_Literal0_Literal1::ValidateCorpusValue(t_1.p(), child);
                 Status::Update(ret, t_1.live());
                 Status::ok(ret)
             } else {
                 true
             } {
-                if if TupleDomain_102_CharSet15_f48a::TypeId() == child.type_id {
-                    TupleDomain_102_CharSet15_f48a::ValidateCorpusValue(t_2.p(), &raw const child);
+                if if TupleDomain_102_CharSet15_f48a::TypeId() == (*child).type_id {
+                    TupleDomain_102_CharSet15_f48a::ValidateCorpusValue(t_2.p(), child);
                     Status::Update(ret, t_2.live());
                     Status::ok(ret)
                 } else {
                     true
                 } {
-                    if TupleDomain_103_91eb::TypeId() == child.type_id {
-                        TupleDomain_103_91eb::ValidateCorpusValue(t_3.p(), &raw const child);
+                    if TupleDomain_103_91eb::TypeId() == (*child).type_id {
+                        TupleDomain_103_91eb::ValidateCorpusValue(t_3.p(), child);
                         Status::Update(ret, t_3.live());
                     }
                 }
@@ -61609,32 +61606,32 @@ impl VariantDomain_30_0_31f2 {
         }
         OkStatus(ret);
         let _status = rt::guard(ret);
-        let mut child = rt::room!(ASTNode);
+        rt::local!(child, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut child,
+            child,
             vector_ASTNode::front_const(get_vector_ASTNode_ed5d(&raw const (*astnode).children)),
         );
-        let _child = rt::guard(&raw mut child);
+        let _child = rt::guard(child);
         {
             rt::temp!(t_1, Status);
             rt::temp!(t_2, Status);
             rt::temp!(t_3, Status);
-            if if VariantDomain_2_0_CharSet2_Literal0_CharSet3::TypeId() == child.type_id {
-                VariantDomain_2_0_CharSet2_Literal0_CharSet3::ValidateCorpusValue(t_1.p(), &raw const child);
+            if if VariantDomain_2_0_CharSet2_Literal0_CharSet3::TypeId() == (*child).type_id {
+                VariantDomain_2_0_CharSet2_Literal0_CharSet3::ValidateCorpusValue(t_1.p(), child);
                 Status::Update(ret, t_1.live());
                 Status::ok(ret)
             } else {
                 true
             } {
-                if if TupleDomain_104_CharSet15_b6cb::TypeId() == child.type_id {
-                    TupleDomain_104_CharSet15_b6cb::ValidateCorpusValue(t_2.p(), &raw const child);
+                if if TupleDomain_104_CharSet15_b6cb::TypeId() == (*child).type_id {
+                    TupleDomain_104_CharSet15_b6cb::ValidateCorpusValue(t_2.p(), child);
                     Status::Update(ret, t_2.live());
                     Status::ok(ret)
                 } else {
                     true
                 } {
-                    if TupleDomain_105_d927::TypeId() == child.type_id {
-                        TupleDomain_105_d927::ValidateCorpusValue(t_3.p(), &raw const child);
+                    if TupleDomain_105_d927::TypeId() == (*child).type_id {
+                        TupleDomain_105_d927::ValidateCorpusValue(t_3.p(), child);
                         Status::Update(ret, t_3.live());
                     }
                 }
@@ -61673,12 +61670,12 @@ impl VariantDomain_31_0_7ef9 {
         }
         OkStatus(ret);
         let _status = rt::guard(ret);
-        let mut child = rt::room!(ASTNode);
+        rt::local!(child, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut child,
+            child,
             vector_ASTNode::front_const(get_vector_ASTNode_ed5d(&raw const (*astnode).children)),
         );
-        let _child = rt::guard(&raw mut child);
+        let _child = rt::guard(child);
         {
             rt::temp!(t_1, Status);
             rt::temp!(t_2, Status);
@@ -61686,46 +61683,43 @@ impl VariantDomain_31_0_7ef9 {
             rt::temp!(t_4, Status);
             rt::temp!(t_5, Status);
             rt::temp!(t_6, Status);
-            if if TupleDomain_106_Literal33_efb2::TypeId() == child.type_id {
-                TupleDomain_106_Literal33_efb2::ValidateCorpusValue(t_1.p(), &raw const child);
+            if if TupleDomain_106_Literal33_efb2::TypeId() == (*child).type_id {
+                TupleDomain_106_Literal33_efb2::ValidateCorpusValue(t_1.p(), child);
                 Status::Update(ret, t_1.live());
                 Status::ok(ret)
             } else {
                 true
             } {
-                if if TupleDomain_107_Literal33_bddb::TypeId() == child.type_id {
-                    TupleDomain_107_Literal33_bddb::ValidateCorpusValue(t_2.p(), &raw const child);
+                if if TupleDomain_107_Literal33_bddb::TypeId() == (*child).type_id {
+                    TupleDomain_107_Literal33_bddb::ValidateCorpusValue(t_2.p(), child);
                     Status::Update(ret, t_2.live());
                     Status::ok(ret)
                 } else {
                     true
                 } {
-                    if if TupleDomain_108_Literal33_0ca2::TypeId() == child.type_id {
-                        TupleDomain_108_Literal33_0ca2::ValidateCorpusValue(t_3.p(), &raw const child);
+                    if if TupleDomain_108_Literal33_0ca2::TypeId() == (*child).type_id {
+                        TupleDomain_108_Literal33_0ca2::ValidateCorpusValue(t_3.p(), child);
                         Status::Update(ret, t_3.live());
                         Status::ok(ret)
                     } else {
                         true
                     } {
-                        if if TupleDomain_109_Literal33_bb28::TypeId() == child.type_id {
-                            TupleDomain_109_Literal33_bb28::ValidateCorpusValue(t_4.p(), &raw const child);
+                        if if TupleDomain_109_Literal33_bb28::TypeId() == (*child).type_id {
+                            TupleDomain_109_Literal33_bb28::ValidateCorpusValue(t_4.p(), child);
                             Status::Update(ret, t_4.live());
                             Status::ok(ret)
                         } else {
                             true
                         } {
-                            if if TupleDomain_110_Literal33_Hex4DigitsNode::TypeId() == child.type_id {
-                                TupleDomain_110_Literal33_Hex4DigitsNode::ValidateCorpusValue(
-                                    t_5.p(),
-                                    &raw const child,
-                                );
+                            if if TupleDomain_110_Literal33_Hex4DigitsNode::TypeId() == (*child).type_id {
+                                TupleDomain_110_Literal33_Hex4DigitsNode::ValidateCorpusValue(t_5.p(), child);
                                 Status::Update(ret, t_5.live());
                                 Status::ok(ret)
                             } else {
                                 true
                             } {
-                                if TupleDomain_111_Literal34_daef::TypeId() == child.type_id {
-                                    TupleDomain_111_Literal34_daef::ValidateCorpusValue(t_6.p(), &raw const child);
+                                if TupleDomain_111_Literal34_daef::TypeId() == (*child).type_id {
+                                    TupleDomain_111_Literal34_daef::ValidateCorpusValue(t_6.p(), child);
                                     Status::Update(ret, t_6.live());
                                 }
                             }
@@ -61767,32 +61761,32 @@ impl VariantDomain_37_0_103b {
         }
         OkStatus(ret);
         let _status = rt::guard(ret);
-        let mut child = rt::room!(ASTNode);
+        rt::local!(child, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut child,
+            child,
             vector_ASTNode::front_const(get_vector_ASTNode_ed5d(&raw const (*astnode).children)),
         );
-        let _child = rt::guard(&raw mut child);
+        let _child = rt::guard(child);
         {
             rt::temp!(t_1, Status);
             rt::temp!(t_2, Status);
             rt::temp!(t_3, Status);
-            if if TupleDomain_21_CharSet10::TypeId() == child.type_id {
-                TupleDomain_21_CharSet10::ValidateCorpusValue(t_1.p(), &raw const child);
+            if if TupleDomain_21_CharSet10::TypeId() == (*child).type_id {
+                TupleDomain_21_CharSet10::ValidateCorpusValue(t_1.p(), child);
                 Status::Update(ret, t_1.live());
                 Status::ok(ret)
             } else {
                 true
             } {
-                if if StringLiteralDomain_162_kStrLiteral7::TypeId() == child.type_id {
-                    StringLiteralDomain_162_kStrLiteral7::ValidateCorpusValue(t_2.p(), &raw const child);
+                if if StringLiteralDomain_162_kStrLiteral7::TypeId() == (*child).type_id {
+                    StringLiteralDomain_162_kStrLiteral7::ValidateCorpusValue(t_2.p(), child);
                     Status::Update(ret, t_2.live());
                     Status::ok(ret)
                 } else {
                     true
                 } {
-                    if TupleDomain_0_CharSet0::TypeId() == child.type_id {
-                        TupleDomain_0_CharSet0::ValidateCorpusValue(t_3.p(), &raw const child);
+                    if TupleDomain_0_CharSet0::TypeId() == (*child).type_id {
+                        TupleDomain_0_CharSet0::ValidateCorpusValue(t_3.p(), child);
                         Status::Update(ret, t_3.live());
                     }
                 }
@@ -61831,24 +61825,24 @@ impl VariantDomain_39_0_CharSet14_cda5 {
         }
         OkStatus(ret);
         let _status = rt::guard(ret);
-        let mut child = rt::room!(ASTNode);
+        rt::local!(child, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut child,
+            child,
             vector_ASTNode::front_const(get_vector_ASTNode_ed5d(&raw const (*astnode).children)),
         );
-        let _child = rt::guard(&raw mut child);
+        let _child = rt::guard(child);
         {
             rt::temp!(t_1, Status);
             rt::temp!(t_2, Status);
-            if if RegexLiteralDomain_208_kStrCharSet14::TypeId() == child.type_id {
-                RegexLiteralDomain_208_kStrCharSet14::ValidateCorpusValue(t_1.p(), &raw const child);
+            if if RegexLiteralDomain_208_kStrCharSet14::TypeId() == (*child).type_id {
+                RegexLiteralDomain_208_kStrCharSet14::ValidateCorpusValue(t_1.p(), child);
                 Status::Update(ret, t_1.live());
                 Status::ok(ret)
             } else {
                 true
             } {
-                if TupleDomain_113_CharSet18_5027::TypeId() == child.type_id {
-                    TupleDomain_113_CharSet18_5027::ValidateCorpusValue(t_2.p(), &raw const child);
+                if TupleDomain_113_CharSet18_5027::TypeId() == (*child).type_id {
+                    TupleDomain_113_CharSet18_5027::ValidateCorpusValue(t_2.p(), child);
                     Status::Update(ret, t_2.live());
                 }
             }
@@ -61886,24 +61880,24 @@ impl VariantDomain_40_0_82eb {
         }
         OkStatus(ret);
         let _status = rt::guard(ret);
-        let mut child = rt::room!(ASTNode);
+        rt::local!(child, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut child,
+            child,
             vector_ASTNode::front_const(get_vector_ASTNode_ed5d(&raw const (*astnode).children)),
         );
-        let _child = rt::guard(&raw mut child);
+        let _child = rt::guard(child);
         {
             rt::temp!(t_1, Status);
             rt::temp!(t_2, Status);
-            if if TupleDomain_114_6754::TypeId() == child.type_id {
-                TupleDomain_114_6754::ValidateCorpusValue(t_1.p(), &raw const child);
+            if if TupleDomain_114_6754::TypeId() == (*child).type_id {
+                TupleDomain_114_6754::ValidateCorpusValue(t_1.p(), child);
                 Status::Update(ret, t_1.live());
                 Status::ok(ret)
             } else {
                 true
             } {
-                if TupleDomain_44_1fd7::TypeId() == child.type_id {
-                    TupleDomain_44_1fd7::ValidateCorpusValue(t_2.p(), &raw const child);
+                if TupleDomain_44_1fd7::TypeId() == (*child).type_id {
+                    TupleDomain_44_1fd7::ValidateCorpusValue(t_2.p(), child);
                     Status::Update(ret, t_2.live());
                 }
             }
@@ -61941,24 +61935,24 @@ impl VariantDomain_46_1_1619 {
         }
         OkStatus(ret);
         let _status = rt::guard(ret);
-        let mut child = rt::room!(ASTNode);
+        rt::local!(child, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut child,
+            child,
             vector_ASTNode::front_const(get_vector_ASTNode_ed5d(&raw const (*astnode).children)),
         );
-        let _child = rt::guard(&raw mut child);
+        let _child = rt::guard(child);
         {
             rt::temp!(t_1, Status);
             rt::temp!(t_2, Status);
-            if if VariantDomain_47_0_AsciiLetterNode_Literal8::TypeId() == child.type_id {
-                VariantDomain_47_0_AsciiLetterNode_Literal8::ValidateCorpusValue(t_1.p(), &raw const child);
+            if if VariantDomain_47_0_AsciiLetterNode_Literal8::TypeId() == (*child).type_id {
+                VariantDomain_47_0_AsciiLetterNode_Literal8::ValidateCorpusValue(t_1.p(), child);
                 Status::Update(ret, t_1.live());
                 Status::ok(ret)
             } else {
                 true
             } {
-                if TupleDomain_6_CharSet5::TypeId() == child.type_id {
-                    TupleDomain_6_CharSet5::ValidateCorpusValue(t_2.p(), &raw const child);
+                if TupleDomain_6_CharSet5::TypeId() == (*child).type_id {
+                    TupleDomain_6_CharSet5::ValidateCorpusValue(t_2.p(), child);
                     Status::Update(ret, t_2.live());
                 }
             }
@@ -61996,24 +61990,24 @@ impl VariantDomain_47_0_AsciiLetterNode_Literal8 {
         }
         OkStatus(ret);
         let _status = rt::guard(ret);
-        let mut child = rt::room!(ASTNode);
+        rt::local!(child, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut child,
+            child,
             vector_ASTNode::front_const(get_vector_ASTNode_ed5d(&raw const (*astnode).children)),
         );
-        let _child = rt::guard(&raw mut child);
+        let _child = rt::guard(child);
         {
             rt::temp!(t_1, Status);
             rt::temp!(t_2, Status);
-            if if TupleDomain_3_CharSet4::TypeId() == child.type_id {
-                TupleDomain_3_CharSet4::ValidateCorpusValue(t_1.p(), &raw const child);
+            if if TupleDomain_3_CharSet4::TypeId() == (*child).type_id {
+                TupleDomain_3_CharSet4::ValidateCorpusValue(t_1.p(), child);
                 Status::Update(ret, t_1.live());
                 Status::ok(ret)
             } else {
                 true
             } {
-                if StringLiteralDomain_158_kStrLiteral8::TypeId() == child.type_id {
-                    StringLiteralDomain_158_kStrLiteral8::ValidateCorpusValue(t_2.p(), &raw const child);
+                if StringLiteralDomain_158_kStrLiteral8::TypeId() == (*child).type_id {
+                    StringLiteralDomain_158_kStrLiteral8::ValidateCorpusValue(t_2.p(), child);
                     Status::Update(ret, t_2.live());
                 }
             }
@@ -62051,24 +62045,24 @@ impl VariantDomain_49_0_f078 {
         }
         OkStatus(ret);
         let _status = rt::guard(ret);
-        let mut child = rt::room!(ASTNode);
+        rt::local!(child, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut child,
+            child,
             vector_ASTNode::front_const(get_vector_ASTNode_ed5d(&raw const (*astnode).children)),
         );
-        let _child = rt::guard(&raw mut child);
+        let _child = rt::guard(child);
         {
             rt::temp!(t_1, Status);
             rt::temp!(t_2, Status);
-            if if VectorDomain_118_NonemptyClassRangesNode_0_1::TypeId() == child.type_id {
-                VectorDomain_118_NonemptyClassRangesNode_0_1::ValidateCorpusValue(t_1.p(), &raw const child);
+            if if VectorDomain_118_NonemptyClassRangesNode_0_1::TypeId() == (*child).type_id {
+                VectorDomain_118_NonemptyClassRangesNode_0_1::ValidateCorpusValue(t_1.p(), child);
                 Status::Update(ret, t_1.live());
                 Status::ok(ret)
             } else {
                 true
             } {
-                if VectorDomain_119_ClassSetExpressionNode_0_1::TypeId() == child.type_id {
-                    VectorDomain_119_ClassSetExpressionNode_0_1::ValidateCorpusValue(t_2.p(), &raw const child);
+                if VectorDomain_119_ClassSetExpressionNode_0_1::TypeId() == (*child).type_id {
+                    VectorDomain_119_ClassSetExpressionNode_0_1::ValidateCorpusValue(t_2.p(), child);
                     Status::Update(ret, t_2.live());
                 }
             }
@@ -62106,32 +62100,32 @@ impl VariantDomain_50_0_7e5a {
         }
         OkStatus(ret);
         let _status = rt::guard(ret);
-        let mut child = rt::room!(ASTNode);
+        rt::local!(child, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut child,
+            child,
             vector_ASTNode::front_const(get_vector_ASTNode_ed5d(&raw const (*astnode).children)),
         );
-        let _child = rt::guard(&raw mut child);
+        let _child = rt::guard(child);
         {
             rt::temp!(t_1, Status);
             rt::temp!(t_2, Status);
             rt::temp!(t_3, Status);
-            if if VariantDomain_52_0_Literal8_716d::TypeId() == child.type_id {
-                VariantDomain_52_0_Literal8_716d::ValidateCorpusValue(t_1.p(), &raw const child);
+            if if VariantDomain_52_0_Literal8_716d::TypeId() == (*child).type_id {
+                VariantDomain_52_0_Literal8_716d::ValidateCorpusValue(t_1.p(), child);
                 Status::Update(ret, t_1.live());
                 Status::ok(ret)
             } else {
                 true
             } {
-                if if TupleDomain_120_a45e::TypeId() == child.type_id {
-                    TupleDomain_120_a45e::ValidateCorpusValue(t_2.p(), &raw const child);
+                if if TupleDomain_120_a45e::TypeId() == (*child).type_id {
+                    TupleDomain_120_a45e::ValidateCorpusValue(t_2.p(), child);
                     Status::Update(ret, t_2.live());
                     Status::ok(ret)
                 } else {
                     true
                 } {
-                    if TupleDomain_121_6442::TypeId() == child.type_id {
-                        TupleDomain_121_6442::ValidateCorpusValue(t_3.p(), &raw const child);
+                    if TupleDomain_121_6442::TypeId() == (*child).type_id {
+                        TupleDomain_121_6442::ValidateCorpusValue(t_3.p(), child);
                         Status::Update(ret, t_3.live());
                     }
                 }
@@ -62170,32 +62164,32 @@ impl VariantDomain_51_0_d708 {
         }
         OkStatus(ret);
         let _status = rt::guard(ret);
-        let mut child = rt::room!(ASTNode);
+        rt::local!(child, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut child,
+            child,
             vector_ASTNode::front_const(get_vector_ASTNode_ed5d(&raw const (*astnode).children)),
         );
-        let _child = rt::guard(&raw mut child);
+        let _child = rt::guard(child);
         {
             rt::temp!(t_1, Status);
             rt::temp!(t_2, Status);
             rt::temp!(t_3, Status);
-            if if VariantDomain_52_0_Literal8_716d::TypeId() == child.type_id {
-                VariantDomain_52_0_Literal8_716d::ValidateCorpusValue(t_1.p(), &raw const child);
+            if if VariantDomain_52_0_Literal8_716d::TypeId() == (*child).type_id {
+                VariantDomain_52_0_Literal8_716d::ValidateCorpusValue(t_1.p(), child);
                 Status::Update(ret, t_1.live());
                 Status::ok(ret)
             } else {
                 true
             } {
-                if if TupleDomain_122_e1ec::TypeId() == child.type_id {
-                    TupleDomain_122_e1ec::ValidateCorpusValue(t_2.p(), &raw const child);
+                if if TupleDomain_122_e1ec::TypeId() == (*child).type_id {
+                    TupleDomain_122_e1ec::ValidateCorpusValue(t_2.p(), child);
                     Status::Update(ret, t_2.live());
                     Status::ok(ret)
                 } else {
                     true
                 } {
-                    if TupleDomain_123_c113::TypeId() == child.type_id {
-                        TupleDomain_123_c113::ValidateCorpusValue(t_3.p(), &raw const child);
+                    if TupleDomain_123_c113::TypeId() == (*child).type_id {
+                        TupleDomain_123_c113::ValidateCorpusValue(t_3.p(), child);
                         Status::Update(ret, t_3.live());
                     }
                 }
@@ -62234,24 +62228,24 @@ impl VariantDomain_52_0_Literal8_716d {
         }
         OkStatus(ret);
         let _status = rt::guard(ret);
-        let mut child = rt::room!(ASTNode);
+        rt::local!(child, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut child,
+            child,
             vector_ASTNode::front_const(get_vector_ASTNode_ed5d(&raw const (*astnode).children)),
         );
-        let _child = rt::guard(&raw mut child);
+        let _child = rt::guard(child);
         {
             rt::temp!(t_1, Status);
             rt::temp!(t_2, Status);
-            if if StringLiteralDomain_158_kStrLiteral8::TypeId() == child.type_id {
-                StringLiteralDomain_158_kStrLiteral8::ValidateCorpusValue(t_1.p(), &raw const child);
+            if if StringLiteralDomain_158_kStrLiteral8::TypeId() == (*child).type_id {
+                StringLiteralDomain_158_kStrLiteral8::ValidateCorpusValue(t_1.p(), child);
                 Status::Update(ret, t_1.live());
                 Status::ok(ret)
             } else {
                 true
             } {
-                if VariantDomain_53_0_e129::TypeId() == child.type_id {
-                    VariantDomain_53_0_e129::ValidateCorpusValue(t_2.p(), &raw const child);
+                if VariantDomain_53_0_e129::TypeId() == (*child).type_id {
+                    VariantDomain_53_0_e129::ValidateCorpusValue(t_2.p(), child);
                     Status::Update(ret, t_2.live());
                 }
             }
@@ -62289,24 +62283,24 @@ impl VariantDomain_53_0_e129 {
         }
         OkStatus(ret);
         let _status = rt::guard(ret);
-        let mut child = rt::room!(ASTNode);
+        rt::local!(child, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut child,
+            child,
             vector_ASTNode::front_const(get_vector_ASTNode_ed5d(&raw const (*astnode).children)),
         );
-        let _child = rt::guard(&raw mut child);
+        let _child = rt::guard(child);
         {
             rt::temp!(t_1, Status);
             rt::temp!(t_2, Status);
-            if if TupleDomain_0_CharSet0::TypeId() == child.type_id {
-                TupleDomain_0_CharSet0::ValidateCorpusValue(t_1.p(), &raw const child);
+            if if TupleDomain_0_CharSet0::TypeId() == (*child).type_id {
+                TupleDomain_0_CharSet0::ValidateCorpusValue(t_1.p(), child);
                 Status::Update(ret, t_1.live());
                 Status::ok(ret)
             } else {
                 true
             } {
-                if TupleDomain_124_CharSet15_ClassEscapeNode::TypeId() == child.type_id {
-                    TupleDomain_124_CharSet15_ClassEscapeNode::ValidateCorpusValue(t_2.p(), &raw const child);
+                if TupleDomain_124_CharSet15_ClassEscapeNode::TypeId() == (*child).type_id {
+                    TupleDomain_124_CharSet15_ClassEscapeNode::ValidateCorpusValue(t_2.p(), child);
                     Status::Update(ret, t_2.live());
                 }
             }
@@ -62344,40 +62338,40 @@ impl VariantDomain_54_0_Literal11_081b {
         }
         OkStatus(ret);
         let _status = rt::guard(ret);
-        let mut child = rt::room!(ASTNode);
+        rt::local!(child, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut child,
+            child,
             vector_ASTNode::front_const(get_vector_ASTNode_ed5d(&raw const (*astnode).children)),
         );
-        let _child = rt::guard(&raw mut child);
+        let _child = rt::guard(child);
         {
             rt::temp!(t_1, Status);
             rt::temp!(t_2, Status);
             rt::temp!(t_3, Status);
             rt::temp!(t_4, Status);
-            if if StringLiteralDomain_183_kStrLiteral11::TypeId() == child.type_id {
-                StringLiteralDomain_183_kStrLiteral11::ValidateCorpusValue(t_1.p(), &raw const child);
+            if if StringLiteralDomain_183_kStrLiteral11::TypeId() == (*child).type_id {
+                StringLiteralDomain_183_kStrLiteral11::ValidateCorpusValue(t_1.p(), child);
                 Status::Update(ret, t_1.live());
                 Status::ok(ret)
             } else {
                 true
             } {
-                if if StringLiteralDomain_158_kStrLiteral8::TypeId() == child.type_id {
-                    StringLiteralDomain_158_kStrLiteral8::ValidateCorpusValue(t_2.p(), &raw const child);
+                if if StringLiteralDomain_158_kStrLiteral8::TypeId() == (*child).type_id {
+                    StringLiteralDomain_158_kStrLiteral8::ValidateCorpusValue(t_2.p(), child);
                     Status::Update(ret, t_2.live());
                     Status::ok(ret)
                 } else {
                     true
                 } {
-                    if if VariantDomain_39_0_CharSet14_cda5::TypeId() == child.type_id {
-                        VariantDomain_39_0_CharSet14_cda5::ValidateCorpusValue(t_3.p(), &raw const child);
+                    if if VariantDomain_39_0_CharSet14_cda5::TypeId() == (*child).type_id {
+                        VariantDomain_39_0_CharSet14_cda5::ValidateCorpusValue(t_3.p(), child);
                         Status::Update(ret, t_3.live());
                         Status::ok(ret)
                     } else {
                         true
                     } {
-                        if VariantDomain_24_2_ecca::TypeId() == child.type_id {
-                            VariantDomain_24_2_ecca::ValidateCorpusValue(t_4.p(), &raw const child);
+                        if VariantDomain_24_2_ecca::TypeId() == (*child).type_id {
+                            VariantDomain_24_2_ecca::ValidateCorpusValue(t_4.p(), child);
                             Status::Update(ret, t_4.live());
                         }
                     }
@@ -62417,32 +62411,32 @@ impl VariantDomain_55_0_cb66 {
         }
         OkStatus(ret);
         let _status = rt::guard(ret);
-        let mut child = rt::room!(ASTNode);
+        rt::local!(child, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut child,
+            child,
             vector_ASTNode::front_const(get_vector_ASTNode_ed5d(&raw const (*astnode).children)),
         );
-        let _child = rt::guard(&raw mut child);
+        let _child = rt::guard(child);
         {
             rt::temp!(t_1, Status);
             rt::temp!(t_2, Status);
             rt::temp!(t_3, Status);
-            if if VariantDomain_56_0_0da9::TypeId() == child.type_id {
-                VariantDomain_56_0_0da9::ValidateCorpusValue(t_1.p(), &raw const child);
+            if if VariantDomain_56_0_0da9::TypeId() == (*child).type_id {
+                VariantDomain_56_0_0da9::ValidateCorpusValue(t_1.p(), child);
                 Status::Update(ret, t_1.live());
                 Status::ok(ret)
             } else {
                 true
             } {
-                if if TupleDomain_57_7c6f::TypeId() == child.type_id {
-                    TupleDomain_57_7c6f::ValidateCorpusValue(t_2.p(), &raw const child);
+                if if TupleDomain_57_7c6f::TypeId() == (*child).type_id {
+                    TupleDomain_57_7c6f::ValidateCorpusValue(t_2.p(), child);
                     Status::Update(ret, t_2.live());
                     Status::ok(ret)
                 } else {
                     true
                 } {
-                    if TupleDomain_58_1419::TypeId() == child.type_id {
-                        TupleDomain_58_1419::ValidateCorpusValue(t_3.p(), &raw const child);
+                    if TupleDomain_58_1419::TypeId() == (*child).type_id {
+                        TupleDomain_58_1419::ValidateCorpusValue(t_3.p(), child);
                         Status::Update(ret, t_3.live());
                     }
                 }
@@ -62481,24 +62475,24 @@ impl VariantDomain_56_0_0da9 {
         }
         OkStatus(ret);
         let _status = rt::guard(ret);
-        let mut child = rt::room!(ASTNode);
+        rt::local!(child, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut child,
+            child,
             vector_ASTNode::front_const(get_vector_ASTNode_ed5d(&raw const (*astnode).children)),
         );
-        let _child = rt::guard(&raw mut child);
+        let _child = rt::guard(child);
         {
             rt::temp!(t_1, Status);
             rt::temp!(t_2, Status);
-            if if TupleDomain_126_e499::TypeId() == child.type_id {
-                TupleDomain_126_e499::ValidateCorpusValue(t_1.p(), &raw const child);
+            if if TupleDomain_126_e499::TypeId() == (*child).type_id {
+                TupleDomain_126_e499::ValidateCorpusValue(t_1.p(), child);
                 Status::Update(ret, t_1.live());
                 Status::ok(ret)
             } else {
                 true
             } {
-                if TupleDomain_128_d4a7::TypeId() == child.type_id {
-                    TupleDomain_128_d4a7::ValidateCorpusValue(t_2.p(), &raw const child);
+                if TupleDomain_128_d4a7::TypeId() == (*child).type_id {
+                    TupleDomain_128_d4a7::ValidateCorpusValue(t_2.p(), child);
                     Status::Update(ret, t_2.live());
                 }
             }
@@ -62536,32 +62530,32 @@ impl VariantDomain_60_2_3a50 {
         }
         OkStatus(ret);
         let _status = rt::guard(ret);
-        let mut child = rt::room!(ASTNode);
+        rt::local!(child, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut child,
+            child,
             vector_ASTNode::front_const(get_vector_ASTNode_ed5d(&raw const (*astnode).children)),
         );
-        let _child = rt::guard(&raw mut child);
+        let _child = rt::guard(child);
         {
             rt::temp!(t_1, Status);
             rt::temp!(t_2, Status);
             rt::temp!(t_3, Status);
-            if if VariantDomain_61_1_69d8::TypeId() == child.type_id {
-                VariantDomain_61_1_69d8::ValidateCorpusValue(t_1.p(), &raw const child);
+            if if VariantDomain_61_1_69d8::TypeId() == (*child).type_id {
+                VariantDomain_61_1_69d8::ValidateCorpusValue(t_1.p(), child);
                 Status::Update(ret, t_1.live());
                 Status::ok(ret)
             } else {
                 true
             } {
-                if if TupleDomain_62_CharSet15_413b::TypeId() == child.type_id {
-                    TupleDomain_62_CharSet15_413b::ValidateCorpusValue(t_2.p(), &raw const child);
+                if if TupleDomain_62_CharSet15_413b::TypeId() == (*child).type_id {
+                    TupleDomain_62_CharSet15_413b::ValidateCorpusValue(t_2.p(), child);
                     Status::Update(ret, t_2.live());
                     Status::ok(ret)
                 } else {
                     true
                 } {
-                    if VariantDomain_66_0_41d5::TypeId() == child.type_id {
-                        VariantDomain_66_0_41d5::ValidateCorpusValue(t_3.p(), &raw const child);
+                    if VariantDomain_66_0_41d5::TypeId() == (*child).type_id {
+                        VariantDomain_66_0_41d5::ValidateCorpusValue(t_3.p(), child);
                         Status::Update(ret, t_3.live());
                     }
                 }
@@ -62600,24 +62594,24 @@ impl VariantDomain_61_1_69d8 {
         }
         OkStatus(ret);
         let _status = rt::guard(ret);
-        let mut child = rt::room!(ASTNode);
+        rt::local!(child, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut child,
+            child,
             vector_ASTNode::front_const(get_vector_ASTNode_ed5d(&raw const (*astnode).children)),
         );
-        let _child = rt::guard(&raw mut child);
+        let _child = rt::guard(child);
         {
             rt::temp!(t_1, Status);
             rt::temp!(t_2, Status);
-            if if TupleDomain_134_Literal9_cad5::TypeId() == child.type_id {
-                TupleDomain_134_Literal9_cad5::ValidateCorpusValue(t_1.p(), &raw const child);
+            if if TupleDomain_134_Literal9_cad5::TypeId() == (*child).type_id {
+                TupleDomain_134_Literal9_cad5::ValidateCorpusValue(t_1.p(), child);
                 Status::Update(ret, t_1.live());
                 Status::ok(ret)
             } else {
                 true
             } {
-                if TupleDomain_135_CharSet15_1ad9::TypeId() == child.type_id {
-                    TupleDomain_135_CharSet15_1ad9::ValidateCorpusValue(t_2.p(), &raw const child);
+                if TupleDomain_135_CharSet15_1ad9::TypeId() == (*child).type_id {
+                    TupleDomain_135_CharSet15_1ad9::ValidateCorpusValue(t_2.p(), child);
                     Status::Update(ret, t_2.live());
                 }
             }
@@ -62655,40 +62649,40 @@ impl VariantDomain_66_0_41d5 {
         }
         OkStatus(ret);
         let _status = rt::guard(ret);
-        let mut child = rt::room!(ASTNode);
+        rt::local!(child, ASTNode);
         ASTNode::grammar_ctor_ASTNode_ref_b2e0b(
-            &raw mut child,
+            child,
             vector_ASTNode::front_const(get_vector_ASTNode_ed5d(&raw const (*astnode).children)),
         );
-        let _child = rt::guard(&raw mut child);
+        let _child = rt::guard(child);
         {
             rt::temp!(t_1, Status);
             rt::temp!(t_2, Status);
             rt::temp!(t_3, Status);
             rt::temp!(t_4, Status);
-            if if TupleDomain_0_CharSet0::TypeId() == child.type_id {
-                TupleDomain_0_CharSet0::ValidateCorpusValue(t_1.p(), &raw const child);
+            if if TupleDomain_0_CharSet0::TypeId() == (*child).type_id {
+                TupleDomain_0_CharSet0::ValidateCorpusValue(t_1.p(), child);
                 Status::Update(ret, t_1.live());
                 Status::ok(ret)
             } else {
                 true
             } {
-                if if TupleDomain_138_CharSet15_53f1::TypeId() == child.type_id {
-                    TupleDomain_138_CharSet15_53f1::ValidateCorpusValue(t_2.p(), &raw const child);
+                if if TupleDomain_138_CharSet15_53f1::TypeId() == (*child).type_id {
+                    TupleDomain_138_CharSet15_53f1::ValidateCorpusValue(t_2.p(), child);
                     Status::Update(ret, t_2.live());
                     Status::ok(ret)
                 } else {
                     true
                 } {
-                    if if TupleDomain_139_CharSet15_fabd::TypeId() == child.type_id {
-                        TupleDomain_139_CharSet15_fabd::ValidateCorpusValue(t_3.p(), &raw const child);
+                    if if TupleDomain_139_CharSet15_fabd::TypeId() == (*child).type_id {
+                        TupleDomain_139_CharSet15_fabd::ValidateCorpusValue(t_3.p(), child);
                         Status::Update(ret, t_3.live());
                         Status::ok(ret)
                     } else {
                         true
                     } {
-                        if TupleDomain_140_CharSet15_Literal11::TypeId() == child.type_id {
-                            TupleDomain_140_CharSet15_Literal11::ValidateCorpusValue(t_4.p(), &raw const child);
+                        if TupleDomain_140_CharSet15_Literal11::TypeId() == (*child).type_id {
+                            TupleDomain_140_CharSet15_Literal11::ValidateCorpusValue(t_4.p(), child);
                             Status::Update(ret, t_4.live());
                         }
                     }
@@ -66605,13 +66599,10 @@ impl InGrammarImpl_PatternNode {
         // (https://en.cppreference.com/w/cpp/utility/variant/operator%3D), the
         // variant in the dst will be destroyed first. This also invalidates the src
         // before its value is used, resulting a crash when the value is used later.
-        let mut val = rt::room!(ASTNode);
-        ASTNode::grammar_ctor_ASTNode_ref_b2e0b(&raw mut val, *vector_ASTNode_ptr::op_index(candidates, src_index));
-        let _val = rt::guard(&raw mut val);
-        ASTNode::grammar_op_assign_ASTNode_ref_3c489(
-            *vector_ASTNode_ptr::op_index(candidates, dst_index),
-            &raw const val,
-        );
+        rt::local!(val, ASTNode);
+        ASTNode::grammar_ctor_ASTNode_ref_b2e0b(val, *vector_ASTNode_ptr::op_index(candidates, src_index));
+        let _val = rt::guard(val);
+        ASTNode::grammar_op_assign_ASTNode_ref_3c489(*vector_ASTNode_ptr::op_index(candidates, dst_index), val);
         true
     }
 }

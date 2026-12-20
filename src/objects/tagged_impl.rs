@@ -353,21 +353,21 @@ pub unsafe fn CheckObjectComparisonAllowed(a: usize, b: usize) -> bool {
 }
 
 pub unsafe fn ShortPrint_1_usize__IO_FILE_ptr(ptr: TaggedImpl_1_usize, out: *mut _IO_FILE) {
-    rt::large!(os, OFStream);
+    rt::local!(os, OFStream);
     OFStream::ctor(os, out);
     let _os = rt::guard(os);
     op_shl(os as *mut ostream, &Brief::new_1(ptr));
 }
 
 pub unsafe fn ShortPrint_0_usize__IO_FILE_ptr(ptr: TaggedImpl_0_usize, out: *mut _IO_FILE) {
-    rt::large!(os, OFStream);
+    rt::local!(os, OFStream);
     OFStream::ctor(os, out);
     let _os = rt::guard(os);
     op_shl(os as *mut ostream, &Brief::new_0(ptr));
 }
 
 pub unsafe fn ShortPrint_1_usize_StringStream_ptr(ptr: TaggedImpl_1_usize, accumulator: *mut StringStream) {
-    rt::large!(os, ostringstream);
+    rt::local!(os, ostringstream);
     ostringstream::ctor(os);
     let _os = rt::guard(os);
     op_shl(os as *mut ostream, &Brief::new_1(ptr));
@@ -379,7 +379,7 @@ pub unsafe fn ShortPrint_1_usize_StringStream_ptr(ptr: TaggedImpl_1_usize, accum
 }
 
 pub unsafe fn ShortPrint_0_usize_StringStream_ptr(ptr: TaggedImpl_0_usize, accumulator: *mut StringStream) {
-    rt::large!(os, ostringstream);
+    rt::local!(os, ostringstream);
     ostringstream::ctor(os);
     let _os = rt::guard(os);
     op_shl(os as *mut ostream, &Brief::new_0(ptr));

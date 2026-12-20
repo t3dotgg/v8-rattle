@@ -28,7 +28,7 @@ impl Register {
                 string::ctor_0(ret, c"<this>".as_ptr(), rt::zeroed!(allocator_i8));
                 return;
             } else {
-                rt::large!(s, ostringstream);
+                rt::local!(s, ostringstream);
                 ostringstream::ctor(s);
                 let _s = rt::guard(s);
                 ostream::op_shl_i32(
@@ -39,7 +39,7 @@ impl Register {
                 return;
             }
         } else {
-            rt::large!(s, ostringstream);
+            rt::local!(s, ostringstream);
             ostringstream::ctor(s);
             let _s_2 = rt::guard(s);
             ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(s as *mut ostream, c"r".as_ptr()), (*this).index());

@@ -125,8 +125,8 @@ impl FrameTest_Constructor_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut frame = rt::room!(Frame);
-        Frame::ctor(&raw mut frame, kFixed3, std::ptr::null_mut::<Zone>());
+        rt::local!(frame, Frame);
+        Frame::ctor(frame, kFixed3, std::ptr::null_mut::<Zone>());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -134,7 +134,7 @@ impl FrameTest_Constructor_Test {
                 c"kFixed3".as_ptr(),
                 c"frame.GetTotalFrameSlotCount()".as_ptr(),
                 kFixed3_.p(),
-                &Frame::GetTotalFrameSlotCount(&raw const frame),
+                &Frame::GetTotalFrameSlotCount(frame),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -161,7 +161,7 @@ impl FrameTest_Constructor_Test {
                 c"kFixed3".as_ptr(),
                 c"frame.GetFixedSlotCount()".as_ptr(),
                 kFixed3_.p(),
-                &Frame::GetFixedSlotCount(&raw const frame),
+                &Frame::GetFixedSlotCount(frame),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -188,7 +188,7 @@ impl FrameTest_Constructor_Test {
                 c"0".as_ptr(),
                 c"frame.GetSpillSlotCount()".as_ptr(),
                 &0,
-                &Frame::GetSpillSlotCount(&raw const frame),
+                &Frame::GetSpillSlotCount(frame),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -215,7 +215,7 @@ impl FrameTest_Constructor_Test {
                 c"0".as_ptr(),
                 c"frame.GetReturnSlotCount()".as_ptr(),
                 &0,
-                &Frame::GetReturnSlotCount(&raw const frame),
+                &Frame::GetReturnSlotCount(frame),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -331,10 +331,10 @@ impl FrameTest_ReserveSpillSlots_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut frame = rt::room!(Frame);
-        Frame::ctor(&raw mut frame, kFixed3, std::ptr::null_mut::<Zone>());
+        rt::local!(frame, Frame);
+        Frame::ctor(frame, kFixed3, std::ptr::null_mut::<Zone>());
         let kReserve2: i32 = 2;
-        Frame::ReserveSpillSlots(&raw mut frame, kReserve2 as usize);
+        Frame::ReserveSpillSlots(frame, kReserve2 as usize);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -342,7 +342,7 @@ impl FrameTest_ReserveSpillSlots_Test {
                 c"kFixed3 + kReserve2".as_ptr(),
                 c"frame.GetTotalFrameSlotCount()".as_ptr(),
                 &kFixed3.wrapping_add(kReserve2),
-                &Frame::GetTotalFrameSlotCount(&raw const frame),
+                &Frame::GetTotalFrameSlotCount(frame),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -369,7 +369,7 @@ impl FrameTest_ReserveSpillSlots_Test {
                 c"kFixed3".as_ptr(),
                 c"frame.GetFixedSlotCount()".as_ptr(),
                 kFixed3_.p(),
-                &Frame::GetFixedSlotCount(&raw const frame),
+                &Frame::GetFixedSlotCount(frame),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -396,7 +396,7 @@ impl FrameTest_ReserveSpillSlots_Test {
                 c"kReserve2".as_ptr(),
                 c"frame.GetSpillSlotCount()".as_ptr(),
                 &raw const kReserve2,
-                &Frame::GetSpillSlotCount(&raw const frame),
+                &Frame::GetSpillSlotCount(frame),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -423,7 +423,7 @@ impl FrameTest_ReserveSpillSlots_Test {
                 c"0".as_ptr(),
                 c"frame.GetReturnSlotCount()".as_ptr(),
                 &0,
-                &Frame::GetReturnSlotCount(&raw const frame),
+                &Frame::GetReturnSlotCount(frame),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -539,12 +539,12 @@ impl FrameTest_EnsureReturnSlots_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut frame = rt::room!(Frame);
-        Frame::ctor(&raw mut frame, kFixed3, std::ptr::null_mut::<Zone>());
+        rt::local!(frame, Frame);
+        Frame::ctor(frame, kFixed3, std::ptr::null_mut::<Zone>());
         let kReturn3: i32 = 3;
         let kReturn5: i32 = 5;
         let kReturn2: i32 = 2;
-        Frame::EnsureReturnSlots(&raw mut frame, kReturn3);
+        Frame::EnsureReturnSlots(frame, kReturn3);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -552,7 +552,7 @@ impl FrameTest_EnsureReturnSlots_Test {
                 c"kFixed3 + kReturn3".as_ptr(),
                 c"frame.GetTotalFrameSlotCount()".as_ptr(),
                 &kFixed3.wrapping_add(kReturn3),
-                &Frame::GetTotalFrameSlotCount(&raw const frame),
+                &Frame::GetTotalFrameSlotCount(frame),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -579,7 +579,7 @@ impl FrameTest_EnsureReturnSlots_Test {
                 c"kFixed3".as_ptr(),
                 c"frame.GetFixedSlotCount()".as_ptr(),
                 kFixed3_.p(),
-                &Frame::GetFixedSlotCount(&raw const frame),
+                &Frame::GetFixedSlotCount(frame),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -606,7 +606,7 @@ impl FrameTest_EnsureReturnSlots_Test {
                 c"0".as_ptr(),
                 c"frame.GetSpillSlotCount()".as_ptr(),
                 &0,
-                &Frame::GetSpillSlotCount(&raw const frame),
+                &Frame::GetSpillSlotCount(frame),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -633,7 +633,7 @@ impl FrameTest_EnsureReturnSlots_Test {
                 c"kReturn3".as_ptr(),
                 c"frame.GetReturnSlotCount()".as_ptr(),
                 &raw const kReturn3,
-                &Frame::GetReturnSlotCount(&raw const frame),
+                &Frame::GetReturnSlotCount(frame),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -654,7 +654,7 @@ impl FrameTest_EnsureReturnSlots_Test {
             }
         }
         // Returns should grow by 2 slots.
-        Frame::EnsureReturnSlots(&raw mut frame, kReturn5);
+        Frame::EnsureReturnSlots(frame, kReturn5);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -662,7 +662,7 @@ impl FrameTest_EnsureReturnSlots_Test {
                 c"kFixed3 + kReturn5".as_ptr(),
                 c"frame.GetTotalFrameSlotCount()".as_ptr(),
                 &kFixed3.wrapping_add(kReturn5),
-                &Frame::GetTotalFrameSlotCount(&raw const frame),
+                &Frame::GetTotalFrameSlotCount(frame),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -689,7 +689,7 @@ impl FrameTest_EnsureReturnSlots_Test {
                 c"kFixed3".as_ptr(),
                 c"frame.GetFixedSlotCount()".as_ptr(),
                 kFixed3_.p(),
-                &Frame::GetFixedSlotCount(&raw const frame),
+                &Frame::GetFixedSlotCount(frame),
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -716,7 +716,7 @@ impl FrameTest_EnsureReturnSlots_Test {
                 c"0".as_ptr(),
                 c"frame.GetSpillSlotCount()".as_ptr(),
                 &0,
-                &Frame::GetSpillSlotCount(&raw const frame),
+                &Frame::GetSpillSlotCount(frame),
             );
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -743,7 +743,7 @@ impl FrameTest_EnsureReturnSlots_Test {
                 c"kReturn5".as_ptr(),
                 c"frame.GetReturnSlotCount()".as_ptr(),
                 &raw const kReturn5,
-                &Frame::GetReturnSlotCount(&raw const frame),
+                &Frame::GetReturnSlotCount(frame),
             );
             let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -764,7 +764,7 @@ impl FrameTest_EnsureReturnSlots_Test {
             }
         }
         // Returns shouldn't grow.
-        Frame::EnsureReturnSlots(&raw mut frame, kReturn2);
+        Frame::EnsureReturnSlots(frame, kReturn2);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -772,7 +772,7 @@ impl FrameTest_EnsureReturnSlots_Test {
                 c"kFixed3 + kReturn5".as_ptr(),
                 c"frame.GetTotalFrameSlotCount()".as_ptr(),
                 &kFixed3.wrapping_add(kReturn5),
-                &Frame::GetTotalFrameSlotCount(&raw const frame),
+                &Frame::GetTotalFrameSlotCount(frame),
             );
             let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -799,7 +799,7 @@ impl FrameTest_EnsureReturnSlots_Test {
                 c"kFixed3".as_ptr(),
                 c"frame.GetFixedSlotCount()".as_ptr(),
                 kFixed3_.p(),
-                &Frame::GetFixedSlotCount(&raw const frame),
+                &Frame::GetFixedSlotCount(frame),
             );
             let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -826,7 +826,7 @@ impl FrameTest_EnsureReturnSlots_Test {
                 c"0".as_ptr(),
                 c"frame.GetSpillSlotCount()".as_ptr(),
                 &0,
-                &Frame::GetSpillSlotCount(&raw const frame),
+                &Frame::GetSpillSlotCount(frame),
             );
             let _gtest_ar_11 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -853,7 +853,7 @@ impl FrameTest_EnsureReturnSlots_Test {
                 c"kReturn5".as_ptr(),
                 c"frame.GetReturnSlotCount()".as_ptr(),
                 &raw const kReturn5,
-                &Frame::GetReturnSlotCount(&raw const frame),
+                &Frame::GetReturnSlotCount(frame),
             );
             let _gtest_ar_12 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -972,11 +972,11 @@ impl FrameTest_AllocateSavedCalleeRegisterSlots_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut frame = rt::room!(Frame);
-        Frame::ctor(&raw mut frame, kFixed3, std::ptr::null_mut::<Zone>());
+        rt::local!(frame, Frame);
+        Frame::ctor(frame, kFixed3, std::ptr::null_mut::<Zone>());
         let kFirstSlots: i32 = 2;
         let kSecondSlots: i32 = 3;
-        Frame::AllocateSavedCalleeRegisterSlots(&raw mut frame, kFirstSlots);
+        Frame::AllocateSavedCalleeRegisterSlots(frame, kFirstSlots);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -984,7 +984,7 @@ impl FrameTest_AllocateSavedCalleeRegisterSlots_Test {
                 c"kFixed3 + kFirstSlots".as_ptr(),
                 c"frame.GetTotalFrameSlotCount()".as_ptr(),
                 &kFixed3.wrapping_add(kFirstSlots),
-                &Frame::GetTotalFrameSlotCount(&raw const frame),
+                &Frame::GetTotalFrameSlotCount(frame),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1011,7 +1011,7 @@ impl FrameTest_AllocateSavedCalleeRegisterSlots_Test {
                 c"kFixed3".as_ptr(),
                 c"frame.GetFixedSlotCount()".as_ptr(),
                 kFixed3_.p(),
-                &Frame::GetFixedSlotCount(&raw const frame),
+                &Frame::GetFixedSlotCount(frame),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1038,7 +1038,7 @@ impl FrameTest_AllocateSavedCalleeRegisterSlots_Test {
                 c"0".as_ptr(),
                 c"frame.GetSpillSlotCount()".as_ptr(),
                 &0,
-                &Frame::GetSpillSlotCount(&raw const frame),
+                &Frame::GetSpillSlotCount(frame),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1065,7 +1065,7 @@ impl FrameTest_AllocateSavedCalleeRegisterSlots_Test {
                 c"0".as_ptr(),
                 c"frame.GetReturnSlotCount()".as_ptr(),
                 &0,
-                &Frame::GetReturnSlotCount(&raw const frame),
+                &Frame::GetReturnSlotCount(frame),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1085,7 +1085,7 @@ impl FrameTest_AllocateSavedCalleeRegisterSlots_Test {
                 }
             }
         }
-        Frame::AllocateSavedCalleeRegisterSlots(&raw mut frame, kSecondSlots);
+        Frame::AllocateSavedCalleeRegisterSlots(frame, kSecondSlots);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -1093,7 +1093,7 @@ impl FrameTest_AllocateSavedCalleeRegisterSlots_Test {
                 c"kFixed3 + kFirstSlots + kSecondSlots".as_ptr(),
                 c"frame.GetTotalFrameSlotCount()".as_ptr(),
                 &kFixed3.wrapping_add(kFirstSlots).wrapping_add(kSecondSlots),
-                &Frame::GetTotalFrameSlotCount(&raw const frame),
+                &Frame::GetTotalFrameSlotCount(frame),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1120,7 +1120,7 @@ impl FrameTest_AllocateSavedCalleeRegisterSlots_Test {
                 c"kFixed3".as_ptr(),
                 c"frame.GetFixedSlotCount()".as_ptr(),
                 kFixed3_.p(),
-                &Frame::GetFixedSlotCount(&raw const frame),
+                &Frame::GetFixedSlotCount(frame),
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1147,7 +1147,7 @@ impl FrameTest_AllocateSavedCalleeRegisterSlots_Test {
                 c"0".as_ptr(),
                 c"frame.GetSpillSlotCount()".as_ptr(),
                 &0,
-                &Frame::GetSpillSlotCount(&raw const frame),
+                &Frame::GetSpillSlotCount(frame),
             );
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1174,7 +1174,7 @@ impl FrameTest_AllocateSavedCalleeRegisterSlots_Test {
                 c"0".as_ptr(),
                 c"frame.GetReturnSlotCount()".as_ptr(),
                 &0,
-                &Frame::GetReturnSlotCount(&raw const frame),
+                &Frame::GetReturnSlotCount(frame),
             );
             let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1292,12 +1292,12 @@ impl FrameTest_AlignSavedCalleeRegisterSlots_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut frame = rt::room!(Frame);
-        Frame::ctor(&raw mut frame, kFixed3, std::ptr::null_mut::<Zone>());
+        rt::local!(frame, Frame);
+        Frame::ctor(frame, kFixed3, std::ptr::null_mut::<Zone>());
         let kSlots: i32 = 2;
-        Frame::AllocateSavedCalleeRegisterSlots(&raw mut frame, kSlots);
+        Frame::AllocateSavedCalleeRegisterSlots(frame, kSlots);
         // Align, which should add 1 padding slot.
-        Frame::AlignSavedCalleeRegisterSlots(&raw mut frame, 2 * kSlotSize);
+        Frame::AlignSavedCalleeRegisterSlots(frame, 2 * kSlotSize);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -1305,7 +1305,7 @@ impl FrameTest_AlignSavedCalleeRegisterSlots_Test {
                 c"kFixed3 + kSlots + 1".as_ptr(),
                 c"frame.GetTotalFrameSlotCount()".as_ptr(),
                 &kFixed3.wrapping_add(kSlots).wrapping_add(1),
-                &Frame::GetTotalFrameSlotCount(&raw const frame),
+                &Frame::GetTotalFrameSlotCount(frame),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1332,7 +1332,7 @@ impl FrameTest_AlignSavedCalleeRegisterSlots_Test {
                 c"kFixed3".as_ptr(),
                 c"frame.GetFixedSlotCount()".as_ptr(),
                 kFixed3_.p(),
-                &Frame::GetFixedSlotCount(&raw const frame),
+                &Frame::GetFixedSlotCount(frame),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1359,7 +1359,7 @@ impl FrameTest_AlignSavedCalleeRegisterSlots_Test {
                 c"1".as_ptr(),
                 c"frame.GetSpillSlotCount()".as_ptr(),
                 &1,
-                &Frame::GetSpillSlotCount(&raw const frame),
+                &Frame::GetSpillSlotCount(frame),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1386,7 +1386,7 @@ impl FrameTest_AlignSavedCalleeRegisterSlots_Test {
                 c"0".as_ptr(),
                 c"frame.GetReturnSlotCount()".as_ptr(),
                 &0,
-                &Frame::GetReturnSlotCount(&raw const frame),
+                &Frame::GetReturnSlotCount(frame),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1407,7 +1407,7 @@ impl FrameTest_AlignSavedCalleeRegisterSlots_Test {
             }
         }
         // Align again, which should not add a padding slot.
-        Frame::AlignSavedCalleeRegisterSlots(&raw mut frame, 2 * kSlotSize);
+        Frame::AlignSavedCalleeRegisterSlots(frame, 2 * kSlotSize);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -1415,7 +1415,7 @@ impl FrameTest_AlignSavedCalleeRegisterSlots_Test {
                 c"kFixed3 + kSlots + 1".as_ptr(),
                 c"frame.GetTotalFrameSlotCount()".as_ptr(),
                 &kFixed3.wrapping_add(kSlots).wrapping_add(1),
-                &Frame::GetTotalFrameSlotCount(&raw const frame),
+                &Frame::GetTotalFrameSlotCount(frame),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1442,7 +1442,7 @@ impl FrameTest_AlignSavedCalleeRegisterSlots_Test {
                 c"kFixed3".as_ptr(),
                 c"frame.GetFixedSlotCount()".as_ptr(),
                 kFixed3_.p(),
-                &Frame::GetFixedSlotCount(&raw const frame),
+                &Frame::GetFixedSlotCount(frame),
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1469,7 +1469,7 @@ impl FrameTest_AlignSavedCalleeRegisterSlots_Test {
                 c"1".as_ptr(),
                 c"frame.GetSpillSlotCount()".as_ptr(),
                 &1,
-                &Frame::GetSpillSlotCount(&raw const frame),
+                &Frame::GetSpillSlotCount(frame),
             );
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1496,7 +1496,7 @@ impl FrameTest_AlignSavedCalleeRegisterSlots_Test {
                 c"0".as_ptr(),
                 c"frame.GetReturnSlotCount()".as_ptr(),
                 &0,
-                &Frame::GetReturnSlotCount(&raw const frame),
+                &Frame::GetReturnSlotCount(frame),
             );
             let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1614,8 +1614,8 @@ impl FrameTest_AllocateSpillSlotAligned_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut frame = rt::room!(Frame);
-        Frame::ctor(&raw mut frame, kFixed1, std::ptr::null_mut::<Zone>());
+        rt::local!(frame, Frame);
+        Frame::ctor(frame, kFixed1, std::ptr::null_mut::<Zone>());
         // Allocate a quad slot, which must add 3 padding slots. Frame returns the
         // last index of the 4 slot allocation.
         let end: i32 = kFixed1 + 3 + 4;
@@ -1627,7 +1627,7 @@ impl FrameTest_AllocateSpillSlotAligned_Test {
                 c"slot".as_ptr(),
                 c"frame.AllocateSpillSlot(4 * kSlotSize, 4 * kSlotSize)".as_ptr(),
                 &raw const slot,
-                &Frame::AllocateSpillSlot(&raw mut frame, 4 * kSlotSize, 4 * kSlotSize, false),
+                &Frame::AllocateSpillSlot(frame, 4 * kSlotSize, 4 * kSlotSize, false),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1654,7 +1654,7 @@ impl FrameTest_AllocateSpillSlotAligned_Test {
                 c"end".as_ptr(),
                 c"frame.GetTotalFrameSlotCount()".as_ptr(),
                 &raw const end,
-                &Frame::GetTotalFrameSlotCount(&raw const frame),
+                &Frame::GetTotalFrameSlotCount(frame),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1681,7 +1681,7 @@ impl FrameTest_AllocateSpillSlotAligned_Test {
                 c"kFixed1".as_ptr(),
                 c"frame.GetFixedSlotCount()".as_ptr(),
                 kFixed1_.p(),
-                &Frame::GetFixedSlotCount(&raw const frame),
+                &Frame::GetFixedSlotCount(frame),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1708,7 +1708,7 @@ impl FrameTest_AllocateSpillSlotAligned_Test {
                 c"end - kFixed1".as_ptr(),
                 c"frame.GetSpillSlotCount()".as_ptr(),
                 &end.wrapping_sub(kFixed1),
-                &Frame::GetSpillSlotCount(&raw const frame),
+                &Frame::GetSpillSlotCount(frame),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1735,7 +1735,7 @@ impl FrameTest_AllocateSpillSlotAligned_Test {
                 c"0".as_ptr(),
                 c"frame.GetReturnSlotCount()".as_ptr(),
                 &0,
-                &Frame::GetReturnSlotCount(&raw const frame),
+                &Frame::GetReturnSlotCount(frame),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1765,7 +1765,7 @@ impl FrameTest_AllocateSpillSlotAligned_Test {
                 c"slot".as_ptr(),
                 c"frame.AllocateSpillSlot(2 * kSlotSize, 2 * kSlotSize)".as_ptr(),
                 &raw const slot,
-                &Frame::AllocateSpillSlot(&raw mut frame, 2 * kSlotSize, 2 * kSlotSize, false),
+                &Frame::AllocateSpillSlot(frame, 2 * kSlotSize, 2 * kSlotSize, false),
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1792,7 +1792,7 @@ impl FrameTest_AllocateSpillSlotAligned_Test {
                 c"end".as_ptr(),
                 c"frame.GetTotalFrameSlotCount()".as_ptr(),
                 &raw const end,
-                &Frame::GetTotalFrameSlotCount(&raw const frame),
+                &Frame::GetTotalFrameSlotCount(frame),
             );
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1819,7 +1819,7 @@ impl FrameTest_AllocateSpillSlotAligned_Test {
                 c"kFixed1".as_ptr(),
                 c"frame.GetFixedSlotCount()".as_ptr(),
                 kFixed1_.p(),
-                &Frame::GetFixedSlotCount(&raw const frame),
+                &Frame::GetFixedSlotCount(frame),
             );
             let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1846,7 +1846,7 @@ impl FrameTest_AllocateSpillSlotAligned_Test {
                 c"end - kFixed1".as_ptr(),
                 c"frame.GetSpillSlotCount()".as_ptr(),
                 &end.wrapping_sub(kFixed1),
-                &Frame::GetSpillSlotCount(&raw const frame),
+                &Frame::GetSpillSlotCount(frame),
             );
             let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1873,7 +1873,7 @@ impl FrameTest_AllocateSpillSlotAligned_Test {
                 c"0".as_ptr(),
                 c"frame.GetReturnSlotCount()".as_ptr(),
                 &0,
-                &Frame::GetReturnSlotCount(&raw const frame),
+                &Frame::GetReturnSlotCount(frame),
             );
             let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1902,7 +1902,7 @@ impl FrameTest_AllocateSpillSlotAligned_Test {
                 c"slot".as_ptr(),
                 c"frame.AllocateSpillSlot(kSlotSize, kSlotSize)".as_ptr(),
                 &raw const slot,
-                &Frame::AllocateSpillSlot(&raw mut frame, kSlotSize, kSlotSize, false),
+                &Frame::AllocateSpillSlot(frame, kSlotSize, kSlotSize, false),
             );
             let _gtest_ar_11 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1929,7 +1929,7 @@ impl FrameTest_AllocateSpillSlotAligned_Test {
                 c"end".as_ptr(),
                 c"frame.GetTotalFrameSlotCount()".as_ptr(),
                 &raw const end,
-                &Frame::GetTotalFrameSlotCount(&raw const frame),
+                &Frame::GetTotalFrameSlotCount(frame),
             );
             let _gtest_ar_12 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1956,7 +1956,7 @@ impl FrameTest_AllocateSpillSlotAligned_Test {
                 c"kFixed1".as_ptr(),
                 c"frame.GetFixedSlotCount()".as_ptr(),
                 kFixed1_.p(),
-                &Frame::GetFixedSlotCount(&raw const frame),
+                &Frame::GetFixedSlotCount(frame),
             );
             let _gtest_ar_13 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1983,7 +1983,7 @@ impl FrameTest_AllocateSpillSlotAligned_Test {
                 c"end - kFixed1".as_ptr(),
                 c"frame.GetSpillSlotCount()".as_ptr(),
                 &end.wrapping_sub(kFixed1),
-                &Frame::GetSpillSlotCount(&raw const frame),
+                &Frame::GetSpillSlotCount(frame),
             );
             let _gtest_ar_14 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2010,7 +2010,7 @@ impl FrameTest_AllocateSpillSlotAligned_Test {
                 c"0".as_ptr(),
                 c"frame.GetReturnSlotCount()".as_ptr(),
                 &0,
-                &Frame::GetReturnSlotCount(&raw const frame),
+                &Frame::GetReturnSlotCount(frame),
             );
             let _gtest_ar_15 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2129,11 +2129,11 @@ impl FrameTest_AllocateSpillSlotAlignedWithReturns_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut frame = rt::room!(Frame);
-        Frame::ctor(&raw mut frame, kFixed3, std::ptr::null_mut::<Zone>());
+        rt::local!(frame, Frame);
+        Frame::ctor(frame, kFixed3, std::ptr::null_mut::<Zone>());
         let kReturn3: i32 = 3;
         let kReturn5: i32 = 5;
-        Frame::EnsureReturnSlots(&raw mut frame, kReturn3);
+        Frame::EnsureReturnSlots(frame, kReturn3);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -2141,7 +2141,7 @@ impl FrameTest_AllocateSpillSlotAlignedWithReturns_Test {
                 c"kFixed3 + 2".as_ptr(),
                 c"frame.AllocateSpillSlot(2 * kSlotSize, 2 * kSlotSize)".as_ptr(),
                 &(kFixed3 + 2),
-                &Frame::AllocateSpillSlot(&raw mut frame, 2 * kSlotSize, 2 * kSlotSize, false),
+                &Frame::AllocateSpillSlot(frame, 2 * kSlotSize, 2 * kSlotSize, false),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2168,7 +2168,7 @@ impl FrameTest_AllocateSpillSlotAlignedWithReturns_Test {
                 c"kFixed3 + kReturn3 + 3".as_ptr(),
                 c"frame.GetTotalFrameSlotCount()".as_ptr(),
                 &kFixed3.wrapping_add(kReturn3).wrapping_add(3),
-                &Frame::GetTotalFrameSlotCount(&raw const frame),
+                &Frame::GetTotalFrameSlotCount(frame),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2195,7 +2195,7 @@ impl FrameTest_AllocateSpillSlotAlignedWithReturns_Test {
                 c"kFixed3".as_ptr(),
                 c"frame.GetFixedSlotCount()".as_ptr(),
                 kFixed3_.p(),
-                &Frame::GetFixedSlotCount(&raw const frame),
+                &Frame::GetFixedSlotCount(frame),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2222,7 +2222,7 @@ impl FrameTest_AllocateSpillSlotAlignedWithReturns_Test {
                 c"3".as_ptr(),
                 c"frame.GetSpillSlotCount()".as_ptr(),
                 &3,
-                &Frame::GetSpillSlotCount(&raw const frame),
+                &Frame::GetSpillSlotCount(frame),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2249,7 +2249,7 @@ impl FrameTest_AllocateSpillSlotAlignedWithReturns_Test {
                 c"kReturn3".as_ptr(),
                 c"frame.GetReturnSlotCount()".as_ptr(),
                 &raw const kReturn3,
-                &Frame::GetReturnSlotCount(&raw const frame),
+                &Frame::GetReturnSlotCount(frame),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2269,7 +2269,7 @@ impl FrameTest_AllocateSpillSlotAlignedWithReturns_Test {
                 }
             }
         }
-        Frame::EnsureReturnSlots(&raw mut frame, kReturn5);
+        Frame::EnsureReturnSlots(frame, kReturn5);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -2277,7 +2277,7 @@ impl FrameTest_AllocateSpillSlotAlignedWithReturns_Test {
                 c"kFixed3".as_ptr(),
                 c"frame.AllocateSpillSlot(kSlotSize, kSlotSize)".as_ptr(),
                 kFixed3_.p(),
-                &Frame::AllocateSpillSlot(&raw mut frame, kSlotSize, kSlotSize, false),
+                &Frame::AllocateSpillSlot(frame, kSlotSize, kSlotSize, false),
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2304,7 +2304,7 @@ impl FrameTest_AllocateSpillSlotAlignedWithReturns_Test {
                 c"kFixed3 + kReturn5 + 3".as_ptr(),
                 c"frame.GetTotalFrameSlotCount()".as_ptr(),
                 &kFixed3.wrapping_add(kReturn5).wrapping_add(3),
-                &Frame::GetTotalFrameSlotCount(&raw const frame),
+                &Frame::GetTotalFrameSlotCount(frame),
             );
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2331,7 +2331,7 @@ impl FrameTest_AllocateSpillSlotAlignedWithReturns_Test {
                 c"kFixed3".as_ptr(),
                 c"frame.GetFixedSlotCount()".as_ptr(),
                 kFixed3_.p(),
-                &Frame::GetFixedSlotCount(&raw const frame),
+                &Frame::GetFixedSlotCount(frame),
             );
             let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2358,7 +2358,7 @@ impl FrameTest_AllocateSpillSlotAlignedWithReturns_Test {
                 c"3".as_ptr(),
                 c"frame.GetSpillSlotCount()".as_ptr(),
                 &3,
-                &Frame::GetSpillSlotCount(&raw const frame),
+                &Frame::GetSpillSlotCount(frame),
             );
             let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2385,7 +2385,7 @@ impl FrameTest_AllocateSpillSlotAlignedWithReturns_Test {
                 c"kReturn5".as_ptr(),
                 c"frame.GetReturnSlotCount()".as_ptr(),
                 &raw const kReturn5,
-                &Frame::GetReturnSlotCount(&raw const frame),
+                &Frame::GetReturnSlotCount(frame),
             );
             let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2504,8 +2504,8 @@ impl FrameTest_AllocateSpillSlotAndEndSpillArea_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut frame = rt::room!(Frame);
-        Frame::ctor(&raw mut frame, kFixed3, std::ptr::null_mut::<Zone>());
+        rt::local!(frame, Frame);
+        Frame::ctor(frame, kFixed3, std::ptr::null_mut::<Zone>());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -2513,7 +2513,7 @@ impl FrameTest_AllocateSpillSlotAndEndSpillArea_Test {
                 c"kFixed3 + 2".as_ptr(),
                 c"frame.AllocateSpillSlot(2 * kSlotSize, 2 * kSlotSize)".as_ptr(),
                 &(kFixed3 + 2),
-                &Frame::AllocateSpillSlot(&raw mut frame, 2 * kSlotSize, 2 * kSlotSize, false),
+                &Frame::AllocateSpillSlot(frame, 2 * kSlotSize, 2 * kSlotSize, false),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2540,7 +2540,7 @@ impl FrameTest_AllocateSpillSlotAndEndSpillArea_Test {
                 c"kFixed3 + 4".as_ptr(),
                 c"frame.AllocateSpillSlot(2 * kSlotSize)".as_ptr(),
                 &(kFixed3 + 4),
-                &Frame::AllocateSpillSlot(&raw mut frame, 2 * kSlotSize, 0, false),
+                &Frame::AllocateSpillSlot(frame, 2 * kSlotSize, 0, false),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2567,7 +2567,7 @@ impl FrameTest_AllocateSpillSlotAndEndSpillArea_Test {
                 c"kFixed3 + 5".as_ptr(),
                 c"frame.GetTotalFrameSlotCount()".as_ptr(),
                 &(kFixed3 + 5),
-                &Frame::GetTotalFrameSlotCount(&raw const frame),
+                &Frame::GetTotalFrameSlotCount(frame),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2594,7 +2594,7 @@ impl FrameTest_AllocateSpillSlotAndEndSpillArea_Test {
                 c"kFixed3".as_ptr(),
                 c"frame.GetFixedSlotCount()".as_ptr(),
                 kFixed3_.p(),
-                &Frame::GetFixedSlotCount(&raw const frame),
+                &Frame::GetFixedSlotCount(frame),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2621,7 +2621,7 @@ impl FrameTest_AllocateSpillSlotAndEndSpillArea_Test {
                 c"5".as_ptr(),
                 c"frame.GetSpillSlotCount()".as_ptr(),
                 &5,
-                &Frame::GetSpillSlotCount(&raw const frame),
+                &Frame::GetSpillSlotCount(frame),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2648,7 +2648,7 @@ impl FrameTest_AllocateSpillSlotAndEndSpillArea_Test {
                 c"0".as_ptr(),
                 c"frame.GetReturnSlotCount()".as_ptr(),
                 &0,
-                &Frame::GetReturnSlotCount(&raw const frame),
+                &Frame::GetReturnSlotCount(frame),
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2675,7 +2675,7 @@ impl FrameTest_AllocateSpillSlotAndEndSpillArea_Test {
                 c"kFixed3 + 5".as_ptr(),
                 c"frame.AllocateSpillSlot(kSlotSize, kSlotSize)".as_ptr(),
                 &(kFixed3 + 5),
-                &Frame::AllocateSpillSlot(&raw mut frame, kSlotSize, kSlotSize, false),
+                &Frame::AllocateSpillSlot(frame, kSlotSize, kSlotSize, false),
             );
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2702,7 +2702,7 @@ impl FrameTest_AllocateSpillSlotAndEndSpillArea_Test {
                 c"kFixed3 + 6".as_ptr(),
                 c"frame.GetTotalFrameSlotCount()".as_ptr(),
                 &(kFixed3 + 6),
-                &Frame::GetTotalFrameSlotCount(&raw const frame),
+                &Frame::GetTotalFrameSlotCount(frame),
             );
             let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2729,7 +2729,7 @@ impl FrameTest_AllocateSpillSlotAndEndSpillArea_Test {
                 c"kFixed3".as_ptr(),
                 c"frame.GetFixedSlotCount()".as_ptr(),
                 kFixed3_.p(),
-                &Frame::GetFixedSlotCount(&raw const frame),
+                &Frame::GetFixedSlotCount(frame),
             );
             let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2756,7 +2756,7 @@ impl FrameTest_AllocateSpillSlotAndEndSpillArea_Test {
                 c"6".as_ptr(),
                 c"frame.GetSpillSlotCount()".as_ptr(),
                 &6,
-                &Frame::GetSpillSlotCount(&raw const frame),
+                &Frame::GetSpillSlotCount(frame),
             );
             let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2783,7 +2783,7 @@ impl FrameTest_AllocateSpillSlotAndEndSpillArea_Test {
                 c"0".as_ptr(),
                 c"frame.GetReturnSlotCount()".as_ptr(),
                 &0,
-                &Frame::GetReturnSlotCount(&raw const frame),
+                &Frame::GetReturnSlotCount(frame),
             );
             let _gtest_ar_11 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2901,8 +2901,8 @@ impl FrameTest_AllocateSpillSlotOverAligned_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut frame = rt::room!(Frame);
-        Frame::ctor(&raw mut frame, kFixed1, std::ptr::null_mut::<Zone>());
+        rt::local!(frame, Frame);
+        Frame::ctor(frame, kFixed1, std::ptr::null_mut::<Zone>());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -2910,7 +2910,7 @@ impl FrameTest_AllocateSpillSlotOverAligned_Test {
                 c"kFixed1 + 4".as_ptr(),
                 c"frame.AllocateSpillSlot(2 * kSlotSize, 4 * kSlotSize)".as_ptr(),
                 &(kFixed1 + 4),
-                &Frame::AllocateSpillSlot(&raw mut frame, 2 * kSlotSize, 4 * kSlotSize, false),
+                &Frame::AllocateSpillSlot(frame, 2 * kSlotSize, 4 * kSlotSize, false),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2937,7 +2937,7 @@ impl FrameTest_AllocateSpillSlotOverAligned_Test {
                 c"kFixed1 + 5".as_ptr(),
                 c"frame.GetTotalFrameSlotCount()".as_ptr(),
                 &(kFixed1 + 5),
-                &Frame::GetTotalFrameSlotCount(&raw const frame),
+                &Frame::GetTotalFrameSlotCount(frame),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2964,7 +2964,7 @@ impl FrameTest_AllocateSpillSlotOverAligned_Test {
                 c"kFixed1".as_ptr(),
                 c"frame.GetFixedSlotCount()".as_ptr(),
                 kFixed1_.p(),
-                &Frame::GetFixedSlotCount(&raw const frame),
+                &Frame::GetFixedSlotCount(frame),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2991,7 +2991,7 @@ impl FrameTest_AllocateSpillSlotOverAligned_Test {
                 c"5".as_ptr(),
                 c"frame.GetSpillSlotCount()".as_ptr(),
                 &5,
-                &Frame::GetSpillSlotCount(&raw const frame),
+                &Frame::GetSpillSlotCount(frame),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3018,7 +3018,7 @@ impl FrameTest_AllocateSpillSlotOverAligned_Test {
                 c"0".as_ptr(),
                 c"frame.GetReturnSlotCount()".as_ptr(),
                 &0,
-                &Frame::GetReturnSlotCount(&raw const frame),
+                &Frame::GetReturnSlotCount(frame),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3045,7 +3045,7 @@ impl FrameTest_AllocateSpillSlotOverAligned_Test {
                 c"kFixed1 + 5".as_ptr(),
                 c"frame.AllocateSpillSlot(kSlotSize, kSlotSize)".as_ptr(),
                 &(kFixed1 + 5),
-                &Frame::AllocateSpillSlot(&raw mut frame, kSlotSize, kSlotSize, false),
+                &Frame::AllocateSpillSlot(frame, kSlotSize, kSlotSize, false),
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3072,7 +3072,7 @@ impl FrameTest_AllocateSpillSlotOverAligned_Test {
                 c"kFixed1 + 6".as_ptr(),
                 c"frame.GetTotalFrameSlotCount()".as_ptr(),
                 &(kFixed1 + 6),
-                &Frame::GetTotalFrameSlotCount(&raw const frame),
+                &Frame::GetTotalFrameSlotCount(frame),
             );
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3099,7 +3099,7 @@ impl FrameTest_AllocateSpillSlotOverAligned_Test {
                 c"kFixed1".as_ptr(),
                 c"frame.GetFixedSlotCount()".as_ptr(),
                 kFixed1_.p(),
-                &Frame::GetFixedSlotCount(&raw const frame),
+                &Frame::GetFixedSlotCount(frame),
             );
             let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3126,7 +3126,7 @@ impl FrameTest_AllocateSpillSlotOverAligned_Test {
                 c"6".as_ptr(),
                 c"frame.GetSpillSlotCount()".as_ptr(),
                 &6,
-                &Frame::GetSpillSlotCount(&raw const frame),
+                &Frame::GetSpillSlotCount(frame),
             );
             let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3153,7 +3153,7 @@ impl FrameTest_AllocateSpillSlotOverAligned_Test {
                 c"0".as_ptr(),
                 c"frame.GetReturnSlotCount()".as_ptr(),
                 &0,
-                &Frame::GetReturnSlotCount(&raw const frame),
+                &Frame::GetReturnSlotCount(frame),
             );
             let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3271,8 +3271,8 @@ impl FrameTest_AllocateSpillSlotUnderAligned_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut frame = rt::room!(Frame);
-        Frame::ctor(&raw mut frame, kFixed1, std::ptr::null_mut::<Zone>());
+        rt::local!(frame, Frame);
+        Frame::ctor(frame, kFixed1, std::ptr::null_mut::<Zone>());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -3280,7 +3280,7 @@ impl FrameTest_AllocateSpillSlotUnderAligned_Test {
                 c"kFixed1 + 1".as_ptr(),
                 c"frame.AllocateSpillSlot(2 * kSlotSize, kSlotSize)".as_ptr(),
                 &(kFixed1 + 1),
-                &Frame::AllocateSpillSlot(&raw mut frame, 2 * kSlotSize, kSlotSize, false),
+                &Frame::AllocateSpillSlot(frame, 2 * kSlotSize, kSlotSize, false),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3307,7 +3307,7 @@ impl FrameTest_AllocateSpillSlotUnderAligned_Test {
                 c"kFixed1 + 2".as_ptr(),
                 c"frame.GetTotalFrameSlotCount()".as_ptr(),
                 &(kFixed1 + 2),
-                &Frame::GetTotalFrameSlotCount(&raw const frame),
+                &Frame::GetTotalFrameSlotCount(frame),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3334,7 +3334,7 @@ impl FrameTest_AllocateSpillSlotUnderAligned_Test {
                 c"kFixed1".as_ptr(),
                 c"frame.GetFixedSlotCount()".as_ptr(),
                 kFixed1_.p(),
-                &Frame::GetFixedSlotCount(&raw const frame),
+                &Frame::GetFixedSlotCount(frame),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3361,7 +3361,7 @@ impl FrameTest_AllocateSpillSlotUnderAligned_Test {
                 c"2".as_ptr(),
                 c"frame.GetSpillSlotCount()".as_ptr(),
                 &2,
-                &Frame::GetSpillSlotCount(&raw const frame),
+                &Frame::GetSpillSlotCount(frame),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3388,7 +3388,7 @@ impl FrameTest_AllocateSpillSlotUnderAligned_Test {
                 c"0".as_ptr(),
                 c"frame.GetReturnSlotCount()".as_ptr(),
                 &0,
-                &Frame::GetReturnSlotCount(&raw const frame),
+                &Frame::GetReturnSlotCount(frame),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3504,10 +3504,10 @@ impl FrameTest_AlignFrame_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut frame = rt::room!(Frame);
-        Frame::ctor(&raw mut frame, kFixed3, std::ptr::null_mut::<Zone>());
+        rt::local!(frame, Frame);
+        Frame::ctor(frame, kFixed3, std::ptr::null_mut::<Zone>());
         let kReturn3: i32 = 3;
-        Frame::EnsureReturnSlots(&raw mut frame, kReturn3);
+        Frame::EnsureReturnSlots(frame, kReturn3);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -3515,7 +3515,7 @@ impl FrameTest_AlignFrame_Test {
                 c"kFixed3".as_ptr(),
                 c"frame.AllocateSpillSlot(kSlotSize, kSlotSize)".as_ptr(),
                 kFixed3_.p(),
-                &Frame::AllocateSpillSlot(&raw mut frame, kSlotSize, kSlotSize, false),
+                &Frame::AllocateSpillSlot(frame, kSlotSize, kSlotSize, false),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3542,7 +3542,7 @@ impl FrameTest_AlignFrame_Test {
                 c"kFixed3 + 1".as_ptr(),
                 c"frame.AllocateSpillSlot(kSlotSize, kSlotSize)".as_ptr(),
                 &(kFixed3 + 1),
-                &Frame::AllocateSpillSlot(&raw mut frame, kSlotSize, kSlotSize, false),
+                &Frame::AllocateSpillSlot(frame, kSlotSize, kSlotSize, false),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3563,7 +3563,7 @@ impl FrameTest_AlignFrame_Test {
             }
         }
         // Align to 2 slots. This should pad the spill and return slot areas.
-        Frame::AlignFrame(&raw mut frame, 2 * kSlotSize);
+        Frame::AlignFrame(frame, 2 * kSlotSize);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -3571,7 +3571,7 @@ impl FrameTest_AlignFrame_Test {
                 c"kFixed3 + 3 + kReturn3 + 1".as_ptr(),
                 c"frame.GetTotalFrameSlotCount()".as_ptr(),
                 &(kFixed3 + 3).wrapping_add(kReturn3).wrapping_add(1),
-                &Frame::GetTotalFrameSlotCount(&raw const frame),
+                &Frame::GetTotalFrameSlotCount(frame),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3598,7 +3598,7 @@ impl FrameTest_AlignFrame_Test {
                 c"kFixed3".as_ptr(),
                 c"frame.GetFixedSlotCount()".as_ptr(),
                 kFixed3_.p(),
-                &Frame::GetFixedSlotCount(&raw const frame),
+                &Frame::GetFixedSlotCount(frame),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3625,7 +3625,7 @@ impl FrameTest_AlignFrame_Test {
                 c"3".as_ptr(),
                 c"frame.GetSpillSlotCount()".as_ptr(),
                 &3,
-                &Frame::GetSpillSlotCount(&raw const frame),
+                &Frame::GetSpillSlotCount(frame),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3652,7 +3652,7 @@ impl FrameTest_AlignFrame_Test {
                 c"kReturn3 + 1".as_ptr(),
                 c"frame.GetReturnSlotCount()".as_ptr(),
                 &kReturn3.wrapping_add(1),
-                &Frame::GetReturnSlotCount(&raw const frame),
+                &Frame::GetReturnSlotCount(frame),
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {

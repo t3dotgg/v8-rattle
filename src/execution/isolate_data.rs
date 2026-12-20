@@ -40,7 +40,7 @@ use crate::src::utils::detachable_vector::{
     DetachableVectorBase_kCapacityOffset, DetachableVectorBase_kDataOffset, DetachableVectorBase_kSizeOffset,
 };
 use crate::src::wasm::stacks::StackMemory;
-use std::mem::offset_of;
+use rt::offset_of;
 
 #[repr(C)]
 #[derive(Clone, Copy)]

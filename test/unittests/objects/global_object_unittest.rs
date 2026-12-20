@@ -127,9 +127,9 @@ impl GlobalObjectTest_StrictUndeclaredGlobalVariable_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let var_name = v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, c"x".as_ptr());
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+        let _try_catch = rt::guard(try_catch);
         let proto = Object::New(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
         let global =
             Context::Global(Local_Context::op_arrow(&TestWithContext::context(this as *const TestWithContext)));
@@ -158,17 +158,17 @@ impl GlobalObjectTest_StrictUndeclaredGlobalVariable_Test {
             V8_Fatal,
             c"TryRunJS(\"\\\"use strict\\\"; x = 42;\").IsEmpty()"
         );
-        rt::check!(TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"try_catch.HasCaught()");
-        let mut exception = rt::room!(String__Utf8Value);
+        rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
+        rt::local!(exception, String__Utf8Value);
         String__Utf8Value::ctor(
-            &raw mut exception,
+            exception,
             v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
-            TryCatch::Exception(&raw const try_catch),
+            TryCatch::Exception(try_catch),
         );
-        let _exception = rt::guard(&raw mut exception);
+        let _exception = rt::guard(exception);
         let _cmp = CmpEQImpl_i32_i32(
             0,
-            strcmp(c"ReferenceError: x is not defined".as_ptr(), String__Utf8Value::op_deref(&raw mut exception)),
+            strcmp(c"ReferenceError: x is not defined".as_ptr(), String__Utf8Value::op_deref(exception)),
         );
         rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"ReferenceError: x is not defined\", *exception)");
     }
@@ -682,9 +682,9 @@ impl GlobalObjectTest_ObjectCreateGlobalProxyAcrossReinitializeAndRemote_Test {
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
         {
-            let mut scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(&raw mut scope, env1);
-            let _scope = rt::guard(&raw mut scope);
+            rt::local!(scope, Context_Scope);
+            Context_Scope::ctor(scope, env1);
+            let _scope = rt::guard(scope);
             proxy = Context::Global(Local_Context::op_arrow(&raw const env1));
             let v = MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
                 v8_Local_Script_c65f6::op_arrow(&v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
@@ -786,9 +786,9 @@ impl GlobalObjectTest_ObjectCreateGlobalProxyAcrossReinitializeAndRemote_Test {
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
         {
-            let mut scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(&raw mut scope, env2);
-            let _scope_2 = rt::guard(&raw mut scope);
+            rt::local!(scope, Context_Scope);
+            Context_Scope::ctor(scope, env2);
+            let _scope_2 = rt::guard(scope);
             let v = MaybeLocal_Value::ToLocalChecked(&mut Script::Run(v8_Local_Script_c65f6::op_arrow(&v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(env2, v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, c"globalThis.tag = 2; const o1 = Object.create(globalThis); const o2 = Object.create(globalThis); [o1, o2.tag]".as_ptr()), std::ptr::null_mut::<ScriptOrigin>()))), env2));
             {
                 let mut gtest_are_ = AssertionResultExpectation {
@@ -943,9 +943,9 @@ impl GlobalObjectTest_ObjectCreateGlobalProxyAcrossReinitializeAndRemote_Test {
             }
         }
         {
-            let mut scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(&raw mut scope, TestWithContext::context(this as *const TestWithContext));
-            let _scope_3 = rt::guard(&raw mut scope);
+            rt::local!(scope, Context_Scope);
+            Context_Scope::ctor(scope, TestWithContext::context(this as *const TestWithContext));
+            let _scope_3 = rt::guard(scope);
             Object::Set_Local_Context_Local_Value_Local_Value(
                 Local_Object::op_arrow(&Context::Global(Local_Context::op_arrow(&TestWithContext::context(
                     this as *const TestWithContext,
@@ -1049,9 +1049,9 @@ impl GlobalObjectTest_ObjectCreateGlobalProxyAcrossReinitializeAndRemote_Test {
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
         {
-            let mut scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(&raw mut scope, env3);
-            let _scope_4 = rt::guard(&raw mut scope);
+            rt::local!(scope, Context_Scope);
+            Context_Scope::ctor(scope, env3);
+            let _scope_4 = rt::guard(scope);
             let v = MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
                 v8_Local_Script_c65f6::op_arrow(&v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
                     env3,

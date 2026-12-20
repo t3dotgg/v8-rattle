@@ -91,10 +91,10 @@ impl BaselineCompiler {
                     kInterpreterAccumulatorRegister,
                 );
             }
-            let mut scope = rt::room!(BaselineAssembler_ScratchRegisterScope);
-            BaselineAssembler_ScratchRegisterScope::ctor(&raw mut scope, &raw mut (*this).basm_);
-            let _scope = rt::guard(&raw mut scope);
-            let scratch = BaselineAssembler_ScratchRegisterScope::AcquireScratch(&raw mut scope);
+            rt::local!(scope, BaselineAssembler_ScratchRegisterScope);
+            BaselineAssembler_ScratchRegisterScope::ctor(scope, &raw mut (*this).basm_);
+            let _scope = rt::guard(scope);
+            let scratch = BaselineAssembler_ScratchRegisterScope::AcquireScratch(scope);
             BaselineAssembler::Move(&raw mut (*this).basm_, scratch, register_count / kLoopUnrollSize);
             let mut loop_ = Label::new();
             BaselineAssembler::Bind(&raw mut (*this).basm_, &raw mut loop_);

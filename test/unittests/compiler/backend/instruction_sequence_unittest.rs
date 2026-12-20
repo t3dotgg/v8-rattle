@@ -318,9 +318,9 @@ impl InstructionSequenceTest {
     pub unsafe fn DefineConstant(this: *mut Self, imm: i32) -> InstructionSequenceTest_VReg {
         let vreg = Self::NewReg(this, InstructionSequenceTest_TestOperand::new());
         InstructionSequence::AddConstant(Self::sequence(this), vreg.value_, {
-            let mut v_1 = rt::room!(Constant);
-            Constant::ctor(&raw mut v_1, imm);
-            v_1
+            rt::local!(v_1, Constant);
+            Constant::ctor(v_1, imm);
+            *v_1
         });
         let mut outputs: [InstructionOperand; 1] = [ConstantOperand::new(vreg.value_).base];
         Self::Emit(

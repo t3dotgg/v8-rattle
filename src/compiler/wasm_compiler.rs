@@ -114,7 +114,7 @@ pub unsafe fn TryWasmInlining(
     if (*inlinee).code.length() > kMaxWasmInlineeSize {
         if (*v8_flags.p()).trace_turbo_inlining.to_bool() {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 StdoutStream::ctor(t_1.p());
                 __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(
                     __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(
@@ -143,7 +143,7 @@ pub unsafe fn TryWasmInlining(
     if (*inlinee).imported {
         if (*v8_flags.p()).trace_turbo_inlining.to_bool() {
             {
-                rt::large_temp!(t_2, StdoutStream);
+                rt::temp!(t_2, StdoutStream);
                 StdoutStream::ctor(t_2.p());
                 __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(
                     __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_bec36(
@@ -159,7 +159,7 @@ pub unsafe fn TryWasmInlining(
     if CompilationState::detected_features(NativeModule::compilation_state(native_module)).has_shared() {
         if (*v8_flags.p()).trace_turbo_inlining.to_bool() {
             {
-                rt::large_temp!(t_3, StdoutStream);
+                rt::temp!(t_3, StdoutStream);
                 StdoutStream::ctor(t_3.p());
                 __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(
                     __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_a9469(
@@ -186,7 +186,7 @@ pub unsafe fn TryWasmInlining(
     );
     if (*v8_flags.p()).trace_turbo_inlining.to_bool() {
         {
-            rt::large_temp!(t_4, StdoutStream);
+            rt::temp!(t_4, StdoutStream);
             StdoutStream::ctor(t_4.p());
             __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(
                 op_shl_StdoutStream_const_i8_ptr_0(
@@ -451,7 +451,7 @@ impl WasmWrapperGraphBuilder {
         let extra: usize = 3;
         let count: usize = 1usize.wrapping_add(param_count).wrapping_add(extra).wrapping_add(has_frame_state);
         // Reallocate the buffer to make space for extra inputs.
-        rt::large!(inputs, SmallVector_Node_ptr_19);
+        rt::local!(inputs, SmallVector_Node_ptr_19);
         SmallVector_Node_ptr_19::ctor(inputs, count, rt::zeroed!(__Cr_allocator_Node_ptr_7b282));
         let _inputs = rt::guard(inputs);
         // Make room for the first argument at index 1, just after code.
@@ -559,7 +559,7 @@ impl WasmWrapperGraphBuilder {
         // TODO(titzer): allow arbitrary number of runtime arguments
         // At the moment we only allow 5 parameters. If more parameters are needed,
         // increase this constant accordingly.
-        rt::large!(inputs, [*mut Node; 11]);
+        rt::local!(inputs, [*mut Node; 11]);
         let mut count: i32 = 0;
         let v_1 = count;
         count = v_1.wrapping_add(1);
@@ -661,7 +661,7 @@ impl WasmWrapperGraphBuilder {
         let rets_count =
             Signature_CanonicalValueType::return_count((*this).wrapper_sig_ as *const Signature_CanonicalValueType)
                 as i32;
-        rt::large!(rets, SmallVector_Node_ptr_1);
+        rt::local!(rets, SmallVector_Node_ptr_1);
         SmallVector_Node_ptr_1::ctor(rets, rets_count as usize, rt::zeroed!(__Cr_allocator_Node_ptr_7b282));
         let _rets = rt::guard(rets);
         // The target Wasm function is statically known when inlining into JS, so
@@ -739,7 +739,7 @@ impl WasmWrapperGraphBuilder {
         let args_count: i32 = wasm_param_count.wrapping_add(1);
         // Prepare Param() nodes. Param() nodes can only be created once,
         // so we need to use the same nodes along all possible transformation paths.
-        rt::large!(params, SmallVector_Node_ptr_16);
+        rt::local!(params, SmallVector_Node_ptr_16);
         SmallVector_Node_ptr_16::ctor_usize(params, args_count as usize, rt::zeroed!(__Cr_allocator_Node_ptr_7b282));
         let _params = rt::guard(params);
         for i in 0..wasm_param_count {
@@ -748,7 +748,7 @@ impl WasmWrapperGraphBuilder {
         }
         // Convert JS parameters to wasm numbers using the default transformation
         // and build the call.
-        rt::large!(args, SmallVector_Node_ptr_16);
+        rt::local!(args, SmallVector_Node_ptr_16);
         SmallVector_Node_ptr_16::ctor_usize(args, args_count as usize, rt::zeroed!(__Cr_allocator_Node_ptr_7b282));
         let _args = rt::guard(args);
         for i in 0..wasm_param_count {
@@ -770,7 +770,7 @@ impl WasmWrapperGraphBuilder {
             *SmallVector_Node_ptr_16::op_index(args, i.wrapping_add(1) as usize) = wasm_param;
         }
         let jsval: *mut Node = {
-            rt::large_temp!(t_1, SmallVector_Node_ptr_16);
+            rt::temp!(t_1, SmallVector_Node_ptr_16);
             SmallVector_Node_ptr_16::ctor_SmallVector_Node_ptr_16_ref(t_1.p(), args);
             Self::BuildCallAndReturn(this, implicit_arg_handle, call_target, t_1.live(), frame_state)
         };
@@ -790,7 +790,7 @@ pub unsafe fn BuildInlinedJSToWasmWrapper(
     implicit_arg: Handle_TrustedObject,
     call_target: WasmCodePointer,
 ) {
-    rt::large!(builder, WasmWrapperGraphBuilder);
+    rt::local!(builder, WasmWrapperGraphBuilder);
     WasmWrapperGraphBuilder::ctor(builder, zone, mcgraph, signature, isolate);
     let _builder = rt::guard(builder);
     WasmWrapperGraphBuilder::BuildJSToWasmWrapper(builder, frame_state, implicit_arg, call_target);
@@ -831,7 +831,7 @@ pub unsafe fn CompileWasmImportCallWrapper(
     }
     // Build a name in the form "wasm-to-js-<kind>-<signature>".
     let kMaxNameLen: usize = 128;
-    rt::large!(func_name, [i8; 128]);
+    rt::local!(func_name, [i8; 128]);
     let name_prefix_len = SNPrintF(
         span_i8::new_Vector_i8(VectorOf_i8(func_name as *mut i8, kMaxNameLen)),
         c"wasm-to-js-%d-".as_ptr(),
@@ -856,7 +856,7 @@ pub unsafe fn CompileWasmImportCallWrapper(
         let time: TimeDelta = TimeTicks::Now().base.op_sub_TimeTicks(start_time);
         let codesize = CodeDesc::body_size(&raw const (*ret).code_desc);
         {
-            rt::large_temp!(t_1, StdoutStream);
+            rt::temp!(t_1, StdoutStream);
             StdoutStream::ctor(t_1.p());
             ostream::__Cr_op_shl_fn_54236(
                 op_shl_StdoutStream_i32_0(
@@ -891,7 +891,7 @@ pub unsafe fn CompileWasmStackEntryWrapper(ret: *mut WasmCompilationResult, sig:
         start_time = TimeTicks::Now();
     }
     // Build a name in the form "wasm-continuation-<signature>".
-    rt::large!(func_name, [i8; 128]);
+    rt::local!(func_name, [i8; 128]);
     let name_prefix_len =
         SNPrintF(span_i8::new_Vector_i8(ArrayVector_i8_128(func_name)), c"wasm-continuation-".as_ptr(), rt::va!());
     PrintSignature(ArrayVector_i8_128(func_name).op_add(name_prefix_len as usize), sig, b'-' as i8);
@@ -913,7 +913,7 @@ pub unsafe fn CompileWasmStackEntryWrapper(ret: *mut WasmCompilationResult, sig:
         let time: TimeDelta = TimeTicks::Now().base.op_sub_TimeTicks(start_time);
         let codesize = CodeDesc::body_size(&raw const (*ret).code_desc);
         {
-            rt::large_temp!(t_1, StdoutStream);
+            rt::temp!(t_1, StdoutStream);
             StdoutStream::ctor(t_1.p());
             ostream::__Cr_op_shl_fn_54236(
                 op_shl_StdoutStream_i32_0(

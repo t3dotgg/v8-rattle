@@ -45,7 +45,7 @@ use crate::src::base::platform::platform::{
 };
 use crate::src::base::platform::semaphore::Semaphore;
 use crate::src::base::platform::time::{Time, TimeDelta};
-use crate::src::base::timezone_cache::{TimezoneCache, TimezoneCache_TimeZoneDetection};
+use crate::src::base::timezone_cache::{TimezoneCache, TimezoneCache_TYPE_INFO, TimezoneCache_TimeZoneDetection};
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
 
 pub const kNoThread: usize = 0;
@@ -568,7 +568,7 @@ impl OS_MemoryMappedFile {
     pub unsafe fn open(name: *const i8, mode: OS_MemoryMappedFile_FileMode) -> *mut Self {
         let fopen_mode: *const i8 =
             if mode == os_memory_mapped_file_file_mode::kReadOnly { c"r".as_ptr() } else { c"r+".as_ptr() };
-        rt::large!(statbuf, stat);
+        rt::local!(statbuf, stat);
         // Make sure path exists and is not a directory.
         if crate::lib::x86_64_linux_gnu::sys::stat::stat(name, statbuf) == 0
             && ((*statbuf).st_mode & 0o170000) != 0o040000
@@ -655,7 +655,7 @@ impl OS {
     }
 
     pub unsafe fn GetUserTime(secs: *mut u32, usecs: *mut u32) -> i32 {
-        rt::large!(usage, rusage);
+        rt::local!(usage, rusage);
         if getrusage(RUSAGE_SELF, usage) < 0 {
             return -1;
         }
@@ -665,7 +665,7 @@ impl OS {
     }
 
     pub unsafe fn GetPeakMemoryUsageKb() -> i32 {
-        rt::large!(usage, rusage);
+        rt::local!(usage, rusage);
         if getrusage(RUSAGE_SELF, usage) < 0 {
             return -1;
         }
@@ -699,7 +699,7 @@ impl OS {
         if file.is_null() {
             return std::ptr::null_mut::<_IO_FILE>();
         }
-        rt::large!(file_stat, stat);
+        rt::local!(file_stat, stat);
         if fstat(fileno(file), file_stat) != 0 {
             fclose(file);
             return std::ptr::null_mut::<_IO_FILE>();
@@ -936,7 +936,7 @@ impl Thread {
     }
 
     pub unsafe fn Start(this: *mut Self) -> bool {
-        rt::large!(attr, pthread_attr_t);
+        rt::local!(attr, pthread_attr_t);
         rt::memset_inline(attr as *mut rt::c_void, 0i32, size_of::<pthread_attr_t>());
         let mut result: i32 = pthread_attr_init(attr);
         if result != 0 {
@@ -1004,7 +1004,7 @@ impl Thread {
 impl Stack {
     // static
     pub unsafe fn ObtainCurrentThreadStackStart() -> Stack_StackSlot {
-        rt::large!(attr, pthread_attr_t);
+        rt::local!(attr, pthread_attr_t);
         let mut error = pthread_getattr_np(pthread_self(), attr);
         if error != 0 {
             // pthread_getattr_np can fail for the main thread.
@@ -1029,7 +1029,7 @@ impl Stack {
 
     // static
     pub unsafe fn ObtainCurrentThreadStackReservedLimit() -> Stack_StackSlot {
-        rt::large!(attr, pthread_attr_t);
+        rt::local!(attr, pthread_attr_t);
         let mut error = pthread_getattr_np(pthread_self(), attr);
         if error != 0 {
             return Stack_StackSlot::new(std::ptr::null_mut::<rt::c_void>());
@@ -1049,6 +1049,9 @@ impl Stack {
     #[inline(never)]
     pub unsafe fn GetCurrentStackPosition() -> Stack_StackSlot { Stack_StackSlot::new(rt::frame_address()) }
 }
+
+pub static PosixTimezoneCache_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
+    rt::Const::new(rt::TypeInfo::with_base(c"N2v84base18PosixTimezoneCacheE", TimezoneCache_TYPE_INFO.p()));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1070,7 +1073,7 @@ pub struct PosixTimezoneCache {
 pub static PosixTimezoneCache_VTABLE: rt::Const<(rt::VTable<PosixTimezoneCache_vtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: PosixTimezoneCache_TYPE_INFO.p() as *const rt::TypeInfo,
         slots: PosixTimezoneCache_vtable {
             LocalTimezone: |p0, p1| rt::pure_virtual(),
             DaylightSavingsOffset: PosixTimezoneCache::DaylightSavingsOffset,

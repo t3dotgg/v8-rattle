@@ -7507,7 +7507,7 @@ pub unsafe fn MatchPrintAndExplain_const_i8_ptr_i8_ptr_ref(
         // inner explanation.
         return MatcherBase_i8_ptr_ref::Matches(matcher as *const MatcherBase_i8_ptr_ref, value);
     }
-    rt::large!(inner_listener, StringMatchResultListener);
+    rt::local!(inner_listener, StringMatchResultListener);
     StringMatchResultListener::ctor(inner_listener);
     let _inner_listener = rt::guard(inner_listener);
     let match_ = MatcherBase_i8_ptr_ref::MatchAndExplain(
@@ -7537,7 +7537,7 @@ pub unsafe fn MatchPrintAndExplain_1c45(
             value,
         );
     }
-    rt::large!(inner_listener, StringMatchResultListener);
+    rt::local!(inner_listener, StringMatchResultListener);
     StringMatchResultListener::ctor(inner_listener);
     let _inner_listener = rt::guard(inner_listener);
     let match_ = MatcherBase_EmbedderStackState_ref::MatchAndExplain(
@@ -7564,7 +7564,7 @@ pub unsafe fn MatchPrintAndExplain_const_f64_f64_ref(
         // inner explanation.
         return MatcherBase_f64_ref::Matches(matcher as *const MatcherBase_f64_ref, value);
     }
-    rt::large!(inner_listener, StringMatchResultListener);
+    rt::local!(inner_listener, StringMatchResultListener);
     StringMatchResultListener::ctor(inner_listener);
     let _inner_listener = rt::guard(inner_listener);
     let match_ = MatcherBase_f64_ref::MatchAndExplain(
@@ -7591,7 +7591,7 @@ pub unsafe fn MatchPrintAndExplain_const_i32_i32_ref(
         // inner explanation.
         return MatcherBase_i32_ref::Matches(matcher as *const MatcherBase_i32_ref, value);
     }
-    rt::large!(inner_listener, StringMatchResultListener);
+    rt::local!(inner_listener, StringMatchResultListener);
     StringMatchResultListener::ctor(inner_listener);
     let _inner_listener = rt::guard(inner_listener);
     let match_ = MatcherBase_i32_ref::MatchAndExplain(
@@ -7621,7 +7621,7 @@ pub unsafe fn MatchPrintAndExplain_4409(
             value,
         );
     }
-    rt::large!(inner_listener, StringMatchResultListener);
+    rt::local!(inner_listener, StringMatchResultListener);
     StringMatchResultListener::ctor(inner_listener);
     let _inner_listener = rt::guard(inner_listener);
     let match_ = MatcherBase_map_UseCounterFeature_i32_ref::MatchAndExplain(
@@ -7648,7 +7648,7 @@ pub unsafe fn MatchPrintAndExplain_adac(
         // inner explanation.
         return MatcherBase_span_const_i32_ref::Matches(matcher as *const MatcherBase_span_const_i32_ref, value);
     }
-    rt::large!(inner_listener, StringMatchResultListener);
+    rt::local!(inner_listener, StringMatchResultListener);
     StringMatchResultListener::ctor(inner_listener);
     let _inner_listener = rt::guard(inner_listener);
     let match_ = MatcherBase_span_const_i32_ref::MatchAndExplain(
@@ -7675,7 +7675,7 @@ pub unsafe fn MatchPrintAndExplain_const_span_i32_span_i32_ref(
         // inner explanation.
         return MatcherBase_span_i32_ref::Matches(matcher as *const MatcherBase_span_i32_ref, value);
     }
-    rt::large!(inner_listener, StringMatchResultListener);
+    rt::local!(inner_listener, StringMatchResultListener);
     StringMatchResultListener::ctor(inner_listener);
     let _inner_listener = rt::guard(inner_listener);
     let match_ = MatcherBase_span_i32_ref::MatchAndExplain(
@@ -7702,7 +7702,7 @@ pub unsafe fn MatchPrintAndExplain_const_string_string_ref(
         // inner explanation.
         return MatcherBase_string_ref::Matches(matcher as *const MatcherBase_string_ref, value);
     }
-    rt::large!(inner_listener, StringMatchResultListener);
+    rt::local!(inner_listener, StringMatchResultListener);
     StringMatchResultListener::ctor(inner_listener);
     let _inner_listener = rt::guard(inner_listener);
     let match_ = MatcherBase_string_ref::MatchAndExplain(
@@ -7729,7 +7729,7 @@ pub unsafe fn MatchPrintAndExplain_208f(
         // inner explanation.
         return MatcherBase_unique_ptr_Task_ref::Matches(matcher as *const MatcherBase_unique_ptr_Task_ref, value);
     }
-    rt::large!(inner_listener, StringMatchResultListener);
+    rt::local!(inner_listener, StringMatchResultListener);
     StringMatchResultListener::ctor(inner_listener);
     let _inner_listener = rt::guard(inner_listener);
     let match_ = MatcherBase_unique_ptr_Task_ref::MatchAndExplain(
@@ -7759,7 +7759,7 @@ pub unsafe fn MatchPrintAndExplain_4087(
             value,
         );
     }
-    rt::large!(inner_listener, StringMatchResultListener);
+    rt::local!(inner_listener, StringMatchResultListener);
     StringMatchResultListener::ctor(inner_listener);
     let _inner_listener = rt::guard(inner_listener);
     let match_ = MatcherBase_unordered_set_string_ref::MatchAndExplain(
@@ -7786,7 +7786,7 @@ pub unsafe fn MatchPrintAndExplain_const_vector_i32_vector_i32_ref(
         // inner explanation.
         return MatcherBase_vector_i32_ref::Matches(matcher as *const MatcherBase_vector_i32_ref, value);
     }
-    rt::large!(inner_listener, StringMatchResultListener);
+    rt::local!(inner_listener, StringMatchResultListener);
     StringMatchResultListener::ctor(inner_listener);
     let _inner_listener = rt::guard(inner_listener);
     let match_ = MatcherBase_vector_i32_ref::MatchAndExplain(
@@ -7813,7 +7813,7 @@ pub unsafe fn MatchPrintAndExplain_fb99(
         // inner explanation.
         return MatcherBase_vector_string_ref::Matches(matcher as *const MatcherBase_vector_string_ref, value);
     }
-    rt::large!(inner_listener, StringMatchResultListener);
+    rt::local!(inner_listener, StringMatchResultListener);
     StringMatchResultListener::ctor(inner_listener);
     let _inner_listener = rt::guard(inner_listener);
     let match_ = MatcherBase_vector_string_ref::MatchAndExplain(
@@ -7840,7 +7840,7 @@ pub unsafe fn MatchPrintAndExplain_const_vector_u8_vector_u8_ref(
         // inner explanation.
         return MatcherBase_vector_u8_ref::Matches(matcher as *const MatcherBase_vector_u8_ref, value);
     }
-    rt::large!(inner_listener, StringMatchResultListener);
+    rt::local!(inner_listener, StringMatchResultListener);
     StringMatchResultListener::ctor(inner_listener);
     let _inner_listener = rt::guard(inner_listener);
     let match_ = MatcherBase_vector_u8_ref::MatchAndExplain(
@@ -7867,7 +7867,7 @@ pub unsafe fn MatchPrintAndExplain_const_vector_u16_vector_u16_ref(
         // inner explanation.
         return MatcherBase_vector_u16_ref::Matches(matcher as *const MatcherBase_vector_u16_ref, value);
     }
-    rt::large!(inner_listener, StringMatchResultListener);
+    rt::local!(inner_listener, StringMatchResultListener);
     StringMatchResultListener::ctor(inner_listener);
     let _inner_listener = rt::guard(inner_listener);
     let match_ = MatcherBase_vector_u16_ref::MatchAndExplain(
@@ -7894,7 +7894,7 @@ pub unsafe fn MatchPrintAndExplain_const_u32_array_u32_array_ref(
         // inner explanation.
         return MatcherBase_u32_array_ref::Matches(matcher as *const MatcherBase_u32_array_ref, value);
     }
-    rt::large!(inner_listener, StringMatchResultListener);
+    rt::local!(inner_listener, StringMatchResultListener);
     StringMatchResultListener::ctor(inner_listener);
     let _inner_listener = rt::guard(inner_listener);
     let match_ = MatcherBase_u32_array_ref::MatchAndExplain(
@@ -7921,7 +7921,7 @@ pub unsafe fn MatchPrintAndExplain_const_usize_usize_ref(
         // inner explanation.
         return MatcherBase_usize_ref::Matches(matcher as *const MatcherBase_usize_ref, value);
     }
-    rt::large!(inner_listener, StringMatchResultListener);
+    rt::local!(inner_listener, StringMatchResultListener);
     StringMatchResultListener::ctor(inner_listener);
     let _inner_listener = rt::guard(inner_listener);
     let match_ = MatcherBase_usize_ref::MatchAndExplain(
@@ -7948,7 +7948,7 @@ pub unsafe fn MatchPrintAndExplain_67de(
         // inner explanation.
         return MatcherBase_Local_Value_ref::Matches(matcher as *const MatcherBase_Local_Value_ref, value);
     }
-    rt::large!(inner_listener, StringMatchResultListener);
+    rt::local!(inner_listener, StringMatchResultListener);
     StringMatchResultListener::ctor(inner_listener);
     let _inner_listener = rt::guard(inner_listener);
     let match_ = MatcherBase_Local_Value_ref::MatchAndExplain(
@@ -7975,7 +7975,7 @@ pub unsafe fn MatchPrintAndExplain_7378(
         // inner explanation.
         return MatcherBase_Vector_const_i32_ref::Matches(matcher as *const MatcherBase_Vector_const_i32_ref, value);
     }
-    rt::large!(inner_listener, StringMatchResultListener);
+    rt::local!(inner_listener, StringMatchResultListener);
     StringMatchResultListener::ctor(inner_listener);
     let _inner_listener = rt::guard(inner_listener);
     let match_ = MatcherBase_Vector_const_i32_ref::MatchAndExplain(
@@ -8002,7 +8002,7 @@ pub unsafe fn MatchPrintAndExplain_const_Vector_i32_Vector_i32_ref(
         // inner explanation.
         return MatcherBase_Vector_i32_ref::Matches(matcher as *const MatcherBase_Vector_i32_ref, value);
     }
-    rt::large!(inner_listener, StringMatchResultListener);
+    rt::local!(inner_listener, StringMatchResultListener);
     StringMatchResultListener::ctor(inner_listener);
     let _inner_listener = rt::guard(inner_listener);
     let match_ = MatcherBase_Vector_i32_ref::MatchAndExplain(
@@ -8029,7 +8029,7 @@ pub unsafe fn MatchPrintAndExplain_3d56(
         // inner explanation.
         return MatcherBase_TNode_Context_ref::Matches(matcher as *const MatcherBase_TNode_Context_ref, value);
     }
-    rt::large!(inner_listener, StringMatchResultListener);
+    rt::local!(inner_listener, StringMatchResultListener);
     StringMatchResultListener::ctor(inner_listener);
     let _inner_listener = rt::guard(inner_listener);
     let match_ = MatcherBase_TNode_Context_ref::MatchAndExplain(
@@ -8056,7 +8056,7 @@ pub unsafe fn MatchPrintAndExplain_5512(
         // inner explanation.
         return MatcherBase_TNode_Int32T_ref::Matches(matcher as *const MatcherBase_TNode_Int32T_ref, value);
     }
-    rt::large!(inner_listener, StringMatchResultListener);
+    rt::local!(inner_listener, StringMatchResultListener);
     StringMatchResultListener::ctor(inner_listener);
     let _inner_listener = rt::guard(inner_listener);
     let match_ = MatcherBase_TNode_Int32T_ref::MatchAndExplain(
@@ -8083,7 +8083,7 @@ pub unsafe fn MatchPrintAndExplain_da7d(
         // inner explanation.
         return MatcherBase_TNode_IntPtrT_ref::Matches(matcher as *const MatcherBase_TNode_IntPtrT_ref, value);
     }
-    rt::large!(inner_listener, StringMatchResultListener);
+    rt::local!(inner_listener, StringMatchResultListener);
     StringMatchResultListener::ctor(inner_listener);
     let _inner_listener = rt::guard(inner_listener);
     let match_ = MatcherBase_TNode_IntPtrT_ref::MatchAndExplain(
@@ -8110,7 +8110,7 @@ pub unsafe fn MatchPrintAndExplain_fae6(
         // inner explanation.
         return MatcherBase_TNode_Object_ref::Matches(matcher as *const MatcherBase_TNode_Object_ref, value);
     }
-    rt::large!(inner_listener, StringMatchResultListener);
+    rt::local!(inner_listener, StringMatchResultListener);
     StringMatchResultListener::ctor(inner_listener);
     let _inner_listener = rt::guard(inner_listener);
     let match_ = MatcherBase_TNode_Object_ref::MatchAndExplain(
@@ -8137,7 +8137,7 @@ pub unsafe fn MatchPrintAndExplain_const_TNode_Smi_TNode_Smi_ref(
         // inner explanation.
         return MatcherBase_TNode_Smi_ref::Matches(matcher as *const MatcherBase_TNode_Smi_ref, value);
     }
-    rt::large!(inner_listener, StringMatchResultListener);
+    rt::local!(inner_listener, StringMatchResultListener);
     StringMatchResultListener::ctor(inner_listener);
     let _inner_listener = rt::guard(inner_listener);
     let match_ = MatcherBase_TNode_Smi_ref::MatchAndExplain(
@@ -8164,7 +8164,7 @@ pub unsafe fn MatchPrintAndExplain_c944(
         // inner explanation.
         return MatcherBase_TNode_Uint32T_ref::Matches(matcher as *const MatcherBase_TNode_Uint32T_ref, value);
     }
-    rt::large!(inner_listener, StringMatchResultListener);
+    rt::local!(inner_listener, StringMatchResultListener);
     StringMatchResultListener::ctor(inner_listener);
     let _inner_listener = rt::guard(inner_listener);
     let match_ = MatcherBase_TNode_Uint32T_ref::MatchAndExplain(
@@ -8191,7 +8191,7 @@ pub unsafe fn MatchPrintAndExplain_dad7(
         // inner explanation.
         return MatcherBase_TNode_UintPtrT_ref::Matches(matcher as *const MatcherBase_TNode_UintPtrT_ref, value);
     }
-    rt::large!(inner_listener, StringMatchResultListener);
+    rt::local!(inner_listener, StringMatchResultListener);
     StringMatchResultListener::ctor(inner_listener);
     let _inner_listener = rt::guard(inner_listener);
     let match_ = MatcherBase_TNode_UintPtrT_ref::MatchAndExplain(
@@ -8218,7 +8218,7 @@ pub unsafe fn MatchPrintAndExplain_8b51(
         // inner explanation.
         return MatcherBase_TryAbortResult_ref::Matches(matcher as *const MatcherBase_TryAbortResult_ref, value);
     }
-    rt::large!(inner_listener, StringMatchResultListener);
+    rt::local!(inner_listener, StringMatchResultListener);
     StringMatchResultListener::ctor(inner_listener);
     let _inner_listener = rt::guard(inner_listener);
     let match_ = MatcherBase_TryAbortResult_ref::MatchAndExplain(
@@ -8248,7 +8248,7 @@ pub unsafe fn MatchPrintAndExplain_879e(
             value,
         );
     }
-    rt::large!(inner_listener, StringMatchResultListener);
+    rt::local!(inner_listener, StringMatchResultListener);
     StringMatchResultListener::ctor(inner_listener);
     let _inner_listener = rt::guard(inner_listener);
     let match_ = MatcherBase_ZoneVector_BasicBlock_ptr_ref::MatchAndExplain(
@@ -8278,7 +8278,7 @@ pub unsafe fn MatchPrintAndExplain_1a18(
             value,
         );
     }
-    rt::large!(inner_listener, StringMatchResultListener);
+    rt::local!(inner_listener, StringMatchResultListener);
     StringMatchResultListener::ctor(inner_listener);
     let _inner_listener = rt::guard(inner_listener);
     let match_ = MatcherBase_ZoneVector_Node_ptr_ref::MatchAndExplain(
@@ -8305,7 +8305,7 @@ pub unsafe fn MatchPrintAndExplain_const_BasicBlock_BasicBlock_ref(
         // inner explanation.
         return MatcherBase_BasicBlock_ref::Matches(matcher as *const MatcherBase_BasicBlock_ref, value);
     }
-    rt::large!(inner_listener, StringMatchResultListener);
+    rt::local!(inner_listener, StringMatchResultListener);
     StringMatchResultListener::ctor(inner_listener);
     let _inner_listener = rt::guard(inner_listener);
     let match_ = MatcherBase_BasicBlock_ref::MatchAndExplain(
@@ -8332,7 +8332,7 @@ pub unsafe fn MatchPrintAndExplain_const_Inputs_Inputs_ref(
         // inner explanation.
         return MatcherBase_Inputs_ref::Matches(matcher as *const MatcherBase_Inputs_ref, value);
     }
-    rt::large!(inner_listener, StringMatchResultListener);
+    rt::local!(inner_listener, StringMatchResultListener);
     StringMatchResultListener::ctor(inner_listener);
     let _inner_listener = rt::guard(inner_listener);
     let match_ = MatcherBase_Inputs_ref::MatchAndExplain(
@@ -8359,7 +8359,7 @@ pub unsafe fn MatchPrintAndExplain_const_Uses_Uses_ref(
         // inner explanation.
         return MatcherBase_Uses_ref::Matches(matcher as *const MatcherBase_Uses_ref, value);
     }
-    rt::large!(inner_listener, StringMatchResultListener);
+    rt::local!(inner_listener, StringMatchResultListener);
     StringMatchResultListener::ctor(inner_listener);
     let _inner_listener = rt::guard(inner_listener);
     let match_ = MatcherBase_Uses_ref::MatchAndExplain(
@@ -8386,7 +8386,7 @@ pub unsafe fn MatchPrintAndExplain_06e5(
         // inner explanation.
         return MatcherBase_BitMask_u32_16_ref::Matches(matcher as *const MatcherBase_BitMask_u32_16_ref, value);
     }
-    rt::large!(inner_listener, StringMatchResultListener);
+    rt::local!(inner_listener, StringMatchResultListener);
     StringMatchResultListener::ctor(inner_listener);
     let _inner_listener = rt::guard(inner_listener);
     let match_ = MatcherBase_BitMask_u32_16_ref::MatchAndExplain(
@@ -8413,7 +8413,7 @@ pub unsafe fn MatchPrintAndExplain_e87d(
         // inner explanation.
         return MatcherBase_BitMask_usize_8_3_ref::Matches(matcher as *const MatcherBase_BitMask_usize_8_3_ref, value);
     }
-    rt::large!(inner_listener, StringMatchResultListener);
+    rt::local!(inner_listener, StringMatchResultListener);
     StringMatchResultListener::ctor(inner_listener);
     let _inner_listener = rt::guard(inner_listener);
     let match_ = MatcherBase_BitMask_usize_8_3_ref::MatchAndExplain(
@@ -8440,7 +8440,7 @@ pub unsafe fn MatchPrintAndExplain_const_Status_Status_ref(
         // inner explanation.
         return MatcherBase_Status_ref::Matches(matcher as *const MatcherBase_Status_ref, value);
     }
-    rt::large!(inner_listener, StringMatchResultListener);
+    rt::local!(inner_listener, StringMatchResultListener);
     StringMatchResultListener::ctor(inner_listener);
     let _inner_listener = rt::guard(inner_listener);
     let match_ = MatcherBase_Status_ref::MatchAndExplain(
@@ -8467,7 +8467,7 @@ pub unsafe fn MatchPrintAndExplain_const_Node_ptr_Node_ptr_ref(
         // inner explanation.
         return MatcherBase_Node_ptr_ref::Matches(matcher as *const MatcherBase_Node_ptr_ref, value);
     }
-    rt::large!(inner_listener, StringMatchResultListener);
+    rt::local!(inner_listener, StringMatchResultListener);
     StringMatchResultListener::ctor(inner_listener);
     let _inner_listener = rt::guard(inner_listener);
     let match_ = MatcherBase_Node_ptr_ref::MatchAndExplain(
@@ -8871,7 +8871,7 @@ impl TuplePrefix_1 {
         let mut matcher = Matcher_EmbedderStackState::new(get_0_Matcher_EmbedderStackState(matchers));
         let _matcher = rt::guard(&raw mut matcher);
         let value: *const EmbedderStackState = get_0_EmbedderStackState(values);
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if !MatcherBase_EmbedderStackState::MatchAndExplain(
@@ -8915,7 +8915,7 @@ impl TuplePrefix_1 {
         let mut matcher = Matcher_GCConfig::testing_new_Matcher_GCConfig_ref_d6235(get_0_Matcher_GCConfig(matchers));
         let _matcher = rt::guard(&raw mut matcher);
         let value: *const GCConfig = get_0_GCConfig(values);
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if !MatcherBase_GCConfig::MatchAndExplain(&raw const matcher.base, value, listener as *mut MatchResultListener)
@@ -8953,7 +8953,7 @@ impl TuplePrefix_1 {
         let mut matcher = Matcher_f64::testing_new_Matcher_f64_ref_5f21a(get_0_Matcher_f64(matchers));
         let _matcher = rt::guard(&raw mut matcher);
         let value: *const f64 = get_0_f64_1094(values);
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if !MatcherBase_f64::MatchAndExplain(&raw const matcher.base, value, listener as *mut MatchResultListener) {
@@ -8990,7 +8990,7 @@ impl TuplePrefix_1 {
         let mut matcher = Matcher_unique_ptr_IdleTask::new(get_0_f77b(matchers));
         let _matcher = rt::guard(&raw mut matcher);
         let value: *const unique_ptr_IdleTask = get_0_a7ce(values);
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if !MatcherBase_unique_ptr_IdleTask::MatchAndExplain(
@@ -9034,7 +9034,7 @@ impl TuplePrefix_1 {
         let mut matcher = Matcher_unique_ptr_Task::testing_new_Matcher_unique_ptr_Task_ref_5db39(get_0_1547(matchers));
         let _matcher = rt::guard(&raw mut matcher);
         let value: *const __Cr_unique_ptr_Task_abff1 = get_0_7da7(values);
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if !MatcherBase_unique_ptr_Task::MatchAndExplain(
@@ -9075,7 +9075,7 @@ impl TuplePrefix_1 {
         let mut matcher = Matcher_unique_ptr_Task::testing_new_Matcher_unique_ptr_Task_ref_5db39(get_0_4375(matchers));
         let _matcher = rt::guard(&raw mut matcher);
         let value: *const __Cr_unique_ptr_Task_abff1 = get_0_93c3(values);
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if !MatcherBase_unique_ptr_Task::MatchAndExplain(
@@ -9116,7 +9116,7 @@ impl TuplePrefix_1 {
         let mut matcher = Matcher_usize::testing_new_Matcher_usize_ref_a379f(get_0_Matcher_usize(matchers));
         let _matcher = rt::guard(&raw mut matcher);
         let value: *const usize = get_0_usize_1094(values);
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if !MatcherBase_usize::MatchAndExplain(&raw const matcher.base, value, listener as *mut MatchResultListener) {
@@ -9153,7 +9153,7 @@ impl TuplePrefix_1 {
         let mut matcher = Matcher_Isolate_ptr::testing_new_Matcher_Isolate_ptr_ref_95d1f(get_0_4f16(matchers));
         let _matcher = rt::guard(&raw mut matcher);
         let value: *const *mut Isolate = get_0_Isolate_ptr_u32(values);
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if !MatcherBase_Isolate_ptr::MatchAndExplain(
@@ -9194,7 +9194,7 @@ impl TuplePrefix_1 {
         let mut matcher = Matcher_Isolate_ptr::testing_new_Matcher_Isolate_ptr_ref_95d1f(get_0_7ae2(matchers));
         let _matcher = rt::guard(&raw mut matcher);
         let value: *const *mut Isolate = get_0_Isolate_ptr_Local_Object(values);
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if !MatcherBase_Isolate_ptr::MatchAndExplain(
@@ -9235,7 +9235,7 @@ impl TuplePrefix_1 {
         let mut matcher = Matcher_Isolate_ptr::testing_new_Matcher_Isolate_ptr_ref_95d1f(get_0_fde7(matchers));
         let _matcher = rt::guard(&raw mut matcher);
         let value: *const *mut Isolate = get_0_Isolate_ptr_9114(values);
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if !MatcherBase_Isolate_ptr::MatchAndExplain(
@@ -9277,7 +9277,7 @@ impl TuplePrefix_1 {
             Matcher_Isolate_ptr::testing_new_Matcher_Isolate_ptr_ref_95d1f(get_0_Matcher_Isolate_ptr(matchers));
         let _matcher = rt::guard(&raw mut matcher);
         let value: *const *mut Isolate = get_0_Isolate_ptr(values);
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if !MatcherBase_Isolate_ptr::MatchAndExplain(
@@ -9321,7 +9321,7 @@ impl TuplePrefix_1 {
         let mut matcher = Matcher_FunctionRef_fn::new(get_0_Matcher_FunctionRef_fn(matchers));
         let _matcher = rt::guard(&raw mut matcher);
         let value: *const base_FunctionRef_fn_1cb19 = get_0_FunctionRef_fn(values);
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if !MatcherBase_FunctionRef_fn::MatchAndExplain(
@@ -9365,7 +9365,7 @@ impl TuplePrefix_1 {
         let mut matcher = Matcher_Node_ptr::testing_new_Matcher_Node_ptr_ref_ed5f4(get_0_4856(matchers));
         let _matcher = rt::guard(&raw mut matcher);
         let value: *const *mut Node = get_0_Node_ptr_Node_ptr_u32(values);
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if !MatcherBase_Node_ptr::MatchAndExplain(&raw const matcher.base, value, listener as *mut MatchResultListener)
@@ -9403,7 +9403,7 @@ impl TuplePrefix_1 {
         let mut matcher = Matcher_Node_ptr::testing_new_Matcher_Node_ptr_ref_ed5f4(get_0_fa99(matchers));
         let _matcher = rt::guard(&raw mut matcher);
         let value: *const *mut Node = get_0_Node_ptr_7fec(values);
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if !MatcherBase_Node_ptr::MatchAndExplain(&raw const matcher.base, value, listener as *mut MatchResultListener)
@@ -9441,7 +9441,7 @@ impl TuplePrefix_1 {
         let mut matcher = Matcher_Node_ptr::testing_new_Matcher_Node_ptr_ref_ed5f4(get_0_39ca(matchers));
         let _matcher = rt::guard(&raw mut matcher);
         let value: *const *mut Node = get_0_Node_ptr_Node_ptr(values);
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if !MatcherBase_Node_ptr::MatchAndExplain(&raw const matcher.base, value, listener as *mut MatchResultListener)
@@ -9479,7 +9479,7 @@ impl TuplePrefix_1 {
         let mut matcher = Matcher_Node_ptr::testing_new_Matcher_Node_ptr_ref_ed5f4(get_0_Matcher_Node_ptr(matchers));
         let _matcher = rt::guard(&raw mut matcher);
         let value: *const *mut Node = get_0_Node_ptr(values);
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if !MatcherBase_Node_ptr::MatchAndExplain(&raw const matcher.base, value, listener as *mut MatchResultListener)
@@ -9521,7 +9521,7 @@ impl TuplePrefix_2 {
             Matcher_SourceLocation_ref::testing_new_Matcher_SourceLocation_ref_ref_6c9ca(get_1_89be(matchers));
         let _matcher = rt::guard(&raw mut matcher);
         let value: *const SourceLocation = get_1_7693(values);
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if !MatcherBase_SourceLocation_ref::MatchAndExplain(
@@ -9567,7 +9567,7 @@ impl TuplePrefix_2 {
             Matcher_SourceLocation_ref::testing_new_Matcher_SourceLocation_ref_ref_6c9ca(get_1_76ea(matchers));
         let _matcher = rt::guard(&raw mut matcher);
         let value: *const SourceLocation = get_1_7997(values);
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if !MatcherBase_SourceLocation_ref::MatchAndExplain(
@@ -9612,7 +9612,7 @@ impl TuplePrefix_2 {
         let mut matcher = Matcher_f64::testing_new_Matcher_f64_ref_5f21a(get_1_f4c9(matchers));
         let _matcher = rt::guard(&raw mut matcher);
         let value: *const f64 = get_1_6615(values);
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if !MatcherBase_f64::MatchAndExplain(&raw const matcher.base, value, listener as *mut MatchResultListener) {
@@ -9650,7 +9650,7 @@ impl TuplePrefix_2 {
         let mut matcher = Matcher_u32::testing_new_Matcher_u32_ref_06193(get_1_90e9(matchers));
         let _matcher = rt::guard(&raw mut matcher);
         let value: *const u32 = get_1_Isolate_ptr_u32(values);
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if !MatcherBase_u32::MatchAndExplain(&raw const matcher.base, value, listener as *mut MatchResultListener) {
@@ -9688,7 +9688,7 @@ impl TuplePrefix_2 {
         let mut matcher = Matcher_Local_Object::testing_new_Matcher_Local_Object_ref_c426d(get_1_b2d8(matchers));
         let _matcher = rt::guard(&raw mut matcher);
         let value: *const Local_Object = get_1_Isolate_ptr_Local_Object(values);
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if !MatcherBase_Local_Object::MatchAndExplain(
@@ -9732,7 +9732,7 @@ impl TuplePrefix_2 {
         );
         let _matcher = rt::guard(&raw mut matcher);
         let value: *const Local_SharedArrayBuffer = get_1_Isolate_ptr_cf86(values);
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if !MatcherBase_Local_SharedArrayBuffer::MatchAndExplain(
@@ -9777,7 +9777,7 @@ impl TuplePrefix_2 {
         let mut matcher = Matcher_Node_ptr::testing_new_Matcher_Node_ptr_ref_ed5f4(get_1_e294(matchers));
         let _matcher = rt::guard(&raw mut matcher);
         let value: *const *mut Node = get_1_Node_ptr_Node_ptr_u32(values);
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if !MatcherBase_Node_ptr::MatchAndExplain(&raw const matcher.base, value, listener as *mut MatchResultListener)
@@ -9816,7 +9816,7 @@ impl TuplePrefix_2 {
         let mut matcher = Matcher_Node_ptr::testing_new_Matcher_Node_ptr_ref_ed5f4(get_1_7772(matchers));
         let _matcher = rt::guard(&raw mut matcher);
         let value: *const *mut Node = get_1_Node_ptr_9774(values);
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if !MatcherBase_Node_ptr::MatchAndExplain(&raw const matcher.base, value, listener as *mut MatchResultListener)
@@ -9855,7 +9855,7 @@ impl TuplePrefix_2 {
         let mut matcher = Matcher_Node_ptr::testing_new_Matcher_Node_ptr_ref_ed5f4(get_1_e9fb(matchers));
         let _matcher = rt::guard(&raw mut matcher);
         let value: *const *mut Node = get_1_Node_ptr_Node_ptr(values);
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if !MatcherBase_Node_ptr::MatchAndExplain(&raw const matcher.base, value, listener as *mut MatchResultListener)
@@ -9897,7 +9897,7 @@ impl TuplePrefix_3 {
             Matcher_SourceLocation_ref::testing_new_Matcher_SourceLocation_ref_ref_6c9ca(get_2_692f(matchers));
         let _matcher = rt::guard(&raw mut matcher);
         let value: *const SourceLocation = get_2_2714(values);
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if !MatcherBase_SourceLocation_ref::MatchAndExplain(
@@ -9942,7 +9942,7 @@ impl TuplePrefix_3 {
         let mut matcher = Matcher_u32::testing_new_Matcher_u32_ref_06193(get_2_303a(matchers));
         let _matcher = rt::guard(&raw mut matcher);
         let value: *const u32 = get_2_Node_ptr_Node_ptr_u32(values);
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if !MatcherBase_u32::MatchAndExplain(&raw const matcher.base, value, listener as *mut MatchResultListener) {
@@ -9980,7 +9980,7 @@ impl TuplePrefix_3 {
         let mut matcher = Matcher_Node_ptr::testing_new_Matcher_Node_ptr_ref_ed5f4(get_2_526e(matchers));
         let _matcher = rt::guard(&raw mut matcher);
         let value: *const *mut Node = get_2_Node_ptr_6f47(values);
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if !MatcherBase_Node_ptr::MatchAndExplain(&raw const matcher.base, value, listener as *mut MatchResultListener)
@@ -10021,7 +10021,7 @@ impl TuplePrefix_4 {
         let mut matcher = Matcher_Node_ptr::testing_new_Matcher_Node_ptr_ref_ed5f4(get_3_02c8(matchers));
         let _matcher = rt::guard(&raw mut matcher);
         let value: *const *mut Node = get_3_Node_ptr_02ea(values);
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if !MatcherBase_Node_ptr::MatchAndExplain(&raw const matcher.base, value, listener as *mut MatchResultListener)
@@ -12979,13 +12979,13 @@ impl StrEqualityMatcher_string {
     // because StringView has some interfering non-explicit constructors.
     #[inline]
     pub unsafe fn MatchAndExplain_string(this: *const Self, s: *const string, p2: *mut MatchResultListener) -> bool {
-        let mut s2 = rt::room!(string);
-        string::__Cr_ctor_string_ref_366d5(&raw mut s2, s);
-        let _s2 = rt::guard(&raw mut s2);
+        rt::local!(s2, string);
+        string::__Cr_ctor_string_ref_366d5(s2, s);
+        let _s2 = rt::guard(s2);
         let eq: bool = if (*this).case_sensitive_ {
-            op_eq_i8_char_traits_i8_allocator_i8_string_ref(&raw const s2, &raw const (*this).string_)
+            op_eq_i8_char_traits_i8_allocator_i8_string_ref(s2, &raw const (*this).string_)
         } else {
-            CaseInsensitiveStringEquals_string(&raw const s2, &raw const (*this).string_)
+            CaseInsensitiveStringEquals_string(s2, &raw const (*this).string_)
         };
         (*this).expect_eq_ == eq
     }
@@ -13108,15 +13108,15 @@ impl StartsWithMatcher_string {
     // because StringView has some interfering non-explicit constructors.
     #[inline]
     pub unsafe fn MatchAndExplain_string(this: *const Self, s: *const string, p2: *mut MatchResultListener) -> bool {
-        let mut s2 = rt::room!(string);
-        string::__Cr_ctor_string_ref_366d5(&raw mut s2, s);
-        let _s2 = rt::guard(&raw mut s2);
+        rt::local!(s2, string);
+        string::__Cr_ctor_string_ref_366d5(s2, s);
+        let _s2 = rt::guard(s2);
         {
             rt::temp!(t_1, string);
-            string::length(&raw const s2) >= string::length(&raw const (*this).prefix_)
+            string::length(s2) >= string::length(&raw const (*this).prefix_)
                 && op_eq_i8_char_traits_i8_allocator_i8_string_ref(
                     {
-                        string::substr(t_1.p(), &raw const s2, 0, string::length(&raw const (*this).prefix_));
+                        string::substr(t_1.p(), s2, 0, string::length(&raw const (*this).prefix_));
                         t_1.live()
                     },
                     &raw const (*this).prefix_,
@@ -13176,18 +13176,18 @@ impl EndsWithMatcher_string {
     // because StringView has some interfering non-explicit constructors.
     #[inline]
     pub unsafe fn MatchAndExplain_string(this: *const Self, s: *const string, p2: *mut MatchResultListener) -> bool {
-        let mut s2 = rt::room!(string);
-        string::__Cr_ctor_string_ref_366d5(&raw mut s2, s);
-        let _s2 = rt::guard(&raw mut s2);
+        rt::local!(s2, string);
+        string::__Cr_ctor_string_ref_366d5(s2, s);
+        let _s2 = rt::guard(s2);
         {
             rt::temp!(t_1, string);
-            string::length(&raw const s2) >= string::length(&raw const (*this).suffix_)
+            string::length(s2) >= string::length(&raw const (*this).suffix_)
                 && op_eq_i8_char_traits_i8_allocator_i8_string_ref(
                     {
                         string::substr(
                             t_1.p(),
-                            &raw const s2,
-                            string::length(&raw const s2).wrapping_sub(string::length(&raw const (*this).suffix_)),
+                            s2,
+                            string::length(s2).wrapping_sub(string::length(&raw const (*this).suffix_)),
                             usize::MAX,
                         );
                         t_1.live()
@@ -13313,15 +13313,15 @@ impl AllOfMatcherImpl_Node_ptr {
         // This method uses matcher's explanation when explaining the result.
         // However, if matcher doesn't provide one, this method uses matcher's
         // description.
-        let mut all_match_result = rt::room!(string);
-        string::ctor(&raw mut all_match_result);
-        let _all_match_result = rt::guard(&raw mut all_match_result);
+        rt::local!(all_match_result, string);
+        string::ctor(all_match_result);
+        let _all_match_result = rt::guard(all_match_result);
         let mut success: bool = true;
         for matcher in rt::each(
             vector_Matcher_Node_ptr::begin(&raw const (*this).matchers_).__i_,
             vector_Matcher_Node_ptr::end_const(&raw const (*this).matchers_).__i_,
         ) {
-            rt::large!(slistener, StringMatchResultListener);
+            rt::local!(slistener, StringMatchResultListener);
             StringMatchResultListener::ctor(slistener);
             let _slistener = rt::guard(slistener);
             // Return explanation for first failed matcher.
@@ -13374,15 +13374,15 @@ impl AllOfMatcherImpl_Node_ptr {
                     string::__Cr_op_assign_string_ref_7549b(&raw mut explanation, t_2.live())
                 };
             }
-            if string::empty(&raw const all_match_result) {
-                string::__Cr_op_assign_string_ref_d0e05(&raw mut all_match_result, &raw const explanation);
+            if string::empty(all_match_result) {
+                string::__Cr_op_assign_string_ref_d0e05(all_match_result, &raw const explanation);
             } else if !string::empty(&raw const explanation) {
-                string::op_add_assign_i8_ptr(&raw mut all_match_result, c", and ".as_ptr());
-                string::op_add_assign_string_ref(&raw mut all_match_result, &raw const explanation);
+                string::op_add_assign_i8_ptr(all_match_result, c", and ".as_ptr());
+                string::op_add_assign_string_ref(all_match_result, &raw const explanation);
             }
         }
         if success {
-            MatchResultListener::op_shl_string(listener, &raw const all_match_result);
+            MatchResultListener::op_shl_string(listener, all_match_result);
         }
         success
     }
@@ -13390,7 +13390,7 @@ impl AllOfMatcherImpl_Node_ptr {
     // Returns matcher description as a string.
     #[inline]
     pub unsafe fn Describe(ret: *mut string, this: *const Self, matcher: *const Matcher_Node_ptr) {
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         MatcherBase_Node_ptr::DescribeTo(
@@ -14231,14 +14231,14 @@ impl AnyOfMatcherImpl_i32_ref {
         // This method uses matcher's explanation when explaining the result.
         // However, if matcher doesn't provide one, this method uses matcher's
         // description.
-        let mut no_match_result = rt::room!(string);
-        string::ctor(&raw mut no_match_result);
-        let _no_match_result = rt::guard(&raw mut no_match_result);
+        rt::local!(no_match_result, string);
+        string::ctor(no_match_result);
+        let _no_match_result = rt::guard(no_match_result);
         for matcher in rt::each(
             vector_Matcher_i32_ref::begin_const(&raw const (*this).matchers_).__i_,
             vector_Matcher_i32_ref::end_const(&raw const (*this).matchers_).__i_,
         ) {
-            rt::large!(slistener, StringMatchResultListener);
+            rt::local!(slistener, StringMatchResultListener);
             StringMatchResultListener::ctor(slistener);
             let _slistener = rt::guard(slistener);
             // Return explanation for first match.
@@ -14283,14 +14283,14 @@ impl AnyOfMatcherImpl_i32_ref {
                     string::__Cr_op_assign_string_ref_7549b(&raw mut explanation, t_2.live())
                 };
             }
-            if string::empty(&raw const no_match_result) {
-                string::__Cr_op_assign_string_ref_d0e05(&raw mut no_match_result, &raw const explanation);
+            if string::empty(no_match_result) {
+                string::__Cr_op_assign_string_ref_d0e05(no_match_result, &raw const explanation);
             } else if !string::empty(&raw const explanation) {
-                string::op_add_assign_i8_ptr(&raw mut no_match_result, c", and ".as_ptr());
-                string::op_add_assign_string_ref(&raw mut no_match_result, &raw const explanation);
+                string::op_add_assign_i8_ptr(no_match_result, c", and ".as_ptr());
+                string::op_add_assign_string_ref(no_match_result, &raw const explanation);
             }
         }
-        MatchResultListener::op_shl_string(listener, &raw const no_match_result);
+        MatchResultListener::op_shl_string(listener, no_match_result);
         false
     }
 }
@@ -14313,14 +14313,14 @@ impl AnyOfMatcherImpl_string_ref {
         // This method uses matcher's explanation when explaining the result.
         // However, if matcher doesn't provide one, this method uses matcher's
         // description.
-        let mut no_match_result = rt::room!(string);
-        string::ctor(&raw mut no_match_result);
-        let _no_match_result = rt::guard(&raw mut no_match_result);
+        rt::local!(no_match_result, string);
+        string::ctor(no_match_result);
+        let _no_match_result = rt::guard(no_match_result);
         for matcher in rt::each(
             vector_Matcher_string_ref::begin_const(&raw const (*this).matchers_).__i_,
             vector_Matcher_string_ref::end_const(&raw const (*this).matchers_).__i_,
         ) {
-            rt::large!(slistener, StringMatchResultListener);
+            rt::local!(slistener, StringMatchResultListener);
             StringMatchResultListener::ctor(slistener);
             let _slistener = rt::guard(slistener);
             // Return explanation for first match.
@@ -14365,14 +14365,14 @@ impl AnyOfMatcherImpl_string_ref {
                     string::__Cr_op_assign_string_ref_7549b(&raw mut explanation, t_2.live())
                 };
             }
-            if string::empty(&raw const no_match_result) {
-                string::__Cr_op_assign_string_ref_d0e05(&raw mut no_match_result, &raw const explanation);
+            if string::empty(no_match_result) {
+                string::__Cr_op_assign_string_ref_d0e05(no_match_result, &raw const explanation);
             } else if !string::empty(&raw const explanation) {
-                string::op_add_assign_i8_ptr(&raw mut no_match_result, c", and ".as_ptr());
-                string::op_add_assign_string_ref(&raw mut no_match_result, &raw const explanation);
+                string::op_add_assign_i8_ptr(no_match_result, c", and ".as_ptr());
+                string::op_add_assign_string_ref(no_match_result, &raw const explanation);
             }
         }
-        MatchResultListener::op_shl_string(listener, &raw const no_match_result);
+        MatchResultListener::op_shl_string(listener, no_match_result);
         false
     }
 }
@@ -14399,14 +14399,14 @@ impl AnyOfMatcherImpl_TryAbortResult_ref {
         // This method uses matcher's explanation when explaining the result.
         // However, if matcher doesn't provide one, this method uses matcher's
         // description.
-        let mut no_match_result = rt::room!(string);
-        string::ctor(&raw mut no_match_result);
-        let _no_match_result = rt::guard(&raw mut no_match_result);
+        rt::local!(no_match_result, string);
+        string::ctor(no_match_result);
+        let _no_match_result = rt::guard(no_match_result);
         for matcher in rt::each(
             vector_Matcher_TryAbortResult_ref::begin(&raw const (*this).matchers_).__i_,
             vector_Matcher_TryAbortResult_ref::end_const(&raw const (*this).matchers_).__i_,
         ) {
-            rt::large!(slistener, StringMatchResultListener);
+            rt::local!(slistener, StringMatchResultListener);
             StringMatchResultListener::ctor(slistener);
             let _slistener = rt::guard(slistener);
             // Return explanation for first match.
@@ -14451,14 +14451,14 @@ impl AnyOfMatcherImpl_TryAbortResult_ref {
                     string::__Cr_op_assign_string_ref_7549b(&raw mut explanation, t_2.live())
                 };
             }
-            if string::empty(&raw const no_match_result) {
-                string::__Cr_op_assign_string_ref_d0e05(&raw mut no_match_result, &raw const explanation);
+            if string::empty(no_match_result) {
+                string::__Cr_op_assign_string_ref_d0e05(no_match_result, &raw const explanation);
             } else if !string::empty(&raw const explanation) {
-                string::op_add_assign_i8_ptr(&raw mut no_match_result, c", and ".as_ptr());
-                string::op_add_assign_string_ref(&raw mut no_match_result, &raw const explanation);
+                string::op_add_assign_i8_ptr(no_match_result, c", and ".as_ptr());
+                string::op_add_assign_string_ref(no_match_result, &raw const explanation);
             }
         }
-        MatchResultListener::op_shl_string(listener, &raw const no_match_result);
+        MatchResultListener::op_shl_string(listener, no_match_result);
         false
     }
 }
@@ -14481,14 +14481,14 @@ impl AnyOfMatcherImpl_Node_ptr_ref {
         // This method uses matcher's explanation when explaining the result.
         // However, if matcher doesn't provide one, this method uses matcher's
         // description.
-        let mut no_match_result = rt::room!(string);
-        string::ctor(&raw mut no_match_result);
-        let _no_match_result = rt::guard(&raw mut no_match_result);
+        rt::local!(no_match_result, string);
+        string::ctor(no_match_result);
+        let _no_match_result = rt::guard(no_match_result);
         for matcher in rt::each(
             vector_Matcher_Node_ptr_ref::begin_const(&raw const (*this).matchers_).__i_,
             vector_Matcher_Node_ptr_ref::end_const(&raw const (*this).matchers_).__i_,
         ) {
-            rt::large!(slistener, StringMatchResultListener);
+            rt::local!(slistener, StringMatchResultListener);
             StringMatchResultListener::ctor(slistener);
             let _slistener = rt::guard(slistener);
             // Return explanation for first match.
@@ -14533,14 +14533,14 @@ impl AnyOfMatcherImpl_Node_ptr_ref {
                     string::__Cr_op_assign_string_ref_7549b(&raw mut explanation, t_2.live())
                 };
             }
-            if string::empty(&raw const no_match_result) {
-                string::__Cr_op_assign_string_ref_d0e05(&raw mut no_match_result, &raw const explanation);
+            if string::empty(no_match_result) {
+                string::__Cr_op_assign_string_ref_d0e05(no_match_result, &raw const explanation);
             } else if !string::empty(&raw const explanation) {
-                string::op_add_assign_i8_ptr(&raw mut no_match_result, c", and ".as_ptr());
-                string::op_add_assign_string_ref(&raw mut no_match_result, &raw const explanation);
+                string::op_add_assign_i8_ptr(no_match_result, c", and ".as_ptr());
+                string::op_add_assign_string_ref(no_match_result, &raw const explanation);
             }
         }
-        MatchResultListener::op_shl_string(listener, &raw const no_match_result);
+        MatchResultListener::op_shl_string(listener, no_match_result);
         false
     }
 }
@@ -14549,7 +14549,7 @@ impl AnyOfMatcherImpl_i32_ref {
     // Returns matcher description as a string.
     #[inline]
     pub unsafe fn Describe(ret: *mut string, this: *const Self, matcher: *const Matcher_i32_ref) {
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         MatcherBase_i32_ref::DescribeTo(
@@ -14563,7 +14563,7 @@ impl AnyOfMatcherImpl_i32_ref {
 impl AnyOfMatcherImpl_string_ref {
     #[inline]
     pub unsafe fn Describe(ret: *mut string, this: *const Self, matcher: *const Matcher_string_ref) {
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         MatcherBase_string_ref::DescribeTo(
@@ -14577,7 +14577,7 @@ impl AnyOfMatcherImpl_string_ref {
 impl AnyOfMatcherImpl_TryAbortResult_ref {
     #[inline]
     pub unsafe fn Describe(ret: *mut string, this: *const Self, matcher: *const Matcher_TryAbortResult_ref) {
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         MatcherBase_TryAbortResult_ref::DescribeTo(
@@ -14591,7 +14591,7 @@ impl AnyOfMatcherImpl_TryAbortResult_ref {
 impl AnyOfMatcherImpl_Node_ptr_ref {
     #[inline]
     pub unsafe fn Describe(ret: *mut string, this: *const Self, matcher: *const Matcher_Node_ptr_ref) {
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         MatcherBase_Node_ptr_ref::DescribeTo(
@@ -14605,7 +14605,7 @@ impl AnyOfMatcherImpl_Node_ptr_ref {
 impl AnyOfMatcherImpl_i32_ref {
     #[inline]
     pub unsafe fn DescribeNegation(ret: *mut string, this: *const Self, matcher: *const Matcher_i32_ref) {
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         MatcherBase_i32_ref::DescribeNegationTo(
@@ -14619,7 +14619,7 @@ impl AnyOfMatcherImpl_i32_ref {
 impl AnyOfMatcherImpl_string_ref {
     #[inline]
     pub unsafe fn DescribeNegation(ret: *mut string, this: *const Self, matcher: *const Matcher_string_ref) {
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         MatcherBase_string_ref::DescribeNegationTo(
@@ -14633,7 +14633,7 @@ impl AnyOfMatcherImpl_string_ref {
 impl AnyOfMatcherImpl_TryAbortResult_ref {
     #[inline]
     pub unsafe fn DescribeNegation(ret: *mut string, this: *const Self, matcher: *const Matcher_TryAbortResult_ref) {
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         MatcherBase_TryAbortResult_ref::DescribeNegationTo(
@@ -14647,7 +14647,7 @@ impl AnyOfMatcherImpl_TryAbortResult_ref {
 impl AnyOfMatcherImpl_Node_ptr_ref {
     #[inline]
     pub unsafe fn DescribeNegation(ret: *mut string, this: *const Self, matcher: *const Matcher_Node_ptr_ref) {
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         MatcherBase_Node_ptr_ref::DescribeNegationTo(
@@ -15415,7 +15415,7 @@ impl PredicateFormatterFromMatcher_f64 {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -15430,7 +15430,7 @@ impl PredicateFormatterFromMatcher_f64 {
         );
         MatcherBase_f64_ref::DescribeTo(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_f64_f64_ref(x, &raw const matcher, listener as *mut MatchResultListener) {
@@ -15488,7 +15488,7 @@ impl PredicateFormatterFromMatcher_i32 {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -15503,7 +15503,7 @@ impl PredicateFormatterFromMatcher_i32 {
         );
         MatcherBase_f64_ref::DescribeTo(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_f64_f64_ref(x, &raw const matcher, listener as *mut MatchResultListener) {
@@ -15561,7 +15561,7 @@ impl PredicateFormatterFromMatcher_string {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -15576,7 +15576,7 @@ impl PredicateFormatterFromMatcher_string {
         );
         MatcherBase_string_ref::DescribeTo(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_string_string_ref(x, &raw const matcher, listener as *mut MatchResultListener) {
@@ -15634,7 +15634,7 @@ impl PredicateFormatterFromMatcher_BitEqMatcherP_f64 {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -15649,7 +15649,7 @@ impl PredicateFormatterFromMatcher_BitEqMatcherP_f64 {
         );
         MatcherBase_f64_ref::DescribeTo(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_f64_f64_ref(x, &raw const matcher, listener as *mut MatchResultListener) {
@@ -15712,7 +15712,7 @@ impl PredicateFormatterFromMatcher_IsInt32MatcherP_i32 {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -15727,7 +15727,7 @@ impl PredicateFormatterFromMatcher_IsInt32MatcherP_i32 {
         );
         MatcherBase_Local_Value_ref::DescribeTo(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_67de(x, &raw const matcher, listener as *mut MatchResultListener) {
@@ -15785,7 +15785,7 @@ impl PredicateFormatterFromMatcher_IsNaNMatcher {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -15800,7 +15800,7 @@ impl PredicateFormatterFromMatcher_IsNaNMatcher {
         );
         MatcherBase_f64_ref::DescribeTo(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_f64_f64_ref(x, &raw const matcher, listener as *mut MatchResultListener) {
@@ -15863,7 +15863,7 @@ impl PredicateFormatterFromMatcher_IsStringMatcherP_const_i8_ptr {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -15878,7 +15878,7 @@ impl PredicateFormatterFromMatcher_IsStringMatcherP_const_i8_ptr {
         );
         MatcherBase_Local_Value_ref::DescribeTo(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_67de(x, &raw const matcher, listener as *mut MatchResultListener) {
@@ -15941,7 +15941,7 @@ impl PredicateFormatterFromMatcher_IsUndefinedMatcher {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -15956,7 +15956,7 @@ impl PredicateFormatterFromMatcher_IsUndefinedMatcher {
         );
         MatcherBase_Local_Value_ref::DescribeTo(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_67de(x, &raw const matcher, listener as *mut MatchResultListener) {
@@ -16019,7 +16019,7 @@ impl PredicateFormatterFromMatcher_Matcher_Node_ptr {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -16034,7 +16034,7 @@ impl PredicateFormatterFromMatcher_Matcher_Node_ptr {
         );
         MatcherBase_TNode_Context_ref::DescribeTo(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_3d56(x, &raw const matcher, listener as *mut MatchResultListener) {
@@ -16095,7 +16095,7 @@ impl PredicateFormatterFromMatcher_Matcher_Node_ptr {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -16110,7 +16110,7 @@ impl PredicateFormatterFromMatcher_Matcher_Node_ptr {
         );
         MatcherBase_TNode_Int32T_ref::DescribeTo(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_5512(x, &raw const matcher, listener as *mut MatchResultListener) {
@@ -16171,7 +16171,7 @@ impl PredicateFormatterFromMatcher_Matcher_Node_ptr {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -16186,7 +16186,7 @@ impl PredicateFormatterFromMatcher_Matcher_Node_ptr {
         );
         MatcherBase_TNode_IntPtrT_ref::DescribeTo(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_da7d(x, &raw const matcher, listener as *mut MatchResultListener) {
@@ -16247,7 +16247,7 @@ impl PredicateFormatterFromMatcher_Matcher_Node_ptr {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -16262,7 +16262,7 @@ impl PredicateFormatterFromMatcher_Matcher_Node_ptr {
         );
         MatcherBase_TNode_Object_ref::DescribeTo(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_fae6(x, &raw const matcher, listener as *mut MatchResultListener) {
@@ -16323,7 +16323,7 @@ impl PredicateFormatterFromMatcher_Matcher_Node_ptr {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -16338,7 +16338,7 @@ impl PredicateFormatterFromMatcher_Matcher_Node_ptr {
         );
         MatcherBase_TNode_Smi_ref::DescribeTo(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_TNode_Smi_TNode_Smi_ref(
@@ -16403,7 +16403,7 @@ impl PredicateFormatterFromMatcher_Matcher_Node_ptr {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -16418,7 +16418,7 @@ impl PredicateFormatterFromMatcher_Matcher_Node_ptr {
         );
         MatcherBase_TNode_Uint32T_ref::DescribeTo(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_c944(x, &raw const matcher, listener as *mut MatchResultListener) {
@@ -16479,7 +16479,7 @@ impl PredicateFormatterFromMatcher_Matcher_Node_ptr {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -16494,7 +16494,7 @@ impl PredicateFormatterFromMatcher_Matcher_Node_ptr {
         );
         MatcherBase_TNode_UintPtrT_ref::DescribeTo(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_dad7(x, &raw const matcher, listener as *mut MatchResultListener) {
@@ -16555,7 +16555,7 @@ impl PredicateFormatterFromMatcher_Matcher_Node_ptr {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -16570,7 +16570,7 @@ impl PredicateFormatterFromMatcher_Matcher_Node_ptr {
         );
         MatcherBase_Node_ptr_ref::DescribeTo(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_Node_ptr_Node_ptr_ref(x, &raw const matcher, listener as *mut MatchResultListener)
@@ -16629,7 +16629,7 @@ impl PredicateFormatterFromMatcher_Matcher_Status {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -16644,7 +16644,7 @@ impl PredicateFormatterFromMatcher_Matcher_Status {
         );
         MatcherBase_Status_ref::DescribeTo(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_Status_Status_ref(x, &raw const matcher, listener as *mut MatchResultListener) {
@@ -16702,7 +16702,7 @@ impl PredicateFormatterFromMatcher_e0ac {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -16717,7 +16717,7 @@ impl PredicateFormatterFromMatcher_e0ac {
         );
         MatcherBase_string_ref::DescribeTo(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_string_string_ref(x, &raw const matcher, listener as *mut MatchResultListener) {
@@ -16775,7 +16775,7 @@ impl PredicateFormatterFromMatcher_3630 {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -16790,7 +16790,7 @@ impl PredicateFormatterFromMatcher_3630 {
         );
         MatcherBase_string_ref::DescribeTo(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_string_string_ref(x, &raw const matcher, listener as *mut MatchResultListener) {
@@ -16853,7 +16853,7 @@ impl PredicateFormatterFromMatcher_4ebf {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -16871,7 +16871,7 @@ impl PredicateFormatterFromMatcher_4ebf {
             (ss as *mut u8).add(16) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_4087(x, &raw const matcher, listener as *mut MatchResultListener) {
@@ -16934,7 +16934,7 @@ impl PredicateFormatterFromMatcher_PolymorphicMatcher_IsNullMatcher {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -16949,7 +16949,7 @@ impl PredicateFormatterFromMatcher_PolymorphicMatcher_IsNullMatcher {
         );
         MatcherBase_unique_ptr_Task_ref::DescribeTo(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_208f(x, &raw const matcher, listener as *mut MatchResultListener) {
@@ -17010,7 +17010,7 @@ impl PredicateFormatterFromMatcher_PolymorphicMatcher_IsNullMatcher {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -17025,7 +17025,7 @@ impl PredicateFormatterFromMatcher_PolymorphicMatcher_IsNullMatcher {
         );
         MatcherBase_Node_ptr_ref::DescribeTo(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_Node_ptr_Node_ptr_ref(x, &raw const matcher, listener as *mut MatchResultListener)
@@ -17084,7 +17084,7 @@ impl PredicateFormatterFromMatcher_e2cd {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -17099,7 +17099,7 @@ impl PredicateFormatterFromMatcher_e2cd {
         );
         MatcherBase_string_ref::DescribeTo(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_string_string_ref(x, &raw const matcher, listener as *mut MatchResultListener) {
@@ -17157,7 +17157,7 @@ impl PredicateFormatterFromMatcher_3f4f {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -17172,7 +17172,7 @@ impl PredicateFormatterFromMatcher_3f4f {
         );
         MatcherBase_i8_ptr_ref::DescribeTo(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_i8_ptr_i8_ptr_ref(x, &raw const matcher, listener as *mut MatchResultListener) {
@@ -17235,7 +17235,7 @@ impl PredicateFormatterFromMatcher_ContainsMatcher_Node_ptr {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -17253,7 +17253,7 @@ impl PredicateFormatterFromMatcher_ContainsMatcher_Node_ptr {
             (ss as *mut u8).add(16) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_1a18(x, &raw const matcher, listener as *mut MatchResultListener) {
@@ -17309,7 +17309,7 @@ impl PredicateFormatterFromMatcher_ContainsMatcher_Node_ptr {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -17324,7 +17324,7 @@ impl PredicateFormatterFromMatcher_ContainsMatcher_Node_ptr {
         );
         MatcherBase_Uses_ref::DescribeTo(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_Uses_Uses_ref(x, &raw const matcher, listener as *mut MatchResultListener) {
@@ -17387,7 +17387,7 @@ impl PredicateFormatterFromMatcher_ElementsAreArrayMatcher_i32 {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -17402,7 +17402,7 @@ impl PredicateFormatterFromMatcher_ElementsAreArrayMatcher_i32 {
         );
         MatcherBase_span_const_i32_ref::DescribeTo(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_adac(x, &raw const matcher, listener as *mut MatchResultListener) {
@@ -17463,7 +17463,7 @@ impl PredicateFormatterFromMatcher_ElementsAreArrayMatcher_i32 {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -17478,7 +17478,7 @@ impl PredicateFormatterFromMatcher_ElementsAreArrayMatcher_i32 {
         );
         MatcherBase_span_i32_ref::DescribeTo(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_span_i32_span_i32_ref(x, &raw const matcher, listener as *mut MatchResultListener)
@@ -17540,7 +17540,7 @@ impl PredicateFormatterFromMatcher_ElementsAreArrayMatcher_i32 {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -17555,7 +17555,7 @@ impl PredicateFormatterFromMatcher_ElementsAreArrayMatcher_i32 {
         );
         MatcherBase_Vector_const_i32_ref::DescribeTo(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_7378(x, &raw const matcher, listener as *mut MatchResultListener) {
@@ -17618,7 +17618,7 @@ impl PredicateFormatterFromMatcher_ElementsAreArrayMatcher_u8 {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -17633,7 +17633,7 @@ impl PredicateFormatterFromMatcher_ElementsAreArrayMatcher_u8 {
         );
         MatcherBase_vector_u8_ref::DescribeTo(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_vector_u8_vector_u8_ref(
@@ -17700,7 +17700,7 @@ impl PredicateFormatterFromMatcher_ElementsAreArrayMatcher_u16 {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -17715,7 +17715,7 @@ impl PredicateFormatterFromMatcher_ElementsAreArrayMatcher_u16 {
         );
         MatcherBase_vector_u16_ref::DescribeTo(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_vector_u16_vector_u16_ref(
@@ -17782,7 +17782,7 @@ impl PredicateFormatterFromMatcher_ElementsAreArrayMatcher_Node_ptr {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -17797,7 +17797,7 @@ impl PredicateFormatterFromMatcher_ElementsAreArrayMatcher_Node_ptr {
         );
         MatcherBase_Inputs_ref::DescribeTo(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_Inputs_Inputs_ref(x, &raw const matcher, listener as *mut MatchResultListener) {
@@ -17860,7 +17860,7 @@ impl PredicateFormatterFromMatcher_ElementsAreMatcher_tuple {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -17875,7 +17875,7 @@ impl PredicateFormatterFromMatcher_ElementsAreMatcher_tuple {
         );
         MatcherBase_BitMask_u32_16_ref::DescribeTo(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_06e5(x, &raw const matcher, listener as *mut MatchResultListener) {
@@ -17936,7 +17936,7 @@ impl PredicateFormatterFromMatcher_ElementsAreMatcher_tuple {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -17951,7 +17951,7 @@ impl PredicateFormatterFromMatcher_ElementsAreMatcher_tuple {
         );
         MatcherBase_BitMask_usize_8_3_ref::DescribeTo(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_e87d(x, &raw const matcher, listener as *mut MatchResultListener) {
@@ -18014,7 +18014,7 @@ impl PredicateFormatterFromMatcher_c883 {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -18029,7 +18029,7 @@ impl PredicateFormatterFromMatcher_c883 {
         );
         MatcherBase_vector_string_ref::DescribeTo(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_fb99(x, &raw const matcher, listener as *mut MatchResultListener) {
@@ -18092,7 +18092,7 @@ impl PredicateFormatterFromMatcher_744d {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -18107,7 +18107,7 @@ impl PredicateFormatterFromMatcher_744d {
         );
         MatcherBase_vector_i32_ref::DescribeTo(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_vector_i32_vector_i32_ref(
@@ -18172,7 +18172,7 @@ impl PredicateFormatterFromMatcher_744d {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -18187,7 +18187,7 @@ impl PredicateFormatterFromMatcher_744d {
         );
         MatcherBase_vector_u8_ref::DescribeTo(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_vector_u8_vector_u8_ref(
@@ -18252,7 +18252,7 @@ impl PredicateFormatterFromMatcher_744d {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -18267,7 +18267,7 @@ impl PredicateFormatterFromMatcher_744d {
         );
         MatcherBase_BitMask_u32_16_ref::DescribeTo(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_06e5(x, &raw const matcher, listener as *mut MatchResultListener) {
@@ -18328,7 +18328,7 @@ impl PredicateFormatterFromMatcher_744d {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -18343,7 +18343,7 @@ impl PredicateFormatterFromMatcher_744d {
         );
         MatcherBase_BitMask_usize_8_3_ref::DescribeTo(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_e87d(x, &raw const matcher, listener as *mut MatchResultListener) {
@@ -18406,7 +18406,7 @@ impl PredicateFormatterFromMatcher_4e45 {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -18421,7 +18421,7 @@ impl PredicateFormatterFromMatcher_4e45 {
         );
         MatcherBase_vector_i32_ref::DescribeTo(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_vector_i32_vector_i32_ref(
@@ -18486,7 +18486,7 @@ impl PredicateFormatterFromMatcher_4e45 {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -18501,7 +18501,7 @@ impl PredicateFormatterFromMatcher_4e45 {
         );
         MatcherBase_u32_array_ref::DescribeTo(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_u32_array_u32_array_ref(
@@ -18568,7 +18568,7 @@ impl PredicateFormatterFromMatcher_fe48 {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -18583,7 +18583,7 @@ impl PredicateFormatterFromMatcher_fe48 {
         );
         MatcherBase_span_i32_ref::DescribeTo(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_span_i32_span_i32_ref(x, &raw const matcher, listener as *mut MatchResultListener)
@@ -18645,7 +18645,7 @@ impl PredicateFormatterFromMatcher_fe48 {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -18660,7 +18660,7 @@ impl PredicateFormatterFromMatcher_fe48 {
         );
         MatcherBase_vector_i32_ref::DescribeTo(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_vector_i32_vector_i32_ref(
@@ -18725,7 +18725,7 @@ impl PredicateFormatterFromMatcher_fe48 {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -18740,7 +18740,7 @@ impl PredicateFormatterFromMatcher_fe48 {
         );
         MatcherBase_vector_u8_ref::DescribeTo(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_vector_u8_vector_u8_ref(
@@ -18805,7 +18805,7 @@ impl PredicateFormatterFromMatcher_fe48 {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -18820,7 +18820,7 @@ impl PredicateFormatterFromMatcher_fe48 {
         );
         MatcherBase_Vector_const_i32_ref::DescribeTo(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_7378(x, &raw const matcher, listener as *mut MatchResultListener) {
@@ -18881,7 +18881,7 @@ impl PredicateFormatterFromMatcher_fe48 {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -18896,7 +18896,7 @@ impl PredicateFormatterFromMatcher_fe48 {
         );
         MatcherBase_Vector_i32_ref::DescribeTo(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_Vector_i32_Vector_i32_ref(
@@ -18961,7 +18961,7 @@ impl PredicateFormatterFromMatcher_fe48 {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -18976,7 +18976,7 @@ impl PredicateFormatterFromMatcher_fe48 {
         );
         MatcherBase_BitMask_u32_16_ref::DescribeTo(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_06e5(x, &raw const matcher, listener as *mut MatchResultListener) {
@@ -19037,7 +19037,7 @@ impl PredicateFormatterFromMatcher_fe48 {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -19052,7 +19052,7 @@ impl PredicateFormatterFromMatcher_fe48 {
         );
         MatcherBase_BitMask_usize_8_3_ref::DescribeTo(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_e87d(x, &raw const matcher, listener as *mut MatchResultListener) {
@@ -19115,7 +19115,7 @@ impl PredicateFormatterFromMatcher_ElementsAreMatcher_tuple_i32_i32 {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -19130,7 +19130,7 @@ impl PredicateFormatterFromMatcher_ElementsAreMatcher_tuple_i32_i32 {
         );
         MatcherBase_span_const_i32_ref::DescribeTo(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_adac(x, &raw const matcher, listener as *mut MatchResultListener) {
@@ -19191,7 +19191,7 @@ impl PredicateFormatterFromMatcher_ElementsAreMatcher_tuple_i32_i32 {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -19206,7 +19206,7 @@ impl PredicateFormatterFromMatcher_ElementsAreMatcher_tuple_i32_i32 {
         );
         MatcherBase_span_i32_ref::DescribeTo(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_span_i32_span_i32_ref(x, &raw const matcher, listener as *mut MatchResultListener)
@@ -19268,7 +19268,7 @@ impl PredicateFormatterFromMatcher_ElementsAreMatcher_tuple_i32_i32 {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -19283,7 +19283,7 @@ impl PredicateFormatterFromMatcher_ElementsAreMatcher_tuple_i32_i32 {
         );
         MatcherBase_vector_i32_ref::DescribeTo(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_vector_i32_vector_i32_ref(
@@ -19348,7 +19348,7 @@ impl PredicateFormatterFromMatcher_ElementsAreMatcher_tuple_i32_i32 {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -19363,7 +19363,7 @@ impl PredicateFormatterFromMatcher_ElementsAreMatcher_tuple_i32_i32 {
         );
         MatcherBase_Vector_const_i32_ref::DescribeTo(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_7378(x, &raw const matcher, listener as *mut MatchResultListener) {
@@ -19424,7 +19424,7 @@ impl PredicateFormatterFromMatcher_ElementsAreMatcher_tuple_i32_i32 {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -19439,7 +19439,7 @@ impl PredicateFormatterFromMatcher_ElementsAreMatcher_tuple_i32_i32 {
         );
         MatcherBase_BitMask_u32_16_ref::DescribeTo(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_06e5(x, &raw const matcher, listener as *mut MatchResultListener) {
@@ -19500,7 +19500,7 @@ impl PredicateFormatterFromMatcher_ElementsAreMatcher_tuple_i32_i32 {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -19515,7 +19515,7 @@ impl PredicateFormatterFromMatcher_ElementsAreMatcher_tuple_i32_i32 {
         );
         MatcherBase_BitMask_usize_8_3_ref::DescribeTo(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_e87d(x, &raw const matcher, listener as *mut MatchResultListener) {
@@ -19578,7 +19578,7 @@ impl PredicateFormatterFromMatcher_ElementsAreMatcher_tuple_i32 {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -19593,7 +19593,7 @@ impl PredicateFormatterFromMatcher_ElementsAreMatcher_tuple_i32 {
         );
         MatcherBase_span_i32_ref::DescribeTo(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_span_i32_span_i32_ref(x, &raw const matcher, listener as *mut MatchResultListener)
@@ -19655,7 +19655,7 @@ impl PredicateFormatterFromMatcher_ElementsAreMatcher_tuple_i32 {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -19670,7 +19670,7 @@ impl PredicateFormatterFromMatcher_ElementsAreMatcher_tuple_i32 {
         );
         MatcherBase_vector_i32_ref::DescribeTo(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_vector_i32_vector_i32_ref(
@@ -19735,7 +19735,7 @@ impl PredicateFormatterFromMatcher_ElementsAreMatcher_tuple_i32 {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -19750,7 +19750,7 @@ impl PredicateFormatterFromMatcher_ElementsAreMatcher_tuple_i32 {
         );
         MatcherBase_BitMask_u32_16_ref::DescribeTo(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_06e5(x, &raw const matcher, listener as *mut MatchResultListener) {
@@ -19811,7 +19811,7 @@ impl PredicateFormatterFromMatcher_ElementsAreMatcher_tuple_i32 {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -19826,7 +19826,7 @@ impl PredicateFormatterFromMatcher_ElementsAreMatcher_tuple_i32 {
         );
         MatcherBase_BitMask_usize_8_3_ref::DescribeTo(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_e87d(x, &raw const matcher, listener as *mut MatchResultListener) {
@@ -19889,7 +19889,7 @@ impl PredicateFormatterFromMatcher_efc4 {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -19904,7 +19904,7 @@ impl PredicateFormatterFromMatcher_efc4 {
         );
         MatcherBase_Inputs_ref::DescribeTo(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_Inputs_Inputs_ref(x, &raw const matcher, listener as *mut MatchResultListener) {
@@ -19967,7 +19967,7 @@ impl PredicateFormatterFromMatcher_8d0f {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -19985,7 +19985,7 @@ impl PredicateFormatterFromMatcher_8d0f {
             (ss as *mut u8).add(16) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_879e(x, &raw const matcher, listener as *mut MatchResultListener) {
@@ -20048,7 +20048,7 @@ impl PredicateFormatterFromMatcher_f3f0 {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -20066,7 +20066,7 @@ impl PredicateFormatterFromMatcher_f3f0 {
             (ss as *mut u8).add(16) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_879e(x, &raw const matcher, listener as *mut MatchResultListener) {
@@ -20129,7 +20129,7 @@ impl PredicateFormatterFromMatcher_f634 {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -20144,7 +20144,7 @@ impl PredicateFormatterFromMatcher_f634 {
         );
         MatcherBase_Inputs_ref::DescribeTo(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_Inputs_Inputs_ref(x, &raw const matcher, listener as *mut MatchResultListener) {
@@ -20207,7 +20207,7 @@ impl PredicateFormatterFromMatcher_4900 {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -20222,7 +20222,7 @@ impl PredicateFormatterFromMatcher_4900 {
         );
         MatcherBase_Inputs_ref::DescribeTo(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_Inputs_Inputs_ref(x, &raw const matcher, listener as *mut MatchResultListener) {
@@ -20285,7 +20285,7 @@ impl PredicateFormatterFromMatcher_b16a {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -20300,7 +20300,7 @@ impl PredicateFormatterFromMatcher_b16a {
         );
         MatcherBase_Inputs_ref::DescribeTo(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_Inputs_Inputs_ref(x, &raw const matcher, listener as *mut MatchResultListener) {
@@ -20363,7 +20363,7 @@ impl PredicateFormatterFromMatcher_1700 {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -20378,7 +20378,7 @@ impl PredicateFormatterFromMatcher_1700 {
         );
         MatcherBase_Inputs_ref::DescribeTo(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_Inputs_Inputs_ref(x, &raw const matcher, listener as *mut MatchResultListener) {
@@ -20441,7 +20441,7 @@ impl PredicateFormatterFromMatcher_eaba {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -20456,7 +20456,7 @@ impl PredicateFormatterFromMatcher_eaba {
         );
         MatcherBase_BasicBlock_ref::DescribeTo(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_BasicBlock_BasicBlock_ref(
@@ -20521,7 +20521,7 @@ impl PredicateFormatterFromMatcher_eaba {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -20536,7 +20536,7 @@ impl PredicateFormatterFromMatcher_eaba {
         );
         MatcherBase_Inputs_ref::DescribeTo(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_Inputs_Inputs_ref(x, &raw const matcher, listener as *mut MatchResultListener) {
@@ -20599,7 +20599,7 @@ impl PredicateFormatterFromMatcher_3f99 {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -20614,7 +20614,7 @@ impl PredicateFormatterFromMatcher_3f99 {
         );
         MatcherBase_BasicBlock_ref::DescribeTo(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_BasicBlock_BasicBlock_ref(
@@ -20679,7 +20679,7 @@ impl PredicateFormatterFromMatcher_3f99 {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -20694,7 +20694,7 @@ impl PredicateFormatterFromMatcher_3f99 {
         );
         MatcherBase_Inputs_ref::DescribeTo(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_Inputs_Inputs_ref(x, &raw const matcher, listener as *mut MatchResultListener) {
@@ -20750,7 +20750,7 @@ impl PredicateFormatterFromMatcher_3f99 {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -20765,7 +20765,7 @@ impl PredicateFormatterFromMatcher_3f99 {
         );
         MatcherBase_Uses_ref::DescribeTo(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_Uses_Uses_ref(x, &raw const matcher, listener as *mut MatchResultListener) {
@@ -20823,7 +20823,7 @@ impl PredicateFormatterFromMatcher_EqMatcher_const_i8_ptr {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -20838,7 +20838,7 @@ impl PredicateFormatterFromMatcher_EqMatcher_const_i8_ptr {
         );
         MatcherBase_string_ref::DescribeTo(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_string_string_ref(x, &raw const matcher, listener as *mut MatchResultListener) {
@@ -20896,7 +20896,7 @@ impl PredicateFormatterFromMatcher_EqMatcher_string {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -20911,7 +20911,7 @@ impl PredicateFormatterFromMatcher_EqMatcher_string {
         );
         MatcherBase_string_ref::DescribeTo(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_string_string_ref(x, &raw const matcher, listener as *mut MatchResultListener) {
@@ -20969,7 +20969,7 @@ impl PredicateFormatterFromMatcher_EqMatcher_u32 {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -20984,7 +20984,7 @@ impl PredicateFormatterFromMatcher_EqMatcher_u32 {
         );
         MatcherBase_usize_ref::DescribeTo(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_usize_usize_ref(x, &raw const matcher, listener as *mut MatchResultListener) {
@@ -21042,7 +21042,7 @@ impl PredicateFormatterFromMatcher_FloatingEqMatcher_f64 {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -21057,7 +21057,7 @@ impl PredicateFormatterFromMatcher_FloatingEqMatcher_f64 {
         );
         MatcherBase_f64_ref::DescribeTo(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_f64_f64_ref(x, &raw const matcher, listener as *mut MatchResultListener) {
@@ -21120,7 +21120,7 @@ impl PredicateFormatterFromMatcher_97e4 {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -21138,7 +21138,7 @@ impl PredicateFormatterFromMatcher_97e4 {
             (ss as *mut u8).add(16) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_4409(x, &raw const matcher, listener as *mut MatchResultListener) {
@@ -21196,7 +21196,7 @@ impl PredicateFormatterFromMatcher_12cf {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -21211,7 +21211,7 @@ impl PredicateFormatterFromMatcher_12cf {
         );
         MatcherBase_Uses_ref::DescribeTo(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_Uses_Uses_ref(x, &raw const matcher, listener as *mut MatchResultListener) {
@@ -21269,7 +21269,7 @@ impl PredicateFormatterFromMatcher_9387 {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -21284,7 +21284,7 @@ impl PredicateFormatterFromMatcher_9387 {
         );
         MatcherBase_Uses_ref::DescribeTo(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_Uses_Uses_ref(x, &raw const matcher, listener as *mut MatchResultListener) {
@@ -21342,7 +21342,7 @@ impl PredicateFormatterFromMatcher_ee2c {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -21357,7 +21357,7 @@ impl PredicateFormatterFromMatcher_ee2c {
         );
         MatcherBase_Uses_ref::DescribeTo(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_Uses_Uses_ref(x, &raw const matcher, listener as *mut MatchResultListener) {
@@ -21415,7 +21415,7 @@ impl PredicateFormatterFromMatcher_2e3d {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -21430,7 +21430,7 @@ impl PredicateFormatterFromMatcher_2e3d {
         );
         MatcherBase_i32_ref::DescribeTo(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_i32_i32_ref(x, &raw const matcher, listener as *mut MatchResultListener) {
@@ -21493,7 +21493,7 @@ impl PredicateFormatterFromMatcher_f383 {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -21508,7 +21508,7 @@ impl PredicateFormatterFromMatcher_f383 {
         );
         MatcherBase_TryAbortResult_ref::DescribeTo(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_8b51(x, &raw const matcher, listener as *mut MatchResultListener) {
@@ -21571,7 +21571,7 @@ impl PredicateFormatterFromMatcher_4ab1 {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -21586,7 +21586,7 @@ impl PredicateFormatterFromMatcher_4ab1 {
         );
         MatcherBase_Node_ptr_ref::DescribeTo(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_Node_ptr_Node_ptr_ref(x, &raw const matcher, listener as *mut MatchResultListener)
@@ -21650,7 +21650,7 @@ impl PredicateFormatterFromMatcher_Node_ptr {
             AssertionSuccess(ret);
             return;
         }
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
@@ -21665,7 +21665,7 @@ impl PredicateFormatterFromMatcher_Node_ptr {
         );
         MatcherBase_Node_ptr_ref::DescribeTo(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::large!(listener, StringMatchResultListener);
+        rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_Node_ptr_Node_ptr_ref(x, &raw const matcher, listener as *mut MatchResultListener)
@@ -22727,7 +22727,7 @@ impl QuantifierMatcherImpl_ZoneVector_Node_ptr_ref {
         let mut it = internal_ZoneVector_Node_ptr_45226::begin_const(stl_container);
         while it != internal_ZoneVector_Node_ptr_45226::end_const(stl_container) {
             {
-                rt::large!(inner_listener, StringMatchResultListener);
+                rt::local!(inner_listener, StringMatchResultListener);
                 StringMatchResultListener::ctor(inner_listener);
                 let _inner_listener = rt::guard(inner_listener);
                 let matches = MatcherBase_Node_ptr_ref::MatchAndExplain(
@@ -22774,7 +22774,7 @@ impl QuantifierMatcherImpl_Uses_ref {
         let mut it: Node_Uses_const_iterator = (*stl_container).begin();
         while it.op_ne((*stl_container).end()) {
             {
-                rt::large!(inner_listener, StringMatchResultListener);
+                rt::local!(inner_listener, StringMatchResultListener);
                 StringMatchResultListener::ctor(inner_listener);
                 let _inner_listener = rt::guard(inner_listener);
                 let matches = MatcherBase_Node_ptr_ref::MatchAndExplain(
@@ -25311,9 +25311,9 @@ impl ElementsAreMatcherImpl_span_const_i32_ref {
     ) -> bool {
         let listener_interested = MatchResultListener::IsInterested(listener);
         // explanations[i] is the explanation of the element at index i.
-        let mut explanations = rt::room!(vector_string);
-        vector_string::__Cr_ctor_usize_2dce7(&raw mut explanations, Self::count(this));
-        let _explanations = rt::guard(&raw mut explanations);
+        rt::local!(explanations, vector_string);
+        vector_string::__Cr_ctor_usize_2dce7(explanations, Self::count(this));
+        let _explanations = rt::guard(explanations);
         let stl_container: *const span_const_i32 = container;
         let mut it: __wrap_iter_const_i32_ptr = (*stl_container).begin();
         let mut exam_pos: usize = 0;
@@ -25324,7 +25324,7 @@ impl ElementsAreMatcherImpl_span_const_i32_ref {
         while !op_eq___wrap_iter_const_i32_ptr_ref(it, (*stl_container).end()) && exam_pos != Self::count(this) {
             let mut match_ = false;
             if listener_interested {
-                rt::large!(s, StringMatchResultListener);
+                rt::local!(s, StringMatchResultListener);
                 StringMatchResultListener::ctor(s);
                 let _s = rt::guard(s);
                 match_ = MatcherBase_i32_ref::MatchAndExplain(
@@ -25338,7 +25338,7 @@ impl ElementsAreMatcherImpl_span_const_i32_ref {
                     StringMatchResultListener::str_(t_1.p(), s);
                     let a_2 = t_1.live();
                     string::__Cr_op_assign_string_ref_7549b(
-                        vector_string::__Cr_op_index_usize_63c67(&raw mut explanations, exam_pos),
+                        vector_string::__Cr_op_index_usize_63c67(explanations, exam_pos),
                         a_2,
                     )
                 };
@@ -25445,7 +25445,7 @@ impl ElementsAreMatcherImpl_span_const_i32_ref {
                     MatchResultListener::stream(listener),
                 );
                 PrintIfNotEmpty(
-                    vector_string::__Cr_op_index_usize_63c67(&raw mut explanations, exam_pos),
+                    vector_string::__Cr_op_index_usize_63c67(explanations, exam_pos),
                     MatchResultListener::stream(listener),
                 );
             }
@@ -25457,7 +25457,7 @@ impl ElementsAreMatcherImpl_span_const_i32_ref {
             let mut reason_printed: bool = false;
             let mut i: usize = 0;
             while i != Self::count(this) {
-                let s: *const string = vector_string::__Cr_op_index_usize_63c67(&raw mut explanations, i);
+                let s: *const string = vector_string::__Cr_op_index_usize_63c67(explanations, i);
                 if !string::empty(s) {
                     if reason_printed {
                         MatchResultListener::testing_op_shl_i8_array_i8_array_ref_84_5cf43(
@@ -25496,9 +25496,9 @@ impl ElementsAreMatcherImpl_span_i32_ref {
     ) -> bool {
         let listener_interested = MatchResultListener::IsInterested(listener);
         // explanations[i] is the explanation of the element at index i.
-        let mut explanations = rt::room!(vector_string);
-        vector_string::__Cr_ctor_usize_2dce7(&raw mut explanations, Self::count(this));
-        let _explanations = rt::guard(&raw mut explanations);
+        rt::local!(explanations, vector_string);
+        vector_string::__Cr_ctor_usize_2dce7(explanations, Self::count(this));
+        let _explanations = rt::guard(explanations);
         let stl_container: *const span_i32 = container;
         let mut it: __wrap_iter_i32_ptr = (*stl_container).begin();
         let mut exam_pos: usize = 0;
@@ -25509,7 +25509,7 @@ impl ElementsAreMatcherImpl_span_i32_ref {
         while !op_eq___wrap_iter_i32_ptr_ref(it, (*stl_container).end()) && exam_pos != Self::count(this) {
             let mut match_ = false;
             if listener_interested {
-                rt::large!(s, StringMatchResultListener);
+                rt::local!(s, StringMatchResultListener);
                 StringMatchResultListener::ctor(s);
                 let _s = rt::guard(s);
                 match_ = MatcherBase_i32_ref::MatchAndExplain(
@@ -25523,7 +25523,7 @@ impl ElementsAreMatcherImpl_span_i32_ref {
                     StringMatchResultListener::str_(t_1.p(), s);
                     let a_2 = t_1.live();
                     string::__Cr_op_assign_string_ref_7549b(
-                        vector_string::__Cr_op_index_usize_63c67(&raw mut explanations, exam_pos),
+                        vector_string::__Cr_op_index_usize_63c67(explanations, exam_pos),
                         a_2,
                     )
                 };
@@ -25630,7 +25630,7 @@ impl ElementsAreMatcherImpl_span_i32_ref {
                     MatchResultListener::stream(listener),
                 );
                 PrintIfNotEmpty(
-                    vector_string::__Cr_op_index_usize_63c67(&raw mut explanations, exam_pos),
+                    vector_string::__Cr_op_index_usize_63c67(explanations, exam_pos),
                     MatchResultListener::stream(listener),
                 );
             }
@@ -25642,7 +25642,7 @@ impl ElementsAreMatcherImpl_span_i32_ref {
             let mut reason_printed: bool = false;
             let mut i: usize = 0;
             while i != Self::count(this) {
-                let s: *const string = vector_string::__Cr_op_index_usize_63c67(&raw mut explanations, i);
+                let s: *const string = vector_string::__Cr_op_index_usize_63c67(explanations, i);
                 if !string::empty(s) {
                     if reason_printed {
                         MatchResultListener::testing_op_shl_i8_array_i8_array_ref_84_5cf43(
@@ -25681,9 +25681,9 @@ impl ElementsAreMatcherImpl_vector_i32_ref {
     ) -> bool {
         let listener_interested = MatchResultListener::IsInterested(listener);
         // explanations[i] is the explanation of the element at index i.
-        let mut explanations = rt::room!(vector_string);
-        vector_string::__Cr_ctor_usize_2dce7(&raw mut explanations, Self::count(this));
-        let _explanations = rt::guard(&raw mut explanations);
+        rt::local!(explanations, vector_string);
+        vector_string::__Cr_ctor_usize_2dce7(explanations, Self::count(this));
+        let _explanations = rt::guard(explanations);
         let stl_container: *const vector_i32 = container;
         let mut it = vector_i32::begin_const(stl_container);
         let mut exam_pos: usize = 0;
@@ -25696,7 +25696,7 @@ impl ElementsAreMatcherImpl_vector_i32_ref {
         {
             let mut match_ = false;
             if listener_interested {
-                rt::large!(s, StringMatchResultListener);
+                rt::local!(s, StringMatchResultListener);
                 StringMatchResultListener::ctor(s);
                 let _s = rt::guard(s);
                 match_ = MatcherBase_i32_ref::MatchAndExplain(
@@ -25710,7 +25710,7 @@ impl ElementsAreMatcherImpl_vector_i32_ref {
                     StringMatchResultListener::str_(t_1.p(), s);
                     let a_2 = t_1.live();
                     string::__Cr_op_assign_string_ref_7549b(
-                        vector_string::__Cr_op_index_usize_63c67(&raw mut explanations, exam_pos),
+                        vector_string::__Cr_op_index_usize_63c67(explanations, exam_pos),
                         a_2,
                     )
                 };
@@ -25817,7 +25817,7 @@ impl ElementsAreMatcherImpl_vector_i32_ref {
                     MatchResultListener::stream(listener),
                 );
                 PrintIfNotEmpty(
-                    vector_string::__Cr_op_index_usize_63c67(&raw mut explanations, exam_pos),
+                    vector_string::__Cr_op_index_usize_63c67(explanations, exam_pos),
                     MatchResultListener::stream(listener),
                 );
             }
@@ -25829,7 +25829,7 @@ impl ElementsAreMatcherImpl_vector_i32_ref {
             let mut reason_printed: bool = false;
             let mut i: usize = 0;
             while i != Self::count(this) {
-                let s: *const string = vector_string::__Cr_op_index_usize_63c67(&raw mut explanations, i);
+                let s: *const string = vector_string::__Cr_op_index_usize_63c67(explanations, i);
                 if !string::empty(s) {
                     if reason_printed {
                         MatchResultListener::testing_op_shl_i8_array_i8_array_ref_84_5cf43(
@@ -25868,9 +25868,9 @@ impl ElementsAreMatcherImpl_vector_string_ref {
     ) -> bool {
         let listener_interested = MatchResultListener::IsInterested(listener);
         // explanations[i] is the explanation of the element at index i.
-        let mut explanations = rt::room!(vector_string);
-        vector_string::__Cr_ctor_usize_2dce7(&raw mut explanations, Self::count(this));
-        let _explanations = rt::guard(&raw mut explanations);
+        rt::local!(explanations, vector_string);
+        vector_string::__Cr_ctor_usize_2dce7(explanations, Self::count(this));
+        let _explanations = rt::guard(explanations);
         let stl_container: *const vector_string = container;
         let mut it = vector_string::__Cr_begin_const_912fb(stl_container);
         let mut exam_pos: usize = 0;
@@ -25883,7 +25883,7 @@ impl ElementsAreMatcherImpl_vector_string_ref {
         {
             let mut match_ = false;
             if listener_interested {
-                rt::large!(s, StringMatchResultListener);
+                rt::local!(s, StringMatchResultListener);
                 StringMatchResultListener::ctor(s);
                 let _s = rt::guard(s);
                 match_ = MatcherBase_string_ref::MatchAndExplain(
@@ -25897,7 +25897,7 @@ impl ElementsAreMatcherImpl_vector_string_ref {
                     StringMatchResultListener::str_(t_1.p(), s);
                     let a_2 = t_1.live();
                     string::__Cr_op_assign_string_ref_7549b(
-                        vector_string::__Cr_op_index_usize_63c67(&raw mut explanations, exam_pos),
+                        vector_string::__Cr_op_index_usize_63c67(explanations, exam_pos),
                         a_2,
                     )
                 };
@@ -26004,7 +26004,7 @@ impl ElementsAreMatcherImpl_vector_string_ref {
                     MatchResultListener::stream(listener),
                 );
                 PrintIfNotEmpty(
-                    vector_string::__Cr_op_index_usize_63c67(&raw mut explanations, exam_pos),
+                    vector_string::__Cr_op_index_usize_63c67(explanations, exam_pos),
                     MatchResultListener::stream(listener),
                 );
             }
@@ -26016,7 +26016,7 @@ impl ElementsAreMatcherImpl_vector_string_ref {
             let mut reason_printed: bool = false;
             let mut i: usize = 0;
             while i != Self::count(this) {
-                let s: *const string = vector_string::__Cr_op_index_usize_63c67(&raw mut explanations, i);
+                let s: *const string = vector_string::__Cr_op_index_usize_63c67(explanations, i);
                 if !string::empty(s) {
                     if reason_printed {
                         MatchResultListener::testing_op_shl_i8_array_i8_array_ref_84_5cf43(
@@ -26055,9 +26055,9 @@ impl ElementsAreMatcherImpl_vector_u8_ref {
     ) -> bool {
         let listener_interested = MatchResultListener::IsInterested(listener);
         // explanations[i] is the explanation of the element at index i.
-        let mut explanations = rt::room!(vector_string);
-        vector_string::__Cr_ctor_usize_2dce7(&raw mut explanations, Self::count(this));
-        let _explanations = rt::guard(&raw mut explanations);
+        rt::local!(explanations, vector_string);
+        vector_string::__Cr_ctor_usize_2dce7(explanations, Self::count(this));
+        let _explanations = rt::guard(explanations);
         let stl_container: *const vector_u8 = container;
         let mut it = vector_u8::begin_const(stl_container);
         let mut exam_pos: usize = 0;
@@ -26070,7 +26070,7 @@ impl ElementsAreMatcherImpl_vector_u8_ref {
         {
             let mut match_ = false;
             if listener_interested {
-                rt::large!(s, StringMatchResultListener);
+                rt::local!(s, StringMatchResultListener);
                 StringMatchResultListener::ctor(s);
                 let _s = rt::guard(s);
                 match_ = MatcherBase_u8_ref::MatchAndExplain(
@@ -26084,7 +26084,7 @@ impl ElementsAreMatcherImpl_vector_u8_ref {
                     StringMatchResultListener::str_(t_1.p(), s);
                     let a_2 = t_1.live();
                     string::__Cr_op_assign_string_ref_7549b(
-                        vector_string::__Cr_op_index_usize_63c67(&raw mut explanations, exam_pos),
+                        vector_string::__Cr_op_index_usize_63c67(explanations, exam_pos),
                         a_2,
                     )
                 };
@@ -26191,7 +26191,7 @@ impl ElementsAreMatcherImpl_vector_u8_ref {
                     MatchResultListener::stream(listener),
                 );
                 PrintIfNotEmpty(
-                    vector_string::__Cr_op_index_usize_63c67(&raw mut explanations, exam_pos),
+                    vector_string::__Cr_op_index_usize_63c67(explanations, exam_pos),
                     MatchResultListener::stream(listener),
                 );
             }
@@ -26203,7 +26203,7 @@ impl ElementsAreMatcherImpl_vector_u8_ref {
             let mut reason_printed: bool = false;
             let mut i: usize = 0;
             while i != Self::count(this) {
-                let s: *const string = vector_string::__Cr_op_index_usize_63c67(&raw mut explanations, i);
+                let s: *const string = vector_string::__Cr_op_index_usize_63c67(explanations, i);
                 if !string::empty(s) {
                     if reason_printed {
                         MatchResultListener::testing_op_shl_i8_array_i8_array_ref_84_5cf43(
@@ -26242,9 +26242,9 @@ impl ElementsAreMatcherImpl_vector_u16_ref {
     ) -> bool {
         let listener_interested = MatchResultListener::IsInterested(listener);
         // explanations[i] is the explanation of the element at index i.
-        let mut explanations = rt::room!(vector_string);
-        vector_string::__Cr_ctor_usize_2dce7(&raw mut explanations, Self::count(this));
-        let _explanations = rt::guard(&raw mut explanations);
+        rt::local!(explanations, vector_string);
+        vector_string::__Cr_ctor_usize_2dce7(explanations, Self::count(this));
+        let _explanations = rt::guard(explanations);
         let stl_container: *const __Cr_vector_u16_afb8d = container;
         let mut it = __Cr_vector_u16_afb8d::begin_const(stl_container);
         let mut exam_pos: usize = 0;
@@ -26259,7 +26259,7 @@ impl ElementsAreMatcherImpl_vector_u16_ref {
         {
             let mut match_ = false;
             if listener_interested {
-                rt::large!(s, StringMatchResultListener);
+                rt::local!(s, StringMatchResultListener);
                 StringMatchResultListener::ctor(s);
                 let _s = rt::guard(s);
                 match_ = MatcherBase_u16_ref::MatchAndExplain(
@@ -26273,7 +26273,7 @@ impl ElementsAreMatcherImpl_vector_u16_ref {
                     StringMatchResultListener::str_(t_1.p(), s);
                     let a_2 = t_1.live();
                     string::__Cr_op_assign_string_ref_7549b(
-                        vector_string::__Cr_op_index_usize_63c67(&raw mut explanations, exam_pos),
+                        vector_string::__Cr_op_index_usize_63c67(explanations, exam_pos),
                         a_2,
                     )
                 };
@@ -26383,7 +26383,7 @@ impl ElementsAreMatcherImpl_vector_u16_ref {
                     MatchResultListener::stream(listener),
                 );
                 PrintIfNotEmpty(
-                    vector_string::__Cr_op_index_usize_63c67(&raw mut explanations, exam_pos),
+                    vector_string::__Cr_op_index_usize_63c67(explanations, exam_pos),
                     MatchResultListener::stream(listener),
                 );
             }
@@ -26395,7 +26395,7 @@ impl ElementsAreMatcherImpl_vector_u16_ref {
             let mut reason_printed: bool = false;
             let mut i: usize = 0;
             while i != Self::count(this) {
-                let s: *const string = vector_string::__Cr_op_index_usize_63c67(&raw mut explanations, i);
+                let s: *const string = vector_string::__Cr_op_index_usize_63c67(explanations, i);
                 if !string::empty(s) {
                     if reason_printed {
                         MatchResultListener::testing_op_shl_i8_array_i8_array_ref_84_5cf43(
@@ -26434,9 +26434,9 @@ impl ElementsAreMatcherImpl_u32_array_ref {
     ) -> bool {
         let listener_interested = MatchResultListener::IsInterested(listener);
         // explanations[i] is the explanation of the element at index i.
-        let mut explanations = rt::room!(vector_string);
-        vector_string::__Cr_ctor_usize_2dce7(&raw mut explanations, Self::count(this));
-        let _explanations = rt::guard(&raw mut explanations);
+        rt::local!(explanations, vector_string);
+        vector_string::__Cr_ctor_usize_2dce7(explanations, Self::count(this));
+        let _explanations = rt::guard(explanations);
         let mut stl_container = rt::room!(NativeArray_u32);
         StlContainerView_u32_array::ConstReference(&raw mut stl_container, container);
         let _stl_container = rt::guard(&raw mut stl_container);
@@ -26449,7 +26449,7 @@ impl ElementsAreMatcherImpl_u32_array_ref {
         while it != NativeArray_u32::end(&raw const stl_container) && exam_pos != Self::count(this) {
             let mut match_ = false;
             if listener_interested {
-                rt::large!(s, StringMatchResultListener);
+                rt::local!(s, StringMatchResultListener);
                 StringMatchResultListener::ctor(s);
                 let _s = rt::guard(s);
                 match_ = MatcherBase_u32_ref::MatchAndExplain(
@@ -26463,7 +26463,7 @@ impl ElementsAreMatcherImpl_u32_array_ref {
                     StringMatchResultListener::str_(t_1.p(), s);
                     let a_2 = t_1.live();
                     string::__Cr_op_assign_string_ref_7549b(
-                        vector_string::__Cr_op_index_usize_63c67(&raw mut explanations, exam_pos),
+                        vector_string::__Cr_op_index_usize_63c67(explanations, exam_pos),
                         a_2,
                     )
                 };
@@ -26570,7 +26570,7 @@ impl ElementsAreMatcherImpl_u32_array_ref {
                     MatchResultListener::stream(listener),
                 );
                 PrintIfNotEmpty(
-                    vector_string::__Cr_op_index_usize_63c67(&raw mut explanations, exam_pos),
+                    vector_string::__Cr_op_index_usize_63c67(explanations, exam_pos),
                     MatchResultListener::stream(listener),
                 );
             }
@@ -26582,7 +26582,7 @@ impl ElementsAreMatcherImpl_u32_array_ref {
             let mut reason_printed: bool = false;
             let mut i: usize = 0;
             while i != Self::count(this) {
-                let s: *const string = vector_string::__Cr_op_index_usize_63c67(&raw mut explanations, i);
+                let s: *const string = vector_string::__Cr_op_index_usize_63c67(explanations, i);
                 if !string::empty(s) {
                     if reason_printed {
                         MatchResultListener::testing_op_shl_i8_array_i8_array_ref_84_5cf43(
@@ -26621,9 +26621,9 @@ impl ElementsAreMatcherImpl_Vector_const_i32_ref {
     ) -> bool {
         let listener_interested = MatchResultListener::IsInterested(listener);
         // explanations[i] is the explanation of the element at index i.
-        let mut explanations = rt::room!(vector_string);
-        vector_string::__Cr_ctor_usize_2dce7(&raw mut explanations, Self::count(this));
-        let _explanations = rt::guard(&raw mut explanations);
+        rt::local!(explanations, vector_string);
+        vector_string::__Cr_ctor_usize_2dce7(explanations, Self::count(this));
+        let _explanations = rt::guard(explanations);
         let stl_container: *const Vector_const_i32 = container;
         let mut it: *const i32 = (*stl_container).begin();
         let mut exam_pos: usize = 0;
@@ -26634,7 +26634,7 @@ impl ElementsAreMatcherImpl_Vector_const_i32_ref {
         while it != (*stl_container).end() && exam_pos != Self::count(this) {
             let mut match_ = false;
             if listener_interested {
-                rt::large!(s, StringMatchResultListener);
+                rt::local!(s, StringMatchResultListener);
                 StringMatchResultListener::ctor(s);
                 let _s = rt::guard(s);
                 match_ = MatcherBase_i32_ref::MatchAndExplain(
@@ -26648,7 +26648,7 @@ impl ElementsAreMatcherImpl_Vector_const_i32_ref {
                     StringMatchResultListener::str_(t_1.p(), s);
                     let a_2 = t_1.live();
                     string::__Cr_op_assign_string_ref_7549b(
-                        vector_string::__Cr_op_index_usize_63c67(&raw mut explanations, exam_pos),
+                        vector_string::__Cr_op_index_usize_63c67(explanations, exam_pos),
                         a_2,
                     )
                 };
@@ -26755,7 +26755,7 @@ impl ElementsAreMatcherImpl_Vector_const_i32_ref {
                     MatchResultListener::stream(listener),
                 );
                 PrintIfNotEmpty(
-                    vector_string::__Cr_op_index_usize_63c67(&raw mut explanations, exam_pos),
+                    vector_string::__Cr_op_index_usize_63c67(explanations, exam_pos),
                     MatchResultListener::stream(listener),
                 );
             }
@@ -26767,7 +26767,7 @@ impl ElementsAreMatcherImpl_Vector_const_i32_ref {
             let mut reason_printed: bool = false;
             let mut i: usize = 0;
             while i != Self::count(this) {
-                let s: *const string = vector_string::__Cr_op_index_usize_63c67(&raw mut explanations, i);
+                let s: *const string = vector_string::__Cr_op_index_usize_63c67(explanations, i);
                 if !string::empty(s) {
                     if reason_printed {
                         MatchResultListener::testing_op_shl_i8_array_i8_array_ref_84_5cf43(
@@ -26806,9 +26806,9 @@ impl ElementsAreMatcherImpl_Vector_i32_ref {
     ) -> bool {
         let listener_interested = MatchResultListener::IsInterested(listener);
         // explanations[i] is the explanation of the element at index i.
-        let mut explanations = rt::room!(vector_string);
-        vector_string::__Cr_ctor_usize_2dce7(&raw mut explanations, Self::count(this));
-        let _explanations = rt::guard(&raw mut explanations);
+        rt::local!(explanations, vector_string);
+        vector_string::__Cr_ctor_usize_2dce7(explanations, Self::count(this));
+        let _explanations = rt::guard(explanations);
         let stl_container: *const Vector_i32 = container;
         let mut it: *mut i32 = (*stl_container).begin();
         let mut exam_pos: usize = 0;
@@ -26819,7 +26819,7 @@ impl ElementsAreMatcherImpl_Vector_i32_ref {
         while it != (*stl_container).end() && exam_pos != Self::count(this) {
             let mut match_ = false;
             if listener_interested {
-                rt::large!(s, StringMatchResultListener);
+                rt::local!(s, StringMatchResultListener);
                 StringMatchResultListener::ctor(s);
                 let _s = rt::guard(s);
                 match_ = MatcherBase_i32_ref::MatchAndExplain(
@@ -26833,7 +26833,7 @@ impl ElementsAreMatcherImpl_Vector_i32_ref {
                     StringMatchResultListener::str_(t_1.p(), s);
                     let a_2 = t_1.live();
                     string::__Cr_op_assign_string_ref_7549b(
-                        vector_string::__Cr_op_index_usize_63c67(&raw mut explanations, exam_pos),
+                        vector_string::__Cr_op_index_usize_63c67(explanations, exam_pos),
                         a_2,
                     )
                 };
@@ -26940,7 +26940,7 @@ impl ElementsAreMatcherImpl_Vector_i32_ref {
                     MatchResultListener::stream(listener),
                 );
                 PrintIfNotEmpty(
-                    vector_string::__Cr_op_index_usize_63c67(&raw mut explanations, exam_pos),
+                    vector_string::__Cr_op_index_usize_63c67(explanations, exam_pos),
                     MatchResultListener::stream(listener),
                 );
             }
@@ -26952,7 +26952,7 @@ impl ElementsAreMatcherImpl_Vector_i32_ref {
             let mut reason_printed: bool = false;
             let mut i: usize = 0;
             while i != Self::count(this) {
-                let s: *const string = vector_string::__Cr_op_index_usize_63c67(&raw mut explanations, i);
+                let s: *const string = vector_string::__Cr_op_index_usize_63c67(explanations, i);
                 if !string::empty(s) {
                     if reason_printed {
                         MatchResultListener::testing_op_shl_i8_array_i8_array_ref_84_5cf43(
@@ -26991,9 +26991,9 @@ impl ElementsAreMatcherImpl_ZoneVector_BasicBlock_ptr_ref {
     ) -> bool {
         let listener_interested = MatchResultListener::IsInterested(listener);
         // explanations[i] is the explanation of the element at index i.
-        let mut explanations = rt::room!(vector_string);
-        vector_string::__Cr_ctor_usize_2dce7(&raw mut explanations, Self::count(this));
-        let _explanations = rt::guard(&raw mut explanations);
+        rt::local!(explanations, vector_string);
+        vector_string::__Cr_ctor_usize_2dce7(explanations, Self::count(this));
+        let _explanations = rt::guard(explanations);
         let stl_container: *const internal_ZoneVector_BasicBlock_ptr_6b328 = container;
         let mut it = internal_ZoneVector_BasicBlock_ptr_6b328::begin_const(stl_container);
         let mut exam_pos: usize = 0;
@@ -27005,7 +27005,7 @@ impl ElementsAreMatcherImpl_ZoneVector_BasicBlock_ptr_ref {
         {
             let mut match_ = false;
             if listener_interested {
-                rt::large!(s, StringMatchResultListener);
+                rt::local!(s, StringMatchResultListener);
                 StringMatchResultListener::ctor(s);
                 let _s = rt::guard(s);
                 match_ = MatcherBase_BasicBlock_ptr_ref::MatchAndExplain(
@@ -27019,7 +27019,7 @@ impl ElementsAreMatcherImpl_ZoneVector_BasicBlock_ptr_ref {
                     StringMatchResultListener::str_(t_1.p(), s);
                     let a_2 = t_1.live();
                     string::__Cr_op_assign_string_ref_7549b(
-                        vector_string::__Cr_op_index_usize_63c67(&raw mut explanations, exam_pos),
+                        vector_string::__Cr_op_index_usize_63c67(explanations, exam_pos),
                         a_2,
                     )
                 };
@@ -27129,7 +27129,7 @@ impl ElementsAreMatcherImpl_ZoneVector_BasicBlock_ptr_ref {
                     MatchResultListener::stream(listener),
                 );
                 PrintIfNotEmpty(
-                    vector_string::__Cr_op_index_usize_63c67(&raw mut explanations, exam_pos),
+                    vector_string::__Cr_op_index_usize_63c67(explanations, exam_pos),
                     MatchResultListener::stream(listener),
                 );
             }
@@ -27141,7 +27141,7 @@ impl ElementsAreMatcherImpl_ZoneVector_BasicBlock_ptr_ref {
             let mut reason_printed: bool = false;
             let mut i: usize = 0;
             while i != Self::count(this) {
-                let s: *const string = vector_string::__Cr_op_index_usize_63c67(&raw mut explanations, i);
+                let s: *const string = vector_string::__Cr_op_index_usize_63c67(explanations, i);
                 if !string::empty(s) {
                     if reason_printed {
                         MatchResultListener::testing_op_shl_i8_array_i8_array_ref_84_5cf43(
@@ -27180,9 +27180,9 @@ impl ElementsAreMatcherImpl_BasicBlock_ref {
     ) -> bool {
         let listener_interested = MatchResultListener::IsInterested(listener);
         // explanations[i] is the explanation of the element at index i.
-        let mut explanations = rt::room!(vector_string);
-        vector_string::__Cr_ctor_usize_2dce7(&raw mut explanations, Self::count(this));
-        let _explanations = rt::guard(&raw mut explanations);
+        rt::local!(explanations, vector_string);
+        vector_string::__Cr_ctor_usize_2dce7(explanations, Self::count(this));
+        let _explanations = rt::guard(explanations);
         let stl_container: *const BasicBlock = container;
         let mut it = BasicBlock::begin_const(stl_container);
         let mut exam_pos: usize = 0;
@@ -27193,7 +27193,7 @@ impl ElementsAreMatcherImpl_BasicBlock_ref {
         while it != BasicBlock::end_const(stl_container) && exam_pos != Self::count(this) {
             let mut match_ = false;
             if listener_interested {
-                rt::large!(s, StringMatchResultListener);
+                rt::local!(s, StringMatchResultListener);
                 StringMatchResultListener::ctor(s);
                 let _s = rt::guard(s);
                 match_ = MatcherBase_Node_ptr_ref::MatchAndExplain(
@@ -27207,7 +27207,7 @@ impl ElementsAreMatcherImpl_BasicBlock_ref {
                     StringMatchResultListener::str_(t_1.p(), s);
                     let a_2 = t_1.live();
                     string::__Cr_op_assign_string_ref_7549b(
-                        vector_string::__Cr_op_index_usize_63c67(&raw mut explanations, exam_pos),
+                        vector_string::__Cr_op_index_usize_63c67(explanations, exam_pos),
                         a_2,
                     )
                 };
@@ -27314,7 +27314,7 @@ impl ElementsAreMatcherImpl_BasicBlock_ref {
                     MatchResultListener::stream(listener),
                 );
                 PrintIfNotEmpty(
-                    vector_string::__Cr_op_index_usize_63c67(&raw mut explanations, exam_pos),
+                    vector_string::__Cr_op_index_usize_63c67(explanations, exam_pos),
                     MatchResultListener::stream(listener),
                 );
             }
@@ -27326,7 +27326,7 @@ impl ElementsAreMatcherImpl_BasicBlock_ref {
             let mut reason_printed: bool = false;
             let mut i: usize = 0;
             while i != Self::count(this) {
-                let s: *const string = vector_string::__Cr_op_index_usize_63c67(&raw mut explanations, i);
+                let s: *const string = vector_string::__Cr_op_index_usize_63c67(explanations, i);
                 if !string::empty(s) {
                     if reason_printed {
                         MatchResultListener::testing_op_shl_i8_array_i8_array_ref_84_5cf43(
@@ -27365,9 +27365,9 @@ impl ElementsAreMatcherImpl_Inputs_ref {
     ) -> bool {
         let listener_interested = MatchResultListener::IsInterested(listener);
         // explanations[i] is the explanation of the element at index i.
-        let mut explanations = rt::room!(vector_string);
-        vector_string::__Cr_ctor_usize_2dce7(&raw mut explanations, Self::count(this));
-        let _explanations = rt::guard(&raw mut explanations);
+        rt::local!(explanations, vector_string);
+        vector_string::__Cr_ctor_usize_2dce7(explanations, Self::count(this));
+        let _explanations = rt::guard(explanations);
         let stl_container: *const Node_Inputs = container;
         let mut it: Node_Inputs_const_iterator = (*stl_container).begin();
         let mut exam_pos: usize = 0;
@@ -27378,7 +27378,7 @@ impl ElementsAreMatcherImpl_Inputs_ref {
         while it.op_ne((*stl_container).end()) && exam_pos != Self::count(this) {
             let mut match_ = false;
             if listener_interested {
-                rt::large!(s, StringMatchResultListener);
+                rt::local!(s, StringMatchResultListener);
                 StringMatchResultListener::ctor(s);
                 let _s = rt::guard(s);
                 match_ = MatcherBase_Node_ptr_ref::MatchAndExplain(
@@ -27392,7 +27392,7 @@ impl ElementsAreMatcherImpl_Inputs_ref {
                     StringMatchResultListener::str_(t_1.p(), s);
                     let a_2 = t_1.live();
                     string::__Cr_op_assign_string_ref_7549b(
-                        vector_string::__Cr_op_index_usize_63c67(&raw mut explanations, exam_pos),
+                        vector_string::__Cr_op_index_usize_63c67(explanations, exam_pos),
                         a_2,
                     )
                 };
@@ -27503,7 +27503,7 @@ impl ElementsAreMatcherImpl_Inputs_ref {
                     MatchResultListener::stream(listener),
                 );
                 PrintIfNotEmpty(
-                    vector_string::__Cr_op_index_usize_63c67(&raw mut explanations, exam_pos),
+                    vector_string::__Cr_op_index_usize_63c67(explanations, exam_pos),
                     MatchResultListener::stream(listener),
                 );
             }
@@ -27515,7 +27515,7 @@ impl ElementsAreMatcherImpl_Inputs_ref {
             let mut reason_printed: bool = false;
             let mut i: usize = 0;
             while i != Self::count(this) {
-                let s: *const string = vector_string::__Cr_op_index_usize_63c67(&raw mut explanations, i);
+                let s: *const string = vector_string::__Cr_op_index_usize_63c67(explanations, i);
                 if !string::empty(s) {
                     if reason_printed {
                         MatchResultListener::testing_op_shl_i8_array_i8_array_ref_84_5cf43(
@@ -27554,9 +27554,9 @@ impl ElementsAreMatcherImpl_Uses_ref {
     ) -> bool {
         let listener_interested = MatchResultListener::IsInterested(listener);
         // explanations[i] is the explanation of the element at index i.
-        let mut explanations = rt::room!(vector_string);
-        vector_string::__Cr_ctor_usize_2dce7(&raw mut explanations, Self::count(this));
-        let _explanations = rt::guard(&raw mut explanations);
+        rt::local!(explanations, vector_string);
+        vector_string::__Cr_ctor_usize_2dce7(explanations, Self::count(this));
+        let _explanations = rt::guard(explanations);
         let stl_container: *const Node_Uses = container;
         let mut it: Node_Uses_const_iterator = (*stl_container).begin();
         let mut exam_pos: usize = 0;
@@ -27567,7 +27567,7 @@ impl ElementsAreMatcherImpl_Uses_ref {
         while it.op_ne((*stl_container).end()) && exam_pos != Self::count(this) {
             let mut match_ = false;
             if listener_interested {
-                rt::large!(s, StringMatchResultListener);
+                rt::local!(s, StringMatchResultListener);
                 StringMatchResultListener::ctor(s);
                 let _s = rt::guard(s);
                 match_ = MatcherBase_Node_ptr_ref::MatchAndExplain(
@@ -27581,7 +27581,7 @@ impl ElementsAreMatcherImpl_Uses_ref {
                     StringMatchResultListener::str_(t_1.p(), s);
                     let a_2 = t_1.live();
                     string::__Cr_op_assign_string_ref_7549b(
-                        vector_string::__Cr_op_index_usize_63c67(&raw mut explanations, exam_pos),
+                        vector_string::__Cr_op_index_usize_63c67(explanations, exam_pos),
                         a_2,
                     )
                 };
@@ -27692,7 +27692,7 @@ impl ElementsAreMatcherImpl_Uses_ref {
                     MatchResultListener::stream(listener),
                 );
                 PrintIfNotEmpty(
-                    vector_string::__Cr_op_index_usize_63c67(&raw mut explanations, exam_pos),
+                    vector_string::__Cr_op_index_usize_63c67(explanations, exam_pos),
                     MatchResultListener::stream(listener),
                 );
             }
@@ -27704,7 +27704,7 @@ impl ElementsAreMatcherImpl_Uses_ref {
             let mut reason_printed: bool = false;
             let mut i: usize = 0;
             while i != Self::count(this) {
-                let s: *const string = vector_string::__Cr_op_index_usize_63c67(&raw mut explanations, i);
+                let s: *const string = vector_string::__Cr_op_index_usize_63c67(explanations, i);
                 if !string::empty(s) {
                     if reason_printed {
                         MatchResultListener::testing_op_shl_i8_array_i8_array_ref_84_5cf43(
@@ -27743,9 +27743,9 @@ impl ElementsAreMatcherImpl_BitMask_u32_16_ref {
     ) -> bool {
         let listener_interested = MatchResultListener::IsInterested(listener);
         // explanations[i] is the explanation of the element at index i.
-        let mut explanations = rt::room!(vector_string);
-        vector_string::__Cr_ctor_usize_2dce7(&raw mut explanations, Self::count(this));
-        let _explanations = rt::guard(&raw mut explanations);
+        rt::local!(explanations, vector_string);
+        vector_string::__Cr_ctor_usize_2dce7(explanations, Self::count(this));
+        let _explanations = rt::guard(explanations);
         let stl_container: *const BitMask_u32_16 = container;
         let mut it: BitMask_u32_16 = (*stl_container).begin();
         let mut exam_pos: usize = 0;
@@ -27756,7 +27756,7 @@ impl ElementsAreMatcherImpl_BitMask_u32_16_ref {
         while op_ne(it, (*stl_container).end()) && exam_pos != Self::count(this) {
             let mut match_ = false;
             if listener_interested {
-                rt::large!(s, StringMatchResultListener);
+                rt::local!(s, StringMatchResultListener);
                 StringMatchResultListener::ctor(s);
                 let _s = rt::guard(s);
                 match_ = MatcherBase_i32_ref::MatchAndExplain(
@@ -27770,7 +27770,7 @@ impl ElementsAreMatcherImpl_BitMask_u32_16_ref {
                     StringMatchResultListener::str_(t_1.p(), s);
                     let a_2 = t_1.live();
                     string::__Cr_op_assign_string_ref_7549b(
-                        vector_string::__Cr_op_index_usize_63c67(&raw mut explanations, exam_pos),
+                        vector_string::__Cr_op_index_usize_63c67(explanations, exam_pos),
                         a_2,
                     )
                 };
@@ -27881,7 +27881,7 @@ impl ElementsAreMatcherImpl_BitMask_u32_16_ref {
                     MatchResultListener::stream(listener),
                 );
                 PrintIfNotEmpty(
-                    vector_string::__Cr_op_index_usize_63c67(&raw mut explanations, exam_pos),
+                    vector_string::__Cr_op_index_usize_63c67(explanations, exam_pos),
                     MatchResultListener::stream(listener),
                 );
             }
@@ -27893,7 +27893,7 @@ impl ElementsAreMatcherImpl_BitMask_u32_16_ref {
             let mut reason_printed: bool = false;
             let mut i: usize = 0;
             while i != Self::count(this) {
-                let s: *const string = vector_string::__Cr_op_index_usize_63c67(&raw mut explanations, i);
+                let s: *const string = vector_string::__Cr_op_index_usize_63c67(explanations, i);
                 if !string::empty(s) {
                     if reason_printed {
                         MatchResultListener::testing_op_shl_i8_array_i8_array_ref_84_5cf43(
@@ -27932,9 +27932,9 @@ impl ElementsAreMatcherImpl_BitMask_usize_8_3_ref {
     ) -> bool {
         let listener_interested = MatchResultListener::IsInterested(listener);
         // explanations[i] is the explanation of the element at index i.
-        let mut explanations = rt::room!(vector_string);
-        vector_string::__Cr_ctor_usize_2dce7(&raw mut explanations, Self::count(this));
-        let _explanations = rt::guard(&raw mut explanations);
+        rt::local!(explanations, vector_string);
+        vector_string::__Cr_ctor_usize_2dce7(explanations, Self::count(this));
+        let _explanations = rt::guard(explanations);
         let stl_container: *const BitMask_usize_8_3 = container;
         let mut it: BitMask_usize_8_3 = (*stl_container).begin();
         let mut exam_pos: usize = 0;
@@ -27947,7 +27947,7 @@ impl ElementsAreMatcherImpl_BitMask_usize_8_3_ref {
         {
             let mut match_ = false;
             if listener_interested {
-                rt::large!(s, StringMatchResultListener);
+                rt::local!(s, StringMatchResultListener);
                 StringMatchResultListener::ctor(s);
                 let _s = rt::guard(s);
                 match_ = MatcherBase_i32_ref::MatchAndExplain(
@@ -27961,7 +27961,7 @@ impl ElementsAreMatcherImpl_BitMask_usize_8_3_ref {
                     StringMatchResultListener::str_(t_1.p(), s);
                     let a_2 = t_1.live();
                     string::__Cr_op_assign_string_ref_7549b(
-                        vector_string::__Cr_op_index_usize_63c67(&raw mut explanations, exam_pos),
+                        vector_string::__Cr_op_index_usize_63c67(explanations, exam_pos),
                         a_2,
                     )
                 };
@@ -28073,7 +28073,7 @@ impl ElementsAreMatcherImpl_BitMask_usize_8_3_ref {
                     MatchResultListener::stream(listener),
                 );
                 PrintIfNotEmpty(
-                    vector_string::__Cr_op_index_usize_63c67(&raw mut explanations, exam_pos),
+                    vector_string::__Cr_op_index_usize_63c67(explanations, exam_pos),
                     MatchResultListener::stream(listener),
                 );
             }
@@ -28085,7 +28085,7 @@ impl ElementsAreMatcherImpl_BitMask_usize_8_3_ref {
             let mut reason_printed: bool = false;
             let mut i: usize = 0;
             while i != Self::count(this) {
-                let s: *const string = vector_string::__Cr_op_index_usize_63c67(&raw mut explanations, i);
+                let s: *const string = vector_string::__Cr_op_index_usize_63c67(explanations, i);
                 if !string::empty(s) {
                     if reason_printed {
                         MatchResultListener::testing_op_shl_i8_array_i8_array_ref_84_5cf43(

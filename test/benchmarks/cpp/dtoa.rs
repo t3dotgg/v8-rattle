@@ -4116,7 +4116,7 @@ pub static kTestDoubles: rt::Const<[f64; 4096]> = rt::Const::new([
 ]);
 
 pub unsafe fn BM_DtoaShortest(state: *mut State) {
-    rt::large!(output, [i8; 27]);
+    rt::local!(output, [i8; 27]);
     let mut length: i32 = 0;
     let mut decimal_point: i32 = 0;
     let mut idx: u32 = 0;
@@ -4137,7 +4137,7 @@ pub unsafe fn BM_DtoaShortest(state: *mut State) {
 }
 
 pub unsafe fn BM_DtoaSixDigits(state: *mut State) {
-    rt::large!(output, [i8; 27]);
+    rt::local!(output, [i8; 27]);
     let mut length: i32 = 0;
     let mut decimal_point: i32 = 0;
     let mut idx: u32 = 0;

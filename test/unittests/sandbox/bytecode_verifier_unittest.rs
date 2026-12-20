@@ -216,15 +216,15 @@ impl BytecodeVerifierTest_UnverifiedBytecodeIsUnsusable_Test {
         );
         let handler_table =
             FactoryBase_Factory::NewTrustedByteArray(factory as *mut FactoryBase_Factory, 0, allocation_type::kTrusted);
-        let mut kRawBytes = rt::room!(vector_u8);
+        rt::local!(kRawBytes, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut kRawBytes,
+            kRawBytes,
             initializer_list_u8 { __begin_: &[bytecode::kReturn] as *const [u8; 1] as *const u8, __size_: 1 },
         );
-        let _kRawBytes = rt::guard(&raw mut kRawBytes);
+        let _kRawBytes = rt::guard(kRawBytes);
         let bc: Handle_BytecodeArray = {
             rt::temp!(t_1, vector_u8);
-            vector_u8::ctor_vector_u8_ref(t_1.p(), &raw const kRawBytes);
+            vector_u8::ctor_vector_u8_ref(t_1.p(), kRawBytes);
             BytecodeVerifierTest::MakeBytecodeArray(
                 this as *mut BytecodeVerifierTest,
                 isolate,
@@ -366,15 +366,15 @@ impl BytecodeVerifierTest_JumpToInvalidOffset_Test {
         );
         let handler_table =
             FactoryBase_Factory::NewTrustedByteArray(factory as *mut FactoryBase_Factory, 0, allocation_type::kTrusted);
-        let mut kRawBytes = rt::room!(vector_u8);
+        rt::local!(kRawBytes, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut kRawBytes,
+            kRawBytes,
             initializer_list_u8 { __begin_: &[bytecode::kJump, 0xff] as *const [u8; 2] as *const u8, __size_: 2 },
         );
-        let _kRawBytes = rt::guard(&raw mut kRawBytes);
+        let _kRawBytes = rt::guard(kRawBytes);
         let bc: Handle_BytecodeArray = {
             rt::temp!(t_1, vector_u8);
-            vector_u8::ctor_vector_u8_ref(t_1.p(), &raw const kRawBytes);
+            vector_u8::ctor_vector_u8_ref(t_1.p(), kRawBytes);
             BytecodeVerifierTest::MakeBytecodeArray(
                 this as *mut BytecodeVerifierTest,
                 isolate,
@@ -562,15 +562,15 @@ impl BytecodeVerifierTest_JumpToNegativeOffset_Test {
             FactoryBase_Factory::NewTrustedByteArray(factory as *mut FactoryBase_Factory, 0, allocation_type::kTrusted);
         // kJumpLoop takes an unsigned operand, but the jump is backwards.
         // JumpLoop 0x80 -> target = current - 0x80.
-        let mut kRawBytes = rt::room!(vector_u8);
+        rt::local!(kRawBytes, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut kRawBytes,
+            kRawBytes,
             initializer_list_u8 { __begin_: &[bytecode::kJumpLoop, 0x80] as *const [u8; 2] as *const u8, __size_: 2 },
         );
-        let _kRawBytes = rt::guard(&raw mut kRawBytes);
+        let _kRawBytes = rt::guard(kRawBytes);
         let bc: Handle_BytecodeArray = {
             rt::temp!(t_1, vector_u8);
-            vector_u8::ctor_vector_u8_ref(t_1.p(), &raw const kRawBytes);
+            vector_u8::ctor_vector_u8_ref(t_1.p(), kRawBytes);
             BytecodeVerifierTest::MakeBytecodeArray(
                 this as *mut BytecodeVerifierTest,
                 isolate,
@@ -756,18 +756,18 @@ impl BytecodeVerifierTest_JumpToMisalignedOffset_Test {
         );
         let handler_table =
             FactoryBase_Factory::NewTrustedByteArray(factory as *mut FactoryBase_Factory, 0, allocation_type::kTrusted);
-        let mut kRawBytes = rt::room!(vector_u8);
+        rt::local!(kRawBytes, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut kRawBytes,
+            kRawBytes,
             initializer_list_u8 {
                 __begin_: &[bytecode::kJump, 1, bytecode::kReturn] as *const [u8; 3] as *const u8,
                 __size_: 3,
             },
         );
-        let _kRawBytes = rt::guard(&raw mut kRawBytes);
+        let _kRawBytes = rt::guard(kRawBytes);
         let bc: Handle_BytecodeArray = {
             rt::temp!(t_1, vector_u8);
-            vector_u8::ctor_vector_u8_ref(t_1.p(), &raw const kRawBytes);
+            vector_u8::ctor_vector_u8_ref(t_1.p(), kRawBytes);
             BytecodeVerifierTest::MakeBytecodeArray(
                 this as *mut BytecodeVerifierTest,
                 isolate,
@@ -962,18 +962,18 @@ impl BytecodeVerifierTest_ForwardJumpToCurrentInstruction_Test {
         // bind the label (as it's for an instruction that has already been
         // processed). This would then lead to invalid machine code. As such, we rely
         // on the bytecode verifier to forbid such jumps.
-        let mut kRawBytes = rt::room!(vector_u8);
+        rt::local!(kRawBytes, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut kRawBytes,
+            kRawBytes,
             initializer_list_u8 {
                 __begin_: &[bytecode::kJump, 0, bytecode::kReturn] as *const [u8; 3] as *const u8,
                 __size_: 3,
             },
         );
-        let _kRawBytes = rt::guard(&raw mut kRawBytes);
+        let _kRawBytes = rt::guard(kRawBytes);
         let bc: Handle_BytecodeArray = {
             rt::temp!(t_1, vector_u8);
-            vector_u8::ctor_vector_u8_ref(t_1.p(), &raw const kRawBytes);
+            vector_u8::ctor_vector_u8_ref(t_1.p(), kRawBytes);
             BytecodeVerifierTest::MakeBytecodeArray(
                 this as *mut BytecodeVerifierTest,
                 isolate,
@@ -1170,19 +1170,19 @@ impl BytecodeVerifierTest_SwitchToInvalidOffset_Test {
         );
         let handler_table =
             FactoryBase_Factory::NewTrustedByteArray(factory as *mut FactoryBase_Factory, 0, allocation_type::kTrusted);
-        let mut kRawBytes = rt::room!(vector_u8);
+        rt::local!(kRawBytes, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut kRawBytes,
+            kRawBytes,
             initializer_list_u8 {
                 __begin_: &[bytecode::kSwitchOnSmiNoFeedback, 0, 2, 0, bytecode::kReturn] as *const [u8; 5]
                     as *const u8,
                 __size_: 5,
             },
         );
-        let _kRawBytes = rt::guard(&raw mut kRawBytes);
+        let _kRawBytes = rt::guard(kRawBytes);
         let bc: Handle_BytecodeArray = {
             rt::temp!(t_1, vector_u8);
-            vector_u8::ctor_vector_u8_ref(t_1.p(), &raw const kRawBytes);
+            vector_u8::ctor_vector_u8_ref(t_1.p(), kRawBytes);
             BytecodeVerifierTest::MakeBytecodeArray(
                 this as *mut BytecodeVerifierTest,
                 isolate,
@@ -1373,19 +1373,19 @@ impl BytecodeVerifierTest_SwitchToMisalignedOffset_Test {
         );
         let handler_table =
             FactoryBase_Factory::NewTrustedByteArray(factory as *mut FactoryBase_Factory, 0, allocation_type::kTrusted);
-        let mut kRawBytes = rt::room!(vector_u8);
+        rt::local!(kRawBytes, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut kRawBytes,
+            kRawBytes,
             initializer_list_u8 {
                 __begin_: &[bytecode::kSwitchOnSmiNoFeedback, 0, 1, 0, bytecode::kReturn] as *const [u8; 5]
                     as *const u8,
                 __size_: 5,
             },
         );
-        let _kRawBytes = rt::guard(&raw mut kRawBytes);
+        let _kRawBytes = rt::guard(kRawBytes);
         let bc: Handle_BytecodeArray = {
             rt::temp!(t_1, vector_u8);
-            vector_u8::ctor_vector_u8_ref(t_1.p(), &raw const kRawBytes);
+            vector_u8::ctor_vector_u8_ref(t_1.p(), kRawBytes);
             BytecodeVerifierTest::MakeBytecodeArray(
                 this as *mut BytecodeVerifierTest,
                 isolate,
@@ -1571,18 +1571,18 @@ impl BytecodeVerifierTest_JumpConstantToInvalidIndex_Test {
         );
         let handler_table =
             FactoryBase_Factory::NewTrustedByteArray(factory as *mut FactoryBase_Factory, 0, allocation_type::kTrusted);
-        let mut kRawBytes = rt::room!(vector_u8);
+        rt::local!(kRawBytes, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut kRawBytes,
+            kRawBytes,
             initializer_list_u8 {
                 __begin_: &[bytecode::kJumpConstant, 0xff] as *const [u8; 2] as *const u8,
                 __size_: 2,
             },
         );
-        let _kRawBytes = rt::guard(&raw mut kRawBytes);
+        let _kRawBytes = rt::guard(kRawBytes);
         let bc: Handle_BytecodeArray = {
             rt::temp!(t_1, vector_u8);
-            vector_u8::ctor_vector_u8_ref(t_1.p(), &raw const kRawBytes);
+            vector_u8::ctor_vector_u8_ref(t_1.p(), kRawBytes);
             BytecodeVerifierTest::MakeBytecodeArray(
                 this as *mut BytecodeVerifierTest,
                 isolate,
@@ -1785,15 +1785,15 @@ impl BytecodeVerifierTest_JumpConstantToNonSmi_Test {
         );
         let handler_table =
             FactoryBase_Factory::NewTrustedByteArray(factory as *mut FactoryBase_Factory, 0, allocation_type::kTrusted);
-        let mut kRawBytes = rt::room!(vector_u8);
+        rt::local!(kRawBytes, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut kRawBytes,
+            kRawBytes,
             initializer_list_u8 { __begin_: &[bytecode::kJumpConstant, 0] as *const [u8; 2] as *const u8, __size_: 2 },
         );
-        let _kRawBytes = rt::guard(&raw mut kRawBytes);
+        let _kRawBytes = rt::guard(kRawBytes);
         let bc: Handle_BytecodeArray = {
             rt::temp!(t_1, vector_u8);
-            vector_u8::ctor_vector_u8_ref(t_1.p(), &raw const kRawBytes);
+            vector_u8::ctor_vector_u8_ref(t_1.p(), kRawBytes);
             BytecodeVerifierTest::MakeBytecodeArray(
                 this as *mut BytecodeVerifierTest,
                 isolate,
@@ -1979,19 +1979,19 @@ impl BytecodeVerifierTest_SwitchToInvalidIndex_Test {
         );
         let handler_table =
             FactoryBase_Factory::NewTrustedByteArray(factory as *mut FactoryBase_Factory, 0, allocation_type::kTrusted);
-        let mut kRawBytes = rt::room!(vector_u8);
+        rt::local!(kRawBytes, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut kRawBytes,
+            kRawBytes,
             initializer_list_u8 {
                 __begin_: &[bytecode::kSwitchOnSmiNoFeedback, 0, 0xff, 0, bytecode::kReturn] as *const [u8; 5]
                     as *const u8,
                 __size_: 5,
             },
         );
-        let _kRawBytes = rt::guard(&raw mut kRawBytes);
+        let _kRawBytes = rt::guard(kRawBytes);
         let bc: Handle_BytecodeArray = {
             rt::temp!(t_1, vector_u8);
-            vector_u8::ctor_vector_u8_ref(t_1.p(), &raw const kRawBytes);
+            vector_u8::ctor_vector_u8_ref(t_1.p(), kRawBytes);
             BytecodeVerifierTest::MakeBytecodeArray(
                 this as *mut BytecodeVerifierTest,
                 isolate,
@@ -2192,19 +2192,19 @@ impl BytecodeVerifierTest_SwitchToNonSmi_Test {
         );
         let handler_table =
             FactoryBase_Factory::NewTrustedByteArray(factory as *mut FactoryBase_Factory, 0, allocation_type::kTrusted);
-        let mut kRawBytes = rt::room!(vector_u8);
+        rt::local!(kRawBytes, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut kRawBytes,
+            kRawBytes,
             initializer_list_u8 {
                 __begin_: &[bytecode::kSwitchOnSmiNoFeedback, 0, 1, 0, bytecode::kReturn] as *const [u8; 5]
                     as *const u8,
                 __size_: 5,
             },
         );
-        let _kRawBytes = rt::guard(&raw mut kRawBytes);
+        let _kRawBytes = rt::guard(kRawBytes);
         let bc: Handle_BytecodeArray = {
             rt::temp!(t_1, vector_u8);
-            vector_u8::ctor_vector_u8_ref(t_1.p(), &raw const kRawBytes);
+            vector_u8::ctor_vector_u8_ref(t_1.p(), kRawBytes);
             BytecodeVerifierTest::MakeBytecodeArray(
                 this as *mut BytecodeVerifierTest,
                 isolate,
@@ -2395,22 +2395,22 @@ impl BytecodeVerifierTest_HandlerTableEntryWithInvalidRange_Test {
             allocation_type::kTrusted,
         );
         {
-            let mut table = rt::room!(HandlerTable);
-            HandlerTable::ctor_Tagged_TrustedByteArray(&raw mut table, handler_table.op_deref());
-            HandlerTable::SetRangeStart(&raw mut table, 0, 1);
-            HandlerTable::SetRangeEnd(&raw mut table, 0, 0);
-            HandlerTable::SetRangeHandler(&raw mut table, 0, 0, HandlerTable::CAUGHT);
-            HandlerTable::SetRangeData(&raw mut table, 0, 0);
+            rt::local!(table, HandlerTable);
+            HandlerTable::ctor_Tagged_TrustedByteArray(table, handler_table.op_deref());
+            HandlerTable::SetRangeStart(table, 0, 1);
+            HandlerTable::SetRangeEnd(table, 0, 0);
+            HandlerTable::SetRangeHandler(table, 0, 0, HandlerTable::CAUGHT);
+            HandlerTable::SetRangeData(table, 0, 0);
         }
-        let mut kRawBytes = rt::room!(vector_u8);
+        rt::local!(kRawBytes, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut kRawBytes,
+            kRawBytes,
             initializer_list_u8 { __begin_: &[bytecode::kReturn] as *const [u8; 1] as *const u8, __size_: 1 },
         );
-        let _kRawBytes = rt::guard(&raw mut kRawBytes);
+        let _kRawBytes = rt::guard(kRawBytes);
         let bc: Handle_BytecodeArray = {
             rt::temp!(t_1, vector_u8);
-            vector_u8::ctor_vector_u8_ref(t_1.p(), &raw const kRawBytes);
+            vector_u8::ctor_vector_u8_ref(t_1.p(), kRawBytes);
             BytecodeVerifierTest::MakeBytecodeArray(
                 this as *mut BytecodeVerifierTest,
                 isolate,
@@ -2592,18 +2592,18 @@ impl BytecodeVerifierTest_HandlerTableEntryWithHandlerBeforeEnd_Test {
         let mut jump: i32 = 0;
         let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
         let factory = Isolate::factory(isolate);
-        let mut kRawBytes = rt::room!(vector_u8);
+        rt::local!(kRawBytes, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut kRawBytes,
+            kRawBytes,
             initializer_list_u8 {
                 __begin_: &[bytecode::kLdaZero, bytecode::kReturn] as *const [u8; 2] as *const u8,
                 __size_: 2,
             },
         );
-        let _kRawBytes = rt::guard(&raw mut kRawBytes);
+        let _kRawBytes = rt::guard(kRawBytes);
         let kLdaZeroOffset: i32 = 0;
         let kReturnOffset: i32 = 1;
-        let kBytecodeSize = vector_u8::size(&raw const kRawBytes) as i32;
+        let kBytecodeSize = vector_u8::size(kRawBytes) as i32;
         let constant_pool = FactoryBase_Factory::NewTrustedFixedArray(
             factory as *mut FactoryBase_Factory,
             0,
@@ -2615,16 +2615,16 @@ impl BytecodeVerifierTest_HandlerTableEntryWithHandlerBeforeEnd_Test {
             allocation_type::kTrusted,
         );
         {
-            let mut table = rt::room!(HandlerTable);
-            HandlerTable::ctor_Tagged_TrustedByteArray(&raw mut table, handler_table.op_deref());
-            HandlerTable::SetRangeStart(&raw mut table, 0, kLdaZeroOffset);
-            HandlerTable::SetRangeEnd(&raw mut table, 0, kBytecodeSize);
-            HandlerTable::SetRangeHandler(&raw mut table, 0, kReturnOffset, HandlerTable::CAUGHT);
-            HandlerTable::SetRangeData(&raw mut table, 0, 0);
+            rt::local!(table, HandlerTable);
+            HandlerTable::ctor_Tagged_TrustedByteArray(table, handler_table.op_deref());
+            HandlerTable::SetRangeStart(table, 0, kLdaZeroOffset);
+            HandlerTable::SetRangeEnd(table, 0, kBytecodeSize);
+            HandlerTable::SetRangeHandler(table, 0, kReturnOffset, HandlerTable::CAUGHT);
+            HandlerTable::SetRangeData(table, 0, 0);
         }
         let bc: Handle_BytecodeArray = {
             rt::temp!(t_1, vector_u8);
-            vector_u8::ctor_vector_u8_ref(t_1.p(), &raw const kRawBytes);
+            vector_u8::ctor_vector_u8_ref(t_1.p(), kRawBytes);
             BytecodeVerifierTest::MakeBytecodeArray(
                 this as *mut BytecodeVerifierTest,
                 isolate,
@@ -2805,15 +2805,15 @@ impl BytecodeVerifierTest_HandlerTableEntryWithInvalidData_Test {
         let mut jump: i32 = 0;
         let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
         let factory = Isolate::factory(isolate);
-        let mut kRawBytes = rt::room!(vector_u8);
+        rt::local!(kRawBytes, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut kRawBytes,
+            kRawBytes,
             initializer_list_u8 {
                 __begin_: &[bytecode::kLdaZero, bytecode::kReturn] as *const [u8; 2] as *const u8,
                 __size_: 2,
             },
         );
-        let _kRawBytes = rt::guard(&raw mut kRawBytes);
+        let _kRawBytes = rt::guard(kRawBytes);
         let kLdaZeroOffset: i32 = 0;
         let kReturnOffset: i32 = 1;
         let constant_pool = FactoryBase_Factory::NewTrustedFixedArray(
@@ -2827,16 +2827,16 @@ impl BytecodeVerifierTest_HandlerTableEntryWithInvalidData_Test {
             allocation_type::kTrusted,
         );
         {
-            let mut table = rt::room!(HandlerTable);
-            HandlerTable::ctor_Tagged_TrustedByteArray(&raw mut table, handler_table.op_deref());
-            HandlerTable::SetRangeStart(&raw mut table, 0, kLdaZeroOffset);
-            HandlerTable::SetRangeEnd(&raw mut table, 0, kReturnOffset);
-            HandlerTable::SetRangeHandler(&raw mut table, 0, kReturnOffset, HandlerTable::CAUGHT);
-            HandlerTable::SetRangeData(&raw mut table, 0, 1000);
+            rt::local!(table, HandlerTable);
+            HandlerTable::ctor_Tagged_TrustedByteArray(table, handler_table.op_deref());
+            HandlerTable::SetRangeStart(table, 0, kLdaZeroOffset);
+            HandlerTable::SetRangeEnd(table, 0, kReturnOffset);
+            HandlerTable::SetRangeHandler(table, 0, kReturnOffset, HandlerTable::CAUGHT);
+            HandlerTable::SetRangeData(table, 0, 1000);
         }
         let bc: Handle_BytecodeArray = {
             rt::temp!(t_1, vector_u8);
-            vector_u8::ctor_vector_u8_ref(t_1.p(), &raw const kRawBytes);
+            vector_u8::ctor_vector_u8_ref(t_1.p(), kRawBytes);
             BytecodeVerifierTest::MakeBytecodeArray(
                 this as *mut BytecodeVerifierTest,
                 isolate,
@@ -3018,15 +3018,15 @@ impl BytecodeVerifierTest_HandlerTableEntryWithInvalidValueData_Test {
         let mut jump: i32 = 0;
         let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
         let factory = Isolate::factory(isolate);
-        let mut kRawBytes = rt::room!(vector_u8);
+        rt::local!(kRawBytes, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut kRawBytes,
+            kRawBytes,
             initializer_list_u8 {
                 __begin_: &[bytecode::kLdaZero, bytecode::kReturn] as *const [u8; 2] as *const u8,
                 __size_: 2,
             },
         );
-        let _kRawBytes = rt::guard(&raw mut kRawBytes);
+        let _kRawBytes = rt::guard(kRawBytes);
         let kLdaZeroOffset: i32 = 0;
         let kReturnOffset: i32 = 1;
         let constant_pool = FactoryBase_Factory::NewTrustedFixedArray(
@@ -3040,16 +3040,16 @@ impl BytecodeVerifierTest_HandlerTableEntryWithInvalidValueData_Test {
             allocation_type::kTrusted,
         );
         {
-            let mut table = rt::room!(HandlerTable);
-            HandlerTable::ctor_Tagged_TrustedByteArray(&raw mut table, handler_table.op_deref());
-            HandlerTable::SetRangeStart(&raw mut table, 0, kLdaZeroOffset);
-            HandlerTable::SetRangeEnd(&raw mut table, 0, kReturnOffset);
-            HandlerTable::SetRangeHandler(&raw mut table, 0, kReturnOffset, HandlerTable::CAUGHT);
-            HandlerTable::SetRangeData(&raw mut table, 0, Register::invalid_value().index());
+            rt::local!(table, HandlerTable);
+            HandlerTable::ctor_Tagged_TrustedByteArray(table, handler_table.op_deref());
+            HandlerTable::SetRangeStart(table, 0, kLdaZeroOffset);
+            HandlerTable::SetRangeEnd(table, 0, kReturnOffset);
+            HandlerTable::SetRangeHandler(table, 0, kReturnOffset, HandlerTable::CAUGHT);
+            HandlerTable::SetRangeData(table, 0, Register::invalid_value().index());
         }
         let bc: Handle_BytecodeArray = {
             rt::temp!(t_1, vector_u8);
-            vector_u8::ctor_vector_u8_ref(t_1.p(), &raw const kRawBytes);
+            vector_u8::ctor_vector_u8_ref(t_1.p(), kRawBytes);
             BytecodeVerifierTest::MakeBytecodeArray(
                 this as *mut BytecodeVerifierTest,
                 isolate,
@@ -3242,22 +3242,22 @@ impl BytecodeVerifierTest_HandlerTableEntryWithNegativeRange_Test {
             allocation_type::kTrusted,
         );
         {
-            let mut table = rt::room!(HandlerTable);
-            HandlerTable::ctor_Tagged_TrustedByteArray(&raw mut table, handler_table.op_deref());
-            HandlerTable::SetRangeStart(&raw mut table, 0, -1);
-            HandlerTable::SetRangeEnd(&raw mut table, 0, 0);
-            HandlerTable::SetRangeHandler(&raw mut table, 0, 0, HandlerTable::CAUGHT);
-            HandlerTable::SetRangeData(&raw mut table, 0, 0);
+            rt::local!(table, HandlerTable);
+            HandlerTable::ctor_Tagged_TrustedByteArray(table, handler_table.op_deref());
+            HandlerTable::SetRangeStart(table, 0, -1);
+            HandlerTable::SetRangeEnd(table, 0, 0);
+            HandlerTable::SetRangeHandler(table, 0, 0, HandlerTable::CAUGHT);
+            HandlerTable::SetRangeData(table, 0, 0);
         }
-        let mut kRawBytes = rt::room!(vector_u8);
+        rt::local!(kRawBytes, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut kRawBytes,
+            kRawBytes,
             initializer_list_u8 { __begin_: &[bytecode::kReturn] as *const [u8; 1] as *const u8, __size_: 1 },
         );
-        let _kRawBytes = rt::guard(&raw mut kRawBytes);
+        let _kRawBytes = rt::guard(kRawBytes);
         let bc: Handle_BytecodeArray = {
             rt::temp!(t_1, vector_u8);
-            vector_u8::ctor_vector_u8_ref(t_1.p(), &raw const kRawBytes);
+            vector_u8::ctor_vector_u8_ref(t_1.p(), kRawBytes);
             BytecodeVerifierTest::MakeBytecodeArray(
                 this as *mut BytecodeVerifierTest,
                 isolate,
@@ -3450,22 +3450,22 @@ impl BytecodeVerifierTest_HandlerTableEntryWithInvalidHandler_Test {
             allocation_type::kTrusted,
         );
         {
-            let mut table = rt::room!(HandlerTable);
-            HandlerTable::ctor_Tagged_TrustedByteArray(&raw mut table, handler_table.op_deref());
-            HandlerTable::SetRangeStart(&raw mut table, 0, 0);
-            HandlerTable::SetRangeEnd(&raw mut table, 0, 1);
-            HandlerTable::SetRangeHandler(&raw mut table, 0, 0xff, HandlerTable::CAUGHT);
-            HandlerTable::SetRangeData(&raw mut table, 0, 0);
+            rt::local!(table, HandlerTable);
+            HandlerTable::ctor_Tagged_TrustedByteArray(table, handler_table.op_deref());
+            HandlerTable::SetRangeStart(table, 0, 0);
+            HandlerTable::SetRangeEnd(table, 0, 1);
+            HandlerTable::SetRangeHandler(table, 0, 0xff, HandlerTable::CAUGHT);
+            HandlerTable::SetRangeData(table, 0, 0);
         }
-        let mut kRawBytes = rt::room!(vector_u8);
+        rt::local!(kRawBytes, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut kRawBytes,
+            kRawBytes,
             initializer_list_u8 { __begin_: &[bytecode::kReturn] as *const [u8; 1] as *const u8, __size_: 1 },
         );
-        let _kRawBytes = rt::guard(&raw mut kRawBytes);
+        let _kRawBytes = rt::guard(kRawBytes);
         let bc: Handle_BytecodeArray = {
             rt::temp!(t_1, vector_u8);
-            vector_u8::ctor_vector_u8_ref(t_1.p(), &raw const kRawBytes);
+            vector_u8::ctor_vector_u8_ref(t_1.p(), kRawBytes);
             BytecodeVerifierTest::MakeBytecodeArray(
                 this as *mut BytecodeVerifierTest,
                 isolate,
@@ -3658,27 +3658,27 @@ impl BytecodeVerifierTest_HandlerTableEntryWithMisalignedHandler_Test {
             allocation_type::kTrusted,
         );
         {
-            let mut table = rt::room!(HandlerTable);
-            HandlerTable::ctor_Tagged_TrustedByteArray(&raw mut table, handler_table.op_deref());
-            HandlerTable::SetRangeStart(&raw mut table, 0, 0);
-            HandlerTable::SetRangeEnd(&raw mut table, 0, 1);
-            HandlerTable::SetRangeHandler(&raw mut table, 0, 1, HandlerTable::CAUGHT);
-            HandlerTable::SetRangeData(&raw mut table, 0, 0);
+            rt::local!(table, HandlerTable);
+            HandlerTable::ctor_Tagged_TrustedByteArray(table, handler_table.op_deref());
+            HandlerTable::SetRangeStart(table, 0, 0);
+            HandlerTable::SetRangeEnd(table, 0, 1);
+            HandlerTable::SetRangeHandler(table, 0, 1, HandlerTable::CAUGHT);
+            HandlerTable::SetRangeData(table, 0, 0);
         }
         // kLdaConstant takes 1 operand (1 byte), so it is 2 bytes long.
         // Offset 1 is inside the instruction.
-        let mut kRawBytes = rt::room!(vector_u8);
+        rt::local!(kRawBytes, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut kRawBytes,
+            kRawBytes,
             initializer_list_u8 {
                 __begin_: &[bytecode::kLdaConstant, 0, bytecode::kReturn] as *const [u8; 3] as *const u8,
                 __size_: 3,
             },
         );
-        let _kRawBytes = rt::guard(&raw mut kRawBytes);
+        let _kRawBytes = rt::guard(kRawBytes);
         let bc: Handle_BytecodeArray = {
             rt::temp!(t_1, vector_u8);
-            vector_u8::ctor_vector_u8_ref(t_1.p(), &raw const kRawBytes);
+            vector_u8::ctor_vector_u8_ref(t_1.p(), kRawBytes);
             BytecodeVerifierTest::MakeBytecodeArray(
                 this as *mut BytecodeVerifierTest,
                 isolate,
@@ -3866,20 +3866,20 @@ impl BytecodeVerifierTest_StackStoreOutOfBounds_Test {
         let handler_table =
             FactoryBase_Factory::NewTrustedByteArray(factory as *mut FactoryBase_Factory, 0, allocation_type::kTrusted);
         // Star0 writes to register 0.
-        let mut kRawBytes = rt::room!(vector_u8);
+        rt::local!(kRawBytes, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut kRawBytes,
+            kRawBytes,
             initializer_list_u8 {
                 __begin_: &[bytecode::kStar0, bytecode::kReturn] as *const [u8; 2] as *const u8,
                 __size_: 2,
             },
         );
-        let _kRawBytes = rt::guard(&raw mut kRawBytes);
+        let _kRawBytes = rt::guard(kRawBytes);
         // Frame size 0 means 0 locals. Register 0 is out of bounds.
         let kFrameSize: i32 = 0;
         let bc: Handle_BytecodeArray = {
             rt::temp!(t_1, vector_u8);
-            vector_u8::ctor_vector_u8_ref(t_1.p(), &raw const kRawBytes);
+            vector_u8::ctor_vector_u8_ref(t_1.p(), kRawBytes);
             BytecodeVerifierTest::MakeBytecodeArray(
                 this as *mut BytecodeVerifierTest,
                 isolate,
@@ -4067,19 +4067,19 @@ impl BytecodeVerifierTest_RegisterLoadOutOfBounds_Test {
             FactoryBase_Factory::NewTrustedByteArray(factory as *mut FactoryBase_Factory, 0, allocation_type::kTrusted);
         // Ldar register 100. (Frame size 0 means 0 registers).
         let reg_operand = Register::new(100).ToOperand() as u8;
-        let mut kRawBytes = rt::room!(vector_u8);
+        rt::local!(kRawBytes, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut kRawBytes,
+            kRawBytes,
             initializer_list_u8 {
                 __begin_: &[bytecode::kLdar, reg_operand, bytecode::kReturn] as *const [u8; 3] as *const u8,
                 __size_: 3,
             },
         );
-        let _kRawBytes = rt::guard(&raw mut kRawBytes);
+        let _kRawBytes = rt::guard(kRawBytes);
         let kFrameSize: i32 = 0;
         let bc: Handle_BytecodeArray = {
             rt::temp!(t_1, vector_u8);
-            vector_u8::ctor_vector_u8_ref(t_1.p(), &raw const kRawBytes);
+            vector_u8::ctor_vector_u8_ref(t_1.p(), kRawBytes);
             BytecodeVerifierTest::MakeBytecodeArray(
                 this as *mut BytecodeVerifierTest,
                 isolate,
@@ -4267,20 +4267,20 @@ impl BytecodeVerifierTest_ParameterLoadOutOfBounds_Test {
             FactoryBase_Factory::NewTrustedByteArray(factory as *mut FactoryBase_Factory, 0, allocation_type::kTrusted);
         // Ldar parameter 2. (Parameter count 2 means 0,1 valid).
         let param_operand = Register::FromParameterIndex(2).ToOperand() as u8;
-        let mut kRawBytes = rt::room!(vector_u8);
+        rt::local!(kRawBytes, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut kRawBytes,
+            kRawBytes,
             initializer_list_u8 {
                 __begin_: &[bytecode::kLdar, param_operand, bytecode::kReturn] as *const [u8; 3] as *const u8,
                 __size_: 3,
             },
         );
-        let _kRawBytes = rt::guard(&raw mut kRawBytes);
+        let _kRawBytes = rt::guard(kRawBytes);
         let kFrameSize: i32 = 32;
         let kParameterCount: i32 = kJSArgcReceiverSlots;
         let bc: Handle_BytecodeArray = {
             rt::temp!(t_1, vector_u8);
-            vector_u8::ctor_vector_u8_ref(t_1.p(), &raw const kRawBytes);
+            vector_u8::ctor_vector_u8_ref(t_1.p(), kRawBytes);
             BytecodeVerifierTest::MakeBytecodeArray(
                 this as *mut BytecodeVerifierTest,
                 isolate,
@@ -4470,18 +4470,18 @@ impl BytecodeVerifierTest_ParameterLoadSpecialRegister_Test {
         // 1. Reading current_context should succeed.
         {
             let reg_operand = Register::current_context().ToOperand() as u8;
-            let mut kRawBytes = rt::room!(vector_u8);
+            rt::local!(kRawBytes, vector_u8);
             vector_u8::ctor_initializer_list_u8(
-                &raw mut kRawBytes,
+                kRawBytes,
                 initializer_list_u8 {
                     __begin_: &[bytecode::kLdar, reg_operand, bytecode::kReturn] as *const [u8; 3] as *const u8,
                     __size_: 3,
                 },
             );
-            let _kRawBytes = rt::guard(&raw mut kRawBytes);
+            let _kRawBytes = rt::guard(kRawBytes);
             let bc: Handle_BytecodeArray = {
                 rt::temp!(t_1, vector_u8);
-                vector_u8::ctor_vector_u8_ref(t_1.p(), &raw const kRawBytes);
+                vector_u8::ctor_vector_u8_ref(t_1.p(), kRawBytes);
                 BytecodeVerifierTest::MakeBytecodeArray(
                     this as *mut BytecodeVerifierTest,
                     isolate,
@@ -4503,18 +4503,18 @@ impl BytecodeVerifierTest_ParameterLoadSpecialRegister_Test {
         // should fail. We use Register(-1) (feedback_vector).
         {
             let reg_operand = Register::feedback_vector().ToOperand() as u8;
-            let mut kRawBytes = rt::room!(vector_u8);
+            rt::local!(kRawBytes, vector_u8);
             vector_u8::ctor_initializer_list_u8(
-                &raw mut kRawBytes,
+                kRawBytes,
                 initializer_list_u8 {
                     __begin_: &[bytecode::kLdar, reg_operand, bytecode::kReturn] as *const [u8; 3] as *const u8,
                     __size_: 3,
                 },
             );
-            let _kRawBytes_2 = rt::guard(&raw mut kRawBytes);
+            let _kRawBytes_2 = rt::guard(kRawBytes);
             let bc: Handle_BytecodeArray = {
                 rt::temp!(t_2, vector_u8);
-                vector_u8::ctor_vector_u8_ref(t_2.p(), &raw const kRawBytes);
+                vector_u8::ctor_vector_u8_ref(t_2.p(), kRawBytes);
                 BytecodeVerifierTest::MakeBytecodeArray(
                     this as *mut BytecodeVerifierTest,
                     isolate,
@@ -4702,18 +4702,18 @@ impl BytecodeVerifierTest_InvalidWideBytecode_Test {
         let handler_table =
             FactoryBase_Factory::NewTrustedByteArray(factory as *mut FactoryBase_Factory, 0, allocation_type::kTrusted);
         // Star0 cannot be scaled.
-        let mut kRawBytes = rt::room!(vector_u8);
+        rt::local!(kRawBytes, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut kRawBytes,
+            kRawBytes,
             initializer_list_u8 {
                 __begin_: &[bytecode::kWide, bytecode::kStar0, bytecode::kReturn] as *const [u8; 3] as *const u8,
                 __size_: 3,
             },
         );
-        let _kRawBytes = rt::guard(&raw mut kRawBytes);
+        let _kRawBytes = rt::guard(kRawBytes);
         let bc: Handle_BytecodeArray = {
             rt::temp!(t_1, vector_u8);
-            vector_u8::ctor_vector_u8_ref(t_1.p(), &raw const kRawBytes);
+            vector_u8::ctor_vector_u8_ref(t_1.p(), kRawBytes);
             BytecodeVerifierTest::MakeBytecodeArray(
                 this as *mut BytecodeVerifierTest,
                 isolate,
@@ -4900,18 +4900,18 @@ impl BytecodeVerifierTest_InvalidExtraWideBytecode_Test {
         let handler_table =
             FactoryBase_Factory::NewTrustedByteArray(factory as *mut FactoryBase_Factory, 0, allocation_type::kTrusted);
         // Star0 cannot be scaled.
-        let mut kRawBytes = rt::room!(vector_u8);
+        rt::local!(kRawBytes, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut kRawBytes,
+            kRawBytes,
             initializer_list_u8 {
                 __begin_: &[bytecode::kExtraWide, bytecode::kStar0, bytecode::kReturn] as *const [u8; 3] as *const u8,
                 __size_: 3,
             },
         );
-        let _kRawBytes = rt::guard(&raw mut kRawBytes);
+        let _kRawBytes = rt::guard(kRawBytes);
         let bc: Handle_BytecodeArray = {
             rt::temp!(t_1, vector_u8);
-            vector_u8::ctor_vector_u8_ref(t_1.p(), &raw const kRawBytes);
+            vector_u8::ctor_vector_u8_ref(t_1.p(), kRawBytes);
             BytecodeVerifierTest::MakeBytecodeArray(
                 this as *mut BytecodeVerifierTest,
                 isolate,
@@ -5099,18 +5099,18 @@ impl BytecodeVerifierTest_ConstantPoolAccessOutOfBounds_Test {
         let handler_table =
             FactoryBase_Factory::NewTrustedByteArray(factory as *mut FactoryBase_Factory, 0, allocation_type::kTrusted);
         // StaGlobal, index 0, slot 0.
-        let mut kRawBytes = rt::room!(vector_u8);
+        rt::local!(kRawBytes, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut kRawBytes,
+            kRawBytes,
             initializer_list_u8 {
                 __begin_: &[bytecode::kStaGlobal, 0, 0, bytecode::kReturn] as *const [u8; 4] as *const u8,
                 __size_: 4,
             },
         );
-        let _kRawBytes = rt::guard(&raw mut kRawBytes);
+        let _kRawBytes = rt::guard(kRawBytes);
         let bc: Handle_BytecodeArray = {
             rt::temp!(t_1, vector_u8);
-            vector_u8::ctor_vector_u8_ref(t_1.p(), &raw const kRawBytes);
+            vector_u8::ctor_vector_u8_ref(t_1.p(), kRawBytes);
             BytecodeVerifierTest::MakeBytecodeArray(
                 this as *mut BytecodeVerifierTest,
                 isolate,
@@ -5300,15 +5300,15 @@ impl BytecodeVerifierTest_FinalInstructionPartiallyOutOfBounds_Test {
         let handler_table =
             FactoryBase_Factory::NewTrustedByteArray(factory as *mut FactoryBase_Factory, 0, allocation_type::kTrusted);
         // kJump offset being read out-of-bounds.
-        let mut kRawBytes = rt::room!(vector_u8);
+        rt::local!(kRawBytes, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut kRawBytes,
+            kRawBytes,
             initializer_list_u8 { __begin_: &[bytecode::kJump] as *const [u8; 1] as *const u8, __size_: 1 },
         );
-        let _kRawBytes = rt::guard(&raw mut kRawBytes);
+        let _kRawBytes = rt::guard(kRawBytes);
         let bc: Handle_BytecodeArray = {
             rt::temp!(t_1, vector_u8);
-            vector_u8::ctor_vector_u8_ref(t_1.p(), &raw const kRawBytes);
+            vector_u8::ctor_vector_u8_ref(t_1.p(), kRawBytes);
             BytecodeVerifierTest::MakeBytecodeArray(
                 this as *mut BytecodeVerifierTest,
                 isolate,
@@ -5498,15 +5498,15 @@ impl BytecodeVerifierTest_InvalidFinalInstruction_Test {
         );
         let handler_table =
             FactoryBase_Factory::NewTrustedByteArray(factory as *mut FactoryBase_Factory, 0, allocation_type::kTrusted);
-        let mut kRawBytes = rt::room!(vector_u8);
+        rt::local!(kRawBytes, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut kRawBytes,
+            kRawBytes,
             initializer_list_u8 { __begin_: &[bytecode::kLdaZero] as *const [u8; 1] as *const u8, __size_: 1 },
         );
-        let _kRawBytes = rt::guard(&raw mut kRawBytes);
+        let _kRawBytes = rt::guard(kRawBytes);
         let bc: Handle_BytecodeArray = {
             rt::temp!(t_1, vector_u8);
-            vector_u8::ctor_vector_u8_ref(t_1.p(), &raw const kRawBytes);
+            vector_u8::ctor_vector_u8_ref(t_1.p(), kRawBytes);
             BytecodeVerifierTest::MakeBytecodeArray(
                 this as *mut BytecodeVerifierTest,
                 isolate,
@@ -5697,19 +5697,19 @@ impl BytecodeVerifierTest_WritingToSpecialRegister_Test {
             FactoryBase_Factory::NewTrustedByteArray(factory as *mut FactoryBase_Factory, 0, allocation_type::kTrusted);
         // Test writing to a special register (context).
         let reg_operand = Register::current_context().ToOperand() as u8;
-        let mut kRawBytes = rt::room!(vector_u8);
+        rt::local!(kRawBytes, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut kRawBytes,
+            kRawBytes,
             initializer_list_u8 {
                 __begin_: &[bytecode::kLdaZero, bytecode::kStar, reg_operand, bytecode::kReturn] as *const [u8; 4]
                     as *const u8,
                 __size_: 4,
             },
         );
-        let _kRawBytes = rt::guard(&raw mut kRawBytes);
+        let _kRawBytes = rt::guard(kRawBytes);
         let bc: Handle_BytecodeArray = {
             rt::temp!(t_1, vector_u8);
-            vector_u8::ctor_vector_u8_ref(t_1.p(), &raw const kRawBytes);
+            vector_u8::ctor_vector_u8_ref(t_1.p(), kRawBytes);
             BytecodeVerifierTest::MakeBytecodeArray(
                 this as *mut BytecodeVerifierTest,
                 isolate,
@@ -6044,9 +6044,9 @@ impl BytecodeVerifierForbiddenRuntimeFunctionTest_Basic_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut jump: i32 = 0;
-        let mut f = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut f, &raw mut (*v8_flags.p()).fuzzing, true);
-        let _f = rt::guard(&raw mut f);
+        rt::local!(f, FlagScope_bool);
+        FlagScope_bool::ctor(f, &raw mut (*v8_flags.p()).fuzzing, true);
+        let _f = rt::guard(f);
         let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let constant_pool = FactoryBase_Factory::NewTrustedFixedArray(
@@ -6064,9 +6064,9 @@ impl BytecodeVerifierForbiddenRuntimeFunctionTest_Basic_Test {
             nargs = 0;
         }
         let runtime_id_val = runtime_id as u16;
-        let mut kRawBytes = rt::room!(vector_u8);
+        rt::local!(kRawBytes, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut kRawBytes,
+            kRawBytes,
             initializer_list_u8 {
                 __begin_: &[
                     bytecode::kCallRuntime,
@@ -6079,10 +6079,10 @@ impl BytecodeVerifierForbiddenRuntimeFunctionTest_Basic_Test {
                 __size_: 6,
             },
         );
-        let _kRawBytes = rt::guard(&raw mut kRawBytes);
+        let _kRawBytes = rt::guard(kRawBytes);
         let bc: Handle_BytecodeArray = {
             rt::temp!(t_1, vector_u8);
-            vector_u8::ctor_vector_u8_ref(t_1.p(), &raw const kRawBytes);
+            vector_u8::ctor_vector_u8_ref(t_1.p(), kRawBytes);
             BytecodeVerifierTest::MakeBytecodeArray(
                 this as *mut BytecodeVerifierTest,
                 isolate,
@@ -6306,9 +6306,9 @@ impl BytecodeVerifierTest_ExtraWideJumpLoopToOverflowedOffset_Test {
         // JumpLoop takes an unsigned operand, however, it can overflow when using the
         // ExtraWide prefix and casting the value to int, resulting in a forward jump:
         // -0xFFFFFFF3 becomes -(-13) and offset 13 is within the bytecode bounds.
-        let mut kRawBytes = rt::room!(vector_u8);
+        rt::local!(kRawBytes, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut kRawBytes,
+            kRawBytes,
             initializer_list_u8 {
                 __begin_: &[
                     bytecode::kExtraWide,
@@ -6330,10 +6330,10 @@ impl BytecodeVerifierTest_ExtraWideJumpLoopToOverflowedOffset_Test {
                 __size_: 15,
             },
         );
-        let _kRawBytes = rt::guard(&raw mut kRawBytes);
+        let _kRawBytes = rt::guard(kRawBytes);
         let bc: Handle_BytecodeArray = {
             rt::temp!(t_1, vector_u8);
-            vector_u8::ctor_vector_u8_ref(t_1.p(), &raw const kRawBytes);
+            vector_u8::ctor_vector_u8_ref(t_1.p(), kRawBytes);
             BytecodeVerifierTest::MakeBytecodeArray(
                 this as *mut BytecodeVerifierTest,
                 isolate,
@@ -6524,9 +6524,9 @@ impl BytecodeVerifierTest_ExtraWideCallRuntimeRegCountOverflow_Test {
             FactoryBase_Factory::NewTrustedByteArray(factory as *mut FactoryBase_Factory, 0, allocation_type::kTrusted);
         let runtime_id = Runtime::kIsSmi as u16;
         // CallRuntime bytecode with RegCount overflowing signed int range.
-        let mut kRawBytes = rt::room!(vector_u8);
+        rt::local!(kRawBytes, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut kRawBytes,
+            kRawBytes,
             initializer_list_u8 {
                 __begin_: &[
                     bytecode::kExtraWide,
@@ -6546,10 +6546,10 @@ impl BytecodeVerifierTest_ExtraWideCallRuntimeRegCountOverflow_Test {
                 __size_: 13,
             },
         );
-        let _kRawBytes = rt::guard(&raw mut kRawBytes);
+        let _kRawBytes = rt::guard(kRawBytes);
         let bc: Handle_BytecodeArray = {
             rt::temp!(t_1, vector_u8);
-            vector_u8::ctor_vector_u8_ref(t_1.p(), &raw const kRawBytes);
+            vector_u8::ctor_vector_u8_ref(t_1.p(), kRawBytes);
             BytecodeVerifierTest::MakeBytecodeArray(
                 this as *mut BytecodeVerifierTest,
                 isolate,
@@ -6741,9 +6741,9 @@ impl BytecodeVerifierTest_ExtraWideCallRuntimeRegCountRangeEndOverflow_Test {
         let runtime_id = Runtime::kIsSmi as u16;
         let reg_operand: i32 = Register::new(0).ToOperand();
         // CallRuntime bytecode with RegCount range end overflowing signed int range.
-        let mut kRawBytes = rt::room!(vector_u8);
+        rt::local!(kRawBytes, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut kRawBytes,
+            kRawBytes,
             initializer_list_u8 {
                 __begin_: &[
                     bytecode::kExtraWide,
@@ -6763,10 +6763,10 @@ impl BytecodeVerifierTest_ExtraWideCallRuntimeRegCountRangeEndOverflow_Test {
                 __size_: 13,
             },
         );
-        let _kRawBytes = rt::guard(&raw mut kRawBytes);
+        let _kRawBytes = rt::guard(kRawBytes);
         let bc: Handle_BytecodeArray = {
             rt::temp!(t_1, vector_u8);
-            vector_u8::ctor_vector_u8_ref(t_1.p(), &raw const kRawBytes);
+            vector_u8::ctor_vector_u8_ref(t_1.p(), kRawBytes);
             BytecodeVerifierTest::MakeBytecodeArray(
                 this as *mut BytecodeVerifierTest,
                 isolate,
@@ -6954,16 +6954,16 @@ impl BytecodeVerifierTest_InvalidIncomingNewTargetRegister_Test {
         );
         let handler_table =
             FactoryBase_Factory::NewTrustedByteArray(factory as *mut FactoryBase_Factory, 0, allocation_type::kTrusted);
-        let mut kRawBytes = rt::room!(vector_u8);
+        rt::local!(kRawBytes, vector_u8);
         vector_u8::ctor_initializer_list_u8(
-            &raw mut kRawBytes,
+            kRawBytes,
             initializer_list_u8 { __begin_: &[bytecode::kReturn] as *const [u8; 1] as *const u8, __size_: 1 },
         );
-        let _kRawBytes = rt::guard(&raw mut kRawBytes);
+        let _kRawBytes = rt::guard(kRawBytes);
         // 1. Test special register (context).
         let bc: Handle_BytecodeArray = {
             rt::temp!(t_1, vector_u8);
-            vector_u8::ctor_vector_u8_ref(t_1.p(), &raw const kRawBytes);
+            vector_u8::ctor_vector_u8_ref(t_1.p(), kRawBytes);
             BytecodeVerifierTest::MakeBytecodeArray(
                 this as *mut BytecodeVerifierTest,
                 isolate,
@@ -7047,7 +7047,7 @@ impl BytecodeVerifierTest_InvalidIncomingNewTargetRegister_Test {
         // 2. Test out-of-bounds parameter.
         let bc: Handle_BytecodeArray = {
             rt::temp!(t_6, vector_u8);
-            vector_u8::ctor_vector_u8_ref(t_6.p(), &raw const kRawBytes);
+            vector_u8::ctor_vector_u8_ref(t_6.p(), kRawBytes);
             BytecodeVerifierTest::MakeBytecodeArray(
                 this as *mut BytecodeVerifierTest,
                 isolate,
@@ -7535,19 +7535,19 @@ impl BytecodeVerifierTest_RegisterListInParameterRegisters_Test {
         let runtime_id = Runtime::kIsSmi as u16;
         // 1. Output register triple (kForInPrepare) in parameter registers fails.
         {
-            let mut kRawBytes = rt::room!(vector_u8);
+            rt::local!(kRawBytes, vector_u8);
             vector_u8::ctor_initializer_list_u8(
-                &raw mut kRawBytes,
+                kRawBytes,
                 initializer_list_u8 {
                     __begin_: &[bytecode::kForInPrepare, param2_operand, 0, bytecode::kReturn] as *const [u8; 4]
                         as *const u8,
                     __size_: 4,
                 },
             );
-            let _kRawBytes = rt::guard(&raw mut kRawBytes);
+            let _kRawBytes = rt::guard(kRawBytes);
             let bc: Handle_BytecodeArray = {
                 rt::temp!(t_1, vector_u8);
-                vector_u8::ctor_vector_u8_ref(t_1.p(), &raw const kRawBytes);
+                vector_u8::ctor_vector_u8_ref(t_1.p(), kRawBytes);
                 BytecodeVerifierTest::MakeBytecodeArray(
                     this as *mut BytecodeVerifierTest,
                     isolate,
@@ -7628,19 +7628,19 @@ impl BytecodeVerifierTest_RegisterListInParameterRegisters_Test {
         // 2. Output register list (kResumeGenerator) in parameter registers fails
         // even with count == 1.
         {
-            let mut kRawBytes = rt::room!(vector_u8);
+            rt::local!(kRawBytes, vector_u8);
             vector_u8::ctor_initializer_list_u8(
-                &raw mut kRawBytes,
+                kRawBytes,
                 initializer_list_u8 {
                     __begin_: &[bytecode::kResumeGenerator, reg0_operand, param0_operand, 1, bytecode::kReturn]
                         as *const [u8; 5] as *const u8,
                     __size_: 5,
                 },
             );
-            let _kRawBytes_2 = rt::guard(&raw mut kRawBytes);
+            let _kRawBytes_2 = rt::guard(kRawBytes);
             let bc: Handle_BytecodeArray = {
                 rt::temp!(t_6, vector_u8);
-                vector_u8::ctor_vector_u8_ref(t_6.p(), &raw const kRawBytes);
+                vector_u8::ctor_vector_u8_ref(t_6.p(), kRawBytes);
                 BytecodeVerifierTest::MakeBytecodeArray(
                     this as *mut BytecodeVerifierTest,
                     isolate,
@@ -7722,9 +7722,9 @@ impl BytecodeVerifierTest_RegisterListInParameterRegisters_Test {
         // 3. Input register list (kCallRuntime) with count > 1 in parameter registers
         // fails.
         {
-            let mut kRawBytes = rt::room!(vector_u8);
+            rt::local!(kRawBytes, vector_u8);
             vector_u8::ctor_initializer_list_u8(
-                &raw mut kRawBytes,
+                kRawBytes,
                 initializer_list_u8 {
                     __begin_: &[
                         bytecode::kCallRuntime,
@@ -7737,10 +7737,10 @@ impl BytecodeVerifierTest_RegisterListInParameterRegisters_Test {
                     __size_: 6,
                 },
             );
-            let _kRawBytes_3 = rt::guard(&raw mut kRawBytes);
+            let _kRawBytes_3 = rt::guard(kRawBytes);
             let bc: Handle_BytecodeArray = {
                 rt::temp!(t_11, vector_u8);
-                vector_u8::ctor_vector_u8_ref(t_11.p(), &raw const kRawBytes);
+                vector_u8::ctor_vector_u8_ref(t_11.p(), kRawBytes);
                 BytecodeVerifierTest::MakeBytecodeArray(
                     this as *mut BytecodeVerifierTest,
                     isolate,
@@ -7825,9 +7825,9 @@ impl BytecodeVerifierTest_RegisterListInParameterRegisters_Test {
         // 4. Input register list (kCallRuntime) with count == 1 in parameter
         // registers succeeds.
         {
-            let mut kRawBytes = rt::room!(vector_u8);
+            rt::local!(kRawBytes, vector_u8);
             vector_u8::ctor_initializer_list_u8(
-                &raw mut kRawBytes,
+                kRawBytes,
                 initializer_list_u8 {
                     __begin_: &[
                         bytecode::kCallRuntime,
@@ -7840,10 +7840,10 @@ impl BytecodeVerifierTest_RegisterListInParameterRegisters_Test {
                     __size_: 6,
                 },
             );
-            let _kRawBytes_4 = rt::guard(&raw mut kRawBytes);
+            let _kRawBytes_4 = rt::guard(kRawBytes);
             let bc: Handle_BytecodeArray = {
                 rt::temp!(t_16, vector_u8);
-                vector_u8::ctor_vector_u8_ref(t_16.p(), &raw const kRawBytes);
+                vector_u8::ctor_vector_u8_ref(t_16.p(), kRawBytes);
                 BytecodeVerifierTest::MakeBytecodeArray(
                     this as *mut BytecodeVerifierTest,
                     isolate,
@@ -7863,9 +7863,9 @@ impl BytecodeVerifierTest_RegisterListInParameterRegisters_Test {
         }
         // 5. Empty register list with non-zero start register fails.
         {
-            let mut kRawBytes = rt::room!(vector_u8);
+            rt::local!(kRawBytes, vector_u8);
             vector_u8::ctor_initializer_list_u8(
-                &raw mut kRawBytes,
+                kRawBytes,
                 initializer_list_u8 {
                     __begin_: &[
                         bytecode::kCallRuntime,
@@ -7878,10 +7878,10 @@ impl BytecodeVerifierTest_RegisterListInParameterRegisters_Test {
                     __size_: 6,
                 },
             );
-            let _kRawBytes_5 = rt::guard(&raw mut kRawBytes);
+            let _kRawBytes_5 = rt::guard(kRawBytes);
             let bc: Handle_BytecodeArray = {
                 rt::temp!(t_17, vector_u8);
-                vector_u8::ctor_vector_u8_ref(t_17.p(), &raw const kRawBytes);
+                vector_u8::ctor_vector_u8_ref(t_17.p(), kRawBytes);
                 BytecodeVerifierTest::MakeBytecodeArray(
                     this as *mut BytecodeVerifierTest,
                     isolate,
@@ -8082,19 +8082,19 @@ impl BytecodeVerifierTest_GeneratorRegisterInParameterRegisters_Test {
         let reg0_operand = Register::new(0).ToOperand() as u8;
         // 1. kSuspendGenerator with parameter generator register fails.
         {
-            let mut kRawBytes = rt::room!(vector_u8);
+            rt::local!(kRawBytes, vector_u8);
             vector_u8::ctor_initializer_list_u8(
-                &raw mut kRawBytes,
+                kRawBytes,
                 initializer_list_u8 {
                     __begin_: &[bytecode::kSuspendGenerator, param0_operand, reg0_operand, 1, 0, bytecode::kReturn]
                         as *const [u8; 6] as *const u8,
                     __size_: 6,
                 },
             );
-            let _kRawBytes = rt::guard(&raw mut kRawBytes);
+            let _kRawBytes = rt::guard(kRawBytes);
             let bc: Handle_BytecodeArray = {
                 rt::temp!(t_1, vector_u8);
-                vector_u8::ctor_vector_u8_ref(t_1.p(), &raw const kRawBytes);
+                vector_u8::ctor_vector_u8_ref(t_1.p(), kRawBytes);
                 BytecodeVerifierTest::MakeBytecodeArray(
                     this as *mut BytecodeVerifierTest,
                     isolate,
@@ -8174,19 +8174,19 @@ impl BytecodeVerifierTest_GeneratorRegisterInParameterRegisters_Test {
         }
         // 2. kResumeGenerator with parameter generator register fails.
         {
-            let mut kRawBytes = rt::room!(vector_u8);
+            rt::local!(kRawBytes, vector_u8);
             vector_u8::ctor_initializer_list_u8(
-                &raw mut kRawBytes,
+                kRawBytes,
                 initializer_list_u8 {
                     __begin_: &[bytecode::kResumeGenerator, context_operand, reg0_operand, 1, bytecode::kReturn]
                         as *const [u8; 5] as *const u8,
                     __size_: 5,
                 },
             );
-            let _kRawBytes_2 = rt::guard(&raw mut kRawBytes);
+            let _kRawBytes_2 = rt::guard(kRawBytes);
             let bc: Handle_BytecodeArray = {
                 rt::temp!(t_6, vector_u8);
-                vector_u8::ctor_vector_u8_ref(t_6.p(), &raw const kRawBytes);
+                vector_u8::ctor_vector_u8_ref(t_6.p(), kRawBytes);
                 BytecodeVerifierTest::MakeBytecodeArray(
                     this as *mut BytecodeVerifierTest,
                     isolate,
@@ -8267,19 +8267,19 @@ impl BytecodeVerifierTest_GeneratorRegisterInParameterRegisters_Test {
         }
         // 3. kSwitchOnGeneratorState with parameter generator register fails.
         {
-            let mut kRawBytes = rt::room!(vector_u8);
+            rt::local!(kRawBytes, vector_u8);
             vector_u8::ctor_initializer_list_u8(
-                &raw mut kRawBytes,
+                kRawBytes,
                 initializer_list_u8 {
                     __begin_: &[bytecode::kSwitchOnGeneratorState, param0_operand, 0, 1, bytecode::kReturn]
                         as *const [u8; 5] as *const u8,
                     __size_: 5,
                 },
             );
-            let _kRawBytes_3 = rt::guard(&raw mut kRawBytes);
+            let _kRawBytes_3 = rt::guard(kRawBytes);
             let bc: Handle_BytecodeArray = {
                 rt::temp!(t_11, vector_u8);
-                vector_u8::ctor_vector_u8_ref(t_11.p(), &raw const kRawBytes);
+                vector_u8::ctor_vector_u8_ref(t_11.p(), kRawBytes);
                 BytecodeVerifierTest::MakeBytecodeArray(
                     this as *mut BytecodeVerifierTest,
                     isolate,

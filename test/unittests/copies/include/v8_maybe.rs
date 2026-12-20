@@ -29,7 +29,7 @@ pub struct Maybe_Movable {
 
 impl Maybe_Movable {
     #[inline]
-    pub unsafe fn new() -> Self { Self { has_value_: false, value_: rt::room!(Movable) } }
+    pub unsafe fn new() -> Self { Self { has_value_: false, value_: rt::zeroed!(Movable) } }
 }
 
 impl Maybe_string_view {

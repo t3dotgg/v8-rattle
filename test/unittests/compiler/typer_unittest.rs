@@ -1578,7 +1578,7 @@ impl TyperTest {
 
     #[inline]
     pub unsafe fn TestUnaryMonotonicity_Operator_ptr(this: *mut Self, mut op: *const Operator, upper1: Type) {
-        rt::large!(typer, __Cr_function_fn_088b7);
+        rt::local!(typer, __Cr_function_fn_088b7);
         __Cr_function_fn_088b7::__Cr_ctor_Lambda_void_Lambda_647_9fc7e(
             typer,
             TyperTest_TestUnaryMonotonicity_Lambda { this_: this, op: &raw mut op },
@@ -1612,7 +1612,7 @@ impl TyperTest {
         upper1: Type,
         upper2: Type,
     ) {
-        rt::large!(typer, __Cr_function_fn_e82cf);
+        rt::local!(typer, __Cr_function_fn_e82cf);
         __Cr_function_fn_e82cf::__Cr_ctor_Lambda_void_Lambda_647_12fb2(
             typer,
             TyperTest_TestBinaryMonotonicity_Lambda { this_: this, op: &raw mut op },
@@ -1653,16 +1653,16 @@ pub unsafe fn divide_double_double(x: f64, y: f64) -> f64 { Divide_f64(x, y) }
 pub unsafe fn modulo_double_double(x: f64, y: f64) -> f64 { Modulo(x, y) }
 
 pub unsafe fn FeedbackSourceWithOneBinarySlot(R: *mut TyperTest) -> FeedbackSource {
-    let mut v_1 = rt::room!(FeedbackSource);
+    rt::local!(v_1, FeedbackSource);
     FeedbackSource::ctor_Handle_FeedbackVector(
-        &raw mut v_1,
+        v_1,
         FeedbackVector::NewWithOneBinarySlotForTesting(
             TestWithNativeContextAndZone::zone(R as *mut TestWithNativeContextAndZone),
             TestWithNativeContext::isolate(R as *const TestWithNativeContext),
         ),
         FeedbackSlot::new_i32(0),
     );
-    v_1
+    *v_1
 }
 
 #[repr(C)]
@@ -12344,7 +12344,7 @@ pub static TyperTest_Monotonicity_Operation_Integral32OrMinusZeroToBigInt_Test_V
 
 impl TyperTest_Monotonicity_Operation_Integral32OrMinusZeroToBigInt_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, __Cr_function_fn_088b7);
+        rt::local!(typer, __Cr_function_fn_088b7);
         __Cr_function_fn_088b7::__Cr_ctor_Lambda_void_Lambda_647_4fe31(
             typer,
             TyperTest_Monotonicity_Operation_Integral32OrMinusZeroToBigInt_Test_TestBody_Lambda { this_: this },
@@ -12467,7 +12467,7 @@ pub static TyperTest_Monotonicity_Operation_NumberAbs_Test_VTABLE: rt::Const<(
 
 impl TyperTest_Monotonicity_Operation_NumberAbs_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, __Cr_function_fn_088b7);
+        rt::local!(typer, __Cr_function_fn_088b7);
         __Cr_function_fn_088b7::__Cr_ctor_Lambda_void_Lambda_647_bff52(
             typer,
             TyperTest_Monotonicity_Operation_NumberAbs_Test_TestBody_Lambda { this_: this },
@@ -12588,7 +12588,7 @@ pub static TyperTest_Monotonicity_Operation_NumberAcos_Test_VTABLE: rt::Const<(
 
 impl TyperTest_Monotonicity_Operation_NumberAcos_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, __Cr_function_fn_088b7);
+        rt::local!(typer, __Cr_function_fn_088b7);
         __Cr_function_fn_088b7::__Cr_ctor_Lambda_void_Lambda_647_5c27b(
             typer,
             TyperTest_Monotonicity_Operation_NumberAcos_Test_TestBody_Lambda { this_: this },
@@ -12709,7 +12709,7 @@ pub static TyperTest_Monotonicity_Operation_NumberAcosh_Test_VTABLE: rt::Const<(
 
 impl TyperTest_Monotonicity_Operation_NumberAcosh_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, __Cr_function_fn_088b7);
+        rt::local!(typer, __Cr_function_fn_088b7);
         __Cr_function_fn_088b7::__Cr_ctor_Lambda_void_Lambda_647_50fe0(
             typer,
             TyperTest_Monotonicity_Operation_NumberAcosh_Test_TestBody_Lambda { this_: this },
@@ -12830,7 +12830,7 @@ pub static TyperTest_Monotonicity_Operation_NumberAsin_Test_VTABLE: rt::Const<(
 
 impl TyperTest_Monotonicity_Operation_NumberAsin_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, __Cr_function_fn_088b7);
+        rt::local!(typer, __Cr_function_fn_088b7);
         __Cr_function_fn_088b7::__Cr_ctor_Lambda_void_Lambda_647_f4c14(
             typer,
             TyperTest_Monotonicity_Operation_NumberAsin_Test_TestBody_Lambda { this_: this },
@@ -12951,7 +12951,7 @@ pub static TyperTest_Monotonicity_Operation_NumberAsinh_Test_VTABLE: rt::Const<(
 
 impl TyperTest_Monotonicity_Operation_NumberAsinh_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, __Cr_function_fn_088b7);
+        rt::local!(typer, __Cr_function_fn_088b7);
         __Cr_function_fn_088b7::__Cr_ctor_Lambda_void_Lambda_647_15926(
             typer,
             TyperTest_Monotonicity_Operation_NumberAsinh_Test_TestBody_Lambda { this_: this },
@@ -13072,7 +13072,7 @@ pub static TyperTest_Monotonicity_Operation_NumberAtan_Test_VTABLE: rt::Const<(
 
 impl TyperTest_Monotonicity_Operation_NumberAtan_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, __Cr_function_fn_088b7);
+        rt::local!(typer, __Cr_function_fn_088b7);
         __Cr_function_fn_088b7::__Cr_ctor_Lambda_void_Lambda_647_0c86f(
             typer,
             TyperTest_Monotonicity_Operation_NumberAtan_Test_TestBody_Lambda { this_: this },
@@ -13193,7 +13193,7 @@ pub static TyperTest_Monotonicity_Operation_NumberAtanh_Test_VTABLE: rt::Const<(
 
 impl TyperTest_Monotonicity_Operation_NumberAtanh_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, __Cr_function_fn_088b7);
+        rt::local!(typer, __Cr_function_fn_088b7);
         __Cr_function_fn_088b7::__Cr_ctor_Lambda_void_Lambda_647_071ba(
             typer,
             TyperTest_Monotonicity_Operation_NumberAtanh_Test_TestBody_Lambda { this_: this },
@@ -13314,7 +13314,7 @@ pub static TyperTest_Monotonicity_Operation_NumberCbrt_Test_VTABLE: rt::Const<(
 
 impl TyperTest_Monotonicity_Operation_NumberCbrt_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, __Cr_function_fn_088b7);
+        rt::local!(typer, __Cr_function_fn_088b7);
         __Cr_function_fn_088b7::__Cr_ctor_Lambda_void_Lambda_647_f294b(
             typer,
             TyperTest_Monotonicity_Operation_NumberCbrt_Test_TestBody_Lambda { this_: this },
@@ -13435,7 +13435,7 @@ pub static TyperTest_Monotonicity_Operation_NumberCeil_Test_VTABLE: rt::Const<(
 
 impl TyperTest_Monotonicity_Operation_NumberCeil_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, __Cr_function_fn_088b7);
+        rt::local!(typer, __Cr_function_fn_088b7);
         __Cr_function_fn_088b7::__Cr_ctor_Lambda_void_Lambda_647_142f7(
             typer,
             TyperTest_Monotonicity_Operation_NumberCeil_Test_TestBody_Lambda { this_: this },
@@ -13556,7 +13556,7 @@ pub static TyperTest_Monotonicity_Operation_NumberClz32_Test_VTABLE: rt::Const<(
 
 impl TyperTest_Monotonicity_Operation_NumberClz32_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, __Cr_function_fn_088b7);
+        rt::local!(typer, __Cr_function_fn_088b7);
         __Cr_function_fn_088b7::__Cr_ctor_Lambda_void_Lambda_647_2f048(
             typer,
             TyperTest_Monotonicity_Operation_NumberClz32_Test_TestBody_Lambda { this_: this },
@@ -13677,7 +13677,7 @@ pub static TyperTest_Monotonicity_Operation_NumberCos_Test_VTABLE: rt::Const<(
 
 impl TyperTest_Monotonicity_Operation_NumberCos_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, __Cr_function_fn_088b7);
+        rt::local!(typer, __Cr_function_fn_088b7);
         __Cr_function_fn_088b7::__Cr_ctor_Lambda_void_Lambda_647_48fc9(
             typer,
             TyperTest_Monotonicity_Operation_NumberCos_Test_TestBody_Lambda { this_: this },
@@ -13798,7 +13798,7 @@ pub static TyperTest_Monotonicity_Operation_NumberCosh_Test_VTABLE: rt::Const<(
 
 impl TyperTest_Monotonicity_Operation_NumberCosh_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, __Cr_function_fn_088b7);
+        rt::local!(typer, __Cr_function_fn_088b7);
         __Cr_function_fn_088b7::__Cr_ctor_Lambda_void_Lambda_647_776f7(
             typer,
             TyperTest_Monotonicity_Operation_NumberCosh_Test_TestBody_Lambda { this_: this },
@@ -13919,7 +13919,7 @@ pub static TyperTest_Monotonicity_Operation_NumberExp_Test_VTABLE: rt::Const<(
 
 impl TyperTest_Monotonicity_Operation_NumberExp_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, __Cr_function_fn_088b7);
+        rt::local!(typer, __Cr_function_fn_088b7);
         __Cr_function_fn_088b7::__Cr_ctor_Lambda_void_Lambda_647_05d9f(
             typer,
             TyperTest_Monotonicity_Operation_NumberExp_Test_TestBody_Lambda { this_: this },
@@ -14040,7 +14040,7 @@ pub static TyperTest_Monotonicity_Operation_NumberExpm1_Test_VTABLE: rt::Const<(
 
 impl TyperTest_Monotonicity_Operation_NumberExpm1_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, __Cr_function_fn_088b7);
+        rt::local!(typer, __Cr_function_fn_088b7);
         __Cr_function_fn_088b7::__Cr_ctor_Lambda_void_Lambda_647_31417(
             typer,
             TyperTest_Monotonicity_Operation_NumberExpm1_Test_TestBody_Lambda { this_: this },
@@ -14161,7 +14161,7 @@ pub static TyperTest_Monotonicity_Operation_NumberFloor_Test_VTABLE: rt::Const<(
 
 impl TyperTest_Monotonicity_Operation_NumberFloor_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, __Cr_function_fn_088b7);
+        rt::local!(typer, __Cr_function_fn_088b7);
         __Cr_function_fn_088b7::__Cr_ctor_Lambda_void_Lambda_647_62d32(
             typer,
             TyperTest_Monotonicity_Operation_NumberFloor_Test_TestBody_Lambda { this_: this },
@@ -14282,7 +14282,7 @@ pub static TyperTest_Monotonicity_Operation_NumberFround_Test_VTABLE: rt::Const<
 
 impl TyperTest_Monotonicity_Operation_NumberFround_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, __Cr_function_fn_088b7);
+        rt::local!(typer, __Cr_function_fn_088b7);
         __Cr_function_fn_088b7::__Cr_ctor_Lambda_void_Lambda_647_c93b0(
             typer,
             TyperTest_Monotonicity_Operation_NumberFround_Test_TestBody_Lambda { this_: this },
@@ -14403,7 +14403,7 @@ pub static TyperTest_Monotonicity_Operation_NumberLog10_Test_VTABLE: rt::Const<(
 
 impl TyperTest_Monotonicity_Operation_NumberLog10_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, __Cr_function_fn_088b7);
+        rt::local!(typer, __Cr_function_fn_088b7);
         __Cr_function_fn_088b7::__Cr_ctor_Lambda_void_Lambda_647_37f4c(
             typer,
             TyperTest_Monotonicity_Operation_NumberLog10_Test_TestBody_Lambda { this_: this },
@@ -14524,7 +14524,7 @@ pub static TyperTest_Monotonicity_Operation_NumberLog1p_Test_VTABLE: rt::Const<(
 
 impl TyperTest_Monotonicity_Operation_NumberLog1p_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, __Cr_function_fn_088b7);
+        rt::local!(typer, __Cr_function_fn_088b7);
         __Cr_function_fn_088b7::__Cr_ctor_Lambda_void_Lambda_647_b275b(
             typer,
             TyperTest_Monotonicity_Operation_NumberLog1p_Test_TestBody_Lambda { this_: this },
@@ -14645,7 +14645,7 @@ pub static TyperTest_Monotonicity_Operation_NumberLog2_Test_VTABLE: rt::Const<(
 
 impl TyperTest_Monotonicity_Operation_NumberLog2_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, __Cr_function_fn_088b7);
+        rt::local!(typer, __Cr_function_fn_088b7);
         __Cr_function_fn_088b7::__Cr_ctor_Lambda_void_Lambda_647_ea2a8(
             typer,
             TyperTest_Monotonicity_Operation_NumberLog2_Test_TestBody_Lambda { this_: this },
@@ -14766,7 +14766,7 @@ pub static TyperTest_Monotonicity_Operation_NumberLog_Test_VTABLE: rt::Const<(
 
 impl TyperTest_Monotonicity_Operation_NumberLog_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, __Cr_function_fn_088b7);
+        rt::local!(typer, __Cr_function_fn_088b7);
         __Cr_function_fn_088b7::__Cr_ctor_Lambda_void_Lambda_647_7f62a(
             typer,
             TyperTest_Monotonicity_Operation_NumberLog_Test_TestBody_Lambda { this_: this },
@@ -14887,7 +14887,7 @@ pub static TyperTest_Monotonicity_Operation_NumberRound_Test_VTABLE: rt::Const<(
 
 impl TyperTest_Monotonicity_Operation_NumberRound_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, __Cr_function_fn_088b7);
+        rt::local!(typer, __Cr_function_fn_088b7);
         __Cr_function_fn_088b7::__Cr_ctor_Lambda_void_Lambda_647_cd8ab(
             typer,
             TyperTest_Monotonicity_Operation_NumberRound_Test_TestBody_Lambda { this_: this },
@@ -15008,7 +15008,7 @@ pub static TyperTest_Monotonicity_Operation_NumberSign_Test_VTABLE: rt::Const<(
 
 impl TyperTest_Monotonicity_Operation_NumberSign_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, __Cr_function_fn_088b7);
+        rt::local!(typer, __Cr_function_fn_088b7);
         __Cr_function_fn_088b7::__Cr_ctor_Lambda_void_Lambda_647_559c1(
             typer,
             TyperTest_Monotonicity_Operation_NumberSign_Test_TestBody_Lambda { this_: this },
@@ -15130,7 +15130,7 @@ pub static TyperTest_Monotonicity_Operation_NumberSilenceNaN_Test_VTABLE: rt::Co
 
 impl TyperTest_Monotonicity_Operation_NumberSilenceNaN_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, __Cr_function_fn_088b7);
+        rt::local!(typer, __Cr_function_fn_088b7);
         __Cr_function_fn_088b7::__Cr_ctor_Lambda_void_Lambda_647_31e47(
             typer,
             TyperTest_Monotonicity_Operation_NumberSilenceNaN_Test_TestBody_Lambda { this_: this },
@@ -15252,7 +15252,7 @@ pub static TyperTest_Monotonicity_Operation_NumberSin_Test_VTABLE: rt::Const<(
 
 impl TyperTest_Monotonicity_Operation_NumberSin_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, __Cr_function_fn_088b7);
+        rt::local!(typer, __Cr_function_fn_088b7);
         __Cr_function_fn_088b7::__Cr_ctor_Lambda_void_Lambda_647_ae0e8(
             typer,
             TyperTest_Monotonicity_Operation_NumberSin_Test_TestBody_Lambda { this_: this },
@@ -15373,7 +15373,7 @@ pub static TyperTest_Monotonicity_Operation_NumberSinh_Test_VTABLE: rt::Const<(
 
 impl TyperTest_Monotonicity_Operation_NumberSinh_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, __Cr_function_fn_088b7);
+        rt::local!(typer, __Cr_function_fn_088b7);
         __Cr_function_fn_088b7::__Cr_ctor_Lambda_void_Lambda_647_722a4(
             typer,
             TyperTest_Monotonicity_Operation_NumberSinh_Test_TestBody_Lambda { this_: this },
@@ -15494,7 +15494,7 @@ pub static TyperTest_Monotonicity_Operation_NumberSqrt_Test_VTABLE: rt::Const<(
 
 impl TyperTest_Monotonicity_Operation_NumberSqrt_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, __Cr_function_fn_088b7);
+        rt::local!(typer, __Cr_function_fn_088b7);
         __Cr_function_fn_088b7::__Cr_ctor_Lambda_void_Lambda_647_cec50(
             typer,
             TyperTest_Monotonicity_Operation_NumberSqrt_Test_TestBody_Lambda { this_: this },
@@ -15615,7 +15615,7 @@ pub static TyperTest_Monotonicity_Operation_NumberTan_Test_VTABLE: rt::Const<(
 
 impl TyperTest_Monotonicity_Operation_NumberTan_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, __Cr_function_fn_088b7);
+        rt::local!(typer, __Cr_function_fn_088b7);
         __Cr_function_fn_088b7::__Cr_ctor_Lambda_void_Lambda_647_b3df2(
             typer,
             TyperTest_Monotonicity_Operation_NumberTan_Test_TestBody_Lambda { this_: this },
@@ -15736,7 +15736,7 @@ pub static TyperTest_Monotonicity_Operation_NumberTanh_Test_VTABLE: rt::Const<(
 
 impl TyperTest_Monotonicity_Operation_NumberTanh_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, __Cr_function_fn_088b7);
+        rt::local!(typer, __Cr_function_fn_088b7);
         __Cr_function_fn_088b7::__Cr_ctor_Lambda_void_Lambda_647_fa318(
             typer,
             TyperTest_Monotonicity_Operation_NumberTanh_Test_TestBody_Lambda { this_: this },
@@ -15858,7 +15858,7 @@ pub static TyperTest_Monotonicity_Operation_NumberToBoolean_Test_VTABLE: rt::Con
 
 impl TyperTest_Monotonicity_Operation_NumberToBoolean_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, __Cr_function_fn_088b7);
+        rt::local!(typer, __Cr_function_fn_088b7);
         __Cr_function_fn_088b7::__Cr_ctor_Lambda_void_Lambda_647_1b2eb(
             typer,
             TyperTest_Monotonicity_Operation_NumberToBoolean_Test_TestBody_Lambda { this_: this },
@@ -15980,7 +15980,7 @@ pub static TyperTest_Monotonicity_Operation_NumberToInt32_Test_VTABLE: rt::Const
 
 impl TyperTest_Monotonicity_Operation_NumberToInt32_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, __Cr_function_fn_088b7);
+        rt::local!(typer, __Cr_function_fn_088b7);
         __Cr_function_fn_088b7::__Cr_ctor_Lambda_void_Lambda_647_8cb14(
             typer,
             TyperTest_Monotonicity_Operation_NumberToInt32_Test_TestBody_Lambda { this_: this },
@@ -16101,7 +16101,7 @@ pub static TyperTest_Monotonicity_Operation_NumberToString_Test_VTABLE: rt::Cons
 
 impl TyperTest_Monotonicity_Operation_NumberToString_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, __Cr_function_fn_088b7);
+        rt::local!(typer, __Cr_function_fn_088b7);
         __Cr_function_fn_088b7::__Cr_ctor_Lambda_void_Lambda_647_789a6(
             typer,
             TyperTest_Monotonicity_Operation_NumberToString_Test_TestBody_Lambda { this_: this },
@@ -16223,7 +16223,7 @@ pub static TyperTest_Monotonicity_Operation_NumberToUint32_Test_VTABLE: rt::Cons
 
 impl TyperTest_Monotonicity_Operation_NumberToUint32_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, __Cr_function_fn_088b7);
+        rt::local!(typer, __Cr_function_fn_088b7);
         __Cr_function_fn_088b7::__Cr_ctor_Lambda_void_Lambda_647_5aac7(
             typer,
             TyperTest_Monotonicity_Operation_NumberToUint32_Test_TestBody_Lambda { this_: this },
@@ -16346,7 +16346,7 @@ pub static TyperTest_Monotonicity_Operation_NumberToUint8Clamped_Test_VTABLE: rt
 
 impl TyperTest_Monotonicity_Operation_NumberToUint8Clamped_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, __Cr_function_fn_088b7);
+        rt::local!(typer, __Cr_function_fn_088b7);
         __Cr_function_fn_088b7::__Cr_ctor_Lambda_void_Lambda_647_25e76(
             typer,
             TyperTest_Monotonicity_Operation_NumberToUint8Clamped_Test_TestBody_Lambda { this_: this },
@@ -16468,7 +16468,7 @@ pub static TyperTest_Monotonicity_Operation_NumberTrunc_Test_VTABLE: rt::Const<(
 
 impl TyperTest_Monotonicity_Operation_NumberTrunc_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, __Cr_function_fn_088b7);
+        rt::local!(typer, __Cr_function_fn_088b7);
         __Cr_function_fn_088b7::__Cr_ctor_Lambda_void_Lambda_647_7a55e(
             typer,
             TyperTest_Monotonicity_Operation_NumberTrunc_Test_TestBody_Lambda { this_: this },
@@ -16685,7 +16685,7 @@ pub static TyperTest_Monotonicity_Operation_NumberAdd_Test_VTABLE: rt::Const<(
 
 impl TyperTest_Monotonicity_Operation_NumberAdd_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, __Cr_function_fn_e82cf);
+        rt::local!(typer, __Cr_function_fn_e82cf);
         __Cr_function_fn_e82cf::__Cr_ctor_Lambda_void_Lambda_647_a6934(
             typer,
             TyperTest_Monotonicity_Operation_NumberAdd_Test_TestBody_Lambda { this_: this },
@@ -16807,7 +16807,7 @@ pub static TyperTest_Monotonicity_Operation_NumberAtan2_Test_VTABLE: rt::Const<(
 
 impl TyperTest_Monotonicity_Operation_NumberAtan2_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, __Cr_function_fn_e82cf);
+        rt::local!(typer, __Cr_function_fn_e82cf);
         __Cr_function_fn_e82cf::__Cr_ctor_Lambda_void_Lambda_647_07a10(
             typer,
             TyperTest_Monotonicity_Operation_NumberAtan2_Test_TestBody_Lambda { this_: this },
@@ -16930,7 +16930,7 @@ pub static TyperTest_Monotonicity_Operation_NumberBitwiseAnd_Test_VTABLE: rt::Co
 
 impl TyperTest_Monotonicity_Operation_NumberBitwiseAnd_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, __Cr_function_fn_e82cf);
+        rt::local!(typer, __Cr_function_fn_e82cf);
         __Cr_function_fn_e82cf::__Cr_ctor_Lambda_void_Lambda_647_e078a(
             typer,
             TyperTest_Monotonicity_Operation_NumberBitwiseAnd_Test_TestBody_Lambda { this_: this },
@@ -17054,7 +17054,7 @@ pub static TyperTest_Monotonicity_Operation_NumberBitwiseOr_Test_VTABLE: rt::Con
 
 impl TyperTest_Monotonicity_Operation_NumberBitwiseOr_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, __Cr_function_fn_e82cf);
+        rt::local!(typer, __Cr_function_fn_e82cf);
         __Cr_function_fn_e82cf::__Cr_ctor_Lambda_void_Lambda_647_9541e(
             typer,
             TyperTest_Monotonicity_Operation_NumberBitwiseOr_Test_TestBody_Lambda { this_: this },
@@ -17178,7 +17178,7 @@ pub static TyperTest_Monotonicity_Operation_NumberBitwiseXor_Test_VTABLE: rt::Co
 
 impl TyperTest_Monotonicity_Operation_NumberBitwiseXor_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, __Cr_function_fn_e82cf);
+        rt::local!(typer, __Cr_function_fn_e82cf);
         __Cr_function_fn_e82cf::__Cr_ctor_Lambda_void_Lambda_647_22237(
             typer,
             TyperTest_Monotonicity_Operation_NumberBitwiseXor_Test_TestBody_Lambda { this_: this },
@@ -17301,7 +17301,7 @@ pub static TyperTest_Monotonicity_Operation_NumberDivide_Test_VTABLE: rt::Const<
 
 impl TyperTest_Monotonicity_Operation_NumberDivide_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, __Cr_function_fn_e82cf);
+        rt::local!(typer, __Cr_function_fn_e82cf);
         __Cr_function_fn_e82cf::__Cr_ctor_Lambda_void_Lambda_647_88c1a(
             typer,
             TyperTest_Monotonicity_Operation_NumberDivide_Test_TestBody_Lambda { this_: this },
@@ -17423,7 +17423,7 @@ pub static TyperTest_Monotonicity_Operation_NumberImul_Test_VTABLE: rt::Const<(
 
 impl TyperTest_Monotonicity_Operation_NumberImul_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, __Cr_function_fn_e82cf);
+        rt::local!(typer, __Cr_function_fn_e82cf);
         __Cr_function_fn_e82cf::__Cr_ctor_Lambda_void_Lambda_647_648f7(
             typer,
             TyperTest_Monotonicity_Operation_NumberImul_Test_TestBody_Lambda { this_: this },
@@ -17545,7 +17545,7 @@ pub static TyperTest_Monotonicity_Operation_NumberMax_Test_VTABLE: rt::Const<(
 
 impl TyperTest_Monotonicity_Operation_NumberMax_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, __Cr_function_fn_e82cf);
+        rt::local!(typer, __Cr_function_fn_e82cf);
         __Cr_function_fn_e82cf::__Cr_ctor_Lambda_void_Lambda_647_53994(
             typer,
             TyperTest_Monotonicity_Operation_NumberMax_Test_TestBody_Lambda { this_: this },
@@ -17667,7 +17667,7 @@ pub static TyperTest_Monotonicity_Operation_NumberMin_Test_VTABLE: rt::Const<(
 
 impl TyperTest_Monotonicity_Operation_NumberMin_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, __Cr_function_fn_e82cf);
+        rt::local!(typer, __Cr_function_fn_e82cf);
         __Cr_function_fn_e82cf::__Cr_ctor_Lambda_void_Lambda_647_59803(
             typer,
             TyperTest_Monotonicity_Operation_NumberMin_Test_TestBody_Lambda { this_: this },
@@ -17789,7 +17789,7 @@ pub static TyperTest_Monotonicity_Operation_NumberModulus_Test_VTABLE: rt::Const
 
 impl TyperTest_Monotonicity_Operation_NumberModulus_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, __Cr_function_fn_e82cf);
+        rt::local!(typer, __Cr_function_fn_e82cf);
         __Cr_function_fn_e82cf::__Cr_ctor_Lambda_void_Lambda_647_68cda(
             typer,
             TyperTest_Monotonicity_Operation_NumberModulus_Test_TestBody_Lambda { this_: this },
@@ -17911,7 +17911,7 @@ pub static TyperTest_Monotonicity_Operation_NumberMultiply_Test_VTABLE: rt::Cons
 
 impl TyperTest_Monotonicity_Operation_NumberMultiply_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, __Cr_function_fn_e82cf);
+        rt::local!(typer, __Cr_function_fn_e82cf);
         __Cr_function_fn_e82cf::__Cr_ctor_Lambda_void_Lambda_647_bd0f3(
             typer,
             TyperTest_Monotonicity_Operation_NumberMultiply_Test_TestBody_Lambda { this_: this },
@@ -18034,7 +18034,7 @@ pub static TyperTest_Monotonicity_Operation_NumberPow_Test_VTABLE: rt::Const<(
 
 impl TyperTest_Monotonicity_Operation_NumberPow_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, __Cr_function_fn_e82cf);
+        rt::local!(typer, __Cr_function_fn_e82cf);
         __Cr_function_fn_e82cf::__Cr_ctor_Lambda_void_Lambda_647_d1ac7(
             typer,
             TyperTest_Monotonicity_Operation_NumberPow_Test_TestBody_Lambda { this_: this },
@@ -18157,7 +18157,7 @@ pub static TyperTest_Monotonicity_Operation_NumberShiftLeft_Test_VTABLE: rt::Con
 
 impl TyperTest_Monotonicity_Operation_NumberShiftLeft_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, __Cr_function_fn_e82cf);
+        rt::local!(typer, __Cr_function_fn_e82cf);
         __Cr_function_fn_e82cf::__Cr_ctor_Lambda_void_Lambda_647_97302(
             typer,
             TyperTest_Monotonicity_Operation_NumberShiftLeft_Test_TestBody_Lambda { this_: this },
@@ -18281,7 +18281,7 @@ pub static TyperTest_Monotonicity_Operation_NumberShiftRightLogical_Test_VTABLE:
 
 impl TyperTest_Monotonicity_Operation_NumberShiftRightLogical_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, __Cr_function_fn_e82cf);
+        rt::local!(typer, __Cr_function_fn_e82cf);
         __Cr_function_fn_e82cf::__Cr_ctor_Lambda_void_Lambda_647_14ea7(
             typer,
             TyperTest_Monotonicity_Operation_NumberShiftRightLogical_Test_TestBody_Lambda { this_: this },
@@ -18406,7 +18406,7 @@ pub static TyperTest_Monotonicity_Operation_NumberShiftRight_Test_VTABLE: rt::Co
 
 impl TyperTest_Monotonicity_Operation_NumberShiftRight_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, __Cr_function_fn_e82cf);
+        rt::local!(typer, __Cr_function_fn_e82cf);
         __Cr_function_fn_e82cf::__Cr_ctor_Lambda_void_Lambda_647_2f789(
             typer,
             TyperTest_Monotonicity_Operation_NumberShiftRight_Test_TestBody_Lambda { this_: this },
@@ -18529,7 +18529,7 @@ pub static TyperTest_Monotonicity_Operation_NumberSubtract_Test_VTABLE: rt::Cons
 
 impl TyperTest_Monotonicity_Operation_NumberSubtract_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, __Cr_function_fn_e82cf);
+        rt::local!(typer, __Cr_function_fn_e82cf);
         __Cr_function_fn_e82cf::__Cr_ctor_Lambda_void_Lambda_647_5458e(
             typer,
             TyperTest_Monotonicity_Operation_NumberSubtract_Test_TestBody_Lambda { this_: this },
@@ -18749,7 +18749,7 @@ pub static TyperTest_Monotonicity_Operation_SpeculativeAdditiveSafeIntegerAdd_Te
 
 impl TyperTest_Monotonicity_Operation_SpeculativeAdditiveSafeIntegerAdd_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, __Cr_function_fn_e82cf);
+        rt::local!(typer, __Cr_function_fn_e82cf);
         __Cr_function_fn_e82cf::__Cr_ctor_Lambda_void_Lambda_647_39b46(
             typer,
             TyperTest_Monotonicity_Operation_SpeculativeAdditiveSafeIntegerAdd_Test_TestBody_Lambda { this_: this },
@@ -18874,7 +18874,7 @@ pub static TyperTest_Monotonicity_Operation_SpeculativeAdditiveSafeIntegerSubtra
 
 impl TyperTest_Monotonicity_Operation_SpeculativeAdditiveSafeIntegerSubtract_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, __Cr_function_fn_e82cf);
+        rt::local!(typer, __Cr_function_fn_e82cf);
         __Cr_function_fn_e82cf::__Cr_ctor_Lambda_void_Lambda_647_4ebb5(
             typer,
             TyperTest_Monotonicity_Operation_SpeculativeAdditiveSafeIntegerSubtract_Test_TestBody_Lambda {
@@ -19006,7 +19006,7 @@ pub static TyperTest_Monotonicity_Operation_SpeculativeNumberAdd_Test_VTABLE: rt
 
 impl TyperTest_Monotonicity_Operation_SpeculativeNumberAdd_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, __Cr_function_fn_e82cf);
+        rt::local!(typer, __Cr_function_fn_e82cf);
         __Cr_function_fn_e82cf::__Cr_ctor_Lambda_void_Lambda_647_60e39(
             typer,
             TyperTest_Monotonicity_Operation_SpeculativeNumberAdd_Test_TestBody_Lambda { this_: this },
@@ -19130,7 +19130,7 @@ pub static TyperTest_Monotonicity_Operation_SpeculativeNumberBitwiseAnd_Test_VTA
 
 impl TyperTest_Monotonicity_Operation_SpeculativeNumberBitwiseAnd_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, __Cr_function_fn_e82cf);
+        rt::local!(typer, __Cr_function_fn_e82cf);
         __Cr_function_fn_e82cf::__Cr_ctor_Lambda_void_Lambda_647_0a6db(
             typer,
             TyperTest_Monotonicity_Operation_SpeculativeNumberBitwiseAnd_Test_TestBody_Lambda { this_: this },
@@ -19255,7 +19255,7 @@ pub static TyperTest_Monotonicity_Operation_SpeculativeNumberBitwiseOr_Test_VTAB
 
 impl TyperTest_Monotonicity_Operation_SpeculativeNumberBitwiseOr_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, __Cr_function_fn_e82cf);
+        rt::local!(typer, __Cr_function_fn_e82cf);
         __Cr_function_fn_e82cf::__Cr_ctor_Lambda_void_Lambda_647_76596(
             typer,
             TyperTest_Monotonicity_Operation_SpeculativeNumberBitwiseOr_Test_TestBody_Lambda { this_: this },
@@ -19380,7 +19380,7 @@ pub static TyperTest_Monotonicity_Operation_SpeculativeNumberBitwiseXor_Test_VTA
 
 impl TyperTest_Monotonicity_Operation_SpeculativeNumberBitwiseXor_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, __Cr_function_fn_e82cf);
+        rt::local!(typer, __Cr_function_fn_e82cf);
         __Cr_function_fn_e82cf::__Cr_ctor_Lambda_void_Lambda_647_f90bf(
             typer,
             TyperTest_Monotonicity_Operation_SpeculativeNumberBitwiseXor_Test_TestBody_Lambda { this_: this },
@@ -19505,7 +19505,7 @@ pub static TyperTest_Monotonicity_Operation_SpeculativeNumberDivide_Test_VTABLE:
 
 impl TyperTest_Monotonicity_Operation_SpeculativeNumberDivide_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, __Cr_function_fn_e82cf);
+        rt::local!(typer, __Cr_function_fn_e82cf);
         __Cr_function_fn_e82cf::__Cr_ctor_Lambda_void_Lambda_647_12180(
             typer,
             TyperTest_Monotonicity_Operation_SpeculativeNumberDivide_Test_TestBody_Lambda { this_: this },
@@ -19630,7 +19630,7 @@ pub static TyperTest_Monotonicity_Operation_SpeculativeNumberModulus_Test_VTABLE
 
 impl TyperTest_Monotonicity_Operation_SpeculativeNumberModulus_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, __Cr_function_fn_e82cf);
+        rt::local!(typer, __Cr_function_fn_e82cf);
         __Cr_function_fn_e82cf::__Cr_ctor_Lambda_void_Lambda_647_9d384(
             typer,
             TyperTest_Monotonicity_Operation_SpeculativeNumberModulus_Test_TestBody_Lambda { this_: this },
@@ -19755,7 +19755,7 @@ pub static TyperTest_Monotonicity_Operation_SpeculativeNumberMultiply_Test_VTABL
 
 impl TyperTest_Monotonicity_Operation_SpeculativeNumberMultiply_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, __Cr_function_fn_e82cf);
+        rt::local!(typer, __Cr_function_fn_e82cf);
         __Cr_function_fn_e82cf::__Cr_ctor_Lambda_void_Lambda_647_6d7a0(
             typer,
             TyperTest_Monotonicity_Operation_SpeculativeNumberMultiply_Test_TestBody_Lambda { this_: this },
@@ -19880,7 +19880,7 @@ pub static TyperTest_Monotonicity_Operation_SpeculativeNumberPow_Test_VTABLE: rt
 
 impl TyperTest_Monotonicity_Operation_SpeculativeNumberPow_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, __Cr_function_fn_e82cf);
+        rt::local!(typer, __Cr_function_fn_e82cf);
         __Cr_function_fn_e82cf::__Cr_ctor_Lambda_void_Lambda_647_070b3(
             typer,
             TyperTest_Monotonicity_Operation_SpeculativeNumberPow_Test_TestBody_Lambda { this_: this },
@@ -20004,7 +20004,7 @@ pub static TyperTest_Monotonicity_Operation_SpeculativeNumberShiftLeft_Test_VTAB
 
 impl TyperTest_Monotonicity_Operation_SpeculativeNumberShiftLeft_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, __Cr_function_fn_e82cf);
+        rt::local!(typer, __Cr_function_fn_e82cf);
         __Cr_function_fn_e82cf::__Cr_ctor_Lambda_void_Lambda_647_4aa7c(
             typer,
             TyperTest_Monotonicity_Operation_SpeculativeNumberShiftLeft_Test_TestBody_Lambda { this_: this },
@@ -20129,7 +20129,7 @@ pub static TyperTest_Monotonicity_Operation_SpeculativeNumberShiftRightLogical_T
 
 impl TyperTest_Monotonicity_Operation_SpeculativeNumberShiftRightLogical_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, __Cr_function_fn_e82cf);
+        rt::local!(typer, __Cr_function_fn_e82cf);
         __Cr_function_fn_e82cf::__Cr_ctor_Lambda_void_Lambda_647_86b4c(
             typer,
             TyperTest_Monotonicity_Operation_SpeculativeNumberShiftRightLogical_Test_TestBody_Lambda { this_: this },
@@ -20259,7 +20259,7 @@ pub static TyperTest_Monotonicity_Operation_SpeculativeNumberShiftRight_Test_VTA
 
 impl TyperTest_Monotonicity_Operation_SpeculativeNumberShiftRight_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, __Cr_function_fn_e82cf);
+        rt::local!(typer, __Cr_function_fn_e82cf);
         __Cr_function_fn_e82cf::__Cr_ctor_Lambda_void_Lambda_647_6afaa(
             typer,
             TyperTest_Monotonicity_Operation_SpeculativeNumberShiftRight_Test_TestBody_Lambda { this_: this },
@@ -20384,7 +20384,7 @@ pub static TyperTest_Monotonicity_Operation_SpeculativeNumberSubtract_Test_VTABL
 
 impl TyperTest_Monotonicity_Operation_SpeculativeNumberSubtract_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, __Cr_function_fn_e82cf);
+        rt::local!(typer, __Cr_function_fn_e82cf);
         __Cr_function_fn_e82cf::__Cr_ctor_Lambda_void_Lambda_647_5317b(
             typer,
             TyperTest_Monotonicity_Operation_SpeculativeNumberSubtract_Test_TestBody_Lambda { this_: this },
@@ -20509,7 +20509,7 @@ pub static TyperTest_Monotonicity_Operation_SpeculativeSmallIntegerAdd_Test_VTAB
 
 impl TyperTest_Monotonicity_Operation_SpeculativeSmallIntegerAdd_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, __Cr_function_fn_e82cf);
+        rt::local!(typer, __Cr_function_fn_e82cf);
         __Cr_function_fn_e82cf::__Cr_ctor_Lambda_void_Lambda_647_9042b(
             typer,
             TyperTest_Monotonicity_Operation_SpeculativeSmallIntegerAdd_Test_TestBody_Lambda { this_: this },
@@ -20634,7 +20634,7 @@ pub static TyperTest_Monotonicity_Operation_SpeculativeSmallIntegerSubtract_Test
 
 impl TyperTest_Monotonicity_Operation_SpeculativeSmallIntegerSubtract_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(typer, __Cr_function_fn_e82cf);
+        rt::local!(typer, __Cr_function_fn_e82cf);
         __Cr_function_fn_e82cf::__Cr_ctor_Lambda_void_Lambda_647_40bbb(
             typer,
             TyperTest_Monotonicity_Operation_SpeculativeSmallIntegerSubtract_Test_TestBody_Lambda { this_: this },
@@ -20757,7 +20757,7 @@ pub static TyperTest_Manual_Operation_NumberMax_Test_VTABLE: rt::Const<(
 
 impl TyperTest_Manual_Operation_NumberMax_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(t, __Cr_function_fn_e82cf);
+        rt::local!(t, __Cr_function_fn_e82cf);
         __Cr_function_fn_e82cf::__Cr_ctor_Lambda_void_Lambda_647_9f7e4(
             t,
             TyperTest_Manual_Operation_NumberMax_Test_TestBody_Lambda { this_: this },
@@ -20919,7 +20919,7 @@ pub static TyperTest_Manual_Operation_NumberMin_Test_VTABLE: rt::Const<(
 
 impl TyperTest_Manual_Operation_NumberMin_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(t, __Cr_function_fn_e82cf);
+        rt::local!(t, __Cr_function_fn_e82cf);
         __Cr_function_fn_e82cf::__Cr_ctor_Lambda_void_Lambda_647_5f228(
             t,
             TyperTest_Manual_Operation_NumberMin_Test_TestBody_Lambda { this_: this },

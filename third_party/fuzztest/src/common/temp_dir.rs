@@ -14,16 +14,16 @@ use crate::lib::third_party::abseil_cpp::absl::strings::string_view::NullSafeStr
 impl TempDir {
     pub unsafe fn ctor(this: *mut Self, custom_prefix: string_view) {
         path::ctor(&raw mut (*this).path_);
-        let mut temp_root = rt::room!(path);
-        path::ctor(&raw mut temp_root);
-        let _temp_root = rt::guard(&raw mut temp_root);
-        path::op_assign_string_view(&raw mut temp_root, &NullSafeStringView(getenv(c"TEST_TMPDIR".as_ptr())));
-        if path::empty(&raw const temp_root) {
+        rt::local!(temp_root, path);
+        path::ctor(temp_root);
+        let _temp_root = rt::guard(temp_root);
+        path::op_assign_string_view(temp_root, &NullSafeStringView(getenv(c"TEST_TMPDIR".as_ptr())));
+        if path::empty(temp_root) {
             let mut error = error_code::new();
             {
                 rt::temp!(t_1, path);
                 temp_directory_path(t_1.p(), &raw mut error);
-                path::op_assign(&raw mut temp_root, t_1.live())
+                path::op_assign(temp_root, t_1.live())
             };
             {
                 rt::temp!(t_2, LogMessageFatal);
@@ -77,7 +77,7 @@ impl TempDir {
                 },
                 path::auto_format,
             );
-            op_div(&raw mut path_template, &raw const temp_root, t_4.live());
+            op_div(&raw mut path_template, temp_root, t_4.live());
         }
         let _path_template = rt::guard(&raw mut path_template);
         {

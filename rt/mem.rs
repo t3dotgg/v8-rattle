@@ -73,8 +73,8 @@ pub unsafe fn memset_inline<A>(to: *mut A, byte: i32, n: usize) -> *mut A {
     to
 }
 
-/// Copies the fields of a class that has room at its end, where a derived class may have put its own.
+/// Copies the fields of a class that has room at its end, where a derived class may have put its own. Both may be the same object.
 #[inline(always)]
 pub unsafe fn copy_bytes(to: *mut u8, from: *const u8, n: usize) {
-    core::ptr::copy_nonoverlapping(from, to, n);
+    memmove_inline(to, from, n);
 }

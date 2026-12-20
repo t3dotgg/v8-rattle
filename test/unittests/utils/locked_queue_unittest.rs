@@ -70,12 +70,12 @@ impl LockedQueue_ConstructorEmpty_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut queue = rt::room!(LockedQueue_i32);
-        LockedQueue_i32::ctor(&raw mut queue);
-        let _queue = rt::guard(&raw mut queue);
+        rt::local!(queue, LockedQueue_i32);
+        LockedQueue_i32::ctor(queue);
+        let _queue = rt::guard(queue);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(LockedQueue_i32::IsEmpty(&raw const queue)),
+                assertion_result: AssertionResult::new_bool_0(LockedQueue_i32::IsEmpty(queue)),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -206,12 +206,12 @@ impl LockedQueue_SingleRecordEnqueueDequeue_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut queue = rt::room!(LockedQueue_i32);
-        LockedQueue_i32::ctor(&raw mut queue);
-        let _queue = rt::guard(&raw mut queue);
+        rt::local!(queue, LockedQueue_i32);
+        LockedQueue_i32::ctor(queue);
+        let _queue = rt::guard(queue);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(LockedQueue_i32::IsEmpty(&raw const queue)),
+                assertion_result: AssertionResult::new_bool_0(LockedQueue_i32::IsEmpty(queue)),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -245,10 +245,10 @@ impl LockedQueue_SingleRecordEnqueueDequeue_Test {
                 }
             }
         }
-        LockedQueue_i32::Enqueue(&raw mut queue, 1);
+        LockedQueue_i32::Enqueue(queue, 1);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(LockedQueue_i32::IsEmpty(&raw const queue)),
+                assertion_result: AssertionResult::new_bool_0(LockedQueue_i32::IsEmpty(queue)),
                 expected_result: false,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -283,7 +283,7 @@ impl LockedQueue_SingleRecordEnqueueDequeue_Test {
             }
         }
         let mut a: i32 = -1;
-        let success = LockedQueue_i32::Dequeue(&raw mut queue, &raw mut a);
+        let success = LockedQueue_i32::Dequeue(queue, &raw mut a);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(success),
@@ -343,7 +343,7 @@ impl LockedQueue_SingleRecordEnqueueDequeue_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(LockedQueue_i32::IsEmpty(&raw const queue)),
+                assertion_result: AssertionResult::new_bool_0(LockedQueue_i32::IsEmpty(queue)),
                 expected_result: true,
             };
             let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
@@ -473,12 +473,12 @@ impl LockedQueue_Peek_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut queue = rt::room!(LockedQueue_i32);
-        LockedQueue_i32::ctor(&raw mut queue);
-        let _queue = rt::guard(&raw mut queue);
+        rt::local!(queue, LockedQueue_i32);
+        LockedQueue_i32::ctor(queue);
+        let _queue = rt::guard(queue);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(LockedQueue_i32::IsEmpty(&raw const queue)),
+                assertion_result: AssertionResult::new_bool_0(LockedQueue_i32::IsEmpty(queue)),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -512,10 +512,10 @@ impl LockedQueue_Peek_Test {
                 }
             }
         }
-        LockedQueue_i32::Enqueue(&raw mut queue, 1);
+        LockedQueue_i32::Enqueue(queue, 1);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(LockedQueue_i32::IsEmpty(&raw const queue)),
+                assertion_result: AssertionResult::new_bool_0(LockedQueue_i32::IsEmpty(queue)),
                 expected_result: false,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -550,7 +550,7 @@ impl LockedQueue_Peek_Test {
             }
         }
         let mut a: i32 = -1;
-        let mut success = LockedQueue_i32::Peek(&raw const queue, &raw mut a);
+        let mut success = LockedQueue_i32::Peek(queue, &raw mut a);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(success),
@@ -610,7 +610,7 @@ impl LockedQueue_Peek_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(LockedQueue_i32::IsEmpty(&raw const queue)),
+                assertion_result: AssertionResult::new_bool_0(LockedQueue_i32::IsEmpty(queue)),
                 expected_result: false,
             };
             let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
@@ -644,7 +644,7 @@ impl LockedQueue_Peek_Test {
                 }
             }
         }
-        success = LockedQueue_i32::Dequeue(&raw mut queue, &raw mut a);
+        success = LockedQueue_i32::Dequeue(queue, &raw mut a);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(success),
@@ -704,7 +704,7 @@ impl LockedQueue_Peek_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(LockedQueue_i32::IsEmpty(&raw const queue)),
+                assertion_result: AssertionResult::new_bool_0(LockedQueue_i32::IsEmpty(queue)),
                 expected_result: true,
             };
             let _gtest_are__6 = rt::guard(&raw mut gtest_are_);
@@ -834,12 +834,12 @@ impl LockedQueue_PeekOnEmpty_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut queue = rt::room!(LockedQueue_i32);
-        LockedQueue_i32::ctor(&raw mut queue);
-        let _queue = rt::guard(&raw mut queue);
+        rt::local!(queue, LockedQueue_i32);
+        LockedQueue_i32::ctor(queue);
+        let _queue = rt::guard(queue);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(LockedQueue_i32::IsEmpty(&raw const queue)),
+                assertion_result: AssertionResult::new_bool_0(LockedQueue_i32::IsEmpty(queue)),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -874,7 +874,7 @@ impl LockedQueue_PeekOnEmpty_Test {
             }
         }
         let mut a: i32 = -1;
-        let success = LockedQueue_i32::Peek(&raw const queue, &raw mut a);
+        let success = LockedQueue_i32::Peek(queue, &raw mut a);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(success),
@@ -1007,12 +1007,12 @@ impl LockedQueue_MultipleRecords_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut queue = rt::room!(LockedQueue_i32);
-        LockedQueue_i32::ctor(&raw mut queue);
-        let _queue = rt::guard(&raw mut queue);
+        rt::local!(queue, LockedQueue_i32);
+        LockedQueue_i32::ctor(queue);
+        let _queue = rt::guard(queue);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(LockedQueue_i32::IsEmpty(&raw const queue)),
+                assertion_result: AssertionResult::new_bool_0(LockedQueue_i32::IsEmpty(queue)),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -1046,10 +1046,10 @@ impl LockedQueue_MultipleRecords_Test {
                 }
             }
         }
-        LockedQueue_i32::Enqueue(&raw mut queue, 1);
+        LockedQueue_i32::Enqueue(queue, 1);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(LockedQueue_i32::IsEmpty(&raw const queue)),
+                assertion_result: AssertionResult::new_bool_0(LockedQueue_i32::IsEmpty(queue)),
                 expected_result: false,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -1085,10 +1085,10 @@ impl LockedQueue_MultipleRecords_Test {
         }
         let mut i: i32 = 2;
         while i <= 5 {
-            LockedQueue_i32::Enqueue(&raw mut queue, i);
+            LockedQueue_i32::Enqueue(queue, i);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(LockedQueue_i32::IsEmpty(&raw const queue)),
+                    assertion_result: AssertionResult::new_bool_0(LockedQueue_i32::IsEmpty(queue)),
                     expected_result: false,
                 };
                 let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
@@ -1129,7 +1129,7 @@ impl LockedQueue_MultipleRecords_Test {
         while i <= 4 {
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(LockedQueue_i32::IsEmpty(&raw const queue)),
+                    assertion_result: AssertionResult::new_bool_0(LockedQueue_i32::IsEmpty(queue)),
                     expected_result: false,
                 };
                 let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
@@ -1163,7 +1163,7 @@ impl LockedQueue_MultipleRecords_Test {
                     }
                 }
             }
-            LockedQueue_i32::Dequeue(&raw mut queue, &raw mut rec);
+            LockedQueue_i32::Dequeue(queue, &raw mut rec);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_i32_i32(
@@ -1195,10 +1195,10 @@ impl LockedQueue_MultipleRecords_Test {
         }
         let mut i: i32 = 6;
         while i <= 12 {
-            LockedQueue_i32::Enqueue(&raw mut queue, i);
+            LockedQueue_i32::Enqueue(queue, i);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(LockedQueue_i32::IsEmpty(&raw const queue)),
+                    assertion_result: AssertionResult::new_bool_0(LockedQueue_i32::IsEmpty(queue)),
                     expected_result: false,
                 };
                 let _gtest_are__5 = rt::guard(&raw mut gtest_are_);
@@ -1238,7 +1238,7 @@ impl LockedQueue_MultipleRecords_Test {
         while i <= 12 {
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(LockedQueue_i32::IsEmpty(&raw const queue)),
+                    assertion_result: AssertionResult::new_bool_0(LockedQueue_i32::IsEmpty(queue)),
                     expected_result: false,
                 };
                 let _gtest_are__6 = rt::guard(&raw mut gtest_are_);
@@ -1272,7 +1272,7 @@ impl LockedQueue_MultipleRecords_Test {
                     }
                 }
             }
-            LockedQueue_i32::Dequeue(&raw mut queue, &raw mut rec);
+            LockedQueue_i32::Dequeue(queue, &raw mut rec);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_i32_i32(
@@ -1304,7 +1304,7 @@ impl LockedQueue_MultipleRecords_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(LockedQueue_i32::IsEmpty(&raw const queue)),
+                assertion_result: AssertionResult::new_bool_0(LockedQueue_i32::IsEmpty(queue)),
                 expected_result: true,
             };
             let _gtest_are__7 = rt::guard(&raw mut gtest_are_);

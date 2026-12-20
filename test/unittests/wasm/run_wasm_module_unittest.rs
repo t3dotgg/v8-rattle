@@ -155,11 +155,11 @@ pub unsafe fn TestModuleException(zone: *mut Zone, builder: *mut WasmModuleBuild
     WasmModuleBuilder::WriteTo(builder, &raw mut buffer);
     let isolate = WasmExecutionTestBase::InitIsolateOnce();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut try_catch = rt::room!(TryCatch);
-    TryCatch::ctor(&raw mut try_catch, isolate as *mut crate::include::v8_isolate::Isolate);
-    let _try_catch = rt::guard(&raw mut try_catch);
+    rt::local!(try_catch, TryCatch);
+    TryCatch::ctor(try_catch, isolate as *mut crate::include::v8_isolate::Isolate);
+    let _try_catch = rt::guard(try_catch);
     CompileAndRunWasmModule(isolate, ZoneBuffer::begin(&raw const buffer), ZoneBuffer::end(&raw const buffer));
-    rt::check!(TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"try_catch.HasCaught()");
+    rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
     Isolate::clear_exception(isolate);
 }
 
@@ -218,13 +218,13 @@ impl RunWasmModuleTest_Run_WasmModule_Return114_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
             let sigs = rt::room!(TestSignatures);
-            let mut allocator = rt::room!(AccountingAllocator);
-            AccountingAllocator::ctor(&raw mut allocator);
-            let _allocator = rt::guard(&raw mut allocator);
-            let mut zone = rt::room!(Zone);
-            Zone::ctor(&raw mut zone, &raw mut allocator, c"TestBody".as_ptr());
-            let _zone = rt::guard(&raw mut zone);
-            let builder = Zone::New_WasmModuleBuilder_Zone_ptr(&raw mut zone, &mut &raw mut zone);
+            rt::local!(allocator, AccountingAllocator);
+            AccountingAllocator::ctor(allocator);
+            let _allocator = rt::guard(allocator);
+            rt::local!(zone, Zone);
+            Zone::ctor(zone, allocator, c"TestBody".as_ptr());
+            let _zone = rt::guard(zone);
+            let builder = Zone::New_WasmModuleBuilder_Zone_ptr(zone, &mut { zone });
             let f = WasmModuleBuilder::AddFunction(builder, TestSignatures::i_v());
             ExportAsMain(f);
             let mut code: [u8; 3] = [
@@ -234,7 +234,7 @@ impl RunWasmModuleTest_Run_WasmModule_Return114_Test {
             ];
             WasmFunctionBuilder::EmitCode_u8_ptr(f, &raw mut code as *const u8, size_of::<[u8; 3]>() as u32);
             WasmFunctionBuilder::Emit(f, kExprEnd);
-            TestModule(&raw mut zone, builder, RunWasmModuleTest_Run_WasmModule_Return114_Test_TestBody_kReturnValue);
+            TestModule(zone, builder, RunWasmModuleTest_Run_WasmModule_Return114_Test_TestBody_kReturnValue);
         }
         Cleanup(WasmExecutionTestBase::InitIsolateOnce());
     }
@@ -338,14 +338,14 @@ impl RunWasmModuleTest_Run_WasmModule_CallAdd_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut allocator = rt::room!(AccountingAllocator);
-            AccountingAllocator::ctor(&raw mut allocator);
-            let _allocator = rt::guard(&raw mut allocator);
-            let mut zone = rt::room!(Zone);
-            Zone::ctor(&raw mut zone, &raw mut allocator, c"TestBody".as_ptr());
-            let _zone = rt::guard(&raw mut zone);
+            rt::local!(allocator, AccountingAllocator);
+            AccountingAllocator::ctor(allocator);
+            let _allocator = rt::guard(allocator);
+            rt::local!(zone, Zone);
+            Zone::ctor(zone, allocator, c"TestBody".as_ptr());
+            let _zone = rt::guard(zone);
             let sigs = rt::room!(TestSignatures);
-            let builder = Zone::New_WasmModuleBuilder_Zone_ptr(&raw mut zone, &mut &raw mut zone);
+            let builder = Zone::New_WasmModuleBuilder_Zone_ptr(zone, &mut { zone });
             let f1 = WasmModuleBuilder::AddFunction(builder, TestSignatures::i_ii());
             let param1: u16 = 0;
             let param2: u16 = 1;
@@ -366,7 +366,7 @@ impl RunWasmModuleTest_Run_WasmModule_CallAdd_Test {
             ];
             WasmFunctionBuilder::EmitCode_u8_ptr(f2, &raw mut code2 as *const u8, size_of::<[u8; 7]>() as u32);
             WasmFunctionBuilder::Emit(f2, kExprEnd);
-            TestModule(&raw mut zone, builder, 99);
+            TestModule(zone, builder, 99);
         }
         Cleanup(WasmExecutionTestBase::InitIsolateOnce());
     }
@@ -470,14 +470,14 @@ impl RunWasmModuleTest_Run_WasmModule_ReadLoadedDataSegment_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut allocator = rt::room!(AccountingAllocator);
-            AccountingAllocator::ctor(&raw mut allocator);
-            let _allocator = rt::guard(&raw mut allocator);
-            let mut zone = rt::room!(Zone);
-            Zone::ctor(&raw mut zone, &raw mut allocator, c"TestBody".as_ptr());
-            let _zone = rt::guard(&raw mut zone);
+            rt::local!(allocator, AccountingAllocator);
+            AccountingAllocator::ctor(allocator);
+            let _allocator = rt::guard(allocator);
+            rt::local!(zone, Zone);
+            Zone::ctor(zone, allocator, c"TestBody".as_ptr());
+            let _zone = rt::guard(zone);
             let sigs = rt::room!(TestSignatures);
-            let builder = Zone::New_WasmModuleBuilder_Zone_ptr(&raw mut zone, &mut &raw mut zone);
+            let builder = Zone::New_WasmModuleBuilder_Zone_ptr(zone, &mut { zone });
             WasmModuleBuilder::AddMemory(builder, 16);
             let f = WasmModuleBuilder::AddFunction(builder, TestSignatures::i_v());
             ExportAsMain(f);
@@ -498,7 +498,7 @@ impl RunWasmModuleTest_Run_WasmModule_ReadLoadedDataSegment_Test {
                 size_of::<[u8; 4]>() as u32,
                 RunWasmModuleTest_Run_WasmModule_ReadLoadedDataSegment_Test_TestBody_kDataSegmentDest0 as u32,
             );
-            TestModule(&raw mut zone, builder, -573785174);
+            TestModule(zone, builder, -573785174);
         }
         Cleanup(WasmExecutionTestBase::InitIsolateOnce());
     }
@@ -605,14 +605,14 @@ impl RunWasmModuleTest_Run_WasmModule_CheckMemoryIsZero_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut allocator = rt::room!(AccountingAllocator);
-            AccountingAllocator::ctor(&raw mut allocator);
-            let _allocator = rt::guard(&raw mut allocator);
-            let mut zone = rt::room!(Zone);
-            Zone::ctor(&raw mut zone, &raw mut allocator, c"TestBody".as_ptr());
-            let _zone = rt::guard(&raw mut zone);
+            rt::local!(allocator, AccountingAllocator);
+            AccountingAllocator::ctor(allocator);
+            let _allocator = rt::guard(allocator);
+            rt::local!(zone, Zone);
+            Zone::ctor(zone, allocator, c"TestBody".as_ptr());
+            let _zone = rt::guard(zone);
             let sigs = rt::room!(TestSignatures);
-            let builder = Zone::New_WasmModuleBuilder_Zone_ptr(&raw mut zone, &mut &raw mut zone);
+            let builder = Zone::New_WasmModuleBuilder_Zone_ptr(zone, &mut { zone });
             WasmModuleBuilder::AddMemory(builder, 16);
             let f = WasmModuleBuilder::AddFunction(builder, TestSignatures::i_v());
             let localIndex = WasmFunctionBuilder::AddLocal(f, kWasmI32.to_ValueType()) as u16;
@@ -664,7 +664,7 @@ impl RunWasmModuleTest_Run_WasmModule_CheckMemoryIsZero_Test {
             ];
             WasmFunctionBuilder::EmitCode_u8_ptr(f, &raw mut code as *const u8, size_of::<[u8; 40]>() as u32);
             WasmFunctionBuilder::Emit(f, kExprEnd);
-            TestModule(&raw mut zone, builder, 11);
+            TestModule(zone, builder, 11);
         }
         Cleanup(WasmExecutionTestBase::InitIsolateOnce());
     }
@@ -771,14 +771,14 @@ impl RunWasmModuleTest_Run_WasmModule_CallMain_recursive_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut allocator = rt::room!(AccountingAllocator);
-            AccountingAllocator::ctor(&raw mut allocator);
-            let _allocator = rt::guard(&raw mut allocator);
-            let mut zone = rt::room!(Zone);
-            Zone::ctor(&raw mut zone, &raw mut allocator, c"TestBody".as_ptr());
-            let _zone = rt::guard(&raw mut zone);
+            rt::local!(allocator, AccountingAllocator);
+            AccountingAllocator::ctor(allocator);
+            let _allocator = rt::guard(allocator);
+            rt::local!(zone, Zone);
+            Zone::ctor(zone, allocator, c"TestBody".as_ptr());
+            let _zone = rt::guard(zone);
             let sigs = rt::room!(TestSignatures);
-            let builder = Zone::New_WasmModuleBuilder_Zone_ptr(&raw mut zone, &mut &raw mut zone);
+            let builder = Zone::New_WasmModuleBuilder_Zone_ptr(zone, &mut { zone });
             WasmModuleBuilder::AddMemory(builder, 16);
             let f = WasmModuleBuilder::AddFunction(builder, TestSignatures::i_v());
             let localIndex = WasmFunctionBuilder::AddLocal(f, kWasmI32.to_ValueType()) as u16;
@@ -819,7 +819,7 @@ impl RunWasmModuleTest_Run_WasmModule_CallMain_recursive_Test {
             ];
             WasmFunctionBuilder::EmitCode_u8_ptr(f, &raw mut code as *const u8, size_of::<[u8; 32]>() as u32);
             WasmFunctionBuilder::Emit(f, kExprEnd);
-            TestModule(&raw mut zone, builder, 55);
+            TestModule(zone, builder, 55);
         }
         Cleanup(WasmExecutionTestBase::InitIsolateOnce());
     }
@@ -922,14 +922,14 @@ impl RunWasmModuleTest_Run_WasmModule_Global_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut allocator = rt::room!(AccountingAllocator);
-            AccountingAllocator::ctor(&raw mut allocator);
-            let _allocator = rt::guard(&raw mut allocator);
-            let mut zone = rt::room!(Zone);
-            Zone::ctor(&raw mut zone, &raw mut allocator, c"TestBody".as_ptr());
-            let _zone = rt::guard(&raw mut zone);
+            rt::local!(allocator, AccountingAllocator);
+            AccountingAllocator::ctor(allocator);
+            let _allocator = rt::guard(allocator);
+            rt::local!(zone, Zone);
+            Zone::ctor(zone, allocator, c"TestBody".as_ptr());
+            let _zone = rt::guard(zone);
             let sigs = rt::room!(TestSignatures);
-            let builder = Zone::New_WasmModuleBuilder_Zone_ptr(&raw mut zone, &mut &raw mut zone);
+            let builder = Zone::New_WasmModuleBuilder_Zone_ptr(zone, &mut { zone });
             let global1 =
                 WasmModuleBuilder::AddGlobal(builder, kWasmI32.to_ValueType(), true, WasmInitExpr::new_i32(0));
             let global2 =
@@ -956,7 +956,7 @@ impl RunWasmModuleTest_Run_WasmModule_Global_Test {
             ];
             WasmFunctionBuilder::EmitCode_u8_ptr(f2, &raw mut code2 as *const u8, size_of::<[u8; 11]>() as u32);
             WasmFunctionBuilder::Emit(f2, kExprEnd);
-            TestModule(&raw mut zone, builder, 97);
+            TestModule(zone, builder, 97);
         }
         Cleanup(WasmExecutionTestBase::InitIsolateOnce());
     }
@@ -1060,20 +1060,20 @@ impl RunWasmModuleTest_MemorySize_Test {
         {
             // Initial memory size is 16, see wasm-module-builder.cc
             let sigs = rt::room!(TestSignatures);
-            let mut allocator = rt::room!(AccountingAllocator);
-            AccountingAllocator::ctor(&raw mut allocator);
-            let _allocator = rt::guard(&raw mut allocator);
-            let mut zone = rt::room!(Zone);
-            Zone::ctor(&raw mut zone, &raw mut allocator, c"TestBody".as_ptr());
-            let _zone = rt::guard(&raw mut zone);
-            let builder = Zone::New_WasmModuleBuilder_Zone_ptr(&raw mut zone, &mut &raw mut zone);
+            rt::local!(allocator, AccountingAllocator);
+            AccountingAllocator::ctor(allocator);
+            let _allocator = rt::guard(allocator);
+            rt::local!(zone, Zone);
+            Zone::ctor(zone, allocator, c"TestBody".as_ptr());
+            let _zone = rt::guard(zone);
+            let builder = Zone::New_WasmModuleBuilder_Zone_ptr(zone, &mut { zone });
             WasmModuleBuilder::AddMemory(builder, 16);
             let f = WasmModuleBuilder::AddFunction(builder, TestSignatures::i_v());
             ExportAsMain(f);
             let mut code: [u8; 2] = [kExprMemorySize as u8, 0];
             WasmFunctionBuilder::EmitCode_u8_ptr(f, &raw mut code as *const u8, size_of::<[u8; 2]>() as u32);
             WasmFunctionBuilder::Emit(f, kExprEnd);
-            TestModule(&raw mut zone, builder, RunWasmModuleTest_MemorySize_Test_TestBody_kExpectedValue);
+            TestModule(zone, builder, RunWasmModuleTest_MemorySize_Test_TestBody_kExpectedValue);
         }
         Cleanup(WasmExecutionTestBase::InitIsolateOnce());
     }
@@ -1182,13 +1182,13 @@ impl RunWasmModuleTest_Run_WasmModule_MemSize_GrowMem_Test {
         {
             // Initial memory size = 16 + MemoryGrow(10)
             let sigs = rt::room!(TestSignatures);
-            let mut allocator = rt::room!(AccountingAllocator);
-            AccountingAllocator::ctor(&raw mut allocator);
-            let _allocator = rt::guard(&raw mut allocator);
-            let mut zone = rt::room!(Zone);
-            Zone::ctor(&raw mut zone, &raw mut allocator, c"TestBody".as_ptr());
-            let _zone = rt::guard(&raw mut zone);
-            let builder = Zone::New_WasmModuleBuilder_Zone_ptr(&raw mut zone, &mut &raw mut zone);
+            rt::local!(allocator, AccountingAllocator);
+            AccountingAllocator::ctor(allocator);
+            let _allocator = rt::guard(allocator);
+            rt::local!(zone, Zone);
+            Zone::ctor(zone, allocator, c"TestBody".as_ptr());
+            let _zone = rt::guard(zone);
+            let builder = Zone::New_WasmModuleBuilder_Zone_ptr(zone, &mut { zone });
             WasmModuleBuilder::AddMemory(builder, 16);
             let f = WasmModuleBuilder::AddFunction(builder, TestSignatures::i_v());
             ExportAsMain(f);
@@ -1203,11 +1203,7 @@ impl RunWasmModuleTest_Run_WasmModule_MemSize_GrowMem_Test {
             ];
             WasmFunctionBuilder::EmitCode_u8_ptr(f, &raw mut code as *const u8, size_of::<[u8; 7]>() as u32);
             WasmFunctionBuilder::Emit(f, kExprEnd);
-            TestModule(
-                &raw mut zone,
-                builder,
-                RunWasmModuleTest_Run_WasmModule_MemSize_GrowMem_Test_TestBody_kExpectedValue,
-            );
+            TestModule(zone, builder, RunWasmModuleTest_Run_WasmModule_MemSize_GrowMem_Test_TestBody_kExpectedValue);
         }
         Cleanup(WasmExecutionTestBase::InitIsolateOnce());
     }
@@ -1315,13 +1311,13 @@ impl RunWasmModuleTest_MemoryGrowZero_Test {
         {
             // Initial memory size is 16, see wasm-module-builder.cc
             let sigs = rt::room!(TestSignatures);
-            let mut allocator = rt::room!(AccountingAllocator);
-            AccountingAllocator::ctor(&raw mut allocator);
-            let _allocator = rt::guard(&raw mut allocator);
-            let mut zone = rt::room!(Zone);
-            Zone::ctor(&raw mut zone, &raw mut allocator, c"TestBody".as_ptr());
-            let _zone = rt::guard(&raw mut zone);
-            let builder = Zone::New_WasmModuleBuilder_Zone_ptr(&raw mut zone, &mut &raw mut zone);
+            rt::local!(allocator, AccountingAllocator);
+            AccountingAllocator::ctor(allocator);
+            let _allocator = rt::guard(allocator);
+            rt::local!(zone, Zone);
+            Zone::ctor(zone, allocator, c"TestBody".as_ptr());
+            let _zone = rt::guard(zone);
+            let builder = Zone::New_WasmModuleBuilder_Zone_ptr(zone, &mut { zone });
             WasmModuleBuilder::AddMemory(builder, 16);
             let f = WasmModuleBuilder::AddFunction(builder, TestSignatures::i_v());
             ExportAsMain(f);
@@ -1337,7 +1333,7 @@ impl RunWasmModuleTest_MemoryGrowZero_Test {
             ];
             WasmFunctionBuilder::EmitCode_u8_ptr(f, &raw mut code as *const u8, size_of::<[u8; 8]>() as u32);
             WasmFunctionBuilder::Emit(f, kExprEnd);
-            TestModule(&raw mut zone, builder, RunWasmModuleTest_MemoryGrowZero_Test_TestBody_kExpectedValue);
+            TestModule(zone, builder, RunWasmModuleTest_MemoryGrowZero_Test_TestBody_kExpectedValue);
         }
         Cleanup(WasmExecutionTestBase::InitIsolateOnce());
     }
@@ -1539,13 +1535,13 @@ impl RunWasmModuleTest_TestInterruptLoop_Test {
             // WebAssemblyMemory to end the loop in the WebAssembly program.
             let sigs = rt::room!(TestSignatures);
             let isolate = WasmExecutionTestBase::InitIsolateOnce();
-            let mut allocator = rt::room!(AccountingAllocator);
-            AccountingAllocator::ctor(&raw mut allocator);
-            let _allocator = rt::guard(&raw mut allocator);
-            let mut zone = rt::room!(Zone);
-            Zone::ctor(&raw mut zone, &raw mut allocator, c"TestBody".as_ptr());
-            let _zone = rt::guard(&raw mut zone);
-            let builder = Zone::New_WasmModuleBuilder_Zone_ptr(&raw mut zone, &mut &raw mut zone);
+            rt::local!(allocator, AccountingAllocator);
+            AccountingAllocator::ctor(allocator);
+            let _allocator = rt::guard(allocator);
+            rt::local!(zone, Zone);
+            Zone::ctor(zone, allocator, c"TestBody".as_ptr());
+            let _zone = rt::guard(zone);
+            let builder = Zone::New_WasmModuleBuilder_Zone_ptr(zone, &mut { zone });
             WasmModuleBuilder::AddMemory(builder, 16);
             let f = WasmModuleBuilder::AddFunction(builder, TestSignatures::i_v());
             ExportAsMain(f);
@@ -1588,15 +1584,15 @@ impl RunWasmModuleTest_TestInterruptLoop_Test {
             ];
             WasmFunctionBuilder::EmitCode_u8_ptr(f, &raw mut code as *const u8, size_of::<[u8; 35]>() as u32);
             WasmFunctionBuilder::Emit(f, kExprEnd);
-            let mut buffer = ZoneBuffer::new(&raw mut zone, ZoneBuffer::kInitialSize);
+            let mut buffer = ZoneBuffer::new(zone, ZoneBuffer::kInitialSize);
             WasmModuleBuilder::WriteTo(builder, &raw mut buffer);
             let _scope = rt::scoped(HandleScope::new(isolate));
-            let mut thrower = rt::room!(ErrorThrower);
-            ErrorThrower::ctor(&raw mut thrower, isolate, c"Test".as_ptr());
-            let _thrower = rt::guard(&raw mut thrower);
+            rt::local!(thrower, ErrorThrower);
+            ErrorThrower::ctor(thrower, isolate, c"Test".as_ptr());
+            let _thrower = rt::guard(thrower);
             let instance: DirectHandle_WasmInstanceObject = CompileAndInstantiateForTesting(
                 isolate,
-                &raw mut thrower,
+                thrower,
                 VectorOf_ZoneBuffer_ref(&raw mut buffer).to_Vector_const_u8_u8(),
             )
             .ToHandleChecked();
@@ -1615,7 +1611,7 @@ impl RunWasmModuleTest_TestInterruptLoop_Test {
             let memory_array =
                 BackingStore::buffer_start(CppGCManaged_BackingStore_Ptr::op_arrow(&raw mut backing_store))
                     as *mut atomic_i32;
-            rt::large!(thread, InterruptThread);
+            rt::local!(thread, InterruptThread);
             InterruptThread::ctor(thread, isolate, memory_array);
             let _thread = rt::guard(thread);
             rt::check!(Thread::Start(thread as *mut Thread), V8_Fatal, c"thread.Start()");
@@ -2114,7 +2110,7 @@ impl Regress577353387State {
         );
         rt::check!(!*(*state).ext_hit_disposed.op_deref(), V8_Fatal, c"!*state->ext_hit_disposed");
         rt::check!(!*(*state).ext_miss_disposed.op_deref(), V8_Fatal, c"!*state->ext_miss_disposed");
-        rt::large!(buf, [u16; 64]);
+        rt::local!(buf, [u16; 64]);
         String_::Write(
             Local_String_::op_arrow(&raw const int_ext_miss),
             v8_isolate,
@@ -2183,28 +2179,28 @@ impl RunWasmModuleTest_Regress577353387_Test {
         if (*v8_flags.p()).jitless.to_bool() {
             return;
         }
-        let mut no_liftoff = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut no_liftoff, &raw mut (*v8_flags.p()).liftoff, false);
-        let _no_liftoff = rt::guard(&raw mut no_liftoff);
-        let mut no_liftoff_only = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut no_liftoff_only, &raw mut (*v8_flags.p()).liftoff_only, false);
-        let _no_liftoff_only = rt::guard(&raw mut no_liftoff_only);
-        let mut no_wasm_deopt = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut no_wasm_deopt, &raw mut (*v8_flags.p()).wasm_deopt, false);
-        let _no_wasm_deopt = rt::guard(&raw mut no_wasm_deopt);
+        rt::local!(no_liftoff, FlagScope_bool);
+        FlagScope_bool::ctor(no_liftoff, &raw mut (*v8_flags.p()).liftoff, false);
+        let _no_liftoff = rt::guard(no_liftoff);
+        rt::local!(no_liftoff_only, FlagScope_bool);
+        FlagScope_bool::ctor(no_liftoff_only, &raw mut (*v8_flags.p()).liftoff_only, false);
+        let _no_liftoff_only = rt::guard(no_liftoff_only);
+        rt::local!(no_wasm_deopt, FlagScope_bool);
+        FlagScope_bool::ctor(no_wasm_deopt, &raw mut (*v8_flags.p()).wasm_deopt, false);
+        let _no_wasm_deopt = rt::guard(no_wasm_deopt);
         {
             let isolate = WasmExecutionTestBase::InitIsolateOnce();
             let v8_isolate = isolate as *mut crate::include::v8_isolate::Isolate;
             let _scope = rt::scoped(HandleScope::new(isolate));
             let context = crate::include::v8_isolate::Isolate::GetCurrentContext(v8_isolate);
-            let mut allocator = rt::room!(AccountingAllocator);
-            AccountingAllocator::ctor(&raw mut allocator);
-            let _allocator = rt::guard(&raw mut allocator);
-            let mut zone = rt::room!(Zone);
-            Zone::ctor(&raw mut zone, &raw mut allocator, c"TestBody".as_ptr());
-            let _zone = rt::guard(&raw mut zone);
+            rt::local!(allocator, AccountingAllocator);
+            AccountingAllocator::ctor(allocator);
+            let _allocator = rt::guard(allocator);
+            rt::local!(zone, Zone);
+            Zone::ctor(zone, allocator, c"TestBody".as_ptr());
+            let _zone = rt::guard(zone);
             let sigs = rt::room!(TestSignatures);
-            let builder = Zone::New_WasmModuleBuilder_Zone_ptr(&raw mut zone, &mut &raw mut zone);
+            let builder = Zone::New_WasmModuleBuilder_Zone_ptr(zone, &mut { zone });
             let setup_idx = WasmModuleBuilder::AddImport_FunctionSig_ptr(
                 builder,
                 string_view { __data_: c"setup".as_ptr(), __size_: 5 },
@@ -2358,15 +2354,15 @@ impl RunWasmModuleTest_Regress577353387_Test {
             ];
             WasmFunctionBuilder::EmitCode_u8_ptr(probe, &raw mut code as *const u8, size_of::<[u8; 110]>() as u32);
             WasmFunctionBuilder::Emit(probe, kExprEnd);
-            let mut buffer = ZoneBuffer::new(&raw mut zone, ZoneBuffer::kInitialSize);
+            let mut buffer = ZoneBuffer::new(zone, ZoneBuffer::kInitialSize);
             WasmModuleBuilder::WriteTo(builder, &raw mut buffer);
-            let mut thrower = rt::room!(ErrorThrower);
-            ErrorThrower::ctor(&raw mut thrower, isolate, c"Regress577353387".as_ptr());
-            let _thrower = rt::guard(&raw mut thrower);
-            let mut compile_imports = rt::room!(CompileTimeImports);
-            CompileTimeImports::ctor(&raw mut compile_imports);
-            let _compile_imports = rt::guard(&raw mut compile_imports);
-            CompileTimeImports::Add(&raw mut compile_imports, compile_time_import::kJsString);
+            rt::local!(thrower, ErrorThrower);
+            ErrorThrower::ctor(thrower, isolate, c"Regress577353387".as_ptr());
+            let _thrower = rt::guard(thrower);
+            rt::local!(compile_imports, CompileTimeImports);
+            CompileTimeImports::ctor(compile_imports);
+            let _compile_imports = rt::guard(compile_imports);
+            CompileTimeImports::Add(compile_imports, compile_time_import::kJsString);
             let module_object: DirectHandle_WasmModuleObject = {
                 rt::temp!(t_1, CompileTimeImports);
                 rt::temp!(t_3, UniqueArray_u8);
@@ -2376,10 +2372,10 @@ impl RunWasmModuleTest_Regress577353387_Test {
                     isolate,
                     WasmEnabledFeatures::FromIsolate(isolate),
                     {
-                        CompileTimeImports::wasm_ctor_CompileTimeImports_ref_30145(t_1.p(), &raw mut compile_imports);
+                        CompileTimeImports::wasm_ctor_CompileTimeImports_ref_30145(t_1.p(), compile_imports);
                         t_1.live()
                     },
-                    &raw mut thrower,
+                    thrower,
                     {
                         UniqueArray_const_u8::ctor_u8(t_2.p(), {
                             UniqueCopyOf_Vector_u8(t_3.p(), VectorOf_ZoneBuffer_ref(&raw mut buffer));
@@ -2392,7 +2388,7 @@ impl RunWasmModuleTest_Regress577353387_Test {
                 )
                 .ToHandleChecked()
             };
-            rt::check!(!ErrorThrower::error(&raw const thrower), V8_Fatal, c"!thrower.error()");
+            rt::check!(!ErrorThrower::error(thrower), V8_Fatal, c"!thrower.error()");
             let mut state = Regress577353387State::new();
             let _state = rt::guard(&raw mut state);
             let setup_fn = MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
@@ -2453,13 +2449,13 @@ impl RunWasmModuleTest_Regress577353387_Test {
             let instance: DirectHandle_WasmInstanceObject = WasmEngine::SyncInstantiate(
                 GetWasmEngine(),
                 isolate,
-                &raw mut thrower,
+                thrower,
                 module_object,
                 MaybeDirectHandle_JSReceiver::new_JSObject_DirectHandle_JSObject(ffi),
                 MaybeDirectHandle_Map::new(),
             )
             .ToHandleChecked();
-            rt::check!(!ErrorThrower::error(&raw const thrower), V8_Fatal, c"!thrower.error()");
+            rt::check!(!ErrorThrower::error(thrower), V8_Fatal, c"!thrower.error()");
             let kLen: i32 = Regress577353387State::kStringLen;
             let kTwoByteChar: u16 = 0x0142;
             // Pre-internalize targets for ThinString setup and StringTable hits.
@@ -2693,12 +2689,9 @@ impl RunWasmModuleTest_Regress577353387_Test {
                 c"IsThinString(*v8::Utils::OpenDirectHandle(*v8_str_ext_miss))"
             );
             {
-                let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
-                DisableConservativeStackScanningScopeForTesting::ctor(
-                    &raw mut no_stack_scanning,
-                    Isolate::heap(isolate),
-                );
-                let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+                rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
+                DisableConservativeStackScanningScopeForTesting::ctor(no_stack_scanning, Isolate::heap(isolate));
+                let _no_stack_scanning = rt::guard(no_stack_scanning);
                 InvokeMemoryReducingMajorGCs(isolate);
                 Heap::EnsureSweepingCompleted(
                     Isolate::heap(isolate),
@@ -2811,13 +2804,13 @@ impl RunWasmModuleTest_Run_WasmModule_MemoryGrowInIf_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
             let sigs = rt::room!(TestSignatures);
-            let mut allocator = rt::room!(AccountingAllocator);
-            AccountingAllocator::ctor(&raw mut allocator);
-            let _allocator = rt::guard(&raw mut allocator);
-            let mut zone = rt::room!(Zone);
-            Zone::ctor(&raw mut zone, &raw mut allocator, c"TestBody".as_ptr());
-            let _zone = rt::guard(&raw mut zone);
-            let builder = Zone::New_WasmModuleBuilder_Zone_ptr(&raw mut zone, &mut &raw mut zone);
+            rt::local!(allocator, AccountingAllocator);
+            AccountingAllocator::ctor(allocator);
+            let _allocator = rt::guard(allocator);
+            rt::local!(zone, Zone);
+            Zone::ctor(zone, allocator, c"TestBody".as_ptr());
+            let _zone = rt::guard(zone);
+            let builder = Zone::New_WasmModuleBuilder_Zone_ptr(zone, &mut { zone });
             WasmModuleBuilder::AddMemory(builder, 16);
             let f = WasmModuleBuilder::AddFunction(builder, TestSignatures::i_v());
             ExportAsMain(f);
@@ -2849,7 +2842,7 @@ impl RunWasmModuleTest_Run_WasmModule_MemoryGrowInIf_Test {
             ];
             WasmFunctionBuilder::EmitCode_u8_ptr(f, &raw mut code as *const u8, size_of::<[u8; 24]>() as u32);
             WasmFunctionBuilder::Emit(f, kExprEnd);
-            TestModule(&raw mut zone, builder, 12);
+            TestModule(zone, builder, 12);
         }
         Cleanup(WasmExecutionTestBase::InitIsolateOnce());
     }
@@ -2957,13 +2950,13 @@ impl RunWasmModuleTest_Run_WasmModule_GrowMemOobOffset_Test {
             // Initial memory size = 16 + MemoryGrow(10)
             let value: i32 = 0xACED;
             let sigs = rt::room!(TestSignatures);
-            let mut allocator = rt::room!(AccountingAllocator);
-            AccountingAllocator::ctor(&raw mut allocator);
-            let _allocator = rt::guard(&raw mut allocator);
-            let mut zone = rt::room!(Zone);
-            Zone::ctor(&raw mut zone, &raw mut allocator, c"TestBody".as_ptr());
-            let _zone = rt::guard(&raw mut zone);
-            let builder = Zone::New_WasmModuleBuilder_Zone_ptr(&raw mut zone, &mut &raw mut zone);
+            rt::local!(allocator, AccountingAllocator);
+            AccountingAllocator::ctor(allocator);
+            let _allocator = rt::guard(allocator);
+            rt::local!(zone, Zone);
+            Zone::ctor(zone, allocator, c"TestBody".as_ptr());
+            let _zone = rt::guard(zone);
+            let builder = Zone::New_WasmModuleBuilder_Zone_ptr(zone, &mut { zone });
             let f = WasmModuleBuilder::AddFunction(builder, TestSignatures::i_v());
             ExportAsMain(f);
             let mut code: [u8; 19] = [
@@ -2992,7 +2985,7 @@ impl RunWasmModuleTest_Run_WasmModule_GrowMemOobOffset_Test {
             ];
             WasmFunctionBuilder::EmitCode_u8_ptr(f, &raw mut code as *const u8, size_of::<[u8; 19]>() as u32);
             WasmFunctionBuilder::Emit(f, kExprEnd);
-            TestModuleException(&raw mut zone, builder);
+            TestModuleException(zone, builder);
         }
         Cleanup(WasmExecutionTestBase::InitIsolateOnce());
     }
@@ -3107,10 +3100,10 @@ impl RunWasmModuleTest_Run_WasmModule_GrowMemOobFixedIndex_Test {
             let value: i32 = 0xACED;
             let sigs = rt::room!(TestSignatures);
             let isolate = WasmExecutionTestBase::InitIsolateOnce();
-            let mut zone = rt::room!(Zone);
-            Zone::ctor(&raw mut zone, Isolate::allocator(isolate), c"TestBody".as_ptr());
-            let _zone = rt::guard(&raw mut zone);
-            let builder = Zone::New_WasmModuleBuilder_Zone_ptr(&raw mut zone, &mut &raw mut zone);
+            rt::local!(zone, Zone);
+            Zone::ctor(zone, Isolate::allocator(isolate), c"TestBody".as_ptr());
+            let _zone = rt::guard(zone);
+            let builder = Zone::New_WasmModuleBuilder_Zone_ptr(zone, &mut { zone });
             WasmModuleBuilder::AddMemory(builder, 16);
             let f = WasmModuleBuilder::AddFunction(builder, TestSignatures::i_i());
             ExportAsMain(f);
@@ -3158,14 +3151,14 @@ impl RunWasmModuleTest_Run_WasmModule_GrowMemOobFixedIndex_Test {
             WasmFunctionBuilder::EmitCode_u8_ptr(f, &raw mut code as *const u8, size_of::<[u8; 29]>() as u32);
             WasmFunctionBuilder::Emit(f, kExprEnd);
             let _scope = rt::scoped(HandleScope::new(isolate));
-            let mut buffer = ZoneBuffer::new(&raw mut zone, ZoneBuffer::kInitialSize);
+            let mut buffer = ZoneBuffer::new(zone, ZoneBuffer::kInitialSize);
             WasmModuleBuilder::WriteTo(builder, &raw mut buffer);
-            let mut thrower = rt::room!(ErrorThrower);
-            ErrorThrower::ctor(&raw mut thrower, isolate, c"Test".as_ptr());
-            let _thrower = rt::guard(&raw mut thrower);
+            rt::local!(thrower, ErrorThrower);
+            ErrorThrower::ctor(thrower, isolate, c"Test".as_ptr());
+            let _thrower = rt::guard(thrower);
             let instance: DirectHandle_WasmInstanceObject = CompileAndInstantiateForTesting(
                 isolate,
-                &raw mut thrower,
+                thrower,
                 VectorOf_ZoneBuffer_ref(&raw mut buffer).to_Vector_const_u8_u8(),
             )
             .ToHandleChecked();
@@ -3174,9 +3167,9 @@ impl RunWasmModuleTest_Run_WasmModule_GrowMemOobFixedIndex_Test {
             for i in 1..5u32 {
                 let mut params: [DirectHandle_Object; 1] =
                     [DirectHandle_Object::new_Smi_DirectHandle_Smi(direct_handle_Smi(Smi::FromInt(i as i32), isolate))];
-                let mut try_catch = rt::room!(TryCatch);
-                TryCatch::ctor(&raw mut try_catch, isolate as *mut crate::include::v8_isolate::Isolate);
-                let _try_catch = rt::guard(&raw mut try_catch);
+                rt::local!(try_catch, TryCatch);
+                TryCatch::ctor(try_catch, isolate as *mut crate::include::v8_isolate::Isolate);
+                let _try_catch = rt::guard(try_catch);
                 CallWasmFunctionForTesting(
                     isolate,
                     instance,
@@ -3185,7 +3178,7 @@ impl RunWasmModuleTest_Run_WasmModule_GrowMemOobFixedIndex_Test {
                         .to_Vector_const_DirectHandle_Object_DirectHandle_Object(),
                     std::ptr::null_mut::<unique_ptr_const_i8_array>(),
                 );
-                rt::check!(TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"try_catch.HasCaught()");
+                rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
                 Isolate::clear_exception(isolate);
             }
             let mut params: [DirectHandle_Object; 1] =
@@ -3314,13 +3307,13 @@ impl RunWasmModuleTest_Run_WasmModule_GrowMemOobVariableIndex_Test {
             let value: i32 = 0xACED;
             let sigs = rt::room!(TestSignatures);
             let isolate = WasmExecutionTestBase::InitIsolateOnce();
-            let mut allocator = rt::room!(AccountingAllocator);
-            AccountingAllocator::ctor(&raw mut allocator);
-            let _allocator = rt::guard(&raw mut allocator);
-            let mut zone = rt::room!(Zone);
-            Zone::ctor(&raw mut zone, &raw mut allocator, c"TestBody".as_ptr());
-            let _zone = rt::guard(&raw mut zone);
-            let builder = Zone::New_WasmModuleBuilder_Zone_ptr(&raw mut zone, &mut &raw mut zone);
+            rt::local!(allocator, AccountingAllocator);
+            AccountingAllocator::ctor(allocator);
+            let _allocator = rt::guard(allocator);
+            rt::local!(zone, Zone);
+            Zone::ctor(zone, allocator, c"TestBody".as_ptr());
+            let _zone = rt::guard(zone);
+            let builder = Zone::New_WasmModuleBuilder_Zone_ptr(zone, &mut { zone });
             WasmModuleBuilder::AddMemory(builder, 16);
             let f = WasmModuleBuilder::AddFunction(builder, TestSignatures::i_i());
             ExportAsMain(f);
@@ -3350,14 +3343,14 @@ impl RunWasmModuleTest_Run_WasmModule_GrowMemOobVariableIndex_Test {
             WasmFunctionBuilder::EmitCode_u8_ptr(f, &raw mut code as *const u8, size_of::<[u8; 21]>() as u32);
             WasmFunctionBuilder::Emit(f, kExprEnd);
             let _scope = rt::scoped(HandleScope::new(isolate));
-            let mut buffer = ZoneBuffer::new(&raw mut zone, ZoneBuffer::kInitialSize);
+            let mut buffer = ZoneBuffer::new(zone, ZoneBuffer::kInitialSize);
             WasmModuleBuilder::WriteTo(builder, &raw mut buffer);
-            let mut thrower = rt::room!(ErrorThrower);
-            ErrorThrower::ctor(&raw mut thrower, isolate, c"Test".as_ptr());
-            let _thrower = rt::guard(&raw mut thrower);
+            rt::local!(thrower, ErrorThrower);
+            ErrorThrower::ctor(thrower, isolate, c"Test".as_ptr());
+            let _thrower = rt::guard(thrower);
             let instance: DirectHandle_WasmInstanceObject = CompileAndInstantiateForTesting(
                 isolate,
-                &raw mut thrower,
+                thrower,
                 VectorOf_ZoneBuffer_ref(&raw mut buffer).to_Vector_const_u8_u8(),
             )
             .ToHandleChecked();
@@ -3376,9 +3369,9 @@ impl RunWasmModuleTest_Run_WasmModule_GrowMemOobVariableIndex_Test {
                         ),
                         isolate,
                     ))];
-                let mut try_catch = rt::room!(TryCatch);
-                TryCatch::ctor(&raw mut try_catch, isolate as *mut crate::include::v8_isolate::Isolate);
-                let _try_catch = rt::guard(&raw mut try_catch);
+                rt::local!(try_catch, TryCatch);
+                TryCatch::ctor(try_catch, isolate as *mut crate::include::v8_isolate::Isolate);
+                let _try_catch = rt::guard(try_catch);
                 CallWasmFunctionForTesting(
                     isolate,
                     instance,
@@ -3387,7 +3380,7 @@ impl RunWasmModuleTest_Run_WasmModule_GrowMemOobVariableIndex_Test {
                         .to_Vector_const_DirectHandle_Object_DirectHandle_Object(),
                     std::ptr::null_mut::<unique_ptr_const_i8_array>(),
                 );
-                rt::check!(TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"try_catch.HasCaught()");
+                rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
                 Isolate::clear_exception(isolate);
             }
             for i in 1..5i32 {
@@ -3414,9 +3407,9 @@ impl RunWasmModuleTest_Run_WasmModule_GrowMemOobVariableIndex_Test {
                 let _cmp = CmpEQImpl_i32_i32(0xACED, result);
                 rt::check!(_cmp, V8_Fatal, c"0xACED == result");
             }
-            let mut try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut try_catch, isolate as *mut crate::include::v8_isolate::Isolate);
-            let _try_catch_2 = rt::guard(&raw mut try_catch);
+            rt::local!(try_catch, TryCatch);
+            TryCatch::ctor(try_catch, isolate as *mut crate::include::v8_isolate::Isolate);
+            let _try_catch_2 = rt::guard(try_catch);
             let mut params: [DirectHandle_Object; 1] =
                 [DirectHandle_Object::new_Smi_DirectHandle_Smi(direct_handle_Smi(
                     Smi::FromInt(25 * RunWasmModuleTest_Run_WasmModule_GrowMemOobVariableIndex_Test_TestBody_kPageSize),
@@ -3430,7 +3423,7 @@ impl RunWasmModuleTest_Run_WasmModule_GrowMemOobVariableIndex_Test {
                     .to_Vector_const_DirectHandle_Object_DirectHandle_Object(),
                 std::ptr::null_mut::<unique_ptr_const_i8_array>(),
             );
-            rt::check!(TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"try_catch.HasCaught()");
+            rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
             Isolate::clear_exception(isolate);
         }
         Cleanup(WasmExecutionTestBase::InitIsolateOnce());
@@ -3537,14 +3530,14 @@ impl RunWasmModuleTest_Run_WasmModule_Global_init_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut allocator = rt::room!(AccountingAllocator);
-            AccountingAllocator::ctor(&raw mut allocator);
-            let _allocator = rt::guard(&raw mut allocator);
-            let mut zone = rt::room!(Zone);
-            Zone::ctor(&raw mut zone, &raw mut allocator, c"TestBody".as_ptr());
-            let _zone = rt::guard(&raw mut zone);
+            rt::local!(allocator, AccountingAllocator);
+            AccountingAllocator::ctor(allocator);
+            let _allocator = rt::guard(allocator);
+            rt::local!(zone, Zone);
+            Zone::ctor(zone, allocator, c"TestBody".as_ptr());
+            let _zone = rt::guard(zone);
             let sigs = rt::room!(TestSignatures);
-            let builder = Zone::New_WasmModuleBuilder_Zone_ptr(&raw mut zone, &mut &raw mut zone);
+            let builder = Zone::New_WasmModuleBuilder_Zone_ptr(zone, &mut { zone });
             let global1 =
                 WasmModuleBuilder::AddGlobal(builder, kWasmI32.to_ValueType(), false, WasmInitExpr::new_i32(777777));
             let global2 =
@@ -3555,7 +3548,7 @@ impl RunWasmModuleTest_Run_WasmModule_Global_init_Test {
             WasmFunctionBuilder::EmitCode_u8_ptr(f1, &raw mut code as *const u8, size_of::<[u8; 5]>() as u32);
             WasmFunctionBuilder::Emit(f1, kExprEnd);
             ExportAsMain(f1);
-            TestModule(&raw mut zone, builder, 999999);
+            TestModule(zone, builder, 999999);
         }
         Cleanup(WasmExecutionTestBase::InitIsolateOnce());
     }
@@ -3614,17 +3607,17 @@ impl RunWasmModuleTest_Run_WasmModule_Global_init_Test {
 
 pub unsafe fn RunWasmModuleGlobalInitTest_f64(type_: ValueType, expected: f64) {
     {
-        let mut allocator = rt::room!(AccountingAllocator);
-        AccountingAllocator::ctor(&raw mut allocator);
-        let _allocator = rt::guard(&raw mut allocator);
-        let mut zone = rt::room!(Zone);
-        Zone::ctor(&raw mut zone, &raw mut allocator, c"RunWasmModuleGlobalInitTest".as_ptr());
-        let _zone = rt::guard(&raw mut zone);
+        rt::local!(allocator, AccountingAllocator);
+        AccountingAllocator::ctor(allocator);
+        let _allocator = rt::guard(allocator);
+        rt::local!(zone, Zone);
+        Zone::ctor(zone, allocator, c"RunWasmModuleGlobalInitTest".as_ptr());
+        let _zone = rt::guard(zone);
         let mut types: [ValueType; 1] = [type_];
         let sig = FunctionSig::new(1, 0, &raw mut types as *const ValueType);
         for padding in 0..5i32 {
             // Test with a simple initializer
-            let builder = Zone::New_WasmModuleBuilder_Zone_ptr(&raw mut zone, &mut &raw mut zone);
+            let builder = Zone::New_WasmModuleBuilder_Zone_ptr(zone, &mut { zone });
             for i in 0..padding {
                 WasmModuleBuilder::AddGlobal(
                     builder,
@@ -3647,7 +3640,7 @@ pub unsafe fn RunWasmModuleGlobalInitTest_f64(type_: ValueType, expected: f64) {
             WasmFunctionBuilder::EmitCode_u8_ptr(f1, &raw mut code as *const u8, size_of::<[u8; 2]>() as u32);
             WasmFunctionBuilder::Emit(f1, kExprEnd);
             ExportAsMain(f1);
-            TestModule(&raw mut zone, builder, rt::f64_to_i32(expected));
+            TestModule(zone, builder, rt::f64_to_i32(expected));
         }
     }
     Cleanup(WasmExecutionTestBase::InitIsolateOnce());
@@ -3655,17 +3648,17 @@ pub unsafe fn RunWasmModuleGlobalInitTest_f64(type_: ValueType, expected: f64) {
 
 pub unsafe fn RunWasmModuleGlobalInitTest_f32(type_: ValueType, expected: f32) {
     {
-        let mut allocator = rt::room!(AccountingAllocator);
-        AccountingAllocator::ctor(&raw mut allocator);
-        let _allocator = rt::guard(&raw mut allocator);
-        let mut zone = rt::room!(Zone);
-        Zone::ctor(&raw mut zone, &raw mut allocator, c"RunWasmModuleGlobalInitTest".as_ptr());
-        let _zone = rt::guard(&raw mut zone);
+        rt::local!(allocator, AccountingAllocator);
+        AccountingAllocator::ctor(allocator);
+        let _allocator = rt::guard(allocator);
+        rt::local!(zone, Zone);
+        Zone::ctor(zone, allocator, c"RunWasmModuleGlobalInitTest".as_ptr());
+        let _zone = rt::guard(zone);
         let mut types: [ValueType; 1] = [type_];
         let sig = FunctionSig::new(1, 0, &raw mut types as *const ValueType);
         for padding in 0..5i32 {
             // Test with a simple initializer
-            let builder = Zone::New_WasmModuleBuilder_Zone_ptr(&raw mut zone, &mut &raw mut zone);
+            let builder = Zone::New_WasmModuleBuilder_Zone_ptr(zone, &mut { zone });
             for i in 0..padding {
                 WasmModuleBuilder::AddGlobal(
                     builder,
@@ -3688,7 +3681,7 @@ pub unsafe fn RunWasmModuleGlobalInitTest_f32(type_: ValueType, expected: f32) {
             WasmFunctionBuilder::EmitCode_u8_ptr(f1, &raw mut code as *const u8, size_of::<[u8; 2]>() as u32);
             WasmFunctionBuilder::Emit(f1, kExprEnd);
             ExportAsMain(f1);
-            TestModule(&raw mut zone, builder, rt::f32_to_i32(expected));
+            TestModule(zone, builder, rt::f32_to_i32(expected));
         }
     }
     Cleanup(WasmExecutionTestBase::InitIsolateOnce());
@@ -3696,17 +3689,17 @@ pub unsafe fn RunWasmModuleGlobalInitTest_f32(type_: ValueType, expected: f32) {
 
 pub unsafe fn RunWasmModuleGlobalInitTest_i32(type_: ValueType, expected: i32) {
     {
-        let mut allocator = rt::room!(AccountingAllocator);
-        AccountingAllocator::ctor(&raw mut allocator);
-        let _allocator = rt::guard(&raw mut allocator);
-        let mut zone = rt::room!(Zone);
-        Zone::ctor(&raw mut zone, &raw mut allocator, c"RunWasmModuleGlobalInitTest".as_ptr());
-        let _zone = rt::guard(&raw mut zone);
+        rt::local!(allocator, AccountingAllocator);
+        AccountingAllocator::ctor(allocator);
+        let _allocator = rt::guard(allocator);
+        rt::local!(zone, Zone);
+        Zone::ctor(zone, allocator, c"RunWasmModuleGlobalInitTest".as_ptr());
+        let _zone = rt::guard(zone);
         let mut types: [ValueType; 1] = [type_];
         let sig = FunctionSig::new(1, 0, &raw mut types as *const ValueType);
         for padding in 0..5i32 {
             // Test with a simple initializer
-            let builder = Zone::New_WasmModuleBuilder_Zone_ptr(&raw mut zone, &mut &raw mut zone);
+            let builder = Zone::New_WasmModuleBuilder_Zone_ptr(zone, &mut { zone });
             for i in 0..padding {
                 WasmModuleBuilder::AddGlobal(
                     builder,
@@ -3729,7 +3722,7 @@ pub unsafe fn RunWasmModuleGlobalInitTest_i32(type_: ValueType, expected: i32) {
             WasmFunctionBuilder::EmitCode_u8_ptr(f1, &raw mut code as *const u8, size_of::<[u8; 2]>() as u32);
             WasmFunctionBuilder::Emit(f1, kExprEnd);
             ExportAsMain(f1);
-            TestModule(&raw mut zone, builder, expected);
+            TestModule(zone, builder, expected);
         }
     }
     Cleanup(WasmExecutionTestBase::InitIsolateOnce());
@@ -4086,9 +4079,9 @@ impl RunWasmModuleTest_InitDataAtTheUpperLimit_Test {
         {
             let isolate = WasmExecutionTestBase::InitIsolateOnce();
             let _scope = rt::scoped(HandleScope::new(isolate));
-            let mut thrower = rt::room!(ErrorThrower);
-            ErrorThrower::ctor(&raw mut thrower, isolate, c"Run_WasmModule_InitDataAtTheUpperLimit".as_ptr());
-            let _thrower = rt::guard(&raw mut thrower);
+            rt::local!(thrower, ErrorThrower);
+            ErrorThrower::ctor(thrower, isolate, c"Run_WasmModule_InitDataAtTheUpperLimit".as_ptr());
+            let _thrower = rt::guard(thrower);
             let data: [u8; 25] = [
                 kWasmMagic as u8,
                 (kWasmMagic >> 8) as u8,
@@ -4118,11 +4111,11 @@ impl RunWasmModuleTest_InitDataAtTheUpperLimit_Test {
             ];
             CompileAndInstantiateForTesting(
                 isolate,
-                &raw mut thrower,
+                thrower,
                 base_VectorOf_u8_array_ref_u8_array_ref_256_dcf31(&raw const data),
             );
-            if ErrorThrower::error(&raw const thrower) {
-                Print_1_usize(ErrorThrower::Reify(&raw mut thrower).op_deref().base.base);
+            if ErrorThrower::error(thrower) {
+                Print_1_usize(ErrorThrower::Reify(thrower).op_deref().base.base);
                 rt::fatal!(V8_Fatal, c"compile or instantiate error");
             }
         }
@@ -4230,9 +4223,9 @@ impl RunWasmModuleTest_EmptyMemoryNonEmptyDataSegment_Test {
         {
             let isolate = WasmExecutionTestBase::InitIsolateOnce();
             let _scope = rt::scoped(HandleScope::new(isolate));
-            let mut thrower = rt::room!(ErrorThrower);
-            ErrorThrower::ctor(&raw mut thrower, isolate, c"Run_WasmModule_InitDataAtTheUpperLimit".as_ptr());
-            let _thrower = rt::guard(&raw mut thrower);
+            rt::local!(thrower, ErrorThrower);
+            ErrorThrower::ctor(thrower, isolate, c"Run_WasmModule_InitDataAtTheUpperLimit".as_ptr());
+            let _thrower = rt::guard(thrower);
             let data: [u8; 23] = [
                 kWasmMagic as u8,
                 (kWasmMagic >> 8) as u8,
@@ -4260,10 +4253,10 @@ impl RunWasmModuleTest_EmptyMemoryNonEmptyDataSegment_Test {
             ];
             CompileAndInstantiateForTesting(
                 isolate,
-                &raw mut thrower,
+                thrower,
                 base_VectorOf_u8_array_ref_u8_array_ref_256_ae864(&raw const data),
             );
-            rt::check!(ErrorThrower::error(&raw const thrower), V8_Fatal, c"thrower.error()");
+            rt::check!(ErrorThrower::error(thrower), V8_Fatal, c"thrower.error()");
         }
         Cleanup(WasmExecutionTestBase::InitIsolateOnce());
     }
@@ -4369,9 +4362,9 @@ impl RunWasmModuleTest_EmptyMemoryEmptyDataSegment_Test {
         {
             let isolate = WasmExecutionTestBase::InitIsolateOnce();
             let _scope = rt::scoped(HandleScope::new(isolate));
-            let mut thrower = rt::room!(ErrorThrower);
-            ErrorThrower::ctor(&raw mut thrower, isolate, c"Run_WasmModule_InitDataAtTheUpperLimit".as_ptr());
-            let _thrower = rt::guard(&raw mut thrower);
+            rt::local!(thrower, ErrorThrower);
+            ErrorThrower::ctor(thrower, isolate, c"Run_WasmModule_InitDataAtTheUpperLimit".as_ptr());
+            let _thrower = rt::guard(thrower);
             let data: [u8; 22] = [
                 kWasmMagic as u8,
                 (kWasmMagic >> 8) as u8,
@@ -4398,10 +4391,10 @@ impl RunWasmModuleTest_EmptyMemoryEmptyDataSegment_Test {
             ];
             CompileAndInstantiateForTesting(
                 isolate,
-                &raw mut thrower,
+                thrower,
                 base_VectorOf_u8_array_ref_u8_array_ref_256_b834e(&raw const data),
             );
-            rt::check!(!ErrorThrower::error(&raw const thrower), V8_Fatal, c"!thrower.error()");
+            rt::check!(!ErrorThrower::error(thrower), V8_Fatal, c"!thrower.error()");
         }
         Cleanup(WasmExecutionTestBase::InitIsolateOnce());
     }
@@ -4461,11 +4454,11 @@ impl RunWasmModuleTest_EmptyMemoryEmptyDataSegment_Test {
 pub unsafe fn TestFailedInstantiation(module_bytes: Vector_const_u8, scenario: *const i8) {
     let isolate = WasmExecutionTestBase::current_i_isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut thrower = rt::room!(ErrorThrower);
-    ErrorThrower::ctor(&raw mut thrower, isolate, scenario);
-    let _thrower = rt::guard(&raw mut thrower);
+    rt::local!(thrower, ErrorThrower);
+    ErrorThrower::ctor(thrower, isolate, scenario);
+    let _thrower = rt::guard(thrower);
     let module_object: DirectHandle_WasmModuleObject =
-        CompileForTesting(isolate, &raw mut thrower, module_bytes).ToHandleChecked();
+        CompileForTesting(isolate, thrower, module_bytes).ToHandleChecked();
     let memory_object: DirectHandle_WasmMemoryObject = WasmMemoryObject::New(
         isolate,
         1,
@@ -4508,13 +4501,13 @@ pub unsafe fn TestFailedInstantiation(module_bytes: Vector_const_u8, scenario: *
     let maybe_instance = WasmEngine::SyncInstantiate(
         GetWasmEngine(),
         isolate,
-        &raw mut thrower,
+        thrower,
         module_object,
         MaybeDirectHandle_JSReceiver::new_JSObject_DirectHandle_JSObject(ffi),
         MaybeDirectHandle_Map::new(),
     );
     rt::check!(maybe_instance.is_null(), V8_Fatal, c"maybe_instance.is_null()");
-    rt::check!(ErrorThrower::error(&raw const thrower), V8_Fatal, c"thrower.error()");
+    rt::check!(ErrorThrower::error(thrower), V8_Fatal, c"thrower.error()");
     let _cmp = CmpEQImpl_u32_u32(
         0,
         *SafeHeapObjectSize::base_value_a903e(&mut WeakArrayList::length(

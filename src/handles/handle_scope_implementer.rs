@@ -21,7 +21,7 @@ use crate::src::utils::detachable_vector::{
     DetachableVector_usize_ptr,
 };
 use crate::src::utils::memcopy::MemCopy;
-use std::mem::offset_of;
+use rt::offset_of;
 
 impl HandleScopeImplementer {
     #[inline]

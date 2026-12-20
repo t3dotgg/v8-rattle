@@ -268,21 +268,16 @@ pub unsafe fn FinalizeEmbeddedCodeTargets(isolate: *mut Isolate, blob: *mut Embe
     while builtin <= Builtins::kLast {
         {
             let code = Builtins::code(Isolate::builtins(isolate), builtin);
-            let mut on_heap_it = rt::room!(RelocIterator);
-            RelocIterator::ctor_Tagged_Code(&raw mut on_heap_it, code, FinalizeEmbeddedCodeTargets_kRelocMask);
-            let mut off_heap_it = rt::room!(RelocIterator);
-            RelocIterator::ctor_EmbeddedData_ptr(
-                &raw mut off_heap_it,
-                blob,
-                code,
-                FinalizeEmbeddedCodeTargets_kRelocMask,
-            );
+            rt::local!(on_heap_it, RelocIterator);
+            RelocIterator::ctor_Tagged_Code(on_heap_it, code, FinalizeEmbeddedCodeTargets_kRelocMask);
+            rt::local!(off_heap_it, RelocIterator);
+            RelocIterator::ctor_EmbeddedData_ptr(off_heap_it, blob, code, FinalizeEmbeddedCodeTargets_kRelocMask);
             // On these platforms we emit relative builtin-to-builtin
             // jumps for isolate independent builtins in the snapshot. This fixes up the
             // relative jumps to the right offsets in the snapshot.
             // See also: InstructionStream::IsIsolateIndependent.
-            while !RelocIteratorBase_RelocInfo::done(&raw const on_heap_it.base) {
-                let rinfo = RelocIteratorBase_RelocInfo::rinfo(&raw mut on_heap_it.base);
+            while !RelocIteratorBase_RelocInfo::done(on_heap_it as *const RelocIteratorBase_RelocInfo) {
+                let rinfo = RelocIteratorBase_RelocInfo::rinfo(on_heap_it as *mut RelocIteratorBase_RelocInfo);
                 let target_code = Code::FromTargetAddress(RelocInfo::target_address(rinfo));
                 rt::check!(
                     Builtins::IsIsolateIndependentBuiltin(target_code),
@@ -291,12 +286,12 @@ pub unsafe fn FinalizeEmbeddedCodeTargets(isolate: *mut Isolate, blob: *mut Embe
                 );
                 // Do not emit write-barrier for off-heap writes.
                 RelocInfo::set_off_heap_target_address(
-                    RelocIteratorBase_RelocInfo::rinfo(&raw mut off_heap_it.base),
+                    RelocIteratorBase_RelocInfo::rinfo(off_heap_it as *mut RelocIteratorBase_RelocInfo),
                     EmbeddedData::InstructionStartOf(blob, Code::builtin_id(target_code.op_arrow())),
                     FLUSH_ICACHE_IF_NEEDED,
                 );
-                RelocIteratorBase_RelocInfo::next(&raw mut on_heap_it.base);
-                RelocIteratorBase_RelocInfo::next(&raw mut off_heap_it.base);
+                RelocIteratorBase_RelocInfo::next(on_heap_it as *mut RelocIteratorBase_RelocInfo);
+                RelocIteratorBase_RelocInfo::next(off_heap_it as *mut RelocIteratorBase_RelocInfo);
             }
         }
         op_inc(&raw mut builtin);
@@ -315,15 +310,15 @@ pub unsafe fn EnsureRelocatable(code: Tagged_Code) {
     // the reloc info alltogether. If it wasn't the case then we'd have to store
     // it in the metadata.
     {
-        let mut it = rt::room!(RelocIterator);
-        RelocIterator::ctor_Tagged_Code(&raw mut it, code, RelocIteratorBase_RelocInfo::kAllModesMask);
-        while !RelocIteratorBase_RelocInfo::done(&raw const it.base) {
+        rt::local!(it, RelocIterator);
+        RelocIterator::ctor_Tagged_Code(it, code, RelocIteratorBase_RelocInfo::kAllModesMask);
+        while !RelocIteratorBase_RelocInfo::done(it as *const RelocIteratorBase_RelocInfo) {
             let _cmp = base_CmpEQImpl_Mode_Mode_Mode_Mode_424_bd4d8(
-                RelocInfo::rmode(RelocIteratorBase_RelocInfo::rinfo(&raw mut it.base)),
+                RelocInfo::rmode(RelocIteratorBase_RelocInfo::rinfo(it as *mut RelocIteratorBase_RelocInfo)),
                 RelocInfo::CONST_POOL,
             );
             rt::check!(_cmp, V8_Fatal, c"it.rinfo()->rmode() == RelocInfo::CONST_POOL");
-            RelocIteratorBase_RelocInfo::next(&raw mut it.base);
+            RelocIteratorBase_RelocInfo::next(it as *mut RelocIteratorBase_RelocInfo);
         }
     }
 }
@@ -333,12 +328,12 @@ impl EmbeddedData {
     pub unsafe fn NewFromIsolate(isolate: *mut Isolate) -> Self {
         let builtins = Isolate::builtins(isolate);
         // Store instruction stream lengths and offsets.
-        let mut layout_descriptions = rt::room!(vector_LayoutDescription);
-        vector_LayoutDescription::ctor(&raw mut layout_descriptions, Self::kTableSize as usize);
-        let _layout_descriptions = rt::guard(&raw mut layout_descriptions);
-        let mut offset_descriptions = rt::room!(vector_BuiltinLookupEntry);
-        vector_BuiltinLookupEntry::ctor(&raw mut offset_descriptions, Self::kTableSize as usize);
-        let _offset_descriptions = rt::guard(&raw mut offset_descriptions);
+        rt::local!(layout_descriptions, vector_LayoutDescription);
+        vector_LayoutDescription::ctor(layout_descriptions, Self::kTableSize as usize);
+        let _layout_descriptions = rt::guard(layout_descriptions);
+        rt::local!(offset_descriptions, vector_BuiltinLookupEntry);
+        vector_BuiltinLookupEntry::ctor(offset_descriptions, Self::kTableSize as usize);
+        let _offset_descriptions = rt::guard(offset_descriptions);
         let mut saw_unsafe_builtin: bool = false;
         let mut raw_code_size: u32 = 0;
         let mut raw_data_size: u32 = 0;
@@ -347,7 +342,7 @@ impl EmbeddedData {
         if (*v8_flags.p()).reorder_builtins.to_bool() && BuiltinsCallGraph::all_hash_matched(BuiltinsCallGraph::Get()) {
             // TODO(ishell, v8:13938): avoid the binary size overhead for non-mksnapshot
             // binaries.
-            rt::large!(sorter, BuiltinsSorter);
+            rt::local!(sorter, BuiltinsSorter);
             BuiltinsSorter::ctor(sorter);
             let _sorter = rt::guard(sorter);
             let mut builtin_sizes = vector_u32::new();
@@ -397,7 +392,7 @@ impl EmbeddedData {
             // We use builtin id as index in layout_descriptions.
             let builtin_id = builtin;
             let layout_desc: *mut EmbeddedData_LayoutDescription =
-                vector_LayoutDescription::op_index(&raw mut layout_descriptions, builtin_id as usize);
+                vector_LayoutDescription::op_index(layout_descriptions, builtin_id as usize);
             (*layout_desc).instruction_offset = raw_code_size;
             (*layout_desc).instruction_length = instruction_size;
             (*layout_desc).metadata_offset = raw_data_size;
@@ -407,7 +402,7 @@ impl EmbeddedData {
                 raw_data_size.wrapping_add(Self::PadAndAlignData(Code::metadata_size(code.op_arrow())) as u32);
             // We use embedded index as index in offset_descriptions.
             let offset_desc: *mut EmbeddedData_BuiltinLookupEntry =
-                vector_BuiltinLookupEntry::op_index(&raw mut offset_descriptions, embedded_index as usize);
+                vector_BuiltinLookupEntry::op_index(offset_descriptions, embedded_index as usize);
             (*offset_desc).end_offset = raw_code_size;
             (*offset_desc).builtin_id = builtin as u32;
         }
@@ -428,12 +423,12 @@ impl EmbeddedData {
         (blob_data.offset(Self::IsolateHashOffset() as isize) as *mut usize).write_unaligned(hash);
         rt::memcpy_inline(
             blob_data.offset(Self::LayoutDescriptionTableOffset() as isize) as *mut rt::c_void,
-            vector_LayoutDescription::data(&raw mut layout_descriptions) as *const rt::c_void,
+            vector_LayoutDescription::data(layout_descriptions) as *const rt::c_void,
             Self::LayoutDescriptionTableSize() as usize,
         );
         rt::memcpy_inline(
             blob_data.offset(Self::BuiltinLookupEntryTableOffset() as isize) as *mut rt::c_void,
-            vector_BuiltinLookupEntry::data(&raw mut offset_descriptions) as *const rt::c_void,
+            vector_BuiltinLookupEntry::data(offset_descriptions) as *const rt::c_void,
             Self::BuiltinLookupEntryTableSize() as usize,
         );
         // .. and the variable-size data section.
@@ -441,8 +436,7 @@ impl EmbeddedData {
         let mut builtin: Builtin = Builtins::kFirst;
         while builtin <= Builtins::kLast {
             let code = Builtins::code(builtins, builtin);
-            let offset =
-                (*vector_LayoutDescription::op_index(&raw mut layout_descriptions, builtin as usize)).metadata_offset;
+            let offset = (*vector_LayoutDescription::op_index(layout_descriptions, builtin as usize)).metadata_offset;
             let dst: *mut u8 = raw_metadata_start.offset(offset as isize);
             rt::memcpy(
                 dst as *mut rt::c_void,
@@ -457,8 +451,8 @@ impl EmbeddedData {
         let mut builtin: Builtin = Builtins::kFirst;
         while builtin <= Builtins::kLast {
             let code = Builtins::code(builtins, builtin);
-            let offset = (*vector_LayoutDescription::op_index(&raw mut layout_descriptions, builtin as usize))
-                .instruction_offset;
+            let offset =
+                (*vector_LayoutDescription::op_index(layout_descriptions, builtin as usize)).instruction_offset;
             let dst: *mut u8 = raw_code_start.offset(offset as isize);
             rt::memcpy(
                 dst as *mut rt::c_void,
@@ -511,7 +505,7 @@ impl EmbeddedData {
 
     pub unsafe fn PrintStatistics(this: *const Self) {
         let kCount: i32 = crate::builtin_definitions::COUNT;
-        rt::large!(sizes, [i32; 2537]);
+        rt::local!(sizes, [i32; 2537]);
         for i in 0..kCount {
             *(sizes as *mut i32).offset(i as isize) = Self::InstructionSizeOf(this, Builtins::FromInt(i)) as i32;
         }

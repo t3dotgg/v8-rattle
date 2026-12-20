@@ -161,7 +161,7 @@ impl Tracer {
     pub unsafe fn ctor_MaglevCompilationInfo_ptr(this: *mut Self, info: *const MaglevCompilationInfo) {
         (*this).info_ = info;
         string::ctor(&raw mut (*this).cached_prefix_);
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         if (*v8_flags.p()).trace_with_compilation_id.to_bool() {

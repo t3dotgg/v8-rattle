@@ -105,9 +105,9 @@ impl HashtablezSampler {
         (*this).all_ = atomic_HashtablezInfo_ptr::new(std::ptr::null_mut::<HashtablezInfo>());
         HashtablezInfo::ctor(&raw mut (*this).graveyard_);
         (*this).dispose_ = __Cr_atomic_fn_a4325::new(None);
-        let mut l = rt::room!(MutexLock);
-        MutexLock::ctor(&raw mut l, &raw mut (*this).graveyard_.base.init_mu);
-        let _l = rt::guard(&raw mut l);
+        rt::local!(l, MutexLock);
+        MutexLock::ctor(l, &raw mut (*this).graveyard_.base.init_mu);
+        let _l = rt::guard(l);
         (*this).graveyard_.base.dead = &raw mut (*this).graveyard_;
     }
 
@@ -128,12 +128,12 @@ impl HashtablezSampler {
         if dispose.is_some() {
             rt::known(dispose)(sample);
         }
-        let mut graveyard_lock = rt::room!(MutexLock);
-        MutexLock::ctor(&raw mut graveyard_lock, &raw mut (*this).graveyard_.base.init_mu);
-        let _graveyard_lock = rt::guard(&raw mut graveyard_lock);
-        let mut sample_lock = rt::room!(MutexLock);
-        MutexLock::ctor(&raw mut sample_lock, &raw mut (*sample).base.init_mu);
-        let _sample_lock = rt::guard(&raw mut sample_lock);
+        rt::local!(graveyard_lock, MutexLock);
+        MutexLock::ctor(graveyard_lock, &raw mut (*this).graveyard_.base.init_mu);
+        let _graveyard_lock = rt::guard(graveyard_lock);
+        rt::local!(sample_lock, MutexLock);
+        MutexLock::ctor(sample_lock, &raw mut (*sample).base.init_mu);
+        let _sample_lock = rt::guard(sample_lock);
         (*sample).base.dead = (*this).graveyard_.base.dead;
         (*this).graveyard_.base.dead = sample;
     }
@@ -148,9 +148,9 @@ impl HashtablezSampler {
     ) -> *mut HashtablezInfo {
         let mut sample = std::ptr::null_mut::<HashtablezInfo>();
         {
-            let mut graveyard_lock = rt::room!(MutexLock);
-            MutexLock::ctor(&raw mut graveyard_lock, &raw mut (*this).graveyard_.base.init_mu);
-            let _graveyard_lock = rt::guard(&raw mut graveyard_lock);
+            rt::local!(graveyard_lock, MutexLock);
+            MutexLock::ctor(graveyard_lock, &raw mut (*this).graveyard_.base.init_mu);
+            let _graveyard_lock = rt::guard(graveyard_lock);
             // The list is circular, so eventually it collapses down to
             //   graveyard_.dead == &graveyard_
             // when it is empty.
@@ -163,9 +163,9 @@ impl HashtablezSampler {
         // `sample` is detached from the graveyard and will not be used in PopDead.
         // SampleRecorder<T>::Iterate will acquire per sample lock, so there will be
         // no data race either.
-        let mut sample_lock = rt::room!(MutexLock);
-        MutexLock::ctor(&raw mut sample_lock, &raw mut (*sample).base.init_mu);
-        let _sample_lock = rt::guard(&raw mut sample_lock);
+        rt::local!(sample_lock, MutexLock);
+        MutexLock::ctor(sample_lock, &raw mut (*sample).base.init_mu);
+        let _sample_lock = rt::guard(sample_lock);
         // Note: consider PrepareForSampling out of the lock.
         // Currently many clients have PrepareForSampling marked as
         // ABSL_EXCLUSIVE_LOCKS_REQUIRED.
@@ -195,9 +195,9 @@ impl HashtablezSampler {
             HashtablezInfo::ctor(p_1);
             sample = p_1;
             {
-                let mut sample_lock = rt::room!(MutexLock);
-                MutexLock::ctor(&raw mut sample_lock, &raw mut (*sample).base.init_mu);
-                let _sample_lock = rt::guard(&raw mut sample_lock);
+                rt::local!(sample_lock, MutexLock);
+                MutexLock::ctor(sample_lock, &raw mut (*sample).base.init_mu);
+                let _sample_lock = rt::guard(sample_lock);
                 // If flag initialization happens to occur (perhaps in another thread)
                 // while in this block, it will lock `graveyard_` which is usually always
                 // locked before any sample. This will appear as a lock inversion.

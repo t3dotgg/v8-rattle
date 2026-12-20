@@ -415,7 +415,7 @@ impl BytecodeDecoder {
         }
         // Prepare to print bytecode and operands as hex digits.
         if with_hex {
-            rt::large!(saved_format, ios);
+            rt::local!(saved_format, ios);
             ios::ctor_streambuf_ptr(saved_format, std::ptr::null_mut::<streambuf>());
             let _saved_format = rt::guard(saved_format);
             ios::copyfmt(saved_format, saved_format);

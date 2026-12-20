@@ -78,37 +78,40 @@ impl WasmWrapperCache_ImportWrapperCacheKey_ModificationScope {
         let jump_table_info_offset = (*desc).jump_table_info_offset;
         let instr_size = (*desc).instr_size;
         {
-            let mut jit_allocation = rt::room!(WritableJitAllocation);
+            rt::local!(jit_allocation, WritableJitAllocation);
             ThreadIsolation::RegisterJitAllocation(
-                &raw mut jit_allocation,
+                jit_allocation,
                 code_space.begin() as usize,
                 code_space.size(),
                 thread_isolation_jit_allocation_type::kWasmCode,
                 true,
             );
-            let _jit_allocation = rt::guard(&raw mut jit_allocation);
-            WritableJitAllocation::CopyCode(&raw mut jit_allocation, 0, (*desc).buffer, (*desc).instr_size as usize);
+            let _jit_allocation = rt::guard(jit_allocation);
+            WritableJitAllocation::CopyCode(jit_allocation, 0, (*desc).buffer, (*desc).instr_size as usize);
             let delta: isize = rt::ptr_diff(code_space.begin(), (*desc).buffer);
             let code_start = code_space.begin() as usize;
             let constant_pool_start: usize = code_start.wrapping_add(constant_pool_offset as usize);
             {
-                let mut it = rt::room!(WritableRelocIterator);
+                rt::local!(it, WritableRelocIterator);
                 WritableRelocIterator::ctor_Vector_u8(
-                    &raw mut it,
-                    &raw mut jit_allocation,
+                    it,
+                    jit_allocation,
                     code_space,
                     reloc_info.to_Vector_const_u8_u8(),
                     constant_pool_start,
                     *RelocInfo_kApplyMask.p(),
                 );
-                while !RelocIteratorBase_WritableRelocInfo::done(&raw const it.base) {
-                    WritableRelocInfo::apply(RelocIteratorBase_WritableRelocInfo::rinfo(&raw mut it.base), delta);
-                    RelocIteratorBase_WritableRelocInfo::next(&raw mut it.base);
+                while !RelocIteratorBase_WritableRelocInfo::done(it as *const RelocIteratorBase_WritableRelocInfo) {
+                    WritableRelocInfo::apply(
+                        RelocIteratorBase_WritableRelocInfo::rinfo(it as *mut RelocIteratorBase_WritableRelocInfo),
+                        delta,
+                    );
+                    RelocIteratorBase_WritableRelocInfo::next(it as *mut RelocIteratorBase_WritableRelocInfo);
                 }
             }
             FlushInstructionCache_void_ptr(code_space.begin() as *mut rt::c_void, code_space.size());
             WritableJitAllocation::UpdateWasmCodePointer(
-                &raw mut jit_allocation,
+                jit_allocation,
                 WasmWrapperHandle::code_pointer(wrapper_handle.op_arrow()),
                 signature_hash,
             );
@@ -195,37 +198,40 @@ impl WasmWrapperCache_StackEntryWrapperCacheKey_ModificationScope {
         let jump_table_info_offset = (*desc).jump_table_info_offset;
         let instr_size = (*desc).instr_size;
         {
-            let mut jit_allocation = rt::room!(WritableJitAllocation);
+            rt::local!(jit_allocation, WritableJitAllocation);
             ThreadIsolation::RegisterJitAllocation(
-                &raw mut jit_allocation,
+                jit_allocation,
                 code_space.begin() as usize,
                 code_space.size(),
                 thread_isolation_jit_allocation_type::kWasmCode,
                 true,
             );
-            let _jit_allocation = rt::guard(&raw mut jit_allocation);
-            WritableJitAllocation::CopyCode(&raw mut jit_allocation, 0, (*desc).buffer, (*desc).instr_size as usize);
+            let _jit_allocation = rt::guard(jit_allocation);
+            WritableJitAllocation::CopyCode(jit_allocation, 0, (*desc).buffer, (*desc).instr_size as usize);
             let delta: isize = rt::ptr_diff(code_space.begin(), (*desc).buffer);
             let code_start = code_space.begin() as usize;
             let constant_pool_start: usize = code_start.wrapping_add(constant_pool_offset as usize);
             {
-                let mut it = rt::room!(WritableRelocIterator);
+                rt::local!(it, WritableRelocIterator);
                 WritableRelocIterator::ctor_Vector_u8(
-                    &raw mut it,
-                    &raw mut jit_allocation,
+                    it,
+                    jit_allocation,
                     code_space,
                     reloc_info.to_Vector_const_u8_u8(),
                     constant_pool_start,
                     *RelocInfo_kApplyMask.p(),
                 );
-                while !RelocIteratorBase_WritableRelocInfo::done(&raw const it.base) {
-                    WritableRelocInfo::apply(RelocIteratorBase_WritableRelocInfo::rinfo(&raw mut it.base), delta);
-                    RelocIteratorBase_WritableRelocInfo::next(&raw mut it.base);
+                while !RelocIteratorBase_WritableRelocInfo::done(it as *const RelocIteratorBase_WritableRelocInfo) {
+                    WritableRelocInfo::apply(
+                        RelocIteratorBase_WritableRelocInfo::rinfo(it as *mut RelocIteratorBase_WritableRelocInfo),
+                        delta,
+                    );
+                    RelocIteratorBase_WritableRelocInfo::next(it as *mut RelocIteratorBase_WritableRelocInfo);
                 }
             }
             FlushInstructionCache_void_ptr(code_space.begin() as *mut rt::c_void, code_space.size());
             WritableJitAllocation::UpdateWasmCodePointer(
-                &raw mut jit_allocation,
+                jit_allocation,
                 WasmWrapperHandle::code_pointer(wrapper_handle.op_arrow()),
                 signature_hash,
             );
@@ -437,7 +443,7 @@ impl WasmWrapperCache_ImportWrapperCacheKey {
                 }
             }
         }
-        rt::large!(parts, pair_WasmCompilationResult_Kind);
+        rt::local!(parts, pair_WasmCompilationResult_Kind);
         WasmImportWrapperCache::CompileWrapper(
             parts,
             this as *mut WasmImportWrapperCache,
@@ -448,7 +454,7 @@ impl WasmWrapperCache_ImportWrapperCacheKey {
         let result: *mut WasmCompilationResult = get_0_WasmCompilationResult_Kind(parts);
         let code_kind: *mut WasmCode_Kind = get_1_WasmCompilationResult_Kind(parts);
         {
-            rt::large_temp!(t_1, WasmCompilationResult);
+            rt::temp!(t_1, WasmCompilationResult);
             WasmCompilationResult::ctor_WasmCompilationResult_ref(t_1.p(), result);
             Self::CacheCompiledWrapper(
                 this,
@@ -485,7 +491,7 @@ impl WasmWrapperCache_StackEntryWrapperCacheKey {
                 }
             }
         }
-        rt::large!(parts, pair_WasmCompilationResult_Kind);
+        rt::local!(parts, pair_WasmCompilationResult_Kind);
         WasmStackEntryWrapperCache::CompileWrapper(
             parts,
             this as *mut WasmStackEntryWrapperCache,
@@ -496,7 +502,7 @@ impl WasmWrapperCache_StackEntryWrapperCacheKey {
         let result: *mut WasmCompilationResult = get_0_WasmCompilationResult_Kind(parts);
         let code_kind: *mut WasmCode_Kind = get_1_WasmCompilationResult_Kind(parts);
         {
-            rt::large_temp!(t_1, WasmCompilationResult);
+            rt::temp!(t_1, WasmCompilationResult);
             WasmCompilationResult::ctor_WasmCompilationResult_ref(t_1.p(), result);
             Self::CacheCompiledWrapper(
                 this,
@@ -550,7 +556,7 @@ impl WasmWrapperCache_ImportWrapperCacheKey {
                 );
             }
             {
-                rt::large_temp!(t_1, WasmCompilationResult);
+                rt::temp!(t_1, WasmCompilationResult);
                 WasmCompilationResult::ctor_WasmCompilationResult_ref(t_1.p(), result);
                 wasm_code = WasmWrapperCache_ImportWrapperCacheKey_ModificationScope::AddWrapper(
                     &raw mut cache_scope,
@@ -622,7 +628,7 @@ impl WasmWrapperCache_StackEntryWrapperCacheKey {
                 );
             }
             {
-                rt::large_temp!(t_1, WasmCompilationResult);
+                rt::temp!(t_1, WasmCompilationResult);
                 WasmCompilationResult::ctor_WasmCompilationResult_ref(t_1.p(), result);
                 wasm_code = WasmWrapperCache_StackEntryWrapperCacheKey_ModificationScope::AddWrapper(
                     &raw mut cache_scope,

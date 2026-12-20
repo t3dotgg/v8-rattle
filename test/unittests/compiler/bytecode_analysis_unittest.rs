@@ -126,39 +126,36 @@ impl BytecodeAnalysisTest {
         bytecode: Handle_BytecodeArray,
         expected_liveness: *const vector_pair_string_string,
     ) {
-        let mut analysis = rt::room!(BytecodeAnalysis);
+        rt::local!(analysis, BytecodeAnalysis);
         BytecodeAnalysis::ctor(
-            &raw mut analysis,
+            analysis,
             bytecode,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             BytecodeOffset::None_(),
             true,
         );
-        let _analysis = rt::guard(&raw mut analysis);
-        let mut iterator = rt::room!(BytecodeArrayIterator);
-        BytecodeArrayIterator::ctor(&raw mut iterator, bytecode, 0);
-        let _iterator = rt::guard(&raw mut iterator);
+        let _analysis = rt::guard(analysis);
+        rt::local!(iterator, BytecodeArrayIterator);
+        BytecodeArrayIterator::ctor(iterator, bytecode, 0);
+        let _iterator = rt::guard(iterator);
         let mut begin_1 = vector_pair_string_string::__Cr_begin_const_1b934(expected_liveness);
         let end_1 = vector_pair_string_string::__Cr_end_const_406a8(expected_liveness);
         while !op_eq___wrap_iter_const_pair_string_string_ptr_ref(begin_1, end_1) {
             {
-                let mut liveness = rt::room!(pair_string_string);
-                pair_string_string::__Cr_ctor_pair_string_string_ref_60edb(&raw mut liveness, begin_1.op_deref());
-                let _liveness = rt::guard(&raw mut liveness);
-                rt::large!(ss, stringstream);
+                rt::local!(liveness, pair_string_string);
+                pair_string_string::__Cr_ctor_pair_string_string_ref_60edb(liveness, begin_1.op_deref());
+                let _liveness = rt::guard(liveness);
+                rt::local!(ss, stringstream);
                 stringstream::ctor(ss);
                 let _ss = rt::guard(ss);
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
                         op_shl_i8_char_traits_i8((ss as *mut u8).add(16) as *mut ostream, setw(4)),
-                        BytecodeArrayIterator::current_offset(&raw const iterator),
+                        BytecodeArrayIterator::current_offset(iterator),
                     ),
                     c" : ".as_ptr(),
                 );
-                BytecodeArrayIterator::PrintCurrentBytecodeTo(
-                    &raw const iterator,
-                    (ss as *mut u8).add(16) as *mut ostream,
-                );
+                BytecodeArrayIterator::PrintCurrentBytecodeTo(iterator, (ss as *mut u8).add(16) as *mut ostream);
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     {
@@ -167,13 +164,13 @@ impl BytecodeAnalysisTest {
                             &raw mut gtest_ar,
                             c"liveness.first".as_ptr(),
                             c"ToString(*analysis.GetInLivenessFor(iterator.current_offset()))".as_ptr(),
-                            &raw const liveness.first,
+                            &raw const (*liveness).first,
                             {
                                 ToString(
                                     t_1.p(),
                                     BytecodeAnalysis::GetInLivenessFor(
-                                        &raw const analysis,
-                                        BytecodeArrayIterator::current_offset(&raw const iterator),
+                                        analysis,
+                                        BytecodeArrayIterator::current_offset(iterator),
                                     ),
                                 );
                                 t_1.live()
@@ -216,13 +213,13 @@ impl BytecodeAnalysisTest {
                             &raw mut gtest_ar,
                             c"liveness.second".as_ptr(),
                             c"ToString(*analysis.GetOutLivenessFor(iterator.current_offset()))".as_ptr(),
-                            &raw const liveness.second,
+                            &raw const (*liveness).second,
                             {
                                 ToString(
                                     t_6.p(),
                                     BytecodeAnalysis::GetOutLivenessFor(
-                                        &raw const analysis,
-                                        BytecodeArrayIterator::current_offset(&raw const iterator),
+                                        analysis,
+                                        BytecodeArrayIterator::current_offset(iterator),
                                     ),
                                 );
                                 t_6.live()
@@ -257,13 +254,13 @@ impl BytecodeAnalysisTest {
                         }
                     }
                 }
-                BytecodeArrayIterator::Advance(&raw mut iterator);
+                BytecodeArrayIterator::Advance(iterator);
             }
             __wrap_iter_const_pair_string_string_ptr::op_inc(&raw mut begin_1);
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BytecodeArrayIterator::done(&raw const iterator)),
+                assertion_result: AssertionResult::new_bool_0(BytecodeArrayIterator::done(iterator)),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -347,7 +344,7 @@ impl BytecodeAnalysisTest_EmptyBlock_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(builder, BytecodeArrayBuilder);
+        rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
@@ -472,7 +469,7 @@ impl BytecodeAnalysisTest_SimpleLoad_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(builder, BytecodeArrayBuilder);
+        rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
@@ -604,7 +601,7 @@ impl BytecodeAnalysisTest_StoreThenLoad_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(builder, BytecodeArrayBuilder);
+        rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
@@ -742,7 +739,7 @@ impl BytecodeAnalysisTest_DiamondLoad_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(builder, BytecodeArrayBuilder);
+        rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
@@ -909,7 +906,7 @@ impl BytecodeAnalysisTest_DiamondLookupsAndBinds_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(builder, BytecodeArrayBuilder);
+        rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
@@ -1087,7 +1084,7 @@ impl BytecodeAnalysisTest_SimpleLoop_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(builder, BytecodeArrayBuilder);
+        rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
@@ -1097,8 +1094,8 @@ impl BytecodeAnalysisTest_SimpleLoop_Test {
             SourcePositionTableBuilder::RECORD_SOURCE_POSITIONS,
         );
         let _builder = rt::guard(builder);
-        let mut spec_ = rt::room!(FeedbackVectorSpec);
-        FeedbackVectorSpec::ctor(&raw mut spec_, TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone));
+        rt::local!(spec_, FeedbackVectorSpec);
+        FeedbackVectorSpec::ctor(spec_, TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone));
         let mut expected_liveness = vector_pair_string_string::new();
         let _expected_liveness = rt::guard(&raw mut expected_liveness);
         let reg_0 = Register::new(0);
@@ -1111,13 +1108,13 @@ impl BytecodeAnalysisTest_SimpleLoop_Test {
             c"L.L.".as_ptr() as *const [i8; 5],
         );
         {
-            rt::large!(loop_builder, LoopBuilder);
+            rt::local!(loop_builder, LoopBuilder);
             LoopBuilder::ctor(
                 loop_builder,
                 builder,
                 std::ptr::null_mut::<BlockCoverageBuilder>(),
                 std::ptr::null_mut::<AstNode>(),
-                &raw mut spec_,
+                spec_,
             );
             let _loop_builder = rt::guard(loop_builder);
             LoopBuilder::LoopHeader(loop_builder);
@@ -1281,7 +1278,7 @@ impl BytecodeAnalysisTest_TryCatch_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(builder, BytecodeArrayBuilder);
+        rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
@@ -1465,7 +1462,7 @@ impl BytecodeAnalysisTest_DiamondInLoop_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(builder, BytecodeArrayBuilder);
+        rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
@@ -1475,19 +1472,19 @@ impl BytecodeAnalysisTest_DiamondInLoop_Test {
             SourcePositionTableBuilder::RECORD_SOURCE_POSITIONS,
         );
         let _builder = rt::guard(builder);
-        let mut spec_ = rt::room!(FeedbackVectorSpec);
-        FeedbackVectorSpec::ctor(&raw mut spec_, TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone));
+        rt::local!(spec_, FeedbackVectorSpec);
+        FeedbackVectorSpec::ctor(spec_, TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone));
         let mut expected_liveness = vector_pair_string_string::new();
         let _expected_liveness = rt::guard(&raw mut expected_liveness);
         let reg_0 = Register::new(0);
         {
-            rt::large!(loop_builder, LoopBuilder);
+            rt::local!(loop_builder, LoopBuilder);
             LoopBuilder::ctor(
                 loop_builder,
                 builder,
                 std::ptr::null_mut::<BlockCoverageBuilder>(),
                 std::ptr::null_mut::<AstNode>(),
-                &raw mut spec_,
+                spec_,
             );
             let _loop_builder = rt::guard(loop_builder);
             LoopBuilder::LoopHeader(loop_builder);
@@ -1664,7 +1661,7 @@ impl BytecodeAnalysisTest_KillingLoopInsideLoop_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(builder, BytecodeArrayBuilder);
+        rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
@@ -1674,20 +1671,20 @@ impl BytecodeAnalysisTest_KillingLoopInsideLoop_Test {
             SourcePositionTableBuilder::RECORD_SOURCE_POSITIONS,
         );
         let _builder = rt::guard(builder);
-        let mut spec_ = rt::room!(FeedbackVectorSpec);
-        FeedbackVectorSpec::ctor(&raw mut spec_, TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone));
+        rt::local!(spec_, FeedbackVectorSpec);
+        FeedbackVectorSpec::ctor(spec_, TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone));
         let mut expected_liveness = vector_pair_string_string::new();
         let _expected_liveness = rt::guard(&raw mut expected_liveness);
         let reg_0 = Register::new(0);
         let reg_1 = Register::new(1);
         {
-            rt::large!(loop_builder, LoopBuilder);
+            rt::local!(loop_builder, LoopBuilder);
             LoopBuilder::ctor(
                 loop_builder,
                 builder,
                 std::ptr::null_mut::<BlockCoverageBuilder>(),
                 std::ptr::null_mut::<AstNode>(),
-                &raw mut spec_,
+                spec_,
             );
             let _loop_builder = rt::guard(loop_builder);
             LoopBuilder::LoopHeader(loop_builder);
@@ -1718,13 +1715,13 @@ impl BytecodeAnalysisTest_KillingLoopInsideLoop_Test {
                 c".L..".as_ptr() as *const [i8; 5],
             );
             {
-                rt::large!(inner_loop_builder, LoopBuilder);
+                rt::local!(inner_loop_builder, LoopBuilder);
                 LoopBuilder::ctor(
                     inner_loop_builder,
                     builder,
                     std::ptr::null_mut::<BlockCoverageBuilder>(),
                     std::ptr::null_mut::<AstNode>(),
-                    &raw mut spec_,
+                    spec_,
                 );
                 let _inner_loop_builder = rt::guard(inner_loop_builder);
                 LoopBuilder::LoopHeader(inner_loop_builder);
@@ -1872,7 +1869,7 @@ impl BytecodeAnalysisTest_SuspendPoint_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(builder, BytecodeArrayBuilder);
+        rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
@@ -2064,7 +2061,7 @@ impl BytecodeAnalysisTest_JumpIfToBooleanTryCatch_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(builder, BytecodeArrayBuilder);
+        rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),

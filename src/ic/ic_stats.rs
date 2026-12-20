@@ -246,7 +246,7 @@ impl ICInfo {
         if !(*this).map.is_null() {
             // V8 cannot represent integer above 2^53 - 1 in JavaScript from JSON,
             // thus `map` should be converted to a string rather than an integer.
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             ostream::op_shl_void_ptr((ss as *mut u8).add(16) as *mut ostream, (*this).map);

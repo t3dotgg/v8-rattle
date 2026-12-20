@@ -69,16 +69,16 @@ impl SourcePositionMatcher {
         original_bytecode: Handle_BytecodeArray,
         optimized_bytecode: Handle_BytecodeArray,
     ) -> bool {
-        let mut original = rt::room!(SourcePositionTableIterator);
+        rt::local!(original, SourcePositionTableIterator);
         SourcePositionTableIterator::ctor_Tagged_TrustedByteArray(
-            &raw mut original,
+            original,
             BytecodeArray::SourcePositionTable(original_bytecode.op_arrow().op_arrow()),
             SourcePositionTableIterator::kJavaScriptOnly,
             SourcePositionTableIterator::kSkipFunctionEntry,
         );
-        let mut optimized = rt::room!(SourcePositionTableIterator);
+        rt::local!(optimized, SourcePositionTableIterator);
         SourcePositionTableIterator::ctor_Tagged_TrustedByteArray(
-            &raw mut optimized,
+            optimized,
             BytecodeArray::SourcePositionTable(optimized_bytecode.op_arrow().op_arrow()),
             SourcePositionTableIterator::kJavaScriptOnly,
             SourcePositionTableIterator::kSkipFunctionEntry,
@@ -92,15 +92,13 @@ impl SourcePositionMatcher {
         let mut optimized_expression_entries = vector_PositionTableEntry::new();
         let _optimized_expression_entries = rt::guard(&raw mut optimized_expression_entries);
         loop {
-            Self::MoveToNextStatement(this, &raw mut original, &raw mut original_expression_entries);
-            Self::MoveToNextStatement(this, &raw mut optimized, &raw mut optimized_expression_entries);
-            if SourcePositionTableIterator::done(&raw const original)
-                && SourcePositionTableIterator::done(&raw const optimized)
-            {
+            Self::MoveToNextStatement(this, original, &raw mut original_expression_entries);
+            Self::MoveToNextStatement(this, optimized, &raw mut optimized_expression_entries);
+            if SourcePositionTableIterator::done(original) && SourcePositionTableIterator::done(optimized) {
                 return true;
-            } else if SourcePositionTableIterator::done(&raw const original) {
+            } else if SourcePositionTableIterator::done(original) {
                 return false;
-            } else if SourcePositionTableIterator::done(&raw const optimized) {
+            } else if SourcePositionTableIterator::done(optimized) {
                 return false;
             }
             if Self::HasNewExpressionPositionsInOptimized(
@@ -114,13 +112,13 @@ impl SourcePositionMatcher {
                 this,
                 original_bytecode,
                 &raw mut original_expression_entries,
-                SourcePositionTableIterator::code_offset(&raw const original),
+                SourcePositionTableIterator::code_offset(original),
             );
             Self::StripUnneededExpressionPositions(
                 this,
                 optimized_bytecode,
                 &raw mut optimized_expression_entries,
-                SourcePositionTableIterator::code_offset(&raw const optimized),
+                SourcePositionTableIterator::code_offset(optimized),
             );
             if !Self::CompareExpressionPositions(
                 this,
@@ -132,19 +130,19 @@ impl SourcePositionMatcher {
             }
             // Check original and optimized have matching source positions.
             if op_ne(
-                SourcePositionTableIterator::source_position(&raw const original),
-                SourcePositionTableIterator::source_position(&raw const optimized),
+                SourcePositionTableIterator::source_position(original),
+                SourcePositionTableIterator::source_position(optimized),
             ) {
                 return false;
             }
-            if SourcePositionTableIterator::code_offset(&raw const original) < last_original_bytecode_offset {
+            if SourcePositionTableIterator::code_offset(original) < last_original_bytecode_offset {
                 return false;
             }
-            last_original_bytecode_offset = SourcePositionTableIterator::code_offset(&raw const original);
-            if SourcePositionTableIterator::code_offset(&raw const optimized) < last_optimized_bytecode_offset {
+            last_original_bytecode_offset = SourcePositionTableIterator::code_offset(original);
+            if SourcePositionTableIterator::code_offset(optimized) < last_optimized_bytecode_offset {
                 return false;
             }
-            last_optimized_bytecode_offset = SourcePositionTableIterator::code_offset(&raw const optimized);
+            last_optimized_bytecode_offset = SourcePositionTableIterator::code_offset(optimized);
         }
     }
 
@@ -153,14 +151,14 @@ impl SourcePositionMatcher {
         original_positions: *const vector_PositionTableEntry,
         optimized_positions: *const vector_PositionTableEntry,
     ) -> bool {
-        let mut original_set = rt::room!(set_3e78);
+        rt::local!(original_set, set_3e78);
         set_3e78::ctor_1299(
-            &raw mut original_set,
+            original_set,
             vector_PositionTableEntry::begin(original_positions),
             vector_PositionTableEntry::end_const(original_positions),
             rt::zeroed!(PositionTableEntryComparer),
         );
-        let _original_set = rt::guard(&raw mut original_set);
+        let _original_set = rt::guard(original_set);
         let mut retval: bool = false;
         let range_1: *const vector_PositionTableEntry = optimized_positions;
         for optimized_position in rt::values(
@@ -168,8 +166,8 @@ impl SourcePositionMatcher {
             vector_PositionTableEntry::end_const(range_1).__i_,
         ) {
             if op_eq___tree_const_iterator_5a1a_ref(
-                set_3e78::find(&raw mut original_set, &raw const optimized_position),
-                set_3e78::end(&raw mut original_set),
+                set_3e78::find(original_set, &raw const optimized_position),
+                set_3e78::end(original_set),
             ) {
                 retval = true;
             }
@@ -255,13 +253,13 @@ impl SourcePositionMatcher {
     ) -> bool {
         let _cmp = CmpGTImpl_i32_i32(end_offset, start_offset);
         rt::check!(_cmp, V8_Fatal, c"end_offset > start_offset");
-        let mut iterator = rt::room!(BytecodeArrayIterator);
-        BytecodeArrayIterator::ctor(&raw mut iterator, bytecode_array, 0);
-        let _iterator = rt::guard(&raw mut iterator);
-        Self::AdvanceBytecodeIterator(this, &raw mut iterator, start_offset);
-        while BytecodeArrayIterator::current_offset(&raw const iterator) != end_offset {
-            if Bytecodes::IsWithoutExternalSideEffects(BytecodeArrayIterator::current_bytecode(&raw const iterator)) {
-                BytecodeArrayIterator::Advance(&raw mut iterator);
+        rt::local!(iterator, BytecodeArrayIterator);
+        BytecodeArrayIterator::ctor(iterator, bytecode_array, 0);
+        let _iterator = rt::guard(iterator);
+        Self::AdvanceBytecodeIterator(this, iterator, start_offset);
+        while BytecodeArrayIterator::current_offset(iterator) != end_offset {
+            if Bytecodes::IsWithoutExternalSideEffects(BytecodeArrayIterator::current_bytecode(iterator)) {
+                BytecodeArrayIterator::Advance(iterator);
             } else {
                 // Bytecode could throw so need an expression position.
                 return true;

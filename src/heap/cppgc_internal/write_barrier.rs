@@ -54,9 +54,9 @@ impl WriteBarrier {
         trace_callback: Option<unsafe fn(*mut Visitor, *const rt::c_void)>,
     ) {
         let heap_base: *mut HeapBase = HeapBase::internal_From_HeapHandle_ref_39c7f(heap_handle);
-        let mut disallow_gc_scope = rt::room!(DisallowGarbageCollectionScope);
-        DisallowGarbageCollectionScope::ctor(&raw mut disallow_gc_scope, &raw mut (*heap_base).base_HeapHandle);
-        let _disallow_gc_scope = rt::guard(&raw mut disallow_gc_scope);
+        rt::local!(disallow_gc_scope, DisallowGarbageCollectionScope);
+        DisallowGarbageCollectionScope::ctor(disallow_gc_scope, &raw mut (*heap_base).base_HeapHandle);
+        let _disallow_gc_scope = rt::guard(disallow_gc_scope);
         let mut array = first_element as *const i8;
         while {
             let v_1 = number_of_elements;

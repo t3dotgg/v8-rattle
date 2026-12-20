@@ -214,13 +214,13 @@ pub unsafe fn VerifyBazelHasEnoughTimeToRunTest(
         OkStatus(ret);
         return;
     }
-    let mut error = rt::room!(string);
+    rt::local!(error, string);
     string::ctor_0(
-        &raw mut error,
+        error,
         c"Cannot fuzz a fuzz test within the given timeout. Please ".as_ptr(),
         rt::zeroed!(allocator_i8),
     );
-    let _error = rt::guard(&raw mut error);
+    let _error = rt::guard(error);
     if executed_tests_in_shard == 0 {
         // Increasing number of shards won't help.
         let suggested_timeout =
@@ -228,7 +228,7 @@ pub unsafe fn VerifyBazelHasEnoughTimeToRunTest(
         {
             rt::temp!(t_1, StringifySink);
             absl_StrAppend_string_ptr_AlphaNum_ref_AlphaNum_ref_AlphaNum_r_b68f7(
-                &raw mut error,
+                error,
                 &AlphaNum::new(c"set the `timeout` to ".as_ptr()),
                 &AlphaNum::new_Duration_void(suggested_timeout, {
                     StringifySink::ctor(t_1.p());
@@ -266,10 +266,10 @@ pub unsafe fn VerifyBazelHasEnoughTimeToRunTest(
                 }
             }
             {
-                rt::large!(t_3, AlphaNum);
-                rt::large!(t_4, AlphaNum);
+                rt::local!(t_3, AlphaNum);
+                rt::local!(t_4, AlphaNum);
                 StrAppend_i8_array(
-                    &raw mut error,
+                    error,
                     &AlphaNum::new(
                         c"split the fuzz tests into several test binaries where each binary has at most ".as_ptr(),
                     ),
@@ -306,9 +306,9 @@ pub unsafe fn VerifyBazelHasEnoughTimeToRunTest(
                 }
             }
             {
-                rt::large!(t_6, AlphaNum);
+                rt::local!(t_6, AlphaNum);
                 absl_StrAppend_string_ptr_AlphaNum_ref_AlphaNum_ref_AlphaNum_r_b68f7(
-                    &raw mut error,
+                    error,
                     &AlphaNum::new(c"increase the `shard_count` to ".as_ptr()),
                     {
                         AlphaNum::ctor(t_6, suggested_shard_count);
@@ -319,14 +319,14 @@ pub unsafe fn VerifyBazelHasEnoughTimeToRunTest(
             }
         }
     }
-    StrAppend(&raw mut error, &AlphaNum::new(c"to avoid this issue. ".as_ptr()));
+    StrAppend(error, &AlphaNum::new(c"to avoid this issue. ".as_ptr()));
     StrAppend(
-        &raw mut error,
+        error,
         &AlphaNum::new(c"(https://bazel.build/reference/be/common-definitions#common-attributes-tests)".as_ptr()),
     );
     ResourceExhaustedError(
         ret,
-        string::to_string_view(&raw const error),
+        string::to_string_view(error),
         SourceLocation::current(
             rt::zeroed!(SourceLocation_PrivateTag),
             126,

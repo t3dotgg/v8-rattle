@@ -105,9 +105,9 @@ impl __assoc_sub_state {
 
     #[inline]
     pub unsafe fn __attach_future(this: *mut Self) {
-        let mut lk = rt::room!(lock_guard_mutex);
-        lock_guard_mutex::ctor(&raw mut lk, &raw mut (*this).__mut_);
-        let ___lk = rt::guard(&raw mut lk);
+        rt::local!(lk, lock_guard_mutex);
+        lock_guard_mutex::ctor(lk, &raw mut (*this).__mut_);
+        let ___lk = rt::guard(lk);
         let has_future_attached: bool = ((*this).__state_ & Self::__future_attached) != 0;
         if has_future_attached {
             __throw_future_error(future_errc_::future_already_retrieved);

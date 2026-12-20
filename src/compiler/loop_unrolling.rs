@@ -44,11 +44,11 @@ pub unsafe fn UnrollLoop(
     let copied_size: u32 = (unordered_set_Node_ptr_a740::size(loop_ as *const unordered_set_Node_ptr_a740) as u32)
         .wrapping_mul(iteration_count);
     let mut copies = internal_ZoneVector_Node_ptr_45226::new(tmp_zone);
-    let mut copier = rt::room!(NodeCopier);
-    NodeCopier::ctor(&raw mut copier, graph, copied_size, &raw mut copies, unrolling_count);
+    rt::local!(copier, NodeCopier);
+    NodeCopier::ctor(copier, graph, copied_size, &raw mut copies, unrolling_count);
     SourcePositionTable::AddDecorator(source_positions);
     NodeCopier::CopyNodes_026d(
-        &raw mut copier,
+        copier,
         graph,
         tmp_zone,
         TFGraph::NewNode(graph, CommonOperatorBuilder::Dead(common)),
@@ -87,7 +87,7 @@ pub unsafe fn UnrollLoop(
                     break 'switch;
                 }
                 for i in 0..unrolling_count {
-                    let range_3 = Node::use_edges(NodeCopier::map_u32(&raw mut copier, stack_check, i));
+                    let range_3 = Node::use_edges(NodeCopier::map_u32(copier, stack_check, i));
                     let mut begin_3: Node_UseEdges_iterator = range_3.begin();
                     let end_3: Node_UseEdges_iterator = range_3.end();
                     while begin_3.op_ne(end_3) {
@@ -100,7 +100,7 @@ pub unsafe fn UnrollLoop(
                         } else if NodeProperties::IsEffectEdge(use_edge) {
                             Edge::UpdateTo(
                                 &raw mut use_edge,
-                                NodeProperties::GetEffectInput(NodeCopier::map_u32(&raw mut copier, stack_check, i), 0),
+                                NodeProperties::GetEffectInput(NodeCopier::map_u32(copier, stack_check, i), 0),
                             );
                         } else {
                             rt::fatal!(V8_Fatal, c"unreachable code");
@@ -119,8 +119,7 @@ pub unsafe fn UnrollLoop(
                     );
                     *merge_inputs.add(0) = node;
                     for i in 1..iteration_count {
-                        *merge_inputs.offset(i as isize) =
-                            NodeCopier::map_u32(&raw mut copier, node, i.wrapping_sub(1));
+                        *merge_inputs.offset(i as isize) = NodeCopier::map_u32(copier, node, i.wrapping_sub(1));
                     }
                     let merge_node = TFGraph::NewNode_i32(
                         graph,
@@ -160,8 +159,7 @@ pub unsafe fn UnrollLoop(
                             );
                             *phi_inputs.add(0) = use_;
                             for i in 1..iteration_count {
-                                *phi_inputs.offset(i as isize) =
-                                    NodeCopier::map_u32(&raw mut copier, use_, i.wrapping_sub(1));
+                                *phi_inputs.offset(i as isize) = NodeCopier::map_u32(copier, use_, i.wrapping_sub(1));
                             }
                             *phi_inputs.offset(iteration_count as isize) = merge_node;
                             let phi = TFGraph::NewNode_i32(
@@ -184,7 +182,7 @@ pub unsafe fn UnrollLoop(
             }
             IrOpcode::kTerminate => {
                 for i in 0..unrolling_count {
-                    Node::Kill(NodeCopier::map_u32(&raw mut copier, node, i));
+                    Node::Kill(NodeCopier::map_u32(copier, node, i));
                 }
             }
             _ => {}
@@ -195,21 +193,19 @@ pub unsafe fn UnrollLoop(
     // entry.
     let mut input_index: i32 = 1;
     while input_index < Node::InputCount(loop_node) {
-        let last_iteration_input = Node::InputAt(
-            NodeCopier::map_u32(&raw mut copier, loop_node, unrolling_count.wrapping_sub(1)),
-            input_index,
-        );
+        let last_iteration_input =
+            Node::InputAt(NodeCopier::map_u32(copier, loop_node, unrolling_count.wrapping_sub(1)), input_index);
         let mut copy_index: u32 = unrolling_count.wrapping_sub(1);
         while copy_index > 0 {
             Node::ReplaceInput(
-                NodeCopier::map_u32(&raw mut copier, loop_node, copy_index),
+                NodeCopier::map_u32(copier, loop_node, copy_index),
                 input_index,
-                Node::InputAt(NodeCopier::map_u32(&raw mut copier, loop_node, copy_index.wrapping_sub(1)), input_index),
+                Node::InputAt(NodeCopier::map_u32(copier, loop_node, copy_index.wrapping_sub(1)), input_index),
             );
             copy_index = copy_index.wrapping_sub(1);
         }
         Node::ReplaceInput(
-            NodeCopier::map_u32(&raw mut copier, loop_node, 0),
+            NodeCopier::map_u32(copier, loop_node, 0),
             input_index,
             Node::InputAt(loop_node, input_index),
         );
@@ -217,9 +213,9 @@ pub unsafe fn UnrollLoop(
         input_index = input_index.wrapping_add(1);
     }
     for i in 0..unrolling_count {
-        Node::RemoveInput(NodeCopier::map_u32(&raw mut copier, loop_node, i), 0);
+        Node::RemoveInput(NodeCopier::map_u32(copier, loop_node, i), 0);
         NodeProperties::ChangeOp(
-            NodeCopier::map_u32(&raw mut copier, loop_node, i),
+            NodeCopier::map_u32(copier, loop_node, i),
             CommonOperatorBuilder::Merge(common, Node::InputCount(loop_node).wrapping_sub(1)),
         );
     }
@@ -238,33 +234,24 @@ pub unsafe fn UnrollLoop(
             // Phis depending on the loop header should take their input from the
             // previous iteration instead.
             for input_index in 1..count {
-                let last_iteration_input = Node::InputAt(
-                    NodeCopier::map_u32(&raw mut copier, use_, unrolling_count.wrapping_sub(1)),
-                    input_index,
-                );
+                let last_iteration_input =
+                    Node::InputAt(NodeCopier::map_u32(copier, use_, unrolling_count.wrapping_sub(1)), input_index);
                 let mut copy_index: u32 = unrolling_count.wrapping_sub(1);
                 while copy_index > 0 {
                     Node::ReplaceInput(
-                        NodeCopier::map_u32(&raw mut copier, use_, copy_index),
+                        NodeCopier::map_u32(copier, use_, copy_index),
                         input_index,
-                        Node::InputAt(
-                            NodeCopier::map_u32(&raw mut copier, use_, copy_index.wrapping_sub(1)),
-                            input_index,
-                        ),
+                        Node::InputAt(NodeCopier::map_u32(copier, use_, copy_index.wrapping_sub(1)), input_index),
                     );
                     copy_index = copy_index.wrapping_sub(1);
                 }
-                Node::ReplaceInput(
-                    NodeCopier::map_u32(&raw mut copier, use_, 0),
-                    input_index,
-                    Node::InputAt(use_, input_index),
-                );
+                Node::ReplaceInput(NodeCopier::map_u32(copier, use_, 0), input_index, Node::InputAt(use_, input_index));
                 Node::ReplaceInput(use_, input_index, last_iteration_input);
             }
             for i in 0..unrolling_count {
-                Node::RemoveInput(NodeCopier::map_u32(&raw mut copier, use_, i), 0);
+                Node::RemoveInput(NodeCopier::map_u32(copier, use_, i), 0);
                 NodeProperties::ChangeOp(
-                    NodeCopier::map_u32(&raw mut copier, use_, i),
+                    NodeCopier::map_u32(copier, use_, i),
                     CommonOperatorBuilder::ResizeMergeOrPhi(common, Node::op(use_), count.wrapping_sub(1)),
                 );
             }
@@ -272,7 +259,7 @@ pub unsafe fn UnrollLoop(
         // Loop exits should point to the loop header.
         if Node::opcode(use_) == IrOpcode::kLoopExit {
             for i in 0..unrolling_count {
-                Node::ReplaceInput(NodeCopier::map_u32(&raw mut copier, use_, i), 1, loop_node);
+                Node::ReplaceInput(NodeCopier::map_u32(copier, use_, i), 1, loop_node);
             }
         }
         Node_Uses_const_iterator::op_inc(&raw mut begin_5);

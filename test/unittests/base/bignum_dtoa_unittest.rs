@@ -107,7 +107,7 @@ impl BignumDtoaTest_BignumDtoaVariousDoubles_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(buffer_container, [i8; 100]);
+        rt::local!(buffer_container, [i8; 100]);
         let buffer = Vector_i8::new_i8_ptr(buffer_container as *mut i8, kBufferSize as usize);
         let mut length: i32 = 0;
         let mut point: i32 = 0;
@@ -561,7 +561,7 @@ impl BignumDtoaTest_BignumDtoaGayShortest_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(buffer_container, [i8; 100]);
+        rt::local!(buffer_container, [i8; 100]);
         let buffer = Vector_i8::new_i8_ptr(buffer_container as *mut i8, kBufferSize as usize);
         let mut length: i32 = 0;
         let mut point: i32 = 0;
@@ -674,7 +674,7 @@ impl BignumDtoaTest_BignumDtoaGayFixed_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(buffer_container, [i8; 100]);
+        rt::local!(buffer_container, [i8; 100]);
         let buffer = Vector_i8::new_i8_ptr(buffer_container as *mut i8, kBufferSize as usize);
         let mut length: i32 = 0;
         let mut point: i32 = 0;
@@ -798,7 +798,7 @@ impl BignumDtoaTest_BignumDtoaGayPrecision_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(buffer_container, [i8; 100]);
+        rt::local!(buffer_container, [i8; 100]);
         let buffer = Vector_i8::new_i8_ptr(buffer_container as *mut i8, kBufferSize as usize);
         let mut length: i32 = 0;
         let mut point: i32 = 0;

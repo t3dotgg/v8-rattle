@@ -734,15 +734,15 @@ impl SourceTextModuleDescriptor {
     pub unsafe fn FindDuplicateExport(this: *const Self, zone: *mut Zone) -> *const SourceTextModuleDescriptor_Entry {
         let mut duplicate: *const SourceTextModuleDescriptor_Entry =
             std::ptr::null::<SourceTextModuleDescriptor_Entry>();
-        let mut export_names = rt::room!(ZoneMap_cf99);
-        ZoneMap_cf99::ctor(&raw mut export_names, zone);
-        let _export_names = rt::guard(&raw mut export_names);
+        rt::local!(export_names, ZoneMap_cf99);
+        ZoneMap_cf99::ctor(export_names, zone);
+        let _export_names = rt::guard(export_names);
         let mut begin_1 = multimap_c7b2::begin_const(&raw const (*this).regular_exports_.base);
         let end_1 = multimap_c7b2::end_const(&raw const (*this).regular_exports_.base);
         while op_ne___map_const_iterator_e014_ref(begin_1, end_1) {
             let elem: *const pair_const_AstRawString_ptr_Entry_ptr =
                 __map_const_iterator_e014::op_deref(&raw const begin_1);
-            duplicate = BetterDuplicate((*elem).second, &raw mut export_names, duplicate);
+            duplicate = BetterDuplicate((*elem).second, export_names, duplicate);
             __map_const_iterator_e014::op_inc(&raw mut begin_1);
         }
         for entry in rt::values(
@@ -752,7 +752,7 @@ impl SourceTextModuleDescriptor {
             if (*entry).export_name.is_null() {
                 continue;
             }
-            duplicate = BetterDuplicate(entry, &raw mut export_names, duplicate);
+            duplicate = BetterDuplicate(entry, export_names, duplicate);
         }
         duplicate
     }

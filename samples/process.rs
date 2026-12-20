@@ -228,10 +228,10 @@ pub unsafe fn LogCallback(info: *const FunctionCallbackInfo_Value) {
     let isolate = FunctionCallbackInfo_Value::GetIsolate(info);
     let _scope = rt::scoped(HandleScope::new(isolate));
     let arg = FunctionCallbackInfo_Value::op_index(info, 0);
-    let mut value = rt::room!(String__Utf8Value);
-    String__Utf8Value::ctor(&raw mut value, isolate, arg);
-    let _value = rt::guard(&raw mut value);
-    HttpRequestProcessor::Log(String__Utf8Value::op_deref(&raw mut value));
+    rt::local!(value, String__Utf8Value);
+    String__Utf8Value::ctor(value, isolate, arg);
+    let _value = rt::guard(value);
+    HttpRequestProcessor::Log(String__Utf8Value::op_deref(value));
 }
 
 impl JsHttpRequestProcessor {
@@ -283,9 +283,9 @@ impl JsHttpRequestProcessor {
         );
         // Enter the new context so all the following operations take place
         // within it.
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         // Make the options mapping available within the context
         if !Self::InstallMaps(this, opts, output) {
             return false;
@@ -332,9 +332,9 @@ impl JsHttpRequestProcessor {
         let _handle_scope = rt::scoped(HandleScope::new(Self::GetIsolate(this)));
         // We're just about to compile the script; set up an error handler to
         // catch any exceptions the script might throw.
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, Self::GetIsolate(this));
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, Self::GetIsolate(this));
+        let _try_catch = rt::guard(try_catch);
         let context = Isolate::GetCurrentContext(Self::GetIsolate(this));
         // Compile the script and check for errors.
         let mut compiled_script = v8_Local_Script_c65f6::new();
@@ -342,10 +342,10 @@ impl JsHttpRequestProcessor {
             &Script::Compile(context, script, std::ptr::null_mut::<ScriptOrigin>()),
             &raw mut compiled_script,
         ) {
-            let mut error = rt::room!(String__Utf8Value);
-            String__Utf8Value::ctor(&raw mut error, Self::GetIsolate(this), TryCatch::Exception(&raw const try_catch));
-            let _error = rt::guard(&raw mut error);
-            HttpRequestProcessor::Log(String__Utf8Value::op_deref(&raw mut error));
+            rt::local!(error, String__Utf8Value);
+            String__Utf8Value::ctor(error, Self::GetIsolate(this), TryCatch::Exception(try_catch));
+            let _error = rt::guard(error);
+            HttpRequestProcessor::Log(String__Utf8Value::op_deref(error));
             // The script failed to compile; bail out.
             return false;
         }
@@ -356,10 +356,10 @@ impl JsHttpRequestProcessor {
             &raw mut result,
         ) {
             // The TryCatch above is still in effect and will have caught the error.
-            let mut error = rt::room!(String__Utf8Value);
-            String__Utf8Value::ctor(&raw mut error, Self::GetIsolate(this), TryCatch::Exception(&raw const try_catch));
-            let _error_2 = rt::guard(&raw mut error);
-            HttpRequestProcessor::Log(String__Utf8Value::op_deref(&raw mut error));
+            rt::local!(error, String__Utf8Value);
+            String__Utf8Value::ctor(error, Self::GetIsolate(this), TryCatch::Exception(try_catch));
+            let _error_2 = rt::guard(error);
+            HttpRequestProcessor::Log(String__Utf8Value::op_deref(error));
             // Running the script failed; bail out.
             return false;
         }
@@ -404,15 +404,15 @@ impl JsHttpRequestProcessor {
             Local_Context::New_PersistentBase_Context_ref(Self::GetIsolate(this), &raw const (*this).context_.base);
         // Enter this processor's context so all the remaining operations
         // take place there
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         // Wrap the C++ request object in a JavaScript wrapper
         let request_obj = Self::WrapRequest(this, request);
         // Set up an exception handler before calling the Process function
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, Self::GetIsolate(this));
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, Self::GetIsolate(this));
+        let _try_catch = rt::guard(try_catch);
         // Invoke the process function, giving the global object as 'this'
         // and one argument, the request.
         let argc: i32 = 1;
@@ -430,10 +430,10 @@ impl JsHttpRequestProcessor {
             ),
             &raw mut result,
         ) {
-            let mut error = rt::room!(String__Utf8Value);
-            String__Utf8Value::ctor(&raw mut error, Self::GetIsolate(this), TryCatch::Exception(&raw const try_catch));
-            let _error = rt::guard(&raw mut error);
-            HttpRequestProcessor::Log(String__Utf8Value::op_deref(&raw mut error));
+            rt::local!(error, String__Utf8Value);
+            String__Utf8Value::ctor(error, Self::GetIsolate(this), TryCatch::Exception(try_catch));
+            let _error = rt::guard(error);
+            HttpRequestProcessor::Log(String__Utf8Value::op_deref(error));
             return false;
         }
         true
@@ -471,9 +471,9 @@ impl JsHttpRequestProcessor {
     // JavaScript object.
     pub unsafe fn WrapMap(this: *mut Self, obj: *mut map_string_string) -> Local_Object {
         // Local scope for temporary handles.
-        let mut handle_scope = rt::room!(EscapableHandleScope);
-        EscapableHandleScope::ctor(&raw mut handle_scope, Self::GetIsolate(this));
-        let _handle_scope = rt::guard(&raw mut handle_scope);
+        rt::local!(handle_scope, EscapableHandleScope);
+        EscapableHandleScope::ctor(handle_scope, Self::GetIsolate(this));
+        let _handle_scope = rt::guard(handle_scope);
         // Fetch the template for creating JavaScript map wrappers.
         // It only has to be created once, which we do on demand.
         if (*JsHttpRequestProcessor_map_template_.p()).base.base.IsEmpty() {
@@ -502,7 +502,7 @@ impl JsHttpRequestProcessor {
         // of these handles will go away when the handle scope is deleted
         // we need to call Close to let one, the result, escape into the
         // outer handle scope.
-        EscapableHandleScope::Escape_Object(&raw mut handle_scope, result)
+        EscapableHandleScope::Escape_Object(handle_scope, result)
     }
 
     // Utility function that extracts the C++ map pointer from a wrapper
@@ -518,10 +518,10 @@ impl JsHttpRequestProcessor {
 // Convert a JavaScript string to a std::string.  To not bother too
 // much with string encodings we just use ascii.
 pub unsafe fn ObjectToString(ret: *mut string, isolate: *mut Isolate, value: Local_Value) {
-    let mut utf8_value = rt::room!(String__Utf8Value);
-    String__Utf8Value::ctor(&raw mut utf8_value, isolate, value);
-    let _utf8_value = rt::guard(&raw mut utf8_value);
-    string::ctor_0(ret, String__Utf8Value::op_deref(&raw mut utf8_value), rt::zeroed!(allocator_i8));
+    rt::local!(utf8_value, String__Utf8Value);
+    String__Utf8Value::ctor(utf8_value, isolate, value);
+    let _utf8_value = rt::guard(utf8_value);
+    string::ctor_0(ret, String__Utf8Value::op_deref(utf8_value), rt::zeroed!(allocator_i8));
 }
 
 impl JsHttpRequestProcessor {
@@ -532,15 +532,11 @@ impl JsHttpRequestProcessor {
         // Fetch the map wrapped by this object.
         let obj = Self::UnwrapMap(PropertyCallbackInfo_Value::Holder(info));
         // Convert the JavaScript string to a std::string.
-        let mut key = rt::room!(string);
-        ObjectToString(
-            &raw mut key,
-            PropertyCallbackInfo_Value::GetIsolate(info),
-            Local_Value::new_String_(name.As_String_()),
-        );
-        let _key = rt::guard(&raw mut key);
+        rt::local!(key, string);
+        ObjectToString(key, PropertyCallbackInfo_Value::GetIsolate(info), Local_Value::new_String_(name.As_String_()));
+        let _key = rt::guard(key);
         // Look up the value if it exists using the standard STL ideom.
-        let iter = map_string_string::find(obj, &raw const key);
+        let iter = map_string_string::find(obj, key);
         // If the key is not present return an empty handle as signal
         if op_eq___map_iterator_5ad6_ref(iter, map_string_string::__Cr_end_b1892(obj)) {
             return intercepted::kNo;
@@ -574,21 +570,18 @@ impl JsHttpRequestProcessor {
         // Fetch the map wrapped by this object.
         let obj = Self::UnwrapMap(PropertyCallbackInfo_Boolean::Holder(info));
         // Convert the key and value to std::strings.
-        let mut key = rt::room!(string);
+        rt::local!(key, string);
         ObjectToString(
-            &raw mut key,
+            key,
             PropertyCallbackInfo_Boolean::GetIsolate(info),
             Local_Value::new_String_(name.As_String_()),
         );
-        let _key = rt::guard(&raw mut key);
-        let mut value = rt::room!(string);
-        ObjectToString(&raw mut value, PropertyCallbackInfo_Boolean::GetIsolate(info), value_obj);
-        let _value = rt::guard(&raw mut value);
+        let _key = rt::guard(key);
+        rt::local!(value, string);
+        ObjectToString(value, PropertyCallbackInfo_Boolean::GetIsolate(info), value_obj);
+        let _value = rt::guard(value);
         // Update the map.
-        string::__Cr_op_assign_string_ref_d0e05(
-            map_string_string::__Cr_op_index_string_ref_b441d(obj, &raw const key),
-            &raw const value,
-        );
+        string::__Cr_op_assign_string_ref_d0e05(map_string_string::__Cr_op_index_string_ref_b441d(obj, key), value);
         intercepted::kYes
     }
 
@@ -597,9 +590,9 @@ impl JsHttpRequestProcessor {
     }
 
     pub unsafe fn MakeMapTemplate(isolate: *mut Isolate) -> Local_ObjectTemplate {
-        let mut handle_scope = rt::room!(EscapableHandleScope);
-        EscapableHandleScope::ctor(&raw mut handle_scope, isolate);
-        let _handle_scope = rt::guard(&raw mut handle_scope);
+        rt::local!(handle_scope, EscapableHandleScope);
+        EscapableHandleScope::ctor(handle_scope, isolate);
+        let _handle_scope = rt::guard(handle_scope);
         let result = ObjectTemplate::New(isolate, Local_FunctionTemplate::new());
         ObjectTemplate::SetInternalFieldCount(Local_ObjectTemplate::op_arrow(&raw const result), 1);
         ObjectTemplate::SetHandler(
@@ -615,7 +608,7 @@ impl JsHttpRequestProcessor {
             ),
         );
         // Again, return the result through the current handle scope.
-        EscapableHandleScope::Escape_ObjectTemplate(&raw mut handle_scope, result)
+        EscapableHandleScope::Escape_ObjectTemplate(handle_scope, result)
     }
 }
 
@@ -627,9 +620,9 @@ impl JsHttpRequestProcessor {
     // JavaScript object.
     pub unsafe fn WrapRequest(this: *mut Self, request: *mut HttpRequest) -> Local_Object {
         // Local scope for temporary handles.
-        let mut handle_scope = rt::room!(EscapableHandleScope);
-        EscapableHandleScope::ctor(&raw mut handle_scope, Self::GetIsolate(this));
-        let _handle_scope = rt::guard(&raw mut handle_scope);
+        rt::local!(handle_scope, EscapableHandleScope);
+        EscapableHandleScope::ctor(handle_scope, Self::GetIsolate(this));
+        let _handle_scope = rt::guard(handle_scope);
         // Fetch the template for creating JavaScript http request wrappers.
         // It only has to be created once, which we do on demand.
         if (*JsHttpRequestProcessor_request_template_.p()).base.base.IsEmpty() {
@@ -658,7 +651,7 @@ impl JsHttpRequestProcessor {
         // of these handles will go away when the handle scope is deleted
         // we need to call Close to let one, the result, escape into the
         // outer handle scope.
-        EscapableHandleScope::Escape_Object(&raw mut handle_scope, result)
+        EscapableHandleScope::Escape_Object(handle_scope, result)
     }
 
     // *
@@ -747,9 +740,9 @@ impl JsHttpRequestProcessor {
     }
 
     pub unsafe fn MakeRequestTemplate(isolate: *mut Isolate) -> Local_ObjectTemplate {
-        let mut handle_scope = rt::room!(EscapableHandleScope);
-        EscapableHandleScope::ctor(&raw mut handle_scope, isolate);
-        let _handle_scope = rt::guard(&raw mut handle_scope);
+        rt::local!(handle_scope, EscapableHandleScope);
+        EscapableHandleScope::ctor(handle_scope, isolate);
+        let _handle_scope = rt::guard(handle_scope);
         let result = ObjectTemplate::New(isolate, Local_FunctionTemplate::new());
         ObjectTemplate::SetInternalFieldCount(Local_ObjectTemplate::op_arrow(&raw const result), 1);
         // Add accessors for each of the fields of the request.
@@ -810,7 +803,7 @@ impl JsHttpRequestProcessor {
             side_effect_type::kHasSideEffect,
         );
         // Again, return the result through the current handle scope.
-        EscapableHandleScope::Escape_ObjectTemplate(&raw mut handle_scope, result)
+        EscapableHandleScope::Escape_ObjectTemplate(handle_scope, result)
     }
 }
 
@@ -904,18 +897,18 @@ impl StringHttpRequest {
 
 pub unsafe fn ParseOptions(argc: i32, argv: *mut *mut i8, options: *mut map_string_string, file: *mut string) {
     for i in 1..argc {
-        let mut arg = rt::room!(string);
-        string::ctor_0(&raw mut arg, *argv.offset(i as isize), rt::zeroed!(allocator_i8));
-        let _arg = rt::guard(&raw mut arg);
-        let index = string::find(&raw const arg, b'=' as i8, 0);
+        rt::local!(arg, string);
+        string::ctor_0(arg, *argv.offset(i as isize), rt::zeroed!(allocator_i8));
+        let _arg = rt::guard(arg);
+        let index = string::find(arg, b'=' as i8, 0);
         if index == usize::MAX {
-            string::__Cr_op_assign_string_ref_d0e05(file, &raw const arg);
+            string::__Cr_op_assign_string_ref_d0e05(file, arg);
         } else {
             let mut key = rt::room!(string);
-            string::substr(&raw mut key, &raw const arg, 0, index);
+            string::substr(&raw mut key, arg, 0, index);
             let _key = rt::guard(&raw mut key);
             let mut value = rt::room!(string);
-            string::substr(&raw mut value, &raw const arg, index.wrapping_add(1), usize::MAX);
+            string::substr(&raw mut value, arg, index.wrapping_add(1), usize::MAX);
             let _value = rt::guard(&raw mut value);
             string::__Cr_op_assign_string_ref_d0e05(
                 map_string_string::__Cr_op_index_string_ref_b441d(options, &raw const key),
@@ -1122,15 +1115,15 @@ pub unsafe fn PrintMap(m: *mut map_string_string) {
     let mut i = map_string_string::__Cr_begin_8cb0b(m);
     while op_ne___map_iterator_5ad6_ref(i, map_string_string::__Cr_end_b1892(m)) {
         {
-            let mut entry = rt::room!(pair_string_string);
+            rt::local!(entry, pair_string_string);
             pair_string_string::ctor_const_string_string_0(
-                &raw mut entry,
+                entry,
                 __map_iterator_5ad6::__Cr_op_deref_const_81bc3(&raw const i),
             );
-            let _entry = rt::guard(&raw mut entry);
+            let _entry = rt::guard(entry);
             rt::printf(
                 c"%s: %s\n".as_ptr(),
-                rt::va!(string::c_str(&raw const entry.first), string::c_str(&raw const entry.second)),
+                rt::va!(string::c_str(&raw const (*entry).first), string::c_str(&raw const (*entry).second)),
             );
         }
         __map_iterator_5ad6::op_post_inc(&raw mut i, 0);
@@ -1153,18 +1146,18 @@ pub unsafe fn main_(argc: i32, argv: *mut *mut i8) -> i32 {
     let _platform = rt::guard(&raw mut platform);
     V8::InitializePlatform(platform.get());
     V8::Initialize();
-    let mut options = rt::room!(map_string_string);
-    map_string_string::__Cr_ctor_fa1d5(&raw mut options);
-    let _options = rt::guard(&raw mut options);
-    let mut file = rt::room!(string);
-    string::ctor(&raw mut file);
-    let _file = rt::guard(&raw mut file);
-    ParseOptions(argc, argv, &raw mut options, &raw mut file);
-    if string::empty(&raw const file) {
+    rt::local!(options, map_string_string);
+    map_string_string::__Cr_ctor_fa1d5(options);
+    let _options = rt::guard(options);
+    rt::local!(file, string);
+    string::ctor(file);
+    let _file = rt::guard(file);
+    ParseOptions(argc, argv, options, file);
+    if string::empty(file) {
         rt::fprintf(*stderr.p(), c"No script was specified.\n".as_ptr(), rt::va!());
         return 1;
     }
-    rt::large!(create_params, Isolate_CreateParams);
+    rt::local!(create_params, Isolate_CreateParams);
     Isolate_CreateParams::ctor(create_params);
     let _create_params = rt::guard(create_params);
     (*create_params).array_buffer_allocator = ArrayBuffer_Allocator::NewDefaultAllocator();
@@ -1172,16 +1165,16 @@ pub unsafe fn main_(argc: i32, argv: *mut *mut i8) -> i32 {
     let _isolate_scope = rt::scoped(Isolate_Scope::new(isolate));
     let _scope = rt::scoped(HandleScope::new(isolate));
     let mut source = Local_String_::new();
-    if !MaybeLocal_String_::ToLocal_String_(&ReadFile(isolate, &raw const file), &raw mut source) {
-        rt::fprintf(*stderr.p(), c"Error reading '%s'.\n".as_ptr(), rt::va!(string::c_str(&raw const file)));
+    if !MaybeLocal_String_::ToLocal_String_(&ReadFile(isolate, file), &raw mut source) {
+        rt::fprintf(*stderr.p(), c"Error reading '%s'.\n".as_ptr(), rt::va!(string::c_str(file)));
         return 1;
     }
     let mut processor = JsHttpRequestProcessor::new(isolate, source);
     let _processor = rt::guard(&raw mut processor);
-    let mut output = rt::room!(map_string_string);
-    map_string_string::__Cr_ctor_fa1d5(&raw mut output);
-    let _output = rt::guard(&raw mut output);
-    if !JsHttpRequestProcessor::Initialize(&raw mut processor, &raw mut options, &raw mut output) {
+    rt::local!(output, map_string_string);
+    map_string_string::__Cr_ctor_fa1d5(output);
+    let _output = rt::guard(output);
+    if !JsHttpRequestProcessor::Initialize(&raw mut processor, options, output) {
         rt::fprintf(*stderr.p(), c"Error initializing processor.\n".as_ptr(), rt::va!());
         return 1;
     }
@@ -1194,6 +1187,6 @@ pub unsafe fn main_(argc: i32, argv: *mut *mut i8) -> i32 {
     ) {
         return 1;
     }
-    PrintMap(&raw mut output);
+    PrintMap(output);
     0
 }

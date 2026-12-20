@@ -650,9 +650,9 @@ impl WasmFullDecoder_c1a8 {
         max_alignment: u32,
         kind: MemoryAccessImmediate_Kind,
     ) -> MemoryAccessImmediate {
-        let mut v_1 = rt::room!(MemoryAccessImmediate);
+        rt::local!(v_1, MemoryAccessImmediate);
         MemoryAccessImmediate::ctor_FullValidationTag(
-            &raw mut v_1,
+            v_1,
             this as *mut Decoder,
             (*this).base.base.pc_.offset(pc_offset as isize),
             max_alignment,
@@ -660,7 +660,7 @@ impl WasmFullDecoder_c1a8 {
             kind,
             Self::validate,
         );
-        v_1
+        *v_1
     }
 }
 
@@ -2576,9 +2576,9 @@ impl WasmFullDecoder_c1a8 {
         trace_msg: *mut WasmFullDecoder_c1a8_TraceLine,
         opcode: WasmOpcode,
     ) -> i32 {
-        let mut imm = rt::room!(BlockTypeImmediate);
+        rt::local!(imm, BlockTypeImmediate);
         BlockTypeImmediate::ctor_FullValidationTag(
-            &raw mut imm,
+            imm,
             (*this).base.enabled_,
             (*this).base.detected_,
             this as *mut Decoder,
@@ -2588,13 +2588,13 @@ impl WasmFullDecoder_c1a8 {
         if !WasmDecoder_FullValidationTag::Validate_BlockTypeImmediate_ref(
             this as *mut WasmDecoder_FullValidationTag,
             (*this).base.base.pc_.add(1),
-            &raw mut imm,
+            imm,
         ) {
             return 0;
         }
-        let block = Self::PushControl(this, kControlBlock, &raw const imm);
+        let block = Self::PushControl(this, kControlBlock, imm);
         if (*this).current_code_reachable_and_ok_ {}
-        1u32.wrapping_add(imm.length) as i32
+        1u32.wrapping_add((*imm).length) as i32
     }
 
     #[inline]
@@ -2618,9 +2618,9 @@ impl WasmFullDecoder_c1a8 {
             return 0;
         }
         WasmDetectedFeatures::add_legacy_eh((*this).base.detected_);
-        let mut imm = rt::room!(BranchDepthImmediate);
+        rt::local!(imm, BranchDepthImmediate);
         BranchDepthImmediate::ctor_FullValidationTag(
-            &raw mut imm,
+            imm,
             this as *mut Decoder,
             (*this).base.base.pc_.add(1),
             Self::validate,
@@ -2628,12 +2628,12 @@ impl WasmFullDecoder_c1a8 {
         if !WasmDecoder_FullValidationTag::Validate_BranchDepthImmediate_ref(
             this as *mut WasmDecoder_FullValidationTag,
             (*this).base.base.pc_.add(1),
-            &raw mut imm,
+            imm,
             FastZoneVector_dae2::size(&raw const (*this).control_) as usize,
         ) {
             return 0;
         }
-        let c = Self::control_at(this, imm.depth);
+        let c = Self::control_at(this, (*imm).depth);
         if !(!Decoder_FullValidationTag::validate
             || (ControlBase_b6fb::is_try_catchall(c) || ControlBase_b6fb::is_try_catch(c)))
         {
@@ -2643,7 +2643,7 @@ impl WasmFullDecoder_c1a8 {
         if (*this).current_code_reachable_and_ok_ {}
         Self::MarkMightThrow(this);
         Self::EndControl(this);
-        1u32.wrapping_add(imm.length) as i32
+        1u32.wrapping_add((*imm).length) as i32
     }
 
     #[inline]
@@ -2661,9 +2661,9 @@ impl WasmFullDecoder_c1a8 {
         // Do not update the detected feature set. This instruction is used by both
         // the legacy and new EH proposals, so there is no way to know which
         // one the module is using from this instruction alone.
-        let mut imm = rt::room!(TagIndexImmediate);
+        rt::local!(imm, TagIndexImmediate);
         TagIndexImmediate::ctor_FullValidationTag(
-            &raw mut imm,
+            imm,
             this as *mut Decoder,
             (*this).base.base.pc_.add(1),
             Self::validate,
@@ -2671,23 +2671,23 @@ impl WasmFullDecoder_c1a8 {
         if !WasmDecoder_FullValidationTag::Validate_TagIndexImmediate_ref(
             this as *mut WasmDecoder_FullValidationTag,
             (*this).base.base.pc_.add(1),
-            &raw mut imm,
+            imm,
         ) {
             return 0;
         }
-        if FunctionSig::return_count((*imm.tag).sig) != 0 {
+        if FunctionSig::return_count((*(*imm).tag).sig) != 0 {
             WasmDecoder_FullValidationTag::DecodeError_const_i8_ptr_u32(
                 this as *mut WasmDecoder_FullValidationTag,
                 c"tag signature %u has non-void return".as_ptr(),
-                imm.base.index,
+                (*imm).base.index,
             );
             return 0;
         }
-        let args = Self::PopArgs_FunctionSig_ptr(this, (*imm.tag).ToFunctionSig());
+        let args = Self::PopArgs_FunctionSig_ptr(this, (*(*imm).tag).ToFunctionSig());
         if (*this).current_code_reachable_and_ok_ {}
         Self::MarkMightThrow(this);
         Self::EndControl(this);
-        1u32.wrapping_add(imm.base.length) as i32
+        1u32.wrapping_add((*imm).base.length) as i32
     }
 
     #[inline]
@@ -2720,9 +2720,9 @@ impl WasmFullDecoder_c1a8 {
             );
             return 0;
         }
-        let mut imm = rt::room!(BlockTypeImmediate);
+        rt::local!(imm, BlockTypeImmediate);
         BlockTypeImmediate::ctor_FullValidationTag(
-            &raw mut imm,
+            imm,
             (*this).base.enabled_,
             (*this).base.detected_,
             this as *mut Decoder,
@@ -2732,15 +2732,15 @@ impl WasmFullDecoder_c1a8 {
         if !WasmDecoder_FullValidationTag::Validate_BlockTypeImmediate_ref(
             this as *mut WasmDecoder_FullValidationTag,
             (*this).base.base.pc_.add(1),
-            &raw mut imm,
+            imm,
         ) {
             return 0;
         }
-        let try_block = Self::PushControl(this, kControlTry, &raw const imm);
+        let try_block = Self::PushControl(this, kControlTry, imm);
         (*try_block).previous_catch = (*this).current_catch_;
         (*this).current_catch_ = Self::control_depth(this).wrapping_sub(1) as i32;
         if (*this).current_code_reachable_and_ok_ {}
-        1u32.wrapping_add(imm.length) as i32
+        1u32.wrapping_add((*imm).length) as i32
     }
 
     #[inline]
@@ -2766,9 +2766,9 @@ impl WasmFullDecoder_c1a8 {
         WasmDetectedFeatures::add_legacy_eh((*this).base.detected_);
         // We must have already seen a "try" opcode, so we don't need to check for
         // mixed legacy / new EH instructions again.
-        let mut imm = rt::room!(TagIndexImmediate);
+        rt::local!(imm, TagIndexImmediate);
         TagIndexImmediate::ctor_FullValidationTag(
-            &raw mut imm,
+            imm,
             this as *mut Decoder,
             (*this).base.base.pc_.add(1),
             Self::validate,
@@ -2776,7 +2776,7 @@ impl WasmFullDecoder_c1a8 {
         if !WasmDecoder_FullValidationTag::Validate_TagIndexImmediate_ref(
             this as *mut WasmDecoder_FullValidationTag,
             (*this).base.base.pc_.add(1),
-            &raw mut imm,
+            imm,
         ) {
             return 0;
         }
@@ -2803,13 +2803,13 @@ impl WasmFullDecoder_c1a8 {
             || Decoder::ok(this as *const Decoder))
             && ControlBase_b6fb::reachable(c);
         Self::RollbackLocalsInitialization(this, c);
-        let sig = (*imm.tag).sig;
+        let sig = (*(*imm).tag).sig;
         // tags can have return values, so we have to check.
         if FunctionSig::return_count(sig) != 0 {
             WasmDecoder_FullValidationTag::DecodeError_const_i8_ptr_u32(
                 this as *mut WasmDecoder_FullValidationTag,
                 c"tag signature %u has non-void return".as_ptr(),
-                imm.base.index,
+                (*imm).base.index,
             );
             return 0;
         }
@@ -2838,7 +2838,7 @@ impl WasmFullDecoder_c1a8 {
         } else {
             Self::SetSucceedingCodeDynamicallyUnreachable(this);
         }
-        1u32.wrapping_add(imm.base.length) as i32
+        1u32.wrapping_add((*imm).base.length) as i32
     }
 
     #[inline]
@@ -2864,9 +2864,9 @@ impl WasmFullDecoder_c1a8 {
         WasmDetectedFeatures::add_legacy_eh((*this).base.detected_);
         // We must have already seen a "try" opcode, so we don't need to check for
         // mixed legacy / new EH instructions again.
-        let mut imm = rt::room!(BranchDepthImmediate);
+        rt::local!(imm, BranchDepthImmediate);
         BranchDepthImmediate::ctor_FullValidationTag(
-            &raw mut imm,
+            imm,
             this as *mut Decoder,
             (*this).base.base.pc_.add(1),
             Self::validate,
@@ -2875,7 +2875,7 @@ impl WasmFullDecoder_c1a8 {
         if !WasmDecoder_FullValidationTag::Validate_BranchDepthImmediate_ref(
             this as *mut WasmDecoder_FullValidationTag,
             (*this).base.base.pc_.add(1),
-            &raw mut imm,
+            imm,
             Self::control_depth(this).wrapping_sub(1) as usize,
         ) {
             return 0;
@@ -2889,7 +2889,7 @@ impl WasmFullDecoder_c1a8 {
             return 0;
         }
         // +1 because the current try block is not included in the count.
-        let mut target_depth: u32 = imm.depth.wrapping_add(1);
+        let mut target_depth: u32 = (*imm).depth.wrapping_add(1);
         while target_depth < Self::control_depth(this).wrapping_sub(1)
             && (!ControlBase_b6fb::is_try(Self::control_at(this, target_depth))
                 || ControlBase_b6fb::is_try_catch(Self::control_at(this, target_depth))
@@ -2913,7 +2913,7 @@ impl WasmFullDecoder_c1a8 {
         (*this).current_catch_ = (*c).previous_catch;
         Self::EndControl(this);
         Self::PopControl(this);
-        1u32.wrapping_add(imm.length) as i32
+        1u32.wrapping_add((*imm).length) as i32
     }
 
     #[inline]
@@ -2994,9 +2994,9 @@ impl WasmFullDecoder_c1a8 {
             );
             return 0;
         }
-        let mut block_imm = rt::room!(BlockTypeImmediate);
+        rt::local!(block_imm, BlockTypeImmediate);
         BlockTypeImmediate::ctor_FullValidationTag(
-            &raw mut block_imm,
+            block_imm,
             (*this).base.enabled_,
             (*this).base.detected_,
             this as *mut Decoder,
@@ -3006,34 +3006,33 @@ impl WasmFullDecoder_c1a8 {
         if !WasmDecoder_FullValidationTag::Validate_BlockTypeImmediate_ref(
             this as *mut WasmDecoder_FullValidationTag,
             (*this).base.base.pc_.add(1),
-            &raw mut block_imm,
+            block_imm,
         ) {
             return 0;
         }
-        let try_block = Self::PushControl(this, kControlTryTable, &raw const block_imm);
-        let mut try_table_imm = rt::room!(BranchTableImmediate);
+        let try_block = Self::PushControl(this, kControlTryTable, block_imm);
+        rt::local!(try_table_imm, BranchTableImmediate);
         BranchTableImmediate::ctor_FullValidationTag(
-            &raw mut try_table_imm,
+            try_table_imm,
             this as *mut Decoder,
-            (*this).base.base.pc_.add(1).offset(block_imm.length as isize),
+            (*this).base.base.pc_.add(1).offset((*block_imm).length as isize),
             Self::validate,
         );
-        if try_table_imm.table_count > 0 {
+        if (*try_table_imm).table_count > 0 {
             (*try_block).previous_catch = (*this).current_catch_;
             (*this).current_catch_ = Self::control_depth(this).wrapping_sub(1) as i32;
         }
         if !WasmDecoder_FullValidationTag::Validate_BranchTableImmediate_ref(
             this as *mut WasmDecoder_FullValidationTag,
             (*this).base.base.pc_.add(2),
-            &raw mut try_table_imm,
+            try_table_imm,
         ) {
             return 0;
         }
-        let mut try_table_iterator =
-            TryTableIterator_FullValidationTag::new(this as *mut Decoder, &raw const try_table_imm);
+        let mut try_table_iterator = TryTableIterator_FullValidationTag::new(this as *mut Decoder, try_table_imm);
         (*try_block).catch_cases = Zone::internal_AllocateVector_CatchCase_CatchCase_array_usize_126_34b3c(
             (*this).base.zone_,
-            try_table_imm.table_count as usize,
+            (*try_table_imm).table_count as usize,
         );
         let mut i: i32 = 0;
         while TryTableIterator_FullValidationTag::has_next(&raw const try_table_iterator) {
@@ -3116,7 +3115,7 @@ impl WasmFullDecoder_c1a8 {
             i = i.wrapping_add(1);
         }
         if (*this).current_code_reachable_and_ok_ {}
-        1u32.wrapping_add(block_imm.length)
+        1u32.wrapping_add((*block_imm).length)
             .wrapping_add(TryTableIterator_FullValidationTag::length(&raw const try_table_iterator)) as i32
     }
 
@@ -3163,9 +3162,9 @@ impl WasmFullDecoder_c1a8 {
         opcode: WasmOpcode,
     ) -> i32 {
         WasmDetectedFeatures::add_typed_funcref((*this).base.detected_);
-        let mut imm = rt::room!(BranchDepthImmediate);
+        rt::local!(imm, BranchDepthImmediate);
         BranchDepthImmediate::ctor_FullValidationTag(
-            &raw mut imm,
+            imm,
             this as *mut Decoder,
             (*this).base.base.pc_.add(1),
             Self::validate,
@@ -3173,13 +3172,13 @@ impl WasmFullDecoder_c1a8 {
         if !WasmDecoder_FullValidationTag::Validate_BranchDepthImmediate_ref(
             this as *mut WasmDecoder_FullValidationTag,
             (*this).base.base.pc_.add(1),
-            &raw mut imm,
+            imm,
             FastZoneVector_dae2::size(&raw const (*this).control_) as usize,
         ) {
             return 0;
         }
         let ref_object = Self::Pop(this);
-        let c = Self::control_at(this, imm.depth);
+        let c = Self::control_at(this, (*imm).depth);
         if !(!Decoder_FullValidationTag::validate || Self::TypeCheckBranch_1_1(this, c)) {
             return 0;
         }
@@ -3204,7 +3203,7 @@ impl WasmFullDecoder_c1a8 {
                 return 0;
             }
         }
-        1u32.wrapping_add(imm.length) as i32
+        1u32.wrapping_add((*imm).length) as i32
     }
 
     #[inline]
@@ -3220,9 +3219,9 @@ impl WasmFullDecoder_c1a8 {
         opcode: WasmOpcode,
     ) -> i32 {
         WasmDetectedFeatures::add_typed_funcref((*this).base.detected_);
-        let mut imm = rt::room!(BranchDepthImmediate);
+        rt::local!(imm, BranchDepthImmediate);
         BranchDepthImmediate::ctor_FullValidationTag(
-            &raw mut imm,
+            imm,
             this as *mut Decoder,
             (*this).base.base.pc_.add(1),
             Self::validate,
@@ -3230,7 +3229,7 @@ impl WasmFullDecoder_c1a8 {
         if !WasmDecoder_FullValidationTag::Validate_BranchDepthImmediate_ref(
             this as *mut WasmDecoder_FullValidationTag,
             (*this).base.base.pc_.add(1),
-            &raw mut imm,
+            imm,
             FastZoneVector_dae2::size(&raw const (*this).control_) as usize,
         ) {
             return 0;
@@ -3247,7 +3246,7 @@ impl WasmFullDecoder_c1a8 {
             );
             return 0;
         }
-        let c = Self::control_at(this, imm.depth);
+        let c = Self::control_at(this, (*imm).depth);
         if !(!Decoder_FullValidationTag::validate || (*ControlBase_b6fb::br_merge(c)).arity > 0) {
             WasmDecoder_FullValidationTag::DecodeError_const_i8_ptr(
                 this as *mut WasmDecoder_FullValidationTag,
@@ -3283,7 +3282,7 @@ impl WasmFullDecoder_c1a8 {
             }
         }
         Self::Drop__ValueBase_FullValidationTag_ref(this, value_on_branch);
-        1u32.wrapping_add(imm.length) as i32
+        1u32.wrapping_add((*imm).length) as i32
     }
 
     #[inline]
@@ -3298,9 +3297,9 @@ impl WasmFullDecoder_c1a8 {
         trace_msg: *mut WasmFullDecoder_c1a8_TraceLine,
         opcode: WasmOpcode,
     ) -> i32 {
-        let mut imm = rt::room!(BlockTypeImmediate);
+        rt::local!(imm, BlockTypeImmediate);
         BlockTypeImmediate::ctor_FullValidationTag(
-            &raw mut imm,
+            imm,
             (*this).base.enabled_,
             (*this).base.detected_,
             this as *mut Decoder,
@@ -3310,18 +3309,18 @@ impl WasmFullDecoder_c1a8 {
         if !WasmDecoder_FullValidationTag::Validate_BlockTypeImmediate_ref(
             this as *mut WasmDecoder_FullValidationTag,
             (*this).base.base.pc_.add(1),
-            &raw mut imm,
+            imm,
         ) {
             return 0;
         }
-        let block = Self::PushControl(this, kControlLoop, &raw const imm);
+        let block = Self::PushControl(this, kControlLoop, imm);
         if (*this).current_code_reachable_and_ok_ {}
         // Loops have a merge point at block entry, hence push the merge values
         // (Phis in case of TurboFan) after calling the interface.
         // TODO(clemensb): Can we skip this (and the related PushMergeValues in
         // PopControl) for Liftoff?
         Self::PushMergeValues(this, block, &raw mut (*block).start_merge);
-        1u32.wrapping_add(imm.length) as i32
+        1u32.wrapping_add((*imm).length) as i32
     }
 
     #[inline]
@@ -3336,9 +3335,9 @@ impl WasmFullDecoder_c1a8 {
         trace_msg: *mut WasmFullDecoder_c1a8_TraceLine,
         opcode: WasmOpcode,
     ) -> i32 {
-        let mut imm = rt::room!(BlockTypeImmediate);
+        rt::local!(imm, BlockTypeImmediate);
         BlockTypeImmediate::ctor_FullValidationTag(
-            &raw mut imm,
+            imm,
             (*this).base.enabled_,
             (*this).base.detected_,
             this as *mut Decoder,
@@ -3348,14 +3347,14 @@ impl WasmFullDecoder_c1a8 {
         if !WasmDecoder_FullValidationTag::Validate_BlockTypeImmediate_ref(
             this as *mut WasmDecoder_FullValidationTag,
             (*this).base.base.pc_.add(1),
-            &raw mut imm,
+            imm,
         ) {
             return 0;
         }
         let cond = Self::Pop_IndependentValueType(this, kWasmI32);
-        let if_block = Self::PushControl(this, kControlIf, &raw const imm);
+        let if_block = Self::PushControl(this, kControlIf, imm);
         if (*this).current_code_reachable_and_ok_ {}
-        1u32.wrapping_add(imm.length) as i32
+        1u32.wrapping_add((*imm).length) as i32
     }
 
     #[inline]
@@ -3598,9 +3597,9 @@ impl WasmFullDecoder_c1a8 {
         opcode: WasmOpcode,
     ) -> i32 {
         WasmDetectedFeatures::add_reftypes((*this).base.detected_);
-        let mut imm = rt::room!(SelectTypeImmediate);
+        rt::local!(imm, SelectTypeImmediate);
         SelectTypeImmediate::ctor_FullValidationTag(
-            &raw mut imm,
+            imm,
             (*this).base.enabled_,
             (*this).base.detected_,
             this as *mut Decoder,
@@ -3610,17 +3609,17 @@ impl WasmFullDecoder_c1a8 {
         if !WasmDecoder_FullValidationTag::Validate_SelectTypeImmediate_ref(
             this as *mut WasmDecoder_FullValidationTag,
             (*this).base.base.pc_.add(1),
-            &raw mut imm,
+            imm,
         ) {
             return 0;
         }
-        let mut parts = Self::Pop_ValueType_260e(this, imm.type_, imm.type_, kWasmI32);
+        let mut parts = Self::Pop_ValueType_260e(this, (*imm).type_, (*imm).type_, kWasmI32);
         let tval: *mut ValueBase_FullValidationTag = get_0_ValueBase_FullValidationTag_3(&raw mut parts);
         let fval: *mut ValueBase_FullValidationTag = get_1_ValueBase_FullValidationTag_3(&raw mut parts);
         let cond: *mut ValueBase_FullValidationTag = get_2_ValueBase_FullValidationTag_3(&raw mut parts);
-        let result = Self::Push(this, imm.type_);
+        let result = Self::Push(this, (*imm).type_);
         if (*this).current_code_reachable_and_ok_ {}
-        1u32.wrapping_add(imm.length) as i32
+        1u32.wrapping_add((*imm).length) as i32
     }
 
     #[inline]
@@ -3635,9 +3634,9 @@ impl WasmFullDecoder_c1a8 {
         trace_msg: *mut WasmFullDecoder_c1a8_TraceLine,
         opcode: WasmOpcode,
     ) -> i32 {
-        let mut imm = rt::room!(BranchDepthImmediate);
+        rt::local!(imm, BranchDepthImmediate);
         BranchDepthImmediate::ctor_FullValidationTag(
-            &raw mut imm,
+            imm,
             this as *mut Decoder,
             (*this).base.base.pc_.add(1),
             Self::validate,
@@ -3645,12 +3644,12 @@ impl WasmFullDecoder_c1a8 {
         if !WasmDecoder_FullValidationTag::Validate_BranchDepthImmediate_ref(
             this as *mut WasmDecoder_FullValidationTag,
             (*this).base.base.pc_.add(1),
-            &raw mut imm,
+            imm,
             FastZoneVector_dae2::size(&raw const (*this).control_) as usize,
         ) {
             return 0;
         }
-        let c = Self::control_at(this, imm.depth);
+        let c = Self::control_at(this, (*imm).depth);
         if !(!Decoder_FullValidationTag::validate || Self::TypeCheckBranch_0_0(this, c)) {
             return 0;
         }
@@ -3658,7 +3657,7 @@ impl WasmFullDecoder_c1a8 {
             (*ControlBase_b6fb::br_merge(c)).reached = true;
         }
         Self::EndControl(this);
-        1u32.wrapping_add(imm.length) as i32
+        1u32.wrapping_add((*imm).length) as i32
     }
 
     #[inline]
@@ -3673,9 +3672,9 @@ impl WasmFullDecoder_c1a8 {
         trace_msg: *mut WasmFullDecoder_c1a8_TraceLine,
         opcode: WasmOpcode,
     ) -> i32 {
-        let mut imm = rt::room!(BranchDepthImmediate);
+        rt::local!(imm, BranchDepthImmediate);
         BranchDepthImmediate::ctor_FullValidationTag(
-            &raw mut imm,
+            imm,
             this as *mut Decoder,
             (*this).base.base.pc_.add(1),
             Self::validate,
@@ -3683,20 +3682,20 @@ impl WasmFullDecoder_c1a8 {
         if !WasmDecoder_FullValidationTag::Validate_BranchDepthImmediate_ref(
             this as *mut WasmDecoder_FullValidationTag,
             (*this).base.base.pc_.add(1),
-            &raw mut imm,
+            imm,
             FastZoneVector_dae2::size(&raw const (*this).control_) as usize,
         ) {
             return 0;
         }
         let cond = Self::Pop_IndependentValueType(this, kWasmI32);
-        let c = Self::control_at(this, imm.depth);
+        let c = Self::control_at(this, (*imm).depth);
         if !(!Decoder_FullValidationTag::validate || Self::TypeCheckBranch_1_1(this, c)) {
             return 0;
         }
         if (*this).current_code_reachable_and_ok_ {
             (*ControlBase_b6fb::br_merge(c)).reached = true;
         }
-        1u32.wrapping_add(imm.length) as i32
+        1u32.wrapping_add((*imm).length) as i32
     }
 
     #[inline]
@@ -3711,14 +3710,14 @@ impl WasmFullDecoder_c1a8 {
         trace_msg: *mut WasmFullDecoder_c1a8_TraceLine,
         opcode: WasmOpcode,
     ) -> i32 {
-        let mut imm = rt::room!(BranchTableImmediate);
+        rt::local!(imm, BranchTableImmediate);
         BranchTableImmediate::ctor_FullValidationTag(
-            &raw mut imm,
+            imm,
             this as *mut Decoder,
             (*this).base.base.pc_.add(1),
             Self::validate,
         );
-        let mut br_table_iterator = BranchTableIterator_FullValidationTag::new(this as *mut Decoder, &raw const imm);
+        let mut br_table_iterator = BranchTableIterator_FullValidationTag::new(this as *mut Decoder, imm);
         let key = Self::Pop_IndependentValueType(this, kWasmI32);
         if !(!Decoder_FullValidationTag::validate || Decoder::ok(this as *const Decoder)) {
             return 0;
@@ -3726,13 +3725,13 @@ impl WasmFullDecoder_c1a8 {
         if !WasmDecoder_FullValidationTag::Validate_BranchTableImmediate_ref(
             this as *mut WasmDecoder_FullValidationTag,
             (*this).base.base.pc_.add(1),
-            &raw mut imm,
+            imm,
         ) {
             return 0;
         }
         // Cache the branch targets during the iteration, so that we can set
         // all branch targets as reachable after the {CALL_INTERFACE} call.
-        rt::large!(br_targets, SmallZoneVector_bool_32);
+        rt::local!(br_targets, SmallZoneVector_bool_32);
         SmallZoneVector_bool_32::ctor(
             br_targets,
             FastZoneVector_dae2::size(&raw const (*this).control_) as usize,
@@ -3849,16 +3848,16 @@ impl WasmFullDecoder_c1a8 {
         trace_msg: *mut WasmFullDecoder_c1a8_TraceLine,
         opcode: WasmOpcode,
     ) -> i32 {
-        let mut imm = rt::room!(ImmI32Immediate);
+        rt::local!(imm, ImmI32Immediate);
         ImmI32Immediate::ctor_FullValidationTag(
-            &raw mut imm,
+            imm,
             this as *mut Decoder,
             (*this).base.base.pc_.add(1),
             Self::validate,
         );
         let value = Self::Push(this, kWasmI32.to_ValueType());
         if (*this).current_code_reachable_and_ok_ {}
-        1u32.wrapping_add(imm.length) as i32
+        1u32.wrapping_add((*imm).length) as i32
     }
 
     #[inline]
@@ -3873,16 +3872,16 @@ impl WasmFullDecoder_c1a8 {
         trace_msg: *mut WasmFullDecoder_c1a8_TraceLine,
         opcode: WasmOpcode,
     ) -> i32 {
-        let mut imm = rt::room!(ImmI64Immediate);
+        rt::local!(imm, ImmI64Immediate);
         ImmI64Immediate::ctor_FullValidationTag(
-            &raw mut imm,
+            imm,
             this as *mut Decoder,
             (*this).base.base.pc_.add(1),
             Self::validate,
         );
         let value = Self::Push(this, kWasmI64.to_ValueType());
         if (*this).current_code_reachable_and_ok_ {}
-        1u32.wrapping_add(imm.length) as i32
+        1u32.wrapping_add((*imm).length) as i32
     }
 
     #[inline]
@@ -3936,9 +3935,9 @@ impl WasmFullDecoder_c1a8 {
         opcode: WasmOpcode,
     ) -> i32 {
         WasmDetectedFeatures::add_reftypes((*this).base.detected_);
-        let mut imm = rt::room!(HeapTypeImmediate);
+        rt::local!(imm, HeapTypeImmediate);
         HeapTypeImmediate::ctor_FullValidationTag(
-            &raw mut imm,
+            imm,
             (*this).base.enabled_,
             (*this).base.detected_,
             this as *mut Decoder,
@@ -3948,12 +3947,12 @@ impl WasmFullDecoder_c1a8 {
         if !WasmDecoder_FullValidationTag::Validate_HeapTypeImmediate_ref(
             this as *mut WasmDecoder_FullValidationTag,
             (*this).base.base.pc_.add(1),
-            &raw mut imm,
+            imm,
         ) {
             return 0;
         }
         if !(!Decoder_FullValidationTag::validate
-            || (!(*this).base.enabled_.has_stringref() || !imm.type_.base.is_string_view()))
+            || (!(*this).base.enabled_.has_stringref() || !(*imm).type_.base.is_string_view()))
         {
             WasmDecoder_FullValidationTag::DecodeError_const_u8_ptr_const_i8_ptr(
                 this as *mut WasmDecoder_FullValidationTag,
@@ -3962,10 +3961,10 @@ impl WasmFullDecoder_c1a8 {
             );
             return 0;
         }
-        let type_ = ValueType::RefNull(imm.type_);
+        let type_ = ValueType::RefNull((*imm).type_);
         let value = Self::Push(this, type_);
         if (*this).current_code_reachable_and_ok_ {}
-        1u32.wrapping_add(imm.length) as i32
+        1u32.wrapping_add((*imm).length) as i32
     }
 
     #[inline]
@@ -4013,9 +4012,9 @@ impl WasmFullDecoder_c1a8 {
         opcode: WasmOpcode,
     ) -> i32 {
         WasmDetectedFeatures::add_reftypes((*this).base.detected_);
-        let mut imm = rt::room!(IndexImmediate);
+        rt::local!(imm, IndexImmediate);
         IndexImmediate::ctor_FullValidationTag(
-            &raw mut imm,
+            imm,
             this as *mut Decoder,
             (*this).base.base.pc_.add(1),
             c"function index".as_ptr(),
@@ -4024,12 +4023,12 @@ impl WasmFullDecoder_c1a8 {
         if !WasmDecoder_FullValidationTag::ValidateFunction(
             this as *mut WasmDecoder_FullValidationTag,
             (*this).base.base.pc_.add(1),
-            &raw mut imm,
+            imm,
         ) {
             return 0;
         }
         let index =
-            (*vector_WasmFunction::op_index_const(&raw const (*(*this).base.module_).functions, imm.index as usize))
+            (*vector_WasmFunction::op_index_const(&raw const (*(*this).base.module_).functions, (*imm).index as usize))
                 .sig_index;
         let type_def: *const TypeDefinition = WasmModule::type_((*this).base.module_, index);
         let mut result_type = ValueType::Ref_ModuleTypeIndex(index, (*type_def).is_shared, ref_type_kind::kFunction);
@@ -4039,10 +4038,10 @@ impl WasmFullDecoder_c1a8 {
         // expected.
         // Imports of kind "exact function" can produce exact references.
         if (*this).base.enabled_.has_custom_descriptors()
-            && (imm.index >= (*(*this).base.module_).num_imported_functions
+            && ((*imm).index >= (*(*this).base.module_).num_imported_functions
                 || (*vector_WasmFunction::op_index_const(
                     &raw const (*(*this).base.module_).functions,
-                    imm.index as usize,
+                    (*imm).index as usize,
                 ))
                 .exact)
         {
@@ -4050,7 +4049,7 @@ impl WasmFullDecoder_c1a8 {
         }
         let value = Self::Push(this, result_type);
         if (*this).current_code_reachable_and_ok_ {}
-        1u32.wrapping_add(imm.length) as i32
+        1u32.wrapping_add((*imm).length) as i32
     }
 
     #[inline]
@@ -4097,9 +4096,9 @@ impl WasmFullDecoder_c1a8 {
         trace_msg: *mut WasmFullDecoder_c1a8_TraceLine,
         opcode: WasmOpcode,
     ) -> i32 {
-        let mut imm = rt::room!(IndexImmediate);
+        rt::local!(imm, IndexImmediate);
         IndexImmediate::ctor_FullValidationTag(
-            &raw mut imm,
+            imm,
             this as *mut Decoder,
             (*this).base.base.pc_.add(1),
             c"local index".as_ptr(),
@@ -4108,25 +4107,25 @@ impl WasmFullDecoder_c1a8 {
         if !WasmDecoder_FullValidationTag::ValidateLocal(
             this as *mut WasmDecoder_FullValidationTag,
             (*this).base.base.pc_.add(1),
-            &raw mut imm,
+            imm,
         ) {
             return 0;
         }
-        if !(!Decoder_FullValidationTag::validate || Self::is_local_initialized(this, imm.index)) {
+        if !(!Decoder_FullValidationTag::validate || Self::is_local_initialized(this, (*imm).index)) {
             WasmDecoder_FullValidationTag::DecodeError_const_u8_ptr_const_i8_ptr_u32(
                 this as *mut WasmDecoder_FullValidationTag,
                 (*this).base.base.pc_,
                 c"uninitialized non-defaultable local: %u".as_ptr(),
-                imm.index,
+                (*imm).index,
             );
             return 0;
         }
         let value = Self::Push(
             this,
-            WasmDecoder_FullValidationTag::local_type(this as *const WasmDecoder_FullValidationTag, imm.index),
+            WasmDecoder_FullValidationTag::local_type(this as *const WasmDecoder_FullValidationTag, (*imm).index),
         );
         if (*this).current_code_reachable_and_ok_ {}
-        1u32.wrapping_add(imm.length) as i32
+        1u32.wrapping_add((*imm).length) as i32
     }
 
     #[inline]
@@ -4141,9 +4140,9 @@ impl WasmFullDecoder_c1a8 {
         trace_msg: *mut WasmFullDecoder_c1a8_TraceLine,
         opcode: WasmOpcode,
     ) -> i32 {
-        let mut imm = rt::room!(IndexImmediate);
+        rt::local!(imm, IndexImmediate);
         IndexImmediate::ctor_FullValidationTag(
-            &raw mut imm,
+            imm,
             this as *mut Decoder,
             (*this).base.base.pc_.add(1),
             c"local index".as_ptr(),
@@ -4152,17 +4151,17 @@ impl WasmFullDecoder_c1a8 {
         if !WasmDecoder_FullValidationTag::ValidateLocal(
             this as *mut WasmDecoder_FullValidationTag,
             (*this).base.base.pc_.add(1),
-            &raw mut imm,
+            imm,
         ) {
             return 0;
         }
         let value = Self::Pop_ValueType(
             this,
-            WasmDecoder_FullValidationTag::local_type(this as *const WasmDecoder_FullValidationTag, imm.index),
+            WasmDecoder_FullValidationTag::local_type(this as *const WasmDecoder_FullValidationTag, (*imm).index),
         );
         if (*this).current_code_reachable_and_ok_ {}
-        Self::set_local_initialized(this, imm.index);
-        1u32.wrapping_add(imm.length) as i32
+        Self::set_local_initialized(this, (*imm).index);
+        1u32.wrapping_add((*imm).length) as i32
     }
 
     #[inline]
@@ -4177,9 +4176,9 @@ impl WasmFullDecoder_c1a8 {
         trace_msg: *mut WasmFullDecoder_c1a8_TraceLine,
         opcode: WasmOpcode,
     ) -> i32 {
-        let mut imm = rt::room!(IndexImmediate);
+        rt::local!(imm, IndexImmediate);
         IndexImmediate::ctor_FullValidationTag(
-            &raw mut imm,
+            imm,
             this as *mut Decoder,
             (*this).base.base.pc_.add(1),
             c"local index".as_ptr(),
@@ -4188,17 +4187,17 @@ impl WasmFullDecoder_c1a8 {
         if !WasmDecoder_FullValidationTag::ValidateLocal(
             this as *mut WasmDecoder_FullValidationTag,
             (*this).base.base.pc_.add(1),
-            &raw mut imm,
+            imm,
         ) {
             return 0;
         }
         let local_type =
-            WasmDecoder_FullValidationTag::local_type(this as *const WasmDecoder_FullValidationTag, imm.index);
+            WasmDecoder_FullValidationTag::local_type(this as *const WasmDecoder_FullValidationTag, (*imm).index);
         let value = Self::Pop_ValueType(this, local_type);
         let result = Self::Push(this, local_type);
         if (*this).current_code_reachable_and_ok_ {}
-        Self::set_local_initialized(this, imm.index);
-        1u32.wrapping_add(imm.length) as i32
+        Self::set_local_initialized(this, (*imm).index);
+        1u32.wrapping_add((*imm).length) as i32
     }
 
     #[inline]
@@ -4230,9 +4229,9 @@ impl WasmFullDecoder_c1a8 {
         trace_msg: *mut WasmFullDecoder_c1a8_TraceLine,
         opcode: WasmOpcode,
     ) -> i32 {
-        let mut imm = rt::room!(GlobalIndexImmediate);
+        rt::local!(imm, GlobalIndexImmediate);
         GlobalIndexImmediate::ctor_FullValidationTag(
-            &raw mut imm,
+            imm,
             this as *mut Decoder,
             (*this).base.base.pc_.add(1),
             Self::validate,
@@ -4240,13 +4239,13 @@ impl WasmFullDecoder_c1a8 {
         if !WasmDecoder_FullValidationTag::Validate_GlobalIndexImmediate_ref(
             this as *mut WasmDecoder_FullValidationTag,
             (*this).base.base.pc_.add(1),
-            &raw mut imm,
+            imm,
         ) {
             return 0;
         }
-        let result = Self::Push(this, (*imm.global).type_);
+        let result = Self::Push(this, (*(*imm).global).type_);
         if (*this).current_code_reachable_and_ok_ {}
-        1u32.wrapping_add(imm.base.length) as i32
+        1u32.wrapping_add((*imm).base.length) as i32
     }
 
     #[inline]
@@ -4261,9 +4260,9 @@ impl WasmFullDecoder_c1a8 {
         trace_msg: *mut WasmFullDecoder_c1a8_TraceLine,
         opcode: WasmOpcode,
     ) -> i32 {
-        let mut imm = rt::room!(GlobalIndexImmediate);
+        rt::local!(imm, GlobalIndexImmediate);
         GlobalIndexImmediate::ctor_FullValidationTag(
-            &raw mut imm,
+            imm,
             this as *mut Decoder,
             (*this).base.base.pc_.add(1),
             Self::validate,
@@ -4271,21 +4270,21 @@ impl WasmFullDecoder_c1a8 {
         if !WasmDecoder_FullValidationTag::Validate_GlobalIndexImmediate_ref(
             this as *mut WasmDecoder_FullValidationTag,
             (*this).base.base.pc_.add(1),
-            &raw mut imm,
+            imm,
         ) {
             return 0;
         }
-        if !(!Decoder_FullValidationTag::validate || (*imm.global).mutability) {
+        if !(!Decoder_FullValidationTag::validate || (*(*imm).global).mutability) {
             WasmDecoder_FullValidationTag::DecodeError_const_i8_ptr_u32(
                 this as *mut WasmDecoder_FullValidationTag,
                 c"immutable global #%u cannot be assigned".as_ptr(),
-                imm.base.index,
+                (*imm).base.index,
             );
             return 0;
         }
-        let value = Self::Pop_ValueType(this, (*imm.global).type_);
+        let value = Self::Pop_ValueType(this, (*(*imm).global).type_);
         if (*this).current_code_reachable_and_ok_ {}
-        1u32.wrapping_add(imm.base.length) as i32
+        1u32.wrapping_add((*imm).base.length) as i32
     }
 
     #[inline]
@@ -4301,9 +4300,9 @@ impl WasmFullDecoder_c1a8 {
         opcode: WasmOpcode,
     ) -> i32 {
         WasmDetectedFeatures::add_reftypes((*this).base.detected_);
-        let mut imm = rt::room!(TableIndexImmediate);
+        rt::local!(imm, TableIndexImmediate);
         TableIndexImmediate::ctor_FullValidationTag(
-            &raw mut imm,
+            imm,
             this as *mut Decoder,
             (*this).base.base.pc_.add(1),
             Self::validate,
@@ -4311,14 +4310,14 @@ impl WasmFullDecoder_c1a8 {
         if !WasmDecoder_FullValidationTag::Validate_TableIndexImmediate_ref(
             this as *mut WasmDecoder_FullValidationTag,
             (*this).base.base.pc_.add(1),
-            &raw mut imm,
+            imm,
         ) {
             return 0;
         }
-        let index = Self::Pop_ValueType(this, Self::TableAddressType(this, imm.table));
-        let result = Self::Push(this, (*imm.table).type_);
+        let index = Self::Pop_ValueType(this, Self::TableAddressType(this, (*imm).table));
+        let result = Self::Push(this, (*(*imm).table).type_);
         if (*this).current_code_reachable_and_ok_ {}
-        1u32.wrapping_add(imm.base.length) as i32
+        1u32.wrapping_add((*imm).base.length) as i32
     }
 
     #[inline]
@@ -4334,9 +4333,9 @@ impl WasmFullDecoder_c1a8 {
         opcode: WasmOpcode,
     ) -> i32 {
         WasmDetectedFeatures::add_reftypes((*this).base.detected_);
-        let mut imm = rt::room!(TableIndexImmediate);
+        rt::local!(imm, TableIndexImmediate);
         TableIndexImmediate::ctor_FullValidationTag(
-            &raw mut imm,
+            imm,
             this as *mut Decoder,
             (*this).base.base.pc_.add(1),
             Self::validate,
@@ -4344,16 +4343,16 @@ impl WasmFullDecoder_c1a8 {
         if !WasmDecoder_FullValidationTag::Validate_TableIndexImmediate_ref(
             this as *mut WasmDecoder_FullValidationTag,
             (*this).base.base.pc_.add(1),
-            &raw mut imm,
+            imm,
         ) {
             return 0;
         }
-        let table_address_type = Self::TableAddressType(this, imm.table);
-        let mut parts = Self::Pop_ValueType_ValueType(this, table_address_type, (*imm.table).type_);
+        let table_address_type = Self::TableAddressType(this, (*imm).table);
+        let mut parts = Self::Pop_ValueType_ValueType(this, table_address_type, (*(*imm).table).type_);
         let index: *mut ValueBase_FullValidationTag = get_0_ValueBase_FullValidationTag_2(&raw mut parts);
         let value: *mut ValueBase_FullValidationTag = get_1_ValueBase_FullValidationTag_2(&raw mut parts);
         if (*this).current_code_reachable_and_ok_ {}
-        1u32.wrapping_add(imm.base.length) as i32
+        1u32.wrapping_add((*imm).base.length) as i32
     }
 
     #[inline]
@@ -4398,9 +4397,9 @@ impl WasmFullDecoder_c1a8 {
         trace_msg: *mut WasmFullDecoder_c1a8_TraceLine,
         opcode: WasmOpcode,
     ) -> i32 {
-        let mut imm = rt::room!(MemoryIndexImmediate);
+        rt::local!(imm, MemoryIndexImmediate);
         MemoryIndexImmediate::ctor_FullValidationTag(
-            &raw mut imm,
+            imm,
             this as *mut Decoder,
             (*this).base.base.pc_.add(1),
             Self::validate,
@@ -4408,15 +4407,15 @@ impl WasmFullDecoder_c1a8 {
         if !WasmDecoder_FullValidationTag::Validate_MemoryIndexImmediate_ref(
             this as *mut WasmDecoder_FullValidationTag,
             (*this).base.base.pc_.add(1),
-            &raw mut imm,
+            imm,
         ) {
             return 0;
         }
-        let mem_type = Self::MemoryAddressType(this, imm.memory);
+        let mem_type = Self::MemoryAddressType(this, (*imm).memory);
         let value = Self::Pop_ValueType(this, mem_type);
         let result = Self::Push(this, mem_type);
         if (*this).current_code_reachable_and_ok_ {}
-        1u32.wrapping_add(imm.base.length) as i32
+        1u32.wrapping_add((*imm).base.length) as i32
     }
 
     #[inline]
@@ -4431,9 +4430,9 @@ impl WasmFullDecoder_c1a8 {
         trace_msg: *mut WasmFullDecoder_c1a8_TraceLine,
         opcode: WasmOpcode,
     ) -> i32 {
-        let mut imm = rt::room!(MemoryIndexImmediate);
+        rt::local!(imm, MemoryIndexImmediate);
         MemoryIndexImmediate::ctor_FullValidationTag(
-            &raw mut imm,
+            imm,
             this as *mut Decoder,
             (*this).base.base.pc_.add(1),
             Self::validate,
@@ -4441,14 +4440,14 @@ impl WasmFullDecoder_c1a8 {
         if !WasmDecoder_FullValidationTag::Validate_MemoryIndexImmediate_ref(
             this as *mut WasmDecoder_FullValidationTag,
             (*this).base.base.pc_.add(1),
-            &raw mut imm,
+            imm,
         ) {
             return 0;
         }
-        let result_type = Self::MemoryAddressType(this, imm.memory);
+        let result_type = Self::MemoryAddressType(this, (*imm).memory);
         let result = Self::Push(this, result_type);
         if (*this).current_code_reachable_and_ok_ {}
-        1u32.wrapping_add(imm.base.length) as i32
+        1u32.wrapping_add((*imm).base.length) as i32
     }
 
     #[inline]
@@ -4463,9 +4462,9 @@ impl WasmFullDecoder_c1a8 {
         trace_msg: *mut WasmFullDecoder_c1a8_TraceLine,
         opcode: WasmOpcode,
     ) -> i32 {
-        let mut imm = rt::room!(CallFunctionImmediate);
+        rt::local!(imm, CallFunctionImmediate);
         CallFunctionImmediate::ctor_FullValidationTag(
-            &raw mut imm,
+            imm,
             this as *mut Decoder,
             (*this).base.base.pc_.add(1),
             Self::validate,
@@ -4473,15 +4472,15 @@ impl WasmFullDecoder_c1a8 {
         if !WasmDecoder_FullValidationTag::Validate_CallFunctionImmediate_ref(
             this as *mut WasmDecoder_FullValidationTag,
             (*this).base.base.pc_.add(1),
-            &raw mut imm,
+            imm,
         ) {
             return 0;
         }
-        let args = Self::PopArgs_FunctionSig_ptr(this, imm.sig);
-        let returns = Self::PushReturns(this, imm.sig);
+        let args = Self::PopArgs_FunctionSig_ptr(this, (*imm).sig);
+        let returns = Self::PushReturns(this, (*imm).sig);
         if (*this).current_code_reachable_and_ok_ {}
         Self::MarkMightThrow(this);
-        1u32.wrapping_add(imm.base.length) as i32
+        1u32.wrapping_add((*imm).base.length) as i32
     }
 
     #[inline]
@@ -4496,9 +4495,9 @@ impl WasmFullDecoder_c1a8 {
         trace_msg: *mut WasmFullDecoder_c1a8_TraceLine,
         opcode: WasmOpcode,
     ) -> i32 {
-        let mut imm = rt::room!(CallIndirectImmediate);
+        rt::local!(imm, CallIndirectImmediate);
         CallIndirectImmediate::ctor_FullValidationTag(
-            &raw mut imm,
+            imm,
             this as *mut Decoder,
             (*this).base.base.pc_.add(1),
             Self::validate,
@@ -4506,20 +4505,20 @@ impl WasmFullDecoder_c1a8 {
         if !WasmDecoder_FullValidationTag::Validate_CallIndirectImmediate_ref(
             this as *mut WasmDecoder_FullValidationTag,
             (*this).base.base.pc_.add(1),
-            &raw mut imm,
+            imm,
         ) {
             return 0;
         }
-        let index = Self::Pop_ValueType(this, Self::TableAddressType(this, imm.table_imm.table));
-        let args = Self::PopArgs_FunctionSig_ptr(this, imm.sig);
-        let returns = Self::PushReturns(this, imm.sig);
+        let index = Self::Pop_ValueType(this, Self::TableAddressType(this, (*imm).table_imm.table));
+        let args = Self::PopArgs_FunctionSig_ptr(this, (*imm).sig);
+        let returns = Self::PushReturns(this, (*imm).sig);
         if (*this).current_code_reachable_and_ok_ {}
         Self::MarkMightThrow(this);
-        if !(*WasmModule::type_((*this).base.module_, imm.sig_imm.base.index)).is_final {
+        if !(*WasmModule::type_((*this).base.module_, (*imm).sig_imm.base.index)).is_final {
             // In this case we emit an rtt.canon as part of the indirect call.
             WasmDetectedFeatures::add_gc((*this).base.detected_);
         }
-        1u32.wrapping_add(imm.length) as i32
+        1u32.wrapping_add((*imm).length) as i32
     }
 
     #[inline]
@@ -4535,9 +4534,9 @@ impl WasmFullDecoder_c1a8 {
         opcode: WasmOpcode,
     ) -> i32 {
         WasmDetectedFeatures::add_return_call((*this).base.detected_);
-        let mut imm = rt::room!(CallFunctionImmediate);
+        rt::local!(imm, CallFunctionImmediate);
         CallFunctionImmediate::ctor_FullValidationTag(
-            &raw mut imm,
+            imm,
             this as *mut Decoder,
             (*this).base.base.pc_.add(1),
             Self::validate,
@@ -4545,12 +4544,12 @@ impl WasmFullDecoder_c1a8 {
         if !WasmDecoder_FullValidationTag::Validate_CallFunctionImmediate_ref(
             this as *mut WasmDecoder_FullValidationTag,
             (*this).base.base.pc_.add(1),
-            &raw mut imm,
+            imm,
         ) {
             return 0;
         }
         if !(!Decoder_FullValidationTag::validate
-            || WasmDecoder_FullValidationTag::CanReturnCall(this as *mut WasmDecoder_FullValidationTag, imm.sig))
+            || WasmDecoder_FullValidationTag::CanReturnCall(this as *mut WasmDecoder_FullValidationTag, (*imm).sig))
         {
             WasmDecoder_FullValidationTag::DecodeError_const_i8_ptr_66ee(
                 this as *mut WasmDecoder_FullValidationTag,
@@ -4560,10 +4559,10 @@ impl WasmFullDecoder_c1a8 {
             );
             return 0;
         }
-        let args = Self::PopArgs_FunctionSig_ptr(this, imm.sig);
+        let args = Self::PopArgs_FunctionSig_ptr(this, (*imm).sig);
         if (*this).current_code_reachable_and_ok_ {}
         Self::EndControl(this);
-        1u32.wrapping_add(imm.base.length) as i32
+        1u32.wrapping_add((*imm).base.length) as i32
     }
 
     #[inline]
@@ -4579,9 +4578,9 @@ impl WasmFullDecoder_c1a8 {
         opcode: WasmOpcode,
     ) -> i32 {
         WasmDetectedFeatures::add_return_call((*this).base.detected_);
-        let mut imm = rt::room!(CallIndirectImmediate);
+        rt::local!(imm, CallIndirectImmediate);
         CallIndirectImmediate::ctor_FullValidationTag(
-            &raw mut imm,
+            imm,
             this as *mut Decoder,
             (*this).base.base.pc_.add(1),
             Self::validate,
@@ -4589,12 +4588,12 @@ impl WasmFullDecoder_c1a8 {
         if !WasmDecoder_FullValidationTag::Validate_CallIndirectImmediate_ref(
             this as *mut WasmDecoder_FullValidationTag,
             (*this).base.base.pc_.add(1),
-            &raw mut imm,
+            imm,
         ) {
             return 0;
         }
         if !(!Decoder_FullValidationTag::validate
-            || WasmDecoder_FullValidationTag::CanReturnCall(this as *mut WasmDecoder_FullValidationTag, imm.sig))
+            || WasmDecoder_FullValidationTag::CanReturnCall(this as *mut WasmDecoder_FullValidationTag, (*imm).sig))
         {
             WasmDecoder_FullValidationTag::DecodeError_const_i8_ptr_66ee(
                 this as *mut WasmDecoder_FullValidationTag,
@@ -4604,15 +4603,15 @@ impl WasmFullDecoder_c1a8 {
             );
             return 0;
         }
-        let index = Self::Pop_ValueType(this, Self::TableAddressType(this, imm.table_imm.table));
-        let args = Self::PopArgs_FunctionSig_ptr(this, imm.sig);
+        let index = Self::Pop_ValueType(this, Self::TableAddressType(this, (*imm).table_imm.table));
+        let args = Self::PopArgs_FunctionSig_ptr(this, (*imm).sig);
         if (*this).current_code_reachable_and_ok_ {}
         Self::EndControl(this);
-        if !(*WasmModule::type_((*this).base.module_, imm.sig_imm.base.index)).is_final {
+        if !(*WasmModule::type_((*this).base.module_, (*imm).sig_imm.base.index)).is_final {
             // In this case we emit an rtt.canon as part of the indirect call.
             WasmDetectedFeatures::add_gc((*this).base.detected_);
         }
-        1u32.wrapping_add(imm.length) as i32
+        1u32.wrapping_add((*imm).length) as i32
     }
 
     #[inline]
@@ -4628,9 +4627,9 @@ impl WasmFullDecoder_c1a8 {
         opcode: WasmOpcode,
     ) -> i32 {
         WasmDetectedFeatures::add_typed_funcref((*this).base.detected_);
-        let mut imm = rt::room!(SigIndexImmediate);
+        rt::local!(imm, SigIndexImmediate);
         SigIndexImmediate::ctor_FullValidationTag(
-            &raw mut imm,
+            imm,
             this as *mut Decoder,
             (*this).base.base.pc_.add(1),
             Self::validate,
@@ -4638,16 +4637,16 @@ impl WasmFullDecoder_c1a8 {
         if !WasmDecoder_FullValidationTag::Validate_SigIndexImmediate_ref(
             this as *mut WasmDecoder_FullValidationTag,
             (*this).base.base.pc_.add(1),
-            &raw mut imm,
+            imm,
         ) {
             return 0;
         }
-        let func_ref = Self::Pop_ValueType(this, ValueType::RefNull(SigIndexImmediate::heap_type(&raw const imm)));
-        let args = Self::PopArgs_FunctionSig_ptr(this, imm.sig);
-        let returns = Self::PushReturns(this, imm.sig);
+        let func_ref = Self::Pop_ValueType(this, ValueType::RefNull(SigIndexImmediate::heap_type(imm)));
+        let args = Self::PopArgs_FunctionSig_ptr(this, (*imm).sig);
+        let returns = Self::PushReturns(this, (*imm).sig);
         if (*this).current_code_reachable_and_ok_ {}
         Self::MarkMightThrow(this);
-        1u32.wrapping_add(imm.base.length) as i32
+        1u32.wrapping_add((*imm).base.length) as i32
     }
 
     #[inline]
@@ -4664,9 +4663,9 @@ impl WasmFullDecoder_c1a8 {
     ) -> i32 {
         WasmDetectedFeatures::add_typed_funcref((*this).base.detected_);
         WasmDetectedFeatures::add_return_call((*this).base.detected_);
-        let mut imm = rt::room!(SigIndexImmediate);
+        rt::local!(imm, SigIndexImmediate);
         SigIndexImmediate::ctor_FullValidationTag(
-            &raw mut imm,
+            imm,
             this as *mut Decoder,
             (*this).base.base.pc_.add(1),
             Self::validate,
@@ -4674,12 +4673,12 @@ impl WasmFullDecoder_c1a8 {
         if !WasmDecoder_FullValidationTag::Validate_SigIndexImmediate_ref(
             this as *mut WasmDecoder_FullValidationTag,
             (*this).base.base.pc_.add(1),
-            &raw mut imm,
+            imm,
         ) {
             return 0;
         }
         if !(!Decoder_FullValidationTag::validate
-            || WasmDecoder_FullValidationTag::CanReturnCall(this as *mut WasmDecoder_FullValidationTag, imm.sig))
+            || WasmDecoder_FullValidationTag::CanReturnCall(this as *mut WasmDecoder_FullValidationTag, (*imm).sig))
         {
             WasmDecoder_FullValidationTag::DecodeError_const_i8_ptr_66ee(
                 this as *mut WasmDecoder_FullValidationTag,
@@ -4689,11 +4688,11 @@ impl WasmFullDecoder_c1a8 {
             );
             return 0;
         }
-        let func_ref = Self::Pop_ValueType(this, ValueType::RefNull(SigIndexImmediate::heap_type(&raw const imm)));
-        let args = Self::PopArgs_FunctionSig_ptr(this, imm.sig);
+        let func_ref = Self::Pop_ValueType(this, ValueType::RefNull(SigIndexImmediate::heap_type(imm)));
+        let args = Self::PopArgs_FunctionSig_ptr(this, (*imm).sig);
         if (*this).current_code_reachable_and_ok_ {}
         Self::EndControl(this);
-        1u32.wrapping_add(imm.base.length) as i32
+        1u32.wrapping_add((*imm).base.length) as i32
     }
 
     #[inline]
@@ -4832,9 +4831,9 @@ impl WasmFullDecoder_c1a8 {
             return 0;
         }
         WasmDetectedFeatures::add_wasmfx((*this).base.detected_);
-        let mut imm = rt::room!(ContIndexImmediate);
+        rt::local!(imm, ContIndexImmediate);
         ContIndexImmediate::ctor_FullValidationTag(
-            &raw mut imm,
+            imm,
             this as *mut Decoder,
             (*this).base.base.pc_.add(1),
             Self::validate,
@@ -4842,7 +4841,7 @@ impl WasmFullDecoder_c1a8 {
         if !WasmDecoder_FullValidationTag::ValidateCont(
             this as *mut WasmDecoder_FullValidationTag,
             (*this).base.base.pc_.add(1),
-            &raw mut imm,
+            imm,
         ) {
             return 0;
         }
@@ -4850,19 +4849,18 @@ impl WasmFullDecoder_c1a8 {
         let func_ref = Self::Pop_ValueType(
             this,
             ValueType::RefNull_ModuleTypeIndex(
-                (*imm.cont_type).contfun_typeindex(),
-                imm.shared,
+                (*(*imm).cont_type).contfun_typeindex(),
+                (*imm).shared,
                 ref_type_kind::kFunction,
             ),
         );
         // Push a continuation type.
         let value = Self::Push(
             this,
-            ValueType::Ref(ContIndexImmediate::heap_type(&raw const imm))
-                .AsExactIfEnabled((*this).base.enabled_, kExact),
+            ValueType::Ref(ContIndexImmediate::heap_type(imm)).AsExactIfEnabled((*this).base.enabled_, kExact),
         );
         if (*this).current_code_reachable_and_ok_ {}
-        1u32.wrapping_add(imm.base.length) as i32
+        1u32.wrapping_add((*imm).base.length) as i32
     }
 
     #[inline]
@@ -4886,9 +4884,9 @@ impl WasmFullDecoder_c1a8 {
             return 0;
         }
         WasmDetectedFeatures::add_wasmfx((*this).base.detected_);
-        let mut orig_cont_imm = rt::room!(ContIndexImmediate);
+        rt::local!(orig_cont_imm, ContIndexImmediate);
         ContIndexImmediate::ctor_FullValidationTag(
-            &raw mut orig_cont_imm,
+            orig_cont_imm,
             this as *mut Decoder,
             (*this).base.base.pc_.add(1),
             Self::validate,
@@ -4896,34 +4894,36 @@ impl WasmFullDecoder_c1a8 {
         if !WasmDecoder_FullValidationTag::ValidateCont(
             this as *mut WasmDecoder_FullValidationTag,
             (*this).base.base.pc_.add(1),
-            &raw mut orig_cont_imm,
+            orig_cont_imm,
         ) {
             return 0;
         }
-        let mut new_cont_imm = rt::room!(ContIndexImmediate);
+        rt::local!(new_cont_imm, ContIndexImmediate);
         ContIndexImmediate::ctor_FullValidationTag(
-            &raw mut new_cont_imm,
+            new_cont_imm,
             this as *mut Decoder,
-            (*this).base.base.pc_.offset(orig_cont_imm.base.length as isize).add(1),
+            (*this).base.base.pc_.offset((*orig_cont_imm).base.length as isize).add(1),
             Self::validate,
         );
         if !WasmDecoder_FullValidationTag::ValidateCont(
             this as *mut WasmDecoder_FullValidationTag,
             (*this).base.base.pc_.add(1),
-            &raw mut new_cont_imm,
+            new_cont_imm,
         ) {
             return 0;
         }
-        let orig_cont_sig = WasmModule::signature((*this).base.module_, (*orig_cont_imm.cont_type).contfun_typeindex());
-        let new_cont_sig = WasmModule::signature((*this).base.module_, (*new_cont_imm.cont_type).contfun_typeindex());
+        let orig_cont_sig =
+            WasmModule::signature((*this).base.module_, (*(*orig_cont_imm).cont_type).contfun_typeindex());
+        let new_cont_sig =
+            WasmModule::signature((*this).base.module_, (*(*new_cont_imm).cont_type).contfun_typeindex());
         if !(!Decoder_FullValidationTag::validate
             || Self::IsSubtypeVec(this, FunctionSig::returns(orig_cont_sig), FunctionSig::returns(new_cont_sig)))
         {
             WasmDecoder_FullValidationTag::DecodeError_const_i8_ptr_u32_u32(
                 this as *mut WasmDecoder_FullValidationTag,
                 c"expecting returns of %d to match returns of %d".as_ptr(),
-                orig_cont_imm.base.index.base.index,
-                new_cont_imm.base.index.base.index,
+                (*orig_cont_imm).base.index.base.index,
+                (*new_cont_imm).base.index.base.index,
             );
             return 0;
         }
@@ -4933,8 +4933,8 @@ impl WasmFullDecoder_c1a8 {
             WasmDecoder_FullValidationTag::DecodeError_const_i8_ptr_u32_u32(
                 this as *mut WasmDecoder_FullValidationTag,
                 c"source cont type %d has fewer parameters than target %d".as_ptr(),
-                orig_cont_imm.base.index.base.index,
-                new_cont_imm.base.index.base.index,
+                (*orig_cont_imm).base.index.base.index,
+                (*new_cont_imm).base.index.base.index,
             );
             return 0;
         }
@@ -4946,20 +4946,18 @@ impl WasmFullDecoder_c1a8 {
             WasmDecoder_FullValidationTag::DecodeError_const_i8_ptr_u32_u32(
                 this as *mut WasmDecoder_FullValidationTag,
                 c"parameters of new continuation %d should be subtypes of parameters of input continuation %d".as_ptr(),
-                new_cont_imm.base.index.base.index,
-                orig_cont_imm.base.index.base.index,
+                (*new_cont_imm).base.index.base.index,
+                (*orig_cont_imm).base.index.base.index,
             );
         }
-        let orig_cont =
-            Self::Pop_ValueType(this, ValueType::RefNull(ContIndexImmediate::heap_type(&raw const orig_cont_imm)));
+        let orig_cont = Self::Pop_ValueType(this, ValueType::RefNull(ContIndexImmediate::heap_type(orig_cont_imm)));
         let args = Self::PopSomeArgs(this, orig_cont_sig, delta);
         let new_cont = Self::Push(
             this,
-            ValueType::Ref(ContIndexImmediate::heap_type(&raw const new_cont_imm))
-                .AsExactIfEnabled((*this).base.enabled_, kExact),
+            ValueType::Ref(ContIndexImmediate::heap_type(new_cont_imm)).AsExactIfEnabled((*this).base.enabled_, kExact),
         );
         if (*this).current_code_reachable_and_ok_ {}
-        1u32.wrapping_add(orig_cont_imm.base.length).wrapping_add(new_cont_imm.base.length) as i32
+        1u32.wrapping_add((*orig_cont_imm).base.length).wrapping_add((*new_cont_imm).base.length) as i32
     }
 
     #[inline(always)]
@@ -5186,9 +5184,9 @@ impl WasmFullDecoder_c1a8 {
             return 0;
         }
         WasmDetectedFeatures::add_wasmfx((*this).base.detected_);
-        let mut imm = rt::room!(ContIndexImmediate);
+        rt::local!(imm, ContIndexImmediate);
         ContIndexImmediate::ctor_FullValidationTag(
-            &raw mut imm,
+            imm,
             this as *mut Decoder,
             (*this).base.base.pc_.add(1),
             Self::validate,
@@ -5196,35 +5194,35 @@ impl WasmFullDecoder_c1a8 {
         if !WasmDecoder_FullValidationTag::ValidateCont(
             this as *mut WasmDecoder_FullValidationTag,
             (*this).base.base.pc_.add(1),
-            &raw mut imm,
+            imm,
         ) {
             return 0;
         }
-        let cont_ref = Self::Pop_ValueType(this, ValueType::RefNull(ContIndexImmediate::heap_type(&raw const imm)));
-        let mut handler_table_imm = rt::room!(EffectHandlerTableImmediate);
+        let cont_ref = Self::Pop_ValueType(this, ValueType::RefNull(ContIndexImmediate::heap_type(imm)));
+        rt::local!(handler_table_imm, EffectHandlerTableImmediate);
         EffectHandlerTableImmediate::ctor_FullValidationTag(
-            &raw mut handler_table_imm,
+            handler_table_imm,
             this as *mut Decoder,
-            (*this).base.base.pc_.add(1).offset(imm.base.length as isize),
+            (*this).base.base.pc_.add(1).offset((*imm).base.length as isize),
             Self::validate,
         );
         if !WasmDecoder_FullValidationTag::Validate_EffectHandlerTableImmediate_ref(
             this as *mut WasmDecoder_FullValidationTag,
-            (*this).base.base.pc_.offset(imm.base.length as isize).add(1),
-            &raw mut handler_table_imm,
+            (*this).base.base.pc_.offset((*imm).base.length as isize).add(1),
+            handler_table_imm,
         ) {
             return 0;
         }
         let mut handlers = Zone::AllocateVector_HandlerCase_HandlerCase_array(
             (*this).base.zone_,
-            handler_table_imm.base.table_count as usize,
+            (*handler_table_imm).base.table_count as usize,
         );
-        let table_length = Self::DecodeEffectHandlerTable(this, imm, &raw mut handler_table_imm, &raw mut handlers);
+        let table_length = Self::DecodeEffectHandlerTable(this, *imm, handler_table_imm, &raw mut handlers);
         if table_length < 0 {
             return 0;
         }
         // Continuations are function-like values; check the args and returns.
-        let contFunSig = WasmModule::signature((*this).base.module_, (*imm.cont_type).contfun_typeindex());
+        let contFunSig = WasmModule::signature((*this).base.module_, (*(*imm).cont_type).contfun_typeindex());
         let args = Self::PopArgs_FunctionSig_ptr(this, contFunSig);
         let returns = Self::PushReturns(this, contFunSig);
         if (*this).current_code_reachable_and_ok_ {}
@@ -5232,7 +5230,7 @@ impl WasmFullDecoder_c1a8 {
             Self::MarkMightThrow(this);
             Self::HandleEffects(this, handlers);
         }
-        1u32.wrapping_add(imm.base.length).wrapping_add(table_length as u32) as i32
+        1u32.wrapping_add((*imm).base.length).wrapping_add(table_length as u32) as i32
     }
 
     #[inline]
@@ -5256,9 +5254,9 @@ impl WasmFullDecoder_c1a8 {
             return 0;
         }
         WasmDetectedFeatures::add_wasmfx((*this).base.detected_);
-        let mut cont_imm = rt::room!(ContIndexImmediate);
+        rt::local!(cont_imm, ContIndexImmediate);
         ContIndexImmediate::ctor_FullValidationTag(
-            &raw mut cont_imm,
+            cont_imm,
             this as *mut Decoder,
             (*this).base.base.pc_.add(1),
             Self::validate,
@@ -5266,67 +5264,79 @@ impl WasmFullDecoder_c1a8 {
         if !WasmDecoder_FullValidationTag::ValidateCont(
             this as *mut WasmDecoder_FullValidationTag,
             (*this).base.base.pc_.add(1),
-            &raw mut cont_imm,
+            cont_imm,
         ) {
             return 0;
         }
-        let cont = Self::Pop_ValueType(this, ValueType::RefNull(ContIndexImmediate::heap_type(&raw const cont_imm)));
-        let mut exc_imm = rt::room!(TagIndexImmediate);
+        let cont = Self::Pop_ValueType(this, ValueType::RefNull(ContIndexImmediate::heap_type(cont_imm)));
+        rt::local!(exc_imm, TagIndexImmediate);
         TagIndexImmediate::ctor_FullValidationTag(
-            &raw mut exc_imm,
+            exc_imm,
             this as *mut Decoder,
-            (*this).base.base.pc_.offset(cont_imm.base.length as isize).add(1),
+            (*this).base.base.pc_.offset((*cont_imm).base.length as isize).add(1),
             Self::validate,
         );
         if !WasmDecoder_FullValidationTag::Validate_TagIndexImmediate_ref(
             this as *mut WasmDecoder_FullValidationTag,
-            (*this).base.base.pc_.offset(cont_imm.base.length as isize).add(1),
-            &raw mut exc_imm,
+            (*this).base.base.pc_.offset((*cont_imm).base.length as isize).add(1),
+            exc_imm,
         ) {
             return 0;
         }
-        if FunctionSig::return_count((*exc_imm.tag).sig) != 0 {
+        if FunctionSig::return_count((*(*exc_imm).tag).sig) != 0 {
             WasmDecoder_FullValidationTag::DecodeError_const_i8_ptr_u32(
                 this as *mut WasmDecoder_FullValidationTag,
                 c"tag signature %u has non-void return".as_ptr(),
-                exc_imm.base.index,
+                (*exc_imm).base.index,
             );
             return 0;
         }
-        let args = Self::PopArgs_FunctionSig_ptr(this, (*exc_imm.tag).ToFunctionSig());
-        let mut handler_table_imm = rt::room!(EffectHandlerTableImmediate);
+        let args = Self::PopArgs_FunctionSig_ptr(this, (*(*exc_imm).tag).ToFunctionSig());
+        rt::local!(handler_table_imm, EffectHandlerTableImmediate);
         EffectHandlerTableImmediate::ctor_FullValidationTag(
-            &raw mut handler_table_imm,
+            handler_table_imm,
             this as *mut Decoder,
-            (*this).base.base.pc_.offset(cont_imm.base.length as isize).offset(exc_imm.base.length as isize).add(1),
+            (*this)
+                .base
+                .base
+                .pc_
+                .offset((*cont_imm).base.length as isize)
+                .offset((*exc_imm).base.length as isize)
+                .add(1),
             Self::validate,
         );
         if !WasmDecoder_FullValidationTag::Validate_EffectHandlerTableImmediate_ref(
             this as *mut WasmDecoder_FullValidationTag,
-            (*this).base.base.pc_.offset(cont_imm.base.length as isize).offset(exc_imm.base.length as isize).add(1),
-            &raw mut handler_table_imm,
+            (*this)
+                .base
+                .base
+                .pc_
+                .offset((*cont_imm).base.length as isize)
+                .offset((*exc_imm).base.length as isize)
+                .add(1),
+            handler_table_imm,
         ) {
             return 0;
         }
         let mut handlers = Zone::AllocateVector_HandlerCase_HandlerCase_array(
             (*this).base.zone_,
-            handler_table_imm.base.table_count as usize,
+            (*handler_table_imm).base.table_count as usize,
         );
-        let table_length =
-            Self::DecodeEffectHandlerTable(this, cont_imm, &raw mut handler_table_imm, &raw mut handlers);
+        let table_length = Self::DecodeEffectHandlerTable(this, *cont_imm, handler_table_imm, &raw mut handlers);
         if table_length < 0 {
             return 0;
         }
         // The continuation might return, check the return type.
-        let contFunSig = WasmModule::signature((*this).base.module_, (*cont_imm.cont_type).contfun_typeindex());
+        let contFunSig = WasmModule::signature((*this).base.module_, (*(*cont_imm).cont_type).contfun_typeindex());
         let returns = Self::PushReturns(this, contFunSig);
         if (*this).current_code_reachable_and_ok_ {}
         if (*this).current_code_reachable_and_ok_ {
             Self::MarkMightThrow(this);
             Self::HandleEffects(this, handlers);
         }
-        1u32.wrapping_add(exc_imm.base.length).wrapping_add(cont_imm.base.length).wrapping_add(table_length as u32)
-            as i32
+        1u32.wrapping_add((*exc_imm).base.length)
+            .wrapping_add((*cont_imm).base.length)
+            .wrapping_add(table_length as u32) as i32
     }
 
     #[inline]
@@ -5350,9 +5360,9 @@ impl WasmFullDecoder_c1a8 {
             return 0;
         }
         WasmDetectedFeatures::add_wasmfx((*this).base.detected_);
-        let mut cont_imm = rt::room!(ContIndexImmediate);
+        rt::local!(cont_imm, ContIndexImmediate);
         ContIndexImmediate::ctor_FullValidationTag(
-            &raw mut cont_imm,
+            cont_imm,
             this as *mut Decoder,
             (*this).base.base.pc_.add(1),
             Self::validate,
@@ -5360,43 +5370,42 @@ impl WasmFullDecoder_c1a8 {
         if !WasmDecoder_FullValidationTag::ValidateCont(
             this as *mut WasmDecoder_FullValidationTag,
             (*this).base.base.pc_.add(1),
-            &raw mut cont_imm,
+            cont_imm,
         ) {
             return 0;
         }
-        let cont = Self::Pop_ValueType(this, ValueType::RefNull(ContIndexImmediate::heap_type(&raw const cont_imm)));
+        let cont = Self::Pop_ValueType(this, ValueType::RefNull(ContIndexImmediate::heap_type(cont_imm)));
         let exn = Self::Pop_IndependentHeapType(this, kWasmExnRef);
-        let mut handler_table_imm = rt::room!(EffectHandlerTableImmediate);
+        rt::local!(handler_table_imm, EffectHandlerTableImmediate);
         EffectHandlerTableImmediate::ctor_FullValidationTag(
-            &raw mut handler_table_imm,
+            handler_table_imm,
             this as *mut Decoder,
-            (*this).base.base.pc_.offset(cont_imm.base.length as isize).add(1),
+            (*this).base.base.pc_.offset((*cont_imm).base.length as isize).add(1),
             Self::validate,
         );
         if !WasmDecoder_FullValidationTag::Validate_EffectHandlerTableImmediate_ref(
             this as *mut WasmDecoder_FullValidationTag,
-            (*this).base.base.pc_.offset(cont_imm.base.length as isize).add(1),
-            &raw mut handler_table_imm,
+            (*this).base.base.pc_.offset((*cont_imm).base.length as isize).add(1),
+            handler_table_imm,
         ) {
             return 0;
         }
         let mut handlers = Zone::AllocateVector_HandlerCase_HandlerCase_array(
             (*this).base.zone_,
-            handler_table_imm.base.table_count as usize,
+            (*handler_table_imm).base.table_count as usize,
         );
-        let table_length =
-            Self::DecodeEffectHandlerTable(this, cont_imm, &raw mut handler_table_imm, &raw mut handlers);
+        let table_length = Self::DecodeEffectHandlerTable(this, *cont_imm, handler_table_imm, &raw mut handlers);
         if table_length < 0 {
             return 0;
         }
-        let contFunSig = WasmModule::signature((*this).base.module_, (*cont_imm.cont_type).contfun_typeindex());
+        let contFunSig = WasmModule::signature((*this).base.module_, (*(*cont_imm).cont_type).contfun_typeindex());
         let returns = Self::PushReturns(this, contFunSig);
         if (*this).current_code_reachable_and_ok_ {}
         if (*this).current_code_reachable_and_ok_ {
             Self::MarkMightThrow(this);
             Self::HandleEffects(this, handlers);
         }
-        1u32.wrapping_add(cont_imm.base.length).wrapping_add(table_length as u32) as i32
+        1u32.wrapping_add((*cont_imm).base.length).wrapping_add(table_length as u32) as i32
     }
 
     #[inline]
@@ -5420,9 +5429,9 @@ impl WasmFullDecoder_c1a8 {
             return 0;
         }
         WasmDetectedFeatures::add_wasmfx((*this).base.detected_);
-        let mut imm = rt::room!(TagIndexImmediate);
+        rt::local!(imm, TagIndexImmediate);
         TagIndexImmediate::ctor_FullValidationTag(
-            &raw mut imm,
+            imm,
             this as *mut Decoder,
             (*this).base.base.pc_.add(1),
             Self::validate,
@@ -5430,16 +5439,16 @@ impl WasmFullDecoder_c1a8 {
         if !WasmDecoder_FullValidationTag::Validate_TagIndexImmediate_ref(
             this as *mut WasmDecoder_FullValidationTag,
             (*this).base.base.pc_.add(1),
-            &raw mut imm,
+            imm,
         ) {
             return 0;
         }
-        let sig: *const FunctionSig = (*imm.tag).ToFunctionSig();
+        let sig: *const FunctionSig = (*(*imm).tag).ToFunctionSig();
         let args = Self::PopArgs_FunctionSig_ptr(this, sig);
         let returns = Self::PushReturns(this, sig);
         if (*this).current_code_reachable_and_ok_ {}
         Self::MarkMightThrow(this);
-        1u32.wrapping_add(imm.base.length) as i32
+        1u32.wrapping_add((*imm).base.length) as i32
     }
 
     #[inline]
@@ -5463,9 +5472,9 @@ impl WasmFullDecoder_c1a8 {
             return 0;
         }
         WasmDetectedFeatures::add_wasmfx((*this).base.detected_);
-        let mut contimm = rt::room!(ContIndexImmediate);
+        rt::local!(contimm, ContIndexImmediate);
         ContIndexImmediate::ctor_FullValidationTag(
-            &raw mut contimm,
+            contimm,
             this as *mut Decoder,
             (*this).base.base.pc_.add(1),
             Self::validate,
@@ -5473,34 +5482,34 @@ impl WasmFullDecoder_c1a8 {
         if !WasmDecoder_FullValidationTag::ValidateCont(
             this as *mut WasmDecoder_FullValidationTag,
             (*this).base.base.pc_.add(1),
-            &raw mut contimm,
+            contimm,
         ) {
             return 0;
         }
-        let mut tagimm = rt::room!(TagIndexImmediate);
+        rt::local!(tagimm, TagIndexImmediate);
         TagIndexImmediate::ctor_FullValidationTag(
-            &raw mut tagimm,
+            tagimm,
             this as *mut Decoder,
-            (*this).base.base.pc_.offset(contimm.base.length as isize).add(1),
+            (*this).base.base.pc_.offset((*contimm).base.length as isize).add(1),
             Self::validate,
         );
         if !WasmDecoder_FullValidationTag::Validate_TagIndexImmediate_ref(
             this as *mut WasmDecoder_FullValidationTag,
-            (*this).base.base.pc_.offset(contimm.base.length as isize).add(1),
-            &raw mut tagimm,
+            (*this).base.base.pc_.offset((*contimm).base.length as isize).add(1),
+            tagimm,
         ) {
             return 0;
         }
-        let tag_sig: *const FunctionSig = (*tagimm.tag).ToFunctionSig();
-        let cont_sig = WasmModule::signature((*this).base.module_, (*contimm.cont_type).contfun_typeindex());
+        let tag_sig: *const FunctionSig = (*(*tagimm).tag).ToFunctionSig();
+        let cont_sig = WasmModule::signature((*this).base.module_, (*(*contimm).cont_type).contfun_typeindex());
         if !(!Decoder_FullValidationTag::validate
             || Self::IsSubtypeVec(this, FunctionSig::returns(cont_sig), FunctionSig::returns(tag_sig)))
         {
             WasmDecoder_FullValidationTag::DecodeError_const_i8_ptr_u32_u32(
                 this as *mut WasmDecoder_FullValidationTag,
                 c"return(s) from continuation %d do not match tag %d".as_ptr(),
-                contimm.base.index.base.index,
-                tagimm.base.index,
+                (*contimm).base.index.base.index,
+                (*tagimm).base.index,
             );
             return 0;
         }
@@ -5508,7 +5517,7 @@ impl WasmFullDecoder_c1a8 {
             WasmDecoder_FullValidationTag::DecodeError_const_i8_ptr_u32_usize(
                 this as *mut WasmDecoder_FullValidationTag,
                 c"switch tag %d has %d parameters but should have no parameters".as_ptr(),
-                tagimm.base.index,
+                (*tagimm).base.index,
                 FunctionSig::parameter_count(tag_sig),
             );
             return 0;
@@ -5525,7 +5534,7 @@ impl WasmFullDecoder_c1a8 {
             WasmDecoder_FullValidationTag::DecodeError_const_i8_ptr_u32(
                 this as *mut WasmDecoder_FullValidationTag,
                 c"expecting a (ref null? cont) as last parameter of type %d".as_ptr(),
-                contimm.base.index.base.index,
+                (*contimm).base.index.base.index,
             );
             return 0;
         }
@@ -5537,7 +5546,7 @@ impl WasmFullDecoder_c1a8 {
             WasmDecoder_FullValidationTag::DecodeError_const_i8_ptr_u32(
                 this as *mut WasmDecoder_FullValidationTag,
                 c"expecting a defined cont type as last parameter of type %d".as_ptr(),
-                contimm.base.index.base.index,
+                (*contimm).base.index.base.index,
             );
             return 0;
         }
@@ -5549,19 +5558,19 @@ impl WasmFullDecoder_c1a8 {
             WasmDecoder_FullValidationTag::DecodeError_const_i8_ptr_u32_u32(
                 this as *mut WasmDecoder_FullValidationTag,
                 c"tag %d's return types should be a subtype of return continuation %d's return types".as_ptr(),
-                tagimm.base.index,
+                (*tagimm).base.index,
                 return_type.ref_index().base.index,
             );
             return 0;
         }
-        let cont_ref = Self::Pop_ValueType(this, ValueType::RefNull(ContIndexImmediate::heap_type(&raw const contimm)));
+        let cont_ref = Self::Pop_ValueType(this, ValueType::RefNull(ContIndexImmediate::heap_type(contimm)));
         let args = Self::PopSomeArgs(this, cont_sig, (cont_args.size() as i32).wrapping_sub(1));
         let returns = Self::PushParameters(this, return_sig);
         if (*this).current_code_reachable_and_ok_ {}
         if (*this).current_code_reachable_and_ok_ {
             Self::MarkMightThrow(this);
         }
-        1u32.wrapping_add(contimm.base.length).wrapping_add(tagimm.base.length) as i32
+        1u32.wrapping_add((*contimm).base.length).wrapping_add((*tagimm).base.length) as i32
     }
 
     #[inline]
@@ -6890,9 +6899,9 @@ impl WasmFullDecoder_c1a8 {
         match opcode {
             kExprStructNew | kExprStructNewDesc => {
                 WasmDetectedFeatures::add_gc_allocation((*this).base.detected_);
-                let mut imm = rt::room!(StructIndexImmediate);
+                rt::local!(imm, StructIndexImmediate);
                 StructIndexImmediate::ctor_FullValidationTag(
-                    &raw mut imm,
+                    imm,
                     this as *mut Decoder,
                     (*this).base.base.pc_.offset(opcode_length as isize),
                     Self::validate,
@@ -6900,25 +6909,25 @@ impl WasmFullDecoder_c1a8 {
                 if !WasmDecoder_FullValidationTag::Validate_StructIndexImmediate_ref(
                     this as *mut WasmDecoder_FullValidationTag,
                     (*this).base.base.pc_.offset(opcode_length as isize),
-                    &raw mut imm,
+                    imm,
                 ) {
                     return 0;
                 }
-                let descriptor = Self::PopDescriptor(this, imm.base.index, opcode == kExprStructNewDesc);
-                let args = Self::PopArgs(this, imm.struct_type);
+                let descriptor = Self::PopDescriptor(this, (*imm).base.index, opcode == kExprStructNewDesc);
+                let args = Self::PopArgs(this, (*imm).struct_type);
                 let value = Self::Push(
                     this,
-                    ValueType::Ref(StructIndexImmediate::heap_type(&raw const imm))
+                    ValueType::Ref(StructIndexImmediate::heap_type(imm))
                         .AsExactIfEnabled((*this).base.enabled_, kExact),
                 );
                 if (*this).current_code_reachable_and_ok_ {}
-                opcode_length.wrapping_add(imm.base.length) as i32
+                opcode_length.wrapping_add((*imm).base.length) as i32
             }
             kExprStructNewDefault | kExprStructNewDefaultDesc => {
                 WasmDetectedFeatures::add_gc_allocation((*this).base.detected_);
-                let mut imm = rt::room!(StructIndexImmediate);
+                rt::local!(imm, StructIndexImmediate);
                 StructIndexImmediate::ctor_FullValidationTag(
-                    &raw mut imm,
+                    imm,
                     this as *mut Decoder,
                     (*this).base.base.pc_.offset(opcode_length as isize),
                     Self::validate,
@@ -6926,14 +6935,14 @@ impl WasmFullDecoder_c1a8 {
                 if !WasmDecoder_FullValidationTag::Validate_StructIndexImmediate_ref(
                     this as *mut WasmDecoder_FullValidationTag,
                     (*this).base.base.pc_.offset(opcode_length as isize),
-                    &raw mut imm,
+                    imm,
                 ) {
                     return 0;
                 }
                 if Decoder_FullValidationTag::validate {
                     let mut i: u32 = 0;
-                    while i < StructTypeBase::field_count(imm.struct_type as *const StructTypeBase) {
-                        let ftype = StructType::field(imm.struct_type, i);
+                    while i < StructTypeBase::field_count((*imm).struct_type as *const StructTypeBase) {
+                        let ftype = StructType::field((*imm).struct_type, i);
                         if !(!Decoder_FullValidationTag::validate || ftype.base.is_defaultable()) {
                             {
                                 rt::temp!(t_1, string);
@@ -6941,7 +6950,7 @@ impl WasmFullDecoder_c1a8 {
                                     this as *mut WasmDecoder_FullValidationTag,
                                     c"%s: struct type %d has field %d of non-defaultable type %s".as_ptr(),
                                     WasmOpcodes::OpcodeName(opcode),
-                                    imm.base.index.base.index,
+                                    (*imm).base.index.base.index,
                                     i,
                                     string::c_str({
                                         ValueTypeBase::name(t_1.p(), &raw const ftype.base);
@@ -6954,19 +6963,19 @@ impl WasmFullDecoder_c1a8 {
                         i = i.wrapping_add(1);
                     }
                 }
-                let descriptor = Self::PopDescriptor(this, imm.base.index, opcode == kExprStructNewDefaultDesc);
+                let descriptor = Self::PopDescriptor(this, (*imm).base.index, opcode == kExprStructNewDefaultDesc);
                 let value = Self::Push(
                     this,
-                    ValueType::Ref(StructIndexImmediate::heap_type(&raw const imm))
+                    ValueType::Ref(StructIndexImmediate::heap_type(imm))
                         .AsExactIfEnabled((*this).base.enabled_, kExact),
                 );
                 if (*this).current_code_reachable_and_ok_ {}
-                opcode_length.wrapping_add(imm.base.length) as i32
+                opcode_length.wrapping_add((*imm).base.length) as i32
             }
             kExprStructGet => {
-                let mut field = rt::room!(FieldImmediate);
+                rt::local!(field, FieldImmediate);
                 FieldImmediate::ctor_FullValidationTag(
-                    &raw mut field,
+                    field,
                     this as *mut Decoder,
                     (*this).base.base.pc_.offset(opcode_length as isize),
                     Self::validate,
@@ -6974,11 +6983,11 @@ impl WasmFullDecoder_c1a8 {
                 if !WasmDecoder_FullValidationTag::Validate(
                     this as *mut WasmDecoder_FullValidationTag,
                     (*this).base.base.pc_.offset(opcode_length as isize),
-                    &raw mut field,
+                    field,
                 ) {
                     return 0;
                 }
-                let field_type = StructType::field(field.struct_imm.struct_type, field.field_imm.index);
+                let field_type = StructType::field((*field).struct_imm.struct_type, (*field).field_imm.index);
                 if !(!Decoder_FullValidationTag::validate || !field_type.base.is_packed()) {
                     {
                         rt::temp!(t_2, string);
@@ -6986,8 +6995,8 @@ impl WasmFullDecoder_c1a8 {
                             this as *mut WasmDecoder_FullValidationTag,
                             c"struct.get: Field %d of type %d has type %s. Use struct.get_s or struct.get_u instead."
                                 .as_ptr(),
-                            field.field_imm.index,
-                            field.struct_imm.base.index.base.index,
+                            (*field).field_imm.index,
+                            (*field).struct_imm.base.index.base.index,
                             string::c_str({
                                 ValueTypeBase::name(t_2.p(), &raw const field_type.base);
                                 t_2.live()
@@ -6998,16 +7007,16 @@ impl WasmFullDecoder_c1a8 {
                 }
                 let struct_obj = Self::Pop_ValueType(
                     this,
-                    ValueType::RefNull(StructIndexImmediate::heap_type(&raw const field.struct_imm)),
+                    ValueType::RefNull(StructIndexImmediate::heap_type(&raw const (*field).struct_imm)),
                 );
                 let value = Self::Push(this, field_type.Unpacked());
                 if (*this).current_code_reachable_and_ok_ {}
-                opcode_length.wrapping_add(field.length) as i32
+                opcode_length.wrapping_add((*field).length) as i32
             }
             kExprStructGetU | kExprStructGetS => {
-                let mut field = rt::room!(FieldImmediate);
+                rt::local!(field, FieldImmediate);
                 FieldImmediate::ctor_FullValidationTag(
-                    &raw mut field,
+                    field,
                     this as *mut Decoder,
                     (*this).base.base.pc_.offset(opcode_length as isize),
                     Self::validate,
@@ -7015,11 +7024,11 @@ impl WasmFullDecoder_c1a8 {
                 if !WasmDecoder_FullValidationTag::Validate(
                     this as *mut WasmDecoder_FullValidationTag,
                     (*this).base.base.pc_.offset(opcode_length as isize),
-                    &raw mut field,
+                    field,
                 ) {
                     return 0;
                 }
-                let field_type = StructType::field(field.struct_imm.struct_type, field.field_imm.index);
+                let field_type = StructType::field((*field).struct_imm.struct_type, (*field).field_imm.index);
                 if !(!Decoder_FullValidationTag::validate || field_type.base.is_packed()) {
                     {
                         rt::temp!(t_3, string);
@@ -7027,8 +7036,8 @@ impl WasmFullDecoder_c1a8 {
                             this as *mut WasmDecoder_FullValidationTag,
                             c"%s: Field %d of type %d has type %s. Use struct.get instead.".as_ptr(),
                             WasmOpcodes::OpcodeName(opcode),
-                            field.field_imm.index,
-                            field.struct_imm.base.index.base.index,
+                            (*field).field_imm.index,
+                            (*field).struct_imm.base.index.base.index,
                             string::c_str({
                                 ValueTypeBase::name(t_3.p(), &raw const field_type.base);
                                 t_3.live()
@@ -7039,16 +7048,16 @@ impl WasmFullDecoder_c1a8 {
                 }
                 let struct_obj = Self::Pop_ValueType(
                     this,
-                    ValueType::RefNull(StructIndexImmediate::heap_type(&raw const field.struct_imm)),
+                    ValueType::RefNull(StructIndexImmediate::heap_type(&raw const (*field).struct_imm)),
                 );
                 let value = Self::Push(this, field_type.Unpacked());
                 if (*this).current_code_reachable_and_ok_ {}
-                opcode_length.wrapping_add(field.length) as i32
+                opcode_length.wrapping_add((*field).length) as i32
             }
             kExprStructSet => {
-                let mut field = rt::room!(FieldImmediate);
+                rt::local!(field, FieldImmediate);
                 FieldImmediate::ctor_FullValidationTag(
-                    &raw mut field,
+                    field,
                     this as *mut Decoder,
                     (*this).base.base.pc_.offset(opcode_length as isize),
                     Self::validate,
@@ -7056,37 +7065,37 @@ impl WasmFullDecoder_c1a8 {
                 if !WasmDecoder_FullValidationTag::Validate(
                     this as *mut WasmDecoder_FullValidationTag,
                     (*this).base.base.pc_.offset(opcode_length as isize),
-                    &raw mut field,
+                    field,
                 ) {
                     return 0;
                 }
-                let struct_type = field.struct_imm.struct_type;
+                let struct_type = (*field).struct_imm.struct_type;
                 if !(!Decoder_FullValidationTag::validate
-                    || StructTypeBase::mutability(struct_type as *const StructTypeBase, field.field_imm.index))
+                    || StructTypeBase::mutability(struct_type as *const StructTypeBase, (*field).field_imm.index))
                 {
                     WasmDecoder_FullValidationTag::DecodeError_const_i8_ptr_u32_u32(
                         this as *mut WasmDecoder_FullValidationTag,
                         c"struct.set: Field %d of type %d is immutable.".as_ptr(),
-                        field.field_imm.index,
-                        field.struct_imm.base.index.base.index,
+                        (*field).field_imm.index,
+                        (*field).struct_imm.base.index.base.index,
                     );
                     return 0;
                 }
                 let mut parts = Self::Pop_ValueType_ValueType(
                     this,
-                    ValueType::RefNull(StructIndexImmediate::heap_type(&raw const field.struct_imm)),
-                    StructType::field(struct_type, field.field_imm.index).Unpacked(),
+                    ValueType::RefNull(StructIndexImmediate::heap_type(&raw const (*field).struct_imm)),
+                    StructType::field(struct_type, (*field).field_imm.index).Unpacked(),
                 );
                 let struct_obj: *mut ValueBase_FullValidationTag = get_0_ValueBase_FullValidationTag_2(&raw mut parts);
                 let field_value: *mut ValueBase_FullValidationTag = get_1_ValueBase_FullValidationTag_2(&raw mut parts);
                 if (*this).current_code_reachable_and_ok_ {}
-                opcode_length.wrapping_add(field.length) as i32
+                opcode_length.wrapping_add((*field).length) as i32
             }
             kExprArrayNew => {
                 WasmDetectedFeatures::add_gc_allocation((*this).base.detected_);
-                let mut imm = rt::room!(ArrayIndexImmediate);
+                rt::local!(imm, ArrayIndexImmediate);
                 ArrayIndexImmediate::ctor_FullValidationTag(
-                    &raw mut imm,
+                    imm,
                     this as *mut Decoder,
                     (*this).base.base.pc_.offset(opcode_length as isize),
                     Self::validate,
@@ -7094,13 +7103,13 @@ impl WasmFullDecoder_c1a8 {
                 if !WasmDecoder_FullValidationTag::Validate_ArrayIndexImmediate_ref(
                     this as *mut WasmDecoder_FullValidationTag,
                     (*this).base.base.pc_.offset(opcode_length as isize),
-                    &raw mut imm,
+                    imm,
                 ) {
                     return 0;
                 }
                 let mut parts_2 = Self::Pop_ValueType_IndependentValueType(
                     this,
-                    (*imm.array_type).element_type().Unpacked(),
+                    (*(*imm).array_type).element_type().Unpacked(),
                     kWasmI32,
                 );
                 let initial_value: *mut ValueBase_FullValidationTag =
@@ -7108,17 +7117,16 @@ impl WasmFullDecoder_c1a8 {
                 let length: *mut ValueBase_FullValidationTag = get_1_ValueBase_FullValidationTag_2(&raw mut parts_2);
                 let value = Self::Push(
                     this,
-                    ValueType::Ref(ArrayIndexImmediate::heap_type(&raw const imm))
-                        .AsExactIfEnabled((*this).base.enabled_, kExact),
+                    ValueType::Ref(ArrayIndexImmediate::heap_type(imm)).AsExactIfEnabled((*this).base.enabled_, kExact),
                 );
                 if (*this).current_code_reachable_and_ok_ {}
-                opcode_length.wrapping_add(imm.base.length) as i32
+                opcode_length.wrapping_add((*imm).base.length) as i32
             }
             kExprArrayNewDefault => {
                 WasmDetectedFeatures::add_gc_allocation((*this).base.detected_);
-                let mut imm = rt::room!(ArrayIndexImmediate);
+                rt::local!(imm, ArrayIndexImmediate);
                 ArrayIndexImmediate::ctor_FullValidationTag(
-                    &raw mut imm,
+                    imm,
                     this as *mut Decoder,
                     (*this).base.base.pc_.offset(opcode_length as isize),
                     Self::validate,
@@ -7126,11 +7134,12 @@ impl WasmFullDecoder_c1a8 {
                 if !WasmDecoder_FullValidationTag::Validate_ArrayIndexImmediate_ref(
                     this as *mut WasmDecoder_FullValidationTag,
                     (*this).base.base.pc_.offset(opcode_length as isize),
-                    &raw mut imm,
+                    imm,
                 ) {
                     return 0;
                 }
-                if !(!Decoder_FullValidationTag::validate || (*imm.array_type).element_type().base.is_defaultable()) {
+                if !(!Decoder_FullValidationTag::validate || (*(*imm).array_type).element_type().base.is_defaultable())
+                {
                     {
                         let mut t_5 = rt::room!(ValueType);
                         rt::temp!(t_4, string);
@@ -7138,10 +7147,10 @@ impl WasmFullDecoder_c1a8 {
                             this as *mut WasmDecoder_FullValidationTag,
                             c"%s: array type %d has non-defaultable element type %s".as_ptr(),
                             WasmOpcodes::OpcodeName(opcode),
-                            imm.base.index.base.index,
+                            (*imm).base.index.base.index,
                             string::c_str({
                                 ValueTypeBase::name(t_4.p(), {
-                                    t_5 = (*imm.array_type).element_type();
+                                    t_5 = (*(*imm).array_type).element_type();
                                     &raw const t_5.base
                                 });
                                 t_4.live()
@@ -7153,17 +7162,16 @@ impl WasmFullDecoder_c1a8 {
                 let length = Self::Pop_IndependentValueType(this, kWasmI32);
                 let value = Self::Push(
                     this,
-                    ValueType::Ref(ArrayIndexImmediate::heap_type(&raw const imm))
-                        .AsExactIfEnabled((*this).base.enabled_, kExact),
+                    ValueType::Ref(ArrayIndexImmediate::heap_type(imm)).AsExactIfEnabled((*this).base.enabled_, kExact),
                 );
                 if (*this).current_code_reachable_and_ok_ {}
-                opcode_length.wrapping_add(imm.base.length) as i32
+                opcode_length.wrapping_add((*imm).base.length) as i32
             }
             kExprArrayNewData => {
                 WasmDetectedFeatures::add_gc_allocation((*this).base.detected_);
-                let mut array_imm = rt::room!(ArrayIndexImmediate);
+                rt::local!(array_imm, ArrayIndexImmediate);
                 ArrayIndexImmediate::ctor_FullValidationTag(
-                    &raw mut array_imm,
+                    array_imm,
                     this as *mut Decoder,
                     (*this).base.base.pc_.offset(opcode_length as isize),
                     Self::validate,
@@ -7171,25 +7179,25 @@ impl WasmFullDecoder_c1a8 {
                 if !WasmDecoder_FullValidationTag::Validate_ArrayIndexImmediate_ref(
                     this as *mut WasmDecoder_FullValidationTag,
                     (*this).base.base.pc_.offset(opcode_length as isize),
-                    &raw mut array_imm,
+                    array_imm,
                 ) {
                     return 0;
                 }
-                let element_type: ValueType = (*array_imm.array_type).element_type();
+                let element_type: ValueType = (*(*array_imm).array_type).element_type();
                 if element_type.base.is_ref() {
                     WasmDecoder_FullValidationTag::DecodeError_const_i8_ptr_u32(
                         this as *mut WasmDecoder_FullValidationTag,
                         c"array.new_data can only be used with numeric-type arrays, found array type #%d instead"
                             .as_ptr(),
-                        array_imm.base.index.base.index,
+                        (*array_imm).base.index.base.index,
                     );
                     return 0;
                 }
                 let data_index_pc: *const u8 =
-                    (*this).base.base.pc_.offset(opcode_length as isize).offset(array_imm.base.length as isize);
-                let mut data_segment = rt::room!(IndexImmediate);
+                    (*this).base.base.pc_.offset(opcode_length as isize).offset((*array_imm).base.length as isize);
+                rt::local!(data_segment, IndexImmediate);
                 IndexImmediate::ctor_FullValidationTag(
-                    &raw mut data_segment,
+                    data_segment,
                     this as *mut Decoder,
                     data_index_pc,
                     c"data segment".as_ptr(),
@@ -7198,7 +7206,7 @@ impl WasmFullDecoder_c1a8 {
                 if !WasmDecoder_FullValidationTag::ValidateDataSegment(
                     this as *mut WasmDecoder_FullValidationTag,
                     data_index_pc,
-                    &raw mut data_segment,
+                    data_segment,
                 ) {
                     return 0;
                 }
@@ -7207,17 +7215,17 @@ impl WasmFullDecoder_c1a8 {
                 let length: *mut ValueBase_FullValidationTag = get_1_ValueBase_FullValidationTag_2(&raw mut parts_3);
                 let array = Self::Push(
                     this,
-                    ValueType::Ref(ArrayIndexImmediate::heap_type(&raw const array_imm))
+                    ValueType::Ref(ArrayIndexImmediate::heap_type(array_imm))
                         .AsExactIfEnabled((*this).base.enabled_, kExact),
                 );
                 if (*this).current_code_reachable_and_ok_ {}
-                opcode_length.wrapping_add(array_imm.base.length).wrapping_add(data_segment.length) as i32
+                opcode_length.wrapping_add((*array_imm).base.length).wrapping_add((*data_segment).length) as i32
             }
             kExprArrayNewElem => {
                 WasmDetectedFeatures::add_gc_allocation((*this).base.detected_);
-                let mut array_imm = rt::room!(ArrayIndexImmediate);
+                rt::local!(array_imm, ArrayIndexImmediate);
                 ArrayIndexImmediate::ctor_FullValidationTag(
-                    &raw mut array_imm,
+                    array_imm,
                     this as *mut Decoder,
                     (*this).base.base.pc_.offset(opcode_length as isize),
                     Self::validate,
@@ -7225,25 +7233,25 @@ impl WasmFullDecoder_c1a8 {
                 if !WasmDecoder_FullValidationTag::Validate_ArrayIndexImmediate_ref(
                     this as *mut WasmDecoder_FullValidationTag,
                     (*this).base.base.pc_.offset(opcode_length as isize),
-                    &raw mut array_imm,
+                    array_imm,
                 ) {
                     return 0;
                 }
-                let element_type: ValueType = (*array_imm.array_type).element_type();
+                let element_type: ValueType = (*(*array_imm).array_type).element_type();
                 if element_type.base.is_numeric() {
                     WasmDecoder_FullValidationTag::DecodeError_const_i8_ptr_u32(
                         this as *mut WasmDecoder_FullValidationTag,
                         c"array.new_elem can only be used with reference-type arrays, found array type #%d instead"
                             .as_ptr(),
-                        array_imm.base.index.base.index,
+                        (*array_imm).base.index.base.index,
                     );
                     return 0;
                 }
                 let elem_index_pc: *const u8 =
-                    (*this).base.base.pc_.offset(opcode_length as isize).offset(array_imm.base.length as isize);
-                let mut elem_segment = rt::room!(IndexImmediate);
+                    (*this).base.base.pc_.offset(opcode_length as isize).offset((*array_imm).base.length as isize);
+                rt::local!(elem_segment, IndexImmediate);
                 IndexImmediate::ctor_FullValidationTag(
-                    &raw mut elem_segment,
+                    elem_segment,
                     this as *mut Decoder,
                     elem_index_pc,
                     c"element segment".as_ptr(),
@@ -7252,13 +7260,13 @@ impl WasmFullDecoder_c1a8 {
                 if !WasmDecoder_FullValidationTag::ValidateElementSegment(
                     this as *mut WasmDecoder_FullValidationTag,
                     elem_index_pc,
-                    &raw mut elem_segment,
+                    elem_segment,
                 ) {
                     return 0;
                 }
                 let elem_segment_type = (*vector_WasmElemSegment::op_index(
                     &raw const (*(*this).base.module_).elem_segments,
-                    elem_segment.index as usize,
+                    (*elem_segment).index as usize,
                 ))
                 .type_;
                 if !IsSubtypeOf_ValueType_ValueType_WasmModule_ptr(
@@ -7289,17 +7297,17 @@ impl WasmFullDecoder_c1a8 {
                 let length: *mut ValueBase_FullValidationTag = get_1_ValueBase_FullValidationTag_2(&raw mut parts_4);
                 let array = Self::Push(
                     this,
-                    ValueType::Ref(ArrayIndexImmediate::heap_type(&raw const array_imm))
+                    ValueType::Ref(ArrayIndexImmediate::heap_type(array_imm))
                         .AsExactIfEnabled((*this).base.enabled_, kExact),
                 );
                 if (*this).current_code_reachable_and_ok_ {}
-                opcode_length.wrapping_add(array_imm.base.length).wrapping_add(elem_segment.length) as i32
+                opcode_length.wrapping_add((*array_imm).base.length).wrapping_add((*elem_segment).length) as i32
             }
             kExprArrayInitData => {
                 // TODO(14616): Add check that array sharedness == segment sharedness?
-                let mut array_imm = rt::room!(ArrayIndexImmediate);
+                rt::local!(array_imm, ArrayIndexImmediate);
                 ArrayIndexImmediate::ctor_FullValidationTag(
-                    &raw mut array_imm,
+                    array_imm,
                     this as *mut Decoder,
                     (*this).base.base.pc_.offset(opcode_length as isize),
                     Self::validate,
@@ -7307,33 +7315,33 @@ impl WasmFullDecoder_c1a8 {
                 if !WasmDecoder_FullValidationTag::Validate_ArrayIndexImmediate_ref(
                     this as *mut WasmDecoder_FullValidationTag,
                     (*this).base.base.pc_.offset(opcode_length as isize),
-                    &raw mut array_imm,
+                    array_imm,
                 ) {
                     return 0;
                 }
-                if !(*array_imm.array_type).base.mutability() {
+                if !(*(*array_imm).array_type).base.mutability() {
                     WasmDecoder_FullValidationTag::DecodeError_const_i8_ptr_u32(
                         this as *mut WasmDecoder_FullValidationTag,
                         c"array.init_data can only be used with mutable arrays, found array type #%d instead".as_ptr(),
-                        array_imm.base.index.base.index,
+                        (*array_imm).base.index.base.index,
                     );
                     return 0;
                 }
-                let element_type: ValueType = (*array_imm.array_type).element_type();
+                let element_type: ValueType = (*(*array_imm).array_type).element_type();
                 if element_type.base.is_ref() {
                     WasmDecoder_FullValidationTag::DecodeError_const_i8_ptr_u32(
                         this as *mut WasmDecoder_FullValidationTag,
                         c"array.init_data can only be used with numeric-type arrays, found array type #%d instead"
                             .as_ptr(),
-                        array_imm.base.index.base.index,
+                        (*array_imm).base.index.base.index,
                     );
                     return 0;
                 }
                 let data_index_pc: *const u8 =
-                    (*this).base.base.pc_.offset(opcode_length as isize).offset(array_imm.base.length as isize);
-                let mut data_segment = rt::room!(IndexImmediate);
+                    (*this).base.base.pc_.offset(opcode_length as isize).offset((*array_imm).base.length as isize);
+                rt::local!(data_segment, IndexImmediate);
                 IndexImmediate::ctor_FullValidationTag(
-                    &raw mut data_segment,
+                    data_segment,
                     this as *mut Decoder,
                     data_index_pc,
                     c"data segment".as_ptr(),
@@ -7342,13 +7350,13 @@ impl WasmFullDecoder_c1a8 {
                 if !WasmDecoder_FullValidationTag::ValidateDataSegment(
                     this as *mut WasmDecoder_FullValidationTag,
                     data_index_pc,
-                    &raw mut data_segment,
+                    data_segment,
                 ) {
                     return 0;
                 }
                 let mut parts_5 = Self::Pop_ValueType_d8a0(
                     this,
-                    ValueType::RefNull(ArrayIndexImmediate::heap_type(&raw const array_imm)),
+                    ValueType::RefNull(ArrayIndexImmediate::heap_type(array_imm)),
                     kWasmI32,
                     kWasmI32,
                     kWasmI32,
@@ -7360,13 +7368,13 @@ impl WasmFullDecoder_c1a8 {
                     get_2_ValueBase_FullValidationTag_4(&raw mut parts_5);
                 let length: *mut ValueBase_FullValidationTag = get_3_ValueBase_FullValidationTag_4(&raw mut parts_5);
                 if (*this).current_code_reachable_and_ok_ {}
-                opcode_length.wrapping_add(array_imm.base.length).wrapping_add(data_segment.length) as i32
+                opcode_length.wrapping_add((*array_imm).base.length).wrapping_add((*data_segment).length) as i32
             }
             kExprArrayInitElem => {
                 // TODO(14616): Add check that array sharedness == segment sharedness?
-                let mut array_imm = rt::room!(ArrayIndexImmediate);
+                rt::local!(array_imm, ArrayIndexImmediate);
                 ArrayIndexImmediate::ctor_FullValidationTag(
-                    &raw mut array_imm,
+                    array_imm,
                     this as *mut Decoder,
                     (*this).base.base.pc_.offset(opcode_length as isize),
                     Self::validate,
@@ -7374,33 +7382,33 @@ impl WasmFullDecoder_c1a8 {
                 if !WasmDecoder_FullValidationTag::Validate_ArrayIndexImmediate_ref(
                     this as *mut WasmDecoder_FullValidationTag,
                     (*this).base.base.pc_.offset(opcode_length as isize),
-                    &raw mut array_imm,
+                    array_imm,
                 ) {
                     return 0;
                 }
-                if !(*array_imm.array_type).base.mutability() {
+                if !(*(*array_imm).array_type).base.mutability() {
                     WasmDecoder_FullValidationTag::DecodeError_const_i8_ptr_u32(
                         this as *mut WasmDecoder_FullValidationTag,
                         c"array.init_elem can only be used with mutable arrays, found array type #%d instead".as_ptr(),
-                        array_imm.base.index.base.index,
+                        (*array_imm).base.index.base.index,
                     );
                     return 0;
                 }
-                let element_type: ValueType = (*array_imm.array_type).element_type();
+                let element_type: ValueType = (*(*array_imm).array_type).element_type();
                 if element_type.base.is_numeric() {
                     WasmDecoder_FullValidationTag::DecodeError_const_i8_ptr_u32(
                         this as *mut WasmDecoder_FullValidationTag,
                         c"array.init_elem can only be used with reference-type arrays, found array type #%d instead"
                             .as_ptr(),
-                        array_imm.base.index.base.index,
+                        (*array_imm).base.index.base.index,
                     );
                     return 0;
                 }
                 let elem_index_pc: *const u8 =
-                    (*this).base.base.pc_.offset(opcode_length as isize).offset(array_imm.base.length as isize);
-                let mut elem_segment = rt::room!(IndexImmediate);
+                    (*this).base.base.pc_.offset(opcode_length as isize).offset((*array_imm).base.length as isize);
+                rt::local!(elem_segment, IndexImmediate);
                 IndexImmediate::ctor_FullValidationTag(
-                    &raw mut elem_segment,
+                    elem_segment,
                     this as *mut Decoder,
                     elem_index_pc,
                     c"element segment".as_ptr(),
@@ -7409,13 +7417,13 @@ impl WasmFullDecoder_c1a8 {
                 if !WasmDecoder_FullValidationTag::ValidateElementSegment(
                     this as *mut WasmDecoder_FullValidationTag,
                     elem_index_pc,
-                    &raw mut elem_segment,
+                    elem_segment,
                 ) {
                     return 0;
                 }
                 let segment_type = (*vector_WasmElemSegment::op_index(
                     &raw const (*(*this).base.module_).elem_segments,
-                    elem_segment.index as usize,
+                    (*elem_segment).index as usize,
                 ))
                 .type_;
                 if !(!Decoder_FullValidationTag::validate
@@ -7441,7 +7449,7 @@ impl WasmFullDecoder_c1a8 {
                 }
                 let mut parts_6 = Self::Pop_ValueType_d8a0(
                     this,
-                    ValueType::RefNull(ArrayIndexImmediate::heap_type(&raw const array_imm)),
+                    ValueType::RefNull(ArrayIndexImmediate::heap_type(array_imm)),
                     kWasmI32,
                     kWasmI32,
                     kWasmI32,
@@ -7453,12 +7461,12 @@ impl WasmFullDecoder_c1a8 {
                     get_2_ValueBase_FullValidationTag_4(&raw mut parts_6);
                 let length: *mut ValueBase_FullValidationTag = get_3_ValueBase_FullValidationTag_4(&raw mut parts_6);
                 if (*this).current_code_reachable_and_ok_ {}
-                opcode_length.wrapping_add(array_imm.base.length).wrapping_add(elem_segment.length) as i32
+                opcode_length.wrapping_add((*array_imm).base.length).wrapping_add((*elem_segment).length) as i32
             }
             kExprArrayGetS | kExprArrayGetU => {
-                let mut imm = rt::room!(ArrayIndexImmediate);
+                rt::local!(imm, ArrayIndexImmediate);
                 ArrayIndexImmediate::ctor_FullValidationTag(
-                    &raw mut imm,
+                    imm,
                     this as *mut Decoder,
                     (*this).base.base.pc_.offset(opcode_length as isize),
                     Self::validate,
@@ -7466,11 +7474,11 @@ impl WasmFullDecoder_c1a8 {
                 if !WasmDecoder_FullValidationTag::Validate_ArrayIndexImmediate_ref(
                     this as *mut WasmDecoder_FullValidationTag,
                     (*this).base.base.pc_.offset(opcode_length as isize),
-                    &raw mut imm,
+                    imm,
                 ) {
                     return 0;
                 }
-                let element_type: ValueType = (*imm.array_type).element_type();
+                let element_type: ValueType = (*(*imm).array_type).element_type();
                 if !(!Decoder_FullValidationTag::validate || element_type.base.is_packed()) {
                     {
                         rt::temp!(t_10, string);
@@ -7478,7 +7486,7 @@ impl WasmFullDecoder_c1a8 {
                             this as *mut WasmDecoder_FullValidationTag,
                             c"%s: Array type %d has type %s. Use array.get instead.".as_ptr(),
                             WasmOpcodes::OpcodeName(opcode),
-                            imm.base.index.base.index,
+                            (*imm).base.index.base.index,
                             string::c_str({
                                 ValueTypeBase::name(t_10.p(), &raw const element_type.base);
                                 t_10.live()
@@ -7489,19 +7497,19 @@ impl WasmFullDecoder_c1a8 {
                 }
                 let mut parts_7 = Self::Pop_ValueType_IndependentValueType(
                     this,
-                    ValueType::RefNull(ArrayIndexImmediate::heap_type(&raw const imm)),
+                    ValueType::RefNull(ArrayIndexImmediate::heap_type(imm)),
                     kWasmI32,
                 );
                 let array_obj: *mut ValueBase_FullValidationTag = get_0_ValueBase_FullValidationTag_2(&raw mut parts_7);
                 let index: *mut ValueBase_FullValidationTag = get_1_ValueBase_FullValidationTag_2(&raw mut parts_7);
                 let value = Self::Push(this, element_type.Unpacked());
                 if (*this).current_code_reachable_and_ok_ {}
-                opcode_length.wrapping_add(imm.base.length) as i32
+                opcode_length.wrapping_add((*imm).base.length) as i32
             }
             kExprArrayGet => {
-                let mut imm = rt::room!(ArrayIndexImmediate);
+                rt::local!(imm, ArrayIndexImmediate);
                 ArrayIndexImmediate::ctor_FullValidationTag(
-                    &raw mut imm,
+                    imm,
                     this as *mut Decoder,
                     (*this).base.base.pc_.offset(opcode_length as isize),
                     Self::validate,
@@ -7509,18 +7517,18 @@ impl WasmFullDecoder_c1a8 {
                 if !WasmDecoder_FullValidationTag::Validate_ArrayIndexImmediate_ref(
                     this as *mut WasmDecoder_FullValidationTag,
                     (*this).base.base.pc_.offset(opcode_length as isize),
-                    &raw mut imm,
+                    imm,
                 ) {
                     return 0;
                 }
-                let element_type: ValueType = (*imm.array_type).element_type();
+                let element_type: ValueType = (*(*imm).array_type).element_type();
                 if !(!Decoder_FullValidationTag::validate || !element_type.base.is_packed()) {
                     {
                         rt::temp!(t_11, string);
                         WasmDecoder_FullValidationTag::DecodeError_const_i8_ptr_u32_const_i8_ptr(
                             this as *mut WasmDecoder_FullValidationTag,
                             c"array.get: Array type %d has type %s. Use array.get_s or array.get_u instead.".as_ptr(),
-                            imm.base.index.base.index,
+                            (*imm).base.index.base.index,
                             string::c_str({
                                 ValueTypeBase::name(t_11.p(), &raw const element_type.base);
                                 t_11.live()
@@ -7531,19 +7539,19 @@ impl WasmFullDecoder_c1a8 {
                 }
                 let mut parts_8 = Self::Pop_ValueType_IndependentValueType(
                     this,
-                    ValueType::RefNull(ArrayIndexImmediate::heap_type(&raw const imm)),
+                    ValueType::RefNull(ArrayIndexImmediate::heap_type(imm)),
                     kWasmI32,
                 );
                 let array_obj: *mut ValueBase_FullValidationTag = get_0_ValueBase_FullValidationTag_2(&raw mut parts_8);
                 let index: *mut ValueBase_FullValidationTag = get_1_ValueBase_FullValidationTag_2(&raw mut parts_8);
                 let value = Self::Push(this, element_type.Unpacked());
                 if (*this).current_code_reachable_and_ok_ {}
-                opcode_length.wrapping_add(imm.base.length) as i32
+                opcode_length.wrapping_add((*imm).base.length) as i32
             }
             kExprArraySet => {
-                let mut imm = rt::room!(ArrayIndexImmediate);
+                rt::local!(imm, ArrayIndexImmediate);
                 ArrayIndexImmediate::ctor_FullValidationTag(
-                    &raw mut imm,
+                    imm,
                     this as *mut Decoder,
                     (*this).base.base.pc_.offset(opcode_length as isize),
                     Self::validate,
@@ -7551,29 +7559,29 @@ impl WasmFullDecoder_c1a8 {
                 if !WasmDecoder_FullValidationTag::Validate_ArrayIndexImmediate_ref(
                     this as *mut WasmDecoder_FullValidationTag,
                     (*this).base.base.pc_.offset(opcode_length as isize),
-                    &raw mut imm,
+                    imm,
                 ) {
                     return 0;
                 }
-                if !(!Decoder_FullValidationTag::validate || (*imm.array_type).base.mutability()) {
+                if !(!Decoder_FullValidationTag::validate || (*(*imm).array_type).base.mutability()) {
                     WasmDecoder_FullValidationTag::DecodeError_const_i8_ptr_u32(
                         this as *mut WasmDecoder_FullValidationTag,
                         c"array.set: Array type %d is immutable".as_ptr(),
-                        imm.base.index.base.index,
+                        (*imm).base.index.base.index,
                     );
                     return 0;
                 }
                 let mut parts_9 = Self::Pop_ValueType_b48b(
                     this,
-                    ValueType::RefNull(ArrayIndexImmediate::heap_type(&raw const imm)),
+                    ValueType::RefNull(ArrayIndexImmediate::heap_type(imm)),
                     kWasmI32,
-                    (*imm.array_type).element_type().Unpacked(),
+                    (*(*imm).array_type).element_type().Unpacked(),
                 );
                 let array_obj: *mut ValueBase_FullValidationTag = get_0_ValueBase_FullValidationTag_3(&raw mut parts_9);
                 let index: *mut ValueBase_FullValidationTag = get_1_ValueBase_FullValidationTag_3(&raw mut parts_9);
                 let value: *mut ValueBase_FullValidationTag = get_2_ValueBase_FullValidationTag_3(&raw mut parts_9);
                 if (*this).current_code_reachable_and_ok_ {}
-                opcode_length.wrapping_add(imm.base.length) as i32
+                opcode_length.wrapping_add((*imm).base.length) as i32
             }
             kExprArrayLen => {
                 let is_shared: SharedFlag = Self::Peek(this, 0).type_.base.is_shared();
@@ -7586,9 +7594,9 @@ impl WasmFullDecoder_c1a8 {
                 opcode_length as i32
             }
             kExprArrayCopy => {
-                let mut dst_imm = rt::room!(ArrayIndexImmediate);
+                rt::local!(dst_imm, ArrayIndexImmediate);
                 ArrayIndexImmediate::ctor_FullValidationTag(
-                    &raw mut dst_imm,
+                    dst_imm,
                     this as *mut Decoder,
                     (*this).base.base.pc_.offset(opcode_length as isize),
                     Self::validate,
@@ -7596,45 +7604,45 @@ impl WasmFullDecoder_c1a8 {
                 if !WasmDecoder_FullValidationTag::Validate_ArrayIndexImmediate_ref(
                     this as *mut WasmDecoder_FullValidationTag,
                     (*this).base.base.pc_.offset(opcode_length as isize),
-                    &raw mut dst_imm,
+                    dst_imm,
                 ) {
                     return 0;
                 }
-                if !(!Decoder_FullValidationTag::validate || (*dst_imm.array_type).base.mutability()) {
+                if !(!Decoder_FullValidationTag::validate || (*(*dst_imm).array_type).base.mutability()) {
                     WasmDecoder_FullValidationTag::DecodeError_const_i8_ptr_u32(
                         this as *mut WasmDecoder_FullValidationTag,
                         c"array.copy: immediate destination array type #%d is immutable".as_ptr(),
-                        dst_imm.base.index.base.index,
+                        (*dst_imm).base.index.base.index,
                     );
                     return 0;
                 }
-                let mut src_imm = rt::room!(ArrayIndexImmediate);
+                rt::local!(src_imm, ArrayIndexImmediate);
                 ArrayIndexImmediate::ctor_FullValidationTag(
-                    &raw mut src_imm,
+                    src_imm,
                     this as *mut Decoder,
-                    (*this).base.base.pc_.offset(opcode_length as isize).offset(dst_imm.base.length as isize),
+                    (*this).base.base.pc_.offset(opcode_length as isize).offset((*dst_imm).base.length as isize),
                     Self::validate,
                 );
                 if !WasmDecoder_FullValidationTag::Validate_ArrayIndexImmediate_ref(
                     this as *mut WasmDecoder_FullValidationTag,
-                    (*this).base.base.pc_.offset(opcode_length as isize).offset(dst_imm.base.length as isize),
-                    &raw mut src_imm,
+                    (*this).base.base.pc_.offset(opcode_length as isize).offset((*dst_imm).base.length as isize),
+                    src_imm,
                 ) {
                     return 0;
                 }
                 if !IsSubtypeOf_ValueType_ValueType_WasmModule_ptr(
-                    (*src_imm.array_type).element_type(),
-                    (*dst_imm.array_type).element_type(),
+                    (*(*src_imm).array_type).element_type(),
+                    (*(*dst_imm).array_type).element_type(),
                     (*this).base.module_,
                 ) {
-                    WasmDecoder_FullValidationTag::DecodeError_const_i8_ptr_u32_u32(this as *mut WasmDecoder_FullValidationTag, c"array.copy: source array's #%d element type is not a subtype of destination array's #%d element type".as_ptr(), src_imm.base.index.base.index, dst_imm.base.index.base.index);
+                    WasmDecoder_FullValidationTag::DecodeError_const_i8_ptr_u32_u32(this as *mut WasmDecoder_FullValidationTag, c"array.copy: source array's #%d element type is not a subtype of destination array's #%d element type".as_ptr(), (*src_imm).base.index.base.index, (*dst_imm).base.index.base.index);
                     return 0;
                 }
                 let mut parts_10 = Self::Pop_ValueType_ade2(
                     this,
-                    ValueType::RefNull(ArrayIndexImmediate::heap_type(&raw const dst_imm)),
+                    ValueType::RefNull(ArrayIndexImmediate::heap_type(dst_imm)),
                     kWasmI32,
-                    ValueType::RefNull(ArrayIndexImmediate::heap_type(&raw const src_imm)),
+                    ValueType::RefNull(ArrayIndexImmediate::heap_type(src_imm)),
                     kWasmI32,
                     kWasmI32,
                 );
@@ -7646,12 +7654,12 @@ impl WasmFullDecoder_c1a8 {
                     get_3_ValueBase_FullValidationTag_5(&raw mut parts_10);
                 let length: *mut ValueBase_FullValidationTag = get_4_ValueBase_FullValidationTag_5(&raw mut parts_10);
                 if (*this).current_code_reachable_and_ok_ {}
-                opcode_length.wrapping_add(dst_imm.base.length).wrapping_add(src_imm.base.length) as i32
+                opcode_length.wrapping_add((*dst_imm).base.length).wrapping_add((*src_imm).base.length) as i32
             }
             kExprArrayFill => {
-                let mut array_imm = rt::room!(ArrayIndexImmediate);
+                rt::local!(array_imm, ArrayIndexImmediate);
                 ArrayIndexImmediate::ctor_FullValidationTag(
-                    &raw mut array_imm,
+                    array_imm,
                     this as *mut Decoder,
                     (*this).base.base.pc_.offset(opcode_length as isize),
                     Self::validate,
@@ -7659,23 +7667,23 @@ impl WasmFullDecoder_c1a8 {
                 if !WasmDecoder_FullValidationTag::Validate_ArrayIndexImmediate_ref(
                     this as *mut WasmDecoder_FullValidationTag,
                     (*this).base.base.pc_.offset(opcode_length as isize),
-                    &raw mut array_imm,
+                    array_imm,
                 ) {
                     return 0;
                 }
-                if !(!Decoder_FullValidationTag::validate || (*array_imm.array_type).base.mutability()) {
+                if !(!Decoder_FullValidationTag::validate || (*(*array_imm).array_type).base.mutability()) {
                     WasmDecoder_FullValidationTag::DecodeError_const_i8_ptr_u32(
                         this as *mut WasmDecoder_FullValidationTag,
                         c"array.init: Array type #%d is immutable".as_ptr(),
-                        array_imm.base.index.base.index,
+                        (*array_imm).base.index.base.index,
                     );
                     return 0;
                 }
                 let mut parts_11 = Self::Pop_ValueType_5db9(
                     this,
-                    ValueType::RefNull(ArrayIndexImmediate::heap_type(&raw const array_imm)),
+                    ValueType::RefNull(ArrayIndexImmediate::heap_type(array_imm)),
                     kWasmI32,
-                    (*array_imm.array_type).element_type().Unpacked(),
+                    (*(*array_imm).array_type).element_type().Unpacked(),
                     kWasmI32,
                 );
                 let array: *mut ValueBase_FullValidationTag = get_0_ValueBase_FullValidationTag_4(&raw mut parts_11);
@@ -7683,13 +7691,13 @@ impl WasmFullDecoder_c1a8 {
                 let value: *mut ValueBase_FullValidationTag = get_2_ValueBase_FullValidationTag_4(&raw mut parts_11);
                 let length: *mut ValueBase_FullValidationTag = get_3_ValueBase_FullValidationTag_4(&raw mut parts_11);
                 if (*this).current_code_reachable_and_ok_ {}
-                opcode_length.wrapping_add(array_imm.base.length) as i32
+                opcode_length.wrapping_add((*array_imm).base.length) as i32
             }
             kExprArrayNewFixed => {
                 WasmDetectedFeatures::add_gc_allocation((*this).base.detected_);
-                let mut array_imm = rt::room!(ArrayIndexImmediate);
+                rt::local!(array_imm, ArrayIndexImmediate);
                 ArrayIndexImmediate::ctor_FullValidationTag(
-                    &raw mut array_imm,
+                    array_imm,
                     this as *mut Decoder,
                     (*this).base.base.pc_.offset(opcode_length as isize),
                     Self::validate,
@@ -7697,42 +7705,41 @@ impl WasmFullDecoder_c1a8 {
                 if !WasmDecoder_FullValidationTag::Validate_ArrayIndexImmediate_ref(
                     this as *mut WasmDecoder_FullValidationTag,
                     (*this).base.base.pc_.offset(opcode_length as isize),
-                    &raw mut array_imm,
+                    array_imm,
                 ) {
                     return 0;
                 }
-                let mut length_imm = rt::room!(IndexImmediate);
+                rt::local!(length_imm, IndexImmediate);
                 IndexImmediate::ctor_FullValidationTag(
-                    &raw mut length_imm,
+                    length_imm,
                     this as *mut Decoder,
-                    (*this).base.base.pc_.offset(opcode_length as isize).offset(array_imm.base.length as isize),
+                    (*this).base.base.pc_.offset(opcode_length as isize).offset((*array_imm).base.length as isize),
                     c"array.new_fixed length".as_ptr(),
                     Self::validate,
                 );
-                let elem_count = length_imm.index;
+                let elem_count = (*length_imm).index;
                 if !(!Decoder_FullValidationTag::validate || elem_count as usize <= kV8MaxWasmArrayNewFixedLength) {
                     WasmDecoder_FullValidationTag::DecodeError_const_i8_ptr_u32_usize(
                         this as *mut WasmDecoder_FullValidationTag,
                         c"Requested length %u for array.new_fixed too large, maximum is %zu".as_ptr(),
-                        length_imm.index,
+                        (*length_imm).index,
                         kV8MaxWasmArrayNewFixedLength,
                     );
                     return 0;
                 }
-                let element_type: ValueType = (*array_imm.array_type).element_type();
-                let mut element_types = rt::room!(vector_ValueType);
-                vector_ValueType::ctor_usize(&raw mut element_types, elem_count as usize, &element_type.Unpacked());
-                let _element_types = rt::guard(&raw mut element_types);
-                let element_sig =
-                    FunctionSig::new(0, elem_count as usize, vector_ValueType::data(&raw mut element_types));
+                let element_type: ValueType = (*(*array_imm).array_type).element_type();
+                rt::local!(element_types, vector_ValueType);
+                vector_ValueType::ctor_usize(element_types, elem_count as usize, &element_type.Unpacked());
+                let _element_types = rt::guard(element_types);
+                let element_sig = FunctionSig::new(0, elem_count as usize, vector_ValueType::data(element_types));
                 let elements = Self::PopArgs_FunctionSig_ptr(this, &raw const element_sig);
                 let result = Self::Push(
                     this,
-                    ValueType::Ref(ArrayIndexImmediate::heap_type(&raw const array_imm))
+                    ValueType::Ref(ArrayIndexImmediate::heap_type(array_imm))
                         .AsExactIfEnabled((*this).base.enabled_, kExact),
                 );
                 if (*this).current_code_reachable_and_ok_ {}
-                opcode_length.wrapping_add(array_imm.base.length).wrapping_add(length_imm.length) as i32
+                opcode_length.wrapping_add((*array_imm).base.length).wrapping_add((*length_imm).length) as i32
             }
             kExprRefI31 => {
                 let input = Self::Pop_IndependentValueType(this, kWasmI32);
@@ -7796,9 +7803,9 @@ impl WasmFullDecoder_c1a8 {
                 WasmDetectedFeatures::add_custom_descriptors((*this).base.detected_);
                 // We may need to generalize this to any TypeIndex in the future, but
                 // for now only structs can have descriptors.
-                let mut imm = rt::room!(StructIndexImmediate);
+                rt::local!(imm, StructIndexImmediate);
                 StructIndexImmediate::ctor_FullValidationTag(
-                    &raw mut imm,
+                    imm,
                     this as *mut Decoder,
                     (*this).base.base.pc_.offset(opcode_length as isize),
                     Self::validate,
@@ -7806,11 +7813,11 @@ impl WasmFullDecoder_c1a8 {
                 if !WasmDecoder_FullValidationTag::Validate_StructIndexImmediate_ref(
                     this as *mut WasmDecoder_FullValidationTag,
                     (*this).base.base.pc_.offset(opcode_length as isize),
-                    &raw mut imm,
+                    imm,
                 ) {
                     return 0;
                 }
-                let type_: *const TypeDefinition = WasmModule::type_((*this).base.module_, imm.base.index);
+                let type_: *const TypeDefinition = WasmModule::type_((*this).base.module_, (*imm).base.index);
                 if !(!Decoder_FullValidationTag::validate || TypeDefinition::has_descriptor(type_)) {
                     {
                         let mut t_13 = rt::room!(HeapType);
@@ -7821,7 +7828,7 @@ impl WasmFullDecoder_c1a8 {
                             c"Invalid type for ref.get_desc: type %s has no custom descriptor".as_ptr(),
                             string::c_str({
                                 HeapType::name(t_12.p(), {
-                                    t_13 = StructIndexImmediate::heap_type(&raw const imm);
+                                    t_13 = StructIndexImmediate::heap_type(imm);
                                     &raw const t_13
                                 });
                                 t_12.live()
@@ -7830,8 +7837,7 @@ impl WasmFullDecoder_c1a8 {
                     }
                     return 0;
                 }
-                let ref_ =
-                    Self::Pop_ValueType(this, ValueType::RefNull(StructIndexImmediate::heap_type(&raw const imm)));
+                let ref_ = Self::Pop_ValueType(this, ValueType::RefNull(StructIndexImmediate::heap_type(imm)));
                 if !(!Decoder_FullValidationTag::validate || Decoder::ok(this as *const Decoder)) {
                     return 0;
                 }
@@ -7846,7 +7852,7 @@ impl WasmFullDecoder_c1a8 {
                 } else {
                     // Exactness is only propagated if the actual type on the stack
                     // is equivalent to the type immediate.
-                    if !EquivalentIndices(ref_.type_.ref_index(), imm.base.index, (*this).base.module_) {
+                    if !EquivalentIndices(ref_.type_.ref_index(), (*imm).base.index, (*this).base.module_) {
                         result_exactness = kAnySubtype;
                     }
                 }
@@ -7856,7 +7862,7 @@ impl WasmFullDecoder_c1a8 {
                         .AsExact(result_exactness),
                 );
                 if (*this).current_code_reachable_and_ok_ {}
-                opcode_length.wrapping_add(imm.base.length) as i32
+                opcode_length.wrapping_add((*imm).base.length) as i32
             }
             kExprRefCastDescEq | kExprRefCastDescEqNull => {
                 if !(!Decoder_FullValidationTag::validate || (*this).base.enabled_.has_custom_descriptors()) {
@@ -7868,9 +7874,9 @@ impl WasmFullDecoder_c1a8 {
                     return 0;
                 }
                 WasmDetectedFeatures::add_custom_descriptors((*this).base.detected_);
-                let mut imm = rt::room!(HeapTypeImmediate);
+                rt::local!(imm, HeapTypeImmediate);
                 HeapTypeImmediate::ctor_FullValidationTag(
-                    &raw mut imm,
+                    imm,
                     (*this).base.enabled_,
                     (*this).base.detected_,
                     this as *mut Decoder,
@@ -7880,11 +7886,11 @@ impl WasmFullDecoder_c1a8 {
                 if !WasmDecoder_FullValidationTag::Validate_HeapTypeImmediate_ref(
                     this as *mut WasmDecoder_FullValidationTag,
                     (*this).base.base.pc_.offset(opcode_length as isize),
-                    &raw mut imm,
+                    imm,
                 ) {
                     return 0;
                 }
-                if !(!Decoder_FullValidationTag::validate || imm.type_.base.has_index()) {
+                if !(!Decoder_FullValidationTag::validate || (*imm).type_.base.has_index()) {
                     {
                         rt::temp!(t_14, string);
                         WasmDecoder_FullValidationTag::DecodeError_const_u8_ptr_a3e3(
@@ -7892,14 +7898,15 @@ impl WasmFullDecoder_c1a8 {
                             (*this).base.base.pc_.offset(opcode_length as isize),
                             c"ref.cast_desc_eq: immediate type must have an index, but was %s".as_ptr(),
                             string::c_str({
-                                HeapType::name(t_14.p(), &raw const imm.type_);
+                                HeapType::name(t_14.p(), &raw const (*imm).type_);
                                 t_14.live()
                             }),
                         );
                     }
                     return 0;
                 }
-                let expected_desc_index = (*WasmModule::type_((*this).base.module_, imm.type_.ref_index())).descriptor;
+                let expected_desc_index =
+                    (*WasmModule::type_((*this).base.module_, (*imm).type_.ref_index())).descriptor;
                 if !(!Decoder_FullValidationTag::validate || expected_desc_index.base.valid()) {
                     {
                         rt::temp!(t_15, string);
@@ -7908,7 +7915,7 @@ impl WasmFullDecoder_c1a8 {
                             (*this).base.base.pc_.offset(opcode_length as isize),
                             c"ref.cast_desc_eq: immediate type %s must have a descriptor".as_ptr(),
                             string::c_str({
-                                HeapType::name(t_15.p(), &raw const imm.type_);
+                                HeapType::name(t_15.p(), &raw const (*imm).type_);
                                 t_15.live()
                             }),
                         );
@@ -7917,21 +7924,22 @@ impl WasmFullDecoder_c1a8 {
                 }
                 let expected_desc_type: ValueType =
                     ValueType::RefNull(WasmModule::heap_type((*this).base.module_, expected_desc_index))
-                        .AsExact(imm.type_.base.exactness());
+                        .AsExact((*imm).type_.base.exactness());
                 let desc = Self::Pop_ValueType(this, expected_desc_type);
-                let expected_obj_type = ValueType::Generic(generic_kind::kAny, kNullable, imm.type_.base.is_shared());
+                let expected_obj_type =
+                    ValueType::Generic(generic_kind::kAny, kNullable, (*imm).type_.base.is_shared());
                 let obj = Self::Pop_ValueType(this, expected_obj_type);
                 let null_succeeds: bool = opcode == kExprRefCastDescEqNull;
                 let target_type =
-                    ValueType::RefMaybeNull(imm.type_, if null_succeeds { kNullable } else { kNonNullable });
+                    ValueType::RefMaybeNull((*imm).type_, if null_succeeds { kNullable } else { kNonNullable });
                 let value = Self::Push(this, target_type);
                 if (*this).current_code_reachable_and_ok_ {}
-                opcode_length.wrapping_add(imm.length) as i32
+                opcode_length.wrapping_add((*imm).length) as i32
             }
             kExprRefCast | kExprRefCastNull => {
-                let mut imm = rt::room!(HeapTypeImmediate);
+                rt::local!(imm, HeapTypeImmediate);
                 HeapTypeImmediate::ctor_FullValidationTag(
-                    &raw mut imm,
+                    imm,
                     (*this).base.enabled_,
                     (*this).base.detected_,
                     this as *mut Decoder,
@@ -7941,13 +7949,13 @@ impl WasmFullDecoder_c1a8 {
                 if !WasmDecoder_FullValidationTag::Validate_HeapTypeImmediate_ref(
                     this as *mut WasmDecoder_FullValidationTag,
                     (*this).base.base.pc_.offset(opcode_length as isize),
-                    &raw mut imm,
+                    imm,
                 ) {
                     return 0;
                 }
-                opcode_length = opcode_length.wrapping_add(imm.length);
+                opcode_length = opcode_length.wrapping_add((*imm).length);
                 let obj = Self::Pop(this);
-                let target_type = imm.type_;
+                let target_type = (*imm).type_;
                 if !(!Decoder_FullValidationTag::validate
                     || ((obj.type_.base.is_ref() && IsSameTypeHierarchy(obj.type_.heap_type(), target_type))
                         || obj.type_.base.is_bottom()))
@@ -8038,9 +8046,9 @@ impl WasmFullDecoder_c1a8 {
                 opcode_length as i32
             }
             kExprRefTestNull | kExprRefTest => {
-                let mut imm = rt::room!(HeapTypeImmediate);
+                rt::local!(imm, HeapTypeImmediate);
                 HeapTypeImmediate::ctor_FullValidationTag(
-                    &raw mut imm,
+                    imm,
                     (*this).base.enabled_,
                     (*this).base.detected_,
                     this as *mut Decoder,
@@ -8050,13 +8058,13 @@ impl WasmFullDecoder_c1a8 {
                 if !WasmDecoder_FullValidationTag::Validate_HeapTypeImmediate_ref(
                     this as *mut WasmDecoder_FullValidationTag,
                     (*this).base.base.pc_.offset(opcode_length as isize),
-                    &raw mut imm,
+                    imm,
                 ) {
                     return 0;
                 }
-                opcode_length = opcode_length.wrapping_add(imm.length);
+                opcode_length = opcode_length.wrapping_add((*imm).length);
                 let obj = Self::Pop(this);
-                let target_type = imm.type_;
+                let target_type = (*imm).type_;
                 let result = Self::Push(this, kWasmI32.to_ValueType());
                 if !(!Decoder_FullValidationTag::validate
                     || ((obj.type_.base.is_ref() && IsSameTypeHierarchy(obj.type_.heap_type(), target_type))
@@ -8146,9 +8154,9 @@ impl WasmFullDecoder_c1a8 {
                     );
                     return 0;
                 }
-                let mut imm = rt::room!(HeapTypeImmediate);
+                rt::local!(imm, HeapTypeImmediate);
                 HeapTypeImmediate::ctor_FullValidationTag(
-                    &raw mut imm,
+                    imm,
                     (*this).base.enabled_,
                     (*this).base.detected_,
                     this as *mut Decoder,
@@ -8158,12 +8166,12 @@ impl WasmFullDecoder_c1a8 {
                 if !WasmDecoder_FullValidationTag::Validate_HeapTypeImmediate_ref(
                     this as *mut WasmDecoder_FullValidationTag,
                     (*this).base.base.pc_.offset(opcode_length as isize),
-                    &raw mut imm,
+                    imm,
                 ) {
                     return 0;
                 }
-                opcode_length = opcode_length.wrapping_add(imm.length);
-                let target_type = imm.type_;
+                opcode_length = opcode_length.wrapping_add((*imm).length);
+                let target_type = (*imm).type_;
                 let obj = Self::Pop(this);
                 if !(!Decoder_FullValidationTag::validate
                     || ((obj.type_.base.is_ref() && IsSameTypeHierarchy(obj.type_.heap_type(), target_type))
@@ -8274,9 +8282,9 @@ impl WasmFullDecoder_c1a8 {
         );
         pc_offset = pc_offset.wrapping_add(flags_imm.length);
         let flags = flags_imm.flags;
-        let mut branch_depth = rt::room!(BranchDepthImmediate);
+        rt::local!(branch_depth, BranchDepthImmediate);
         BranchDepthImmediate::ctor_FullValidationTag(
-            &raw mut branch_depth,
+            branch_depth,
             this as *mut Decoder,
             (*this).base.base.pc_.offset(pc_offset as isize),
             Self::validate,
@@ -8284,15 +8292,15 @@ impl WasmFullDecoder_c1a8 {
         if !WasmDecoder_FullValidationTag::Validate_BranchDepthImmediate_ref(
             this as *mut WasmDecoder_FullValidationTag,
             (*this).base.base.pc_.offset(pc_offset as isize),
-            &raw mut branch_depth,
+            branch_depth,
             FastZoneVector_dae2::size(&raw const (*this).control_) as usize,
         ) {
             return 0;
         }
-        pc_offset = pc_offset.wrapping_add(branch_depth.length);
-        let mut src_imm = rt::room!(HeapTypeImmediate);
+        pc_offset = pc_offset.wrapping_add((*branch_depth).length);
+        rt::local!(src_imm, HeapTypeImmediate);
         HeapTypeImmediate::ctor_FullValidationTag(
-            &raw mut src_imm,
+            src_imm,
             (*this).base.enabled_,
             (*this).base.detected_,
             this as *mut Decoder,
@@ -8302,16 +8310,17 @@ impl WasmFullDecoder_c1a8 {
         if !WasmDecoder_FullValidationTag::Validate_HeapTypeImmediate_ref(
             this as *mut WasmDecoder_FullValidationTag,
             (*this).base.base.pc_.offset(pc_offset as isize),
-            &raw mut src_imm,
+            src_imm,
         ) {
             return 0;
         }
-        pc_offset = pc_offset.wrapping_add(src_imm.length);
-        let src_type = ValueType::RefMaybeNull(src_imm.type_, if flags.src_is_null { kNullable } else { kNonNullable });
+        pc_offset = pc_offset.wrapping_add((*src_imm).length);
+        let src_type =
+            ValueType::RefMaybeNull((*src_imm).type_, if flags.src_is_null { kNullable } else { kNonNullable });
         let target_imm_pc: *const u8 = (*this).base.base.pc_.offset(pc_offset as isize);
-        let mut target_imm = rt::room!(HeapTypeImmediate);
+        rt::local!(target_imm, HeapTypeImmediate);
         HeapTypeImmediate::ctor_FullValidationTag(
-            &raw mut target_imm,
+            target_imm,
             (*this).base.enabled_,
             (*this).base.detected_,
             this as *mut Decoder,
@@ -8321,14 +8330,14 @@ impl WasmFullDecoder_c1a8 {
         if !WasmDecoder_FullValidationTag::Validate_HeapTypeImmediate_ref(
             this as *mut WasmDecoder_FullValidationTag,
             target_imm_pc,
-            &raw mut target_imm,
+            target_imm,
         ) {
             return 0;
         }
-        pc_offset = pc_offset.wrapping_add(target_imm.length);
+        pc_offset = pc_offset.wrapping_add((*target_imm).length);
         let null_succeeds = flags.res_is_null;
         let target_type =
-            ValueType::RefMaybeNull(target_imm.type_, if null_succeeds { kNullable } else { kNonNullable });
+            ValueType::RefMaybeNull((*target_imm).type_, if null_succeeds { kNullable } else { kNonNullable });
         if (*this).base.enabled_.has_stringref() {
             if !(!Decoder_FullValidationTag::validate
                 || ((!src_type.base.is_string_view() || !src_type.base.is_nullable())
@@ -8344,7 +8353,7 @@ impl WasmFullDecoder_c1a8 {
         if (*this).base.enabled_.has_custom_descriptors() {
             // Custom descriptors relaxes the requirement that the target type be a
             // subtype of the source type for all br_on_cast variants.
-            if !(!Decoder_FullValidationTag::validate || IsSameTypeHierarchy(target_imm.type_, src_imm.type_)) {
+            if !(!Decoder_FullValidationTag::validate || IsSameTypeHierarchy((*target_imm).type_, (*src_imm).type_)) {
                 {
                     rt::temp!(t_1, string);
                     rt::temp!(t_2, string);
@@ -8424,7 +8433,7 @@ impl WasmFullDecoder_c1a8 {
         }
         let mut descriptor = ValueBase_FullValidationTag::new(std::ptr::null::<u8>(), kWasmVoid.base.to_ValueType());
         if opcode == kExprBrOnCastDescEq || opcode == kExprBrOnCastDescEqFail {
-            if !(!Decoder_FullValidationTag::validate || target_imm.type_.base.has_index()) {
+            if !(!Decoder_FullValidationTag::validate || (*target_imm).type_.base.has_index()) {
                 {
                     rt::temp!(t_7, string);
                     WasmDecoder_FullValidationTag::DecodeError_const_u8_ptr_1859(
@@ -8433,14 +8442,15 @@ impl WasmFullDecoder_c1a8 {
                         c"%s: target type must have an index, but was %s".as_ptr(),
                         WasmOpcodes::OpcodeName(opcode),
                         string::c_str({
-                            HeapType::name(t_7.p(), &raw const target_imm.type_);
+                            HeapType::name(t_7.p(), &raw const (*target_imm).type_);
                             t_7.live()
                         }),
                     );
                 }
                 return 0;
             }
-            let target_desc_index = (*WasmModule::type_((*this).base.module_, target_imm.type_.ref_index())).descriptor;
+            let target_desc_index =
+                (*WasmModule::type_((*this).base.module_, (*target_imm).type_.ref_index())).descriptor;
             if !(!Decoder_FullValidationTag::validate || target_desc_index.base.valid()) {
                 {
                     rt::temp!(t_8, string);
@@ -8450,7 +8460,7 @@ impl WasmFullDecoder_c1a8 {
                         c"%s: target type %s must have a descriptor".as_ptr(),
                         WasmOpcodes::OpcodeName(opcode),
                         string::c_str({
-                            HeapType::name(t_8.p(), &raw const target_imm.type_);
+                            HeapType::name(t_8.p(), &raw const (*target_imm).type_);
                             t_8.live()
                         }),
                     );
@@ -8463,7 +8473,7 @@ impl WasmFullDecoder_c1a8 {
             descriptor = Self::Pop_ValueType(this, desc_type);
         }
         let obj = Self::Pop_ValueType(this, src_type);
-        let c = Self::control_at(this, branch_depth.depth);
+        let c = Self::control_at(this, (*branch_depth).depth);
         if (*ControlBase_b6fb::br_merge(c)).arity == 0 {
             WasmDecoder_FullValidationTag::DecodeError_const_i8_ptr_const_i8_ptr(
                 this as *mut WasmDecoder_FullValidationTag,
@@ -8492,7 +8502,7 @@ impl WasmFullDecoder_c1a8 {
                     }
                     (*ControlBase_b6fb::br_merge(c)).reached = true;
                 } else if !Self::TypeCheckAlwaysFails(this, obj, target_type.heap_type(), null_succeeds) {
-                    if target_imm.type_.base.has_index() {}
+                    if (*target_imm).type_.base.has_index() {}
                     (*ControlBase_b6fb::br_merge(c)).reached = true;
                 }
             }
@@ -8531,7 +8541,7 @@ impl WasmFullDecoder_c1a8 {
                         (*ControlBase_b6fb::br_merge(c)).reached = true;
                     }
                 } else {
-                    if target_imm.type_.base.has_index() {}
+                    if (*target_imm).type_.base.has_index() {}
                     (*ControlBase_b6fb::br_merge(c)).reached = true;
                 }
             }
@@ -8545,9 +8555,9 @@ impl WasmFullDecoder_c1a8 {
     #[inline]
     pub unsafe fn DecodeStringNewWtf8(this: *mut Self, variant: Utf8Variant, opcode_length: u32) -> i32 {
         let null_on_invalid: bool = variant == utf8_variant::kUtf8NoTrap;
-        let mut imm = rt::room!(MemoryIndexImmediate);
+        rt::local!(imm, MemoryIndexImmediate);
         MemoryIndexImmediate::ctor_FullValidationTag(
-            &raw mut imm,
+            imm,
             this as *mut Decoder,
             (*this).base.base.pc_.offset(opcode_length as isize),
             Self::validate,
@@ -8555,11 +8565,11 @@ impl WasmFullDecoder_c1a8 {
         if !WasmDecoder_FullValidationTag::Validate_MemoryIndexImmediate_ref(
             this as *mut WasmDecoder_FullValidationTag,
             (*this).base.base.pc_.offset(opcode_length as isize),
-            &raw mut imm,
+            imm,
         ) {
             return 0;
         }
-        let addr_type = Self::MemoryAddressType(this, imm.memory);
+        let addr_type = Self::MemoryAddressType(this, (*imm).memory);
         let mut parts = Self::Pop_ValueType_IndependentValueType(this, addr_type, kWasmI32);
         let offset: *mut ValueBase_FullValidationTag = get_0_ValueBase_FullValidationTag_2(&raw mut parts);
         let size: *mut ValueBase_FullValidationTag = get_1_ValueBase_FullValidationTag_2(&raw mut parts);
@@ -8571,7 +8581,7 @@ impl WasmFullDecoder_c1a8 {
             ),
         );
         if (*this).current_code_reachable_and_ok_ {}
-        opcode_length.wrapping_add(imm.base.length) as i32
+        opcode_length.wrapping_add((*imm).base.length) as i32
     }
 
     #[inline]
@@ -8584,9 +8594,9 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeStringEncodeWtf8(this: *mut Self, variant: Utf8Variant, opcode_length: u32) -> i32 {
-        let mut imm = rt::room!(MemoryIndexImmediate);
+        rt::local!(imm, MemoryIndexImmediate);
         MemoryIndexImmediate::ctor_FullValidationTag(
-            &raw mut imm,
+            imm,
             this as *mut Decoder,
             (*this).base.base.pc_.offset(opcode_length as isize),
             Self::validate,
@@ -8594,24 +8604,24 @@ impl WasmFullDecoder_c1a8 {
         if !WasmDecoder_FullValidationTag::Validate_MemoryIndexImmediate_ref(
             this as *mut WasmDecoder_FullValidationTag,
             (*this).base.base.pc_.offset(opcode_length as isize),
-            &raw mut imm,
+            imm,
         ) {
             return 0;
         }
-        let addr_type = Self::MemoryAddressType(this, imm.memory);
+        let addr_type = Self::MemoryAddressType(this, (*imm).memory);
         let mut parts = Self::Pop_IndependentHeapType_ValueType(this, kWasmStringRef, addr_type);
         let str_: *mut ValueBase_FullValidationTag = get_0_ValueBase_FullValidationTag_2(&raw mut parts);
         let addr: *mut ValueBase_FullValidationTag = get_1_ValueBase_FullValidationTag_2(&raw mut parts);
         let result = Self::Push(this, kWasmI32.to_ValueType());
         if (*this).current_code_reachable_and_ok_ {}
-        opcode_length.wrapping_add(imm.base.length) as i32
+        opcode_length.wrapping_add((*imm).base.length) as i32
     }
 
     #[inline]
     pub unsafe fn DecodeStringViewWtf8Encode(this: *mut Self, variant: Utf8Variant, opcode_length: u32) -> i32 {
-        let mut imm = rt::room!(MemoryIndexImmediate);
+        rt::local!(imm, MemoryIndexImmediate);
         MemoryIndexImmediate::ctor_FullValidationTag(
-            &raw mut imm,
+            imm,
             this as *mut Decoder,
             (*this).base.base.pc_.offset(opcode_length as isize),
             Self::validate,
@@ -8619,11 +8629,11 @@ impl WasmFullDecoder_c1a8 {
         if !WasmDecoder_FullValidationTag::Validate_MemoryIndexImmediate_ref(
             this as *mut WasmDecoder_FullValidationTag,
             (*this).base.base.pc_.offset(opcode_length as isize),
-            &raw mut imm,
+            imm,
         ) {
             return 0;
         }
-        let addr_type = Self::MemoryAddressType(this, imm.memory);
+        let addr_type = Self::MemoryAddressType(this, (*imm).memory);
         let mut parts = Self::Pop_0d19(this, kWasmStringViewWtf8, addr_type, kWasmI32, kWasmI32);
         let view: *mut ValueBase_FullValidationTag = get_0_ValueBase_FullValidationTag_4(&raw mut parts);
         let addr: *mut ValueBase_FullValidationTag = get_1_ValueBase_FullValidationTag_4(&raw mut parts);
@@ -8632,7 +8642,7 @@ impl WasmFullDecoder_c1a8 {
         let next_pos = Self::Push(this, kWasmI32.to_ValueType());
         let bytes_out = Self::Push(this, kWasmI32.to_ValueType());
         if (*this).current_code_reachable_and_ok_ {}
-        opcode_length.wrapping_add(imm.base.length) as i32
+        opcode_length.wrapping_add((*imm).base.length) as i32
     }
 
     #[inline]
@@ -8682,9 +8692,9 @@ impl WasmFullDecoder_c1a8 {
             kExprStringNewLossyUtf8 => Self::DecodeStringNewWtf8(this, utf8_variant::kLossyUtf8, opcode_length),
             kExprStringNewWtf8 => Self::DecodeStringNewWtf8(this, utf8_variant::kWtf8, opcode_length),
             kExprStringNewWtf16 => {
-                let mut imm = rt::room!(MemoryIndexImmediate);
+                rt::local!(imm, MemoryIndexImmediate);
                 MemoryIndexImmediate::ctor_FullValidationTag(
-                    &raw mut imm,
+                    imm,
                     this as *mut Decoder,
                     (*this).base.base.pc_.offset(opcode_length as isize),
                     Self::validate,
@@ -8692,22 +8702,22 @@ impl WasmFullDecoder_c1a8 {
                 if !WasmDecoder_FullValidationTag::Validate_MemoryIndexImmediate_ref(
                     this as *mut WasmDecoder_FullValidationTag,
                     (*this).base.base.pc_.offset(opcode_length as isize),
-                    &raw mut imm,
+                    imm,
                 ) {
                     return 0;
                 }
-                let addr_type = Self::MemoryAddressType(this, imm.memory);
+                let addr_type = Self::MemoryAddressType(this, (*imm).memory);
                 let mut parts = Self::Pop_ValueType_IndependentValueType(this, addr_type, kWasmI32);
                 let offset: *mut ValueBase_FullValidationTag = get_0_ValueBase_FullValidationTag_2(&raw mut parts);
                 let size: *mut ValueBase_FullValidationTag = get_1_ValueBase_FullValidationTag_2(&raw mut parts);
                 let result = Self::Push(this, kWasmRefString.base.to_ValueType());
                 if (*this).current_code_reachable_and_ok_ {}
-                opcode_length.wrapping_add(imm.base.length) as i32
+                opcode_length.wrapping_add((*imm).base.length) as i32
             }
             kExprStringConst => {
-                let mut imm = rt::room!(StringConstImmediate);
+                rt::local!(imm, StringConstImmediate);
                 StringConstImmediate::ctor_FullValidationTag(
-                    &raw mut imm,
+                    imm,
                     this as *mut Decoder,
                     (*this).base.base.pc_.offset(opcode_length as isize),
                     Self::validate,
@@ -8715,13 +8725,13 @@ impl WasmFullDecoder_c1a8 {
                 if !WasmDecoder_FullValidationTag::Validate_StringConstImmediate_ref(
                     this as *mut WasmDecoder_FullValidationTag,
                     (*this).base.base.pc_.offset(opcode_length as isize),
-                    &raw mut imm,
+                    imm,
                 ) {
                     return 0;
                 }
                 let result = Self::Push(this, kWasmRefString.base.to_ValueType());
                 if (*this).current_code_reachable_and_ok_ {}
-                opcode_length.wrapping_add(imm.length) as i32
+                opcode_length.wrapping_add((*imm).length) as i32
             }
             kExprStringMeasureUtf8 => Self::DecodeStringMeasureWtf8(this, utf8_variant::kUtf8, opcode_length),
             kExprStringMeasureWtf8 => Self::DecodeStringMeasureWtf8(this, utf8_variant::kWtf8, opcode_length),
@@ -8735,9 +8745,9 @@ impl WasmFullDecoder_c1a8 {
             kExprStringEncodeLossyUtf8 => Self::DecodeStringEncodeWtf8(this, utf8_variant::kLossyUtf8, opcode_length),
             kExprStringEncodeWtf8 => Self::DecodeStringEncodeWtf8(this, utf8_variant::kWtf8, opcode_length),
             kExprStringEncodeWtf16 => {
-                let mut imm = rt::room!(MemoryIndexImmediate);
+                rt::local!(imm, MemoryIndexImmediate);
                 MemoryIndexImmediate::ctor_FullValidationTag(
-                    &raw mut imm,
+                    imm,
                     this as *mut Decoder,
                     (*this).base.base.pc_.offset(opcode_length as isize),
                     Self::validate,
@@ -8745,17 +8755,17 @@ impl WasmFullDecoder_c1a8 {
                 if !WasmDecoder_FullValidationTag::Validate_MemoryIndexImmediate_ref(
                     this as *mut WasmDecoder_FullValidationTag,
                     (*this).base.base.pc_.offset(opcode_length as isize),
-                    &raw mut imm,
+                    imm,
                 ) {
                     return 0;
                 }
-                let addr_type = Self::MemoryAddressType(this, imm.memory);
+                let addr_type = Self::MemoryAddressType(this, (*imm).memory);
                 let mut parts_2 = Self::Pop_IndependentHeapType_ValueType(this, kWasmStringRef, addr_type);
                 let str_: *mut ValueBase_FullValidationTag = get_0_ValueBase_FullValidationTag_2(&raw mut parts_2);
                 let addr: *mut ValueBase_FullValidationTag = get_1_ValueBase_FullValidationTag_2(&raw mut parts_2);
                 let result = Self::Push(this, kWasmI32.to_ValueType());
                 if (*this).current_code_reachable_and_ok_ {}
-                opcode_length.wrapping_add(imm.base.length) as i32
+                opcode_length.wrapping_add((*imm).base.length) as i32
             }
             kExprStringConcat => {
                 let mut parts_3 = Self::Pop_c7a3(this, kWasmStringRef, kWasmStringRef);
@@ -8829,9 +8839,9 @@ impl WasmFullDecoder_c1a8 {
                 opcode_length as i32
             }
             kExprStringViewWtf16Encode => {
-                let mut imm = rt::room!(MemoryIndexImmediate);
+                rt::local!(imm, MemoryIndexImmediate);
                 MemoryIndexImmediate::ctor_FullValidationTag(
-                    &raw mut imm,
+                    imm,
                     this as *mut Decoder,
                     (*this).base.base.pc_.offset(opcode_length as isize),
                     Self::validate,
@@ -8839,11 +8849,11 @@ impl WasmFullDecoder_c1a8 {
                 if !WasmDecoder_FullValidationTag::Validate_MemoryIndexImmediate_ref(
                     this as *mut WasmDecoder_FullValidationTag,
                     (*this).base.base.pc_.offset(opcode_length as isize),
-                    &raw mut imm,
+                    imm,
                 ) {
                     return 0;
                 }
-                let addr_type = Self::MemoryAddressType(this, imm.memory);
+                let addr_type = Self::MemoryAddressType(this, (*imm).memory);
                 let mut parts_8 = Self::Pop_0d19(this, kWasmStringViewWtf16, addr_type, kWasmI32, kWasmI32);
                 let view: *mut ValueBase_FullValidationTag = get_0_ValueBase_FullValidationTag_4(&raw mut parts_8);
                 let addr: *mut ValueBase_FullValidationTag = get_1_ValueBase_FullValidationTag_4(&raw mut parts_8);
@@ -8851,7 +8861,7 @@ impl WasmFullDecoder_c1a8 {
                 let codeunits: *mut ValueBase_FullValidationTag = get_3_ValueBase_FullValidationTag_4(&raw mut parts_8);
                 let result = Self::Push(this, kWasmI32.to_ValueType());
                 if (*this).current_code_reachable_and_ok_ {}
-                opcode_length.wrapping_add(imm.base.length) as i32
+                opcode_length.wrapping_add((*imm).base.length) as i32
             }
             kExprStringViewWtf16Slice => {
                 let mut parts_9 = Self::Pop_f019(this, kWasmStringViewWtf16, kWasmI32, kWasmI32);
@@ -9250,9 +9260,9 @@ impl WasmFullDecoder_c1a8 {
             }
             kExprAtomicFence => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                let mut memory_order = rt::room!(MemoryOrderImmediate);
+                rt::local!(memory_order, MemoryOrderImmediate);
                 MemoryOrderImmediate::ctor_FullValidationTag(
-                    &raw mut memory_order,
+                    memory_order,
                     this as *mut Decoder,
                     (*this).base.base.pc_.offset(opcode_length as isize),
                     Self::validate,
@@ -9260,7 +9270,7 @@ impl WasmFullDecoder_c1a8 {
                 if !(!Decoder_FullValidationTag::validate || Decoder::ok(this as *const Decoder)) {
                     return 0;
                 }
-                if memory_order.order == atomic_memory_order::kAcqRel {
+                if (*memory_order).order == atomic_memory_order::kAcqRel {
                     if !(!Decoder_FullValidationTag::validate || (*this).base.enabled_.has_acquire_release()) {
                         WasmDecoder_FullValidationTag::DecodeError_const_u8_ptr_const_i8_ptr(
                             this as *mut WasmDecoder_FullValidationTag,
@@ -9296,9 +9306,9 @@ impl WasmFullDecoder_c1a8 {
                     return 0;
                 }
                 WasmDetectedFeatures::add_shared((*this).base.detected_);
-                let mut memory_order = rt::room!(MemoryOrderImmediate);
+                rt::local!(memory_order, MemoryOrderImmediate);
                 MemoryOrderImmediate::ctor_FullValidationTag(
-                    &raw mut memory_order,
+                    memory_order,
                     this as *mut Decoder,
                     (*this).base.base.pc_.offset(opcode_length as isize),
                     Self::validate,
@@ -9306,9 +9316,9 @@ impl WasmFullDecoder_c1a8 {
                 if !(!Decoder_FullValidationTag::validate || Decoder::ok(this as *const Decoder)) {
                     return 0;
                 }
-                let mut field = rt::room!(FieldImmediate);
+                rt::local!(field, FieldImmediate);
                 FieldImmediate::ctor_FullValidationTag(
-                    &raw mut field,
+                    field,
                     this as *mut Decoder,
                     (*this).base.base.pc_.offset(opcode_length as isize).offset(MemoryOrderImmediate::length as isize),
                     Self::validate,
@@ -9316,11 +9326,11 @@ impl WasmFullDecoder_c1a8 {
                 if !WasmDecoder_FullValidationTag::Validate(
                     this as *mut WasmDecoder_FullValidationTag,
                     (*this).base.base.pc_.offset(opcode_length as isize).offset(MemoryOrderImmediate::length as isize),
-                    &raw mut field,
+                    field,
                 ) {
                     return 0;
                 }
-                let field_type = StructType::field(field.struct_imm.struct_type, field.field_imm.index);
+                let field_type = StructType::field((*field).struct_imm.struct_type, (*field).field_imm.index);
                 if !(!Decoder_FullValidationTag::validate || field_type.base.is_packed()) {
                     {
                         rt::temp!(t_1, string);
@@ -9328,8 +9338,8 @@ impl WasmFullDecoder_c1a8 {
                             this as *mut WasmDecoder_FullValidationTag,
                             c"%s: Field %d of type %d has type %s. Use struct.atomic.get instead.".as_ptr(),
                             WasmOpcodes::OpcodeName(opcode),
-                            field.field_imm.index,
-                            field.struct_imm.base.index.base.index,
+                            (*field).field_imm.index,
+                            (*field).struct_imm.base.index.base.index,
                             string::c_str({
                                 ValueTypeBase::name(t_1.p(), &raw const field_type.base);
                                 t_1.live()
@@ -9340,14 +9350,14 @@ impl WasmFullDecoder_c1a8 {
                 }
                 let struct_obj = Self::Pop_ValueType(
                     this,
-                    ValueType::RefNull(StructIndexImmediate::heap_type(&raw const field.struct_imm)),
+                    ValueType::RefNull(StructIndexImmediate::heap_type(&raw const (*field).struct_imm)),
                 );
                 let value = Self::Push(this, field_type.Unpacked());
                 if *SharedFlag::to_bool_ref(&struct_obj.type_.base.is_shared()) {
                     if (*this).current_code_reachable_and_ok_ {}
                 } else if (*this).current_code_reachable_and_ok_ {
                 }
-                return opcode_length.wrapping_add(MemoryOrderImmediate::length).wrapping_add(field.length);
+                return opcode_length.wrapping_add(MemoryOrderImmediate::length).wrapping_add((*field).length);
             }
             kExprStructAtomicGet => {
                 if !(!Decoder_FullValidationTag::validate || (*this).base.enabled_.has_shared()) {
@@ -9359,9 +9369,9 @@ impl WasmFullDecoder_c1a8 {
                     return 0;
                 }
                 WasmDetectedFeatures::add_shared((*this).base.detected_);
-                let mut memory_order = rt::room!(MemoryOrderImmediate);
+                rt::local!(memory_order, MemoryOrderImmediate);
                 MemoryOrderImmediate::ctor_FullValidationTag(
-                    &raw mut memory_order,
+                    memory_order,
                     this as *mut Decoder,
                     (*this).base.base.pc_.offset(opcode_length as isize),
                     Self::validate,
@@ -9369,9 +9379,9 @@ impl WasmFullDecoder_c1a8 {
                 if !(!Decoder_FullValidationTag::validate || Decoder::ok(this as *const Decoder)) {
                     return 0;
                 }
-                let mut field = rt::room!(FieldImmediate);
+                rt::local!(field, FieldImmediate);
                 FieldImmediate::ctor_FullValidationTag(
-                    &raw mut field,
+                    field,
                     this as *mut Decoder,
                     (*this).base.base.pc_.offset(opcode_length as isize).offset(MemoryOrderImmediate::length as isize),
                     Self::validate,
@@ -9379,11 +9389,11 @@ impl WasmFullDecoder_c1a8 {
                 if !WasmDecoder_FullValidationTag::Validate(
                     this as *mut WasmDecoder_FullValidationTag,
                     (*this).base.base.pc_.offset(opcode_length as isize).offset(MemoryOrderImmediate::length as isize),
-                    &raw mut field,
+                    field,
                 ) {
                     return 0;
                 }
-                let field_type = StructType::field(field.struct_imm.struct_type, field.field_imm.index);
+                let field_type = StructType::field((*field).struct_imm.struct_type, (*field).field_imm.index);
                 if !(!Decoder_FullValidationTag::validate
                     || (kWasmI32.op_eq(field_type)
                         || kWasmI64.op_eq(field_type)
@@ -9403,8 +9413,8 @@ impl WasmFullDecoder_c1a8 {
                         WasmDecoder_FullValidationTag::DecodeError_const_i8_ptr_u32_d50c(
                             this as *mut WasmDecoder_FullValidationTag,
                             c"struct.atomic.get: Field %d of type %d has invalid type %s ".as_ptr(),
-                            field.field_imm.index,
-                            field.struct_imm.base.index.base.index,
+                            (*field).field_imm.index,
+                            (*field).struct_imm.base.index.base.index,
                             string::c_str({
                                 ValueTypeBase::name(t_2.p(), &raw const field_type.base);
                                 t_2.live()
@@ -9415,14 +9425,14 @@ impl WasmFullDecoder_c1a8 {
                 }
                 let struct_obj = Self::Pop_ValueType(
                     this,
-                    ValueType::RefNull(StructIndexImmediate::heap_type(&raw const field.struct_imm)),
+                    ValueType::RefNull(StructIndexImmediate::heap_type(&raw const (*field).struct_imm)),
                 );
                 let value = Self::Push(this, field_type.Unpacked());
                 if *SharedFlag::to_bool_ref(&struct_obj.type_.base.is_shared()) {
                     if (*this).current_code_reachable_and_ok_ {}
                 } else if (*this).current_code_reachable_and_ok_ {
                 }
-                return opcode_length.wrapping_add(MemoryOrderImmediate::length).wrapping_add(field.length);
+                return opcode_length.wrapping_add(MemoryOrderImmediate::length).wrapping_add((*field).length);
             }
             kExprStructAtomicSet => {
                 if !(!Decoder_FullValidationTag::validate || (*this).base.enabled_.has_shared()) {
@@ -9434,9 +9444,9 @@ impl WasmFullDecoder_c1a8 {
                     return 0;
                 }
                 WasmDetectedFeatures::add_shared((*this).base.detected_);
-                let mut memory_order = rt::room!(MemoryOrderImmediate);
+                rt::local!(memory_order, MemoryOrderImmediate);
                 MemoryOrderImmediate::ctor_FullValidationTag(
-                    &raw mut memory_order,
+                    memory_order,
                     this as *mut Decoder,
                     (*this).base.base.pc_.offset(opcode_length as isize),
                     Self::validate,
@@ -9444,9 +9454,9 @@ impl WasmFullDecoder_c1a8 {
                 if !(!Decoder_FullValidationTag::validate || Decoder::ok(this as *const Decoder)) {
                     return 0;
                 }
-                let mut field = rt::room!(FieldImmediate);
+                rt::local!(field, FieldImmediate);
                 FieldImmediate::ctor_FullValidationTag(
-                    &raw mut field,
+                    field,
                     this as *mut Decoder,
                     (*this).base.base.pc_.offset(opcode_length as isize).offset(MemoryOrderImmediate::length as isize),
                     Self::validate,
@@ -9454,23 +9464,23 @@ impl WasmFullDecoder_c1a8 {
                 if !WasmDecoder_FullValidationTag::Validate(
                     this as *mut WasmDecoder_FullValidationTag,
                     (*this).base.base.pc_.offset(opcode_length as isize).offset(MemoryOrderImmediate::length as isize),
-                    &raw mut field,
+                    field,
                 ) {
                     return 0;
                 }
-                let struct_type = field.struct_imm.struct_type;
+                let struct_type = (*field).struct_imm.struct_type;
                 if !(!Decoder_FullValidationTag::validate
-                    || StructTypeBase::mutability(struct_type as *const StructTypeBase, field.field_imm.index))
+                    || StructTypeBase::mutability(struct_type as *const StructTypeBase, (*field).field_imm.index))
                 {
                     WasmDecoder_FullValidationTag::DecodeError_const_i8_ptr_u32_u32(
                         this as *mut WasmDecoder_FullValidationTag,
                         c"struct.atomic.set: Field %d of type %d is immutable.".as_ptr(),
-                        field.field_imm.index,
-                        field.struct_imm.base.index.base.index,
+                        (*field).field_imm.index,
+                        (*field).struct_imm.base.index.base.index,
                     );
                     return 0;
                 }
-                let field_type = StructType::field(struct_type, field.field_imm.index);
+                let field_type = StructType::field(struct_type, (*field).field_imm.index);
                 if !(!Decoder_FullValidationTag::validate
                     || (kWasmI8.op_eq(field_type)
                         || kWasmI16.op_eq(field_type)
@@ -9492,8 +9502,8 @@ impl WasmFullDecoder_c1a8 {
                         WasmDecoder_FullValidationTag::DecodeError_const_i8_ptr_u32_d50c(
                             this as *mut WasmDecoder_FullValidationTag,
                             c"struct.atomic.set: Field %d of type %d has invalid type %s ".as_ptr(),
-                            field.field_imm.index,
-                            field.struct_imm.base.index.base.index,
+                            (*field).field_imm.index,
+                            (*field).struct_imm.base.index.base.index,
                             string::c_str({
                                 ValueTypeBase::name(t_3.p(), &raw const field_type.base);
                                 t_3.live()
@@ -9504,7 +9514,7 @@ impl WasmFullDecoder_c1a8 {
                 }
                 let mut parts = Self::Pop_ValueType_ValueType(
                     this,
-                    ValueType::RefNull(StructIndexImmediate::heap_type(&raw const field.struct_imm)),
+                    ValueType::RefNull(StructIndexImmediate::heap_type(&raw const (*field).struct_imm)),
                     field_type.Unpacked(),
                 );
                 let struct_obj: *mut ValueBase_FullValidationTag = get_0_ValueBase_FullValidationTag_2(&raw mut parts);
@@ -9513,7 +9523,7 @@ impl WasmFullDecoder_c1a8 {
                     if (*this).current_code_reachable_and_ok_ {}
                 } else if (*this).current_code_reachable_and_ok_ {
                 }
-                return opcode_length.wrapping_add(field.length).wrapping_add(MemoryOrderImmediate::length);
+                return opcode_length.wrapping_add((*field).length).wrapping_add(MemoryOrderImmediate::length);
             }
             kExprStructAtomicAdd
             | kExprStructAtomicSub
@@ -9530,9 +9540,9 @@ impl WasmFullDecoder_c1a8 {
                     return 0;
                 }
                 WasmDetectedFeatures::add_shared((*this).base.detected_);
-                let mut memory_order = rt::room!(MemoryOrderImmediate);
+                rt::local!(memory_order, MemoryOrderImmediate);
                 MemoryOrderImmediate::ctor_FullValidationTag(
-                    &raw mut memory_order,
+                    memory_order,
                     this as *mut Decoder,
                     (*this).base.base.pc_.offset(opcode_length as isize),
                     Self::validate,
@@ -9540,9 +9550,9 @@ impl WasmFullDecoder_c1a8 {
                 if !(!Decoder_FullValidationTag::validate || Decoder::ok(this as *const Decoder)) {
                     return 0;
                 }
-                let mut field = rt::room!(FieldImmediate);
+                rt::local!(field, FieldImmediate);
                 FieldImmediate::ctor_FullValidationTag(
-                    &raw mut field,
+                    field,
                     this as *mut Decoder,
                     (*this).base.base.pc_.offset(opcode_length as isize).offset(MemoryOrderImmediate::length as isize),
                     Self::validate,
@@ -9550,24 +9560,24 @@ impl WasmFullDecoder_c1a8 {
                 if !WasmDecoder_FullValidationTag::Validate(
                     this as *mut WasmDecoder_FullValidationTag,
                     (*this).base.base.pc_.offset(opcode_length as isize).offset(MemoryOrderImmediate::length as isize),
-                    &raw mut field,
+                    field,
                 ) {
                     return 0;
                 }
-                let struct_type = field.struct_imm.struct_type;
+                let struct_type = (*field).struct_imm.struct_type;
                 if !(!Decoder_FullValidationTag::validate
-                    || StructTypeBase::mutability(struct_type as *const StructTypeBase, field.field_imm.index))
+                    || StructTypeBase::mutability(struct_type as *const StructTypeBase, (*field).field_imm.index))
                 {
                     WasmDecoder_FullValidationTag::DecodeError_const_i8_ptr_2106(
                         this as *mut WasmDecoder_FullValidationTag,
                         c"%s: Field %d of type %d is immutable.".as_ptr(),
                         WasmOpcodes::OpcodeName(opcode),
-                        field.field_imm.index,
-                        field.struct_imm.base.index.base.index,
+                        (*field).field_imm.index,
+                        (*field).struct_imm.base.index.base.index,
                     );
                     return 0;
                 }
-                let field_type = StructType::field(struct_type, field.field_imm.index);
+                let field_type = StructType::field(struct_type, (*field).field_imm.index);
                 if !(!Decoder_FullValidationTag::validate
                     || (kWasmI32.op_eq(field_type)
                         || kWasmI64.op_eq(field_type)
@@ -9584,8 +9594,8 @@ impl WasmFullDecoder_c1a8 {
                             this as *mut WasmDecoder_FullValidationTag,
                             c"%s: Field %d of type %d has invalid type %s ".as_ptr(),
                             WasmOpcodes::OpcodeName(opcode),
-                            field.field_imm.index,
-                            field.struct_imm.base.index.base.index,
+                            (*field).field_imm.index,
+                            (*field).struct_imm.base.index.base.index,
                             string::c_str({
                                 ValueTypeBase::name(t_4.p(), &raw const field_type.base);
                                 t_4.live()
@@ -9596,7 +9606,7 @@ impl WasmFullDecoder_c1a8 {
                 }
                 let mut parts_2 = Self::Pop_ValueType_ValueType(
                     this,
-                    ValueType::RefNull(StructIndexImmediate::heap_type(&raw const field.struct_imm)),
+                    ValueType::RefNull(StructIndexImmediate::heap_type(&raw const (*field).struct_imm)),
                     field_type.Unpacked(),
                 );
                 let struct_obj: *mut ValueBase_FullValidationTag =
@@ -9605,7 +9615,7 @@ impl WasmFullDecoder_c1a8 {
                     get_1_ValueBase_FullValidationTag_2(&raw mut parts_2);
                 let result = Self::Push(this, field_type.Unpacked());
                 if (*this).current_code_reachable_and_ok_ {}
-                return opcode_length.wrapping_add(field.length).wrapping_add(MemoryOrderImmediate::length);
+                return opcode_length.wrapping_add((*field).length).wrapping_add(MemoryOrderImmediate::length);
             }
             kExprStructAtomicCompareExchange => {
                 if !(!Decoder_FullValidationTag::validate || (*this).base.enabled_.has_shared()) {
@@ -9617,9 +9627,9 @@ impl WasmFullDecoder_c1a8 {
                     return 0;
                 }
                 WasmDetectedFeatures::add_shared((*this).base.detected_);
-                let mut memory_order = rt::room!(MemoryOrderImmediate);
+                rt::local!(memory_order, MemoryOrderImmediate);
                 MemoryOrderImmediate::ctor_FullValidationTag(
-                    &raw mut memory_order,
+                    memory_order,
                     this as *mut Decoder,
                     (*this).base.base.pc_.offset(opcode_length as isize),
                     Self::validate,
@@ -9627,9 +9637,9 @@ impl WasmFullDecoder_c1a8 {
                 if !(!Decoder_FullValidationTag::validate || Decoder::ok(this as *const Decoder)) {
                     return 0;
                 }
-                let mut field = rt::room!(FieldImmediate);
+                rt::local!(field, FieldImmediate);
                 FieldImmediate::ctor_FullValidationTag(
-                    &raw mut field,
+                    field,
                     this as *mut Decoder,
                     (*this).base.base.pc_.offset(opcode_length as isize).offset(MemoryOrderImmediate::length as isize),
                     Self::validate,
@@ -9637,24 +9647,24 @@ impl WasmFullDecoder_c1a8 {
                 if !WasmDecoder_FullValidationTag::Validate(
                     this as *mut WasmDecoder_FullValidationTag,
                     (*this).base.base.pc_.offset(opcode_length as isize).offset(MemoryOrderImmediate::length as isize),
-                    &raw mut field,
+                    field,
                 ) {
                     return 0;
                 }
-                let struct_type = field.struct_imm.struct_type;
+                let struct_type = (*field).struct_imm.struct_type;
                 if !(!Decoder_FullValidationTag::validate
-                    || StructTypeBase::mutability(struct_type as *const StructTypeBase, field.field_imm.index))
+                    || StructTypeBase::mutability(struct_type as *const StructTypeBase, (*field).field_imm.index))
                 {
                     WasmDecoder_FullValidationTag::DecodeError_const_i8_ptr_2106(
                         this as *mut WasmDecoder_FullValidationTag,
                         c"%s: Field %d of type %d is immutable.".as_ptr(),
                         WasmOpcodes::OpcodeName(opcode),
-                        field.field_imm.index,
-                        field.struct_imm.base.index.base.index,
+                        (*field).field_imm.index,
+                        (*field).struct_imm.base.index.base.index,
                     );
                     return 0;
                 }
-                let field_type = StructType::field(struct_type, field.field_imm.index);
+                let field_type = StructType::field(struct_type, (*field).field_imm.index);
                 if !(!Decoder_FullValidationTag::validate
                     || (kWasmI32.op_eq(field_type)
                         || kWasmI64.op_eq(field_type)
@@ -9670,8 +9680,8 @@ impl WasmFullDecoder_c1a8 {
                             this as *mut WasmDecoder_FullValidationTag,
                             c"%s: Field %d of type %d has invalid type %s ".as_ptr(),
                             WasmOpcodes::OpcodeName(opcode),
-                            field.field_imm.index,
-                            field.struct_imm.base.index.base.index,
+                            (*field).field_imm.index,
+                            (*field).struct_imm.base.index.base.index,
                             string::c_str({
                                 ValueTypeBase::name(t_5.p(), &raw const field_type.base);
                                 t_5.live()
@@ -9682,7 +9692,7 @@ impl WasmFullDecoder_c1a8 {
                 }
                 let mut parts_3 = Self::Pop_ValueType_ValueType_ValueType(
                     this,
-                    ValueType::RefNull(StructIndexImmediate::heap_type(&raw const field.struct_imm)),
+                    ValueType::RefNull(StructIndexImmediate::heap_type(&raw const (*field).struct_imm)),
                     field_type.Unpacked(),
                     field_type.Unpacked(),
                 );
@@ -9693,7 +9703,7 @@ impl WasmFullDecoder_c1a8 {
                 let new_value: *mut ValueBase_FullValidationTag = get_2_ValueBase_FullValidationTag_3(&raw mut parts_3);
                 let result = Self::Push(this, field_type.Unpacked());
                 if (*this).current_code_reachable_and_ok_ {}
-                return opcode_length.wrapping_add(field.length).wrapping_add(MemoryOrderImmediate::length);
+                return opcode_length.wrapping_add((*field).length).wrapping_add(MemoryOrderImmediate::length);
             }
             kExprStructWait => {
                 if !(!Decoder_FullValidationTag::validate || (*this).base.enabled_.has_shared()) {
@@ -9705,9 +9715,9 @@ impl WasmFullDecoder_c1a8 {
                     return 0;
                 }
                 WasmDetectedFeatures::add_shared((*this).base.detected_);
-                let mut field = rt::room!(FieldImmediate);
+                rt::local!(field, FieldImmediate);
                 FieldImmediate::ctor_FullValidationTag(
-                    &raw mut field,
+                    field,
                     this as *mut Decoder,
                     (*this).base.base.pc_.offset(opcode_length as isize),
                     Self::validate,
@@ -9715,12 +9725,12 @@ impl WasmFullDecoder_c1a8 {
                 if !WasmDecoder_FullValidationTag::Validate(
                     this as *mut WasmDecoder_FullValidationTag,
                     (*this).base.base.pc_.offset(opcode_length as isize),
-                    &raw mut field,
+                    field,
                 ) {
                     return 0;
                 }
-                let struct_type = field.struct_imm.struct_type;
-                let field_type = StructType::field(struct_type, field.field_imm.index);
+                let struct_type = (*field).struct_imm.struct_type;
+                let field_type = StructType::field(struct_type, (*field).field_imm.index);
                 if !(!Decoder_FullValidationTag::validate
                     || (kWasmI32.op_eq(field_type)
                         || kWasmI64.op_eq(field_type)
@@ -9737,8 +9747,8 @@ impl WasmFullDecoder_c1a8 {
                             c"%s: Field %d of type %d must be of type i32, i64, or subtype of eqref, found %s instead"
                                 .as_ptr(),
                             WasmOpcodes::OpcodeName(opcode),
-                            field.struct_imm.base.index,
-                            field.field_imm.index,
+                            (*field).struct_imm.base.index,
+                            (*field).field_imm.index,
                             string::c_str({
                                 ValueTypeBase::name(t_6.p(), &raw const field_type.base);
                                 t_6.live()
@@ -9760,7 +9770,7 @@ impl WasmFullDecoder_c1a8 {
                 };
                 let mut parts_4 = Self::Pop_ValueType_f755(
                     this,
-                    ValueType::RefNull(StructIndexImmediate::heap_type(&raw const field.struct_imm)),
+                    ValueType::RefNull(StructIndexImmediate::heap_type(&raw const (*field).struct_imm)),
                     kWasmWaitqueueRef,
                     expected_type,
                     kWasmI64,
@@ -9774,7 +9784,7 @@ impl WasmFullDecoder_c1a8 {
                     get_3_ValueBase_FullValidationTag_4(&raw mut parts_4);
                 let result = Self::Push(this, kWasmI32.to_ValueType());
                 if (*this).current_code_reachable_and_ok_ {}
-                return opcode_length.wrapping_add(field.length);
+                return opcode_length.wrapping_add((*field).length);
             }
             kExprArrayWait => {
                 if !(!Decoder_FullValidationTag::validate || (*this).base.enabled_.has_shared()) {
@@ -9786,9 +9796,9 @@ impl WasmFullDecoder_c1a8 {
                     return 0;
                 }
                 WasmDetectedFeatures::add_shared((*this).base.detected_);
-                let mut imm = rt::room!(ArrayIndexImmediate);
+                rt::local!(imm, ArrayIndexImmediate);
                 ArrayIndexImmediate::ctor_FullValidationTag(
-                    &raw mut imm,
+                    imm,
                     this as *mut Decoder,
                     (*this).base.base.pc_.offset(opcode_length as isize),
                     Self::validate,
@@ -9796,11 +9806,11 @@ impl WasmFullDecoder_c1a8 {
                 if !WasmDecoder_FullValidationTag::Validate_ArrayIndexImmediate_ref(
                     this as *mut WasmDecoder_FullValidationTag,
                     (*this).base.base.pc_.offset(opcode_length as isize),
-                    &raw mut imm,
+                    imm,
                 ) {
                     return 0;
                 }
-                let element_type: ValueType = (*imm.array_type).element_type();
+                let element_type: ValueType = (*(*imm).array_type).element_type();
                 if !(!Decoder_FullValidationTag::validate
                     || (kWasmI32.op_eq(element_type)
                         || kWasmI64.op_eq(element_type)
@@ -9817,7 +9827,7 @@ impl WasmFullDecoder_c1a8 {
                             c"%s: Array type %d must have element type i32, i64, or subtype of eqref, found %s instead"
                                 .as_ptr(),
                             WasmOpcodes::OpcodeName(opcode),
-                            imm.base.index.base.index,
+                            (*imm).base.index.base.index,
                             string::c_str({
                                 ValueTypeBase::name(t_7.p(), &raw const element_type.base);
                                 t_7.live()
@@ -9839,7 +9849,7 @@ impl WasmFullDecoder_c1a8 {
                 };
                 let mut parts_5 = Self::Pop_ValueType_81ca(
                     this,
-                    ValueType::RefNull(ArrayIndexImmediate::heap_type(&raw const imm)),
+                    ValueType::RefNull(ArrayIndexImmediate::heap_type(imm)),
                     kWasmWaitqueueRef,
                     kWasmI32,
                     expected_type,
@@ -9854,7 +9864,7 @@ impl WasmFullDecoder_c1a8 {
                     get_4_ValueBase_FullValidationTag_5(&raw mut parts_5);
                 let result = Self::Push(this, kWasmI32.to_ValueType());
                 if (*this).current_code_reachable_and_ok_ {}
-                return opcode_length.wrapping_add(imm.base.length);
+                return opcode_length.wrapping_add((*imm).base.length);
             }
             kExprWaitqueueNotify => {
                 if !(!Decoder_FullValidationTag::validate || (*this).base.enabled_.has_shared()) {
@@ -9932,9 +9942,9 @@ impl WasmFullDecoder_c1a8 {
                     return 0;
                 }
                 WasmDetectedFeatures::add_shared((*this).base.detected_);
-                let mut memory_order = rt::room!(MemoryOrderImmediate);
+                rt::local!(memory_order, MemoryOrderImmediate);
                 MemoryOrderImmediate::ctor_FullValidationTag(
-                    &raw mut memory_order,
+                    memory_order,
                     this as *mut Decoder,
                     (*this).base.base.pc_.offset(opcode_length as isize),
                     Self::validate,
@@ -9942,9 +9952,9 @@ impl WasmFullDecoder_c1a8 {
                 if !(!Decoder_FullValidationTag::validate || Decoder::ok(this as *const Decoder)) {
                     return 0;
                 }
-                let mut imm = rt::room!(ArrayIndexImmediate);
+                rt::local!(imm, ArrayIndexImmediate);
                 ArrayIndexImmediate::ctor_FullValidationTag(
-                    &raw mut imm,
+                    imm,
                     this as *mut Decoder,
                     (*this).base.base.pc_.offset(MemoryOrderImmediate::length as isize).offset(opcode_length as isize),
                     Self::validate,
@@ -9952,11 +9962,11 @@ impl WasmFullDecoder_c1a8 {
                 if !WasmDecoder_FullValidationTag::Validate_ArrayIndexImmediate_ref(
                     this as *mut WasmDecoder_FullValidationTag,
                     (*this).base.base.pc_.offset(MemoryOrderImmediate::length as isize).offset(opcode_length as isize),
-                    &raw mut imm,
+                    imm,
                 ) {
                     return 0;
                 }
-                let element_type: ValueType = (*imm.array_type).element_type();
+                let element_type: ValueType = (*(*imm).array_type).element_type();
                 if !(!Decoder_FullValidationTag::validate
                     || (kWasmI32.op_eq(element_type)
                         || kWasmI64.op_eq(element_type)
@@ -9977,10 +9987,10 @@ impl WasmFullDecoder_c1a8 {
                         WasmDecoder_FullValidationTag::DecodeError_const_i8_ptr_u32_const_i8_ptr(
                             this as *mut WasmDecoder_FullValidationTag,
                             c"array.atomic.get: Array %d has invalid element type %s ".as_ptr(),
-                            imm.base.index.base.index,
+                            (*imm).base.index.base.index,
                             string::c_str({
                                 ValueTypeBase::name(t_8.p(), {
-                                    t_9 = (*imm.array_type).element_type();
+                                    t_9 = (*(*imm).array_type).element_type();
                                     &raw const t_9.base
                                 });
                                 t_8.live()
@@ -9991,7 +10001,7 @@ impl WasmFullDecoder_c1a8 {
                 }
                 let mut parts_7 = Self::Pop_ValueType_IndependentValueType(
                     this,
-                    ValueType::RefNull(ArrayIndexImmediate::heap_type(&raw const imm)),
+                    ValueType::RefNull(ArrayIndexImmediate::heap_type(imm)),
                     kWasmI32,
                 );
                 let array_obj: *mut ValueBase_FullValidationTag = get_0_ValueBase_FullValidationTag_2(&raw mut parts_7);
@@ -10001,7 +10011,7 @@ impl WasmFullDecoder_c1a8 {
                     if (*this).current_code_reachable_and_ok_ {}
                 } else if (*this).current_code_reachable_and_ok_ {
                 }
-                return opcode_length.wrapping_add(MemoryOrderImmediate::length).wrapping_add(imm.base.length);
+                return opcode_length.wrapping_add(MemoryOrderImmediate::length).wrapping_add((*imm).base.length);
             }
             kExprArrayAtomicGetS | kExprArrayAtomicGetU => {
                 if !(!Decoder_FullValidationTag::validate || (*this).base.enabled_.has_shared()) {
@@ -10013,9 +10023,9 @@ impl WasmFullDecoder_c1a8 {
                     return 0;
                 }
                 WasmDetectedFeatures::add_shared((*this).base.detected_);
-                let mut memory_order = rt::room!(MemoryOrderImmediate);
+                rt::local!(memory_order, MemoryOrderImmediate);
                 MemoryOrderImmediate::ctor_FullValidationTag(
-                    &raw mut memory_order,
+                    memory_order,
                     this as *mut Decoder,
                     (*this).base.base.pc_.offset(opcode_length as isize),
                     Self::validate,
@@ -10023,9 +10033,9 @@ impl WasmFullDecoder_c1a8 {
                 if !(!Decoder_FullValidationTag::validate || Decoder::ok(this as *const Decoder)) {
                     return 0;
                 }
-                let mut imm = rt::room!(ArrayIndexImmediate);
+                rt::local!(imm, ArrayIndexImmediate);
                 ArrayIndexImmediate::ctor_FullValidationTag(
-                    &raw mut imm,
+                    imm,
                     this as *mut Decoder,
                     (*this).base.base.pc_.offset(MemoryOrderImmediate::length as isize).offset(opcode_length as isize),
                     Self::validate,
@@ -10033,11 +10043,11 @@ impl WasmFullDecoder_c1a8 {
                 if !WasmDecoder_FullValidationTag::Validate_ArrayIndexImmediate_ref(
                     this as *mut WasmDecoder_FullValidationTag,
                     (*this).base.base.pc_.offset(MemoryOrderImmediate::length as isize).offset(opcode_length as isize),
-                    &raw mut imm,
+                    imm,
                 ) {
                     return 0;
                 }
-                let element_type: ValueType = (*imm.array_type).element_type();
+                let element_type: ValueType = (*(*imm).array_type).element_type();
                 if !(!Decoder_FullValidationTag::validate || element_type.base.is_packed()) {
                     {
                         rt::temp!(t_10, string);
@@ -10045,7 +10055,7 @@ impl WasmFullDecoder_c1a8 {
                             this as *mut WasmDecoder_FullValidationTag,
                             c"%s: Array type %d has type %s. Use array.atomic.get instead.".as_ptr(),
                             WasmOpcodes::OpcodeName(opcode),
-                            imm.base.index.base.index,
+                            (*imm).base.index.base.index,
                             string::c_str({
                                 ValueTypeBase::name(t_10.p(), &raw const element_type.base);
                                 t_10.live()
@@ -10056,7 +10066,7 @@ impl WasmFullDecoder_c1a8 {
                 }
                 let mut parts_8 = Self::Pop_ValueType_IndependentValueType(
                     this,
-                    ValueType::RefNull(ArrayIndexImmediate::heap_type(&raw const imm)),
+                    ValueType::RefNull(ArrayIndexImmediate::heap_type(imm)),
                     kWasmI32,
                 );
                 let array_obj: *mut ValueBase_FullValidationTag = get_0_ValueBase_FullValidationTag_2(&raw mut parts_8);
@@ -10066,7 +10076,7 @@ impl WasmFullDecoder_c1a8 {
                     if (*this).current_code_reachable_and_ok_ {}
                 } else if (*this).current_code_reachable_and_ok_ {
                 }
-                return opcode_length.wrapping_add(MemoryOrderImmediate::length).wrapping_add(imm.base.length);
+                return opcode_length.wrapping_add(MemoryOrderImmediate::length).wrapping_add((*imm).base.length);
             }
             kExprArrayAtomicSet => {
                 if !(!Decoder_FullValidationTag::validate || (*this).base.enabled_.has_shared()) {
@@ -10078,9 +10088,9 @@ impl WasmFullDecoder_c1a8 {
                     return 0;
                 }
                 WasmDetectedFeatures::add_shared((*this).base.detected_);
-                let mut memory_order = rt::room!(MemoryOrderImmediate);
+                rt::local!(memory_order, MemoryOrderImmediate);
                 MemoryOrderImmediate::ctor_FullValidationTag(
-                    &raw mut memory_order,
+                    memory_order,
                     this as *mut Decoder,
                     (*this).base.base.pc_.offset(opcode_length as isize),
                     Self::validate,
@@ -10088,9 +10098,9 @@ impl WasmFullDecoder_c1a8 {
                 if !(!Decoder_FullValidationTag::validate || Decoder::ok(this as *const Decoder)) {
                     return 0;
                 }
-                let mut imm = rt::room!(ArrayIndexImmediate);
+                rt::local!(imm, ArrayIndexImmediate);
                 ArrayIndexImmediate::ctor_FullValidationTag(
-                    &raw mut imm,
+                    imm,
                     this as *mut Decoder,
                     (*this).base.base.pc_.offset(opcode_length as isize).offset(MemoryOrderImmediate::length as isize),
                     Self::validate,
@@ -10098,19 +10108,19 @@ impl WasmFullDecoder_c1a8 {
                 if !WasmDecoder_FullValidationTag::Validate_ArrayIndexImmediate_ref(
                     this as *mut WasmDecoder_FullValidationTag,
                     (*this).base.base.pc_.offset(opcode_length as isize).offset(MemoryOrderImmediate::length as isize),
-                    &raw mut imm,
+                    imm,
                 ) {
                     return 0;
                 }
-                if !(!Decoder_FullValidationTag::validate || (*imm.array_type).base.mutability()) {
+                if !(!Decoder_FullValidationTag::validate || (*(*imm).array_type).base.mutability()) {
                     WasmDecoder_FullValidationTag::DecodeError_const_i8_ptr_u32(
                         this as *mut WasmDecoder_FullValidationTag,
                         c"array.atomic.set: Array type %d is immutable".as_ptr(),
-                        imm.base.index.base.index,
+                        (*imm).base.index.base.index,
                     );
                     return 0;
                 }
-                let element_type: ValueType = (*imm.array_type).element_type();
+                let element_type: ValueType = (*(*imm).array_type).element_type();
                 if !(!Decoder_FullValidationTag::validate
                     || (kWasmI8.op_eq(element_type)
                         || kWasmI16.op_eq(element_type)
@@ -10132,7 +10142,7 @@ impl WasmFullDecoder_c1a8 {
                         WasmDecoder_FullValidationTag::DecodeError_const_i8_ptr_649a(
                             this as *mut WasmDecoder_FullValidationTag,
                             c"array.atomic.set: Array type %d has invalid type %s ".as_ptr(),
-                            imm.base.index,
+                            (*imm).base.index,
                             string::c_str({
                                 ValueTypeBase::name(t_11.p(), &raw const element_type.base);
                                 t_11.live()
@@ -10143,18 +10153,18 @@ impl WasmFullDecoder_c1a8 {
                 }
                 let mut parts_9 = Self::Pop_ValueType_b48b(
                     this,
-                    ValueType::RefNull(ArrayIndexImmediate::heap_type(&raw const imm)),
+                    ValueType::RefNull(ArrayIndexImmediate::heap_type(imm)),
                     kWasmI32,
                     element_type.Unpacked(),
                 );
                 let array_obj: *mut ValueBase_FullValidationTag = get_0_ValueBase_FullValidationTag_3(&raw mut parts_9);
                 let index: *mut ValueBase_FullValidationTag = get_1_ValueBase_FullValidationTag_3(&raw mut parts_9);
                 let value: *mut ValueBase_FullValidationTag = get_2_ValueBase_FullValidationTag_3(&raw mut parts_9);
-                if *SharedFlag::to_bool_ref(&ArrayIndexImmediate::heap_type(&raw const imm).base.is_shared()) {
+                if *SharedFlag::to_bool_ref(&ArrayIndexImmediate::heap_type(imm).base.is_shared()) {
                     if (*this).current_code_reachable_and_ok_ {}
                 } else if (*this).current_code_reachable_and_ok_ {
                 }
-                return opcode_length.wrapping_add(MemoryOrderImmediate::length).wrapping_add(imm.base.length);
+                return opcode_length.wrapping_add(MemoryOrderImmediate::length).wrapping_add((*imm).base.length);
             }
             kExprArrayAtomicAdd
             | kExprArrayAtomicSub
@@ -10171,9 +10181,9 @@ impl WasmFullDecoder_c1a8 {
                     return 0;
                 }
                 WasmDetectedFeatures::add_shared((*this).base.detected_);
-                let mut memory_order = rt::room!(MemoryOrderImmediate);
+                rt::local!(memory_order, MemoryOrderImmediate);
                 MemoryOrderImmediate::ctor_FullValidationTag(
-                    &raw mut memory_order,
+                    memory_order,
                     this as *mut Decoder,
                     (*this).base.base.pc_.offset(opcode_length as isize),
                     Self::validate,
@@ -10181,9 +10191,9 @@ impl WasmFullDecoder_c1a8 {
                 if !(!Decoder_FullValidationTag::validate || Decoder::ok(this as *const Decoder)) {
                     return 0;
                 }
-                let mut imm = rt::room!(ArrayIndexImmediate);
+                rt::local!(imm, ArrayIndexImmediate);
                 ArrayIndexImmediate::ctor_FullValidationTag(
-                    &raw mut imm,
+                    imm,
                     this as *mut Decoder,
                     (*this).base.base.pc_.offset(opcode_length as isize).offset(MemoryOrderImmediate::length as isize),
                     Self::validate,
@@ -10191,20 +10201,20 @@ impl WasmFullDecoder_c1a8 {
                 if !WasmDecoder_FullValidationTag::Validate_ArrayIndexImmediate_ref(
                     this as *mut WasmDecoder_FullValidationTag,
                     (*this).base.base.pc_.offset(opcode_length as isize).offset(MemoryOrderImmediate::length as isize),
-                    &raw mut imm,
+                    imm,
                 ) {
                     return 0;
                 }
-                if !(!Decoder_FullValidationTag::validate || (*imm.array_type).base.mutability()) {
+                if !(!Decoder_FullValidationTag::validate || (*(*imm).array_type).base.mutability()) {
                     WasmDecoder_FullValidationTag::DecodeError_const_i8_ptr_const_i8_ptr_u32(
                         this as *mut WasmDecoder_FullValidationTag,
                         c"%s: Array type %d is immutable".as_ptr(),
                         WasmOpcodes::OpcodeName(opcode),
-                        imm.base.index.base.index,
+                        (*imm).base.index.base.index,
                     );
                     return 0;
                 }
-                let element_type: ValueType = (*imm.array_type).element_type();
+                let element_type: ValueType = (*(*imm).array_type).element_type();
                 if !(!Decoder_FullValidationTag::validate
                     || (kWasmI32.op_eq(element_type)
                         || kWasmI64.op_eq(element_type)
@@ -10221,7 +10231,7 @@ impl WasmFullDecoder_c1a8 {
                             this as *mut WasmDecoder_FullValidationTag,
                             c"%s: Array type %d has invalid type %s ".as_ptr(),
                             WasmOpcodes::OpcodeName(opcode),
-                            imm.base.index,
+                            (*imm).base.index,
                             string::c_str({
                                 ValueTypeBase::name(t_12.p(), &raw const element_type.base);
                                 t_12.live()
@@ -10232,7 +10242,7 @@ impl WasmFullDecoder_c1a8 {
                 }
                 let mut parts_10 = Self::Pop_ValueType_b48b(
                     this,
-                    ValueType::RefNull(ArrayIndexImmediate::heap_type(&raw const imm)),
+                    ValueType::RefNull(ArrayIndexImmediate::heap_type(imm)),
                     kWasmI32,
                     element_type,
                 );
@@ -10242,7 +10252,7 @@ impl WasmFullDecoder_c1a8 {
                 let value: *mut ValueBase_FullValidationTag = get_2_ValueBase_FullValidationTag_3(&raw mut parts_10);
                 let result = Self::Push(this, element_type);
                 if (*this).current_code_reachable_and_ok_ {}
-                return opcode_length.wrapping_add(MemoryOrderImmediate::length).wrapping_add(imm.base.length);
+                return opcode_length.wrapping_add(MemoryOrderImmediate::length).wrapping_add((*imm).base.length);
             }
             kExprArrayAtomicCompareExchange => {
                 if !(!Decoder_FullValidationTag::validate || (*this).base.enabled_.has_shared()) {
@@ -10254,9 +10264,9 @@ impl WasmFullDecoder_c1a8 {
                     return 0;
                 }
                 WasmDetectedFeatures::add_shared((*this).base.detected_);
-                let mut memory_order = rt::room!(MemoryOrderImmediate);
+                rt::local!(memory_order, MemoryOrderImmediate);
                 MemoryOrderImmediate::ctor_FullValidationTag(
-                    &raw mut memory_order,
+                    memory_order,
                     this as *mut Decoder,
                     (*this).base.base.pc_.offset(opcode_length as isize),
                     Self::validate,
@@ -10264,9 +10274,9 @@ impl WasmFullDecoder_c1a8 {
                 if !(!Decoder_FullValidationTag::validate || Decoder::ok(this as *const Decoder)) {
                     return 0;
                 }
-                let mut imm = rt::room!(ArrayIndexImmediate);
+                rt::local!(imm, ArrayIndexImmediate);
                 ArrayIndexImmediate::ctor_FullValidationTag(
-                    &raw mut imm,
+                    imm,
                     this as *mut Decoder,
                     (*this).base.base.pc_.offset(opcode_length as isize).offset(MemoryOrderImmediate::length as isize),
                     Self::validate,
@@ -10274,20 +10284,20 @@ impl WasmFullDecoder_c1a8 {
                 if !WasmDecoder_FullValidationTag::Validate_ArrayIndexImmediate_ref(
                     this as *mut WasmDecoder_FullValidationTag,
                     (*this).base.base.pc_.offset(opcode_length as isize).offset(MemoryOrderImmediate::length as isize),
-                    &raw mut imm,
+                    imm,
                 ) {
                     return 0;
                 }
-                if !(!Decoder_FullValidationTag::validate || (*imm.array_type).base.mutability()) {
+                if !(!Decoder_FullValidationTag::validate || (*(*imm).array_type).base.mutability()) {
                     WasmDecoder_FullValidationTag::DecodeError_const_i8_ptr_const_i8_ptr_u32(
                         this as *mut WasmDecoder_FullValidationTag,
                         c"%s: Array type %d is immutable".as_ptr(),
                         WasmOpcodes::OpcodeName(opcode),
-                        imm.base.index.base.index,
+                        (*imm).base.index.base.index,
                     );
                     return 0;
                 }
-                let element_type: ValueType = (*imm.array_type).element_type();
+                let element_type: ValueType = (*(*imm).array_type).element_type();
                 if !(!Decoder_FullValidationTag::validate
                     || (kWasmI32.op_eq(element_type)
                         || kWasmI64.op_eq(element_type)
@@ -10303,7 +10313,7 @@ impl WasmFullDecoder_c1a8 {
                             this as *mut WasmDecoder_FullValidationTag,
                             c"%s: Array type %d has invalid type %s ".as_ptr(),
                             WasmOpcodes::OpcodeName(opcode),
-                            imm.base.index,
+                            (*imm).base.index,
                             string::c_str({
                                 ValueTypeBase::name(t_13.p(), &raw const element_type.base);
                                 t_13.live()
@@ -10314,7 +10324,7 @@ impl WasmFullDecoder_c1a8 {
                 }
                 let mut parts_11 = Self::Pop_ValueType_d999(
                     this,
-                    ValueType::RefNull(ArrayIndexImmediate::heap_type(&raw const imm)),
+                    ValueType::RefNull(ArrayIndexImmediate::heap_type(imm)),
                     kWasmI32,
                     element_type,
                     element_type,
@@ -10328,7 +10338,7 @@ impl WasmFullDecoder_c1a8 {
                     get_3_ValueBase_FullValidationTag_4(&raw mut parts_11);
                 let result = Self::Push(this, element_type);
                 if (*this).current_code_reachable_and_ok_ {}
-                return opcode_length.wrapping_add(MemoryOrderImmediate::length).wrapping_add(imm.base.length);
+                return opcode_length.wrapping_add(MemoryOrderImmediate::length).wrapping_add((*imm).base.length);
             }
             _ => {
                 WasmDecoder_FullValidationTag::DecodeError_const_i8_ptr_WasmOpcode(
@@ -10403,9 +10413,9 @@ impl WasmFullDecoder_c1a8 {
                 opcode_length
             }
             kExprMemoryInit => {
-                let mut imm = rt::room!(MemoryInitImmediate);
+                rt::local!(imm, MemoryInitImmediate);
                 MemoryInitImmediate::ctor_FullValidationTag(
-                    &raw mut imm,
+                    imm,
                     this as *mut Decoder,
                     (*this).base.base.pc_.offset(opcode_length as isize),
                     Self::validate,
@@ -10413,22 +10423,22 @@ impl WasmFullDecoder_c1a8 {
                 if !WasmDecoder_FullValidationTag::Validate_MemoryInitImmediate_ref(
                     this as *mut WasmDecoder_FullValidationTag,
                     (*this).base.base.pc_.offset(opcode_length as isize),
-                    &raw mut imm,
+                    imm,
                 ) {
                     return 0;
                 }
-                let mem_type = Self::MemoryAddressType(this, imm.memory.memory);
+                let mem_type = Self::MemoryAddressType(this, (*imm).memory.memory);
                 let mut parts = Self::Pop_ValueType_4960(this, mem_type, kWasmI32, kWasmI32);
                 let dst: *mut ValueBase_FullValidationTag = get_0_ValueBase_FullValidationTag_3(&raw mut parts);
                 let offset: *mut ValueBase_FullValidationTag = get_1_ValueBase_FullValidationTag_3(&raw mut parts);
                 let size: *mut ValueBase_FullValidationTag = get_2_ValueBase_FullValidationTag_3(&raw mut parts);
                 if (*this).current_code_reachable_and_ok_ {}
-                opcode_length.wrapping_add(imm.length)
+                opcode_length.wrapping_add((*imm).length)
             }
             kExprDataDrop => {
-                let mut imm = rt::room!(IndexImmediate);
+                rt::local!(imm, IndexImmediate);
                 IndexImmediate::ctor_FullValidationTag(
-                    &raw mut imm,
+                    imm,
                     this as *mut Decoder,
                     (*this).base.base.pc_.offset(opcode_length as isize),
                     c"data segment index".as_ptr(),
@@ -10437,17 +10447,17 @@ impl WasmFullDecoder_c1a8 {
                 if !WasmDecoder_FullValidationTag::ValidateDataSegment(
                     this as *mut WasmDecoder_FullValidationTag,
                     (*this).base.base.pc_.offset(opcode_length as isize),
-                    &raw mut imm,
+                    imm,
                 ) {
                     return 0;
                 }
                 if (*this).current_code_reachable_and_ok_ {}
-                opcode_length.wrapping_add(imm.length)
+                opcode_length.wrapping_add((*imm).length)
             }
             kExprMemoryCopy => {
-                let mut imm = rt::room!(MemoryCopyImmediate);
+                rt::local!(imm, MemoryCopyImmediate);
                 MemoryCopyImmediate::ctor_FullValidationTag(
-                    &raw mut imm,
+                    imm,
                     this as *mut Decoder,
                     (*this).base.base.pc_.offset(opcode_length as isize),
                     Self::validate,
@@ -10455,12 +10465,12 @@ impl WasmFullDecoder_c1a8 {
                 if !WasmDecoder_FullValidationTag::Validate_MemoryCopyImmediate_ref(
                     this as *mut WasmDecoder_FullValidationTag,
                     (*this).base.base.pc_.offset(opcode_length as isize),
-                    &raw mut imm,
+                    imm,
                 ) {
                     return 0;
                 }
-                let dst_type = Self::MemoryAddressType(this, imm.memory_dst.memory);
-                let src_type = Self::MemoryAddressType(this, imm.memory_src.memory);
+                let dst_type = Self::MemoryAddressType(this, (*imm).memory_dst.memory);
+                let src_type = Self::MemoryAddressType(this, (*imm).memory_src.memory);
                 // size_type = min(dst_type, src_type), where kI32 < kI64.
                 let size_type: ValueType = if kWasmI32.op_eq(dst_type) { kWasmI32.to_ValueType() } else { src_type };
                 let mut parts_2 = Self::Pop_ValueType_ValueType_ValueType(this, dst_type, src_type, size_type);
@@ -10469,12 +10479,12 @@ impl WasmFullDecoder_c1a8 {
                 let size: *mut ValueBase_FullValidationTag = get_2_ValueBase_FullValidationTag_3(&raw mut parts_2);
                 if (*this).current_code_reachable_and_ok_ {}
                 WasmDetectedFeatures::add_bulk_memory((*this).base.detected_);
-                opcode_length.wrapping_add(imm.length)
+                opcode_length.wrapping_add((*imm).length)
             }
             kExprMemoryFill => {
-                let mut imm = rt::room!(MemoryIndexImmediate);
+                rt::local!(imm, MemoryIndexImmediate);
                 MemoryIndexImmediate::ctor_FullValidationTag(
-                    &raw mut imm,
+                    imm,
                     this as *mut Decoder,
                     (*this).base.base.pc_.offset(opcode_length as isize),
                     Self::validate,
@@ -10482,23 +10492,23 @@ impl WasmFullDecoder_c1a8 {
                 if !WasmDecoder_FullValidationTag::Validate_MemoryIndexImmediate_ref(
                     this as *mut WasmDecoder_FullValidationTag,
                     (*this).base.base.pc_.offset(opcode_length as isize),
-                    &raw mut imm,
+                    imm,
                 ) {
                     return 0;
                 }
-                let mem_type = Self::MemoryAddressType(this, imm.memory);
+                let mem_type = Self::MemoryAddressType(this, (*imm).memory);
                 let mut parts_3 = Self::Pop_ValueType_b48b(this, mem_type, kWasmI32, mem_type);
                 let dst: *mut ValueBase_FullValidationTag = get_0_ValueBase_FullValidationTag_3(&raw mut parts_3);
                 let value: *mut ValueBase_FullValidationTag = get_1_ValueBase_FullValidationTag_3(&raw mut parts_3);
                 let size: *mut ValueBase_FullValidationTag = get_2_ValueBase_FullValidationTag_3(&raw mut parts_3);
                 if (*this).current_code_reachable_and_ok_ {}
                 WasmDetectedFeatures::add_bulk_memory((*this).base.detected_);
-                opcode_length.wrapping_add(imm.base.length)
+                opcode_length.wrapping_add((*imm).base.length)
             }
             kExprTableInit => {
-                let mut imm = rt::room!(TableInitImmediate);
+                rt::local!(imm, TableInitImmediate);
                 TableInitImmediate::ctor_FullValidationTag(
-                    &raw mut imm,
+                    imm,
                     this as *mut Decoder,
                     (*this).base.base.pc_.offset(opcode_length as isize),
                     Self::validate,
@@ -10506,23 +10516,23 @@ impl WasmFullDecoder_c1a8 {
                 if !WasmDecoder_FullValidationTag::Validate_TableInitImmediate_ref(
                     this as *mut WasmDecoder_FullValidationTag,
                     (*this).base.base.pc_.offset(opcode_length as isize),
-                    &raw mut imm,
+                    imm,
                 ) {
                     return 0;
                 }
-                let table_address_type = Self::TableAddressType(this, imm.table.table);
+                let table_address_type = Self::TableAddressType(this, (*imm).table.table);
                 let mut parts_4 = Self::Pop_ValueType_4960(this, table_address_type, kWasmI32, kWasmI32);
                 let dst: *mut ValueBase_FullValidationTag = get_0_ValueBase_FullValidationTag_3(&raw mut parts_4);
                 let src: *mut ValueBase_FullValidationTag = get_1_ValueBase_FullValidationTag_3(&raw mut parts_4);
                 let size: *mut ValueBase_FullValidationTag = get_2_ValueBase_FullValidationTag_3(&raw mut parts_4);
                 if (*this).current_code_reachable_and_ok_ {}
                 WasmDetectedFeatures::add_bulk_memory((*this).base.detected_);
-                opcode_length.wrapping_add(imm.length)
+                opcode_length.wrapping_add((*imm).length)
             }
             kExprElemDrop => {
-                let mut imm = rt::room!(IndexImmediate);
+                rt::local!(imm, IndexImmediate);
                 IndexImmediate::ctor_FullValidationTag(
-                    &raw mut imm,
+                    imm,
                     this as *mut Decoder,
                     (*this).base.base.pc_.offset(opcode_length as isize),
                     c"element segment index".as_ptr(),
@@ -10531,18 +10541,18 @@ impl WasmFullDecoder_c1a8 {
                 if !WasmDecoder_FullValidationTag::ValidateElementSegment(
                     this as *mut WasmDecoder_FullValidationTag,
                     (*this).base.base.pc_.offset(opcode_length as isize),
-                    &raw mut imm,
+                    imm,
                 ) {
                     return 0;
                 }
                 if (*this).current_code_reachable_and_ok_ {}
                 WasmDetectedFeatures::add_bulk_memory((*this).base.detected_);
-                opcode_length.wrapping_add(imm.length)
+                opcode_length.wrapping_add((*imm).length)
             }
             kExprTableCopy => {
-                let mut imm = rt::room!(TableCopyImmediate);
+                rt::local!(imm, TableCopyImmediate);
                 TableCopyImmediate::ctor_FullValidationTag(
-                    &raw mut imm,
+                    imm,
                     this as *mut Decoder,
                     (*this).base.base.pc_.offset(opcode_length as isize),
                     Self::validate,
@@ -10550,12 +10560,12 @@ impl WasmFullDecoder_c1a8 {
                 if !WasmDecoder_FullValidationTag::Validate_TableCopyImmediate_ref(
                     this as *mut WasmDecoder_FullValidationTag,
                     (*this).base.base.pc_.offset(opcode_length as isize),
-                    &raw mut imm,
+                    imm,
                 ) {
                     return 0;
                 }
-                let dst_type = Self::TableAddressType(this, imm.table_dst.table);
-                let src_type = Self::TableAddressType(this, imm.table_src.table);
+                let dst_type = Self::TableAddressType(this, (*imm).table_dst.table);
+                let src_type = Self::TableAddressType(this, (*imm).table_src.table);
                 // size_type = min(dst_type, src_type), where kI32 < kI64.
                 let size_type: ValueType = if kWasmI32.op_eq(dst_type) { kWasmI32.to_ValueType() } else { src_type };
                 let mut parts_5 = Self::Pop_ValueType_ValueType_ValueType(this, dst_type, src_type, size_type);
@@ -10564,12 +10574,12 @@ impl WasmFullDecoder_c1a8 {
                 let size: *mut ValueBase_FullValidationTag = get_2_ValueBase_FullValidationTag_3(&raw mut parts_5);
                 if (*this).current_code_reachable_and_ok_ {}
                 WasmDetectedFeatures::add_bulk_memory((*this).base.detected_);
-                opcode_length.wrapping_add(imm.length)
+                opcode_length.wrapping_add((*imm).length)
             }
             kExprTableGrow => {
-                let mut imm = rt::room!(TableIndexImmediate);
+                rt::local!(imm, TableIndexImmediate);
                 TableIndexImmediate::ctor_FullValidationTag(
-                    &raw mut imm,
+                    imm,
                     this as *mut Decoder,
                     (*this).base.base.pc_.offset(opcode_length as isize),
                     Self::validate,
@@ -10577,23 +10587,23 @@ impl WasmFullDecoder_c1a8 {
                 if !WasmDecoder_FullValidationTag::Validate_TableIndexImmediate_ref(
                     this as *mut WasmDecoder_FullValidationTag,
                     (*this).base.base.pc_.offset(opcode_length as isize),
-                    &raw mut imm,
+                    imm,
                 ) {
                     return 0;
                 }
-                let table_address_type = Self::TableAddressType(this, imm.table);
-                let mut parts_6 = Self::Pop_ValueType_ValueType(this, (*imm.table).type_, table_address_type);
+                let table_address_type = Self::TableAddressType(this, (*imm).table);
+                let mut parts_6 = Self::Pop_ValueType_ValueType(this, (*(*imm).table).type_, table_address_type);
                 let value: *mut ValueBase_FullValidationTag = get_0_ValueBase_FullValidationTag_2(&raw mut parts_6);
                 let delta: *mut ValueBase_FullValidationTag = get_1_ValueBase_FullValidationTag_2(&raw mut parts_6);
                 let result = Self::Push(this, table_address_type);
                 if (*this).current_code_reachable_and_ok_ {}
                 WasmDetectedFeatures::add_reftypes((*this).base.detected_);
-                opcode_length.wrapping_add(imm.base.length)
+                opcode_length.wrapping_add((*imm).base.length)
             }
             kExprTableSize => {
-                let mut imm = rt::room!(TableIndexImmediate);
+                rt::local!(imm, TableIndexImmediate);
                 TableIndexImmediate::ctor_FullValidationTag(
-                    &raw mut imm,
+                    imm,
                     this as *mut Decoder,
                     (*this).base.base.pc_.offset(opcode_length as isize),
                     Self::validate,
@@ -10601,19 +10611,19 @@ impl WasmFullDecoder_c1a8 {
                 if !WasmDecoder_FullValidationTag::Validate_TableIndexImmediate_ref(
                     this as *mut WasmDecoder_FullValidationTag,
                     (*this).base.base.pc_.offset(opcode_length as isize),
-                    &raw mut imm,
+                    imm,
                 ) {
                     return 0;
                 }
-                let result = Self::Push(this, Self::TableAddressType(this, imm.table));
+                let result = Self::Push(this, Self::TableAddressType(this, (*imm).table));
                 if (*this).current_code_reachable_and_ok_ {}
                 WasmDetectedFeatures::add_reftypes((*this).base.detected_);
-                opcode_length.wrapping_add(imm.base.length)
+                opcode_length.wrapping_add((*imm).base.length)
             }
             kExprTableFill => {
-                let mut imm = rt::room!(TableIndexImmediate);
+                rt::local!(imm, TableIndexImmediate);
                 TableIndexImmediate::ctor_FullValidationTag(
-                    &raw mut imm,
+                    imm,
                     this as *mut Decoder,
                     (*this).base.base.pc_.offset(opcode_length as isize),
                     Self::validate,
@@ -10621,15 +10631,15 @@ impl WasmFullDecoder_c1a8 {
                 if !WasmDecoder_FullValidationTag::Validate_TableIndexImmediate_ref(
                     this as *mut WasmDecoder_FullValidationTag,
                     (*this).base.base.pc_.offset(opcode_length as isize),
-                    &raw mut imm,
+                    imm,
                 ) {
                     return 0;
                 }
-                let table_address_type = Self::TableAddressType(this, imm.table);
+                let table_address_type = Self::TableAddressType(this, (*imm).table);
                 let mut parts_7 = Self::Pop_ValueType_ValueType_ValueType(
                     this,
                     table_address_type,
-                    (*imm.table).type_,
+                    (*(*imm).table).type_,
                     table_address_type,
                 );
                 let start: *mut ValueBase_FullValidationTag = get_0_ValueBase_FullValidationTag_3(&raw mut parts_7);
@@ -10637,7 +10647,7 @@ impl WasmFullDecoder_c1a8 {
                 let count: *mut ValueBase_FullValidationTag = get_2_ValueBase_FullValidationTag_3(&raw mut parts_7);
                 if (*this).current_code_reachable_and_ok_ {}
                 WasmDetectedFeatures::add_reftypes((*this).base.detected_);
-                opcode_length.wrapping_add(imm.base.length)
+                opcode_length.wrapping_add((*imm).base.length)
             }
             kExprF32LoadMemF16 => {
                 if !(*this).base.enabled_.has_fp16() {

@@ -21676,12 +21676,12 @@ impl WasmModuleVerifyTest_IllegalTableTypes_Test {
             WasmModuleVerifyTest_IllegalTableTypes_Test_TestBody_table_types_guard.end();
         }
         for at_1 in rt::each_in(WasmModuleVerifyTest_IllegalTableTypes_Test_TestBody_table_types.p()) {
-            let mut type_ = rt::room!(vector_u8);
-            vector_u8::ctor_vector_u8_ref(&raw mut type_, at_1);
-            let _type = rt::guard(&raw mut type_);
-            let mut data = rt::room!(vector_u8);
+            rt::local!(type_, vector_u8);
+            vector_u8::ctor_vector_u8_ref(type_, at_1);
+            let _type = rt::guard(type_);
+            rt::local!(data, vector_u8);
             vector_u8::ctor_initializer_list_u8(
-                &raw mut data,
+                data,
                 initializer_list_u8 {
                     __begin_: &[
                         kTypeSectionCode as u8,
@@ -21695,31 +21695,31 @@ impl WasmModuleVerifyTest_IllegalTableTypes_Test {
                         kI32Code,
                         1,
                         kTableSectionCode as u8,
-                        vector_u8::size(&raw const type_).wrapping_add(3) as u8,
+                        vector_u8::size(type_).wrapping_add(3) as u8,
                         1,
                     ] as *const [u8; 13] as *const u8,
                     __size_: 13,
                 },
             );
-            let _data = rt::guard(&raw mut data);
+            let _data = rt::guard(data);
             // Add table type
             vector_u8::insert___wrap_iter_u8_ptr_0(
-                &raw mut data,
-                __wrap_iter_const_u8_ptr::new_u8_ptr_0(vector_u8::end(&raw mut data)),
-                vector_u8::begin(&raw mut type_),
-                vector_u8::end(&raw mut type_),
+                data,
+                __wrap_iter_const_u8_ptr::new_u8_ptr_0(vector_u8::end(data)),
+                vector_u8::begin(type_),
+                vector_u8::end(type_),
             );
             // Add table limits
             vector_u8::insert_initializer_list_u8(
-                &raw mut data,
-                __wrap_iter_const_u8_ptr::new_u8_ptr_0(vector_u8::end(&raw mut data)),
+                data,
+                __wrap_iter_const_u8_ptr::new_u8_ptr_0(vector_u8::end(data)),
                 initializer_list_u8 { __begin_: &[0u8, 10] as *const [u8; 2] as *const u8, __size_: 2 },
             );
             let mut result = rt::room!(Result__shared_ptr_WasmModule);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut result,
                 this as *mut WasmModuleVerifyTest,
-                VectorOf_vector_u8_ref(&raw mut data).to_Vector_const_u8_u8(),
+                VectorOf_vector_u8_ref(data).to_Vector_const_u8_u8(),
             );
             let _result = rt::guard(&raw mut result);
             {
@@ -30339,12 +30339,12 @@ impl WasmSignatureDecodeTest {
 
     #[inline]
     pub unsafe fn DecodeSig(ret: *mut pair_968c, this: *mut Self, bytes: Vector_const_u8) {
-        let mut res = rt::room!(Result__3ab2);
-        DecodeWasmSignatureForTesting(&raw mut res, (*this).enabled_features_, bytes);
-        let _res = rt::guard(&raw mut res);
+        rt::local!(res, Result__3ab2);
+        DecodeWasmSignatureForTesting(res, (*this).enabled_features_, bytes);
+        let _res = rt::guard(res);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Result__3ab2::ok(&raw const res)),
+                assertion_result: AssertionResult::new_bool_0(Result__3ab2::ok(res)),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -30356,10 +30356,10 @@ impl WasmSignatureDecodeTest {
                     Message::ctor(t_1.p());
                     let a_3 = Message::op_shl_u32(
                         Message::testing_op_shl_i8_array_i8_array_ref_132_cf70c(
-                            Message::op_shl_string(t_1.live(), WasmError::message(Result__3ab2::error(&raw const res))),
+                            Message::op_shl_string(t_1.live(), WasmError::message(Result__3ab2::error(res))),
                             c" at offset ".as_ptr() as *const [i8; 12],
                         ),
-                        WasmError::offset(Result__3ab2::error(&raw const res)),
+                        WasmError::offset(Result__3ab2::error(res)),
                     ) as *const Message;
                     AssertHelper::ctor_string_view(
                         t_4.p(),
@@ -30384,8 +30384,8 @@ impl WasmSignatureDecodeTest {
                 }
             }
         }
-        if Result__3ab2::ok(&raw const res) {
-            *ret = pair_968c::new(Result__3ab2::value(&raw mut res));
+        if Result__3ab2::ok(res) {
+            *ret = pair_968c::new(Result__3ab2::value(res));
             return;
         }
         *ret = pair_968c::new_1bf4();
@@ -30393,10 +30393,10 @@ impl WasmSignatureDecodeTest {
 
     #[inline]
     pub unsafe fn DecodeSigError(ret: *mut AssertionResult, this: *mut Self, bytes: Vector_const_u8) {
-        let mut res = rt::room!(Result__3ab2);
-        DecodeWasmSignatureForTesting(&raw mut res, (*this).enabled_features_, bytes);
-        let _res = rt::guard(&raw mut res);
-        if Result__3ab2::ok(&raw const res) {
+        rt::local!(res, Result__3ab2);
+        DecodeWasmSignatureForTesting(res, (*this).enabled_features_, bytes);
+        let _res = rt::guard(res);
+        if Result__3ab2::ok(res) {
             {
                 rt::temp!(t_1, AssertionResult);
                 AssertionFailure(t_1.p());
@@ -30676,12 +30676,12 @@ impl WasmSignatureDecodeTest_Ok_t_v_Test {
                 let unused_ = rt::guard(&raw mut parts);
                 let storage: *mut WasmModuleSignatureStorage = get_0_00ea(&raw mut parts);
                 let sig: *mut *const FunctionSig = get_1_c981(&raw mut parts);
-                let mut gtest_trace_2964 = rt::room!(ScopedTrace);
+                rt::local!(gtest_trace_2964, ScopedTrace);
                 {
                     rt::temp!(t_2, string);
                     rt::temp!(t_1, string);
                     ScopedTrace::ctor_string_ref(
-                        &raw mut gtest_trace_2964,
+                        gtest_trace_2964,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         2964,
                         {
@@ -30693,7 +30693,7 @@ impl WasmSignatureDecodeTest_Ok_t_v_Test {
                         },
                     );
                 }
-                let _gtest_trace_2964 = rt::guard(&raw mut gtest_trace_2964);
+                let _gtest_trace_2964 = rt::guard(gtest_trace_2964);
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
                         assertion_result: AssertionResult::new_bool_0(!(*sig).is_null()),
@@ -30937,12 +30937,12 @@ impl WasmSignatureDecodeTest_Ok_v_t_Test {
                 let unused_ = rt::guard(&raw mut parts);
                 let storage: *mut WasmModuleSignatureStorage = get_0_00ea(&raw mut parts);
                 let sig: *mut *const FunctionSig = get_1_c981(&raw mut parts);
-                let mut gtest_trace_2980 = rt::room!(ScopedTrace);
+                rt::local!(gtest_trace_2980, ScopedTrace);
                 {
                     rt::temp!(t_2, string);
                     rt::temp!(t_1, string);
                     ScopedTrace::ctor_string_ref(
-                        &raw mut gtest_trace_2980,
+                        gtest_trace_2980,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         2980,
                         {
@@ -30954,7 +30954,7 @@ impl WasmSignatureDecodeTest_Ok_v_t_Test {
                         },
                     );
                 }
-                let _gtest_trace_2980 = rt::guard(&raw mut gtest_trace_2980);
+                let _gtest_trace_2980 = rt::guard(gtest_trace_2980);
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
                         assertion_result: AssertionResult::new_bool_0(!(*sig).is_null()),
@@ -31201,12 +31201,12 @@ impl WasmSignatureDecodeTest_Ok_t_t_Test {
                     let unused_ = rt::guard(&raw mut parts);
                     let storage: *mut WasmModuleSignatureStorage = get_0_00ea(&raw mut parts);
                     let sig: *mut *const FunctionSig = get_1_c981(&raw mut parts);
-                    let mut gtest_trace_2998 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_2998, ScopedTrace);
                     {
                         rt::temp!(t_2, string);
                         rt::temp!(t_1, string);
                         ScopedTrace::ctor_string_ref(
-                            &raw mut gtest_trace_2998,
+                            gtest_trace_2998,
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             2998,
                             {
@@ -31218,7 +31218,7 @@ impl WasmSignatureDecodeTest_Ok_t_t_Test {
                             },
                         );
                     }
-                    let _gtest_trace_2998 = rt::guard(&raw mut gtest_trace_2998);
+                    let _gtest_trace_2998 = rt::guard(gtest_trace_2998);
                     {
                         let mut gtest_are_ = AssertionResultExpectation {
                             assertion_result: AssertionResult::new_bool_0(!(*sig).is_null()),
@@ -31494,7 +31494,7 @@ impl WasmSignatureDecodeTest_Ok_i_tt_Test {
                     let unused_ = rt::guard(&raw mut parts);
                     let storage: *mut WasmModuleSignatureStorage = get_0_00ea(&raw mut parts);
                     let sig: *mut *const FunctionSig = get_1_c981(&raw mut parts);
-                    let mut gtest_trace_3020 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_3020, ScopedTrace);
                     {
                         rt::temp!(t_5, string);
                         rt::temp!(t_4, string);
@@ -31503,7 +31503,7 @@ impl WasmSignatureDecodeTest_Ok_i_tt_Test {
                         rt::temp!(t_2, string);
                         rt::temp!(t_1, string);
                         ScopedTrace::ctor_string_ref(
-                            &raw mut gtest_trace_3020,
+                            gtest_trace_3020,
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             3020,
                             {
@@ -31546,7 +31546,7 @@ impl WasmSignatureDecodeTest_Ok_i_tt_Test {
                             },
                         );
                     }
-                    let _gtest_trace_3020 = rt::guard(&raw mut gtest_trace_3020);
+                    let _gtest_trace_3020 = rt::guard(gtest_trace_3020);
                     {
                         let mut gtest_are_ = AssertionResultExpectation {
                             assertion_result: AssertionResult::new_bool_0(!(*sig).is_null()),
@@ -31823,7 +31823,7 @@ impl WasmSignatureDecodeTest_Ok_tt_tt_Test {
                     let unused_ = rt::guard(&raw mut parts);
                     let storage: *mut WasmModuleSignatureStorage = get_0_00ea(&raw mut parts);
                     let sig: *mut *const FunctionSig = get_1_c981(&raw mut parts);
-                    let mut gtest_trace_3042 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_3042, ScopedTrace);
                     {
                         rt::temp!(t_4, string);
                         rt::temp!(t_3, string);
@@ -31831,7 +31831,7 @@ impl WasmSignatureDecodeTest_Ok_tt_tt_Test {
                         rt::temp!(t_5, string);
                         rt::temp!(t_1, string);
                         ScopedTrace::ctor_string_ref(
-                            &raw mut gtest_trace_3042,
+                            gtest_trace_3042,
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             3042,
                             {
@@ -31864,7 +31864,7 @@ impl WasmSignatureDecodeTest_Ok_tt_tt_Test {
                             },
                         );
                     }
-                    let _gtest_trace_3042 = rt::guard(&raw mut gtest_trace_3042);
+                    let _gtest_trace_3042 = rt::guard(gtest_trace_3042);
                     {
                         let mut gtest_are_ = AssertionResultExpectation {
                             assertion_result: AssertionResult::new_bool_0(!(*sig).is_null()),
@@ -32741,7 +32741,7 @@ pub static WasmSignatureDecodeTest_Fail_off_end_Test_VTABLE: rt::Const<(
 
 impl WasmSignatureDecodeTest_Fail_off_end_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(data, [u8; 256]);
+        rt::local!(data, [u8; 256]);
         let mut p: i32 = 0;
         while p <= 255 {
             let mut i: i32 = 0;
@@ -41380,10 +41380,10 @@ impl WasmModuleCustomSectionTest {
         expected: *const CustomSectionOffset,
         num_expected: usize,
     ) {
-        let mut custom_sections = rt::room!(vector_CustomSectionOffset);
-        DecodeCustomSections(&raw mut custom_sections, wire_bytes);
-        let _custom_sections = rt::guard(&raw mut custom_sections);
-        let _cmp = CmpEQImpl_usize_usize(num_expected, vector_CustomSectionOffset::size(&raw const custom_sections));
+        rt::local!(custom_sections, vector_CustomSectionOffset);
+        DecodeCustomSections(custom_sections, wire_bytes);
+        let _custom_sections = rt::guard(custom_sections);
+        let _cmp = CmpEQImpl_usize_usize(num_expected, vector_CustomSectionOffset::size(custom_sections));
         rt::check!(_cmp, V8_Fatal, c"num_expected == custom_sections.size()");
         for i in 0..num_expected {
             {
@@ -41393,7 +41393,7 @@ impl WasmModuleCustomSectionTest {
                     c"expected[i].section.offset()".as_ptr(),
                     c"custom_sections[i].section.offset()".as_ptr(),
                     &(*expected.add(i)).section.offset(),
-                    &(*vector_CustomSectionOffset::op_index(&raw mut custom_sections, i)).section.offset(),
+                    &(*vector_CustomSectionOffset::op_index(custom_sections, i)).section.offset(),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -41420,7 +41420,7 @@ impl WasmModuleCustomSectionTest {
                     c"expected[i].section.length()".as_ptr(),
                     c"custom_sections[i].section.length()".as_ptr(),
                     &(*expected.add(i)).section.length(),
-                    &(*vector_CustomSectionOffset::op_index(&raw mut custom_sections, i)).section.length(),
+                    &(*vector_CustomSectionOffset::op_index(custom_sections, i)).section.length(),
                 );
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -41447,7 +41447,7 @@ impl WasmModuleCustomSectionTest {
                     c"expected[i].name.offset()".as_ptr(),
                     c"custom_sections[i].name.offset()".as_ptr(),
                     &(*expected.add(i)).name.offset(),
-                    &(*vector_CustomSectionOffset::op_index(&raw mut custom_sections, i)).name.offset(),
+                    &(*vector_CustomSectionOffset::op_index(custom_sections, i)).name.offset(),
                 );
                 let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -41474,7 +41474,7 @@ impl WasmModuleCustomSectionTest {
                     c"expected[i].name.length()".as_ptr(),
                     c"custom_sections[i].name.length()".as_ptr(),
                     &(*expected.add(i)).name.length(),
-                    &(*vector_CustomSectionOffset::op_index(&raw mut custom_sections, i)).name.length(),
+                    &(*vector_CustomSectionOffset::op_index(custom_sections, i)).name.length(),
                 );
                 let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -41501,7 +41501,7 @@ impl WasmModuleCustomSectionTest {
                     c"expected[i].payload.offset()".as_ptr(),
                     c"custom_sections[i].payload.offset()".as_ptr(),
                     &(*expected.add(i)).payload.offset(),
-                    &(*vector_CustomSectionOffset::op_index(&raw mut custom_sections, i)).payload.offset(),
+                    &(*vector_CustomSectionOffset::op_index(custom_sections, i)).payload.offset(),
                 );
                 let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -41528,7 +41528,7 @@ impl WasmModuleCustomSectionTest {
                     c"expected[i].payload.length()".as_ptr(),
                     c"custom_sections[i].payload.length()".as_ptr(),
                     &(*expected.add(i)).payload.length(),
-                    &(*vector_CustomSectionOffset::op_index(&raw mut custom_sections, i)).payload.length(),
+                    &(*vector_CustomSectionOffset::op_index(custom_sections, i)).payload.length(),
                 );
                 let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {

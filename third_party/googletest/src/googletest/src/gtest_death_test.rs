@@ -135,13 +135,13 @@ impl KilledBySignal {
 // Generates a textual description of a given exit code, in the format
 // specified by wait(2).
 pub unsafe fn ExitSummary(ret: *mut string, exit_code: i32) {
-    let mut m = rt::room!(Message);
-    Message::ctor(&raw mut m);
-    let _m = rt::guard(&raw mut m);
+    rt::local!(m, Message);
+    Message::ctor(m);
+    let _m = rt::guard(m);
     if (exit_code & 0x7f) == 0 {
         Message::op_shl_i32(
             Message::testing_op_shl_i8_array_i8_array_ref_132_a3283(
-                &raw mut m,
+                m,
                 c"Exited with exit status ".as_ptr() as *const [i8; 25],
             ),
             (exit_code & 0xff00) >> 8,
@@ -149,19 +149,16 @@ pub unsafe fn ExitSummary(ret: *mut string, exit_code: i32) {
     } else if (exit_code & 0x7f).wrapping_add(1) as i8 as i32 >> 1 > 0 {
         Message::op_shl_i32(
             Message::testing_op_shl_i8_array_i8_array_ref_132_379a6(
-                &raw mut m,
+                m,
                 c"Terminated by signal ".as_ptr() as *const [i8; 22],
             ),
             exit_code & 0x7f,
         );
     }
     if (exit_code & 0x80) != 0 {
-        Message::testing_op_shl_i8_array_i8_array_ref_132_0e737(
-            &raw mut m,
-            c" (core dumped)".as_ptr() as *const [i8; 15],
-        );
+        Message::testing_op_shl_i8_array_i8_array_ref_132_0e737(m, c" (core dumped)".as_ptr() as *const [i8; 15]);
     }
-    Message::GetString(ret, &raw const m);
+    Message::GetString(ret, m);
 }
 
 // Returns true if exit_status describes a process that was terminated
@@ -177,14 +174,14 @@ pub unsafe fn ExitedUnsuccessfully(exit_status: i32) -> bool {
 // to executing the given statement.  It is the responsibility of the
 // caller not to pass a thread_count of 1.
 pub unsafe fn DeathTestThreadWarning(ret: *mut string, thread_count: usize) {
-    let mut msg = rt::room!(Message);
-    Message::ctor(&raw mut msg);
-    let _msg = rt::guard(&raw mut msg);
+    rt::local!(msg, Message);
+    Message::ctor(msg);
+    let _msg = rt::guard(msg);
     Message::testing_op_shl_i8_array_i8_array_ref_132_e880c(
         Message::testing_op_shl_i8_array_i8_array_ref_132_cf70c(
             Message::testing_op_shl_i8_array_i8_array_ref_132_8e573(
                 Message::testing_op_shl_i8_array_i8_array_ref_132_07e22(
-                    &raw mut msg,
+                    msg,
                     c"Death tests use fork(), which is unsafe particularly".as_ptr() as *const [i8; 53],
                 ),
                 c" in a threaded context. For this test, ".as_ptr() as *const [i8; 40],
@@ -195,16 +192,13 @@ pub unsafe fn DeathTestThreadWarning(ret: *mut string, thread_count: usize) {
     );
     if thread_count == 0 {
         Message::testing_op_shl_i8_array_i8_array_ref_132_0c75e(
-            &raw mut msg,
+            msg,
             c"couldn't detect the number of threads.".as_ptr() as *const [i8; 39],
         );
     } else {
         Message::testing_op_shl_i8_array_i8_array_ref_132_bb78a(
             Message::op_shl_usize(
-                Message::testing_op_shl_i8_array_i8_array_ref_132_bb78a(
-                    &raw mut msg,
-                    c"detected ".as_ptr() as *const [i8; 10],
-                ),
+                Message::testing_op_shl_i8_array_i8_array_ref_132_bb78a(msg, c"detected ".as_ptr() as *const [i8; 10]),
                 thread_count,
             ),
             c" threads.".as_ptr() as *const [i8; 10],
@@ -213,7 +207,7 @@ pub unsafe fn DeathTestThreadWarning(ret: *mut string, thread_count: usize) {
     Message::testing_op_shl_i8_array_i8_array_ref_132_40c1c(
         Message::testing_op_shl_i8_array_i8_array_ref_132_049fe(
             Message::testing_op_shl_i8_array_i8_array_ref_132_772c7(
-                &raw mut msg,
+                msg,
                 c" See https://github.com/google/googletest/blob/main/docs/advanced.md#death-tests-and-threads".as_ptr()
                     as *const [i8; 93],
             ),
@@ -221,7 +215,7 @@ pub unsafe fn DeathTestThreadWarning(ret: *mut string, thread_count: usize) {
         ),
         c" this is the last message you see before your test times out.".as_ptr() as *const [i8; 62],
     );
-    Message::GetString(ret, &raw const msg);
+    Message::GetString(ret, msg);
 }
 
 // Flag characters for reporting a death test that did not die.
@@ -279,10 +273,10 @@ pub unsafe fn GetLastErrnoDescription(ret: *mut string) {
 // severity. On Windows, the message is read from a pipe handle. On other
 // platforms, it is read from a file descriptor.
 pub unsafe fn FailFromInternalError(fd: i32) {
-    let mut error = rt::room!(Message);
-    Message::ctor(&raw mut error);
-    let _error = rt::guard(&raw mut error);
-    rt::large!(buffer, [i8; 256]);
+    rt::local!(error, Message);
+    Message::ctor(error);
+    let _error = rt::guard(error);
+    rt::local!(buffer, [i8; 256]);
     let mut num_read: i32 = 0;
     loop {
         while {
@@ -291,7 +285,7 @@ pub unsafe fn FailFromInternalError(fd: i32) {
         } > 0
         {
             *(buffer as *mut i8).offset(num_read as isize) = 0;
-            Message::testing_op_shl_i8_array_i8_array_ref_132_8e711(&raw mut error, buffer);
+            Message::testing_op_shl_i8_array_i8_array_ref_132_8e711(error, buffer);
         }
         if !(num_read == -1 && *__errno_location() == 4) {
             break;
@@ -308,7 +302,7 @@ pub unsafe fn FailFromInternalError(fd: i32) {
                 367,
             );
             op_shl_i8_char_traits_i8_allocator_i8(GTestLog::GetStream(t_1.live()), {
-                Message::GetString(t_2.p(), &raw const error);
+                Message::GetString(t_2.p(), error);
                 t_2.live()
             })
         };
@@ -861,17 +855,17 @@ impl DeathTestImpl {
         if !Self::spawned(this) {
             return false;
         }
-        let mut error_message = rt::room!(string);
-        Self::GetErrorLogs(&raw mut error_message, this);
-        let _error_message = rt::guard(&raw mut error_message);
+        rt::local!(error_message, string);
+        Self::GetErrorLogs(error_message, this);
+        let _error_message = rt::guard(error_message);
         let mut success: bool = false;
-        let mut buffer = rt::room!(Message);
-        Message::ctor(&raw mut buffer);
-        let _buffer = rt::guard(&raw mut buffer);
+        rt::local!(buffer, Message);
+        Message::ctor(buffer);
+        let _buffer = rt::guard(buffer);
         Message::testing_op_shl_i8_array_i8_array_ref_132_e880c(
             Message::op_shl_const_i8(
                 Message::testing_op_shl_i8_array_i8_array_ref_132_84aa3(
-                    &raw mut buffer,
+                    buffer,
                     c"Death test: ".as_ptr() as *const [i8; 13],
                 ),
                 Self::statement(this),
@@ -885,13 +879,13 @@ impl DeathTestImpl {
                     Message::op_shl_string(
                         Message::testing_op_shl_i8_array_i8_array_ref_132_84aa3(
                             Message::testing_op_shl_i8_array_i8_array_ref_132_a256a(
-                                &raw mut buffer,
+                                buffer,
                                 c"    Result: failed to die.\n".as_ptr() as *const [i8; 28],
                             ),
                             c" Error msg:\n".as_ptr() as *const [i8; 13],
                         ),
                         {
-                            FormatDeathTestOutput(t_2.p(), &raw const error_message);
+                            FormatDeathTestOutput(t_2.p(), error_message);
                             t_2.live()
                         },
                     )
@@ -903,13 +897,13 @@ impl DeathTestImpl {
                     Message::op_shl_string(
                         Message::testing_op_shl_i8_array_i8_array_ref_132_84aa3(
                             Message::testing_op_shl_i8_array_i8_array_ref_132_3f588(
-                                &raw mut buffer,
+                                buffer,
                                 c"    Result: threw an exception.\n".as_ptr() as *const [i8; 33],
                             ),
                             c" Error msg:\n".as_ptr() as *const [i8; 13],
                         ),
                         {
-                            FormatDeathTestOutput(t_3.p(), &raw const error_message);
+                            FormatDeathTestOutput(t_3.p(), error_message);
                             t_3.live()
                         },
                     )
@@ -921,13 +915,13 @@ impl DeathTestImpl {
                     Message::op_shl_string(
                         Message::testing_op_shl_i8_array_i8_array_ref_132_84aa3(
                             Message::testing_op_shl_i8_array_i8_array_ref_132_7f9db(
-                                &raw mut buffer,
+                                buffer,
                                 c"    Result: illegal return in test statement.\n".as_ptr() as *const [i8; 47],
                             ),
                             c" Error msg:\n".as_ptr() as *const [i8; 13],
                         ),
                         {
-                            FormatDeathTestOutput(t_4.p(), &raw const error_message);
+                            FormatDeathTestOutput(t_4.p(), error_message);
                             t_4.live()
                         },
                     )
@@ -935,10 +929,10 @@ impl DeathTestImpl {
             }
             DIED => {
                 if status_ok {
-                    if MatcherBase_string_ref::Matches(&raw const (*this).matcher_.base, &raw const error_message) {
+                    if MatcherBase_string_ref::Matches(&raw const (*this).matcher_.base, error_message) {
                         success = true;
                     } else {
-                        rt::large!(stream, ostringstream);
+                        rt::local!(stream, ostringstream);
                         ostringstream::ctor(stream);
                         let _stream = rt::guard(stream);
                         MatcherBase_string_ref::DescribeTo(&raw const (*this).matcher_.base, stream as *mut ostream);
@@ -951,7 +945,7 @@ impl DeathTestImpl {
                                         Message::op_shl_string(
                                             Message::testing_op_shl_i8_array_i8_array_ref_132_84aa3(
                                                 Message::testing_op_shl_i8_array_i8_array_ref_132_7f9db(
-                                                    &raw mut buffer,
+                                                    buffer,
                                                     c"    Result: died but not with expected error.\n".as_ptr()
                                                         as *const [i8; 47],
                                                 ),
@@ -967,7 +961,7 @@ impl DeathTestImpl {
                                     c"Actual msg:\n".as_ptr() as *const [i8; 13],
                                 ),
                                 {
-                                    FormatDeathTestOutput(t_6.p(), &raw const error_message);
+                                    FormatDeathTestOutput(t_6.p(), error_message);
                                     t_6.live()
                                 },
                             )
@@ -983,7 +977,7 @@ impl DeathTestImpl {
                                     Message::op_shl_string(
                                         Message::testing_op_shl_i8_array_i8_array_ref_132_84aa3(
                                             Message::testing_op_shl_i8_array_i8_array_ref_132_66f00(
-                                                &raw mut buffer,
+                                                buffer,
                                                 c"    Result: died but not with expected exit code:\n".as_ptr()
                                                     as *const [i8; 51],
                                             ),
@@ -999,7 +993,7 @@ impl DeathTestImpl {
                                 c"Actual msg:\n".as_ptr() as *const [i8; 13],
                             ),
                             {
-                                FormatDeathTestOutput(t_8.p(), &raw const error_message);
+                                FormatDeathTestOutput(t_8.p(), error_message);
                                 t_8.live()
                             },
                         )
@@ -1024,7 +1018,7 @@ impl DeathTestImpl {
         }
         {
             rt::temp!(t_10, string);
-            Message::GetString(t_10.p(), &raw const buffer);
+            Message::GetString(t_10.p(), buffer);
             DeathTest::set_last_death_test_message(t_10.live());
         }
         success
@@ -1828,8 +1822,8 @@ pub unsafe fn ExecDeathTestSpawnChild(argv: *const *mut i8, close_fd: i32) -> i3
     // When a SIGPROF signal is received while fork() or clone() are executing,
     // the process may hang. To avoid this, we ignore SIGPROF here and re-enable
     // it after the call to fork()/clone() is complete.
-    rt::large!(saved_sigprof_action, sigaction);
-    rt::large!(ignore_sigprof_action, sigaction);
+    rt::local!(saved_sigprof_action, sigaction);
+    rt::local!(ignore_sigprof_action, sigaction);
     rt::memset_inline(ignore_sigprof_action as *mut rt::c_void, 0i32, size_of::<sigaction>());
     sigemptyset(&raw mut (*ignore_sigprof_action).sa_mask);
     (*ignore_sigprof_action).__sigaction_handler.sa_handler =
@@ -2466,10 +2460,10 @@ impl ExecDeathTest {
         // See the comment in NoExecDeathTest::AssumeRole for why the next line
         // is necessary.
         FlushInfoLog();
-        let mut argv = rt::room!(vector_i8_ptr);
-        CreateArgvFromArgs(&raw mut argv, &raw mut args);
-        let _argv = rt::guard(&raw mut argv);
-        let child_pid = ExecDeathTestSpawnChild(vector_i8_ptr::data(&raw mut argv), pipe_fd[0]);
+        rt::local!(argv, vector_i8_ptr);
+        CreateArgvFromArgs(argv, &raw mut args);
+        let _argv = rt::guard(argv);
+        let child_pid = ExecDeathTestSpawnChild(vector_i8_ptr::data(argv), pipe_fd[0]);
         loop {
             let mut gtest_retval: i32 = 0;
             loop {

@@ -54,39 +54,39 @@ use crate::test_::shared::copies::src::base::logging::CmpEQImpl_Tagged_Smi_ref_T
 pub unsafe fn TestStubCacheOffsetCalculation(table: StubCache_Table) {
     let isolate = CcTest::InitIsolateOnce();
     let kNumParams: i32 = 2;
-    let mut data = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut data, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _data = rt::guard(&raw mut data);
-    let mut m = rt::room!(AccessorAssembler);
-    AccessorAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut data));
-    let _m = rt::guard(&raw mut m);
+    rt::local!(data, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(data, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _data = rt::guard(data);
+    rt::local!(m, AccessorAssembler);
+    AccessorAssembler::ctor(m, CodeAssemblerTester::state(data));
+    let _m = rt::guard(m);
     let name = CodeAssembler::Parameter_Name(
-        &raw mut m.base.base_CodeAssembler,
+        &raw mut (*m).base.base_CodeAssembler,
         1,
         SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_0dd1c.p() }),
     );
     let map = CodeAssembler::Parameter_Map(
-        &raw mut m.base.base_CodeAssembler,
+        &raw mut (*m).base.base_CodeAssembler,
         2,
         SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_ff1f9.p() }),
     );
-    let primary_offset = AccessorAssembler::StubCachePrimaryOffsetForTesting(&raw mut m, name, map);
+    let primary_offset = AccessorAssembler::StubCachePrimaryOffsetForTesting(m, name, map);
     let mut result = TNode_IntPtrT::new();
     if table == StubCache::kPrimary {
         result = primary_offset;
     } else {
         let _cmp = CmpEQImpl_Table_Table(StubCache::kSecondary, table);
         rt::check!(_cmp, V8_Fatal, c"StubCache::kSecondary == table");
-        result = AccessorAssembler::StubCacheSecondaryOffsetForTesting(&raw mut m, name, map);
+        result = AccessorAssembler::StubCacheSecondaryOffsetForTesting(m, name, map);
     }
     CodeAssembler::Return_TNode_Object(
-        &raw mut m.base.base_CodeAssembler,
-        TNode_Object::new_Smi(CodeStubAssembler::SmiTag(&raw mut m.base, result)),
+        &raw mut (*m).base.base_CodeAssembler,
+        TNode_Object::new_Smi(CodeStubAssembler::SmiTag(m as *mut CodeStubAssembler, result)),
     );
-    let code = DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut data));
-    let mut ft = rt::room!(FunctionTester);
-    FunctionTester::ctor_DirectHandle_Code(&raw mut ft, code, kNumParams);
-    let _ft = rt::guard(&raw mut ft);
+    let code = DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(data));
+    rt::local!(ft, FunctionTester);
+    FunctionTester::ctor_DirectHandle_Code(ft, code, kNumParams);
+    let _ft = rt::guard(ft);
     let factory = Isolate::factory(isolate);
     let mut names: [Handle_Name; 10] = [
         Handle_Name::new_Symbol(Factory::NewSymbol(factory, allocation_type::kOld)),
@@ -144,7 +144,7 @@ pub unsafe fn TestStubCacheOffsetCalculation(table: StubCache_Table) {
                 expected_result = StubCache::SecondaryOffsetForTesting(name.op_deref(), map.op_deref());
             }
             let mut result = DirectHandle_Object::new_Object(
-                FunctionTester::Call_Handle_Name_Handle_Map(&raw mut ft, name, map).ToHandleChecked(),
+                FunctionTester::Call_Handle_Name_Handle_Map(ft, name, map).ToHandleChecked(),
             );
             let expected = Smi::FromInt(expected_result & Smi::kMaxValue);
             let _cmp = CmpEQImpl_Tagged_Smi_ref_Tagged_Smi_ref(
@@ -221,7 +221,7 @@ pub unsafe fn CreateDummyHandler() -> Handle_DataHandler {
 pub unsafe fn TestBasicStubCache() {
     let isolate = CcTest::InitIsolateOnce();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    rt::large!(stub_cache, StubCache);
+    rt::local!(stub_cache, StubCache);
     StubCache::ctor(stub_cache, isolate);
     StubCache::Clear(stub_cache);
     let name = DirectHandle_Name::new_String_(Factory::InternalizeUtf8String(
@@ -262,118 +262,111 @@ pub unsafe fn start_register_test_BasicStubCache() {
 pub unsafe fn TestTryProbeStubCache() {
     let isolate = CcTest::InitIsolateOnce();
     let kNumParams: i32 = 3;
-    let mut data = rt::room!(CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(&raw mut data, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _data = rt::guard(&raw mut data);
-    let mut m = rt::room!(AccessorAssembler);
-    AccessorAssembler::ctor(&raw mut m, CodeAssemblerTester::state(&raw mut data));
-    let _m = rt::guard(&raw mut m);
-    rt::large!(stub_cache, StubCache);
+    rt::local!(data, CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(data, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
+    let _data = rt::guard(data);
+    rt::local!(m, AccessorAssembler);
+    AccessorAssembler::ctor(m, CodeAssemblerTester::state(data));
+    let _m = rt::guard(m);
+    rt::local!(stub_cache, StubCache);
     StubCache::ctor(stub_cache, isolate);
     StubCache::Clear(stub_cache);
     {
         let receiver = CodeAssembler::Parameter_JSObject(
-            &raw mut m.base.base_CodeAssembler,
+            &raw mut (*m).base.base_CodeAssembler,
             1,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_99f31.p() }),
         );
         let mut name = CodeAssembler::Parameter_Name(
-            &raw mut m.base.base_CodeAssembler,
+            &raw mut (*m).base.base_CodeAssembler,
             2,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_70143.p() }),
         );
-        let expected_handler = CodeAssembler::UncheckedParameter_MaybeObject(&raw mut m.base.base_CodeAssembler, 3);
-        let mut passed = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut passed, &raw mut m.base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _passed = rt::guard(&raw mut passed);
-        let mut failed = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(&raw mut failed, &raw mut m.base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _failed = rt::guard(&raw mut failed);
-        let mut var_handler = rt::room!(TypedCodeAssemblerVariable_MaybeObject);
-        TypedCodeAssemblerVariable_MaybeObject::ctor(&raw mut var_handler, &raw mut m.base.base_CodeAssembler);
-        let _var_handler = rt::guard(&raw mut var_handler);
-        let mut if_handler = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut if_handler,
-            &raw mut m.base.base_CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _if_handler = rt::guard(&raw mut if_handler);
-        let mut if_miss = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut if_miss,
-            &raw mut m.base.base_CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _if_miss = rt::guard(&raw mut if_miss);
-        let receiver_map = CodeStubAssembler::LoadMap(&raw mut m.base, TNode_HeapObject::new_JSObject(receiver));
+        let expected_handler = CodeAssembler::UncheckedParameter_MaybeObject(&raw mut (*m).base.base_CodeAssembler, 3);
+        rt::local!(passed, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(passed, &raw mut (*m).base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _passed = rt::guard(passed);
+        rt::local!(failed, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(failed, &raw mut (*m).base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _failed = rt::guard(failed);
+        rt::local!(var_handler, TypedCodeAssemblerVariable_MaybeObject);
+        TypedCodeAssemblerVariable_MaybeObject::ctor(var_handler, &raw mut (*m).base.base_CodeAssembler);
+        let _var_handler = rt::guard(var_handler);
+        rt::local!(if_handler, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_handler, &raw mut (*m).base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _if_handler = rt::guard(if_handler);
+        rt::local!(if_miss, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(if_miss, &raw mut (*m).base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _if_miss = rt::guard(if_miss);
+        let receiver_map =
+            CodeStubAssembler::LoadMap(m as *mut CodeStubAssembler, TNode_HeapObject::new_JSObject(receiver));
         AccessorAssembler::TryProbeStubCache(
-            &raw mut m,
+            m,
             stub_cache,
             TNode_JSAny::new_JSObject(receiver),
             receiver_map,
             name,
-            &raw mut if_handler,
-            &raw mut var_handler,
-            &raw mut if_miss,
+            if_handler,
+            var_handler,
+            if_miss,
         );
-        CodeStubAssembler::Bind(&raw mut m.base, &raw mut if_handler);
+        CodeStubAssembler::Bind(m as *mut CodeStubAssembler, if_handler);
         CodeAssembler::Branch_TNode_IntegralT(
-            &raw mut m.base.base_CodeAssembler,
+            &raw mut (*m).base.base_CodeAssembler,
             TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedEqual(
-                &raw mut m.base,
+                m as *mut CodeStubAssembler,
                 TNode_0ae0::new_MaybeObject(expected_handler),
-                TNode_0ae0::new_MaybeObject(TypedCodeAssemblerVariable_MaybeObject::value(&raw const var_handler)),
+                TNode_0ae0::new_MaybeObject(TypedCodeAssemblerVariable_MaybeObject::value(var_handler)),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_2a480.p() }),
             )),
-            &raw mut passed,
-            &raw mut failed,
+            passed,
+            failed,
             branch_hint::kNone,
         );
-        CodeStubAssembler::Bind(&raw mut m.base, &raw mut if_miss);
+        CodeStubAssembler::Bind(m as *mut CodeStubAssembler, if_miss);
         CodeAssembler::Branch_TNode_IntegralT(
-            &raw mut m.base.base_CodeAssembler,
+            &raw mut (*m).base.base_CodeAssembler,
             TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedEqual(
-                &raw mut m.base,
+                m as *mut CodeStubAssembler,
                 TNode_0ae0::new_MaybeObject(expected_handler),
-                TNode_0ae0::new_Smi(CodeAssembler::SmiConstant(&raw mut m.base.base_CodeAssembler, 0)),
+                TNode_0ae0::new_Smi(CodeAssembler::SmiConstant(&raw mut (*m).base.base_CodeAssembler, 0)),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_f618a.p() }),
             )),
-            &raw mut passed,
-            &raw mut failed,
+            passed,
+            failed,
             branch_hint::kNone,
         );
-        CodeStubAssembler::Bind(&raw mut m.base, &raw mut passed);
+        CodeStubAssembler::Bind(m as *mut CodeStubAssembler, passed);
         CodeAssembler::Return_TNode_Object(
-            &raw mut m.base.base_CodeAssembler,
-            TNode_Object::new_Boolean(CodeAssembler::BooleanConstant(&raw mut m.base.base_CodeAssembler, true)),
+            &raw mut (*m).base.base_CodeAssembler,
+            TNode_Object::new_Boolean(CodeAssembler::BooleanConstant(&raw mut (*m).base.base_CodeAssembler, true)),
         );
-        CodeStubAssembler::Bind(&raw mut m.base, &raw mut failed);
+        CodeStubAssembler::Bind(m as *mut CodeStubAssembler, failed);
         CodeAssembler::Return_TNode_Object(
-            &raw mut m.base.base_CodeAssembler,
-            TNode_Object::new_Boolean(CodeAssembler::BooleanConstant(&raw mut m.base.base_CodeAssembler, false)),
+            &raw mut (*m).base.base_CodeAssembler,
+            TNode_Object::new_Boolean(CodeAssembler::BooleanConstant(&raw mut (*m).base.base_CodeAssembler, false)),
         );
     }
-    let code = DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(&raw mut data));
-    let mut ft = rt::room!(FunctionTester);
-    FunctionTester::ctor_DirectHandle_Code(&raw mut ft, code, kNumParams);
-    let _ft = rt::guard(&raw mut ft);
+    let code = DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(data));
+    rt::local!(ft, FunctionTester);
+    FunctionTester::ctor_DirectHandle_Code(ft, code, kNumParams);
+    let _ft = rt::guard(ft);
     let mut names = vector_Handle_Name::new();
     let _names = rt::guard(&raw mut names);
     let mut receivers = vector_Handle_JSObject::new();
     let _receivers = rt::guard(&raw mut receivers);
     let mut handlers = vector_Handle_Object::new();
     let _handlers = rt::guard(&raw mut handlers);
-    let mut rand_gen = rt::room!(RandomNumberGenerator);
-    RandomNumberGenerator::ctor_isize(&raw mut rand_gen, (*v8_flags.p()).random_seed.to_i32() as isize);
+    rt::local!(rand_gen, RandomNumberGenerator);
+    RandomNumberGenerator::ctor_isize(rand_gen, (*v8_flags.p()).random_seed.to_i32() as isize);
     let factory = Isolate::factory(isolate);
     // Generate some number of names.
     for _ in 0..StubCache::kPrimaryTableSize / 7 {
         let mut name = Handle_Name::new();
-        match RandomNumberGenerator::NextInt_i32(&raw mut rand_gen, 3) {
+        match RandomNumberGenerator::NextInt_i32(rand_gen, 3) {
             0 => {
                 // Generate string.
-                rt::large!(ss, stringstream);
+                rt::local!(ss, stringstream);
                 stringstream::ctor(ss);
                 let _ss = rt::guard(ss);
                 ostream::__Cr_op_shl_fn_912af(
@@ -382,8 +375,7 @@ pub unsafe fn TestTryProbeStubCache() {
                             op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"s".as_ptr()),
                             Some(hex),
                         ),
-                        RandomNumberGenerator::NextInt_i32(&raw mut rand_gen, Smi::kMaxValue)
-                            % StubCache::kPrimaryTableSize,
+                        RandomNumberGenerator::NextInt_i32(rand_gen, Smi::kMaxValue) % StubCache::kPrimaryTableSize,
                     ),
                     Some(dec),
                 );
@@ -398,13 +390,12 @@ pub unsafe fn TestTryProbeStubCache() {
             }
             1 => {
                 // Generate number string.
-                rt::large!(ss, stringstream);
+                rt::local!(ss, stringstream);
                 stringstream::ctor(ss);
                 let _ss_2 = rt::guard(ss);
                 ostream::op_shl_i32(
                     (ss as *mut u8).add(16) as *mut ostream,
-                    RandomNumberGenerator::NextInt_i32(&raw mut rand_gen, Smi::kMaxValue)
-                        % StubCache::kPrimaryTableSize,
+                    RandomNumberGenerator::NextInt_i32(rand_gen, Smi::kMaxValue) % StubCache::kPrimaryTableSize,
                 );
                 {
                     rt::temp!(t_2, string);
@@ -448,7 +439,7 @@ pub unsafe fn TestTryProbeStubCache() {
     // Populate {stub_cache}.
     let N: i32 = StubCache::kPrimaryTableSize + StubCache::kSecondaryTableSize;
     for _ in 0..N {
-        let index = RandomNumberGenerator::NextInt(&raw mut rand_gen);
+        let index = RandomNumberGenerator::NextInt(rand_gen);
         let mut name = DirectHandle_Name::new_Name(*vector_Handle_Name::op_index(
             &raw mut names,
             rt::rem(index as usize, vector_Handle_Name::size(&raw const names)),
@@ -472,7 +463,7 @@ pub unsafe fn TestTryProbeStubCache() {
     let mut queried_existing: bool = false;
     let mut queried_non_existing: bool = false;
     for _ in 0..N {
-        let index = RandomNumberGenerator::NextInt(&raw mut rand_gen);
+        let index = RandomNumberGenerator::NextInt(rand_gen);
         let mut name = *vector_Handle_Name::op_index(
             &raw mut names,
             rt::rem(index as usize, vector_Handle_Name::size(&raw const names)),
@@ -493,15 +484,15 @@ pub unsafe fn TestTryProbeStubCache() {
         }
         let expected_handler = Handle_Object::new_Tagged_Object_Isolate_ptr(handler.base.GetHeapObjectOrSmi(), isolate);
         FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(
-            &raw mut ft,
+            ft,
             Handle_Object::new_JSObject(receiver),
             Handle_Object::new_Name(name),
             expected_handler,
         );
     }
     for _ in 0..N {
-        let index1 = RandomNumberGenerator::NextInt(&raw mut rand_gen);
-        let index2 = RandomNumberGenerator::NextInt(&raw mut rand_gen);
+        let index1 = RandomNumberGenerator::NextInt(rand_gen);
+        let index2 = RandomNumberGenerator::NextInt(rand_gen);
         let mut name = *vector_Handle_Name::op_index(
             &raw mut names,
             rt::rem(index1 as usize, vector_Handle_Name::size(&raw const names)),
@@ -522,7 +513,7 @@ pub unsafe fn TestTryProbeStubCache() {
         }
         let expected_handler = Handle_Object::new_Tagged_Object_Isolate_ptr(handler.base.GetHeapObjectOrSmi(), isolate);
         FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(
-            &raw mut ft,
+            ft,
             Handle_Object::new_JSObject(receiver),
             Handle_Object::new_Name(name),
             expected_handler,

@@ -167,9 +167,9 @@ impl Heap {
             },
         );
         {
-            let mut no_gc = rt::room!(NoGarbageCollectionScope);
-            NoGarbageCollectionScope::ctor(&raw mut no_gc, &raw mut (*this).base_HeapBase.base_HeapHandle);
-            let _no_gc = rt::guard(&raw mut no_gc);
+            rt::local!(no_gc, NoGarbageCollectionScope);
+            NoGarbageCollectionScope::ctor(no_gc, &raw mut (*this).base_HeapBase.base_HeapHandle);
+            let _no_gc = rt::guard(no_gc);
             Sweeper::FinishIfRunning(&raw mut (*this).base_HeapBase.sweeper_);
         }
         HeapGrowing::dtor(&raw mut (*this).growing_);
@@ -227,8 +227,8 @@ impl Heap {
                 HeapBase::stats_collector(this as *mut HeapBase),
                 StatsCollector::kUnmark,
             ));
-            let mut unmarker = rt::room!(SequentialUnmarker);
-            SequentialUnmarker::ctor(&raw mut unmarker, HeapBase::raw_heap(this as *mut HeapBase));
+            rt::local!(unmarker, SequentialUnmarker);
+            SequentialUnmarker::ctor(unmarker, HeapBase::raw_heap(this as *mut HeapBase));
         }
         let marking_config = MarkingConfig {
             collection_type: config.collection_type,
@@ -282,18 +282,18 @@ impl Heap {
         {
             // This guards atomic pause marking, meaning that no internal method or
             // external callbacks are allowed to allocate new objects.
-            let mut no_gc_scope = rt::room!(DisallowGarbageCollectionScope);
-            DisallowGarbageCollectionScope::ctor(&raw mut no_gc_scope, &raw mut (*this).base_HeapBase.base_HeapHandle);
-            let _no_gc_scope = rt::guard(&raw mut no_gc_scope);
+            rt::local!(no_gc_scope, DisallowGarbageCollectionScope);
+            DisallowGarbageCollectionScope::ctor(no_gc_scope, &raw mut (*this).base_HeapBase.base_HeapHandle);
+            let _no_gc_scope = rt::guard(no_gc_scope);
             MarkerBase::FinishMarking((*this).base_HeapBase.marker_.op_arrow(), (*this).config_.stack_state);
         }
         unique_ptr_MarkerBase::reset(&raw mut (*this).base_HeapBase.marker_, std::ptr::null_mut::<MarkerBase>());
         let bytes_allocated_in_prefinalizers = HeapBase::ExecutePreFinalizers(this as *mut HeapBase);
         HeapBase::ResetRememberedSet(this as *mut HeapBase);
         HeapBase::FilterSampledObjects(this as *mut HeapBase);
-        let mut no_gc = rt::room!(NoGarbageCollectionScope);
-        NoGarbageCollectionScope::ctor(&raw mut no_gc, &raw mut (*this).base_HeapBase.base_HeapHandle);
-        let _no_gc = rt::guard(&raw mut no_gc);
+        rt::local!(no_gc, NoGarbageCollectionScope);
+        NoGarbageCollectionScope::ctor(no_gc, &raw mut (*this).base_HeapBase.base_HeapHandle);
+        let _no_gc = rt::guard(no_gc);
         let sweeping_config = SweepingConfig {
             sweeping_type: (*this).config_.sweeping_type,
             compactable_space_handling: sweeping_config_compactable_space_handling::kSweep,

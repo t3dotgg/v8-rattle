@@ -134,27 +134,27 @@ impl Runtime {
             return MaybeDirectHandle_Object::new();
         }
         let mut success: bool = false;
-        let mut lookup_key = rt::room!(PropertyKey);
-        PropertyKey::ctor_Object_DirectHandle_bool_ptr(&raw mut lookup_key, isolate, key, &raw mut success);
+        rt::local!(lookup_key, PropertyKey);
+        PropertyKey::ctor_Object_DirectHandle_bool_ptr(lookup_key, isolate, key, &raw mut success);
         if !success {
             return MaybeDirectHandle_Object::new();
         }
-        let mut it = rt::room!(LookupIterator);
+        rt::local!(it, LookupIterator);
         LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_PropertyKey_ref__c02d8(
-            &raw mut it,
+            it,
             isolate,
             receiver,
-            lookup_key,
+            *lookup_key,
             lookup_start_object,
             LookupIterator::DEFAULT,
         );
-        let result = MaybeDirectHandle_Object::new_Object_MaybeHandle_Object(Object::GetProperty(&raw mut it, false));
+        let result = MaybeDirectHandle_Object::new_Object_MaybeHandle_Object(Object::GetProperty(it, false));
         if result.is_null() {
             return result;
         }
         if !is_found.is_null() {
-            *is_found = LookupIterator::state(&raw const it) != LookupIterator::TYPED_ARRAY_INDEX_NOT_FOUND
-                && LookupIterator::state(&raw const it) != LookupIterator::NOT_FOUND;
+            *is_found = LookupIterator::state(it) != LookupIterator::TYPED_ARRAY_INDEX_NOT_FOUND
+                && LookupIterator::state(it) != LookupIterator::NOT_FOUND;
         }
         result
     }
@@ -209,20 +209,20 @@ impl Runtime {
         language_mode: LanguageMode,
     ) -> Maybe_bool {
         let mut success: bool = false;
-        let mut lookup_key = rt::room!(PropertyKey);
-        PropertyKey::ctor_Object_DirectHandle_bool_ptr(&raw mut lookup_key, isolate, key, &raw mut success);
+        rt::local!(lookup_key, PropertyKey);
+        PropertyKey::ctor_Object_DirectHandle_bool_ptr(lookup_key, isolate, key, &raw mut success);
         if !success {
             return Nothing_bool();
         }
-        let mut it = rt::room!(LookupIterator);
+        rt::local!(it, LookupIterator);
         LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_PropertyKey_ref__a2a8a(
-            &raw mut it,
+            it,
             isolate,
             DirectHandle_JSAny::new_JSReceiver_DirectHandle_JSReceiver(receiver),
-            lookup_key,
+            *lookup_key,
             LookupIterator::OWN,
         );
-        JSReceiver::DeleteProperty(&raw mut it, language_mode)
+        JSReceiver::DeleteProperty(it, language_mode)
     }
 }
 
@@ -391,8 +391,8 @@ pub unsafe fn __RT_impl_Runtime_ObjectHasOwnProperty(args: RuntimeArguments, iso
     // TODO(ishell): To improve performance, consider performing the to-string
     // conversion of {property} before calling into the runtime.
     let mut success = false;
-    let mut key = rt::room!(PropertyKey);
-    PropertyKey::ctor_Object_DirectHandle_bool_ptr(&raw mut key, isolate, property, &raw mut success);
+    rt::local!(key, PropertyKey);
+    PropertyKey::ctor_Object_DirectHandle_bool_ptr(key, isolate, property, &raw mut success);
     if !success {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
@@ -402,10 +402,10 @@ pub unsafe fn __RT_impl_Runtime_ObjectHasOwnProperty(args: RuntimeArguments, iso
     if IsJSReceiver(object.op_deref().base) {
         let receiver = Cast_JSReceiver_JSAny_DirectHandle(object, SourceLocation::CurrentIfDebug());
         let mut maybe = Maybe_bool::new();
-        if key.is_element() {
-            maybe = JSReceiver::HasOwnProperty(isolate, receiver, key.index());
+        if (*key).is_element() {
+            maybe = JSReceiver::HasOwnProperty(isolate, receiver, (*key).index());
         } else {
-            maybe = JSReceiver::HasOwnProperty_DirectHandle_Name(isolate, receiver, key.name());
+            maybe = JSReceiver::HasOwnProperty_DirectHandle_Name(isolate, receiver, (*key).name());
         }
         if maybe.IsNothing() {
             return Tagged_Object::new_TaggedImpl_1_usize(
@@ -422,14 +422,14 @@ pub unsafe fn __RT_impl_Runtime_ObjectHasOwnProperty(args: RuntimeArguments, iso
     } else if IsString(object.op_deref().base) {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate)
-                .boolean_value(if key.is_element() {
-                    key.index()
+                .boolean_value(if (*key).is_element() {
+                    (*key).index()
                         < String_::length(
                             Cast_String__JSAny_Tagged(object.op_deref(), SourceLocation::CurrentIfDebug()).op_arrow(),
                         ) as usize
                 } else {
                     Name::Equals(
-                        key.name().op_arrow().op_arrow().op_arrow(),
+                        (*key).name().op_arrow().op_arrow().op_arrow(),
                         Tagged_Name::new_ReadOnly_InternalizedString(
                             ReadOnlyRoots::new_Isolate_ptr(isolate).length_string(),
                         ),
@@ -474,8 +474,8 @@ pub unsafe fn __RT_impl_Runtime_HasOwnConstDataProperty(
     let object = DirectHandle_Object::new_Object(RuntimeArguments::at_Object(&raw const args, 0));
     let property = DirectHandle_Object::new_Object(RuntimeArguments::at_Object(&raw const args, 1));
     let mut success = false;
-    let mut key = rt::room!(PropertyKey);
-    PropertyKey::ctor_Object_DirectHandle_bool_ptr(&raw mut key, isolate, property, &raw mut success);
+    rt::local!(key, PropertyKey);
+    PropertyKey::ctor_Object_DirectHandle_bool_ptr(key, isolate, property, &raw mut success);
     if !success {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base,
@@ -483,16 +483,16 @@ pub unsafe fn __RT_impl_Runtime_HasOwnConstDataProperty(
     }
     if IsJSObject(object.op_deref()) {
         let js_obj = Cast_JSObject_Object_DirectHandle(object, SourceLocation::CurrentIfDebug());
-        let mut it = rt::room!(LookupIterator);
+        rt::local!(it, LookupIterator);
         LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_PropertyKey_ref__c02d8(
-            &raw mut it,
+            it,
             isolate,
             DirectHandle_JSAny::new_JSObject_DirectHandle_JSObject(js_obj),
-            key,
+            *key,
             DirectHandle_JSAny::new_JSObject_DirectHandle_JSObject(js_obj),
             LookupIterator::OWN,
         );
-        match LookupIterator::state(&raw const it) {
+        match LookupIterator::state(it) {
             LookupIterator::NOT_FOUND => {
                 return Tagged_Object::new_TaggedImpl_1_usize(
                     ReadOnlyRoots::new_Isolate_ptr(isolate).boolean_value(false).base.base.base,
@@ -501,7 +501,7 @@ pub unsafe fn __RT_impl_Runtime_HasOwnConstDataProperty(
             LookupIterator::DATA => {
                 return Tagged_Object::new_TaggedImpl_1_usize(
                     ReadOnlyRoots::new_Isolate_ptr(isolate)
-                        .boolean_value(LookupIterator::constness(&raw const it) == property_constness::kConst)
+                        .boolean_value(LookupIterator::constness(it) == property_constness::kConst)
                         .base
                         .base
                         .base,
@@ -604,15 +604,15 @@ pub unsafe fn __RT_impl_Runtime_AddPrivateBrand(args: RuntimeArguments, isolate:
     let brand = DirectHandle_Symbol::new_Symbol(RuntimeArguments::at_Symbol(&raw const args, 1));
     let mut context = DirectHandle_Context::new_Context(RuntimeArguments::at_Context(&raw const args, 2));
     let mut depth = RuntimeArguments::smi_value_at(&raw const args, 3);
-    let mut it = rt::room!(LookupIterator);
+    rt::local!(it, LookupIterator);
     LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
-        &raw mut it,
+        it,
         isolate,
         DirectHandle_JSAny::new_JSReceiver_DirectHandle_JSReceiver(receiver),
         DirectHandle_Name::new_Symbol_DirectHandle_Symbol(brand),
         LookupIterator::OWN,
     );
-    if JSReceiver::CheckPrivateNameStore(&raw mut it, true).IsEmpty() {
+    if JSReceiver::CheckPrivateNameStore(it, true).IsEmpty() {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
@@ -629,7 +629,7 @@ pub unsafe fn __RT_impl_Runtime_AddPrivateBrand(args: RuntimeArguments, isolate:
         depth = depth.wrapping_sub(1);
     }
     let added_brand = Object::AddDataProperty(
-        &raw mut it,
+        it,
         DirectHandle_Object::new_Context(context),
         attributes,
         Just_ShouldThrow_148(kThrowOnError),
@@ -760,17 +760,17 @@ impl Runtime {
         }
         // Check if the given key is an array index.
         let mut success: bool = false;
-        let mut lookup_key = rt::room!(PropertyKey);
-        PropertyKey::ctor_Object_DirectHandle_bool_ptr(&raw mut lookup_key, isolate, key, &raw mut success);
+        rt::local!(lookup_key, PropertyKey);
+        PropertyKey::ctor_Object_DirectHandle_bool_ptr(lookup_key, isolate, key, &raw mut success);
         if !success {
             return MaybeDirectHandle_Object::new();
         }
-        let mut it = rt::room!(LookupIterator);
+        rt::local!(it, LookupIterator);
         LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_PropertyKey_ref__c02d8(
-            &raw mut it,
+            it,
             isolate,
             receiver,
-            lookup_key,
+            *lookup_key,
             lookup_start_obj,
             LookupIterator::DEFAULT,
         );
@@ -779,7 +779,7 @@ impl Runtime {
                 Cast_Symbol_Object_Tagged(key.op_deref(), SourceLocation::CurrentIfDebug()).op_arrow(),
             )
         {
-            let can_store = JSReceiver::CheckPrivateNameStore(&raw mut it, false);
+            let can_store = JSReceiver::CheckPrivateNameStore(it, false);
             if can_store.IsEmpty() {
                 return MaybeDirectHandle_Object::new_NullMaybeType(kNullMaybe);
             }
@@ -789,7 +789,7 @@ impl Runtime {
                 ));
             }
         }
-        if Object::SetProperty(&raw mut it, value, store_origin, should_throw).IsEmpty() {
+        if Object::SetProperty(it, value, store_origin, should_throw).IsEmpty() {
             return MaybeDirectHandle_Object::new_NullMaybeType(kNullMaybe);
         }
         MaybeDirectHandle_Object::new_Object_DirectHandle_Object(value)
@@ -865,8 +865,8 @@ impl Runtime {
         }
         // Check if the given key is an array index.
         let mut success: bool = false;
-        let mut lookup_key = rt::room!(PropertyKey);
-        PropertyKey::ctor_Object_DirectHandle_bool_ptr(&raw mut lookup_key, isolate, key, &raw mut success);
+        rt::local!(lookup_key, PropertyKey);
+        PropertyKey::ctor_Object_DirectHandle_bool_ptr(lookup_key, isolate, key, &raw mut success);
         if !success {
             return MaybeDirectHandle_Object::new();
         }
@@ -875,15 +875,15 @@ impl Runtime {
                 Cast_Symbol_Object_Tagged(key.op_deref(), SourceLocation::CurrentIfDebug()).op_arrow(),
             )
         {
-            let mut it = rt::room!(LookupIterator);
+            rt::local!(it, LookupIterator);
             LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_PropertyKey_ref__a2a8a(
-                &raw mut it,
+                it,
                 isolate,
                 object,
-                lookup_key,
+                *lookup_key,
                 LookupIterator::OWN,
             );
-            let can_store = JSReceiver::CheckPrivateNameStore(&raw mut it, true);
+            let can_store = JSReceiver::CheckPrivateNameStore(it, true);
             if can_store.IsEmpty() {
                 return MaybeDirectHandle_Object::new_NullMaybeType(kNullMaybe);
             }
@@ -892,10 +892,10 @@ impl Runtime {
                     Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 ));
             }
-            if JSReceiver::AddPrivateField(&raw mut it, value, Nothing_ShouldThrow()).IsEmpty() {
+            if JSReceiver::AddPrivateField(it, value, Nothing_ShouldThrow()).IsEmpty() {
                 return MaybeDirectHandle_Object::new_NullMaybeType(kNullMaybe);
             }
-        } else if JSReceiver::CreateDataProperty(isolate, object, lookup_key, value, Nothing_ShouldThrow()).IsEmpty() {
+        } else if JSReceiver::CreateDataProperty(isolate, object, *lookup_key, value, Nothing_ShouldThrow()).IsEmpty() {
             return MaybeDirectHandle_Object::new_NullMaybeType(kNullMaybe);
         }
         MaybeDirectHandle_Object::new_Object_DirectHandle_Object(value)
@@ -1926,12 +1926,12 @@ pub unsafe fn __RT_impl_Runtime_DefineKeyedOwnPropertyInLiteral(
     if !IsUndefined_Tagged_HeapObject(maybe_vector.op_deref()) {
         let index = RuntimeArguments::tagged_index_value_at(&raw const args, 5);
         let vector = Cast_FeedbackVector_HeapObject_Handle(maybe_vector, SourceLocation::CurrentIfDebug());
-        let mut nexus = rt::room!(FeedbackNexus);
-        FeedbackNexus::ctor(&raw mut nexus, isolate, vector, FeedbackVector::ToSlot(index as isize));
-        if FeedbackNexus::ic_state(&raw const nexus) == inline_cache_state::UNINITIALIZED {
+        rt::local!(nexus, FeedbackNexus);
+        FeedbackNexus::ctor(nexus, isolate, vector, FeedbackVector::ToSlot(index as isize));
+        if FeedbackNexus::ic_state(nexus) == inline_cache_state::UNINITIALIZED {
             if IsUniqueName_Tagged_Object(name.op_deref()) {
                 FeedbackNexus::ConfigureMonomorphic(
-                    &raw mut nexus,
+                    nexus,
                     DirectHandle_Name::new_Name(Cast_Name_Object_Handle(name, SourceLocation::CurrentIfDebug())),
                     direct_handle_Map(
                         HeapObject::map(object.op_arrow().op_arrow().op_arrow() as *const HeapObject),
@@ -1940,16 +1940,16 @@ pub unsafe fn __RT_impl_Runtime_DefineKeyedOwnPropertyInLiteral(
                     &MaybeObjectDirectHandle::new(),
                 );
             } else {
-                FeedbackNexus::ConfigureMegamorphic_IcCheckType(&raw mut nexus, ic_check_type::kProperty);
+                FeedbackNexus::ConfigureMegamorphic_IcCheckType(nexus, ic_check_type::kProperty);
             }
-        } else if FeedbackNexus::ic_state(&raw const nexus) == inline_cache_state::MONOMORPHIC {
-            if FeedbackNexus::GetFirstMap(&raw const nexus)
+        } else if FeedbackNexus::ic_state(nexus) == inline_cache_state::MONOMORPHIC {
+            if FeedbackNexus::GetFirstMap(nexus)
                 .base
                 .base
                 .op_ne_1_usize(HeapObject::map(object.op_arrow().op_arrow().op_arrow() as *const HeapObject).base.base)
-                || FeedbackNexus::GetName(&raw const nexus).base.base.op_ne_1_usize(name.op_deref().base)
+                || FeedbackNexus::GetName(nexus).base.base.op_ne_1_usize(name.op_deref().base)
             {
-                FeedbackNexus::ConfigureMegamorphic_IcCheckType(&raw mut nexus, ic_check_type::kProperty);
+                FeedbackNexus::ConfigureMegamorphic_IcCheckType(nexus, ic_check_type::kProperty);
             }
         }
     }
@@ -1979,19 +1979,19 @@ pub unsafe fn __RT_impl_Runtime_DefineKeyedOwnPropertyInLiteral(
             );
         }
     }
-    let mut key = rt::room!(PropertyKey);
-    PropertyKey::ctor_Object_Handle(&raw mut key, isolate, name);
-    let mut it = rt::room!(LookupIterator);
+    rt::local!(key, PropertyKey);
+    PropertyKey::ctor_Object_Handle(key, isolate, name);
+    rt::local!(it, LookupIterator);
     LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_PropertyKey_ref__c02d8(
-        &raw mut it,
+        it,
         isolate,
         DirectHandle_JSAny::new_JSReceiver_DirectHandle_JSReceiver(object),
-        key,
+        *key,
         DirectHandle_JSAny::new_JSReceiver_DirectHandle_JSReceiver(object),
         LookupIterator::OWN,
     );
     let result = JSObject::DefineOwnPropertyIgnoreAttributes(
-        &raw mut it,
+        it,
         value,
         NONE,
         Just_ShouldThrow_148(kDontThrow),
@@ -2214,9 +2214,9 @@ pub unsafe fn __RT_impl_Runtime_CopyDataPropertiesWithExcludedPropertiesOnStack(
     if IsNullOrUndefined(source.op_deref()) {
         return ErrorUtils::ThrowLoadFromNullOrUndefined(isolate, source, MaybeDirectHandle_Object::new());
     }
-    let mut excluded_properties = rt::room!(DirectHandleVector_Object);
-    DirectHandleVector_Object::ctor_Isolate(&raw mut excluded_properties, isolate, excluded_property_count as usize);
-    let _excluded_properties = rt::guard(&raw mut excluded_properties);
+    rt::local!(excluded_properties, DirectHandleVector_Object);
+    DirectHandleVector_Object::ctor_Isolate(excluded_properties, isolate, excluded_property_count as usize);
+    let _excluded_properties = rt::guard(excluded_properties);
     for i in 0..excluded_property_count {
         // Because the excluded properties on stack is from high address
         // to low address, so we need to use sub
@@ -2237,7 +2237,7 @@ pub unsafe fn __RT_impl_Runtime_CopyDataPropertiesWithExcludedPropertiesOnStack(
                 property_num,
             ));
         }
-        *DirectHandleVector_Object::op_index(&raw mut excluded_properties, i as usize) =
+        *DirectHandleVector_Object::op_index(excluded_properties, i as usize) =
             DirectHandle_Object::new_Object(property);
     }
     let target = DirectHandle_JSObject::new_JSObject(Factory::NewJSObject(
@@ -2252,8 +2252,8 @@ pub unsafe fn __RT_impl_Runtime_CopyDataPropertiesWithExcludedPropertiesOnStack(
         source,
         kPropertyAdditionOrder,
         Vector_DirectHandle_Object::new_DirectHandle_Object_ptr(
-            DirectHandleVector_Object::data(&raw mut excluded_properties),
-            DirectHandleVector_Object::size(&raw const excluded_properties),
+            DirectHandleVector_Object::data(excluded_properties),
+            DirectHandleVector_Object::size(excluded_properties),
         ),
         false,
     )
@@ -2511,8 +2511,8 @@ pub unsafe fn __RT_impl_Runtime_CreateDataProperty(args: RuntimeArguments, isola
     let key = DirectHandle_Object::new_Object(RuntimeArguments::at_Object(&raw const args, 1));
     let value = DirectHandle_Object::new_Object(RuntimeArguments::at_Object(&raw const args, 2));
     let mut success = false;
-    let mut lookup_key = rt::room!(PropertyKey);
-    PropertyKey::ctor_Object_DirectHandle_bool_ptr(&raw mut lookup_key, isolate, key, &raw mut success);
+    rt::local!(lookup_key, PropertyKey);
+    PropertyKey::ctor_Object_DirectHandle_bool_ptr(lookup_key, isolate, key, &raw mut success);
     if !success {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
@@ -2521,7 +2521,7 @@ pub unsafe fn __RT_impl_Runtime_CreateDataProperty(args: RuntimeArguments, isola
     if JSReceiver::CreateDataProperty_Isolate_ptr_DirectHandle_JSReceiver_PropertyKey(
         isolate,
         o,
-        lookup_key,
+        *lookup_key,
         value,
         Just_ShouldThrow_148(kThrowOnError),
     )
@@ -3429,7 +3429,7 @@ pub unsafe fn __RT_impl_Runtime_IterableToListWithInterceptor(
         ),
         isolate,
     );
-    rt::large!(arguments, PropertyCallbackArguments);
+    rt::local!(arguments, PropertyCallbackArguments);
     PropertyCallbackArguments::ctor(arguments, isolate, holder.op_deref());
     let _arguments = rt::guard(arguments);
     let result = PropertyCallbackArguments::CallIndexedIterableToList(arguments, isolate, interceptor);
@@ -3502,25 +3502,23 @@ pub unsafe fn __RT_impl_Runtime_CheckFastIterableToListPrototype(
             isolate,
         )
             as *mut FactoryBase_Factory));
-        let mut it_iterator = rt::room!(LookupIterator);
+        rt::local!(it_iterator, LookupIterator);
         LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
-            &raw mut it_iterator,
+            it_iterator,
             isolate,
             DirectHandle_JSAny::new_JSObject_DirectHandle_JSObject(prototype),
             iterator_symbol,
             LookupIterator::OWN_SKIP_INTERCEPTOR,
         );
-        if LookupIterator::state(&raw const it_iterator) != LookupIterator::DATA
-            || LookupIterator::constness(&raw const it_iterator) != property_constness::kConst
+        if LookupIterator::state(it_iterator) != LookupIterator::DATA
+            || LookupIterator::constness(it_iterator) != property_constness::kConst
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
                 ReadOnlyRoots::new_Isolate_ptr(isolate).false_value().base.base.base,
             );
         }
-        let iterator_val = DirectHandle_Object::new_Object(LookupIterator::GetDataValue(
-            &raw const it_iterator,
-            AllowAllocation::new(true),
-        ));
+        let iterator_val =
+            DirectHandle_Object::new_Object(LookupIterator::GetDataValue(it_iterator, AllowAllocation::new(true)));
         if !IsJSFunction(iterator_val.op_deref()) {
             return Tagged_Object::new_TaggedImpl_1_usize(
                 ReadOnlyRoots::new_Isolate_ptr(isolate).false_value().base.base.base,
@@ -3543,20 +3541,20 @@ pub unsafe fn __RT_impl_Runtime_CheckFastIterableToListPrototype(
     ));
     let mut length_getter_template = DirectHandle_FunctionTemplateInfo::new();
     {
-        let mut it_length = rt::room!(LookupIterator);
+        rt::local!(it_length, LookupIterator);
         LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
-            &raw mut it_length,
+            it_length,
             isolate,
             DirectHandle_JSAny::new_JSObject_DirectHandle_JSObject(prototype),
             DirectHandle_Name::new_String__DirectHandle_String_(length_string),
             LookupIterator::OWN_SKIP_INTERCEPTOR,
         );
-        if LookupIterator::state(&raw const it_length) != LookupIterator::ACCESSOR {
+        if LookupIterator::state(it_length) != LookupIterator::ACCESSOR {
             return Tagged_Object::new_TaggedImpl_1_usize(
                 ReadOnlyRoots::new_Isolate_ptr(isolate).false_value().base.base.base,
             );
         }
-        let length_acc = LookupIterator::GetAccessors(&raw const it_length);
+        let length_acc = LookupIterator::GetAccessors(it_length);
         if !IsAccessorPair(length_acc.op_deref()) {
             return Tagged_Object::new_TaggedImpl_1_usize(
                 ReadOnlyRoots::new_Isolate_ptr(isolate).false_value().base.base.base,

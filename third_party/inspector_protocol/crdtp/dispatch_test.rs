@@ -275,16 +275,16 @@ impl DispatchResponseTest_ServerError_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut error = rt::room!(DispatchResponse);
+        rt::local!(error, DispatchResponse);
         {
             rt::temp!(t_1, string);
             string::ctor_0(t_1.p(), c"Oops!".as_ptr(), rt::zeroed!(allocator_i8));
-            DispatchResponse::ServerError(&raw mut error, t_1.live());
+            DispatchResponse::ServerError(error, t_1.live());
         }
-        let _error = rt::guard(&raw mut error);
+        let _error = rt::guard(error);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(DispatchResponse::IsSuccess(&raw const error)),
+                assertion_result: AssertionResult::new_bool_0(DispatchResponse::IsSuccess(error)),
                 expected_result: false,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -325,7 +325,7 @@ impl DispatchResponseTest_ServerError_Test {
                 c"DispatchCode::SERVER_ERROR".as_ptr(),
                 c"error.Code()".as_ptr(),
                 &dispatch_code::SERVER_ERROR,
-                &DispatchResponse::Code(&raw const error),
+                &DispatchResponse::Code(error),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -352,7 +352,7 @@ impl DispatchResponseTest_ServerError_Test {
                 c"\"Oops!\"".as_ptr(),
                 c"error.Message()".as_ptr(),
                 c"Oops!".as_ptr() as *const [i8; 6],
-                DispatchResponse::Message(&raw const error),
+                DispatchResponse::Message(error),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -469,16 +469,16 @@ impl DispatchResponseTest_SessionNotFound_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut error = rt::room!(DispatchResponse);
+        rt::local!(error, DispatchResponse);
         {
             rt::temp!(t_1, string);
             string::ctor_0(t_1.p(), c"OMG!".as_ptr(), rt::zeroed!(allocator_i8));
-            DispatchResponse::SessionNotFound(&raw mut error, t_1.live());
+            DispatchResponse::SessionNotFound(error, t_1.live());
         }
-        let _error = rt::guard(&raw mut error);
+        let _error = rt::guard(error);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(DispatchResponse::IsSuccess(&raw const error)),
+                assertion_result: AssertionResult::new_bool_0(DispatchResponse::IsSuccess(error)),
                 expected_result: false,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -519,7 +519,7 @@ impl DispatchResponseTest_SessionNotFound_Test {
                 c"DispatchCode::SESSION_NOT_FOUND".as_ptr(),
                 c"error.Code()".as_ptr(),
                 &dispatch_code::SESSION_NOT_FOUND,
-                &DispatchResponse::Code(&raw const error),
+                &DispatchResponse::Code(error),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -546,7 +546,7 @@ impl DispatchResponseTest_SessionNotFound_Test {
                 c"\"OMG!\"".as_ptr(),
                 c"error.Message()".as_ptr(),
                 c"OMG!".as_ptr() as *const [i8; 5],
-                DispatchResponse::Message(&raw const error),
+                DispatchResponse::Message(error),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -663,12 +663,12 @@ impl DispatchResponseTest_InternalError_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut error = rt::room!(DispatchResponse);
-        DispatchResponse::InternalError(&raw mut error);
-        let _error = rt::guard(&raw mut error);
+        rt::local!(error, DispatchResponse);
+        DispatchResponse::InternalError(error);
+        let _error = rt::guard(error);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(DispatchResponse::IsSuccess(&raw const error)),
+                assertion_result: AssertionResult::new_bool_0(DispatchResponse::IsSuccess(error)),
                 expected_result: false,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -709,7 +709,7 @@ impl DispatchResponseTest_InternalError_Test {
                 c"DispatchCode::INTERNAL_ERROR".as_ptr(),
                 c"error.Code()".as_ptr(),
                 &dispatch_code::INTERNAL_ERROR,
-                &DispatchResponse::Code(&raw const error),
+                &DispatchResponse::Code(error),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -736,7 +736,7 @@ impl DispatchResponseTest_InternalError_Test {
                 c"\"Internal error\"".as_ptr(),
                 c"error.Message()".as_ptr(),
                 c"Internal error".as_ptr() as *const [i8; 15],
-                DispatchResponse::Message(&raw const error),
+                DispatchResponse::Message(error),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -853,16 +853,16 @@ impl DispatchResponseTest_InvalidParams_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut error = rt::room!(DispatchResponse);
+        rt::local!(error, DispatchResponse);
         {
             rt::temp!(t_1, string);
             string::ctor_0(t_1.p(), c"too cool".as_ptr(), rt::zeroed!(allocator_i8));
-            DispatchResponse::InvalidParams(&raw mut error, t_1.live());
+            DispatchResponse::InvalidParams(error, t_1.live());
         }
-        let _error = rt::guard(&raw mut error);
+        let _error = rt::guard(error);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(DispatchResponse::IsSuccess(&raw const error)),
+                assertion_result: AssertionResult::new_bool_0(DispatchResponse::IsSuccess(error)),
                 expected_result: false,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -903,7 +903,7 @@ impl DispatchResponseTest_InvalidParams_Test {
                 c"DispatchCode::INVALID_PARAMS".as_ptr(),
                 c"error.Code()".as_ptr(),
                 &dispatch_code::INVALID_PARAMS,
-                &DispatchResponse::Code(&raw const error),
+                &DispatchResponse::Code(error),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -930,7 +930,7 @@ impl DispatchResponseTest_InvalidParams_Test {
                 c"\"too cool\"".as_ptr(),
                 c"error.Message()".as_ptr(),
                 c"too cool".as_ptr() as *const [i8; 9],
-                DispatchResponse::Message(&raw const error),
+                DispatchResponse::Message(error),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1047,12 +1047,12 @@ impl DispatchResponseTest_FallThrough_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut error = rt::room!(DispatchResponse);
-        DispatchResponse::FallThrough(&raw mut error);
-        let _error = rt::guard(&raw mut error);
+        rt::local!(error, DispatchResponse);
+        DispatchResponse::FallThrough(error);
+        let _error = rt::guard(error);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(DispatchResponse::IsSuccess(&raw const error)),
+                assertion_result: AssertionResult::new_bool_0(DispatchResponse::IsSuccess(error)),
                 expected_result: false,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -1088,7 +1088,7 @@ impl DispatchResponseTest_FallThrough_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(DispatchResponse::IsFallThrough(&raw const error)),
+                assertion_result: AssertionResult::new_bool_0(DispatchResponse::IsFallThrough(error)),
                 expected_result: true,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -1129,7 +1129,7 @@ impl DispatchResponseTest_FallThrough_Test {
                 c"DispatchCode::FALL_THROUGH".as_ptr(),
                 c"error.Code()".as_ptr(),
                 &dispatch_code::FALL_THROUGH,
-                &DispatchResponse::Code(&raw const error),
+                &DispatchResponse::Code(error),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1249,16 +1249,16 @@ impl DispatchResponseTest_FallThroughWithAssociatedData_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut fall_through = rt::room!(DispatchResponse);
+        rt::local!(fall_through, DispatchResponse);
         {
             rt::temp!(t_1, string);
             string::ctor_0(t_1.p(), c"some details".as_ptr(), rt::zeroed!(allocator_i8));
-            DispatchResponse::FallThrough_string(&raw mut fall_through, t_1.live());
+            DispatchResponse::FallThrough_string(fall_through, t_1.live());
         }
-        let _fall_through = rt::guard(&raw mut fall_through);
+        let _fall_through = rt::guard(fall_through);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(DispatchResponse::IsSuccess(&raw const fall_through)),
+                assertion_result: AssertionResult::new_bool_0(DispatchResponse::IsSuccess(fall_through)),
                 expected_result: false,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -1294,7 +1294,7 @@ impl DispatchResponseTest_FallThroughWithAssociatedData_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(DispatchResponse::IsFallThrough(&raw const fall_through)),
+                assertion_result: AssertionResult::new_bool_0(DispatchResponse::IsFallThrough(fall_through)),
                 expected_result: true,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -1335,7 +1335,7 @@ impl DispatchResponseTest_FallThroughWithAssociatedData_Test {
                 c"DispatchCode::FALL_THROUGH".as_ptr(),
                 c"fall_through.Code()".as_ptr(),
                 &dispatch_code::FALL_THROUGH,
-                &DispatchResponse::Code(&raw const fall_through),
+                &DispatchResponse::Code(fall_through),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1362,7 +1362,7 @@ impl DispatchResponseTest_FallThroughWithAssociatedData_Test {
                 c"\"some details\"".as_ptr(),
                 c"fall_through.Message()".as_ptr(),
                 c"some details".as_ptr() as *const [i8; 13],
-                DispatchResponse::Message(&raw const fall_through),
+                DispatchResponse::Message(fall_through),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1482,7 +1482,7 @@ impl DispatchableTest_MessageMustBeAnObject_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // Provide no input whatsoever.
         let empty_span = span_const_u8::new();
-        rt::large!(empty, Dispatchable);
+        rt::local!(empty, Dispatchable);
         Dispatchable::ctor(
             empty,
             empty_span,
@@ -1734,7 +1734,7 @@ impl DispatchableTest_MessageMustHaveIntegerIdProperty_Test {
                 return;
             }
         }
-        rt::large!(dispatchable, Dispatchable);
+        rt::local!(dispatchable, Dispatchable);
         Dispatchable::ctor(
             dispatchable,
             SpanFrom_vector_u8_void(&raw const cbor),
@@ -2024,7 +2024,7 @@ impl DispatchableTest_MessageMustHaveIntegerIdProperty_IncorrectType_Test {
                 return;
             }
         }
-        rt::large!(dispatchable, Dispatchable);
+        rt::local!(dispatchable, Dispatchable);
         Dispatchable::ctor(
             dispatchable,
             SpanFrom_vector_u8_void(&raw const cbor),
@@ -2313,7 +2313,7 @@ impl DispatchableTest_MessageMustHaveStringMethodProperty_Test {
                 return;
             }
         }
-        rt::large!(dispatchable, Dispatchable);
+        rt::local!(dispatchable, Dispatchable);
         Dispatchable::ctor(
             dispatchable,
             SpanFrom_vector_u8_void(&raw const cbor),
@@ -2597,7 +2597,7 @@ impl DispatchableTest_MessageMustHaveStringMethodProperty_IncorrectType_Test {
                 return;
             }
         }
-        rt::large!(dispatchable, Dispatchable);
+        rt::local!(dispatchable, Dispatchable);
         Dispatchable::ctor(
             dispatchable,
             SpanFrom_vector_u8_void(&raw const cbor),
@@ -2885,7 +2885,7 @@ impl DispatchableTest_MessageMayHaveStringSessionIdProperty_Test {
                 return;
             }
         }
-        rt::large!(dispatchable, Dispatchable);
+        rt::local!(dispatchable, Dispatchable);
         Dispatchable::ctor(
             dispatchable,
             SpanFrom_vector_u8_void(&raw const cbor),
@@ -3172,7 +3172,7 @@ impl DispatchableTest_MessageMayHaveObjectParamsProperty_Test {
                 return;
             }
         }
-        rt::large!(dispatchable, Dispatchable);
+        rt::local!(dispatchable, Dispatchable);
         Dispatchable::ctor(
             dispatchable,
             SpanFrom_vector_u8_void(&raw const cbor),
@@ -3454,7 +3454,7 @@ impl DispatchableTest_MessageWithUnknownProperty_Test {
                 return;
             }
         }
-        rt::large!(dispatchable, Dispatchable);
+        rt::local!(dispatchable, Dispatchable);
         Dispatchable::ctor(
             dispatchable,
             SpanFrom_vector_u8_void(&raw const cbor),
@@ -3721,11 +3721,11 @@ impl DispatchableTest_DuplicateMapKey_Test {
         );
         let _jsons = rt::guard(&raw mut jsons);
         for json in rt::each(array_string_4::begin(&raw const jsons).__i_, array_string_4::end(&raw const jsons).__i_) {
-            let mut gtest_trace_185 = rt::room!(ScopedTrace);
+            rt::local!(gtest_trace_185, ScopedTrace);
             {
                 rt::temp!(t_1, string);
                 ScopedTrace::ctor_string_ref(
-                    &raw mut gtest_trace_185,
+                    gtest_trace_185,
                     c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
                     185,
                     {
@@ -3734,7 +3734,7 @@ impl DispatchableTest_DuplicateMapKey_Test {
                     },
                 );
             }
-            let _gtest_trace_185 = rt::guard(&raw mut gtest_trace_185);
+            let _gtest_trace_185 = rt::guard(gtest_trace_185);
             let mut cbor = vector_u8::new();
             let _cbor = rt::guard(&raw mut cbor);
             {
@@ -3776,7 +3776,7 @@ impl DispatchableTest_DuplicateMapKey_Test {
                     return;
                 }
             }
-            rt::large!(dispatchable, Dispatchable);
+            rt::local!(dispatchable, Dispatchable);
             Dispatchable::ctor(
                 dispatchable,
                 SpanFrom_vector_u8_void(&raw const cbor),
@@ -4007,11 +4007,11 @@ impl DispatchableTest_ValidMessageParsesOK_NoParams_Test {
         );
         let _jsons = rt::guard(&raw mut jsons);
         for json in rt::each(array_string_2::begin(&raw const jsons).__i_, array_string_2::end(&raw const jsons).__i_) {
-            let mut gtest_trace_203 = rt::room!(ScopedTrace);
+            rt::local!(gtest_trace_203, ScopedTrace);
             {
                 rt::temp!(t_1, string);
                 ScopedTrace::ctor_string_ref(
-                    &raw mut gtest_trace_203,
+                    gtest_trace_203,
                     c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
                     203,
                     {
@@ -4020,7 +4020,7 @@ impl DispatchableTest_ValidMessageParsesOK_NoParams_Test {
                     },
                 );
             }
-            let _gtest_trace_203 = rt::guard(&raw mut gtest_trace_203);
+            let _gtest_trace_203 = rt::guard(gtest_trace_203);
             let mut cbor = vector_u8::new();
             let _cbor = rt::guard(&raw mut cbor);
             {
@@ -4062,7 +4062,7 @@ impl DispatchableTest_ValidMessageParsesOK_NoParams_Test {
                     return;
                 }
             }
-            rt::large!(dispatchable, Dispatchable);
+            rt::local!(dispatchable, Dispatchable);
             Dispatchable::ctor(
                 dispatchable,
                 SpanFrom_vector_u8_void(&raw const cbor),
@@ -4403,7 +4403,7 @@ impl DispatchableTest_ValidMessageParsesOK_WithParams_Test {
         EncodeString8(SpanFrom(c"f421ssvaz4".as_ptr()), &raw mut cbor);
         vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut cbor, &mut EncodeStop());
         EnvelopeEncoder::EncodeStop(&raw mut envelope, &raw mut cbor);
-        rt::large!(dispatchable, Dispatchable);
+        rt::local!(dispatchable, Dispatchable);
         Dispatchable::ctor(
             dispatchable,
             SpanFrom_vector_u8_void(&raw const cbor),
@@ -4586,9 +4586,9 @@ impl DispatchableTest_ValidMessageParsesOK_WithParams_Test {
                 }
             }
         }
-        let mut params_tokenizer = rt::room!(CBORTokenizer);
-        CBORTokenizer::ctor(&raw mut params_tokenizer, Dispatchable::Params(dispatchable));
-        let _params_tokenizer = rt::guard(&raw mut params_tokenizer);
+        rt::local!(params_tokenizer, CBORTokenizer);
+        CBORTokenizer::ctor(params_tokenizer, Dispatchable::Params(dispatchable));
+        let _params_tokenizer = rt::guard(params_tokenizer);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_CBORTokenTag_CBORTokenTag(
@@ -4596,7 +4596,7 @@ impl DispatchableTest_ValidMessageParsesOK_WithParams_Test {
                 c"cbor::CBORTokenTag::ENVELOPE".as_ptr(),
                 c"params_tokenizer.TokenTag()".as_ptr(),
                 &cbor_token_tag::ENVELOPE,
-                &CBORTokenizer::TokenTag(&raw const params_tokenizer),
+                &CBORTokenizer::TokenTag(params_tokenizer),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4617,7 +4617,7 @@ impl DispatchableTest_ValidMessageParsesOK_WithParams_Test {
                 return;
             }
         }
-        CBORTokenizer::EnterEnvelope(&raw mut params_tokenizer);
+        CBORTokenizer::EnterEnvelope(params_tokenizer);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_CBORTokenTag_CBORTokenTag(
@@ -4625,7 +4625,7 @@ impl DispatchableTest_ValidMessageParsesOK_WithParams_Test {
                 c"cbor::CBORTokenTag::STRING8".as_ptr(),
                 c"params_tokenizer.TokenTag()".as_ptr(),
                 &cbor_token_tag::STRING8,
-                &CBORTokenizer::TokenTag(&raw const params_tokenizer),
+                &CBORTokenizer::TokenTag(params_tokenizer),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4658,8 +4658,8 @@ impl DispatchableTest_ValidMessageParsesOK_WithParams_Test {
                     {
                         string::ctor___wrap_iter_const_u8_ptr_0(
                             t_26.p(),
-                            CBORTokenizer::GetString8(&raw const params_tokenizer).begin(),
-                            CBORTokenizer::GetString8(&raw const params_tokenizer).end(),
+                            CBORTokenizer::GetString8(params_tokenizer).begin(),
+                            CBORTokenizer::GetString8(params_tokenizer).end(),
                             rt::zeroed!(allocator_i8),
                         );
                         t_26.live()
@@ -4832,7 +4832,7 @@ impl DispatchableTest_FaultyCBORTrailingJunk_Test {
         vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut cbor, &mut b'a');
         vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut cbor, &mut b'i');
         vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut cbor, &mut b'l');
-        rt::large!(dispatchable, Dispatchable);
+        rt::local!(dispatchable, Dispatchable);
         Dispatchable::ctor(
             dispatchable,
             SpanFrom_vector_u8_void(&raw const cbor),
@@ -5076,13 +5076,13 @@ impl CreateErrorResponseTest_SmokeTest_Test {
             CreateErrorResponse(42, t_1.live())
         };
         let _serializable = rt::guard(&raw mut serializable);
-        let mut json = rt::room!(string);
-        string::ctor(&raw mut json);
-        let _json = rt::guard(&raw mut json);
+        rt::local!(json, string);
+        string::ctor(json);
+        let _json = rt::guard(json);
         let status: Status = {
             rt::temp!(t_3, vector_u8);
             Serializable::Serialize(t_3.p(), serializable.op_arrow());
-            ConvertCBORToJSON(SpanFrom_vector_u8_void(t_3.live()), &raw mut json)
+            ConvertCBORToJSON(SpanFrom_vector_u8_void(t_3.live()), json)
         };
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -5123,7 +5123,7 @@ impl CreateErrorResponseTest_SmokeTest_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_array_string_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415_75cb5(&raw mut gtest_ar, c"\"{\\\"id\\\":42,\\\"error\\\":\" \"{\\\"code\\\":-32602,\" \"\\\"message\\\":\\\"invalid params message\\\"}}\"".as_ptr(), c"json".as_ptr(), c"{\"id\":42,\"error\":{\"code\":-32602,\"message\":\"invalid params message\"}}".as_ptr() as *const [i8; 69], &raw const json);
+            EqHelper::internal_Compare_i8_array_string_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415_75cb5(&raw mut gtest_ar, c"\"{\\\"id\\\":42,\\\"error\\\":\" \"{\\\"code\\\":-32602,\" \"\\\"message\\\":\\\"invalid params message\\\"}}\"".as_ptr(), c"json".as_ptr(), c"{\"id\":42,\"error\":{\"code\":-32602,\"message\":\"invalid params message\"}}".as_ptr() as *const [i8; 69], json);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -5249,13 +5249,13 @@ impl CreateErrorNotificationTest_SmokeTest_Test {
             CreateErrorNotification(t_1.live())
         };
         let _serializable = rt::guard(&raw mut serializable);
-        let mut json = rt::room!(string);
-        string::ctor(&raw mut json);
-        let _json = rt::guard(&raw mut json);
+        rt::local!(json, string);
+        string::ctor(json);
+        let _json = rt::guard(json);
         let status: Status = {
             rt::temp!(t_3, vector_u8);
             Serializable::Serialize(t_3.p(), serializable.op_arrow());
-            ConvertCBORToJSON(SpanFrom_vector_u8_void(t_3.live()), &raw mut json)
+            ConvertCBORToJSON(SpanFrom_vector_u8_void(t_3.live()), json)
         };
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -5301,7 +5301,7 @@ impl CreateErrorNotificationTest_SmokeTest_Test {
                 c"\"{\\\"error\\\":{\\\"code\\\":-32600,\\\"message\\\":\\\"oops!\\\"}}\"".as_ptr(),
                 c"json".as_ptr(),
                 c"{\"error\":{\"code\":-32600,\"message\":\"oops!\"}}".as_ptr() as *const [i8; 44],
-                &raw const json,
+                json,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5423,13 +5423,13 @@ impl CreateResponseTest_SmokeTest_Test {
             unique_ptr_Serializable::new_default_delete_Serializable_0_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
         );
         let _serializable = rt::guard(&raw mut serializable);
-        let mut json = rt::room!(string);
-        string::ctor(&raw mut json);
-        let _json = rt::guard(&raw mut json);
+        rt::local!(json, string);
+        string::ctor(json);
+        let _json = rt::guard(json);
         let status: Status = {
             rt::temp!(t_1, vector_u8);
             Serializable::Serialize(t_1.p(), serializable.op_arrow());
-            ConvertCBORToJSON(SpanFrom_vector_u8_void(t_1.live()), &raw mut json)
+            ConvertCBORToJSON(SpanFrom_vector_u8_void(t_1.live()), json)
         };
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -5475,7 +5475,7 @@ impl CreateResponseTest_SmokeTest_Test {
                 c"\"{\\\"id\\\":42,\\\"result\\\":{}}\"".as_ptr(),
                 c"json".as_ptr(),
                 c"{\"id\":42,\"result\":{}}".as_ptr() as *const [i8; 22],
-                &raw const json,
+                json,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5597,13 +5597,13 @@ impl CreateNotificationTest_SmokeTest_Test {
             unique_ptr_Serializable::new_default_delete_Serializable_0_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
         );
         let _serializable = rt::guard(&raw mut serializable);
-        let mut json = rt::room!(string);
-        string::ctor(&raw mut json);
-        let _json = rt::guard(&raw mut json);
+        rt::local!(json, string);
+        string::ctor(json);
+        let _json = rt::guard(json);
         let status: Status = {
             rt::temp!(t_1, vector_u8);
             Serializable::Serialize(t_1.p(), serializable.op_arrow());
-            ConvertCBORToJSON(SpanFrom_vector_u8_void(t_1.live()), &raw mut json)
+            ConvertCBORToJSON(SpanFrom_vector_u8_void(t_1.live()), json)
         };
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -5649,7 +5649,7 @@ impl CreateNotificationTest_SmokeTest_Test {
                 c"\"{\\\"method\\\":\\\"Foo.bar\\\",\\\"params\\\":{}}\"".as_ptr(),
                 c"json".as_ptr(),
                 c"{\"method\":\"Foo.bar\",\"params\":{}}".as_ptr() as *const [i8; 33],
-                &raw const json,
+                json,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5852,13 +5852,13 @@ impl UberDispatcherTest_MethodNotFound_Test {
         // false.
         let mut channel = TestChannel::new();
         let _channel = rt::guard(&raw mut channel);
-        let mut dispatcher = rt::room!(UberDispatcher);
-        UberDispatcher::ctor(&raw mut dispatcher, &raw mut channel as *mut FrontendChannel);
-        let _dispatcher = rt::guard(&raw mut dispatcher);
+        rt::local!(dispatcher, UberDispatcher);
+        UberDispatcher::ctor(dispatcher, &raw mut channel as *mut FrontendChannel);
+        let _dispatcher = rt::guard(dispatcher);
         let mut message = vector_u8::new();
         let _message = rt::guard(&raw mut message);
         ConvertJSONToCBOR(SpanFrom(c"{\"id\":42,\"method\":\"Foo.bar\"}".as_ptr()), &raw mut message);
-        rt::large!(dispatchable, Dispatchable);
+        rt::local!(dispatchable, Dispatchable);
         Dispatchable::ctor(
             dispatchable,
             SpanFrom_vector_u8_void(&raw const message),
@@ -5903,7 +5903,7 @@ impl UberDispatcherTest_MethodNotFound_Test {
                 return;
             }
         }
-        UberDispatcher::Dispatch(&raw mut dispatcher, dispatchable);
+        UberDispatcher::Dispatch(dispatcher, dispatchable);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -6115,9 +6115,9 @@ impl UberDispatcherTest_DispatchingToDomainWithRedirects_Test {
         // which executes as 'Bar.redirected'.
         let mut channel = TestChannel::new();
         let _channel = rt::guard(&raw mut channel);
-        let mut dispatcher = rt::room!(UberDispatcher);
-        UberDispatcher::ctor(&raw mut dispatcher, &raw mut channel as *mut FrontendChannel);
-        let _dispatcher = rt::guard(&raw mut dispatcher);
+        rt::local!(dispatcher, UberDispatcher);
+        UberDispatcher::ctor(dispatcher, &raw mut channel as *mut FrontendChannel);
+        let _dispatcher = rt::guard(dispatcher);
         let mut foo_dispatcher = make_unique_TestDomain_TestChannel_ptr_0(&raw mut channel);
         let _foo_dispatcher = rt::guard(&raw mut foo_dispatcher);
         let foo: *mut TestDomain = foo_dispatcher.get();
@@ -6128,7 +6128,7 @@ impl UberDispatcherTest_DispatchingToDomainWithRedirects_Test {
             let mut t_2 = rt::room!([pair_span_const_u8_span_const_u8; 1]);
             rt::temp!(t_1, vector_pair_span_const_u8_span_const_u8);
             UberDispatcher::WireBackend(
-                &raw mut dispatcher,
+                dispatcher,
                 SpanFrom(c"Foo".as_ptr()),
                 {
                     vector_pair_span_const_u8_span_const_u8::ctor(
@@ -6150,7 +6150,7 @@ impl UberDispatcherTest_DispatchingToDomainWithRedirects_Test {
             );
         }
         UberDispatcher::WireBackend(
-            &raw mut dispatcher,
+            dispatcher,
             SpanFrom(c"Bar".as_ptr()),
             &rt::scoped(vector_pair_span_const_u8_span_const_u8::new()).0,
             unique_ptr_DomainDispatcher::new_TestDomain_5755(&raw mut bar_dispatcher),
@@ -6159,7 +6159,7 @@ impl UberDispatcherTest_DispatchingToDomainWithRedirects_Test {
             let mut message = vector_u8::new();
             let _message = rt::guard(&raw mut message);
             ConvertJSONToCBOR(SpanFrom(c"{\"id\":42,\"method\":\"Foo.execute\"}".as_ptr()), &raw mut message);
-            rt::large!(dispatchable, Dispatchable);
+            rt::local!(dispatchable, Dispatchable);
             Dispatchable::ctor(
                 dispatchable,
                 SpanFrom_vector_u8_void(&raw const message),
@@ -6204,13 +6204,13 @@ impl UberDispatcherTest_DispatchingToDomainWithRedirects_Test {
                     return;
                 }
             }
-            UberDispatcher::Dispatch(&raw mut dispatcher, dispatchable);
+            UberDispatcher::Dispatch(dispatcher, dispatchable);
         }
         {
             let mut message = vector_u8::new();
             let _message_2 = rt::guard(&raw mut message);
             ConvertJSONToCBOR(SpanFrom(c"{\"id\":43,\"method\":\"Foo.redirect\"}".as_ptr()), &raw mut message);
-            rt::large!(dispatchable, Dispatchable);
+            rt::local!(dispatchable, Dispatchable);
             Dispatchable::ctor(
                 dispatchable,
                 SpanFrom_vector_u8_void(&raw const message),
@@ -6255,7 +6255,7 @@ impl UberDispatcherTest_DispatchingToDomainWithRedirects_Test {
                     return;
                 }
             }
-            UberDispatcher::Dispatch(&raw mut dispatcher, dispatchable);
+            UberDispatcher::Dispatch(dispatcher, dispatchable);
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);

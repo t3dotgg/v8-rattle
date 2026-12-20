@@ -391,26 +391,26 @@ impl EarleyParser_SimpleArithmetic_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(grammar, SimpleArithmeticGrammar);
+        rt::local!(grammar, SimpleArithmeticGrammar);
         SimpleArithmeticGrammar::ctor(grammar);
         let _grammar = rt::guard(grammar);
-        let mut source_file_map = rt::room!(ContextualVariable_SourceFileMap_SourceFileMap_Scope);
+        rt::local!(source_file_map, ContextualVariable_SourceFileMap_SourceFileMap_Scope);
         ContextualVariable_SourceFileMap_SourceFileMap_Scope::ctor_i8_array_ref(
-            &raw mut source_file_map,
+            source_file_map,
             rt::EMPTY.as_ptr() as *const [i8; 1],
         );
-        let _source_file_map = rt::guard(&raw mut source_file_map);
-        let mut current_source_file = rt::room!(ContextualVariable_CurrentSourceFile_SourceId_Scope);
+        let _source_file_map = rt::guard(source_file_map);
+        rt::local!(current_source_file, ContextualVariable_CurrentSourceFile_SourceId_Scope);
         {
             rt::temp!(t_1, string);
             string::ctor_0(t_1.p(), c"dummy_filename".as_ptr(), rt::zeroed!(allocator_i8));
             ContextualVariable_CurrentSourceFile_SourceId_Scope::ctor_SourceId(
-                &raw mut current_source_file,
+                current_source_file,
                 SourceFileMap::AddSource(t_1.live()),
             );
         }
-        let _current_source_file = rt::guard(&raw mut current_source_file);
-        let mut result1 = rt::room!(string);
+        let _current_source_file = rt::guard(current_source_file);
+        rt::local!(result1, string);
         {
             rt::temp!(t_3, string);
             rt::temp!(t_2, optional_ParseResult);
@@ -419,11 +419,11 @@ impl EarleyParser_SimpleArithmetic_Test {
                 t_3.live()
             });
             string::__Cr_ctor_string_ref_366d5(
-                &raw mut result1,
+                result1,
                 ParseResult::Cast_string(optional_ParseResult::op_arrow(t_2.live())),
             );
         }
-        let _result1 = rt::guard(&raw mut result1);
+        let _result1 = rt::guard(result1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_i8_array_string_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415_636fd(
@@ -431,7 +431,7 @@ impl EarleyParser_SimpleArithmetic_Test {
                 c"\"6\"".as_ptr(),
                 c"result1".as_ptr(),
                 c"6".as_ptr() as *const [i8; 2],
-                &raw const result1,
+                result1,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -452,7 +452,7 @@ impl EarleyParser_SimpleArithmetic_Test {
                 return;
             }
         }
-        let mut result2 = rt::room!(string);
+        rt::local!(result2, string);
         {
             rt::temp!(t_8, string);
             rt::temp!(t_7, optional_ParseResult);
@@ -461,11 +461,11 @@ impl EarleyParser_SimpleArithmetic_Test {
                 t_8.live()
             });
             string::__Cr_ctor_string_ref_366d5(
-                &raw mut result2,
+                result2,
                 ParseResult::Cast_string(optional_ParseResult::op_arrow(t_7.live())),
             );
         }
-        let _result2 = rt::guard(&raw mut result2);
+        let _result2 = rt::guard(result2);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_i8_array_string_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415_891de(
@@ -473,7 +473,7 @@ impl EarleyParser_SimpleArithmetic_Test {
                 c"\"-58\"".as_ptr(),
                 c"result2".as_ptr(),
                 c"-58".as_ptr() as *const [i8; 4],
-                &raw const result2,
+                result2,
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {

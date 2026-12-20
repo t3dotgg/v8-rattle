@@ -235,14 +235,14 @@ impl BaseWithIndexAndDisplacement32Matcher {
         if Node::InputCount(node) < 2 {
             return;
         }
-        let mut m = rt::room!(Int32AddMatcher);
+        rt::local!(m, Int32AddMatcher);
         Int32AddMatcher::ctor_bool(
-            &raw mut m,
+            m,
             node,
             op_and_AddressOptions_ref_AddressOption(options, address_option::kAllowInputSwap).to_u8() != 0,
         );
-        let left: *mut Node = (*Int32BinopMatcher::left(&raw const m.base)).base.base.node();
-        let right: *mut Node = (*Int32BinopMatcher::right(&raw const m.base)).base.base.node();
+        let left: *mut Node = (*Int32BinopMatcher::left(m as *const Int32BinopMatcher)).base.base.node();
+        let right: *mut Node = (*Int32BinopMatcher::right(m as *const Int32BinopMatcher)).base.base.node();
         let mut displacement: *mut Node = std::ptr::null_mut::<Node>();
         let mut base: *mut Node = std::ptr::null_mut::<Node>();
         let mut index: *mut Node = std::ptr::null_mut::<Node>();
@@ -250,36 +250,38 @@ impl BaseWithIndexAndDisplacement32Matcher {
         let mut power_of_two_plus_one: bool = false;
         let mut displacement_mode: DisplacementMode = kPositiveDisplacement;
         let mut scale: i32 = 0;
-        if Int32AddMatcher::HasIndexInput(&raw const m) && Self::OwnedByAddressingOperand(left) {
-            index = Int32AddMatcher::IndexInput(&raw const m);
-            scale = Int32AddMatcher::scale(&raw const m);
+        if Int32AddMatcher::HasIndexInput(m) && Self::OwnedByAddressingOperand(left) {
+            index = Int32AddMatcher::IndexInput(m);
+            scale = Int32AddMatcher::scale(m);
             scale_expression = left;
-            power_of_two_plus_one = Int32AddMatcher::power_of_two_plus_one(&raw const m);
+            power_of_two_plus_one = Int32AddMatcher::power_of_two_plus_one(m);
             let mut match_found: bool = false;
             if Node::opcode(right) == Int32AddMatcher::kSubOpcode && Self::OwnedByAddressingOperand(right) {
-                let mut right_matcher = rt::room!(Int32AddMatcher);
-                Int32AddMatcher::ctor(&raw mut right_matcher, right);
-                if (*Int32BinopMatcher::right(&raw const right_matcher.base)).base.HasResolvedValue() {
+                rt::local!(right_matcher, Int32AddMatcher);
+                Int32AddMatcher::ctor(right_matcher, right);
+                if (*Int32BinopMatcher::right(right_matcher as *const Int32BinopMatcher)).base.HasResolvedValue() {
                     // (S + (B - D))
-                    base = (*Int32BinopMatcher::left(&raw const right_matcher.base)).base.base.node();
-                    displacement = (*Int32BinopMatcher::right(&raw const right_matcher.base)).base.base.node();
+                    base = (*Int32BinopMatcher::left(right_matcher as *const Int32BinopMatcher)).base.base.node();
+                    displacement =
+                        (*Int32BinopMatcher::right(right_matcher as *const Int32BinopMatcher)).base.base.node();
                     displacement_mode = kNegativeDisplacement;
                     match_found = true;
                 }
             }
             if !match_found {
                 if Node::opcode(right) == Int32AddMatcher::kAddOpcode && Self::OwnedByAddressingOperand(right) {
-                    let mut right_matcher = rt::room!(Int32AddMatcher);
-                    Int32AddMatcher::ctor(&raw mut right_matcher, right);
-                    if (*Int32BinopMatcher::right(&raw const right_matcher.base)).base.HasResolvedValue() {
+                    rt::local!(right_matcher, Int32AddMatcher);
+                    Int32AddMatcher::ctor(right_matcher, right);
+                    if (*Int32BinopMatcher::right(right_matcher as *const Int32BinopMatcher)).base.HasResolvedValue() {
                         // (S + (B + D))
-                        base = (*Int32BinopMatcher::left(&raw const right_matcher.base)).base.base.node();
-                        displacement = (*Int32BinopMatcher::right(&raw const right_matcher.base)).base.base.node();
+                        base = (*Int32BinopMatcher::left(right_matcher as *const Int32BinopMatcher)).base.base.node();
+                        displacement =
+                            (*Int32BinopMatcher::right(right_matcher as *const Int32BinopMatcher)).base.base.node();
                     } else {
                         // (S + (B + B))
                         base = right;
                     }
-                } else if (*Int32BinopMatcher::right(&raw const m.base)).base.HasResolvedValue() {
+                } else if (*Int32BinopMatcher::right(m as *const Int32BinopMatcher)).base.HasResolvedValue() {
                     // (S + D)
                     displacement = right;
                 } else {
@@ -290,19 +292,19 @@ impl BaseWithIndexAndDisplacement32Matcher {
         } else {
             let mut match_found: bool = false;
             if Node::opcode(left) == Int32AddMatcher::kSubOpcode && Self::OwnedByAddressingOperand(left) {
-                let mut left_matcher = rt::room!(Int32AddMatcher);
-                Int32AddMatcher::ctor(&raw mut left_matcher, left);
-                let left_left: *mut Node = (*Int32BinopMatcher::left(&raw const left_matcher.base)).base.base.node();
-                let left_right: *mut Node = (*Int32BinopMatcher::right(&raw const left_matcher.base)).base.base.node();
-                if (*Int32BinopMatcher::right(&raw const left_matcher.base)).base.HasResolvedValue() {
-                    if Int32AddMatcher::HasIndexInput(&raw const left_matcher)
-                        && Self::OwnedByAddressingOperand(left_left)
-                    {
+                rt::local!(left_matcher, Int32AddMatcher);
+                Int32AddMatcher::ctor(left_matcher, left);
+                let left_left: *mut Node =
+                    (*Int32BinopMatcher::left(left_matcher as *const Int32BinopMatcher)).base.base.node();
+                let left_right: *mut Node =
+                    (*Int32BinopMatcher::right(left_matcher as *const Int32BinopMatcher)).base.base.node();
+                if (*Int32BinopMatcher::right(left_matcher as *const Int32BinopMatcher)).base.HasResolvedValue() {
+                    if Int32AddMatcher::HasIndexInput(left_matcher) && Self::OwnedByAddressingOperand(left_left) {
                         // ((S - D) + B)
-                        index = Int32AddMatcher::IndexInput(&raw const left_matcher);
-                        scale = Int32AddMatcher::scale(&raw const left_matcher);
+                        index = Int32AddMatcher::IndexInput(left_matcher);
+                        scale = Int32AddMatcher::scale(left_matcher);
                         scale_expression = left_left;
-                        power_of_two_plus_one = Int32AddMatcher::power_of_two_plus_one(&raw const left_matcher);
+                        power_of_two_plus_one = Int32AddMatcher::power_of_two_plus_one(left_matcher);
                         displacement = left_right;
                         displacement_mode = kNegativeDisplacement;
                         base = right;
@@ -318,30 +320,29 @@ impl BaseWithIndexAndDisplacement32Matcher {
             }
             if !match_found {
                 if Node::opcode(left) == Int32AddMatcher::kAddOpcode && Self::OwnedByAddressingOperand(left) {
-                    let mut left_matcher = rt::room!(Int32AddMatcher);
-                    Int32AddMatcher::ctor(&raw mut left_matcher, left);
+                    rt::local!(left_matcher, Int32AddMatcher);
+                    Int32AddMatcher::ctor(left_matcher, left);
                     let left_left: *mut Node =
-                        (*Int32BinopMatcher::left(&raw const left_matcher.base)).base.base.node();
+                        (*Int32BinopMatcher::left(left_matcher as *const Int32BinopMatcher)).base.base.node();
                     let left_right: *mut Node =
-                        (*Int32BinopMatcher::right(&raw const left_matcher.base)).base.base.node();
-                    if Int32AddMatcher::HasIndexInput(&raw const left_matcher)
-                        && Self::OwnedByAddressingOperand(left_left)
-                    {
-                        if (*Int32BinopMatcher::right(&raw const left_matcher.base)).base.HasResolvedValue() {
+                        (*Int32BinopMatcher::right(left_matcher as *const Int32BinopMatcher)).base.base.node();
+                    if Int32AddMatcher::HasIndexInput(left_matcher) && Self::OwnedByAddressingOperand(left_left) {
+                        if (*Int32BinopMatcher::right(left_matcher as *const Int32BinopMatcher)).base.HasResolvedValue()
+                        {
                             // ((S + D) + B)
-                            index = Int32AddMatcher::IndexInput(&raw const left_matcher);
-                            scale = Int32AddMatcher::scale(&raw const left_matcher);
+                            index = Int32AddMatcher::IndexInput(left_matcher);
+                            scale = Int32AddMatcher::scale(left_matcher);
                             scale_expression = left_left;
-                            power_of_two_plus_one = Int32AddMatcher::power_of_two_plus_one(&raw const left_matcher);
+                            power_of_two_plus_one = Int32AddMatcher::power_of_two_plus_one(left_matcher);
                             displacement = left_right;
                             base = right;
-                        } else if (*Int32BinopMatcher::right(&raw const m.base)).base.HasResolvedValue() {
+                        } else if (*Int32BinopMatcher::right(m as *const Int32BinopMatcher)).base.HasResolvedValue() {
                             if Node::OwnedBy(left, node) {
                                 // ((S + B) + D)
-                                index = Int32AddMatcher::IndexInput(&raw const left_matcher);
-                                scale = Int32AddMatcher::scale(&raw const left_matcher);
+                                index = Int32AddMatcher::IndexInput(left_matcher);
+                                scale = Int32AddMatcher::scale(left_matcher);
                                 scale_expression = left_left;
-                                power_of_two_plus_one = Int32AddMatcher::power_of_two_plus_one(&raw const left_matcher);
+                                power_of_two_plus_one = Int32AddMatcher::power_of_two_plus_one(left_matcher);
                                 base = left_right;
                                 displacement = right;
                             } else {
@@ -354,12 +355,15 @@ impl BaseWithIndexAndDisplacement32Matcher {
                             index = left;
                             base = right;
                         }
-                    } else if (*Int32BinopMatcher::right(&raw const left_matcher.base)).base.HasResolvedValue() {
+                    } else if (*Int32BinopMatcher::right(left_matcher as *const Int32BinopMatcher))
+                        .base
+                        .HasResolvedValue()
+                    {
                         // ((B + D) + B)
                         index = left_left;
                         displacement = left_right;
                         base = right;
-                    } else if (*Int32BinopMatcher::right(&raw const m.base)).base.HasResolvedValue() {
+                    } else if (*Int32BinopMatcher::right(m as *const Int32BinopMatcher)).base.HasResolvedValue() {
                         if Node::OwnedBy(left, node) {
                             // ((B + B) + D)
                             index = left_left;
@@ -375,7 +379,7 @@ impl BaseWithIndexAndDisplacement32Matcher {
                         index = left;
                         base = right;
                     }
-                } else if (*Int32BinopMatcher::right(&raw const m.base)).base.HasResolvedValue() {
+                } else if (*Int32BinopMatcher::right(m as *const Int32BinopMatcher)).base.HasResolvedValue() {
                     // (B + D)
                     base = left;
                     displacement = right;
@@ -442,14 +446,14 @@ impl BaseWithIndexAndDisplacement64Matcher {
         if Node::InputCount(node) < 2 {
             return;
         }
-        let mut m = rt::room!(Int64AddMatcher);
+        rt::local!(m, Int64AddMatcher);
         Int64AddMatcher::ctor_bool(
-            &raw mut m,
+            m,
             node,
             op_and_AddressOptions_ref_AddressOption(options, address_option::kAllowInputSwap).to_u8() != 0,
         );
-        let left: *mut Node = (*Int64BinopMatcher::left(&raw const m.base)).base.base.node();
-        let right: *mut Node = (*Int64BinopMatcher::right(&raw const m.base)).base.base.node();
+        let left: *mut Node = (*Int64BinopMatcher::left(m as *const Int64BinopMatcher)).base.base.node();
+        let right: *mut Node = (*Int64BinopMatcher::right(m as *const Int64BinopMatcher)).base.base.node();
         let mut displacement: *mut Node = std::ptr::null_mut::<Node>();
         let mut base: *mut Node = std::ptr::null_mut::<Node>();
         let mut index: *mut Node = std::ptr::null_mut::<Node>();
@@ -457,42 +461,47 @@ impl BaseWithIndexAndDisplacement64Matcher {
         let mut power_of_two_plus_one: bool = false;
         let mut displacement_mode: DisplacementMode = kPositiveDisplacement;
         let mut scale: i32 = 0;
-        if Int64AddMatcher::HasIndexInput(&raw const m) && Self::OwnedByAddressingOperand(left) {
-            index = Int64AddMatcher::IndexInput(&raw const m);
-            scale = Int64AddMatcher::scale(&raw const m);
+        if Int64AddMatcher::HasIndexInput(m) && Self::OwnedByAddressingOperand(left) {
+            index = Int64AddMatcher::IndexInput(m);
+            scale = Int64AddMatcher::scale(m);
             scale_expression = left;
-            power_of_two_plus_one = Int64AddMatcher::power_of_two_plus_one(&raw const m);
+            power_of_two_plus_one = Int64AddMatcher::power_of_two_plus_one(m);
             let mut match_found: bool = false;
             if Node::opcode(right) == Int64AddMatcher::kSubOpcode && Self::OwnedByAddressingOperand(right) {
-                let mut right_matcher = rt::room!(Int64AddMatcher);
-                Int64AddMatcher::ctor(&raw mut right_matcher, right);
-                if ValueMatcher_isize_28::HasResolvedValue(
-                    Int64BinopMatcher::right(&raw const right_matcher.base) as *const ValueMatcher_isize_28
-                ) {
+                rt::local!(right_matcher, Int64AddMatcher);
+                Int64AddMatcher::ctor(right_matcher, right);
+                if ValueMatcher_isize_28::HasResolvedValue(Int64BinopMatcher::right(
+                    right_matcher as *const Int64BinopMatcher,
+                ) as *const ValueMatcher_isize_28)
+                {
                     // (S + (B - D))
-                    base = (*Int64BinopMatcher::left(&raw const right_matcher.base)).base.base.node();
-                    displacement = (*Int64BinopMatcher::right(&raw const right_matcher.base)).base.base.node();
+                    base = (*Int64BinopMatcher::left(right_matcher as *const Int64BinopMatcher)).base.base.node();
+                    displacement =
+                        (*Int64BinopMatcher::right(right_matcher as *const Int64BinopMatcher)).base.base.node();
                     displacement_mode = kNegativeDisplacement;
                     match_found = true;
                 }
             }
             if !match_found {
                 if Node::opcode(right) == Int64AddMatcher::kAddOpcode && Self::OwnedByAddressingOperand(right) {
-                    let mut right_matcher = rt::room!(Int64AddMatcher);
-                    Int64AddMatcher::ctor(&raw mut right_matcher, right);
-                    if ValueMatcher_isize_28::HasResolvedValue(
-                        Int64BinopMatcher::right(&raw const right_matcher.base) as *const ValueMatcher_isize_28
-                    ) {
+                    rt::local!(right_matcher, Int64AddMatcher);
+                    Int64AddMatcher::ctor(right_matcher, right);
+                    if ValueMatcher_isize_28::HasResolvedValue(Int64BinopMatcher::right(
+                        right_matcher as *const Int64BinopMatcher,
+                    ) as *const ValueMatcher_isize_28)
+                    {
                         // (S + (B + D))
-                        base = (*Int64BinopMatcher::left(&raw const right_matcher.base)).base.base.node();
-                        displacement = (*Int64BinopMatcher::right(&raw const right_matcher.base)).base.base.node();
+                        base = (*Int64BinopMatcher::left(right_matcher as *const Int64BinopMatcher)).base.base.node();
+                        displacement =
+                            (*Int64BinopMatcher::right(right_matcher as *const Int64BinopMatcher)).base.base.node();
                     } else {
                         // (S + (B + B))
                         base = right;
                     }
-                } else if ValueMatcher_isize_28::HasResolvedValue(
-                    Int64BinopMatcher::right(&raw const m.base) as *const ValueMatcher_isize_28
-                ) {
+                } else if ValueMatcher_isize_28::HasResolvedValue(Int64BinopMatcher::right(
+                    m as *const Int64BinopMatcher,
+                ) as *const ValueMatcher_isize_28)
+                {
                     // (S + D)
                     displacement = right;
                 } else {
@@ -503,21 +512,22 @@ impl BaseWithIndexAndDisplacement64Matcher {
         } else {
             let mut match_found: bool = false;
             if Node::opcode(left) == Int64AddMatcher::kSubOpcode && Self::OwnedByAddressingOperand(left) {
-                let mut left_matcher = rt::room!(Int64AddMatcher);
-                Int64AddMatcher::ctor(&raw mut left_matcher, left);
-                let left_left: *mut Node = (*Int64BinopMatcher::left(&raw const left_matcher.base)).base.base.node();
-                let left_right: *mut Node = (*Int64BinopMatcher::right(&raw const left_matcher.base)).base.base.node();
-                if ValueMatcher_isize_28::HasResolvedValue(
-                    Int64BinopMatcher::right(&raw const left_matcher.base) as *const ValueMatcher_isize_28
-                ) {
-                    if Int64AddMatcher::HasIndexInput(&raw const left_matcher)
-                        && Self::OwnedByAddressingOperand(left_left)
-                    {
+                rt::local!(left_matcher, Int64AddMatcher);
+                Int64AddMatcher::ctor(left_matcher, left);
+                let left_left: *mut Node =
+                    (*Int64BinopMatcher::left(left_matcher as *const Int64BinopMatcher)).base.base.node();
+                let left_right: *mut Node =
+                    (*Int64BinopMatcher::right(left_matcher as *const Int64BinopMatcher)).base.base.node();
+                if ValueMatcher_isize_28::HasResolvedValue(Int64BinopMatcher::right(
+                    left_matcher as *const Int64BinopMatcher,
+                ) as *const ValueMatcher_isize_28)
+                {
+                    if Int64AddMatcher::HasIndexInput(left_matcher) && Self::OwnedByAddressingOperand(left_left) {
                         // ((S - D) + B)
-                        index = Int64AddMatcher::IndexInput(&raw const left_matcher);
-                        scale = Int64AddMatcher::scale(&raw const left_matcher);
+                        index = Int64AddMatcher::IndexInput(left_matcher);
+                        scale = Int64AddMatcher::scale(left_matcher);
                         scale_expression = left_left;
-                        power_of_two_plus_one = Int64AddMatcher::power_of_two_plus_one(&raw const left_matcher);
+                        power_of_two_plus_one = Int64AddMatcher::power_of_two_plus_one(left_matcher);
                         displacement = left_right;
                         displacement_mode = kNegativeDisplacement;
                         base = right;
@@ -533,36 +543,36 @@ impl BaseWithIndexAndDisplacement64Matcher {
             }
             if !match_found {
                 if Node::opcode(left) == Int64AddMatcher::kAddOpcode && Self::OwnedByAddressingOperand(left) {
-                    let mut left_matcher = rt::room!(Int64AddMatcher);
-                    Int64AddMatcher::ctor(&raw mut left_matcher, left);
+                    rt::local!(left_matcher, Int64AddMatcher);
+                    Int64AddMatcher::ctor(left_matcher, left);
                     let left_left: *mut Node =
-                        (*Int64BinopMatcher::left(&raw const left_matcher.base)).base.base.node();
+                        (*Int64BinopMatcher::left(left_matcher as *const Int64BinopMatcher)).base.base.node();
                     let left_right: *mut Node =
-                        (*Int64BinopMatcher::right(&raw const left_matcher.base)).base.base.node();
-                    if Int64AddMatcher::HasIndexInput(&raw const left_matcher)
-                        && Self::OwnedByAddressingOperand(left_left)
-                    {
+                        (*Int64BinopMatcher::right(left_matcher as *const Int64BinopMatcher)).base.base.node();
+                    if Int64AddMatcher::HasIndexInput(left_matcher) && Self::OwnedByAddressingOperand(left_left) {
                         if ValueMatcher_isize_28::HasResolvedValue(Int64BinopMatcher::right(
-                            &raw const left_matcher.base,
+                            left_matcher as *const Int64BinopMatcher,
                         )
                             as *const ValueMatcher_isize_28)
                         {
                             // ((S + D) + B)
-                            index = Int64AddMatcher::IndexInput(&raw const left_matcher);
-                            scale = Int64AddMatcher::scale(&raw const left_matcher);
+                            index = Int64AddMatcher::IndexInput(left_matcher);
+                            scale = Int64AddMatcher::scale(left_matcher);
                             scale_expression = left_left;
-                            power_of_two_plus_one = Int64AddMatcher::power_of_two_plus_one(&raw const left_matcher);
+                            power_of_two_plus_one = Int64AddMatcher::power_of_two_plus_one(left_matcher);
                             displacement = left_right;
                             base = right;
-                        } else if ValueMatcher_isize_28::HasResolvedValue(
-                            Int64BinopMatcher::right(&raw const m.base) as *const ValueMatcher_isize_28
-                        ) {
+                        } else if ValueMatcher_isize_28::HasResolvedValue(Int64BinopMatcher::right(
+                            m as *const Int64BinopMatcher,
+                        )
+                            as *const ValueMatcher_isize_28)
+                        {
                             if Node::OwnedBy(left, node) {
                                 // ((S + B) + D)
-                                index = Int64AddMatcher::IndexInput(&raw const left_matcher);
-                                scale = Int64AddMatcher::scale(&raw const left_matcher);
+                                index = Int64AddMatcher::IndexInput(left_matcher);
+                                scale = Int64AddMatcher::scale(left_matcher);
                                 scale_expression = left_left;
-                                power_of_two_plus_one = Int64AddMatcher::power_of_two_plus_one(&raw const left_matcher);
+                                power_of_two_plus_one = Int64AddMatcher::power_of_two_plus_one(left_matcher);
                                 base = left_right;
                                 displacement = right;
                             } else {
@@ -576,7 +586,7 @@ impl BaseWithIndexAndDisplacement64Matcher {
                             base = right;
                         }
                     } else if ValueMatcher_isize_28::HasResolvedValue(Int64BinopMatcher::right(
-                        &raw const left_matcher.base,
+                        left_matcher as *const Int64BinopMatcher,
                     )
                         as *const ValueMatcher_isize_28)
                     {
@@ -584,9 +594,11 @@ impl BaseWithIndexAndDisplacement64Matcher {
                         index = left_left;
                         displacement = left_right;
                         base = right;
-                    } else if ValueMatcher_isize_28::HasResolvedValue(
-                        Int64BinopMatcher::right(&raw const m.base) as *const ValueMatcher_isize_28
-                    ) {
+                    } else if ValueMatcher_isize_28::HasResolvedValue(Int64BinopMatcher::right(
+                        m as *const Int64BinopMatcher,
+                    )
+                        as *const ValueMatcher_isize_28)
+                    {
                         if Node::OwnedBy(left, node) {
                             // ((B + B) + D)
                             index = left_left;
@@ -602,9 +614,10 @@ impl BaseWithIndexAndDisplacement64Matcher {
                         index = left;
                         base = right;
                     }
-                } else if ValueMatcher_isize_28::HasResolvedValue(
-                    Int64BinopMatcher::right(&raw const m.base) as *const ValueMatcher_isize_28
-                ) {
+                } else if ValueMatcher_isize_28::HasResolvedValue(Int64BinopMatcher::right(
+                    m as *const Int64BinopMatcher,
+                ) as *const ValueMatcher_isize_28)
+                {
                     // (B + D)
                     base = left;
                     displacement = right;

@@ -94,25 +94,25 @@ impl LanguageServerMessage_InitializeRequest_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut request = rt::room!(InitializeRequest);
-        InitializeRequest::ctor(&raw mut request);
-        let _request = rt::guard(&raw mut request);
-        InitializeRequest::set_id(&raw mut request, 5);
+        rt::local!(request, InitializeRequest);
+        InitializeRequest::ctor(request);
+        let _request = rt::guard(request);
+        InitializeRequest::set_id(request, 5);
         {
             rt::temp!(t_1, string);
             string::ctor_0(t_1.p(), c"initialize".as_ptr(), rt::zeroed!(allocator_i8));
-            InitializeRequest::set_method(&raw mut request, t_1.live());
+            InitializeRequest::set_method(request, t_1.live());
         }
         {
             let mut t_2 = rt::room!(InitializeParams);
-            InitializeRequest::params(&raw mut t_2, &raw mut request);
+            InitializeRequest::params(&raw mut t_2, request);
             &raw mut t_2
         };
         let mut writer_called: bool = false;
         {
             rt::temp!(t_3, JsonValue);
-            rt::large_temp!(t_4, __Cr_function_fn_b67cf);
-            JsonValue::ctor_JsonValue_ref(t_3.p(), Message::GetJsonValue(&raw mut request.base));
+            rt::temp!(t_4, __Cr_function_fn_b67cf);
+            JsonValue::ctor_JsonValue_ref(t_3.p(), Message::GetJsonValue(request as *mut Message));
             HandleMessage(t_3.live(), {
                 __Cr_function_fn_b67cf::__Cr_ctor_Lambda_void_Lambda_647_dd6be(
                     t_4.p(),
@@ -227,20 +227,20 @@ pub struct LanguageServerMessage_InitializeRequest_Test_TestBody_Lambda {
 impl LanguageServerMessage_InitializeRequest_Test_TestBody_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, raw_response: *mut JsonValue) {
-        let mut response = rt::room!(InitializeResponse);
+        rt::local!(response, InitializeResponse);
         {
             rt::temp!(t_1, JsonValue);
             JsonValue::ctor_JsonValue_ref(t_1.p(), raw_response);
-            InitializeResponse::ctor_JsonValue(&raw mut response, t_1.live());
+            InitializeResponse::ctor_JsonValue(response, t_1.live());
         }
-        let _response = rt::guard(&raw mut response);
+        let _response = rt::guard(response);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
                 &raw mut gtest_ar,
                 c"response.id()".as_ptr(),
                 c"5".as_ptr(),
-                &InitializeResponse::id(&raw const response),
+                &InitializeResponse::id(response),
                 &5,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -270,7 +270,7 @@ impl LanguageServerMessage_InitializeRequest_Test_TestBody_Lambda {
             let mut gtest_are_: AssertionResultExpectation = {
                 let mut t_6 = rt::room!(InitializeResult);
                 let mut t_5 = rt::room!(ServerCapabilities);
-                InitializeResponse::result(&raw mut t_6, &raw mut response);
+                InitializeResponse::result(&raw mut t_6, response);
                 InitializeResult::capabilities(&raw mut t_5, &raw mut t_6);
                 AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(ServerCapabilities::definitionProvider(&raw mut t_5)),
@@ -317,7 +317,7 @@ impl LanguageServerMessage_InitializeRequest_Test_TestBody_Lambda {
             let mut gtest_are_: AssertionResultExpectation = {
                 let mut t_12 = rt::room!(InitializeResult);
                 let mut t_11 = rt::room!(ServerCapabilities);
-                InitializeResponse::result(&raw mut t_12, &raw mut response);
+                InitializeResponse::result(&raw mut t_12, response);
                 InitializeResult::capabilities(&raw mut t_11, &raw mut t_12);
                 AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(ServerCapabilities::documentSymbolProvider(
@@ -415,19 +415,19 @@ impl LanguageServerMessage_RegisterDynamicCapabilitiesAfterInitializedNotificati
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut notification = rt::room!(Request_bool);
-        Request_bool::ctor(&raw mut notification);
-        let _notification = rt::guard(&raw mut notification);
+        rt::local!(notification, Request_bool);
+        Request_bool::ctor(notification);
+        let _notification = rt::guard(notification);
         {
             rt::temp!(t_1, string);
             string::ctor_0(t_1.p(), c"initialized".as_ptr(), rt::zeroed!(allocator_i8));
-            Request_bool::set_method(&raw mut notification, t_1.live());
+            Request_bool::set_method(notification, t_1.live());
         }
         let mut writer_called: bool = false;
         {
             rt::temp!(t_2, JsonValue);
-            rt::large_temp!(t_3, __Cr_function_fn_b67cf);
-            JsonValue::ctor_JsonValue_ref(t_2.p(), Message::GetJsonValue(&raw mut notification.base));
+            rt::temp!(t_3, __Cr_function_fn_b67cf);
+            JsonValue::ctor_JsonValue_ref(t_2.p(), Message::GetJsonValue(notification as *mut Message));
             HandleMessage(t_2.live(), {
                 __Cr_function_fn_b67cf::__Cr_ctor_Lambda_void_Lambda_647_ad9a5(t_3.p(), LanguageServerMessage_RegisterDynamicCapabilitiesAfterInitializedNotification_Test_TestBody_Lambda { writer_called: &raw mut writer_called });
                 t_3.live()
@@ -539,20 +539,20 @@ pub struct LanguageServerMessage_RegisterDynamicCapabilitiesAfterInitializedNoti
 impl LanguageServerMessage_RegisterDynamicCapabilitiesAfterInitializedNotification_Test_TestBody_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, raw_request: *mut JsonValue) {
-        let mut request = rt::room!(RegistrationRequest);
+        rt::local!(request, RegistrationRequest);
         {
             rt::temp!(t_1, JsonValue);
             JsonValue::ctor_JsonValue_ref(t_1.p(), raw_request);
-            RegistrationRequest::ctor_JsonValue(&raw mut request, t_1.live());
+            RegistrationRequest::ctor_JsonValue(request, t_1.live());
         }
-        let _request = rt::guard(&raw mut request);
+        let _request = rt::guard(request);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_string_i8_array_i8_ptr_i8_ptr_string_ref_i8_array_ref_1415_cbc10(
                 &raw mut gtest_ar,
                 c"request.method()".as_ptr(),
                 c"\"client/registerCapability\"".as_ptr(),
-                RegistrationRequest::method(&raw const request),
+                RegistrationRequest::method(request),
                 c"client/registerCapability".as_ptr() as *const [i8; 26],
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -588,7 +588,7 @@ impl LanguageServerMessage_RegisterDynamicCapabilitiesAfterInitializedNotificati
                     c"request.params().registrations_size()".as_ptr(),
                     c"(size_t)1".as_ptr(),
                     &RegistrationParams::registrations_size({
-                        RegistrationRequest::params(&raw mut t_5, &raw mut request);
+                        RegistrationRequest::params(&raw mut t_5, request);
                         &raw mut t_5
                     }),
                     &1,
@@ -621,7 +621,7 @@ impl LanguageServerMessage_RegisterDynamicCapabilitiesAfterInitializedNotificati
         let mut registration = rt::room!(Registration);
         {
             let mut t_9 = rt::room!(RegistrationParams);
-            RegistrationRequest::params(&raw mut t_9, &raw mut request);
+            RegistrationRequest::params(&raw mut t_9, request);
             RegistrationParams::registrations(&raw mut registration, &raw mut t_9, 0);
         }
         {
@@ -741,26 +741,26 @@ impl LanguageServerMessage_GotoDefinitionUnkownFile_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut source_file_map_scope = rt::room!(ContextualVariable_SourceFileMap_SourceFileMap_Scope);
+        rt::local!(source_file_map_scope, ContextualVariable_SourceFileMap_SourceFileMap_Scope);
         ContextualVariable_SourceFileMap_SourceFileMap_Scope::ctor_i8_array_ref(
-            &raw mut source_file_map_scope,
+            source_file_map_scope,
             rt::EMPTY.as_ptr() as *const [i8; 1],
         );
-        let _source_file_map_scope = rt::guard(&raw mut source_file_map_scope);
-        let mut request = rt::room!(GotoDefinitionRequest);
-        GotoDefinitionRequest::ctor(&raw mut request);
-        let _request = rt::guard(&raw mut request);
-        GotoDefinitionRequest::set_id(&raw mut request, 42);
+        let _source_file_map_scope = rt::guard(source_file_map_scope);
+        rt::local!(request, GotoDefinitionRequest);
+        GotoDefinitionRequest::ctor(request);
+        let _request = rt::guard(request);
+        GotoDefinitionRequest::set_id(request, 42);
         {
             rt::temp!(t_1, string);
             string::ctor_0(t_1.p(), c"textDocument/definition".as_ptr(), rt::zeroed!(allocator_i8));
-            GotoDefinitionRequest::set_method(&raw mut request, t_1.live());
+            GotoDefinitionRequest::set_method(request, t_1.live());
         }
         {
             let mut t_3 = rt::room!(TextDocumentPositionParams);
             let mut t_2 = rt::room!(TextDocumentIdentifier);
             rt::temp!(t_4, string);
-            GotoDefinitionRequest::params(&raw mut t_3, &raw mut request);
+            GotoDefinitionRequest::params(&raw mut t_3, request);
             TextDocumentPositionParams::textDocument(&raw mut t_2, &raw mut t_3);
             string::ctor_0(t_4.p(), c"file:///unknown.tq".as_ptr(), rt::zeroed!(allocator_i8));
             TextDocumentIdentifier::set_uri(&raw mut t_2, t_4.live());
@@ -768,8 +768,8 @@ impl LanguageServerMessage_GotoDefinitionUnkownFile_Test {
         let mut writer_called: bool = false;
         {
             rt::temp!(t_5, JsonValue);
-            rt::large_temp!(t_6, __Cr_function_fn_b67cf);
-            JsonValue::ctor_JsonValue_ref(t_5.p(), Message::GetJsonValue(&raw mut request.base));
+            rt::temp!(t_6, __Cr_function_fn_b67cf);
+            JsonValue::ctor_JsonValue_ref(t_5.p(), Message::GetJsonValue(request as *mut Message));
             HandleMessage(t_5.live(), {
                 __Cr_function_fn_b67cf::__Cr_ctor_Lambda_void_Lambda_647_628a4(
                     t_6.p(),
@@ -884,20 +884,20 @@ pub struct LanguageServerMessage_GotoDefinitionUnkownFile_Test_TestBody_Lambda {
 impl LanguageServerMessage_GotoDefinitionUnkownFile_Test_TestBody_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, raw_response: *mut JsonValue) {
-        let mut response = rt::room!(GotoDefinitionResponse);
+        rt::local!(response, GotoDefinitionResponse);
         {
             rt::temp!(t_1, JsonValue);
             JsonValue::ctor_JsonValue_ref(t_1.p(), raw_response);
-            GotoDefinitionResponse::ctor_JsonValue(&raw mut response, t_1.live());
+            GotoDefinitionResponse::ctor_JsonValue(response, t_1.live());
         }
-        let _response = rt::guard(&raw mut response);
+        let _response = rt::guard(response);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
                 &raw mut gtest_ar,
                 c"response.id()".as_ptr(),
                 c"42".as_ptr(),
-                &GotoDefinitionResponse::id(&raw const response),
+                &GotoDefinitionResponse::id(response),
                 &42,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -929,7 +929,7 @@ impl LanguageServerMessage_GotoDefinitionUnkownFile_Test_TestBody_Lambda {
                 string::ctor_0(t_5.p(), c"result".as_ptr(), rt::zeroed!(allocator_i8));
                 AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(BaseJsonAccessor::IsNull(
-                        &raw const response.base.base,
+                        response as *const BaseJsonAccessor,
                         t_5.live(),
                     )),
                     expected_result: true,
@@ -1018,12 +1018,12 @@ impl LanguageServerMessage_GotoDefinition_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut source_file_map_scope = rt::room!(ContextualVariable_SourceFileMap_SourceFileMap_Scope);
+        rt::local!(source_file_map_scope, ContextualVariable_SourceFileMap_SourceFileMap_Scope);
         ContextualVariable_SourceFileMap_SourceFileMap_Scope::ctor_i8_array_ref(
-            &raw mut source_file_map_scope,
+            source_file_map_scope,
             rt::EMPTY.as_ptr() as *const [i8; 1],
         );
-        let _source_file_map_scope = rt::guard(&raw mut source_file_map_scope);
+        let _source_file_map_scope = rt::guard(source_file_map_scope);
         let test_id: SourceId = {
             rt::temp!(t_1, string);
             string::ctor_0(t_1.p(), c"file://test.tq".as_ptr(), rt::zeroed!(allocator_i8));
@@ -1034,9 +1034,9 @@ impl LanguageServerMessage_GotoDefinition_Test {
             string::ctor_0(t_2.p(), c"file://base.tq".as_ptr(), rt::zeroed!(allocator_i8));
             SourceFileMap::AddSource(t_2.live())
         };
-        let mut server_data_scope = rt::room!(ContextualVariable_e067_Scope);
-        ContextualVariable_e067_Scope::ctor(&raw mut server_data_scope);
-        let _server_data_scope = rt::guard(&raw mut server_data_scope);
+        rt::local!(server_data_scope, ContextualVariable_e067_Scope);
+        ContextualVariable_e067_Scope::ctor(server_data_scope);
+        let _server_data_scope = rt::guard(server_data_scope);
         LanguageServerData::AddDefinition(
             SourcePosition {
                 source: test_id,
@@ -1050,20 +1050,20 @@ impl LanguageServerMessage_GotoDefinition_Test {
             },
         );
         // First, check an unknown definition. The result must be null.
-        let mut request = rt::room!(GotoDefinitionRequest);
-        GotoDefinitionRequest::ctor(&raw mut request);
-        let _request = rt::guard(&raw mut request);
-        GotoDefinitionRequest::set_id(&raw mut request, 42);
+        rt::local!(request, GotoDefinitionRequest);
+        GotoDefinitionRequest::ctor(request);
+        let _request = rt::guard(request);
+        GotoDefinitionRequest::set_id(request, 42);
         {
             rt::temp!(t_3, string);
             string::ctor_0(t_3.p(), c"textDocument/definition".as_ptr(), rt::zeroed!(allocator_i8));
-            GotoDefinitionRequest::set_method(&raw mut request, t_3.live());
+            GotoDefinitionRequest::set_method(request, t_3.live());
         }
         {
             let mut t_5 = rt::room!(TextDocumentPositionParams);
             let mut t_4 = rt::room!(TextDocumentIdentifier);
             rt::temp!(t_6, string);
-            GotoDefinitionRequest::params(&raw mut t_5, &raw mut request);
+            GotoDefinitionRequest::params(&raw mut t_5, request);
             TextDocumentPositionParams::textDocument(&raw mut t_4, &raw mut t_5);
             string::ctor_0(t_6.p(), c"file://test.tq".as_ptr(), rt::zeroed!(allocator_i8));
             TextDocumentIdentifier::set_uri(&raw mut t_4, t_6.live());
@@ -1071,22 +1071,22 @@ impl LanguageServerMessage_GotoDefinition_Test {
         {
             let mut t_8 = rt::room!(TextDocumentPositionParams);
             let mut t_7 = rt::room!(JsonPosition);
-            GotoDefinitionRequest::params(&raw mut t_8, &raw mut request);
+            GotoDefinitionRequest::params(&raw mut t_8, request);
             TextDocumentPositionParams::position(&raw mut t_7, &raw mut t_8);
             JsonPosition::set_line(&raw mut t_7, 2);
         }
         {
             let mut t_10 = rt::room!(TextDocumentPositionParams);
             let mut t_9 = rt::room!(JsonPosition);
-            GotoDefinitionRequest::params(&raw mut t_10, &raw mut request);
+            GotoDefinitionRequest::params(&raw mut t_10, request);
             TextDocumentPositionParams::position(&raw mut t_9, &raw mut t_10);
             JsonPosition::set_character(&raw mut t_9, 0);
         }
         let mut writer_called: bool = false;
         {
             rt::temp!(t_11, JsonValue);
-            rt::large_temp!(t_12, __Cr_function_fn_b67cf);
-            JsonValue::ctor_JsonValue_ref(t_11.p(), Message::GetJsonValue(&raw mut request.base));
+            rt::temp!(t_12, __Cr_function_fn_b67cf);
+            JsonValue::ctor_JsonValue_ref(t_11.p(), Message::GetJsonValue(request as *mut Message));
             HandleMessage(t_11.live(), {
                 __Cr_function_fn_b67cf::__Cr_ctor_Lambda_void_Lambda_647_7301c(
                     t_12.p(),
@@ -1142,19 +1142,19 @@ impl LanguageServerMessage_GotoDefinition_Test {
         {
             rt::temp!(t_17, GotoDefinitionRequest);
             GotoDefinitionRequest::ctor(t_17.p());
-            GotoDefinitionRequest::op_assign(&raw mut request, t_17.live())
+            GotoDefinitionRequest::op_assign(request, t_17.live())
         };
-        GotoDefinitionRequest::set_id(&raw mut request, 43);
+        GotoDefinitionRequest::set_id(request, 43);
         {
             rt::temp!(t_18, string);
             string::ctor_0(t_18.p(), c"textDocument/definition".as_ptr(), rt::zeroed!(allocator_i8));
-            GotoDefinitionRequest::set_method(&raw mut request, t_18.live());
+            GotoDefinitionRequest::set_method(request, t_18.live());
         }
         {
             let mut t_20 = rt::room!(TextDocumentPositionParams);
             let mut t_19 = rt::room!(TextDocumentIdentifier);
             rt::temp!(t_21, string);
-            GotoDefinitionRequest::params(&raw mut t_20, &raw mut request);
+            GotoDefinitionRequest::params(&raw mut t_20, request);
             TextDocumentPositionParams::textDocument(&raw mut t_19, &raw mut t_20);
             string::ctor_0(t_21.p(), c"file://test.tq".as_ptr(), rt::zeroed!(allocator_i8));
             TextDocumentIdentifier::set_uri(&raw mut t_19, t_21.live());
@@ -1162,22 +1162,22 @@ impl LanguageServerMessage_GotoDefinition_Test {
         {
             let mut t_23 = rt::room!(TextDocumentPositionParams);
             let mut t_22 = rt::room!(JsonPosition);
-            GotoDefinitionRequest::params(&raw mut t_23, &raw mut request);
+            GotoDefinitionRequest::params(&raw mut t_23, request);
             TextDocumentPositionParams::position(&raw mut t_22, &raw mut t_23);
             JsonPosition::set_line(&raw mut t_22, 1);
         }
         {
             let mut t_25 = rt::room!(TextDocumentPositionParams);
             let mut t_24 = rt::room!(JsonPosition);
-            GotoDefinitionRequest::params(&raw mut t_25, &raw mut request);
+            GotoDefinitionRequest::params(&raw mut t_25, request);
             TextDocumentPositionParams::position(&raw mut t_24, &raw mut t_25);
             JsonPosition::set_character(&raw mut t_24, 5);
         }
         writer_called = false;
         {
             rt::temp!(t_26, JsonValue);
-            rt::large_temp!(t_27, __Cr_function_fn_b67cf);
-            JsonValue::ctor_JsonValue_ref(t_26.p(), Message::GetJsonValue(&raw mut request.base));
+            rt::temp!(t_27, __Cr_function_fn_b67cf);
+            JsonValue::ctor_JsonValue_ref(t_26.p(), Message::GetJsonValue(request as *mut Message));
             HandleMessage(t_26.live(), {
                 __Cr_function_fn_b67cf::__Cr_ctor_Lambda_void_Lambda_647_ea655(
                     t_27.p(),
@@ -1292,20 +1292,20 @@ pub struct LanguageServerMessage_GotoDefinition_Test_TestBody_Lambda_104 {
 impl LanguageServerMessage_GotoDefinition_Test_TestBody_Lambda_104 {
     #[inline]
     pub unsafe fn call(this: *const Self, raw_response: *mut JsonValue) {
-        let mut response = rt::room!(GotoDefinitionResponse);
+        rt::local!(response, GotoDefinitionResponse);
         {
             rt::temp!(t_1, JsonValue);
             JsonValue::ctor_JsonValue_ref(t_1.p(), raw_response);
-            GotoDefinitionResponse::ctor_JsonValue(&raw mut response, t_1.live());
+            GotoDefinitionResponse::ctor_JsonValue(response, t_1.live());
         }
-        let _response = rt::guard(&raw mut response);
+        let _response = rt::guard(response);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
                 &raw mut gtest_ar,
                 c"response.id()".as_ptr(),
                 c"42".as_ptr(),
-                &GotoDefinitionResponse::id(&raw const response),
+                &GotoDefinitionResponse::id(response),
                 &42,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1337,7 +1337,7 @@ impl LanguageServerMessage_GotoDefinition_Test_TestBody_Lambda_104 {
                 string::ctor_0(t_5.p(), c"result".as_ptr(), rt::zeroed!(allocator_i8));
                 AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(BaseJsonAccessor::IsNull(
-                        &raw const response.base.base,
+                        response as *const BaseJsonAccessor,
                         t_5.live(),
                     )),
                     expected_result: true,
@@ -1392,20 +1392,20 @@ pub struct LanguageServerMessage_GotoDefinition_Test_TestBody_Lambda_122 {
 impl LanguageServerMessage_GotoDefinition_Test_TestBody_Lambda_122 {
     #[inline]
     pub unsafe fn call(this: *const Self, raw_response: *mut JsonValue) {
-        let mut response = rt::room!(GotoDefinitionResponse);
+        rt::local!(response, GotoDefinitionResponse);
         {
             rt::temp!(t_1, JsonValue);
             JsonValue::ctor_JsonValue_ref(t_1.p(), raw_response);
-            GotoDefinitionResponse::ctor_JsonValue(&raw mut response, t_1.live());
+            GotoDefinitionResponse::ctor_JsonValue(response, t_1.live());
         }
-        let _response = rt::guard(&raw mut response);
+        let _response = rt::guard(response);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
                 &raw mut gtest_ar,
                 c"response.id()".as_ptr(),
                 c"43".as_ptr(),
-                &GotoDefinitionResponse::id(&raw const response),
+                &GotoDefinitionResponse::id(response),
                 &43,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1437,7 +1437,7 @@ impl LanguageServerMessage_GotoDefinition_Test_TestBody_Lambda_122 {
                 string::ctor_0(t_5.p(), c"result".as_ptr(), rt::zeroed!(allocator_i8));
                 AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(BaseJsonAccessor::IsNull(
-                        &raw const response.base.base,
+                        response as *const BaseJsonAccessor,
                         t_5.live(),
                     )),
                     expected_result: false,
@@ -1481,7 +1481,7 @@ impl LanguageServerMessage_GotoDefinition_Test_TestBody_Lambda_122 {
             }
         }
         let mut location = rt::room!(Location);
-        GotoDefinitionResponse::result(&raw mut location, &raw mut response);
+        GotoDefinitionResponse::result(&raw mut location, response);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_string_i8_array_i8_ptr_i8_ptr_string_ref_i8_array_ref_1415_b87ef(
@@ -1724,22 +1724,22 @@ impl LanguageServerMessage_CompilationErrorSendsDiagnostics_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut diagnostic_files_scope = rt::room!(ContextualVariable_DiagnosticsFiles_vector_SourceId_Scope);
-        ContextualVariable_DiagnosticsFiles_vector_SourceId_Scope::ctor(&raw mut diagnostic_files_scope);
-        let _diagnostic_files_scope = rt::guard(&raw mut diagnostic_files_scope);
-        let mut server_data_scope = rt::room!(ContextualVariable_e067_Scope);
-        ContextualVariable_e067_Scope::ctor(&raw mut server_data_scope);
-        let _server_data_scope = rt::guard(&raw mut server_data_scope);
-        let mut messages_scope = rt::room!(ContextualVariable_TorqueMessages_aba8_Scope);
-        ContextualVariable_TorqueMessages_aba8_Scope::ctor(&raw mut messages_scope);
-        let _messages_scope = rt::guard(&raw mut messages_scope);
-        let mut source_file_map_scope = rt::room!(ContextualVariable_SourceFileMap_SourceFileMap_Scope);
+        rt::local!(diagnostic_files_scope, ContextualVariable_DiagnosticsFiles_vector_SourceId_Scope);
+        ContextualVariable_DiagnosticsFiles_vector_SourceId_Scope::ctor(diagnostic_files_scope);
+        let _diagnostic_files_scope = rt::guard(diagnostic_files_scope);
+        rt::local!(server_data_scope, ContextualVariable_e067_Scope);
+        ContextualVariable_e067_Scope::ctor(server_data_scope);
+        let _server_data_scope = rt::guard(server_data_scope);
+        rt::local!(messages_scope, ContextualVariable_TorqueMessages_aba8_Scope);
+        ContextualVariable_TorqueMessages_aba8_Scope::ctor(messages_scope);
+        let _messages_scope = rt::guard(messages_scope);
+        rt::local!(source_file_map_scope, ContextualVariable_SourceFileMap_SourceFileMap_Scope);
         ContextualVariable_SourceFileMap_SourceFileMap_Scope::ctor_i8_array_ref(
-            &raw mut source_file_map_scope,
+            source_file_map_scope,
             rt::EMPTY.as_ptr() as *const [i8; 1],
         );
-        let _source_file_map_scope = rt::guard(&raw mut source_file_map_scope);
-        rt::large!(result, TorqueCompilerResult);
+        let _source_file_map_scope = rt::guard(source_file_map_scope);
+        rt::local!(result, TorqueCompilerResult);
         TorqueCompilerResult::ctor(result);
         let _result = rt::guard(result);
         {
@@ -1760,8 +1760,8 @@ impl LanguageServerMessage_CompilationErrorSendsDiagnostics_Test {
         );
         let mut writer_called: bool = false;
         {
-            rt::large_temp!(t_2, TorqueCompilerResult);
-            rt::large_temp!(t_3, __Cr_function_fn_b67cf);
+            rt::temp!(t_2, TorqueCompilerResult);
+            rt::temp!(t_3, __Cr_function_fn_b67cf);
             TorqueCompilerResult::ctor_TorqueCompilerResult_ref(t_2.p(), result);
             CompilationFinished(t_2.live(), {
                 __Cr_function_fn_b67cf::__Cr_ctor_Lambda_void_Lambda_647_a664c(
@@ -1878,20 +1878,20 @@ pub struct LanguageServerMessage_CompilationErrorSendsDiagnostics_Test_TestBody_
 impl LanguageServerMessage_CompilationErrorSendsDiagnostics_Test_TestBody_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, raw_response: *mut JsonValue) {
-        let mut notification = rt::room!(PublishDiagnosticsNotification);
+        rt::local!(notification, PublishDiagnosticsNotification);
         {
             rt::temp!(t_1, JsonValue);
             JsonValue::ctor_JsonValue_ref(t_1.p(), raw_response);
-            PublishDiagnosticsNotification::ctor_JsonValue(&raw mut notification, t_1.live());
+            PublishDiagnosticsNotification::ctor_JsonValue(notification, t_1.live());
         }
-        let _notification = rt::guard(&raw mut notification);
+        let _notification = rt::guard(notification);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_string_i8_array_i8_ptr_i8_ptr_string_ref_i8_array_ref_1415_bb064(
                 &raw mut gtest_ar,
                 c"notification.method()".as_ptr(),
                 c"\"textDocument/publishDiagnostics\"".as_ptr(),
-                PublishDiagnosticsNotification::method(&raw const notification),
+                PublishDiagnosticsNotification::method(notification),
                 c"textDocument/publishDiagnostics".as_ptr() as *const [i8; 32],
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1923,7 +1923,7 @@ impl LanguageServerMessage_CompilationErrorSendsDiagnostics_Test_TestBody_Lambda
                 string::ctor_0(t_5.p(), c"params".as_ptr(), rt::zeroed!(allocator_i8));
                 AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(BaseJsonAccessor::IsNull(
-                        &raw const notification.base.base,
+                        notification as *const BaseJsonAccessor,
                         t_5.live(),
                     )),
                     expected_result: false,
@@ -1975,7 +1975,7 @@ impl LanguageServerMessage_CompilationErrorSendsDiagnostics_Test_TestBody_Lambda
                     c"notification.params().uri()".as_ptr(),
                     c"\"<unknown>\"".as_ptr(),
                     PublishDiagnosticsParams::uri({
-                        PublishDiagnosticsNotification::params(&raw mut t_10, &raw mut notification);
+                        PublishDiagnosticsNotification::params(&raw mut t_10, notification);
                         &raw mut t_10
                     }),
                     c"<unknown>".as_ptr() as *const [i8; 10],
@@ -2013,7 +2013,7 @@ impl LanguageServerMessage_CompilationErrorSendsDiagnostics_Test_TestBody_Lambda
                     c"notification.params().diagnostics_size()".as_ptr(),
                     c"static_cast<size_t>(0)".as_ptr(),
                     &PublishDiagnosticsParams::diagnostics_size({
-                        PublishDiagnosticsNotification::params(&raw mut t_14, &raw mut notification);
+                        PublishDiagnosticsNotification::params(&raw mut t_14, notification);
                         &raw mut t_14
                     }),
                     &0,
@@ -2046,7 +2046,7 @@ impl LanguageServerMessage_CompilationErrorSendsDiagnostics_Test_TestBody_Lambda
         let mut diagnostic = rt::room!(Diagnostic);
         {
             let mut t_18 = rt::room!(PublishDiagnosticsParams);
-            PublishDiagnosticsNotification::params(&raw mut t_18, &raw mut notification);
+            PublishDiagnosticsNotification::params(&raw mut t_18, notification);
             PublishDiagnosticsParams::diagnostics(&raw mut diagnostic, &raw mut t_18, 0);
         }
         {
@@ -2162,21 +2162,21 @@ impl LanguageServerMessage_LintErrorSendsDiagnostics_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut diagnostic_files_scope = rt::room!(ContextualVariable_DiagnosticsFiles_vector_SourceId_Scope);
-        ContextualVariable_DiagnosticsFiles_vector_SourceId_Scope::ctor(&raw mut diagnostic_files_scope);
-        let _diagnostic_files_scope = rt::guard(&raw mut diagnostic_files_scope);
-        let mut messages_scope = rt::room!(ContextualVariable_TorqueMessages_aba8_Scope);
-        ContextualVariable_TorqueMessages_aba8_Scope::ctor(&raw mut messages_scope);
-        let _messages_scope = rt::guard(&raw mut messages_scope);
-        let mut server_data_scope = rt::room!(ContextualVariable_e067_Scope);
-        ContextualVariable_e067_Scope::ctor(&raw mut server_data_scope);
-        let _server_data_scope = rt::guard(&raw mut server_data_scope);
-        let mut sourc_file_map_scope = rt::room!(ContextualVariable_SourceFileMap_SourceFileMap_Scope);
+        rt::local!(diagnostic_files_scope, ContextualVariable_DiagnosticsFiles_vector_SourceId_Scope);
+        ContextualVariable_DiagnosticsFiles_vector_SourceId_Scope::ctor(diagnostic_files_scope);
+        let _diagnostic_files_scope = rt::guard(diagnostic_files_scope);
+        rt::local!(messages_scope, ContextualVariable_TorqueMessages_aba8_Scope);
+        ContextualVariable_TorqueMessages_aba8_Scope::ctor(messages_scope);
+        let _messages_scope = rt::guard(messages_scope);
+        rt::local!(server_data_scope, ContextualVariable_e067_Scope);
+        ContextualVariable_e067_Scope::ctor(server_data_scope);
+        let _server_data_scope = rt::guard(server_data_scope);
+        rt::local!(sourc_file_map_scope, ContextualVariable_SourceFileMap_SourceFileMap_Scope);
         ContextualVariable_SourceFileMap_SourceFileMap_Scope::ctor_i8_array_ref(
-            &raw mut sourc_file_map_scope,
+            sourc_file_map_scope,
             rt::EMPTY.as_ptr() as *const [i8; 1],
         );
-        let _sourc_file_map_scope = rt::guard(&raw mut sourc_file_map_scope);
+        let _sourc_file_map_scope = rt::guard(sourc_file_map_scope);
         let test_id: SourceId = {
             rt::temp!(t_1, string);
             string::ctor_0(t_1.p(), c"file://test.tq".as_ptr(), rt::zeroed!(allocator_i8));
@@ -2203,7 +2203,7 @@ impl LanguageServerMessage_LintErrorSendsDiagnostics_Test {
             Lint_i8_array_ref(t_3.p(), c"lint error 2".as_ptr() as *const [i8; 13]);
             MessageBuilder::Position(t_3.live(), pos2)
         };
-        rt::large!(result, TorqueCompilerResult);
+        rt::local!(result, TorqueCompilerResult);
         TorqueCompilerResult::ctor(result);
         let _result = rt::guard(result);
         vector_TorqueMessage::__Cr_op_assign_vector_TorqueMessage_ref_b6ce2(
@@ -2216,8 +2216,8 @@ impl LanguageServerMessage_LintErrorSendsDiagnostics_Test {
         );
         let mut writer_called: bool = false;
         {
-            rt::large_temp!(t_4, TorqueCompilerResult);
-            rt::large_temp!(t_5, __Cr_function_fn_b67cf);
+            rt::temp!(t_4, TorqueCompilerResult);
+            rt::temp!(t_5, __Cr_function_fn_b67cf);
             TorqueCompilerResult::ctor_TorqueCompilerResult_ref(t_4.p(), result);
             CompilationFinished(t_4.live(), {
                 __Cr_function_fn_b67cf::__Cr_ctor_Lambda_void_Lambda_647_327b7(
@@ -2334,20 +2334,20 @@ pub struct LanguageServerMessage_LintErrorSendsDiagnostics_Test_TestBody_Lambda 
 impl LanguageServerMessage_LintErrorSendsDiagnostics_Test_TestBody_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, raw_response: *mut JsonValue) {
-        let mut notification = rt::room!(PublishDiagnosticsNotification);
+        rt::local!(notification, PublishDiagnosticsNotification);
         {
             rt::temp!(t_1, JsonValue);
             JsonValue::ctor_JsonValue_ref(t_1.p(), raw_response);
-            PublishDiagnosticsNotification::ctor_JsonValue(&raw mut notification, t_1.live());
+            PublishDiagnosticsNotification::ctor_JsonValue(notification, t_1.live());
         }
-        let _notification = rt::guard(&raw mut notification);
+        let _notification = rt::guard(notification);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_string_i8_array_i8_ptr_i8_ptr_string_ref_i8_array_ref_1415_bb064(
                 &raw mut gtest_ar,
                 c"notification.method()".as_ptr(),
                 c"\"textDocument/publishDiagnostics\"".as_ptr(),
-                PublishDiagnosticsNotification::method(&raw const notification),
+                PublishDiagnosticsNotification::method(notification),
                 c"textDocument/publishDiagnostics".as_ptr() as *const [i8; 32],
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2379,7 +2379,7 @@ impl LanguageServerMessage_LintErrorSendsDiagnostics_Test_TestBody_Lambda {
                 string::ctor_0(t_5.p(), c"params".as_ptr(), rt::zeroed!(allocator_i8));
                 AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(BaseJsonAccessor::IsNull(
-                        &raw const notification.base.base,
+                        notification as *const BaseJsonAccessor,
                         t_5.live(),
                     )),
                     expected_result: false,
@@ -2431,7 +2431,7 @@ impl LanguageServerMessage_LintErrorSendsDiagnostics_Test_TestBody_Lambda {
                     c"notification.params().uri()".as_ptr(),
                     c"\"file://test.tq\"".as_ptr(),
                     PublishDiagnosticsParams::uri({
-                        PublishDiagnosticsNotification::params(&raw mut t_10, &raw mut notification);
+                        PublishDiagnosticsNotification::params(&raw mut t_10, notification);
                         &raw mut t_10
                     }),
                     c"file://test.tq".as_ptr() as *const [i8; 15],
@@ -2469,7 +2469,7 @@ impl LanguageServerMessage_LintErrorSendsDiagnostics_Test_TestBody_Lambda {
                     c"notification.params().diagnostics_size()".as_ptr(),
                     c"static_cast<size_t>(2)".as_ptr(),
                     &PublishDiagnosticsParams::diagnostics_size({
-                        PublishDiagnosticsNotification::params(&raw mut t_14, &raw mut notification);
+                        PublishDiagnosticsNotification::params(&raw mut t_14, notification);
                         &raw mut t_14
                     }),
                     &2,
@@ -2502,7 +2502,7 @@ impl LanguageServerMessage_LintErrorSendsDiagnostics_Test_TestBody_Lambda {
         let mut diagnostic1 = rt::room!(Diagnostic);
         {
             let mut t_18 = rt::room!(PublishDiagnosticsParams);
-            PublishDiagnosticsNotification::params(&raw mut t_18, &raw mut notification);
+            PublishDiagnosticsNotification::params(&raw mut t_18, notification);
             PublishDiagnosticsParams::diagnostics(&raw mut diagnostic1, &raw mut t_18, 0);
         }
         {
@@ -2572,7 +2572,7 @@ impl LanguageServerMessage_LintErrorSendsDiagnostics_Test_TestBody_Lambda {
         let mut diagnostic2 = rt::room!(Diagnostic);
         {
             let mut t_25 = rt::room!(PublishDiagnosticsParams);
-            PublishDiagnosticsNotification::params(&raw mut t_25, &raw mut notification);
+            PublishDiagnosticsNotification::params(&raw mut t_25, notification);
             PublishDiagnosticsParams::diagnostics(&raw mut diagnostic2, &raw mut t_25, 1);
         }
         {
@@ -2689,16 +2689,16 @@ impl LanguageServerMessage_CleanCompileSendsNoDiagnostics_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut server_data_scope = rt::room!(ContextualVariable_e067_Scope);
-        ContextualVariable_e067_Scope::ctor(&raw mut server_data_scope);
-        let _server_data_scope = rt::guard(&raw mut server_data_scope);
-        let mut sourc_file_map_scope = rt::room!(ContextualVariable_SourceFileMap_SourceFileMap_Scope);
+        rt::local!(server_data_scope, ContextualVariable_e067_Scope);
+        ContextualVariable_e067_Scope::ctor(server_data_scope);
+        let _server_data_scope = rt::guard(server_data_scope);
+        rt::local!(sourc_file_map_scope, ContextualVariable_SourceFileMap_SourceFileMap_Scope);
         ContextualVariable_SourceFileMap_SourceFileMap_Scope::ctor_i8_array_ref(
-            &raw mut sourc_file_map_scope,
+            sourc_file_map_scope,
             rt::EMPTY.as_ptr() as *const [i8; 1],
         );
-        let _sourc_file_map_scope = rt::guard(&raw mut sourc_file_map_scope);
-        rt::large!(result, TorqueCompilerResult);
+        let _sourc_file_map_scope = rt::guard(sourc_file_map_scope);
+        rt::local!(result, TorqueCompilerResult);
         TorqueCompilerResult::ctor(result);
         let _result = rt::guard(result);
         optional_SourceFileMap::__Cr_op_assign_SourceFileMap_ref_0_SourceFileMap_ref_444_bf580(
@@ -2706,8 +2706,8 @@ impl LanguageServerMessage_CleanCompileSendsNoDiagnostics_Test {
             ContextualVariable_SourceFileMap_SourceFileMap::Get(),
         );
         {
-            rt::large_temp!(t_1, TorqueCompilerResult);
-            rt::large_temp!(t_2, __Cr_function_fn_b67cf);
+            rt::temp!(t_1, TorqueCompilerResult);
+            rt::temp!(t_2, __Cr_function_fn_b67cf);
             TorqueCompilerResult::ctor_TorqueCompilerResult_ref(t_1.p(), result);
             CompilationFinished(t_1.live(), {
                 __Cr_function_fn_b67cf::__Cr_ctor_Lambda_void_Lambda_647_359bb(
@@ -2844,29 +2844,29 @@ impl LanguageServerMessage_NoSymbolsSendsEmptyResponse_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut server_data_scope = rt::room!(ContextualVariable_e067_Scope);
-        ContextualVariable_e067_Scope::ctor(&raw mut server_data_scope);
-        let _server_data_scope = rt::guard(&raw mut server_data_scope);
-        let mut sourc_file_map_scope = rt::room!(ContextualVariable_SourceFileMap_SourceFileMap_Scope);
+        rt::local!(server_data_scope, ContextualVariable_e067_Scope);
+        ContextualVariable_e067_Scope::ctor(server_data_scope);
+        let _server_data_scope = rt::guard(server_data_scope);
+        rt::local!(sourc_file_map_scope, ContextualVariable_SourceFileMap_SourceFileMap_Scope);
         ContextualVariable_SourceFileMap_SourceFileMap_Scope::ctor_i8_array_ref(
-            &raw mut sourc_file_map_scope,
+            sourc_file_map_scope,
             rt::EMPTY.as_ptr() as *const [i8; 1],
         );
-        let _sourc_file_map_scope = rt::guard(&raw mut sourc_file_map_scope);
-        let mut request = rt::room!(DocumentSymbolRequest);
-        DocumentSymbolRequest::ctor(&raw mut request);
-        let _request = rt::guard(&raw mut request);
-        DocumentSymbolRequest::set_id(&raw mut request, 42);
+        let _sourc_file_map_scope = rt::guard(sourc_file_map_scope);
+        rt::local!(request, DocumentSymbolRequest);
+        DocumentSymbolRequest::ctor(request);
+        let _request = rt::guard(request);
+        DocumentSymbolRequest::set_id(request, 42);
         {
             rt::temp!(t_1, string);
             string::ctor_0(t_1.p(), c"textDocument/documentSymbol".as_ptr(), rt::zeroed!(allocator_i8));
-            DocumentSymbolRequest::set_method(&raw mut request, t_1.live());
+            DocumentSymbolRequest::set_method(request, t_1.live());
         }
         {
             let mut t_3 = rt::room!(DocumentSymbolParams);
             let mut t_2 = rt::room!(TextDocumentIdentifier);
             rt::temp!(t_4, string);
-            DocumentSymbolRequest::params(&raw mut t_3, &raw mut request);
+            DocumentSymbolRequest::params(&raw mut t_3, request);
             DocumentSymbolParams::textDocument(&raw mut t_2, &raw mut t_3);
             string::ctor_0(t_4.p(), c"file://test.tq".as_ptr(), rt::zeroed!(allocator_i8));
             TextDocumentIdentifier::set_uri(&raw mut t_2, t_4.live());
@@ -2874,8 +2874,8 @@ impl LanguageServerMessage_NoSymbolsSendsEmptyResponse_Test {
         let mut writer_called: bool = false;
         {
             rt::temp!(t_5, JsonValue);
-            rt::large_temp!(t_6, __Cr_function_fn_b67cf);
-            JsonValue::ctor_JsonValue_ref(t_5.p(), Message::GetJsonValue(&raw mut request.base));
+            rt::temp!(t_6, __Cr_function_fn_b67cf);
+            JsonValue::ctor_JsonValue_ref(t_5.p(), Message::GetJsonValue(request as *mut Message));
             HandleMessage(t_5.live(), {
                 __Cr_function_fn_b67cf::__Cr_ctor_Lambda_void_Lambda_647_5d516(
                     t_6.p(),
@@ -2991,20 +2991,20 @@ pub struct LanguageServerMessage_NoSymbolsSendsEmptyResponse_Test_TestBody_Lambd
 impl LanguageServerMessage_NoSymbolsSendsEmptyResponse_Test_TestBody_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, raw_response: *mut JsonValue) {
-        let mut response = rt::room!(DocumentSymbolResponse);
+        rt::local!(response, DocumentSymbolResponse);
         {
             rt::temp!(t_1, JsonValue);
             JsonValue::ctor_JsonValue_ref(t_1.p(), raw_response);
-            DocumentSymbolResponse::ctor_JsonValue(&raw mut response, t_1.live());
+            DocumentSymbolResponse::ctor_JsonValue(response, t_1.live());
         }
-        let _response = rt::guard(&raw mut response);
+        let _response = rt::guard(response);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
                 &raw mut gtest_ar,
                 c"response.id()".as_ptr(),
                 c"42".as_ptr(),
-                &DocumentSymbolResponse::id(&raw const response),
+                &DocumentSymbolResponse::id(response),
                 &42,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -3036,7 +3036,7 @@ impl LanguageServerMessage_NoSymbolsSendsEmptyResponse_Test_TestBody_Lambda {
                 &raw mut gtest_ar,
                 c"response.result_size()".as_ptr(),
                 c"static_cast<size_t>(0)".as_ptr(),
-                &DocumentSymbolResponse::result_size(&raw mut response),
+                &DocumentSymbolResponse::result_size(response),
                 &0,
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);

@@ -253,9 +253,9 @@ impl V8InspectorImpl {
         context: Local_Context,
         source: Local_String_,
     ) -> MaybeLocal_Value {
-        let mut allow_script = rt::room!(Isolate_AllowJavascriptExecutionScope);
-        Isolate_AllowJavascriptExecutionScope::ctor(&raw mut allow_script, (*this).m_isolate);
-        let _allow_script = rt::guard(&raw mut allow_script);
+        rt::local!(allow_script, Isolate_AllowJavascriptExecutionScope);
+        Isolate_AllowJavascriptExecutionScope::ctor(allow_script, (*this).m_isolate);
+        let _allow_script = rt::guard(allow_script);
         let mut unboundScript = Local_UnboundScript::new();
         if !MaybeLocal_UnboundScript::ToLocal_UnboundScript(
             &CompileInspectorScript((*this).m_isolate, source),
@@ -263,12 +263,12 @@ impl V8InspectorImpl {
         ) {
             return MaybeLocal_Value::new();
         }
-        let mut microtasksScope = rt::room!(MicrotasksScope);
-        MicrotasksScope::ctor(&raw mut microtasksScope, context, MicrotasksScope::kDoNotRunMicrotasks);
-        let _microtasksScope = rt::guard(&raw mut microtasksScope);
-        let mut contextScope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut contextScope, context);
-        let _contextScope = rt::guard(&raw mut contextScope);
+        rt::local!(microtasksScope, MicrotasksScope);
+        MicrotasksScope::ctor(microtasksScope, context, MicrotasksScope::kDoNotRunMicrotasks);
+        let _microtasksScope = rt::guard(microtasksScope);
+        rt::local!(contextScope, Context_Scope);
+        Context_Scope::ctor(contextScope, context);
+        let _contextScope = rt::guard(contextScope);
         Script::Run(
             v8_Local_Script_c65f6::op_arrow(&UnboundScript::BindToCurrentContext(Local_UnboundScript::op_arrow(
                 &raw const unboundScript,
@@ -283,9 +283,9 @@ impl V8InspectorImpl {
         code: *const String16,
         fileName: *const String16,
     ) -> v8_MaybeLocal_Script_d6e5f {
-        let mut origin = rt::room!(ScriptOrigin);
+        rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
-            &raw mut origin,
+            origin,
             Local_Value::new_String_(toV8String((*this).m_isolate, fileName)),
             0,
             0,
@@ -299,7 +299,7 @@ impl V8InspectorImpl {
         );
         let mut source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
             toV8String((*this).m_isolate, code),
-            &raw const origin,
+            origin,
             std::ptr::null_mut::<ScriptCompiler_CachedData>(),
             std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
         );
@@ -694,7 +694,7 @@ impl V8InspectorImpl {
         );
         let contextGroupId = (*info).contextGroupId;
         {
-            rt::large_temp!(t_7, __Cr_function_fn_313fc);
+            rt::temp!(t_7, __Cr_function_fn_313fc);
             __Cr_function_fn_313fc::__Cr_ctor_Lambda_void_Lambda_647_629ea(
                 t_7.p(),
                 V8InspectorImpl_contextCreated_Lambda {
@@ -763,7 +763,7 @@ impl V8InspectorImpl {
             return;
         }
         {
-            rt::large_temp!(t_1, __Cr_function_fn_313fc);
+            rt::temp!(t_1, __Cr_function_fn_313fc);
             __Cr_function_fn_313fc::__Cr_ctor_Lambda_void_Lambda_647_c3d56(
                 t_1.p(),
                 V8InspectorImpl_contextCollected_Lambda { inspectedContext: &raw mut inspectedContext },
@@ -813,7 +813,7 @@ impl V8InspectorImpl {
             unordered_map_i32_e97c::erase___hash_map_iterator_e6ec(&raw mut (*this).m_contexts, contextsIt);
         }
         {
-            rt::large_temp!(t_1, __Cr_function_fn_313fc);
+            rt::temp!(t_1, __Cr_function_fn_313fc);
             __Cr_function_fn_313fc::__Cr_ctor_Lambda_void_Lambda_647_0712c(
                 t_1.p(),
                 V8InspectorImpl_resetContextGroup_Lambda { _empty: 0 },
@@ -1304,12 +1304,12 @@ impl V8InspectorImpl {
         if !MaybeLocal_Context::ToLocal_Context(&Self::exceptionMetaDataContext(this), &raw mut context) {
             return false;
         }
-        let mut tryCatch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut tryCatch, (*this).m_isolate);
-        let _tryCatch = rt::guard(&raw mut tryCatch);
-        let mut contextScope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut contextScope, context);
-        let _contextScope = rt::guard(&raw mut contextScope);
+        rt::local!(tryCatch, TryCatch);
+        TryCatch::ctor(tryCatch, (*this).m_isolate);
+        let _tryCatch = rt::guard(tryCatch);
+        rt::local!(contextScope, Context_Scope);
+        Context_Scope::ctor(contextScope, context);
+        let _contextScope = rt::guard(contextScope);
         let _handles = rt::scoped(HandleScope::new((*this).m_isolate));
         if (*this).m_exceptionMetaData.base.base.IsEmpty() {
             PersistentBase_EphemeronTable::Reset_EphemeronTable(
@@ -1358,9 +1358,9 @@ impl V8InspectorImpl {
         if !Value::IsObject(Local_Value::op_arrow(&raw const exception)) {
             return MaybeLocal_Object::new();
         }
-        let mut scope = rt::room!(EscapableHandleScope);
-        EscapableHandleScope::ctor(&raw mut scope, (*this).m_isolate);
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, EscapableHandleScope);
+        EscapableHandleScope::ctor(scope, (*this).m_isolate);
+        let _scope = rt::guard(scope);
         let mut context = Local_Context::new();
         if (*this).m_exceptionMetaData.base.base.IsEmpty()
             || !MaybeLocal_Context::ToLocal_Context(&Self::exceptionMetaDataContext(this), &raw mut context)
@@ -1375,7 +1375,7 @@ impl V8InspectorImpl {
         {
             return MaybeLocal_Object::new();
         }
-        MaybeLocal_Object::new_Object(EscapableHandleScope::Escape_Object(&raw mut scope, object.As_Object()))
+        MaybeLocal_Object::new_Object(EscapableHandleScope::Escape_Object(scope, object.As_Object()))
     }
 
     pub unsafe fn getAssociatedExceptionDataForProtocol(
@@ -1395,15 +1395,15 @@ impl V8InspectorImpl {
                 rt::c_void,
             >());
         }
-        let mut tryCatch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut tryCatch, (*this).m_isolate);
-        let _tryCatch = rt::guard(&raw mut tryCatch);
-        let mut microtasksScope = rt::room!(MicrotasksScope);
-        MicrotasksScope::ctor(&raw mut microtasksScope, context, MicrotasksScope::kDoNotRunMicrotasks);
-        let _microtasksScope = rt::guard(&raw mut microtasksScope);
-        let mut contextScope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut contextScope, context);
-        let _contextScope = rt::guard(&raw mut contextScope);
+        rt::local!(tryCatch, TryCatch);
+        TryCatch::ctor(tryCatch, (*this).m_isolate);
+        let _tryCatch = rt::guard(tryCatch);
+        rt::local!(microtasksScope, MicrotasksScope);
+        MicrotasksScope::ctor(microtasksScope, context, MicrotasksScope::kDoNotRunMicrotasks);
+        let _microtasksScope = rt::guard(microtasksScope);
+        rt::local!(contextScope, Context_Scope);
+        Context_Scope::ctor(contextScope, context);
+        let _contextScope = rt::guard(contextScope);
         let mut jsonObject = unique_ptr_DictionaryValue::new_default_delete_DictionaryValue_0();
         let _jsonObject = rt::guard(&raw mut jsonObject);
         {

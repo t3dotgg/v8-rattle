@@ -122,7 +122,7 @@ impl ConcurrentSearchThread {
 
     #[inline]
     pub unsafe fn Run(this: *mut Self) {
-        rt::large!(local_heap, LocalHeap);
+        rt::local!(local_heap, LocalHeap);
         LocalHeap::ctor(
             local_heap,
             (*this).heap_,
@@ -132,9 +132,9 @@ impl ConcurrentSearchThread {
         );
         let _local_heap = rt::guard(local_heap);
         let _unparked_scope = rt::scoped(UnparkedScope::new(local_heap));
-        let mut scope = rt::room!(LocalHandleScope);
-        LocalHandleScope::ctor(&raw mut scope, local_heap);
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, LocalHandleScope);
+        LocalHandleScope::ctor(scope, local_heap);
+        let _scope = rt::guard(scope);
         for _ in 0..kNumHandles {
             vector_Handle_JSObject::__Cr_push_back_Handle_JSObject_ref_b1333(
                 &raw mut (*this).handles_,
@@ -356,7 +356,7 @@ impl ConcurrentDescriptorArrayTest_LinearSearchFlatObject_Test {
             );
         }
         let persistent_name = Handle_Name::new_String_(PersistentHandles::NewHandle_String_(ph.op_arrow(), name));
-        rt::large!(sema_started, Semaphore);
+        rt::local!(sema_started, Semaphore);
         Semaphore::ctor(sema_started, 0);
         let _sema_started = rt::guard(sema_started);
         // Pass persistent handles to background thread.
@@ -649,7 +649,7 @@ impl ConcurrentDescriptorArrayTest_LinearSearchFlatObject_ManyElements_Test {
             );
         }
         let persistent_name = Handle_Name::new_String_(PersistentHandles::NewHandle_String_(ph.op_arrow(), name));
-        rt::large!(sema_started, Semaphore);
+        rt::local!(sema_started, Semaphore);
         Semaphore::ctor(sema_started, 0);
         let _sema_started = rt::guard(sema_started);
         // Pass persistent handles to background thread.

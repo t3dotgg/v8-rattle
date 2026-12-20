@@ -18,7 +18,7 @@ impl mt19937 {
     #[inline]
     pub unsafe fn seed_seed_seq_0(this: *mut Self, __q: *mut seed_seq) {
         let k = (1usize + (32 - 1) / 32) as u32;
-        rt::large!(ar, [u32; 624]);
+        rt::local!(ar, [u32; 624]);
         seed_seq::generate_u32_ptr(__q, ar as *mut u32, (ar as *mut u32).add(624usize.wrapping_mul(k as usize)));
         for __i in 0..624usize {
             *(&raw mut (*this).__x_ as *mut usize).add(__i) = (*(ar as *mut u32).add(__i) & 0xffffffff) as usize;

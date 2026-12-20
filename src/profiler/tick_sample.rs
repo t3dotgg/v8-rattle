@@ -90,12 +90,12 @@ impl TickSample {
     ) {
         (*this).update_stats_ = update_stats;
         let mut info = rt::room!(SampleInfo);
-        let mut regs = rt::room!(RegisterState);
-        RegisterState::ctor_RegisterState_ref(&raw mut regs, reg_state);
-        let _regs = rt::guard(&raw mut regs);
+        rt::local!(regs, RegisterState);
+        RegisterState::ctor_RegisterState_ref(regs, reg_state);
+        let _regs = rt::guard(regs);
         if !Self::GetStackSample(
             v8_isolate,
-            &raw mut regs,
+            regs,
             record_c_entry_frame,
             &raw mut (*this).stack as *mut *mut rt::c_void,
             Self::kMaxFramesCount as usize,
@@ -111,7 +111,7 @@ impl TickSample {
         if !IsExternal((*this).state) {
             (*this).state = info.vm_state;
         }
-        (*this).pc = regs.pc;
+        (*this).pc = (*regs).pc;
         (*this).frames_count = info.frames_count as u16;
         (*this).has_external_callback = !info.external_callback_entry.is_null();
         (*this).context = info.context;
@@ -226,7 +226,7 @@ impl TickSample {
                 *out_state = EXTERNAL;
             }
         }
-        rt::large!(it, StackFrameIteratorForProfiler);
+        rt::local!(it, StackFrameIteratorForProfiler);
         StackFrameIteratorForProfiler::ctor(
             it,
             isolate,

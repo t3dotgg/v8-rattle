@@ -349,16 +349,16 @@ impl DecompressionAnalyzer {
 // the analysis. Doing it in-place is possible because we only modify operation
 // options.
 pub unsafe fn RunDecompressionOptimization(graph: *mut Graph, phase_zone: *mut Zone, is_wasm: bool) {
-    let mut analyzer = rt::room!(DecompressionAnalyzer);
-    DecompressionAnalyzer::ctor(&raw mut analyzer, graph, phase_zone, is_wasm);
-    let _analyzer = rt::guard(&raw mut analyzer);
-    DecompressionAnalyzer::Run(&raw mut analyzer);
+    rt::local!(analyzer, DecompressionAnalyzer);
+    DecompressionAnalyzer::ctor(analyzer, graph, phase_zone, is_wasm);
+    let _analyzer = rt::guard(analyzer);
+    DecompressionAnalyzer::Run(analyzer);
     for op_idx in rt::values(
-        ZoneVector_OpIndex::begin(&raw mut analyzer.candidates),
-        ZoneVector_OpIndex::end(&raw mut analyzer.candidates),
+        ZoneVector_OpIndex::begin(&raw mut (*analyzer).candidates),
+        ZoneVector_OpIndex::end(&raw mut (*analyzer).candidates),
     ) {
         let op: *mut Operation = Graph::Get(graph, op_idx);
-        if DecompressionAnalyzer::NeedsDecompression_Operation_ref(&raw mut analyzer, op) {
+        if DecompressionAnalyzer::NeedsDecompression_Operation_ref(analyzer, op) {
             continue;
         }
         match (*op).opcode {

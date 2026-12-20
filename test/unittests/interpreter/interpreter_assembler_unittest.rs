@@ -60,7 +60,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
     CodeLocation, TestFactoryBase,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
-use std::mem::offset_of;
+use rt::offset_of;
 
 impl InterpreterAssemblerTestState {
     pub unsafe fn ctor(this: *mut Self, test: *mut InterpreterAssemblerTest, bytecode: Bytecode) {
@@ -1176,11 +1176,11 @@ impl InterpreterAssemblerTest_BytecodeOperand_Test {
             let mut bytecode_done: bool = false;
             while !bytecode_done {
                 {
-                    let mut gtest_trace_305 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_305, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_305,
+                            gtest_trace_305,
                             c"../../test/unittests/interpreter/interpreter-assembler-unittest.cc".as_ptr(),
                             305,
                             Message::op_shl_Bytecode(
@@ -1198,7 +1198,7 @@ impl InterpreterAssemblerTest_BytecodeOperand_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_305 = rt::guard(&raw mut gtest_trace_305);
+                    let _gtest_trace_305 = rt::guard(gtest_trace_305);
                     while !bytecode_done {
                         for operand_scale in
                             rt::values_in(InterpreterAssemblerTest_BytecodeOperand_Test_TestBody_kOperandScales.p())
@@ -1206,11 +1206,11 @@ impl InterpreterAssemblerTest_BytecodeOperand_Test {
                             let mut operand_scale_done: bool = false;
                             while !operand_scale_done {
                                 {
-                                    let mut gtest_trace_306 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_306, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_306,
+                                            gtest_trace_306,
                                             c"../../test/unittests/interpreter/interpreter-assembler-unittest.cc"
                                                 .as_ptr(),
                                             306,
@@ -1229,24 +1229,24 @@ impl InterpreterAssemblerTest_BytecodeOperand_Test {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_306 = rt::guard(&raw mut gtest_trace_306);
+                                    let _gtest_trace_306 = rt::guard(gtest_trace_306);
                                     while !operand_scale_done {
                                         {
-                                            rt::large!(state, InterpreterAssemblerTestState);
+                                            rt::local!(state, InterpreterAssemblerTestState);
                                             InterpreterAssemblerTestState::ctor(
                                                 state,
                                                 this as *mut InterpreterAssemblerTest,
                                                 bytecode,
                                             );
                                             let _state = rt::guard(state);
-                                            let mut m = rt::room!(InterpreterAssemblerTest_InterpreterAssemblerForTest);
+                                            rt::local!(m, InterpreterAssemblerTest_InterpreterAssemblerForTest);
                                             InterpreterAssemblerTest_InterpreterAssemblerForTest::ctor(
-                                                &raw mut m,
+                                                m,
                                                 state,
                                                 bytecode,
                                                 operand_scale,
                                             );
-                                            let _m = rt::guard(&raw mut m);
+                                            let _m = rt::guard(m);
                                             let number_of_operands = Bytecodes::NumberOfOperands(bytecode);
                                             for i in 0..number_of_operands {
                                                 let offset = Bytecodes::GetOperandOffset(bytecode, i, operand_scale);
@@ -1265,11 +1265,11 @@ impl InterpreterAssemblerTest_BytecodeOperand_Test {
                                                             MakePredicateFormatterFromMatcher_Matcher_Node_ptr(
                                                                 t_3.p(),
                                                                 {
-                                                                    InterpreterAssemblerTest_InterpreterAssemblerForTest::IsUnsignedOperand(t_4.p(), &raw mut m, offset, operand_size);
+                                                                    InterpreterAssemblerTest_InterpreterAssemblerForTest::IsUnsignedOperand(t_4.p(), m, offset, operand_size);
                                                                     t_4.live()
                                                                 },
                                                             );
-                                                            PredicateFormatterFromMatcher_Matcher_Node_ptr::call_TNode_Uint32T(&raw mut gtest_ar, t_3.live(), c"m.BytecodeOperandCount(i)".as_ptr(), &InterpreterAssembler::BytecodeOperandCount(&raw mut m.base, i));
+                                                            PredicateFormatterFromMatcher_Matcher_Node_ptr::call_TNode_Uint32T(&raw mut gtest_ar, t_3.live(), c"m.BytecodeOperandCount(i)".as_ptr(), &InterpreterAssembler::BytecodeOperandCount(m as *mut InterpreterAssembler, i));
                                                         }
                                                         let _gtest_ar = rt::guard(&raw mut gtest_ar);
                                                         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1294,11 +1294,11 @@ impl InterpreterAssemblerTest_BytecodeOperand_Test {
                                                             MakePredicateFormatterFromMatcher_Matcher_Node_ptr(
                                                                 t_8.p(),
                                                                 {
-                                                                    InterpreterAssemblerTest_InterpreterAssemblerForTest::IsUnsignedOperand(t_9.p(), &raw mut m, offset, operand_size);
+                                                                    InterpreterAssemblerTest_InterpreterAssemblerForTest::IsUnsignedOperand(t_9.p(), m, offset, operand_size);
                                                                     t_9.live()
                                                                 },
                                                             );
-                                                            PredicateFormatterFromMatcher_Matcher_Node_ptr::call_TNode_Uint32T(&raw mut gtest_ar, t_8.live(), c"m.BytecodeOperandFlag8(i)".as_ptr(), &InterpreterAssembler::BytecodeOperandFlag8(&raw mut m.base, i));
+                                                            PredicateFormatterFromMatcher_Matcher_Node_ptr::call_TNode_Uint32T(&raw mut gtest_ar, t_8.live(), c"m.BytecodeOperandFlag8(i)".as_ptr(), &InterpreterAssembler::BytecodeOperandFlag8(m as *mut InterpreterAssembler, i));
                                                         }
                                                         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
                                                         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1323,11 +1323,11 @@ impl InterpreterAssemblerTest_BytecodeOperand_Test {
                                                             MakePredicateFormatterFromMatcher_Matcher_Node_ptr(
                                                                 t_13.p(),
                                                                 {
-                                                                    InterpreterAssemblerTest_InterpreterAssemblerForTest::IsUnsignedOperand(t_14.p(), &raw mut m, offset, operand_size);
+                                                                    InterpreterAssemblerTest_InterpreterAssemblerForTest::IsUnsignedOperand(t_14.p(), m, offset, operand_size);
                                                                     t_14.live()
                                                                 },
                                                             );
-                                                            PredicateFormatterFromMatcher_Matcher_Node_ptr::call_TNode_Uint32T(&raw mut gtest_ar, t_13.live(), c"m.BytecodeOperandFlag16(i)".as_ptr(), &InterpreterAssembler::BytecodeOperandFlag16(&raw mut m.base, i));
+                                                            PredicateFormatterFromMatcher_Matcher_Node_ptr::call_TNode_Uint32T(&raw mut gtest_ar, t_13.live(), c"m.BytecodeOperandFlag16(i)".as_ptr(), &InterpreterAssembler::BytecodeOperandFlag16(m as *mut InterpreterAssembler, i));
                                                         }
                                                         let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
                                                         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1352,11 +1352,11 @@ impl InterpreterAssemblerTest_BytecodeOperand_Test {
                                                             MakePredicateFormatterFromMatcher_Matcher_Node_ptr(
                                                                 t_18.p(),
                                                                 {
-                                                                    InterpreterAssemblerTest_InterpreterAssemblerForTest::IsUnsignedOperand(t_19.p(), &raw mut m, offset, operand_size);
+                                                                    InterpreterAssemblerTest_InterpreterAssemblerForTest::IsUnsignedOperand(t_19.p(), m, offset, operand_size);
                                                                     t_19.live()
                                                                 },
                                                             );
-                                                            PredicateFormatterFromMatcher_Matcher_Node_ptr::call_TNode_Uint32T(&raw mut gtest_ar, t_18.live(), c"m.BytecodeOperandEmbeddedFeedback(i)".as_ptr(), &InterpreterAssembler::BytecodeOperandEmbeddedFeedback(&raw mut m.base, i));
+                                                            PredicateFormatterFromMatcher_Matcher_Node_ptr::call_TNode_Uint32T(&raw mut gtest_ar, t_18.live(), c"m.BytecodeOperandEmbeddedFeedback(i)".as_ptr(), &InterpreterAssembler::BytecodeOperandEmbeddedFeedback(m as *mut InterpreterAssembler, i));
                                                         }
                                                         let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
                                                         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1383,13 +1383,13 @@ impl InterpreterAssemblerTest_BytecodeOperand_Test {
                                                                 t_23.p(),
                                                                 {
                                                                     IsChangeUint32ToWord(t_24.p(), {
-                                                                        InterpreterAssemblerTest_InterpreterAssemblerForTest::IsUnsignedOperand(t_25.p(), &raw mut m, offset, operand_size);
+                                                                        InterpreterAssemblerTest_InterpreterAssemblerForTest::IsUnsignedOperand(t_25.p(), m, offset, operand_size);
                                                                         t_25.live()
                                                                     });
                                                                     t_24.live()
                                                                 },
                                                             );
-                                                            PredicateFormatterFromMatcher_Matcher_Node_ptr::call_TNode_UintPtrT(&raw mut gtest_ar, t_23.live(), c"m.BytecodeOperandConstantPoolIndex(i)".as_ptr(), &InterpreterAssembler::BytecodeOperandConstantPoolIndex(&raw mut m.base, i));
+                                                            PredicateFormatterFromMatcher_Matcher_Node_ptr::call_TNode_UintPtrT(&raw mut gtest_ar, t_23.live(), c"m.BytecodeOperandConstantPoolIndex(i)".as_ptr(), &InterpreterAssembler::BytecodeOperandConstantPoolIndex(m as *mut InterpreterAssembler, i));
                                                         }
                                                         let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
                                                         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1416,13 +1416,13 @@ impl InterpreterAssemblerTest_BytecodeOperand_Test {
                                                                 t_29.p(),
                                                                 {
                                                                     IsChangeUint32ToWord(t_30.p(), {
-                                                                        InterpreterAssemblerTest_InterpreterAssemblerForTest::IsUnsignedOperand(t_31.p(), &raw mut m, offset, operand_size);
+                                                                        InterpreterAssemblerTest_InterpreterAssemblerForTest::IsUnsignedOperand(t_31.p(), m, offset, operand_size);
                                                                         t_31.live()
                                                                     });
                                                                     t_30.live()
                                                                 },
                                                             );
-                                                            PredicateFormatterFromMatcher_Matcher_Node_ptr::call_TNode_UintPtrT(&raw mut gtest_ar, t_29.live(), c"m.BytecodeOperandFeedbackSlot(i)".as_ptr(), &InterpreterAssembler::BytecodeOperandFeedbackSlot(&raw mut m.base, i));
+                                                            PredicateFormatterFromMatcher_Matcher_Node_ptr::call_TNode_UintPtrT(&raw mut gtest_ar, t_29.live(), c"m.BytecodeOperandFeedbackSlot(i)".as_ptr(), &InterpreterAssembler::BytecodeOperandFeedbackSlot(m as *mut InterpreterAssembler, i));
                                                         }
                                                         let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
                                                         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1449,13 +1449,13 @@ impl InterpreterAssemblerTest_BytecodeOperand_Test {
                                                                 t_35.p(),
                                                                 {
                                                                     IsChangeUint32ToWord(t_36.p(), {
-                                                                        InterpreterAssemblerTest_InterpreterAssemblerForTest::IsUnsignedOperand(t_37.p(), &raw mut m, offset, operand_size);
+                                                                        InterpreterAssemblerTest_InterpreterAssemblerForTest::IsUnsignedOperand(t_37.p(), m, offset, operand_size);
                                                                         t_37.live()
                                                                     });
                                                                     t_36.live()
                                                                 },
                                                             );
-                                                            PredicateFormatterFromMatcher_Matcher_Node_ptr::call_TNode_UintPtrT(&raw mut gtest_ar, t_35.live(), c"m.BytecodeOperandContextSlot(i)".as_ptr(), &InterpreterAssembler::BytecodeOperandContextSlot(&raw mut m.base, i));
+                                                            PredicateFormatterFromMatcher_Matcher_Node_ptr::call_TNode_UintPtrT(&raw mut gtest_ar, t_35.live(), c"m.BytecodeOperandContextSlot(i)".as_ptr(), &InterpreterAssembler::BytecodeOperandContextSlot(m as *mut InterpreterAssembler, i));
                                                         }
                                                         let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
                                                         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1482,13 +1482,13 @@ impl InterpreterAssemblerTest_BytecodeOperand_Test {
                                                                 t_41.p(),
                                                                 {
                                                                     IsChangeUint32ToWord(t_42.p(), {
-                                                                        InterpreterAssemblerTest_InterpreterAssemblerForTest::IsUnsignedOperand(t_43.p(), &raw mut m, offset, operand_size);
+                                                                        InterpreterAssemblerTest_InterpreterAssemblerForTest::IsUnsignedOperand(t_43.p(), m, offset, operand_size);
                                                                         t_43.live()
                                                                     });
                                                                     t_42.live()
                                                                 },
                                                             );
-                                                            PredicateFormatterFromMatcher_Matcher_Node_ptr::call_TNode_UintPtrT(&raw mut gtest_ar, t_41.live(), c"m.BytecodeOperandCoverageSlot(i)".as_ptr(), &InterpreterAssembler::BytecodeOperandCoverageSlot(&raw mut m.base, i));
+                                                            PredicateFormatterFromMatcher_Matcher_Node_ptr::call_TNode_UintPtrT(&raw mut gtest_ar, t_41.live(), c"m.BytecodeOperandCoverageSlot(i)".as_ptr(), &InterpreterAssembler::BytecodeOperandCoverageSlot(m as *mut InterpreterAssembler, i));
                                                         }
                                                         let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
                                                         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1513,11 +1513,11 @@ impl InterpreterAssemblerTest_BytecodeOperand_Test {
                                                             MakePredicateFormatterFromMatcher_Matcher_Node_ptr(
                                                                 t_47.p(),
                                                                 {
-                                                                    InterpreterAssemblerTest_InterpreterAssemblerForTest::IsUnsignedOperand(t_48.p(), &raw mut m, offset, operand_size);
+                                                                    InterpreterAssemblerTest_InterpreterAssemblerForTest::IsUnsignedOperand(t_48.p(), m, offset, operand_size);
                                                                     t_48.live()
                                                                 },
                                                             );
-                                                            PredicateFormatterFromMatcher_Matcher_Node_ptr::call_TNode_Uint32T(&raw mut gtest_ar, t_47.live(), c"m.BytecodeOperandAbortReason(i)".as_ptr(), &InterpreterAssembler::BytecodeOperandAbortReason(&raw mut m.base, i));
+                                                            PredicateFormatterFromMatcher_Matcher_Node_ptr::call_TNode_Uint32T(&raw mut gtest_ar, t_47.live(), c"m.BytecodeOperandAbortReason(i)".as_ptr(), &InterpreterAssembler::BytecodeOperandAbortReason(m as *mut InterpreterAssembler, i));
                                                         }
                                                         let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
                                                         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1544,13 +1544,13 @@ impl InterpreterAssemblerTest_BytecodeOperand_Test {
                                                                 t_52.p(),
                                                                 {
                                                                     IsChangeUint32ToWord(t_53.p(), {
-                                                                        InterpreterAssemblerTest_InterpreterAssemblerForTest::IsUnsignedOperand(t_54.p(), &raw mut m, offset, operand_size);
+                                                                        InterpreterAssemblerTest_InterpreterAssemblerForTest::IsUnsignedOperand(t_54.p(), m, offset, operand_size);
                                                                         t_54.live()
                                                                     });
                                                                     t_53.live()
                                                                 },
                                                             );
-                                                            PredicateFormatterFromMatcher_Matcher_Node_ptr::call_TNode_UintPtrT(&raw mut gtest_ar, t_52.live(), c"m.BytecodeOperandNativeContextIndex(i)".as_ptr(), &InterpreterAssembler::BytecodeOperandNativeContextIndex(&raw mut m.base, i));
+                                                            PredicateFormatterFromMatcher_Matcher_Node_ptr::call_TNode_UintPtrT(&raw mut gtest_ar, t_52.live(), c"m.BytecodeOperandNativeContextIndex(i)".as_ptr(), &InterpreterAssembler::BytecodeOperandNativeContextIndex(m as *mut InterpreterAssembler, i));
                                                         }
                                                         let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
                                                         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1575,11 +1575,11 @@ impl InterpreterAssemblerTest_BytecodeOperand_Test {
                                                             MakePredicateFormatterFromMatcher_Matcher_Node_ptr(
                                                                 t_58.p(),
                                                                 {
-                                                                    InterpreterAssemblerTest_InterpreterAssemblerForTest::IsUnsignedOperand(t_59.p(), &raw mut m, offset, operand_size);
+                                                                    InterpreterAssemblerTest_InterpreterAssemblerForTest::IsUnsignedOperand(t_59.p(), m, offset, operand_size);
                                                                     t_59.live()
                                                                 },
                                                             );
-                                                            PredicateFormatterFromMatcher_Matcher_Node_ptr::call_TNode_Uint32T(&raw mut gtest_ar, t_58.live(), c"m.BytecodeOperandUImm(i)".as_ptr(), &InterpreterAssembler::BytecodeOperandUImm(&raw mut m.base, i));
+                                                            PredicateFormatterFromMatcher_Matcher_Node_ptr::call_TNode_Uint32T(&raw mut gtest_ar, t_58.live(), c"m.BytecodeOperandUImm(i)".as_ptr(), &InterpreterAssembler::BytecodeOperandUImm(m as *mut InterpreterAssembler, i));
                                                         }
                                                         let _gtest_ar_11 = rt::guard(&raw mut gtest_ar);
                                                         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1604,11 +1604,11 @@ impl InterpreterAssemblerTest_BytecodeOperand_Test {
                                                             MakePredicateFormatterFromMatcher_Matcher_Node_ptr(
                                                                 t_63.p(),
                                                                 {
-                                                                    InterpreterAssemblerTest_InterpreterAssemblerForTest::IsSignedOperand(t_64.p(), &raw mut m, offset, operand_size);
+                                                                    InterpreterAssemblerTest_InterpreterAssemblerForTest::IsSignedOperand(t_64.p(), m, offset, operand_size);
                                                                     t_64.live()
                                                                 },
                                                             );
-                                                            PredicateFormatterFromMatcher_Matcher_Node_ptr::call_TNode_Int32T(&raw mut gtest_ar, t_63.live(), c"m.BytecodeOperandImm(i)".as_ptr(), &InterpreterAssembler::BytecodeOperandImm(&raw mut m.base, i));
+                                                            PredicateFormatterFromMatcher_Matcher_Node_ptr::call_TNode_Int32T(&raw mut gtest_ar, t_63.live(), c"m.BytecodeOperandImm(i)".as_ptr(), &InterpreterAssembler::BytecodeOperandImm(m as *mut InterpreterAssembler, i));
                                                         }
                                                         let _gtest_ar_12 = rt::guard(&raw mut gtest_ar);
                                                         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1633,11 +1633,11 @@ impl InterpreterAssemblerTest_BytecodeOperand_Test {
                                                             MakePredicateFormatterFromMatcher_Matcher_Node_ptr(
                                                                 t_68.p(),
                                                                 {
-                                                                    InterpreterAssemblerTest_InterpreterAssemblerForTest::IsUnsignedOperand(t_69.p(), &raw mut m, offset, operand_size);
+                                                                    InterpreterAssemblerTest_InterpreterAssemblerForTest::IsUnsignedOperand(t_69.p(), m, offset, operand_size);
                                                                     t_69.live()
                                                                 },
                                                             );
-                                                            PredicateFormatterFromMatcher_Matcher_Node_ptr::call_TNode_Uint32T(&raw mut gtest_ar, t_68.live(), c"m.BytecodeOperandRuntimeId(i)".as_ptr(), &InterpreterAssembler::BytecodeOperandRuntimeId(&raw mut m.base, i));
+                                                            PredicateFormatterFromMatcher_Matcher_Node_ptr::call_TNode_Uint32T(&raw mut gtest_ar, t_68.live(), c"m.BytecodeOperandRuntimeId(i)".as_ptr(), &InterpreterAssembler::BytecodeOperandRuntimeId(m as *mut InterpreterAssembler, i));
                                                         }
                                                         let _gtest_ar_13 = rt::guard(&raw mut gtest_ar);
                                                         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1662,11 +1662,11 @@ impl InterpreterAssemblerTest_BytecodeOperand_Test {
                                                             MakePredicateFormatterFromMatcher_Matcher_Node_ptr(
                                                                 t_73.p(),
                                                                 {
-                                                                    InterpreterAssemblerTest_InterpreterAssemblerForTest::IsUnsignedOperand(t_74.p(), &raw mut m, offset, operand_size);
+                                                                    InterpreterAssemblerTest_InterpreterAssemblerForTest::IsUnsignedOperand(t_74.p(), m, offset, operand_size);
                                                                     t_74.live()
                                                                 },
                                                             );
-                                                            PredicateFormatterFromMatcher_Matcher_Node_ptr::call_TNode_Uint32T(&raw mut gtest_ar, t_73.live(), c"m.BytecodeOperandIntrinsicId(i)".as_ptr(), &InterpreterAssembler::BytecodeOperandIntrinsicId(&raw mut m.base, i));
+                                                            PredicateFormatterFromMatcher_Matcher_Node_ptr::call_TNode_Uint32T(&raw mut gtest_ar, t_73.live(), c"m.BytecodeOperandIntrinsicId(i)".as_ptr(), &InterpreterAssembler::BytecodeOperandIntrinsicId(m as *mut InterpreterAssembler, i));
                                                         }
                                                         let _gtest_ar_14 = rt::guard(&raw mut gtest_ar);
                                                         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1698,11 +1698,11 @@ impl InterpreterAssemblerTest_BytecodeOperand_Test {
                                                             MakePredicateFormatterFromMatcher_Matcher_Node_ptr(
                                                                 t_78.p(),
                                                                 {
-                                                                    InterpreterAssemblerTest_InterpreterAssemblerForTest::IsLoadRegisterOperand(t_79.p(), &raw mut m, offset, operand_size);
+                                                                    InterpreterAssemblerTest_InterpreterAssemblerForTest::IsLoadRegisterOperand(t_79.p(), m, offset, operand_size);
                                                                     t_79.live()
                                                                 },
                                                             );
-                                                            PredicateFormatterFromMatcher_Matcher_Node_ptr::call_TNode_Object(&raw mut gtest_ar, t_78.live(), c"m.LoadRegisterAtOperandIndex(i)".as_ptr(), &InterpreterAssembler::LoadRegisterAtOperandIndex(&raw mut m.base, i));
+                                                            PredicateFormatterFromMatcher_Matcher_Node_ptr::call_TNode_Object(&raw mut gtest_ar, t_78.live(), c"m.LoadRegisterAtOperandIndex(i)".as_ptr(), &InterpreterAssembler::LoadRegisterAtOperandIndex(m as *mut InterpreterAssembler, i));
                                                         }
                                                         let _gtest_ar_15 = rt::guard(&raw mut gtest_ar);
                                                         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1838,11 +1838,11 @@ impl InterpreterAssemblerTest_GetContext_Test {
             let mut bytecode_done: bool = false;
             while !bytecode_done {
                 {
-                    let mut gtest_trace_401 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_401, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_401,
+                            gtest_trace_401,
                             c"../../test/unittests/interpreter/interpreter-assembler-unittest.cc".as_ptr(),
                             401,
                             Message::op_shl_Bytecode(
@@ -1860,20 +1860,20 @@ impl InterpreterAssemblerTest_GetContext_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_401 = rt::guard(&raw mut gtest_trace_401);
+                    let _gtest_trace_401 = rt::guard(gtest_trace_401);
                     while !bytecode_done {
                         {
-                            rt::large!(state, InterpreterAssemblerTestState);
+                            rt::local!(state, InterpreterAssemblerTestState);
                             InterpreterAssemblerTestState::ctor(state, this as *mut InterpreterAssemblerTest, bytecode);
                             let _state = rt::guard(state);
-                            let mut m = rt::room!(InterpreterAssemblerTest_InterpreterAssemblerForTest);
+                            rt::local!(m, InterpreterAssemblerTest_InterpreterAssemblerForTest);
                             InterpreterAssemblerTest_InterpreterAssemblerForTest::ctor(
-                                &raw mut m,
+                                m,
                                 state,
                                 bytecode,
                                 operand_scale::kSingle,
                             );
-                            let _m = rt::guard(&raw mut m);
+                            let _m = rt::guard(m);
                             {
                                 let mut gtest_ar = rt::room!(AssertionResult);
                                 {
@@ -1887,7 +1887,7 @@ impl InterpreterAssemblerTest_GetContext_Test {
                                         IsBitcastWordToTagged(t_3.p(), {
                                             InterpreterAssemblerTest_InterpreterAssemblerForTest::IsLoad(
                                                 t_4.p(),
-                                                &raw mut m,
+                                                m,
                                                 {
                                                     Matcher_MachineType::ctor(t_5.p(), MachineType::Pointer());
                                                     t_5.live()
@@ -1915,7 +1915,7 @@ impl InterpreterAssemblerTest_GetContext_Test {
                                         &raw mut gtest_ar,
                                         t_2.live(),
                                         c"m.GetContext()".as_ptr(),
-                                        &InterpreterAssembler::GetContext(&raw mut m.base),
+                                        &InterpreterAssembler::GetContext(m as *mut InterpreterAssembler),
                                     );
                                 }
                                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2045,11 +2045,11 @@ impl InterpreterAssemblerTest_LoadObjectField_Test {
             let mut bytecode_done: bool = false;
             while !bytecode_done {
                 {
-                    let mut gtest_trace_414 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_414, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_414,
+                            gtest_trace_414,
                             c"../../test/unittests/interpreter/interpreter-assembler-unittest.cc".as_ptr(),
                             414,
                             Message::op_shl_Bytecode(
@@ -2067,27 +2067,27 @@ impl InterpreterAssemblerTest_LoadObjectField_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_414 = rt::guard(&raw mut gtest_trace_414);
+                    let _gtest_trace_414 = rt::guard(gtest_trace_414);
                     while !bytecode_done {
                         {
-                            rt::large!(state, InterpreterAssemblerTestState);
+                            rt::local!(state, InterpreterAssemblerTestState);
                             InterpreterAssemblerTestState::ctor(state, this as *mut InterpreterAssemblerTest, bytecode);
                             let _state = rt::guard(state);
-                            let mut m = rt::room!(InterpreterAssemblerTest_InterpreterAssemblerForTest);
+                            rt::local!(m, InterpreterAssemblerTest_InterpreterAssemblerForTest);
                             InterpreterAssemblerTest_InterpreterAssemblerForTest::ctor(
-                                &raw mut m,
+                                m,
                                 state,
                                 bytecode,
                                 operand_scale::kSingle,
                             );
-                            let _m = rt::guard(&raw mut m);
+                            let _m = rt::guard(m);
                             let object = CodeAssembler::ReinterpretCast_HeapObject(
-                                &raw mut m.base.base.base_CodeAssembler,
-                                CodeAssembler::IntPtrConstant(&raw mut m.base.base.base_CodeAssembler, 0xDEADBEEF)
-                                    .to_Node_ptr(),
+                                m as *mut CodeAssembler,
+                                CodeAssembler::IntPtrConstant(m as *mut CodeAssembler, 0xDEADBEEF).to_Node_ptr(),
                             );
                             let offset: i32 = 16;
-                            let load_field = CodeStubAssembler::LoadObjectField(&raw mut m.base.base, object, offset);
+                            let load_field =
+                                CodeStubAssembler::LoadObjectField(m as *mut CodeStubAssembler, object, offset);
                             {
                                 let mut gtest_ar = rt::room!(AssertionResult);
                                 {
@@ -2100,7 +2100,7 @@ impl InterpreterAssemblerTest_LoadObjectField_Test {
                                     MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_2.p(), {
                                         InterpreterAssemblerTest_InterpreterAssemblerForTest::IsLoadFromObject(
                                             t_3.p(),
-                                            &raw mut m,
+                                            m,
                                             {
                                                 Matcher_MachineType::ctor(t_4.p(), MachineType::AnyTagged());
                                                 t_4.live()
@@ -2253,11 +2253,11 @@ impl InterpreterAssemblerTest_CallRuntime2_Test {
             let mut bytecode_done: bool = false;
             while !bytecode_done {
                 {
-                    let mut gtest_trace_429 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_429, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_429,
+                            gtest_trace_429,
                             c"../../test/unittests/interpreter/interpreter-assembler-unittest.cc".as_ptr(),
                             429,
                             Message::op_shl_Bytecode(
@@ -2275,34 +2275,34 @@ impl InterpreterAssemblerTest_CallRuntime2_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_429 = rt::guard(&raw mut gtest_trace_429);
+                    let _gtest_trace_429 = rt::guard(gtest_trace_429);
                     while !bytecode_done {
                         {
-                            rt::large!(state, InterpreterAssemblerTestState);
+                            rt::local!(state, InterpreterAssemblerTestState);
                             InterpreterAssemblerTestState::ctor(state, this as *mut InterpreterAssemblerTest, bytecode);
                             let _state = rt::guard(state);
-                            let mut m = rt::room!(InterpreterAssemblerTest_InterpreterAssemblerForTest);
+                            rt::local!(m, InterpreterAssemblerTest_InterpreterAssemblerForTest);
                             InterpreterAssemblerTest_InterpreterAssemblerForTest::ctor(
-                                &raw mut m,
+                                m,
                                 state,
                                 bytecode,
                                 operand_scale::kSingle,
                             );
-                            let _m = rt::guard(&raw mut m);
+                            let _m = rt::guard(m);
                             let arg1 = CodeAssembler::ReinterpretCast_Object(
-                                &raw mut m.base.base.base_CodeAssembler,
-                                CodeAssembler::Int32Constant(&raw mut m.base.base.base_CodeAssembler, 2).to_Node_ptr(),
+                                m as *mut CodeAssembler,
+                                CodeAssembler::Int32Constant(m as *mut CodeAssembler, 2).to_Node_ptr(),
                             );
                             let arg2 = CodeAssembler::ReinterpretCast_Object(
-                                &raw mut m.base.base.base_CodeAssembler,
-                                CodeAssembler::Int32Constant(&raw mut m.base.base.base_CodeAssembler, 3).to_Node_ptr(),
+                                m as *mut CodeAssembler,
+                                CodeAssembler::Int32Constant(m as *mut CodeAssembler, 3).to_Node_ptr(),
                             );
                             let context = CodeAssembler::ReinterpretCast_Object(
-                                &raw mut m.base.base.base_CodeAssembler,
-                                CodeAssembler::Int32Constant(&raw mut m.base.base.base_CodeAssembler, 4).to_Node_ptr(),
+                                m as *mut CodeAssembler,
+                                CodeAssembler::Int32Constant(m as *mut CodeAssembler, 4).to_Node_ptr(),
                             );
                             let call_runtime = CodeAssembler::CallRuntime_Object_TNode_Object_TNode_Object(
-                                &raw mut m.base.base.base_CodeAssembler,
+                                m as *mut CodeAssembler,
                                 Runtime::kAdd,
                                 context,
                                 arg1,
@@ -2517,11 +2517,11 @@ impl InterpreterAssemblerTest_CallRuntime_Test {
             let mut bytecode_done: bool = false;
             while !bytecode_done {
                 {
-                    let mut gtest_trace_445 = rt::room!(ScopedTrace);
+                    rt::local!(gtest_trace_445, ScopedTrace);
                     {
                         rt::temp!(t_1, Message);
                         ScopedTrace::ctor_Message(
-                            &raw mut gtest_trace_445,
+                            gtest_trace_445,
                             c"../../test/unittests/interpreter/interpreter-assembler-unittest.cc".as_ptr(),
                             445,
                             Message::op_shl_Bytecode(
@@ -2539,7 +2539,7 @@ impl InterpreterAssemblerTest_CallRuntime_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_445 = rt::guard(&raw mut gtest_trace_445);
+                    let _gtest_trace_445 = rt::guard(gtest_trace_445);
                     while !bytecode_done {
                         for result_size in
                             rt::values_in(InterpreterAssemblerTest_CallRuntime_Test_TestBody_kResultSizes.p())
@@ -2547,11 +2547,11 @@ impl InterpreterAssemblerTest_CallRuntime_Test {
                             let mut result_size_done: bool = false;
                             while !result_size_done {
                                 {
-                                    let mut gtest_trace_446 = rt::room!(ScopedTrace);
+                                    rt::local!(gtest_trace_446, ScopedTrace);
                                     {
                                         rt::temp!(t_2, Message);
                                         ScopedTrace::ctor_Message(
-                                            &raw mut gtest_trace_446,
+                                            gtest_trace_446,
                                             c"../../test/unittests/interpreter/interpreter-assembler-unittest.cc"
                                                 .as_ptr(),
                                             446,
@@ -2570,53 +2570,43 @@ impl InterpreterAssemblerTest_CallRuntime_Test {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_446 = rt::guard(&raw mut gtest_trace_446);
+                                    let _gtest_trace_446 = rt::guard(gtest_trace_446);
                                     while !result_size_done {
                                         if Bytecodes::IsCallRuntime(bytecode) {
-                                            rt::large!(state, InterpreterAssemblerTestState);
+                                            rt::local!(state, InterpreterAssemblerTestState);
                                             InterpreterAssemblerTestState::ctor(
                                                 state,
                                                 this as *mut InterpreterAssemblerTest,
                                                 bytecode,
                                             );
                                             let _state = rt::guard(state);
-                                            let mut m = rt::room!(InterpreterAssemblerTest_InterpreterAssemblerForTest);
+                                            rt::local!(m, InterpreterAssemblerTest_InterpreterAssemblerForTest);
                                             InterpreterAssemblerTest_InterpreterAssemblerForTest::ctor(
-                                                &raw mut m,
+                                                m,
                                                 state,
                                                 bytecode,
                                                 operand_scale::kSingle,
                                             );
-                                            let _m = rt::guard(&raw mut m);
+                                            let _m = rt::guard(m);
                                             let builtin = Builtins::CallableFor(
                                                 internal_TestWithIsolate::isolate(
                                                     this as *const internal_TestWithIsolate,
                                                 ),
                                                 Builtins::InterpreterCEntry(result_size),
                                             );
-                                            let function_id = CodeAssembler::Uint32Constant(
-                                                &raw mut m.base.base.base_CodeAssembler,
-                                                0,
-                                            );
+                                            let function_id = CodeAssembler::Uint32Constant(m as *mut CodeAssembler, 0);
                                             let registers = InterpreterAssembler_RegListNodePair::new(
-                                                CodeAssembler::IntPtrConstant(
-                                                    &raw mut m.base.base.base_CodeAssembler,
-                                                    1,
-                                                ),
+                                                CodeAssembler::IntPtrConstant(m as *mut CodeAssembler, 1),
                                                 TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(
-                                                    &raw mut m.base.base.base_CodeAssembler,
+                                                    m as *mut CodeAssembler,
                                                     2,
                                                 )),
                                             );
                                             let context = CodeAssembler::ReinterpretCast_Context(
-                                                &raw mut m.base.base.base_CodeAssembler,
-                                                CodeAssembler::Int32Constant(
-                                                    &raw mut m.base.base.base_CodeAssembler,
-                                                    4,
-                                                )
-                                                .to_Node_ptr(),
+                                                m as *mut CodeAssembler,
+                                                CodeAssembler::Int32Constant(m as *mut CodeAssembler, 4).to_Node_ptr(),
                                             );
-                                            let mut function_table = rt::room!(Matcher_Node_ptr);
+                                            rt::local!(function_table, Matcher_Node_ptr);
                                             {
                                                 rt::temp!(t_3, Matcher_ExternalReference);
                                                 Matcher_ExternalReference::ctor(
@@ -2627,9 +2617,9 @@ impl InterpreterAssemblerTest_CallRuntime_Test {
                                                         ),
                                                     ),
                                                 );
-                                                IsExternalConstant(&raw mut function_table, t_3.live());
+                                                IsExternalConstant(function_table, t_3.live());
                                             }
-                                            let _function_table = rt::guard(&raw mut function_table);
+                                            let _function_table = rt::guard(function_table);
                                             let mut function = rt::room!(Matcher_Node_ptr);
                                             {
                                                 let mut t_9 = rt::room!(EqMatcher_TNode_Uint32T);
@@ -2664,17 +2654,17 @@ impl InterpreterAssemblerTest_CallRuntime_Test {
                                                     );
                                                     t_5.live()
                                                 });
-                                                IsIntPtrAdd(&raw mut function, &raw const function_table, t_4.live());
+                                                IsIntPtrAdd(&raw mut function, function_table, t_4.live());
                                             }
                                             let _function = rt::guard(&raw mut function);
-                                            let mut function_entry = rt::room!(Matcher_Node_ptr);
+                                            rt::local!(function_entry, Matcher_Node_ptr);
                                             {
                                                 rt::temp!(t_10, Matcher_MachineType);
                                                 rt::temp!(t_11, Matcher_Node_ptr);
                                                 Matcher_MachineType::ctor(t_10.p(), MachineType::Pointer());
                                                 InterpreterAssemblerTest_InterpreterAssemblerForTest::IsLoad(
-                                                    &raw mut function_entry,
-                                                    &raw mut m,
+                                                    function_entry,
+                                                    m,
                                                     t_10.live(),
                                                     &raw const function,
                                                     {
@@ -2686,9 +2676,9 @@ impl InterpreterAssemblerTest_CallRuntime_Test {
                                                     },
                                                 );
                                             }
-                                            let _function_entry = rt::guard(&raw mut function_entry);
+                                            let _function_entry = rt::guard(function_entry);
                                             let call_runtime: *mut Node = InterpreterAssembler::CallRuntimeN_Object(
-                                                &raw mut m.base,
+                                                m as *mut InterpreterAssembler,
                                                 function_id,
                                                 context,
                                                 &raw const registers,
@@ -2729,7 +2719,7 @@ impl InterpreterAssemblerTest_CallRuntime_Test {
                                                                 &raw mut t_22
                                                             });
                                                             t_17.live()
-                                                        }, &raw const function_entry, {
+                                                        }, function_entry, {
                                                             Matcher_Node_ptr::ctor_EqMatcher_TNode_Context_void(t_18.p(), {
                                                                 t_23 = Eq_TNode_Context(context);
                                                                 &raw mut t_23

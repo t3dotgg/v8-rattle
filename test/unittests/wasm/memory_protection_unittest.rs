@@ -245,34 +245,34 @@ impl MemoryProtectionTest {
     #[inline]
     pub unsafe fn CompileNativeModule(this: *mut Self) -> shared_ptr_NativeModule {
         // Define the bytes for a module with a single empty function.
-        let mut bytes = rt::room!(UniqueArray_const_u8);
+        rt::local!(bytes, UniqueArray_const_u8);
         {
             rt::temp!(t_1, UniqueArray_u8);
             base_UniqueCopyOf_u8_array_u8_array_ref_189_b0209(
                 t_1.p(),
                 MemoryProtectionTest_CompileNativeModule_module_bytes.p(),
             );
-            UniqueArray_const_u8::ctor_u8(&raw mut bytes, t_1.live());
+            UniqueArray_const_u8::ctor_u8(bytes, t_1.live());
         }
-        let _bytes = rt::guard(&raw mut bytes);
+        let _bytes = rt::guard(bytes);
         let mut detected_features = WasmDetectedFeatures::new();
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        rt::local!(result, Result__shared_ptr_WasmModule);
         DecodeWasmModule(
-            &raw mut result,
+            result,
             WasmEnabledFeatures::All(),
-            Vector_const_u8::new_const_u8_18446744073709551615(UniqueArray_const_u8::as_span(&raw const bytes)),
+            Vector_const_u8::new_const_u8_18446744073709551615(UniqueArray_const_u8::as_span(bytes)),
             false,
             &raw mut detected_features,
         );
-        let _result = rt::guard(&raw mut result);
-        rt::check!(Result__shared_ptr_WasmModule::ok(&raw const result), V8_Fatal, c"result.ok()");
-        let mut thrower = rt::room!(ErrorThrower);
+        let _result = rt::guard(result);
+        rt::check!(Result__shared_ptr_WasmModule::ok(result), V8_Fatal, c"result.ok()");
+        rt::local!(thrower, ErrorThrower);
         ErrorThrower::ctor(
-            &raw mut thrower,
+            thrower,
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
             rt::EMPTY.as_ptr(),
         );
-        let _thrower = rt::guard(&raw mut thrower);
+        let _thrower = rt::guard(thrower);
         let kNoCompilationId: i32 = 0;
         let kNoProfileInformation: *mut ProfileInformation = std::ptr::null_mut::<ProfileInformation>();
         let mut native_module: shared_ptr_NativeModule = {
@@ -286,12 +286,10 @@ impl MemoryProtectionTest {
                     CompileTimeImports::ctor(t_2.p());
                     t_2.live()
                 },
-                &raw mut thrower,
-                shared_ptr_const_WasmModule::new_WasmModule_0_418(Result__shared_ptr_WasmModule::value(
-                    &raw mut result,
-                )),
+                thrower,
+                shared_ptr_const_WasmModule::new_WasmModule_0_418(Result__shared_ptr_WasmModule::value(result)),
                 {
-                    UniqueArray_const_u8::ctor_const_u8(t_3.p(), &raw mut bytes);
+                    UniqueArray_const_u8::ctor_const_u8(t_3.p(), bytes);
                     t_3.live()
                 },
                 kNoCompilationId,
@@ -300,7 +298,7 @@ impl MemoryProtectionTest {
             )
         };
         let _native_module = rt::guard(&raw mut native_module);
-        rt::check!(!ErrorThrower::error(&raw const thrower), V8_Fatal, c"!thrower.error()");
+        rt::check!(!ErrorThrower::error(thrower), V8_Fatal, c"!thrower.error()");
         rt::check!(
             !op_eq_NativeModule(native_module, std::ptr::null_mut::<rt::c_void>()),
             V8_Fatal,
@@ -488,9 +486,9 @@ impl MemoryProtectionTest_CodeWritableWithinScope_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         MemoryProtectionTest::CompileModule(this as *mut MemoryProtectionTest);
-        let mut write_scope = rt::room!(CodeSpaceWriteScope);
-        CodeSpaceWriteScope::ctor(&raw mut write_scope);
-        let _write_scope = rt::guard(&raw mut write_scope);
+        rt::local!(write_scope, CodeSpaceWriteScope);
+        CodeSpaceWriteScope::ctor(write_scope);
+        let _write_scope = rt::guard(write_scope);
         MemoryProtectionTest::WriteToCode(this as *mut MemoryProtectionTest);
     }
 }
@@ -593,9 +591,9 @@ impl MemoryProtectionTest_CodeNotWritableAfterScope_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         MemoryProtectionTest::CompileModule(this as *mut MemoryProtectionTest);
         {
-            let mut write_scope = rt::room!(CodeSpaceWriteScope);
-            CodeSpaceWriteScope::ctor(&raw mut write_scope);
-            let _write_scope = rt::guard(&raw mut write_scope);
+            rt::local!(write_scope, CodeSpaceWriteScope);
+            CodeSpaceWriteScope::ctor(write_scope);
+            let _write_scope = rt::guard(write_scope);
             MemoryProtectionTest::WriteToCode(this as *mut MemoryProtectionTest);
         }
         MemoryProtectionTest::AssertCodeEventuallyProtected(this as *mut MemoryProtectionTest);
@@ -755,7 +753,7 @@ impl ParameterizedMemoryProtectionTestWithSignalHandling_SignalHandlerScope {
             c"(current_handler_scope_) == nullptr"
         );
         *ParameterizedMemoryProtectionTestWithSignalHandling_SignalHandlerScope_current_handler_scope_.p() = this;
-        rt::large!(sa, sigaction);
+        rt::local!(sa, sigaction);
         *(*sa).__sigaction_handler.sa_sigaction() =
             rt::c_callback(Some(Self::HandleSignal as unsafe fn(i32, *mut siginfo_t, *mut rt::c_void)));
         sigemptyset(&raw mut (*sa).sa_mask);
@@ -1099,7 +1097,7 @@ impl ParameterizedMemoryProtectionTestWithSignalHandling_TestSignalHandler_Test 
         let write_in_signal_handler = *get_0_bool_bool_1094(WithParamInterface_tuple_bool_bool::GetParam());
         let open_write_scope = *get_1_bool_bool_1094(WithParamInterface_tuple_bool_bool::GetParam());
         MemoryProtectionTest::CompileModule(this as *mut MemoryProtectionTest);
-        rt::large!(signal_handler_scope, ParameterizedMemoryProtectionTestWithSignalHandling_SignalHandlerScope);
+        rt::local!(signal_handler_scope, ParameterizedMemoryProtectionTestWithSignalHandling_SignalHandlerScope);
         ParameterizedMemoryProtectionTestWithSignalHandling_SignalHandlerScope::ctor(signal_handler_scope);
         let _signal_handler_scope = rt::guard(signal_handler_scope);
         let _cmp = CmpEQImpl_i32_i32(

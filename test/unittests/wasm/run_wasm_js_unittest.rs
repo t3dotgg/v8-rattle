@@ -114,7 +114,7 @@ pub unsafe fn CreateJSSelector(sig: *mut FunctionSig, which: i32) -> ManuallyImp
     rt::check!(_cmp, V8_Fatal, c"which < static_cast<int>(sig->parameter_count())");
     let _cmp = CmpLTImpl_i32_i32(FunctionSig::parameter_count(sig) as i32, kMaxParams);
     rt::check!(_cmp, V8_Fatal, c"static_cast<int>(sig->parameter_count()) < kMaxParams");
-    rt::large!(source, array_i8_256);
+    rt::local!(source, array_i8_256);
     let param = (b'a' as i32).wrapping_add(which) as i8;
     SNPrintF(
         span_i8::new_i8_256(source),
@@ -347,7 +347,7 @@ impl RunWasmJsTest_RunWasmTurbofan_Run_Int32Sub_jswrapped_Test {
 }
 
 pub unsafe fn RunWasm_Run_Int32Sub_jswrapped(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32_i32);
     WasmRunner_i32_i32_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::Build_initializer_list_const_u8(
@@ -563,7 +563,7 @@ impl RunWasmJsTest_RunWasmTurbofan_Run_Float32Div_jswrapped_Test {
 }
 
 pub unsafe fn RunWasm_Run_Float32Div_jswrapped(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_f32_f32_f32);
+    rt::local!(r, WasmRunner_f32_f32_f32);
     WasmRunner_f32_f32_f32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::Build_initializer_list_const_u8(
@@ -779,7 +779,7 @@ impl RunWasmJsTest_RunWasmTurbofan_Run_Float64Add_jswrapped_Test {
 }
 
 pub unsafe fn RunWasm_Run_Float64Add_jswrapped(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_f64_f64_f64);
+    rt::local!(r, WasmRunner_f64_f64_f64);
     WasmRunner_f64_f64_f64::ctor(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::Build_initializer_list_const_u8(
@@ -996,7 +996,7 @@ impl RunWasmJsTest_RunWasmTurbofan_Run_I32Popcount_jswrapped_Test {
 }
 
 pub unsafe fn RunWasm_Run_I32Popcount_jswrapped(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32);
     WasmRunner_i32_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::Build_initializer_list_const_u8(
@@ -1223,7 +1223,7 @@ pub unsafe fn RunWasm_Run_CallJS_Add_jswrapped(execution_tier: TestExecutionTier
         SourceLocation::CurrentIfDebug(),
     );
     let mut import = ManuallyImportedJSFunction { sig: TestSignatures::i_i(), js_function };
-    rt::large!(r, WasmRunner_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32);
     WasmRunner_i32_i32::ctor_ManuallyImportedJSFunction_ptr(r, execution_tier, &mut &raw mut import);
     let _r = rt::guard(r);
     let js_index: u32 = 0;
@@ -1248,7 +1248,7 @@ pub unsafe fn RunJSSelectTest(tier: TestExecutionTier, which: i32) {
         let _scope = rt::scoped(HandleScope::new(WasmExecutionTestBase::InitIsolateOnce()));
         let mut sig = FunctionSig::new(1, num_params as usize, &raw mut types as *const ValueType);
         let mut import = CreateJSSelector(&raw mut sig, which);
-        rt::large!(r, WasmRunner_void);
+        rt::local!(r, WasmRunner_void);
         WasmRunner_void::ctor_ManuallyImportedJSFunction_ptr(r, tier, &mut &raw mut import);
         let _r = rt::guard(r);
         let js_index: u32 = 0;
@@ -2909,7 +2909,7 @@ pub unsafe fn RunWASMSelectTest(tier: TestExecutionTier, which: i32) {
         let type_: ValueType = kWasmF64.to_ValueType();
         let mut types: [ValueType; 9] = [type_, type_, type_, type_, type_, type_, type_, type_, type_];
         let sig = FunctionSig::new(1, num_params as usize, &raw mut types as *const ValueType);
-        rt::large!(r, WasmRunner_void);
+        rt::local!(r, WasmRunner_void);
         WasmRunner_void::ctor(r, tier);
         let _r = rt::guard(r);
         let t: *mut WasmFunctionCompiler =
@@ -4583,7 +4583,7 @@ pub unsafe fn RunWASMSelectAlignTest(tier: TestExecutionTier, num_args: i32, num
     let mut types: [ValueType; 11] = [type_, type_, type_, type_, type_, type_, type_, type_, type_, type_, type_];
     let sig = FunctionSig::new(1, num_params as usize, &raw mut types as *const ValueType);
     for which in 0..num_params {
-        rt::large!(r, WasmRunner_void);
+        rt::local!(r, WasmRunner_void);
         WasmRunner_void::ctor(r, tier);
         let _r = rt::guard(r);
         let t: *mut WasmFunctionCompiler =
@@ -6524,12 +6524,12 @@ pub unsafe fn RunJSSelectAlignTest(tier: TestExecutionTier, num_args: i32, num_p
     let type_: ValueType = kWasmF64.to_ValueType();
     let mut types: [ValueType; 11] = [type_, type_, type_, type_, type_, type_, type_, type_, type_, type_, type_];
     let mut sig = FunctionSig::new(1, num_params as usize, &raw mut types as *const ValueType);
-    let mut allocator = rt::room!(AccountingAllocator);
-    AccountingAllocator::ctor(&raw mut allocator);
-    let _allocator = rt::guard(&raw mut allocator);
-    let mut zone = rt::room!(Zone);
-    Zone::ctor(&raw mut zone, &raw mut allocator, c"RunJSSelectAlignTest".as_ptr());
-    let _zone = rt::guard(&raw mut zone);
+    rt::local!(allocator, AccountingAllocator);
+    AccountingAllocator::ctor(allocator);
+    let _allocator = rt::guard(allocator);
+    rt::local!(zone, Zone);
+    Zone::ctor(zone, allocator, c"RunJSSelectAlignTest".as_ptr());
+    let _zone = rt::guard(zone);
     // Build the calling code.
     let mut code = vector_u8::new();
     let _code = rt::guard(&raw mut code);
@@ -6552,7 +6552,7 @@ pub unsafe fn RunJSSelectAlignTest(tier: TestExecutionTier, num_args: i32, num_p
     for which in 0..num_params {
         let _scope = rt::scoped(HandleScope::new(isolate));
         let mut import = CreateJSSelector(&raw mut sig, which);
-        rt::large!(r, WasmRunner_void);
+        rt::local!(r, WasmRunner_void);
         WasmRunner_void::ctor_ManuallyImportedJSFunction_ptr(r, tier, &mut &raw mut import);
         let _r = rt::guard(r);
         let t: *mut WasmFunctionCompiler =
@@ -8489,7 +8489,7 @@ pub unsafe fn RunPickerTest(tier: TestExecutionTier, indirect: bool) {
         SourceLocation::CurrentIfDebug(),
     );
     let mut import = ManuallyImportedJSFunction { sig: TestSignatures::i_iii(), js_function };
-    rt::large!(r, WasmRunner_i32_i32);
+    rt::local!(r, WasmRunner_i32_i32);
     WasmRunner_i32_i32::ctor_ManuallyImportedJSFunction_ptr(r, tier, &mut &raw mut import);
     let _r = rt::guard(r);
     let js_index: u32 = 0;

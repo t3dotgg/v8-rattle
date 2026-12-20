@@ -33,7 +33,7 @@ impl SimplifyTFLoops {
             node,
             CommonOperatorBuilder::Merge(MachineGraph::common((*this).mcgraph_), Node::InputCount(node)),
         );
-        rt::large!(control_uses, SmallVector_Edge_4);
+        rt::local!(control_uses, SmallVector_Edge_4);
         SmallVector_Edge_4::ctor(control_uses);
         let _control_uses = rt::guard(control_uses);
         let range_1 = Node::use_edges(node);

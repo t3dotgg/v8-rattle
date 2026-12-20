@@ -8733,7 +8733,7 @@ impl OrderedHashTableTest_SmallOrderedNameDictionaryInsertionMax_Test {
             string_view { __data_: c"bar".as_ptr(), __size_: 3 },
         ));
         let details = PropertyDetails::Empty(property_cell_type::kNoCell);
-        rt::large!(buf, [i8; 10]);
+        rt::local!(buf, [i8; 10]);
         for i in 0..SmallOrderedHashTable::kMaxCapacity {
             let _cmp = CmpLTImpl_i32_i32(
                 0,
@@ -9696,7 +9696,7 @@ impl OrderedHashTableTest_SmallOrderedNameDictionarySetAndMigrateHash_Test {
         SmallOrderedNameDictionary::SetHash(dict.op_arrow().op_arrow(), 100);
         let _cmp = CmpEQImpl_i32_i32(100, SmallOrderedNameDictionary::Hash(dict.op_arrow().op_arrow()));
         rt::check!(_cmp, V8_Fatal, c"100 == dict->Hash()");
-        rt::large!(buf, [i8; 10]);
+        rt::local!(buf, [i8; 10]);
         for i in 0..SmallOrderedHashTable::kMaxCapacity {
             let _cmp = CmpLTImpl_i32_i32(
                 0,
@@ -9836,7 +9836,7 @@ impl OrderedHashTableTest_OrderedNameDictionarySetAndMigrateHash_Test {
         OrderedNameDictionary::SetHash(dict.op_arrow().op_arrow(), 100);
         let _cmp = CmpEQImpl_i32_i32(100, OrderedNameDictionary::Hash(dict.op_arrow().op_arrow()));
         rt::check!(_cmp, V8_Fatal, c"100 == dict->Hash()");
-        rt::large!(buf, [i8; 10]);
+        rt::local!(buf, [i8; 10]);
         let mut i: i32 = 0;
         while i <= 1024 {
             let _cmp = CmpLTImpl_i32_i32(
@@ -9998,7 +9998,7 @@ impl OrderedHashTableTest_OrderedNameDictionaryHandlerInsertion_Test {
             V8_Fatal,
             c"OrderedNameDictionaryHandler::FindEntry(isolate, *table, *key) .is_found()"
         );
-        rt::large!(buf, [i8; 10]);
+        rt::local!(buf, [i8; 10]);
         for i in 0..1024i32 {
             let _cmp = CmpLTImpl_i32_i32(
                 0,
@@ -10880,7 +10880,7 @@ impl OrderedHashTableTest_OrderedNameDictionaryDeleteEntry_Test {
             ),
         );
         rt::check!(_cmp, V8_Fatal, c"0 == dict->NumberOfElements()");
-        rt::large!(buf, [i8; 10]);
+        rt::local!(buf, [i8; 10]);
         let _cmp = CmpLTImpl_i32_i32(OrderedNameDictionaryHandler::Capacity(dict.op_deref().base), 100);
         rt::check!(_cmp, V8_Fatal, c"OrderedNameDictionaryHandler::Capacity(*dict) < 100");
         for i in 0..100i32 {
@@ -11140,7 +11140,7 @@ impl OrderedHashTableTest_SmallOrderedNameDictionaryDeleteEntry_Test {
             Tagged_Object::new_TaggedImpl_1_usize(key.op_deref().base.base),
         );
         rt::check!(entry.is_not_found(), V8_Fatal, c"entry.is_not_found()");
-        rt::large!(buf, [i8; 10]);
+        rt::local!(buf, [i8; 10]);
         let _cmp = CmpLTImpl_i32_i32(
             SmallOrderedHashTableImpl_SmallOrderedNameDictionary::Capacity(
                 dict.op_arrow().op_arrow() as *const SmallOrderedHashTableImpl_SmallOrderedNameDictionary

@@ -49,12 +49,12 @@ impl LoopVariableOptimizer {
             &raw mut queue.base,
             &mut TFGraph::start(Self::graph(this)),
         );
-        let mut queued = rt::room!(NodeMarker_bool);
-        NodeMarker_bool::ctor(&raw mut queued, Self::graph(this), 2);
+        rt::local!(queued, NodeMarker_bool);
+        NodeMarker_bool::ctor(queued, Self::graph(this), 2);
         while !queue_Node_ptr_ZoneDeque_Node_ptr::empty(&raw const queue.base) {
             let node = *queue_Node_ptr_ZoneDeque_Node_ptr::front(&raw mut queue.base);
             queue_Node_ptr_ZoneDeque_Node_ptr::pop(&raw mut queue.base);
-            NodeMarker_bool::Set(&raw mut queued, node, false);
+            NodeMarker_bool::Set(queued, node, false);
             let mut all_inputs_visited: bool = true;
             let inputs_end: i32 = if Node::opcode(node) == IrOpcode::kLoop {
                 (*this).kFirstBackedge
@@ -85,12 +85,12 @@ impl LoopVariableOptimizer {
                     let use_: *mut Node = edge.from();
                     if Node::opcode(use_) == IrOpcode::kLoop && edge.index() != (*this).kAssumedLoopEntryIndex {
                         Self::VisitBackedge(this, node, use_);
-                    } else if !NodeMarker_bool::Get(&raw mut queued, use_) {
+                    } else if !NodeMarker_bool::Get(queued, use_) {
                         queue_Node_ptr_ZoneDeque_Node_ptr::__Cr_push_Node_ptr_ref_877c5(
                             &raw mut queue.base,
                             &raw const use_,
                         );
-                        NodeMarker_bool::Set(&raw mut queued, use_, true);
+                        NodeMarker_bool::Set(queued, use_, true);
                     }
                 }
                 Node_UseEdges_iterator::op_inc(&raw mut begin_1);
@@ -103,7 +103,7 @@ impl InductionVariable {
     pub unsafe fn AddUpperBound(this: *mut Self, bound: *mut Node, kind: InductionVariable_ConstraintKind) {
         if FlagValues::trace_turbo_loop.to_bool() {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_StdoutStream_Node_0(
@@ -135,7 +135,7 @@ impl InductionVariable {
     pub unsafe fn AddLowerBound(this: *mut Self, bound: *mut Node, kind: InductionVariable_ConstraintKind) {
         if FlagValues::trace_turbo_loop.to_bool() {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 StdoutStream::ctor(t_1.p());
                 op_shl_StdoutStream_Node_0(
                     __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_b56d1(

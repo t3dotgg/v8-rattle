@@ -159,7 +159,7 @@ impl IsolateWrapper {
         );
         (*this).counter_map_ = unique_ptr_map_string_i32::new_default_delete_map_string_i32_0();
         rt::check!((*kCurrentCounterMap.p()).is_null(), V8_Fatal, c"(kCurrentCounterMap) == nullptr");
-        rt::large!(create_params, Isolate_CreateParams);
+        rt::local!(create_params, Isolate_CreateParams);
         Isolate_CreateParams::ctor(create_params);
         let _create_params = rt::guard(create_params);
         (*create_params).array_buffer_allocator = (*this).array_buffer_allocator_.get();
@@ -3917,7 +3917,7 @@ impl v8_TestWithIsolate {
         str_: *const i8,
         suffix: i32,
     ) -> DirectHandle_String_ {
-        rt::large!(buffer, array_i8_128);
+        rt::local!(buffer, array_i8_128);
         SNPrintF(span_i8::new_i8_128(buffer), c"%s%d".as_ptr(), rt::va!(str_, suffix));
         DirectHandle_String_::new_String_(Self::MakeString_Isolate_ptr(isolate, array_i8_128::data(buffer)))
     }
@@ -4273,9 +4273,9 @@ impl v8_TestWithIsolate {
         is_shared_cross_origin: bool,
     ) -> v8_Local_Script_c65f6 {
         let isolate = Isolate::GetCurrent();
-        let mut origin = rt::room!(ScriptOrigin);
+        rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
-            &raw mut origin,
+            origin,
             Local_Value::new_String_(origin_url),
             0,
             0,
@@ -4289,7 +4289,7 @@ impl v8_TestWithIsolate {
         );
         let mut script_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
             source,
-            &raw const origin,
+            origin,
             std::ptr::null_mut::<ScriptCompiler_CachedData>(),
             std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
         );
@@ -4476,10 +4476,10 @@ impl v8_TestWithIsolate {
     pub unsafe fn ExpectString(this: *mut Self, code: *const i8, expected: *const i8) {
         let result = Self::RunJS(this, code);
         rt::check!(Value::IsString(Local_Value::op_arrow(&raw const result)), V8_Fatal, c"result->IsString()");
-        let mut utf8 = rt::room!(String__Utf8Value);
-        String__Utf8Value::ctor(&raw mut utf8, Isolate::GetCurrent(), result);
-        let _utf8 = rt::guard(&raw mut utf8);
-        let _cmp = CmpEQImpl_i32_i32(0, strcmp(expected, String__Utf8Value::op_deref(&raw mut utf8)));
+        rt::local!(utf8, String__Utf8Value);
+        String__Utf8Value::ctor(utf8, Isolate::GetCurrent(), result);
+        let _utf8 = rt::guard(utf8);
+        let _cmp = CmpEQImpl_i32_i32(0, strcmp(expected, String__Utf8Value::op_deref(utf8)));
         rt::check!(_cmp, V8_Fatal, c"0 == strcmp(expected, *utf8)");
     }
 }
@@ -5790,17 +5790,17 @@ impl PrintExtension {
                     rt::printf(c" ".as_ptr(), rt::va!());
                 }
                 let _scope = rt::scoped(HandleScope::new(FunctionCallbackInfo_Value::GetIsolate(info)));
-                let mut str_ = rt::room!(String__Utf8Value);
+                rt::local!(str_, String__Utf8Value);
                 String__Utf8Value::ctor(
-                    &raw mut str_,
+                    str_,
                     FunctionCallbackInfo_Value::GetIsolate(info),
                     FunctionCallbackInfo_Value::op_index(info, i),
                 );
-                let _str = rt::guard(&raw mut str_);
-                if String__Utf8Value::op_deref(&raw mut str_).is_null() {
+                let _str = rt::guard(str_);
+                if String__Utf8Value::op_deref(str_).is_null() {
                     return;
                 }
-                rt::printf(c"%s".as_ptr(), rt::va!(String__Utf8Value::op_deref(&raw mut str_)));
+                rt::printf(c"%s".as_ptr(), rt::va!(String__Utf8Value::op_deref(str_)));
             }
             i = i.wrapping_add(1);
         }
@@ -5852,7 +5852,7 @@ impl StreamerThread {
 
     #[inline]
     pub unsafe fn StartThreadForTaskAndJoin(task: *mut ScriptCompiler_ScriptStreamingTask) {
-        rt::large!(thread, Self);
+        rt::local!(thread, Self);
         Self::ctor(thread, task);
         let _thread = rt::guard(thread);
         rt::check!(Thread::Start(thread as *mut Thread), V8_Fatal, c"thread.Start()");

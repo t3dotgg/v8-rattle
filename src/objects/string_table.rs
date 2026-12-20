@@ -374,7 +374,7 @@ impl StringTable_Data {
     }
 
     pub unsafe fn Print(this: *const Self, cage_base: PtrComprCageBase) {
-        rt::large!(os, OFStream);
+        rt::local!(os, OFStream);
         OFStream::ctor(os, *stdout.p());
         let _os = rt::guard(os);
         ostream::__Cr_op_shl_fn_54236(
@@ -2002,7 +2002,7 @@ impl StringTable_Data {
             return internalized.base.base.ptr();
         }
         let seed = HashSeed::new_Isolate_ptr(isolate);
-        rt::large!(buffer, CharBuffer_u8);
+        rt::local!(buffer, CharBuffer_u8);
         CharBuffer_u8::ctor(buffer);
         let _buffer = rt::guard(buffer);
         let mut chars = std::ptr::null::<u8>();
@@ -2109,7 +2109,7 @@ impl StringTable_Data {
             return internalized.base.base.ptr();
         }
         let seed = HashSeed::new_Isolate_ptr(isolate);
-        rt::large!(buffer, CharBuffer_u16);
+        rt::local!(buffer, CharBuffer_u16);
         CharBuffer_u16::ctor(buffer);
         let _buffer = rt::guard(buffer);
         let mut chars = std::ptr::null::<u16>();
@@ -2328,6 +2328,9 @@ impl StringTable {
     }
 }
 
+pub static StringTableKey_TYPE_INFO: rt::Const<rt::TypeInfo> =
+    rt::Const::new(rt::TypeInfo::new(c"N2v88internal14StringTableKeyE"));
+
 // A generic key for lookups into the string table, which allows heteromorphic
 // lookup and on-demand creation of new strings.
 #[repr(C)]
@@ -2349,7 +2352,7 @@ pub struct StringTableKey {
 
 pub static StringTableKey_VTABLE: rt::Const<(rt::VTable<StringTableKey_vtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: StringTableKey_TYPE_INFO.p(),
     slots: StringTableKey_vtable {
         destroy: StringTableKey::dtor,
         delete: |p0| unsafe {

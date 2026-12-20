@@ -1374,7 +1374,7 @@ impl SimdCrossCompilerDeterminismTest {
         mut operand_choices: u8,
         preconsumed_liftoff_regs: i32,
     ) -> Simd128 {
-        rt::large!(runner, CommonWasmRunner_void);
+        rt::local!(runner, CommonWasmRunner_void);
         CommonWasmRunner_void::ctor(
             runner,
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
@@ -1390,7 +1390,7 @@ impl SimdCrossCompilerDeterminismTest {
         );
         let mut lhs = WasmRunnerBase::AllocateLocal(runner as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         let mut rhs = WasmRunnerBase::AllocateLocal(runner as *mut WasmRunnerBase, kWasmS128.to_ValueType());
-        rt::large!(bytecode, SmallVector_u8_232);
+        rt::local!(bytecode, SmallVector_u8_232);
         SmallVector_u8_232::ctor(bytecode);
         let _bytecode = rt::guard(bytecode);
         for _ in 0..preconsumed_liftoff_regs {
@@ -1546,7 +1546,7 @@ impl SimdCrossCompilerDeterminismTest {
         mut operand_choices: u8,
         preconsumed_liftoff_regs: i32,
     ) -> Simd128 {
-        rt::large!(runner, CommonWasmRunner_void);
+        rt::local!(runner, CommonWasmRunner_void);
         CommonWasmRunner_void::ctor(
             runner,
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
@@ -1562,7 +1562,7 @@ impl SimdCrossCompilerDeterminismTest {
         );
         let mut lhs = WasmRunnerBase::AllocateLocal(runner as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         let mut rhs = WasmRunnerBase::AllocateLocal(runner as *mut WasmRunnerBase, kWasmS128.to_ValueType());
-        rt::large!(bytecode, SmallVector_u8_232);
+        rt::local!(bytecode, SmallVector_u8_232);
         SmallVector_u8_232::ctor(bytecode);
         let _bytecode = rt::guard(bytecode);
         for _ in 0..preconsumed_liftoff_regs {
@@ -1718,7 +1718,7 @@ impl SimdCrossCompilerDeterminismTest {
         mut operand_choices: u8,
         preconsumed_liftoff_regs: i32,
     ) -> Simd128 {
-        rt::large!(runner, CommonWasmRunner_void);
+        rt::local!(runner, CommonWasmRunner_void);
         CommonWasmRunner_void::ctor(
             runner,
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
@@ -1734,7 +1734,7 @@ impl SimdCrossCompilerDeterminismTest {
         );
         let mut lhs = WasmRunnerBase::AllocateLocal(runner as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         let mut rhs = WasmRunnerBase::AllocateLocal(runner as *mut WasmRunnerBase, kWasmS128.to_ValueType());
-        rt::large!(bytecode, SmallVector_u8_232);
+        rt::local!(bytecode, SmallVector_u8_232);
         SmallVector_u8_232::ctor(bytecode);
         let _bytecode = rt::guard(bytecode);
         for _ in 0..preconsumed_liftoff_regs {
@@ -1890,7 +1890,7 @@ impl SimdCrossCompilerDeterminismTest {
         mut operand_choices: u8,
         preconsumed_liftoff_regs: i32,
     ) -> Simd128 {
-        rt::large!(runner, CommonWasmRunner_void);
+        rt::local!(runner, CommonWasmRunner_void);
         CommonWasmRunner_void::ctor(
             runner,
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
@@ -1906,7 +1906,7 @@ impl SimdCrossCompilerDeterminismTest {
         );
         let mut lhs = WasmRunnerBase::AllocateLocal(runner as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         let mut rhs = WasmRunnerBase::AllocateLocal(runner as *mut WasmRunnerBase, kWasmS128.to_ValueType());
-        rt::large!(bytecode, SmallVector_u8_232);
+        rt::local!(bytecode, SmallVector_u8_232);
         SmallVector_u8_232::ctor(bytecode);
         let _bytecode = rt::guard(bytecode);
         for _ in 0..preconsumed_liftoff_regs {
@@ -2365,7 +2365,7 @@ impl SimdCrossCompilerDeterminismTest {
     ) -> Simd128 {
         // Instantiate a runner with some memory for storing dynamic inputs and the
         // result.
-        rt::large!(runner, CommonWasmRunner_void);
+        rt::local!(runner, CommonWasmRunner_void);
         CommonWasmRunner_void::ctor(
             runner,
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
@@ -2383,7 +2383,7 @@ impl SimdCrossCompilerDeterminismTest {
         // Note: `kMaxBytecodeSize` is just big enough to hold all bytes we generate
         // below across all configuration. If the DCHECK below fails, increase it as
         // necessary.
-        rt::large!(bytecode, SmallVector_u8_220);
+        rt::local!(bytecode, SmallVector_u8_220);
         SmallVector_u8_220::ctor(bytecode);
         let _bytecode = rt::guard(bytecode);
         for _ in 0..preconsumed_liftoff_regs {
@@ -2500,7 +2500,7 @@ impl SimdCrossCompilerDeterminismTest {
     ) -> Simd128 {
         // Instantiate a runner with some memory for storing dynamic inputs and the
         // result.
-        rt::large!(runner, CommonWasmRunner_void);
+        rt::local!(runner, CommonWasmRunner_void);
         CommonWasmRunner_void::ctor(
             runner,
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
@@ -2518,7 +2518,7 @@ impl SimdCrossCompilerDeterminismTest {
         // Note: `kMaxBytecodeSize` is just big enough to hold all bytes we generate
         // below across all configuration. If the DCHECK below fails, increase it as
         // necessary.
-        rt::large!(bytecode, SmallVector_u8_220);
+        rt::local!(bytecode, SmallVector_u8_220);
         SmallVector_u8_220::ctor(bytecode);
         let _bytecode = rt::guard(bytecode);
         for _ in 0..preconsumed_liftoff_regs {
@@ -2635,7 +2635,7 @@ impl SimdCrossCompilerDeterminismTest {
     ) -> Simd128 {
         // Instantiate a runner with some memory for storing dynamic inputs and the
         // result.
-        rt::large!(runner, CommonWasmRunner_void);
+        rt::local!(runner, CommonWasmRunner_void);
         CommonWasmRunner_void::ctor(
             runner,
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
@@ -2653,7 +2653,7 @@ impl SimdCrossCompilerDeterminismTest {
         // Note: `kMaxBytecodeSize` is just big enough to hold all bytes we generate
         // below across all configuration. If the DCHECK below fails, increase it as
         // necessary.
-        rt::large!(bytecode, SmallVector_u8_220);
+        rt::local!(bytecode, SmallVector_u8_220);
         SmallVector_u8_220::ctor(bytecode);
         let _bytecode = rt::guard(bytecode);
         for _ in 0..preconsumed_liftoff_regs {
@@ -2770,7 +2770,7 @@ impl SimdCrossCompilerDeterminismTest {
     ) -> Simd128 {
         // Instantiate a runner with some memory for storing dynamic inputs and the
         // result.
-        rt::large!(runner, CommonWasmRunner_void);
+        rt::local!(runner, CommonWasmRunner_void);
         CommonWasmRunner_void::ctor(
             runner,
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
@@ -2788,7 +2788,7 @@ impl SimdCrossCompilerDeterminismTest {
         // Note: `kMaxBytecodeSize` is just big enough to hold all bytes we generate
         // below across all configuration. If the DCHECK below fails, increase it as
         // necessary.
-        rt::large!(bytecode, SmallVector_u8_220);
+        rt::local!(bytecode, SmallVector_u8_220);
         SmallVector_u8_220::ctor(bytecode);
         let _bytecode = rt::guard(bytecode);
         for _ in 0..preconsumed_liftoff_regs {
@@ -2905,7 +2905,7 @@ impl SimdCrossCompilerDeterminismTest {
     ) -> Simd128 {
         // Instantiate a runner with some memory for storing dynamic inputs and the
         // result.
-        rt::large!(runner, CommonWasmRunner_void);
+        rt::local!(runner, CommonWasmRunner_void);
         CommonWasmRunner_void::ctor(
             runner,
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
@@ -2923,7 +2923,7 @@ impl SimdCrossCompilerDeterminismTest {
         // Note: `kMaxBytecodeSize` is just big enough to hold all bytes we generate
         // below across all configuration. If the DCHECK below fails, increase it as
         // necessary.
-        rt::large!(bytecode, SmallVector_u8_220);
+        rt::local!(bytecode, SmallVector_u8_220);
         SmallVector_u8_220::ctor(bytecode);
         let _bytecode = rt::guard(bytecode);
         for _ in 0..preconsumed_liftoff_regs {
@@ -3049,7 +3049,7 @@ impl SimdCrossCompilerDeterminismTest {
     ) -> Simd128 {
         // Instantiate a runner with some memory for storing dynamic inputs and the
         // result.
-        rt::large!(runner, CommonWasmRunner_void);
+        rt::local!(runner, CommonWasmRunner_void);
         CommonWasmRunner_void::ctor(
             runner,
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
@@ -3072,7 +3072,7 @@ impl SimdCrossCompilerDeterminismTest {
         // Note: `kMaxBytecodeSize` is just big enough to hold all bytes we generate
         // below across all configuration. If the DCHECK below fails, increase it as
         // necessary.
-        rt::large!(bytecode, SmallVector_u8_652);
+        rt::local!(bytecode, SmallVector_u8_652);
         SmallVector_u8_652::ctor(bytecode);
         let _bytecode = rt::guard(bytecode);
         for _ in 0..preconsumed_liftoff_regs {
@@ -3520,7 +3520,7 @@ impl SimdCrossCompilerDeterminismTest {
     ) -> Simd128 {
         // Instantiate a runner with some memory for storing dynamic inputs and the
         // result.
-        rt::large!(runner, CommonWasmRunner_void);
+        rt::local!(runner, CommonWasmRunner_void);
         CommonWasmRunner_void::ctor(
             runner,
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
@@ -3543,7 +3543,7 @@ impl SimdCrossCompilerDeterminismTest {
         // Note: `kMaxBytecodeSize` is just big enough to hold all bytes we generate
         // below across all configuration. If the DCHECK below fails, increase it as
         // necessary.
-        rt::large!(bytecode, SmallVector_u8_652);
+        rt::local!(bytecode, SmallVector_u8_652);
         SmallVector_u8_652::ctor(bytecode);
         let _bytecode = rt::guard(bytecode);
         for _ in 0..preconsumed_liftoff_regs {
@@ -4057,7 +4057,7 @@ impl SimdCrossCompilerDeterminismTest {
     ) -> i32 {
         // Instantiate a runner with some memory for storing dynamic inputs and the
         // result.
-        rt::large!(runner, CommonWasmRunner_void);
+        rt::local!(runner, CommonWasmRunner_void);
         CommonWasmRunner_void::ctor(
             runner,
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
@@ -4081,7 +4081,7 @@ impl SimdCrossCompilerDeterminismTest {
         // Note: `kMaxBytecodeSize` is big enough to hold all bytes we generate
         // below across all configuration. If the DCHECK below fails, increase it as
         // necessary.
-        rt::large!(bytecode, SmallVector_u8_255);
+        rt::local!(bytecode, SmallVector_u8_255);
         SmallVector_u8_255::ctor(bytecode);
         let _bytecode = rt::guard(bytecode);
         // Push the memory index for the final store.
@@ -4234,7 +4234,7 @@ impl SimdCrossCompilerDeterminismTest {
     ) -> i32 {
         // Instantiate a runner with some memory for storing dynamic inputs and the
         // result.
-        rt::large!(runner, CommonWasmRunner_void);
+        rt::local!(runner, CommonWasmRunner_void);
         CommonWasmRunner_void::ctor(
             runner,
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
@@ -4258,7 +4258,7 @@ impl SimdCrossCompilerDeterminismTest {
         // Note: `kMaxBytecodeSize` is big enough to hold all bytes we generate
         // below across all configuration. If the DCHECK below fails, increase it as
         // necessary.
-        rt::large!(bytecode, SmallVector_u8_255);
+        rt::local!(bytecode, SmallVector_u8_255);
         SmallVector_u8_255::ctor(bytecode);
         let _bytecode = rt::guard(bytecode);
         // Push the memory index for the final store.
@@ -4434,7 +4434,7 @@ impl SimdCrossCompilerDeterminismTest {
     ) -> Simd128 {
         // Instantiate a runner with some memory for storing dynamic inputs and the
         // result.
-        rt::large!(runner, CommonWasmRunner_void);
+        rt::local!(runner, CommonWasmRunner_void);
         CommonWasmRunner_void::ctor(
             runner,
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
@@ -4459,7 +4459,7 @@ impl SimdCrossCompilerDeterminismTest {
         // below across all configuration. If the DCHECK below fails, increase it as
         // necessary.
         let kLoopIterations: u8 = 4;
-        rt::large!(bytecode, SmallVector_u8_402);
+        rt::local!(bytecode, SmallVector_u8_402);
         SmallVector_u8_402::ctor(bytecode);
         let _bytecode = rt::guard(bytecode);
         for _ in 0..preconsumed_liftoff_regs {
@@ -4787,7 +4787,7 @@ impl SimdCrossCompilerDeterminismTest {
     ) -> Simd128 {
         // Instantiate a runner with some memory for storing dynamic inputs and the
         // result.
-        rt::large!(runner, CommonWasmRunner_void);
+        rt::local!(runner, CommonWasmRunner_void);
         CommonWasmRunner_void::ctor(
             runner,
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
@@ -4812,7 +4812,7 @@ impl SimdCrossCompilerDeterminismTest {
         // below across all configuration. If the DCHECK below fails, increase it as
         // necessary.
         let kLoopIterations: u8 = 4;
-        rt::large!(bytecode, SmallVector_u8_402);
+        rt::local!(bytecode, SmallVector_u8_402);
         SmallVector_u8_402::ctor(bytecode);
         let _bytecode = rt::guard(bytecode);
         for _ in 0..preconsumed_liftoff_regs {
@@ -5140,7 +5140,7 @@ impl SimdCrossCompilerDeterminismTest {
     ) -> Simd128 {
         // Instantiate a runner with some memory for storing dynamic inputs and the
         // result.
-        rt::large!(runner, CommonWasmRunner_void);
+        rt::local!(runner, CommonWasmRunner_void);
         CommonWasmRunner_void::ctor(
             runner,
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
@@ -5165,7 +5165,7 @@ impl SimdCrossCompilerDeterminismTest {
         // below across all configuration. If the DCHECK below fails, increase it as
         // necessary.
         let kLoopIterations: u8 = 4;
-        rt::large!(bytecode, SmallVector_u8_402);
+        rt::local!(bytecode, SmallVector_u8_402);
         SmallVector_u8_402::ctor(bytecode);
         let _bytecode = rt::guard(bytecode);
         for _ in 0..preconsumed_liftoff_regs {
@@ -5493,7 +5493,7 @@ impl SimdCrossCompilerDeterminismTest {
     ) -> Simd128 {
         // Instantiate a runner with some memory for storing dynamic inputs and the
         // result.
-        rt::large!(runner, CommonWasmRunner_void);
+        rt::local!(runner, CommonWasmRunner_void);
         CommonWasmRunner_void::ctor(
             runner,
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
@@ -5518,7 +5518,7 @@ impl SimdCrossCompilerDeterminismTest {
         // below across all configuration. If the DCHECK below fails, increase it as
         // necessary.
         let kLoopIterations: u8 = 4;
-        rt::large!(bytecode, SmallVector_u8_402);
+        rt::local!(bytecode, SmallVector_u8_402);
         SmallVector_u8_402::ctor(bytecode);
         let _bytecode = rt::guard(bytecode);
         for _ in 0..preconsumed_liftoff_regs {
@@ -6550,9 +6550,9 @@ impl SimdCrossCompilerDeterminismTest {
 #[inline]
 pub unsafe fn ArbitrarySimd(ret: *mut Domain_Simd128) {
     *ret = {
-        rt::large_temp!(t_3, ArbitraryImpl_i32);
-        rt::large_temp!(t_2, AggregateOfImpl_array_i32_4_0_8b08);
-        rt::large_temp!(t_1, ReversibleMapImpl_Lambda_Lambda_6b8c);
+        rt::temp!(t_3, ArbitraryImpl_i32);
+        rt::temp!(t_2, AggregateOfImpl_array_i32_4_0_8b08);
+        rt::temp!(t_1, ReversibleMapImpl_Lambda_Lambda_6b8c);
         ReversibleMap_Lambda_Lambda_c53e(
             t_1.p(),
             ArbitrarySimd_Lambda_651 { _empty: 0 },
@@ -6666,11 +6666,11 @@ pub unsafe fn start_fuzztest_reg___SimdCrossCompilerDeterminismTest___TestTernOp
         rt::temp!(t_5, string);
         rt::temp!(t_6, string);
         rt::temp!(t_3, Registration_45ce);
-        rt::large_temp!(t_7, ElementOfImpl_WasmOpcode);
+        rt::temp!(t_7, ElementOfImpl_WasmOpcode);
         rt::temp!(t_9, Domain_Simd128);
-        rt::large_temp!(t_8, AggregateOfImpl_array_Simd128_3_fe02);
-        rt::large_temp!(t_10, InRangeImpl_i32);
-        rt::large_temp!(t_11, ArbitraryImpl_bool);
+        rt::temp!(t_8, AggregateOfImpl_array_Simd128_3_fe02);
+        rt::temp!(t_10, InRangeImpl_i32);
+        rt::temp!(t_11, ArbitraryImpl_bool);
         rt::temp!(t_2, Registration_2465);
         rt::temp!(t_1, Registration_230c);
         *RegistrationToken::op_assign_250b(&mut RegistrationToken { _empty: 0 }, {
@@ -7585,19 +7585,19 @@ pub unsafe fn start_fuzztest_reg___SimdCrossCompilerDeterminismTest___TestHalvin
         rt::temp!(t_5, string);
         rt::temp!(t_6, string);
         rt::temp!(t_3, Registration_7916);
-        rt::large_temp!(t_7, ElementOfImpl_WasmOpcode);
-        rt::large_temp!(t_8, ElementOfImpl_WasmOpcode);
-        rt::large_temp!(t_9, ElementOfImpl_WasmOpcode);
-        rt::large_temp!(t_10, ElementOfImpl_WasmOpcode);
+        rt::temp!(t_7, ElementOfImpl_WasmOpcode);
+        rt::temp!(t_8, ElementOfImpl_WasmOpcode);
+        rt::temp!(t_9, ElementOfImpl_WasmOpcode);
+        rt::temp!(t_10, ElementOfImpl_WasmOpcode);
         rt::temp!(t_12, Domain_Simd128);
-        rt::large_temp!(t_11, AggregateOfImpl_array_Simd128_2_fa4c);
+        rt::temp!(t_11, AggregateOfImpl_array_Simd128_2_fa4c);
         let mut t_19 = rt::room!([i32; 9]);
-        rt::large_temp!(t_14, ElementOfImpl_i32);
-        rt::large_temp!(t_15, ArbitraryImpl_i32);
-        rt::large_temp!(t_13, OneOfImpl_2538);
-        rt::large_temp!(t_16, InRangeImpl_u8);
-        rt::large_temp!(t_17, InRangeImpl_i32);
-        rt::large_temp!(t_18, ArbitraryImpl_bool);
+        rt::temp!(t_14, ElementOfImpl_i32);
+        rt::temp!(t_15, ArbitraryImpl_i32);
+        rt::temp!(t_13, OneOfImpl_2538);
+        rt::temp!(t_16, InRangeImpl_u8);
+        rt::temp!(t_17, InRangeImpl_i32);
+        rt::temp!(t_18, ArbitraryImpl_bool);
         rt::temp!(t_2, Registration_b262);
         rt::temp!(t_1, Registration_c06f);
         *RegistrationToken::op_assign_eeed(&mut RegistrationToken { _empty: 0 }, {
@@ -7890,21 +7890,21 @@ pub unsafe fn ExtMulPairwiseTree(ret: *mut Domain_FuzzExtMulPairwiseTree) {
     // and s128 results, so they fit the same generated bytecode shape.
     // Model a tree as simple scalar choices so fuzztest can mutate and shrink
     // each opcode, input-local index, and optional side user independently.
-    rt::large!(random_tree, MapImpl_Lambda_e246);
+    rt::local!(random_tree, MapImpl_Lambda_e246);
     {
-        rt::large_temp!(t_1, ElementOfImpl_WasmOpcode);
-        rt::large_temp!(t_2, ElementOfImpl_WasmOpcode);
-        rt::large_temp!(t_3, InRangeImpl_u8);
-        rt::large_temp!(t_4, InRangeImpl_u8);
-        rt::large_temp!(t_5, ElementOfImpl_WasmOpcode);
-        rt::large_temp!(t_6, ElementOfImpl_WasmOpcode);
-        rt::large_temp!(t_7, InRangeImpl_u8);
-        rt::large_temp!(t_8, InRangeImpl_u8);
-        rt::large_temp!(t_9, ElementOfImpl_WasmOpcode);
-        rt::large_temp!(t_10, InRangeImpl_u8);
-        rt::large_temp!(t_11, ArbitraryImpl_bool);
-        rt::large_temp!(t_12, ElementOfImpl_WasmOpcode);
-        rt::large_temp!(t_13, ArbitraryImpl_bool);
+        rt::temp!(t_1, ElementOfImpl_WasmOpcode);
+        rt::temp!(t_2, ElementOfImpl_WasmOpcode);
+        rt::temp!(t_3, InRangeImpl_u8);
+        rt::temp!(t_4, InRangeImpl_u8);
+        rt::temp!(t_5, ElementOfImpl_WasmOpcode);
+        rt::temp!(t_6, ElementOfImpl_WasmOpcode);
+        rt::temp!(t_7, InRangeImpl_u8);
+        rt::temp!(t_8, InRangeImpl_u8);
+        rt::temp!(t_9, ElementOfImpl_WasmOpcode);
+        rt::temp!(t_10, InRangeImpl_u8);
+        rt::temp!(t_11, ArbitraryImpl_bool);
+        rt::temp!(t_12, ElementOfImpl_WasmOpcode);
+        rt::temp!(t_13, ArbitraryImpl_bool);
         Map_Lambda_67b1(
             random_tree,
             ExtMulPairwiseTree_Lambda { _empty: 0 },
@@ -7966,10 +7966,10 @@ pub unsafe fn ExtMulPairwiseTree(ret: *mut Domain_FuzzExtMulPairwiseTree) {
     // Always include focused dot-product-shaped trees in addition to the fully
     // random tree so shrinking can land on known interesting patterns.
     *ret = {
-        rt::large_temp!(t_15, ElementOfImpl_FuzzExtMulPairwiseTree);
-        rt::large_temp!(t_16, ElementOfImpl_FuzzExtMulPairwiseTree);
-        rt::large_temp!(t_17, MapImpl_Lambda_e246);
-        rt::large_temp!(t_14, OneOfImpl_9f26);
+        rt::temp!(t_15, ElementOfImpl_FuzzExtMulPairwiseTree);
+        rt::temp!(t_16, ElementOfImpl_FuzzExtMulPairwiseTree);
+        rt::temp!(t_17, MapImpl_Lambda_e246);
+        rt::temp!(t_14, OneOfImpl_9f26);
         OneOf_a98b(
             t_14.p(),
             {
@@ -8115,10 +8115,10 @@ pub unsafe fn start_fuzztest_reg___SimdCrossCompilerDeterminismTest___TestExtMul
         rt::temp!(t_5, string);
         rt::temp!(t_2, Registration_e44f);
         rt::temp!(t_7, Domain_Simd128);
-        rt::large_temp!(t_6, AggregateOfImpl_array_Simd128_4_f915);
+        rt::temp!(t_6, AggregateOfImpl_array_Simd128_4_f915);
         rt::temp!(t_8, Domain_FuzzExtMulPairwiseTree);
-        rt::large_temp!(t_9, InRangeImpl_i32);
-        rt::large_temp!(t_10, ArbitraryImpl_bool);
+        rt::temp!(t_9, InRangeImpl_i32);
+        rt::temp!(t_10, ArbitraryImpl_bool);
         rt::temp!(t_1, Registration_8f4b);
         *RegistrationToken::op_assign_3475(&mut RegistrationToken { _empty: 0 }, {
             Registration_e44f::WithDomains_623b(
@@ -8513,25 +8513,25 @@ pub unsafe fn start_fuzztest_reg___SimdCrossCompilerDeterminismTest___TestShuffl
         rt::temp!(t_4, string);
         rt::temp!(t_5, string);
         rt::temp!(t_2, Registration_14c9);
-        rt::large_temp!(t_6, ElementOfImpl_WasmOpcode);
-        rt::large_temp!(t_7, ElementOfImpl_WasmOpcode);
-        rt::large_temp!(t_8, ElementOfImpl_WasmOpcode);
+        rt::temp!(t_6, ElementOfImpl_WasmOpcode);
+        rt::temp!(t_7, ElementOfImpl_WasmOpcode);
+        rt::temp!(t_8, ElementOfImpl_WasmOpcode);
         rt::temp!(t_10, Domain_Simd128);
-        rt::large_temp!(t_9, AggregateOfImpl_array_Simd128_4_f915);
-        rt::large_temp!(t_12, InRangeImpl_u8);
-        rt::large_temp!(t_11, AggregateOfImpl_array_u8_16_0_89f1);
-        rt::large_temp!(t_14, InRangeImpl_u8);
-        rt::large_temp!(t_13, AggregateOfImpl_array_u8_16_0_89f1);
-        rt::large_temp!(t_16, InRangeImpl_u8);
-        rt::large_temp!(t_15, AggregateOfImpl_array_u8_16_0_89f1);
-        rt::large_temp!(t_18, InRangeImpl_u8);
-        rt::large_temp!(t_17, AggregateOfImpl_array_u8_16_0_89f1);
-        rt::large_temp!(t_20, InRangeImpl_u8);
-        rt::large_temp!(t_19, AggregateOfImpl_array_u8_16_0_89f1);
-        rt::large_temp!(t_22, InRangeImpl_u8);
-        rt::large_temp!(t_21, AggregateOfImpl_array_u8_16_0_89f1);
-        rt::large_temp!(t_23, InRangeImpl_i32);
-        rt::large_temp!(t_24, ArbitraryImpl_bool);
+        rt::temp!(t_9, AggregateOfImpl_array_Simd128_4_f915);
+        rt::temp!(t_12, InRangeImpl_u8);
+        rt::temp!(t_11, AggregateOfImpl_array_u8_16_0_89f1);
+        rt::temp!(t_14, InRangeImpl_u8);
+        rt::temp!(t_13, AggregateOfImpl_array_u8_16_0_89f1);
+        rt::temp!(t_16, InRangeImpl_u8);
+        rt::temp!(t_15, AggregateOfImpl_array_u8_16_0_89f1);
+        rt::temp!(t_18, InRangeImpl_u8);
+        rt::temp!(t_17, AggregateOfImpl_array_u8_16_0_89f1);
+        rt::temp!(t_20, InRangeImpl_u8);
+        rt::temp!(t_19, AggregateOfImpl_array_u8_16_0_89f1);
+        rt::temp!(t_22, InRangeImpl_u8);
+        rt::temp!(t_21, AggregateOfImpl_array_u8_16_0_89f1);
+        rt::temp!(t_23, InRangeImpl_i32);
+        rt::temp!(t_24, ArbitraryImpl_bool);
         rt::temp!(t_1, Registration_3564);
         *RegistrationToken::op_assign_b79e(&mut RegistrationToken { _empty: 0 }, {
             Registration_14c9::WithDomains_2ace(
@@ -8761,11 +8761,11 @@ impl SimdCrossCompilerDeterminismTest {
 #[inline]
 pub unsafe fn ArbitraryBinopStructure(ret: *mut Domain_FuzzBinopOp) {
     *ret = {
-        rt::large_temp!(t_2, InRangeImpl_i32);
-        rt::large_temp!(t_3, InRangeImpl_i32);
-        rt::large_temp!(t_5, InRangeImpl_i32);
-        rt::large_temp!(t_4, MapImpl_Lambda_InRangeImpl_i32);
-        rt::large_temp!(t_1, MapImpl_Lambda_8872);
+        rt::temp!(t_2, InRangeImpl_i32);
+        rt::temp!(t_3, InRangeImpl_i32);
+        rt::temp!(t_5, InRangeImpl_i32);
+        rt::temp!(t_4, MapImpl_Lambda_InRangeImpl_i32);
+        rt::temp!(t_1, MapImpl_Lambda_8872);
         ConstructorOf_FuzzBinopOp_6c6f(
             t_1.p(),
             {
@@ -8814,13 +8814,13 @@ pub unsafe fn start_fuzztest_reg___SimdCrossCompilerDeterminismTest___Test32x4Bi
         rt::temp!(t_4, string);
         rt::temp!(t_5, string);
         rt::temp!(t_2, Registration_c0f4);
-        rt::large_temp!(t_6, ElementOfImpl_WasmOpcode);
-        rt::large_temp!(t_7, ElementOfImpl_WasmOpcode);
+        rt::temp!(t_6, ElementOfImpl_WasmOpcode);
+        rt::temp!(t_7, ElementOfImpl_WasmOpcode);
         rt::temp!(t_8, Domain_Simd128);
         rt::temp!(t_12, Domain_FuzzBinopOp);
-        rt::large_temp!(t_11, SequenceContainerOfImpl_a678);
-        rt::large_temp!(t_10, SequenceContainerOfImpl_a678);
-        rt::large_temp!(t_9, FilterImpl_vector_FuzzBinopOp);
+        rt::temp!(t_11, SequenceContainerOfImpl_a678);
+        rt::temp!(t_10, SequenceContainerOfImpl_a678);
+        rt::temp!(t_9, FilterImpl_vector_FuzzBinopOp);
         rt::temp!(t_1, Registration_2ba0);
         *RegistrationToken::op_assign_a171(&mut RegistrationToken { _empty: 0 }, {
             Registration_c0f4::WithDomains_ac4c(

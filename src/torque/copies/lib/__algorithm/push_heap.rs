@@ -22,12 +22,12 @@ pub unsafe fn __sift_up_dde2(__first: *mut string, mut __last: *mut string, __co
         __last = __last.sub(1);
         let a_2 = __last as *const string;
         if (*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_610a3(a_1, a_2) {
-            let mut t = rt::room!(string);
+            rt::local!(t, string);
             string::__Cr_ctor_string_ref_c350e(
-                &raw mut t,
+                t,
                 _IterOps__ClassicAlgPolicy::__Cr___iter_move_string_ptr_ref_0_string_ptr_ref_117_b7a65(__last),
             );
-            let ___t = rt::guard(&raw mut t);
+            let ___t = rt::guard(t);
             loop {
                 string::__Cr_op_assign_string_ref_7549b(
                     __last,
@@ -39,11 +39,11 @@ pub unsafe fn __sift_up_dde2(__first: *mut string, mut __last: *mut string, __co
                 }
                 __len = __len.wrapping_sub(1) / 2;
                 ptr = __first.offset(__len);
-                if !(*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_610a3(ptr, &raw const t) {
+                if !(*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_610a3(ptr, t) {
                     break;
                 }
             }
-            string::__Cr_op_assign_string_ref_7549b(__last, &raw mut t);
+            string::__Cr_op_assign_string_ref_7549b(__last, t);
         }
     }
 }

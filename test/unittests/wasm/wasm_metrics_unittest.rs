@@ -974,9 +974,9 @@ pub unsafe fn RunCompile_TestEventMetrics(
     if (*v8_flags.p()).memory_balancer.to_bool() {
         return;
     }
-    let mut no_wasm_dynamic_tiering = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut no_wasm_dynamic_tiering, &raw mut (*v8_flags.p()).wasm_dynamic_tiering, false);
-    let _no_wasm_dynamic_tiering = rt::guard(&raw mut no_wasm_dynamic_tiering);
+    rt::local!(no_wasm_dynamic_tiering, FlagScope_bool);
+    FlagScope_bool::ctor(no_wasm_dynamic_tiering, &raw mut (*v8_flags.p()).wasm_dynamic_tiering, false);
+    let _no_wasm_dynamic_tiering = rt::guard(no_wasm_dynamic_tiering);
     let mut recorder = make_shared_MetricsRecorder_0();
     let _recorder = rt::guard(&raw mut recorder);
     Isolate::SetMetricsRecorder(
@@ -990,13 +990,13 @@ pub unsafe fn RunCompile_TestEventMetrics(
     );
     if ThreadTicks::IsSupported() {}
     let sigs = rt::room!(TestSignatures);
-    let mut allocator = rt::room!(AccountingAllocator);
-    AccountingAllocator::ctor(&raw mut allocator);
-    let _allocator = rt::guard(&raw mut allocator);
-    let mut zone = rt::room!(Zone);
-    Zone::ctor(&raw mut zone, &raw mut allocator, c"RunCompile_TestEventMetrics".as_ptr());
-    let _zone = rt::guard(&raw mut zone);
-    let builder = Zone::New_WasmModuleBuilder_Zone_ptr(&raw mut zone, &mut &raw mut zone);
+    rt::local!(allocator, AccountingAllocator);
+    AccountingAllocator::ctor(allocator);
+    let _allocator = rt::guard(allocator);
+    rt::local!(zone, Zone);
+    Zone::ctor(zone, allocator, c"RunCompile_TestEventMetrics".as_ptr());
+    let _zone = rt::guard(zone);
+    let builder = Zone::New_WasmModuleBuilder_Zone_ptr(zone, &mut { zone });
     let f = WasmModuleBuilder::AddFunction(builder, TestSignatures::i_v());
     WasmModuleBuilder::AddExport(
         WasmFunctionBuilder::builder(f),
@@ -1015,22 +1015,22 @@ pub unsafe fn RunCompile_TestEventMetrics(
             __size_: 4,
         },
     );
-    let mut buffer = ZoneBuffer::new(&raw mut zone, ZoneBuffer::kInitialSize);
+    let mut buffer = ZoneBuffer::new(zone, ZoneBuffer::kInitialSize);
     WasmModuleBuilder::WriteTo(builder, &raw mut buffer);
     let enabled_features = WasmEnabledFeatures::FromIsolate(isolate);
     let mut status: CompilationStatus = compilation_status::kPending;
-    let mut error_message = rt::room!(string);
-    string::ctor(&raw mut error_message);
-    let _error_message = rt::guard(&raw mut error_message);
+    rt::local!(error_message, string);
+    string::ctor(error_message);
+    let _error_message = rt::guard(error_message);
     let mut native_module = CppGCManaged_NativeModule_Ptr::new();
     let _native_module = rt::guard(&raw mut native_module);
-    let mut bytes = rt::room!(UniqueArray_const_u8);
+    rt::local!(bytes, UniqueArray_const_u8);
     {
         rt::temp!(t_1, UniqueArray_u8);
         UniqueCopyOf_ZoneBuffer(t_1.p(), &raw const buffer);
-        UniqueArray_const_u8::ctor_u8(&raw mut bytes, t_1.live());
+        UniqueArray_const_u8::ctor_u8(bytes, t_1.live());
     }
-    let _bytes = rt::guard(&raw mut bytes);
+    let _bytes = rt::guard(bytes);
     {
         rt::temp!(t_2, CompileTimeImports);
         rt::temp!(t_4, shared_ptr_CompileResolver);
@@ -1044,16 +1044,12 @@ pub unsafe fn RunCompile_TestEventMetrics(
                 t_2.live()
             },
             shared_ptr_CompilationResultResolver::new_CompileResolver_0({
-                *t_4.p() = make_shared_CompileResolver_d169(
-                    &raw mut status,
-                    &raw mut error_message,
-                    isolate,
-                    &raw mut native_module,
-                );
+                *t_4.p() =
+                    make_shared_CompileResolver_d169(&raw mut status, error_message, isolate, &raw mut native_module);
                 t_4.live()
             }),
             {
-                UniqueArray_const_u8::ctor_const_u8(t_3.p(), &raw mut bytes);
+                UniqueArray_const_u8::ctor_const_u8(t_3.p(), bytes);
                 t_3.live()
             },
             c"CompileAndInstantiateWasmModuleForTesting".as_ptr(),
@@ -1234,9 +1230,9 @@ impl WasmMetricsTest_AsyncTestEventMetrics_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         RunCompile_TestEventMetrics(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -1346,9 +1342,9 @@ pub static WasmMetricsTest_StreamingTestEventMetrics_Test_VTABLE: rt::Const<(
 
 impl WasmMetricsTest_StreamingTestEventMetrics_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut streaming_scope = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut streaming_scope, &raw mut (*v8_flags.p()).wasm_test_streaming, true);
-        let _streaming_scope = rt::guard(&raw mut streaming_scope);
+        rt::local!(streaming_scope, FlagScope_bool);
+        FlagScope_bool::ctor(streaming_scope, &raw mut (*v8_flags.p()).wasm_test_streaming, true);
+        let _streaming_scope = rt::guard(streaming_scope);
         let _handle_scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin_1900::isolate(
             this as *const WithIsolateScopeMixin_1900,
         )));
@@ -1362,9 +1358,9 @@ impl WasmMetricsTest_StreamingTestEventMetrics_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         RunCompile_TestEventMetrics(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
@@ -1473,9 +1469,9 @@ pub static WasmMetricsTest_SyncTestEventMetrics_Test_VTABLE: rt::Const<(
 
 impl WasmMetricsTest_SyncTestEventMetrics_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut single_threaded_scope = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
-        let _single_threaded_scope = rt::guard(&raw mut single_threaded_scope);
+        rt::local!(single_threaded_scope, FlagScope_bool);
+        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        let _single_threaded_scope = rt::guard(single_threaded_scope);
         let _handle_scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin_1900::isolate(
             this as *const WithIsolateScopeMixin_1900,
         )));
@@ -1489,9 +1485,9 @@ impl WasmMetricsTest_SyncTestEventMetrics_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, context);
+        let _context_scope = rt::guard(context_scope);
         RunCompile_TestEventMetrics(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
                 this as *mut WithMockPlatformMixin_WasmUninitializedTestBase,

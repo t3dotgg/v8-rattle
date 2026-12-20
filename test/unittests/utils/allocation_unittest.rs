@@ -106,7 +106,7 @@ impl MemoryAllocationPermissionsTest {
 
     #[inline]
     pub unsafe fn SetUp(this: *mut Self) {
-        rt::large!(action, sigaction);
+        rt::local!(action, sigaction);
         *(*action).__sigaction_handler.sa_sigaction() =
             rt::c_callback(Some(Self::SignalHandler as unsafe fn(i32, *mut siginfo_t, *mut rt::c_void)));
         sigemptyset(&raw mut (*action).sa_mask);
@@ -712,21 +712,21 @@ impl AllocationTest_ResizeMemory_Test {
         let page_allocator = GetPlatformPageAllocator();
         let kReservationSize = (10 * NormalPage::kPageSize) as usize;
         let page_size = AllocatePageSize();
-        let mut reservation = rt::room!(VirtualMemory);
+        rt::local!(reservation, VirtualMemory);
         VirtualMemory::ctor_PageAllocator_ptr(
-            &raw mut reservation,
+            reservation,
             page_allocator,
             kReservationSize,
             PageAllocator_AllocationHint::new(),
             NormalPage::kPageSize as usize,
             PageAllocator::kReadWrite,
         );
-        let _reservation = rt::guard(&raw mut reservation);
-        rt::large!(bpa, BoundedPageAllocator);
+        let _reservation = rt::guard(reservation);
+        rt::local!(bpa, BoundedPageAllocator);
         BoundedPageAllocator::ctor(
             bpa,
             page_allocator,
-            VirtualMemory::address(&raw const reservation),
+            VirtualMemory::address(reservation),
             kReservationSize,
             NormalPage::kPageSize as usize,
             page_initialization_mode::kAllocatedPagesMustBeZeroInitialized,
@@ -884,21 +884,21 @@ impl AllocationTest_BoundedPageAllocatorInvalidSizes_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let page_allocator = GetPlatformPageAllocator();
         let kReservationSize = (10 * NormalPage::kPageSize) as usize;
-        let mut reservation = rt::room!(VirtualMemory);
+        rt::local!(reservation, VirtualMemory);
         VirtualMemory::ctor_PageAllocator_ptr(
-            &raw mut reservation,
+            reservation,
             page_allocator,
             kReservationSize,
             PageAllocator_AllocationHint::new(),
             NormalPage::kPageSize as usize,
             PageAllocator::kReadWrite,
         );
-        let _reservation = rt::guard(&raw mut reservation);
-        rt::large!(bpa, BoundedPageAllocator);
+        let _reservation = rt::guard(reservation);
+        rt::local!(bpa, BoundedPageAllocator);
         BoundedPageAllocator::ctor(
             bpa,
             page_allocator,
-            VirtualMemory::address(&raw const reservation),
+            VirtualMemory::address(reservation),
             kReservationSize,
             NormalPage::kPageSize as usize,
             page_initialization_mode::kAllocatedPagesMustBeZeroInitialized,
@@ -1076,21 +1076,21 @@ impl AllocationTest_AccountingAllocatorCurrentAndMax_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut allocator = rt::room!(AccountingAllocator);
-        AccountingAllocator::ctor(&raw mut allocator);
-        let _allocator = rt::guard(&raw mut allocator);
+        rt::local!(allocator, AccountingAllocator);
+        AccountingAllocator::ctor(allocator);
+        let _allocator = rt::guard(allocator);
         let mut segments = vector_Segment_ptr::new();
         let _segments = rt::guard(&raw mut segments);
-        let _cmp = CmpEQImpl_i32_usize(0, AccountingAllocator::GetCurrentMemoryUsage(&raw const allocator));
+        let _cmp = CmpEQImpl_i32_usize(0, AccountingAllocator::GetCurrentMemoryUsage(allocator));
         rt::check!(_cmp, V8_Fatal, c"0 == allocator.GetCurrentMemoryUsage()");
-        let _cmp = CmpEQImpl_i32_usize(0, AccountingAllocator::GetMaxMemoryUsage(&raw const allocator));
+        let _cmp = CmpEQImpl_i32_usize(0, AccountingAllocator::GetMaxMemoryUsage(allocator));
         rt::check!(_cmp, V8_Fatal, c"0 == allocator.GetMaxMemoryUsage()");
         let mut expected_current: usize = 0;
         let mut expected_max: usize = 0;
         for size in rt::values_in(AllocationTest_AccountingAllocatorCurrentAndMax_Test_TestBody_kAllocationSizes.p()) {
             vector_Segment_ptr::push_back(
                 &raw mut segments,
-                &mut AccountingAllocator::AllocateSegment(&raw mut allocator, size),
+                &mut AccountingAllocator::AllocateSegment(allocator, size),
             );
             rt::check!(
                 !(*vector_Segment_ptr::back(&raw mut segments)).is_null(),
@@ -1104,13 +1104,9 @@ impl AllocationTest_AccountingAllocatorCurrentAndMax_Test {
             if expected_current > expected_max {
                 expected_max = expected_current;
             }
-            let _cmp = CmpEQImpl_usize_usize(
-                expected_current,
-                AccountingAllocator::GetCurrentMemoryUsage(&raw const allocator),
-            );
+            let _cmp = CmpEQImpl_usize_usize(expected_current, AccountingAllocator::GetCurrentMemoryUsage(allocator));
             rt::check!(_cmp, V8_Fatal, c"expected_current == allocator.GetCurrentMemoryUsage()");
-            let _cmp =
-                CmpEQImpl_usize_usize(expected_max, AccountingAllocator::GetMaxMemoryUsage(&raw const allocator));
+            let _cmp = CmpEQImpl_usize_usize(expected_max, AccountingAllocator::GetMaxMemoryUsage(allocator));
             rt::check!(_cmp, V8_Fatal, c"expected_max == allocator.GetMaxMemoryUsage()");
         }
         for segment in rt::values(
@@ -1118,16 +1114,13 @@ impl AllocationTest_AccountingAllocatorCurrentAndMax_Test {
             vector_Segment_ptr::end(&raw mut segments).__i_,
         ) {
             expected_current = expected_current.wrapping_sub(Segment::total_size(segment));
-            AccountingAllocator::ReturnSegment(&raw mut allocator, segment);
-            let _cmp = CmpEQImpl_usize_usize(
-                expected_current,
-                AccountingAllocator::GetCurrentMemoryUsage(&raw const allocator),
-            );
+            AccountingAllocator::ReturnSegment(allocator, segment);
+            let _cmp = CmpEQImpl_usize_usize(expected_current, AccountingAllocator::GetCurrentMemoryUsage(allocator));
             rt::check!(_cmp, V8_Fatal, c"expected_current == allocator.GetCurrentMemoryUsage()");
         }
-        let _cmp = CmpEQImpl_usize_usize(expected_max, AccountingAllocator::GetMaxMemoryUsage(&raw const allocator));
+        let _cmp = CmpEQImpl_usize_usize(expected_max, AccountingAllocator::GetMaxMemoryUsage(allocator));
         rt::check!(_cmp, V8_Fatal, c"expected_max == allocator.GetMaxMemoryUsage()");
-        let _cmp = CmpEQImpl_i32_usize(0, AccountingAllocator::GetCurrentMemoryUsage(&raw const allocator));
+        let _cmp = CmpEQImpl_i32_usize(0, AccountingAllocator::GetCurrentMemoryUsage(allocator));
         rt::check!(_cmp, V8_Fatal, c"0 == allocator.GetCurrentMemoryUsage()");
     }
 }

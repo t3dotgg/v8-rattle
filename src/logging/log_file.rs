@@ -96,9 +96,9 @@ impl LogFile {
     }
 
     pub unsafe fn WriteLogHeader(this: *mut Self) {
-        let mut msg = rt::room!(LogFile_MessageBuilder);
-        LogFile_MessageBuilder::ctor(&raw mut msg, this);
-        let _msg = rt::guard(&raw mut msg);
+        rt::local!(msg, LogFile_MessageBuilder);
+        LogFile_MessageBuilder::ctor(msg, this);
+        let _msg = rt::guard(msg);
         let kNext: LogSeparator = log_separator::kSeparator;
         LogFile_MessageBuilder::op_shl_i32(
             LogFile_MessageBuilder::op_shl_LogSeparator(
@@ -108,10 +108,7 @@ impl LogFile {
                             LogFile_MessageBuilder::op_shl_LogSeparator(
                                 LogFile_MessageBuilder::op_shl_i32(
                                     LogFile_MessageBuilder::op_shl_LogSeparator(
-                                        LogFile_MessageBuilder::op_shl_const_i8_ptr(
-                                            &raw mut msg,
-                                            c"v8-version".as_ptr(),
-                                        ),
+                                        LogFile_MessageBuilder::op_shl_const_i8_ptr(msg, c"v8-version".as_ptr()),
                                         kNext,
                                     ),
                                     Version::GetMajor(),
@@ -130,20 +127,20 @@ impl LogFile {
         );
         if rt::strlen(Version::GetEmbedder()) != 0 {
             LogFile_MessageBuilder::op_shl_const_i8_ptr(
-                LogFile_MessageBuilder::op_shl_LogSeparator(&raw mut msg, kNext),
+                LogFile_MessageBuilder::op_shl_LogSeparator(msg, kNext),
                 Version::GetEmbedder(),
             );
         }
         LogFile_MessageBuilder::op_shl_bool(
-            LogFile_MessageBuilder::op_shl_LogSeparator(&raw mut msg, kNext),
+            LogFile_MessageBuilder::op_shl_LogSeparator(msg, kNext),
             Version::IsCandidate(),
         );
-        LogFile_MessageBuilder::WriteToLogFile(&raw mut msg);
+        LogFile_MessageBuilder::WriteToLogFile(msg);
         LogFile_MessageBuilder::op_shl_const_i8_ptr(
             LogFile_MessageBuilder::op_shl_LogSeparator(
                 LogFile_MessageBuilder::op_shl_const_i8_ptr(
                     LogFile_MessageBuilder::op_shl_LogSeparator(
-                        LogFile_MessageBuilder::op_shl_const_i8_ptr(&raw mut msg, c"v8-platform".as_ptr()),
+                        LogFile_MessageBuilder::op_shl_const_i8_ptr(msg, c"v8-platform".as_ptr()),
                         kNext,
                     ),
                     c"linux".as_ptr(),
@@ -152,7 +149,7 @@ impl LogFile {
             ),
             c"linux".as_ptr(),
         );
-        LogFile_MessageBuilder::WriteToLogFile(&raw mut msg);
+        LogFile_MessageBuilder::WriteToLogFile(msg);
     }
 
     pub unsafe fn NewMessageBuilder(this: *mut Self) -> unique_ptr_MessageBuilder {
@@ -200,16 +197,15 @@ impl LogFile_MessageBuilder {
         if str_.base.is_null() {
             return;
         }
-        let mut access_guard = rt::room!(SharedStringAccessGuardIfNeeded);
-        SharedStringAccessGuardIfNeeded::ctor(&raw mut access_guard, str_);
-        let _access_guard = rt::guard(&raw mut access_guard);
+        rt::local!(access_guard, SharedStringAccessGuardIfNeeded);
+        SharedStringAccessGuardIfNeeded::ctor(access_guard, str_);
+        let _access_guard = rt::guard(access_guard);
         let mut length = String_::length(str_.op_arrow()) as i32;
         if length_limit.__Cr_to_bool_const_7d003() {
             length = length.min(*optional_i32::__Cr_op_deref_ddeea(&raw mut length_limit));
         }
         for i in 0..length {
-            let c =
-                String_::Get_SharedStringAccessGuardIfNeeded_ref(str_.op_arrow(), i as u32, &raw const access_guard);
+            let c = String_::Get_SharedStringAccessGuardIfNeeded_ref(str_.op_arrow(), i as u32, access_guard);
             if c <= 0xFF {
                 Self::AppendCharacter(this, c as i8);
             } else {

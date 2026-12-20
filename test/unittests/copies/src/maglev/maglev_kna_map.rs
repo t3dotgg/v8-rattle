@@ -1335,7 +1335,7 @@ impl KnaMap_u32_MockAvailableExpression_4 {
 impl KnaMap_i32_i32_4 {
     #[inline]
     pub unsafe fn begin(this: *const Self) -> KnaMap_i32_i32_4_const_iterator {
-        rt::large!(v_1, KnaMap_i32_i32_4_const_iterator);
+        rt::local!(v_1, KnaMap_i32_i32_4_const_iterator);
         KnaMap_i32_i32_4_const_iterator::ctor_TreeNodeBase_ptr(v_1, (*this).root_);
         *v_1
     }
@@ -1344,7 +1344,7 @@ impl KnaMap_i32_i32_4 {
 impl KnaMap_i32_i32 {
     #[inline]
     pub unsafe fn begin(this: *const Self) -> KnaMap_i32_i32_const_iterator {
-        rt::large!(v_1, KnaMap_i32_i32_const_iterator);
+        rt::local!(v_1, KnaMap_i32_i32_const_iterator);
         KnaMap_i32_i32_const_iterator::ctor_TreeNodeBase_ptr(v_1, (*this).root_);
         *v_1
     }
@@ -1353,7 +1353,7 @@ impl KnaMap_i32_i32 {
 impl KnaMap_i32_MockNodeInfo_4 {
     #[inline]
     pub unsafe fn begin(this: *const Self) -> KnaMap_i32_MockNodeInfo_4_const_iterator {
-        rt::large!(v_1, KnaMap_i32_MockNodeInfo_4_const_iterator);
+        rt::local!(v_1, KnaMap_i32_MockNodeInfo_4_const_iterator);
         KnaMap_i32_MockNodeInfo_4_const_iterator::ctor_TreeNodeBase_ptr(v_1, (*this).root_);
         *v_1
     }
@@ -1362,7 +1362,7 @@ impl KnaMap_i32_MockNodeInfo_4 {
 impl KnaMap_i32_KnaMap_i32_i32_4_4 {
     #[inline]
     pub unsafe fn begin(this: *const Self) -> KnaMap_i32_KnaMap_i32_i32_4_4_const_iterator {
-        rt::large!(v_1, KnaMap_i32_KnaMap_i32_i32_4_4_const_iterator);
+        rt::local!(v_1, KnaMap_i32_KnaMap_i32_i32_4_4_const_iterator);
         KnaMap_i32_KnaMap_i32_i32_4_4_const_iterator::ctor_TreeNodeBase_ptr(v_1, (*this).root_);
         *v_1
     }
@@ -1371,7 +1371,7 @@ impl KnaMap_i32_KnaMap_i32_i32_4_4 {
 impl KnaMap_u32_MockAvailableExpression_4 {
     #[inline]
     pub unsafe fn begin(this: *const Self) -> KnaMap_u32_MockAvailableExpression_4_const_iterator {
-        rt::large!(v_1, KnaMap_u32_MockAvailableExpression_4_const_iterator);
+        rt::local!(v_1, KnaMap_u32_MockAvailableExpression_4_const_iterator);
         KnaMap_u32_MockAvailableExpression_4_const_iterator::ctor_TreeNodeBase_ptr(v_1, (*this).root_);
         *v_1
     }
@@ -1380,7 +1380,7 @@ impl KnaMap_u32_MockAvailableExpression_4 {
 impl KnaMap_i32_i32_4 {
     #[inline]
     pub unsafe fn end(this: *const Self) -> KnaMap_i32_i32_4_const_iterator {
-        rt::large!(v_1, KnaMap_i32_i32_4_const_iterator);
+        rt::local!(v_1, KnaMap_i32_i32_4_const_iterator);
         KnaMap_i32_i32_4_const_iterator::ctor(v_1);
         *v_1
     }
@@ -1389,7 +1389,7 @@ impl KnaMap_i32_i32_4 {
 impl KnaMap_i32_i32 {
     #[inline]
     pub unsafe fn end(this: *const Self) -> KnaMap_i32_i32_const_iterator {
-        rt::large!(v_1, KnaMap_i32_i32_const_iterator);
+        rt::local!(v_1, KnaMap_i32_i32_const_iterator);
         KnaMap_i32_i32_const_iterator::ctor(v_1);
         *v_1
     }
@@ -1398,7 +1398,7 @@ impl KnaMap_i32_i32 {
 impl KnaMap_i32_MockNodeInfo_4 {
     #[inline]
     pub unsafe fn end(this: *const Self) -> KnaMap_i32_MockNodeInfo_4_const_iterator {
-        rt::large!(v_1, KnaMap_i32_MockNodeInfo_4_const_iterator);
+        rt::local!(v_1, KnaMap_i32_MockNodeInfo_4_const_iterator);
         KnaMap_i32_MockNodeInfo_4_const_iterator::ctor(v_1);
         *v_1
     }
@@ -1407,7 +1407,7 @@ impl KnaMap_i32_MockNodeInfo_4 {
 impl KnaMap_i32_KnaMap_i32_i32_4_4 {
     #[inline]
     pub unsafe fn end(this: *const Self) -> KnaMap_i32_KnaMap_i32_i32_4_4_const_iterator {
-        rt::large!(v_1, KnaMap_i32_KnaMap_i32_i32_4_4_const_iterator);
+        rt::local!(v_1, KnaMap_i32_KnaMap_i32_i32_4_4_const_iterator);
         KnaMap_i32_KnaMap_i32_i32_4_4_const_iterator::ctor(v_1);
         *v_1
     }
@@ -1416,7 +1416,7 @@ impl KnaMap_i32_KnaMap_i32_i32_4_4 {
 impl KnaMap_u32_MockAvailableExpression_4 {
     #[inline]
     pub unsafe fn end(this: *const Self) -> KnaMap_u32_MockAvailableExpression_4_const_iterator {
-        rt::large!(v_1, KnaMap_u32_MockAvailableExpression_4_const_iterator);
+        rt::local!(v_1, KnaMap_u32_MockAvailableExpression_4_const_iterator);
         KnaMap_u32_MockAvailableExpression_4_const_iterator::ctor(v_1);
         *v_1
     }
@@ -1592,7 +1592,7 @@ impl KnaMap_i32_i32_4 {
         if (*this).root_.is_null() {
             return 0;
         }
-        rt::large!(path, [KnaMap_i32_i32_4_PathEntry; 12]);
+        rt::local!(path, [KnaMap_i32_i32_4_PathEntry; 12]);
         let mut depth: usize = 0;
         let mut curr = (*this).root_;
         while !(*curr).is_leaf {
@@ -1637,7 +1637,7 @@ impl KnaMap_i32_i32 {
         if (*this).root_.is_null() {
             return 0;
         }
-        rt::large!(path, [KnaMap_i32_i32_PathEntry; 12]);
+        rt::local!(path, [KnaMap_i32_i32_PathEntry; 12]);
         let mut depth: usize = 0;
         let mut curr = (*this).root_;
         while !(*curr).is_leaf {
@@ -1710,7 +1710,7 @@ impl KnaMap_i32_i32_4 {
         if (*this).root_.is_null() {
             return;
         }
-        rt::large!(path, [KnaMap_i32_i32_4_PathEntry; 12]);
+        rt::local!(path, [KnaMap_i32_i32_4_PathEntry; 12]);
         Self::maglev_MutateValuesRec_Lambda_TreeNodeBase_ptr_PathEntry_ptr_usize_bool_Lambd_20c3e(
             this,
             (*this).root_,
@@ -1729,7 +1729,7 @@ impl KnaMap_i32_i32_4 {
         if (*this).root_.is_null() {
             return;
         }
-        rt::large!(path, [KnaMap_i32_i32_4_PathEntry; 12]);
+        rt::local!(path, [KnaMap_i32_i32_4_PathEntry; 12]);
         Self::maglev_MutateValuesRec_Lambda_TreeNodeBase_ptr_PathEntry_ptr_usize_bool_Lambd_44e85(
             this,
             (*this).root_,
@@ -1750,7 +1750,7 @@ impl KnaMap_i32_i32 {
         if (*this).root_.is_null() {
             return;
         }
-        rt::large!(path, [KnaMap_i32_i32_PathEntry; 12]);
+        rt::local!(path, [KnaMap_i32_i32_PathEntry; 12]);
         Self::MutateValuesRec_Lambda(this, (*this).root_, path as *mut KnaMap_i32_i32_PathEntry, 0, true, fn_);
     }
 }
@@ -1906,11 +1906,11 @@ impl KnaMap_i32_i32_4 {
             (*this).size_ = (*this).size_.wrapping_sub(erased as u32);
             return erased;
         }
-        rt::large!(old_leaves, base_SmallVector_LeafNode_ptr_64_b6966);
+        rt::local!(old_leaves, base_SmallVector_LeafNode_ptr_64_b6966);
         base_SmallVector_LeafNode_ptr_64_b6966::ctor(old_leaves);
         let _old_leaves = rt::guard(old_leaves);
         Self::CollectLeaves((*this).root_, old_leaves);
-        rt::large!(out_leaves, base_SmallVector_LeafNode_ptr_64_b6966);
+        rt::local!(out_leaves, base_SmallVector_LeafNode_ptr_64_b6966);
         base_SmallVector_LeafNode_ptr_64_b6966::ctor(out_leaves);
         let _out_leaves = rt::guard(out_leaves);
         let mut tree_detached: bool = false;
@@ -1982,11 +1982,11 @@ impl KnaMap_i32_i32_4 {
             (*this).size_ = (*this).size_.wrapping_sub(erased as u32);
             return erased;
         }
-        rt::large!(old_leaves, base_SmallVector_LeafNode_ptr_64_b6966);
+        rt::local!(old_leaves, base_SmallVector_LeafNode_ptr_64_b6966);
         base_SmallVector_LeafNode_ptr_64_b6966::ctor(old_leaves);
         let _old_leaves = rt::guard(old_leaves);
         Self::CollectLeaves((*this).root_, old_leaves);
-        rt::large!(out_leaves, base_SmallVector_LeafNode_ptr_64_b6966);
+        rt::local!(out_leaves, base_SmallVector_LeafNode_ptr_64_b6966);
         base_SmallVector_LeafNode_ptr_64_b6966::ctor(out_leaves);
         let _out_leaves = rt::guard(out_leaves);
         let mut tree_detached: bool = false;
@@ -2058,11 +2058,11 @@ impl KnaMap_i32_i32_4 {
             (*this).size_ = (*this).size_.wrapping_sub(erased as u32);
             return erased;
         }
-        rt::large!(old_leaves, base_SmallVector_LeafNode_ptr_64_b6966);
+        rt::local!(old_leaves, base_SmallVector_LeafNode_ptr_64_b6966);
         base_SmallVector_LeafNode_ptr_64_b6966::ctor(old_leaves);
         let _old_leaves = rt::guard(old_leaves);
         Self::CollectLeaves((*this).root_, old_leaves);
-        rt::large!(out_leaves, base_SmallVector_LeafNode_ptr_64_b6966);
+        rt::local!(out_leaves, base_SmallVector_LeafNode_ptr_64_b6966);
         base_SmallVector_LeafNode_ptr_64_b6966::ctor(out_leaves);
         let _out_leaves = rt::guard(out_leaves);
         let mut tree_detached: bool = false;
@@ -2134,11 +2134,11 @@ impl KnaMap_i32_i32_4 {
             (*this).size_ = (*this).size_.wrapping_sub(erased as u32);
             return erased;
         }
-        rt::large!(old_leaves, base_SmallVector_LeafNode_ptr_64_b6966);
+        rt::local!(old_leaves, base_SmallVector_LeafNode_ptr_64_b6966);
         base_SmallVector_LeafNode_ptr_64_b6966::ctor(old_leaves);
         let _old_leaves = rt::guard(old_leaves);
         Self::CollectLeaves((*this).root_, old_leaves);
-        rt::large!(out_leaves, base_SmallVector_LeafNode_ptr_64_b6966);
+        rt::local!(out_leaves, base_SmallVector_LeafNode_ptr_64_b6966);
         base_SmallVector_LeafNode_ptr_64_b6966::ctor(out_leaves);
         let _out_leaves = rt::guard(out_leaves);
         let mut tree_detached: bool = false;
@@ -2210,11 +2210,11 @@ impl KnaMap_i32_i32_4 {
             (*this).size_ = (*this).size_.wrapping_sub(erased as u32);
             return erased;
         }
-        rt::large!(old_leaves, base_SmallVector_LeafNode_ptr_64_b6966);
+        rt::local!(old_leaves, base_SmallVector_LeafNode_ptr_64_b6966);
         base_SmallVector_LeafNode_ptr_64_b6966::ctor(old_leaves);
         let _old_leaves = rt::guard(old_leaves);
         Self::CollectLeaves((*this).root_, old_leaves);
-        rt::large!(out_leaves, base_SmallVector_LeafNode_ptr_64_b6966);
+        rt::local!(out_leaves, base_SmallVector_LeafNode_ptr_64_b6966);
         base_SmallVector_LeafNode_ptr_64_b6966::ctor(out_leaves);
         let _out_leaves = rt::guard(out_leaves);
         let mut tree_detached: bool = false;
@@ -2288,11 +2288,11 @@ impl KnaMap_i32_i32 {
             (*this).size_ = (*this).size_.wrapping_sub(erased as u32);
             return erased;
         }
-        rt::large!(old_leaves, base_SmallVector_LeafNode_ptr_64_24642);
+        rt::local!(old_leaves, base_SmallVector_LeafNode_ptr_64_24642);
         base_SmallVector_LeafNode_ptr_64_24642::ctor(old_leaves);
         let _old_leaves = rt::guard(old_leaves);
         Self::CollectLeaves((*this).root_, old_leaves);
-        rt::large!(out_leaves, base_SmallVector_LeafNode_ptr_64_24642);
+        rt::local!(out_leaves, base_SmallVector_LeafNode_ptr_64_24642);
         base_SmallVector_LeafNode_ptr_64_24642::ctor(out_leaves);
         let _out_leaves = rt::guard(out_leaves);
         let mut tree_detached: bool = false;
@@ -2364,11 +2364,11 @@ impl KnaMap_i32_i32 {
             (*this).size_ = (*this).size_.wrapping_sub(erased as u32);
             return erased;
         }
-        rt::large!(old_leaves, base_SmallVector_LeafNode_ptr_64_24642);
+        rt::local!(old_leaves, base_SmallVector_LeafNode_ptr_64_24642);
         base_SmallVector_LeafNode_ptr_64_24642::ctor(old_leaves);
         let _old_leaves = rt::guard(old_leaves);
         Self::CollectLeaves((*this).root_, old_leaves);
-        rt::large!(out_leaves, base_SmallVector_LeafNode_ptr_64_24642);
+        rt::local!(out_leaves, base_SmallVector_LeafNode_ptr_64_24642);
         base_SmallVector_LeafNode_ptr_64_24642::ctor(out_leaves);
         let _out_leaves = rt::guard(out_leaves);
         let mut tree_detached: bool = false;
@@ -2440,11 +2440,11 @@ impl KnaMap_i32_i32 {
             (*this).size_ = (*this).size_.wrapping_sub(erased as u32);
             return erased;
         }
-        rt::large!(old_leaves, base_SmallVector_LeafNode_ptr_64_24642);
+        rt::local!(old_leaves, base_SmallVector_LeafNode_ptr_64_24642);
         base_SmallVector_LeafNode_ptr_64_24642::ctor(old_leaves);
         let _old_leaves = rt::guard(old_leaves);
         Self::CollectLeaves((*this).root_, old_leaves);
-        rt::large!(out_leaves, base_SmallVector_LeafNode_ptr_64_24642);
+        rt::local!(out_leaves, base_SmallVector_LeafNode_ptr_64_24642);
         base_SmallVector_LeafNode_ptr_64_24642::ctor(out_leaves);
         let _out_leaves = rt::guard(out_leaves);
         let mut tree_detached: bool = false;
@@ -4058,11 +4058,11 @@ impl KnaMap_i32_i32_4 {
             (*this).size_ = write_idx as u32;
             return;
         }
-        rt::large!(old_leaves, base_SmallVector_LeafNode_ptr_64_b6966);
+        rt::local!(old_leaves, base_SmallVector_LeafNode_ptr_64_b6966);
         base_SmallVector_LeafNode_ptr_64_b6966::ctor(old_leaves);
         let _old_leaves = rt::guard(old_leaves);
         Self::CollectLeaves((*this).root_, old_leaves);
-        rt::large!(out_leaves, base_SmallVector_LeafNode_ptr_64_b6966);
+        rt::local!(out_leaves, base_SmallVector_LeafNode_ptr_64_b6966);
         base_SmallVector_LeafNode_ptr_64_b6966::ctor(out_leaves);
         let _out_leaves = rt::guard(out_leaves);
         let mut tree_detached: bool = false;
@@ -4173,11 +4173,11 @@ impl KnaMap_i32_i32_4 {
             (*this).size_ = write_idx as u32;
             return;
         }
-        rt::large!(old_leaves, base_SmallVector_LeafNode_ptr_64_b6966);
+        rt::local!(old_leaves, base_SmallVector_LeafNode_ptr_64_b6966);
         base_SmallVector_LeafNode_ptr_64_b6966::ctor(old_leaves);
         let _old_leaves = rt::guard(old_leaves);
         Self::CollectLeaves((*this).root_, old_leaves);
-        rt::large!(out_leaves, base_SmallVector_LeafNode_ptr_64_b6966);
+        rt::local!(out_leaves, base_SmallVector_LeafNode_ptr_64_b6966);
         base_SmallVector_LeafNode_ptr_64_b6966::ctor(out_leaves);
         let _out_leaves = rt::guard(out_leaves);
         let mut tree_detached: bool = false;
@@ -4283,11 +4283,11 @@ impl KnaMap_i32_i32_4 {
             (*this).size_ = write_idx as u32;
             return;
         }
-        rt::large!(old_leaves, base_SmallVector_LeafNode_ptr_64_b6966);
+        rt::local!(old_leaves, base_SmallVector_LeafNode_ptr_64_b6966);
         base_SmallVector_LeafNode_ptr_64_b6966::ctor(old_leaves);
         let _old_leaves = rt::guard(old_leaves);
         Self::CollectLeaves((*this).root_, old_leaves);
-        rt::large!(out_leaves, base_SmallVector_LeafNode_ptr_64_b6966);
+        rt::local!(out_leaves, base_SmallVector_LeafNode_ptr_64_b6966);
         base_SmallVector_LeafNode_ptr_64_b6966::ctor(out_leaves);
         let _out_leaves = rt::guard(out_leaves);
         let mut tree_detached: bool = false;
@@ -4397,11 +4397,11 @@ impl KnaMap_i32_i32 {
             (*this).size_ = write_idx as u32;
             return;
         }
-        rt::large!(old_leaves, base_SmallVector_LeafNode_ptr_64_24642);
+        rt::local!(old_leaves, base_SmallVector_LeafNode_ptr_64_24642);
         base_SmallVector_LeafNode_ptr_64_24642::ctor(old_leaves);
         let _old_leaves = rt::guard(old_leaves);
         Self::CollectLeaves((*this).root_, old_leaves);
-        rt::large!(out_leaves, base_SmallVector_LeafNode_ptr_64_24642);
+        rt::local!(out_leaves, base_SmallVector_LeafNode_ptr_64_24642);
         base_SmallVector_LeafNode_ptr_64_24642::ctor(out_leaves);
         let _out_leaves = rt::guard(out_leaves);
         let mut tree_detached: bool = false;
@@ -4512,11 +4512,11 @@ impl KnaMap_i32_i32 {
             (*this).size_ = write_idx as u32;
             return;
         }
-        rt::large!(old_leaves, base_SmallVector_LeafNode_ptr_64_24642);
+        rt::local!(old_leaves, base_SmallVector_LeafNode_ptr_64_24642);
         base_SmallVector_LeafNode_ptr_64_24642::ctor(old_leaves);
         let _old_leaves = rt::guard(old_leaves);
         Self::CollectLeaves((*this).root_, old_leaves);
-        rt::large!(out_leaves, base_SmallVector_LeafNode_ptr_64_24642);
+        rt::local!(out_leaves, base_SmallVector_LeafNode_ptr_64_24642);
         base_SmallVector_LeafNode_ptr_64_24642::ctor(out_leaves);
         let _out_leaves = rt::guard(out_leaves);
         let mut tree_detached: bool = false;
@@ -4624,11 +4624,11 @@ impl KnaMap_i32_MockNodeInfo_4 {
             (*this).size_ = write_idx as u32;
             return;
         }
-        rt::large!(old_leaves, base_SmallVector_LeafNode_ptr_64_3618c);
+        rt::local!(old_leaves, base_SmallVector_LeafNode_ptr_64_3618c);
         base_SmallVector_LeafNode_ptr_64_3618c::ctor(old_leaves);
         let _old_leaves = rt::guard(old_leaves);
         Self::CollectLeaves((*this).root_, old_leaves);
-        rt::large!(out_leaves, base_SmallVector_LeafNode_ptr_64_3618c);
+        rt::local!(out_leaves, base_SmallVector_LeafNode_ptr_64_3618c);
         base_SmallVector_LeafNode_ptr_64_3618c::ctor(out_leaves);
         let _out_leaves = rt::guard(out_leaves);
         let mut tree_detached: bool = false;
@@ -4735,11 +4735,11 @@ impl KnaMap_i32_MockNodeInfo_4 {
             (*this).size_ = write_idx as u32;
             return;
         }
-        rt::large!(old_leaves, base_SmallVector_LeafNode_ptr_64_3618c);
+        rt::local!(old_leaves, base_SmallVector_LeafNode_ptr_64_3618c);
         base_SmallVector_LeafNode_ptr_64_3618c::ctor(old_leaves);
         let _old_leaves = rt::guard(old_leaves);
         Self::CollectLeaves((*this).root_, old_leaves);
-        rt::large!(out_leaves, base_SmallVector_LeafNode_ptr_64_3618c);
+        rt::local!(out_leaves, base_SmallVector_LeafNode_ptr_64_3618c);
         base_SmallVector_LeafNode_ptr_64_3618c::ctor(out_leaves);
         let _out_leaves = rt::guard(out_leaves);
         let mut tree_detached: bool = false;
@@ -4852,11 +4852,11 @@ impl KnaMap_i32_KnaMap_i32_i32_4_4 {
             (*this).size_ = write_idx as u32;
             return;
         }
-        rt::large!(old_leaves, base_SmallVector_LeafNode_ptr_64_b2964);
+        rt::local!(old_leaves, base_SmallVector_LeafNode_ptr_64_b2964);
         base_SmallVector_LeafNode_ptr_64_b2964::ctor(old_leaves);
         let _old_leaves = rt::guard(old_leaves);
         Self::CollectLeaves((*this).root_, old_leaves);
-        rt::large!(out_leaves, base_SmallVector_LeafNode_ptr_64_b2964);
+        rt::local!(out_leaves, base_SmallVector_LeafNode_ptr_64_b2964);
         base_SmallVector_LeafNode_ptr_64_b2964::ctor(out_leaves);
         let _out_leaves = rt::guard(out_leaves);
         let mut tree_detached: bool = false;
@@ -4963,11 +4963,11 @@ impl KnaMap_u32_MockAvailableExpression_4 {
             (*this).size_ = write_idx as u32;
             return;
         }
-        rt::large!(old_leaves, base_SmallVector_LeafNode_ptr_64_e3e59);
+        rt::local!(old_leaves, base_SmallVector_LeafNode_ptr_64_e3e59);
         base_SmallVector_LeafNode_ptr_64_e3e59::ctor(old_leaves);
         let _old_leaves = rt::guard(old_leaves);
         Self::CollectLeaves((*this).root_, old_leaves);
-        rt::large!(out_leaves, base_SmallVector_LeafNode_ptr_64_e3e59);
+        rt::local!(out_leaves, base_SmallVector_LeafNode_ptr_64_e3e59);
         base_SmallVector_LeafNode_ptr_64_e3e59::ctor(out_leaves);
         let _out_leaves = rt::guard(out_leaves);
         let mut tree_detached: bool = false;
@@ -5061,11 +5061,11 @@ impl KnaMap_u32_MockAvailableExpression_4 {
             (*this).size_ = write_idx as u32;
             return;
         }
-        rt::large!(old_leaves, base_SmallVector_LeafNode_ptr_64_e3e59);
+        rt::local!(old_leaves, base_SmallVector_LeafNode_ptr_64_e3e59);
         base_SmallVector_LeafNode_ptr_64_e3e59::ctor(old_leaves);
         let _old_leaves = rt::guard(old_leaves);
         Self::CollectLeaves((*this).root_, old_leaves);
-        rt::large!(out_leaves, base_SmallVector_LeafNode_ptr_64_e3e59);
+        rt::local!(out_leaves, base_SmallVector_LeafNode_ptr_64_e3e59);
         base_SmallVector_LeafNode_ptr_64_e3e59::ctor(out_leaves);
         let _out_leaves = rt::guard(out_leaves);
         let mut tree_detached: bool = false;
@@ -10145,7 +10145,7 @@ impl KnaMap_i32_i32_4 {
     pub unsafe fn FindConstIterator(this: *const Self, k: *const i32) -> KnaMap_i32_i32_4_const_iterator {
         if (*this).root_.is_null() {
             return {
-                rt::large!(v_1, KnaMap_i32_i32_4_const_iterator);
+                rt::local!(v_1, KnaMap_i32_i32_4_const_iterator);
                 KnaMap_i32_i32_4_const_iterator::ctor(v_1);
                 *v_1
             };
@@ -10160,13 +10160,13 @@ impl KnaMap_i32_i32_4 {
         let pos = Self::LowerBound(leaf, k);
         if pos < (*leaf).base.num_keys as usize && *KnaMap_i32_i32_4_LeafNode::key(leaf, pos) == *k {
             return {
-                rt::large!(v_2, KnaMap_i32_i32_4_const_iterator);
+                rt::local!(v_2, KnaMap_i32_i32_4_const_iterator);
                 KnaMap_i32_i32_4_const_iterator::ctor_LeafNode_ptr(v_2, leaf, pos as u16);
                 *v_2
             };
         }
         {
-            rt::large!(v_3, KnaMap_i32_i32_4_const_iterator);
+            rt::local!(v_3, KnaMap_i32_i32_4_const_iterator);
             KnaMap_i32_i32_4_const_iterator::ctor(v_3);
             *v_3
         }
@@ -10178,7 +10178,7 @@ impl KnaMap_i32_i32 {
     pub unsafe fn FindConstIterator(this: *const Self, k: *const i32) -> KnaMap_i32_i32_const_iterator {
         if (*this).root_.is_null() {
             return {
-                rt::large!(v_1, KnaMap_i32_i32_const_iterator);
+                rt::local!(v_1, KnaMap_i32_i32_const_iterator);
                 KnaMap_i32_i32_const_iterator::ctor(v_1);
                 *v_1
             };
@@ -10193,13 +10193,13 @@ impl KnaMap_i32_i32 {
         let pos = Self::LowerBound(leaf, k);
         if pos < (*leaf).base.num_keys as usize && *KnaMap_i32_i32_LeafNode::key(leaf, pos) == *k {
             return {
-                rt::large!(v_2, KnaMap_i32_i32_const_iterator);
+                rt::local!(v_2, KnaMap_i32_i32_const_iterator);
                 KnaMap_i32_i32_const_iterator::ctor_LeafNode_ptr(v_2, leaf, pos as u16);
                 *v_2
             };
         }
         {
-            rt::large!(v_3, KnaMap_i32_i32_const_iterator);
+            rt::local!(v_3, KnaMap_i32_i32_const_iterator);
             KnaMap_i32_i32_const_iterator::ctor(v_3);
             *v_3
         }
@@ -10211,7 +10211,7 @@ impl KnaMap_i32_MockNodeInfo_4 {
     pub unsafe fn FindConstIterator(this: *const Self, k: *const i32) -> KnaMap_i32_MockNodeInfo_4_const_iterator {
         if (*this).root_.is_null() {
             return {
-                rt::large!(v_1, KnaMap_i32_MockNodeInfo_4_const_iterator);
+                rt::local!(v_1, KnaMap_i32_MockNodeInfo_4_const_iterator);
                 KnaMap_i32_MockNodeInfo_4_const_iterator::ctor(v_1);
                 *v_1
             };
@@ -10226,13 +10226,13 @@ impl KnaMap_i32_MockNodeInfo_4 {
         let pos = Self::LowerBound(leaf, k);
         if pos < (*leaf).base.num_keys as usize && *KnaMap_i32_MockNodeInfo_4_LeafNode::key(leaf, pos) == *k {
             return {
-                rt::large!(v_2, KnaMap_i32_MockNodeInfo_4_const_iterator);
+                rt::local!(v_2, KnaMap_i32_MockNodeInfo_4_const_iterator);
                 KnaMap_i32_MockNodeInfo_4_const_iterator::ctor_LeafNode_ptr(v_2, leaf, pos as u16);
                 *v_2
             };
         }
         {
-            rt::large!(v_3, KnaMap_i32_MockNodeInfo_4_const_iterator);
+            rt::local!(v_3, KnaMap_i32_MockNodeInfo_4_const_iterator);
             KnaMap_i32_MockNodeInfo_4_const_iterator::ctor(v_3);
             *v_3
         }
@@ -10244,7 +10244,7 @@ impl KnaMap_i32_KnaMap_i32_i32_4_4 {
     pub unsafe fn FindConstIterator(this: *const Self, k: *const i32) -> KnaMap_i32_KnaMap_i32_i32_4_4_const_iterator {
         if (*this).root_.is_null() {
             return {
-                rt::large!(v_1, KnaMap_i32_KnaMap_i32_i32_4_4_const_iterator);
+                rt::local!(v_1, KnaMap_i32_KnaMap_i32_i32_4_4_const_iterator);
                 KnaMap_i32_KnaMap_i32_i32_4_4_const_iterator::ctor(v_1);
                 *v_1
             };
@@ -10259,13 +10259,13 @@ impl KnaMap_i32_KnaMap_i32_i32_4_4 {
         let pos = Self::LowerBound(leaf, k);
         if pos < (*leaf).base.num_keys as usize && *KnaMap_i32_KnaMap_i32_i32_4_4_LeafNode::key(leaf, pos) == *k {
             return {
-                rt::large!(v_2, KnaMap_i32_KnaMap_i32_i32_4_4_const_iterator);
+                rt::local!(v_2, KnaMap_i32_KnaMap_i32_i32_4_4_const_iterator);
                 KnaMap_i32_KnaMap_i32_i32_4_4_const_iterator::ctor_LeafNode_ptr(v_2, leaf, pos as u16);
                 *v_2
             };
         }
         {
-            rt::large!(v_3, KnaMap_i32_KnaMap_i32_i32_4_4_const_iterator);
+            rt::local!(v_3, KnaMap_i32_KnaMap_i32_i32_4_4_const_iterator);
             KnaMap_i32_KnaMap_i32_i32_4_4_const_iterator::ctor(v_3);
             *v_3
         }
@@ -10280,7 +10280,7 @@ impl KnaMap_u32_MockAvailableExpression_4 {
     ) -> KnaMap_u32_MockAvailableExpression_4_const_iterator {
         if (*this).root_.is_null() {
             return {
-                rt::large!(v_1, KnaMap_u32_MockAvailableExpression_4_const_iterator);
+                rt::local!(v_1, KnaMap_u32_MockAvailableExpression_4_const_iterator);
                 KnaMap_u32_MockAvailableExpression_4_const_iterator::ctor(v_1);
                 *v_1
             };
@@ -10296,13 +10296,13 @@ impl KnaMap_u32_MockAvailableExpression_4 {
         if pos < (*leaf).base.num_keys as usize && *KnaMap_u32_MockAvailableExpression_4_LeafNode::key(leaf, pos) == *k
         {
             return {
-                rt::large!(v_2, KnaMap_u32_MockAvailableExpression_4_const_iterator);
+                rt::local!(v_2, KnaMap_u32_MockAvailableExpression_4_const_iterator);
                 KnaMap_u32_MockAvailableExpression_4_const_iterator::ctor_LeafNode_ptr(v_2, leaf, pos as u16);
                 *v_2
             };
         }
         {
-            rt::large!(v_3, KnaMap_u32_MockAvailableExpression_4_const_iterator);
+            rt::local!(v_3, KnaMap_u32_MockAvailableExpression_4_const_iterator);
             KnaMap_u32_MockAvailableExpression_4_const_iterator::ctor(v_3);
             *v_3
         }
@@ -10375,7 +10375,7 @@ impl KnaMap_i32_KnaMap_i32_i32_4_4 {
         if (*this).root_.is_null() {
             return std::ptr::null_mut::<pair_i32_KnaMap_i32_i32_4>();
         }
-        rt::large!(path, [KnaMap_i32_KnaMap_i32_i32_4_4_PathEntry; 12]);
+        rt::local!(path, [KnaMap_i32_KnaMap_i32_i32_4_4_PathEntry; 12]);
         let mut depth: usize = 0;
         let mut curr = (*this).root_;
         while !(*curr).is_leaf {
@@ -10737,7 +10737,7 @@ impl KnaMap_i32_i32_4 {
             (*this).size_ = 1;
             return pair_pair_i32_i32_ptr_bool::new_pair_i32_i32_ptr_ref_bool_0(res, true);
         }
-        rt::large!(path, [KnaMap_i32_i32_4_PathEntry; 12]);
+        rt::local!(path, [KnaMap_i32_i32_4_PathEntry; 12]);
         let mut depth: usize = 0;
         let mut curr = (*this).root_;
         while !(*curr).is_leaf {
@@ -10811,9 +10811,9 @@ impl KnaMap_i32_i32_4 {
                     return pair_pair_i32_i32_ptr_bool::new_pair_i32_i32_ptr_ref_bool_0(inserted_ptr, true);
                 }
                 // Split full InternalNode `parent`.
-                rt::large!(tmp_keys_buf, rt::Align4<[i8; 20]>);
+                rt::local!(tmp_keys_buf, rt::Align4<[i8; 20]>);
                 let tmp_keys = launder_i32(&raw mut (*tmp_keys_buf).0 as *mut i32);
-                rt::large!(tmp_children, [*mut KnaMap_i32_i32_4_TreeNodeBase; 6]);
+                rt::local!(tmp_children, [*mut KnaMap_i32_i32_4_TreeNodeBase; 6]);
                 let p_keys = KnaMap_i32_i32_4_InternalNode::keys(parent) as *const i32;
                 for i in 0..idx {
                     rt::new_at(tmp_keys.add(i), *p_keys.add(i));
@@ -10877,7 +10877,7 @@ impl KnaMap_i32_i32_4 {
             (*this).size_ = 1;
             return pair_pair_i32_i32_ptr_bool::new_pair_i32_i32_ptr_ref_bool_0(res, true);
         }
-        rt::large!(path, [KnaMap_i32_i32_4_PathEntry; 12]);
+        rt::local!(path, [KnaMap_i32_i32_4_PathEntry; 12]);
         let mut depth: usize = 0;
         let mut curr = (*this).root_;
         while !(*curr).is_leaf {
@@ -10960,9 +10960,9 @@ impl KnaMap_i32_i32_4 {
                     return pair_pair_i32_i32_ptr_bool::new_pair_i32_i32_ptr_ref_bool_0(inserted_ptr, true);
                 }
                 // Split full InternalNode `parent`.
-                rt::large!(tmp_keys_buf, rt::Align4<[i8; 20]>);
+                rt::local!(tmp_keys_buf, rt::Align4<[i8; 20]>);
                 let tmp_keys = launder_i32(&raw mut (*tmp_keys_buf).0 as *mut i32);
-                rt::large!(tmp_children, [*mut KnaMap_i32_i32_4_TreeNodeBase; 6]);
+                rt::local!(tmp_children, [*mut KnaMap_i32_i32_4_TreeNodeBase; 6]);
                 let p_keys = KnaMap_i32_i32_4_InternalNode::keys(parent) as *const i32;
                 for i in 0..idx {
                     rt::new_at(tmp_keys.add(i), *p_keys.add(i));
@@ -11026,7 +11026,7 @@ impl KnaMap_i32_i32_4 {
             (*this).size_ = 1;
             return pair_pair_i32_i32_ptr_bool::new_pair_i32_i32_ptr_ref_bool_0(res, true);
         }
-        rt::large!(path, [KnaMap_i32_i32_4_PathEntry; 12]);
+        rt::local!(path, [KnaMap_i32_i32_4_PathEntry; 12]);
         let mut depth: usize = 0;
         let mut curr = (*this).root_;
         while !(*curr).is_leaf {
@@ -11109,9 +11109,9 @@ impl KnaMap_i32_i32_4 {
                     return pair_pair_i32_i32_ptr_bool::new_pair_i32_i32_ptr_ref_bool_0(inserted_ptr, true);
                 }
                 // Split full InternalNode `parent`.
-                rt::large!(tmp_keys_buf, rt::Align4<[i8; 20]>);
+                rt::local!(tmp_keys_buf, rt::Align4<[i8; 20]>);
                 let tmp_keys = launder_i32(&raw mut (*tmp_keys_buf).0 as *mut i32);
-                rt::large!(tmp_children, [*mut KnaMap_i32_i32_4_TreeNodeBase; 6]);
+                rt::local!(tmp_children, [*mut KnaMap_i32_i32_4_TreeNodeBase; 6]);
                 let p_keys = KnaMap_i32_i32_4_InternalNode::keys(parent) as *const i32;
                 for i in 0..idx {
                     rt::new_at(tmp_keys.add(i), *p_keys.add(i));
@@ -11169,7 +11169,7 @@ impl KnaMap_i32_i32_4 {
             (*this).size_ = 1;
             return pair_pair_i32_i32_ptr_bool::new_pair_i32_i32_ptr_ref_bool_0(res, true);
         }
-        rt::large!(path, [KnaMap_i32_i32_4_PathEntry; 12]);
+        rt::local!(path, [KnaMap_i32_i32_4_PathEntry; 12]);
         let mut depth: usize = 0;
         let mut curr = (*this).root_;
         while !(*curr).is_leaf {
@@ -11243,9 +11243,9 @@ impl KnaMap_i32_i32_4 {
                     return pair_pair_i32_i32_ptr_bool::new_pair_i32_i32_ptr_ref_bool_0(inserted_ptr, true);
                 }
                 // Split full InternalNode `parent`.
-                rt::large!(tmp_keys_buf, rt::Align4<[i8; 20]>);
+                rt::local!(tmp_keys_buf, rt::Align4<[i8; 20]>);
                 let tmp_keys = launder_i32(&raw mut (*tmp_keys_buf).0 as *mut i32);
-                rt::large!(tmp_children, [*mut KnaMap_i32_i32_4_TreeNodeBase; 6]);
+                rt::local!(tmp_children, [*mut KnaMap_i32_i32_4_TreeNodeBase; 6]);
                 let p_keys = KnaMap_i32_i32_4_InternalNode::keys(parent) as *const i32;
                 for i in 0..idx {
                     rt::new_at(tmp_keys.add(i), *p_keys.add(i));
@@ -11305,7 +11305,7 @@ impl KnaMap_i32_i32 {
             (*this).size_ = 1;
             return pair_pair_i32_i32_ptr_bool::new_pair_i32_i32_ptr_ref_bool_0(res, true);
         }
-        rt::large!(path, [KnaMap_i32_i32_PathEntry; 12]);
+        rt::local!(path, [KnaMap_i32_i32_PathEntry; 12]);
         let mut depth: usize = 0;
         let mut curr = (*this).root_;
         while !(*curr).is_leaf {
@@ -11379,9 +11379,9 @@ impl KnaMap_i32_i32 {
                     return pair_pair_i32_i32_ptr_bool::new_pair_i32_i32_ptr_ref_bool_0(inserted_ptr, true);
                 }
                 // Split full InternalNode `parent`.
-                rt::large!(tmp_keys_buf, rt::Align4<[i8; 36]>);
+                rt::local!(tmp_keys_buf, rt::Align4<[i8; 36]>);
                 let tmp_keys = launder_i32(&raw mut (*tmp_keys_buf).0 as *mut i32);
-                rt::large!(tmp_children, [*mut KnaMap_i32_i32_TreeNodeBase; 10]);
+                rt::local!(tmp_children, [*mut KnaMap_i32_i32_TreeNodeBase; 10]);
                 let p_keys = KnaMap_i32_i32_InternalNode::keys(parent) as *const i32;
                 for i in 0..idx {
                     rt::new_at(tmp_keys.add(i), *p_keys.add(i));
@@ -11444,7 +11444,7 @@ impl KnaMap_i32_i32 {
             (*this).size_ = 1;
             return pair_pair_i32_i32_ptr_bool::new_pair_i32_i32_ptr_ref_bool_0(res, true);
         }
-        rt::large!(path, [KnaMap_i32_i32_PathEntry; 12]);
+        rt::local!(path, [KnaMap_i32_i32_PathEntry; 12]);
         let mut depth: usize = 0;
         let mut curr = (*this).root_;
         while !(*curr).is_leaf {
@@ -11527,9 +11527,9 @@ impl KnaMap_i32_i32 {
                     return pair_pair_i32_i32_ptr_bool::new_pair_i32_i32_ptr_ref_bool_0(inserted_ptr, true);
                 }
                 // Split full InternalNode `parent`.
-                rt::large!(tmp_keys_buf, rt::Align4<[i8; 36]>);
+                rt::local!(tmp_keys_buf, rt::Align4<[i8; 36]>);
                 let tmp_keys = launder_i32(&raw mut (*tmp_keys_buf).0 as *mut i32);
-                rt::large!(tmp_children, [*mut KnaMap_i32_i32_TreeNodeBase; 10]);
+                rt::local!(tmp_children, [*mut KnaMap_i32_i32_TreeNodeBase; 10]);
                 let p_keys = KnaMap_i32_i32_InternalNode::keys(parent) as *const i32;
                 for i in 0..idx {
                     rt::new_at(tmp_keys.add(i), *p_keys.add(i));
@@ -11592,7 +11592,7 @@ impl KnaMap_i32_i32 {
             (*this).size_ = 1;
             return pair_pair_i32_i32_ptr_bool::new_pair_i32_i32_ptr_ref_bool_0(res, true);
         }
-        rt::large!(path, [KnaMap_i32_i32_PathEntry; 12]);
+        rt::local!(path, [KnaMap_i32_i32_PathEntry; 12]);
         let mut depth: usize = 0;
         let mut curr = (*this).root_;
         while !(*curr).is_leaf {
@@ -11675,9 +11675,9 @@ impl KnaMap_i32_i32 {
                     return pair_pair_i32_i32_ptr_bool::new_pair_i32_i32_ptr_ref_bool_0(inserted_ptr, true);
                 }
                 // Split full InternalNode `parent`.
-                rt::large!(tmp_keys_buf, rt::Align4<[i8; 36]>);
+                rt::local!(tmp_keys_buf, rt::Align4<[i8; 36]>);
                 let tmp_keys = launder_i32(&raw mut (*tmp_keys_buf).0 as *mut i32);
-                rt::large!(tmp_children, [*mut KnaMap_i32_i32_TreeNodeBase; 10]);
+                rt::local!(tmp_children, [*mut KnaMap_i32_i32_TreeNodeBase; 10]);
                 let p_keys = KnaMap_i32_i32_InternalNode::keys(parent) as *const i32;
                 for i in 0..idx {
                     rt::new_at(tmp_keys.add(i), *p_keys.add(i));
@@ -11734,7 +11734,7 @@ impl KnaMap_i32_i32 {
             (*this).size_ = 1;
             return pair_pair_i32_i32_ptr_bool::new_pair_i32_i32_ptr_ref_bool_0(res, true);
         }
-        rt::large!(path, [KnaMap_i32_i32_PathEntry; 12]);
+        rt::local!(path, [KnaMap_i32_i32_PathEntry; 12]);
         let mut depth: usize = 0;
         let mut curr = (*this).root_;
         while !(*curr).is_leaf {
@@ -11808,9 +11808,9 @@ impl KnaMap_i32_i32 {
                     return pair_pair_i32_i32_ptr_bool::new_pair_i32_i32_ptr_ref_bool_0(inserted_ptr, true);
                 }
                 // Split full InternalNode `parent`.
-                rt::large!(tmp_keys_buf, rt::Align4<[i8; 36]>);
+                rt::local!(tmp_keys_buf, rt::Align4<[i8; 36]>);
                 let tmp_keys = launder_i32(&raw mut (*tmp_keys_buf).0 as *mut i32);
-                rt::large!(tmp_children, [*mut KnaMap_i32_i32_TreeNodeBase; 10]);
+                rt::local!(tmp_children, [*mut KnaMap_i32_i32_TreeNodeBase; 10]);
                 let p_keys = KnaMap_i32_i32_InternalNode::keys(parent) as *const i32;
                 for i in 0..idx {
                     rt::new_at(tmp_keys.add(i), *p_keys.add(i));
@@ -11869,7 +11869,7 @@ impl KnaMap_i32_MockNodeInfo_4 {
             (*this).size_ = 1;
             return pair_pair_i32_MockNodeInfo_ptr_bool::new_9190(res, true);
         }
-        rt::large!(path, [KnaMap_i32_MockNodeInfo_4_PathEntry; 12]);
+        rt::local!(path, [KnaMap_i32_MockNodeInfo_4_PathEntry; 12]);
         let mut depth: usize = 0;
         let mut curr = (*this).root_;
         while !(*curr).is_leaf {
@@ -11943,9 +11943,9 @@ impl KnaMap_i32_MockNodeInfo_4 {
                     return pair_pair_i32_MockNodeInfo_ptr_bool::new_9190(inserted_ptr, true);
                 }
                 // Split full InternalNode `parent`.
-                rt::large!(tmp_keys_buf, rt::Align4<[i8; 20]>);
+                rt::local!(tmp_keys_buf, rt::Align4<[i8; 20]>);
                 let tmp_keys = launder_i32(&raw mut (*tmp_keys_buf).0 as *mut i32);
-                rt::large!(tmp_children, [*mut KnaMap_i32_MockNodeInfo_4_TreeNodeBase; 6]);
+                rt::local!(tmp_children, [*mut KnaMap_i32_MockNodeInfo_4_TreeNodeBase; 6]);
                 let p_keys = KnaMap_i32_MockNodeInfo_4_InternalNode::keys(parent) as *const i32;
                 for i in 0..idx {
                     rt::new_at(tmp_keys.add(i), *p_keys.add(i));
@@ -12009,7 +12009,7 @@ impl KnaMap_i32_KnaMap_i32_i32_4_4 {
             (*this).size_ = 1;
             return pair_2f46::new_ff3e(res, true);
         }
-        rt::large!(path, [KnaMap_i32_KnaMap_i32_i32_4_4_PathEntry; 12]);
+        rt::local!(path, [KnaMap_i32_KnaMap_i32_i32_4_4_PathEntry; 12]);
         let mut depth: usize = 0;
         let mut curr = (*this).root_;
         while !(*curr).is_leaf {
@@ -12091,9 +12091,9 @@ impl KnaMap_i32_KnaMap_i32_i32_4_4 {
                     return pair_2f46::new_ff3e(inserted_ptr, true);
                 }
                 // Split full InternalNode `parent`.
-                rt::large!(tmp_keys_buf, rt::Align4<[i8; 20]>);
+                rt::local!(tmp_keys_buf, rt::Align4<[i8; 20]>);
                 let tmp_keys = launder_i32(&raw mut (*tmp_keys_buf).0 as *mut i32);
-                rt::large!(tmp_children, [*mut KnaMap_i32_KnaMap_i32_i32_4_4_TreeNodeBase; 6]);
+                rt::local!(tmp_children, [*mut KnaMap_i32_KnaMap_i32_i32_4_4_TreeNodeBase; 6]);
                 let p_keys = KnaMap_i32_KnaMap_i32_i32_4_4_InternalNode::keys(parent) as *const i32;
                 for i in 0..idx {
                     rt::new_at(tmp_keys.add(i), *p_keys.add(i));
@@ -12154,7 +12154,7 @@ impl KnaMap_u32_MockAvailableExpression_4 {
             (*this).size_ = 1;
             return pair_666a::new_8311(res, true);
         }
-        rt::large!(path, [KnaMap_u32_MockAvailableExpression_4_PathEntry; 12]);
+        rt::local!(path, [KnaMap_u32_MockAvailableExpression_4_PathEntry; 12]);
         let mut depth: usize = 0;
         let mut curr = (*this).root_;
         while !(*curr).is_leaf {
@@ -12227,9 +12227,9 @@ impl KnaMap_u32_MockAvailableExpression_4 {
                     return pair_666a::new_8311(inserted_ptr, true);
                 }
                 // Split full InternalNode `parent`.
-                rt::large!(tmp_keys_buf, rt::Align4<[i8; 20]>);
+                rt::local!(tmp_keys_buf, rt::Align4<[i8; 20]>);
                 let tmp_keys = launder_u32(&raw mut (*tmp_keys_buf).0 as *mut u32);
-                rt::large!(tmp_children, [*mut KnaMap_u32_MockAvailableExpression_4_TreeNodeBase; 6]);
+                rt::local!(tmp_children, [*mut KnaMap_u32_MockAvailableExpression_4_TreeNodeBase; 6]);
                 let p_keys = KnaMap_u32_MockAvailableExpression_4_InternalNode::keys(parent) as *const u32;
                 for i in 0..idx {
                     rt::new_at(tmp_keys.add(i), *p_keys.add(i));
@@ -13067,7 +13067,7 @@ impl KnaMap_i32_i32_4 {
                 *base_SmallVector_LeafNode_ptr_64_b6966::op_index(leaves, 0) as *mut KnaMap_i32_i32_4_TreeNodeBase;
             return;
         }
-        rt::large!(current_level, base_SmallVector_TreeNodeBase_ptr_64_d8f32);
+        rt::local!(current_level, base_SmallVector_TreeNodeBase_ptr_64_d8f32);
         base_SmallVector_TreeNodeBase_ptr_64_d8f32::ctor(current_level);
         let _current_level = rt::guard(current_level);
         base_SmallVector_TreeNodeBase_ptr_64_d8f32::reserve(
@@ -13084,7 +13084,7 @@ impl KnaMap_i32_i32_4 {
             );
         }
         while base_SmallVector_TreeNodeBase_ptr_64_d8f32::size(current_level) > 1 {
-            rt::large!(next_level, base_SmallVector_TreeNodeBase_ptr_64_d8f32);
+            rt::local!(next_level, base_SmallVector_TreeNodeBase_ptr_64_d8f32);
             base_SmallVector_TreeNodeBase_ptr_64_d8f32::ctor(next_level);
             let _next_level = rt::guard(next_level);
             let m = base_SmallVector_TreeNodeBase_ptr_64_d8f32::size(current_level);
@@ -13140,7 +13140,7 @@ impl KnaMap_i32_i32 {
                 *base_SmallVector_LeafNode_ptr_64_24642::op_index(leaves, 0) as *mut KnaMap_i32_i32_TreeNodeBase;
             return;
         }
-        rt::large!(current_level, base_SmallVector_TreeNodeBase_ptr_64_eb64c);
+        rt::local!(current_level, base_SmallVector_TreeNodeBase_ptr_64_eb64c);
         base_SmallVector_TreeNodeBase_ptr_64_eb64c::ctor(current_level);
         let _current_level = rt::guard(current_level);
         base_SmallVector_TreeNodeBase_ptr_64_eb64c::reserve(
@@ -13154,7 +13154,7 @@ impl KnaMap_i32_i32 {
             base_SmallVector_TreeNodeBase_ptr_64_eb64c::push_back(current_level, l as *mut KnaMap_i32_i32_TreeNodeBase);
         }
         while base_SmallVector_TreeNodeBase_ptr_64_eb64c::size(current_level) > 1 {
-            rt::large!(next_level, base_SmallVector_TreeNodeBase_ptr_64_eb64c);
+            rt::local!(next_level, base_SmallVector_TreeNodeBase_ptr_64_eb64c);
             base_SmallVector_TreeNodeBase_ptr_64_eb64c::ctor(next_level);
             let _next_level = rt::guard(next_level);
             let m = base_SmallVector_TreeNodeBase_ptr_64_eb64c::size(current_level);
@@ -13210,7 +13210,7 @@ impl KnaMap_i32_MockNodeInfo_4 {
                 as *mut KnaMap_i32_MockNodeInfo_4_TreeNodeBase;
             return;
         }
-        rt::large!(current_level, base_SmallVector_TreeNodeBase_ptr_64_05fec);
+        rt::local!(current_level, base_SmallVector_TreeNodeBase_ptr_64_05fec);
         base_SmallVector_TreeNodeBase_ptr_64_05fec::ctor(current_level);
         let _current_level = rt::guard(current_level);
         base_SmallVector_TreeNodeBase_ptr_64_05fec::reserve(
@@ -13227,7 +13227,7 @@ impl KnaMap_i32_MockNodeInfo_4 {
             );
         }
         while base_SmallVector_TreeNodeBase_ptr_64_05fec::size(current_level) > 1 {
-            rt::large!(next_level, base_SmallVector_TreeNodeBase_ptr_64_05fec);
+            rt::local!(next_level, base_SmallVector_TreeNodeBase_ptr_64_05fec);
             base_SmallVector_TreeNodeBase_ptr_64_05fec::ctor(next_level);
             let _next_level = rt::guard(next_level);
             let m = base_SmallVector_TreeNodeBase_ptr_64_05fec::size(current_level);
@@ -13283,7 +13283,7 @@ impl KnaMap_i32_KnaMap_i32_i32_4_4 {
                 as *mut KnaMap_i32_KnaMap_i32_i32_4_4_TreeNodeBase;
             return;
         }
-        rt::large!(current_level, base_SmallVector_TreeNodeBase_ptr_64_2ee1f);
+        rt::local!(current_level, base_SmallVector_TreeNodeBase_ptr_64_2ee1f);
         base_SmallVector_TreeNodeBase_ptr_64_2ee1f::ctor(current_level);
         let _current_level = rt::guard(current_level);
         base_SmallVector_TreeNodeBase_ptr_64_2ee1f::reserve(
@@ -13300,7 +13300,7 @@ impl KnaMap_i32_KnaMap_i32_i32_4_4 {
             );
         }
         while base_SmallVector_TreeNodeBase_ptr_64_2ee1f::size(current_level) > 1 {
-            rt::large!(next_level, base_SmallVector_TreeNodeBase_ptr_64_2ee1f);
+            rt::local!(next_level, base_SmallVector_TreeNodeBase_ptr_64_2ee1f);
             base_SmallVector_TreeNodeBase_ptr_64_2ee1f::ctor(next_level);
             let _next_level = rt::guard(next_level);
             let m = base_SmallVector_TreeNodeBase_ptr_64_2ee1f::size(current_level);
@@ -13357,7 +13357,7 @@ impl KnaMap_u32_MockAvailableExpression_4 {
                 as *mut KnaMap_u32_MockAvailableExpression_4_TreeNodeBase;
             return;
         }
-        rt::large!(current_level, base_SmallVector_TreeNodeBase_ptr_64_f4281);
+        rt::local!(current_level, base_SmallVector_TreeNodeBase_ptr_64_f4281);
         base_SmallVector_TreeNodeBase_ptr_64_f4281::ctor(current_level);
         let _current_level = rt::guard(current_level);
         base_SmallVector_TreeNodeBase_ptr_64_f4281::reserve(
@@ -13374,7 +13374,7 @@ impl KnaMap_u32_MockAvailableExpression_4 {
             );
         }
         while base_SmallVector_TreeNodeBase_ptr_64_f4281::size(current_level) > 1 {
-            rt::large!(next_level, base_SmallVector_TreeNodeBase_ptr_64_f4281);
+            rt::local!(next_level, base_SmallVector_TreeNodeBase_ptr_64_f4281);
             base_SmallVector_TreeNodeBase_ptr_64_f4281::ctor(next_level);
             let _next_level = rt::guard(next_level);
             let m = base_SmallVector_TreeNodeBase_ptr_64_f4281::size(current_level);

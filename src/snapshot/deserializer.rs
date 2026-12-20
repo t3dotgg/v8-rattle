@@ -1568,13 +1568,9 @@ impl Deserializer_LocalIsolate {
 
 impl Deserializer_Isolate {
     pub unsafe fn PostProcessExposedTrustedObjects(this: *mut Self) {
-        let mut zone = rt::room!(Zone);
-        Zone::ctor(
-            &raw mut zone,
-            Isolate::allocator(Self::isolate(this)),
-            c"PostProcessExposedTrustedObjects".as_ptr(),
-        );
-        let _zone = rt::guard(&raw mut zone);
+        rt::local!(zone, Zone);
+        Zone::ctor(zone, Isolate::allocator(Self::isolate(this)), c"PostProcessExposedTrustedObjects".as_ptr());
+        let _zone = rt::guard(zone);
         let range_1 = Self::new_exposed_trusted_objects(this);
         for obj in rt::values(range_1.begin(), range_1.end()) {
             if Is_BytecodeArray_6959(obj.op_deref()) {
@@ -1582,7 +1578,7 @@ impl Deserializer_Isolate {
                 BytecodeVerifier::Verify(
                     IsolateForSandbox::new_Isolate(Self::isolate(this)),
                     indirect_handle_BytecodeArray(bytecode, Self::isolate(this)),
-                    &raw mut zone,
+                    zone,
                 );
             } else {
                 ExposedTrustedObject::Publish(obj.op_arrow().op_arrow().op_arrow(), Self::isolate(this));
@@ -1593,13 +1589,9 @@ impl Deserializer_Isolate {
 
 impl Deserializer_LocalIsolate {
     pub unsafe fn PostProcessExposedTrustedObjects(this: *mut Self) {
-        let mut zone = rt::room!(Zone);
-        Zone::ctor(
-            &raw mut zone,
-            LocalIsolate::allocator(Self::isolate(this)),
-            c"PostProcessExposedTrustedObjects".as_ptr(),
-        );
-        let _zone = rt::guard(&raw mut zone);
+        rt::local!(zone, Zone);
+        Zone::ctor(zone, LocalIsolate::allocator(Self::isolate(this)), c"PostProcessExposedTrustedObjects".as_ptr());
+        let _zone = rt::guard(zone);
         let range_1 = Self::new_exposed_trusted_objects(this);
         for obj in rt::values(range_1.begin(), range_1.end()) {
             if Is_BytecodeArray_6959(obj.op_deref()) {
@@ -1607,7 +1599,7 @@ impl Deserializer_LocalIsolate {
                 BytecodeVerifier::Verify(
                     IsolateForSandbox::new_LocalIsolate(Self::isolate(this)),
                     indirect_handle_BytecodeArray_LocalIsolate_ptr(bytecode, Self::isolate(this)),
-                    &raw mut zone,
+                    zone,
                 );
             } else {
                 ExposedTrustedObject::Publish_IsolateForSandbox(
@@ -1858,9 +1850,9 @@ impl Deserializer_Isolate {
                         obj,
                         SourceLocation::CurrentIfDebug(),
                     ));
-                    let mut key = rt::room!(StringTableInsertionKey);
+                    rt::local!(key, StringTableInsertionKey);
                     StringTableInsertionKey::ctor(
-                        &raw mut key,
+                        key,
                         Self::isolate(this),
                         string,
                         deserializing_user_code_option::kIsDeserializingUserCode,
@@ -1868,7 +1860,7 @@ impl Deserializer_Isolate {
                     let result: Tagged_InternalizedString = StringTable::LookupKey_StringTableInsertionKey_Isolate(
                         Isolate::string_table(Self::isolate(this)),
                         Self::isolate(this),
-                        &raw mut key,
+                        key,
                     )
                     .op_deref();
                     if result.base.base.op_ne_1_usize(raw_obj.base) {
@@ -2038,9 +2030,9 @@ impl Deserializer_LocalIsolate {
                         obj,
                         SourceLocation::CurrentIfDebug(),
                     ));
-                    let mut key = rt::room!(StringTableInsertionKey);
+                    rt::local!(key, StringTableInsertionKey);
                     StringTableInsertionKey::ctor_LocalIsolate_ptr(
-                        &raw mut key,
+                        key,
                         Self::isolate(this),
                         string,
                         deserializing_user_code_option::kIsDeserializingUserCode,
@@ -2048,7 +2040,7 @@ impl Deserializer_LocalIsolate {
                     let result: Tagged_InternalizedString = StringTable::LookupKey_c205(
                         LocalIsolate::string_table(Self::isolate(this)),
                         Self::isolate(this),
-                        &raw mut key,
+                        key,
                     )
                     .op_deref();
                     if result.base.base.op_ne_1_usize(raw_obj.base) {

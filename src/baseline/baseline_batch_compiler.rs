@@ -103,7 +103,7 @@ impl BaselineCompilerTask {
         } else {
             std::ptr::null_mut::<TimeDelta>()
         }));
-        rt::large!(compiler, BaselineCompiler);
+        rt::local!(compiler, BaselineCompiler);
         BaselineCompiler::ctor(compiler, local_isolate, (*this).shared_function_info_, (*this).bytecode_);
         let _compiler = rt::guard(compiler);
         BaselineCompiler::GenerateCode(compiler);
@@ -139,7 +139,7 @@ impl BaselineCompilerTask {
         if (*v8_flags.p()).trace_baseline.to_bool() {
             let mut scope = CodeTracer_Scope::new(Isolate::GetCodeTracer(isolate));
             let _scope = rt::guard(&raw mut scope);
-            rt::large!(ss, stringstream);
+            rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl_char_traits_i8_i8_ptr(
@@ -151,7 +151,7 @@ impl BaselineCompilerTask {
                 (ss as *mut u8).add(16) as *mut ostream,
             );
             op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c" installed\n".as_ptr());
-            rt::large!(os, OFStream);
+            rt::local!(os, OFStream);
             OFStream::ctor(os, CodeTracer_Scope::file(&raw const scope));
             let _os = rt::guard(os);
             {
@@ -354,7 +354,7 @@ impl ConcurrentBaselineCompiler_JobDispatcher {
 
     #[inline]
     pub unsafe fn Run(this: *mut Self, delegate: *mut JobDelegate) {
-        rt::large!(local_isolate, LocalIsolate);
+        rt::local!(local_isolate, LocalIsolate);
         LocalIsolate::ctor(
             local_isolate,
             (*this).isolate_,
@@ -363,9 +363,9 @@ impl ConcurrentBaselineCompiler_JobDispatcher {
         );
         let _local_isolate = rt::guard(local_isolate);
         let _unparked_scope = rt::scoped(UnparkedScope::new_LocalIsolate_ptr(local_isolate));
-        let mut handle_scope = rt::room!(LocalHandleScope);
-        LocalHandleScope::ctor_LocalIsolate_ptr(&raw mut handle_scope, local_isolate);
-        let _handle_scope = rt::guard(&raw mut handle_scope);
+        rt::local!(handle_scope, LocalHandleScope);
+        LocalHandleScope::ctor_LocalIsolate_ptr(handle_scope, local_isolate);
+        let _handle_scope = rt::guard(handle_scope);
         while !LockedQueue_bf67::IsEmpty((*this).incoming_queue_)
             && !((**(delegate as *const *const JobDelegate_vtable)).ShouldYield)(delegate)
         {

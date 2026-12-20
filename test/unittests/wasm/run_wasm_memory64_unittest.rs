@@ -364,7 +364,7 @@ impl RunWasmMemory64Test_RunWasmTurbofan_Load_Test {
 }
 
 pub unsafe fn RunWasm_Load(execution_tier: TestExecutionTier) {
-    rt::large!(r, Memory64Runner_u32_usize);
+    rt::local!(r, Memory64Runner_u32_usize);
     Memory64Runner_u32_usize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let memory = Memory64Runner_u32_usize::AddMemoryElems_u32(r, (kWasmPageSize / size_of::<i32>()) as u32);
@@ -620,9 +620,9 @@ impl RunWasmMemory64Test_RunWasmTurbofan_InitExpression_Test {
 pub unsafe fn RunWasm_InitExpression(execution_tier: TestExecutionTier) {
     let isolate = WasmExecutionTestBase::InitIsolateOnce();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut thrower = rt::room!(ErrorThrower);
-    ErrorThrower::ctor(&raw mut thrower, isolate, c"TestMemory64InitExpression".as_ptr());
-    let _thrower = rt::guard(&raw mut thrower);
+    rt::local!(thrower, ErrorThrower);
+    ErrorThrower::ctor(thrower, isolate, c"TestMemory64InitExpression".as_ptr());
+    let _thrower = rt::guard(thrower);
     let data: [u8; 25] = [
         kWasmMagic as u8,
         (kWasmMagic >> 8) as u8,
@@ -652,11 +652,11 @@ pub unsafe fn RunWasm_InitExpression(execution_tier: TestExecutionTier) {
     ];
     CompileAndInstantiateForTesting(
         isolate,
-        &raw mut thrower,
+        thrower,
         base_VectorOf_u8_array_ref_u8_array_ref_256_dcf31(&raw const data),
     );
-    if ErrorThrower::error(&raw const thrower) {
-        Print_1_usize(ErrorThrower::Reify(&raw mut thrower).op_deref().base.base);
+    if ErrorThrower::error(thrower) {
+        Print_1_usize(ErrorThrower::Reify(thrower).op_deref().base.base);
         rt::fatal!(V8_Fatal, c"compile or instantiate error");
     }
 }
@@ -858,7 +858,7 @@ impl RunWasmMemory64Test_RunWasmTurbofan_MemorySize_Test {
 }
 
 pub unsafe fn RunWasm_MemorySize(execution_tier: TestExecutionTier) {
-    rt::large!(r, Memory64Runner_usize);
+    rt::local!(r, Memory64Runner_usize);
     Memory64Runner_usize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let kNumPages: i32 = 13;
@@ -1068,7 +1068,7 @@ impl RunWasmMemory64Test_RunWasmTurbofan_MemoryGrow_Test {
 }
 
 pub unsafe fn RunWasm_MemoryGrow(execution_tier: TestExecutionTier) {
-    rt::large!(r, Memory64Runner_isize_isize);
+    rt::local!(r, Memory64Runner_isize_isize);
     Memory64Runner_isize_isize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     Memory64Runner_isize_isize::AddMemory(

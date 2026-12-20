@@ -99,12 +99,12 @@ impl WasmCapiTest_Serialize_Test {
             &raw mut sig,
         );
         WasmCapiTest::Compile(this as *mut WasmCapiTest);
-        let mut serialized = rt::room!(Name);
-        Module::serialize(&raw mut serialized, WasmCapiTest::module(this as *mut WasmCapiTest));
-        let _serialized = rt::guard(&raw mut serialized);
+        rt::local!(serialized, Name);
+        Module::serialize(serialized, WasmCapiTest::module(this as *mut WasmCapiTest));
+        let _serialized = rt::guard(serialized);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_Name_ref_0(&raw mut serialized),
+                assertion_result: AssertionResult::new_Name_ref_0(serialized),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -147,9 +147,9 @@ impl WasmCapiTest_Serialize_Test {
             let heap = crate::src::execution::isolate::Isolate::heap(isolate);
             // We need to invoke GC without stack, otherwise the native module may
             // survive.
-            let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
-            DisableConservativeStackScanningScopeForTesting::ctor(&raw mut no_stack_scanning, heap);
-            let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+            rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
+            DisableConservativeStackScanningScopeForTesting::ctor(no_stack_scanning, heap);
+            let _no_stack_scanning = rt::guard(no_stack_scanning);
             Heap::PreciseCollectAllGarbage(
                 heap,
                 GCFlags::new_GCFlag(gc_flag::kForced),
@@ -163,8 +163,7 @@ impl WasmCapiTest_Serialize_Test {
                 kNoGCCallbackFlags,
             );
         }
-        let mut deserialized =
-            Module::deserialize(WasmCapiTest::store(this as *mut WasmCapiTest), &raw const serialized);
+        let mut deserialized = Module::deserialize(WasmCapiTest::store(this as *mut WasmCapiTest), serialized);
         let _deserialized = rt::guard(&raw mut deserialized);
         // Try to serialize the module again. This can fail if deserialization does
         // not set up a clean state.
@@ -196,10 +195,10 @@ impl WasmCapiTest_Serialize_Test {
             std::ptr::null_mut::<unique_ptr_Trap_destroyer>(),
         );
         let _instance = rt::guard(&raw mut instance);
-        let mut exports = rt::room!(vec_unique_ptr_Extern_destroyer);
-        Instance::exports(&raw mut exports, instance.op_arrow());
-        let _exports = rt::guard(&raw mut exports);
-        let run = Extern::func((*vec_unique_ptr_Extern_destroyer::op_index(&raw mut exports, 0)).op_arrow());
+        rt::local!(exports, vec_unique_ptr_Extern_destroyer);
+        Instance::exports(exports, instance.op_arrow());
+        let _exports = rt::guard(exports);
+        let run = Extern::func((*vec_unique_ptr_Extern_destroyer::op_index(exports, 0)).op_arrow());
         *g_callback_called.p() = false;
         let mut rets = rt::room!(vec_Val);
         vec_Val::make_uninitialized(&raw mut rets, 0);

@@ -170,7 +170,7 @@ impl array_4c83 {
     pub unsafe fn new() -> Self {
         Self {
             __elems_: {
-                rt::large!(v_1, [BasicMember_df47; 16]);
+                rt::local!(v_1, [BasicMember_df47; 16]);
                 rt::construct_array(v_1 as *mut BasicMember_df47, 16usize, |e_2| *e_2 = BasicMember_df47::new());
                 *v_1
             },
@@ -740,7 +740,7 @@ impl array_DirectHandle_Map_7 {
     pub unsafe fn new() -> Self {
         Self {
             __elems_: {
-                rt::large!(v_1, [DirectHandle_Map; 7]);
+                rt::local!(v_1, [DirectHandle_Map; 7]);
                 rt::construct_array(v_1 as *mut DirectHandle_Map, 7usize, |e_2| *e_2 = DirectHandle_Map::new());
                 *v_1
             },
@@ -1002,7 +1002,7 @@ impl array_V_Word32_5 {
     pub unsafe fn new() -> Self {
         Self {
             __elems_: {
-                rt::large!(v_1, [V_Word32; 5]);
+                rt::local!(v_1, [V_Word32; 5]);
                 rt::construct_array(v_1 as *mut V_Word32, 5usize, |e_2| *e_2 = V_Word32::new());
                 *v_1
             },
@@ -1021,7 +1021,7 @@ impl array_V_Word32_6 {
     pub unsafe fn new() -> Self {
         Self {
             __elems_: {
-                rt::large!(v_1, [V_Word32; 6]);
+                rt::local!(v_1, [V_Word32; 6]);
                 rt::construct_array(v_1 as *mut V_Word32, 6usize, |e_2| *e_2 = V_Word32::new());
                 *v_1
             },

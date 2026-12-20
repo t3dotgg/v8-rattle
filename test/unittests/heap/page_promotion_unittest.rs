@@ -168,12 +168,12 @@ impl PagePromotionTest_PagePromotion_NewToOld_Test {
         // We cannot optimize for size as we require a new space with more than one
         // page.
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).optimize_for_size, false);
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         {
             let _handle_scope = rt::scoped(HandleScope::new(WithInternalIsolateMixin_091f::isolate(
                 this as *const WithInternalIsolateMixin_091f,

@@ -1915,17 +1915,17 @@ impl StringTableTest_InternalizeLongTwoByteWithOneByteContent_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // Strings longer than kMaxHashCalcLength use a trivial hash without scanning
         // content in EnsureRawHash.
-        let mut long_ascii = rt::room!(string);
+        rt::local!(long_ascii, string);
         string::ctor_0_usize(
-            &raw mut long_ascii,
+            long_ascii,
             (String_::kMaxHashCalcLength + 10) as usize,
             b'a' as i8,
             rt::zeroed!(allocator_i8),
         );
-        let _long_ascii = rt::guard(&raw mut long_ascii);
+        let _long_ascii = rt::guard(long_ascii);
         let str_ = DirectHandle_String_::new_SeqTwoByteString_DirectHandle_SeqTwoByteString(NewTwoByteStringFromAscii(
             internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
-            string::to_string_view(&raw const long_ascii),
+            string::to_string_view(long_ascii),
             allocation_type::kOld,
         ));
         {

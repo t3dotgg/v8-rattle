@@ -48,6 +48,7 @@ use crate::src::heap::normal_page::NormalPage;
 use crate::src::heap::scavenger::ScavengerCollector_CollectGarbage_Lambda_1732;
 use crate::src::heap::spaces::{
     ConstPageIterator, ConstPageRange, ObjectIterator, PageIterator, Space, SpaceWithLinearArea,
+    SpaceWithLinearArea_TYPE_INFO,
 };
 use crate::src::heap::sweeper::Sweeper;
 use crate::src::objects::casting::SbxCast_NormalPage_MutablePage;
@@ -156,11 +157,11 @@ impl PagedSpaceBase {
         }
         let mut wasted: usize = 0;
         if (*this).executable_ != 0 {
-            let mut jit_page = rt::room!(WritableJitPage);
-            WritableJitPage::ctor(&raw mut jit_page, start, size_in_bytes);
-            let _jit_page = rt::guard(&raw mut jit_page);
+            rt::local!(jit_page, WritableJitPage);
+            WritableJitPage::ctor(jit_page, start, size_in_bytes);
+            let _jit_page = rt::guard(jit_page);
             let mut free_space = rt::room!(WritableFreeSpace);
-            WritableJitPage::FreeRange(&raw mut free_space, &raw mut jit_page, start, size_in_bytes);
+            WritableJitPage::FreeRange(&raw mut free_space, jit_page, start, size_in_bytes);
             Heap::CreateFillerObjectAtBackground(BaseSpace::heap(this as *const BaseSpace), &raw const free_space);
             wasted = FreeList::Free(
                 (*this).base.base.free_list_.op_arrow(),
@@ -196,11 +197,11 @@ impl PagedSpaceBase {
         }
         let mut wasted: usize = 0;
         if (*this).executable_ != 0 {
-            let mut jit_page = rt::room!(WritableJitPage);
-            WritableJitPage::ctor(&raw mut jit_page, start, size_in_bytes);
-            let _jit_page = rt::guard(&raw mut jit_page);
+            rt::local!(jit_page, WritableJitPage);
+            WritableJitPage::ctor(jit_page, start, size_in_bytes);
+            let _jit_page = rt::guard(jit_page);
             let mut free_space = rt::room!(WritableFreeSpace);
-            WritableJitPage::FreeRange(&raw mut free_space, &raw mut jit_page, start, size_in_bytes);
+            WritableJitPage::FreeRange(&raw mut free_space, jit_page, start, size_in_bytes);
             Heap::CreateFillerObjectAtBackground(BaseSpace::heap(this as *const BaseSpace), &raw const free_space);
             wasted = FreeList::Free(
                 (*this).base.base.free_list_.op_arrow(),
@@ -501,9 +502,9 @@ impl PagedSpaceBase {
         if page.is_null() {
             return false;
         }
-        let mut guard = rt::room!(PagedSpaceBase_ConcurrentAllocationMutex);
-        PagedSpaceBase_ConcurrentAllocationMutex::ctor(&raw mut guard, this);
-        let _guard = rt::guard(&raw mut guard);
+        rt::local!(guard, PagedSpaceBase_ConcurrentAllocationMutex);
+        PagedSpaceBase_ConcurrentAllocationMutex::ctor(guard, this);
+        let _guard = rt::guard(guard);
         ((**(this as *const *const PagedSpaceBase_vtable)).AddPage)(this, page);
         if origin != allocation_origin::kGC && BaseSpace::identity(this as *const BaseSpace) != NEW_SPACE {
             Heap::NotifyOldGenerationExpansion(
@@ -527,9 +528,9 @@ impl PagedSpaceBase {
     }
 
     pub unsafe fn Available(this: *const Self) -> usize {
-        let mut guard = rt::room!(PagedSpaceBase_ConcurrentAllocationMutex);
-        PagedSpaceBase_ConcurrentAllocationMutex::ctor(&raw mut guard, this);
-        let _guard = rt::guard(&raw mut guard);
+        rt::local!(guard, PagedSpaceBase_ConcurrentAllocationMutex);
+        PagedSpaceBase_ConcurrentAllocationMutex::ctor(guard, this);
+        let _guard = rt::guard(guard);
         FreeList::Available((*this).base.base.free_list_.op_arrow())
     }
 
@@ -642,25 +643,21 @@ impl PagedSpaceBase_RelinkFreeListCategories_Lambda {
 impl PagedSpaceBase {
     pub unsafe fn RefillFreeList(this: *mut Self) {
         {
-            let mut range_1 = rt::room!(__Cr_vector_NormalPage_ptr_f8e8a);
-            Sweeper::GetAllSweptPagesSafe(
-                &raw mut range_1,
-                Heap::sweeper(BaseSpace::heap(this as *const BaseSpace)),
-                this,
-            );
-            let ___range2 = rt::guard(&raw mut range_1);
+            rt::local!(range_1, __Cr_vector_NormalPage_ptr_f8e8a);
+            Sweeper::GetAllSweptPagesSafe(range_1, Heap::sweeper(BaseSpace::heap(this as *const BaseSpace)), this);
+            let ___range2 = rt::guard(range_1);
             for p in rt::values(
-                __Cr_vector_NormalPage_ptr_f8e8a::begin(&raw mut range_1).__i_,
-                __Cr_vector_NormalPage_ptr_f8e8a::end(&raw mut range_1).__i_,
+                __Cr_vector_NormalPage_ptr_f8e8a::begin(range_1).__i_,
+                __Cr_vector_NormalPage_ptr_f8e8a::end(range_1).__i_,
             ) {
                 // We regularly sweep NEVER_ALLOCATE_ON_PAGE pages. We drop the freelist
                 // entries here to make them unavailable for allocations.
                 if BasePage::never_allocate_on_chunk(p as *const BasePage) {
                     FreeList::EvictFreeListItems((*this).base.base.free_list_.op_arrow(), p);
                 }
-                let mut guard = rt::room!(PagedSpaceBase_ConcurrentAllocationMutex);
-                PagedSpaceBase_ConcurrentAllocationMutex::ctor(&raw mut guard, this);
-                let _guard = rt::guard(&raw mut guard);
+                rt::local!(guard, PagedSpaceBase_ConcurrentAllocationMutex);
+                PagedSpaceBase_ConcurrentAllocationMutex::ctor(guard, this);
+                let _guard = rt::guard(guard);
                 Self::RefineAllocatedBytesAfterSweeping(this, p);
                 Self::RelinkFreeListCategories(this, p);
             }
@@ -863,6 +860,12 @@ impl PagedSpaceObjectIterator {
     pub unsafe fn dtor(this: *mut Self) { ObjectIterator::dtor(this as *mut ObjectIterator); }
 }
 
+pub static PagedSpaceBase_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
+    rt::Const::new(rt::TypeInfo::with_base(
+        c"N2v88internal14PagedSpaceBaseE",
+        SpaceWithLinearArea_TYPE_INFO.p() as *const rt::TypeInfo,
+    ));
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PagedSpaceBase_vtable {
@@ -910,7 +913,7 @@ pub struct PagedSpaceBase {
 
 pub static PagedSpaceBase_VTABLE: rt::Const<(rt::VTable<PagedSpaceBase_vtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: PagedSpaceBase_TYPE_INFO.p() as *const rt::TypeInfo,
     slots: PagedSpaceBase_vtable {
         CommittedMemory: |p0| unsafe { BaseSpace::CommittedMemory(p0 as *const BaseSpace) },
         CommittedPhysicalMemory: PagedSpaceBase::CommittedPhysicalMemory,
@@ -1107,6 +1110,10 @@ impl PagedSpaceBase {
     }
 }
 
+pub static PagedSpace_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(
+    rt::TypeInfo::with_base(c"N2v88internal10PagedSpaceE", PagedSpaceBase_TYPE_INFO.p() as *const rt::TypeInfo),
+);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PagedSpace_vtable {
@@ -1144,7 +1151,7 @@ pub struct PagedSpace {
 
 pub static PagedSpace_VTABLE: rt::Const<(rt::VTable<PagedSpace_vtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: PagedSpace_TYPE_INFO.p() as *const rt::TypeInfo,
     slots: PagedSpace_vtable {
         CommittedMemory: |p0| unsafe { BaseSpace::CommittedMemory(p0 as *const BaseSpace) },
         CommittedPhysicalMemory: |p0| unsafe { PagedSpaceBase::CommittedPhysicalMemory(p0 as *const PagedSpaceBase) },
@@ -1204,6 +1211,10 @@ impl PagedSpace {
     }
 }
 
+pub static CompactionSpace_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(
+    rt::TypeInfo::with_base(c"N2v88internal15CompactionSpaceE", PagedSpace_TYPE_INFO.p() as *const rt::TypeInfo),
+);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompactionSpace_vtable {
@@ -1245,7 +1256,7 @@ pub struct CompactionSpace {
 
 pub static CompactionSpace_VTABLE: rt::Const<(rt::VTable<CompactionSpace_vtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: CompactionSpace_TYPE_INFO.p() as *const rt::TypeInfo,
     slots: CompactionSpace_vtable {
         CommittedMemory: |p0| unsafe { BaseSpace::CommittedMemory(p0 as *const BaseSpace) },
         CommittedPhysicalMemory: |p0| unsafe { PagedSpaceBase::CommittedPhysicalMemory(p0 as *const PagedSpaceBase) },
@@ -1362,6 +1373,11 @@ impl CompactionSpaceCollection {
     }
 }
 
+pub static OldSpace_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(rt::TypeInfo::with_base(
+    c"N2v88internal8OldSpaceE",
+    PagedSpace_TYPE_INFO.p() as *const rt::TypeInfo,
+));
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OldSpace_vtable {
@@ -1404,7 +1420,7 @@ impl rt::Destroy for OldSpace {
 
 pub static OldSpace_VTABLE: rt::Const<(rt::VTable<OldSpace_vtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: OldSpace_TYPE_INFO.p() as *const rt::TypeInfo,
     slots: OldSpace_vtable {
         CommittedMemory: |p0| unsafe { BaseSpace::CommittedMemory(p0 as *const BaseSpace) },
         CommittedPhysicalMemory: |p0| unsafe { PagedSpaceBase::CommittedPhysicalMemory(p0 as *const PagedSpaceBase) },
@@ -1567,6 +1583,11 @@ impl StickySpace {
     }
 }
 
+pub static CodeSpace_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(rt::TypeInfo::with_base(
+    c"N2v88internal9CodeSpaceE",
+    PagedSpace_TYPE_INFO.p() as *const rt::TypeInfo,
+));
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodeSpace_vtable {
@@ -1604,7 +1625,7 @@ pub struct CodeSpace {
 
 pub static CodeSpace_VTABLE: rt::Const<(rt::VTable<CodeSpace_vtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: CodeSpace_TYPE_INFO.p() as *const rt::TypeInfo,
     slots: CodeSpace_vtable {
         CommittedMemory: |p0| unsafe { BaseSpace::CommittedMemory(p0 as *const BaseSpace) },
         CommittedPhysicalMemory: |p0| unsafe { PagedSpaceBase::CommittedPhysicalMemory(p0 as *const PagedSpaceBase) },
@@ -1658,6 +1679,10 @@ impl CodeSpace {
     }
 }
 
+pub static SharedSpace_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(
+    rt::TypeInfo::with_base(c"N2v88internal11SharedSpaceE", PagedSpace_TYPE_INFO.p() as *const rt::TypeInfo),
+);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedSpace_vtable {
@@ -1695,7 +1720,7 @@ pub struct SharedSpace {
 
 pub static SharedSpace_VTABLE: rt::Const<(rt::VTable<SharedSpace_vtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: SharedSpace_TYPE_INFO.p() as *const rt::TypeInfo,
     slots: SharedSpace_vtable {
         CommittedMemory: |p0| unsafe { BaseSpace::CommittedMemory(p0 as *const BaseSpace) },
         CommittedPhysicalMemory: |p0| unsafe { PagedSpaceBase::CommittedPhysicalMemory(p0 as *const PagedSpaceBase) },
@@ -1749,6 +1774,10 @@ impl SharedSpace {
     }
 }
 
+pub static TrustedSpace_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(
+    rt::TypeInfo::with_base(c"N2v88internal12TrustedSpaceE", PagedSpace_TYPE_INFO.p() as *const rt::TypeInfo),
+);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TrustedSpace_vtable {
@@ -1786,7 +1815,7 @@ pub struct TrustedSpace {
 
 pub static TrustedSpace_VTABLE: rt::Const<(rt::VTable<TrustedSpace_vtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: TrustedSpace_TYPE_INFO.p() as *const rt::TypeInfo,
     slots: TrustedSpace_vtable {
         CommittedMemory: |p0| unsafe { BaseSpace::CommittedMemory(p0 as *const BaseSpace) },
         CommittedPhysicalMemory: |p0| unsafe { PagedSpaceBase::CommittedPhysicalMemory(p0 as *const PagedSpaceBase) },
@@ -1840,6 +1869,10 @@ impl TrustedSpace {
     }
 }
 
+pub static SharedTrustedSpace_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(
+    rt::TypeInfo::with_base(c"N2v88internal18SharedTrustedSpaceE", PagedSpace_TYPE_INFO.p() as *const rt::TypeInfo),
+);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedTrustedSpace_vtable {
@@ -1878,7 +1911,7 @@ pub struct SharedTrustedSpace {
 pub static SharedTrustedSpace_VTABLE: rt::Const<(rt::VTable<SharedTrustedSpace_vtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: SharedTrustedSpace_TYPE_INFO.p() as *const rt::TypeInfo,
         slots: SharedTrustedSpace_vtable {
             CommittedMemory: |p0| unsafe { BaseSpace::CommittedMemory(p0 as *const BaseSpace) },
             CommittedPhysicalMemory: |p0| unsafe {

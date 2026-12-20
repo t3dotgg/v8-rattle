@@ -246,7 +246,7 @@ impl JSInliner {
             if subcall_count > 0 {
                 if (*v8_flags.p()).trace_turbo_inlining.to_bool() {
                     {
-                        rt::large_temp!(t_1, StdoutStream);
+                        rt::temp!(t_1, StdoutStream);
                         StdoutStream::ctor(t_1.p());
                         __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(
                             __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_cab26(
@@ -652,7 +652,7 @@ impl JSInliner {
         let fct_index = JSWasmCallParameters::function_index(wasm_call_params);
         if (*v8_flags.p()).trace_turbo_inlining.to_bool() {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(
@@ -688,7 +688,7 @@ impl JSInliner {
         if native_module as *const NativeModule != (*this).wasm_native_module_ {
             if (*v8_flags.p()).trace_turbo_inlining.to_bool() {
                 {
-                    rt::large_temp!(t_3, StdoutStream);
+                    rt::temp!(t_3, StdoutStream);
                     StdoutStream::ctor(t_3.p());
                     __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(
                         __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_7c9d3(
@@ -712,7 +712,7 @@ impl JSInliner {
         ) {
             if (*v8_flags.p()).trace_turbo_inlining.to_bool() {
                 {
-                    rt::large_temp!(t_4, StdoutStream);
+                    rt::temp!(t_4, StdoutStream);
                     StdoutStream::ctor(t_4.p());
                     __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(
                         __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_ac9d1(
@@ -835,17 +835,11 @@ impl JSInliner {
         let mut uncaught_subcalls = internal_ZoneVector_Node_ptr_45226::new((*this).local_zone_);
         if !exception_target.is_null() {
             // Find all uncaught 'calls' in the inlinee.
-            let mut inlined_nodes = rt::room!(AllNodes);
-            AllNodes::ctor_Node_ptr(
-                &raw mut inlined_nodes,
-                (*this).local_zone_,
-                wrapper_end_node,
-                Self::graph(this),
-                true,
-            );
+            rt::local!(inlined_nodes, AllNodes);
+            AllNodes::ctor_Node_ptr(inlined_nodes, (*this).local_zone_, wrapper_end_node, Self::graph(this), true);
             for subnode in rt::values(
-                internal_ZoneVector_Node_ptr_45226::begin(&raw mut inlined_nodes.reachable),
-                internal_ZoneVector_Node_ptr_45226::end(&raw mut inlined_nodes.reachable),
+                internal_ZoneVector_Node_ptr_45226::begin(&raw mut (*inlined_nodes).reachable),
+                internal_ZoneVector_Node_ptr_45226::end(&raw mut (*inlined_nodes).reachable),
             ) {
                 // Ignore nodes that are not part of the inlinee.
                 if (Node::id(subnode) as usize) < subgraph_min_node_id {
@@ -870,17 +864,11 @@ impl JSInliner {
         // module-specific type indices).
         let mut wasm_fct_call: *mut Node = std::ptr::null_mut::<Node>();
         if inline_result.can_inline_body {
-            let mut inlined_nodes = rt::room!(AllNodes);
-            AllNodes::ctor_Node_ptr(
-                &raw mut inlined_nodes,
-                (*this).local_zone_,
-                wrapper_end_node,
-                Self::graph(this),
-                true,
-            );
+            rt::local!(inlined_nodes, AllNodes);
+            AllNodes::ctor_Node_ptr(inlined_nodes, (*this).local_zone_, wrapper_end_node, Self::graph(this), true);
             for subnode in rt::values(
-                internal_ZoneVector_Node_ptr_45226::begin(&raw mut inlined_nodes.reachable),
-                internal_ZoneVector_Node_ptr_45226::end(&raw mut inlined_nodes.reachable),
+                internal_ZoneVector_Node_ptr_45226::begin(&raw mut (*inlined_nodes).reachable),
+                internal_ZoneVector_Node_ptr_45226::end(&raw mut (*inlined_nodes).reachable),
             ) {
                 // Ignore nodes that are not part of the inlinee.
                 if (Node::id(subnode) as usize) < subgraph_min_node_id {
@@ -1085,7 +1073,7 @@ impl JSInliner {
             rt::check!(_cmp, V8_Fatal, c"inlineability == turboshaft::any_of(SharedFunctionInfo::kHasOptimizationDisabled, SharedFunctionInfo::kMayContainBreakPoints)");
             if (*v8_flags.p()).trace_turbo_inlining.to_bool() {
                 {
-                    rt::large_temp!(t_1, StdoutStream);
+                    rt::temp!(t_1, StdoutStream);
                     StdoutStream::ctor(t_1.p());
                     __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(
                         __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_a1471(
@@ -1119,7 +1107,7 @@ impl JSInliner {
         {
             if (*v8_flags.p()).trace_turbo_inlining.to_bool() {
                 {
-                    rt::large_temp!(t_2, StdoutStream);
+                    rt::temp!(t_2, StdoutStream);
                     StdoutStream::ctor(t_2.p());
                     __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(
                         __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_2bdf0(
@@ -1153,7 +1141,7 @@ impl JSInliner {
         {
             if (*v8_flags.p()).trace_turbo_inlining.to_bool() {
                 {
-                    rt::large_temp!(t_3, StdoutStream);
+                    rt::temp!(t_3, StdoutStream);
                     StdoutStream::ctor(t_3.p());
                     __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(
                         __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_9da83(
@@ -1187,7 +1175,7 @@ impl JSInliner {
             if nesting_level > kMaxDepthForInlining {
                 if (*v8_flags.p()).trace_turbo_inlining.to_bool() {
                     {
-                        rt::large_temp!(t_4, StdoutStream);
+                        rt::temp!(t_4, StdoutStream);
                         StdoutStream::ctor(t_4.p());
                         __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(
                             __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_a039f(
@@ -1236,7 +1224,7 @@ impl JSInliner {
         {
             if (*v8_flags.p()).trace_turbo_inlining.to_bool() {
                 {
-                    rt::large_temp!(t_5, StdoutStream);
+                    rt::temp!(t_5, StdoutStream);
                     StdoutStream::ctor(t_5.p());
                     __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(
                         __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_be804(
@@ -1266,7 +1254,7 @@ impl JSInliner {
         let feedback_cell = Self::DetermineCallContext(this, node, &raw mut context);
         if (*v8_flags.p()).trace_turbo_inlining.to_bool() {
             {
-                rt::large_temp!(t_6, StdoutStream);
+                rt::temp!(t_6, StdoutStream);
                 StdoutStream::ctor(t_6.p());
                 __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(
                     op_shl_StdoutStream_const_i8_ptr_0(
@@ -1366,11 +1354,11 @@ impl JSInliner {
         let mut uncaught_subcalls = internal_ZoneVector_Node_ptr_45226::new((*this).local_zone_);
         if !exception_target.is_null() {
             // Find all uncaught 'calls' in the inlinee.
-            let mut inlined_nodes = rt::room!(AllNodes);
-            AllNodes::ctor_Node_ptr(&raw mut inlined_nodes, (*this).local_zone_, end, Self::graph(this), true);
+            rt::local!(inlined_nodes, AllNodes);
+            AllNodes::ctor_Node_ptr(inlined_nodes, (*this).local_zone_, end, Self::graph(this), true);
             for subnode in rt::values(
-                internal_ZoneVector_Node_ptr_45226::begin(&raw mut inlined_nodes.reachable),
-                internal_ZoneVector_Node_ptr_45226::end(&raw mut inlined_nodes.reachable),
+                internal_ZoneVector_Node_ptr_45226::begin(&raw mut (*inlined_nodes).reachable),
+                internal_ZoneVector_Node_ptr_45226::end(&raw mut (*inlined_nodes).reachable),
             ) {
                 // Every possibly throwing node should get {IfSuccess} and {IfException}
                 // projections, unless there already is local exception handling.
@@ -1728,7 +1716,7 @@ impl JSInliner {
 
     #[inline]
     pub unsafe fn WasmFunctionNameForTrace(ret: *mut string, native_module: *mut NativeModule, fct_index: i32) {
-        rt::large!(builder, StringBuilder);
+        rt::local!(builder, StringBuilder);
         StringBuilder::ctor(builder);
         let _builder = rt::guard(builder);
         NamesProvider::PrintFunctionName(

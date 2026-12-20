@@ -180,11 +180,11 @@ pub unsafe fn __RT_impl_Runtime_Call(args: RuntimeArguments, isolate: *mut Isola
     let argc: i32 = args.length().wrapping_sub(2);
     let target = DirectHandle_Object::new_Object(RuntimeArguments::at_Object(&raw const args, 0));
     let receiver = DirectHandle_Object::new_Object(RuntimeArguments::at_Object(&raw const args, 1));
-    let mut arguments = rt::room!(DirectHandleVector_Object);
-    DirectHandleVector_Object::ctor_Isolate(&raw mut arguments, isolate, argc as usize);
-    let _arguments = rt::guard(&raw mut arguments);
+    rt::local!(arguments, DirectHandleVector_Object);
+    DirectHandleVector_Object::ctor_Isolate(arguments, isolate, argc as usize);
+    let _arguments = rt::guard(arguments);
     for i in 0..argc {
-        *DirectHandleVector_Object::op_index(&raw mut arguments, i as usize) =
+        *DirectHandleVector_Object::op_index(arguments, i as usize) =
             DirectHandle_Object::new_Object(RuntimeArguments::at_Object(&raw const args, 2i32.wrapping_add(i)));
     }
     let mut result__ = Handle_Object::new();
@@ -193,8 +193,7 @@ pub unsafe fn __RT_impl_Runtime_Call(args: RuntimeArguments, isolate: *mut Isola
         isolate,
         target,
         receiver,
-        VectorOf_DirectHandleVector_Object_ref(&raw mut arguments)
-            .to_Vector_const_DirectHandle_Object_DirectHandle_Object(),
+        VectorOf_DirectHandleVector_Object_ref(arguments).to_Vector_const_DirectHandle_Object_DirectHandle_Object(),
     )
     .To_Object(&raw mut result__)
     {

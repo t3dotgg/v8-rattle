@@ -207,7 +207,7 @@ impl Parser_u128 {
 
     #[inline]
     pub unsafe fn parse_2(str_: *const i8) -> u128 {
-        rt::large!(buffer, DigitBuffer_u128_2);
+        rt::local!(buffer, DigitBuffer_u128_2);
         DigitBuffer_u128_2::ctor(buffer, str_);
         accumulate_u128(2, &raw const (*buffer).digits as *const u8, (*buffer).size)
     }

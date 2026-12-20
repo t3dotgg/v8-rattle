@@ -80,24 +80,24 @@ impl LanguageServerJson_TestJsonPrimitives_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut true_result = rt::room!(JsonValue);
+        rt::local!(true_result, JsonValue);
         {
             rt::temp!(t_2, string);
-            rt::large_temp!(t_1, JsonParserResult);
+            rt::temp!(t_1, JsonParserResult);
             ParseJson(t_1.p(), {
                 string::ctor_0(t_2.p(), c"true".as_ptr(), rt::zeroed!(allocator_i8));
                 t_2.live()
             });
-            JsonValue::ctor_JsonValue_ref(&raw mut true_result, &raw mut (*t_1.live()).value);
+            JsonValue::ctor_JsonValue_ref(true_result, &raw mut (*t_1.live()).value);
         }
-        let _true_result = rt::guard(&raw mut true_result);
+        let _true_result = rt::guard(true_result);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_Enum_Enum(
                 &raw mut gtest_ar,
                 c"true_result.tag".as_ptr(),
                 c"JsonValue::BOOL".as_ptr(),
-                &raw const true_result.tag,
+                &raw const (*true_result).tag,
                 &JsonValue::BOOL,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -125,7 +125,7 @@ impl LanguageServerJson_TestJsonPrimitives_Test {
                 &raw mut gtest_ar,
                 c"true_result.ToBool()".as_ptr(),
                 c"true".as_ptr(),
-                &JsonValue::ToBool(&raw const true_result),
+                &JsonValue::ToBool(true_result),
                 &true,
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -146,24 +146,24 @@ impl LanguageServerJson_TestJsonPrimitives_Test {
                 }
             }
         }
-        let mut false_result = rt::room!(JsonValue);
+        rt::local!(false_result, JsonValue);
         {
             rt::temp!(t_10, string);
-            rt::large_temp!(t_9, JsonParserResult);
+            rt::temp!(t_9, JsonParserResult);
             ParseJson(t_9.p(), {
                 string::ctor_0(t_10.p(), c"false".as_ptr(), rt::zeroed!(allocator_i8));
                 t_10.live()
             });
-            JsonValue::ctor_JsonValue_ref(&raw mut false_result, &raw mut (*t_9.live()).value);
+            JsonValue::ctor_JsonValue_ref(false_result, &raw mut (*t_9.live()).value);
         }
-        let _false_result = rt::guard(&raw mut false_result);
+        let _false_result = rt::guard(false_result);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_Enum_Enum(
                 &raw mut gtest_ar,
                 c"false_result.tag".as_ptr(),
                 c"JsonValue::BOOL".as_ptr(),
-                &raw const false_result.tag,
+                &raw const (*false_result).tag,
                 &JsonValue::BOOL,
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -191,7 +191,7 @@ impl LanguageServerJson_TestJsonPrimitives_Test {
                 &raw mut gtest_ar,
                 c"false_result.ToBool()".as_ptr(),
                 c"false".as_ptr(),
-                &JsonValue::ToBool(&raw const false_result),
+                &JsonValue::ToBool(false_result),
                 &false,
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
@@ -212,24 +212,24 @@ impl LanguageServerJson_TestJsonPrimitives_Test {
                 }
             }
         }
-        let mut null_result = rt::room!(JsonValue);
+        rt::local!(null_result, JsonValue);
         {
             rt::temp!(t_18, string);
-            rt::large_temp!(t_17, JsonParserResult);
+            rt::temp!(t_17, JsonParserResult);
             ParseJson(t_17.p(), {
                 string::ctor_0(t_18.p(), c"null".as_ptr(), rt::zeroed!(allocator_i8));
                 t_18.live()
             });
-            JsonValue::ctor_JsonValue_ref(&raw mut null_result, &raw mut (*t_17.live()).value);
+            JsonValue::ctor_JsonValue_ref(null_result, &raw mut (*t_17.live()).value);
         }
-        let _null_result = rt::guard(&raw mut null_result);
+        let _null_result = rt::guard(null_result);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_Enum_Enum(
                 &raw mut gtest_ar,
                 c"null_result.tag".as_ptr(),
                 c"JsonValue::IS_NULL".as_ptr(),
-                &raw const null_result.tag,
+                &raw const (*null_result).tag,
                 &JsonValue::IS_NULL,
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
@@ -251,24 +251,24 @@ impl LanguageServerJson_TestJsonPrimitives_Test {
                 return;
             }
         }
-        let mut number = rt::room!(JsonValue);
+        rt::local!(number, JsonValue);
         {
             rt::temp!(t_23, string);
-            rt::large_temp!(t_22, JsonParserResult);
+            rt::temp!(t_22, JsonParserResult);
             ParseJson(t_22.p(), {
                 string::ctor_0(t_23.p(), c"42".as_ptr(), rt::zeroed!(allocator_i8));
                 t_23.live()
             });
-            JsonValue::ctor_JsonValue_ref(&raw mut number, &raw mut (*t_22.live()).value);
+            JsonValue::ctor_JsonValue_ref(number, &raw mut (*t_22.live()).value);
         }
-        let _number = rt::guard(&raw mut number);
+        let _number = rt::guard(number);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_Enum_Enum(
                 &raw mut gtest_ar,
                 c"number.tag".as_ptr(),
                 c"JsonValue::NUMBER".as_ptr(),
-                &raw const number.tag,
+                &raw const (*number).tag,
                 &JsonValue::NUMBER,
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
@@ -296,7 +296,7 @@ impl LanguageServerJson_TestJsonPrimitives_Test {
                 &raw mut gtest_ar,
                 c"number.ToNumber()".as_ptr(),
                 c"42".as_ptr(),
-                &JsonValue::ToNumber(&raw const number),
+                &JsonValue::ToNumber(number),
                 &42,
             );
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
@@ -411,24 +411,24 @@ impl LanguageServerJson_TestJsonStrings_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut basic = rt::room!(JsonValue);
+        rt::local!(basic, JsonValue);
         {
             rt::temp!(t_2, string);
-            rt::large_temp!(t_1, JsonParserResult);
+            rt::temp!(t_1, JsonParserResult);
             ParseJson(t_1.p(), {
                 string::ctor_0(t_2.p(), c"\"basic\"".as_ptr(), rt::zeroed!(allocator_i8));
                 t_2.live()
             });
-            JsonValue::ctor_JsonValue_ref(&raw mut basic, &raw mut (*t_1.live()).value);
+            JsonValue::ctor_JsonValue_ref(basic, &raw mut (*t_1.live()).value);
         }
-        let _basic = rt::guard(&raw mut basic);
+        let _basic = rt::guard(basic);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_Enum_Enum(
                 &raw mut gtest_ar,
                 c"basic.tag".as_ptr(),
                 c"JsonValue::STRING".as_ptr(),
-                &raw const basic.tag,
+                &raw const (*basic).tag,
                 &JsonValue::STRING,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -456,7 +456,7 @@ impl LanguageServerJson_TestJsonStrings_Test {
                 &raw mut gtest_ar,
                 c"basic.ToString()".as_ptr(),
                 c"\"basic\"".as_ptr(),
-                JsonValue::ToString(&raw const basic),
+                JsonValue::ToString(basic),
                 c"basic".as_ptr() as *const [i8; 6],
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -477,24 +477,24 @@ impl LanguageServerJson_TestJsonStrings_Test {
                 }
             }
         }
-        let mut singleQuote = rt::room!(JsonValue);
+        rt::local!(singleQuote, JsonValue);
         {
             rt::temp!(t_10, string);
-            rt::large_temp!(t_9, JsonParserResult);
+            rt::temp!(t_9, JsonParserResult);
             ParseJson(t_9.p(), {
                 string::ctor_0(t_10.p(), c"\"'\"".as_ptr(), rt::zeroed!(allocator_i8));
                 t_10.live()
             });
-            JsonValue::ctor_JsonValue_ref(&raw mut singleQuote, &raw mut (*t_9.live()).value);
+            JsonValue::ctor_JsonValue_ref(singleQuote, &raw mut (*t_9.live()).value);
         }
-        let _singleQuote = rt::guard(&raw mut singleQuote);
+        let _singleQuote = rt::guard(singleQuote);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_Enum_Enum(
                 &raw mut gtest_ar,
                 c"singleQuote.tag".as_ptr(),
                 c"JsonValue::STRING".as_ptr(),
-                &raw const singleQuote.tag,
+                &raw const (*singleQuote).tag,
                 &JsonValue::STRING,
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -522,7 +522,7 @@ impl LanguageServerJson_TestJsonStrings_Test {
                 &raw mut gtest_ar,
                 c"singleQuote.ToString()".as_ptr(),
                 c"\"'\"".as_ptr(),
-                JsonValue::ToString(&raw const singleQuote),
+                JsonValue::ToString(singleQuote),
                 c"'".as_ptr() as *const [i8; 2],
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
@@ -637,24 +637,24 @@ impl LanguageServerJson_TestJsonArrays_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut empty_array = rt::room!(JsonValue);
+        rt::local!(empty_array, JsonValue);
         {
             rt::temp!(t_2, string);
-            rt::large_temp!(t_1, JsonParserResult);
+            rt::temp!(t_1, JsonParserResult);
             ParseJson(t_1.p(), {
                 string::ctor_0(t_2.p(), c"[]".as_ptr(), rt::zeroed!(allocator_i8));
                 t_2.live()
             });
-            JsonValue::ctor_JsonValue_ref(&raw mut empty_array, &raw mut (*t_1.live()).value);
+            JsonValue::ctor_JsonValue_ref(empty_array, &raw mut (*t_1.live()).value);
         }
-        let _empty_array = rt::guard(&raw mut empty_array);
+        let _empty_array = rt::guard(empty_array);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_Enum_Enum(
                 &raw mut gtest_ar,
                 c"empty_array.tag".as_ptr(),
                 c"JsonValue::ARRAY".as_ptr(),
-                &raw const empty_array.tag,
+                &raw const (*empty_array).tag,
                 &JsonValue::ARRAY,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -682,7 +682,7 @@ impl LanguageServerJson_TestJsonArrays_Test {
                 &raw mut gtest_ar,
                 c"empty_array.ToArray().size()".as_ptr(),
                 c"(size_t)0".as_ptr(),
-                &JsonArray::__Cr_size_const_fc8c0(JsonValue::ToArray_const(&raw const empty_array)),
+                &JsonArray::__Cr_size_const_fc8c0(JsonValue::ToArray_const(empty_array)),
                 &0,
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -703,24 +703,24 @@ impl LanguageServerJson_TestJsonArrays_Test {
                 }
             }
         }
-        let mut number_array = rt::room!(JsonValue);
+        rt::local!(number_array, JsonValue);
         {
             rt::temp!(t_10, string);
-            rt::large_temp!(t_9, JsonParserResult);
+            rt::temp!(t_9, JsonParserResult);
             ParseJson(t_9.p(), {
                 string::ctor_0(t_10.p(), c"[1, 2, 3, 4]".as_ptr(), rt::zeroed!(allocator_i8));
                 t_10.live()
             });
-            JsonValue::ctor_JsonValue_ref(&raw mut number_array, &raw mut (*t_9.live()).value);
+            JsonValue::ctor_JsonValue_ref(number_array, &raw mut (*t_9.live()).value);
         }
-        let _number_array = rt::guard(&raw mut number_array);
+        let _number_array = rt::guard(number_array);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_Enum_Enum(
                 &raw mut gtest_ar,
                 c"number_array.tag".as_ptr(),
                 c"JsonValue::ARRAY".as_ptr(),
-                &raw const number_array.tag,
+                &raw const (*number_array).tag,
                 &JsonValue::ARRAY,
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -742,7 +742,7 @@ impl LanguageServerJson_TestJsonArrays_Test {
                 return;
             }
         }
-        let array: *const JsonArray = JsonValue::ToArray_const(&raw const number_array);
+        let array: *const JsonArray = JsonValue::ToArray_const(number_array);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
@@ -826,24 +826,24 @@ impl LanguageServerJson_TestJsonArrays_Test {
                 }
             }
         }
-        let mut string_array_object = rt::room!(JsonValue);
+        rt::local!(string_array_object, JsonValue);
         {
             rt::temp!(t_24, string);
-            rt::large_temp!(t_23, JsonParserResult);
+            rt::temp!(t_23, JsonParserResult);
             ParseJson(t_23.p(), {
                 string::ctor_0(t_24.p(), c"[\"a\", \"b\"]".as_ptr(), rt::zeroed!(allocator_i8));
                 t_24.live()
             });
-            JsonValue::ctor_JsonValue_ref(&raw mut string_array_object, &raw mut (*t_23.live()).value);
+            JsonValue::ctor_JsonValue_ref(string_array_object, &raw mut (*t_23.live()).value);
         }
-        let _string_array_object = rt::guard(&raw mut string_array_object);
+        let _string_array_object = rt::guard(string_array_object);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_Enum_Enum(
                 &raw mut gtest_ar,
                 c"string_array_object.tag".as_ptr(),
                 c"JsonValue::ARRAY".as_ptr(),
-                &raw const string_array_object.tag,
+                &raw const (*string_array_object).tag,
                 &JsonValue::ARRAY,
             );
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
@@ -865,7 +865,7 @@ impl LanguageServerJson_TestJsonArrays_Test {
                 return;
             }
         }
-        let string_array: *const JsonArray = JsonValue::ToArray_const(&raw const string_array_object);
+        let string_array: *const JsonArray = JsonValue::ToArray_const(string_array_object);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
@@ -1043,24 +1043,24 @@ impl LanguageServerJson_TestJsonObjects_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut empty_object = rt::room!(JsonValue);
+        rt::local!(empty_object, JsonValue);
         {
             rt::temp!(t_2, string);
-            rt::large_temp!(t_1, JsonParserResult);
+            rt::temp!(t_1, JsonParserResult);
             ParseJson(t_1.p(), {
                 string::ctor_0(t_2.p(), c"{}".as_ptr(), rt::zeroed!(allocator_i8));
                 t_2.live()
             });
-            JsonValue::ctor_JsonValue_ref(&raw mut empty_object, &raw mut (*t_1.live()).value);
+            JsonValue::ctor_JsonValue_ref(empty_object, &raw mut (*t_1.live()).value);
         }
-        let _empty_object = rt::guard(&raw mut empty_object);
+        let _empty_object = rt::guard(empty_object);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_Enum_Enum(
                 &raw mut gtest_ar,
                 c"empty_object.tag".as_ptr(),
                 c"JsonValue::OBJECT".as_ptr(),
-                &raw const empty_object.tag,
+                &raw const (*empty_object).tag,
                 &JsonValue::OBJECT,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1088,7 +1088,7 @@ impl LanguageServerJson_TestJsonObjects_Test {
                 &raw mut gtest_ar,
                 c"empty_object.ToObject().size()".as_ptr(),
                 c"(size_t)0".as_ptr(),
-                &JsonObject::__Cr_size_const_606c0(JsonValue::ToObject_const(&raw const empty_object)),
+                &JsonObject::__Cr_size_const_606c0(JsonValue::ToObject_const(empty_object)),
                 &0,
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -1109,24 +1109,24 @@ impl LanguageServerJson_TestJsonObjects_Test {
                 }
             }
         }
-        let mut primitive_fields = rt::room!(JsonValue);
+        rt::local!(primitive_fields, JsonValue);
         {
             rt::temp!(t_10, string);
-            rt::large_temp!(t_9, JsonParserResult);
+            rt::temp!(t_9, JsonParserResult);
             ParseJson(t_9.p(), {
                 string::ctor_0(t_10.p(), c"{ \"flag\": true, \"id\": 5}".as_ptr(), rt::zeroed!(allocator_i8));
                 t_10.live()
             });
-            JsonValue::ctor_JsonValue_ref(&raw mut primitive_fields, &raw mut (*t_9.live()).value);
+            JsonValue::ctor_JsonValue_ref(primitive_fields, &raw mut (*t_9.live()).value);
         }
-        let _primitive_fields = rt::guard(&raw mut primitive_fields);
+        let _primitive_fields = rt::guard(primitive_fields);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_Enum_Enum(
                 &raw mut gtest_ar,
                 c"primitive_fields.tag".as_ptr(),
                 c"JsonValue::OBJECT".as_ptr(),
-                &raw const primitive_fields.tag,
+                &raw const (*primitive_fields).tag,
                 &JsonValue::OBJECT,
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -1148,7 +1148,7 @@ impl LanguageServerJson_TestJsonObjects_Test {
             }
         }
         let flag: *const JsonValue = JsonObject::__Cr_at_i8_array_ref_0_i8_array_ref_const_1162_5c0f5(
-            JsonValue::ToObject_const(&raw const primitive_fields),
+            JsonValue::ToObject_const(primitive_fields),
             c"flag".as_ptr() as *const [i8; 5],
         );
         {
@@ -1216,7 +1216,7 @@ impl LanguageServerJson_TestJsonObjects_Test {
             }
         }
         let id: *const JsonValue = JsonObject::__Cr_at_i8_array_ref_0_i8_array_ref_const_1162_2dcd4(
-            JsonValue::ToObject_const(&raw const primitive_fields),
+            JsonValue::ToObject_const(primitive_fields),
             c"id".as_ptr() as *const [i8; 3],
         );
         {
@@ -1274,7 +1274,7 @@ impl LanguageServerJson_TestJsonObjects_Test {
                 }
             }
         }
-        rt::large_temp!(t_27, JsonParserResult);
+        rt::temp!(t_27, JsonParserResult);
         let complex_fields: *const JsonValue = {
             rt::temp!(t_28, string);
             ParseJson(t_27.p(), {
@@ -1562,7 +1562,7 @@ impl LanguageServerJson_ParserError_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(result, JsonParserResult);
+        rt::local!(result, JsonParserResult);
         {
             rt::temp!(t_1, string);
             string::ctor_0(t_1.p(), c"{]".as_ptr(), rt::zeroed!(allocator_i8));
@@ -1744,7 +1744,7 @@ impl LanguageServerJson_LexerError_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(result, JsonParserResult);
+        rt::local!(result, JsonParserResult);
         {
             rt::temp!(t_1, string);
             string::ctor_0(t_1.p(), c"{ noquoteskey: null }".as_ptr(), rt::zeroed!(allocator_i8));

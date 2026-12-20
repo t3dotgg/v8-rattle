@@ -189,7 +189,7 @@ impl LoadEliminationTest_LoadElementAndLoadElement_Test {
             MachineType::AnyTagged(),
             kNoWriteBarrier,
         );
-        rt::large!(editor, StrictMock_MockAdvancedReducerEditor);
+        rt::local!(editor, StrictMock_MockAdvancedReducerEditor);
         StrictMock_MockAdvancedReducerEditor::ctor(editor);
         let _editor = rt::guard(editor);
         let mut load_elimination = LoadElimination::new(
@@ -439,7 +439,7 @@ impl LoadEliminationTest_StoreElementAndLoadElement_Test {
             MachineType::AnyTagged(),
             kNoWriteBarrier,
         );
-        rt::large!(editor, StrictMock_MockAdvancedReducerEditor);
+        rt::local!(editor, StrictMock_MockAdvancedReducerEditor);
         StrictMock_MockAdvancedReducerEditor::ctor(editor);
         let _editor = rt::guard(editor);
         let mut load_elimination = LoadElimination::new(
@@ -692,7 +692,7 @@ impl LoadEliminationTest_StoreElementAndStoreFieldAndLoadElement_Test {
             MachineType::AnyTagged(),
             kNoWriteBarrier,
         );
-        rt::large!(editor, StrictMock_MockAdvancedReducerEditor);
+        rt::local!(editor, StrictMock_MockAdvancedReducerEditor);
         StrictMock_MockAdvancedReducerEditor::ctor(editor);
         let _editor = rt::guard(editor);
         let mut load_elimination = LoadElimination::new(
@@ -955,9 +955,9 @@ impl LoadEliminationTest_LoadFieldAndLoadField_Test {
         let object = GraphTest::Parameter_Type(this as *mut GraphTest, Type::Any(), 0);
         let mut effect = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
         let control = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             kTaggedSize,
             MaybeHandle_Name::new(),
@@ -974,7 +974,7 @@ impl LoadEliminationTest_LoadFieldAndLoadField_Test {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        rt::large!(editor, StrictMock_MockAdvancedReducerEditor);
+        rt::local!(editor, StrictMock_MockAdvancedReducerEditor);
         StrictMock_MockAdvancedReducerEditor::ctor(editor);
         let _editor = rt::guard(editor);
         let mut load_elimination = LoadElimination::new(
@@ -989,7 +989,7 @@ impl LoadEliminationTest_LoadFieldAndLoadField_Test {
             GraphTest::graph(this as *mut GraphTest),
             SimplifiedOperatorBuilder::LoadField(
                 LoadEliminationTest::simplified(this as *mut LoadEliminationTest),
-                &raw const access,
+                access,
             ),
             object,
             effect,
@@ -1001,7 +1001,7 @@ impl LoadEliminationTest_LoadFieldAndLoadField_Test {
             GraphTest::graph(this as *mut GraphTest),
             SimplifiedOperatorBuilder::LoadField(
                 LoadEliminationTest::simplified(this as *mut LoadEliminationTest),
-                &raw const access,
+                access,
             ),
             object,
             effect,
@@ -1214,9 +1214,9 @@ impl LoadEliminationTest_StoreFieldAndLoadField_Test {
         let value = GraphTest::Parameter_Type(this as *mut GraphTest, Type::Any(), 1);
         let mut effect = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
         let control = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             kTaggedSize,
             MaybeHandle_Name::new(),
@@ -1233,7 +1233,7 @@ impl LoadEliminationTest_StoreFieldAndLoadField_Test {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        rt::large!(editor, StrictMock_MockAdvancedReducerEditor);
+        rt::local!(editor, StrictMock_MockAdvancedReducerEditor);
         StrictMock_MockAdvancedReducerEditor::ctor(editor);
         let _editor = rt::guard(editor);
         let mut load_elimination = LoadElimination::new(
@@ -1248,7 +1248,7 @@ impl LoadEliminationTest_StoreFieldAndLoadField_Test {
             GraphTest::graph(this as *mut GraphTest),
             SimplifiedOperatorBuilder::StoreField(
                 LoadEliminationTest::simplified(this as *mut LoadEliminationTest),
-                &raw const access,
+                access,
                 true,
             ),
             object,
@@ -1262,7 +1262,7 @@ impl LoadEliminationTest_StoreFieldAndLoadField_Test {
             GraphTest::graph(this as *mut GraphTest),
             SimplifiedOperatorBuilder::LoadField(
                 LoadEliminationTest::simplified(this as *mut LoadEliminationTest),
-                &raw const access,
+                access,
             ),
             object,
             effect,
@@ -1475,9 +1475,9 @@ impl LoadEliminationTest_StoreFieldAndKillFields_Test {
         let value = GraphTest::Parameter_Type(this as *mut GraphTest, Type::Any(), 1);
         let mut effect = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
         let control = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
-        let mut access1 = rt::room!(FieldAccess);
+        rt::local!(access1, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access1,
+            access1,
             kTaggedBase,
             kTaggedSize,
             MaybeHandle_Name::new(),
@@ -1495,9 +1495,9 @@ impl LoadEliminationTest_StoreFieldAndKillFields_Test {
             SharedFlag::base_new_bool_ref_758fd(false),
         );
         // Offset that out of field cache size.
-        let mut access2 = rt::room!(FieldAccess);
+        rt::local!(access2, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access2,
+            access2,
             kTaggedBase,
             2048 * kTaggedSize,
             MaybeHandle_Name::new(),
@@ -1514,7 +1514,7 @@ impl LoadEliminationTest_StoreFieldAndKillFields_Test {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        rt::large!(editor, StrictMock_MockAdvancedReducerEditor);
+        rt::local!(editor, StrictMock_MockAdvancedReducerEditor);
         StrictMock_MockAdvancedReducerEditor::ctor(editor);
         let _editor = rt::guard(editor);
         let mut load_elimination = LoadElimination::new(
@@ -1529,7 +1529,7 @@ impl LoadEliminationTest_StoreFieldAndKillFields_Test {
             GraphTest::graph(this as *mut GraphTest),
             SimplifiedOperatorBuilder::StoreField(
                 LoadEliminationTest::simplified(this as *mut LoadEliminationTest),
-                &raw const access1,
+                access1,
                 true,
             ),
             object,
@@ -1544,7 +1544,7 @@ impl LoadEliminationTest_StoreFieldAndKillFields_Test {
             GraphTest::graph(this as *mut GraphTest),
             SimplifiedOperatorBuilder::StoreField(
                 LoadEliminationTest::simplified(this as *mut LoadEliminationTest),
-                &raw const access2,
+                access2,
                 true,
             ),
             object,
@@ -1558,7 +1558,7 @@ impl LoadEliminationTest_StoreFieldAndKillFields_Test {
             GraphTest::graph(this as *mut GraphTest),
             SimplifiedOperatorBuilder::StoreField(
                 LoadEliminationTest::simplified(this as *mut LoadEliminationTest),
-                &raw const access1,
+                access1,
                 true,
             ),
             object,
@@ -1700,9 +1700,9 @@ impl LoadEliminationTest_StoreFieldAndStoreElementAndLoadField_Test {
         let index = GraphTest::Parameter_Type(this as *mut GraphTest, Type::UnsignedSmall(), 2);
         let mut effect = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
         let control = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             kTaggedSize,
             MaybeHandle_Name::new(),
@@ -1719,7 +1719,7 @@ impl LoadEliminationTest_StoreFieldAndStoreElementAndLoadField_Test {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        rt::large!(editor, StrictMock_MockAdvancedReducerEditor);
+        rt::local!(editor, StrictMock_MockAdvancedReducerEditor);
         StrictMock_MockAdvancedReducerEditor::ctor(editor);
         let _editor = rt::guard(editor);
         let mut load_elimination = LoadElimination::new(
@@ -1734,7 +1734,7 @@ impl LoadEliminationTest_StoreFieldAndStoreElementAndLoadField_Test {
             GraphTest::graph(this as *mut GraphTest),
             SimplifiedOperatorBuilder::StoreField(
                 LoadEliminationTest::simplified(this as *mut LoadEliminationTest),
-                &raw const access,
+                access,
                 true,
             ),
             object,
@@ -1768,7 +1768,7 @@ impl LoadEliminationTest_StoreFieldAndStoreElementAndLoadField_Test {
             GraphTest::graph(this as *mut GraphTest),
             SimplifiedOperatorBuilder::LoadField(
                 LoadEliminationTest::simplified(this as *mut LoadEliminationTest),
-                &raw const access,
+                access,
             ),
             object,
             effect,
@@ -1991,7 +1991,7 @@ impl LoadEliminationTest_LoadElementOnTrueBranchOfDiamond_Test {
             MachineType::AnyTagged(),
             kNoWriteBarrier,
         );
-        rt::large!(editor, StrictMock_MockAdvancedReducerEditor);
+        rt::local!(editor, StrictMock_MockAdvancedReducerEditor);
         StrictMock_MockAdvancedReducerEditor::ctor(editor);
         let _editor = rt::guard(editor);
         let mut load_elimination = LoadElimination::new(
@@ -2238,7 +2238,7 @@ impl LoadEliminationTest_LoadElementOnFalseBranchOfDiamond_Test {
             MachineType::AnyTagged(),
             kNoWriteBarrier,
         );
-        rt::large!(editor, StrictMock_MockAdvancedReducerEditor);
+        rt::local!(editor, StrictMock_MockAdvancedReducerEditor);
         StrictMock_MockAdvancedReducerEditor::ctor(editor);
         let _editor = rt::guard(editor);
         let mut load_elimination = LoadElimination::new(
@@ -2477,9 +2477,9 @@ impl LoadEliminationTest_LoadFieldOnFalseBranchOfDiamond_Test {
         let check = GraphTest::Parameter_Type(this as *mut GraphTest, Type::Boolean(), 1);
         let mut effect = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
         let mut control = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             kTaggedSize,
             MaybeHandle_Name::new(),
@@ -2496,7 +2496,7 @@ impl LoadEliminationTest_LoadFieldOnFalseBranchOfDiamond_Test {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        rt::large!(editor, StrictMock_MockAdvancedReducerEditor);
+        rt::local!(editor, StrictMock_MockAdvancedReducerEditor);
         StrictMock_MockAdvancedReducerEditor::ctor(editor);
         let _editor = rt::guard(editor);
         let mut load_elimination = LoadElimination::new(
@@ -2532,7 +2532,7 @@ impl LoadEliminationTest_LoadFieldOnFalseBranchOfDiamond_Test {
             GraphTest::graph(this as *mut GraphTest),
             SimplifiedOperatorBuilder::LoadField(
                 LoadEliminationTest::simplified(this as *mut LoadEliminationTest),
-                &raw const access,
+                access,
             ),
             object,
             effect,
@@ -2557,7 +2557,7 @@ impl LoadEliminationTest_LoadFieldOnFalseBranchOfDiamond_Test {
             GraphTest::graph(this as *mut GraphTest),
             SimplifiedOperatorBuilder::LoadField(
                 LoadEliminationTest::simplified(this as *mut LoadEliminationTest),
-                &raw const access,
+                access,
             ),
             object,
             effect,
@@ -2733,9 +2733,9 @@ impl LoadEliminationTest_LoadFieldOnTrueBranchOfDiamond_Test {
         let check = GraphTest::Parameter_Type(this as *mut GraphTest, Type::Boolean(), 1);
         let mut effect = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
         let mut control = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             kTaggedSize,
             MaybeHandle_Name::new(),
@@ -2752,7 +2752,7 @@ impl LoadEliminationTest_LoadFieldOnTrueBranchOfDiamond_Test {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        rt::large!(editor, StrictMock_MockAdvancedReducerEditor);
+        rt::local!(editor, StrictMock_MockAdvancedReducerEditor);
         StrictMock_MockAdvancedReducerEditor::ctor(editor);
         let _editor = rt::guard(editor);
         let mut load_elimination = LoadElimination::new(
@@ -2782,7 +2782,7 @@ impl LoadEliminationTest_LoadFieldOnTrueBranchOfDiamond_Test {
             GraphTest::graph(this as *mut GraphTest),
             SimplifiedOperatorBuilder::LoadField(
                 LoadEliminationTest::simplified(this as *mut LoadEliminationTest),
-                &raw const access,
+                access,
             ),
             object,
             effect,
@@ -2813,7 +2813,7 @@ impl LoadEliminationTest_LoadFieldOnTrueBranchOfDiamond_Test {
             GraphTest::graph(this as *mut GraphTest),
             SimplifiedOperatorBuilder::LoadField(
                 LoadEliminationTest::simplified(this as *mut LoadEliminationTest),
-                &raw const access,
+                access,
             ),
             object,
             effect,
@@ -2988,9 +2988,9 @@ impl LoadEliminationTest_LoadFieldWithTypeMismatch_Test {
         let value = GraphTest::Parameter_Type(this as *mut GraphTest, Type::Signed32(), 1);
         let mut effect = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
         let control = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             kTaggedSize,
             MaybeHandle_Name::new(),
@@ -3007,7 +3007,7 @@ impl LoadEliminationTest_LoadFieldWithTypeMismatch_Test {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        rt::large!(editor, StrictMock_MockAdvancedReducerEditor);
+        rt::local!(editor, StrictMock_MockAdvancedReducerEditor);
         StrictMock_MockAdvancedReducerEditor::ctor(editor);
         let _editor = rt::guard(editor);
         let mut load_elimination = LoadElimination::new(
@@ -3022,7 +3022,7 @@ impl LoadEliminationTest_LoadFieldWithTypeMismatch_Test {
             GraphTest::graph(this as *mut GraphTest),
             SimplifiedOperatorBuilder::StoreField(
                 LoadEliminationTest::simplified(this as *mut LoadEliminationTest),
-                &raw const access,
+                access,
                 true,
             ),
             object,
@@ -3035,7 +3035,7 @@ impl LoadEliminationTest_LoadFieldWithTypeMismatch_Test {
             GraphTest::graph(this as *mut GraphTest),
             SimplifiedOperatorBuilder::LoadField(
                 LoadEliminationTest::simplified(this as *mut LoadEliminationTest),
-                &raw const access,
+                access,
             ),
             object,
             effect,
@@ -3286,7 +3286,7 @@ impl LoadEliminationTest_LoadElementWithTypeMismatch_Test {
             MachineType::AnyTagged(),
             kNoWriteBarrier,
         );
-        rt::large!(editor, StrictMock_MockAdvancedReducerEditor);
+        rt::local!(editor, StrictMock_MockAdvancedReducerEditor);
         StrictMock_MockAdvancedReducerEditor::ctor(editor);
         let _editor = rt::guard(editor);
         let mut load_elimination = LoadElimination::new(
@@ -3491,9 +3491,9 @@ impl LoadEliminationTest_AliasAnalysisForFinishRegion_Test {
         let value1 = GraphTest::Parameter_Type(this as *mut GraphTest, Type::Signed32(), 1);
         let mut effect = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
         let control = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             kTaggedSize,
             MaybeHandle_Name::new(),
@@ -3510,7 +3510,7 @@ impl LoadEliminationTest_AliasAnalysisForFinishRegion_Test {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        rt::large!(editor, StrictMock_MockAdvancedReducerEditor);
+        rt::local!(editor, StrictMock_MockAdvancedReducerEditor);
         StrictMock_MockAdvancedReducerEditor::ctor(editor);
         let _editor = rt::guard(editor);
         let mut load_elimination = LoadElimination::new(
@@ -3585,7 +3585,7 @@ impl LoadEliminationTest_AliasAnalysisForFinishRegion_Test {
             GraphTest::graph(this as *mut GraphTest),
             SimplifiedOperatorBuilder::StoreField(
                 LoadEliminationTest::simplified(this as *mut LoadEliminationTest),
-                &raw const access,
+                access,
                 true,
             ),
             region0,
@@ -3598,7 +3598,7 @@ impl LoadEliminationTest_AliasAnalysisForFinishRegion_Test {
             GraphTest::graph(this as *mut GraphTest),
             SimplifiedOperatorBuilder::StoreField(
                 LoadEliminationTest::simplified(this as *mut LoadEliminationTest),
-                &raw const access,
+                access,
                 true,
             ),
             region1,
@@ -3611,7 +3611,7 @@ impl LoadEliminationTest_AliasAnalysisForFinishRegion_Test {
             GraphTest::graph(this as *mut GraphTest),
             SimplifiedOperatorBuilder::LoadField(
                 LoadEliminationTest::simplified(this as *mut LoadEliminationTest),
-                &raw const access,
+                access,
             ),
             region0,
             effect,

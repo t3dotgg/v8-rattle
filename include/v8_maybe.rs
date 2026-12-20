@@ -1516,7 +1516,7 @@ impl Maybe_Notation {
 
 impl Maybe_NumberFormatDigitOptions {
     #[inline]
-    pub unsafe fn new() -> Self { Self { has_value_: false, value_: rt::room!(Intl_NumberFormatDigitOptions) } }
+    pub unsafe fn new() -> Self { Self { has_value_: false, value_: rt::zeroed!(Intl_NumberFormatDigitOptions) } }
 }
 
 impl Maybe_ResolvedLocale {
@@ -5731,7 +5731,7 @@ pub unsafe fn Just_PartialDate(t: *const temporal_rs_PartialDate) -> Maybe_Parti
 
 #[inline]
 pub unsafe fn Just_PartialDuration(t: *const temporal_rs_PartialDuration) -> Maybe_PartialDuration {
-    rt::large!(v_1, Maybe_PartialDuration);
+    rt::local!(v_1, Maybe_PartialDuration);
     Maybe_PartialDuration::ctor_PartialDuration_ref(v_1, t);
     *v_1
 }
@@ -5743,7 +5743,7 @@ pub unsafe fn Just_PartialTime(t: *const temporal_rs_PartialTime) -> Maybe_Parti
 
 #[inline]
 pub unsafe fn Just_PartialZonedDateTime(t: *const temporal_rs_PartialZonedDateTime) -> Maybe_PartialZonedDateTime {
-    rt::large!(v_1, Maybe_PartialZonedDateTime);
+    rt::local!(v_1, Maybe_PartialZonedDateTime);
     Maybe_PartialZonedDateTime::ctor_PartialZonedDateTime_ref(v_1, t);
     *v_1
 }

@@ -448,7 +448,7 @@ pub unsafe fn InitializeBuildingBlocks(
         len = len.wrapping_add(slice_length);
         match MyRandomNumberGenerator::next_i32(rng, 4) {
             0 => {
-                rt::large!(buf, [u16; 2000]);
+                rt::local!(buf, [u16; 2000]);
                 for j in 0..len {
                     *(buf as *mut u16).offset(j as isize) = MyRandomNumberGenerator::next_i32(rng, 0x10000) as u16;
                 }
@@ -467,7 +467,7 @@ pub unsafe fn InitializeBuildingBlocks(
                 }
             }
             1 => {
-                rt::large!(buf, [i8; 2000]);
+                rt::local!(buf, [i8; 2000]);
                 for j in 0..len {
                     *(buf as *mut i8).offset(j as isize) = MyRandomNumberGenerator::next_i32(rng, 0x80) as i8;
                 }
@@ -722,7 +722,7 @@ pub unsafe fn AccumulateStats_DirectHandle_String_(cons_string: DirectHandle_Str
 }
 
 pub unsafe fn AccumulateStatsWithOperator(cons_string: Tagged_ConsString, stats: *mut ConsStringStats) {
-    rt::large!(iter, ConsStringIterator);
+    rt::local!(iter, ConsStringIterator);
     ConsStringIterator::ctor_Tagged_ConsString(iter, cons_string, 0);
     let mut offset: u32 = 0;
     let mut string = ConsStringIterator::Next(iter, &raw mut offset);
@@ -740,23 +740,23 @@ pub unsafe fn VerifyConsString(root: DirectHandle_String_, data: *mut ConsString
     let _cmp = CmpEQImpl_u32_i32(String_::length(root.op_arrow().op_arrow().op_arrow()), (*data).stats_.chars_);
     rt::check!(_cmp, V8_Fatal, c"root->length() == data->stats_.chars_");
     // Recursive verify.
-    let mut stats = rt::room!(ConsStringStats);
-    ConsStringStats::ctor(&raw mut stats);
-    AccumulateStats(Cast_ConsString_String__Tagged(root.op_deref(), SourceLocation::CurrentIfDebug()), &raw mut stats);
-    ConsStringStats::VerifyEqual(&raw const stats, &raw const (*data).stats_);
+    rt::local!(stats, ConsStringStats);
+    ConsStringStats::ctor(stats);
+    AccumulateStats(Cast_ConsString_String__Tagged(root.op_deref(), SourceLocation::CurrentIfDebug()), stats);
+    ConsStringStats::VerifyEqual(stats, &raw const (*data).stats_);
     // Iteratively verify.
-    ConsStringStats::Reset(&raw mut stats);
+    ConsStringStats::Reset(stats);
     AccumulateStatsWithOperator(
         Cast_ConsString_String__Tagged(root.op_deref(), SourceLocation::CurrentIfDebug()),
-        &raw mut stats,
+        stats,
     );
     // Don't see these. Must copy over.
-    stats.empty_leaves_ = (*data).stats_.empty_leaves_;
-    stats.left_traversals_ = (*data).stats_.left_traversals_;
-    stats.right_traversals_ = (*data).stats_.right_traversals_;
+    (*stats).empty_leaves_ = (*data).stats_.empty_leaves_;
+    (*stats).left_traversals_ = (*data).stats_.left_traversals_;
+    (*stats).right_traversals_ = (*data).stats_.right_traversals_;
     // Adjust total leaves to compensate.
-    stats.leaves_ = stats.leaves_.wrapping_add(stats.empty_leaves_);
-    ConsStringStats::VerifyEqual(&raw const stats, &raw const (*data).stats_);
+    (*stats).leaves_ = (*stats).leaves_.wrapping_add((*stats).empty_leaves_);
+    ConsStringStats::VerifyEqual(stats, &raw const (*data).stats_);
 }
 
 pub unsafe fn ConstructRandomString(data: *mut ConsStringGenerationData, max_recursion: u32) -> Handle_String_ {
@@ -942,10 +942,10 @@ pub unsafe fn ConstructBalanced(data: *mut ConsStringGenerationData, depth: i32)
 
 pub unsafe fn Traverse(s1: DirectHandle_String_, s2: DirectHandle_String_) {
     let mut i: i32 = 0;
-    rt::large!(character_stream_1, StringCharacterStream);
+    rt::local!(character_stream_1, StringCharacterStream);
     StringCharacterStream::ctor(character_stream_1, s1.op_deref(), 0);
     let _character_stream_1 = rt::guard(character_stream_1);
-    rt::large!(character_stream_2, StringCharacterStream);
+    rt::local!(character_stream_2, StringCharacterStream);
     StringCharacterStream::ctor(character_stream_2, s2.op_deref(), 0);
     let _character_stream_2 = rt::guard(character_stream_2);
     while StringCharacterStream::HasMore(character_stream_1) {
@@ -965,10 +965,10 @@ pub unsafe fn Traverse(s1: DirectHandle_String_, s2: DirectHandle_String_) {
 
 pub unsafe fn TraverseFirst(s1: DirectHandle_String_, s2: DirectHandle_String_, chars: i32) {
     let mut i: i32 = 0;
-    rt::large!(character_stream_1, StringCharacterStream);
+    rt::local!(character_stream_1, StringCharacterStream);
     StringCharacterStream::ctor(character_stream_1, s1.op_deref(), 0);
     let _character_stream_1 = rt::guard(character_stream_1);
-    rt::large!(character_stream_2, StringCharacterStream);
+    rt::local!(character_stream_2, StringCharacterStream);
     StringCharacterStream::ctor(character_stream_2, s2.op_deref(), 0);
     let _character_stream_2 = rt::guard(character_stream_2);
     while StringCharacterStream::HasMore(character_stream_1) && i < chars {
@@ -1035,7 +1035,7 @@ impl StringsTest_Traverse_Test {
         let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_TestWithPlatform,
         )));
-        rt::large!(data, ConsStringGenerationData);
+        rt::local!(data, ConsStringGenerationData);
         ConsStringGenerationData::ctor(data, isolate, false);
         let flat = ConstructBalanced(data, DEEP_DEPTH);
         String_::Flatten_String__Handle(isolate, flat, allocation_type::kYoung);
@@ -1302,10 +1302,10 @@ pub unsafe fn VerifyCharacterStream(flat_string: Tagged_String_, cons_string: Ta
             if offset > length {
                 offset = length;
             }
-            rt::large!(flat_stream, StringCharacterStream);
+            rt::local!(flat_stream, StringCharacterStream);
             StringCharacterStream::ctor(flat_stream, flat_string, offset as u32);
             let _flat_stream = rt::guard(flat_stream);
-            rt::large!(cons_stream, StringCharacterStream);
+            rt::local!(cons_stream, StringCharacterStream);
             StringCharacterStream::ctor(cons_stream, cons_string, offset as u32);
             let _cons_stream = rt::guard(cons_stream);
             for i in offset..length {
@@ -1329,11 +1329,11 @@ pub unsafe fn TestStringCharacterStream_fn(
     build: Option<unsafe fn(i32, *mut ConsStringGenerationData) -> DirectHandle_String_>,
     test_cases: i32,
 ) {
-    let mut gc_global = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(&raw mut gc_global, &raw mut (*v8_flags.p()).gc_global, true);
-    let _gc_global = rt::guard(&raw mut gc_global);
+    rt::local!(gc_global, FlagScope_bool);
+    FlagScope_bool::ctor(gc_global, &raw mut (*v8_flags.p()).gc_global, true);
+    let _gc_global = rt::guard(gc_global);
     let _outer_scope = rt::scoped(crate::src::handles::handles::HandleScope::new(isolate));
-    rt::large!(data, ConsStringGenerationData);
+    rt::local!(data, ConsStringGenerationData);
     ConsStringGenerationData::ctor(data, isolate, true);
     for i in 0..test_cases {
         rt::printf(c"%d\n".as_ptr(), rt::va!(i));
@@ -1342,19 +1342,19 @@ pub unsafe fn TestStringCharacterStream_fn(
             rt::scoped(AlwaysAllocateScopeForTesting::new(crate::src::execution::isolate::Isolate::heap(isolate)));
         // Build flat version of cons string.
         let flat_string: DirectHandle_String_ = rt::known(build)(i, data);
-        let mut flat_string_stats = rt::room!(ConsStringStats);
-        ConsStringStats::ctor(&raw mut flat_string_stats);
-        AccumulateStats_DirectHandle_String_(flat_string, &raw mut flat_string_stats);
+        rt::local!(flat_string_stats, ConsStringStats);
+        ConsStringStats::ctor(flat_string_stats);
+        AccumulateStats_DirectHandle_String_(flat_string, flat_string_stats);
         // Flatten string.
         String_::Flatten_String__DirectHandle(isolate, flat_string, allocation_type::kYoung);
         // Build unflattened version of cons string to test.
         let cons_string: DirectHandle_String_ = rt::known(build)(i, data);
-        let mut cons_string_stats = rt::room!(ConsStringStats);
-        ConsStringStats::ctor(&raw mut cons_string_stats);
-        AccumulateStats_DirectHandle_String_(cons_string, &raw mut cons_string_stats);
+        rt::local!(cons_string_stats, ConsStringStats);
+        ConsStringStats::ctor(cons_string_stats);
+        AccumulateStats_DirectHandle_String_(cons_string, cons_string_stats);
         // Full verify of cons string.
-        ConsStringStats::VerifyEqual(&raw const cons_string_stats, &raw const flat_string_stats);
-        ConsStringStats::VerifyEqual(&raw const cons_string_stats, &raw const (*data).stats_);
+        ConsStringStats::VerifyEqual(cons_string_stats, flat_string_stats);
+        ConsStringStats::VerifyEqual(cons_string_stats, &raw const (*data).stats_);
         VerifyConsString(cons_string, data);
         // TODO(leszeks): Remove Tagged cast when .first() returns a Tagged.
         let flat_string_ptr: Tagged_String_ = if IsConsString(flat_string.op_deref().base) {
@@ -2008,7 +2008,7 @@ impl StringsTest_Utf8Conversion_Test {
         );
         rt::check!(_cmp, V8_Fatal, c"10 == mixed->Utf8Length(v8_isolate())");
         // Try encoding the string with all capacities
-        rt::large!(buffer, [i8; 11]);
+        rt::local!(buffer, [i8; 11]);
         let kNoChar: i8 = -1;
         let mut i: i32 = 0;
         while i <= 10 {
@@ -2681,7 +2681,7 @@ impl StringsTest_ReplaceInvalidUtf8_Test {
         )));
         let string: Local_String_ =
             v8_TestWithIsolate::RunJS(this as *mut v8_TestWithIsolate, c"'ab\\ud800cd'".as_ptr()).As_String_();
-        rt::large!(buffer, [i8; 7]);
+        rt::local!(buffer, [i8; 7]);
         rt::memset_inline(buffer as *mut rt::c_void, 0i32, 7usize);
         let mut size = crate::include::v8_primitive::String_::WriteUtf8(
             Local_String_::op_arrow(&raw const string),
@@ -3563,16 +3563,12 @@ impl StringsTest_InternalizeExternal_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut stress_incremental_marking = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(
-            &raw mut stress_incremental_marking,
-            &raw mut (*v8_flags.p()).stress_incremental_marking,
-            false,
-        );
-        let _stress_incremental_marking = rt::guard(&raw mut stress_incremental_marking);
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
-        ManualGCScope::ctor(&raw mut manual_gc_scope, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        rt::local!(stress_incremental_marking, FlagScope_bool);
+        FlagScope_bool::ctor(stress_incremental_marking, &raw mut (*v8_flags.p()).stress_incremental_marking, false);
+        let _stress_incremental_marking = rt::guard(stress_incremental_marking);
+        rt::local!(manual_gc_scope, ManualGCScope);
+        ManualGCScope::ctor(manual_gc_scope, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
         let factory = crate::src::execution::isolate::Isolate::factory(isolate);
         // This won't leak; the external string mechanism will call Dispose() on it.
@@ -4154,9 +4150,9 @@ impl StringsTest_ExternalizeDuringJsonStringify_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, local_context);
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, local_context);
+        let _context_scope = rt::guard(context_scope);
         let stringified = v8_TestWithIsolate::RunJS_Local_Context_i8_ptr(
             this as *mut v8_TestWithIsolate,
             local_context,
@@ -4571,7 +4567,7 @@ impl StringsUninitializedTest_OneByteArrayJoin_Test {
             ArrayBuffer_Allocator::NewDefaultAllocator(),
         );
         let _allocator = rt::guard(&raw mut allocator);
-        rt::large!(create_params, Isolate_CreateParams);
+        rt::local!(create_params, Isolate_CreateParams);
         Isolate_CreateParams::ctor(create_params);
         let _create_params = rt::guard(create_params);
         // Set heap limits.
@@ -4602,14 +4598,14 @@ impl StringsUninitializedTest_OneByteArrayJoin_Test {
                 DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
                 DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             );
-            let mut context_scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(&raw mut context_scope, context);
-            let _context_scope = rt::guard(&raw mut context_scope);
-            let mut try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut try_catch, isolate);
-            let _try_catch = rt::guard(&raw mut try_catch);
+            rt::local!(context_scope, Context_Scope);
+            Context_Scope::ctor(context_scope, context);
+            let _context_scope = rt::guard(context_scope);
+            rt::local!(try_catch, TryCatch);
+            TryCatch::ctor(try_catch, isolate);
+            let _try_catch = rt::guard(try_catch);
             rt::check!(TryRunJS(isolate, context, c"var two_14 = Math.pow(2, 14);var two_17 = Math.pow(2, 17);var s = Array(two_17 + 1).join('c');var a = ['bad'];for (var i = 1; i <= two_14; i++) a.push(s);a.join();".as_ptr()).IsEmpty(), V8_Fatal, c"TryRunJS(isolate, context, \"var two_14 = Math.pow(2, 14);\" \"var two_17 = Math.pow(2, 17);\" \"var s = Array(two_17 + 1).join('c');\" \"var a = ['bad'];\" \"for (var i = 1; i <= two_14; i++) a.push(s);\" \"a.join(\" \");\") .IsEmpty()");
-            rt::check!(TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"try_catch.HasCaught()");
+            rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
         }
         Isolate::Exit(isolate);
         Isolate::Dispose(isolate);
@@ -7932,27 +7928,27 @@ impl StringsUninitializedTest_CheckIntlSegmentIteratorTerminateExecutionInterrup
     pub unsafe fn TestBody(this: *mut Self) {
         // This tag value has been picked arbitrarily between 0 and
         // V8_EXTERNAL_POINTER_TAG_COUNT.
-        let mut m = rt::room!(Mutex);
-        Mutex::ctor(&raw mut m);
-        let _m = rt::guard(&raw mut m);
-        let mut cv = rt::room!(ConditionVariable);
-        ConditionVariable::ctor(&raw mut cv);
-        let _cv = rt::guard(&raw mut cv);
-        rt::large!(
+        rt::local!(m, Mutex);
+        Mutex::ctor(m);
+        let _m = rt::guard(m);
+        rt::local!(cv, ConditionVariable);
+        ConditionVariable::ctor(cv);
+        let _cv = rt::guard(cv);
+        rt::local!(
             worker_thread,
             StringsUninitializedTest_CheckIntlSegmentIteratorTerminateExecutionInterrupt_Test_TestBody_WorkerThread
         );
         StringsUninitializedTest_CheckIntlSegmentIteratorTerminateExecutionInterrupt_Test_TestBody_WorkerThread::ctor(
             worker_thread,
-            &raw mut m,
-            &raw mut cv,
+            m,
+            cv,
         );
         let _worker_thread = rt::guard(worker_thread);
         rt::check!(Thread::Start(worker_thread as *mut Thread), V8_Fatal, c"worker_thread.Start()");
         {
-            let _guard = rt::scoped(MutexGuard::new(&raw mut m));
+            let _guard = rt::scoped(MutexGuard::new(m));
             if !StringsUninitializedTest_CheckIntlSegmentIteratorTerminateExecutionInterrupt_Test_TestBody_WorkerThread::DidEnterLoop(worker_thread) {
-                ConditionVariable::Wait(&raw mut cv, &raw mut m);
+                ConditionVariable::Wait(cv, m);
             }
         }
         StringsUninitializedTest_CheckIntlSegmentIteratorTerminateExecutionInterrupt_Test_TestBody_WorkerThread::TerminateExecution(worker_thread);
@@ -8087,7 +8083,7 @@ impl StringsUninitializedTest_CheckIntlSegmentIteratorTerminateExecutionInterrup
             ArrayBuffer_Allocator::NewDefaultAllocator(),
         );
         let _allocator = rt::guard(&raw mut allocator);
-        rt::large!(create_params, Isolate_CreateParams);
+        rt::local!(create_params, Isolate_CreateParams);
         Isolate_CreateParams::ctor(create_params);
         let _create_params = rt::guard(create_params);
         (*create_params).array_buffer_allocator = allocator.get();
@@ -8126,15 +8122,15 @@ impl StringsUninitializedTest_CheckIntlSegmentIteratorTerminateExecutionInterrup
                 DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
                 DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             );
-            let mut context_scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(&raw mut context_scope, context);
-            let _context_scope = rt::guard(&raw mut context_scope);
-            let mut try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut try_catch, (*this).isolate);
-            let _try_catch = rt::guard(&raw mut try_catch);
+            rt::local!(context_scope, Context_Scope);
+            Context_Scope::ctor(context_scope, context);
+            let _context_scope = rt::guard(context_scope);
+            rt::local!(try_catch, TryCatch);
+            TryCatch::ctor(try_catch, (*this).isolate);
+            let _try_catch = rt::guard(try_catch);
             let result = TryRunJS((*this).isolate, context, c"const kSize = 4 * 1024 * 1024;\nconst baseText = 'Super big, super bad, itty bitty teeny weeny mellow yellow stringy wingy. ';\nlet text = baseText.repeat(((kSize / baseText.length) + 1) | 0);\nlet iter = new Intl.Segmenter('en', { granularity: 'word' }).segment(text);\nnotifyCV(); /* Signal CV that we are ready for interrupt */\nArray.from(iter)\n".as_ptr());
             rt::check!(result.IsEmpty(), V8_Fatal, c"result.IsEmpty()");
-            rt::check!(TryCatch::HasTerminated(&raw const try_catch), V8_Fatal, c"try_catch.HasTerminated()");
+            rt::check!(TryCatch::HasTerminated(try_catch), V8_Fatal, c"try_catch.HasTerminated()");
         }
         Isolate::Dispose((*this).isolate);
     }

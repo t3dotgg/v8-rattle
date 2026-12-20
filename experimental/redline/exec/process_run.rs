@@ -95,12 +95,12 @@ pub unsafe fn RunProcess(
             let parts: *const pair_string_string = begin_2.op_deref();
             let key: *const string = get_0_string_string(parts);
             let value: *const string = get_1_string_string(parts);
-            let mut entry = rt::room!(string);
-            string::__Cr_ctor_string_ref_366d5(&raw mut entry, key);
-            let _entry = rt::guard(&raw mut entry);
-            string::op_add_assign(&raw mut entry, b'=' as i8);
-            string::op_add_assign_string_ref(&raw mut entry, value);
-            vector_string::__Cr_push_back_string_ref_206d1(&raw mut env_storage, &raw mut entry);
+            rt::local!(entry, string);
+            string::__Cr_ctor_string_ref_366d5(entry, key);
+            let _entry = rt::guard(entry);
+            string::op_add_assign(entry, b'=' as i8);
+            string::op_add_assign_string_ref(entry, value);
+            vector_string::__Cr_push_back_string_ref_206d1(&raw mut env_storage, entry);
         }
         __wrap_iter_const_pair_string_string_ptr::op_inc(&raw mut begin_2);
     }
@@ -114,17 +114,17 @@ pub unsafe fn RunProcess(
         vector_i8_ptr::__Cr_push_back_i8_ptr_ref_54c3b(&raw mut envp, &mut string::data(s));
     }
     vector_i8_ptr::__Cr_push_back_i8_ptr_ref_54c3b(&raw mut envp, &mut std::ptr::null_mut::<i8>());
-    rt::large!(actions, posix_spawn_file_actions_t);
+    rt::local!(actions, posix_spawn_file_actions_t);
     posix_spawn_file_actions_init(actions);
     posix_spawn_file_actions_addopen(actions, 0, c"/dev/null".as_ptr(), 0, 0);
     posix_spawn_file_actions_addopen(actions, 1, c"/dev/null".as_ptr(), 1, 0);
     posix_spawn_file_actions_adddup2(actions, err_pipe[1], 2);
-    rt::large!(attr, posix_spawnattr_t);
+    rt::local!(attr, posix_spawnattr_t);
     posix_spawnattr_init(attr);
-    rt::large!(empty_set, __sigset_t);
+    rt::local!(empty_set, __sigset_t);
     sigemptyset(empty_set);
     posix_spawnattr_setsigmask(attr, empty_set);
-    rt::large!(default_set, __sigset_t);
+    rt::local!(default_set, __sigset_t);
     sigfillset(default_set);
     posix_spawnattr_setsigdefault(attr, default_set);
     posix_spawnattr_setpgroup(attr, 0);
@@ -164,7 +164,7 @@ pub unsafe fn RunProcess(
     prlimit(pid, RLIMIT_CORE, &raw const no_core, std::ptr::null_mut::<rlimit>());
     (*ret).started = true;
     // Read stderr until EOF or the timeout; keep at most max_stderr bytes.
-    rt::large!(buffer, [i8; 8192]);
+    rt::local!(buffer, [i8; 8192]);
     let mut open: bool = true;
     while open {
         let elapsed = Stopwatch::ElapsedUs(&raw const clock);

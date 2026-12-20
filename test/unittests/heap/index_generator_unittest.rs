@@ -64,9 +64,9 @@ impl IndexGeneratorTest_Empty_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut gen_ = rt::room!(IndexGenerator);
-        IndexGenerator::ctor(&raw mut gen_, 0);
-        let _gen = rt::guard(&raw mut gen_);
+        rt::local!(gen_, IndexGenerator);
+        IndexGenerator::ctor(gen_, 0);
+        let _gen = rt::guard(gen_);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_nullopt_t_optional_usize(
@@ -74,7 +74,7 @@ impl IndexGeneratorTest_Empty_Test {
                 c"std::nullopt".as_ptr(),
                 c"gen.GetNext()".as_ptr(),
                 nullopt_.p(),
-                &IndexGenerator::GetNext(&raw mut gen_),
+                &IndexGenerator::GetNext(gen_),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -190,9 +190,9 @@ impl IndexGeneratorTest_GetNext_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut gen_ = rt::room!(IndexGenerator);
-        IndexGenerator::ctor(&raw mut gen_, 11);
-        let _gen = rt::guard(&raw mut gen_);
+        rt::local!(gen_, IndexGenerator);
+        IndexGenerator::ctor(gen_, 11);
+        let _gen = rt::guard(gen_);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_optional_usize(
@@ -200,7 +200,7 @@ impl IndexGeneratorTest_GetNext_Test {
                 c"0U".as_ptr(),
                 c"gen.GetNext()".as_ptr(),
                 &0,
-                &IndexGenerator::GetNext(&raw mut gen_),
+                &IndexGenerator::GetNext(gen_),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -227,7 +227,7 @@ impl IndexGeneratorTest_GetNext_Test {
                 c"5U".as_ptr(),
                 c"gen.GetNext()".as_ptr(),
                 &5,
-                &IndexGenerator::GetNext(&raw mut gen_),
+                &IndexGenerator::GetNext(gen_),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -254,7 +254,7 @@ impl IndexGeneratorTest_GetNext_Test {
                 c"2U".as_ptr(),
                 c"gen.GetNext()".as_ptr(),
                 &2,
-                &IndexGenerator::GetNext(&raw mut gen_),
+                &IndexGenerator::GetNext(gen_),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -281,7 +281,7 @@ impl IndexGeneratorTest_GetNext_Test {
                 c"8U".as_ptr(),
                 c"gen.GetNext()".as_ptr(),
                 &8,
-                &IndexGenerator::GetNext(&raw mut gen_),
+                &IndexGenerator::GetNext(gen_),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -308,7 +308,7 @@ impl IndexGeneratorTest_GetNext_Test {
                 c"1U".as_ptr(),
                 c"gen.GetNext()".as_ptr(),
                 &1,
-                &IndexGenerator::GetNext(&raw mut gen_),
+                &IndexGenerator::GetNext(gen_),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -335,7 +335,7 @@ impl IndexGeneratorTest_GetNext_Test {
                 c"3U".as_ptr(),
                 c"gen.GetNext()".as_ptr(),
                 &3,
-                &IndexGenerator::GetNext(&raw mut gen_),
+                &IndexGenerator::GetNext(gen_),
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -362,7 +362,7 @@ impl IndexGeneratorTest_GetNext_Test {
                 c"6U".as_ptr(),
                 c"gen.GetNext()".as_ptr(),
                 &6,
-                &IndexGenerator::GetNext(&raw mut gen_),
+                &IndexGenerator::GetNext(gen_),
             );
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -389,7 +389,7 @@ impl IndexGeneratorTest_GetNext_Test {
                 c"9U".as_ptr(),
                 c"gen.GetNext()".as_ptr(),
                 &9,
-                &IndexGenerator::GetNext(&raw mut gen_),
+                &IndexGenerator::GetNext(gen_),
             );
             let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -416,7 +416,7 @@ impl IndexGeneratorTest_GetNext_Test {
                 c"4U".as_ptr(),
                 c"gen.GetNext()".as_ptr(),
                 &4,
-                &IndexGenerator::GetNext(&raw mut gen_),
+                &IndexGenerator::GetNext(gen_),
             );
             let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -443,7 +443,7 @@ impl IndexGeneratorTest_GetNext_Test {
                 c"7U".as_ptr(),
                 c"gen.GetNext()".as_ptr(),
                 &7,
-                &IndexGenerator::GetNext(&raw mut gen_),
+                &IndexGenerator::GetNext(gen_),
             );
             let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -470,7 +470,7 @@ impl IndexGeneratorTest_GetNext_Test {
                 c"10U".as_ptr(),
                 c"gen.GetNext()".as_ptr(),
                 &10,
-                &IndexGenerator::GetNext(&raw mut gen_),
+                &IndexGenerator::GetNext(gen_),
             );
             let _gtest_ar_11 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -497,7 +497,7 @@ impl IndexGeneratorTest_GetNext_Test {
                 c"std::nullopt".as_ptr(),
                 c"gen.GetNext()".as_ptr(),
                 nullopt_.p(),
-                &IndexGenerator::GetNext(&raw mut gen_),
+                &IndexGenerator::GetNext(gen_),
             );
             let _gtest_ar_12 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {

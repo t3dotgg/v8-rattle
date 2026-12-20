@@ -53,7 +53,7 @@ use crate::src::objects::js_promise::JSPromise;
 use crate::src::objects::microtask::{AsyncResumeTask, ObjectTraits_AsyncResumeTask, ObjectTraits_Microtask};
 use crate::src::roots::roots::{RootIndex, root_index};
 use crate::src::runtime::runtime::Runtime;
-use std::mem::offset_of;
+use rt::offset_of;
 
 // Describe fields of Context associated with the AsyncIterator unwrap closure.
 #[repr(C)]
@@ -153,7 +153,7 @@ impl AsyncBuiltinsAssembler {
             async_builtins_assembler_await_behavior::kNormal
         };
         {
-            rt::large_temp!(t_1, __Cr_function_fn_b5a29);
+            rt::temp!(t_1, __Cr_function_fn_b5a29);
             Self::Await_function_fn_ref(
                 this,
                 context,
@@ -370,68 +370,64 @@ impl AsyncBuiltinsAssembler {
         }
         // Fast path for non-thenable values: skip creating a wrapper promise and
         // directly enqueue a microtask that will call the resolve handler.
-        let mut if_non_thenable_fast_path = rt::room!(CodeAssemblerLabel);
+        rt::local!(if_non_thenable_fast_path, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_non_thenable_fast_path,
+            if_non_thenable_fast_path,
             &raw mut (*this).base.base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_non_thenable_fast_path = rt::guard(&raw mut if_non_thenable_fast_path);
-        let mut if_thenable_slow_path = rt::room!(CodeAssemblerLabel);
+        let _if_non_thenable_fast_path = rt::guard(if_non_thenable_fast_path);
+        rt::local!(if_thenable_slow_path, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_thenable_slow_path,
+            if_thenable_slow_path,
             &raw mut (*this).base.base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_thenable_slow_path = rt::guard(&raw mut if_thenable_slow_path);
-        let mut done = rt::room!(CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            &raw mut done,
-            &raw mut (*this).base.base.base_CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
-        );
-        let _done = rt::guard(&raw mut done);
-        let mut var_result = rt::room!(TypedCodeAssemblerVariable_Object);
-        TypedCodeAssemblerVariable_Object::ctor(&raw mut var_result, &raw mut (*this).base.base.base_CodeAssembler);
-        let _var_result = rt::guard(&raw mut var_result);
+        let _if_thenable_slow_path = rt::guard(if_thenable_slow_path);
+        rt::local!(done, CodeAssemblerLabel);
+        CodeAssemblerLabel::ctor(done, &raw mut (*this).base.base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
+        let _done = rt::guard(done);
+        rt::local!(var_result, TypedCodeAssemblerVariable_Object);
+        TypedCodeAssemblerVariable_Object::ctor(var_result, &raw mut (*this).base.base.base_CodeAssembler);
+        let _var_result = rt::guard(var_result);
         Self::BranchIfNonThenable(
             this,
             context,
             TNode_Object::new_JSAny(value),
-            &raw mut if_non_thenable_fast_path,
-            &raw mut if_thenable_slow_path,
+            if_non_thenable_fast_path,
+            if_thenable_slow_path,
         );
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut if_non_thenable_fast_path);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, if_non_thenable_fast_path);
         {
-            let mut if_bypass_non_thenable = rt::room!(CodeAssemblerLabel);
+            rt::local!(if_bypass_non_thenable, CodeAssemblerLabel);
             CodeAssemblerLabel::ctor(
-                &raw mut if_bypass_non_thenable,
+                if_bypass_non_thenable,
                 &raw mut (*this).base.base.base_CodeAssembler,
                 CodeAssemblerLabel::kNonDeferred,
             );
-            let _if_bypass_non_thenable = rt::guard(&raw mut if_bypass_non_thenable);
-            let mut if_normal_non_thenable = rt::room!(CodeAssemblerLabel);
+            let _if_bypass_non_thenable = rt::guard(if_bypass_non_thenable);
+            rt::local!(if_normal_non_thenable, CodeAssemblerLabel);
             CodeAssemblerLabel::ctor(
-                &raw mut if_normal_non_thenable,
+                if_normal_non_thenable,
                 &raw mut (*this).base.base.base_CodeAssembler,
                 CodeAssemblerLabel::kNonDeferred,
             );
-            let _if_normal_non_thenable = rt::guard(&raw mut if_normal_non_thenable);
-            let mut non_thenable_done = rt::room!(CodeAssemblerLabel);
+            let _if_normal_non_thenable = rt::guard(if_normal_non_thenable);
+            rt::local!(non_thenable_done, CodeAssemblerLabel);
             CodeAssemblerLabel::ctor(
-                &raw mut non_thenable_done,
+                non_thenable_done,
                 &raw mut (*this).base.base.base_CodeAssembler,
                 CodeAssemblerLabel::kNonDeferred,
             );
-            let _non_thenable_done = rt::guard(&raw mut non_thenable_done);
+            let _non_thenable_done = rt::guard(non_thenable_done);
             CodeAssembler::Branch_TNode_IntegralT(
                 &raw mut (*this).base.base.base_CodeAssembler,
                 TNode_IntegralT::new_BoolT(bypass_closures),
-                &raw mut if_bypass_non_thenable,
-                &raw mut if_normal_non_thenable,
+                if_bypass_non_thenable,
+                if_normal_non_thenable,
                 branch_hint::kNone,
             );
-            CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut if_bypass_non_thenable);
+            CodeStubAssembler::Bind(&raw mut (*this).base.base, if_bypass_non_thenable);
             CodeAssembler::CallBuiltin_Object_d817(
                 &raw mut (*this).base.base.base_CodeAssembler,
                 builtin::AsyncAwaitNonThenableFastPath,
@@ -440,8 +436,8 @@ impl AsyncBuiltinsAssembler {
                 generator,
                 CodeStubAssembler::UndefinedConstant(&raw mut (*this).base.base),
             );
-            CodeAssembler::Goto(&raw mut (*this).base.base.base_CodeAssembler, &raw mut non_thenable_done);
-            CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut if_normal_non_thenable);
+            CodeAssembler::Goto(&raw mut (*this).base.base.base_CodeAssembler, non_thenable_done);
+            CodeStubAssembler::Bind(&raw mut (*this).base.base, if_normal_non_thenable);
             let closures = __Cr_function_fn_b5a29::call(get_closures, native_context);
             CodeAssembler::CallBuiltin_Object_384a(
                 &raw mut (*this).base.base.base_CodeAssembler,
@@ -451,57 +447,57 @@ impl AsyncBuiltinsAssembler {
                 closures.first,
                 CodeStubAssembler::UndefinedConstant(&raw mut (*this).base.base),
             );
-            CodeAssembler::Goto(&raw mut (*this).base.base.base_CodeAssembler, &raw mut non_thenable_done);
-            CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut non_thenable_done);
+            CodeAssembler::Goto(&raw mut (*this).base.base.base_CodeAssembler, non_thenable_done);
+            CodeStubAssembler::Bind(&raw mut (*this).base.base, non_thenable_done);
             // Return undefined - the caller will handle the actual return value.
             // This matches what PerformPromiseThen returns for the throwaway promise.
             TypedCodeAssemblerVariable_Object::op_assign(
-                &raw mut var_result,
+                var_result,
                 TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(&raw mut (*this).base.base)),
             );
-            CodeAssembler::Goto(&raw mut (*this).base.base.base_CodeAssembler, &raw mut done);
+            CodeAssembler::Goto(&raw mut (*this).base.base.base_CodeAssembler, done);
         }
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut if_thenable_slow_path);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, if_thenable_slow_path);
         // We do the `PromiseResolve(%Promise%,value)` avoiding to unnecessarily
         // create wrapper promises. Now if {value} is already a promise with the
         // intrinsics %Promise% constructor as its "constructor", we don't need
         // to allocate the wrapper promise.
         {
-            let mut var_value = rt::room!(TypedCodeAssemblerVariable_JSAny);
+            rt::local!(var_value, TypedCodeAssemblerVariable_JSAny);
             TypedCodeAssemblerVariable_JSAny::ctor_TNode_JSAny(
-                &raw mut var_value,
+                var_value,
                 value,
                 &raw mut (*this).base.base.base_CodeAssembler,
             );
-            let _var_value = rt::guard(&raw mut var_value);
-            let mut if_slow_path = rt::room!(CodeAssemblerLabel);
+            let _var_value = rt::guard(var_value);
+            rt::local!(if_slow_path, CodeAssemblerLabel);
             CodeAssemblerLabel::ctor(
-                &raw mut if_slow_path,
+                if_slow_path,
                 &raw mut (*this).base.base.base_CodeAssembler,
                 CodeAssemblerLabel::kDeferred,
             );
-            let _if_slow_path = rt::guard(&raw mut if_slow_path);
-            let mut if_done = rt::room!(CodeAssemblerLabel);
+            let _if_slow_path = rt::guard(if_slow_path);
+            rt::local!(if_done, CodeAssemblerLabel);
             CodeAssemblerLabel::ctor(
-                &raw mut if_done,
+                if_done,
                 &raw mut (*this).base.base.base_CodeAssembler,
                 CodeAssemblerLabel::kNonDeferred,
             );
-            let _if_done = rt::guard(&raw mut if_done);
-            let mut if_slow_constructor = rt::room!(CodeAssemblerLabel);
+            let _if_done = rt::guard(if_done);
+            rt::local!(if_slow_constructor, CodeAssemblerLabel);
             CodeAssemblerLabel::ctor(
-                &raw mut if_slow_constructor,
+                if_slow_constructor,
                 &raw mut (*this).base.base.base_CodeAssembler,
                 CodeAssemblerLabel::kDeferred,
             );
-            let _if_slow_constructor = rt::guard(&raw mut if_slow_constructor);
+            let _if_slow_constructor = rt::guard(if_slow_constructor);
             CodeAssembler::GotoIf(
                 &raw mut (*this).base.base.base_CodeAssembler,
                 TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedIsSmi(
                     &raw mut (*this).base.base,
                     TNode_MaybeObject::new_JSAny(value),
                 )),
-                &raw mut if_slow_path,
+                if_slow_path,
                 goto_hint::kNone,
             );
             let value_object =
@@ -515,7 +511,7 @@ impl AsyncBuiltinsAssembler {
             CodeAssembler::GotoIfNot(
                 &raw mut (*this).base.base.base_CodeAssembler,
                 TNode_IntegralT::new_BoolT(CodeStubAssembler::IsJSPromiseMap(&raw mut (*this).base.base, value_map)),
-                &raw mut if_slow_path,
+                if_slow_path,
                 goto_hint::kNone,
             );
             // We can skip the "constructor" lookup on {value} if it's [[Prototype]]
@@ -538,7 +534,7 @@ impl AsyncBuiltinsAssembler {
                     TNode_0ae0::new_Object(promise_prototype),
                     SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_b60ea.p() }),
                 )),
-                &raw mut if_slow_constructor,
+                if_slow_constructor,
                 goto_hint::kNone,
             );
             CodeAssembler::Branch_TNode_IntegralT(
@@ -546,11 +542,11 @@ impl AsyncBuiltinsAssembler {
                 TNode_IntegralT::new_BoolT(CodeStubAssembler::IsPromiseSpeciesProtectorCellInvalid(
                     &raw mut (*this).base.base,
                 )),
-                &raw mut if_slow_constructor,
-                &raw mut if_done,
+                if_slow_constructor,
+                if_done,
                 branch_hint::kNone,
             );
-            CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut if_slow_constructor);
+            CodeStubAssembler::Bind(&raw mut (*this).base.base, if_slow_constructor);
             let value_constructor = TNode_Object::new_JSAny(CodeStubAssembler::GetProperty(
                 &raw mut (*this).base.base,
                 context,
@@ -573,16 +569,16 @@ impl AsyncBuiltinsAssembler {
                     TNode_0ae0::new_Object(promise_function),
                     SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_b34f3.p() }),
                 )),
-                &raw mut if_done,
-                &raw mut if_slow_path,
+                if_done,
+                if_slow_path,
                 branch_hint::kNone,
             );
-            CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut if_slow_path);
+            CodeStubAssembler::Bind(&raw mut (*this).base.base, if_slow_path);
             // We need to mark the {value} wrapper as having {outer_promise}
             // as its parent, which is why we need to inline a good chunk of
             // logic from the `PromiseResolve` builtin here.
             TypedCodeAssemblerVariable_JSAny::op_assign(
-                &raw mut var_value,
+                var_value,
                 TNode_JSAny::new_JSPromise(TorqueGeneratedExportedMacrosAssembler::NewJSPromise_TNode_Object(
                     &raw mut (*this).base.base.base_TorqueGeneratedExportedMacrosAssembler,
                     TNode_Context::new_NativeContext(native_context),
@@ -593,121 +589,115 @@ impl AsyncBuiltinsAssembler {
                 &raw mut (*this).base.base.base_CodeAssembler,
                 builtin::ResolvePromise,
                 TNode_Object::new_NativeContext(native_context),
-                TypedCodeAssemblerVariable_JSAny::value(&raw const var_value),
+                TypedCodeAssemblerVariable_JSAny::value(var_value),
                 value,
             );
-            CodeAssembler::Goto(&raw mut (*this).base.base.base_CodeAssembler, &raw mut if_done);
-            CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut if_done);
-            value = TypedCodeAssemblerVariable_JSAny::value(&raw const var_value);
+            CodeAssembler::Goto(&raw mut (*this).base.base.base_CodeAssembler, if_done);
+            CodeStubAssembler::Bind(&raw mut (*this).base.base, if_done);
+            value = TypedCodeAssemblerVariable_JSAny::value(var_value);
         }
-        let mut var_on_resolve = rt::room!(TypedCodeAssemblerVariable_Object);
+        rt::local!(var_on_resolve, TypedCodeAssemblerVariable_Object);
         TypedCodeAssemblerVariable_Object::ctor_TNode_Object(
-            &raw mut var_on_resolve,
+            var_on_resolve,
             TNode_Object::new_JSGeneratorObject(generator),
             &raw mut (*this).base.base.base_CodeAssembler,
         );
-        let _var_on_resolve = rt::guard(&raw mut var_on_resolve);
-        let mut var_on_reject = rt::room!(TypedCodeAssemblerVariable_Object);
+        let _var_on_resolve = rt::guard(var_on_resolve);
+        rt::local!(var_on_reject, TypedCodeAssemblerVariable_Object);
         TypedCodeAssemblerVariable_Object::ctor_TNode_Object(
-            &raw mut var_on_reject,
+            var_on_reject,
             TNode_Object::new_JSGeneratorObject(generator),
             &raw mut (*this).base.base.base_CodeAssembler,
         );
-        let _var_on_reject = rt::guard(&raw mut var_on_reject);
-        let mut if_load_closures = rt::room!(CodeAssemblerLabel);
+        let _var_on_reject = rt::guard(var_on_reject);
+        rt::local!(if_load_closures, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_load_closures,
+            if_load_closures,
             &raw mut (*this).base.base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_load_closures = rt::guard(&raw mut if_load_closures);
-        let mut if_load_closures_done = rt::room!(CodeAssemblerLabel);
+        let _if_load_closures = rt::guard(if_load_closures);
+        rt::local!(if_load_closures_done, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_load_closures_done,
+            if_load_closures_done,
             &raw mut (*this).base.base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_load_closures_done = rt::guard(&raw mut if_load_closures_done);
+        let _if_load_closures_done = rt::guard(if_load_closures_done);
         CodeAssembler::Branch_TNode_IntegralT(
             &raw mut (*this).base.base.base_CodeAssembler,
             TNode_IntegralT::new_BoolT(bypass_closures),
-            &raw mut if_load_closures_done,
-            &raw mut if_load_closures,
+            if_load_closures_done,
+            if_load_closures,
             branch_hint::kNone,
         );
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut if_load_closures);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, if_load_closures);
         let closures = __Cr_function_fn_b5a29::call(get_closures, native_context);
-        TypedCodeAssemblerVariable_Object::op_assign(
-            &raw mut var_on_resolve,
-            TNode_Object::new_JSFunction(closures.first),
-        );
-        TypedCodeAssemblerVariable_Object::op_assign(
-            &raw mut var_on_reject,
-            TNode_Object::new_JSFunction(closures.second),
-        );
-        CodeAssembler::Goto(&raw mut (*this).base.base.base_CodeAssembler, &raw mut if_load_closures_done);
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut if_load_closures_done);
-        let mut var_throwaway = rt::room!(TypedCodeAssemblerVariable_Object);
+        TypedCodeAssemblerVariable_Object::op_assign(var_on_resolve, TNode_Object::new_JSFunction(closures.first));
+        TypedCodeAssemblerVariable_Object::op_assign(var_on_reject, TNode_Object::new_JSFunction(closures.second));
+        CodeAssembler::Goto(&raw mut (*this).base.base.base_CodeAssembler, if_load_closures_done);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, if_load_closures_done);
+        rt::local!(var_throwaway, TypedCodeAssemblerVariable_Object);
         TypedCodeAssemblerVariable_Object::ctor_TNode_Object(
-            &raw mut var_throwaway,
+            var_throwaway,
             TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(&raw mut (*this).base.base)),
             &raw mut (*this).base.base.base_CodeAssembler,
         );
-        let _var_throwaway = rt::guard(&raw mut var_throwaway);
-        let mut if_instrumentation = rt::room!(CodeAssemblerLabel);
+        let _var_throwaway = rt::guard(var_throwaway);
+        rt::local!(if_instrumentation, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_instrumentation,
+            if_instrumentation,
             &raw mut (*this).base.base.base_CodeAssembler,
             CodeAssemblerLabel::kDeferred,
         );
-        let _if_instrumentation = rt::guard(&raw mut if_instrumentation);
-        let mut if_instrumentation_done = rt::room!(CodeAssemblerLabel);
+        let _if_instrumentation = rt::guard(if_instrumentation);
+        rt::local!(if_instrumentation_done, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_instrumentation_done,
+            if_instrumentation_done,
             &raw mut (*this).base.base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_instrumentation_done = rt::guard(&raw mut if_instrumentation_done);
+        let _if_instrumentation_done = rt::guard(if_instrumentation_done);
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base.base_CodeAssembler,
             TNode_IntegralT::new_BoolT(has_instrumentation),
-            &raw mut if_instrumentation,
+            if_instrumentation,
             goto_hint::kNone,
         );
-        CodeAssembler::Goto(&raw mut (*this).base.base.base_CodeAssembler, &raw mut if_instrumentation_done);
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut if_instrumentation);
+        CodeAssembler::Goto(&raw mut (*this).base.base.base_CodeAssembler, if_instrumentation_done);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, if_instrumentation);
         TypedCodeAssemblerVariable_Object::op_assign(
-            &raw mut var_throwaway,
+            var_throwaway,
             CodeAssembler::CallRuntime_Object_bed6(
                 &raw mut (*this).base.base.base_CodeAssembler,
                 Runtime::kDebugAsyncFunctionSuspended,
                 TNode_Object::new_NativeContext(native_context),
                 value,
                 outer_promise,
-                TypedCodeAssemblerVariable_Object::value(&raw const var_on_reject),
+                TypedCodeAssemblerVariable_Object::value(var_on_reject),
                 generator,
             ),
         );
-        CodeAssembler::Goto(&raw mut (*this).base.base.base_CodeAssembler, &raw mut if_instrumentation_done);
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut if_instrumentation_done);
+        CodeAssembler::Goto(&raw mut (*this).base.base.base_CodeAssembler, if_instrumentation_done);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, if_instrumentation_done);
         // Fast-path: if outer promise hooks are disabled, and value is a fulfilled
         // JSPromise, we can skip PerformPromiseThen and directly enqueue a Fulfill
         // reaction job.
-        let mut if_perform_promise_then = rt::room!(CodeAssemblerLabel);
+        rt::local!(if_perform_promise_then, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut if_perform_promise_then,
+            if_perform_promise_then,
             &raw mut (*this).base.base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _if_perform_promise_then = rt::guard(&raw mut if_perform_promise_then);
+        let _if_perform_promise_then = rt::guard(if_perform_promise_then);
         CodeAssembler::GotoIfNot(
             &raw mut (*this).base.base.base_CodeAssembler,
             TNode_IntegralT::new_BoolT(CodeStubAssembler::IsUndefined(
                 &raw mut (*this).base.base,
-                TypedCodeAssemblerVariable_Object::value(&raw const var_throwaway),
+                TypedCodeAssemblerVariable_Object::value(var_throwaway),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_dbfa5.p() }),
             )),
-            &raw mut if_perform_promise_then,
+            if_perform_promise_then,
             goto_hint::kNone,
         );
         let js_promise = CodeAssembler_CheckedNode_JSAny_1::to_TNode_JSPromise_JSPromise(
@@ -739,7 +729,7 @@ impl AsyncBuiltinsAssembler {
                     Promise::kFulfilled as i32,
                 )),
             )),
-            &raw mut if_perform_promise_then,
+            if_perform_promise_then,
             goto_hint::kNone,
         );
         // Mark the promise as handled.
@@ -769,30 +759,30 @@ impl AsyncBuiltinsAssembler {
             builtin::AsyncAwaitNonThenableFastPath,
             TNode_Object::new_NativeContext(native_context),
             fulfilled_value,
-            TypedCodeAssemblerVariable_Object::value(&raw const var_on_resolve),
+            TypedCodeAssemblerVariable_Object::value(var_on_resolve),
             CodeStubAssembler::UndefinedConstant(&raw mut (*this).base.base),
         );
         TypedCodeAssemblerVariable_Object::op_assign(
-            &raw mut var_result,
+            var_result,
             TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(&raw mut (*this).base.base)),
         );
-        CodeAssembler::Goto(&raw mut (*this).base.base.base_CodeAssembler, &raw mut done);
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut if_perform_promise_then);
+        CodeAssembler::Goto(&raw mut (*this).base.base.base_CodeAssembler, done);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, if_perform_promise_then);
         TypedCodeAssemblerVariable_Object::op_assign(
-            &raw mut var_result,
+            var_result,
             CodeAssembler::CallBuiltin_Object_11ee(
                 &raw mut (*this).base.base.base_CodeAssembler,
                 builtin::PerformPromiseThen,
                 TNode_Object::new_NativeContext(native_context),
                 value,
-                TypedCodeAssemblerVariable_Object::value(&raw const var_on_resolve),
-                TypedCodeAssemblerVariable_Object::value(&raw const var_on_reject),
-                TypedCodeAssemblerVariable_Object::value(&raw const var_throwaway),
+                TypedCodeAssemblerVariable_Object::value(var_on_resolve),
+                TypedCodeAssemblerVariable_Object::value(var_on_reject),
+                TypedCodeAssemblerVariable_Object::value(var_throwaway),
             ),
         );
-        CodeAssembler::Goto(&raw mut (*this).base.base.base_CodeAssembler, &raw mut done);
-        CodeStubAssembler::Bind(&raw mut (*this).base.base, &raw mut done);
-        TypedCodeAssemblerVariable_Object::value(&raw const var_result)
+        CodeAssembler::Goto(&raw mut (*this).base.base.base_CodeAssembler, done);
+        CodeStubAssembler::Bind(&raw mut (*this).base.base, done);
+        TypedCodeAssemblerVariable_Object::value(var_result)
     }
 
     pub unsafe fn AwaitWithReusableClosures(
@@ -802,7 +792,7 @@ impl AsyncBuiltinsAssembler {
         value: TNode_JSAny,
         outer_promise: TNode_JSPromise,
     ) -> TNode_Object {
-        rt::large_temp!(t_1, __Cr_function_fn_b5a29);
+        rt::temp!(t_1, __Cr_function_fn_b5a29);
         Self::Await_function_fn_ref(
             this,
             context,
@@ -834,32 +824,32 @@ pub struct AsyncBuiltinsAssembler_AwaitWithReusableClosures_Lambda {
 impl AsyncBuiltinsAssembler_AwaitWithReusableClosures_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, native_context: TNode_NativeContext) -> pair_TNode_JSFunction_3615 {
-        let mut var_on_resolve = rt::room!(TypedCodeAssemblerVariable_JSFunction);
+        rt::local!(var_on_resolve, TypedCodeAssemblerVariable_JSFunction);
         TypedCodeAssemblerVariable_JSFunction::ctor(
-            &raw mut var_on_resolve,
+            var_on_resolve,
             &raw mut (*(*this).this_).base.base.base_CodeAssembler,
         );
-        let _var_on_resolve = rt::guard(&raw mut var_on_resolve);
-        let mut var_on_reject = rt::room!(TypedCodeAssemblerVariable_JSFunction);
+        let _var_on_resolve = rt::guard(var_on_resolve);
+        rt::local!(var_on_reject, TypedCodeAssemblerVariable_JSFunction);
         TypedCodeAssemblerVariable_JSFunction::ctor(
-            &raw mut var_on_reject,
+            var_on_reject,
             &raw mut (*(*this).this_).base.base.base_CodeAssembler,
         );
-        let _var_on_reject = rt::guard(&raw mut var_on_reject);
-        let mut closures_ready = rt::room!(CodeAssemblerLabel);
+        let _var_on_reject = rt::guard(var_on_reject);
+        rt::local!(closures_ready, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut closures_ready,
+            closures_ready,
             &raw mut (*(*this).this_).base.base.base_CodeAssembler,
             CodeAssemblerLabel::kNonDeferred,
         );
-        let _closures_ready = rt::guard(&raw mut closures_ready);
-        let mut allocate_closures = rt::room!(CodeAssemblerLabel);
+        let _closures_ready = rt::guard(closures_ready);
+        rt::local!(allocate_closures, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
-            &raw mut allocate_closures,
+            allocate_closures,
             &raw mut (*(*this).this_).base.base.base_CodeAssembler,
             CodeAssemblerLabel::kDeferred,
         );
-        let _allocate_closures = rt::guard(&raw mut allocate_closures);
+        let _allocate_closures = rt::guard(allocate_closures);
         let maybe_resolve = CodeStubAssembler::LoadObjectField_HeapObject(
             &raw mut (*(*this).this_).base.base,
             TNode_HeapObject::new_JSAsyncFunctionObject(*(*this).async_function_object),
@@ -872,11 +862,11 @@ impl AsyncBuiltinsAssembler_AwaitWithReusableClosures_Lambda {
                 TNode_Object::new_HeapObject(maybe_resolve),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_e4ac7.p() }),
             )),
-            &raw mut allocate_closures,
+            allocate_closures,
             goto_hint::kNone,
         );
         TypedCodeAssemblerVariable_JSFunction::op_assign(
-            &raw mut var_on_resolve,
+            var_on_resolve,
             CodeAssembler_CheckedNode_HeapObject_1::to_TNode_JSFunction_JSFunction(
                 &mut CodeAssembler::Cast_HeapObject(
                     &raw mut (*(*this).this_).base.base.base_CodeAssembler,
@@ -886,15 +876,15 @@ impl AsyncBuiltinsAssembler_AwaitWithReusableClosures_Lambda {
             ),
         );
         TypedCodeAssemblerVariable_JSFunction::op_assign(
-            &raw mut var_on_reject,
+            var_on_reject,
             CodeStubAssembler::LoadObjectField_JSFunction(
                 &raw mut (*(*this).this_).base.base,
                 TNode_HeapObject::new_JSAsyncFunctionObject(*(*this).async_function_object),
                 offset_of!(JSAsyncFunctionObject, await_reject_closure_) as i32,
             ),
         );
-        CodeAssembler::Goto(&raw mut (*(*this).this_).base.base.base_CodeAssembler, &raw mut closures_ready);
-        CodeStubAssembler::Bind(&raw mut (*(*this).this_).base.base, &raw mut allocate_closures);
+        CodeAssembler::Goto(&raw mut (*(*this).this_).base.base.base_CodeAssembler, closures_ready);
+        CodeStubAssembler::Bind(&raw mut (*(*this).this_).base.base, allocate_closures);
         let await_context = AsyncBuiltinsAssembler::AllocateAwaitContext(
             (*this).this_,
             native_context,
@@ -928,13 +918,13 @@ impl AsyncBuiltinsAssembler_AwaitWithReusableClosures_Lambda {
             offset_of!(JSAsyncFunctionObject, await_reject_closure_) as i32,
             TNode_Object::new_JSFunction(reject_closure),
         );
-        TypedCodeAssemblerVariable_JSFunction::op_assign(&raw mut var_on_resolve, resolve_closure);
-        TypedCodeAssemblerVariable_JSFunction::op_assign(&raw mut var_on_reject, reject_closure);
-        CodeAssembler::Goto(&raw mut (*(*this).this_).base.base.base_CodeAssembler, &raw mut closures_ready);
-        CodeStubAssembler::Bind(&raw mut (*(*this).this_).base.base, &raw mut closures_ready);
+        TypedCodeAssemblerVariable_JSFunction::op_assign(var_on_resolve, resolve_closure);
+        TypedCodeAssemblerVariable_JSFunction::op_assign(var_on_reject, reject_closure);
+        CodeAssembler::Goto(&raw mut (*(*this).this_).base.base.base_CodeAssembler, closures_ready);
+        CodeStubAssembler::Bind(&raw mut (*(*this).this_).base.base, closures_ready);
         make_pair_TNode_JSFunction_557e(
-            TypedCodeAssemblerVariable_JSFunction::value(&raw const var_on_resolve),
-            TypedCodeAssemblerVariable_JSFunction::value(&raw const var_on_reject),
+            TypedCodeAssemblerVariable_JSFunction::value(var_on_resolve),
+            TypedCodeAssemblerVariable_JSFunction::value(var_on_reject),
         )
     }
 }
@@ -1043,17 +1033,17 @@ impl AsyncIteratorValueUnwrapAssembler {
 
 impl Generate {
     pub unsafe fn AsyncIteratorValueUnwrap(state: *mut CodeAssemblerState) {
-        let mut assembler = rt::room!(AsyncIteratorValueUnwrapAssembler);
-        AsyncIteratorValueUnwrapAssembler::ctor(&raw mut assembler, state);
-        let _assembler = rt::guard(&raw mut assembler);
+        rt::local!(assembler, AsyncIteratorValueUnwrapAssembler);
+        AsyncIteratorValueUnwrapAssembler::ctor(assembler, state);
+        let _assembler = rt::guard(assembler);
         CodeAssemblerState::SetInitialDebugInformation(
             state,
             c"AsyncIteratorValueUnwrap".as_ptr(),
             c"../../src/builtins/builtins-async-gen.cc".as_ptr(),
             402,
         );
-        CodeStubAssembler::EmitBuiltinProlog(&raw mut assembler.base.base.base, builtin::AsyncIteratorValueUnwrap);
-        AsyncIteratorValueUnwrapAssembler::GenerateAsyncIteratorValueUnwrapImpl(&raw mut assembler);
+        CodeStubAssembler::EmitBuiltinProlog(&raw mut (*assembler).base.base.base, builtin::AsyncIteratorValueUnwrap);
+        AsyncIteratorValueUnwrapAssembler::GenerateAsyncIteratorValueUnwrapImpl(assembler);
     }
 }
 

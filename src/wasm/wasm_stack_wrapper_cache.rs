@@ -21,7 +21,7 @@ impl WasmStackEntryWrapperCache {
         isolate: *mut Isolate,
         cache_key: *const StackEntryWrapperCacheKey,
     ) {
-        rt::large!(result, WasmCompilationResult);
+        rt::local!(result, WasmCompilationResult);
         CompileWasmStackEntryWrapper(result, (*cache_key).sig);
         let _result = rt::guard(result);
         pair_WasmCompilationResult_Kind::ctor_WasmCompilationResult_Kind_0(

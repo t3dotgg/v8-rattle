@@ -194,21 +194,21 @@ impl ArrayBufferSweeperTest_ArrayBuffer_OnlyMC_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).concurrent_array_buffer_sweeping, false);
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let isolate = WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
         );
-        let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+        rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
         DisableConservativeStackScanningScopeForTesting::ctor(
-            &raw mut no_stack_scanning,
+            no_stack_scanning,
             TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
         );
-        let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+        let _no_stack_scanning = rt::guard(no_stack_scanning);
         let mut extension = std::ptr::null_mut::<ArrayBufferExtension>();
         {
             let _handle_scope = rt::scoped(HandleScope::new(isolate));
@@ -354,21 +354,21 @@ impl ArrayBufferSweeperTest_ArrayBuffer_OnlyScavenge_Test {
             return;
         }
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).concurrent_array_buffer_sweeping, false);
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let isolate = WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
         );
-        let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+        rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
         DisableConservativeStackScanningScopeForTesting::ctor(
-            &raw mut no_stack_scanning,
+            no_stack_scanning,
             TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
         );
-        let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+        let _no_stack_scanning = rt::guard(no_stack_scanning);
         let mut extension = std::ptr::null_mut::<ArrayBufferExtension>();
         {
             let _handle_scope = rt::scoped(HandleScope::new(isolate));
@@ -512,21 +512,21 @@ impl ArrayBufferSweeperTest_ArrayBuffer_ScavengeAndMC_Test {
             return;
         }
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).concurrent_array_buffer_sweeping, false);
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let isolate = WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
         );
-        let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+        rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
         DisableConservativeStackScanningScopeForTesting::ctor(
-            &raw mut no_stack_scanning,
+            no_stack_scanning,
             TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
         );
-        let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+        let _no_stack_scanning = rt::guard(no_stack_scanning);
         let mut extension = std::ptr::null_mut::<ArrayBufferExtension>();
         {
             let _handle_scope = rt::scoped(HandleScope::new(isolate));
@@ -677,14 +677,14 @@ impl ArrayBufferSweeperTest_ArrayBuffer_Compaction_Test {
         if !(*v8_flags.p()).compact.to_bool() {
             return;
         }
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let _manual_evacuation_candidate_selection_scope =
-            rt::scoped(ManualEvacuationCandidatesSelectionScope::new(&raw mut manual_gc_scope));
+            rt::scoped(ManualEvacuationCandidatesSelectionScope::new(manual_gc_scope));
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).concurrent_array_buffer_sweeping, false);
         let isolate = WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
@@ -717,12 +717,12 @@ impl ArrayBufferSweeperTest_ArrayBuffer_Compaction_Test {
         {
             // We need to invoke GC without stack, otherwise no compaction is
             // performed.
-            let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+            rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
             DisableConservativeStackScanningScopeForTesting::ctor(
-                &raw mut no_stack_scanning,
+                no_stack_scanning,
                 TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
             );
-            let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+            let _no_stack_scanning = rt::guard(no_stack_scanning);
             TestWithHeapInternals::InvokeMajorGC(this as *mut TestWithHeapInternals);
         }
         {
@@ -843,12 +843,12 @@ impl ArrayBufferSweeperTest_ArrayBuffer_UnregisterDuringSweep_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).concurrent_array_buffer_sweeping, false);
         let isolate = WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
@@ -1008,12 +1008,12 @@ impl ArrayBufferSweeperTest_ArrayBuffer_SemiSpaceCopyThenPagePromotion_Test {
         }
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).concurrent_array_buffer_sweeping, false);
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).scavenger_precise_object_pinning, false);
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         // The test verifies that the marking state is preserved across semispace
         // copy.
         let isolate = WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
@@ -1070,12 +1070,12 @@ impl ArrayBufferSweeperTest_ArrayBuffer_SemiSpaceCopyThenPagePromotion_Test {
             );
             {
                 // CSS prevent semi space copying in Scavenger.
-                let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+                rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
                 DisableConservativeStackScanningScopeForTesting::ctor(
-                    &raw mut no_stack_scanning,
+                    no_stack_scanning,
                     TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
                 );
-                let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+                let _no_stack_scanning = rt::guard(no_stack_scanning);
                 TestWithHeapInternals::InvokeAtomicMinorGC(this as *mut TestWithHeapInternals);
             }
             TestWithHeapInternals::SimulateIncrementalMarking(this as *mut TestWithHeapInternals, true);
@@ -1202,12 +1202,12 @@ impl ArrayBufferSweeperTest_ArrayBuffer_PagePromotion_Test {
             return;
         }
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).concurrent_array_buffer_sweeping, false);
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         // The test verifies that the marking state is preserved across semispace
         // copy.
         let isolate = WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
@@ -1364,9 +1364,9 @@ impl ArrayBufferSweeperUninitializedTest_ArrayBuffer_SemiSpaceCopyMultipleTasks_
         if (*v8_flags.p()).optimize_for_size.to_bool() || FlagValues::single_generation.to_bool() {
             return;
         }
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
-        ManualGCScope::ctor(&raw mut manual_gc_scope, std::ptr::null_mut::<Isolate>());
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        rt::local!(manual_gc_scope, ManualGCScope);
+        ManualGCScope::ctor(manual_gc_scope, std::ptr::null_mut::<Isolate>());
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         // Test allocates JSArrayBuffer on different pages before triggering a
         // full GC that performs the semispace copy. If parallelized, this test
         // ensures proper synchronization in TSAN configurations.
@@ -1374,7 +1374,7 @@ impl ArrayBufferSweeperUninitializedTest_ArrayBuffer_SemiSpaceCopyMultipleTasks_
             &raw mut (*v8_flags.p()).min_semi_space_size,
             (2 * NormalPage::kPageSize / MB).max(1) as usize,
         );
-        rt::large!(create_params, Isolate_CreateParams);
+        rt::local!(create_params, Isolate_CreateParams);
         Isolate_CreateParams::ctor(create_params);
         let _create_params = rt::guard(create_params);
         let mut allocator = unique_ptr_Allocator::new_default_delete_Allocator_0_Allocator_ptr(
@@ -1397,9 +1397,9 @@ impl ArrayBufferSweeperUninitializedTest_ArrayBuffer_SemiSpaceCopyMultipleTasks_
                 DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
                 DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             );
-            let mut context_scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(&raw mut context_scope, context);
-            let _context_scope = rt::guard(&raw mut context_scope);
+            rt::local!(context_scope, Context_Scope);
+            Context_Scope::ctor(context_scope, context);
+            let _context_scope = rt::guard(context_scope);
             let heap = Isolate::heap(i_isolate);
             // Ensure heap is in a clean state.
             InvokeMajorGC(i_isolate);
@@ -1667,12 +1667,12 @@ impl ArrayBufferSweeperTest_ArrayBuffer_ExternalBackingStoreSizeDecreases_Test {
             let ab =
                 ArrayBuffer::New_usize(isolate, kArraybufferSize, backing_store_initialization_mode::kZeroInitialized);
         }
-        let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+        rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
         DisableConservativeStackScanningScopeForTesting::ctor(
-            &raw mut no_stack_scanning,
+            no_stack_scanning,
             TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
         );
-        let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+        let _no_stack_scanning = rt::guard(no_stack_scanning);
         TestWithHeapInternals::InvokeAtomicMajorGC(this as *mut TestWithHeapInternals);
         let backing_store_after = ArrayBufferSweeper::BytesForTesting(Heap::array_buffer_sweeper(
             TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
@@ -1789,14 +1789,14 @@ impl ArrayBufferSweeperTest_ArrayBuffer_ExternalBackingStoreSizeIncreasesMarkCom
         if !(*v8_flags.p()).compact.to_bool() {
             return;
         }
-        let mut manual_gc_scope = rt::room!(ManualGCScope);
+        rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
-            &raw mut manual_gc_scope,
+            manual_gc_scope,
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
-        let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+        let _manual_gc_scope = rt::guard(manual_gc_scope);
         let _manual_evacuation_candidate_selection_scope =
-            rt::scoped(ManualEvacuationCandidatesSelectionScope::new(&raw mut manual_gc_scope));
+            rt::scoped(ManualEvacuationCandidatesSelectionScope::new(manual_gc_scope));
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).concurrent_array_buffer_sweeping, false);
         let isolate = WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
@@ -1805,12 +1805,12 @@ impl ArrayBufferSweeperTest_ArrayBuffer_ExternalBackingStoreSizeIncreasesMarkCom
             Heap::old_space(TestWithHeapInternals::heap(this as *const TestWithHeapInternals)) as *mut PagedSpace
         );
         // We need to invoke GC without stack, otherwise some objects may survive.
-        let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+        rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
         DisableConservativeStackScanningScopeForTesting::ctor(
-            &raw mut no_stack_scanning,
+            no_stack_scanning,
             TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
         );
-        let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+        let _no_stack_scanning = rt::guard(no_stack_scanning);
         let backing_store_before = ArrayBufferSweeper::BytesForTesting(Heap::array_buffer_sweeper(
             TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
         ));

@@ -188,17 +188,17 @@ impl LogTest {
 pub unsafe fn Split(ret: *mut vector_string, s: *const string, delimiter: i8) {
     *ret = vector_string::__Cr_new_5aa64();
     let _result = rt::guard(ret);
-    let mut line = rt::room!(string);
-    string::ctor(&raw mut line);
-    let _line = rt::guard(&raw mut line);
-    rt::large!(stream, istringstream);
+    rt::local!(line, string);
+    string::ctor(line);
+    let _line = rt::guard(line);
+    rt::local!(stream, istringstream);
     istringstream::__Cr_ctor_string_ref_u32_1dc80(stream, s, ios_base::in_);
     let _stream = rt::guard(stream);
     while ios::to_bool(rt::virtual_base_const::<istream, ios>(
-        getline_i8_char_traits_i8_allocator_i8_i8(stream as *mut istream, &raw mut line, delimiter),
+        getline_i8_char_traits_i8_allocator_i8_i8(stream as *mut istream, line, delimiter),
         -3,
     )) {
-        vector_string::__Cr_push_back_string_ref_ccded(ret, &raw const line);
+        vector_string::__Cr_push_back_string_ref_ccded(ret, line);
     }
     _result.forget();
 }
@@ -278,7 +278,7 @@ impl ScopedLoggerInitializer {
 
     #[inline]
     pub unsafe fn PrintLog(this: *mut Self) {
-        rt::large!(os, StdoutStream);
+        rt::local!(os, StdoutStream);
         StdoutStream::ctor(os);
         let _os = rt::guard(os);
         ostream::__Cr_op_shl_fn_54236(
@@ -406,25 +406,25 @@ impl ScopedLoggerInitializer {
             if current == usize::MAX {
                 break;
             }
-            let mut current_line = rt::room!(string);
+            rt::local!(current_line, string);
             string::__Cr_ctor_string_ref_366d5(
-                &raw mut current_line,
+                current_line,
                 vector_string::__Cr_at_usize_5a57c(&raw mut (*this).log_, current),
             );
-            let _current_line = rt::guard(&raw mut current_line);
-            let mut columns = rt::room!(vector_string);
-            Split(&raw mut columns, &raw const current_line, b',' as i8);
-            let _columns = rt::guard(&raw mut columns);
+            let _current_line = rt::guard(current_line);
+            rt::local!(columns, vector_string);
+            Split(columns, current_line, b',' as i8);
+            let _columns = rt::guard(columns);
             current = current.wrapping_add(1);
             // TODO(crbug.com/v8/8084): These two continue lines should really be
             // errors. But on Windows the log is sometimes mysteriously cut off at the
             // end. If the cut-off point happens to fall in the address field, the
             // conditions will be triggered.
-            if address_column >= vector_string::__Cr_size_const_b1cb9(&raw const columns) {
+            if address_column >= vector_string::__Cr_size_const_b1cb9(columns) {
                 continue;
             }
             let address = strtoull(
-                string::c_str(vector_string::__Cr_at_usize_5a57c(&raw mut columns, address_column)),
+                string::c_str(vector_string::__Cr_at_usize_5a57c(columns, address_column)),
                 std::ptr::null_mut::<*mut i8>(),
                 16,
             ) as usize;
@@ -435,7 +435,7 @@ impl ScopedLoggerInitializer {
                 let match_ = unordered_map_usize_string::find(&raw mut map, &raw const address);
                 // Ignore same address but different log line.
                 if !op_eq___hash_map_iterator_6473_ref(match_, unordered_map_usize_string::end(&raw mut map))
-                    && string::compare_string_ref(&raw const (*match_.op_arrow()).second, &raw const current_line) == 0
+                    && string::compare_string_ref(&raw const (*match_.op_arrow()).second, current_line) == 0
                 {
                     for i in 0..current {
                         rt::printf(
@@ -446,17 +446,13 @@ impl ScopedLoggerInitializer {
                     rt::printf(c"%zu\n".as_ptr(), rt::va!(current));
                     V8_Fatal(
                         c"%s, ... %p apperead twice:\n    %s".as_ptr(),
-                        rt::va!(
-                            string::c_str(search_term),
-                            address as *mut rt::c_void,
-                            string::c_str(&raw const current_line)
-                        ),
+                        rt::va!(string::c_str(search_term), address as *mut rt::c_void, string::c_str(current_line)),
                     );
                 }
             }
             {
                 rt::temp!(t_4, pair_const_usize_string);
-                pair_const_usize_string::ctor_usize_ref_string_ref_0(t_4.p(), address, &raw mut current_line);
+                pair_const_usize_string::ctor_usize_ref_string_ref_0(t_4.p(), address, current_line);
                 unordered_map_usize_string::insert(&raw mut map, t_4.live())
             };
         }
@@ -467,13 +463,10 @@ impl ScopedLoggerInitializer {
         let end_1 = unordered_map_usize_string::end(&raw mut map);
         while !op_eq___hash_map_iterator_6473_ref(begin_1, end_1) {
             {
-                let mut key_value = rt::room!(pair_const_usize_string);
-                pair_const_usize_string::__Cr_ctor_pair_const_usize_string_ref_ef980(
-                    &raw mut key_value,
-                    begin_1.op_deref(),
-                );
-                let _key_value = rt::guard(&raw mut key_value);
-                unordered_set_usize::__Cr_insert_usize_ref_a9a43(ret, &raw const key_value.first);
+                rt::local!(key_value, pair_const_usize_string);
+                pair_const_usize_string::__Cr_ctor_pair_const_usize_string_ref_ef980(key_value, begin_1.op_deref());
+                let _key_value = rt::guard(key_value);
+                unordered_set_usize::__Cr_insert_usize_ref_a9a43(ret, &raw const (*key_value).first);
             }
             __hash_map_iterator_6473::op_inc(&raw mut begin_1);
         }
@@ -579,20 +572,17 @@ impl TestCodeEventHandler {
 
     #[inline]
     pub unsafe fn Handle(this: *mut Self, code_event: *mut CodeEvent) {
-        let mut log_line = rt::room!(string);
-        string::ctor_0(&raw mut log_line, rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
-        let _log_line = rt::guard(&raw mut log_line);
-        string::op_add_assign_i8_ptr(
-            &raw mut log_line,
-            CodeEvent::GetCodeEventTypeName(CodeEvent::GetCodeType(code_event)),
-        );
-        string::op_add_assign_i8_ptr(&raw mut log_line, c" ".as_ptr());
+        rt::local!(log_line, string);
+        string::ctor_0(log_line, rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
+        let _log_line = rt::guard(log_line);
+        string::op_add_assign_i8_ptr(log_line, CodeEvent::GetCodeEventTypeName(CodeEvent::GetCodeType(code_event)));
+        string::op_add_assign_i8_ptr(log_line, c" ".as_ptr());
         {
             rt::temp!(t_1, string);
             Self::FormatName(t_1.p(), this, code_event);
-            string::op_add_assign_string_ref(&raw mut log_line, t_1.live())
+            string::op_add_assign_string_ref(log_line, t_1.live())
         };
-        vector_string::__Cr_push_back_string_ref_ccded(&raw mut (*this).event_log_, &raw const log_line);
+        vector_string::__Cr_push_back_string_ref_ccded(&raw mut (*this).event_log_, log_line);
     }
 
     #[inline]
@@ -603,13 +593,13 @@ impl TestCodeEventHandler {
             let functionName = CodeEvent::GetFunctionName(code_event);
             let buffer_size: usize =
                 String_::Utf8Length(Local_String_::op_arrow(&raw const functionName), (*this).isolate_).wrapping_add(1);
-            let mut buffer = rt::room!(string);
-            string::ctor_0_usize(&raw mut buffer, buffer_size, 0, rt::zeroed!(allocator_i8));
-            let _buffer = rt::guard(&raw mut buffer);
+            rt::local!(buffer, string);
+            string::ctor_0_usize(buffer, buffer_size, 0, rt::zeroed!(allocator_i8));
+            let _buffer = rt::guard(buffer);
             String_::WriteUtf8(
                 Local_String_::op_arrow(&raw const functionName),
                 (*this).isolate_,
-                string::op_index(&raw mut buffer, 0),
+                string::op_index(buffer, 0),
                 buffer_size,
                 String__WriteFlags::kNullTerminate as i32,
                 std::ptr::null_mut::<usize>(),
@@ -617,7 +607,7 @@ impl TestCodeEventHandler {
             // Sanitize name, removing unwanted \0 resulted from WriteUtf8
             {
                 rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), string::c_str(&raw const buffer), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_1.p(), string::c_str(buffer), rt::zeroed!(allocator_i8));
                 string::__Cr_op_assign_string_ref_7549b(ret, t_1.live())
             };
         }
@@ -770,12 +760,12 @@ impl TestWithIsolate_Issue23768_Test {
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
         Context::Enter(Local_Context::op_arrow(&raw const env));
-        let mut source_ext_str = rt::room!(SimpleExternalString);
-        SimpleExternalString::ctor(&raw mut source_ext_str, c"(function ext() {})();".as_ptr());
-        let _source_ext_str = rt::guard(&raw mut source_ext_str);
+        rt::local!(source_ext_str, SimpleExternalString);
+        SimpleExternalString::ctor(source_ext_str, c"(function ext() {})();".as_ptr());
+        let _source_ext_str = rt::guard(source_ext_str);
         let source = MaybeLocal_String_::ToLocalChecked(&mut String_::NewExternalTwoByte(
             v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
-            &raw mut source_ext_str as *mut String__ExternalStringResource,
+            source_ext_str as *mut String__ExternalStringResource,
         ));
         // Script needs to have a name in order to trigger InitLineEnds execution.
         let origin = String_::NewFromUtf8Literal_17(
@@ -918,12 +908,9 @@ impl LogTest_LogCallbacks_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut logger = rt::room!(ScopedLoggerInitializer);
-            ScopedLoggerInitializer::ctor(
-                &raw mut logger,
-                v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
-            );
-            let _logger = rt::guard(&raw mut logger);
+            rt::local!(logger, ScopedLoggerInitializer);
+            ScopedLoggerInitializer::ctor(logger, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+            let _logger = rt::guard(logger);
             let obj = Local_FunctionTemplate::New_Local_FunctionTemplate(
                 v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
                 FunctionTemplate::New(
@@ -968,24 +955,22 @@ impl LogTest_LogCallbacks_Test {
                 DontDelete,
             );
             Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-                Local_Object::op_arrow(&Context::Global(Local_Context::op_arrow(ScopedLoggerInitializer::env(
-                    &raw mut logger,
-                )))),
-                *ScopedLoggerInitializer::env(&raw mut logger),
+                Local_Object::op_arrow(&Context::Global(Local_Context::op_arrow(ScopedLoggerInitializer::env(logger)))),
+                *ScopedLoggerInitializer::env(logger),
                 Local_Value::new_String_(v8_TestWithIsolate::NewString(
                     this as *mut v8_TestWithIsolate,
                     c"Obj".as_ptr(),
                 )),
                 Local_Value::new_Function(MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
                     Local_FunctionTemplate::op_arrow(&raw const obj),
-                    *ScopedLoggerInitializer::env(&raw mut logger),
+                    *ScopedLoggerInitializer::env(logger),
                 ))),
             ));
             v8_TestWithIsolate::RunJS(this as *mut v8_TestWithIsolate, c"Obj.prototype.method1.toString();".as_ptr());
-            ScopedLoggerInitializer::LogCompiledFunctions(&raw mut logger);
-            ScopedLoggerInitializer::StopLogging(&raw mut logger);
+            ScopedLoggerInitializer::LogCompiledFunctions(logger);
+            ScopedLoggerInitializer::StopLogging(logger);
             let ObjMethod1_entry: usize = rt::fn_address(ObjMethod1 as unsafe fn(*const FunctionCallbackInfo_Value));
-            rt::large!(suffix_buffer, array_i8_100);
+            rt::local!(suffix_buffer, array_i8_100);
             SNPrintF(span_i8::new_i8_100(suffix_buffer), c",0x%lx,1,method1".as_ptr(), rt::va!(ObjMethod1_entry));
             rt::check!(
                 !{
@@ -1007,7 +992,7 @@ impl LogTest_LogCallbacks_Test {
                             __size_: 2,
                         },
                     );
-                    !ScopedLoggerInitializer::ContainsLine(&raw mut logger, t_1.live(), 0)
+                    !ScopedLoggerInitializer::ContainsLine(logger, t_1.live(), 0)
                 },
                 V8_Fatal,
                 c"logger.ContainsLine( {\"code-creation,Callback,-2,\", std::string(suffix_buffer.data())})"
@@ -1130,12 +1115,9 @@ impl LogTest_LogAccessorCallbacks_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut logger = rt::room!(ScopedLoggerInitializer);
-            ScopedLoggerInitializer::ctor(
-                &raw mut logger,
-                v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
-            );
-            let _logger = rt::guard(&raw mut logger);
+            rt::local!(logger, ScopedLoggerInitializer);
+            ScopedLoggerInitializer::ctor(logger, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+            let _logger = rt::guard(logger);
             let obj = Local_FunctionTemplate::New_Local_FunctionTemplate(
                 v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
                 FunctionTemplate::New(
@@ -1183,11 +1165,11 @@ impl LogTest_LogAccessorCallbacks_Test {
                 side_effect_type::kHasSideEffect,
                 side_effect_type::kHasSideEffect,
             );
-            V8FileLogger::LogAccessorCallbacks(ScopedLoggerInitializer::v8_file_logger(&raw mut logger));
-            ScopedLoggerInitializer::StopLogging(&raw mut logger);
+            V8FileLogger::LogAccessorCallbacks(ScopedLoggerInitializer::v8_file_logger(logger));
+            ScopedLoggerInitializer::StopLogging(logger);
             let Prop1Getter_entry: usize =
                 rt::fn_address(Prop1Getter_plain as unsafe fn(usize, *const PropertyCallbackInfo_Value));
-            rt::large!(prop1_getter_record, array_i8_100);
+            rt::local!(prop1_getter_record, array_i8_100);
             SNPrintF(
                 span_i8::new_i8_100(prop1_getter_record),
                 c",0x%lx,1,get prop1".as_ptr(),
@@ -1213,14 +1195,14 @@ impl LogTest_LogAccessorCallbacks_Test {
                             __size_: 2,
                         },
                     );
-                    !ScopedLoggerInitializer::ContainsLine(&raw mut logger, t_1.live(), 0)
+                    !ScopedLoggerInitializer::ContainsLine(logger, t_1.live(), 0)
                 },
                 V8_Fatal,
                 c"logger.ContainsLine({\"code-creation,Callback,-2,\", std::string(prop1_getter_record.data())})"
             );
             let Prop1Setter_entry: usize =
                 rt::fn_address(Prop1Setter_plain as unsafe fn(usize, usize, *const PropertyCallbackInfo_Boolean));
-            rt::large!(prop1_setter_record, array_i8_100);
+            rt::local!(prop1_setter_record, array_i8_100);
             SNPrintF(
                 span_i8::new_i8_100(prop1_setter_record),
                 c",0x%lx,1,set prop1".as_ptr(),
@@ -1246,14 +1228,14 @@ impl LogTest_LogAccessorCallbacks_Test {
                             __size_: 2,
                         },
                     );
-                    !ScopedLoggerInitializer::ContainsLine(&raw mut logger, t_4.live(), 0)
+                    !ScopedLoggerInitializer::ContainsLine(logger, t_4.live(), 0)
                 },
                 V8_Fatal,
                 c"logger.ContainsLine({\"code-creation,Callback,-2,\", std::string(prop1_setter_record.data())})"
             );
             let Prop2Getter_entry: usize =
                 rt::fn_address(Prop2Getter_plain as unsafe fn(usize, *const PropertyCallbackInfo_Value));
-            rt::large!(prop2_getter_record, array_i8_100);
+            rt::local!(prop2_getter_record, array_i8_100);
             SNPrintF(
                 span_i8::new_i8_100(prop2_getter_record),
                 c",0x%lx,1,get prop2".as_ptr(),
@@ -1279,7 +1261,7 @@ impl LogTest_LogAccessorCallbacks_Test {
                             __size_: 2,
                         },
                     );
-                    !ScopedLoggerInitializer::ContainsLine(&raw mut logger, t_7.live(), 0)
+                    !ScopedLoggerInitializer::ContainsLine(logger, t_7.live(), 0)
                 },
                 V8_Fatal,
                 c"logger.ContainsLine({\"code-creation,Callback,-2,\", std::string(prop2_getter_record.data())})"
@@ -1382,14 +1364,11 @@ impl LogTest_LogVersion_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut logger = rt::room!(ScopedLoggerInitializer);
-            ScopedLoggerInitializer::ctor(
-                &raw mut logger,
-                v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
-            );
-            let _logger = rt::guard(&raw mut logger);
-            ScopedLoggerInitializer::StopLogging(&raw mut logger);
-            rt::large!(line_buffer, array_i8_100);
+            rt::local!(logger, ScopedLoggerInitializer);
+            ScopedLoggerInitializer::ctor(logger, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+            let _logger = rt::guard(logger);
+            ScopedLoggerInitializer::StopLogging(logger);
+            rt::local!(line_buffer, array_i8_100);
             SNPrintF(
                 span_i8::new_i8_100(line_buffer),
                 c"%d,%d,%d,%d,%d".as_ptr(),
@@ -1417,7 +1396,7 @@ impl LogTest_LogVersion_Test {
                             __size_: 2,
                         },
                     );
-                    !ScopedLoggerInitializer::ContainsLine(&raw mut logger, t_1.live(), 0)
+                    !ScopedLoggerInitializer::ContainsLine(logger, t_1.live(), 0)
                 },
                 V8_Fatal,
                 c"logger.ContainsLine({\"v8-version,\", std::string(line_buffer.data())})"
@@ -1519,29 +1498,20 @@ impl LogTest_Issue539892_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut code_event_logger = rt::room!(FakeCodeEventLogger);
-        FakeCodeEventLogger::ctor(
-            &raw mut code_event_logger,
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-        );
-        let _code_event_logger = rt::guard(&raw mut code_event_logger);
+        rt::local!(code_event_logger, FakeCodeEventLogger);
+        FakeCodeEventLogger::ctor(code_event_logger, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
+        let _code_event_logger = rt::guard(code_event_logger);
         {
-            let mut logger = rt::room!(ScopedLoggerInitializer);
-            ScopedLoggerInitializer::ctor(
-                &raw mut logger,
-                v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
-            );
-            let _logger = rt::guard(&raw mut logger);
-            Logger::AddListener(ScopedLoggerInitializer::logger(&raw mut logger), &raw mut code_event_logger.base.base);
+            rt::local!(logger, ScopedLoggerInitializer);
+            ScopedLoggerInitializer::ctor(logger, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+            let _logger = rt::guard(logger);
+            Logger::AddListener(ScopedLoggerInitializer::logger(logger), &raw mut (*code_event_logger).base.base);
             // Function with a really large name.
             let source_text: *const i8 = c"(function baaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaac(){})();".as_ptr();
             v8_TestWithIsolate::RunJS(this as *mut v8_TestWithIsolate, source_text);
             // Must not crash.
-            ScopedLoggerInitializer::LogCompiledFunctions(&raw mut logger);
-            Logger::RemoveListener(
-                ScopedLoggerInitializer::logger(&raw mut logger),
-                &raw mut code_event_logger.base.base,
-            );
+            ScopedLoggerInitializer::LogCompiledFunctions(logger);
+            Logger::RemoveListener(ScopedLoggerInitializer::logger(logger), &raw mut (*code_event_logger).base.base);
         }
     }
 }
@@ -1694,15 +1664,12 @@ impl LogAllTest_LogAll_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut logger = rt::room!(ScopedLoggerInitializer);
-            ScopedLoggerInitializer::ctor(
-                &raw mut logger,
-                v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
-            );
-            let _logger = rt::guard(&raw mut logger);
+            rt::local!(logger, ScopedLoggerInitializer);
+            ScopedLoggerInitializer::ctor(logger, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+            let _logger = rt::guard(logger);
             let source_text: *const i8 = c"\n        function testAddFn(a,b) {\n          return a + b\n        };\n        let result;\n\n        // Warm up the ICs.\n        %PrepareFunctionForOptimization(testAddFn);\n        for (let i = 0; i < 100000; i++) {\n          result = testAddFn(i, i);\n        };\n\n        // Enforce optimization.\n        %OptimizeFunctionOnNextCall(testAddFn);\n        result = testAddFn(1, 1);\n\n        // Cause deopt.\n        testAddFn('1', 1)\n        for (let i = 0; i < 100000; i++) {\n          result = testAddFn('1', i);\n        }\n      ".as_ptr();
             v8_TestWithIsolate::RunJS(this as *mut v8_TestWithIsolate, source_text);
-            ScopedLoggerInitializer::StopLogging(&raw mut logger);
+            ScopedLoggerInitializer::StopLogging(logger);
             rt::check!(
                 !{
                     rt::temp!(t_2, [string; 2]);
@@ -1719,7 +1686,7 @@ impl LogAllTest_LogAll_Test {
                             __size_: 2,
                         },
                     );
-                    !ScopedLoggerInitializer::ContainsLine(&raw mut logger, t_1.live(), 0)
+                    !ScopedLoggerInitializer::ContainsLine(logger, t_1.live(), 0)
                 },
                 V8_Fatal,
                 c"logger.ContainsLine({\"timer-event-start\", \"V8.CompileCode\"})"
@@ -1740,7 +1707,7 @@ impl LogAllTest_LogAll_Test {
                             __size_: 2,
                         },
                     );
-                    !ScopedLoggerInitializer::ContainsLine(&raw mut logger, t_4.live(), 0)
+                    !ScopedLoggerInitializer::ContainsLine(logger, t_4.live(), 0)
                 },
                 V8_Fatal,
                 c"logger.ContainsLine({\"timer-event-end\", \"V8.CompileCode\"})"
@@ -1761,7 +1728,7 @@ impl LogAllTest_LogAll_Test {
                             __size_: 2,
                         },
                     );
-                    !ScopedLoggerInitializer::ContainsLine(&raw mut logger, t_7.live(), 0)
+                    !ScopedLoggerInitializer::ContainsLine(logger, t_7.live(), 0)
                 },
                 V8_Fatal,
                 c"logger.ContainsLine({\"code-creation,Script\", \":1:1\"})"
@@ -1782,7 +1749,7 @@ impl LogAllTest_LogAll_Test {
                             __size_: 2,
                         },
                     );
-                    !ScopedLoggerInitializer::ContainsLine(&raw mut logger, t_10.live(), 0)
+                    !ScopedLoggerInitializer::ContainsLine(logger, t_10.live(), 0)
                 },
                 V8_Fatal,
                 c"logger.ContainsLine({\"code-creation,JS,\", \"testAddFn\"})"
@@ -1804,7 +1771,7 @@ impl LogAllTest_LogAll_Test {
                                 __size_: 2,
                             },
                         );
-                        !ScopedLoggerInitializer::ContainsLine(&raw mut logger, t_13.live(), 0)
+                        !ScopedLoggerInitializer::ContainsLine(logger, t_13.live(), 0)
                     },
                     V8_Fatal,
                     c"logger.ContainsLine({\"code-deopt,\", \"not a Smi\"})"
@@ -1829,7 +1796,7 @@ impl LogAllTest_LogAll_Test {
                                 __size_: 2,
                             },
                         );
-                        !ScopedLoggerInitializer::ContainsLine(&raw mut logger, t_16.live(), 0)
+                        !ScopedLoggerInitializer::ContainsLine(logger, t_16.live(), 0)
                     },
                     V8_Fatal,
                     c"logger.ContainsLine({\"timer-event-start\", \"V8.DeoptimizeCode\"})"
@@ -1854,7 +1821,7 @@ impl LogAllTest_LogAll_Test {
                                 __size_: 2,
                             },
                         );
-                        !ScopedLoggerInitializer::ContainsLine(&raw mut logger, t_19.live(), 0)
+                        !ScopedLoggerInitializer::ContainsLine(logger, t_19.live(), 0)
                     },
                     V8_Fatal,
                     c"logger.ContainsLine({\"timer-event-end\", \"V8.DeoptimizeCode\"})"
@@ -2016,15 +1983,12 @@ impl LogInterpretedFramesNativeStackTest_LogInterpretedFramesNativeStack_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut logger = rt::room!(ScopedLoggerInitializer);
-            ScopedLoggerInitializer::ctor(
-                &raw mut logger,
-                v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
-            );
-            let _logger = rt::guard(&raw mut logger);
+            rt::local!(logger, ScopedLoggerInitializer);
+            ScopedLoggerInitializer::ctor(logger, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+            let _logger = rt::guard(logger);
             let source_text: *const i8 = c"function testLogInterpretedFramesNativeStack(a,b) { return a + b };testLogInterpretedFramesNativeStack('1', 1);".as_ptr();
             v8_TestWithIsolate::RunJS(this as *mut v8_TestWithIsolate, source_text);
-            ScopedLoggerInitializer::StopLogging(&raw mut logger);
+            ScopedLoggerInitializer::StopLogging(logger);
             rt::check!(!{
                 rt::temp!(t_4, [string; 2]);
                 rt::temp!(t_6, [string; 2]);
@@ -2044,7 +2008,7 @@ impl LogInterpretedFramesNativeStackTest_LogInterpretedFramesNativeStack_Test {
                     } as *const string, __size_: 2 });
                     t_2.live()
                 } as *const vector_string, __size_: 2 });
-                !ScopedLoggerInitializer::ContainsLinesInOrder(&raw mut logger, t_1.live(), 0)
+                !ScopedLoggerInitializer::ContainsLinesInOrder(logger, t_1.live(), 0)
             }, V8_Fatal, c"logger.ContainsLinesInOrder( {{\"JS\", \"testLogInterpretedFramesNativeStack\"}, {\"JS\", \"testLogInterpretedFramesNativeStack\"}})");
         }
     }
@@ -2231,7 +2195,7 @@ impl LogInterpretedFramesNativeStackWithSerializationTest_LogInterpretedFramesNa
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(create_params, Isolate_CreateParams);
+        rt::local!(create_params, Isolate_CreateParams);
         Isolate_CreateParams::ctor(create_params);
         let _create_params = rt::guard(create_params);
         (*create_params).array_buffer_allocator =
@@ -2248,9 +2212,9 @@ impl LogInterpretedFramesNativeStackWithSerializationTest_LogInterpretedFramesNa
         loop {
             let isolate = Isolate::New(create_params);
             {
-                let mut logger = rt::room!(ScopedLoggerInitializer);
-                ScopedLoggerInitializer::ctor(&raw mut logger, isolate);
-                let _logger = rt::guard(&raw mut logger);
+                rt::local!(logger, ScopedLoggerInitializer);
+                ScopedLoggerInitializer::ctor(logger, isolate);
+                let _logger = rt::guard(logger);
                 has_cache = !cache.is_null();
                 let options: ScriptCompiler_CompileOptions =
                     if has_cache { ScriptCompiler::kConsumeCodeCache } else { ScriptCompiler::kEagerCompile };
@@ -2274,9 +2238,9 @@ impl LogInterpretedFramesNativeStackWithSerializationTest_LogInterpretedFramesNa
                     this as *mut LogInterpretedFramesNativeStackWithSerializationTest,
                     c"a".as_ptr(),
                 );
-                let mut origin = rt::room!(ScriptOrigin);
+                rt::local!(origin, ScriptOrigin);
                 ScriptOrigin::ctor(
-                    &raw mut origin,
+                    origin,
                     Local_Value::new_String_(LogInterpretedFramesNativeStackWithSerializationTest::NewString(
                         this as *mut LogInterpretedFramesNativeStackWithSerializationTest,
                         c"filename".as_ptr(),
@@ -2300,7 +2264,7 @@ impl LogInterpretedFramesNativeStackWithSerializationTest_LogInterpretedFramesNa
                 };
                 let mut script_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
                     source,
-                    &raw const origin,
+                    origin,
                     cache,
                     std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
                 );
@@ -2316,8 +2280,8 @@ impl LogInterpretedFramesNativeStackWithSerializationTest_LogInterpretedFramesNa
                     ScriptCompiler::kNoCacheNoReason,
                 ));
                 if has_cache {
-                    ScopedLoggerInitializer::StopLogging(&raw mut logger);
-                    ScopedLoggerInitializer::PrintLog(&raw mut logger);
+                    ScopedLoggerInitializer::StopLogging(logger);
+                    ScopedLoggerInitializer::PrintLog(logger);
                     rt::check!(
                         !{
                             rt::temp!(t_5, [string; 2]);
@@ -2361,7 +2325,7 @@ impl LogInterpretedFramesNativeStackWithSerializationTest_LogInterpretedFramesNa
                                     __size_: 2,
                                 },
                             );
-                            !ScopedLoggerInitializer::ContainsLinesInOrder(&raw mut logger, t_2.live(), 0)
+                            !ScopedLoggerInitializer::ContainsLinesInOrder(logger, t_2.live(), 0)
                         },
                         V8_Fatal,
                         c"logger.ContainsLinesInOrder( {{\"JS\", \"eyecatcher\"}, {\"JS\", \"eyecatcher\"}})"
@@ -2545,15 +2509,15 @@ impl LogExternalLogEventListenerTest_ExternalLogEventListener_Test {
                 DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
                 DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             );
-            let mut context_scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(&raw mut context_scope, context);
-            let _context_scope = rt::guard(&raw mut context_scope);
-            let mut code_event_handler = rt::room!(TestCodeEventHandler);
+            rt::local!(context_scope, Context_Scope);
+            Context_Scope::ctor(context_scope, context);
+            let _context_scope = rt::guard(context_scope);
+            rt::local!(code_event_handler, TestCodeEventHandler);
             TestCodeEventHandler::ctor(
-                &raw mut code_event_handler,
+                code_event_handler,
                 v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
             );
-            let _code_event_handler = rt::guard(&raw mut code_event_handler);
+            let _code_event_handler = rt::guard(code_event_handler);
             let source_text_before_start: *const i8 = c"function testLogEventListenerBeforeStart(a,b) { return a + b };testLogEventListenerBeforeStart('1', 1);".as_ptr();
             v8_TestWithIsolate::RunJS(this as *mut v8_TestWithIsolate, source_text_before_start);
             let _cmp: bool = {
@@ -2561,7 +2525,7 @@ impl LogExternalLogEventListenerTest_ExternalLogEventListener_Test {
                 rt::temp!(t_2, string);
                 string::ctor_0(t_1.p(), c"Function".as_ptr(), rt::zeroed!(allocator_i8));
                 CmpEQImpl_usize_i32(
-                    TestCodeEventHandler::CountLines(&raw mut code_event_handler, t_1.live(), {
+                    TestCodeEventHandler::CountLines(code_event_handler, t_1.live(), {
                         string::ctor_0(t_2.p(), c"testLogEventListenerBeforeStart".as_ptr(), rt::zeroed!(allocator_i8));
                         t_2.live()
                     }),
@@ -2578,7 +2542,7 @@ impl LogExternalLogEventListenerTest_ExternalLogEventListener_Test {
                 rt::temp!(t_4, string);
                 string::ctor_0(t_3.p(), c"LazyCompile".as_ptr(), rt::zeroed!(allocator_i8));
                 CmpEQImpl_usize_i32(
-                    TestCodeEventHandler::CountLines(&raw mut code_event_handler, t_3.live(), {
+                    TestCodeEventHandler::CountLines(code_event_handler, t_3.live(), {
                         string::ctor_0(t_4.p(), c"testLogEventListenerBeforeStart".as_ptr(), rt::zeroed!(allocator_i8));
                         t_4.live()
                     }),
@@ -2590,13 +2554,13 @@ impl LogExternalLogEventListenerTest_ExternalLogEventListener_Test {
                 V8_Fatal,
                 c"code_event_handler.CountLines(\"LazyCompile\", \"testLogEventListenerBeforeStart\") == 0"
             );
-            CodeEventHandler::Enable(&raw mut code_event_handler.base);
+            CodeEventHandler::Enable(code_event_handler as *mut CodeEventHandler);
             let _cmp: bool = {
                 rt::temp!(t_5, string);
                 rt::temp!(t_6, string);
                 string::ctor_0(t_5.p(), c"Function".as_ptr(), rt::zeroed!(allocator_i8));
                 CmpGEImpl_usize_i32(
-                    TestCodeEventHandler::CountLines(&raw mut code_event_handler, t_5.live(), {
+                    TestCodeEventHandler::CountLines(code_event_handler, t_5.live(), {
                         string::ctor_0(t_6.p(), c"testLogEventListenerBeforeStart".as_ptr(), rt::zeroed!(allocator_i8));
                         t_6.live()
                     }),
@@ -2615,7 +2579,7 @@ impl LogExternalLogEventListenerTest_ExternalLogEventListener_Test {
                 rt::temp!(t_8, string);
                 string::ctor_0(t_7.p(), c"Function".as_ptr(), rt::zeroed!(allocator_i8));
                 CmpGEImpl_usize_i32(
-                    TestCodeEventHandler::CountLines(&raw mut code_event_handler, t_7.live(), {
+                    TestCodeEventHandler::CountLines(code_event_handler, t_7.live(), {
                         string::ctor_0(t_8.p(), c"testLogEventListenerAfterStart".as_ptr(), rt::zeroed!(allocator_i8));
                         t_8.live()
                     }),
@@ -2632,7 +2596,7 @@ impl LogExternalLogEventListenerTest_ExternalLogEventListener_Test {
                 rt::temp!(t_10, string);
                 string::ctor_0(t_9.p(), c"LazyCompile".as_ptr(), rt::zeroed!(allocator_i8));
                 CmpGEImpl_usize_i32(
-                    TestCodeEventHandler::CountLines(&raw mut code_event_handler, t_9.live(), {
+                    TestCodeEventHandler::CountLines(code_event_handler, t_9.live(), {
                         string::ctor_0(t_10.p(), c"testLogEventListenerAfterStart".as_ptr(), rt::zeroed!(allocator_i8));
                         t_10.live()
                     }),
@@ -2833,7 +2797,7 @@ impl LogExternalLogEventListenerInnerFunctionTest_ExternalLogEventListenerInnerF
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut cache = std::ptr::null_mut::<ScriptCompiler_CachedData>();
-        rt::large!(create_params, Isolate_CreateParams);
+        rt::local!(create_params, Isolate_CreateParams);
         Isolate_CreateParams::ctor(create_params);
         let _create_params = rt::guard(create_params);
         (*create_params).array_buffer_allocator = LogExternalLogEventListenerInnerFunctionTest::array_buffer_allocator(
@@ -2853,17 +2817,17 @@ impl LogExternalLogEventListenerInnerFunctionTest_ExternalLogEventListenerInnerF
                 DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
                 DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             );
-            let mut context_scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(&raw mut context_scope, context);
-            let _context_scope = rt::guard(&raw mut context_scope);
-            let mut code_event_handler = rt::room!(TestCodeEventHandler);
-            TestCodeEventHandler::ctor(&raw mut code_event_handler, isolate1);
-            let _code_event_handler = rt::guard(&raw mut code_event_handler);
-            CodeEventHandler::Enable(&raw mut code_event_handler.base);
+            rt::local!(context_scope, Context_Scope);
+            Context_Scope::ctor(context_scope, context);
+            let _context_scope = rt::guard(context_scope);
+            rt::local!(code_event_handler, TestCodeEventHandler);
+            TestCodeEventHandler::ctor(code_event_handler, isolate1);
+            let _code_event_handler = rt::guard(code_event_handler);
+            CodeEventHandler::Enable(code_event_handler as *mut CodeEventHandler);
             let source_string = LogExternalLogEventListenerInnerFunctionTest::NewString(this as *mut LogExternalLogEventListenerInnerFunctionTest, *LogExternalLogEventListenerInnerFunctionTest_ExternalLogEventListenerInnerFunctions_Test_TestBody_source_cstring.p());
-            let mut origin = rt::room!(ScriptOrigin);
+            rt::local!(origin, ScriptOrigin);
             ScriptOrigin::ctor(
-                &raw mut origin,
+                origin,
                 Local_Value::new_String_(LogExternalLogEventListenerInnerFunctionTest::NewString(
                     this as *mut LogExternalLogEventListenerInnerFunctionTest,
                     c"test".as_ptr(),
@@ -2880,7 +2844,7 @@ impl LogExternalLogEventListenerInnerFunctionTest_ExternalLogEventListenerInnerF
             );
             let mut source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
                 source_string,
-                &raw const origin,
+                origin,
                 std::ptr::null_mut::<ScriptCompiler_CachedData>(),
                 std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
             );
@@ -2896,7 +2860,7 @@ impl LogExternalLogEventListenerInnerFunctionTest_ExternalLogEventListenerInnerF
                 rt::temp!(t_2, string);
                 string::ctor_0(t_1.p(), c"Function".as_ptr(), rt::zeroed!(allocator_i8));
                 CmpEQImpl_usize_i32(
-                    TestCodeEventHandler::CountLines(&raw mut code_event_handler, t_1.live(), {
+                    TestCodeEventHandler::CountLines(code_event_handler, t_1.live(), {
                         string::ctor_0(t_2.p(), c"f1".as_ptr(), rt::zeroed!(allocator_i8));
                         t_2.live()
                     }),
@@ -2910,7 +2874,7 @@ impl LogExternalLogEventListenerInnerFunctionTest_ExternalLogEventListenerInnerF
                 rt::temp!(t_4, string);
                 string::ctor_0(t_3.p(), c"Function".as_ptr(), rt::zeroed!(allocator_i8));
                 CmpEQImpl_usize_i32(
-                    TestCodeEventHandler::CountLines(&raw mut code_event_handler, t_3.live(), {
+                    TestCodeEventHandler::CountLines(code_event_handler, t_3.live(), {
                         string::ctor_0(t_4.p(), c"f2".as_ptr(), rt::zeroed!(allocator_i8));
                         t_4.live()
                     }),
@@ -2936,17 +2900,17 @@ impl LogExternalLogEventListenerInnerFunctionTest_ExternalLogEventListenerInnerF
                 DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
                 DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             );
-            let mut context_scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(&raw mut context_scope, context);
-            let _context_scope_2 = rt::guard(&raw mut context_scope);
-            let mut code_event_handler = rt::room!(TestCodeEventHandler);
-            TestCodeEventHandler::ctor(&raw mut code_event_handler, isolate2);
-            let _code_event_handler_2 = rt::guard(&raw mut code_event_handler);
-            CodeEventHandler::Enable(&raw mut code_event_handler.base);
+            rt::local!(context_scope, Context_Scope);
+            Context_Scope::ctor(context_scope, context);
+            let _context_scope_2 = rt::guard(context_scope);
+            rt::local!(code_event_handler, TestCodeEventHandler);
+            TestCodeEventHandler::ctor(code_event_handler, isolate2);
+            let _code_event_handler_2 = rt::guard(code_event_handler);
+            CodeEventHandler::Enable(code_event_handler as *mut CodeEventHandler);
             let source_string = LogExternalLogEventListenerInnerFunctionTest::NewString(this as *mut LogExternalLogEventListenerInnerFunctionTest, *LogExternalLogEventListenerInnerFunctionTest_ExternalLogEventListenerInnerFunctions_Test_TestBody_source_cstring.p());
-            let mut origin = rt::room!(ScriptOrigin);
+            rt::local!(origin, ScriptOrigin);
             ScriptOrigin::ctor(
-                &raw mut origin,
+                origin,
                 Local_Value::new_String_(LogExternalLogEventListenerInnerFunctionTest::NewString(
                     this as *mut LogExternalLogEventListenerInnerFunctionTest,
                     c"test".as_ptr(),
@@ -2963,18 +2927,18 @@ impl LogExternalLogEventListenerInnerFunctionTest_ExternalLogEventListenerInnerF
             );
             let mut source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
                 source_string,
-                &raw const origin,
+                origin,
                 cache,
                 std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
             );
             let _source_2 = rt::guard(&raw mut source);
             {
-                let mut no_compile_expected = rt::room!(DisallowCompilation);
+                rt::local!(no_compile_expected, DisallowCompilation);
                 DisallowCompilation::ctor_Isolate_ptr(
-                    &raw mut no_compile_expected,
+                    no_compile_expected,
                     isolate2 as *mut crate::src::execution::isolate::Isolate,
                 );
-                let _no_compile_expected = rt::guard(&raw mut no_compile_expected);
+                let _no_compile_expected = rt::guard(no_compile_expected);
                 MaybeLocal_UnboundScript::ToLocalChecked(&mut ScriptCompiler::CompileUnboundScript(
                     isolate2,
                     &raw mut source,
@@ -2987,7 +2951,7 @@ impl LogExternalLogEventListenerInnerFunctionTest_ExternalLogEventListenerInnerF
                 rt::temp!(t_6, string);
                 string::ctor_0(t_5.p(), c"Function".as_ptr(), rt::zeroed!(allocator_i8));
                 CmpEQImpl_usize_i32(
-                    TestCodeEventHandler::CountLines(&raw mut code_event_handler, t_5.live(), {
+                    TestCodeEventHandler::CountLines(code_event_handler, t_5.live(), {
                         string::ctor_0(t_6.p(), c"f1".as_ptr(), rt::zeroed!(allocator_i8));
                         t_6.live()
                     }),
@@ -3000,7 +2964,7 @@ impl LogExternalLogEventListenerInnerFunctionTest_ExternalLogEventListenerInnerF
                 rt::temp!(t_8, string);
                 string::ctor_0(t_7.p(), c"Function".as_ptr(), rt::zeroed!(allocator_i8));
                 CmpEQImpl_usize_i32(
-                    TestCodeEventHandler::CountLines(&raw mut code_event_handler, t_7.live(), {
+                    TestCodeEventHandler::CountLines(code_event_handler, t_7.live(), {
                         string::ctor_0(t_8.p(), c"f2".as_ptr(), rt::zeroed!(allocator_i8));
                         t_8.live()
                     }),
@@ -3181,28 +3145,28 @@ impl LogExternalInterpretedFramesNativeStackTest_ExternalLogEventListenerWithInt
                 DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             );
             Context::Enter(Local_Context::op_arrow(&raw const context));
-            let mut code_event_logger = rt::room!(FakeCodeEventLogger);
+            rt::local!(code_event_logger, FakeCodeEventLogger);
             FakeCodeEventLogger::ctor(
-                &raw mut code_event_logger,
+                code_event_logger,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             );
-            let _code_event_logger = rt::guard(&raw mut code_event_logger);
+            let _code_event_logger = rt::guard(code_event_logger);
             rt::check!(
                 Logger::AddListener(
                     crate::src::execution::isolate::Isolate::logger(v8_TestWithIsolate::i_isolate(
                         this as *const v8_TestWithIsolate
                     )),
-                    &raw mut code_event_logger.base.base
+                    &raw mut (*code_event_logger).base.base
                 ),
                 V8_Fatal,
                 c"i_isolate()->logger()->AddListener(&code_event_logger)"
             );
-            let mut code_event_handler = rt::room!(TestCodeEventHandler);
+            rt::local!(code_event_handler, TestCodeEventHandler);
             TestCodeEventHandler::ctor(
-                &raw mut code_event_handler,
+                code_event_handler,
                 v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
             );
-            let _code_event_handler = rt::guard(&raw mut code_event_handler);
+            let _code_event_handler = rt::guard(code_event_handler);
             let source_text_before_start: *const i8 = c"function testLogEventListenerBeforeStart(a,b) { return a + b };testLogEventListenerBeforeStart('1', 1);".as_ptr();
             v8_TestWithIsolate::RunJS(this as *mut v8_TestWithIsolate, source_text_before_start);
             let _cmp: bool = {
@@ -3210,7 +3174,7 @@ impl LogExternalInterpretedFramesNativeStackTest_ExternalLogEventListenerWithInt
                 rt::temp!(t_2, string);
                 string::ctor_0(t_1.p(), c"Function".as_ptr(), rt::zeroed!(allocator_i8));
                 CmpEQImpl_usize_i32(
-                    TestCodeEventHandler::CountLines(&raw mut code_event_handler, t_1.live(), {
+                    TestCodeEventHandler::CountLines(code_event_handler, t_1.live(), {
                         string::ctor_0(t_2.p(), c"testLogEventListenerBeforeStart".as_ptr(), rt::zeroed!(allocator_i8));
                         t_2.live()
                     }),
@@ -3222,13 +3186,13 @@ impl LogExternalInterpretedFramesNativeStackTest_ExternalLogEventListenerWithInt
                 V8_Fatal,
                 c"code_event_handler.CountLines(\"Function\", \"testLogEventListenerBeforeStart\") == 0"
             );
-            CodeEventHandler::Enable(&raw mut code_event_handler.base);
+            CodeEventHandler::Enable(code_event_handler as *mut CodeEventHandler);
             let _cmp: bool = {
                 rt::temp!(t_3, string);
                 rt::temp!(t_4, string);
                 string::ctor_0(t_3.p(), c"Function".as_ptr(), rt::zeroed!(allocator_i8));
                 CmpGEImpl_usize_i32(
-                    TestCodeEventHandler::CountLines(&raw mut code_event_handler, t_3.live(), {
+                    TestCodeEventHandler::CountLines(code_event_handler, t_3.live(), {
                         string::ctor_0(t_4.p(), c"testLogEventListenerBeforeStart".as_ptr(), rt::zeroed!(allocator_i8));
                         t_4.live()
                     }),
@@ -3247,7 +3211,7 @@ impl LogExternalInterpretedFramesNativeStackTest_ExternalLogEventListenerWithInt
                 rt::temp!(t_6, string);
                 string::ctor_0(t_5.p(), c"Function".as_ptr(), rt::zeroed!(allocator_i8));
                 CmpGEImpl_usize_i32(
-                    TestCodeEventHandler::CountLines(&raw mut code_event_handler, t_5.live(), {
+                    TestCodeEventHandler::CountLines(code_event_handler, t_5.live(), {
                         string::ctor_0(t_6.p(), c"testLogEventListenerAfterStart".as_ptr(), rt::zeroed!(allocator_i8));
                         t_6.live()
                     }),
@@ -3264,7 +3228,7 @@ impl LogExternalInterpretedFramesNativeStackTest_ExternalLogEventListenerWithInt
                 rt::temp!(t_8, string);
                 string::ctor_0(t_7.p(), c"Builtin".as_ptr(), rt::zeroed!(allocator_i8));
                 CmpEQImpl_usize_i32(
-                    TestCodeEventHandler::CountLines(&raw mut code_event_handler, t_7.live(), {
+                    TestCodeEventHandler::CountLines(code_event_handler, t_7.live(), {
                         string::ctor_0(t_8.p(), c"InterpreterEntryTrampoline".as_ptr(), rt::zeroed!(allocator_i8));
                         t_8.live()
                     }),
@@ -3282,7 +3246,7 @@ impl LogExternalInterpretedFramesNativeStackTest_ExternalLogEventListenerWithInt
                     crate::src::execution::isolate::Isolate::logger(v8_TestWithIsolate::i_isolate(
                         this as *const v8_TestWithIsolate
                     )),
-                    &raw mut code_event_logger.base.base
+                    &raw mut (*code_event_logger).base.base
                 ),
                 V8_Fatal,
                 c"i_isolate()->logger()->RemoveListener(&code_event_logger)"
@@ -3414,17 +3378,14 @@ impl LogMapsTest_TraceMaps_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut logger = rt::room!(ScopedLoggerInitializer);
-            ScopedLoggerInitializer::ctor(
-                &raw mut logger,
-                v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
-            );
-            let _logger = rt::guard(&raw mut logger);
+            rt::local!(logger, ScopedLoggerInitializer);
+            ScopedLoggerInitializer::ctor(logger, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+            let _logger = rt::guard(logger);
             // Try to create many different kind of maps to make sure the logging won't
             // crash. More detailed tests are implemented separately.
             let source_text: *const i8 = c"\n      let a = {};\n      for (let i = 0; i < 500; i++) {\n        a['p'+i] = i\n      };\n      class Test {\n        constructor(i) {\n          this.a = 1;\n          this['p'+i] = 1;\n        }\n      };\n      let t = new Test();\n      t.b = 1; t.c = 1; t.d = 3;\n      for (let i = 0; i < 100; i++) {\n        t = new Test(i)\n      };\n      t.b = {};\n    ".as_ptr();
             v8_TestWithIsolate::RunJS(this as *mut v8_TestWithIsolate, source_text);
-            ScopedLoggerInitializer::StopLogging(&raw mut logger);
+            ScopedLoggerInitializer::StopLogging(logger);
             rt::check!(
                 !{
                     rt::temp!(t_2, [string; 2]);
@@ -3441,7 +3402,7 @@ impl LogMapsTest_TraceMaps_Test {
                             __size_: 2,
                         },
                     );
-                    !ScopedLoggerInitializer::ContainsLine(&raw mut logger, t_1.live(), 0)
+                    !ScopedLoggerInitializer::ContainsLine(logger, t_1.live(), 0)
                 },
                 V8_Fatal,
                 c"logger.ContainsLine({\"map,InitialMap\", \",0x\"})"
@@ -3462,7 +3423,7 @@ impl LogMapsTest_TraceMaps_Test {
                             __size_: 2,
                         },
                     );
-                    !ScopedLoggerInitializer::ContainsLine(&raw mut logger, t_4.live(), 0)
+                    !ScopedLoggerInitializer::ContainsLine(logger, t_4.live(), 0)
                 },
                 V8_Fatal,
                 c"logger.ContainsLine({\"map,Transition\", \",0x\"})"
@@ -3483,7 +3444,7 @@ impl LogMapsTest_TraceMaps_Test {
                             __size_: 2,
                         },
                     );
-                    !ScopedLoggerInitializer::ContainsLine(&raw mut logger, t_7.live(), 0)
+                    !ScopedLoggerInitializer::ContainsLine(logger, t_7.live(), 0)
                 },
                 V8_Fatal,
                 c"logger.ContainsLine({\"map-details\", \",0x\"})"
@@ -3563,11 +3524,11 @@ pub unsafe fn ValidateMapDetailsLogging(isolate: *mut Isolate, logger: *mut Scop
     let _map_details_addresses = rt::guard(&raw mut map_details_addresses);
     // Iterate over all maps on the heap.
     let heap = crate::src::execution::isolate::Isolate::heap(isolate as *mut crate::src::execution::isolate::Isolate);
-    let mut iterator = rt::room!(HeapObjectIterator);
-    HeapObjectIterator::ctor(&raw mut iterator, heap, HeapObjectIterator::kNoFiltering);
-    let _iterator = rt::guard(&raw mut iterator);
+    rt::local!(iterator, HeapObjectIterator);
+    HeapObjectIterator::ctor(iterator, heap, HeapObjectIterator::kNoFiltering);
+    let _iterator = rt::guard(iterator);
     let mut i: usize = 0;
-    let mut obj = HeapObjectIterator::Next(&raw mut iterator);
+    let mut obj = HeapObjectIterator::Next(iterator);
     while !obj.is_null() {
         'next: {
             if !IsMap_Tagged_HeapObject(obj) {
@@ -3591,7 +3552,7 @@ pub unsafe fn ValidateMapDetailsLogging(isolate: *mut Isolate, logger: *mut Scop
                 V8_Fatal(c"Map (%p, #%zu) details not logged during startup with --log-maps!\n# Expected Log Line: map-details, ... %p".as_ptr(), rt::va!(obj.base.ptr() as *mut rt::c_void, i, obj.base.ptr() as *mut rt::c_void));
             }
         }
-        obj = HeapObjectIterator::Next(&raw mut iterator);
+        obj = HeapObjectIterator::Next(iterator);
     }
 }
 
@@ -3648,14 +3609,11 @@ impl LogMapsTest_LogMapsDetailsStartup_Test {
         }
         // Test that all Map details from Maps in the snapshot are logged properly.
         {
-            let mut logger = rt::room!(ScopedLoggerInitializer);
-            ScopedLoggerInitializer::ctor(
-                &raw mut logger,
-                v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
-            );
-            let _logger = rt::guard(&raw mut logger);
-            ScopedLoggerInitializer::StopLogging(&raw mut logger);
-            ValidateMapDetailsLogging(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate), &raw mut logger);
+            rt::local!(logger, ScopedLoggerInitializer);
+            ScopedLoggerInitializer::ctor(logger, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+            let _logger = rt::guard(logger);
+            ScopedLoggerInitializer::StopLogging(logger);
+            ValidateMapDetailsLogging(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate), logger);
         }
     }
 }
@@ -3815,15 +3773,12 @@ impl LogMapsCodeTest_LogMapsDetailsCode_Test {
         }
         let source: *const i8 = c"\n    // Normal properties overflowing into dict-mode.\n    let a = {};\n    for (let i = 0; i < 500; i++) {\n      a['p'+i] = i\n    };\n    // Constructor / initial maps\n    function Constructor(dictElements=false) {\n      this.a = 1;\n      this.b = 2;\n      this.c = 3;\n      if (dictElements) {\n        this[0xFFFFF] = 1;\n      }\n      this.d = 4;\n      this.e = 5;\n      this.f = 5;\n    }\n    // Keep objects and their maps alive to avoid reusing map addresses.\n    let instances = [];\n    let instance;\n    for (let i =0; i < 500; i++) {\n      instances.push(new Constructor());\n    }\n    // Map deprecation.\n    for (let i =0; i < 500; i++) {\n      instance = new Constructor();\n      instance.d = 1.1;\n      instances.push(instance);\n    }\n    for (let i =0; i < 500; i++) {\n      instance = new Constructor();\n      instance.b = 1.1;\n      instances.push(instance);\n    }\n    for (let i =0; i < 500; i++) {\n      instance = new Constructor();\n      instance.c = Object;\n      instances.push(instance);\n    }\n    // Create instance with dict-elements.\n    instances.push(new Constructor(true));\n\n    // Class\n    class Test {\n      constructor(i) {\n        this.a = 1;\n        this['p'+i] = 1;\n      }\n    };\n    let t = new Test();\n    t.b = 1; t.c = 1; t.d = 3;\n    for (let i = 0; i < 100; i++) {\n      t = new Test(i);\n      instances.push(t);\n    }\n    t.b = {};\n\n    // Anonymous classes\n    function create(value) {\n      return new class {\n        constructor() {\n          this.value = value;\n        }\n      }\n    }\n    for (let i = 0; i < 100; i++) {\n      instances.push(create(i));\n    };\n\n    // Modifying some protoypes.\n    Array.prototype.helper = () => 1;\n    [1,2,3].helper();\n  ".as_ptr();
         {
-            let mut logger = rt::room!(ScopedLoggerInitializer);
-            ScopedLoggerInitializer::ctor(
-                &raw mut logger,
-                v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
-            );
-            let _logger = rt::guard(&raw mut logger);
+            rt::local!(logger, ScopedLoggerInitializer);
+            ScopedLoggerInitializer::ctor(logger, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+            let _logger = rt::guard(logger);
             v8_TestWithIsolate::RunJS(this as *mut v8_TestWithIsolate, source);
-            ScopedLoggerInitializer::StopLogging(&raw mut logger);
-            ValidateMapDetailsLogging(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate), &raw mut logger);
+            ScopedLoggerInitializer::StopLogging(logger);
+            ValidateMapDetailsLogging(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate), logger);
         }
     }
 }
@@ -3932,12 +3887,9 @@ impl LogMapsTest_LogMapsDetailsContexts_Test {
         }
         // Test that all Map details from Maps in the snapshot are logged properly.
         {
-            let mut logger = rt::room!(ScopedLoggerInitializer);
-            ScopedLoggerInitializer::ctor(
-                &raw mut logger,
-                v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
-            );
-            let _logger = rt::guard(&raw mut logger);
+            rt::local!(logger, ScopedLoggerInitializer);
+            ScopedLoggerInitializer::ctor(logger, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+            let _logger = rt::guard(logger);
             // Use the default context.
             v8_TestWithIsolate::RunJS(this as *mut v8_TestWithIsolate, c"{a:1}".as_ptr());
             // Create additional contexts.
@@ -3967,8 +3919,8 @@ impl LogMapsTest_LogMapsDetailsContexts_Test {
             v8_TestWithIsolate::RunJS(this as *mut v8_TestWithIsolate, c"{c:1}".as_ptr());
             Context::Exit(Local_Context::op_arrow(&raw const env2));
             Context::Exit(Local_Context::op_arrow(&raw const env1));
-            ScopedLoggerInitializer::StopLogging(&raw mut logger);
-            ValidateMapDetailsLogging(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate), &raw mut logger);
+            ScopedLoggerInitializer::StopLogging(logger);
+            ValidateMapDetailsLogging(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate), logger);
         }
     }
 }
@@ -4119,12 +4071,9 @@ impl LogTimerTest_ConsoleTimeEvents_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut logger = rt::room!(ScopedLoggerInitializer);
-            ScopedLoggerInitializer::ctor(
-                &raw mut logger,
-                v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
-            );
-            let _logger = rt::guard(&raw mut logger);
+            rt::local!(logger, ScopedLoggerInitializer);
+            ScopedLoggerInitializer::ctor(logger, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+            let _logger = rt::guard(logger);
             {
                 // setup console global.
                 let _scope =
@@ -4153,8 +4102,8 @@ impl LogTimerTest_ConsoleTimeEvents_Test {
             // Test that console time events are properly logged
             let source_text: *const i8 = c"console.time();console.timeEnd();console.timeLog();console.time('timerEvent1');console.timeEnd('timerEvent1');console.timeLog('timerEvent2');console.timeLog('timerEvent3');".as_ptr();
             v8_TestWithIsolate::RunJS(this as *mut v8_TestWithIsolate, source_text);
-            ScopedLoggerInitializer::StopLogging(&raw mut logger);
-            let mut lines = rt::room!(vector_vector_string);
+            ScopedLoggerInitializer::StopLogging(logger);
+            rt::local!(lines, vector_vector_string);
             {
                 rt::temp!(t_3, [string; 1]);
                 rt::temp!(t_5, [string; 1]);
@@ -4163,7 +4112,7 @@ impl LogTimerTest_ConsoleTimeEvents_Test {
                 rt::temp!(t_11, [string; 1]);
                 rt::temp!(t_13, [string; 1]);
                 rt::temp!(t_15, [string; 1]);
-                rt::large_temp!(t_1, [vector_string; 7]);
+                rt::temp!(t_1, [vector_string; 7]);
                 let a_2 = t_1.p() as *mut vector_string;
                 let a_4 = t_3.p() as *mut string;
                 string::ctor_0(a_4, c"timer-event-start,default,".as_ptr(), rt::zeroed!(allocator_i8));
@@ -4238,13 +4187,13 @@ impl LogTimerTest_ConsoleTimeEvents_Test {
                     },
                 );
                 vector_vector_string::ctor(
-                    &raw mut lines,
+                    lines,
                     initializer_list_vector_string { __begin_: t_1.live() as *const vector_string, __size_: 7 },
                 );
             }
-            let _lines = rt::guard(&raw mut lines);
+            let _lines = rt::guard(lines);
             rt::check!(
-                ScopedLoggerInitializer::ContainsLinesInOrder(&raw mut logger, &raw const lines, 0),
+                ScopedLoggerInitializer::ContainsLinesInOrder(logger, lines, 0),
                 V8_Fatal,
                 c"logger.ContainsLinesInOrder(lines)"
             );
@@ -4399,19 +4348,16 @@ impl LogFunctionEventsTest_LogFunctionEvents_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut logger = rt::room!(ScopedLoggerInitializer);
-            ScopedLoggerInitializer::ctor(
-                &raw mut logger,
-                v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
-            );
-            let _logger = rt::guard(&raw mut logger);
+            rt::local!(logger, ScopedLoggerInitializer);
+            ScopedLoggerInitializer::ctor(logger, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+            let _logger = rt::guard(logger);
             // Run some warmup code to help ignoring existing log entries.
             v8_TestWithIsolate::RunJS(this as *mut v8_TestWithIsolate, c"function warmUp(a) { let b = () => 1; return function(c) { return a+b+c; };};warmUp(1)(2);(function warmUpEndMarkerFunction(){})();".as_ptr());
             let source_text: *const i8 = c"function lazyNotExecutedFunction() { return 'lazy' };function lazyFunction() {   function lazyInnerFunction() { return 'lazy' };  return lazyInnerFunction;};let innerFn = lazyFunction();innerFn();(function eagerFunction(){ return 'eager' })();function Foo() { this.foo = function(){}; };let i = new Foo(); i.foo();".as_ptr();
             v8_TestWithIsolate::RunJS(this as *mut v8_TestWithIsolate, source_text);
-            ScopedLoggerInitializer::StopLogging(&raw mut logger);
+            ScopedLoggerInitializer::StopLogging(logger);
             // TODO(cbruni): Reimplement first-execution logging if needed.
-            let mut lines = rt::room!(vector_vector_string);
+            rt::local!(lines, vector_vector_string);
             {
                 rt::temp!(t_3, [string; 1]);
                 rt::temp!(t_5, [string; 1]);
@@ -4430,7 +4376,7 @@ impl LogFunctionEventsTest_LogFunctionEvents_Test {
                 rt::temp!(t_31, [string; 2]);
                 rt::temp!(t_33, [string; 2]);
                 rt::temp!(t_35, [string; 2]);
-                rt::large_temp!(t_1, [vector_string; 17]);
+                rt::temp!(t_1, [vector_string; 17]);
                 let a_2 = t_1.p() as *mut vector_string;
                 let a_4 = t_3.p() as *mut string;
                 string::ctor_0(a_4, c"script,create".as_ptr(), rt::zeroed!(allocator_i8));
@@ -4628,13 +4574,13 @@ impl LogFunctionEventsTest_LogFunctionEvents_Test {
                     },
                 );
                 vector_vector_string::ctor(
-                    &raw mut lines,
+                    lines,
                     initializer_list_vector_string { __begin_: t_1.live() as *const vector_string, __size_: 17 },
                 );
             }
-            let _lines = rt::guard(&raw mut lines);
+            let _lines = rt::guard(lines);
             rt::check!(
-                ScopedLoggerInitializer::ContainsLinesInOrder(&raw mut logger, &raw const lines, 0),
+                ScopedLoggerInitializer::ContainsLinesInOrder(logger, lines, 0),
                 V8_Fatal,
                 c"logger.ContainsLinesInOrder(lines)"
             );
@@ -4738,21 +4684,18 @@ impl LogTest_BuiltinsNotLoggedAsLazyCompile_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut logger = rt::room!(ScopedLoggerInitializer);
-            ScopedLoggerInitializer::ctor(
-                &raw mut logger,
-                v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
-            );
-            let _logger = rt::guard(&raw mut logger);
-            ScopedLoggerInitializer::LogCodeObjects(&raw mut logger);
-            ScopedLoggerInitializer::LogCompiledFunctions(&raw mut logger);
-            ScopedLoggerInitializer::StopLogging(&raw mut logger);
-            let i_isolate = ScopedLoggerInitializer::i_isolate(&raw mut logger);
+            rt::local!(logger, ScopedLoggerInitializer);
+            ScopedLoggerInitializer::ctor(logger, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+            let _logger = rt::guard(logger);
+            ScopedLoggerInitializer::LogCodeObjects(logger);
+            ScopedLoggerInitializer::LogCompiledFunctions(logger);
+            ScopedLoggerInitializer::StopLogging(logger);
+            let i_isolate = ScopedLoggerInitializer::i_isolate(logger);
             let builtin = DirectHandle_Code::new_Code(Builtins::code_handle(
                 crate::src::execution::isolate::Isolate::builtins(i_isolate),
                 builtin::BooleanConstructor,
             ));
-            rt::large!(buffer, array_i8_100);
+            rt::local!(buffer, array_i8_100);
             // Should only be logged as "Builtin" with a name, never as "Function".
             SNPrintF(
                 span_i8::new_i8_100(buffer),
@@ -4778,7 +4721,7 @@ impl LogTest_BuiltinsNotLoggedAsLazyCompile_Test {
                             __size_: 2,
                         },
                     );
-                    !ScopedLoggerInitializer::ContainsLine(&raw mut logger, t_1.live(), 0)
+                    !ScopedLoggerInitializer::ContainsLine(logger, t_1.live(), 0)
                 },
                 V8_Fatal,
                 c"logger.ContainsLine( {\"code-creation,Builtin,3,\", std::string(buffer.data())})"
@@ -4807,7 +4750,7 @@ impl LogTest_BuiltinsNotLoggedAsLazyCompile_Test {
                             __size_: 2,
                         },
                     );
-                    ScopedLoggerInitializer::ContainsLine(&raw mut logger, t_4.live(), 0)
+                    ScopedLoggerInitializer::ContainsLine(logger, t_4.live(), 0)
                 },
                 V8_Fatal,
                 c"!logger.ContainsLine( {\"code-creation,JS,3,\", std::string(buffer.data())})"

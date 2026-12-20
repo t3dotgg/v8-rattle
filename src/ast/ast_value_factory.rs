@@ -3384,7 +3384,7 @@ impl AstValueFactory {
         }
         let vector = String__FlatContent::ToUC16Vector(&raw const content);
         if String_::IsOneByte(vector.begin(), vector.length() as u32) {
-            rt::large!(one_byte, SmallVector_u8_64);
+            rt::local!(one_byte, SmallVector_u8_64);
             SmallVector_u8_64::ctor(one_byte, vector.length() as usize, rt::zeroed!(allocator_u8));
             let _one_byte = rt::guard(one_byte);
             CopyChars_u16_u8(SmallVector_u8_64::data(one_byte), vector.begin(), vector.length() as usize);

@@ -405,27 +405,27 @@ pub unsafe fn internal_CheckDebuggerUnloaded() {
     {
         // We need to invoke GC without stack, otherwise some objects may not be
         // reclaimed because of conservative stack scanning.
-        let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+        rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
         DisableConservativeStackScanningScopeForTesting::ctor(
-            &raw mut no_stack_scanning,
+            no_stack_scanning,
             crate::src::execution::isolate::Isolate::heap(crate::src::execution::isolate::Isolate::Current()),
         );
-        let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+        let _no_stack_scanning = rt::guard(no_stack_scanning);
         InvokeMajorGC(crate::src::execution::isolate::Isolate::Current());
         InvokeMajorGC(crate::src::execution::isolate::Isolate::Current());
     }
     // Iterate the heap and check that there are no debugger related objects left.
-    let mut iterator = rt::room!(HeapObjectIterator);
+    rt::local!(iterator, HeapObjectIterator);
     HeapObjectIterator::ctor(
-        &raw mut iterator,
+        iterator,
         crate::src::execution::isolate::Isolate::heap(crate::src::execution::isolate::Isolate::Current()),
         HeapObjectIterator::kNoFiltering,
     );
-    let _iterator = rt::guard(&raw mut iterator);
-    let mut obj = HeapObjectIterator::Next(&raw mut iterator);
+    let _iterator = rt::guard(iterator);
+    let mut obj = HeapObjectIterator::Next(iterator);
     while !obj.is_null() {
         rt::check!(!IsDebugInfo(obj), V8_Fatal, c"!IsDebugInfo(obj)");
-        obj = HeapObjectIterator::Next(&raw mut iterator);
+        obj = HeapObjectIterator::Next(iterator);
     }
 }
 
@@ -914,18 +914,18 @@ impl DebugTest_DebugInfo_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
+        let _env = rt::guard(env);
+        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         // Create a couple of functions for the test.
-        let foo = CompileFunction_LocalContext_ptr(&raw mut env, c"function foo(){}".as_ptr(), c"foo".as_ptr());
-        let bar = CompileFunction_LocalContext_ptr(&raw mut env, c"function bar(){}".as_ptr(), c"bar".as_ptr());
+        let foo = CompileFunction_LocalContext_ptr(env, c"function foo(){}".as_ptr(), c"foo".as_ptr());
+        let bar = CompileFunction_LocalContext_ptr(env, c"function bar(){}".as_ptr(), c"bar".as_ptr());
         let _cmp = CmpEQImpl_u32_u32(
             0,
             *SafeHeapObjectSize::base_value_a903e(&mut TrustedFixedArrayBase::length(
@@ -935,7 +935,7 @@ impl DebugTest_DebugInfo_Test {
         rt::check!(_cmp, V8_Fatal, c"0u == v8::internal::GetDebuggedFunctions()->length().value()");
         rt::check!(!HasBreakInfo(foo), V8_Fatal, c"!HasBreakInfo(foo)");
         rt::check!(!HasBreakInfo(bar), V8_Fatal, c"!HasBreakInfo(bar)");
-        EnableDebugger(LocalContext::isolate(&raw const env));
+        EnableDebugger(LocalContext::isolate(env));
         // One function (foo) is debugged.
         let bp1 = DirectHandle_BreakPoint::new_BreakPoint(SetBreakPoint(foo, 0, std::ptr::null::<i8>()));
         let _cmp = CmpEQImpl_u32_u32(
@@ -971,7 +971,7 @@ impl DebugTest_DebugInfo_Test {
         rt::check!(HasBreakInfo(bar), V8_Fatal, c"HasBreakInfo(bar)");
         // No functions are debugged.
         ClearBreakPoint(bp2);
-        DisableDebugger(LocalContext::isolate(&raw const env));
+        DisableDebugger(LocalContext::isolate(env));
         let _cmp = CmpEQImpl_u32_u32(
             0,
             *SafeHeapObjectSize::base_value_a903e(&mut TrustedFixedArrayBase::length(
@@ -1079,23 +1079,23 @@ impl DebugTest_BreakPointICStore_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         *break_point_hit_count.p() = 0;
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
+        let _env = rt::guard(env);
+        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugEventCounter::new();
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut delegate as *mut DebugDelegate);
-        let foo = CompileFunction_LocalContext_ptr(&raw mut env, c"function foo(){bar=0;}".as_ptr(), c"foo".as_ptr());
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
+        let foo = CompileFunction_LocalContext_ptr(env, c"function foo(){bar=0;}".as_ptr(), c"foo".as_ptr());
         // Run without breakpoints.
         MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const foo),
-            LocalContext::local(&raw const env),
-            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+            LocalContext::local(env),
+            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
             0,
             std::ptr::null_mut::<Local_Value>(),
         ));
@@ -1105,8 +1105,8 @@ impl DebugTest_BreakPointICStore_Test {
         let bp = DirectHandle_BreakPoint::new_BreakPoint(SetBreakPoint(foo, 0, std::ptr::null::<i8>()));
         MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const foo),
-            LocalContext::local(&raw const env),
-            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+            LocalContext::local(env),
+            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
             0,
             std::ptr::null_mut::<Local_Value>(),
         ));
@@ -1114,8 +1114,8 @@ impl DebugTest_BreakPointICStore_Test {
         rt::check!(_cmp, V8_Fatal, c"1 == break_point_hit_count");
         MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const foo),
-            LocalContext::local(&raw const env),
-            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+            LocalContext::local(env),
+            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
             0,
             std::ptr::null_mut::<Local_Value>(),
         ));
@@ -1125,14 +1125,14 @@ impl DebugTest_BreakPointICStore_Test {
         ClearBreakPoint(bp);
         MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const foo),
-            LocalContext::local(&raw const env),
-            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+            LocalContext::local(env),
+            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
             0,
             std::ptr::null_mut::<Local_Value>(),
         ));
         let _cmp = CmpEQImpl_i32_i32(2, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"2 == break_point_hit_count");
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
     }
 }
@@ -1233,20 +1233,19 @@ impl DebugTest_BreakPointCondition_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         *break_point_hit_count.p() = 0;
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
+        let _env = rt::guard(env);
+        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugEventCounter::new();
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut delegate as *mut DebugDelegate);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
         CompileRun(c"var a = false".as_ptr());
-        let foo =
-            CompileFunction_LocalContext_ptr(&raw mut env, c"function foo() { return 1 }".as_ptr(), c"foo".as_ptr());
+        let foo = CompileFunction_LocalContext_ptr(env, c"function foo() { return 1 }".as_ptr(), c"foo".as_ptr());
         // Run without breakpoints.
         CompileRun(c"foo()".as_ptr());
         let _cmp = CmpEQImpl_i32_i32(0, *break_point_hit_count.p());
@@ -1265,7 +1264,7 @@ impl DebugTest_BreakPointCondition_Test {
         CompileRun(c"foo()".as_ptr());
         let _cmp = CmpEQImpl_i32_i32(1, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"1 == break_point_hit_count");
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
     }
 }
@@ -1365,25 +1364,24 @@ impl DebugTest_BreakPointICLoad_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         *break_point_hit_count.p() = 0;
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
+        let _env = rt::guard(env);
+        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugEventCounter::new();
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut delegate as *mut DebugDelegate);
-        CompileRunChecked(LocalContext::isolate(&raw const env), c"bar=1".as_ptr());
-        let foo =
-            CompileFunction_LocalContext_ptr(&raw mut env, c"function foo(){var x=bar;}".as_ptr(), c"foo".as_ptr());
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
+        CompileRunChecked(LocalContext::isolate(env), c"bar=1".as_ptr());
+        let foo = CompileFunction_LocalContext_ptr(env, c"function foo(){var x=bar;}".as_ptr(), c"foo".as_ptr());
         // Run without breakpoints.
         MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const foo),
-            LocalContext::local(&raw const env),
-            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+            LocalContext::local(env),
+            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
             0,
             std::ptr::null_mut::<Local_Value>(),
         ));
@@ -1393,8 +1391,8 @@ impl DebugTest_BreakPointICLoad_Test {
         let bp = DirectHandle_BreakPoint::new_BreakPoint(SetBreakPoint(foo, 0, std::ptr::null::<i8>()));
         MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const foo),
-            LocalContext::local(&raw const env),
-            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+            LocalContext::local(env),
+            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
             0,
             std::ptr::null_mut::<Local_Value>(),
         ));
@@ -1402,8 +1400,8 @@ impl DebugTest_BreakPointICLoad_Test {
         rt::check!(_cmp, V8_Fatal, c"1 == break_point_hit_count");
         MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const foo),
-            LocalContext::local(&raw const env),
-            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+            LocalContext::local(env),
+            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
             0,
             std::ptr::null_mut::<Local_Value>(),
         ));
@@ -1413,14 +1411,14 @@ impl DebugTest_BreakPointICLoad_Test {
         ClearBreakPoint(bp);
         MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const foo),
-            LocalContext::local(&raw const env),
-            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+            LocalContext::local(env),
+            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
             0,
             std::ptr::null_mut::<Local_Value>(),
         ));
         let _cmp = CmpEQImpl_i32_i32(2, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"2 == break_point_hit_count");
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
     }
 }
@@ -1520,24 +1518,24 @@ impl DebugTest_BreakPointICCall_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         *break_point_hit_count.p() = 0;
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
+        let _env = rt::guard(env);
+        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugEventCounter::new();
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut delegate as *mut DebugDelegate);
-        CompileRunChecked(LocalContext::isolate(&raw const env), c"function bar(){}".as_ptr());
-        let foo = CompileFunction_LocalContext_ptr(&raw mut env, c"function foo(){bar();}".as_ptr(), c"foo".as_ptr());
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
+        CompileRunChecked(LocalContext::isolate(env), c"function bar(){}".as_ptr());
+        let foo = CompileFunction_LocalContext_ptr(env, c"function foo(){bar();}".as_ptr(), c"foo".as_ptr());
         // Run without breakpoints.
         MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const foo),
-            LocalContext::local(&raw const env),
-            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+            LocalContext::local(env),
+            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
             0,
             std::ptr::null_mut::<Local_Value>(),
         ));
@@ -1547,8 +1545,8 @@ impl DebugTest_BreakPointICCall_Test {
         let bp = DirectHandle_BreakPoint::new_BreakPoint(SetBreakPoint(foo, 0, std::ptr::null::<i8>()));
         MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const foo),
-            LocalContext::local(&raw const env),
-            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+            LocalContext::local(env),
+            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
             0,
             std::ptr::null_mut::<Local_Value>(),
         ));
@@ -1556,8 +1554,8 @@ impl DebugTest_BreakPointICCall_Test {
         rt::check!(_cmp, V8_Fatal, c"1 == break_point_hit_count");
         MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const foo),
-            LocalContext::local(&raw const env),
-            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+            LocalContext::local(env),
+            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
             0,
             std::ptr::null_mut::<Local_Value>(),
         ));
@@ -1567,14 +1565,14 @@ impl DebugTest_BreakPointICCall_Test {
         ClearBreakPoint(bp);
         MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const foo),
-            LocalContext::local(&raw const env),
-            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+            LocalContext::local(env),
+            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
             0,
             std::ptr::null_mut::<Local_Value>(),
         ));
         let _cmp = CmpEQImpl_i32_i32(2, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"2 == break_point_hit_count");
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
     }
 }
@@ -1675,28 +1673,27 @@ impl DebugTest_BreakPointICCallWithGC_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         *break_point_hit_count.p() = 0;
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
+        let _env = rt::guard(env);
+        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugEventBreakPointCollectGarbage::new();
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut delegate as *mut DebugDelegate);
-        CompileRunChecked(LocalContext::isolate(&raw const env), c"function bar(){return 1;}".as_ptr());
-        let foo =
-            CompileFunction_LocalContext_ptr(&raw mut env, c"function foo(){return bar();}".as_ptr(), c"foo".as_ptr());
-        let context = LocalContext::local(&raw const env);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
+        CompileRunChecked(LocalContext::isolate(env), c"function bar(){return 1;}".as_ptr());
+        let foo = CompileFunction_LocalContext_ptr(env, c"function foo(){return bar();}".as_ptr(), c"foo".as_ptr());
+        let context = LocalContext::local(env);
         let _cmp = CmpEQImpl_i32_i32(
             1,
             Maybe_i32::FromJust(&mut Value::Int32Value(
                 Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
                     Local_Function::op_arrow(&raw const foo),
                     context,
-                    Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+                    Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
                     0,
                     std::ptr::null_mut::<Local_Value>(),
                 ))),
@@ -1718,7 +1715,7 @@ impl DebugTest_BreakPointICCallWithGC_Test {
                 Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
                     Local_Function::op_arrow(&raw const foo),
                     context,
-                    Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+                    Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
                     0,
                     std::ptr::null_mut::<Local_Value>(),
                 ))),
@@ -1738,7 +1735,7 @@ impl DebugTest_BreakPointICCallWithGC_Test {
                 Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
                     Local_Function::op_arrow(&raw const foo),
                     context,
-                    Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+                    Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
                     0,
                     std::ptr::null_mut::<Local_Value>(),
                 ))),
@@ -1757,13 +1754,13 @@ impl DebugTest_BreakPointICCallWithGC_Test {
         MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const foo),
             context,
-            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
             0,
             std::ptr::null_mut::<Local_Value>(),
         ));
         let _cmp = CmpEQImpl_i32_i32(2, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"2 == break_point_hit_count");
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
     }
 }
@@ -1864,31 +1861,28 @@ impl DebugTest_BreakPointConstructCallWithGC_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         *break_point_hit_count.p() = 0;
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
+        let _env = rt::guard(env);
+        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugEventBreakPointCollectGarbage::new();
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut delegate as *mut DebugDelegate);
-        CompileRunChecked(LocalContext::isolate(&raw const env), c"function bar(){ this.x = 1;}".as_ptr());
-        let foo = CompileFunction_LocalContext_ptr(
-            &raw mut env,
-            c"function foo(){return new bar(1).x;}".as_ptr(),
-            c"foo".as_ptr(),
-        );
-        let context = LocalContext::local(&raw const env);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
+        CompileRunChecked(LocalContext::isolate(env), c"function bar(){ this.x = 1;}".as_ptr());
+        let foo =
+            CompileFunction_LocalContext_ptr(env, c"function foo(){return new bar(1).x;}".as_ptr(), c"foo".as_ptr());
+        let context = LocalContext::local(env);
         let _cmp = CmpEQImpl_i32_i32(
             1,
             Maybe_i32::FromJust(&mut Value::Int32Value(
                 Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
                     Local_Function::op_arrow(&raw const foo),
                     context,
-                    Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+                    Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
                     0,
                     std::ptr::null_mut::<Local_Value>(),
                 ))),
@@ -1910,7 +1904,7 @@ impl DebugTest_BreakPointConstructCallWithGC_Test {
                 Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
                     Local_Function::op_arrow(&raw const foo),
                     context,
-                    Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+                    Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
                     0,
                     std::ptr::null_mut::<Local_Value>(),
                 ))),
@@ -1930,7 +1924,7 @@ impl DebugTest_BreakPointConstructCallWithGC_Test {
                 Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
                     Local_Function::op_arrow(&raw const foo),
                     context,
-                    Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+                    Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
                     0,
                     std::ptr::null_mut::<Local_Value>(),
                 ))),
@@ -1949,13 +1943,13 @@ impl DebugTest_BreakPointConstructCallWithGC_Test {
         MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const foo),
             context,
-            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
             0,
             std::ptr::null_mut::<Local_Value>(),
         ));
         let _cmp = CmpEQImpl_i32_i32(2, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"2 == break_point_hit_count");
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
     }
 }
@@ -2055,17 +2049,17 @@ impl DebugTest_BreakPointBuiltin_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).verify_get_js_builtin_state, false);
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
+        let _env = rt::guard(env);
+        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugEventCounter::new();
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut delegate as *mut DebugDelegate);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
         let mut builtin = Local_Function::new();
         let mut bp = DirectHandle_BreakPoint::new();
         // === Test simple builtin ===
@@ -2096,7 +2090,7 @@ impl DebugTest_BreakPointBuiltin_Test {
         );
         let _cmp = CmpEQImpl_i32_i32(2, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"2 == break_point_hit_count");
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
     }
 }
@@ -2197,17 +2191,17 @@ impl DebugTest_BreakPointApiIntrinsics_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).verify_get_js_builtin_state, false);
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
+        let _env = rt::guard(env);
+        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugEventCounter::new();
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut delegate as *mut DebugDelegate);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
         // === Test that using API-exposed functions won't trigger breakpoints ===
         let weakmap_get: Local_Function = CompileRun(c"WeakMap.prototype.get".as_ptr()).As_Function();
         SetBreakPoint(weakmap_get, 0, std::ptr::null::<i8>());
@@ -2219,12 +2213,12 @@ impl DebugTest_BreakPointApiIntrinsics_Test {
         let _cmp = CmpEQImpl_i32_i32(2, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"2 == break_point_hit_count");
         *break_point_hit_count.p() = 0;
-        let weakmap = EphemeronTable::New(LocalContext::isolate(&raw const env));
-        let key = Object::New(LocalContext::isolate(&raw const env));
+        let weakmap = EphemeronTable::New(LocalContext::isolate(env));
+        let key = Object::New(LocalContext::isolate(env));
         rt::check!(
             !EphemeronTable::Set(
                 Local_EphemeronTable::op_arrow(&raw const weakmap),
-                LocalContext::isolate(&raw const env),
+                LocalContext::isolate(env),
                 Local_Value::new_Object(key),
                 Local_Value::new_Number(v8_num(1.0))
             )
@@ -2237,7 +2231,7 @@ impl DebugTest_BreakPointApiIntrinsics_Test {
         rt::check!(
             !EphemeronTable::Get(
                 Local_EphemeronTable::op_arrow(&raw const weakmap),
-                LocalContext::isolate(&raw const env),
+                LocalContext::isolate(env),
                 Local_Value::new_Object(key)
             )
             .IsEmpty(),
@@ -2254,13 +2248,9 @@ impl DebugTest_BreakPointApiIntrinsics_Test {
         let _cmp = CmpEQImpl_i32_i32(1, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"1 == break_point_hit_count");
         *break_point_hit_count.p() = 0;
-        let object = Object::New(LocalContext::isolate(&raw const env));
+        let object = Object::New(LocalContext::isolate(env));
         rt::check!(
-            !Object::ObjectProtoToString(
-                Local_Object::op_arrow(&raw const object),
-                LocalContext::local(&raw const env)
-            )
-            .IsEmpty(),
+            !Object::ObjectProtoToString(Local_Object::op_arrow(&raw const object), LocalContext::local(env)).IsEmpty(),
             V8_Fatal,
             c"!object->ObjectProtoToString(env.local()).IsEmpty()"
         );
@@ -2280,11 +2270,11 @@ impl DebugTest_BreakPointApiIntrinsics_Test {
         let _cmp = CmpEQImpl_i32_i32(4, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"4 == break_point_hit_count");
         *break_point_hit_count.p() = 0;
-        let map = Map::New(LocalContext::isolate(&raw const env));
+        let map = Map::New(LocalContext::isolate(env));
         rt::check!(
             !Map::Set(
                 Local_Map::op_arrow(&raw const map),
-                LocalContext::local(&raw const env),
+                LocalContext::local(env),
                 Local_Value::new_Map(map),
                 Local_Value::new_Number(v8_num(1.0))
             )
@@ -2293,19 +2283,15 @@ impl DebugTest_BreakPointApiIntrinsics_Test {
             c"!map->Set(env.local(), map, v8_num(1)).IsEmpty()"
         );
         rt::check!(
-            !Map::Get(
-                Local_Map::op_arrow(&raw const map),
-                LocalContext::local(&raw const env),
-                Local_Value::new_Map(map)
-            )
-            .IsEmpty(),
+            !Map::Get(Local_Map::op_arrow(&raw const map), LocalContext::local(env), Local_Value::new_Map(map))
+                .IsEmpty(),
             V8_Fatal,
             c"!map->Get(env.local(), map).IsEmpty()"
         );
         rt::check!(
             Maybe_bool::FromJust(&mut Map::Has(
                 Local_Map::op_arrow(&raw const map),
-                LocalContext::local(&raw const env),
+                LocalContext::local(env),
                 Local_Value::new_Map(map)
             )),
             V8_Fatal,
@@ -2314,7 +2300,7 @@ impl DebugTest_BreakPointApiIntrinsics_Test {
         rt::check!(
             Maybe_bool::FromJust(&mut Map::Delete(
                 Local_Map::op_arrow(&raw const map),
-                LocalContext::local(&raw const env),
+                LocalContext::local(env),
                 Local_Value::new_Map(map)
             )),
             V8_Fatal,
@@ -2334,21 +2320,17 @@ impl DebugTest_BreakPointApiIntrinsics_Test {
         let _cmp = CmpEQImpl_i32_i32(3, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"3 == break_point_hit_count");
         *break_point_hit_count.p() = 0;
-        let set = Set::New(LocalContext::isolate(&raw const env));
+        let set = Set::New(LocalContext::isolate(env));
         rt::check!(
-            !Set::Add(
-                Local_Set::op_arrow(&raw const set),
-                LocalContext::local(&raw const env),
-                Local_Value::new_Set(set)
-            )
-            .IsEmpty(),
+            !Set::Add(Local_Set::op_arrow(&raw const set), LocalContext::local(env), Local_Value::new_Set(set))
+                .IsEmpty(),
             V8_Fatal,
             c"!set->Add(env.local(), set).IsEmpty()"
         );
         rt::check!(
             Maybe_bool::FromJust(&mut Set::Has(
                 Local_Set::op_arrow(&raw const set),
-                LocalContext::local(&raw const env),
+                LocalContext::local(env),
                 Local_Value::new_Set(set)
             )),
             V8_Fatal,
@@ -2357,7 +2339,7 @@ impl DebugTest_BreakPointApiIntrinsics_Test {
         rt::check!(
             Maybe_bool::FromJust(&mut Set::Delete(
                 Local_Set::op_arrow(&raw const set),
-                LocalContext::local(&raw const env),
+                LocalContext::local(env),
                 Local_Value::new_Set(set)
             )),
             V8_Fatal,
@@ -2365,7 +2347,7 @@ impl DebugTest_BreakPointApiIntrinsics_Test {
         );
         let _cmp = CmpEQImpl_i32_i32(0, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"0 == break_point_hit_count");
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
     }
 }
@@ -2466,17 +2448,17 @@ impl DebugTest_BreakPointJSBuiltin_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).verify_get_js_builtin_state, false);
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
+        let _env = rt::guard(env);
+        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugEventCounter::new();
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut delegate as *mut DebugDelegate);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
         let mut builtin = Local_Function::new();
         let mut bp = DirectHandle_BreakPoint::new();
         // === Test JS builtin ===
@@ -2495,7 +2477,7 @@ impl DebugTest_BreakPointJSBuiltin_Test {
         CompileRun(c"[1,2,3].sort()".as_ptr());
         let _cmp = CmpEQImpl_i32_i32(2, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"2 == break_point_hit_count");
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
     }
 }
@@ -2596,17 +2578,17 @@ impl DebugTest_BreakPointBoundBuiltin_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).verify_get_js_builtin_state, false);
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
+        let _env = rt::guard(env);
+        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugEventCounter::new();
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut delegate as *mut DebugDelegate);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
         let mut builtin = Local_Function::new();
         let mut bp = DirectHandle_BreakPoint::new();
         // === Test bound function from a builtin ===
@@ -2638,7 +2620,7 @@ impl DebugTest_BreakPointBoundBuiltin_Test {
         );
         let _cmp = CmpEQImpl_i32_i32(1, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"1 == break_point_hit_count");
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
     }
 }
@@ -2739,17 +2721,17 @@ impl DebugTest_BreakPointConstructorBuiltin_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).verify_get_js_builtin_state, false);
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
+        let _env = rt::guard(env);
+        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugEventCounter::new();
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut delegate as *mut DebugDelegate);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
         let mut builtin = Local_Function::new();
         let mut bp = DirectHandle_BreakPoint::new();
         // === Test Promise constructor ===
@@ -2812,7 +2794,7 @@ impl DebugTest_BreakPointConstructorBuiltin_Test {
         CompileRun(c"new Number()".as_ptr());
         let _cmp = CmpEQImpl_i32_i32(1, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"1 == break_point_hit_count");
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
     }
 }
@@ -2914,17 +2896,17 @@ impl DebugTest_BreakPointInlinedBuiltin_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).verify_get_js_builtin_state, false);
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
+        let _env = rt::guard(env);
+        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugEventCounter::new();
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut delegate as *mut DebugDelegate);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
         let mut builtin = Local_Function::new();
         let mut bp = DirectHandle_BreakPoint::new();
         // === Test inlined builtin ===
@@ -2955,7 +2937,7 @@ impl DebugTest_BreakPointInlinedBuiltin_Test {
         CompileRun(c"test(0.3);".as_ptr());
         let _cmp = CmpEQImpl_i32_i32(3, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"3 == break_point_hit_count");
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
     }
 }
@@ -3057,17 +3039,17 @@ impl DebugTest_BreakPointInlineBoundBuiltin_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).verify_get_js_builtin_state, false);
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
+        let _env = rt::guard(env);
+        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugEventCounter::new();
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut delegate as *mut DebugDelegate);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
         let mut builtin = Local_Function::new();
         let mut bp = DirectHandle_BreakPoint::new();
         // === Test inlined bound builtin ===
@@ -3099,7 +3081,7 @@ impl DebugTest_BreakPointInlineBoundBuiltin_Test {
         CompileRun(c"test(9);".as_ptr());
         let _cmp = CmpEQImpl_i32_i32(3, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"3 == break_point_hit_count");
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
     }
 }
@@ -3202,17 +3184,17 @@ impl DebugTest_BreakPointInlinedConstructorBuiltin_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).verify_get_js_builtin_state, false);
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
+        let _env = rt::guard(env);
+        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugEventCounter::new();
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut delegate as *mut DebugDelegate);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
         let mut builtin = Local_Function::new();
         let mut bp = DirectHandle_BreakPoint::new();
         // === Test inlined constructor builtin (regular construct builtin) ===
@@ -3243,7 +3225,7 @@ impl DebugTest_BreakPointInlinedConstructorBuiltin_Test {
         CompileRun(c"test(9);".as_ptr());
         let _cmp = CmpEQImpl_i32_i32(3, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"3 == break_point_hit_count");
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
     }
 }
@@ -3345,17 +3327,17 @@ impl DebugTest_BreakPointBuiltinConcurrentOpt_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).verify_get_js_builtin_state, false);
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
+        let _env = rt::guard(env);
+        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugEventCounter::new();
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut delegate as *mut DebugDelegate);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
         let mut builtin = Local_Function::new();
         let mut bp = DirectHandle_BreakPoint::new();
         // === Test concurrent optimization ===
@@ -3377,7 +3359,7 @@ impl DebugTest_BreakPointBuiltinConcurrentOpt_Test {
         CompileRun(c"test(0.3);".as_ptr());
         let _cmp = CmpEQImpl_i32_i32(1, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"1 == break_point_hit_count");
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
     }
 }
@@ -3479,17 +3461,17 @@ impl DebugTest_BreakPointBuiltinTFOperator_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).verify_get_js_builtin_state, false);
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
+        let _env = rt::guard(env);
+        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugEventCounter::new();
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut delegate as *mut DebugDelegate);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
         let mut builtin = Local_Function::new();
         let mut bp = DirectHandle_BreakPoint::new();
         // === Test builtin represented as operator ===
@@ -3520,7 +3502,7 @@ impl DebugTest_BreakPointBuiltinTFOperator_Test {
         CompileRun(c"test('f');".as_ptr());
         let _cmp = CmpEQImpl_i32_i32(3, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"3 == break_point_hit_count");
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
     }
 }
@@ -3621,17 +3603,17 @@ impl DebugTest_BreakPointBuiltinNewContext_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).verify_get_js_builtin_state, false);
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
+        let _env = rt::guard(env);
+        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugEventCounter::new();
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut delegate as *mut DebugDelegate);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
         let mut builtin = Local_Function::new();
         let mut bp = DirectHandle_BreakPoint::new();
         // === Test builtin from a new context ===
@@ -3644,9 +3626,9 @@ impl DebugTest_BreakPointBuiltinNewContext_Test {
         bp = DirectHandle_BreakPoint::new_BreakPoint(SetBreakPoint(builtin, 0, std::ptr::null::<i8>()));
         {
             // Create and use new context after breakpoint has been set.
-            let _handle_scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
+            let _handle_scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
             let new_context = Context::New(
-                LocalContext::isolate(&raw const env),
+                LocalContext::isolate(env),
                 std::ptr::null_mut::<ExtensionConfiguration>(),
                 MaybeLocal_ObjectTemplate::new(),
                 MaybeLocal_Value::new(),
@@ -3655,9 +3637,9 @@ impl DebugTest_BreakPointBuiltinNewContext_Test {
                 DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
                 DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             );
-            let mut context_scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(&raw mut context_scope, new_context);
-            let _context_scope = rt::guard(&raw mut context_scope);
+            rt::local!(context_scope, Context_Scope);
+            Context_Scope::ctor(context_scope, new_context);
+            let _context_scope = rt::guard(context_scope);
             // Run with breakpoint.
             CompileRun(c"'b'.repeat(10)".as_ptr());
             let _cmp = CmpEQImpl_i32_i32(1, *break_point_hit_count.p());
@@ -3671,7 +3653,7 @@ impl DebugTest_BreakPointBuiltinNewContext_Test {
             let _cmp = CmpEQImpl_i32_i32(2, *break_point_hit_count.p());
             rt::check!(_cmp, V8_Fatal, c"2 == break_point_hit_count");
         }
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
     }
 }
@@ -3776,20 +3758,20 @@ impl DebugTest_BreakPointApiFunction_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
+        let _env = rt::guard(env);
+        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugEventCounter::new();
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut delegate as *mut DebugDelegate);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
         let mut bp = DirectHandle_BreakPoint::new();
         let function_template = FunctionTemplate::New(
-            LocalContext::isolate(&raw const env),
+            LocalContext::isolate(env),
             Some(NoOpFunctionCallback),
             Local_Data::new(),
             Local_Signature::new(),
@@ -3803,11 +3785,11 @@ impl DebugTest_BreakPointApiFunction_Test {
         );
         let function = MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
             Local_FunctionTemplate::op_arrow(&raw const function_template),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         ));
         Maybe_bool::ToChecked(&Object::Set_Local_Context_Local_Value_Local_Value(
-            Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
-            LocalContext::local(&raw const env),
+            Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+            LocalContext::local(env),
             Local_Value::new_String_(v8_str(c"f".as_ptr())),
             Local_Value::new_Function(function),
         ));
@@ -3824,8 +3806,8 @@ impl DebugTest_BreakPointApiFunction_Test {
         // Direct call through API does not trigger breakpoint.
         MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const function),
-            LocalContext::local(&raw const env),
-            Local_Value::new_Primitive(Undefined(LocalContext::isolate(&raw const env))),
+            LocalContext::local(env),
+            Local_Value::new_Primitive(Undefined(LocalContext::isolate(env))),
             0,
             std::ptr::null_mut::<Local_Value>(),
         ));
@@ -3836,7 +3818,7 @@ impl DebugTest_BreakPointApiFunction_Test {
         ExpectInt32(c"f()".as_ptr(), 2);
         let _cmp = CmpEQImpl_i32_i32(2, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"2 == break_point_hit_count");
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
     }
 }
@@ -3936,20 +3918,20 @@ impl DebugTest_BreakPointApiConstructor_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
+        let _env = rt::guard(env);
+        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugEventCounter::new();
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut delegate as *mut DebugDelegate);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
         let mut bp = DirectHandle_BreakPoint::new();
         let function_template = FunctionTemplate::New(
-            LocalContext::isolate(&raw const env),
+            LocalContext::isolate(env),
             Some(NoOpFunctionCallback),
             Local_Data::new(),
             Local_Signature::new(),
@@ -3963,11 +3945,11 @@ impl DebugTest_BreakPointApiConstructor_Test {
         );
         let function = MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
             Local_FunctionTemplate::op_arrow(&raw const function_template),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         ));
         Maybe_bool::ToChecked(&Object::Set_Local_Context_Local_Value_Local_Value(
-            Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
-            LocalContext::local(&raw const env),
+            Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+            LocalContext::local(env),
             Local_Value::new_String_(v8_str(c"f".as_ptr())),
             Local_Value::new_Function(function),
         ));
@@ -3984,7 +3966,7 @@ impl DebugTest_BreakPointApiConstructor_Test {
         // Direct call through API does not trigger breakpoint.
         MaybeLocal_Object::ToLocalChecked(&mut Function::NewInstance(
             Local_Function::op_arrow(&raw const function),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         ));
         let _cmp = CmpEQImpl_i32_i32(2, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"2 == break_point_hit_count");
@@ -3993,7 +3975,7 @@ impl DebugTest_BreakPointApiConstructor_Test {
         CompileRun(c"new f()".as_ptr());
         let _cmp = CmpEQImpl_i32_i32(2, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"2 == break_point_hit_count");
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
     }
 }
@@ -4105,20 +4087,20 @@ impl DebugTest_BreakPointApiGetter_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
+        let _env = rt::guard(env);
+        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugEventCounter::new();
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut delegate as *mut DebugDelegate);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
         let mut bp = DirectHandle_BreakPoint::new();
         let function_template = FunctionTemplate::New(
-            LocalContext::isolate(&raw const env),
+            LocalContext::isolate(env),
             Some(NoOpFunctionCallback),
             Local_Data::new(),
             Local_Signature::new(),
@@ -4131,7 +4113,7 @@ impl DebugTest_BreakPointApiGetter_Test {
             0,
         );
         let get_template = FunctionTemplate::New(
-            LocalContext::isolate(&raw const env),
+            LocalContext::isolate(env),
             Some(GetWrapperCallback),
             Local_Data::new(),
             Local_Signature::new(),
@@ -4145,21 +4127,21 @@ impl DebugTest_BreakPointApiGetter_Test {
         );
         let function = MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
             Local_FunctionTemplate::op_arrow(&raw const function_template),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         ));
         let get = MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
             Local_FunctionTemplate::op_arrow(&raw const get_template),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         ));
         Maybe_bool::ToChecked(&Object::Set_Local_Context_Local_Value_Local_Value(
-            Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
-            LocalContext::local(&raw const env),
+            Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+            LocalContext::local(env),
             Local_Value::new_String_(v8_str(c"f".as_ptr())),
             Local_Value::new_Function(function),
         ));
         Maybe_bool::ToChecked(&Object::Set_Local_Context_Local_Value_Local_Value(
-            Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
-            LocalContext::local(&raw const env),
+            Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+            LocalContext::local(env),
             Local_Value::new_String_(v8_str(c"get_wrapper".as_ptr())),
             Local_Value::new_Function(get),
         ));
@@ -4180,7 +4162,7 @@ impl DebugTest_BreakPointApiGetter_Test {
         CompileRun(c"o.f".as_ptr());
         let _cmp = CmpEQImpl_i32_i32(1, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"1 == break_point_hit_count");
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
     }
 }
@@ -4294,20 +4276,20 @@ impl DebugTest_BreakPointApiSetter_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
+        let _env = rt::guard(env);
+        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugEventCounter::new();
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut delegate as *mut DebugDelegate);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
         let mut bp = DirectHandle_BreakPoint::new();
         let function_template = FunctionTemplate::New(
-            LocalContext::isolate(&raw const env),
+            LocalContext::isolate(env),
             Some(NoOpFunctionCallback),
             Local_Data::new(),
             Local_Signature::new(),
@@ -4320,7 +4302,7 @@ impl DebugTest_BreakPointApiSetter_Test {
             0,
         );
         let set_template = FunctionTemplate::New(
-            LocalContext::isolate(&raw const env),
+            LocalContext::isolate(env),
             Some(SetWrapperCallback),
             Local_Data::new(),
             Local_Signature::new(),
@@ -4334,21 +4316,21 @@ impl DebugTest_BreakPointApiSetter_Test {
         );
         let function = MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
             Local_FunctionTemplate::op_arrow(&raw const function_template),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         ));
         let set = MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
             Local_FunctionTemplate::op_arrow(&raw const set_template),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         ));
         Maybe_bool::ToChecked(&Object::Set_Local_Context_Local_Value_Local_Value(
-            Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
-            LocalContext::local(&raw const env),
+            Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+            LocalContext::local(env),
             Local_Value::new_String_(v8_str(c"f".as_ptr())),
             Local_Value::new_Function(function),
         ));
         Maybe_bool::ToChecked(&Object::Set_Local_Context_Local_Value_Local_Value(
-            Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
-            LocalContext::local(&raw const env),
+            Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+            LocalContext::local(env),
             Local_Value::new_String_(v8_str(c"set_wrapper".as_ptr())),
             Local_Value::new_Function(set),
         ));
@@ -4387,7 +4369,7 @@ impl DebugTest_BreakPointApiSetter_Test {
         CompileRun(c"o.f = 3".as_ptr());
         let _cmp = CmpEQImpl_i32_i32(1, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"1 == break_point_hit_count");
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
     }
 }
@@ -4487,22 +4469,22 @@ impl DebugTest_BreakPointApiAccessor_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
+        let _env = rt::guard(env);
+        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugEventCounter::new();
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut delegate as *mut DebugDelegate);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
         let mut bp = DirectHandle_BreakPoint::new();
         // Create 'foo' class, with a hidden property.
-        let obj_template = ObjectTemplate::New(LocalContext::isolate(&raw const env), Local_FunctionTemplate::new());
+        let obj_template = ObjectTemplate::New(LocalContext::isolate(env), Local_FunctionTemplate::new());
         let accessor_template = FunctionTemplate::New(
-            LocalContext::isolate(&raw const env),
+            LocalContext::isolate(env),
             Some(NoOpFunctionCallback),
             Local_Data::new(),
             Local_Signature::new(),
@@ -4523,11 +4505,11 @@ impl DebugTest_BreakPointApiAccessor_Test {
         );
         let obj = MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
             Local_ObjectTemplate::op_arrow(&raw const obj_template),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         ));
         Maybe_bool::ToChecked(&Object::Set_Local_Context_Local_Value_Local_Value(
-            Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
-            LocalContext::local(&raw const env),
+            Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+            LocalContext::local(env),
             Local_Value::new_String_(v8_str(c"o".as_ptr())),
             Local_Value::new_Object(obj),
         ));
@@ -4560,7 +4542,7 @@ impl DebugTest_BreakPointApiAccessor_Test {
         rt::check!(_cmp, V8_Fatal, c"42 == break_point_hit_count");
         // Test that the break point also works when we install the function
         // template on a new property (with a fresh AccessorPair instance).
-        let baz_template = ObjectTemplate::New(LocalContext::isolate(&raw const env), Local_FunctionTemplate::new());
+        let baz_template = ObjectTemplate::New(LocalContext::isolate(env), Local_FunctionTemplate::new());
         Template::SetAccessorProperty(
             Local_ObjectTemplate::op_arrow(&raw const baz_template) as *mut Template,
             Local_Name::new_String_(v8_str(c"g".as_ptr())),
@@ -4570,11 +4552,11 @@ impl DebugTest_BreakPointApiAccessor_Test {
         );
         let baz = MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
             Local_ObjectTemplate::op_arrow(&raw const baz_template),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         ));
         Maybe_bool::ToChecked(&Object::Set_Local_Context_Local_Value_Local_Value(
-            Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
-            LocalContext::local(&raw const env),
+            Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+            LocalContext::local(env),
             Local_Value::new_String_(v8_str(c"b".as_ptr())),
             Local_Value::new_Object(baz),
         ));
@@ -4590,7 +4572,7 @@ impl DebugTest_BreakPointApiAccessor_Test {
         CompileRun(c"o.f".as_ptr());
         let _cmp = CmpEQImpl_i32_i32(44, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"44 == break_point_hit_count");
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
     }
 }
@@ -4689,20 +4671,20 @@ impl DebugTest_Regress1163547_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
+        let _env = rt::guard(env);
+        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugEventCounter::new();
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut delegate as *mut DebugDelegate);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
         let mut bp = DirectHandle_BreakPoint::new();
         let constructor_tmpl = FunctionTemplate::New(
-            LocalContext::isolate(&raw const env),
+            LocalContext::isolate(env),
             None,
             Local_Data::new(),
             Local_Signature::new(),
@@ -4717,7 +4699,7 @@ impl DebugTest_Regress1163547_Test {
         let prototype_tmpl =
             FunctionTemplate::PrototypeTemplate(Local_FunctionTemplate::op_arrow(&raw const constructor_tmpl));
         let accessor_tmpl = FunctionTemplate::New(
-            LocalContext::isolate(&raw const env),
+            LocalContext::isolate(env),
             Some(NoOpFunctionCallback),
             Local_Data::new(),
             Local_Signature::new(),
@@ -4738,11 +4720,11 @@ impl DebugTest_Regress1163547_Test {
         );
         let constructor = MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
             Local_FunctionTemplate::op_arrow(&raw const constructor_tmpl),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         ));
         Maybe_bool::ToChecked(&Object::Set_Local_Context_Local_Value_Local_Value(
-            Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
-            LocalContext::local(&raw const env),
+            Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+            LocalContext::local(env),
             Local_Value::new_String_(v8_str(c"C".as_ptr())),
             Local_Value::new_Function(constructor),
         ));
@@ -4773,7 +4755,7 @@ impl DebugTest_Regress1163547_Test {
         CompileRun(c"o.f".as_ptr());
         let _cmp = CmpEQImpl_i32_i32(1, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"1 == break_point_hit_count");
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
     }
 }
@@ -4926,9 +4908,9 @@ impl DebugTest_BreakPointOnLazyAccessorInNewContexts_Test {
                     context1,
                 ))),
             ));
-            let mut context_scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(&raw mut context_scope, context1);
-            let _context_scope = rt::guard(&raw mut context_scope);
+            rt::local!(context_scope, Context_Scope);
+            Context_Scope::ctor(context_scope, context1);
+            let _context_scope = rt::guard(context_scope);
             // 1. Set the breakpoint
             let function: Local_Function = MaybeLocal_Value::ToLocalChecked(&mut CompileRun_Local_Context(
                 context1,
@@ -4964,9 +4946,9 @@ impl DebugTest_BreakPointOnLazyAccessorInNewContexts_Test {
                     context2,
                 ))),
             ));
-            let mut context_scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(&raw mut context_scope, context2);
-            let _context_scope_2 = rt::guard(&raw mut context_scope);
+            rt::local!(context_scope, Context_Scope);
+            Context_Scope::ctor(context_scope, context2);
+            let _context_scope_2 = rt::guard(context_scope);
             CompileRun_Local_Context(context2, c"o.f".as_ptr());
             let _cmp = CmpEQImpl_i32_i32(2, *break_point_hit_count.p());
             rt::check!(_cmp, V8_Fatal, c"2 == break_point_hit_count");
@@ -4991,9 +4973,9 @@ impl DebugTest_BreakPointOnLazyAccessorInNewContexts_Test {
                 DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
                 DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             );
-            let mut context_scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(&raw mut context_scope, context3);
-            let _context_scope_3 = rt::guard(&raw mut context_scope);
+            rt::local!(context_scope, Context_Scope);
+            Context_Scope::ctor(context_scope, context3);
+            let _context_scope_3 = rt::guard(context_scope);
             CompileRun_Local_Context(context3, c"o.f".as_ptr());
             let _cmp = CmpEQImpl_i32_i32(3, *break_point_hit_count.p());
             rt::check!(_cmp, V8_Fatal, c"3 == break_point_hit_count");
@@ -5100,20 +5082,20 @@ impl DebugTest_BreakPointInlineApiFunction_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
+        let _env = rt::guard(env);
+        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugEventCounter::new();
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut delegate as *mut DebugDelegate);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
         let mut bp = DirectHandle_BreakPoint::new();
         let function_template = FunctionTemplate::New(
-            LocalContext::isolate(&raw const env),
+            LocalContext::isolate(env),
             Some(NoOpFunctionCallback),
             Local_Data::new(),
             Local_Signature::new(),
@@ -5127,11 +5109,11 @@ impl DebugTest_BreakPointInlineApiFunction_Test {
         );
         let function = MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
             Local_FunctionTemplate::op_arrow(&raw const function_template),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         ));
         Maybe_bool::ToChecked(&Object::Set_Local_Context_Local_Value_Local_Value(
-            Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
-            LocalContext::local(&raw const env),
+            Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+            LocalContext::local(env),
             Local_Value::new_String_(v8_str(c"f".as_ptr())),
             Local_Value::new_Function(function),
         ));
@@ -5155,7 +5137,7 @@ impl DebugTest_BreakPointInlineApiFunction_Test {
         ExpectInt32(c"g()".as_ptr(), 3);
         let _cmp = CmpEQImpl_i32_i32(3, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"3 == break_point_hit_count");
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
     }
 }
@@ -5257,17 +5239,17 @@ impl DebugTest_BreakPointConditionBuiltin_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).verify_get_js_builtin_state, false);
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
+        let _env = rt::guard(env);
+        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugEventCounter::new();
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut delegate as *mut DebugDelegate);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
         let mut builtin = Local_Function::new();
         let mut bp = DirectHandle_BreakPoint::new();
         // === Test global variable ===
@@ -5412,7 +5394,7 @@ impl DebugTest_BreakPointConditionBuiltin_Test {
         v8_TestWithIsolate::ExpectString(this as *mut v8_TestWithIsolate, c"f('a')".as_ptr(), c"aaaaaaaaaa".as_ptr());
         let _cmp = CmpEQImpl_i32_i32(1, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"1 == break_point_hit_count");
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
     }
 }
@@ -5514,17 +5496,17 @@ impl DebugTest_BreakPointInlining_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
         *break_point_hit_count.p() = 0;
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
+        let _env = rt::guard(env);
+        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugEventCounter::new();
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut delegate as *mut DebugDelegate);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
         *break_point_hit_count.p() = 0;
         let inlinee: Local_Function = CompileRun(c"function f(x) { return x*2; } f".as_ptr()).As_Function();
         CompileRun(c"function test(x) { return 1 + f(x) }".as_ptr());
@@ -5552,7 +5534,7 @@ impl DebugTest_BreakPointInlining_Test {
         CompileRun(c"test(0.3);".as_ptr());
         let _cmp = CmpEQImpl_i32_i32(3, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"3 == break_point_hit_count");
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
     }
 }
@@ -5674,48 +5656,41 @@ impl DebugTest_GCDuringBreakPointProcessing_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         *break_point_hit_count.p() = 0;
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-        let context = LocalContext::local(&raw const env);
+        let _env = rt::guard(env);
+        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+        let context = LocalContext::local(env);
         let mut delegate = DebugEventBreakPointCollectGarbage::new();
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut delegate as *mut DebugDelegate);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
         let mut foo = Local_Function::new();
         // Test IC store break point with garbage collection.
-        foo = CompileFunction_LocalContext_ptr(&raw mut env, c"function foo(){bar=0;}".as_ptr(), c"foo".as_ptr());
+        foo = CompileFunction_LocalContext_ptr(env, c"function foo(){bar=0;}".as_ptr(), c"foo".as_ptr());
         SetBreakPoint(foo, 0, std::ptr::null::<i8>());
-        CallWithBreakPoints(context, Context::Global(LocalContext::op_arrow(&raw mut env)), foo, 1, 10);
+        CallWithBreakPoints(context, Context::Global(LocalContext::op_arrow(env)), foo, 1, 10);
         // Test IC load break point with garbage collection.
-        foo = CompileFunction_LocalContext_ptr(
-            &raw mut env,
-            c"bar=1;function foo(){var x=bar;}".as_ptr(),
-            c"foo".as_ptr(),
-        );
+        foo = CompileFunction_LocalContext_ptr(env, c"bar=1;function foo(){var x=bar;}".as_ptr(), c"foo".as_ptr());
         SetBreakPoint(foo, 0, std::ptr::null::<i8>());
-        CallWithBreakPoints(context, Context::Global(LocalContext::op_arrow(&raw mut env)), foo, 1, 10);
+        CallWithBreakPoints(context, Context::Global(LocalContext::op_arrow(env)), foo, 1, 10);
         // Test IC call break point with garbage collection.
-        foo = CompileFunction_LocalContext_ptr(
-            &raw mut env,
-            c"function bar(){};function foo(){bar();}".as_ptr(),
-            c"foo".as_ptr(),
-        );
+        foo =
+            CompileFunction_LocalContext_ptr(env, c"function bar(){};function foo(){bar();}".as_ptr(), c"foo".as_ptr());
         SetBreakPoint(foo, 0, std::ptr::null::<i8>());
-        CallWithBreakPoints(context, Context::Global(LocalContext::op_arrow(&raw mut env)), foo, 1, 10);
+        CallWithBreakPoints(context, Context::Global(LocalContext::op_arrow(env)), foo, 1, 10);
         // Test return break point with garbage collection.
-        foo = CompileFunction_LocalContext_ptr(&raw mut env, c"function foo(){}".as_ptr(), c"foo".as_ptr());
+        foo = CompileFunction_LocalContext_ptr(env, c"function foo(){}".as_ptr(), c"foo".as_ptr());
         SetBreakPoint(foo, 0, std::ptr::null::<i8>());
-        CallWithBreakPoints(context, Context::Global(LocalContext::op_arrow(&raw mut env)), foo, 1, 25);
+        CallWithBreakPoints(context, Context::Global(LocalContext::op_arrow(env)), foo, 1, 25);
         // Test debug break slot break point with garbage collection.
-        foo = CompileFunction_LocalContext_ptr(&raw mut env, c"function foo(){var a;}".as_ptr(), c"foo".as_ptr());
+        foo = CompileFunction_LocalContext_ptr(env, c"function foo(){var a;}".as_ptr(), c"foo".as_ptr());
         SetBreakPoint(foo, 0, std::ptr::null::<i8>());
-        CallWithBreakPoints(context, Context::Global(LocalContext::op_arrow(&raw mut env)), foo, 1, 25);
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        CallWithBreakPoints(context, Context::Global(LocalContext::op_arrow(env)), foo, 1, 25);
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
     }
 }
@@ -5856,53 +5831,46 @@ impl DebugTest_BreakPointSurviveGC_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         *break_point_hit_count.p() = 0;
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-        let context = LocalContext::local(&raw const env);
+        let _env = rt::guard(env);
+        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+        let context = LocalContext::local(env);
         let mut delegate = DebugEventCounter::new();
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut delegate as *mut DebugDelegate);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
         let mut foo = Local_Function::new();
         // Test IC store break point with garbage collection.
-        CompileFunction_LocalContext_ptr(&raw mut env, c"function foo(){}".as_ptr(), c"foo".as_ptr());
-        foo = CompileFunction_LocalContext_ptr(&raw mut env, c"function foo(){bar=0;}".as_ptr(), c"foo".as_ptr());
+        CompileFunction_LocalContext_ptr(env, c"function foo(){}".as_ptr(), c"foo".as_ptr());
+        foo = CompileFunction_LocalContext_ptr(env, c"function foo(){bar=0;}".as_ptr(), c"foo".as_ptr());
         SetBreakPoint(foo, 0, std::ptr::null::<i8>());
-        CallAndGC(context, Context::Global(LocalContext::op_arrow(&raw mut env)), foo);
+        CallAndGC(context, Context::Global(LocalContext::op_arrow(env)), foo);
         // Test IC load break point with garbage collection.
-        CompileFunction_LocalContext_ptr(&raw mut env, c"function foo(){}".as_ptr(), c"foo".as_ptr());
-        foo = CompileFunction_LocalContext_ptr(
-            &raw mut env,
-            c"bar=1;function foo(){var x=bar;}".as_ptr(),
-            c"foo".as_ptr(),
-        );
+        CompileFunction_LocalContext_ptr(env, c"function foo(){}".as_ptr(), c"foo".as_ptr());
+        foo = CompileFunction_LocalContext_ptr(env, c"bar=1;function foo(){var x=bar;}".as_ptr(), c"foo".as_ptr());
         SetBreakPoint(foo, 0, std::ptr::null::<i8>());
-        CallAndGC(context, Context::Global(LocalContext::op_arrow(&raw mut env)), foo);
+        CallAndGC(context, Context::Global(LocalContext::op_arrow(env)), foo);
         // Test IC call break point with garbage collection.
-        CompileFunction_LocalContext_ptr(&raw mut env, c"function foo(){}".as_ptr(), c"foo".as_ptr());
-        foo = CompileFunction_LocalContext_ptr(
-            &raw mut env,
-            c"function bar(){};function foo(){bar();}".as_ptr(),
-            c"foo".as_ptr(),
-        );
+        CompileFunction_LocalContext_ptr(env, c"function foo(){}".as_ptr(), c"foo".as_ptr());
+        foo =
+            CompileFunction_LocalContext_ptr(env, c"function bar(){};function foo(){bar();}".as_ptr(), c"foo".as_ptr());
         SetBreakPoint(foo, 0, std::ptr::null::<i8>());
-        CallAndGC(context, Context::Global(LocalContext::op_arrow(&raw mut env)), foo);
+        CallAndGC(context, Context::Global(LocalContext::op_arrow(env)), foo);
         // Test return break point with garbage collection.
-        CompileFunction_LocalContext_ptr(&raw mut env, c"function foo(){}".as_ptr(), c"foo".as_ptr());
-        foo = CompileFunction_LocalContext_ptr(&raw mut env, c"function foo(){}".as_ptr(), c"foo".as_ptr());
+        CompileFunction_LocalContext_ptr(env, c"function foo(){}".as_ptr(), c"foo".as_ptr());
+        foo = CompileFunction_LocalContext_ptr(env, c"function foo(){}".as_ptr(), c"foo".as_ptr());
         SetBreakPoint(foo, 0, std::ptr::null::<i8>());
-        CallAndGC(context, Context::Global(LocalContext::op_arrow(&raw mut env)), foo);
+        CallAndGC(context, Context::Global(LocalContext::op_arrow(env)), foo);
         // Test non IC break point with garbage collection.
-        CompileFunction_LocalContext_ptr(&raw mut env, c"function foo(){}".as_ptr(), c"foo".as_ptr());
-        foo = CompileFunction_LocalContext_ptr(&raw mut env, c"function foo(){var bar=0;}".as_ptr(), c"foo".as_ptr());
+        CompileFunction_LocalContext_ptr(env, c"function foo(){}".as_ptr(), c"foo".as_ptr());
+        foo = CompileFunction_LocalContext_ptr(env, c"function foo(){var bar=0;}".as_ptr(), c"foo".as_ptr());
         SetBreakPoint(foo, 0, std::ptr::null::<i8>());
-        CallAndGC(context, Context::Global(LocalContext::op_arrow(&raw mut env)), foo);
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        CallAndGC(context, Context::Global(LocalContext::op_arrow(env)), foo);
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
     }
 }
@@ -6002,22 +5970,22 @@ impl DebugTest_DebuggerStatement_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         *break_point_hit_count.p() = 0;
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
+        let _env = rt::guard(env);
+        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugEventCounter::new();
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut delegate as *mut DebugDelegate);
-        let context = LocalContext::local(&raw const env);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
+        let context = LocalContext::local(env);
         MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
             v8_Local_Script_c65f6::op_arrow(&v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
                 context,
-                v8_str_Isolate_ptr(LocalContext::isolate(&raw const env), c"function bar(){debugger}".as_ptr()),
+                v8_str_Isolate_ptr(LocalContext::isolate(env), c"function bar(){debugger}".as_ptr()),
                 std::ptr::null_mut::<ScriptOrigin>(),
             ))),
             context,
@@ -6025,31 +5993,28 @@ impl DebugTest_DebuggerStatement_Test {
         MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
             v8_Local_Script_c65f6::op_arrow(&v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
                 context,
-                v8_str_Isolate_ptr(
-                    LocalContext::isolate(&raw const env),
-                    c"function foo(){debugger;debugger;}".as_ptr(),
-                ),
+                v8_str_Isolate_ptr(LocalContext::isolate(env), c"function foo(){debugger;debugger;}".as_ptr()),
                 std::ptr::null_mut::<ScriptOrigin>(),
             ))),
             context,
         ));
         let foo =
             Local_Function::Cast_Value(MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-                Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
+                Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
                 context,
-                Local_Value::new_String_(v8_str_Isolate_ptr(LocalContext::isolate(&raw const env), c"foo".as_ptr())),
+                Local_Value::new_String_(v8_str_Isolate_ptr(LocalContext::isolate(env), c"foo".as_ptr())),
             )));
         let bar =
             Local_Function::Cast_Value(MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-                Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
+                Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
                 context,
-                Local_Value::new_String_(v8_str_Isolate_ptr(LocalContext::isolate(&raw const env), c"bar".as_ptr())),
+                Local_Value::new_String_(v8_str_Isolate_ptr(LocalContext::isolate(env), c"bar".as_ptr())),
             )));
         // Run function with debugger statement
         MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const bar),
             context,
-            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
             0,
             std::ptr::null_mut::<Local_Value>(),
         ));
@@ -6059,13 +6024,13 @@ impl DebugTest_DebuggerStatement_Test {
         MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const foo),
             context,
-            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
             0,
             std::ptr::null_mut::<Local_Value>(),
         ));
         let _cmp = CmpEQImpl_i32_i32(3, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"3 == break_point_hit_count");
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
     }
 }
@@ -6166,37 +6131,37 @@ impl DebugTest_DebuggerStatementBreakpoint_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         *break_point_hit_count.p() = 0;
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-        let context = LocalContext::local(&raw const env);
+        let _env = rt::guard(env);
+        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+        let context = LocalContext::local(env);
         let mut delegate = DebugEventCounter::new();
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut delegate as *mut DebugDelegate);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
         MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
             v8_Local_Script_c65f6::op_arrow(&v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
                 context,
-                v8_str_Isolate_ptr(LocalContext::isolate(&raw const env), c"function foo(){debugger;}".as_ptr()),
+                v8_str_Isolate_ptr(LocalContext::isolate(env), c"function foo(){debugger;}".as_ptr()),
                 std::ptr::null_mut::<ScriptOrigin>(),
             ))),
             context,
         ));
         let foo =
             Local_Function::Cast_Value(MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-                Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
+                Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
                 context,
-                Local_Value::new_String_(v8_str_Isolate_ptr(LocalContext::isolate(&raw const env), c"foo".as_ptr())),
+                Local_Value::new_String_(v8_str_Isolate_ptr(LocalContext::isolate(env), c"foo".as_ptr())),
             )));
         // The debugger statement triggers breakpoint hit
         MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const foo),
             context,
-            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
             0,
             std::ptr::null_mut::<Local_Value>(),
         ));
@@ -6207,14 +6172,14 @@ impl DebugTest_DebuggerStatementBreakpoint_Test {
         MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const foo),
             context,
-            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
             0,
             std::ptr::null_mut::<Local_Value>(),
         ));
         let _cmp = CmpEQImpl_i32_i32(2, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"2 == break_point_hit_count");
         ClearBreakPoint(bp);
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
     }
 }
@@ -6317,37 +6282,37 @@ impl DebugTest_ConditionalBreakpointWithCodeGenerationDisallowed_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
+        let _env = rt::guard(env);
+        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugEventCounter::new();
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut delegate as *mut DebugDelegate);
-        let context = LocalContext::local(&raw const env);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
+        let context = LocalContext::local(env);
         let foo = CompileFunction_LocalContext_ptr(
-            &raw mut env,
+            env,
             c"function foo(x) {\n  var s = 'String value2';\n  return s + x;\n}".as_ptr(),
             c"foo".as_ptr(),
         );
         // Set conditional breakpoint with condition 'true'.
         SetBreakPoint(foo, 4, c"true".as_ptr());
         *break_point_hit_count.p() = 0;
-        Context::AllowCodeGenerationFromStrings(LocalContext::op_arrow(&raw mut env), false);
+        Context::AllowCodeGenerationFromStrings(LocalContext::op_arrow(env), false);
         MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const foo),
             context,
-            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
             0,
             std::ptr::null_mut::<Local_Value>(),
         ));
         let _cmp = CmpEQImpl_i32_i32(1, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"1 == break_point_hit_count");
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
     }
 }
@@ -6447,37 +6412,36 @@ impl DebugTest_DebugStepLinear_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
+        let _env = rt::guard(env);
+        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         // Create a function for testing stepping.
-        let foo =
-            CompileFunction_LocalContext_ptr(&raw mut env, c"function foo(){a=1;b=1;c=1;}".as_ptr(), c"foo".as_ptr());
+        let foo = CompileFunction_LocalContext_ptr(env, c"function foo(){a=1;b=1;c=1;}".as_ptr(), c"foo".as_ptr());
         // Run foo to allow it to get optimized.
         CompileRun(c"a=0; b=0; c=0; foo();".as_ptr());
         // Register a debug event listener which steps and counts.
         let mut run_step = DebugEventCounter::new();
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut run_step as *mut DebugDelegate);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut run_step as *mut DebugDelegate);
         SetBreakPoint(foo, 3, std::ptr::null::<i8>());
         DebugEventCounter::set_step_action(&raw mut run_step, StepInto);
         *break_point_hit_count.p() = 0;
-        let context = LocalContext::local(&raw const env);
+        let context = LocalContext::local(env);
         MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const foo),
             context,
-            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
             0,
             std::ptr::null_mut::<Local_Value>(),
         ));
         let _cmp = CmpEQImpl_i32_i32(4, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"4 == break_point_hit_count");
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
     }
 }
@@ -6576,36 +6540,35 @@ impl DebugTest_DebugCountLinear_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
+        let _env = rt::guard(env);
+        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         // Create a function for testing stepping.
-        let foo =
-            CompileFunction_LocalContext_ptr(&raw mut env, c"function foo(){a=1;b=1;c=1;}".as_ptr(), c"foo".as_ptr());
+        let foo = CompileFunction_LocalContext_ptr(env, c"function foo(){a=1;b=1;c=1;}".as_ptr(), c"foo".as_ptr());
         // Run foo to allow it to get optimized.
         CompileRun(c"a=0; b=0; c=0; foo();".as_ptr());
         // Register a debug event listener which just counts.
         let mut delegate = DebugEventCounter::new();
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut delegate as *mut DebugDelegate);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
         SetBreakPoint(foo, 3, std::ptr::null::<i8>());
         *break_point_hit_count.p() = 0;
-        let context = LocalContext::local(&raw const env);
+        let context = LocalContext::local(env);
         MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const foo),
             context,
-            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
             0,
             std::ptr::null_mut::<Local_Value>(),
         ));
         let _cmp = CmpEQImpl_i32_i32(1, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"1 == break_point_hit_count");
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
     }
 }
@@ -6705,31 +6668,31 @@ impl DebugTest_DebugStepKeyedLoadLoop_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
+        let _env = rt::guard(env);
+        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         // Register a debug event listener which steps and counts.
         let mut run_step = DebugEventCounter::new();
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut run_step as *mut DebugDelegate);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut run_step as *mut DebugDelegate);
         // Create a function for testing stepping of keyed load. The statement 'y=1'
         // is there to have more than one breakable statement in the loop, TODO(315).
-        let foo = CompileFunction_LocalContext_ptr(&raw mut env, c"function foo(a) {\n  var x;\n  var len = a.length;\n  for (var i = 0; i < len; i++) {\n    y = 1;\n    x = a[i];\n  }\n}\ny=0\n".as_ptr(), c"foo".as_ptr());
-        let context = LocalContext::local(&raw const env);
+        let foo = CompileFunction_LocalContext_ptr(env, c"function foo(a) {\n  var x;\n  var len = a.length;\n  for (var i = 0; i < len; i++) {\n    y = 1;\n    x = a[i];\n  }\n}\ny=0\n".as_ptr(), c"foo".as_ptr());
+        let context = LocalContext::local(env);
         // Create array [0,1,2,3,4,5,6,7,8,9]
-        let a = Array::New(LocalContext::isolate(&raw const env), 10);
+        let a = Array::New(LocalContext::isolate(env), 10);
         for i in 0..10i32 {
             rt::check!(
                 Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
                     Local_Array::op_arrow(&raw const a) as *mut Object,
                     context,
-                    Local_Value::new_Number(Number::New_i32(LocalContext::isolate(&raw const env), i)),
-                    Local_Value::new_Number(Number::New_i32(LocalContext::isolate(&raw const env), i))
+                    Local_Value::new_Number(Number::New_i32(LocalContext::isolate(env), i)),
+                    Local_Value::new_Number(Number::New_i32(LocalContext::isolate(env), i))
                 )),
                 V8_Fatal,
                 c"a->Set(context, v8::Number::New(env.isolate(), i), v8::Number::New(env.isolate(), i)) .FromJust()"
@@ -6741,7 +6704,7 @@ impl DebugTest_DebugStepKeyedLoadLoop_Test {
         MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const foo),
             context,
-            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
             kArgc,
             &raw mut args as *mut Local_Value,
         ));
@@ -6752,13 +6715,13 @@ impl DebugTest_DebugStepKeyedLoadLoop_Test {
         MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const foo),
             context,
-            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
             kArgc,
             &raw mut args as *mut Local_Value,
         ));
         let _cmp = CmpEQImpl_i32_i32(44, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"44 == break_point_hit_count");
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
     }
 }
@@ -6858,31 +6821,31 @@ impl DebugTest_DebugStepKeyedStoreLoop_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
+        let _env = rt::guard(env);
+        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         // Register a debug event listener which steps and counts.
         let mut run_step = DebugEventCounter::new();
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut run_step as *mut DebugDelegate);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut run_step as *mut DebugDelegate);
         // Create a function for testing stepping of keyed store. The statement 'y=1'
         // is there to have more than one breakable statement in the loop, TODO(315).
-        let foo = CompileFunction_LocalContext_ptr(&raw mut env, c"function foo(a) {\n  var len = a.length;\n  for (var i = 0; i < len; i++) {\n    y = 1;\n    a[i] = 42;\n  }\n}\ny=0\n".as_ptr(), c"foo".as_ptr());
-        let context = LocalContext::local(&raw const env);
+        let foo = CompileFunction_LocalContext_ptr(env, c"function foo(a) {\n  var len = a.length;\n  for (var i = 0; i < len; i++) {\n    y = 1;\n    a[i] = 42;\n  }\n}\ny=0\n".as_ptr(), c"foo".as_ptr());
+        let context = LocalContext::local(env);
         // Create array [0,1,2,3,4,5,6,7,8,9]
-        let a = Array::New(LocalContext::isolate(&raw const env), 10);
+        let a = Array::New(LocalContext::isolate(env), 10);
         for i in 0..10i32 {
             rt::check!(
                 Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
                     Local_Array::op_arrow(&raw const a) as *mut Object,
                     context,
-                    Local_Value::new_Number(Number::New_i32(LocalContext::isolate(&raw const env), i)),
-                    Local_Value::new_Number(Number::New_i32(LocalContext::isolate(&raw const env), i))
+                    Local_Value::new_Number(Number::New_i32(LocalContext::isolate(env), i)),
+                    Local_Value::new_Number(Number::New_i32(LocalContext::isolate(env), i))
                 )),
                 V8_Fatal,
                 c"a->Set(context, v8::Number::New(env.isolate(), i), v8::Number::New(env.isolate(), i)) .FromJust()"
@@ -6894,7 +6857,7 @@ impl DebugTest_DebugStepKeyedStoreLoop_Test {
         MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const foo),
             context,
-            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
             kArgc,
             &raw mut args as *mut Local_Value,
         ));
@@ -6905,13 +6868,13 @@ impl DebugTest_DebugStepKeyedStoreLoop_Test {
         MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const foo),
             context,
-            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
             kArgc,
             &raw mut args as *mut Local_Value,
         ));
         let _cmp = CmpEQImpl_i32_i32(44, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"44 == break_point_hit_count");
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
     }
 }
@@ -7011,26 +6974,26 @@ impl DebugTest_DebugStepNamedLoadLoop_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
+        let _env = rt::guard(env);
+        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         // Register a debug event listener which steps and counts.
         let mut run_step = DebugEventCounter::new();
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut run_step as *mut DebugDelegate);
-        let context = LocalContext::local(&raw const env);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut run_step as *mut DebugDelegate);
+        let context = LocalContext::local(env);
         // Create a function for testing stepping of named load.
-        let foo = CompileFunction_LocalContext_ptr(&raw mut env, c"function foo() {\n  var a = [];\n  var s = \"\";\n  for (var i = 0; i < 10; i++) {\n    var v = new V(i, i + 1);\n    v.y;\n    a.length;\n    s.length;\n  }\n}\nfunction V(x, y) {\n  this.x = x;\n  this.y = y;\n}\n".as_ptr(), c"foo".as_ptr());
+        let foo = CompileFunction_LocalContext_ptr(env, c"function foo() {\n  var a = [];\n  var s = \"\";\n  for (var i = 0; i < 10; i++) {\n    var v = new V(i, i + 1);\n    v.y;\n    a.length;\n    s.length;\n  }\n}\nfunction V(x, y) {\n  this.x = x;\n  this.y = y;\n}\n".as_ptr(), c"foo".as_ptr());
         // Call function without any break points to ensure inlining is in place.
         MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const foo),
             context,
-            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
             0,
             std::ptr::null_mut::<Local_Value>(),
         ));
@@ -7041,13 +7004,13 @@ impl DebugTest_DebugStepNamedLoadLoop_Test {
         MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const foo),
             context,
-            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
             0,
             std::ptr::null_mut::<Local_Value>(),
         ));
         let _cmp = CmpEQImpl_i32_i32(65, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"65 == break_point_hit_count");
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
     }
 }
@@ -7104,22 +7067,22 @@ impl DebugTest_DebugStepNamedLoadLoop_Test {
 }
 
 pub unsafe fn DoDebugStepNamedStoreLoop(expected: i32) {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
     // Register a debug event listener which steps and counts.
     let mut run_step = DebugEventCounter::new();
-    SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut run_step as *mut DebugDelegate);
+    SetDebugDelegate(LocalContext::isolate(env), &raw mut run_step as *mut DebugDelegate);
     // Create a function for testing stepping of named store.
-    let context = LocalContext::local(&raw const env);
+    let context = LocalContext::local(env);
     let foo = CompileFunction_LocalContext_ptr(
-        &raw mut env,
+        env,
         c"function foo() {\n  var a = {a:1};\n  for (var i = 0; i < 10; i++) {\n    a.a = 2\n  }\n}\n".as_ptr(),
         c"foo".as_ptr(),
     );
@@ -7127,7 +7090,7 @@ pub unsafe fn DoDebugStepNamedStoreLoop(expected: i32) {
     MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
         Local_Function::op_arrow(&raw const foo),
         context,
-        Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+        Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
         0,
         std::ptr::null_mut::<Local_Value>(),
     ));
@@ -7138,13 +7101,13 @@ pub unsafe fn DoDebugStepNamedStoreLoop(expected: i32) {
     MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
         Local_Function::op_arrow(&raw const foo),
         context,
-        Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+        Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
         0,
         std::ptr::null_mut::<Local_Value>(),
     ));
     let _cmp = CmpEQImpl_i32_i32(expected, *break_point_hit_count.p());
     rt::check!(_cmp, V8_Fatal, c"expected == break_point_hit_count");
-    SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+    SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
     debug_unittest_CheckDebuggerUnloaded();
 }
 
@@ -7289,21 +7252,21 @@ impl DebugTest_DebugStepLinearMixedICs_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
+        let _env = rt::guard(env);
+        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         // Register a debug event listener which steps and counts.
         let mut run_step = DebugEventCounter::new();
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut run_step as *mut DebugDelegate);
-        let context = LocalContext::local(&raw const env);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut run_step as *mut DebugDelegate);
+        let context = LocalContext::local(env);
         // Create a function for testing stepping.
-        let foo = CompileFunction_LocalContext_ptr(&raw mut env, c"function bar() {};function foo() {  var x;  var index='name';  var y = {};  a=1;b=2;x=a;y[index]=3;x=y[index];bar();}".as_ptr(), c"foo".as_ptr());
+        let foo = CompileFunction_LocalContext_ptr(env, c"function bar() {};function foo() {  var x;  var index='name';  var y = {};  a=1;b=2;x=a;y[index]=3;x=y[index];bar();}".as_ptr(), c"foo".as_ptr());
         // Run functions to allow them to get optimized.
         CompileRun(c"a=0; b=0; bar(); foo();".as_ptr());
         SetBreakPoint(foo, 0, std::ptr::null::<i8>());
@@ -7312,13 +7275,13 @@ impl DebugTest_DebugStepLinearMixedICs_Test {
         MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const foo),
             context,
-            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
             0,
             std::ptr::null_mut::<Local_Value>(),
         ));
         let _cmp = CmpEQImpl_i32_i32(10, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"10 == break_point_hit_count");
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
     }
 }
@@ -7418,35 +7381,35 @@ impl DebugTest_DebugCountLinearMixedICs_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-        let context = LocalContext::local(&raw const env);
+        let _env = rt::guard(env);
+        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+        let context = LocalContext::local(env);
         // Create a function for testing stepping.
-        let foo = CompileFunction_LocalContext_ptr(&raw mut env, c"function bar() {};function foo() {  var x;  var index='name';  var y = {};  a=1;b=2;x=a;y[index]=3;x=y[index];bar();}".as_ptr(), c"foo".as_ptr());
+        let foo = CompileFunction_LocalContext_ptr(env, c"function bar() {};function foo() {  var x;  var index='name';  var y = {};  a=1;b=2;x=a;y[index]=3;x=y[index];bar();}".as_ptr(), c"foo".as_ptr());
         // Run functions to allow them to get optimized.
         CompileRun(c"a=0; b=0; bar(); foo();".as_ptr());
         // Register a debug event listener which just counts.
         let mut delegate = DebugEventCounter::new();
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut delegate as *mut DebugDelegate);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
         SetBreakPoint(foo, 0, std::ptr::null::<i8>());
         *break_point_hit_count.p() = 0;
         MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const foo),
             context,
-            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
             0,
             std::ptr::null_mut::<Local_Value>(),
         ));
         let _cmp = CmpEQImpl_i32_i32(1, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"1 == break_point_hit_count");
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
     }
 }
@@ -7546,25 +7509,25 @@ impl DebugTest_DebugStepDeclarations_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
+        let _env = rt::guard(env);
+        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         // Register a debug event listener which steps and counts.
         let mut run_step = DebugEventCounter::new();
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut run_step as *mut DebugDelegate);
-        let context = LocalContext::local(&raw const env);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut run_step as *mut DebugDelegate);
+        let context = LocalContext::local(env);
         // Create a function for testing stepping. Run it to allow it to get
         // optimized.
         let src: *const i8 =
             c"function foo() {   var a;  var b = 1;  var c = foo;  var d = Math.floor;  var e = b + d(1.2);}foo()"
                 .as_ptr();
-        let foo = CompileFunction_LocalContext_ptr(&raw mut env, src, c"foo".as_ptr());
+        let foo = CompileFunction_LocalContext_ptr(env, src, c"foo".as_ptr());
         SetBreakPoint(foo, 0, std::ptr::null::<i8>());
         // Stepping through the declarations.
         DebugEventCounter::set_step_action(&raw mut run_step, StepInto);
@@ -7572,14 +7535,14 @@ impl DebugTest_DebugStepDeclarations_Test {
         MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const foo),
             context,
-            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
             0,
             std::ptr::null_mut::<Local_Value>(),
         ));
         let _cmp = CmpEQImpl_i32_i32(5, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"5 == break_point_hit_count");
         // Get rid of the debug event listener.
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
     }
 }
@@ -7678,24 +7641,24 @@ impl DebugTest_DebugStepLocals_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
+        let _env = rt::guard(env);
+        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         // Register a debug event listener which steps and counts.
         let mut run_step = DebugEventCounter::new();
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut run_step as *mut DebugDelegate);
-        let context = LocalContext::local(&raw const env);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut run_step as *mut DebugDelegate);
+        let context = LocalContext::local(env);
         // Create a function for testing stepping. Run it to allow it to get
         // optimized.
         let src: *const i8 =
             c"function foo() {   var a,b;  a = 1;  b = a + 2;  b = 1 + 2 + 3;  a = Math.floor(b);}foo()".as_ptr();
-        let foo = CompileFunction_LocalContext_ptr(&raw mut env, src, c"foo".as_ptr());
+        let foo = CompileFunction_LocalContext_ptr(env, src, c"foo".as_ptr());
         SetBreakPoint(foo, 0, std::ptr::null::<i8>());
         // Stepping through the declarations.
         DebugEventCounter::set_step_action(&raw mut run_step, StepInto);
@@ -7703,14 +7666,14 @@ impl DebugTest_DebugStepLocals_Test {
         MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const foo),
             context,
-            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
             0,
             std::ptr::null_mut::<Local_Value>(),
         ));
         let _cmp = CmpEQImpl_i32_i32(5, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"5 == break_point_hit_count");
         // Get rid of the debug event listener.
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
     }
 }
@@ -7808,25 +7771,25 @@ impl DebugTest_DebugStepIf_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let isolate = LocalContext::isolate(&raw const env);
+        let _env = rt::guard(env);
+        let isolate = LocalContext::isolate(env);
         let _scope = rt::scoped(HandleScope::new(isolate));
         // Register a debug event listener which steps and counts.
         let mut run_step = DebugEventCounter::new();
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut run_step as *mut DebugDelegate);
-        let context = LocalContext::local(&raw const env);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut run_step as *mut DebugDelegate);
+        let context = LocalContext::local(env);
         // Create a function for testing stepping. Run it to allow it to get
         // optimized.
         let argc: i32 = 1;
         let src: *const i8 = c"function foo(x) {   a = 1;  if (x) {    b = 1;  } else {    c = 1;    d = 1;  }}a=0; b=0; c=0; d=0; foo()".as_ptr();
-        let foo = CompileFunction_LocalContext_ptr(&raw mut env, src, c"foo".as_ptr());
+        let foo = CompileFunction_LocalContext_ptr(env, src, c"foo".as_ptr());
         SetBreakPoint(foo, 0, std::ptr::null::<i8>());
         // Stepping through the true part.
         DebugEventCounter::set_step_action(&raw mut run_step, StepInto);
@@ -7835,7 +7798,7 @@ impl DebugTest_DebugStepIf_Test {
         MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const foo),
             context,
-            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
             argc,
             &raw mut argv_true as *mut Local_Value,
         ));
@@ -7848,14 +7811,14 @@ impl DebugTest_DebugStepIf_Test {
         MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const foo),
             context,
-            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
             argc,
             &raw mut argv_false as *mut Local_Value,
         ));
         let _cmp = CmpEQImpl_i32_i32(5, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"5 == break_point_hit_count");
         // Get rid of the debug event listener.
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
     }
 }
@@ -7954,25 +7917,25 @@ impl DebugTest_DebugStepSwitch_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let isolate = LocalContext::isolate(&raw const env);
+        let _env = rt::guard(env);
+        let isolate = LocalContext::isolate(env);
         let _scope = rt::scoped(HandleScope::new(isolate));
         // Register a debug event listener which steps and counts.
         let mut run_step = DebugEventCounter::new();
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut run_step as *mut DebugDelegate);
-        let context = LocalContext::local(&raw const env);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut run_step as *mut DebugDelegate);
+        let context = LocalContext::local(env);
         // Create a function for testing stepping. Run it to allow it to get
         // optimized.
         let argc: i32 = 1;
         let src: *const i8 = c"function foo(x) {   a = 1;  switch (x) {    case 1:      b = 1;    case 2:      c = 1;      break;    case 3:      d = 1;      e = 1;      f = 1;      break;  }}a=0; b=0; c=0; d=0; e=0; f=0; foo()".as_ptr();
-        let foo = CompileFunction_LocalContext_ptr(&raw mut env, src, c"foo".as_ptr());
+        let foo = CompileFunction_LocalContext_ptr(env, src, c"foo".as_ptr());
         SetBreakPoint(foo, 0, std::ptr::null::<i8>());
         // One case with fall-through.
         DebugEventCounter::set_step_action(&raw mut run_step, StepInto);
@@ -7981,7 +7944,7 @@ impl DebugTest_DebugStepSwitch_Test {
         MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const foo),
             context,
-            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
             argc,
             &raw mut argv_1 as *mut Local_Value,
         ));
@@ -7994,7 +7957,7 @@ impl DebugTest_DebugStepSwitch_Test {
         MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const foo),
             context,
-            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
             argc,
             &raw mut argv_2 as *mut Local_Value,
         ));
@@ -8007,14 +7970,14 @@ impl DebugTest_DebugStepSwitch_Test {
         MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const foo),
             context,
-            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
             argc,
             &raw mut argv_3 as *mut Local_Value,
         ));
         let _cmp = CmpEQImpl_i32_i32(7, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"7 == break_point_hit_count");
         // Get rid of the debug event listener.
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
     }
 }
@@ -8113,25 +8076,25 @@ impl DebugTest_DebugStepWhile_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let isolate = LocalContext::isolate(&raw const env);
+        let _env = rt::guard(env);
+        let isolate = LocalContext::isolate(env);
         let _scope = rt::scoped(HandleScope::new(isolate));
         // Register a debug event listener which steps and counts.
         let mut run_step = DebugEventCounter::new();
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut run_step as *mut DebugDelegate);
-        let context = LocalContext::local(&raw const env);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut run_step as *mut DebugDelegate);
+        let context = LocalContext::local(env);
         // Create a function for testing stepping. Run it to allow it to get
         // optimized.
         let argc: i32 = 1;
         let src: *const i8 = c"function foo(x) {   var a = 0;  while (a < x) {    a++;  }}foo()".as_ptr();
-        let foo = CompileFunction_LocalContext_ptr(&raw mut env, src, c"foo".as_ptr());
+        let foo = CompileFunction_LocalContext_ptr(env, src, c"foo".as_ptr());
         SetBreakPoint(foo, 8, std::ptr::null::<i8>());
         // Looping 0 times.  We still should break at the while-condition once.
         DebugEventCounter::set_step_action(&raw mut run_step, StepInto);
@@ -8140,7 +8103,7 @@ impl DebugTest_DebugStepWhile_Test {
         MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const foo),
             context,
-            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
             argc,
             &raw mut argv_0 as *mut Local_Value,
         ));
@@ -8153,7 +8116,7 @@ impl DebugTest_DebugStepWhile_Test {
         MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const foo),
             context,
-            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
             argc,
             &raw mut argv_10 as *mut Local_Value,
         ));
@@ -8166,14 +8129,14 @@ impl DebugTest_DebugStepWhile_Test {
         MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const foo),
             context,
-            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
             argc,
             &raw mut argv_100 as *mut Local_Value,
         ));
         let _cmp = CmpEQImpl_i32_i32(203, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"203 == break_point_hit_count");
         // Get rid of the debug event listener.
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
     }
 }
@@ -8272,25 +8235,25 @@ impl DebugTest_DebugStepDoWhile_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let isolate = LocalContext::isolate(&raw const env);
+        let _env = rt::guard(env);
+        let isolate = LocalContext::isolate(env);
         let _scope = rt::scoped(HandleScope::new(isolate));
         // Register a debug event listener which steps and counts.
         let mut run_step = DebugEventCounter::new();
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut run_step as *mut DebugDelegate);
-        let context = LocalContext::local(&raw const env);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut run_step as *mut DebugDelegate);
+        let context = LocalContext::local(env);
         // Create a function for testing stepping. Run it to allow it to get
         // optimized.
         let argc: i32 = 1;
         let src: *const i8 = c"function foo(x) {   var a = 0;  do {    a++;  } while (a < x)}foo()".as_ptr();
-        let foo = CompileFunction_LocalContext_ptr(&raw mut env, src, c"foo".as_ptr());
+        let foo = CompileFunction_LocalContext_ptr(env, src, c"foo".as_ptr());
         SetBreakPoint(foo, 8, std::ptr::null::<i8>());
         // Looping 0 times.
         DebugEventCounter::set_step_action(&raw mut run_step, StepInto);
@@ -8299,7 +8262,7 @@ impl DebugTest_DebugStepDoWhile_Test {
         MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const foo),
             context,
-            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
             argc,
             &raw mut argv_0 as *mut Local_Value,
         ));
@@ -8312,7 +8275,7 @@ impl DebugTest_DebugStepDoWhile_Test {
         MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const foo),
             context,
-            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
             argc,
             &raw mut argv_10 as *mut Local_Value,
         ));
@@ -8325,14 +8288,14 @@ impl DebugTest_DebugStepDoWhile_Test {
         MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const foo),
             context,
-            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
             argc,
             &raw mut argv_100 as *mut Local_Value,
         ));
         let _cmp = CmpEQImpl_i32_i32(202, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"202 == break_point_hit_count");
         // Get rid of the debug event listener.
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
     }
 }
@@ -8430,26 +8393,26 @@ impl DebugTest_DebugStepFor_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let isolate = LocalContext::isolate(&raw const env);
+        let _env = rt::guard(env);
+        let isolate = LocalContext::isolate(env);
         let _scope = rt::scoped(HandleScope::new(isolate));
         // Register a debug event listener which steps and counts.
         let mut run_step = DebugEventCounter::new();
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut run_step as *mut DebugDelegate);
-        let context = LocalContext::local(&raw const env);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut run_step as *mut DebugDelegate);
+        let context = LocalContext::local(env);
         // Create a function for testing stepping. Run it to allow it to get
         // optimized.
         let argc: i32 = 1;
         let src: *const i8 =
             c"function foo(x) {   a = 1;  for (i = 0; i < x; i++) {    b = 1;  }}a=0; b=0; i=0; foo()".as_ptr();
-        let foo = CompileFunction_LocalContext_ptr(&raw mut env, src, c"foo".as_ptr());
+        let foo = CompileFunction_LocalContext_ptr(env, src, c"foo".as_ptr());
         SetBreakPoint(foo, 8, std::ptr::null::<i8>());
         // Looping 0 times.
         DebugEventCounter::set_step_action(&raw mut run_step, StepInto);
@@ -8458,7 +8421,7 @@ impl DebugTest_DebugStepFor_Test {
         MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const foo),
             context,
-            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
             argc,
             &raw mut argv_0 as *mut Local_Value,
         ));
@@ -8471,7 +8434,7 @@ impl DebugTest_DebugStepFor_Test {
         MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const foo),
             context,
-            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
             argc,
             &raw mut argv_10 as *mut Local_Value,
         ));
@@ -8484,14 +8447,14 @@ impl DebugTest_DebugStepFor_Test {
         MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const foo),
             context,
-            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
             argc,
             &raw mut argv_100 as *mut Local_Value,
         ));
         let _cmp = CmpEQImpl_i32_i32(304, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"304 == break_point_hit_count");
         // Get rid of the debug event listener.
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
     }
 }
@@ -8591,25 +8554,25 @@ impl DebugTest_DebugStepForContinue_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let isolate = LocalContext::isolate(&raw const env);
+        let _env = rt::guard(env);
+        let isolate = LocalContext::isolate(env);
         let _scope = rt::scoped(HandleScope::new(isolate));
         // Register a debug event listener which steps and counts.
         let mut run_step = DebugEventCounter::new();
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut run_step as *mut DebugDelegate);
-        let context = LocalContext::local(&raw const env);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut run_step as *mut DebugDelegate);
+        let context = LocalContext::local(env);
         // Create a function for testing stepping. Run it to allow it to get
         // optimized.
         let argc: i32 = 1;
         let src: *const i8 = c"function foo(x) {   var a = 0;  var b = 0;  var c = 0;  for (var i = 0; i < x; i++) {    a++;    if (a % 2 == 0) continue;    b++;    c++;  }  return b;}foo()".as_ptr();
-        let foo = CompileFunction_LocalContext_ptr(&raw mut env, src, c"foo".as_ptr());
+        let foo = CompileFunction_LocalContext_ptr(env, src, c"foo".as_ptr());
         let mut result = Local_Value::new();
         SetBreakPoint(foo, 8, std::ptr::null::<i8>());
         // Looping 10 times.
@@ -8619,7 +8582,7 @@ impl DebugTest_DebugStepForContinue_Test {
         result = MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const foo),
             context,
-            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
             argc,
             &raw mut argv_10 as *mut Local_Value,
         ));
@@ -8637,7 +8600,7 @@ impl DebugTest_DebugStepForContinue_Test {
         result = MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const foo),
             context,
-            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
             argc,
             &raw mut argv_100 as *mut Local_Value,
         ));
@@ -8649,7 +8612,7 @@ impl DebugTest_DebugStepForContinue_Test {
         let _cmp = CmpEQImpl_i32_i32(557, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"557 == break_point_hit_count");
         // Get rid of the debug event listener.
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
     }
 }
@@ -8748,25 +8711,25 @@ impl DebugTest_DebugStepForBreak_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let isolate = LocalContext::isolate(&raw const env);
+        let _env = rt::guard(env);
+        let isolate = LocalContext::isolate(env);
         let _scope = rt::scoped(HandleScope::new(isolate));
         // Register a debug event listener which steps and counts.
         let mut run_step = DebugEventCounter::new();
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut run_step as *mut DebugDelegate);
-        let context = LocalContext::local(&raw const env);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut run_step as *mut DebugDelegate);
+        let context = LocalContext::local(env);
         // Create a function for testing stepping. Run it to allow it to get
         // optimized.
         let argc: i32 = 1;
         let src: *const i8 = c"function foo(x) {   var a = 0;  var b = 0;  var c = 0;  for (var i = 0; i < 1000; i++) {    a++;    if (a == x) break;    b++;    c++;  }  return b;}foo()".as_ptr();
-        let foo = CompileFunction_LocalContext_ptr(&raw mut env, src, c"foo".as_ptr());
+        let foo = CompileFunction_LocalContext_ptr(env, src, c"foo".as_ptr());
         let mut result = Local_Value::new();
         SetBreakPoint(foo, 8, std::ptr::null::<i8>());
         // Looping 10 times.
@@ -8776,7 +8739,7 @@ impl DebugTest_DebugStepForBreak_Test {
         result = MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const foo),
             context,
-            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
             argc,
             &raw mut argv_10 as *mut Local_Value,
         ));
@@ -8794,7 +8757,7 @@ impl DebugTest_DebugStepForBreak_Test {
         result = MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const foo),
             context,
-            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
             argc,
             &raw mut argv_100 as *mut Local_Value,
         ));
@@ -8806,7 +8769,7 @@ impl DebugTest_DebugStepForBreak_Test {
         let _cmp = CmpEQImpl_i32_i32(604, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"604 == break_point_hit_count");
         // Get rid of the debug event listener.
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
     }
 }
@@ -8905,31 +8868,31 @@ impl DebugTest_DebugStepForIn_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
+        let _env = rt::guard(env);
+        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         // Register a debug event listener which steps and counts.
         let mut run_step = DebugEventCounter::new();
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut run_step as *mut DebugDelegate);
-        let context = LocalContext::local(&raw const env);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut run_step as *mut DebugDelegate);
+        let context = LocalContext::local(env);
         // Create a function for testing stepping. Run it to allow it to get
         // optimized.
         let mut foo = Local_Function::new();
         let src_1: *const i8 = c"function foo() {   var a = [1, 2];  for (x in a) {    b = 0;  }}foo()".as_ptr();
-        foo = CompileFunction_LocalContext_ptr(&raw mut env, src_1, c"foo".as_ptr());
+        foo = CompileFunction_LocalContext_ptr(env, src_1, c"foo".as_ptr());
         SetBreakPoint(foo, 0, std::ptr::null::<i8>());
         DebugEventCounter::set_step_action(&raw mut run_step, StepInto);
         *break_point_hit_count.p() = 0;
         MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const foo),
             context,
-            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
             0,
             std::ptr::null_mut::<Local_Value>(),
         ));
@@ -8939,21 +8902,21 @@ impl DebugTest_DebugStepForIn_Test {
         // optimized.
         let src_2: *const i8 =
             c"function foo() {   var a = {a:[1, 2, 3]};  for (x in a.a) {    b = 0;  }}foo()".as_ptr();
-        foo = CompileFunction_LocalContext_ptr(&raw mut env, src_2, c"foo".as_ptr());
+        foo = CompileFunction_LocalContext_ptr(env, src_2, c"foo".as_ptr());
         SetBreakPoint(foo, 0, std::ptr::null::<i8>());
         DebugEventCounter::set_step_action(&raw mut run_step, StepInto);
         *break_point_hit_count.p() = 0;
         MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const foo),
             context,
-            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
             0,
             std::ptr::null_mut::<Local_Value>(),
         ));
         let _cmp = CmpEQImpl_i32_i32(9, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"9 == break_point_hit_count");
         // Get rid of the debug event listener.
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
     }
 }
@@ -9051,47 +9014,47 @@ impl DebugTest_DebugStepWith_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
+        let _env = rt::guard(env);
+        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         // Register a debug event listener which steps and counts.
         let mut run_step = DebugEventCounter::new();
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut run_step as *mut DebugDelegate);
-        let context = LocalContext::local(&raw const env);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut run_step as *mut DebugDelegate);
+        let context = LocalContext::local(env);
         // Create a function for testing stepping. Run it to allow it to get
         // optimized.
         let src: *const i8 = c"function foo(x) {   var a = {};  with (a) {}  with (b) {}}foo()".as_ptr();
         rt::check!(
             Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-                Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
+                Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
                 context,
-                Local_Value::new_String_(v8_str_Isolate_ptr(LocalContext::isolate(&raw const env), c"b".as_ptr())),
-                Local_Value::new_Object(Object::New(LocalContext::isolate(&raw const env)))
+                Local_Value::new_String_(v8_str_Isolate_ptr(LocalContext::isolate(env), c"b".as_ptr())),
+                Local_Value::new_Object(Object::New(LocalContext::isolate(env)))
             )),
             V8_Fatal,
             c"env->Global() ->Set(context, v8_str(env.isolate(), \"b\"), v8::Object::New(env.isolate())) .FromJust()"
         );
-        let foo = CompileFunction_LocalContext_ptr(&raw mut env, src, c"foo".as_ptr());
+        let foo = CompileFunction_LocalContext_ptr(env, src, c"foo".as_ptr());
         SetBreakPoint(foo, 8, std::ptr::null::<i8>());
         DebugEventCounter::set_step_action(&raw mut run_step, StepInto);
         *break_point_hit_count.p() = 0;
         MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const foo),
             context,
-            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
             0,
             std::ptr::null_mut::<Local_Value>(),
         ));
         let _cmp = CmpEQImpl_i32_i32(4, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"4 == break_point_hit_count");
         // Get rid of the debug event listener.
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
     }
 }
@@ -9190,31 +9153,31 @@ impl DebugTest_DebugConditional_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let isolate = LocalContext::isolate(&raw const env);
+        let _env = rt::guard(env);
+        let isolate = LocalContext::isolate(env);
         let _scope = rt::scoped(HandleScope::new(isolate));
         // Register a debug event listener which steps and counts.
         let mut run_step = DebugEventCounter::new();
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut run_step as *mut DebugDelegate);
-        let context = LocalContext::local(&raw const env);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut run_step as *mut DebugDelegate);
+        let context = LocalContext::local(env);
         // Create a function for testing stepping. Run it to allow it to get
         // optimized.
         let src: *const i8 = c"function foo(x) {   return x ? 1 : 2;}foo()".as_ptr();
-        let foo = CompileFunction_LocalContext_ptr(&raw mut env, src, c"foo".as_ptr());
+        let foo = CompileFunction_LocalContext_ptr(env, src, c"foo".as_ptr());
         SetBreakPoint(foo, 0, std::ptr::null::<i8>());
         DebugEventCounter::set_step_action(&raw mut run_step, StepInto);
         *break_point_hit_count.p() = 0;
         MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const foo),
             context,
-            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
             0,
             std::ptr::null_mut::<Local_Value>(),
         ));
@@ -9227,14 +9190,14 @@ impl DebugTest_DebugConditional_Test {
         MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const foo),
             context,
-            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
             argc,
             &raw mut argv_true as *mut Local_Value,
         ));
         let _cmp = CmpEQImpl_i32_i32(2, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"2 == break_point_hit_count");
         // Get rid of the debug event listener.
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
     }
 }
@@ -9333,37 +9296,34 @@ impl DebugTest_DebugStepNatives_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
+        let _env = rt::guard(env);
+        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         // Create a function for testing stepping.
-        let foo = CompileFunction_LocalContext_ptr(
-            &raw mut env,
-            c"function foo(){debugger;Math.sin(1);}".as_ptr(),
-            c"foo".as_ptr(),
-        );
+        let foo =
+            CompileFunction_LocalContext_ptr(env, c"function foo(){debugger;Math.sin(1);}".as_ptr(), c"foo".as_ptr());
         // Register a debug event listener which steps and counts.
         let mut run_step = DebugEventCounter::new();
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut run_step as *mut DebugDelegate);
-        let context = LocalContext::local(&raw const env);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut run_step as *mut DebugDelegate);
+        let context = LocalContext::local(env);
         DebugEventCounter::set_step_action(&raw mut run_step, StepInto);
         *break_point_hit_count.p() = 0;
         MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const foo),
             context,
-            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
             0,
             std::ptr::null_mut::<Local_Value>(),
         ));
         let _cmp = CmpEQImpl_i32_i32(3, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"3 == break_point_hit_count");
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
     }
 }
@@ -9462,36 +9422,33 @@ impl DebugTest_DebugCountNatives_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
+        let _env = rt::guard(env);
+        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         // Create a function for testing stepping.
-        let foo = CompileFunction_LocalContext_ptr(
-            &raw mut env,
-            c"function foo(){debugger;Math.sin(1);}".as_ptr(),
-            c"foo".as_ptr(),
-        );
-        let context = LocalContext::local(&raw const env);
+        let foo =
+            CompileFunction_LocalContext_ptr(env, c"function foo(){debugger;Math.sin(1);}".as_ptr(), c"foo".as_ptr());
+        let context = LocalContext::local(env);
         // Register a debug event listener which just counts.
         let mut delegate = DebugEventCounter::new();
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut delegate as *mut DebugDelegate);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
         *break_point_hit_count.p() = 0;
         MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const foo),
             context,
-            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
             0,
             std::ptr::null_mut::<Local_Value>(),
         ));
         let _cmp = CmpEQImpl_i32_i32(1, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"1 == break_point_hit_count");
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
     }
 }
@@ -9591,33 +9548,33 @@ impl DebugTest_DebugStepFunctionApply_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
+        let _env = rt::guard(env);
+        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         // Create a function for testing stepping.
-        let foo = CompileFunction_LocalContext_ptr(&raw mut env, c"function bar(x, y, z) { if (x == 1) { a = y; b = z; } }function foo(){ debugger; bar.apply(this, [1,2,3]); }".as_ptr(), c"foo".as_ptr());
+        let foo = CompileFunction_LocalContext_ptr(env, c"function bar(x, y, z) { if (x == 1) { a = y; b = z; } }function foo(){ debugger; bar.apply(this, [1,2,3]); }".as_ptr(), c"foo".as_ptr());
         // Register a debug event listener which steps and counts.
         let mut run_step = DebugEventCounter::new();
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut run_step as *mut DebugDelegate);
-        let context = LocalContext::local(&raw const env);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut run_step as *mut DebugDelegate);
+        let context = LocalContext::local(env);
         DebugEventCounter::set_step_action(&raw mut run_step, StepInto);
         *break_point_hit_count.p() = 0;
         MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const foo),
             context,
-            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
             0,
             std::ptr::null_mut::<Local_Value>(),
         ));
         let _cmp = CmpEQImpl_i32_i32(7, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"7 == break_point_hit_count");
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
     }
 }
@@ -9717,32 +9674,32 @@ impl DebugTest_DebugCountFunctionApply_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
+        let _env = rt::guard(env);
+        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         // Create a function for testing stepping.
-        let foo = CompileFunction_LocalContext_ptr(&raw mut env, c"function bar(x, y, z) { if (x == 1) { a = y; b = z; } }function foo(){ debugger; bar.apply(this, [1,2,3]); }".as_ptr(), c"foo".as_ptr());
+        let foo = CompileFunction_LocalContext_ptr(env, c"function bar(x, y, z) { if (x == 1) { a = y; b = z; } }function foo(){ debugger; bar.apply(this, [1,2,3]); }".as_ptr(), c"foo".as_ptr());
         // Register a debug event listener which just counts.
         let mut delegate = DebugEventCounter::new();
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut delegate as *mut DebugDelegate);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
         *break_point_hit_count.p() = 0;
-        let context = LocalContext::local(&raw const env);
+        let context = LocalContext::local(env);
         MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const foo),
             context,
-            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
             0,
             std::ptr::null_mut::<Local_Value>(),
         ));
         let _cmp = CmpEQImpl_i32_i32(1, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"1 == break_point_hit_count");
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
     }
 }
@@ -9842,29 +9799,29 @@ impl DebugTest_DebugStepFunctionCall_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let isolate = LocalContext::isolate(&raw const env);
+        let _env = rt::guard(env);
+        let isolate = LocalContext::isolate(env);
         let _scope = rt::scoped(HandleScope::new(isolate));
-        let context = LocalContext::local(&raw const env);
+        let context = LocalContext::local(env);
         // Create a function for testing stepping.
-        let foo = CompileFunction_LocalContext_ptr(&raw mut env, c"function bar(x, y, z) { if (x == 1) { a = y; b = z; } }function foo(a){ debugger;                 if (a) {                   bar.call(this, 1, 2, 3);                 } else {                   bar.call(this, 0);                 }}".as_ptr(), c"foo".as_ptr());
+        let foo = CompileFunction_LocalContext_ptr(env, c"function bar(x, y, z) { if (x == 1) { a = y; b = z; } }function foo(a){ debugger;                 if (a) {                   bar.call(this, 1, 2, 3);                 } else {                   bar.call(this, 0);                 }}".as_ptr(), c"foo".as_ptr());
         // Register a debug event listener which steps and counts.
         let mut run_step = DebugEventCounter::new();
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut run_step as *mut DebugDelegate);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut run_step as *mut DebugDelegate);
         DebugEventCounter::set_step_action(&raw mut run_step, StepInto);
         // Check stepping where the if condition in bar is false.
         *break_point_hit_count.p() = 0;
         MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const foo),
             context,
-            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
             0,
             std::ptr::null_mut::<Local_Value>(),
         ));
@@ -9877,13 +9834,13 @@ impl DebugTest_DebugStepFunctionCall_Test {
         MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const foo),
             context,
-            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
             argc,
             &raw mut argv as *mut Local_Value,
         ));
         let _cmp = CmpEQImpl_i32_i32(8, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"8 == break_point_hit_count");
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
     }
 }
@@ -9983,27 +9940,27 @@ impl DebugTest_DebugCountFunctionCall_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let isolate = LocalContext::isolate(&raw const env);
+        let _env = rt::guard(env);
+        let isolate = LocalContext::isolate(env);
         let _scope = rt::scoped(HandleScope::new(isolate));
-        let context = LocalContext::local(&raw const env);
+        let context = LocalContext::local(env);
         // Create a function for testing stepping.
-        let foo = CompileFunction_LocalContext_ptr(&raw mut env, c"function bar(x, y, z) { if (x == 1) { a = y; b = z; } }function foo(a){ debugger;                 if (a) {                   bar.call(this, 1, 2, 3);                 } else {                   bar.call(this, 0);                 }}".as_ptr(), c"foo".as_ptr());
+        let foo = CompileFunction_LocalContext_ptr(env, c"function bar(x, y, z) { if (x == 1) { a = y; b = z; } }function foo(a){ debugger;                 if (a) {                   bar.call(this, 1, 2, 3);                 } else {                   bar.call(this, 0);                 }}".as_ptr(), c"foo".as_ptr());
         // Register a debug event listener which just counts.
         let mut delegate = DebugEventCounter::new();
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut delegate as *mut DebugDelegate);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
         *break_point_hit_count.p() = 0;
         MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const foo),
             context,
-            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
             0,
             std::ptr::null_mut::<Local_Value>(),
         ));
@@ -10109,34 +10066,34 @@ impl DebugTest_DebugStepFunctionCallApply_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let isolate = LocalContext::isolate(&raw const env);
+        let _env = rt::guard(env);
+        let isolate = LocalContext::isolate(env);
         let _scope = rt::scoped(HandleScope::new(isolate));
-        let context = LocalContext::local(&raw const env);
+        let context = LocalContext::local(env);
         // Create a function for testing stepping.
-        let foo = CompileFunction_LocalContext_ptr(&raw mut env, c"function bar() { }function foo(){ debugger;                Function.call.apply(bar);                Function.call.apply(Function.call, [Function.call, bar]);}".as_ptr(), c"foo".as_ptr());
+        let foo = CompileFunction_LocalContext_ptr(env, c"function bar() { }function foo(){ debugger;                Function.call.apply(bar);                Function.call.apply(Function.call, [Function.call, bar]);}".as_ptr(), c"foo".as_ptr());
         // Register a debug event listener which steps and counts.
         let mut run_step = DebugEventCounter::new();
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut run_step as *mut DebugDelegate);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut run_step as *mut DebugDelegate);
         DebugEventCounter::set_step_action(&raw mut run_step, StepInto);
         *break_point_hit_count.p() = 0;
         MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const foo),
             context,
-            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
             0,
             std::ptr::null_mut::<Local_Value>(),
         ));
         let _cmp = CmpEQImpl_i32_i32(6, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"6 == break_point_hit_count");
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
     }
 }
@@ -10236,27 +10193,27 @@ impl DebugTest_DebugCountFunctionCallApply_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let isolate = LocalContext::isolate(&raw const env);
+        let _env = rt::guard(env);
+        let isolate = LocalContext::isolate(env);
         let _scope = rt::scoped(HandleScope::new(isolate));
-        let context = LocalContext::local(&raw const env);
+        let context = LocalContext::local(env);
         // Create a function for testing stepping.
-        let foo = CompileFunction_LocalContext_ptr(&raw mut env, c"function bar() { }function foo(){ debugger;                Function.call.apply(bar);                Function.call.apply(Function.call, [Function.call, bar]);}".as_ptr(), c"foo".as_ptr());
+        let foo = CompileFunction_LocalContext_ptr(env, c"function bar() { }function foo(){ debugger;                Function.call.apply(bar);                Function.call.apply(Function.call, [Function.call, bar]);}".as_ptr(), c"foo".as_ptr());
         // Register a debug event listener which just counts.
         let mut delegate = DebugEventCounter::new();
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut delegate as *mut DebugDelegate);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
         *break_point_hit_count.p() = 0;
         MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const foo),
             context,
-            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
             0,
             std::ptr::null_mut::<Local_Value>(),
         ));
@@ -10360,27 +10317,27 @@ impl DebugTest_PauseInScript_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-        let isolate = LocalContext::isolate(&raw const env) as *mut crate::src::execution::isolate::Isolate;
+        let _env = rt::guard(env);
+        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+        let isolate = LocalContext::isolate(env) as *mut crate::src::execution::isolate::Isolate;
         // Register a debug event listener which counts.
         let mut event_counter = DebugEventCounter::new();
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut event_counter as *mut DebugDelegate);
-        let context = LocalContext::local(&raw const env);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut event_counter as *mut DebugDelegate);
+        let context = LocalContext::local(env);
         // Create a script that returns a function.
         let src: *const i8 = c"(function (evt) {})".as_ptr();
         let script_name: *const i8 = c"StepInHandlerTest".as_ptr();
-        let mut origin = rt::room!(ScriptOrigin);
+        rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
-            &raw mut origin,
-            Local_Value::new_String_(v8_str_Isolate_ptr(LocalContext::isolate(&raw const env), script_name)),
+            origin,
+            Local_Value::new_String_(v8_str_Isolate_ptr(LocalContext::isolate(env), script_name)),
             0,
             0,
             false,
@@ -10393,8 +10350,8 @@ impl DebugTest_PauseInScript_Test {
         );
         let script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
             context,
-            v8_str_Isolate_ptr(LocalContext::isolate(&raw const env), src),
-            &raw mut origin,
+            v8_str_Isolate_ptr(LocalContext::isolate(env), src),
+            origin,
         ));
         // Set breakpoint in the script.
         let i_script = Handle_Script::new_Tagged_Script_Isolate_ptr(
@@ -10436,7 +10393,7 @@ impl DebugTest_PauseInScript_Test {
         let _cmp = CmpEQImpl_i32_i32(1, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"1 == break_point_hit_count");
         // Get rid of the debug delegate.
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
     }
 }
@@ -10537,27 +10494,27 @@ impl DebugTest_DebugBreak_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).stress_compaction, false);
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let isolate = LocalContext::isolate(&raw const env);
+        let _env = rt::guard(env);
+        let isolate = LocalContext::isolate(env);
         let _scope = rt::scoped(HandleScope::new(isolate));
         // Register a debug event listener which sets the break flag and counts.
         let mut delegate = DebugEventBreak::new();
         SetDebugDelegate(isolate, &raw mut delegate as *mut DebugDelegate);
-        let context = LocalContext::local(&raw const env);
+        let context = LocalContext::local(env);
         // Create a function for testing stepping.
         let src: *const i8 =
             c"function f0() {}function f1(x1) {}function f2(x1,x2) {}function f3(x1,x2,x3) {}".as_ptr();
-        let f0 = CompileFunction_LocalContext_ptr(&raw mut env, src, c"f0".as_ptr());
-        let f1 = CompileFunction_LocalContext_ptr(&raw mut env, src, c"f1".as_ptr());
-        let f2 = CompileFunction_LocalContext_ptr(&raw mut env, src, c"f2".as_ptr());
-        let f3 = CompileFunction_LocalContext_ptr(&raw mut env, src, c"f3".as_ptr());
+        let f0 = CompileFunction_LocalContext_ptr(env, src, c"f0".as_ptr());
+        let f1 = CompileFunction_LocalContext_ptr(env, src, c"f1".as_ptr());
+        let f2 = CompileFunction_LocalContext_ptr(env, src, c"f2".as_ptr());
+        let f3 = CompileFunction_LocalContext_ptr(env, src, c"f3".as_ptr());
         // Call the function to make sure it is compiled.
         let mut argv: [Local_Value; 4] = [
             Local_Value::new_Number(Number::New_i32(isolate, 1)),
@@ -10569,33 +10526,33 @@ impl DebugTest_DebugBreak_Test {
         MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const f0),
             context,
-            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
             0,
             std::ptr::null_mut::<Local_Value>(),
         ));
         MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const f1),
             context,
-            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
             0,
             std::ptr::null_mut::<Local_Value>(),
         ));
         MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const f2),
             context,
-            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
             0,
             std::ptr::null_mut::<Local_Value>(),
         ));
         MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const f3),
             context,
-            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
             0,
             std::ptr::null_mut::<Local_Value>(),
         ));
         // Set the debug break flag.
-        SetBreakOnNextFunctionCall(LocalContext::isolate(&raw const env));
+        SetBreakOnNextFunctionCall(LocalContext::isolate(env));
         // Call all functions with different argument count.
         *break_point_hit_count.p() = 0;
         let mut i: u32 = 0;
@@ -10603,28 +10560,28 @@ impl DebugTest_DebugBreak_Test {
             MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
                 Local_Function::op_arrow(&raw const f0),
                 context,
-                Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+                Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
                 i as i32,
                 &raw mut argv as *mut Local_Value,
             ));
             MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
                 Local_Function::op_arrow(&raw const f1),
                 context,
-                Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+                Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
                 i as i32,
                 &raw mut argv as *mut Local_Value,
             ));
             MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
                 Local_Function::op_arrow(&raw const f2),
                 context,
-                Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+                Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
                 i as i32,
                 &raw mut argv as *mut Local_Value,
             ));
             MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
                 Local_Function::op_arrow(&raw const f3),
                 context,
-                Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+                Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
                 i as i32,
                 &raw mut argv as *mut Local_Value,
             ));
@@ -10633,7 +10590,7 @@ impl DebugTest_DebugBreak_Test {
         let _cmp = CmpEQImpl_usize_i32(4 * size_of::<[i8; 4]>(), *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"4 * (sizeof(ArraySizeHelper(argv))) == break_point_hit_count");
         // Get rid of the debug event listener.
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
     }
 }
@@ -10901,15 +10858,15 @@ impl DebugTest_DebugBreakInWrappedScript_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).stress_compaction, false);
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let isolate = LocalContext::isolate(&raw const env);
+        let _env = rt::guard(env);
+        let isolate = LocalContext::isolate(env);
         let _scope = rt::scoped(HandleScope::new(isolate));
         // Register a debug event listener which sets the break flag and counts.
         let mut delegate = DebugScopingListener::new();
@@ -10924,7 +10881,7 @@ impl DebugTest_DebugBreakInWrappedScript_Test {
             );
             let _script_source = rt::guard(&raw mut script_source);
             let fun = MaybeLocal_Function::ToLocalChecked(&mut ScriptCompiler::CompileFunction(
-                LocalContext::local(&raw const env),
+                LocalContext::local(env),
                 &raw mut script_source,
                 0,
                 std::ptr::null_mut::<Local_String_>(),
@@ -10935,8 +10892,8 @@ impl DebugTest_DebugBreakInWrappedScript_Test {
             ));
             let result = MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
                 Local_Function::op_arrow(&raw const fun),
-                LocalContext::local(&raw const env),
-                Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+                LocalContext::local(env),
+                Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
                 0,
                 std::ptr::null_mut::<Local_Value>(),
             ));
@@ -10944,7 +10901,7 @@ impl DebugTest_DebugBreakInWrappedScript_Test {
             rt::check!(
                 Maybe_bool::FromJust(&mut Value::Equals(
                     Local_String_::op_arrow(&Local_String_::Cast_Value(result)) as *const Value,
-                    LocalContext::local(&raw const env),
+                    LocalContext::local(env),
                     Local_Value::new_String_(v8_str(*DebugTest_DebugBreakInWrappedScript_Test_TestBody_expect.p()))
                 )),
                 V8_Fatal,
@@ -10952,7 +10909,7 @@ impl DebugTest_DebugBreakInWrappedScript_Test {
             );
         }
         // Get rid of the debug event listener.
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         let _cmp = CmpEQImpl_i32_u32(1, DebugScopingListener::break_count(&raw const delegate));
         rt::check!(_cmp, V8_Fatal, c"1 == delegate.break_count()");
         debug_unittest_CheckDebuggerUnloaded();
@@ -11193,15 +11150,15 @@ impl DebugTest_DebugScopeIteratorWrappedFunctionWithContextExtension_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let isolate = LocalContext::isolate(&raw const env);
+        let _env = rt::guard(env);
+        let isolate = LocalContext::isolate(env);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let mut delegate = ScopeTypesListener::new();
         let _delegate = rt::guard(&raw mut delegate);
@@ -11216,7 +11173,7 @@ impl DebugTest_DebugScopeIteratorWrappedFunctionWithContextExtension_Test {
         rt::check!(
             Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
                 Local_Object::op_arrow(&raw const extension),
-                LocalContext::local(&raw const env),
+                LocalContext::local(env),
                 Local_Value::new_String_(v8_str(c"ext".as_ptr())),
                 Local_Value::new_Number(v8_num(3.0))
             )),
@@ -11224,7 +11181,7 @@ impl DebugTest_DebugScopeIteratorWrappedFunctionWithContextExtension_Test {
             c"extension->Set(env.local(), v8_str(\"ext\"), v8_num(3)).FromJust()"
         );
         let fun = MaybeLocal_Function::ToLocalChecked(&mut ScriptCompiler::CompileFunction(
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
             &raw mut script_source,
             0,
             std::ptr::null_mut::<Local_String_>(),
@@ -11235,14 +11192,14 @@ impl DebugTest_DebugScopeIteratorWrappedFunctionWithContextExtension_Test {
         ));
         MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const fun),
-            LocalContext::local(&raw const env),
-            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+            LocalContext::local(env),
+            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
             0,
             std::ptr::null_mut::<Local_Value>(),
         ));
-        let mut expected = rt::room!(vector_ScopeType);
+        rt::local!(expected, vector_ScopeType);
         vector_ScopeType::ctor(
-            &raw mut expected,
+            expected,
             initializer_list_ScopeType {
                 __begin_: &[
                     ScopeIterator::ScopeTypeLocal,
@@ -11254,12 +11211,9 @@ impl DebugTest_DebugScopeIteratorWrappedFunctionWithContextExtension_Test {
                 __size_: 5,
             },
         );
-        let _expected = rt::guard(&raw mut expected);
+        let _expected = rt::guard(expected);
         rt::check!(
-            op_eq_ScopeType_allocator_ScopeType(
-                ScopeTypesListener::scope_types(&raw const delegate),
-                &raw const expected
-            ),
+            op_eq_ScopeType_allocator_ScopeType(ScopeTypesListener::scope_types(&raw const delegate), expected),
             V8_Fatal,
             c"delegate.scope_types() == expected"
         );
@@ -11369,19 +11323,19 @@ impl DebugTest_DebugScopeIteratorWithFunctionTemplate_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let _handle_scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-        let isolate = LocalContext::isolate(&raw const env);
+        let _env = rt::guard(env);
+        let _handle_scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+        let isolate = LocalContext::isolate(env);
         EnableDebugger(isolate);
         let func = MaybeLocal_Function::ToLocalChecked(&mut Function::New(
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
             Some(EmptyHandler),
             Local_Data::new(),
             0,
@@ -11493,22 +11447,22 @@ impl DebugTest_DebugBreakWithoutJS_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).stress_compaction, false);
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let isolate = LocalContext::isolate(&raw const env);
+        let _env = rt::guard(env);
+        let isolate = LocalContext::isolate(env);
         let _scope = rt::scoped(HandleScope::new(isolate));
-        let context = LocalContext::local(&raw const env);
+        let context = LocalContext::local(env);
         // Register a debug event listener which sets the break flag and counts.
         let mut delegate = DebugEventBreak::new();
         SetDebugDelegate(isolate, &raw mut delegate as *mut DebugDelegate);
         // Set the debug break flag.
-        SetBreakOnNextFunctionCall(LocalContext::isolate(&raw const env));
+        SetBreakOnNextFunctionCall(LocalContext::isolate(env));
         let json = v8_str(c"[1]".as_ptr());
         let parsed =
             MaybeLocal_Value::ToLocalChecked(&mut JSON::Parse(context, json, optional_ScriptOrigin::new(nullopt)));
@@ -11531,7 +11485,7 @@ impl DebugTest_DebugBreakWithoutJS_Test {
         let _cmp = CmpEQImpl_i32_i32(1, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"1 == break_point_hit_count");
         // Get rid of the debug event listener.
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
     }
 }
@@ -11629,47 +11583,47 @@ impl DebugTest_DisableBreak_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
+        let _env = rt::guard(env);
+        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         // Register a debug event listener which sets the break flag and counts.
         let mut delegate = DebugEventCounter::new();
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut delegate as *mut DebugDelegate);
-        let context = LocalContext::local(&raw const env);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
+        let context = LocalContext::local(env);
         // Create a function for testing stepping.
         let src: *const i8 = c"function f() {g()};function g(){i=0; while(i<10){i++}}".as_ptr();
-        let f = CompileFunction_LocalContext_ptr(&raw mut env, src, c"f".as_ptr());
+        let f = CompileFunction_LocalContext_ptr(env, src, c"f".as_ptr());
         // Set, test and cancel debug break.
-        SetBreakOnNextFunctionCall(LocalContext::isolate(&raw const env));
-        ClearBreakOnNextFunctionCall(LocalContext::isolate(&raw const env));
+        SetBreakOnNextFunctionCall(LocalContext::isolate(env));
+        ClearBreakOnNextFunctionCall(LocalContext::isolate(env));
         // Set the debug break flag.
-        SetBreakOnNextFunctionCall(LocalContext::isolate(&raw const env));
+        SetBreakOnNextFunctionCall(LocalContext::isolate(env));
         // Call all functions with different argument count.
         *break_point_hit_count.p() = 0;
         MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const f),
             context,
-            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
             0,
             std::ptr::null_mut::<Local_Value>(),
         ));
         let _cmp = CmpEQImpl_i32_i32(1, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"1 == break_point_hit_count");
         {
-            SetBreakOnNextFunctionCall(LocalContext::isolate(&raw const env));
-            let isolate = LocalContext::isolate(&raw const env) as *mut crate::src::execution::isolate::Isolate;
+            SetBreakOnNextFunctionCall(LocalContext::isolate(env));
+            let isolate = LocalContext::isolate(env) as *mut crate::src::execution::isolate::Isolate;
             let _disable_break =
                 rt::scoped(DisableBreak::new(crate::src::execution::isolate::Isolate::debug(isolate), true));
             MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
                 Local_Function::op_arrow(&raw const f),
                 context,
-                Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+                Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
                 0,
                 std::ptr::null_mut::<Local_Value>(),
             ));
@@ -11679,14 +11633,14 @@ impl DebugTest_DisableBreak_Test {
         MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const f),
             context,
-            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
             0,
             std::ptr::null_mut::<Local_Value>(),
         ));
         let _cmp = CmpEQImpl_i32_i32(2, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"2 == break_point_hit_count");
         // Get rid of the debug event listener.
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
     }
 }
@@ -11786,28 +11740,28 @@ impl DebugTest_DisableDebuggerStatement_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
+        let _env = rt::guard(env);
+        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         // Register a debug event listener which sets the break flag and counts.
         let mut delegate = DebugEventCounter::new();
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut delegate as *mut DebugDelegate);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
         CompileRun(c"debugger;".as_ptr());
         let _cmp = CmpEQImpl_i32_i32(1, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"1 == break_point_hit_count");
         // Check that we ignore debugger statement when breakpoints aren't active.
-        let isolate = LocalContext::isolate(&raw const env) as *mut crate::src::execution::isolate::Isolate;
+        let isolate = LocalContext::isolate(env) as *mut crate::src::execution::isolate::Isolate;
         Debug::set_break_points_active(crate::src::execution::isolate::Isolate::debug(isolate), false);
         CompileRun(c"debugger;".as_ptr());
         let _cmp = CmpEQImpl_i32_i32(1, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"1 == break_point_hit_count");
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
     }
 }
 
@@ -12145,27 +12099,27 @@ impl DebugTest_DebuggerUnload_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let _handle_scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
+        let _env = rt::guard(env);
+        let _handle_scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         // Check debugger is unloaded before it is used.
         debug_unittest_CheckDebuggerUnloaded();
         // Set a debug event listener.
         *break_point_hit_count.p() = 0;
         let mut delegate = DebugEventCounter::new();
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut delegate as *mut DebugDelegate);
-        let context = LocalContext::local(&raw const env);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
+        let context = LocalContext::local(env);
         {
-            let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
+            let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
             // Create a couple of functions for the test.
-            let foo = CompileFunction_LocalContext_ptr(&raw mut env, c"function foo(){x=1}".as_ptr(), c"foo".as_ptr());
-            let bar = CompileFunction_LocalContext_ptr(&raw mut env, c"function bar(){y=2}".as_ptr(), c"bar".as_ptr());
+            let foo = CompileFunction_LocalContext_ptr(env, c"function foo(){x=1}".as_ptr(), c"foo".as_ptr());
+            let bar = CompileFunction_LocalContext_ptr(env, c"function bar(){y=2}".as_ptr(), c"bar".as_ptr());
             // Set some break points.
             SetBreakPoint(foo, 0, std::ptr::null::<i8>());
             SetBreakPoint(foo, 4, std::ptr::null::<i8>());
@@ -12176,7 +12130,7 @@ impl DebugTest_DebuggerUnload_Test {
             MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
                 Local_Function::op_arrow(&raw const foo),
                 context,
-                Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+                Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
                 0,
                 std::ptr::null_mut::<Local_Value>(),
             ));
@@ -12185,7 +12139,7 @@ impl DebugTest_DebuggerUnload_Test {
             MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
                 Local_Function::op_arrow(&raw const bar),
                 context,
-                Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+                Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
                 0,
                 std::ptr::null_mut::<Local_Value>(),
             ));
@@ -12194,7 +12148,7 @@ impl DebugTest_DebuggerUnload_Test {
         }
         // Remove the debug event listener without clearing breakpoints. Do this
         // outside a handle scope.
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
     }
 }
@@ -12297,15 +12251,15 @@ impl DebugTest_DebugScriptLineEndsAreAscending_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let isolate = LocalContext::isolate(&raw const env);
+        let _env = rt::guard(env);
+        let isolate = LocalContext::isolate(env);
         let _scope = rt::scoped(HandleScope::new(isolate));
         // Compile a test script.
         let script_source = v8_str_Isolate_ptr(isolate, c"function f() {\n  debugger;\n}\n".as_ptr());
@@ -12324,7 +12278,7 @@ impl DebugTest_DebugScriptLineEndsAreAscending_Test {
             Local_Data::new(),
         );
         let script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
             script_source,
             &raw mut origin1,
         ));
@@ -12682,9 +12636,9 @@ impl DebugTest_ContextData_Test {
         let source: *const i8 = c"function f() { debugger; }".as_ptr();
         // Enter and run function in the first context.
         {
-            let mut context_scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(&raw mut context_scope, context_1);
-            let _context_scope = rt::guard(&raw mut context_scope);
+            rt::local!(context_scope, Context_Scope);
+            Context_Scope::ctor(context_scope, context_1);
+            let _context_scope = rt::guard(context_scope);
             PersistentBase_Context::Reset_Context(
                 expected_context_global.p() as *mut PersistentBase_Context,
                 isolate,
@@ -12706,9 +12660,9 @@ impl DebugTest_ContextData_Test {
         }
         // Enter and run function in the second context.
         {
-            let mut context_scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(&raw mut context_scope, context_2);
-            let _context_scope_2 = rt::guard(&raw mut context_scope);
+            rt::local!(context_scope, Context_Scope);
+            Context_Scope::ctor(context_scope, context_2);
+            let _context_scope_2 = rt::guard(context_scope);
             PersistentBase_Context::Reset_Context(
                 expected_context_global.p() as *mut PersistentBase_Context,
                 isolate,
@@ -12868,9 +12822,9 @@ impl DebugTest_EvalContextData_Test {
         let source: *const i8 = c"function f() { eval('debugger;'); }".as_ptr();
         // Enter and run function in the context.
         {
-            let mut context_scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(&raw mut context_scope, context_1);
-            let _context_scope = rt::guard(&raw mut context_scope);
+            rt::local!(context_scope, Context_Scope);
+            Context_Scope::ctor(context_scope, context_1);
+            let _context_scope = rt::guard(context_scope);
             PersistentBase_Context::Reset_Context(
                 expected_context_global.p() as *mut PersistentBase_Context,
                 isolate,
@@ -13095,40 +13049,40 @@ impl DebugTest_AfterCompileEventWhenEventListenerIsReset_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-        let context = LocalContext::local(&raw const env);
+        let _env = rt::guard(env);
+        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+        let context = LocalContext::local(env);
         let script: *const i8 = c"var a=1".as_ptr();
         let mut delegate = ScriptCompiledDelegate::new();
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut delegate as *mut DebugDelegate);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
         MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
             v8_Local_Script_c65f6::op_arrow(&v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
                 context,
-                v8_str_Isolate_ptr(LocalContext::isolate(&raw const env), script),
+                v8_str_Isolate_ptr(LocalContext::isolate(env), script),
                 std::ptr::null_mut::<ScriptOrigin>(),
             ))),
             context,
         ));
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut delegate as *mut DebugDelegate);
-        SetBreakOnNextFunctionCall(LocalContext::isolate(&raw const env));
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
+        SetBreakOnNextFunctionCall(LocalContext::isolate(env));
         MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
             v8_Local_Script_c65f6::op_arrow(&v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
                 context,
-                v8_str_Isolate_ptr(LocalContext::isolate(&raw const env), script),
+                v8_str_Isolate_ptr(LocalContext::isolate(env), script),
                 std::ptr::null_mut::<ScriptOrigin>(),
             ))),
             context,
         ));
         // Setting listener to nullptr should cause debugger unload.
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
         let _cmp = CmpEQImpl_i32_i32(2, delegate.after_compile_event_count);
         rt::check!(_cmp, V8_Fatal, c"2 == delegate.after_compile_event_count");
@@ -13232,26 +13186,26 @@ impl DebugTest_SyntaxErrorEventOnSyntaxException_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
+        let _env = rt::guard(env);
+        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         // For this test, we want to break on uncaught exceptions:
-        ChangeBreakOnException(LocalContext::isolate(&raw const env), false, true);
+        ChangeBreakOnException(LocalContext::isolate(env), false, true);
         let mut delegate = ScriptCompiledDelegate::new();
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut delegate as *mut DebugDelegate);
-        let context = LocalContext::local(&raw const env);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
+        let context = LocalContext::local(env);
         let _cmp = CmpEQImpl_i32_i32(0, delegate.compile_error_event_count);
         rt::check!(_cmp, V8_Fatal, c"0 == delegate.compile_error_event_count");
         rt::check!(
             Script::Compile(
                 context,
-                v8_str_Isolate_ptr(LocalContext::isolate(&raw const env), c"+++".as_ptr()),
+                v8_str_Isolate_ptr(LocalContext::isolate(env), c"+++".as_ptr()),
                 std::ptr::null_mut::<ScriptOrigin>()
             )
             .IsEmpty(),
@@ -13263,7 +13217,7 @@ impl DebugTest_SyntaxErrorEventOnSyntaxException_Test {
         rt::check!(
             Script::Compile(
                 context,
-                v8_str_Isolate_ptr(LocalContext::isolate(&raw const env), c"/sel\\/: \\".as_ptr()),
+                v8_str_Isolate_ptr(LocalContext::isolate(env), c"/sel\\/: \\".as_ptr()),
                 std::ptr::null_mut::<ScriptOrigin>()
             )
             .IsEmpty(),
@@ -13274,7 +13228,7 @@ impl DebugTest_SyntaxErrorEventOnSyntaxException_Test {
         rt::check!(_cmp, V8_Fatal, c"2 == delegate.compile_error_event_count");
         let script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
             context,
-            v8_str_Isolate_ptr(LocalContext::isolate(&raw const env), c"JSON.parse('1234:')".as_ptr()),
+            v8_str_Isolate_ptr(LocalContext::isolate(env), c"JSON.parse('1234:')".as_ptr()),
             std::ptr::null_mut::<ScriptOrigin>(),
         ));
         let _cmp = CmpEQImpl_i32_i32(2, delegate.compile_error_event_count);
@@ -13288,14 +13242,14 @@ impl DebugTest_SyntaxErrorEventOnSyntaxException_Test {
         rt::check!(_cmp, V8_Fatal, c"3 == delegate.compile_error_event_count");
         v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
             context,
-            v8_str_Isolate_ptr(LocalContext::isolate(&raw const env), c"new RegExp('/\\/\\\\');".as_ptr()),
+            v8_str_Isolate_ptr(LocalContext::isolate(env), c"new RegExp('/\\/\\\\');".as_ptr()),
             std::ptr::null_mut::<ScriptOrigin>(),
         ));
         let _cmp = CmpEQImpl_i32_i32(3, delegate.compile_error_event_count);
         rt::check!(_cmp, V8_Fatal, c"3 == delegate.compile_error_event_count");
         v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
             context,
-            v8_str_Isolate_ptr(LocalContext::isolate(&raw const env), c"throw 1;".as_ptr()),
+            v8_str_Isolate_ptr(LocalContext::isolate(env), c"throw 1;".as_ptr()),
             std::ptr::null_mut::<ScriptOrigin>(),
         ));
         let _cmp = CmpEQImpl_i32_i32(3, delegate.compile_error_event_count);
@@ -13504,22 +13458,22 @@ impl DebugUninitializedTest_NoBreakOnStackOverflow_Test {
         // We must set v8_flags.stack_size before initializing the isolate.
         FlagValue_i32::Set(&raw mut (*v8_flags.p()).stack_size, 100);
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-        rt::large!(create_params, Isolate_CreateParams);
+        rt::local!(create_params, Isolate_CreateParams);
         Isolate_CreateParams::ctor(create_params);
         let _create_params = rt::guard(create_params);
         (*create_params).array_buffer_allocator = DefaultArrayBufferAllocator();
         let isolate = Isolate::New(create_params);
         Isolate::Enter(isolate);
         {
-            let mut env = rt::room!(LocalContext);
+            rt::local!(env, LocalContext);
             LocalContext::ctor_Isolate_ptr(
-                &raw mut env,
+                env,
                 isolate,
                 std::ptr::null_mut::<ExtensionConfiguration>(),
                 Local_ObjectTemplate::new(),
                 Local_Value::new(),
             );
-            let _env = rt::guard(&raw mut env);
+            let _env = rt::guard(env);
             let _scope = rt::scoped(HandleScope::new(isolate));
             ChangeBreakOnException(isolate, true, true);
             let mut delegate = ExceptionEventCounter::new();
@@ -13635,22 +13589,22 @@ impl DebugUninitializedTest_NoBreakOnStackOverflowMaglev_Test {
         // We must set v8_flags.stack_size before initializing the isolate.
         FlagValue_i32::Set(&raw mut (*v8_flags.p()).stack_size, 100);
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-        rt::large!(create_params, Isolate_CreateParams);
+        rt::local!(create_params, Isolate_CreateParams);
         Isolate_CreateParams::ctor(create_params);
         let _create_params = rt::guard(create_params);
         (*create_params).array_buffer_allocator = DefaultArrayBufferAllocator();
         let isolate = Isolate::New(create_params);
         Isolate::Enter(isolate);
         {
-            let mut env = rt::room!(LocalContext);
+            rt::local!(env, LocalContext);
             LocalContext::ctor_Isolate_ptr(
-                &raw mut env,
+                env,
                 isolate,
                 std::ptr::null_mut::<ExtensionConfiguration>(),
                 Local_ObjectTemplate::new(),
                 Local_Value::new(),
             );
-            let _env = rt::guard(&raw mut env);
+            let _env = rt::guard(env);
             let _scope = rt::scoped(HandleScope::new(isolate));
             ChangeBreakOnException(isolate, true, true);
             let mut delegate = ExceptionEventCounter::new();
@@ -13767,22 +13721,22 @@ impl DebugUninitializedTest_NoBreakOnStackOverflowTurbofan_Test {
         // We must set v8_flags.stack_size before initializing the isolate.
         FlagValue_i32::Set(&raw mut (*v8_flags.p()).stack_size, 100);
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-        rt::large!(create_params, Isolate_CreateParams);
+        rt::local!(create_params, Isolate_CreateParams);
         Isolate_CreateParams::ctor(create_params);
         let _create_params = rt::guard(create_params);
         (*create_params).array_buffer_allocator = DefaultArrayBufferAllocator();
         let isolate = Isolate::New(create_params);
         Isolate::Enter(isolate);
         {
-            let mut env = rt::room!(LocalContext);
+            rt::local!(env, LocalContext);
             LocalContext::ctor_Isolate_ptr(
-                &raw mut env,
+                env,
                 isolate,
                 std::ptr::null_mut::<ExtensionConfiguration>(),
                 Local_ObjectTemplate::new(),
                 Local_Value::new(),
             );
-            let _env = rt::guard(&raw mut env);
+            let _env = rt::guard(env);
             let _scope = rt::scoped(HandleScope::new(isolate));
             ChangeBreakOnException(isolate, true, true);
             let mut delegate = ExceptionEventCounter::new();
@@ -13895,45 +13849,45 @@ impl DebugTest_BreakEventWhenEventListenerIsReset_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-        let context = LocalContext::local(&raw const env);
+        let _env = rt::guard(env);
+        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+        let context = LocalContext::local(env);
         let script: *const i8 = c"function f() {};".as_ptr();
         let mut delegate = ScriptCompiledDelegate::new();
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut delegate as *mut DebugDelegate);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
         MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
             v8_Local_Script_c65f6::op_arrow(&v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
                 context,
-                v8_str_Isolate_ptr(LocalContext::isolate(&raw const env), script),
+                v8_str_Isolate_ptr(LocalContext::isolate(env), script),
                 std::ptr::null_mut::<ScriptOrigin>(),
             ))),
             context,
         ));
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut delegate as *mut DebugDelegate);
-        SetBreakOnNextFunctionCall(LocalContext::isolate(&raw const env));
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
+        SetBreakOnNextFunctionCall(LocalContext::isolate(env));
         let f =
             Local_Function::Cast_Value(MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-                Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
+                Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
                 context,
-                Local_Value::new_String_(v8_str_Isolate_ptr(LocalContext::isolate(&raw const env), c"f".as_ptr())),
+                Local_Value::new_String_(v8_str_Isolate_ptr(LocalContext::isolate(env), c"f".as_ptr())),
             )));
         MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const f),
             context,
-            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
             0,
             std::ptr::null_mut::<Local_Value>(),
         ));
         // Setting event listener to nullptr should cause debugger unload.
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
         let _cmp = CmpEQImpl_i32_i32(1, delegate.after_compile_event_count);
         rt::check!(_cmp, V8_Fatal, c"1 == delegate.after_compile_event_count");
@@ -14036,15 +13990,15 @@ impl DebugTest_AfterCompileEventOnBindToContext_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let isolate = LocalContext::isolate(&raw const env);
+        let _env = rt::guard(env);
+        let isolate = LocalContext::isolate(env);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let mut delegate = ScriptCompiledDelegate::new();
         SetDebugDelegate(isolate, &raw mut delegate as *mut DebugDelegate);
@@ -14166,39 +14120,39 @@ impl DebugTest_NoDebugBreakInAfterCompileEventListener_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-        let context = LocalContext::local(&raw const env);
+        let _env = rt::guard(env);
+        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+        let context = LocalContext::local(env);
         // Register a debug event listener which sets the break flag and counts.
         let mut delegate = DebugEventCounter::new();
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut delegate as *mut DebugDelegate);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
         // Set the debug break flag.
-        SetBreakOnNextFunctionCall(LocalContext::isolate(&raw const env));
+        SetBreakOnNextFunctionCall(LocalContext::isolate(env));
         // Create a function for testing stepping.
         let src: *const i8 = c"function f() { eval('var x = 10;'); } ".as_ptr();
-        let f = CompileFunction_LocalContext_ptr(&raw mut env, src, c"f".as_ptr());
+        let f = CompileFunction_LocalContext_ptr(env, src, c"f".as_ptr());
         let _cmp = CmpEQImpl_i32_i32(1, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"1 == break_point_hit_count");
         // Set the debug break flag again.
-        SetBreakOnNextFunctionCall(LocalContext::isolate(&raw const env));
+        SetBreakOnNextFunctionCall(LocalContext::isolate(env));
         MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const f),
             context,
-            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
             0,
             std::ptr::null_mut::<Local_Value>(),
         ));
         let _cmp = CmpEQImpl_i32_i32(2, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"2 == break_point_hit_count");
         // Get rid of the debug event listener.
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
     }
 }
@@ -14299,36 +14253,36 @@ impl DebugTest_RepeatDebugBreak_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         // Test that we can repeatedly set a break without JS execution continuing.
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-        let context = LocalContext::local(&raw const env);
+        let _env = rt::guard(env);
+        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+        let context = LocalContext::local(env);
         // Create a function for testing breaking in apply.
-        let foo = CompileFunction_LocalContext_ptr(&raw mut env, c"function foo() {}".as_ptr(), c"foo".as_ptr());
+        let foo = CompileFunction_LocalContext_ptr(env, c"function foo() {}".as_ptr(), c"foo".as_ptr());
         // Register a debug delegate which repeatedly sets a break and counts.
         let mut delegate = DebugEventBreakMax::new();
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut delegate as *mut DebugDelegate);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
         // Set the debug break flag before calling the code using function.apply.
-        SetBreakOnNextFunctionCall(LocalContext::isolate(&raw const env));
+        SetBreakOnNextFunctionCall(LocalContext::isolate(env));
         // Trigger a break by calling into foo().
         *break_point_hit_count.p() = 0;
         *max_break_point_hit_count.p() = 10000;
         MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const foo),
             context,
-            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
             0,
             std::ptr::null_mut::<Local_Value>(),
         ));
         let _cmp = CmpEQImpl_i32_i32(*break_point_hit_count.p(), *max_break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"break_point_hit_count == max_break_point_hit_count");
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
     }
 }
@@ -14390,7 +14344,7 @@ pub unsafe fn TestDebugBreakInLoop(loop_head: *const i8, loop_bodies: *mut *cons
     let mut i: i32 = 0;
     while !(*loop_bodies.offset(i as isize)).is_null() {
         {
-            rt::large!(buffer, array_i8_1024);
+            rt::local!(buffer, array_i8_1024);
             SNPrintF(
                 span_i8::new_i8_1024(buffer),
                 c"function f() {%s%s%s}".as_ptr(),
@@ -14447,18 +14401,18 @@ pub static loop_bodies_2: rt::Global<[*const i8; 6]> = rt::Global::new([
 ]);
 
 pub unsafe fn DebugBreakLoop(loop_header: *const i8, loop_bodies: *mut *const i8, loop_footer: *const i8) {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
+    let _env = rt::guard(env);
+    let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
     // Register a debug delegate which repeatedly sets the break flag and counts.
     let mut delegate = DebugEventBreakMax::new();
-    SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut delegate as *mut DebugDelegate);
+    SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
     CompileRun(c"var a = 1;\nfunction g() { }\nfunction h() { }".as_ptr());
     TestDebugBreakInLoop(loop_header, loop_bodies, loop_footer);
     // Also test with "Scheduled" break reason.
@@ -14466,7 +14420,7 @@ pub unsafe fn DebugBreakLoop(loop_header: *const i8, loop_bodies: *mut *const i8
     TestDebugBreakInLoop(loop_header, loop_bodies, loop_footer);
     *break_right_now_reasons.p() = BreakReasons::new();
     // Get rid of the debug event listener.
-    SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+    SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
     debug_unittest_CheckDebuggerUnloaded();
 }
 
@@ -15815,29 +15769,29 @@ impl DebugTest_DebugBreakInline_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-        let context = LocalContext::local(&raw const env);
+        let _env = rt::guard(env);
+        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+        let context = LocalContext::local(env);
         let source: *const i8 = c"function debug(b) {                 \n  if (b) debugger;                  \n}                                   \nfunction f(b) {                     \n  debug(b)                          \n};                                  \nfunction g(b) {                     \n  f(b);                             \n};                                  \n%PrepareFunctionForOptimization(g); \ng(false);                           \ng(false);                           \n%OptimizeFunctionOnNextCall(g);     \ng(true);".as_ptr();
         let mut delegate = DebugBreakInlineListener::new();
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut delegate as *mut DebugDelegate);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
         let inline_script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
             context,
-            v8_str_Isolate_ptr(LocalContext::isolate(&raw const env), source),
+            v8_str_Isolate_ptr(LocalContext::isolate(env), source),
             std::ptr::null_mut::<ScriptOrigin>(),
         ));
         MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
             v8_Local_Script_c65f6::op_arrow(&raw const inline_script),
             context,
         ));
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
     }
 }
 
@@ -15893,11 +15847,11 @@ impl DebugTest_DebugBreakInline_Test {
 }
 
 pub unsafe fn RunScriptInANewCFrame(source: *const i8) {
-    let mut try_catch = rt::room!(TryCatch);
-    TryCatch::ctor(&raw mut try_catch, Isolate::GetCurrent());
-    let _try_catch = rt::guard(&raw mut try_catch);
+    rt::local!(try_catch, TryCatch);
+    TryCatch::ctor(try_catch, Isolate::GetCurrent());
+    let _try_catch = rt::guard(try_catch);
     CompileRun(source);
-    rt::check!(TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"try_catch.HasCaught()");
+    rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
 }
 
 #[repr(C)]
@@ -15950,18 +15904,18 @@ impl DebugTest_Regress131642_Test {
         // recursive call.  In an attempt to step out, we crawl the stack using the
         // recorded frame pointer from the first script and fail when not finding it
         // on the stack.
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
+        let _env = rt::guard(env);
+        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugEventCounter::new();
         DebugEventCounter::set_step_action(&raw mut delegate, StepOver);
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut delegate as *mut DebugDelegate);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
         // We step through the first script.  It exits through an exception.  We run
         // this inside a new frame to record a different FP than the second script
         // would expect.
@@ -15970,7 +15924,7 @@ impl DebugTest_Regress131642_Test {
         // The second script uses forEach.
         let script_2: *const i8 = c"[0].forEach(function() { });".as_ptr();
         CompileRun(script_2);
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
     }
 }
 
@@ -16170,20 +16124,20 @@ impl DebugTest_DebugBreakStackTrace_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
+        let _env = rt::guard(env);
+        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugBreakStackTraceListener::new();
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut delegate as *mut DebugDelegate);
-        let context = LocalContext::local(&raw const env);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
+        let context = LocalContext::local(env);
         let add_debug_break_template = FunctionTemplate::New(
-            LocalContext::isolate(&raw const env),
+            LocalContext::isolate(env),
             Some(AddDebugBreak),
             Local_Data::new(),
             Local_Signature::new(),
@@ -16201,7 +16155,7 @@ impl DebugTest_DebugBreakStackTrace_Test {
         ));
         rt::check!(
             Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-                Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
+                Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
                 context,
                 Local_Value::new_String_(v8_str(c"add_debug_break".as_ptr())),
                 Local_Value::new_Function(add_debug_break)
@@ -16488,32 +16442,28 @@ impl DebugTest_DebugBreakOffThreadTerminate_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let isolate = LocalContext::isolate(&raw const env);
+        let _env = rt::guard(env);
+        let isolate = LocalContext::isolate(env);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let mut delegate = DebugBreakTriggerTerminate::new();
         SetDebugDelegate(isolate, &raw mut delegate as *mut DebugDelegate);
-        rt::large!(terminator, TerminationThread);
+        rt::local!(terminator, TerminationThread);
         TerminationThread::ctor(terminator, isolate);
         let _terminator = rt::guard(terminator);
         rt::check!(Thread::Start(&raw mut (*terminator).base.base), V8_Fatal, c"terminator.Start()");
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, LocalContext::isolate(&raw const env));
-        let _try_catch = rt::guard(&raw mut try_catch);
-        Isolate::RequestInterrupt(
-            LocalContext::isolate(&raw const env),
-            Some(BreakRightNow),
-            std::ptr::null_mut::<rt::c_void>(),
-        );
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, LocalContext::isolate(env));
+        let _try_catch = rt::guard(try_catch);
+        Isolate::RequestInterrupt(LocalContext::isolate(env), Some(BreakRightNow), std::ptr::null_mut::<rt::c_void>());
         CompileRun(c"while (true);".as_ptr());
-        rt::check!(TryCatch::HasTerminated(&raw const try_catch), V8_Fatal, c"try_catch.HasTerminated()");
+        rt::check!(TryCatch::HasTerminated(try_catch), V8_Fatal, c"try_catch.HasTerminated()");
     }
 }
 
@@ -16685,9 +16635,9 @@ impl ArchiveRestoreThread {
     #[inline]
     pub unsafe fn Run(this: *mut Self) {
         {
-            let mut locker = rt::room!(Locker);
-            Locker::ctor(&raw mut locker, (*this).isolate_);
-            let _locker = rt::guard(&raw mut locker);
+            rt::local!(locker, Locker);
+            Locker::ctor(locker, (*this).isolate_);
+            let _locker = rt::guard(locker);
             let _i_scope = rt::scoped(Isolate_Scope::new((*this).isolate_));
             let _scope = rt::scoped(HandleScope::new((*this).isolate_));
             let context = Context::New(
@@ -16700,9 +16650,9 @@ impl ArchiveRestoreThread {
                 DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
                 DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             );
-            let mut context_scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(&raw mut context_scope, context);
-            let _context_scope = rt::guard(&raw mut context_scope);
+            rt::local!(context_scope, Context_Scope);
+            Context_Scope::ctor(context_scope, context);
+            let _context_scope = rt::guard(context_scope);
             let callback = ArchiveRestoreThread_Run_Lambda { _empty: 0 };
             let fun = FunctionTemplate::New(
                 (*this).isolate_,
@@ -16841,13 +16791,13 @@ impl ArchiveRestoreThread {
         }
         {
             Isolate::Exit((*this).isolate_);
-            let mut unlocker = rt::room!(Unlocker);
-            Unlocker::ctor(&raw mut unlocker, (*this).isolate_);
-            let _unlocker = rt::guard(&raw mut unlocker);
+            rt::local!(unlocker, Unlocker);
+            Unlocker::ctor(unlocker, (*this).isolate_);
+            let _unlocker = rt::guard(unlocker);
             // Spawn a thread that spawns a thread that spawns a thread (and so
             // on) so that the ThreadManager is forced to archive and restore
             // the current thread.
-            rt::large!(child, Self);
+            rt::local!(child, Self);
             Self::ctor(child, (*this).isolate_, (*this).spawn_count_.wrapping_sub(1));
             let _child = rt::guard(child);
             rt::check!(Thread::Start(child as *mut Thread), V8_Fatal, c"child.Start()");
@@ -16920,7 +16870,7 @@ impl DebugTest_DebugArchiveRestore_Test {
         // This test uses the multi-threaded model and v8::Locker, so the main
         // thread must exit the isolate before the test starts.
         Isolate::Exit(isolate);
-        rt::large!(thread, ArchiveRestoreThread);
+        rt::local!(thread, ArchiveRestoreThread);
         ArchiveRestoreThread::ctor(thread, isolate, 4);
         let _thread = rt::guard(thread);
         // Instead of calling thread.Start() and thread.Join() here, we call
@@ -17036,9 +16986,9 @@ impl ThreadJustUsingV8Locker {
 
     #[inline]
     pub unsafe fn Run(this: *mut Self) {
-        let mut locker = rt::room!(Locker);
-        Locker::ctor(&raw mut locker, (*this).isolate_);
-        let _locker = rt::guard(&raw mut locker);
+        rt::local!(locker, Locker);
+        Locker::ctor(locker, (*this).isolate_);
+        let _locker = rt::guard(locker);
         let _isolate_scope = rt::scoped(Isolate_Scope::new((*this).isolate_));
         let _scope = rt::scoped(HandleScope::new((*this).isolate_));
     }
@@ -17090,15 +17040,15 @@ impl DebugUninitializedTest_Bug1511649UnlockerRestoreDebug_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::large!(create_params, Isolate_CreateParams);
+        rt::local!(create_params, Isolate_CreateParams);
         Isolate_CreateParams::ctor(create_params);
         let _create_params = rt::guard(create_params);
         (*create_params).array_buffer_allocator = DefaultArrayBufferAllocator();
         let isolate = Isolate::New(create_params);
         {
-            let mut locker = rt::room!(Locker);
-            Locker::ctor(&raw mut locker, isolate);
-            let _locker = rt::guard(&raw mut locker);
+            rt::local!(locker, Locker);
+            Locker::ctor(locker, isolate);
+            let _locker = rt::guard(locker);
             let _isolate_scope = rt::scoped(Isolate_Scope::new(isolate));
             let _scope = rt::scoped(HandleScope::new(isolate));
             let context = Context::New(
@@ -17111,17 +17061,17 @@ impl DebugUninitializedTest_Bug1511649UnlockerRestoreDebug_Test {
                 DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
                 DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             );
-            let mut context_scope = rt::room!(Context_Scope);
-            Context_Scope::ctor(&raw mut context_scope, context);
-            let _context_scope = rt::guard(&raw mut context_scope);
+            rt::local!(context_scope, Context_Scope);
+            Context_Scope::ctor(context_scope, context);
+            let _context_scope = rt::guard(context_scope);
             let test = CompileFunction(isolate, c"function test() {}".as_ptr(), c"test".as_ptr());
             let bp = DirectHandle_BreakPoint::new_BreakPoint(SetBreakPoint(test, 0, std::ptr::null::<i8>()));
             {
                 Isolate::Exit(isolate);
-                let mut unlocker = rt::room!(Unlocker);
-                Unlocker::ctor(&raw mut unlocker, isolate);
-                let _unlocker = rt::guard(&raw mut unlocker);
-                rt::large!(thread, ThreadJustUsingV8Locker);
+                rt::local!(unlocker, Unlocker);
+                Unlocker::ctor(unlocker, isolate);
+                let _unlocker = rt::guard(unlocker);
+                rt::local!(thread, ThreadJustUsingV8Locker);
                 ThreadJustUsingV8Locker::ctor(thread, isolate);
                 let _thread = rt::guard(thread);
                 rt::check!(Thread::Start(thread as *mut Thread), V8_Fatal, c"thread.Start()");
@@ -17293,11 +17243,11 @@ impl DebugEventExpectNoException {
 
 pub unsafe fn TryCatchWrappedThrowCallback(info: *const FunctionCallbackInfo_Value) {
     rt::check!(ValidateCallbackInfo_Value(info), V8_Fatal, c"i::ValidateCallbackInfo(info)");
-    let mut try_catch = rt::room!(TryCatch);
-    TryCatch::ctor(&raw mut try_catch, FunctionCallbackInfo_Value::GetIsolate(info));
-    let _try_catch = rt::guard(&raw mut try_catch);
+    rt::local!(try_catch, TryCatch);
+    TryCatch::ctor(try_catch, FunctionCallbackInfo_Value::GetIsolate(info));
+    let _try_catch = rt::guard(try_catch);
     CompileRun(c"throw 'rejection';".as_ptr());
-    rt::check!(TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"try_catch.HasCaught()");
+    rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
 }
 
 #[repr(C)]
@@ -17345,19 +17295,19 @@ impl DebugTest_DebugPromiseInterceptedByTryCatch_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let isolate = LocalContext::isolate(&raw const env);
+        let _env = rt::guard(env);
+        let isolate = LocalContext::isolate(env);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let mut delegate = DebugEventExpectNoException::new();
         SetDebugDelegate(isolate, &raw mut delegate as *mut DebugDelegate);
-        let context = LocalContext::local(&raw const env);
+        let context = LocalContext::local(env);
         ChangeBreakOnException(isolate, false, true);
         let fun = FunctionTemplate::New(
             isolate,
@@ -17374,7 +17324,7 @@ impl DebugTest_DebugPromiseInterceptedByTryCatch_Test {
         );
         rt::check!(
             Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-                Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
+                Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
                 context,
                 Local_Value::new_String_(v8_str(c"fun".as_ptr())),
                 Local_Value::new_Function(MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
@@ -17545,9 +17495,9 @@ impl NoInterruptsOnDebugEvent {
         let _cmp = CmpLEImpl_i32_i32((*this).after_compile_handler_depth_, 1);
         rt::check!(_cmp, V8_Fatal, c"after_compile_handler_depth_ <= 1");
         let isolate = Isolate::GetCurrent();
-        let mut allow_script = rt::room!(Isolate_AllowJavascriptExecutionScope);
-        Isolate_AllowJavascriptExecutionScope::ctor(&raw mut allow_script, isolate);
-        let _allow_script = rt::guard(&raw mut allow_script);
+        rt::local!(allow_script, Isolate_AllowJavascriptExecutionScope);
+        Isolate_AllowJavascriptExecutionScope::ctor(allow_script, isolate);
+        let _allow_script = rt::guard(allow_script);
         Isolate::RequestInterrupt(isolate, Some(Self::HandleInterrupt), this as *mut rt::c_void);
         CompileRun(c"function foo() {}; foo();".as_ptr());
         (*this).after_compile_handler_depth_ = (*this).after_compile_handler_depth_.wrapping_sub(1);
@@ -17605,17 +17555,17 @@ impl DebugTest_NoInterruptsInDebugListener_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let _handle_scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
+        let _env = rt::guard(env);
+        let _handle_scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = NoInterruptsOnDebugEvent::new();
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut delegate as *mut DebugDelegate);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
         CompileRun(c"void(0);".as_ptr());
     }
 }
@@ -17715,15 +17665,15 @@ impl DebugTest_BreakLocationIterator_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let isolate = LocalContext::isolate(&raw const env);
+        let _env = rt::guard(env);
+        let isolate = LocalContext::isolate(env);
         let i_isolate = isolate as *mut crate::src::execution::isolate::Isolate;
         let _scope = rt::scoped(HandleScope::new(isolate));
         let result =
@@ -17750,55 +17700,50 @@ impl DebugTest_BreakLocationIterator_Test {
             i_isolate,
         );
         {
-            let mut iterator = rt::room!(BreakIterator);
-            BreakIterator::ctor(&raw mut iterator, debug_info);
-            let _iterator = rt::guard(&raw mut iterator);
+            rt::local!(iterator, BreakIterator);
+            BreakIterator::ctor(iterator, debug_info);
+            let _iterator = rt::guard(iterator);
             rt::check!(
-                BreakLocation::IsDebuggerStatement(&BreakIterator::GetBreakLocation(&raw mut iterator)),
+                BreakLocation::IsDebuggerStatement(&BreakIterator::GetBreakLocation(iterator)),
                 V8_Fatal,
                 c"iterator.GetBreakLocation().IsDebuggerStatement()"
             );
-            let _cmp =
-                CmpEQImpl_i32_i32(17, BreakLocation::position(&BreakIterator::GetBreakLocation(&raw mut iterator)));
+            let _cmp = CmpEQImpl_i32_i32(17, BreakLocation::position(&BreakIterator::GetBreakLocation(iterator)));
             rt::check!(_cmp, V8_Fatal, c"17 == iterator.GetBreakLocation().position()");
-            BreakIterator::Next(&raw mut iterator);
+            BreakIterator::Next(iterator);
             rt::check!(
-                BreakLocation::IsDebugBreakSlot(&BreakIterator::GetBreakLocation(&raw mut iterator)),
+                BreakLocation::IsDebugBreakSlot(&BreakIterator::GetBreakLocation(iterator)),
                 V8_Fatal,
                 c"iterator.GetBreakLocation().IsDebugBreakSlot()"
             );
-            let _cmp =
-                CmpEQImpl_i32_i32(32, BreakLocation::position(&BreakIterator::GetBreakLocation(&raw mut iterator)));
+            let _cmp = CmpEQImpl_i32_i32(32, BreakLocation::position(&BreakIterator::GetBreakLocation(iterator)));
             rt::check!(_cmp, V8_Fatal, c"32 == iterator.GetBreakLocation().position()");
-            BreakIterator::Next(&raw mut iterator);
+            BreakIterator::Next(iterator);
             rt::check!(
-                BreakLocation::IsCall(&BreakIterator::GetBreakLocation(&raw mut iterator)),
+                BreakLocation::IsCall(&BreakIterator::GetBreakLocation(iterator)),
                 V8_Fatal,
                 c"iterator.GetBreakLocation().IsCall()"
             );
-            let _cmp =
-                CmpEQImpl_i32_i32(32, BreakLocation::position(&BreakIterator::GetBreakLocation(&raw mut iterator)));
+            let _cmp = CmpEQImpl_i32_i32(32, BreakLocation::position(&BreakIterator::GetBreakLocation(iterator)));
             rt::check!(_cmp, V8_Fatal, c"32 == iterator.GetBreakLocation().position()");
-            BreakIterator::Next(&raw mut iterator);
+            BreakIterator::Next(iterator);
             rt::check!(
-                BreakLocation::IsDebuggerStatement(&BreakIterator::GetBreakLocation(&raw mut iterator)),
+                BreakLocation::IsDebuggerStatement(&BreakIterator::GetBreakLocation(iterator)),
                 V8_Fatal,
                 c"iterator.GetBreakLocation().IsDebuggerStatement()"
             );
-            let _cmp =
-                CmpEQImpl_i32_i32(47, BreakLocation::position(&BreakIterator::GetBreakLocation(&raw mut iterator)));
+            let _cmp = CmpEQImpl_i32_i32(47, BreakLocation::position(&BreakIterator::GetBreakLocation(iterator)));
             rt::check!(_cmp, V8_Fatal, c"47 == iterator.GetBreakLocation().position()");
-            BreakIterator::Next(&raw mut iterator);
+            BreakIterator::Next(iterator);
             rt::check!(
-                BreakLocation::IsReturn(&BreakIterator::GetBreakLocation(&raw mut iterator)),
+                BreakLocation::IsReturn(&BreakIterator::GetBreakLocation(iterator)),
                 V8_Fatal,
                 c"iterator.GetBreakLocation().IsReturn()"
             );
-            let _cmp =
-                CmpEQImpl_i32_i32(60, BreakLocation::position(&BreakIterator::GetBreakLocation(&raw mut iterator)));
+            let _cmp = CmpEQImpl_i32_i32(60, BreakLocation::position(&BreakIterator::GetBreakLocation(iterator)));
             rt::check!(_cmp, V8_Fatal, c"60 == iterator.GetBreakLocation().position()");
-            BreakIterator::Next(&raw mut iterator);
-            rt::check!(BreakIterator::Done(&raw const iterator), V8_Fatal, c"iterator.Done()");
+            BreakIterator::Next(iterator);
+            rt::check!(BreakIterator::Done(iterator), V8_Fatal, c"iterator.Done()");
         }
         DisableDebugger(isolate);
     }
@@ -17900,15 +17845,15 @@ impl DebugTest_EnsureBreakInfoFailedSourcePositions_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let isolate = LocalContext::isolate(&raw const env);
+        let _env = rt::guard(env);
+        let isolate = LocalContext::isolate(env);
         let i_isolate = isolate as *mut crate::src::execution::isolate::Isolate;
         let _scope = rt::scoped(HandleScope::new(isolate));
         let result = CompileRun(c"function f() { return 42; } f(); f".as_ptr());
@@ -18001,10 +17946,10 @@ impl DebugTest_EnsureBreakInfoFailedSourcePositions_Test {
             SharedFunctionInfo::GetDebugInfo(shared.op_arrow().op_arrow(), i_isolate),
             i_isolate,
         );
-        let mut iterator = rt::room!(BreakIterator);
-        BreakIterator::ctor(&raw mut iterator, debug_info);
-        let _iterator = rt::guard(&raw mut iterator);
-        rt::check!(!BreakIterator::Done(&raw const iterator), V8_Fatal, c"!iterator.Done()");
+        rt::local!(iterator, BreakIterator);
+        BreakIterator::ctor(iterator, debug_info);
+        let _iterator = rt::guard(iterator);
+        rt::check!(!BreakIterator::Done(iterator), V8_Fatal, c"!iterator.Done()");
         DisableDebugger(isolate);
     }
 }
@@ -18229,22 +18174,22 @@ impl DebugTest_DebugStepOverFunctionWithCaughtException_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let isolate = LocalContext::isolate(&raw const env);
+        let _env = rt::guard(env);
+        let isolate = LocalContext::isolate(env);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let mut delegate = DebugStepOverFunctionWithCaughtExceptionListener::new();
         SetDebugDelegate(isolate, &raw mut delegate as *mut DebugDelegate);
         CompileRun(
             c"function foo() {\n  try { throw new Error(); } catch (e) {}\n}\ndebugger;\nfoo();\nfoo();\n".as_ptr(),
         );
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         let _cmp = CmpEQImpl_i32_i32(3, delegate.break_point_hit_count);
         rt::check!(_cmp, V8_Fatal, c"3 == delegate.break_point_hit_count");
     }
@@ -18360,7 +18305,7 @@ impl DebugUninitializedTest_DebugSetOutOfMemoryListener_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).stress_concurrent_allocation, false);
-        rt::large!(create_params, Isolate_CreateParams);
+        rt::local!(create_params, Isolate_CreateParams);
         Isolate_CreateParams::ctor(create_params);
         let _create_params = rt::guard(create_params);
         (*create_params).array_buffer_allocator = DefaultArrayBufferAllocator();
@@ -18373,15 +18318,15 @@ impl DebugUninitializedTest_DebugSetOutOfMemoryListener_Test {
         {
             let _i_scope = rt::scoped(Isolate_Scope::new(isolate));
             let _scope = rt::scoped(HandleScope::new(isolate));
-            let mut context = rt::room!(LocalContext);
+            rt::local!(context, LocalContext);
             LocalContext::ctor_Isolate_ptr(
-                &raw mut context,
+                context,
                 isolate,
                 std::ptr::null_mut::<ExtensionConfiguration>(),
                 Local_ObjectTemplate::new(),
                 Local_Value::new(),
             );
-            let _context = rt::guard(&raw mut context);
+            let _context = rt::guard(context);
             Isolate::AddNearHeapLimitCallback(isolate, Some(NearHeapLimitCallback), std::ptr::null_mut::<rt::c_void>());
             rt::check!(!*near_heap_limit_callback_called.p(), V8_Fatal, c"!near_heap_limit_callback_called");
             // The following allocation fails unless the out-of-memory callback
@@ -18494,15 +18439,15 @@ impl DebugTest_DebugCoverage_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let isolate = LocalContext::isolate(&raw const env);
+        let _env = rt::guard(env);
+        let isolate = LocalContext::isolate(env);
         let _scope = rt::scoped(HandleScope::new(isolate));
         Coverage::SelectMode(isolate, coverage_mode::kPreciseCount);
         let source = v8_str(c"function f() {\n}\nf();\nf();".as_ptr());
@@ -18521,7 +18466,7 @@ impl DebugTest_DebugCoverage_Test {
                         v8_Local_Script_dacc5::op_arrow(&raw const script)
                     ))
                 ))) as *const Value,
-                LocalContext::local(&raw const env),
+                LocalContext::local(env),
                 Local_Value::new_String_(source)
             )
             .FromMaybe(&false),
@@ -18679,15 +18624,15 @@ impl DebugTest_DebugCoverageWithCoverageOutOfScope_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let isolate = LocalContext::isolate(&raw const env);
+        let _env = rt::guard(env);
+        let isolate = LocalContext::isolate(env);
         let _scope = rt::scoped(HandleScope::new(isolate));
         Coverage::SelectMode(isolate, coverage_mode::kPreciseCount);
         let source = v8_str(c"function f() {\n}\nf();\nf();".as_ptr());
@@ -18702,7 +18647,7 @@ impl DebugTest_DebugCoverageWithCoverageOutOfScope_Test {
                         v8_Local_Script_dacc5::op_arrow(&raw const script)
                     ))
                 ))) as *const Value,
-                LocalContext::local(&raw const env),
+                LocalContext::local(env),
                 Local_Value::new_String_(source)
             )
             .FromMaybe(&false),
@@ -18881,15 +18826,15 @@ impl DebugTest_DebugCoverageWithScriptDataOutOfScope_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let isolate = LocalContext::isolate(&raw const env);
+        let _env = rt::guard(env);
+        let isolate = LocalContext::isolate(env);
         let _scope = rt::scoped(HandleScope::new(isolate));
         Coverage::SelectMode(isolate, coverage_mode::kPreciseCount);
         let source = v8_str(c"function f() {\n}\nf();\nf();".as_ptr());
@@ -19003,15 +18948,15 @@ impl DebugTest_DebugGetPossibleBreakpointsReturnLocations_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let isolate = LocalContext::isolate(&raw const env);
+        let _env = rt::guard(env);
+        let isolate = LocalContext::isolate(env);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let source = v8_str(c"function fib(x) {\n  if (x < 0) return;\n  if (x === 0) return 1;\n  if (x === 1) return fib(0);\n  return x > 2 ? fib(x - 1) + fib(x - 2) : fib(1) + fib(0);\n}".as_ptr());
         CompileRun_Local_String_(source);
@@ -19023,14 +18968,14 @@ impl DebugTest_DebugGetPossibleBreakpointsReturnLocations_Test {
         let mut locations = __Cr_vector_BreakLocation_10815::new();
         let _locations = rt::guard(&raw mut locations);
         rt::check!(!{
-            let mut t_1 = rt::room!(Location);
-            let mut t_2 = rt::room!(Location);
+            rt::local!(t_1, Location);
+            rt::local!(t_2, Location);
             !crate::src::debug::debug_interface::Script::GetPossibleBreakpoints(v8_Local_Script_dacc5::op_arrow(&v8_PersistentBase_Script_92194::Get(vector_Global_Script::op_index(&raw mut scripts, 0) as *const v8_PersistentBase_Script_92194, isolate)), {
-                Location::ctor_i32(&raw mut t_1, 0, 17);
-                &raw mut t_1
+                Location::ctor_i32(t_1, 0, 17);
+                t_1
             }, {
-                Location::ctor(&raw mut t_2);
-                &raw mut t_2
+                Location::ctor(t_2);
+                t_2
             }, true, &raw mut locations)
         }, V8_Fatal, c"scripts[0].Get(isolate)->GetPossibleBreakpoints( v8::debug::Location(0, 17), v8::debug::Location(), true, &locations)");
         let mut returns_count: i32 = 0;
@@ -19140,28 +19085,28 @@ impl DebugTest_DebugEvaluateNoSideEffect_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-        EnableDebugger(LocalContext::isolate(&raw const env));
+        let _env = rt::guard(env);
+        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+        EnableDebugger(LocalContext::isolate(env));
         let mut isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
         let mut all_functions = vector_Handle_JSFunction::new();
         let _all_functions = rt::guard(&raw mut all_functions);
         {
-            let mut iterator = rt::room!(HeapObjectIterator);
+            rt::local!(iterator, HeapObjectIterator);
             HeapObjectIterator::ctor(
-                &raw mut iterator,
+                iterator,
                 crate::src::execution::isolate::Isolate::heap(isolate),
                 HeapObjectIterator::kNoFiltering,
             );
-            let _iterator = rt::guard(&raw mut iterator);
-            let mut obj = HeapObjectIterator::Next(&raw mut iterator);
+            let _iterator = rt::guard(iterator);
+            let mut obj = HeapObjectIterator::Next(iterator);
             while !obj.is_null() {
                 'next: {
                     if !IsJSFunction_Tagged_HeapObject(obj) {
@@ -19170,7 +19115,7 @@ impl DebugTest_DebugEvaluateNoSideEffect_Test {
                     let mut fun = Cast_JSFunction_HeapObject_Tagged(obj, SourceLocation::CurrentIfDebug());
                     vector_Handle_JSFunction::emplace_back_a9f3(&raw mut all_functions, &raw mut fun, &raw mut isolate);
                 }
-                obj = HeapObjectIterator::Next(&raw mut iterator);
+                obj = HeapObjectIterator::Next(iterator);
             }
         }
         // Perform side effect check on all built-in functions. The side effect check
@@ -19184,7 +19129,7 @@ impl DebugTest_DebugEvaluateNoSideEffect_Test {
                 crate::src::execution::isolate::Isolate::debug(isolate),
                 fun,
                 DirectHandle_Object::new_JSReceiver_DirectHandle_JSReceiver(Utils::OpenDirectHandle_Object_ptr(
-                    Local_Object::op_deref(&Context::Global(LocalContext::op_arrow(&raw mut env))),
+                    Local_Object::op_deref(&Context::Global(LocalContext::op_arrow(env))),
                     false,
                 )),
             );
@@ -19194,7 +19139,7 @@ impl DebugTest_DebugEvaluateNoSideEffect_Test {
             }
             __wrap_iter_Handle_JSFunction_ptr::op_inc(&raw mut begin_1);
         }
-        DisableDebugger(LocalContext::isolate(&raw const env));
+        DisableDebugger(LocalContext::isolate(env));
     }
 }
 
@@ -19294,20 +19239,20 @@ impl DebugTest_DebugEvaluateGlobalSharedCrossOrigin_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let isolate = LocalContext::isolate(&raw const env);
+        let _env = rt::guard(env);
+        let isolate = LocalContext::isolate(env);
         let _scope = rt::scoped(HandleScope::new(isolate));
-        let mut tryCatch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut tryCatch, isolate);
-        let _tryCatch = rt::guard(&raw mut tryCatch);
-        TryCatch::SetCaptureMessage(&raw mut tryCatch, true);
+        rt::local!(tryCatch, TryCatch);
+        TryCatch::ctor(tryCatch, isolate);
+        let _tryCatch = rt::guard(tryCatch);
+        TryCatch::SetCaptureMessage(tryCatch, true);
         let result = EvaluateGlobal(
             isolate,
             v8_str_Isolate_ptr(isolate, c"throw new Error()".as_ptr()),
@@ -19315,9 +19260,9 @@ impl DebugTest_DebugEvaluateGlobalSharedCrossOrigin_Test {
             false,
         );
         rt::check!(result.IsEmpty(), V8_Fatal, c"result.IsEmpty()");
-        rt::check!(TryCatch::HasCaught(&raw const tryCatch), V8_Fatal, c"tryCatch.HasCaught()");
+        rt::check!(TryCatch::HasCaught(tryCatch), V8_Fatal, c"tryCatch.HasCaught()");
         rt::check!(
-            Message::IsSharedCrossOrigin(Local_Message::op_arrow(&TryCatch::Message(&raw const tryCatch))),
+            Message::IsSharedCrossOrigin(Local_Message::op_arrow(&TryCatch::Message(tryCatch))),
             V8_Fatal,
             c"tryCatch.Message()->IsSharedCrossOrigin()"
         );
@@ -19421,24 +19366,24 @@ impl DebugTest_DebugEvaluateLocalSharedCrossOrigin_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut delegate = DebugTest_DebugEvaluateLocalSharedCrossOrigin_Test_TestBody_BreakProgramDelegate::new();
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let isolate = LocalContext::isolate(&raw const env);
+        let _env = rt::guard(env);
+        let isolate = LocalContext::isolate(env);
         let _scope = rt::scoped(HandleScope::new(isolate));
         SetDebugDelegate(isolate, &raw mut delegate as *mut DebugDelegate);
         MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
             v8_Local_Script_c65f6::op_arrow(&v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
-                LocalContext::local(&raw const env),
+                LocalContext::local(env),
                 v8_str_Isolate_ptr(isolate, c"debugger;".as_ptr()),
                 std::ptr::null_mut::<ScriptOrigin>(),
             ))),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         ));
         SetDebugDelegate(isolate, std::ptr::null_mut::<DebugDelegate>());
     }
@@ -19631,10 +19576,10 @@ impl DebugTest_DebugEvaluateLocalSharedCrossOrigin_Test_TestBody_BreakProgramDel
         p3: BreakReasons,
     ) {
         let isolate = Isolate::GetCurrent();
-        let mut tryCatch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut tryCatch, isolate);
-        let _tryCatch = rt::guard(&raw mut tryCatch);
-        TryCatch::SetCaptureMessage(&raw mut tryCatch, true);
+        rt::local!(tryCatch, TryCatch);
+        TryCatch::ctor(tryCatch, isolate);
+        let _tryCatch = rt::guard(tryCatch);
+        TryCatch::SetCaptureMessage(tryCatch, true);
         let mut it = StackTraceIterator::Create(isolate, 0);
         let _it = rt::guard(&raw mut it);
         let this_1 = it.op_arrow();
@@ -19645,9 +19590,9 @@ impl DebugTest_DebugEvaluateLocalSharedCrossOrigin_Test_TestBody_BreakProgramDel
             0,
         );
         rt::check!(result.IsEmpty(), V8_Fatal, c"result.IsEmpty()");
-        rt::check!(TryCatch::HasCaught(&raw const tryCatch), V8_Fatal, c"tryCatch.HasCaught()");
+        rt::check!(TryCatch::HasCaught(tryCatch), V8_Fatal, c"tryCatch.HasCaught()");
         rt::check!(
-            Message::IsSharedCrossOrigin(Local_Message::op_arrow(&TryCatch::Message(&raw const tryCatch))),
+            Message::IsSharedCrossOrigin(Local_Message::op_arrow(&TryCatch::Message(tryCatch))),
             V8_Fatal,
             c"tryCatch.Message()->IsSharedCrossOrigin()"
         );
@@ -19700,24 +19645,24 @@ impl DebugTest_DebugEvaluateImportMetaInScript_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut delegate = DebugTest_DebugEvaluateImportMetaInScript_Test_TestBody_BreakProgramDelegate::new();
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let isolate = LocalContext::isolate(&raw const env);
+        let _env = rt::guard(env);
+        let isolate = LocalContext::isolate(env);
         let _scope = rt::scoped(HandleScope::new(isolate));
         SetDebugDelegate(isolate, &raw mut delegate as *mut DebugDelegate);
         MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
             v8_Local_Script_c65f6::op_arrow(&v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
-                LocalContext::local(&raw const env),
+                LocalContext::local(env),
                 v8_str_Isolate_ptr(isolate, c"debugger;".as_ptr()),
                 std::ptr::null_mut::<ScriptOrigin>(),
             ))),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         ));
         SetDebugDelegate(isolate, std::ptr::null_mut::<DebugDelegate>());
     }
@@ -19910,10 +19855,10 @@ impl DebugTest_DebugEvaluateImportMetaInScript_Test_TestBody_BreakProgramDelegat
         p3: BreakReasons,
     ) {
         let isolate = Isolate::GetCurrent();
-        let mut tryCatch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut tryCatch, isolate);
-        let _tryCatch = rt::guard(&raw mut tryCatch);
-        TryCatch::SetCaptureMessage(&raw mut tryCatch, true);
+        rt::local!(tryCatch, TryCatch);
+        TryCatch::ctor(tryCatch, isolate);
+        let _tryCatch = rt::guard(tryCatch);
+        TryCatch::SetCaptureMessage(tryCatch, true);
         let mut it = StackTraceIterator::Create(isolate, 0);
         let _it = rt::guard(&raw mut it);
         let this_1 = it.op_arrow();
@@ -19924,7 +19869,7 @@ impl DebugTest_DebugEvaluateImportMetaInScript_Test_TestBody_BreakProgramDelegat
             0,
         ));
         rt::check!(Value::IsUndefined(Local_Value::op_arrow(&raw const result)), V8_Fatal, c"result->IsUndefined()");
-        rt::check!(!TryCatch::HasCaught(&raw const tryCatch), V8_Fatal, c"!tryCatch.HasCaught()");
+        rt::check!(!TryCatch::HasCaught(tryCatch), V8_Fatal, c"!tryCatch.HasCaught()");
     }
 }
 
@@ -19987,20 +19932,20 @@ impl DebugTest_DebugEvaluateImportMetaInModule_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut delegate = DebugTest_DebugEvaluateImportMetaInModule_Test_TestBody_BreakProgramDelegate::new();
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let isolate = LocalContext::isolate(&raw const env);
+        let _env = rt::guard(env);
+        let isolate = LocalContext::isolate(env);
         let _scope = rt::scoped(HandleScope::new(isolate));
         SetDebugDelegate(isolate, &raw mut delegate as *mut DebugDelegate);
-        let mut script_origin = rt::room!(ScriptOrigin);
+        rt::local!(script_origin, ScriptOrigin);
         ScriptOrigin::ctor(
-            &raw mut script_origin,
+            script_origin,
             Local_Value::new_String_(v8_str(c"test".as_ptr())),
             0,
             0,
@@ -20014,7 +19959,7 @@ impl DebugTest_DebugEvaluateImportMetaInModule_Test {
         );
         let mut script_compiler_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
             v8_str(c"debugger;".as_ptr()),
-            &raw const script_origin,
+            script_origin,
             std::ptr::null_mut::<ScriptCompiler_CachedData>(),
             std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
         );
@@ -20028,7 +19973,7 @@ impl DebugTest_DebugEvaluateImportMetaInModule_Test {
         let _cmp = CmpEQImpl_bool_bool(
             Maybe_bool::ToChecked(&Module::v8_InstantiateModule_Local_Context_fn_fn_5d8f8(
                 Local_Module::op_arrow(&raw const module),
-                LocalContext::local(&raw const env),
+                LocalContext::local(env),
                 Some(UnexpectedModuleResolveCallback_plain),
                 None,
             )),
@@ -20041,7 +19986,7 @@ impl DebugTest_DebugEvaluateImportMetaInModule_Test {
         );
         MaybeLocal_Promise::ToLocalChecked(&mut Module::Evaluate(
             Local_Module::op_arrow(&raw const module),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         ));
         SetDebugDelegate(isolate, std::ptr::null_mut::<DebugDelegate>());
     }
@@ -20234,10 +20179,10 @@ impl DebugTest_DebugEvaluateImportMetaInModule_Test_TestBody_BreakProgramDelegat
         p3: BreakReasons,
     ) {
         let isolate = Isolate::GetCurrent();
-        let mut tryCatch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut tryCatch, isolate);
-        let _tryCatch = rt::guard(&raw mut tryCatch);
-        TryCatch::SetCaptureMessage(&raw mut tryCatch, true);
+        rt::local!(tryCatch, TryCatch);
+        TryCatch::ctor(tryCatch, isolate);
+        let _tryCatch = rt::guard(tryCatch);
+        TryCatch::SetCaptureMessage(tryCatch, true);
         let mut it = StackTraceIterator::Create(isolate, 0);
         let _it = rt::guard(&raw mut it);
         let this_1 = it.op_arrow();
@@ -20248,7 +20193,7 @@ impl DebugTest_DebugEvaluateImportMetaInModule_Test_TestBody_BreakProgramDelegat
             0,
         ));
         rt::check!(Value::IsObject(Local_Value::op_arrow(&raw const result)), V8_Fatal, c"result->IsObject()");
-        rt::check!(!TryCatch::HasCaught(&raw const tryCatch), V8_Fatal, c"!tryCatch.HasCaught()");
+        rt::check!(!TryCatch::HasCaught(tryCatch), V8_Fatal, c"!tryCatch.HasCaught()");
     }
 }
 
@@ -20327,7 +20272,7 @@ impl DebugUninitializedTest_LoadedAtStartupScripts_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).expose_gc, true);
-        rt::large!(create_params, Isolate_CreateParams);
+        rt::local!(create_params, Isolate_CreateParams);
         Isolate_CreateParams::ctor(create_params);
         let _create_params = rt::guard(create_params);
         (*create_params).array_buffer_allocator = DefaultArrayBufferAllocator();
@@ -20336,22 +20281,22 @@ impl DebugUninitializedTest_LoadedAtStartupScripts_Test {
         {
             let _i_scope = rt::scoped(Isolate_Scope::new(isolate));
             let _scope = rt::scoped(HandleScope::new(isolate));
-            let mut context = rt::room!(LocalContext);
+            rt::local!(context, LocalContext);
             LocalContext::ctor_Isolate_ptr(
-                &raw mut context,
+                context,
                 isolate,
                 std::ptr::null_mut::<ExtensionConfiguration>(),
                 Local_ObjectTemplate::new(),
                 Local_Value::new(),
             );
-            let _context = rt::guard(&raw mut context);
+            let _context = rt::guard(context);
             let mut scripts = vector_Handle_Script::new();
             let _scripts = rt::guard(&raw mut scripts);
             CompileWithOrigin(v8_str(c"function foo(){}".as_ptr()), v8_str(c"normal.js".as_ptr()), false);
             let mut count_by_type = unordered_map_Type_i32::new();
             let _count_by_type = rt::guard(&raw mut count_by_type);
             {
-                rt::large!(iterator, Script_Iterator_);
+                rt::local!(iterator, Script_Iterator_);
                 Script_Iterator_::ctor(iterator, i_isolate);
                 let mut script = Script_Iterator_::Next(iterator);
                 while !script.base.is_null() {
@@ -20508,18 +20453,18 @@ impl DebugTest_SourceInfo_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
+        let _env = rt::guard(env);
+        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let source: *const i8 = c"//\nfunction a() { b(); };\nfunction    b() {\n  c(true);\n};\n  function c(x) {\n    if (x) {\n      return 1;\n    } else {\n      return 1;\n    }\n  };\nfunction d(x) {\n  x = 1 ;\n  x = 2 ;\n  x = 3 ;\n  x = 4 ;\n  x = 5 ;\n  x = 6 ;\n  x = 7 ;\n  x = 8 ;\n  x = 9 ;\n  x = 10;\n  x = 11;\n  x = 12;\n  x = 13;\n  x = 14;\n  x = 15;\n}\n".as_ptr();
         let v8_script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
             v8_str(source),
             std::ptr::null_mut::<ScriptOrigin>(),
         ));
@@ -20707,13 +20652,13 @@ impl DebugTest_SourceInfo_Test {
         );
         rt::check!(_cmp, V8_Fatal, c"script->GetSourceLocation(start_d).GetColumnNumber() == 10");
         let _cmp: bool = {
-            let mut t_1 = rt::room!(Location);
+            rt::local!(t_1, Location);
             CmpEQImpl_Maybe_i32_ref_Maybe_i32_ref(
                 &crate::src::debug::debug_interface::Script::GetSourceOffset(
                     v8_Local_Script_dacc5::op_arrow(&raw const script),
                     {
-                        Location::ctor_i32(&raw mut t_1, 1, 10);
-                        &raw mut t_1
+                        Location::ctor_i32(t_1, 1, 10);
+                        t_1
                     },
                     script_get_source_offset_mode::kStrict,
                 ),
@@ -20722,13 +20667,13 @@ impl DebugTest_SourceInfo_Test {
         };
         rt::check!(_cmp, V8_Fatal, c"script->GetSourceOffset(v8::debug::Location(1, 10)) == v8::Just(start_a)");
         let _cmp: bool = {
-            let mut t_2 = rt::room!(Location);
+            rt::local!(t_2, Location);
             CmpEQImpl_Maybe_i32_ref_Maybe_i32_ref(
                 &crate::src::debug::debug_interface::Script::GetSourceOffset(
                     v8_Local_Script_dacc5::op_arrow(&raw const script),
                     {
-                        Location::ctor_i32(&raw mut t_2, 2, 13);
-                        &raw mut t_2
+                        Location::ctor_i32(t_2, 2, 13);
+                        t_2
                     },
                     script_get_source_offset_mode::kStrict,
                 ),
@@ -20737,13 +20682,13 @@ impl DebugTest_SourceInfo_Test {
         };
         rt::check!(_cmp, V8_Fatal, c"script->GetSourceOffset(v8::debug::Location(2, 13)) == v8::Just(start_b)");
         let _cmp: bool = {
-            let mut t_3 = rt::room!(Location);
+            rt::local!(t_3, Location);
             CmpEQImpl_Maybe_i32_ref_Maybe_i32_ref(
                 &crate::src::debug::debug_interface::Script::GetSourceOffset(
                     v8_Local_Script_dacc5::op_arrow(&raw const script),
                     {
-                        Location::ctor_i32(&raw mut t_3, 3, 0);
-                        &raw mut t_3
+                        Location::ctor_i32(t_3, 3, 0);
+                        t_3
                     },
                     script_get_source_offset_mode::kStrict,
                 ),
@@ -20752,13 +20697,13 @@ impl DebugTest_SourceInfo_Test {
         };
         rt::check!(_cmp, V8_Fatal, c"script->GetSourceOffset(v8::debug::Location(3, 0)) == v8::Just(start_b + 5)");
         let _cmp: bool = {
-            let mut t_4 = rt::room!(Location);
+            rt::local!(t_4, Location);
             CmpEQImpl_Maybe_i32_ref_Maybe_i32_ref(
                 &crate::src::debug::debug_interface::Script::GetSourceOffset(
                     v8_Local_Script_dacc5::op_arrow(&raw const script),
                     {
-                        Location::ctor_i32(&raw mut t_4, 3, 2);
-                        &raw mut t_4
+                        Location::ctor_i32(t_4, 3, 2);
+                        t_4
                     },
                     script_get_source_offset_mode::kStrict,
                 ),
@@ -20767,13 +20712,13 @@ impl DebugTest_SourceInfo_Test {
         };
         rt::check!(_cmp, V8_Fatal, c"script->GetSourceOffset(v8::debug::Location(3, 2)) == v8::Just(start_b + 7)");
         let _cmp: bool = {
-            let mut t_5 = rt::room!(Location);
+            rt::local!(t_5, Location);
             CmpEQImpl_Maybe_i32_ref_Maybe_i32_ref(
                 &crate::src::debug::debug_interface::Script::GetSourceOffset(
                     v8_Local_Script_dacc5::op_arrow(&raw const script),
                     {
-                        Location::ctor_i32(&raw mut t_5, 4, 0);
-                        &raw mut t_5
+                        Location::ctor_i32(t_5, 4, 0);
+                        t_5
                     },
                     script_get_source_offset_mode::kStrict,
                 ),
@@ -20782,13 +20727,13 @@ impl DebugTest_SourceInfo_Test {
         };
         rt::check!(_cmp, V8_Fatal, c"script->GetSourceOffset(v8::debug::Location(4, 0)) == v8::Just(start_b + 16)");
         let _cmp: bool = {
-            let mut t_6 = rt::room!(Location);
+            rt::local!(t_6, Location);
             CmpEQImpl_Maybe_i32_ref_Maybe_i32_ref(
                 &crate::src::debug::debug_interface::Script::GetSourceOffset(
                     v8_Local_Script_dacc5::op_arrow(&raw const script),
                     {
-                        Location::ctor_i32(&raw mut t_6, 5, 12);
-                        &raw mut t_6
+                        Location::ctor_i32(t_6, 5, 12);
+                        t_6
                     },
                     script_get_source_offset_mode::kStrict,
                 ),
@@ -20797,13 +20742,13 @@ impl DebugTest_SourceInfo_Test {
         };
         rt::check!(_cmp, V8_Fatal, c"script->GetSourceOffset(v8::debug::Location(5, 12)) == v8::Just(start_c)");
         let _cmp: bool = {
-            let mut t_7 = rt::room!(Location);
+            rt::local!(t_7, Location);
             CmpEQImpl_Maybe_i32_ref_Maybe_i32_ref(
                 &crate::src::debug::debug_interface::Script::GetSourceOffset(
                     v8_Local_Script_dacc5::op_arrow(&raw const script),
                     {
-                        Location::ctor_i32(&raw mut t_7, 6, 0);
-                        &raw mut t_7
+                        Location::ctor_i32(t_7, 6, 0);
+                        t_7
                     },
                     script_get_source_offset_mode::kStrict,
                 ),
@@ -20812,13 +20757,13 @@ impl DebugTest_SourceInfo_Test {
         };
         rt::check!(_cmp, V8_Fatal, c"script->GetSourceOffset(v8::debug::Location(6, 0)) == v8::Just(start_c + 6)");
         let _cmp: bool = {
-            let mut t_8 = rt::room!(Location);
+            rt::local!(t_8, Location);
             CmpEQImpl_Maybe_i32_ref_Maybe_i32_ref(
                 &crate::src::debug::debug_interface::Script::GetSourceOffset(
                     v8_Local_Script_dacc5::op_arrow(&raw const script),
                     {
-                        Location::ctor_i32(&raw mut t_8, 7, 0);
-                        &raw mut t_8
+                        Location::ctor_i32(t_8, 7, 0);
+                        t_8
                     },
                     script_get_source_offset_mode::kStrict,
                 ),
@@ -20827,13 +20772,13 @@ impl DebugTest_SourceInfo_Test {
         };
         rt::check!(_cmp, V8_Fatal, c"script->GetSourceOffset(v8::debug::Location(7, 0)) == v8::Just(start_c + 19)");
         let _cmp: bool = {
-            let mut t_9 = rt::room!(Location);
+            rt::local!(t_9, Location);
             CmpEQImpl_Maybe_i32_ref_Maybe_i32_ref(
                 &crate::src::debug::debug_interface::Script::GetSourceOffset(
                     v8_Local_Script_dacc5::op_arrow(&raw const script),
                     {
-                        Location::ctor_i32(&raw mut t_9, 8, 0);
-                        &raw mut t_9
+                        Location::ctor_i32(t_9, 8, 0);
+                        t_9
                     },
                     script_get_source_offset_mode::kStrict,
                 ),
@@ -20842,13 +20787,13 @@ impl DebugTest_SourceInfo_Test {
         };
         rt::check!(_cmp, V8_Fatal, c"script->GetSourceOffset(v8::debug::Location(8, 0)) == v8::Just(start_c + 35)");
         let _cmp: bool = {
-            let mut t_10 = rt::room!(Location);
+            rt::local!(t_10, Location);
             CmpEQImpl_Maybe_i32_ref_Maybe_i32_ref(
                 &crate::src::debug::debug_interface::Script::GetSourceOffset(
                     v8_Local_Script_dacc5::op_arrow(&raw const script),
                     {
-                        Location::ctor_i32(&raw mut t_10, 9, 0);
-                        &raw mut t_10
+                        Location::ctor_i32(t_10, 9, 0);
+                        t_10
                     },
                     script_get_source_offset_mode::kStrict,
                 ),
@@ -20857,13 +20802,13 @@ impl DebugTest_SourceInfo_Test {
         };
         rt::check!(_cmp, V8_Fatal, c"script->GetSourceOffset(v8::debug::Location(9, 0)) == v8::Just(start_c + 48)");
         let _cmp: bool = {
-            let mut t_11 = rt::room!(Location);
+            rt::local!(t_11, Location);
             CmpEQImpl_Maybe_i32_ref_Maybe_i32_ref(
                 &crate::src::debug::debug_interface::Script::GetSourceOffset(
                     v8_Local_Script_dacc5::op_arrow(&raw const script),
                     {
-                        Location::ctor_i32(&raw mut t_11, 10, 0);
-                        &raw mut t_11
+                        Location::ctor_i32(t_11, 10, 0);
+                        t_11
                     },
                     script_get_source_offset_mode::kStrict,
                 ),
@@ -20872,13 +20817,13 @@ impl DebugTest_SourceInfo_Test {
         };
         rt::check!(_cmp, V8_Fatal, c"script->GetSourceOffset(v8::debug::Location(10, 0)) == v8::Just(start_c + 64)");
         let _cmp: bool = {
-            let mut t_12 = rt::room!(Location);
+            rt::local!(t_12, Location);
             CmpEQImpl_Maybe_i32_ref_Maybe_i32_ref(
                 &crate::src::debug::debug_interface::Script::GetSourceOffset(
                     v8_Local_Script_dacc5::op_arrow(&raw const script),
                     {
-                        Location::ctor_i32(&raw mut t_12, 11, 0);
-                        &raw mut t_12
+                        Location::ctor_i32(t_12, 11, 0);
+                        t_12
                     },
                     script_get_source_offset_mode::kStrict,
                 ),
@@ -20887,13 +20832,13 @@ impl DebugTest_SourceInfo_Test {
         };
         rt::check!(_cmp, V8_Fatal, c"script->GetSourceOffset(v8::debug::Location(11, 0)) == v8::Just(start_c + 70)");
         let _cmp: bool = {
-            let mut t_13 = rt::room!(Location);
+            rt::local!(t_13, Location);
             CmpEQImpl_Maybe_i32_ref_Maybe_i32_ref(
                 &crate::src::debug::debug_interface::Script::GetSourceOffset(
                     v8_Local_Script_dacc5::op_arrow(&raw const script),
                     {
-                        Location::ctor_i32(&raw mut t_13, 12, 10);
-                        &raw mut t_13
+                        Location::ctor_i32(t_13, 12, 10);
+                        t_13
                     },
                     script_get_source_offset_mode::kStrict,
                 ),
@@ -20902,13 +20847,13 @@ impl DebugTest_SourceInfo_Test {
         };
         rt::check!(_cmp, V8_Fatal, c"script->GetSourceOffset(v8::debug::Location(12, 10)) == v8::Just(start_d)");
         let _cmp: bool = {
-            let mut t_14 = rt::room!(Location);
+            rt::local!(t_14, Location);
             CmpEQImpl_Maybe_i32_ref_Maybe_i32_ref(
                 &crate::src::debug::debug_interface::Script::GetSourceOffset(
                     v8_Local_Script_dacc5::op_arrow(&raw const script),
                     {
-                        Location::ctor_i32(&raw mut t_14, 13, 0);
-                        &raw mut t_14
+                        Location::ctor_i32(t_14, 13, 0);
+                        t_14
                     },
                     script_get_source_offset_mode::kStrict,
                 ),
@@ -20919,13 +20864,13 @@ impl DebugTest_SourceInfo_Test {
         let mut i: i32 = 1;
         while i <= num_lines_d {
             let _cmp: bool = {
-                let mut t_15 = rt::room!(Location);
+                rt::local!(t_15, Location);
                 CmpEQImpl_Maybe_i32_ref_Maybe_i32_ref(
                     &crate::src::debug::debug_interface::Script::GetSourceOffset(
                         v8_Local_Script_dacc5::op_arrow(&raw const script),
                         {
-                            Location::ctor_i32(&raw mut t_15, start_line_d.wrapping_add(i), 0);
-                            &raw mut t_15
+                            Location::ctor_i32(t_15, start_line_d.wrapping_add(i), 0);
+                            t_15
                         },
                         script_get_source_offset_mode::kStrict,
                     ),
@@ -20936,13 +20881,13 @@ impl DebugTest_SourceInfo_Test {
             i = i.wrapping_add(1);
         }
         let _cmp: bool = {
-            let mut t_16 = rt::room!(Location);
+            rt::local!(t_16, Location);
             CmpEQImpl_Maybe_i32_ref_Maybe_i32_ref(
                 &crate::src::debug::debug_interface::Script::GetSourceOffset(
                     v8_Local_Script_dacc5::op_arrow(&raw const script),
                     {
-                        Location::ctor_i32(&raw mut t_16, start_line_d.wrapping_add(17), 0);
-                        &raw mut t_16
+                        Location::ctor_i32(t_16, start_line_d.wrapping_add(17), 0);
+                        t_16
                     },
                     script_get_source_offset_mode::kStrict,
                 ),
@@ -21167,21 +21112,21 @@ impl SetBreakpointOnScriptCompiled {
             return;
         }
         rt::check!(!has_compile_error, V8_Fatal, c"!has_compile_error");
-        let mut loc = rt::room!(Location);
-        Location::ctor_i32(&raw mut loc, 1, 2);
+        rt::local!(loc, Location);
+        Location::ctor_i32(loc, 1, 2);
         rt::check!(
             crate::src::debug::debug_interface::Script::SetBreakpoint(
                 v8_Local_Script_dacc5::op_arrow(&raw const script),
                 v8_str(rt::EMPTY.as_ptr()),
-                &raw mut loc,
+                loc,
                 &raw mut (*this).id_
             ),
             V8_Fatal,
             c"script->SetBreakpoint(v8_str(\"\"), &loc, &id_)"
         );
-        let _cmp = CmpEQImpl_i32_i32(Location::GetLineNumber(&raw const loc), 1);
+        let _cmp = CmpEQImpl_i32_i32(Location::GetLineNumber(loc), 1);
         rt::check!(_cmp, V8_Fatal, c"loc.GetLineNumber() == 1");
-        let _cmp = CmpEQImpl_i32_i32(Location::GetColumnNumber(&raw const loc), 10);
+        let _cmp = CmpEQImpl_i32_i32(Location::GetColumnNumber(loc), 10);
         rt::check!(_cmp, V8_Fatal, c"loc.GetColumnNumber() == 10");
     }
 
@@ -21243,17 +21188,17 @@ impl DebugTest_Regress517592_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let _handle_scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
+        let _env = rt::guard(env);
+        let _handle_scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = SetBreakpointOnScriptCompiled::new();
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut delegate as *mut DebugDelegate);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
         CompileRun_Local_String_(v8_str(
             c"eval('var foo = function foo() {\\n' +\n'  var a = 1;\\n' +\n'}\\n' +\n'//@ sourceURL=test')".as_ptr(),
         ));
@@ -21262,7 +21207,7 @@ impl DebugTest_Regress517592_Test {
         CompileRun_Local_String_(v8_str(c"foo()".as_ptr()));
         let _cmp = CmpEQImpl_i32_i32(SetBreakpointOnScriptCompiled::break_count(&raw const delegate), 1);
         rt::check!(_cmp, V8_Fatal, c"delegate.break_count() == 1");
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
     }
 }
 
@@ -21318,10 +21263,10 @@ impl DebugTest_Regress517592_Test {
 }
 
 pub unsafe fn FromString(ret: *mut string, isolate: *mut Isolate, str_: Local_String_) {
-    let mut utf8 = rt::room!(String__Utf8Value);
-    String__Utf8Value::ctor(&raw mut utf8, isolate, Local_Value::new_String_(str_));
-    let _utf8 = rt::guard(&raw mut utf8);
-    string::ctor_0(ret, String__Utf8Value::op_deref(&raw mut utf8), rt::zeroed!(allocator_i8));
+    rt::local!(utf8, String__Utf8Value);
+    String__Utf8Value::ctor(utf8, isolate, Local_Value::new_String_(str_));
+    let _utf8 = rt::guard(utf8);
+    string::ctor_0(ret, String__Utf8Value::op_deref(utf8), rt::zeroed!(allocator_i8));
 }
 
 #[repr(C)]
@@ -21367,27 +21312,27 @@ impl DebugTest_GetPrivateFields_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
+        let _env = rt::guard(env);
         let v8_isolate =
             WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform);
         let _scope = rt::scoped(HandleScope::new(v8_isolate));
-        let context = LocalContext::local(&raw const env);
+        let context = LocalContext::local(env);
         let mut source = v8_str(
             c"var X = class {\n  #field_number = 1;\n  #field_function = function() {};\n}\nvar x = new X()".as_ptr(),
         );
         CompileRun_Local_String_(source);
         let mut object =
             Local_Object::Cast_Value(MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-                Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
+                Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
                 context,
-                Local_Value::new_String_(v8_str_Isolate_ptr(LocalContext::isolate(&raw const env), c"x".as_ptr())),
+                Local_Value::new_String_(v8_str_Isolate_ptr(LocalContext::isolate(env), c"x".as_ptr())),
             )));
         let mut names = LocalVector_Value::new(v8_isolate);
         let _names = rt::guard(&raw mut names);
@@ -21405,10 +21350,10 @@ impl DebugTest_GetPrivateFields_Test {
             let name = *LocalVector_Value::op_index(&raw mut names, i as usize);
             let value = *LocalVector_Value::op_index(&raw mut values, i as usize);
             rt::check!(Value::IsString(Local_Value::op_arrow(&raw const name)), V8_Fatal, c"name->IsString()");
-            let mut name_str = rt::room!(string);
-            FromString(&raw mut name_str, v8_isolate, name.As_String_());
-            let _name_str = rt::guard(&raw mut name_str);
-            if op_eq_i8_char_traits_i8_allocator_i8(&raw const name_str, c"#field_number".as_ptr()) {
+            rt::local!(name_str, string);
+            FromString(name_str, v8_isolate, name.As_String_());
+            let _name_str = rt::guard(name_str);
+            if op_eq_i8_char_traits_i8_allocator_i8(name_str, c"#field_number".as_ptr()) {
                 rt::check!(
                     Maybe_bool::FromJust(&mut Value::Equals(
                         Local_Value::op_arrow(&raw const value),
@@ -21419,7 +21364,7 @@ impl DebugTest_GetPrivateFields_Test {
                     c"value->Equals(context, v8_num(1)).FromJust()"
                 );
             } else {
-                let _cmp = CmpEQImpl_string_ref_const_i8_ptr(&raw const name_str, c"#field_function".as_ptr());
+                let _cmp = CmpEQImpl_string_ref_const_i8_ptr(name_str, c"#field_function".as_ptr());
                 rt::check!(_cmp, V8_Fatal, c"name_str == \"#field_function\"");
                 rt::check!(
                     Value::IsFunction(Local_Value::op_arrow(&raw const value)),
@@ -21434,9 +21379,9 @@ impl DebugTest_GetPrivateFields_Test {
         LocalVector_Value::clear(&raw mut values);
         object =
             Local_Object::Cast_Value(MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-                Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
+                Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
                 context,
-                Local_Value::new_String_(v8_str_Isolate_ptr(LocalContext::isolate(&raw const env), c"x".as_ptr())),
+                Local_Value::new_String_(v8_str_Isolate_ptr(LocalContext::isolate(env), c"x".as_ptr())),
             )));
         rt::check!(
             GetPrivateMembers(context, object, filter, &raw mut names, &raw mut values),
@@ -21448,10 +21393,10 @@ impl DebugTest_GetPrivateFields_Test {
         for i in 0..3i32 {
             let name = *LocalVector_Value::op_index(&raw mut names, i as usize);
             let value = *LocalVector_Value::op_index(&raw mut values, i as usize);
-            let mut name_str = rt::room!(string);
-            FromString(&raw mut name_str, v8_isolate, name.As_String_());
-            let _name_str_2 = rt::guard(&raw mut name_str);
-            if op_eq_i8_char_traits_i8_allocator_i8(&raw const name_str, c"#base_field_number".as_ptr()) {
+            rt::local!(name_str, string);
+            FromString(name_str, v8_isolate, name.As_String_());
+            let _name_str_2 = rt::guard(name_str);
+            if op_eq_i8_char_traits_i8_allocator_i8(name_str, c"#base_field_number".as_ptr()) {
                 rt::check!(
                     Maybe_bool::FromJust(&mut Value::Equals(
                         Local_Value::op_arrow(&raw const value),
@@ -21461,7 +21406,7 @@ impl DebugTest_GetPrivateFields_Test {
                     V8_Fatal,
                     c"value->Equals(context, v8_num(2)).FromJust()"
                 );
-            } else if op_eq_i8_char_traits_i8_allocator_i8(&raw const name_str, c"#field_number".as_ptr()) {
+            } else if op_eq_i8_char_traits_i8_allocator_i8(name_str, c"#field_number".as_ptr()) {
                 rt::check!(
                     Maybe_bool::FromJust(&mut Value::Equals(
                         Local_Value::op_arrow(&raw const value),
@@ -21472,7 +21417,7 @@ impl DebugTest_GetPrivateFields_Test {
                     c"value->Equals(context, v8_num(1)).FromJust()"
                 );
             } else {
-                let _cmp = CmpEQImpl_string_ref_const_i8_ptr(&raw const name_str, c"#field_function".as_ptr());
+                let _cmp = CmpEQImpl_string_ref_const_i8_ptr(name_str, c"#field_function".as_ptr());
                 rt::check!(_cmp, V8_Fatal, c"name_str == \"#field_function\"");
                 rt::check!(
                     Value::IsFunction(Local_Value::op_arrow(&raw const value)),
@@ -21487,9 +21432,9 @@ impl DebugTest_GetPrivateFields_Test {
         LocalVector_Value::clear(&raw mut values);
         object =
             Local_Object::Cast_Value(MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-                Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
+                Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
                 context,
-                Local_Value::new_String_(v8_str_Isolate_ptr(LocalContext::isolate(&raw const env), c"x".as_ptr())),
+                Local_Value::new_String_(v8_str_Isolate_ptr(LocalContext::isolate(env), c"x".as_ptr())),
             )));
         rt::check!(
             GetPrivateMembers(context, object, filter, &raw mut names, &raw mut values),
@@ -21502,10 +21447,10 @@ impl DebugTest_GetPrivateFields_Test {
             let name = *LocalVector_Value::op_index(&raw mut names, i as usize);
             let value = *LocalVector_Value::op_index(&raw mut values, i as usize);
             rt::check!(Value::IsString(Local_Value::op_arrow(&raw const name)), V8_Fatal, c"name->IsString()");
-            let mut name_str = rt::room!(string);
-            FromString(&raw mut name_str, v8_isolate, name.As_String_());
-            let _name_str_3 = rt::guard(&raw mut name_str);
-            if op_eq_i8_char_traits_i8_allocator_i8(&raw const name_str, c"#field_number".as_ptr()) {
+            rt::local!(name_str, string);
+            FromString(name_str, v8_isolate, name.As_String_());
+            let _name_str_3 = rt::guard(name_str);
+            if op_eq_i8_char_traits_i8_allocator_i8(name_str, c"#field_number".as_ptr()) {
                 rt::check!(
                     Maybe_bool::FromJust(&mut Value::Equals(
                         Local_Value::op_arrow(&raw const value),
@@ -21516,7 +21461,7 @@ impl DebugTest_GetPrivateFields_Test {
                     c"value->Equals(context, v8_num(1)).FromJust()"
                 );
             } else {
-                let _cmp = CmpEQImpl_string_ref_const_i8_ptr(&raw const name_str, c"#field_function".as_ptr());
+                let _cmp = CmpEQImpl_string_ref_const_i8_ptr(name_str, c"#field_function".as_ptr());
                 rt::check!(_cmp, V8_Fatal, c"name_str == \"#field_function\"");
                 rt::check!(
                     Value::IsFunction(Local_Value::op_arrow(&raw const value)),
@@ -21623,25 +21568,25 @@ impl DebugTest_GetPrivateMethodsAndAccessors_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
+        let _env = rt::guard(env);
         let v8_isolate =
             WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform);
         let _scope = rt::scoped(HandleScope::new(v8_isolate));
-        let context = LocalContext::local(&raw const env);
+        let context = LocalContext::local(env);
         let mut source = v8_str(c"var X = class {\n  #method() { }\n  get #accessor() { }\n  set #accessor(val) { }\n  get #readOnly() { }\n  set #writeOnly(val) { }\n}\nvar x = new X()".as_ptr());
         CompileRun_Local_String_(source);
         let mut object =
             Local_Object::Cast_Value(MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-                Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
+                Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
                 context,
-                Local_Value::new_String_(v8_str_Isolate_ptr(LocalContext::isolate(&raw const env), c"x".as_ptr())),
+                Local_Value::new_String_(v8_str_Isolate_ptr(LocalContext::isolate(env), c"x".as_ptr())),
             )));
         let mut names = LocalVector_Value::new(v8_isolate);
         let _names = rt::guard(&raw mut names);
@@ -21682,16 +21627,16 @@ impl DebugTest_GetPrivateMethodsAndAccessors_Test {
             let name = *LocalVector_Value::op_index(&raw mut names, i as usize);
             let value = *LocalVector_Value::op_index(&raw mut values, i as usize);
             rt::check!(Value::IsString(Local_Value::op_arrow(&raw const name)), V8_Fatal, c"name->IsString()");
-            let mut name_str = rt::room!(string);
-            FromString(&raw mut name_str, v8_isolate, name.As_String_());
-            let _name_str = rt::guard(&raw mut name_str);
+            rt::local!(name_str, string);
+            FromString(name_str, v8_isolate, name.As_String_());
+            let _name_str = rt::guard(name_str);
             rt::check!(
                 AccessorPair::IsAccessorPair(value),
                 V8_Fatal,
                 c"v8::debug::AccessorPair::IsAccessorPair(value)"
             );
             let accessors: Local_AccessorPair = value.As_AccessorPair();
-            if op_eq_i8_char_traits_i8_allocator_i8(&raw const name_str, c"#accessor".as_ptr()) {
+            if op_eq_i8_char_traits_i8_allocator_i8(name_str, c"#accessor".as_ptr()) {
                 rt::check!(
                     Value::IsFunction(Local_Value::op_arrow(&AccessorPair::getter(Local_AccessorPair::op_arrow(
                         &raw const accessors
@@ -21706,7 +21651,7 @@ impl DebugTest_GetPrivateMethodsAndAccessors_Test {
                     V8_Fatal,
                     c"accessors->setter()->IsFunction()"
                 );
-            } else if op_eq_i8_char_traits_i8_allocator_i8(&raw const name_str, c"#readOnly".as_ptr()) {
+            } else if op_eq_i8_char_traits_i8_allocator_i8(name_str, c"#readOnly".as_ptr()) {
                 rt::check!(
                     Value::IsFunction(Local_Value::op_arrow(&AccessorPair::getter(Local_AccessorPair::op_arrow(
                         &raw const accessors
@@ -21722,7 +21667,7 @@ impl DebugTest_GetPrivateMethodsAndAccessors_Test {
                     c"accessors->setter()->IsNull()"
                 );
             } else {
-                let _cmp = CmpEQImpl_string_ref_const_i8_ptr(&raw const name_str, c"#writeOnly".as_ptr());
+                let _cmp = CmpEQImpl_string_ref_const_i8_ptr(name_str, c"#writeOnly".as_ptr());
                 rt::check!(_cmp, V8_Fatal, c"name_str == \"#writeOnly\"");
                 rt::check!(
                     Value::IsNull(Local_Value::op_arrow(&AccessorPair::getter(Local_AccessorPair::op_arrow(
@@ -21746,9 +21691,9 @@ impl DebugTest_GetPrivateMethodsAndAccessors_Test {
         LocalVector_Value::clear(&raw mut values);
         object =
             Local_Object::Cast_Value(MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-                Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
+                Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
                 context,
-                Local_Value::new_String_(v8_str_Isolate_ptr(LocalContext::isolate(&raw const env), c"x".as_ptr())),
+                Local_Value::new_String_(v8_str_Isolate_ptr(LocalContext::isolate(env), c"x".as_ptr())),
             )));
         rt::check!(
             GetPrivateMembers(context, object, method_filter, &raw mut names, &raw mut values),
@@ -21783,16 +21728,16 @@ impl DebugTest_GetPrivateMethodsAndAccessors_Test {
             let name = *LocalVector_Value::op_index(&raw mut names, i as usize);
             let value = *LocalVector_Value::op_index(&raw mut values, i as usize);
             rt::check!(Value::IsString(Local_Value::op_arrow(&raw const name)), V8_Fatal, c"name->IsString()");
-            let mut name_str = rt::room!(string);
-            FromString(&raw mut name_str, v8_isolate, name.As_String_());
-            let _name_str_2 = rt::guard(&raw mut name_str);
+            rt::local!(name_str, string);
+            FromString(name_str, v8_isolate, name.As_String_());
+            let _name_str_2 = rt::guard(name_str);
             rt::check!(
                 AccessorPair::IsAccessorPair(value),
                 V8_Fatal,
                 c"v8::debug::AccessorPair::IsAccessorPair(value)"
             );
             let accessors: Local_AccessorPair = value.As_AccessorPair();
-            if op_eq_i8_char_traits_i8_allocator_i8(&raw const name_str, c"#accessor".as_ptr()) {
+            if op_eq_i8_char_traits_i8_allocator_i8(name_str, c"#accessor".as_ptr()) {
                 rt::check!(
                     Value::IsFunction(Local_Value::op_arrow(&AccessorPair::getter(Local_AccessorPair::op_arrow(
                         &raw const accessors
@@ -21807,7 +21752,7 @@ impl DebugTest_GetPrivateMethodsAndAccessors_Test {
                     V8_Fatal,
                     c"accessors->setter()->IsFunction()"
                 );
-            } else if op_eq_i8_char_traits_i8_allocator_i8(&raw const name_str, c"#readOnly".as_ptr()) {
+            } else if op_eq_i8_char_traits_i8_allocator_i8(name_str, c"#readOnly".as_ptr()) {
                 rt::check!(
                     Value::IsFunction(Local_Value::op_arrow(&AccessorPair::getter(Local_AccessorPair::op_arrow(
                         &raw const accessors
@@ -21823,7 +21768,7 @@ impl DebugTest_GetPrivateMethodsAndAccessors_Test {
                     c"accessors->setter()->IsNull()"
                 );
             } else {
-                let _cmp = CmpEQImpl_string_ref_const_i8_ptr(&raw const name_str, c"#writeOnly".as_ptr());
+                let _cmp = CmpEQImpl_string_ref_const_i8_ptr(name_str, c"#writeOnly".as_ptr());
                 rt::check!(_cmp, V8_Fatal, c"name_str == \"#writeOnly\"");
                 rt::check!(
                     Value::IsNull(Local_Value::op_arrow(&AccessorPair::getter(Local_AccessorPair::op_arrow(
@@ -21847,9 +21792,9 @@ impl DebugTest_GetPrivateMethodsAndAccessors_Test {
         LocalVector_Value::clear(&raw mut values);
         object =
             Local_Object::Cast_Value(MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-                Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
+                Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
                 context,
-                Local_Value::new_String_(v8_str_Isolate_ptr(LocalContext::isolate(&raw const env), c"x".as_ptr())),
+                Local_Value::new_String_(v8_str_Isolate_ptr(LocalContext::isolate(env), c"x".as_ptr())),
             )));
         rt::check!(
             GetPrivateMembers(context, object, method_filter, &raw mut names, &raw mut values),
@@ -22007,25 +21952,25 @@ impl DebugTest_GetPrivateStaticMethodsAndAccessors_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
+        let _env = rt::guard(env);
         let v8_isolate =
             WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform);
         let _scope = rt::scoped(HandleScope::new(v8_isolate));
-        let context = LocalContext::local(&raw const env);
+        let context = LocalContext::local(env);
         let source = v8_str(c"var X = class {\n  static #staticMethod() { }\n  static get #staticAccessor() { }\n  static set #staticAccessor(val) { }\n  static get #staticReadOnly() { }\n  static set #staticWriteOnly(val) { }\n}\n".as_ptr());
         CompileRun_Local_String_(source);
         let object =
             Local_Object::Cast_Value(MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-                Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
+                Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
                 context,
-                Local_Value::new_String_(v8_str_Isolate_ptr(LocalContext::isolate(&raw const env), c"X".as_ptr())),
+                Local_Value::new_String_(v8_str_Isolate_ptr(LocalContext::isolate(env), c"X".as_ptr())),
             )));
         let mut names = LocalVector_Value::new(v8_isolate);
         let _names = rt::guard(&raw mut names);
@@ -22066,16 +22011,16 @@ impl DebugTest_GetPrivateStaticMethodsAndAccessors_Test {
             let name = *LocalVector_Value::op_index(&raw mut names, i as usize);
             let value = *LocalVector_Value::op_index(&raw mut values, i as usize);
             rt::check!(Value::IsString(Local_Value::op_arrow(&raw const name)), V8_Fatal, c"name->IsString()");
-            let mut name_str = rt::room!(string);
-            FromString(&raw mut name_str, v8_isolate, name.As_String_());
-            let _name_str = rt::guard(&raw mut name_str);
+            rt::local!(name_str, string);
+            FromString(name_str, v8_isolate, name.As_String_());
+            let _name_str = rt::guard(name_str);
             rt::check!(
                 AccessorPair::IsAccessorPair(value),
                 V8_Fatal,
                 c"v8::debug::AccessorPair::IsAccessorPair(value)"
             );
             let accessors: Local_AccessorPair = value.As_AccessorPair();
-            if op_eq_i8_char_traits_i8_allocator_i8(&raw const name_str, c"#staticAccessor".as_ptr()) {
+            if op_eq_i8_char_traits_i8_allocator_i8(name_str, c"#staticAccessor".as_ptr()) {
                 rt::check!(
                     Value::IsFunction(Local_Value::op_arrow(&AccessorPair::getter(Local_AccessorPair::op_arrow(
                         &raw const accessors
@@ -22090,7 +22035,7 @@ impl DebugTest_GetPrivateStaticMethodsAndAccessors_Test {
                     V8_Fatal,
                     c"accessors->setter()->IsFunction()"
                 );
-            } else if op_eq_i8_char_traits_i8_allocator_i8(&raw const name_str, c"#staticReadOnly".as_ptr()) {
+            } else if op_eq_i8_char_traits_i8_allocator_i8(name_str, c"#staticReadOnly".as_ptr()) {
                 rt::check!(
                     Value::IsFunction(Local_Value::op_arrow(&AccessorPair::getter(Local_AccessorPair::op_arrow(
                         &raw const accessors
@@ -22106,7 +22051,7 @@ impl DebugTest_GetPrivateStaticMethodsAndAccessors_Test {
                     c"accessors->setter()->IsNull()"
                 );
             } else {
-                let _cmp = CmpEQImpl_string_ref_const_i8_ptr(&raw const name_str, c"#staticWriteOnly".as_ptr());
+                let _cmp = CmpEQImpl_string_ref_const_i8_ptr(name_str, c"#staticWriteOnly".as_ptr());
                 rt::check!(_cmp, V8_Fatal, c"name_str == \"#staticWriteOnly\"");
                 rt::check!(
                     Value::IsNull(Local_Value::op_arrow(&AccessorPair::getter(Local_AccessorPair::op_arrow(
@@ -22225,25 +22170,25 @@ impl DebugTest_GetPrivateStaticAndInstanceMethodsAndAccessors_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
+        let _env = rt::guard(env);
         let v8_isolate =
             WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform);
         let _scope = rt::scoped(HandleScope::new(v8_isolate));
-        let context = LocalContext::local(&raw const env);
+        let context = LocalContext::local(env);
         let source = v8_str(c"var X = class {\n  static #staticMethod() { }\n  static get #staticAccessor() { }\n  static set #staticAccessor(val) { }\n  static get #staticReadOnly() { }\n  static set #staticWriteOnly(val) { }\n  #method() { }\n  get #accessor() { }\n  set #accessor(val) { }\n  get #readOnly() { }\n  set #writeOnly(val) { }\n}\nvar x = new X()\n".as_ptr());
         CompileRun_Local_String_(source);
         let mut object =
             Local_Object::Cast_Value(MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-                Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
+                Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
                 context,
-                Local_Value::new_String_(v8_str_Isolate_ptr(LocalContext::isolate(&raw const env), c"X".as_ptr())),
+                Local_Value::new_String_(v8_str_Isolate_ptr(LocalContext::isolate(env), c"X".as_ptr())),
             )));
         let mut names = LocalVector_Value::new(v8_isolate);
         let _names = rt::guard(&raw mut names);
@@ -22284,16 +22229,16 @@ impl DebugTest_GetPrivateStaticAndInstanceMethodsAndAccessors_Test {
             let name = *LocalVector_Value::op_index(&raw mut names, i as usize);
             let value = *LocalVector_Value::op_index(&raw mut values, i as usize);
             rt::check!(Value::IsString(Local_Value::op_arrow(&raw const name)), V8_Fatal, c"name->IsString()");
-            let mut name_str = rt::room!(string);
-            FromString(&raw mut name_str, v8_isolate, name.As_String_());
-            let _name_str = rt::guard(&raw mut name_str);
+            rt::local!(name_str, string);
+            FromString(name_str, v8_isolate, name.As_String_());
+            let _name_str = rt::guard(name_str);
             rt::check!(
                 AccessorPair::IsAccessorPair(value),
                 V8_Fatal,
                 c"v8::debug::AccessorPair::IsAccessorPair(value)"
             );
             let accessors: Local_AccessorPair = value.As_AccessorPair();
-            if op_eq_i8_char_traits_i8_allocator_i8(&raw const name_str, c"#staticAccessor".as_ptr()) {
+            if op_eq_i8_char_traits_i8_allocator_i8(name_str, c"#staticAccessor".as_ptr()) {
                 rt::check!(
                     Value::IsFunction(Local_Value::op_arrow(&AccessorPair::getter(Local_AccessorPair::op_arrow(
                         &raw const accessors
@@ -22308,7 +22253,7 @@ impl DebugTest_GetPrivateStaticAndInstanceMethodsAndAccessors_Test {
                     V8_Fatal,
                     c"accessors->setter()->IsFunction()"
                 );
-            } else if op_eq_i8_char_traits_i8_allocator_i8(&raw const name_str, c"#staticReadOnly".as_ptr()) {
+            } else if op_eq_i8_char_traits_i8_allocator_i8(name_str, c"#staticReadOnly".as_ptr()) {
                 rt::check!(
                     Value::IsFunction(Local_Value::op_arrow(&AccessorPair::getter(Local_AccessorPair::op_arrow(
                         &raw const accessors
@@ -22324,7 +22269,7 @@ impl DebugTest_GetPrivateStaticAndInstanceMethodsAndAccessors_Test {
                     c"accessors->setter()->IsNull()"
                 );
             } else {
-                let _cmp = CmpEQImpl_string_ref_const_i8_ptr(&raw const name_str, c"#staticWriteOnly".as_ptr());
+                let _cmp = CmpEQImpl_string_ref_const_i8_ptr(name_str, c"#staticWriteOnly".as_ptr());
                 rt::check!(_cmp, V8_Fatal, c"name_str == \"#staticWriteOnly\"");
                 rt::check!(
                     Value::IsNull(Local_Value::op_arrow(&AccessorPair::getter(Local_AccessorPair::op_arrow(
@@ -22346,9 +22291,9 @@ impl DebugTest_GetPrivateStaticAndInstanceMethodsAndAccessors_Test {
         LocalVector_Value::clear(&raw mut values);
         object =
             Local_Object::Cast_Value(MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-                Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
+                Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
                 context,
-                Local_Value::new_String_(v8_str_Isolate_ptr(LocalContext::isolate(&raw const env), c"x".as_ptr())),
+                Local_Value::new_String_(v8_str_Isolate_ptr(LocalContext::isolate(env), c"x".as_ptr())),
             )));
         rt::check!(
             GetPrivateMembers(context, object, method_filter, &raw mut names, &raw mut values),
@@ -22383,16 +22328,16 @@ impl DebugTest_GetPrivateStaticAndInstanceMethodsAndAccessors_Test {
             let name = *LocalVector_Value::op_index(&raw mut names, i as usize);
             let value = *LocalVector_Value::op_index(&raw mut values, i as usize);
             rt::check!(Value::IsString(Local_Value::op_arrow(&raw const name)), V8_Fatal, c"name->IsString()");
-            let mut name_str = rt::room!(string);
-            FromString(&raw mut name_str, v8_isolate, name.As_String_());
-            let _name_str_2 = rt::guard(&raw mut name_str);
+            rt::local!(name_str, string);
+            FromString(name_str, v8_isolate, name.As_String_());
+            let _name_str_2 = rt::guard(name_str);
             rt::check!(
                 AccessorPair::IsAccessorPair(value),
                 V8_Fatal,
                 c"v8::debug::AccessorPair::IsAccessorPair(value)"
             );
             let accessors: Local_AccessorPair = value.As_AccessorPair();
-            if op_eq_i8_char_traits_i8_allocator_i8(&raw const name_str, c"#accessor".as_ptr()) {
+            if op_eq_i8_char_traits_i8_allocator_i8(name_str, c"#accessor".as_ptr()) {
                 rt::check!(
                     Value::IsFunction(Local_Value::op_arrow(&AccessorPair::getter(Local_AccessorPair::op_arrow(
                         &raw const accessors
@@ -22407,7 +22352,7 @@ impl DebugTest_GetPrivateStaticAndInstanceMethodsAndAccessors_Test {
                     V8_Fatal,
                     c"accessors->setter()->IsFunction()"
                 );
-            } else if op_eq_i8_char_traits_i8_allocator_i8(&raw const name_str, c"#readOnly".as_ptr()) {
+            } else if op_eq_i8_char_traits_i8_allocator_i8(name_str, c"#readOnly".as_ptr()) {
                 rt::check!(
                     Value::IsFunction(Local_Value::op_arrow(&AccessorPair::getter(Local_AccessorPair::op_arrow(
                         &raw const accessors
@@ -22423,7 +22368,7 @@ impl DebugTest_GetPrivateStaticAndInstanceMethodsAndAccessors_Test {
                     c"accessors->setter()->IsNull()"
                 );
             } else {
-                let _cmp = CmpEQImpl_string_ref_const_i8_ptr(&raw const name_str, c"#writeOnly".as_ptr());
+                let _cmp = CmpEQImpl_string_ref_const_i8_ptr(name_str, c"#writeOnly".as_ptr());
                 rt::check!(_cmp, V8_Fatal, c"name_str == \"#writeOnly\"");
                 rt::check!(
                     Value::IsNull(Local_Value::op_arrow(&AccessorPair::getter(Local_AccessorPair::op_arrow(
@@ -22541,27 +22486,27 @@ impl DebugTest_GetPrivateAutoAccessors_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).js_decorators, true);
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
+        let _env = rt::guard(env);
         let v8_isolate =
             WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform);
         let _scope = rt::scoped(HandleScope::new(v8_isolate));
-        let context = LocalContext::local(&raw const env);
+        let context = LocalContext::local(env);
         let source = v8_str(c"var Y = class {\n  static accessor #static_base_field = 4;\n  accessor #base_field = 3;\n}\nvar X = class extends Y{\n  static accessor #static_field = 2\n;  accessor #field = 1;\n}\nvar y = new Y();\nvar x = new X();".as_ptr());
         CompileRun_Local_String_(source);
         let field_filter: i32 = private_member_filter::kPrivateFields;
         let accessor_filter: i32 = private_member_filter::kPrivateAccessors;
         let mut object =
             Local_Object::Cast_Value(MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-                Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
+                Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
                 context,
-                Local_Value::new_String_(v8_str_Isolate_ptr(LocalContext::isolate(&raw const env), c"Y".as_ptr())),
+                Local_Value::new_String_(v8_str_Isolate_ptr(LocalContext::isolate(env), c"Y".as_ptr())),
             )));
         let mut names = LocalVector_Value::new(v8_isolate);
         let _names = rt::guard(&raw mut names);
@@ -22580,10 +22525,10 @@ impl DebugTest_GetPrivateAutoAccessors_Test {
             c"names[0]->IsString()"
         );
         {
-            let mut name_str = rt::room!(string);
-            FromString(&raw mut name_str, v8_isolate, (*LocalVector_Value::op_index(&raw mut names, 0)).As_String_());
-            let _name_str = rt::guard(&raw mut name_str);
-            let _cmp = CmpEQImpl_string_ref_const_i8_ptr(&raw const name_str, c".accessor-storage-0".as_ptr());
+            rt::local!(name_str, string);
+            FromString(name_str, v8_isolate, (*LocalVector_Value::op_index(&raw mut names, 0)).As_String_());
+            let _name_str = rt::guard(name_str);
+            let _cmp = CmpEQImpl_string_ref_const_i8_ptr(name_str, c".accessor-storage-0".as_ptr());
             rt::check!(_cmp, V8_Fatal, c"name_str == \".accessor-storage-0\"");
             rt::check!(
                 Maybe_bool::FromJust(&mut Value::Equals(
@@ -22610,16 +22555,16 @@ impl DebugTest_GetPrivateAutoAccessors_Test {
             c"names[0]->IsString()"
         );
         {
-            let mut name_str = rt::room!(string);
-            FromString(&raw mut name_str, v8_isolate, (*LocalVector_Value::op_index(&raw mut names, 0)).As_String_());
-            let _name_str_2 = rt::guard(&raw mut name_str);
+            rt::local!(name_str, string);
+            FromString(name_str, v8_isolate, (*LocalVector_Value::op_index(&raw mut names, 0)).As_String_());
+            let _name_str_2 = rt::guard(name_str);
             rt::check!(
                 AccessorPair::IsAccessorPair(*LocalVector_Value::op_index(&raw mut values, 0)),
                 V8_Fatal,
                 c"v8::debug::AccessorPair::IsAccessorPair(values[0])"
             );
             let accessors: Local_AccessorPair = (*LocalVector_Value::op_index(&raw mut values, 0)).As_AccessorPair();
-            let _cmp = CmpEQImpl_string_ref_const_i8_ptr(&raw const name_str, c"#static_base_field".as_ptr());
+            let _cmp = CmpEQImpl_string_ref_const_i8_ptr(name_str, c"#static_base_field".as_ptr());
             rt::check!(_cmp, V8_Fatal, c"name_str == \"#static_base_field\"");
             rt::check!(
                 Value::IsFunction(Local_Value::op_arrow(&AccessorPair::getter(Local_AccessorPair::op_arrow(
@@ -22638,9 +22583,9 @@ impl DebugTest_GetPrivateAutoAccessors_Test {
         }
         object =
             Local_Object::Cast_Value(MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-                Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
+                Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
                 context,
-                Local_Value::new_String_(v8_str_Isolate_ptr(LocalContext::isolate(&raw const env), c"y".as_ptr())),
+                Local_Value::new_String_(v8_str_Isolate_ptr(LocalContext::isolate(env), c"y".as_ptr())),
             )));
         LocalVector_Value::clear(&raw mut names);
         LocalVector_Value::clear(&raw mut values);
@@ -22657,10 +22602,10 @@ impl DebugTest_GetPrivateAutoAccessors_Test {
             c"names[0]->IsString()"
         );
         {
-            let mut name_str = rt::room!(string);
-            FromString(&raw mut name_str, v8_isolate, (*LocalVector_Value::op_index(&raw mut names, 0)).As_String_());
-            let _name_str_3 = rt::guard(&raw mut name_str);
-            let _cmp = CmpEQImpl_string_ref_const_i8_ptr(&raw const name_str, c".accessor-storage-1".as_ptr());
+            rt::local!(name_str, string);
+            FromString(name_str, v8_isolate, (*LocalVector_Value::op_index(&raw mut names, 0)).As_String_());
+            let _name_str_3 = rt::guard(name_str);
+            let _cmp = CmpEQImpl_string_ref_const_i8_ptr(name_str, c".accessor-storage-1".as_ptr());
             rt::check!(_cmp, V8_Fatal, c"name_str == \".accessor-storage-1\"");
             rt::check!(
                 Maybe_bool::FromJust(&mut Value::Equals(
@@ -22687,16 +22632,16 @@ impl DebugTest_GetPrivateAutoAccessors_Test {
             c"names[0]->IsString()"
         );
         {
-            let mut name_str = rt::room!(string);
-            FromString(&raw mut name_str, v8_isolate, (*LocalVector_Value::op_index(&raw mut names, 0)).As_String_());
-            let _name_str_4 = rt::guard(&raw mut name_str);
+            rt::local!(name_str, string);
+            FromString(name_str, v8_isolate, (*LocalVector_Value::op_index(&raw mut names, 0)).As_String_());
+            let _name_str_4 = rt::guard(name_str);
             rt::check!(
                 AccessorPair::IsAccessorPair(*LocalVector_Value::op_index(&raw mut values, 0)),
                 V8_Fatal,
                 c"v8::debug::AccessorPair::IsAccessorPair(values[0])"
             );
             let accessors: Local_AccessorPair = (*LocalVector_Value::op_index(&raw mut values, 0)).As_AccessorPair();
-            let _cmp = CmpEQImpl_string_ref_const_i8_ptr(&raw const name_str, c"#base_field".as_ptr());
+            let _cmp = CmpEQImpl_string_ref_const_i8_ptr(name_str, c"#base_field".as_ptr());
             rt::check!(_cmp, V8_Fatal, c"name_str == \"#base_field\"");
             rt::check!(
                 Value::IsFunction(Local_Value::op_arrow(&AccessorPair::getter(Local_AccessorPair::op_arrow(
@@ -22715,9 +22660,9 @@ impl DebugTest_GetPrivateAutoAccessors_Test {
         }
         object =
             Local_Object::Cast_Value(MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-                Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
+                Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
                 context,
-                Local_Value::new_String_(v8_str_Isolate_ptr(LocalContext::isolate(&raw const env), c"X".as_ptr())),
+                Local_Value::new_String_(v8_str_Isolate_ptr(LocalContext::isolate(env), c"X".as_ptr())),
             )));
         LocalVector_Value::clear(&raw mut names);
         LocalVector_Value::clear(&raw mut values);
@@ -22734,10 +22679,10 @@ impl DebugTest_GetPrivateAutoAccessors_Test {
             c"names[0]->IsString()"
         );
         {
-            let mut name_str = rt::room!(string);
-            FromString(&raw mut name_str, v8_isolate, (*LocalVector_Value::op_index(&raw mut names, 0)).As_String_());
-            let _name_str_5 = rt::guard(&raw mut name_str);
-            let _cmp = CmpEQImpl_string_ref_const_i8_ptr(&raw const name_str, c".accessor-storage-0".as_ptr());
+            rt::local!(name_str, string);
+            FromString(name_str, v8_isolate, (*LocalVector_Value::op_index(&raw mut names, 0)).As_String_());
+            let _name_str_5 = rt::guard(name_str);
+            let _cmp = CmpEQImpl_string_ref_const_i8_ptr(name_str, c".accessor-storage-0".as_ptr());
             rt::check!(_cmp, V8_Fatal, c"name_str == \".accessor-storage-0\"");
             rt::check!(
                 Maybe_bool::FromJust(&mut Value::Equals(
@@ -22764,16 +22709,16 @@ impl DebugTest_GetPrivateAutoAccessors_Test {
             c"names[0]->IsString()"
         );
         {
-            let mut name_str = rt::room!(string);
-            FromString(&raw mut name_str, v8_isolate, (*LocalVector_Value::op_index(&raw mut names, 0)).As_String_());
-            let _name_str_6 = rt::guard(&raw mut name_str);
+            rt::local!(name_str, string);
+            FromString(name_str, v8_isolate, (*LocalVector_Value::op_index(&raw mut names, 0)).As_String_());
+            let _name_str_6 = rt::guard(name_str);
             rt::check!(
                 AccessorPair::IsAccessorPair(*LocalVector_Value::op_index(&raw mut values, 0)),
                 V8_Fatal,
                 c"v8::debug::AccessorPair::IsAccessorPair(values[0])"
             );
             let accessors: Local_AccessorPair = (*LocalVector_Value::op_index(&raw mut values, 0)).As_AccessorPair();
-            let _cmp = CmpEQImpl_string_ref_const_i8_ptr(&raw const name_str, c"#static_field".as_ptr());
+            let _cmp = CmpEQImpl_string_ref_const_i8_ptr(name_str, c"#static_field".as_ptr());
             rt::check!(_cmp, V8_Fatal, c"name_str == \"#static_field\"");
             rt::check!(
                 Value::IsFunction(Local_Value::op_arrow(&AccessorPair::getter(Local_AccessorPair::op_arrow(
@@ -22792,9 +22737,9 @@ impl DebugTest_GetPrivateAutoAccessors_Test {
         }
         object =
             Local_Object::Cast_Value(MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-                Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
+                Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
                 context,
-                Local_Value::new_String_(v8_str_Isolate_ptr(LocalContext::isolate(&raw const env), c"x".as_ptr())),
+                Local_Value::new_String_(v8_str_Isolate_ptr(LocalContext::isolate(env), c"x".as_ptr())),
             )));
         LocalVector_Value::clear(&raw mut names);
         LocalVector_Value::clear(&raw mut values);
@@ -22810,10 +22755,10 @@ impl DebugTest_GetPrivateAutoAccessors_Test {
             let name = *LocalVector_Value::op_index(&raw mut names, i as usize);
             let value = *LocalVector_Value::op_index(&raw mut values, i as usize);
             rt::check!(Value::IsString(Local_Value::op_arrow(&raw const name)), V8_Fatal, c"name->IsString()");
-            let mut name_str = rt::room!(string);
-            FromString(&raw mut name_str, v8_isolate, name.As_String_());
-            let _name_str_7 = rt::guard(&raw mut name_str);
-            let _cmp = CmpEQImpl_string_ref_const_i8_ptr(&raw const name_str, c".accessor-storage-1".as_ptr());
+            rt::local!(name_str, string);
+            FromString(name_str, v8_isolate, name.As_String_());
+            let _name_str_7 = rt::guard(name_str);
+            let _cmp = CmpEQImpl_string_ref_const_i8_ptr(name_str, c".accessor-storage-1".as_ptr());
             rt::check!(_cmp, V8_Fatal, c"name_str == \".accessor-storage-1\"");
             rt::check!(
                 Maybe_bool::FromJust(&mut Value::Equals(
@@ -22838,16 +22783,16 @@ impl DebugTest_GetPrivateAutoAccessors_Test {
             let name = *LocalVector_Value::op_index(&raw mut names, i as usize);
             let value = *LocalVector_Value::op_index(&raw mut values, i as usize);
             rt::check!(Value::IsString(Local_Value::op_arrow(&raw const name)), V8_Fatal, c"name->IsString()");
-            let mut name_str = rt::room!(string);
-            FromString(&raw mut name_str, v8_isolate, name.As_String_());
-            let _name_str_8 = rt::guard(&raw mut name_str);
+            rt::local!(name_str, string);
+            FromString(name_str, v8_isolate, name.As_String_());
+            let _name_str_8 = rt::guard(name_str);
             rt::check!(
                 AccessorPair::IsAccessorPair(value),
                 V8_Fatal,
                 c"v8::debug::AccessorPair::IsAccessorPair(value)"
             );
             let accessors: Local_AccessorPair = value.As_AccessorPair();
-            if op_eq_i8_char_traits_i8_allocator_i8(&raw const name_str, c"#base_field".as_ptr()) {
+            if op_eq_i8_char_traits_i8_allocator_i8(name_str, c"#base_field".as_ptr()) {
                 rt::check!(
                     Value::IsFunction(Local_Value::op_arrow(&AccessorPair::getter(Local_AccessorPair::op_arrow(
                         &raw const accessors
@@ -22863,7 +22808,7 @@ impl DebugTest_GetPrivateAutoAccessors_Test {
                     c"accessors->setter()->IsFunction()"
                 );
             } else {
-                let _cmp = CmpEQImpl_string_ref_const_i8_ptr(&raw const name_str, c"#field".as_ptr());
+                let _cmp = CmpEQImpl_string_ref_const_i8_ptr(name_str, c"#field".as_ptr());
                 rt::check!(_cmp, V8_Fatal, c"name_str == \"#field\"");
                 rt::check!(
                     Value::IsFunction(Local_Value::op_arrow(&AccessorPair::getter(Local_AccessorPair::op_arrow(
@@ -22960,9 +22905,9 @@ pub unsafe fn DeferredModuleResolveCallback_plain(p0: usize, p1: usize, p2: usiz
 // `globalThis.evaluated = true;` at the top level.
 pub unsafe fn SetUpDeferredModuleNamespace(context: Local_Context, dependency_source: *const i8) -> Local_Object {
     let v8_isolate = Isolate::GetCurrent();
-    let mut dependency_origin = rt::room!(ScriptOrigin);
+    rt::local!(dependency_origin, ScriptOrigin);
     ScriptOrigin::ctor(
-        &raw mut dependency_origin,
+        dependency_origin,
         Local_Value::new_String_(v8_str(c"dependency".as_ptr())),
         0,
         0,
@@ -22976,7 +22921,7 @@ pub unsafe fn SetUpDeferredModuleNamespace(context: Local_Context, dependency_so
     );
     let mut compiled_dependency_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
         v8_str(dependency_source),
-        &raw const dependency_origin,
+        dependency_origin,
         std::ptr::null_mut::<ScriptCompiler_CachedData>(),
         std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
     );
@@ -22991,9 +22936,9 @@ pub unsafe fn SetUpDeferredModuleNamespace(context: Local_Context, dependency_so
             ScriptCompiler::kNoCacheNoReason,
         )),
     );
-    let mut script_origin = rt::room!(ScriptOrigin);
+    rt::local!(script_origin, ScriptOrigin);
     ScriptOrigin::ctor(
-        &raw mut script_origin,
+        script_origin,
         Local_Value::new_String_(v8_str(c"test".as_ptr())),
         0,
         0,
@@ -23007,7 +22952,7 @@ pub unsafe fn SetUpDeferredModuleNamespace(context: Local_Context, dependency_so
     );
     let mut script_compiler_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
         v8_str(c"import defer * as ns from 'dependency';\nglobalThis.ns = ns;".as_ptr()),
-        &raw const script_origin,
+        script_origin,
         std::ptr::null_mut::<ScriptCompiler_CachedData>(),
         std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
     );
@@ -23096,18 +23041,18 @@ impl DebugTest_GetPrivateMembersDoesNotEvaluateDeferredModule_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).js_defer_import_eval, true);
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
+        let _env = rt::guard(env);
         let v8_isolate =
             WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform);
         let _scope = rt::scoped(HandleScope::new(v8_isolate));
-        let context = LocalContext::local(&raw const env);
+        let context = LocalContext::local(env);
         let object =
             SetUpDeferredModuleNamespace(context, c"globalThis.evaluated = true;\nexport const foo = 1;".as_ptr());
         let mut names = LocalVector_Value::new(v8_isolate);
@@ -23119,13 +23064,13 @@ impl DebugTest_GetPrivateMembersDoesNotEvaluateDeferredModule_Test {
             | private_member_filter::kPrivateAccessors;
         {
             // Evaluating the deferred module here would be fatal.
-            let mut no_js = rt::room!(Isolate_DisallowJavascriptExecutionScope);
+            rt::local!(no_js, Isolate_DisallowJavascriptExecutionScope);
             Isolate_DisallowJavascriptExecutionScope::ctor(
-                &raw mut no_js,
+                no_js,
                 v8_isolate,
                 Isolate_DisallowJavascriptExecutionScope::CRASH_ON_FAILURE,
             );
-            let _no_js = rt::guard(&raw mut no_js);
+            let _no_js = rt::guard(no_js);
             rt::check!(
                 GetPrivateMembers(context, object, filter, &raw mut names, &raw mut values),
                 V8_Fatal,
@@ -23137,7 +23082,7 @@ impl DebugTest_GetPrivateMembersDoesNotEvaluateDeferredModule_Test {
         rt::check!(
             Value::IsUndefined(Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(
                 &mut Object::Get_Local_Context_Local_Value(
-                    Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
+                    Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
                     context,
                     Local_Value::new_String_(v8_str(c"evaluated".as_ptr()))
                 )
@@ -23249,31 +23194,31 @@ impl DebugTest_PropertyIteratorDoesNotEvaluateDeferredModule_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).js_defer_import_eval, true);
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
+        let _env = rt::guard(env);
         let v8_isolate =
             WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform);
         let _scope = rt::scoped(HandleScope::new(v8_isolate));
-        let context = LocalContext::local(&raw const env);
+        let context = LocalContext::local(env);
         let object = SetUpDeferredModuleNamespace(
             context,
             c"globalThis.evaluated = true;\nexport const constExport = 1;\nexport let letExport = 2;".as_ptr(),
         );
         {
             // Evaluating the deferred module here would be fatal.
-            let mut no_js = rt::room!(Isolate_DisallowJavascriptExecutionScope);
+            rt::local!(no_js, Isolate_DisallowJavascriptExecutionScope);
             Isolate_DisallowJavascriptExecutionScope::ctor(
-                &raw mut no_js,
+                no_js,
                 v8_isolate,
                 Isolate_DisallowJavascriptExecutionScope::CRASH_ON_FAILURE,
             );
-            let _no_js = rt::guard(&raw mut no_js);
+            let _no_js = rt::guard(no_js);
             let mut iterator = PropertyIterator::Create(context, object, false);
             let _iterator = rt::guard(&raw mut iterator);
             rt::check!(iterator.to_bool(), V8_Fatal, c"iterator");
@@ -23287,7 +23232,7 @@ impl DebugTest_PropertyIteratorDoesNotEvaluateDeferredModule_Test {
         rt::check!(
             Value::IsUndefined(Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(
                 &mut Object::Get_Local_Context_Local_Value(
-                    Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
+                    Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
                     context,
                     Local_Value::new_String_(v8_str(c"evaluated".as_ptr()))
                 )
@@ -23308,7 +23253,7 @@ impl DebugTest_PropertyIteratorDoesNotEvaluateDeferredModule_Test {
         rt::check!(
             Value::IsTrue(Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(
                 &mut Object::Get_Local_Context_Local_Value(
-                    Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
+                    Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
                     context,
                     Local_Value::new_String_(v8_str(c"evaluated".as_ptr()))
                 )
@@ -23328,12 +23273,12 @@ impl DebugTest_PropertyIteratorDoesNotEvaluateDeferredModule_Test {
             let this_3 = iterator.op_arrow() as *const PropertyIterator;
             let name: Local_Name = DebugPropertyIterator::name(this_3 as *const DebugPropertyIterator);
             if Value::IsString(Local_Name::op_arrow(&raw const name) as *const Value) {
-                let mut utf8 = rt::room!(String__Utf8Value);
-                String__Utf8Value::ctor(&raw mut utf8, v8_isolate, Local_Value::new_Name(name));
-                let _utf8 = rt::guard(&raw mut utf8);
+                rt::local!(utf8, String__Utf8Value);
+                String__Utf8Value::ctor(utf8, v8_isolate, Local_Value::new_Name(name));
+                let _utf8 = rt::guard(utf8);
                 {
                     rt::temp!(t_4, string);
-                    string::ctor_0(t_4.p(), String__Utf8Value::op_deref(&raw mut utf8), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_4.p(), String__Utf8Value::op_deref(utf8), rt::zeroed!(allocator_i8));
                     vector_string::__Cr_push_back_string_ref_206d1(&raw mut names, t_4.live());
                 }
             }
@@ -23607,61 +23552,55 @@ impl DebugTest_TerminateOnResumeAtBreakpoint_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         *break_point_hit_count.p() = 0;
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
+        let _env = rt::guard(env);
+        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = SetTerminateOnResumeDelegate::new(SetTerminateOnResumeDelegate::kNone);
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut delegate as *mut DebugDelegate);
-        let context = LocalContext::local(&raw const env);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
+        let context = LocalContext::local(env);
         {
-            let mut try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut try_catch, LocalContext::isolate(&raw const env));
-            let _try_catch = rt::guard(&raw mut try_catch);
+            rt::local!(try_catch, TryCatch);
+            TryCatch::ctor(try_catch, LocalContext::isolate(env));
+            let _try_catch = rt::guard(try_catch);
             // If the delegate doesn't request termination on resume from breakpoint,
             // foo diverges.
             MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
                 v8_Local_Script_c65f6::op_arrow(&v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
                     context,
-                    v8_str_Isolate_ptr(
-                        LocalContext::isolate(&raw const env),
-                        c"function foo(){debugger; while(true){}}".as_ptr(),
-                    ),
+                    v8_str_Isolate_ptr(LocalContext::isolate(env), c"function foo(){debugger; while(true){}}".as_ptr()),
                     std::ptr::null_mut::<ScriptOrigin>(),
                 ))),
                 context,
             ));
             let foo = Local_Function::Cast_Value(MaybeLocal_Value::ToLocalChecked(
                 &mut Object::Get_Local_Context_Local_Value(
-                    Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
+                    Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
                     context,
-                    Local_Value::new_String_(v8_str_Isolate_ptr(
-                        LocalContext::isolate(&raw const env),
-                        c"foo".as_ptr(),
-                    )),
+                    Local_Value::new_String_(v8_str_Isolate_ptr(LocalContext::isolate(env), c"foo".as_ptr())),
                 ),
             ));
             let val = Function::Call(
                 Local_Function::op_arrow(&raw const foo),
                 context,
-                Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+                Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
                 0,
                 std::ptr::null_mut::<Local_Value>(),
             );
             rt::check!(val.IsEmpty(), V8_Fatal, c"val.IsEmpty()");
-            rt::check!(TryCatch::HasTerminated(&raw const try_catch), V8_Fatal, c"try_catch.HasTerminated()");
+            rt::check!(TryCatch::HasTerminated(try_catch), V8_Fatal, c"try_catch.HasTerminated()");
             let _cmp = CmpEQImpl_i32_i32(SetTerminateOnResumeDelegate::break_count(&raw const delegate), 1);
             rt::check!(_cmp, V8_Fatal, c"delegate.break_count() == 1");
         }
         // Exiting the TryCatch brought the isolate back to a state where JavaScript
         // can be executed.
         ExpectInt32(c"1 + 1".as_ptr(), 2);
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
     }
 }
@@ -23727,13 +23666,13 @@ pub unsafe fn MicrotaskOne(info: *const FunctionCallbackInfo_Value) {
         c"v8::MicrotasksScope::IsRunningMicrotasks(info.GetIsolate())"
     );
     let _scope = rt::scoped(HandleScope::new(FunctionCallbackInfo_Value::GetIsolate(info)));
-    let mut microtasks = rt::room!(MicrotasksScope);
+    rt::local!(microtasks, MicrotasksScope);
     MicrotasksScope::ctor(
-        &raw mut microtasks,
+        microtasks,
         Isolate::GetCurrentContext(FunctionCallbackInfo_Value::GetIsolate(info)),
         MicrotasksScope::kDoNotRunMicrotasks,
     );
-    let _microtasks = rt::guard(&raw mut microtasks);
+    let _microtasks = rt::guard(microtasks);
     ExpectInt32(c"1 + 1".as_ptr(), 2);
     *microtask_one_ran.p() = true;
 }
@@ -23784,28 +23723,28 @@ impl DebugTest_TerminateOnResumeRunMicrotaskAtBreakpoint_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
+        let _env = rt::guard(env);
+        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate =
             SetTerminateOnResumeDelegate::new(SetTerminateOnResumeDelegate::kPerformMicrotaskCheckpointAtBreakpoint);
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut delegate as *mut DebugDelegate);
-        let context = LocalContext::local(&raw const env);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
+        let context = LocalContext::local(env);
         {
-            let mut try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut try_catch, LocalContext::isolate(&raw const env));
-            let _try_catch = rt::guard(&raw mut try_catch);
+            rt::local!(try_catch, TryCatch);
+            TryCatch::ctor(try_catch, LocalContext::isolate(env));
+            let _try_catch = rt::guard(try_catch);
             // Enqueue a microtask that gets run while we are paused at the breakpoint.
             let this_1 = Context::GetMicrotaskQueue(Local_Context::op_arrow(&raw const context));
             crate::src::execution::microtask_queue::MicrotaskQueue::EnqueueMicrotask_Isolate_ptr_Local_Function(
                 this_1 as *mut crate::src::execution::microtask_queue::MicrotaskQueue,
-                LocalContext::isolate(&raw const env),
+                LocalContext::isolate(env),
                 MaybeLocal_Function::ToLocalChecked(&mut Function::New(
                     context,
                     Some(MicrotaskOne),
@@ -23820,33 +23759,27 @@ impl DebugTest_TerminateOnResumeRunMicrotaskAtBreakpoint_Test {
             MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
                 v8_Local_Script_c65f6::op_arrow(&v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
                     context,
-                    v8_str_Isolate_ptr(
-                        LocalContext::isolate(&raw const env),
-                        c"function foo(){debugger; while(true){}}".as_ptr(),
-                    ),
+                    v8_str_Isolate_ptr(LocalContext::isolate(env), c"function foo(){debugger; while(true){}}".as_ptr()),
                     std::ptr::null_mut::<ScriptOrigin>(),
                 ))),
                 context,
             ));
             let foo = Local_Function::Cast_Value(MaybeLocal_Value::ToLocalChecked(
                 &mut Object::Get_Local_Context_Local_Value(
-                    Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
+                    Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
                     context,
-                    Local_Value::new_String_(v8_str_Isolate_ptr(
-                        LocalContext::isolate(&raw const env),
-                        c"foo".as_ptr(),
-                    )),
+                    Local_Value::new_String_(v8_str_Isolate_ptr(LocalContext::isolate(env), c"foo".as_ptr())),
                 ),
             ));
             let val = Function::Call(
                 Local_Function::op_arrow(&raw const foo),
                 context,
-                Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+                Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
                 0,
                 std::ptr::null_mut::<Local_Value>(),
             );
             rt::check!(val.IsEmpty(), V8_Fatal, c"val.IsEmpty()");
-            rt::check!(TryCatch::HasTerminated(&raw const try_catch), V8_Fatal, c"try_catch.HasTerminated()");
+            rt::check!(TryCatch::HasTerminated(try_catch), V8_Fatal, c"try_catch.HasTerminated()");
             let _cmp = CmpEQImpl_i32_i32(SetTerminateOnResumeDelegate::break_count(&raw const delegate), 1);
             rt::check!(_cmp, V8_Fatal, c"delegate.break_count() == 1");
             rt::check!(*microtask_one_ran.p(), V8_Fatal, c"microtask_one_ran");
@@ -23854,7 +23787,7 @@ impl DebugTest_TerminateOnResumeRunMicrotaskAtBreakpoint_Test {
         // Exiting the TryCatch brought the isolate back to a state where JavaScript
         // can be executed.
         ExpectInt32(c"1 + 1".as_ptr(), 2);
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
     }
 }
@@ -23957,55 +23890,49 @@ impl DebugTest_TerminateOnResumeRunJavaScriptAtBreakpoint_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
+        let _env = rt::guard(env);
+        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         CompileRun(c"var globalVariable = 0;".as_ptr());
         let mut delegate = SetTerminateOnResumeDelegate::new(SetTerminateOnResumeDelegate::kRunJavaScriptAtBreakpoint);
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut delegate as *mut DebugDelegate);
-        let context = LocalContext::local(&raw const env);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
+        let context = LocalContext::local(env);
         {
-            let mut try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut try_catch, LocalContext::isolate(&raw const env));
-            let _try_catch = rt::guard(&raw mut try_catch);
+            rt::local!(try_catch, TryCatch);
+            TryCatch::ctor(try_catch, LocalContext::isolate(env));
+            let _try_catch = rt::guard(try_catch);
             // If the delegate doesn't request termination on resume from breakpoint,
             // foo diverges.
             MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
                 v8_Local_Script_c65f6::op_arrow(&v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
                     context,
-                    v8_str_Isolate_ptr(
-                        LocalContext::isolate(&raw const env),
-                        c"function foo(){debugger; while(true){}}".as_ptr(),
-                    ),
+                    v8_str_Isolate_ptr(LocalContext::isolate(env), c"function foo(){debugger; while(true){}}".as_ptr()),
                     std::ptr::null_mut::<ScriptOrigin>(),
                 ))),
                 context,
             ));
             let foo = Local_Function::Cast_Value(MaybeLocal_Value::ToLocalChecked(
                 &mut Object::Get_Local_Context_Local_Value(
-                    Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
+                    Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
                     context,
-                    Local_Value::new_String_(v8_str_Isolate_ptr(
-                        LocalContext::isolate(&raw const env),
-                        c"foo".as_ptr(),
-                    )),
+                    Local_Value::new_String_(v8_str_Isolate_ptr(LocalContext::isolate(env), c"foo".as_ptr())),
                 ),
             ));
             let val = Function::Call(
                 Local_Function::op_arrow(&raw const foo),
                 context,
-                Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+                Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
                 0,
                 std::ptr::null_mut::<Local_Value>(),
             );
             rt::check!(val.IsEmpty(), V8_Fatal, c"val.IsEmpty()");
-            rt::check!(TryCatch::HasTerminated(&raw const try_catch), V8_Fatal, c"try_catch.HasTerminated()");
+            rt::check!(TryCatch::HasTerminated(try_catch), V8_Fatal, c"try_catch.HasTerminated()");
             let _cmp = CmpEQImpl_i32_i32(SetTerminateOnResumeDelegate::break_count(&raw const delegate), 1);
             rt::check!(_cmp, V8_Fatal, c"delegate.break_count() == 1");
         }
@@ -24013,7 +23940,7 @@ impl DebugTest_TerminateOnResumeRunJavaScriptAtBreakpoint_Test {
         // can be executed.
         ExpectInt32(c"1 + 1".as_ptr(), 2);
         ExpectInt32(c"globalVariable".as_ptr(), 1);
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
     }
 }
@@ -24114,23 +24041,23 @@ impl DebugTest_TerminateOnResumeAtException_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-        ChangeBreakOnException(LocalContext::isolate(&raw const env), true, true);
+        let _env = rt::guard(env);
+        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+        ChangeBreakOnException(LocalContext::isolate(env), true, true);
         let mut delegate = SetTerminateOnResumeDelegate::new(SetTerminateOnResumeDelegate::kNone);
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut delegate as *mut DebugDelegate);
-        let context = LocalContext::local(&raw const env);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
+        let context = LocalContext::local(env);
         {
-            let mut try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut try_catch, LocalContext::isolate(&raw const env));
-            let _try_catch = rt::guard(&raw mut try_catch);
+            rt::local!(try_catch, TryCatch);
+            TryCatch::ctor(try_catch, LocalContext::isolate(env));
+            let _try_catch = rt::guard(try_catch);
             let source: *const i8 = c"throw new Error(); while(true){};".as_ptr();
             let mut script_source = ScriptCompiler_Source::new(
                 v8_str(source),
@@ -24139,7 +24066,7 @@ impl DebugTest_TerminateOnResumeAtException_Test {
             );
             let _script_source = rt::guard(&raw mut script_source);
             let foo = MaybeLocal_Function::ToLocalChecked(&mut ScriptCompiler::CompileFunction(
-                LocalContext::local(&raw const env),
+                LocalContext::local(env),
                 &raw mut script_source,
                 0,
                 std::ptr::null_mut::<Local_String_>(),
@@ -24151,12 +24078,12 @@ impl DebugTest_TerminateOnResumeAtException_Test {
             let val = Function::Call(
                 Local_Function::op_arrow(&raw const foo),
                 context,
-                Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+                Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
                 0,
                 std::ptr::null_mut::<Local_Value>(),
             );
             rt::check!(val.IsEmpty(), V8_Fatal, c"val.IsEmpty()");
-            rt::check!(TryCatch::HasTerminated(&raw const try_catch), V8_Fatal, c"try_catch.HasTerminated()");
+            rt::check!(TryCatch::HasTerminated(try_catch), V8_Fatal, c"try_catch.HasTerminated()");
             let _cmp = CmpEQImpl_i32_i32(SetTerminateOnResumeDelegate::break_count(&raw const delegate), 0);
             rt::check!(_cmp, V8_Fatal, c"delegate.break_count() == 0");
             let _cmp = CmpEQImpl_i32_i32(SetTerminateOnResumeDelegate::exception_thrown_count(&raw const delegate), 1);
@@ -24165,7 +24092,7 @@ impl DebugTest_TerminateOnResumeAtException_Test {
         // Exiting the TryCatch brought the isolate back to a state where JavaScript
         // can be executed.
         ExpectInt32(c"1 + 1".as_ptr(), 2);
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
     }
 }
@@ -24267,35 +24194,35 @@ impl DebugTest_TerminateOnResumeAtBreakOnEntry_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).verify_get_js_builtin_state, false);
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
+        let _env = rt::guard(env);
+        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = SetTerminateOnResumeDelegate::new(SetTerminateOnResumeDelegate::kNone);
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut delegate as *mut DebugDelegate);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
         {
-            let mut try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut try_catch, LocalContext::isolate(&raw const env));
-            let _try_catch = rt::guard(&raw mut try_catch);
+            rt::local!(try_catch, TryCatch);
+            TryCatch::ctor(try_catch, LocalContext::isolate(env));
+            let _try_catch = rt::guard(try_catch);
             let builtin: Local_Function = CompileRun(c"String.prototype.repeat".as_ptr()).As_Function();
             SetBreakPoint(builtin, 0, std::ptr::null::<i8>());
             let val = CompileRun(c"'b'.repeat(10)".as_ptr());
             let _cmp = CmpEQImpl_i32_i32(SetTerminateOnResumeDelegate::break_count(&raw const delegate), 1);
             rt::check!(_cmp, V8_Fatal, c"delegate.break_count() == 1");
             rt::check!(val.base.base.IsEmpty(), V8_Fatal, c"val.IsEmpty()");
-            rt::check!(TryCatch::HasTerminated(&raw const try_catch), V8_Fatal, c"try_catch.HasTerminated()");
+            rt::check!(TryCatch::HasTerminated(try_catch), V8_Fatal, c"try_catch.HasTerminated()");
             let _cmp = CmpEQImpl_i32_i32(SetTerminateOnResumeDelegate::exception_thrown_count(&raw const delegate), 0);
             rt::check!(_cmp, V8_Fatal, c"delegate.exception_thrown_count() == 0");
         }
         // Exiting the TryCatch brought the isolate back to a state where JavaScript
         // can be executed.
         ExpectInt32(c"1 + 1".as_ptr(), 2);
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
     }
 }
@@ -24398,23 +24325,23 @@ impl DebugTest_TerminateOnResumeAtBreakOnEntryUserDefinedFunction_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
+        let _env = rt::guard(env);
+        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = SetTerminateOnResumeDelegate::new(SetTerminateOnResumeDelegate::kNone);
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut delegate as *mut DebugDelegate);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
         {
-            let mut try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut try_catch, LocalContext::isolate(&raw const env));
-            let _try_catch = rt::guard(&raw mut try_catch);
+            rt::local!(try_catch, TryCatch);
+            TryCatch::ctor(try_catch, LocalContext::isolate(env));
+            let _try_catch = rt::guard(try_catch);
             let foo = CompileFunction_LocalContext_ptr(
-                &raw mut env,
+                env,
                 c"function foo(b) { while (b > 0) {} }".as_ptr(),
                 c"foo".as_ptr(),
             );
@@ -24427,14 +24354,14 @@ impl DebugTest_TerminateOnResumeAtBreakOnEntryUserDefinedFunction_Test {
             let _cmp = CmpEQImpl_i32_i32(SetTerminateOnResumeDelegate::break_count(&raw const delegate), 1);
             rt::check!(_cmp, V8_Fatal, c"delegate.break_count() == 1");
             rt::check!(val.base.base.IsEmpty(), V8_Fatal, c"val.IsEmpty()");
-            rt::check!(TryCatch::HasTerminated(&raw const try_catch), V8_Fatal, c"try_catch.HasTerminated()");
+            rt::check!(TryCatch::HasTerminated(try_catch), V8_Fatal, c"try_catch.HasTerminated()");
             let _cmp = CmpEQImpl_i32_i32(SetTerminateOnResumeDelegate::exception_thrown_count(&raw const delegate), 0);
             rt::check!(_cmp, V8_Fatal, c"delegate.exception_thrown_count() == 0");
         }
         // Exiting the TryCatch brought the isolate back to a state where JavaScript
         // can be executed.
         ExpectInt32(c"1 + 1".as_ptr(), 2);
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
     }
 }
@@ -24536,37 +24463,37 @@ impl DebugTest_TerminateOnResumeAtUnhandledRejection_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-        ChangeBreakOnException(LocalContext::isolate(&raw const env), true, true);
+        let _env = rt::guard(env);
+        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+        ChangeBreakOnException(LocalContext::isolate(env), true, true);
         let mut delegate = SetTerminateOnResumeDelegate::new(SetTerminateOnResumeDelegate::kNone);
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut delegate as *mut DebugDelegate);
-        let context = LocalContext::local(&raw const env);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
+        let context = LocalContext::local(env);
         {
-            let mut try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut try_catch, LocalContext::isolate(&raw const env));
-            let _try_catch = rt::guard(&raw mut try_catch);
+            rt::local!(try_catch, TryCatch);
+            TryCatch::ctor(try_catch, LocalContext::isolate(env));
+            let _try_catch = rt::guard(try_catch);
             let foo = CompileFunction_LocalContext_ptr(
-                &raw mut env,
+                env,
                 c"async function foo() { Promise.reject(); while(true) {} }".as_ptr(),
                 c"foo".as_ptr(),
             );
             let val = Function::Call(
                 Local_Function::op_arrow(&raw const foo),
                 context,
-                Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+                Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
                 0,
                 std::ptr::null_mut::<Local_Value>(),
             );
             rt::check!(val.IsEmpty(), V8_Fatal, c"val.IsEmpty()");
-            rt::check!(TryCatch::HasTerminated(&raw const try_catch), V8_Fatal, c"try_catch.HasTerminated()");
+            rt::check!(TryCatch::HasTerminated(try_catch), V8_Fatal, c"try_catch.HasTerminated()");
             let _cmp = CmpEQImpl_i32_i32(SetTerminateOnResumeDelegate::break_count(&raw const delegate), 0);
             rt::check!(_cmp, V8_Fatal, c"delegate.break_count() == 0");
             let _cmp = CmpEQImpl_i32_i32(SetTerminateOnResumeDelegate::exception_thrown_count(&raw const delegate), 1);
@@ -24575,7 +24502,7 @@ impl DebugTest_TerminateOnResumeAtUnhandledRejection_Test {
         // Exiting the TryCatch brought the isolate back to a state where JavaScript
         // can be executed.
         ExpectInt32(c"1 + 1".as_ptr(), 2);
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
     }
 }
@@ -24719,24 +24646,24 @@ impl DebugTest_TerminateOnResumeAtUnhandledRejectionCppImpl_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let isolate = LocalContext::isolate(&raw const env);
-        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
+        let _env = rt::guard(env);
+        let isolate = LocalContext::isolate(env);
+        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         ChangeBreakOnException(isolate, true, true);
         let mut delegate = SetTerminateOnResumeDelegate::new(SetTerminateOnResumeDelegate::kNone);
-        let mut data = make_pair_Isolate_ptr_ref_LocalContext_ptr(isolate, &raw mut env);
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut delegate as *mut DebugDelegate);
+        let mut data = make_pair_Isolate_ptr_ref_LocalContext_ptr(isolate, env);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
         // We want to trigger a breakpoint upon Promise rejection, but we will only
         // get the callback if there is at least one JavaScript frame in the stack.
         let func = MaybeLocal_Function::ToLocalChecked(&mut Function::New(
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
             Some(RejectPromiseThroughCpp),
             Local_Data::new_External(External::New(isolate, &raw mut data as *mut rt::c_void, kDataTag)),
             0,
@@ -24745,8 +24672,8 @@ impl DebugTest_TerminateOnResumeAtUnhandledRejectionCppImpl_Test {
         ));
         rt::check!(
             Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-                Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
-                LocalContext::local(&raw const env),
+                Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+                LocalContext::local(env),
                 Local_Value::new_String_(v8_str(c"RejectPromiseThroughCpp".as_ptr())),
                 Local_Value::new_Function(func)
             )),
@@ -24759,7 +24686,7 @@ impl DebugTest_TerminateOnResumeAtUnhandledRejectionCppImpl_Test {
         let _cmp = CmpEQImpl_i32_i32(SetTerminateOnResumeDelegate::exception_thrown_count(&raw const delegate), 1);
         rt::check!(_cmp, V8_Fatal, c"delegate.exception_thrown_count() == 1");
         ExpectInt32(c"1 + 1".as_ptr(), 2);
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
     }
 }
@@ -24863,26 +24790,26 @@ impl DebugTest_NoTerminateOnResumeAtSilentUnhandledRejectionCppImpl_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let isolate = LocalContext::isolate(&raw const env);
-        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
+        let _env = rt::guard(env);
+        let isolate = LocalContext::isolate(env);
+        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         ChangeBreakOnException(isolate, true, true);
         let mut delegate = SetTerminateOnResumeDelegate::new(SetTerminateOnResumeDelegate::kNone);
-        let mut data = make_pair_Isolate_ptr_ref_LocalContext_ptr(isolate, &raw mut env);
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut delegate as *mut DebugDelegate);
+        let mut data = make_pair_Isolate_ptr_ref_LocalContext_ptr(isolate, env);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
         // We want to reject in a way that would trigger a breakpoint if it were
         // not silenced (as in TerminateOnResumeAtUnhandledRejectionCppImpl), but
         // that would also require that there is at least one JavaScript frame
         // on the stack.
         let func = MaybeLocal_Function::ToLocalChecked(&mut Function::New(
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
             Some(SilentRejectPromiseThroughCpp),
             Local_Data::new_External(External::New(isolate, &raw mut data as *mut rt::c_void, kDataTag)),
             0,
@@ -24891,8 +24818,8 @@ impl DebugTest_NoTerminateOnResumeAtSilentUnhandledRejectionCppImpl_Test {
         ));
         rt::check!(
             Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-                Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
-                LocalContext::local(&raw const env),
+                Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+                LocalContext::local(env),
                 Local_Value::new_String_(v8_str(c"RejectPromiseThroughCpp".as_ptr())),
                 Local_Value::new_Function(func)
             )),
@@ -24905,7 +24832,7 @@ impl DebugTest_NoTerminateOnResumeAtSilentUnhandledRejectionCppImpl_Test {
         let _cmp = CmpEQImpl_i32_i32(SetTerminateOnResumeDelegate::exception_thrown_count(&raw const delegate), 0);
         rt::check!(_cmp, V8_Fatal, c"delegate.exception_thrown_count() == 0");
         ExpectInt32(c"1 + 1".as_ptr(), 2);
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
     }
 }
@@ -25010,41 +24937,40 @@ impl DebugTest_TerminateOnResumeFromMicrotask_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
+        let _env = rt::guard(env);
+        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate =
             SetTerminateOnResumeDelegate::new(SetTerminateOnResumeDelegate::kPerformMicrotaskCheckpointAtBreakpoint);
-        ChangeBreakOnException(LocalContext::isolate(&raw const env), true, true);
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut delegate as *mut DebugDelegate);
+        ChangeBreakOnException(LocalContext::isolate(env), true, true);
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
         {
-            let mut try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut try_catch, LocalContext::isolate(&raw const env));
-            let _try_catch = rt::guard(&raw mut try_catch);
+            rt::local!(try_catch, TryCatch);
+            TryCatch::ctor(try_catch, LocalContext::isolate(env));
+            let _try_catch = rt::guard(try_catch);
             // Enqueue a microtask that gets run while we are paused at the breakpoint.
             let foo = CompileFunction_LocalContext_ptr(
-                &raw mut env,
+                env,
                 c"function foo(){ Promise.reject(); while (true) {} }".as_ptr(),
                 c"foo".as_ptr(),
             );
-            let microtask_queue =
-                Context::GetMicrotaskQueue(Local_Context::op_arrow(&LocalContext::local(&raw const env)));
+            let microtask_queue = Context::GetMicrotaskQueue(Local_Context::op_arrow(&LocalContext::local(env)));
             crate::src::execution::microtask_queue::MicrotaskQueue::EnqueueMicrotask_Isolate_ptr_Local_Function(
                 microtask_queue as *mut crate::src::execution::microtask_queue::MicrotaskQueue,
-                LocalContext::isolate(&raw const env),
+                LocalContext::isolate(env),
                 foo,
             );
             crate::src::execution::microtask_queue::MicrotaskQueue::EnqueueMicrotask_Isolate_ptr_Local_Function(
                 microtask_queue as *mut crate::src::execution::microtask_queue::MicrotaskQueue,
-                LocalContext::isolate(&raw const env),
+                LocalContext::isolate(env),
                 MaybeLocal_Function::ToLocalChecked(&mut Function::New(
-                    LocalContext::local(&raw const env),
+                    LocalContext::local(env),
                     Some(UnreachableMicrotask),
                     Local_Data::new(),
                     0,
@@ -25063,7 +24989,7 @@ impl DebugTest_TerminateOnResumeFromMicrotask_Test {
                 )),
             );
             rt::check!(_cmp, V8_Fatal, c"2 == i_isolate()->native_context()->microtask_queue()->size()");
-            MicrotasksScope::PerformCheckpoint(LocalContext::isolate(&raw const env));
+            MicrotasksScope::PerformCheckpoint(LocalContext::isolate(env));
             let _cmp = CmpEQImpl_i32_isize(
                 0,
                 crate::src::execution::microtask_queue::MicrotaskQueue::size(NativeContext::microtask_queue(
@@ -25075,14 +25001,14 @@ impl DebugTest_TerminateOnResumeFromMicrotask_Test {
                 )),
             );
             rt::check!(_cmp, V8_Fatal, c"0 == i_isolate()->native_context()->microtask_queue()->size()");
-            rt::check!(TryCatch::HasTerminated(&raw const try_catch), V8_Fatal, c"try_catch.HasTerminated()");
+            rt::check!(TryCatch::HasTerminated(try_catch), V8_Fatal, c"try_catch.HasTerminated()");
             let _cmp = CmpEQImpl_i32_i32(SetTerminateOnResumeDelegate::break_count(&raw const delegate), 0);
             rt::check!(_cmp, V8_Fatal, c"delegate.break_count() == 0");
             let _cmp = CmpEQImpl_i32_i32(SetTerminateOnResumeDelegate::exception_thrown_count(&raw const delegate), 1);
             rt::check!(_cmp, V8_Fatal, c"delegate.exception_thrown_count() == 1");
         }
         ExpectInt32(c"1 + 1".as_ptr(), 2);
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
     }
 }
@@ -25364,34 +25290,34 @@ impl DebugTest_TerminateOnResumeFromOtherThread_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-        ChangeBreakOnException(LocalContext::isolate(&raw const env), true, true);
-        rt::large!(delegate, SemaphoreTriggerOnBreak);
+        let _env = rt::guard(env);
+        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+        ChangeBreakOnException(LocalContext::isolate(env), true, true);
+        rt::local!(delegate, SemaphoreTriggerOnBreak);
         SemaphoreTriggerOnBreak::ctor(delegate);
         let _delegate = rt::guard(delegate);
-        SetDebugDelegate(LocalContext::isolate(&raw const env), delegate as *mut DebugDelegate);
-        rt::large!(timeout_thread, FutexInterruptionThread);
+        SetDebugDelegate(LocalContext::isolate(env), delegate as *mut DebugDelegate);
+        rt::local!(timeout_thread, FutexInterruptionThread);
         FutexInterruptionThread::ctor(
             timeout_thread,
-            LocalContext::isolate(&raw const env),
+            LocalContext::isolate(env),
             SemaphoreTriggerOnBreak::enter(delegate),
             SemaphoreTriggerOnBreak::exit(delegate),
         );
         let _timeout_thread = rt::guard(timeout_thread);
         rt::check!(Thread::Start(timeout_thread as *mut Thread), V8_Fatal, c"timeout_thread.Start()");
-        let context = LocalContext::local(&raw const env);
+        let context = LocalContext::local(env);
         {
-            let mut try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut try_catch, LocalContext::isolate(&raw const env));
-            let _try_catch = rt::guard(&raw mut try_catch);
+            rt::local!(try_catch, TryCatch);
+            TryCatch::ctor(try_catch, LocalContext::isolate(env));
+            let _try_catch = rt::guard(try_catch);
             let source: *const i8 = c"debugger; while(true){};".as_ptr();
             let mut script_source = ScriptCompiler_Source::new(
                 v8_str(source),
@@ -25400,7 +25326,7 @@ impl DebugTest_TerminateOnResumeFromOtherThread_Test {
             );
             let _script_source = rt::guard(&raw mut script_source);
             let foo = MaybeLocal_Function::ToLocalChecked(&mut ScriptCompiler::CompileFunction(
-                LocalContext::local(&raw const env),
+                LocalContext::local(env),
                 &raw mut script_source,
                 0,
                 std::ptr::null_mut::<Local_String_>(),
@@ -25412,19 +25338,19 @@ impl DebugTest_TerminateOnResumeFromOtherThread_Test {
             let val = Function::Call(
                 Local_Function::op_arrow(&raw const foo),
                 context,
-                Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+                Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
                 0,
                 std::ptr::null_mut::<Local_Value>(),
             );
             rt::check!(val.IsEmpty(), V8_Fatal, c"val.IsEmpty()");
-            rt::check!(TryCatch::HasTerminated(&raw const try_catch), V8_Fatal, c"try_catch.HasTerminated()");
+            rt::check!(TryCatch::HasTerminated(try_catch), V8_Fatal, c"try_catch.HasTerminated()");
             let _cmp = CmpEQImpl_i32_i32(SemaphoreTriggerOnBreak::break_count(delegate), 1);
             rt::check!(_cmp, V8_Fatal, c"delegate.break_count() == 1");
         }
         // Exiting the TryCatch brought the isolate back to a state where JavaScript
         // can be executed.
         ExpectInt32(c"1 + 1".as_ptr(), 2);
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
     }
 }
@@ -25588,26 +25514,26 @@ impl DebugTest_TerminateOnResumeAtInterruptFromOtherThread_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const env)));
-        ChangeBreakOnException(LocalContext::isolate(&raw const env), true, true);
+        let _env = rt::guard(env);
+        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
+        ChangeBreakOnException(LocalContext::isolate(env), true, true);
         let mut delegate = SetTerminateOnResumeDelegate::new(SetTerminateOnResumeDelegate::kNone);
-        SetDebugDelegate(LocalContext::isolate(&raw const env), &raw mut delegate as *mut DebugDelegate);
-        rt::large!(timeout_thread, InterruptionBreakRightNow);
-        InterruptionBreakRightNow::ctor(timeout_thread, LocalContext::isolate(&raw const env));
+        SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
+        rt::local!(timeout_thread, InterruptionBreakRightNow);
+        InterruptionBreakRightNow::ctor(timeout_thread, LocalContext::isolate(env));
         let _timeout_thread = rt::guard(timeout_thread);
-        let context = LocalContext::local(&raw const env);
+        let context = LocalContext::local(env);
         {
-            let mut try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut try_catch, LocalContext::isolate(&raw const env));
-            let _try_catch = rt::guard(&raw mut try_catch);
+            rt::local!(try_catch, TryCatch);
+            TryCatch::ctor(try_catch, LocalContext::isolate(env));
+            let _try_catch = rt::guard(try_catch);
             let source: *const i8 = c"while(true){}".as_ptr();
             let mut script_source = ScriptCompiler_Source::new(
                 v8_str(source),
@@ -25616,7 +25542,7 @@ impl DebugTest_TerminateOnResumeAtInterruptFromOtherThread_Test {
             );
             let _script_source = rt::guard(&raw mut script_source);
             let foo = MaybeLocal_Function::ToLocalChecked(&mut ScriptCompiler::CompileFunction(
-                LocalContext::local(&raw const env),
+                LocalContext::local(env),
                 &raw mut script_source,
                 0,
                 std::ptr::null_mut::<Local_String_>(),
@@ -25629,19 +25555,19 @@ impl DebugTest_TerminateOnResumeAtInterruptFromOtherThread_Test {
             let val = Function::Call(
                 Local_Function::op_arrow(&raw const foo),
                 context,
-                Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+                Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
                 0,
                 std::ptr::null_mut::<Local_Value>(),
             );
             rt::check!(val.IsEmpty(), V8_Fatal, c"val.IsEmpty()");
-            rt::check!(TryCatch::HasTerminated(&raw const try_catch), V8_Fatal, c"try_catch.HasTerminated()");
+            rt::check!(TryCatch::HasTerminated(try_catch), V8_Fatal, c"try_catch.HasTerminated()");
             let _cmp = CmpEQImpl_i32_i32(SetTerminateOnResumeDelegate::break_count(&raw const delegate), 1);
             rt::check!(_cmp, V8_Fatal, c"delegate.break_count() == 1");
         }
         // Exiting the TryCatch brought the isolate back to a state where JavaScript
         // can be executed.
         ExpectInt32(c"1 + 1".as_ptr(), 2);
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
     }
 }
@@ -25742,38 +25668,38 @@ impl DebugTest_CreateMessageFromOldException_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut context = rt::room!(LocalContext);
+        rt::local!(context, LocalContext);
         LocalContext::ctor(
-            &raw mut context,
+            context,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _context = rt::guard(&raw mut context);
-        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const context)));
+        let _context = rt::guard(context);
+        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(context)));
         Isolate::SetCaptureStackTraceForUncaughtExceptions(
-            LocalContext::isolate(&raw const context),
+            LocalContext::isolate(context),
             true,
             10,
             StackTrace::kOverview,
         );
         let mut error = Local_Value::new();
         {
-            let mut try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut try_catch, LocalContext::isolate(&raw const context));
-            let _try_catch = rt::guard(&raw mut try_catch);
+            rt::local!(try_catch, TryCatch);
+            TryCatch::ctor(try_catch, LocalContext::isolate(context));
+            let _try_catch = rt::guard(try_catch);
             CompileRun(c"\n        function f1() {\n          throw new Error('error in f1');\n        };\n        f1();\n    ".as_ptr());
-            rt::check!(TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"try_catch.HasCaught()");
-            error = TryCatch::Exception(&raw const try_catch);
+            rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
+            error = TryCatch::Exception(try_catch);
         }
         rt::check!(Value::IsObject(Local_Value::op_arrow(&raw const error)), V8_Fatal, c"error->IsObject()");
-        let message = CreateMessageFromException(LocalContext::isolate(&raw const context), error);
+        let message = CreateMessageFromException(LocalContext::isolate(context), error);
         rt::check!(!message.base.base.IsEmpty(), V8_Fatal, c"!message.IsEmpty()");
         let _cmp = CmpEQImpl_i32_i32(
             3,
             Maybe_i32::FromJust(&mut Message::GetLineNumber(
                 Local_Message::op_arrow(&raw const message),
-                LocalContext::local(&raw const context),
+                LocalContext::local(context),
             )),
         );
         rt::check!(_cmp, V8_Fatal, c"3 == message->GetLineNumber(context.local()).FromJust()");
@@ -25781,7 +25707,7 @@ impl DebugTest_CreateMessageFromOldException_Test {
             16,
             Maybe_i32::FromJust(&mut Message::GetStartColumn_Local_Context(
                 Local_Message::op_arrow(&raw const message),
-                LocalContext::local(&raw const context),
+                LocalContext::local(context),
             )),
         );
         rt::check!(_cmp, V8_Fatal, c"16 == message->GetStartColumn(context.local()).FromJust()");
@@ -25892,23 +25818,23 @@ impl DebugTest_CreateMessageDoesNotInspectStack_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut context = rt::room!(LocalContext);
+        rt::local!(context, LocalContext);
         LocalContext::ctor(
-            &raw mut context,
+            context,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _context = rt::guard(&raw mut context);
-        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(&raw const context)));
+        let _context = rt::guard(context);
+        let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(context)));
         let mut error = Local_Value::new();
         {
-            let mut try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut try_catch, LocalContext::isolate(&raw const context));
-            let _try_catch = rt::guard(&raw mut try_catch);
+            rt::local!(try_catch, TryCatch);
+            TryCatch::ctor(try_catch, LocalContext::isolate(context));
+            let _try_catch = rt::guard(try_catch);
             CompileRun(c"\n        function f1() {\n          throw new Error('error in f1');\n        };\n        f1();\n    ".as_ptr());
-            rt::check!(TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"try_catch.HasCaught()");
-            error = TryCatch::Exception(&raw const try_catch);
+            rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
+            error = TryCatch::Exception(try_catch);
         }
         rt::check!(Value::IsObject(Local_Value::op_arrow(&raw const error)), V8_Fatal, c"error->IsObject()");
         rt::check!(
@@ -25917,7 +25843,7 @@ impl DebugTest_CreateMessageDoesNotInspectStack_Test {
             c"v8::Exception::GetStackTrace(error).IsEmpty()"
         );
         // The corresponding message should also not have a stack trace.
-        let message = CreateMessageFromException(LocalContext::isolate(&raw const context), error);
+        let message = CreateMessageFromException(LocalContext::isolate(context), error);
         rt::check!(!message.base.base.IsEmpty(), V8_Fatal, c"!message.IsEmpty()");
         rt::check!(
             Message::GetStackTrace(Local_Message::op_arrow(&raw const message)).base.base.IsEmpty(),
@@ -25984,22 +25910,18 @@ pub unsafe fn start_message_from_rethrow_callback_() { rt::at_exit(message_from_
 
 pub unsafe fn RethrowCallback(info: *const FunctionCallbackInfo_Value) {
     let isolate = FunctionCallbackInfo_Value::GetIsolate(info);
-    let mut try_catch = rt::room!(TryCatch);
-    TryCatch::ctor(&raw mut try_catch, isolate);
-    let _try_catch = rt::guard(&raw mut try_catch);
+    rt::local!(try_catch, TryCatch);
+    TryCatch::ctor(try_catch, isolate);
+    let _try_catch = rt::guard(try_catch);
     Isolate::ThrowError_6(isolate, c"Error".as_ptr() as *const [i8; 6]);
-    rt::check!(TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"try_catch.HasCaught()");
-    rt::check!(
-        !TryCatch::Message(&raw const try_catch).base.base.IsEmpty(),
-        V8_Fatal,
-        c"!try_catch.Message().IsEmpty()"
-    );
+    rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
+    rt::check!(!TryCatch::Message(try_catch).base.base.IsEmpty(), V8_Fatal, c"!try_catch.Message().IsEmpty()");
     PersistentBase_Message::Reset_Message(
         message_from_rethrow_callback_.p() as *mut PersistentBase_Message,
         isolate,
-        &TryCatch::Message(&raw const try_catch),
+        &TryCatch::Message(try_catch),
     );
-    TryCatch::ReThrow(&raw mut try_catch);
+    TryCatch::ReThrow(try_catch);
 }
 
 #[repr(C)]
@@ -26148,21 +26070,21 @@ impl DebugTest_DebugRethrowMessageClobber_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let isolate = LocalContext::isolate(&raw const env);
+        let _env = rt::guard(env);
+        let isolate = LocalContext::isolate(env);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let mut delegate = ClearPendingMessageOnExceptionDelegate::new();
         SetDebugDelegate(isolate, &raw mut delegate as *mut DebugDelegate);
         ChangeBreakOnException(isolate, true, true);
         let function_template = FunctionTemplate::New(
-            LocalContext::isolate(&raw const env),
+            LocalContext::isolate(env),
             Some(RethrowCallback),
             Local_Data::new(),
             Local_Signature::new(),
@@ -26176,28 +26098,23 @@ impl DebugTest_DebugRethrowMessageClobber_Test {
         );
         let function = MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
             Local_FunctionTemplate::op_arrow(&raw const function_template),
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
         ));
         Maybe_bool::ToChecked(&Object::Set_Local_Context_Local_Value_Local_Value(
-            Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(&raw mut env))),
-            LocalContext::local(&raw const env),
+            Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+            LocalContext::local(env),
             Local_Value::new_String_(v8_str(c"f".as_ptr())),
             Local_Value::new_Function(function),
         ));
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, isolate);
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, isolate);
+        let _try_catch = rt::guard(try_catch);
         CompileRun(c"f();".as_ptr());
-        rt::check!(TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"try_catch.HasCaught()");
-        rt::check!(
-            !TryCatch::Message(&raw const try_catch).base.base.IsEmpty(),
-            V8_Fatal,
-            c"!try_catch.Message().IsEmpty()"
-        );
+        rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
+        rt::check!(!TryCatch::Message(try_catch).base.base.IsEmpty(), V8_Fatal, c"!try_catch.Message().IsEmpty()");
         let expected_msg =
             Utils::OpenPersistent_Message(message_from_rethrow_callback_.p() as *const PersistentBase_Message);
-        let caught_msg =
-            Utils::OpenHandle_Message_ptr(Local_Message::op_deref(&TryCatch::Message(&raw const try_catch)), false);
+        let caught_msg = Utils::OpenHandle_Message_ptr(Local_Message::op_deref(&TryCatch::Message(try_catch)), false);
         let _cmp = CmpEQImpl_8d2e(expected_msg.op_deref(), caught_msg.op_deref());
         rt::check!(_cmp, V8_Fatal, c"*expected_msg == *caught_msg");
         PersistentBase_Message::Reset(message_from_rethrow_callback_.p() as *mut PersistentBase_Message);
@@ -26344,24 +26261,24 @@ impl ScopeListener {
         break_reasons: BreakReasons,
     ) {
         let isolate = crate::src::execution::isolate::Isolate::Current();
-        let mut iterator_ = rt::room!(DebuggableStackFrameIterator);
+        rt::local!(iterator_, DebuggableStackFrameIterator);
         DebuggableStackFrameIterator::ctor_StackFrameId(
-            &raw mut iterator_,
+            iterator_,
             isolate,
             Debug::break_frame_id(crate::src::execution::isolate::Isolate::debug(isolate)),
         );
         // Go up one frame so we are on the script level.
-        DebuggableStackFrameIterator::Advance(&raw mut iterator_);
+        DebuggableStackFrameIterator::Advance(iterator_);
         let mut frame_inspector =
-            make_unique_FrameInspector_1263(DebuggableStackFrameIterator::frame(&raw const iterator_), 0, isolate);
+            make_unique_FrameInspector_1263(DebuggableStackFrameIterator::frame(iterator_), 0, isolate);
         let _frame_inspector = rt::guard(&raw mut frame_inspector);
-        let mut scope_iterator = rt::room!(crate::src::debug::debug_scopes::ScopeIterator);
-        crate::src::debug::debug_scopes::ScopeIterator::ctor(&raw mut scope_iterator, isolate, frame_inspector.get());
-        let _scope_iterator = rt::guard(&raw mut scope_iterator);
+        rt::local!(scope_iterator, crate::src::debug::debug_scopes::ScopeIterator);
+        crate::src::debug::debug_scopes::ScopeIterator::ctor(scope_iterator, isolate, frame_inspector.get());
+        let _scope_iterator = rt::guard(scope_iterator);
         // Iterate all scopes triggering block list creation along the way. This
         // should not run into any CHECKs.
-        while !crate::src::debug::debug_scopes::ScopeIterator::Done(&raw const scope_iterator) {
-            crate::src::debug::debug_scopes::ScopeIterator::Next(&raw mut scope_iterator);
+        while !crate::src::debug::debug_scopes::ScopeIterator::Done(scope_iterator) {
+            crate::src::debug::debug_scopes::ScopeIterator::Next(scope_iterator);
         }
     }
 }
@@ -26413,15 +26330,15 @@ impl DebugTest_ScopeIteratorDoesNotCreateBlocklistForScriptScope_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let isolate = LocalContext::isolate(&raw const env);
+        let _env = rt::guard(env);
+        let isolate = LocalContext::isolate(env);
         let _scope = rt::scoped(HandleScope::new(isolate));
         // Register a debug event listener which creates a ScopeIterator.
         let mut delegate = ScopeListener::new();
@@ -26640,15 +26557,15 @@ impl DebugTest_DebugEvaluateInWrappedScript_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let isolate = LocalContext::isolate(&raw const env);
+        let _env = rt::guard(env);
+        let isolate = LocalContext::isolate(env);
         let _scope = rt::scoped(HandleScope::new(isolate));
         // Register a debug event listener which evaluates 'x'.
         let mut delegate = DebugEvaluateListener::new();
@@ -26661,7 +26578,7 @@ impl DebugTest_DebugEvaluateInWrappedScript_Test {
             );
             let _script_source = rt::guard(&raw mut script_source);
             let fun = MaybeLocal_Function::ToLocalChecked(&mut ScriptCompiler::CompileFunction(
-                LocalContext::local(&raw const env),
+                LocalContext::local(env),
                 &raw mut script_source,
                 0,
                 std::ptr::null_mut::<Local_String_>(),
@@ -26672,14 +26589,14 @@ impl DebugTest_DebugEvaluateInWrappedScript_Test {
             ));
             MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
                 Local_Function::op_arrow(&raw const fun),
-                LocalContext::local(&raw const env),
-                Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+                LocalContext::local(env),
+                Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
                 0,
                 std::ptr::null_mut::<Local_Value>(),
             ));
         }
         // Get rid of the debug event listener.
-        SetDebugDelegate(LocalContext::isolate(&raw const env), std::ptr::null_mut::<DebugDelegate>());
+        SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
     }
 }
@@ -26894,28 +26811,24 @@ impl DebugTest_SuccessfulBreakpointConditionEvaluationEvent_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         *break_point_hit_count.p() = 0;
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let isolate = LocalContext::isolate(&raw const env);
+        let _env = rt::guard(env);
+        let isolate = LocalContext::isolate(env);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let mut delegate = ConditionListener::new();
         SetDebugDelegate(isolate, &raw mut delegate as *mut DebugDelegate);
-        let foo = CompileFunction_LocalContext_ptr(
-            &raw mut env,
-            c"function foo() { const x = 5; }".as_ptr(),
-            c"foo".as_ptr(),
-        );
+        let foo = CompileFunction_LocalContext_ptr(env, c"function foo() { const x = 5; }".as_ptr(), c"foo".as_ptr());
         let bp = DirectHandle_BreakPoint::new_BreakPoint(SetBreakPoint(foo, 0, c"true".as_ptr()));
         MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const foo),
-            LocalContext::local(&raw const env),
-            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+            LocalContext::local(env),
+            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
             0,
             std::ptr::null_mut::<Local_Value>(),
         ));
@@ -27027,28 +26940,24 @@ impl DebugTest_FailedBreakpointConditoinEvaluationEvent_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         *break_point_hit_count.p() = 0;
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let isolate = LocalContext::isolate(&raw const env);
+        let _env = rt::guard(env);
+        let isolate = LocalContext::isolate(env);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let mut delegate = ConditionListener::new();
         SetDebugDelegate(isolate, &raw mut delegate as *mut DebugDelegate);
-        let foo = CompileFunction_LocalContext_ptr(
-            &raw mut env,
-            c"function foo() { const x = 5; }".as_ptr(),
-            c"foo".as_ptr(),
-        );
+        let foo = CompileFunction_LocalContext_ptr(env, c"function foo() { const x = 5; }".as_ptr(), c"foo".as_ptr());
         let bp = DirectHandle_BreakPoint::new_BreakPoint(SetBreakPoint(foo, 0, c"bar().".as_ptr()));
         MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const foo),
-            LocalContext::local(&raw const env),
-            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(&raw mut env))),
+            LocalContext::local(env),
+            Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
             0,
             std::ptr::null_mut::<Local_Value>(),
         ));
@@ -27232,15 +27141,15 @@ impl ExceptionCatchPredictionChecker {
 
 pub unsafe fn RunExceptionCatchPredictionTest(predict_uncaught: bool, code: *const i8) {
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
     let mut delegate = ExceptionCatchPredictionChecker::new();
     SetDebugDelegate(isolate, &raw mut delegate as *mut DebugDelegate);
@@ -27396,15 +27305,15 @@ pub unsafe fn RunAndIgnore(script: v8_Local_Script_c65f6, context: Local_Context
 
 pub unsafe fn RunExceptionBlackboxCheckTest(functions_checked: i32, code: *const i8) {
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
     let mut delegate = FunctionBlackboxedCheckCounter::new();
     SetDebugDelegate(isolate, &raw mut delegate as *mut DebugDelegate);
@@ -27415,7 +27324,7 @@ pub unsafe fn RunExceptionBlackboxCheckTest(functions_checked: i32, code: *const
     CompileRun(c"%PrepareFunctionForOptimization(test);\n".as_ptr());
     // Need to compile this script once and run it multiple times so the call
     // stack doesn't change.
-    let context = LocalContext::local(&raw const env);
+    let context = LocalContext::local(env);
     let test_script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
         context,
         v8_str_Isolate_ptr(isolate, c"test();\n".as_ptr()),
@@ -28632,15 +28541,15 @@ impl DebugTest_DebugSetBreakpointWrappedScriptFailCompile_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let isolate = LocalContext::isolate(&raw const env);
+        let _env = rt::guard(env);
+        let isolate = LocalContext::isolate(env);
         let i_isolate = isolate as *mut crate::src::execution::isolate::Isolate;
         let _scope = rt::scoped(HandleScope::new(isolate));
         let mut delegate = FailedScriptCompiledDelegate::new(isolate);
@@ -28653,7 +28562,7 @@ impl DebugTest_DebugSetBreakpointWrappedScriptFailCompile_Test {
         );
         let _script_source = rt::guard(&raw mut script_source);
         let fn_ = ScriptCompiler::CompileFunction(
-            LocalContext::local(&raw const env),
+            LocalContext::local(env),
             &raw mut script_source,
             0,
             std::ptr::null_mut::<Local_String_>(),
@@ -28667,12 +28576,12 @@ impl DebugTest_DebugSetBreakpointWrappedScriptFailCompile_Test {
             crate::src::execution::isolate::Isolate::factory(i_isolate) as *mut FactoryBase_Factory,
         ));
         let mut id: i32 = 0;
-        let mut location = rt::room!(Location);
-        Location::ctor_i32(&raw mut location, 0, 0);
+        rt::local!(location, Location);
+        Location::ctor_i32(location, 0, 0);
         crate::src::debug::debug_interface::Script::SetBreakpoint(
             v8_Local_Script_dacc5::op_arrow(&FailedScriptCompiledDelegate::script(&raw mut delegate)),
             condition,
-            &raw mut location,
+            location,
             &raw mut id,
         );
     }
@@ -28865,12 +28774,12 @@ impl PromiseAllExceptionDelegate {
             if !maybe_msg.IsEmpty() {
                 let msg = MaybeLocal_Value::ToLocalChecked(&raw mut maybe_msg);
                 if Value::IsString(Local_Value::op_arrow(&raw const msg)) {
-                    let mut utf8 = rt::room!(String__Utf8Value);
-                    String__Utf8Value::ctor(&raw mut utf8, isolate, msg);
-                    let _utf8 = rt::guard(&raw mut utf8);
+                    rt::local!(utf8, String__Utf8Value);
+                    String__Utf8Value::ctor(utf8, isolate, msg);
+                    let _utf8 = rt::guard(utf8);
                     {
                         rt::temp!(t_1, string);
-                        string::ctor_0(t_1.p(), String__Utf8Value::op_deref(&raw mut utf8), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_1.p(), String__Utf8Value::op_deref(utf8), rt::zeroed!(allocator_i8));
                         string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).last_exception_message, t_1.live())
                     };
                 }
@@ -28925,23 +28834,23 @@ impl DebugTest_PerformPromiseAllUncaughtDebug_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let isolate = LocalContext::isolate(&raw const env);
+        let _env = rt::guard(env);
+        let isolate = LocalContext::isolate(env);
         let i_isolate = isolate as *mut crate::src::execution::isolate::Isolate;
         let _scope = rt::scoped(HandleScope::new(isolate));
-        let mut delegate = rt::room!(PromiseAllExceptionDelegate);
-        PromiseAllExceptionDelegate::ctor(&raw mut delegate);
-        let _delegate = rt::guard(&raw mut delegate);
-        SetDebugDelegate(isolate, &raw mut delegate as *mut DebugDelegate);
+        rt::local!(delegate, PromiseAllExceptionDelegate);
+        PromiseAllExceptionDelegate::ctor(delegate);
+        let _delegate = rt::guard(delegate);
+        SetDebugDelegate(isolate, delegate as *mut DebugDelegate);
         ChangeBreakOnException(isolate, false, true);
-        let context = LocalContext::local(&raw const env);
+        let context = LocalContext::local(env);
         let resolver = MaybeLocal_Resolver::ToLocalChecked(&mut Promise_Resolver::New(context));
         let p1 = Promise_Resolver::GetPromise(Local_Resolver::op_arrow(&raw const resolver));
         Maybe_bool::ToChecked(&Promise_Resolver::Resolve(
@@ -28965,11 +28874,11 @@ impl DebugTest_PerformPromiseAllUncaughtDebug_Test {
             JSPromise::PerformPromiseAll(i_isolate, &raw const promises).ToHandleChecked();
         let v8_aggregate = Utils::ToLocal_Handle_JSPromise(aggregate);
         MicrotasksScope::PerformCheckpoint(isolate);
-        let _cmp = CmpEQImpl_i32_i32(1, delegate.exception_count);
+        let _cmp = CmpEQImpl_i32_i32(1, (*delegate).exception_count);
         rt::check!(_cmp, V8_Fatal, c"1 == delegate.exception_count");
-        let _cmp = CmpEQImpl_i32_i32(1, delegate.uncaught_count);
+        let _cmp = CmpEQImpl_i32_i32(1, (*delegate).uncaught_count);
         rt::check!(_cmp, V8_Fatal, c"1 == delegate.uncaught_count");
-        let _cmp = CmpEQImpl_const_i8_ptr_string_ref(expected_message, &raw const delegate.last_exception_message);
+        let _cmp = CmpEQImpl_const_i8_ptr_string_ref(expected_message, &raw const (*delegate).last_exception_message);
         rt::check!(_cmp, V8_Fatal, c"expected_message == delegate.last_exception_message");
         let _cmp = CmpEQImpl_PromiseState_PromiseState(
             Promise::kRejected,
@@ -29075,24 +28984,24 @@ impl DebugTest_PerformPromiseAllCaughtDebug_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut env = rt::room!(LocalContext);
+        rt::local!(env, LocalContext);
         LocalContext::ctor(
-            &raw mut env,
+            env,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             Local_ObjectTemplate::new(),
             Local_Value::new(),
         );
-        let _env = rt::guard(&raw mut env);
-        let isolate = LocalContext::isolate(&raw const env);
+        let _env = rt::guard(env);
+        let isolate = LocalContext::isolate(env);
         let i_isolate = isolate as *mut crate::src::execution::isolate::Isolate;
         let _scope = rt::scoped(HandleScope::new(isolate));
-        let mut delegate = rt::room!(PromiseAllExceptionDelegate);
-        PromiseAllExceptionDelegate::ctor(&raw mut delegate);
-        let _delegate = rt::guard(&raw mut delegate);
-        SetDebugDelegate(isolate, &raw mut delegate as *mut DebugDelegate);
+        rt::local!(delegate, PromiseAllExceptionDelegate);
+        PromiseAllExceptionDelegate::ctor(delegate);
+        let _delegate = rt::guard(delegate);
+        SetDebugDelegate(isolate, delegate as *mut DebugDelegate);
         ChangeBreakOnException(isolate, true, true);
         let expected_message: *const i8 = c"caught".as_ptr();
-        let context = LocalContext::local(&raw const env);
+        let context = LocalContext::local(env);
         let resolver = MaybeLocal_Resolver::ToLocalChecked(&mut Promise_Resolver::New(context));
         let p1 = Promise_Resolver::GetPromise(Local_Resolver::op_arrow(&raw const resolver));
         let handler_source: *const i8 = c"function handler() { throw new Error('caught'); }".as_ptr();
@@ -29131,11 +29040,11 @@ impl DebugTest_PerformPromiseAllCaughtDebug_Test {
             Local_Value::new_Primitive(Undefined(isolate)),
         ));
         MicrotasksScope::PerformCheckpoint(isolate);
-        let _cmp = CmpEQImpl_i32_i32(1, delegate.exception_count);
+        let _cmp = CmpEQImpl_i32_i32(1, (*delegate).exception_count);
         rt::check!(_cmp, V8_Fatal, c"1 == delegate.exception_count");
-        let _cmp = CmpEQImpl_i32_i32(0, delegate.uncaught_count);
+        let _cmp = CmpEQImpl_i32_i32(0, (*delegate).uncaught_count);
         rt::check!(_cmp, V8_Fatal, c"0 == delegate.uncaught_count");
-        let _cmp = CmpEQImpl_const_i8_ptr_string_ref(expected_message, &raw const delegate.last_exception_message);
+        let _cmp = CmpEQImpl_const_i8_ptr_string_ref(expected_message, &raw const (*delegate).last_exception_message);
         rt::check!(_cmp, V8_Fatal, c"expected_message == delegate.last_exception_message");
         let _cmp = CmpEQImpl_PromiseState_PromiseState(
             Promise::kRejected,
@@ -29303,16 +29212,16 @@ impl StepOverEnterFunctionsDelegate {
     pub unsafe fn BreakProgramRequested(this: *mut Self, p1: Local_Context, p2: *const vector_i32, p3: BreakReasons) {
         let mut it = StackTraceIterator::Create((*this).isolate_, 0);
         let _it = rt::guard(&raw mut it);
-        let mut name = rt::room!(String__Utf8Value);
+        rt::local!(name, String__Utf8Value);
         String__Utf8Value::ctor(
-            &raw mut name,
+            name,
             (*this).isolate_,
             Local_Value::new_String_({
                 let this_1 = it.op_arrow() as *const StackTraceIterator;
                 DebugStackTraceIterator::GetFunctionDebugName(this_1 as *const DebugStackTraceIterator)
             }),
         );
-        let _name = rt::guard(&raw mut name);
+        let _name = rt::guard(name);
         let this_2 = it.op_arrow() as *const StackTraceIterator;
         let location: Location = DebugStackTraceIterator::GetSourceLocation(this_2 as *const DebugStackTraceIterator);
         {
@@ -29341,7 +29250,7 @@ impl StepOverEnterFunctionsDelegate {
                                                 {
                                                     string::ctor_0(
                                                         t_8.p(),
-                                                        String__Utf8Value::op_deref(&raw mut name),
+                                                        String__Utf8Value::op_deref(name),
                                                         rt::zeroed!(allocator_i8),
                                                     );
                                                     t_8.live()
@@ -29397,25 +29306,25 @@ impl StepOverEnterFunctionsDelegate {
 }
 
 pub unsafe fn RunStepOverEnterFunctions(ret: *mut string, enter_functions: bool) {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut delegate = rt::room!(StepOverEnterFunctionsDelegate);
-    StepOverEnterFunctionsDelegate::ctor(&raw mut delegate, isolate, enter_functions);
-    let _delegate = rt::guard(&raw mut delegate);
-    SetDebugDelegate(isolate, &raw mut delegate as *mut DebugDelegate);
+    rt::local!(delegate, StepOverEnterFunctionsDelegate);
+    StepOverEnterFunctionsDelegate::ctor(delegate, isolate, enter_functions);
+    let _delegate = rt::guard(delegate);
+    SetDebugDelegate(isolate, delegate as *mut DebugDelegate);
     CompileRun(c"function T() {\n  return G();\n}\nfunction G() {\n  return 2;\n}\nfunction F() {\n  debugger;\n  T();\n  G();\n  [1, 2].forEach(T);\n  return 0;\n}\n".as_ptr());
     CompileRun(c"F()".as_ptr());
     SetDebugDelegate(isolate, std::ptr::null_mut::<DebugDelegate>());
     debug_unittest_CheckDebuggerUnloaded();
-    string::__Cr_ctor_string_ref_366d5(ret, StepOverEnterFunctionsDelegate::pauses(&raw const delegate));
+    string::__Cr_ctor_string_ref_366d5(ret, StepOverEnterFunctionsDelegate::pauses(delegate));
 }
 
 #[repr(C)]
@@ -29638,25 +29547,25 @@ impl DebugTest_StepOverEnterFunctions_Test {
 }
 
 pub unsafe fn RunStepOverEnterFunctionsImplicitCall(ret: *mut string) {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut delegate = rt::room!(StepOverEnterFunctionsDelegate);
-    StepOverEnterFunctionsDelegate::ctor(&raw mut delegate, isolate, true);
-    let _delegate = rt::guard(&raw mut delegate);
-    SetDebugDelegate(isolate, &raw mut delegate as *mut DebugDelegate);
+    rt::local!(delegate, StepOverEnterFunctionsDelegate);
+    StepOverEnterFunctionsDelegate::ctor(delegate, isolate, true);
+    let _delegate = rt::guard(delegate);
+    SetDebugDelegate(isolate, delegate as *mut DebugDelegate);
     CompileRun(c"var o = { get t() {\n    return 1;\n  }, get g() {\n    return 2;\n  }\n};\n\nfunction F() {\n  debugger;\n  var r = o.t + o.g;\n  return r;\n}\n".as_ptr());
     CompileRun(c"F()".as_ptr());
     SetDebugDelegate(isolate, std::ptr::null_mut::<DebugDelegate>());
     debug_unittest_CheckDebuggerUnloaded();
-    string::__Cr_ctor_string_ref_366d5(ret, StepOverEnterFunctionsDelegate::pauses(&raw const delegate));
+    string::__Cr_ctor_string_ref_366d5(ret, StepOverEnterFunctionsDelegate::pauses(delegate));
 }
 
 #[repr(C)]
@@ -29771,25 +29680,25 @@ impl DebugTest_StepOverEnterFunctionsImplicitCall_Test {
 }
 
 pub unsafe fn RunStepOverEnterFunctionsGenerator(ret: *mut string) {
-    let mut env = rt::room!(LocalContext);
+    rt::local!(env, LocalContext);
     LocalContext::ctor(
-        &raw mut env,
+        env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
         Local_ObjectTemplate::new(),
         Local_Value::new(),
     );
-    let _env = rt::guard(&raw mut env);
-    let isolate = LocalContext::isolate(&raw const env);
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut delegate = rt::room!(StepOverEnterFunctionsDelegate);
-    StepOverEnterFunctionsDelegate::ctor(&raw mut delegate, isolate, true);
-    let _delegate = rt::guard(&raw mut delegate);
-    SetDebugDelegate(isolate, &raw mut delegate as *mut DebugDelegate);
+    rt::local!(delegate, StepOverEnterFunctionsDelegate);
+    StepOverEnterFunctionsDelegate::ctor(delegate, isolate, true);
+    let _delegate = rt::guard(delegate);
+    SetDebugDelegate(isolate, delegate as *mut DebugDelegate);
     CompileRun(c"function T() {\n  return 1;\n}\nfunction* G() {\n  debugger;\n  yield 1;\n  return 2;\n}\nfunction F() {\n  var g = G();\n  g.next();\n  g.next();\n  return 0;\n}\n".as_ptr());
     CompileRun(c"F()".as_ptr());
     SetDebugDelegate(isolate, std::ptr::null_mut::<DebugDelegate>());
     debug_unittest_CheckDebuggerUnloaded();
-    string::__Cr_ctor_string_ref_366d5(ret, StepOverEnterFunctionsDelegate::pauses(&raw const delegate));
+    string::__Cr_ctor_string_ref_366d5(ret, StepOverEnterFunctionsDelegate::pauses(delegate));
 }
 
 #[repr(C)]

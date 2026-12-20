@@ -306,17 +306,17 @@ pub unsafe fn Parse(ret: *mut Maybe_GCOptions, isolate: *mut Isolate, info: *con
         let _scope = rt::scoped(HandleScope::new(isolate));
         let ctx = Isolate::GetCurrentContext(isolate);
         let param = Local_Object::Cast_Value(FunctionCallbackInfo_Value::op_index(info, 0));
-        let mut catch_block = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut catch_block, isolate);
-        let _catch_block = rt::guard(&raw mut catch_block);
+        rt::local!(catch_block, TryCatch);
+        TryCatch::ctor(catch_block, isolate);
+        let _catch_block = rt::guard(catch_block);
         ParseType(
             isolate,
             ReadProperty(isolate, ctx, param, c"type".as_ptr()),
             &raw mut options,
             &raw mut found_options_object,
         );
-        if TryCatch::HasCaught(&raw const catch_block) {
-            TryCatch::ReThrow(&raw mut catch_block);
+        if TryCatch::HasCaught(catch_block) {
+            TryCatch::ReThrow(catch_block);
             Nothing_GCOptions(ret);
             return;
         }
@@ -326,8 +326,8 @@ pub unsafe fn Parse(ret: *mut Maybe_GCOptions, isolate: *mut Isolate, info: *con
             &raw mut options,
             &raw mut found_options_object,
         );
-        if TryCatch::HasCaught(&raw const catch_block) {
-            TryCatch::ReThrow(&raw mut catch_block);
+        if TryCatch::HasCaught(catch_block) {
+            TryCatch::ReThrow(catch_block);
             Nothing_GCOptions(ret);
             return;
         }
@@ -337,15 +337,15 @@ pub unsafe fn Parse(ret: *mut Maybe_GCOptions, isolate: *mut Isolate, info: *con
             &raw mut options,
             &raw mut found_options_object,
         );
-        if TryCatch::HasCaught(&raw const catch_block) {
-            TryCatch::ReThrow(&raw mut catch_block);
+        if TryCatch::HasCaught(catch_block) {
+            TryCatch::ReThrow(catch_block);
             Nothing_GCOptions(ret);
             return;
         }
         if options.type_ == gc_type::kMajorWithSnapshot {
             let maybe_filename = ReadProperty(isolate, ctx, param, c"filename".as_ptr());
-            if TryCatch::HasCaught(&raw const catch_block) {
-                TryCatch::ReThrow(&raw mut catch_block);
+            if TryCatch::HasCaught(catch_block) {
+                TryCatch::ReThrow(catch_block);
                 Nothing_GCOptions(ret);
                 return;
             }
@@ -390,9 +390,9 @@ pub unsafe fn Parse(ret: *mut Maybe_GCOptions, isolate: *mut Isolate, info: *con
 
 pub unsafe fn InvokeGC(isolate: *mut Isolate, gc_options: *mut GCOptions) {
     let heap = crate::src::execution::isolate::Isolate::heap(isolate as *mut crate::src::execution::isolate::Isolate);
-    let mut stack_scope = rt::room!(EmbedderStackStateScope);
+    rt::local!(stack_scope, EmbedderStackStateScope);
     EmbedderStackStateScope::ctor(
-        &raw mut stack_scope,
+        stack_scope,
         heap,
         if (*gc_options).execution == execution_type::kAsync {
             embedder_stack_state_origin::kImplicitThroughTask
@@ -405,7 +405,7 @@ pub unsafe fn InvokeGC(isolate: *mut Isolate, gc_options: *mut GCOptions) {
             embedder_stack_state::kMayContainHeapPointers
         },
     );
-    let _stack_scope = rt::guard(&raw mut stack_scope);
+    let _stack_scope = rt::guard(stack_scope);
     match (*gc_options).type_ {
         gc_type::kMinor => {
             Heap::CollectGarbage(
@@ -544,9 +544,9 @@ impl AsyncGC {
         let resolver =
             Local_Resolver::New_PersistentBase_Resolver_ref((*this).isolate_, &raw const (*this).resolver_.base);
         let ctx = Local_Context::New_PersistentBase_Context_ref((*this).isolate_, &raw const (*this).ctx_.base);
-        let mut microtasks_scope = rt::room!(MicrotasksScope);
-        MicrotasksScope::ctor(&raw mut microtasks_scope, ctx, MicrotasksScope::kDoNotRunMicrotasks);
-        let _microtasks_scope = rt::guard(&raw mut microtasks_scope);
+        rt::local!(microtasks_scope, MicrotasksScope);
+        MicrotasksScope::ctor(microtasks_scope, ctx, MicrotasksScope::kDoNotRunMicrotasks);
+        let _microtasks_scope = rt::guard(microtasks_scope);
         Maybe_bool::ToChecked(&Promise_Resolver::Resolve(
             Local_Resolver::op_arrow(&raw const resolver),
             ctx,
@@ -587,21 +587,21 @@ impl GCExtension {
             }
             return;
         }
-        let mut options = rt::room!(GCOptions);
-        GCOptions::ctor(&raw mut options);
-        let _options = rt::guard(&raw mut options);
+        rt::local!(options, GCOptions);
+        GCOptions::ctor(options);
+        let _options = rt::guard(options);
         if {
             rt::temp!(t_2, Maybe_GCOptions);
             Parse(t_2.p(), isolate, info);
-            !Maybe_GCOptions::To(t_2.live(), &raw mut options)
+            !Maybe_GCOptions::To(t_2.live(), options)
         } {
             // Parsing ran into an exception. Just bail out without GC in this case.
             return;
         }
-        match options.execution {
+        match (*options).execution {
             execution_type::kSync => {
                 rt::temp!(t_3, GCOptions);
-                GCOptions::local_ctor_GCOptions_ref_336c7(t_3.p(), &raw const options);
+                GCOptions::local_ctor_GCOptions_ref_336c7(t_3.p(), options);
                 InvokeGC(isolate, t_3.live());
             }
             execution_type::kAsync => {
@@ -624,7 +624,7 @@ impl GCExtension {
                 TaskRunner::PostNonNestableTask(
                     task_runner.op_arrow(),
                     __Cr_unique_ptr_Task_abff1::new_AsyncGC_2c18(
-                        &mut rt::scoped(make_unique_AsyncGC_54d8(isolate, resolver, &raw mut options)).0,
+                        &mut rt::scoped(make_unique_AsyncGC_54d8(isolate, resolver, options)).0,
                     ),
                     SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_ad48a.p() }),
                 );

@@ -24,17 +24,17 @@ impl JumpTableAssembler {
         wasm_compile_lazy_target: usize,
     ) {
         let lazy_compile_table_size: u32 = num_slots.wrapping_mul(Self::kLazyCompileTableSlotSize as u32);
-        let mut jit_allocation = rt::room!(WritableJitAllocation);
+        rt::local!(jit_allocation, WritableJitAllocation);
         ThreadIsolation::LookupJitAllocation(
-            &raw mut jit_allocation,
+            jit_allocation,
             base,
             RoundUp_64_u32(lazy_compile_table_size) as usize,
             thread_isolation_jit_allocation_type::kWasmLazyCompileTable,
             false,
         );
-        let _jit_allocation = rt::guard(&raw mut jit_allocation);
+        let _jit_allocation = rt::guard(jit_allocation);
         // Assume enough space, so the Assembler does not try to grow the buffer.
-        let mut jtasm = Self::new(&raw mut jit_allocation, base);
+        let mut jtasm = Self::new(jit_allocation, base);
         for slot_index in 0..num_slots {
             Self::EmitLazyCompileJumpSlot(
                 &raw mut jtasm,
@@ -47,16 +47,16 @@ impl JumpTableAssembler {
 
     pub unsafe fn InitializeJumpsToLazyCompileTable(base: usize, num_slots: u32, lazy_compile_table_start: usize) {
         let jump_table_size = Self::SizeForNumberOfSlots(num_slots);
-        let mut jit_allocation = rt::room!(WritableJitAllocation);
+        rt::local!(jit_allocation, WritableJitAllocation);
         ThreadIsolation::LookupJitAllocation(
-            &raw mut jit_allocation,
+            jit_allocation,
             base,
             RoundUp_64_u32(jump_table_size) as usize,
             thread_isolation_jit_allocation_type::kWasmJumpTable,
             false,
         );
-        let _jit_allocation = rt::guard(&raw mut jit_allocation);
-        let mut jtasm = Self::new(&raw mut jit_allocation, base);
+        let _jit_allocation = rt::guard(jit_allocation);
+        let mut jtasm = Self::new(jit_allocation, base);
         for slot_index in 0..num_slots {
             // Make sure we write at the correct offset.
             let slot_offset = Self::JumpSlotIndexToOffset(slot_index) as i32;

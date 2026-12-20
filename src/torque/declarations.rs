@@ -357,7 +357,7 @@ impl Declarations {
         rt::ok!(Scope::Lookup(ret, GlobalContext::GetDefaultNamespace() as *mut Scope, name));
         let _d = rt::guard(ret);
         if vector_Declarable_ptr::__Cr_empty_const_d5d17(ret) {
-            rt::large!(s, stringstream);
+            rt::local!(s, stringstream);
             stringstream::ctor(s);
             let _s = rt::guard(s);
             op_shl_char_traits_i8_i8_ptr(
@@ -715,7 +715,7 @@ impl Declarations {
         signature: *mut Signature,
     ) -> *mut ExternMacro {
         rt::temp!(t_2, string);
-        rt::large_temp!(t_3, Signature);
+        rt::temp!(t_3, Signature);
         RegisterDeclarable_ExternMacro(unique_ptr_ExternMacro::new_default_delete_ExternMacro_0({
             let p_1 = rt::operator_new(size_of::<ExternMacro>()) as *mut ExternMacro;
             let _part = rt::on_throw(|| rt::operator_delete(p_1 as *mut rt::c_void));
@@ -770,7 +770,7 @@ impl Declarations {
             {
                 rt::temp!(t_2, string);
                 rt::temp!(t_3, string);
-                rt::large_temp!(t_4, Signature);
+                rt::temp!(t_4, Signature);
                 macro_ = rt::ok!(Self::CreateExternMacro(
                     {
                         string::__Cr_ctor_string_ref_366d5(t_2.p(), name);
@@ -793,7 +793,7 @@ impl Declarations {
             {
                 rt::temp!(t_5, string);
                 rt::temp!(t_6, string);
-                rt::large_temp!(t_7, Signature);
+                rt::temp!(t_7, Signature);
                 macro_ = rt::ok!(Self::CreateTorqueMacro(
                     {
                         string::__Cr_ctor_string_ref_366d5(t_5.p(), name);

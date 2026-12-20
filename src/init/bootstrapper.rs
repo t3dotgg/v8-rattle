@@ -235,7 +235,7 @@ use crate::src::snapshot::serializer_deserializer::DeserializeEmbedderFieldsCall
 use crate::src::snapshot::snapshot::{Snapshot, SnapshotCreatorImpl};
 use crate::src::utils::utils::{ComputePointerHash, PrintF};
 use crate::src::wasm::wasm_js::WasmJs;
-use std::mem::offset_of;
+use rt::offset_of;
 
 impl SourceCodeCache {
     pub unsafe fn Initialize(this: *mut Self, isolate: *mut Isolate, create_heap_objects: bool) {
@@ -483,9 +483,9 @@ impl Bootstrapper {
         let _scope = rt::guard(&raw mut scope);
         let mut env = DirectHandle_NativeContext::new();
         {
-            let mut genesis = rt::room!(Genesis);
+            rt::local!(genesis, Genesis);
             Genesis::ctor_usize(
-                &raw mut genesis,
+                genesis,
                 (*this).isolate_,
                 maybe_global_proxy,
                 global_proxy_template,
@@ -493,8 +493,8 @@ impl Bootstrapper {
                 embedder_fields_deserializer,
                 microtask_queue,
             );
-            let _genesis = rt::guard(&raw mut genesis);
-            env = Genesis::result(&raw mut genesis);
+            let _genesis = rt::guard(genesis);
+            env = Genesis::result(genesis);
             if env.is_null() || !Self::InstallExtensions(this, env, extensions) {
                 return DirectHandle_NativeContext::new();
             }
@@ -513,10 +513,10 @@ impl Bootstrapper {
         let _scope = rt::guard(&raw mut scope);
         let mut global_proxy = DirectHandle_JSGlobalProxy::new();
         {
-            let mut genesis = rt::room!(Genesis);
-            Genesis::ctor(&raw mut genesis, (*this).isolate_, maybe_global_proxy, global_proxy_template);
-            let _genesis = rt::guard(&raw mut genesis);
-            global_proxy = Genesis::global_proxy(&raw mut genesis);
+            rt::local!(genesis, Genesis);
+            Genesis::ctor(genesis, (*this).isolate_, maybe_global_proxy, global_proxy_template);
+            let _genesis = rt::guard(genesis);
+            global_proxy = Genesis::global_proxy(genesis);
             if global_proxy.is_null() {
                 return DirectHandle_JSGlobalProxy::new();
             }
@@ -566,16 +566,15 @@ pub unsafe fn CreateFunctionForBuiltin(
     let context = DirectHandle_NativeContext::new_NativeContext(Isolate::native_context(isolate));
     let info = CreateSharedFunctionInfoForBuiltin(isolate, name, builtin, len, adapt);
     {
-        let mut t_1 = rt::room!(Factory_JSFunctionBuilder);
+        rt::local!(t_1, Factory_JSFunctionBuilder);
         Factory_JSFunctionBuilder::ctor(
-            &raw mut t_1,
+            t_1,
             isolate,
             info,
             DirectHandle_Context::new_NativeContext_DirectHandle_NativeContext(context),
         );
         DirectHandle_JSFunction::new_JSFunction(Factory_JSFunctionBuilder::Build(Factory_JSFunctionBuilder::set_map(
-            &raw mut t_1,
-            map,
+            t_1, map,
         )))
     }
 }
@@ -603,16 +602,15 @@ pub unsafe fn CreateFunctionForBuiltinWithPrototype(
     let info = CreateSharedFunctionInfoForBuiltin(isolate, name, builtin, len, adapt);
     SharedFunctionInfo::set_expected_nof_properties(info.op_arrow().op_arrow().op_arrow(), inobject_properties as u8);
     let result: DirectHandle_JSFunction = {
-        let mut t_1 = rt::room!(Factory_JSFunctionBuilder);
+        rt::local!(t_1, Factory_JSFunctionBuilder);
         Factory_JSFunctionBuilder::ctor(
-            &raw mut t_1,
+            t_1,
             isolate,
             info,
             DirectHandle_Context::new_NativeContext_DirectHandle_NativeContext(context),
         );
         DirectHandle_JSFunction::new_JSFunction(Factory_JSFunctionBuilder::Build(Factory_JSFunctionBuilder::set_map(
-            &raw mut t_1,
-            map,
+            t_1, map,
         )))
     };
     let mut elements_kind: ElementsKind = 0;
@@ -671,14 +669,14 @@ pub unsafe fn CreateFunctionForBuiltinWithoutPrototype(
     let map = DirectHandle_Map::new_Map(Isolate::function_without_prototype_map(isolate));
     let info = CreateSharedFunctionInfoForBuiltin(isolate, name, builtin, len, adapt);
     {
-        let mut t_1 = rt::room!(Factory_JSFunctionBuilder);
+        rt::local!(t_1, Factory_JSFunctionBuilder);
         Factory_JSFunctionBuilder::ctor(
-            &raw mut t_1,
+            t_1,
             isolate,
             info,
             DirectHandle_Context::new_NativeContext_DirectHandle_NativeContext(context),
         );
-        Factory_JSFunctionBuilder::Build(Factory_JSFunctionBuilder::set_map(&raw mut t_1, map))
+        Factory_JSFunctionBuilder::Build(Factory_JSFunctionBuilder::set_map(t_1, map))
     }
 }
 
@@ -4853,9 +4851,9 @@ pub unsafe fn GetHolderNativeContext(info: *const PropertyCallbackInfo_Value) ->
 
 pub unsafe fn LazyInitializeDateToTemporalInstant(name: Local_Name, info: *const PropertyCallbackInfo_Value) {
     let isolate = PropertyCallbackInfo_Value::GetIsolate(info) as *mut Isolate;
-    let mut save = rt::room!(SaveAndSwitchContext);
-    SaveAndSwitchContext::ctor(&raw mut save, isolate, Tagged_Context::new_NativeContext(GetHolderNativeContext(info)));
-    let _save = rt::guard(&raw mut save);
+    rt::local!(save, SaveAndSwitchContext);
+    SaveAndSwitchContext::ctor(save, isolate, Tagged_Context::new_NativeContext(GetHolderNativeContext(info)));
+    let _save = rt::guard(save);
     InitializeTemporal(isolate);
     let function = DirectHandle_JSFunction::new_JSFunction(SimpleCreateFunction(
         isolate,
@@ -4879,9 +4877,9 @@ pub unsafe fn LazyInitializeDateToTemporalInstant_plain(p0: usize, p1: *const Pr
 
 pub unsafe fn LazyInitializeGlobalThisTemporal(name: Local_Name, info: *const PropertyCallbackInfo_Value) {
     let isolate = PropertyCallbackInfo_Value::GetIsolate(info) as *mut Isolate;
-    let mut save = rt::room!(SaveAndSwitchContext);
-    SaveAndSwitchContext::ctor(&raw mut save, isolate, Tagged_Context::new_NativeContext(GetHolderNativeContext(info)));
-    let _save = rt::guard(&raw mut save);
+    rt::local!(save, SaveAndSwitchContext);
+    SaveAndSwitchContext::ctor(save, isolate, Tagged_Context::new_NativeContext(GetHolderNativeContext(info)));
+    let _save = rt::guard(save);
     let temporal = DirectHandle_JSObject::new_JSObject(InitializeTemporal(isolate));
     ReturnValue_Value::Set_Object(
         &mut PropertyCallbackInfo_Value::GetReturnValue(info),
@@ -4915,13 +4913,13 @@ impl Bootstrapper {
                 }
                 // Switch context since bootstrapper functions install constructors
                 // into current context.
-                let mut save = rt::room!(SaveAndSwitchContext);
+                rt::local!(save, SaveAndSwitchContext);
                 SaveAndSwitchContext::ctor(
-                    &raw mut save,
+                    save,
                     (*this).isolate_,
                     Tagged_Context::new_NativeContext(native_context.op_deref()),
                 );
-                let _save = rt::guard(&raw mut save);
+                let _save = rt::guard(save);
                 // Initialize Temporal-related part of the native context. The value
                 // of globalThis.Temporal remains unchanged (the user code might have
                 // already replaced it with something else).
@@ -13200,9 +13198,9 @@ impl Genesis {
         // function before overwriting the context but since we're in a
         // single-threaded environment it is not strictly necessary.
         let fun: DirectHandle_JSFunction = {
-            let mut t_1 = rt::room!(Factory_JSFunctionBuilder);
-            Factory_JSFunctionBuilder::ctor(&raw mut t_1, isolate, function_info, context);
-            DirectHandle_JSFunction::new_JSFunction(Factory_JSFunctionBuilder::Build(&raw mut t_1))
+            rt::local!(t_1, Factory_JSFunctionBuilder);
+            Factory_JSFunctionBuilder::ctor(t_1, isolate, function_info, context);
+            DirectHandle_JSFunction::new_JSFunction(Factory_JSFunctionBuilder::Build(t_1))
         };
         // Call function using either the runtime object or the global
         // object as the receiver. Provide no parameters.
@@ -13210,14 +13208,14 @@ impl Genesis {
         let host_defined_options = DirectHandle_FixedArray::new_FixedArray(FactoryBase_Factory::empty_fixed_array(
             Isolate::factory(isolate) as *mut FactoryBase_Factory,
         ));
-        let mut try_call_scope = rt::room!(TryCallScope);
-        TryCallScope::ctor(&raw mut try_call_scope, isolate);
-        let _try_call_scope = rt::guard(&raw mut try_call_scope);
+        rt::local!(try_call_scope, TryCallScope);
+        TryCallScope::ctor(try_call_scope, isolate);
+        let _try_call_scope = rt::guard(try_call_scope);
         // Blink generally assumes that context creation (where extension compilation
         // is part) cannot be interrupted.
-        let mut postpone = rt::room!(PostponeInterruptsScope);
-        PostponeInterruptsScope::ctor(&raw mut postpone, isolate, StackGuard::ALL_INTERRUPTS);
-        let _postpone = rt::guard(&raw mut postpone);
+        rt::local!(postpone, PostponeInterruptsScope);
+        PostponeInterruptsScope::ctor(postpone, isolate, StackGuard::ALL_INTERRUPTS);
+        let _postpone = rt::guard(postpone);
         !Execution::TryCallScript(isolate, fun, receiver, host_defined_options).is_null()
     }
 
@@ -13763,14 +13761,14 @@ impl Genesis {
         ));
         SharedFunctionInfo::set_language_mode(info.op_arrow().op_arrow().op_arrow(), language_mode::kStrict);
         let cons: DirectHandle_JSFunction = {
-            let mut t_1 = rt::room!(Factory_JSFunctionBuilder);
+            rt::local!(t_1, Factory_JSFunctionBuilder);
             Factory_JSFunctionBuilder::ctor(
-                &raw mut t_1,
+                t_1,
                 Self::isolate(this),
                 info,
                 DirectHandle_Context::new_NativeContext_DirectHandle_NativeContext(context),
             );
-            DirectHandle_JSFunction::new_JSFunction(Factory_JSFunctionBuilder::Build(&raw mut t_1))
+            DirectHandle_JSFunction::new_JSFunction(Factory_JSFunctionBuilder::Build(t_1))
         };
         let empty = DirectHandle_JSObject::new_JSObject(Factory::NewJSObject(
             factory,
@@ -15357,9 +15355,9 @@ impl Bootstrapper {
             return true;
         }
         let _active = rt::scoped(BootstrapperActive::new(this));
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, Utils::ToLocal_DirectHandle_NativeContext(native_context));
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, Utils::ToLocal_DirectHandle_NativeContext(native_context));
+        let _context_scope = rt::guard(context_scope);
         Genesis::InstallExtensions(
             (*this).isolate_,
             DirectHandle_Context::new_NativeContext_DirectHandle_NativeContext(native_context),
@@ -15431,21 +15429,21 @@ impl Genesis {
         native_context: DirectHandle_Context,
         extensions: *mut ExtensionConfiguration,
     ) -> bool {
-        let mut extension_states = rt::room!(Genesis_ExtensionStates);
-        Genesis_ExtensionStates::ctor(&raw mut extension_states);
-        let _extension_states = rt::guard(&raw mut extension_states);
-        Self::InstallAutoExtensions(isolate, &raw mut extension_states)
+        rt::local!(extension_states, Genesis_ExtensionStates);
+        Genesis_ExtensionStates::ctor(extension_states);
+        let _extension_states = rt::guard(extension_states);
+        Self::InstallAutoExtensions(isolate, extension_states)
             && (!(*v8_flags.p()).expose_gc.to_bool()
-                || Self::InstallExtension(isolate, c"v8/gc".as_ptr(), &raw mut extension_states))
+                || Self::InstallExtension(isolate, c"v8/gc".as_ptr(), extension_states))
             && (!(*v8_flags.p()).expose_externalize_string.to_bool()
-                || Self::InstallExtension(isolate, c"v8/externalize".as_ptr(), &raw mut extension_states))
+                || Self::InstallExtension(isolate, c"v8/externalize".as_ptr(), extension_states))
             && (!((*v8_flags.p()).expose_statistics.to_bool() || TracingFlags::is_gc_stats_enabled())
-                || Self::InstallExtension(isolate, c"v8/statistics".as_ptr(), &raw mut extension_states))
+                || Self::InstallExtension(isolate, c"v8/statistics".as_ptr(), extension_states))
             && (!(*v8_flags.p()).expose_trigger_failure.to_bool()
-                || Self::InstallExtension(isolate, c"v8/trigger-failure".as_ptr(), &raw mut extension_states))
+                || Self::InstallExtension(isolate, c"v8/trigger-failure".as_ptr(), extension_states))
             && (!isValidCpuTraceMarkFunctionName()
-                || Self::InstallExtension(isolate, c"v8/cpumark".as_ptr(), &raw mut extension_states))
-            && Self::InstallRequestedExtensions(isolate, extensions, &raw mut extension_states)
+                || Self::InstallExtension(isolate, c"v8/cpumark".as_ptr(), extension_states))
+            && Self::InstallRequestedExtensions(isolate, extensions, extension_states)
     }
 
     pub unsafe fn InstallAutoExtensions(isolate: *mut Isolate, extension_states: *mut Genesis_ExtensionStates) -> bool {
@@ -15636,17 +15634,17 @@ impl Genesis {
 }
 
 pub unsafe fn PropertyAlreadyExists(isolate: *mut Isolate, to: DirectHandle_JSObject, key: DirectHandle_Name) -> bool {
-    let mut it = rt::room!(LookupIterator);
+    rt::local!(it, LookupIterator);
     LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
-        &raw mut it,
+        it,
         isolate,
         DirectHandle_JSAny::new_JSObject_DirectHandle_JSObject(to),
         key,
         LookupIterator::OWN_SKIP_INTERCEPTOR,
     );
-    let _cmp = CmpNEImpl_State_State(LookupIterator::ACCESS_CHECK, LookupIterator::state(&raw const it));
+    let _cmp = CmpNEImpl_State_State(LookupIterator::ACCESS_CHECK, LookupIterator::state(it));
     rt::check!(_cmp, V8_Fatal, c"LookupIterator::ACCESS_CHECK != it.state()");
-    LookupIterator::IsFound(&raw const it)
+    LookupIterator::IsFound(it)
 }
 
 impl Genesis {
@@ -15950,9 +15948,9 @@ impl Genesis {
         (*this).global_proxy_ = DirectHandle_JSGlobalProxy::new();
         // Before creating the roots we must save the context and restore it
         // on all function exits.
-        let mut saved_context = rt::room!(SaveContext);
-        SaveContext::ctor(&raw mut saved_context, isolate);
-        let _saved_context = rt::guard(&raw mut saved_context);
+        rt::local!(saved_context, SaveContext);
+        SaveContext::ctor(saved_context, isolate);
+        let _saved_context = rt::guard(saved_context);
         // The deserializer needs to hook up references to the global proxy.
         // Create an uninitialized global proxy now if we don't have one
         // and initialize it later in CreateNewGlobals.
@@ -16110,9 +16108,9 @@ impl Genesis {
         (*this).global_proxy_ = DirectHandle_JSGlobalProxy::new();
         // Before creating the roots we must save the context and restore it
         // on all function exits.
-        let mut saved_context = rt::room!(SaveContext);
-        SaveContext::ctor(&raw mut saved_context, isolate);
-        let _saved_context = rt::guard(&raw mut saved_context);
+        rt::local!(saved_context, SaveContext);
+        SaveContext::ctor(saved_context, isolate);
+        let _saved_context = rt::guard(saved_context);
         let proxy_size = JSGlobalProxy::SizeWithEmbedderFields(ObjectTemplate::InternalFieldCount(
             Local_ObjectTemplate::op_arrow(&raw const global_proxy_template),
         ));

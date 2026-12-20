@@ -999,7 +999,7 @@ pub unsafe fn GenConstructorFunctionDecl(
     let r: *mut Random = GenContext::rng(ctx);
     let t = T(ctx);
     let name = Builder::FreshName((*ctx).builder, string_view { __data_: c"C".as_ptr(), __size_: 1 });
-    rt::large!(nested, GenContext);
+    rt::local!(nested, GenContext);
     GenContext::Nested(nested, ctx, true, false, false, false);
     let _nested = rt::guard(nested);
     let np = Random::Range(r, 0, Tunable::AsInt(kConstructorFunctionDeclMaxParams.p()) as isize) as i32;
@@ -1281,9 +1281,9 @@ pub unsafe fn GenIterableDecl(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut 
                 &mut (Return(t, Object(t, t_1.live()) as *mut Expression) as *mut Statement),
             );
         }
-        let mut iterator = rt::room!(vector_Node_ptr);
+        rt::local!(iterator, vector_Node_ptr);
         vector_Node_ptr::ctor_initializer_list_Node_ptr(
-            &raw mut iterator,
+            iterator,
             initializer_list_Node_ptr {
                 __begin_: &[Method(
                     t,
@@ -1300,7 +1300,7 @@ pub unsafe fn GenIterableDecl(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut 
                 __size_: 1,
             },
         );
-        let _iterator = rt::guard(&raw mut iterator);
+        let _iterator = rt::guard(iterator);
         if Random::Chance(r, Tunable::call(kIterableDeclReturnChance.p())) {
             {
                 rt::temp!(t_5, vector_string_view);
@@ -1309,7 +1309,7 @@ pub unsafe fn GenIterableDecl(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut 
                 let mut t_7 = rt::room!([*mut Statement; 1]);
                 rt::temp!(t_3, vector_Statement_ptr);
                 vector_Node_ptr::__Cr_push_back_Node_ptr_ref_a33f8(
-                    &raw mut iterator,
+                    iterator,
                     &mut (Method(
                         t,
                         string_view { __data_: c"return".as_ptr(), __size_: 6 },
@@ -1379,7 +1379,7 @@ pub unsafe fn GenIterableDecl(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut 
                                     Return(
                                         t,
                                         Object(t, {
-                                            *t_10.p() = vector_Node_ptr::new_vector_Node_ptr_ref(&raw mut iterator);
+                                            *t_10.p() = vector_Node_ptr::new_vector_Node_ptr_ref(iterator);
                                             t_10.live()
                                         }) as *mut Expression,
                                     ) as *mut Statement,
@@ -1535,7 +1535,7 @@ pub unsafe fn DisposeMethod(
                 ),
             );
         } else {
-            rt::large!(nested, GenContext);
+            rt::local!(nested, GenContext);
             GenContext::Nested(nested, ctx, true, false, is_async, false);
             let _nested = rt::guard(nested);
             (*nested).syntax.in_method = true;
@@ -1817,27 +1817,27 @@ pub unsafe fn NewView(
     let r: *mut Random = GenContext::rng(ctx);
     let t = T(ctx);
     let size = if !kind.is_null() { (*kind).element_size } else { 1i32 } as isize;
-    let mut args = rt::room!(vector_Expression_ptr);
+    rt::local!(args, vector_Expression_ptr);
     vector_Expression_ptr::ctor_initializer_list_Expression_ptr(
-        &raw mut args,
+        args,
         initializer_list_Expression_ptr {
             __begin_: &[Id(t, buffer) as *mut Expression] as *const [*mut Expression; 1] as *const *mut Expression,
             __size_: 1,
         },
     );
-    let _args = rt::guard(&raw mut args);
+    let _args = rt::guard(args);
     let mut offset: isize = 0;
     let mut length: isize = -1;
     if !Random::Chance(r, Tunable::call(kResizableBufferTrackingChance.p())) {
         offset = size.wrapping_mul(Random::Range(r, 0, rt::div(byte_length, size)));
         vector_Expression_ptr::__Cr_push_back_Expression_ptr_ref_1345f(
-            &raw mut args,
+            args,
             &mut (Num(t, offset as f64) as *mut Expression),
         );
         if Random::Chance(r, Tunable::call(kResizableBufferFixedLengthChance.p())) {
             length = Random::Range(r, 0, rt::div(byte_length.wrapping_sub(offset), size));
             vector_Expression_ptr::__Cr_push_back_Expression_ptr_ref_1345f(
-                &raw mut args,
+                args,
                 &mut (Num(t, length as f64) as *mut Expression),
             );
         }
@@ -1852,7 +1852,7 @@ pub unsafe fn NewView(
         t,
         Id(t, string_view::__Cr_new_i8_ptr_1bb49(if !kind.is_null() { (*kind).name } else { c"DataView".as_ptr() }))
             as *mut Expression,
-        &mut rt::scoped(vector_Expression_ptr::new_vector_Expression_ptr_ref(&raw mut args)).0,
+        &mut rt::scoped(vector_Expression_ptr::new_vector_Expression_ptr_ref(args)).0,
     ) as *mut Expression
 }
 
@@ -2588,24 +2588,24 @@ pub unsafe fn DataViewOp(
         ) as *mut Expression;
     }
     let guard: bool = !in_bounds || !(*offset).base.Is_NumericLiteral();
-    let mut args = rt::room!(vector_Expression_ptr);
+    rt::local!(args, vector_Expression_ptr);
     vector_Expression_ptr::ctor_initializer_list_Expression_ptr(
-        &raw mut args,
+        args,
         initializer_list_Expression_ptr {
             __begin_: &[offset] as *const [*mut Expression; 1] as *const *mut Expression,
             __size_: 1,
         },
     );
-    let _args = rt::guard(&raw mut args);
+    let _args = rt::guard(args);
     let is_set = Random::Coin(r);
     if is_set {
         vector_Expression_ptr::__Cr_push_back_Expression_ptr_ref_1345f(
-            &raw mut args,
+            args,
             &mut if (*type_).bigint { CodeGen::BigInt(cg) } else { CodeGen::Number(cg) },
         );
     }
     if Random::Chance(r, Tunable::call(kResizableBufferLittleEndianChance.p())) {
-        vector_Expression_ptr::__Cr_push_back_Expression_ptr_ref_1345f(&raw mut args, &mut CodeGen::Boolean(cg));
+        vector_Expression_ptr::__Cr_push_back_Expression_ptr_ref_1345f(args, &mut CodeGen::Boolean(cg));
     }
     let call: *mut Expression = {
         rt::temp!(t_2, string);
@@ -2631,7 +2631,7 @@ pub unsafe fn DataViewOp(
                 t_1.live()
             }),
             {
-                vector_Expression_ptr::ctor(t_3.p(), &raw const args);
+                vector_Expression_ptr::ctor(t_3.p(), args);
                 t_3.live()
             },
         ) as *mut Expression
@@ -2654,19 +2654,16 @@ pub unsafe fn DataViewOp(
         }
     } else if guard {
         {
-            let mut range_1 = rt::room!(vector_Statement_ptr);
+            rt::local!(range_1, vector_Statement_ptr);
             CodeGen::DeclareGuarded(
-                &raw mut range_1,
+                range_1,
                 cg,
                 call,
                 js_type::kUnknown,
                 string_view { __data_: c"v".as_ptr(), __size_: 1 },
             );
-            let ___range4 = rt::guard(&raw mut range_1);
-            for s in rt::values(
-                vector_Statement_ptr::begin(&raw mut range_1).__i_,
-                vector_Statement_ptr::end(&raw mut range_1).__i_,
-            ) {
+            let ___range4 = rt::guard(range_1);
+            for s in rt::values(vector_Statement_ptr::begin(range_1).__i_, vector_Statement_ptr::end(range_1).__i_) {
                 Push(out, s);
             }
         }
@@ -2782,19 +2779,16 @@ pub unsafe fn BuiltinOp(
     }
     if guard {
         {
-            let mut range_1 = rt::room!(vector_Statement_ptr);
+            rt::local!(range_1, vector_Statement_ptr);
             CodeGen::DeclareGuarded(
-                &raw mut range_1,
+                range_1,
                 cg,
                 call,
                 js_type::kUnknown,
                 string_view { __data_: c"v".as_ptr(), __size_: 1 },
             );
-            let ___range3 = rt::guard(&raw mut range_1);
-            for s in rt::values(
-                vector_Statement_ptr::begin(&raw mut range_1).__i_,
-                vector_Statement_ptr::end(&raw mut range_1).__i_,
-            ) {
+            let ___range3 = rt::guard(range_1);
+            for s in rt::values(vector_Statement_ptr::begin(range_1).__i_, vector_Statement_ptr::end(range_1).__i_) {
                 Push(out, s);
             }
         }
@@ -3250,11 +3244,11 @@ pub unsafe fn UsingOperand(ctx: *mut GenContext, cg: *mut CodeGen, is_await: boo
         return CodeGen::Nullish(cg);
     }
     if Random::Chance(r, Tunable::call(kUsingReuseChance.p())) {
-        let mut names = rt::room!(vector_string_view);
-        VisibleDisposables(&raw mut names, ctx, is_await);
-        let _names = rt::guard(&raw mut names);
-        if !vector_string_view::empty(&raw const names) {
-            return Id(t, *Random::Pick_string_view_83(r, &raw mut names)) as *mut Expression;
+        rt::local!(names, vector_string_view);
+        VisibleDisposables(names, ctx, is_await);
+        let _names = rt::guard(names);
+        if !vector_string_view::empty(names) {
+            return Id(t, *Random::Pick_string_view_83(r, names)) as *mut Expression;
         }
     }
     if Random::Chance(r, Tunable::call(kUsingStackChance.p())) {
@@ -3318,14 +3312,14 @@ pub unsafe fn UsingBlock(
         (*ctx).builder,
         string_view::__Cr_new_i8_ptr_1bb49(if is_await { c"await_using_var".as_ptr() } else { c"using_var".as_ptr() }),
     );
-    rt::large!(inner, GenContext);
+    rt::local!(inner, GenContext);
     GenContext::Inner(inner, ctx, false, false);
     let _inner = rt::guard(inner);
     GenContext::Declare(inner, name, js_type::kObject, true);
     let mut icg = CodeGen::new(inner);
-    let mut body = rt::room!(vector_Statement_ptr);
+    rt::local!(body, vector_Statement_ptr);
     vector_Statement_ptr::ctor_initializer_list_Statement_ptr(
-        &raw mut body,
+        body,
         initializer_list_Statement_ptr {
             __begin_: &[Declare(
                 t,
@@ -3336,21 +3330,18 @@ pub unsafe fn UsingBlock(
             __size_: 1,
         },
     );
-    let _body = rt::guard(&raw mut body);
+    let _body = rt::guard(body);
     {
-        let mut range_1 = rt::room!(vector_Statement_ptr);
+        rt::local!(range_1, vector_Statement_ptr);
         CodeGen::Body(
-            &raw mut range_1,
+            range_1,
             &raw mut icg,
             inner,
             1i32.wrapping_add(Random::SmallCount(r, Tunable::AsInt(kUsingMaxStatements.p()).wrapping_sub(1), 0.5)),
         );
-        let ___range2 = rt::guard(&raw mut range_1);
-        for s in rt::values(
-            vector_Statement_ptr::begin(&raw mut range_1).__i_,
-            vector_Statement_ptr::end(&raw mut range_1).__i_,
-        ) {
-            vector_Statement_ptr::__Cr_push_back_Statement_ptr_ref_7ac48(&raw mut body, &raw const s);
+        let ___range2 = rt::guard(range_1);
+        for s in rt::values(vector_Statement_ptr::begin(range_1).__i_, vector_Statement_ptr::end(range_1).__i_) {
+            vector_Statement_ptr::__Cr_push_back_Statement_ptr_ref_7ac48(body, &raw const s);
         }
     }
     if Random::Chance(r, Tunable::call(kUsingGuardChance.p())) {
@@ -3358,7 +3349,7 @@ pub unsafe fn UsingBlock(
             out,
             Try(
                 t,
-                &mut rt::scoped(vector_Statement_ptr::new_vector_Statement_ptr_ref(&raw mut body)).0,
+                &mut rt::scoped(vector_Statement_ptr::new_vector_Statement_ptr_ref(body)).0,
                 Builder::FreshName((*ctx).builder, string_view { __data_: c"e".as_ptr(), __size_: 1 }),
                 &mut rt::scoped(vector_Statement_ptr::new()).0,
                 std::ptr::null_mut::<vector_Statement_ptr>(),
@@ -3367,8 +3358,7 @@ pub unsafe fn UsingBlock(
     } else {
         Push(
             out,
-            Block(t, &mut rt::scoped(vector_Statement_ptr::new_vector_Statement_ptr_ref(&raw mut body)).0)
-                as *mut Statement,
+            Block(t, &mut rt::scoped(vector_Statement_ptr::new_vector_Statement_ptr_ref(body)).0) as *mut Statement,
         );
     }
     true
@@ -3460,26 +3450,25 @@ pub unsafe fn GenForOfUsing(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut ve
             as *mut Expression;
     }
     let name = Builder::FreshName((*ctx).builder, string_view { __data_: c"e".as_ptr(), __size_: 1 });
-    rt::large!(inner, GenContext);
+    rt::local!(inner, GenContext);
     GenContext::Inner(inner, ctx, true, false);
     let _inner = rt::guard(inner);
     GenContext::Declare(inner, name, js_type::kObject, true);
     let mut icg = CodeGen::new(inner);
-    let mut body = rt::room!(vector_Statement_ptr);
+    rt::local!(body, vector_Statement_ptr);
     CodeGen::Body(
-        &raw mut body,
+        body,
         &raw mut icg,
         inner,
         1i32.wrapping_add(Random::SmallCount(r, Tunable::AsInt(kUsingMaxStatements.p()).wrapping_sub(1), 0.5)),
     );
-    let _body_2 = rt::guard(&raw mut body);
+    let _body_2 = rt::guard(body);
     let loop_ = ForOf(
         t,
         if await_using { variable_kind::kAwaitUsing } else { variable_kind::kUsing },
         name,
         iterable,
-        Block(t, &mut rt::scoped(vector_Statement_ptr::new_vector_Statement_ptr_ref(&raw mut body)).0)
-            as *mut Statement,
+        Block(t, &mut rt::scoped(vector_Statement_ptr::new_vector_Statement_ptr_ref(body)).0) as *mut Statement,
         for_await,
     ) as *mut Statement;
     if Random::Chance(r, Tunable::call(kUsingGuardChance.p())) {
@@ -3612,7 +3601,7 @@ pub unsafe fn StackCallback(
 ) -> *mut Expression {
     let r: *mut Random = GenContext::rng(ctx);
     let t = T(ctx);
-    rt::large!(nested, GenContext);
+    rt::local!(nested, GenContext);
     GenContext::Nested(nested, ctx, true, true, is_async, false);
     let _nested = rt::guard(nested);
     let mut names = vector_string_view::new();
@@ -4295,7 +4284,7 @@ pub unsafe fn GenUsingBlock(
 pub unsafe fn CannotThrowValueGenerators() -> *const vector_string {
     if CannotThrowValueGenerators_names_guard.begin() {
         *CannotThrowValueGenerators_names.p() = {
-            rt::large_temp!(t_2, [string; 7]);
+            rt::temp!(t_2, [string; 7]);
             let p_1 = rt::operator_new(size_of::<vector_string>()) as *mut vector_string;
             let a_3 = t_2.p() as *mut string;
             string::ctor_0(a_3, c"BuiltinInstanceDecl".as_ptr(), rt::zeroed!(allocator_i8));

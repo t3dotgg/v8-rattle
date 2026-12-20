@@ -53,15 +53,15 @@ pub static LOG2_POLY_128: rt::Const<[Frac128; 16]> = rt::Const::new([
 pub unsafe fn log2_f128(x_e: i32, idx_x: u32, dx: f64) -> DyadicFloat_128 {
     if dx == 0.0 {
         let log2_m = Frac256::to_frac128((LOG2_RD_FRAC256.p() as *const Frac256).offset(idx_x as isize));
-        let mut m_df = rt::room!(DyadicFloat_128);
-        DyadicFloat_128::ctor_Sign(&raw mut m_df, Sign::POS, -127, log2_m.base);
+        rt::local!(m_df, DyadicFloat_128);
+        DyadicFloat_128::ctor_Sign(m_df, Sign::POS, -127, log2_m.base);
         return quick_add_128(
             {
-                let mut v_1 = rt::room!(DyadicFloat_128);
-                DyadicFloat_128::ctor_f64_0(&raw mut v_1, x_e as f64);
-                v_1
+                rt::local!(v_1, DyadicFloat_128);
+                DyadicFloat_128::ctor_f64_0(v_1, x_e as f64);
+                *v_1
             },
-            m_df,
+            *m_df,
         );
     }
     let abs_dx: f64 = if dx < 0.0 { -dx } else { dx };
@@ -110,36 +110,36 @@ pub unsafe fn log2_f128(x_e: i32, idx_x: u32, dx: f64) -> DyadicFloat_128 {
         }
     }
     // Step 2: 128-bit evaluation.
-    let mut p = rt::room!(Frac128);
-    Frac128::ctor_usize_array_ref(&raw mut p, &[0, *array_usize_1::op_index(&raw mut p64.base.val, 0)]);
+    rt::local!(p, Frac128);
+    Frac128::ctor_usize_array_ref(p, &[0, *array_usize_1::op_index(&raw mut p64.base.val, 0)]);
     if dx >= 0.0 {
         let mut k: i32 = 7;
         while k >= 0 {
-            let a_4 = Frac128::op_mul(&raw const p, y).op_shl(1);
-            p = (*(LOG2_POLY_128.p() as *const Frac128).offset(k as isize)).op_sub(a_4);
+            let a_4 = Frac128::op_mul(p, y).op_shl(1);
+            *p = (*(LOG2_POLY_128.p() as *const Frac128).offset(k as isize)).op_sub(a_4);
             k = k.wrapping_sub(1);
         }
     } else {
         let mut k: i32 = 7;
         while k >= 0 {
-            let a_6 = Frac128::op_mul(&raw const p, y).op_shl(1);
-            p = (*(LOG2_POLY_128.p() as *const Frac128).offset(k as isize)).op_add(a_6);
+            let a_6 = Frac128::op_mul(p, y).op_shl(1);
+            *p = (*(LOG2_POLY_128.p() as *const Frac128).offset(k as isize)).op_add(a_6);
             k = k.wrapping_sub(1);
         }
     }
     // log2(1 + dx) = 2 * y * P(y):
-    let log2_1p: Frac128 = Frac128::op_mul(&raw const y, p).op_shl(2);
+    let log2_1p: Frac128 = Frac128::op_mul(&raw const y, *p).op_shl(2);
     let log2_rd = Frac256::to_frac128((LOG2_RD_FRAC256.p() as *const Frac256).offset(idx_x as isize));
     let log2_m: Frac128 = if dx >= 0.0 { log2_rd.op_add(log2_1p) } else { log2_rd.op_sub(log2_1p) };
-    let mut m_df = rt::room!(DyadicFloat_128);
-    DyadicFloat_128::ctor_Sign(&raw mut m_df, Sign::POS, -127, log2_m.base);
+    rt::local!(m_df, DyadicFloat_128);
+    DyadicFloat_128::ctor_Sign(m_df, Sign::POS, -127, log2_m.base);
     quick_add_128(
         {
-            let mut v_7 = rt::room!(DyadicFloat_128);
-            DyadicFloat_128::ctor_f64_0(&raw mut v_7, x_e as f64);
-            v_7
+            rt::local!(v_7, DyadicFloat_128);
+            DyadicFloat_128::ctor_f64_0(v_7, x_e as f64);
+            *v_7
         },
-        m_df,
+        *m_df,
     )
 }
 
@@ -166,15 +166,15 @@ pub unsafe fn exp2_f128(z: *const DyadicFloat_128) -> DyadicFloat_128 {
     let k: i32 = rt::f64_to_i32(kd);
     let mut hi: i32 = k >> 6;
     let idx = (k & 0x3f) as u32;
-    let mut kd_f128 = rt::room!(DyadicFloat_128);
-    DyadicFloat_128::ctor_f64_0(&raw mut kd_f128, kd * 0.015625);
-    let lo = quick_add_128(*z, DyadicFloat_128::op_neg(&raw const kd_f128));
+    rt::local!(kd_f128, DyadicFloat_128);
+    DyadicFloat_128::ctor_f64_0(kd_f128, kd * 0.015625);
+    let lo = quick_add_128(*z, DyadicFloat_128::op_neg(kd_f128));
     let m = Frac256::to_frac128((EXP2_MID_FRAC256.p() as *const Frac256).offset(idx as isize));
     if BigInt_128_0::is_zero(&raw const lo.mantissa) {
         return {
-            let mut v_1 = rt::room!(DyadicFloat_128);
-            DyadicFloat_128::ctor_Sign(&raw mut v_1, Sign::POS, hi.wrapping_sub(127), m.base);
-            v_1
+            rt::local!(v_1, DyadicFloat_128);
+            DyadicFloat_128::ctor_Sign(v_1, Sign::POS, hi.wrapping_sub(127), m.base);
+            *v_1
         };
     }
     let lo_is_neg = op_eq(lo.sign, Sign::NEG);
@@ -216,20 +216,20 @@ pub unsafe fn exp2_f128(z: *const DyadicFloat_128) -> DyadicFloat_128 {
         }
     }
     // Step 2: 128-bit evaluation.
-    let mut p = rt::room!(Frac128);
-    Frac128::ctor_usize_array_ref(&raw mut p, &[0, *array_usize_1::op_index(&raw mut p64.base.val, 0)]);
+    rt::local!(p, Frac128);
+    Frac128::ctor_usize_array_ref(p, &[0, *array_usize_1::op_index(&raw mut p64.base.val, 0)]);
     if lo_is_neg {
         let mut i: i32 = 6;
         while i >= 0 {
-            let a_3 = Frac128::op_mul(&raw const p, u).op_shl(1);
-            p = (*(EXP2_POLY_128.p() as *const Frac128).offset(i as isize)).op_sub(a_3);
+            let a_3 = Frac128::op_mul(p, u).op_shl(1);
+            *p = (*(EXP2_POLY_128.p() as *const Frac128).offset(i as isize)).op_sub(a_3);
             i = i.wrapping_sub(1);
         }
     } else {
         let mut i: i32 = 6;
         while i >= 0 {
-            let a_5 = Frac128::op_mul(&raw const p, u).op_shl(1);
-            p = (*(EXP2_POLY_128.p() as *const Frac128).offset(i as isize)).op_add(a_5);
+            let a_5 = Frac128::op_mul(p, u).op_shl(1);
+            *p = (*(EXP2_POLY_128.p() as *const Frac128).offset(i as isize)).op_add(a_5);
             i = i.wrapping_sub(1);
         }
     }
@@ -237,7 +237,7 @@ pub unsafe fn exp2_f128(z: *const DyadicFloat_128) -> DyadicFloat_128 {
     //   t = u * P(u) ~ 2^u - 1 as Frac128
     //   mt = m * t ~ m * (2^u - 1) as Frac128
     //   m_final = m +- mt ~ m * (1 +- t) ~ m * 2^lo
-    let t: Frac128 = Frac128::op_mul(&raw const u, p).op_shl(1);
+    let t: Frac128 = Frac128::op_mul(&raw const u, *p).op_shl(1);
     let mt: Frac128 = Frac128::op_mul(&raw const m, t).op_shl(1);
     let mut m_final: Frac128 = if lo_is_neg { m.op_sub(mt) } else { m.op_add(mt) };
     if (*array_usize_2::op_index(&raw mut m_final.base.val, 1) as u64 & (1 << 63)) == 0 {
@@ -245,9 +245,9 @@ pub unsafe fn exp2_f128(z: *const DyadicFloat_128) -> DyadicFloat_128 {
         hi = hi.wrapping_sub(1);
     }
     {
-        let mut v_6 = rt::room!(DyadicFloat_128);
-        DyadicFloat_128::ctor_Sign(&raw mut v_6, Sign::POS, hi.wrapping_sub(127), m_final.base);
-        v_6
+        rt::local!(v_6, DyadicFloat_128);
+        DyadicFloat_128::ctor_Sign(v_6, Sign::POS, hi.wrapping_sub(127), m_final.base);
+        *v_6
     }
 }
 
@@ -255,9 +255,9 @@ pub unsafe fn exp2_f128(z: *const DyadicFloat_128) -> DyadicFloat_128 {
 pub unsafe fn pow_accurate(x: f64, y: f64, is_neg: bool, x_e: i32, idx_x: u32, dx: f64) -> f64 {
     let out_sign: Sign = if is_neg { Sign::NEG } else { Sign::POS };
     let log2_x = log2_f128(x_e, idx_x, dx);
-    let mut y_f128 = rt::room!(DyadicFloat_128);
-    DyadicFloat_128::ctor_f64_0(&raw mut y_f128, y);
-    let z = quick_mul_128(&raw const y_f128, &raw const log2_x);
+    rt::local!(y_f128, DyadicFloat_128);
+    DyadicFloat_128::ctor_f64_0(y_f128, y);
+    let z = quick_mul_128(y_f128, &raw const log2_x);
     // 2^1025 > max normal double.
     let z_d = DyadicFloat_128::to_f64_f64_void(&raw const z);
     if z_d >= 1025.0 {
@@ -308,11 +308,11 @@ pub unsafe fn pow_accurate(x: f64, y: f64, is_neg: bool, x_e: i32, idx_x: u32, d
         // Distance from r.mantissa to the nearest multiple of 2^shift:
         let mask: BigInt_128_0 = {
             let mut t_1 = rt::room!(BigInt_128_0);
-            let mut t_2 = rt::room!(BigInt_128_0);
+            rt::local!(t_2, BigInt_128_0);
             BigInt_128_0::ctor_i32_void(&raw mut t_1, 1);
             t_1.op_shl(shift as usize).__llvm_libc_cr_op_sub_BigInt_128_0_ref_const_c1813({
-                BigInt_128_0::ctor_i32_void(&raw mut t_2, 1);
-                &raw mut t_2
+                BigInt_128_0::ctor_i32_void(t_2, 1);
+                t_2
             })
         };
         let rem = op_and(&raw const r.mantissa, &raw const mask);
@@ -364,11 +364,11 @@ pub unsafe fn pow_accurate(x: f64, y: f64, is_neg: bool, x_e: i32, idx_x: u32, d
         let mut exact_exp: i32 = 0;
         if is_exact_rounding_boundary(x, y, &raw mut exact_m, &raw mut exact_exp) {
             let l: i32 = 64i32.wrapping_sub(countl_zero_usize(exact_m));
-            let mut exact_f128 = rt::room!(DyadicFloat_128);
+            rt::local!(exact_f128, DyadicFloat_128);
             {
                 let mut t_8 = rt::room!(BigInt_128_0);
                 DyadicFloat_128::ctor_Sign(
-                    &raw mut exact_f128,
+                    exact_f128,
                     r.sign,
                     exact_exp.wrapping_add(l).wrapping_sub(128),
                     (*{
@@ -378,8 +378,8 @@ pub unsafe fn pow_accurate(x: f64, y: f64, is_neg: bool, x_e: i32, idx_x: u32, d
                     .op_shl(128i32.wrapping_sub(l) as usize),
                 );
             }
-            DyadicFloat_128::normalize(&raw mut exact_f128);
-            return DyadicFloat_128::to_f64_f64_void(&raw const exact_f128);
+            DyadicFloat_128::normalize(exact_f128);
+            return DyadicFloat_128::to_f64_f64_void(exact_f128);
         }
         return pow_accurate_256(y, is_neg, x_e, idx_x, dx);
     }

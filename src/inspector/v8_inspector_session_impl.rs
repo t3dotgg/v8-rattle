@@ -460,16 +460,16 @@ impl V8InspectorSessionImpl {
         mut message: unique_ptr_Serializable,
     ) -> unique_ptr_StringBuffer {
         let _message = rt::guard(&raw mut message);
-        let mut cbor = rt::room!(vector_u8);
-        Serializable::Serialize(&raw mut cbor, message.op_arrow());
-        let _cbor = rt::guard(&raw mut cbor);
+        rt::local!(cbor, vector_u8);
+        Serializable::Serialize(cbor, message.op_arrow());
+        let _cbor = rt::guard(cbor);
         if (*this).use_binary_protocol_ {
-            return StringBufferFrom_vector_u8(&mut rt::scoped(vector_u8::new_vector_u8_ref(&raw mut cbor)).0);
+            return StringBufferFrom_vector_u8(&mut rt::scoped(vector_u8::new_vector_u8_ref(cbor)).0);
         }
         let mut json = vector_u8::new();
         let _json = rt::guard(&raw mut json);
         rt::check!(
-            ConvertCBORToJSON_vector_u8_ptr(SpanFrom_vector_u8_void(&raw const cbor), &raw mut json).ok(),
+            ConvertCBORToJSON_vector_u8_ptr(SpanFrom_vector_u8_void(cbor), &raw mut json).ok(),
             V8_Fatal,
             c"ConvertCBORToJSON(SpanFrom(cbor), &json).ok()"
         );
@@ -510,7 +510,7 @@ impl V8InspectorSessionImpl {
         vector_unique_ptr_Inspectable::clear(&raw mut (*this).m_inspectedObjects);
         let mut sessionId = (*this).m_sessionId;
         {
-            rt::large_temp!(t_1, __Cr_function_fn_0f91b);
+            rt::temp!(t_1, __Cr_function_fn_0f91b);
             V8InspectorImpl::forEachContext((*this).m_inspector, (*this).m_contextGroupId, {
                 __Cr_function_fn_0f91b::__Cr_ctor_Lambda_void_Lambda_647_6b378(
                     t_1.p(),
@@ -620,7 +620,7 @@ impl V8InspectorSessionImpl {
     pub unsafe fn releaseObjectGroup_String16_ref(this: *mut Self, objectGroup: *const String16) {
         let mut sessionId = (*this).m_sessionId;
         {
-            rt::large_temp!(t_1, __Cr_function_fn_0f91b);
+            rt::temp!(t_1, __Cr_function_fn_0f91b);
             V8InspectorImpl::forEachContext((*this).m_inspector, (*this).m_contextGroupId, {
                 __Cr_function_fn_0f91b::__Cr_ctor_Lambda_void_Lambda_647_0c03d(
                     t_1.p(),
@@ -666,26 +666,26 @@ impl V8InspectorSessionImpl {
         context: *mut Local_Context,
         objectGroup: *mut unique_ptr_StringBuffer,
     ) -> bool {
-        let mut objectGroupString = rt::room!(String16);
-        String16::ctor(&raw mut objectGroupString);
-        let _objectGroupString = rt::guard(&raw mut objectGroupString);
-        let mut response = rt::room!(DispatchResponse);
+        rt::local!(objectGroupString, String16);
+        String16::ctor(objectGroupString);
+        let _objectGroupString = rt::guard(objectGroupString);
+        rt::local!(response, DispatchResponse);
         {
             rt::temp!(t_1, String16);
             toString16(t_1.p(), &raw const objectId);
             Self::unwrapObject(
-                &raw mut response,
+                response,
                 this,
                 t_1.live(),
                 object,
                 context,
-                if !objectGroup.is_null() { &raw mut objectGroupString } else { std::ptr::null_mut::<String16>() },
+                if !objectGroup.is_null() { objectGroupString } else { std::ptr::null_mut::<String16>() },
             );
         }
-        let _response = rt::guard(&raw mut response);
-        if DispatchResponse::IsError(&raw const response) {
+        let _response = rt::guard(response);
+        if DispatchResponse::IsError(response) {
             if !error.is_null() {
-                let msg: *const string = DispatchResponse::Message(&raw const response);
+                let msg: *const string = DispatchResponse::Message(response);
                 {
                     rt::temp!(t_2, String16);
                     rt::temp!(t_3, unique_ptr_StringBuffer);
@@ -700,7 +700,7 @@ impl V8InspectorSessionImpl {
             {
                 rt::temp!(t_4, String16);
                 rt::temp!(t_5, unique_ptr_StringBuffer);
-                String16::v8_inspector_ctor_String16_ref_63135(t_4.p(), &raw mut objectGroupString);
+                String16::v8_inspector_ctor_String16_ref_63135(t_4.p(), objectGroupString);
                 *t_5.p() = StringBufferFrom(t_4.live());
                 unique_ptr_StringBuffer::op_assign(objectGroup, t_5.live())
             };
@@ -718,11 +718,11 @@ impl V8InspectorSessionImpl {
     ) {
         let mut remoteId = unique_ptr_RemoteObjectId::new_default_delete_RemoteObjectId_0();
         let _remoteId = rt::guard(&raw mut remoteId);
-        let mut response = rt::room!(DispatchResponse);
-        RemoteObjectId::parse(&raw mut response, objectId, &raw mut remoteId);
-        let _response = rt::guard(&raw mut response);
-        if !DispatchResponse::IsSuccess(&raw const response) {
-            DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, &raw mut response);
+        rt::local!(response, DispatchResponse);
+        RemoteObjectId::parse(response, objectId, &raw mut remoteId);
+        let _response = rt::guard(response);
+        if !DispatchResponse::IsSuccess(response) {
+            DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, response);
             return;
         }
         let mut injectedScript = shared_ptr_InjectedScript::new();
@@ -738,10 +738,10 @@ impl V8InspectorSessionImpl {
                 &raw mut injectedScript,
                 &raw mut inspectedContext,
             );
-            DispatchResponse::op_assign(&raw mut response, t_1.live())
+            DispatchResponse::op_assign(response, t_1.live())
         };
-        if !DispatchResponse::IsSuccess(&raw const response) {
-            DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, &raw mut response);
+        if !DispatchResponse::IsSuccess(response) {
+            DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, response);
             return;
         }
         {
@@ -752,10 +752,10 @@ impl V8InspectorSessionImpl {
                 remoteId.op_deref_RemoteObjectId_ptr_0(),
                 object,
             );
-            DispatchResponse::op_assign(&raw mut response, t_2.live())
+            DispatchResponse::op_assign(response, t_2.live())
         };
-        if !DispatchResponse::IsSuccess(&raw const response) {
-            DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, &raw mut response);
+        if !DispatchResponse::IsSuccess(response) {
+            DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, response);
             return;
         }
         *context = InspectedContext::context(InjectedScript::context(injectedScript.op_arrow()));
@@ -816,13 +816,13 @@ impl V8InspectorSessionImpl {
         }
         let mut result = __Cr_unique_ptr_RemoteObject_46b3c::new_default_delete_RemoteObject_0();
         let _result = rt::guard(&raw mut result);
-        let mut response = rt::room!(DispatchResponse);
+        rt::local!(response, DispatchResponse);
         {
             rt::temp!(t_3, WrapOptions);
             rt::temp!(t_4, WrapOptions);
             rt::temp!(t_2, WrapOptions);
             InjectedScript::wrapObject(
-                &raw mut response,
+                response,
                 injectedScript.op_arrow(),
                 value,
                 groupName,
@@ -855,11 +855,11 @@ impl V8InspectorSessionImpl {
                 &raw mut result,
             );
         }
-        let _response = rt::guard(&raw mut response);
+        let _response = rt::guard(response);
         // Wrapping can fail after the remote object was partially built, e.g. when a
         // custom formatter terminated execution. Don't return the partial result in
         // that case, so that callers don't continue to call into V8.
-        if !DispatchResponse::IsSuccess(&raw const response) {
+        if !DispatchResponse::IsSuccess(response) {
             return __Cr_unique_ptr_RemoteObject_46b3c::new_default_delete_RemoteObject_0_mutrtcvoid(
                 std::ptr::null_mut::<rt::c_void>(),
             );
@@ -900,7 +900,7 @@ impl V8InspectorSessionImpl {
         (*this).m_customObjectFormatterEnabled = enabled;
         let mut sessionId = (*this).m_sessionId;
         {
-            rt::large_temp!(t_1, __Cr_function_fn_0f91b);
+            rt::temp!(t_1, __Cr_function_fn_0f91b);
             V8InspectorImpl::forEachContext((*this).m_inspector, (*this).m_contextGroupId, {
                 __Cr_function_fn_0f91b::__Cr_ctor_Lambda_void_Lambda_647_1ac3b(
                     t_1.p(),
@@ -936,7 +936,7 @@ impl V8InspectorSessionImpl_setCustomObjectFormatterEnabled_Lambda {
 impl V8InspectorSessionImpl {
     pub unsafe fn reportAllContexts(this: *mut Self, mut agent: *mut V8RuntimeAgentImpl) {
         {
-            rt::large_temp!(t_1, __Cr_function_fn_0f91b);
+            rt::temp!(t_1, __Cr_function_fn_0f91b);
             V8InspectorImpl::forEachContext((*this).m_inspector, (*this).m_contextGroupId, {
                 __Cr_function_fn_0f91b::__Cr_ctor_Lambda_void_Lambda_647_beff5(
                     t_1.p(),
@@ -963,12 +963,9 @@ impl V8InspectorSessionImpl_reportAllContexts_Lambda {
 
 impl V8InspectorSessionImpl {
     pub unsafe fn dispatchProtocolMessage(this: *mut Self, message: StringView, associated_data: StringView) {
-        let mut allow_script = rt::room!(Isolate_AllowJavascriptExecutionScope);
-        Isolate_AllowJavascriptExecutionScope::ctor(
-            &raw mut allow_script,
-            V8InspectorImpl::isolate((*this).m_inspector),
-        );
-        let _allow_script = rt::guard(&raw mut allow_script);
+        rt::local!(allow_script, Isolate_AllowJavascriptExecutionScope);
+        Isolate_AllowJavascriptExecutionScope::ctor(allow_script, V8InspectorImpl::isolate((*this).m_inspector));
+        let _allow_script = rt::guard(allow_script);
         let _keepAlive = rt::scoped(V8InspectorSessionImpl_KeepSessionAliveScope::new(this));
         let mut cbor = span_const_u8::new();
         let mut converted_cbor = vector_u8::new();
@@ -1017,9 +1014,9 @@ impl V8InspectorSessionImpl {
             }
             cbor = SpanFrom_vector_u8_void(&raw const converted_cbor);
         }
-        let mut associated_data_copy = rt::room!(string);
-        string::ctor(&raw mut associated_data_copy);
-        let _associated_data_copy = rt::guard(&raw mut associated_data_copy);
+        rt::local!(associated_data_copy, string);
+        string::ctor(associated_data_copy);
+        let _associated_data_copy = rt::guard(associated_data_copy);
         let mut associated_data_view = string_view::__Cr_new_41bb1();
         if StringView::is8Bit(&raw const associated_data) {
             associated_data_view = string_view::new_i8_ptr_usize(
@@ -1034,11 +1031,11 @@ impl V8InspectorSessionImpl {
                     toString16(t_6.p(), &raw const associated_data);
                     t_6.live()
                 });
-                string::__Cr_op_assign_string_ref_7549b(&raw mut associated_data_copy, t_5.live())
+                string::__Cr_op_assign_string_ref_7549b(associated_data_copy, t_5.live())
             };
-            associated_data_view = string::to_string_view(&raw const associated_data_copy);
+            associated_data_view = string::to_string_view(associated_data_copy);
         }
-        rt::large!(dispatchable, Dispatchable);
+        rt::local!(dispatchable, Dispatchable);
         Dispatchable::ctor(dispatchable, cbor, associated_data_view, &mut rt::scoped(__Cr_function_fn_90cbb::new()).0);
         let _dispatchable = rt::guard(dispatchable);
         if !Dispatchable::ok(dispatchable) {
@@ -1084,17 +1081,17 @@ impl V8InspectorSessionImpl {
     }
 
     pub unsafe fn supportedDomains(ret: *mut __Cr_vector_unique_ptr_Domain_6497c, this: *mut Self) {
-        let mut domains = rt::room!(__Cr_vector_unique_ptr_Domain_d7375);
-        Self::supportedDomainsImpl(&raw mut domains, this);
-        let _domains = rt::guard(&raw mut domains);
+        rt::local!(domains, __Cr_vector_unique_ptr_Domain_d7375);
+        Self::supportedDomainsImpl(domains, this);
+        let _domains = rt::guard(domains);
         *ret = __Cr_vector_unique_ptr_Domain_6497c::new();
         let _result = rt::guard(ret);
         let mut i: usize = 0;
-        while i < __Cr_vector_unique_ptr_Domain_d7375::size(&raw const domains) {
+        while i < __Cr_vector_unique_ptr_Domain_d7375::size(domains) {
             __Cr_vector_unique_ptr_Domain_6497c::push_back(
                 ret,
                 &mut rt::scoped(__Cr_unique_ptr_Domain_c2cac::new_Domain_e1be(
-                    __Cr_vector_unique_ptr_Domain_d7375::op_index(&raw mut domains, i),
+                    __Cr_vector_unique_ptr_Domain_d7375::op_index(domains, i),
                 ))
                 .0,
             );
@@ -1344,12 +1341,12 @@ impl V8InspectorSessionImpl {
         isRegex: bool,
     ) {
         // TODO(dgozman): search may operate on StringView and avoid copying |text|.
-        let mut matches = rt::room!(__Cr_vector_unique_ptr_SearchMatch_c7530);
+        rt::local!(matches, __Cr_vector_unique_ptr_SearchMatch_c7530);
         {
             rt::temp!(t_1, String16);
             rt::temp!(t_2, String16);
             searchInTextByLinesImpl(
-                &raw mut matches,
+                matches,
                 (*this).m_inspector,
                 {
                     toString16(t_1.p(), &raw const text);
@@ -1363,15 +1360,15 @@ impl V8InspectorSessionImpl {
                 isRegex,
             );
         }
-        let _matches = rt::guard(&raw mut matches);
+        let _matches = rt::guard(matches);
         *ret = __Cr_vector_unique_ptr_SearchMatch_93a89::new();
         let _result = rt::guard(ret);
         let mut i: usize = 0;
-        while i < __Cr_vector_unique_ptr_SearchMatch_c7530::size(&raw const matches) {
+        while i < __Cr_vector_unique_ptr_SearchMatch_c7530::size(matches) {
             __Cr_vector_unique_ptr_SearchMatch_93a89::push_back(
                 ret,
                 &mut rt::scoped(__Cr_unique_ptr_SearchMatch_25ae3::new_SearchMatch_5850(
-                    __Cr_vector_unique_ptr_SearchMatch_c7530::op_index(&raw mut matches, i),
+                    __Cr_vector_unique_ptr_SearchMatch_c7530::op_index(matches, i),
                 ))
                 .0,
             );
@@ -1398,10 +1395,10 @@ impl V8InspectorSessionImpl {
         expression: StringView,
         includeCommandLineAPI: bool,
     ) -> V8InspectorSession_EvaluateResult {
-        let mut handleScope = rt::room!(EscapableHandleScope);
-        EscapableHandleScope::ctor(&raw mut handleScope, V8InspectorImpl::isolate((*this).m_inspector));
-        let _handleScope = rt::guard(&raw mut handleScope);
-        rt::large!(scope, InjectedScript_ContextScope);
+        rt::local!(handleScope, EscapableHandleScope);
+        EscapableHandleScope::ctor(handleScope, V8InspectorImpl::isolate((*this).m_inspector));
+        let _handleScope = rt::guard(handleScope);
+        rt::local!(scope, InjectedScript_ContextScope);
         InjectedScript_ContextScope::ctor(scope, this, InspectedContext::contextId_Local_Context(context));
         let _scope = rt::guard(scope);
         if {
@@ -1422,13 +1419,13 @@ impl V8InspectorSessionImpl {
         }
         let mut maybeResultValue = MaybeLocal_Value::new();
         {
-            let mut microtasksScope = rt::room!(MicrotasksScope);
+            rt::local!(microtasksScope, MicrotasksScope);
             MicrotasksScope::ctor(
-                &raw mut microtasksScope,
+                microtasksScope,
                 InjectedScript_Scope::context(scope as *const InjectedScript_Scope),
                 MicrotasksScope::kRunMicrotasks,
             );
-            let _microtasksScope = rt::guard(&raw mut microtasksScope);
+            let _microtasksScope = rt::guard(microtasksScope);
             let source =
                 toV8String_StringView_ref(V8InspectorImpl::isolate((*this).m_inspector), &raw const expression);
             maybeResultValue = EvaluateGlobal(
@@ -1442,7 +1439,7 @@ impl V8InspectorSessionImpl {
             return V8InspectorSession_EvaluateResult {
                 type_: v8_inspector_session_evaluate_result_result_type::kException,
                 value: EscapableHandleScope::Escape_Value(
-                    &raw mut handleScope,
+                    handleScope,
                     TryCatch::Exception(InjectedScript_Scope::tryCatch(scope as *const InjectedScript_Scope)),
                 ),
             };
@@ -1455,7 +1452,7 @@ impl V8InspectorSessionImpl {
         );
         V8InspectorSession_EvaluateResult {
             type_: v8_inspector_session_evaluate_result_result_type::kSuccess,
-            value: EscapableHandleScope::Escape_Value(&raw mut handleScope, result),
+            value: EscapableHandleScope::Escape_Value(handleScope, result),
         }
     }
 

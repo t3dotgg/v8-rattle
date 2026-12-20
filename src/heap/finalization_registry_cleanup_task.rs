@@ -57,14 +57,14 @@ impl FinalizationRegistryCleanupTask {
             JSFinalizationRegistry::native_context(finalization_registry.op_arrow().op_arrow().op_arrow()),
             isolate,
         );
-        let mut context_scope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut context_scope, Utils::ToLocal_DirectHandle_NativeContext(native_context));
-        let _context_scope = rt::guard(&raw mut context_scope);
+        rt::local!(context_scope, Context_Scope);
+        Context_Scope::ctor(context_scope, Utils::ToLocal_DirectHandle_NativeContext(native_context));
+        let _context_scope = rt::guard(context_scope);
         let mut v8_isolate = isolate as *mut Isolate;
-        let mut catcher = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut catcher, v8_isolate);
-        let _catcher = rt::guard(&raw mut catcher);
-        TryCatch::SetVerbose(&raw mut catcher, true);
+        rt::local!(catcher, TryCatch);
+        TryCatch::ctor(catcher, v8_isolate);
+        let _catcher = rt::guard(catcher);
+        TryCatch::SetVerbose(catcher, true);
         let mut microtasks_scope = optional_MicrotasksScope::new();
         let _microtasks_scope = rt::guard(&raw mut microtasks_scope);
         let mut microtask_queue = NativeContext::microtask_queue(
@@ -102,7 +102,7 @@ impl FinalizationRegistryCleanupTask {
         {
             let nop = FinalizationRegistryCleanupTask_RunInternal_Lambda { _empty: 0 };
             {
-                rt::large_temp!(t_1, __Cr_function_fn_667c0);
+                rt::temp!(t_1, __Cr_function_fn_667c0);
                 Heap::EnqueueDirtyJSFinalizationRegistry(
                     (*this).heap_,
                     finalization_registry.op_deref(),

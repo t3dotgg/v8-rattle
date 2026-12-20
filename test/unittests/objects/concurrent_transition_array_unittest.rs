@@ -116,7 +116,7 @@ impl ConcurrentSearchThread {
 
     #[inline]
     pub unsafe fn Run(this: *mut Self) {
-        rt::large!(local_heap, LocalHeap);
+        rt::local!(local_heap, LocalHeap);
         LocalHeap::ctor(
             local_heap,
             (*this).heap_,
@@ -216,7 +216,7 @@ impl ConcurrentSearchOnOutdatedAccessorThread {
 
     #[inline]
     pub unsafe fn Run(this: *mut Self) {
-        rt::large!(local_heap, LocalHeap);
+        rt::local!(local_heap, LocalHeap);
         LocalHeap::ctor(
             local_heap,
             (*this).base.heap_,
@@ -334,7 +334,7 @@ impl ConcurrentTransitionArrayTest_FullFieldTransitions_OnlySearch_Test {
         let persistent_name = Handle_Name::new_String_(PersistentHandles::NewHandle_String_(ph.op_arrow(), name));
         let persistent_map0 = PersistentHandles::NewHandle_Map(ph.op_arrow(), map0);
         let persistent_result_map1 = PersistentHandles::NewHandle_Map(ph.op_arrow(), map1);
-        rt::large!(background_thread_started, Semaphore);
+        rt::local!(background_thread_started, Semaphore);
         Semaphore::ctor(background_thread_started, 0);
         let _background_thread_started = rt::guard(background_thread_started);
         // Pass persistent handles to background thread.
@@ -522,7 +522,7 @@ impl ConcurrentTransitionArrayTest_FullFieldTransitions_Test {
         let persistent_name1 = Handle_Name::new_String_(PersistentHandles::NewHandle_String_(ph.op_arrow(), name1));
         let persistent_map0 = PersistentHandles::NewHandle_Map(ph.op_arrow(), map0);
         let persistent_result_map1 = PersistentHandles::NewHandle_Map(ph.op_arrow(), map1);
-        rt::large!(background_thread_started, Semaphore);
+        rt::local!(background_thread_started, Semaphore);
         Semaphore::ctor(background_thread_started, 0);
         let _background_thread_started = rt::guard(background_thread_started);
         // Pass persistent handles to background thread.
@@ -731,7 +731,7 @@ impl ConcurrentTransitionArrayTest_WeakRefToFullFieldTransitions_Test {
         let persistent_name1 = Handle_Name::new_String_(PersistentHandles::NewHandle_String_(ph.op_arrow(), name1));
         let persistent_map0 = PersistentHandles::NewHandle_Map(ph.op_arrow(), map0);
         let persistent_result_map1 = PersistentHandles::NewHandle_Map(ph.op_arrow(), map1);
-        rt::large!(background_thread_started, Semaphore);
+        rt::local!(background_thread_started, Semaphore);
         Semaphore::ctor(background_thread_started, 0);
         let _background_thread_started = rt::guard(background_thread_started);
         // Pass persistent handles to background thread.
@@ -973,7 +973,7 @@ impl ConcurrentTransitionArrayTest_FullFieldTransitions_withSlack_Test {
         let persistent_name1 = Handle_Name::new_String_(PersistentHandles::NewHandle_String_(ph.op_arrow(), name1));
         let persistent_map0 = PersistentHandles::NewHandle_Map(ph.op_arrow(), map0);
         let persistent_result_map1 = PersistentHandles::NewHandle_Map(ph.op_arrow(), map1);
-        rt::large!(background_thread_started, Semaphore);
+        rt::local!(background_thread_started, Semaphore);
         Semaphore::ctor(background_thread_started, 0);
         let _background_thread_started = rt::guard(background_thread_started);
         // Pass persistent handles to background thread.
@@ -1184,7 +1184,7 @@ impl ConcurrentTransitionArrayTest_UninitializedToFullFieldTransitions_Test {
         let _ph = rt::guard(&raw mut ph);
         let persistent_name2 = Handle_Name::new_String_(PersistentHandles::NewHandle_String_(ph.op_arrow(), name2));
         let persistent_map0 = PersistentHandles::NewHandle_Map(ph.op_arrow(), map0);
-        rt::large!(background_thread_started, Semaphore);
+        rt::local!(background_thread_started, Semaphore);
         Semaphore::ctor(background_thread_started, 0);
         let _background_thread_started = rt::guard(background_thread_started);
         // Pass persistent handles to background thread.
@@ -1392,10 +1392,10 @@ impl ConcurrentTransitionArrayTest_FullFieldTransitions_BackgroundSearchOldPoint
         let persistent_name1 = Handle_Name::new_String_(PersistentHandles::NewHandle_String_(ph.op_arrow(), name1));
         let persistent_map0 = PersistentHandles::NewHandle_Map(ph.op_arrow(), map0);
         let persistent_result_map1 = PersistentHandles::NewHandle_Map(ph.op_arrow(), map1);
-        rt::large!(background_thread_started, Semaphore);
+        rt::local!(background_thread_started, Semaphore);
         Semaphore::ctor(background_thread_started, 0);
         let _background_thread_started = rt::guard(background_thread_started);
-        rt::large!(main_thread_finished, Semaphore);
+        rt::local!(main_thread_finished, Semaphore);
         Semaphore::ctor(main_thread_finished, 0);
         let _main_thread_finished = rt::guard(main_thread_finished);
         // Pass persistent handles to background thread.

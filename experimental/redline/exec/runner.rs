@@ -23,7 +23,7 @@ impl ScriptRunner {
     // static
     pub unsafe fn Create(options: *const TargetOptions, id: i32, error: *mut string) -> unique_ptr_ScriptRunner {
         let mut runner: unique_ptr_ScriptRunner = {
-            rt::large_temp!(t_2, TargetOptions);
+            rt::temp!(t_2, TargetOptions);
             let p_1 = rt::operator_new(size_of::<Self>()) as *mut Self;
             TargetOptions::redline_ctor_TargetOptions_ref_5ac21(t_2.p(), options);
             Self::ctor(p_1, t_2.live(), id);
@@ -50,7 +50,7 @@ impl ScriptRunner {
             &mut rt::scoped(CoverageMap_Watch::new_Watch_ref(&raw mut watch)).0,
         );
         {
-            rt::large_temp!(t_5, ReprlChild_Options);
+            rt::temp!(t_5, ReprlChild_Options);
             rt::temp!(t_7, unique_ptr_ReprlChild);
             TargetOptions::ToReprlOptions(
                 t_5.p(),
@@ -89,29 +89,29 @@ impl ScriptRunner {
             return true;
         }
         // An empty script lets the target start up and publish its edge count.
-        let mut execution = rt::room!(Execution);
-        Execution::ctor(&raw mut execution);
-        let _execution = rt::guard(&raw mut execution);
+        rt::local!(execution, Execution);
+        Execution::ctor(execution);
+        let _execution = rt::guard(execution);
         if !ReprlChild::Execute(
             (*this).child_.op_arrow(),
             string_view { __data_: rt::EMPTY.as_ptr(), __size_: 0 },
             (*this).options_.timeout_us,
-            &raw mut execution,
+            execution,
             error,
         ) {
             return false;
         }
-        if !Execution::succeeded(&raw const execution) {
+        if !Execution::succeeded(execution) {
             {
                 rt::temp!(t_1, string);
                 StringPrintf(
                     t_1.p(),
                     c"The target cannot even run an empty script (%s, exit code %d, signal %d). stderr: %s".as_ptr(),
                     rt::va!(
-                        OutcomeName(execution.outcome),
-                        execution.exit_code,
-                        execution.signal,
-                        string::c_str(&raw const execution.stderr_output)
+                        OutcomeName((*execution).outcome),
+                        (*execution).exit_code,
+                        (*execution).signal,
+                        string::c_str(&raw const (*execution).stderr_output)
                     ),
                 );
                 string::__Cr_op_assign_string_ref_7549b(error, t_1.live())

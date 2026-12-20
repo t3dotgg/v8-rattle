@@ -164,7 +164,7 @@ pub unsafe fn MaybePrintAst(parse_info: *mut ParseInfo, compilation_info: *mut U
     if !FlagValues::print_ast.to_bool() {
         return;
     }
-    rt::large!(os, StdoutStream);
+    rt::local!(os, StdoutStream);
     StdoutStream::ctor(os);
     let _os = rt::guard(os);
     let mut name = FunctionLiteral::GetDebugName(UnoptimizedCompilationInfo::literal(compilation_info));
@@ -325,7 +325,7 @@ impl InterpreterCompilationJob {
             );
         }
         if ShouldPrintBytecode(shared_info) {
-            rt::large!(os, StdoutStream);
+            rt::local!(os, StdoutStream);
             StdoutStream::ctor(os);
             let _os = rt::guard(os);
             let mut name = FunctionLiteral::GetDebugName(UnoptimizedCompilationInfo::literal(
@@ -404,7 +404,7 @@ impl InterpreterCompilationJob {
             );
         }
         if ShouldPrintBytecode(shared_info) {
-            rt::large!(os, StdoutStream);
+            rt::local!(os, StdoutStream);
             StdoutStream::ctor(os);
             let _os = rt::guard(os);
             let mut name = FunctionLiteral::GetDebugName(UnoptimizedCompilationInfo::literal(
@@ -524,7 +524,7 @@ impl Interpreter {
                 Code::instruction_start(illegal_bytecode_handler.op_arrow());
         }
         {
-            rt::large_temp!(t_1, __Cr_function_fn_8ffb0);
+            rt::temp!(t_1, __Cr_function_fn_8ffb0);
             __Cr_function_fn_8ffb0::ctor_Lambda_void(t_1.p(), Interpreter_Initialize_Lambda { this_: this, builtins });
             Self::ForEachBytecode(this, t_1.live());
         }

@@ -82,7 +82,7 @@ impl BranchElimination {
         let condition = Node::InputAt(branch, 0);
         let semantics = BranchElimination_SimplifyBranchCondition_Lambda::call(&raw const SemanticsOf, branch);
         let graph = MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph);
-        rt::large!(phi_inputs, SmallVector_Node_ptr_2);
+        rt::local!(phi_inputs, SmallVector_Node_ptr_2);
         SmallVector_Node_ptr_2::ctor(phi_inputs);
         let _phi_inputs = rt::guard(phi_inputs);
         let inputs = Node::inputs(merge);

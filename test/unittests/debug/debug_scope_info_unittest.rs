@@ -12488,17 +12488,16 @@ impl DebugScopeInfoTest_FunctionVariableWithLargeContextIndex_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let _scope = rt::scoped(HandleScope::new(TestWithNativeContext::isolate(this as *const TestWithNativeContext)));
-        let mut source = rt::room!(string);
-        string::ctor_0(&raw mut source, c"var g = (function foo() {\n".as_ptr(), rt::zeroed!(allocator_i8));
-        let _source = rt::guard(&raw mut source);
+        rt::local!(source, string);
+        string::ctor_0(source, c"var g = (function foo() {\n".as_ptr(), rt::zeroed!(allocator_i8));
+        let _source = rt::guard(source);
         {
             rt::temp!(t_1, string);
             Repeat(t_1.p(), c"  var v%d = %d;\n".as_ptr(), kManyContextVariables);
-            string::op_add_assign_string_ref(&raw mut source, t_1.live())
+            string::op_add_assign_string_ref(source, t_1.live())
         };
-        string::op_add_assign_i8_ptr(&raw mut source, c"  eval(\"\");\n  return foo;\n});".as_ptr());
-        let mut parsed =
-            DebugScopeInfoTest::ParseAndSerialize(this as *mut DebugScopeInfoTest, string::c_str(&raw const source));
+        string::op_add_assign_i8_ptr(source, c"  eval(\"\");\n  return foo;\n});".as_ptr());
+        let mut parsed = DebugScopeInfoTest::ParseAndSerialize(this as *mut DebugScopeInfoTest, string::c_str(source));
         let _parsed = rt::guard(&raw mut parsed);
         let info = DirectHandle_DebugScriptScopeInfo::new_DebugScriptScopeInfo(parsed.scope_info);
         let script = DebugScriptScope::FromIndex(info, 0);
@@ -12741,17 +12740,16 @@ impl DebugScopeInfoTest_ArgumentsWithLargeContextIndex_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let _scope = rt::scoped(HandleScope::new(TestWithNativeContext::isolate(this as *const TestWithNativeContext)));
-        let mut source = rt::room!(string);
-        string::ctor_0(&raw mut source, c"function g(".as_ptr(), rt::zeroed!(allocator_i8));
-        let _source = rt::guard(&raw mut source);
+        rt::local!(source, string);
+        string::ctor_0(source, c"function g(".as_ptr(), rt::zeroed!(allocator_i8));
+        let _source = rt::guard(source);
         {
             rt::temp!(t_1, string);
             Repeat(t_1.p(), c"q%d,".as_ptr(), kManyContextVariables);
-            string::op_add_assign_string_ref(&raw mut source, t_1.live())
+            string::op_add_assign_string_ref(source, t_1.live())
         };
-        string::op_add_assign_i8_ptr(&raw mut source, c"qLast) { eval(\"\"); return arguments; }".as_ptr());
-        let mut parsed =
-            DebugScopeInfoTest::ParseAndSerialize(this as *mut DebugScopeInfoTest, string::c_str(&raw const source));
+        string::op_add_assign_i8_ptr(source, c"qLast) { eval(\"\"); return arguments; }".as_ptr());
+        let mut parsed = DebugScopeInfoTest::ParseAndSerialize(this as *mut DebugScopeInfoTest, string::c_str(source));
         let _parsed = rt::guard(&raw mut parsed);
         let info = DirectHandle_DebugScriptScopeInfo::new_DebugScriptScopeInfo(parsed.scope_info);
         let script = DebugScriptScope::FromIndex(info, 0);
@@ -12994,17 +12992,16 @@ impl DebugScopeInfoTest_VariableWithLargeParameterSlotIndex_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let _scope = rt::scoped(HandleScope::new(TestWithNativeContext::isolate(this as *const TestWithNativeContext)));
-        let mut source = rt::room!(string);
-        string::ctor_0(&raw mut source, c"function f(".as_ptr(), rt::zeroed!(allocator_i8));
-        let _source = rt::guard(&raw mut source);
+        rt::local!(source, string);
+        string::ctor_0(source, c"function f(".as_ptr(), rt::zeroed!(allocator_i8));
+        let _source = rt::guard(source);
         {
             rt::temp!(t_1, string);
             Repeat(t_1.p(), c"p%d,".as_ptr(), kManyParameters);
-            string::op_add_assign_string_ref(&raw mut source, t_1.live())
+            string::op_add_assign_string_ref(source, t_1.live())
         };
-        string::op_add_assign_i8_ptr(&raw mut source, c"pLast) { return p0; }".as_ptr());
-        let mut parsed =
-            DebugScopeInfoTest::ParseAndSerialize(this as *mut DebugScopeInfoTest, string::c_str(&raw const source));
+        string::op_add_assign_i8_ptr(source, c"pLast) { return p0; }".as_ptr());
+        let mut parsed = DebugScopeInfoTest::ParseAndSerialize(this as *mut DebugScopeInfoTest, string::c_str(source));
         let _parsed = rt::guard(&raw mut parsed);
         let info = DirectHandle_DebugScriptScopeInfo::new_DebugScriptScopeInfo(parsed.scope_info);
         let script = DebugScriptScope::FromIndex(info, 0);
@@ -13188,17 +13185,16 @@ impl DebugScopeInfoTest_ScopeWithVeryManyVariables_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let _scope = rt::scoped(HandleScope::new(TestWithNativeContext::isolate(this as *const TestWithNativeContext)));
-        let mut source = rt::room!(string);
-        string::ctor_0(&raw mut source, c"function h() {\n".as_ptr(), rt::zeroed!(allocator_i8));
-        let _source = rt::guard(&raw mut source);
+        rt::local!(source, string);
+        string::ctor_0(source, c"function h() {\n".as_ptr(), rt::zeroed!(allocator_i8));
+        let _source = rt::guard(source);
         {
             rt::temp!(t_1, string);
             Repeat(t_1.p(), c"var w%d;\n".as_ptr(), kManyLocals);
-            string::op_add_assign_string_ref(&raw mut source, t_1.live())
+            string::op_add_assign_string_ref(source, t_1.live())
         };
-        string::op_add_assign_i8_ptr(&raw mut source, c"return w0;\n}".as_ptr());
-        let mut parsed =
-            DebugScopeInfoTest::ParseAndSerialize(this as *mut DebugScopeInfoTest, string::c_str(&raw const source));
+        string::op_add_assign_i8_ptr(source, c"return w0;\n}".as_ptr());
+        let mut parsed = DebugScopeInfoTest::ParseAndSerialize(this as *mut DebugScopeInfoTest, string::c_str(source));
         let _parsed = rt::guard(&raw mut parsed);
         let info = DirectHandle_DebugScriptScopeInfo::new_DebugScriptScopeInfo(parsed.scope_info);
         let script = DebugScriptScope::FromIndex(info, 0);
@@ -13371,17 +13367,16 @@ impl DebugScopeInfoTest_ContextSlotIndexAboveUint16Max_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let _scope = rt::scoped(HandleScope::new(TestWithNativeContext::isolate(this as *const TestWithNativeContext)));
-        let mut source = rt::room!(string);
-        string::ctor_0(&raw mut source, c"function h() {\n".as_ptr(), rt::zeroed!(allocator_i8));
-        let _source = rt::guard(&raw mut source);
+        rt::local!(source, string);
+        string::ctor_0(source, c"function h() {\n".as_ptr(), rt::zeroed!(allocator_i8));
+        let _source = rt::guard(source);
         {
             rt::temp!(t_1, string);
             Repeat(t_1.p(), c"var w%d;\n".as_ptr(), kManyLocals);
-            string::op_add_assign_string_ref(&raw mut source, t_1.live())
+            string::op_add_assign_string_ref(source, t_1.live())
         };
-        string::op_add_assign_i8_ptr(&raw mut source, c"eval(\"\");\nreturn w0;\n}".as_ptr());
-        let mut parsed =
-            DebugScopeInfoTest::ParseAndSerialize(this as *mut DebugScopeInfoTest, string::c_str(&raw const source));
+        string::op_add_assign_i8_ptr(source, c"eval(\"\");\nreturn w0;\n}".as_ptr());
+        let mut parsed = DebugScopeInfoTest::ParseAndSerialize(this as *mut DebugScopeInfoTest, string::c_str(source));
         let _parsed = rt::guard(&raw mut parsed);
         let info = DirectHandle_DebugScriptScopeInfo::new_DebugScriptScopeInfo(parsed.scope_info);
         let script = DebugScriptScope::FromIndex(info, 0);
@@ -20024,9 +20019,9 @@ impl DebugScopeInfoTest_EnsureDebugScriptScopeInfo_Module_Test {
         let _scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(
             WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
         ));
-        let mut origin = rt::room!(ScriptOrigin);
+        rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
-            &raw mut origin,
+            origin,
             Local_Value::new_String_(v8_TestWithIsolate::NewString(
                 this as *mut v8_TestWithIsolate,
                 c"module.js".as_ptr(),
@@ -20046,7 +20041,7 @@ impl DebugScopeInfoTest_EnsureDebugScriptScopeInfo_Module_Test {
                 this as *mut v8_TestWithIsolate,
                 c"let module_x = 42;\nexport function getX() { return module_x; }".as_ptr(),
             ),
-            &raw const origin,
+            origin,
             std::ptr::null_mut::<ScriptCompiler_CachedData>(),
             std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
         );
@@ -21510,19 +21505,19 @@ impl DebugScopeInfoTest_FindClosureScopeForFunction_Test {
         );
         let _parsed = rt::guard(&raw mut parsed);
         let info = DirectHandle_DebugScriptScopeInfo::new_DebugScriptScopeInfo(parsed.scope_info);
-        let mut ast_scopes = rt::room!(vector_Scope_ptr);
+        rt::local!(ast_scopes, vector_Scope_ptr);
         CollectScopesInPreOrder(
-            &raw mut ast_scopes,
+            ast_scopes,
             DebugScopeInfoTest_ParsedScript::script_scope(&raw const parsed) as *mut Scope,
         );
-        let _ast_scopes = rt::guard(&raw mut ast_scopes);
+        let _ast_scopes = rt::guard(ast_scopes);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_u32(
                 &raw mut gtest_ar,
                 c"ast_scopes.size()".as_ptr(),
                 c"2u".as_ptr(),
-                &vector_Scope_ptr::size(&raw const ast_scopes),
+                &vector_Scope_ptr::size(ast_scopes),
                 &2,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -21544,7 +21539,7 @@ impl DebugScopeInfoTest_FindClosureScopeForFunction_Test {
                 return;
             }
         }
-        let foo = *vector_Scope_ptr::op_index(&raw mut ast_scopes, 1);
+        let foo = *vector_Scope_ptr::op_index(ast_scopes, 1);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Scope::is_function_scope(foo)),
@@ -22406,19 +22401,19 @@ impl DebugScopeInfoTest_FindClosureScopeNestedArrowFunctions_Test {
         );
         let _parsed = rt::guard(&raw mut parsed);
         let info = DirectHandle_DebugScriptScopeInfo::new_DebugScriptScopeInfo(parsed.scope_info);
-        let mut ast_scopes = rt::room!(vector_Scope_ptr);
+        rt::local!(ast_scopes, vector_Scope_ptr);
         CollectScopesInPreOrder(
-            &raw mut ast_scopes,
+            ast_scopes,
             DebugScopeInfoTest_ParsedScript::script_scope(&raw const parsed) as *mut Scope,
         );
-        let _ast_scopes = rt::guard(&raw mut ast_scopes);
+        let _ast_scopes = rt::guard(ast_scopes);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_u32(
                 &raw mut gtest_ar,
                 c"ast_scopes.size()".as_ptr(),
                 c"3u".as_ptr(),
-                &vector_Scope_ptr::size(&raw const ast_scopes),
+                &vector_Scope_ptr::size(ast_scopes),
                 &3,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -22440,8 +22435,8 @@ impl DebugScopeInfoTest_FindClosureScopeNestedArrowFunctions_Test {
                 return;
             }
         }
-        let outer_arrow = *vector_Scope_ptr::op_index(&raw mut ast_scopes, 1);
-        let inner_arrow = *vector_Scope_ptr::op_index(&raw mut ast_scopes, 2);
+        let outer_arrow = *vector_Scope_ptr::op_index(ast_scopes, 1);
+        let inner_arrow = *vector_Scope_ptr::op_index(ast_scopes, 2);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Scope::is_function_scope(outer_arrow)),
@@ -22823,13 +22818,13 @@ impl DebugScopeInfoTest_FindClosureScopeNoMatch_Test {
         );
         let _parsed = rt::guard(&raw mut parsed);
         let info = DirectHandle_DebugScriptScopeInfo::new_DebugScriptScopeInfo(parsed.scope_info);
-        let mut ast_scopes = rt::room!(vector_Scope_ptr);
+        rt::local!(ast_scopes, vector_Scope_ptr);
         CollectScopesInPreOrder(
-            &raw mut ast_scopes,
+            ast_scopes,
             DebugScopeInfoTest_ParsedScript::script_scope(&raw const parsed) as *mut Scope,
         );
-        let _ast_scopes = rt::guard(&raw mut ast_scopes);
-        let foo = *vector_Scope_ptr::op_index(&raw mut ast_scopes, 1);
+        let _ast_scopes = rt::guard(ast_scopes);
+        let foo = *vector_Scope_ptr::op_index(ast_scopes, 1);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(__optional_storage_base_DebugScriptScope::has_value(
@@ -23014,19 +23009,19 @@ impl DebugScopeInfoTest_FindClosureScopeMatchesSerializationOrder_Test {
         let mut parsed = DebugScopeInfoTest::ParseAndSerialize(this as *mut DebugScopeInfoTest, c"function outer(a = 1) {  let x = 2;  class C { static { let y = 3; } m() { return a; } }  try { } catch (e) { with ({}) { let z = 4; } }  return () => x;}".as_ptr());
         let _parsed = rt::guard(&raw mut parsed);
         let info = DirectHandle_DebugScriptScopeInfo::new_DebugScriptScopeInfo(parsed.scope_info);
-        let mut ast_scopes = rt::room!(vector_Scope_ptr);
+        rt::local!(ast_scopes, vector_Scope_ptr);
         CollectScopesInPreOrder(
-            &raw mut ast_scopes,
+            ast_scopes,
             DebugScopeInfoTest_ParsedScript::script_scope(&raw const parsed) as *mut Scope,
         );
-        let _ast_scopes = rt::guard(&raw mut ast_scopes);
+        let _ast_scopes = rt::guard(ast_scopes);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
                 &raw mut gtest_ar,
                 c"static_cast<int>(ast_scopes.size())".as_ptr(),
                 c"DebugScriptScopeCount(*info)".as_ptr(),
-                &(vector_Scope_ptr::size(&raw const ast_scopes) as i32),
+                &(vector_Scope_ptr::size(ast_scopes) as i32),
                 &DebugScriptScopeCount(info.op_deref()),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -23049,8 +23044,8 @@ impl DebugScopeInfoTest_FindClosureScopeMatchesSerializationOrder_Test {
             }
         }
         let mut i: usize = 0;
-        while i < vector_Scope_ptr::size(&raw const ast_scopes) {
-            let ast_scope = *vector_Scope_ptr::op_index(&raw mut ast_scopes, i);
+        while i < vector_Scope_ptr::size(ast_scopes) {
+            let ast_scope = *vector_Scope_ptr::op_index(ast_scopes, i);
             let mut found = FindClosureScope_i32(
                 info,
                 Scope::start_position(ast_scope),
@@ -23316,9 +23311,9 @@ impl DebugScopeInfoTest_FindClosureScopeForModuleScope_Test {
         let _scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(
             WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
         ));
-        let mut origin = rt::room!(ScriptOrigin);
+        rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
-            &raw mut origin,
+            origin,
             Local_Value::new_String_(v8_TestWithIsolate::NewString(
                 this as *mut v8_TestWithIsolate,
                 c"module.js".as_ptr(),
@@ -23338,7 +23333,7 @@ impl DebugScopeInfoTest_FindClosureScopeForModuleScope_Test {
                 this as *mut v8_TestWithIsolate,
                 c"let module_x = 42;\nexport function getX() { return module_x; }".as_ptr(),
             ),
-            &raw const origin,
+            origin,
             std::ptr::null_mut::<ScriptCompiler_CachedData>(),
             std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
         );

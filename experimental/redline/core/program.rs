@@ -36,9 +36,9 @@ impl Program {
     // static
     pub unsafe fn FromTree(mut tree: unique_ptr_Tree, lineage: *mut Lineage) -> shared_ptr_Program {
         let _tree = rt::guard(&raw mut tree);
-        let mut source = rt::room!(string);
-        Print(&raw mut source, Tree::root(tree.op_arrow()) as *const Node, &PrintOptions::new());
-        let _source = rt::guard(&raw mut source);
+        rt::local!(source, string);
+        Print(source, Tree::root(tree.op_arrow()) as *const Node, &PrintOptions::new());
+        let _source = rt::guard(source);
         {
             rt::temp!(t_1, Lineage);
             rt::temp!(t_2, string);
@@ -49,7 +49,7 @@ impl Program {
                     t_1.live()
                 },
                 {
-                    string::__Cr_ctor_string_ref_c350e(t_2.p(), &raw mut source);
+                    string::__Cr_ctor_string_ref_c350e(t_2.p(), source);
                     t_2.live()
                 },
             )
@@ -80,14 +80,14 @@ impl Program {
 
     // static
     pub unsafe fn Parse(source: string_view, lineage: *mut Lineage, error: *mut string) -> shared_ptr_Program {
-        let mut parse_error = rt::room!(ParseError);
-        ParseError::ctor(&raw mut parse_error);
-        let _parse_error = rt::guard(&raw mut parse_error);
-        let mut tree = Parser::ParseScript(source, &ParseOptions::new(), &raw mut parse_error);
+        rt::local!(parse_error, ParseError);
+        ParseError::ctor(parse_error);
+        let _parse_error = rt::guard(parse_error);
+        let mut tree = Parser::ParseScript(source, &ParseOptions::new(), parse_error);
         let _tree = rt::guard(&raw mut tree);
         if op_eq_Tree_default_delete_Tree(tree, std::ptr::null_mut::<rt::c_void>()) {
             if !error.is_null() {
-                string::__Cr_op_assign_string_ref_d0e05(error, &raw const parse_error.message);
+                string::__Cr_op_assign_string_ref_d0e05(error, &raw const (*parse_error).message);
             }
             return shared_ptr_Program::new(std::ptr::null_mut::<rt::c_void>());
         }

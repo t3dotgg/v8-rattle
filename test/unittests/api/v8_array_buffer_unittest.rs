@@ -107,9 +107,9 @@ impl ArrayBufferTest_TransferWithDetachKey_Test {
             Local_Value::new_ArrayBuffer(ab),
         ));
         {
-            let mut try_catch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-            let _try_catch = rt::guard(&raw mut try_catch);
+            rt::local!(try_catch, TryCatch);
+            TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+            let _try_catch = rt::guard(try_catch);
             rt::check!(
                 v8_TestWithIsolate::TryRunJS(
                     this as *mut v8_TestWithIsolate,

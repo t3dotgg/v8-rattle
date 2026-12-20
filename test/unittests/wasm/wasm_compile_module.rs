@@ -44,9 +44,9 @@ pub struct WasmCompileHelper {
 impl WasmCompileHelper {
     #[inline]
     pub unsafe fn SyncCompile(isolate: *mut Isolate, bytes: *mut UniqueArray_const_u8) {
-        let mut thrower = rt::room!(ErrorThrower);
-        ErrorThrower::ctor(&raw mut thrower, isolate, c"WasmCompileHelper::SyncCompile".as_ptr());
-        let _thrower = rt::guard(&raw mut thrower);
+        rt::local!(thrower, ErrorThrower);
+        ErrorThrower::ctor(thrower, isolate, c"WasmCompileHelper::SyncCompile".as_ptr());
+        let _thrower = rt::guard(thrower);
         {
             rt::temp!(t_1, CompileTimeImports);
             rt::temp!(t_2, UniqueArray_const_u8);
@@ -58,7 +58,7 @@ impl WasmCompileHelper {
                     CompileTimeImports::ctor(t_1.p());
                     t_1.live()
                 },
-                &raw mut thrower,
+                thrower,
                 {
                     UniqueArray_const_u8::ctor_const_u8(t_2.p(), bytes);
                     t_2.live()
@@ -69,7 +69,7 @@ impl WasmCompileHelper {
         };
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(ErrorThrower::error(&raw const thrower)),
+                assertion_result: AssertionResult::new_bool_0(ErrorThrower::error(thrower)),
                 expected_result: false,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -79,8 +79,7 @@ impl WasmCompileHelper {
                     rt::temp!(t_7, string);
                     rt::temp!(t_6, AssertHelper);
                     Message::ctor(t_3.p());
-                    let a_5 = Message::op_shl_const_i8(t_3.live(), ErrorThrower::error_msg(&raw mut thrower))
-                        as *const Message;
+                    let a_5 = Message::op_shl_const_i8(t_3.live(), ErrorThrower::error_msg(thrower)) as *const Message;
                     AssertHelper::ctor_string_view(
                         t_6.p(),
                         TestPartResult::kFatalFailure,

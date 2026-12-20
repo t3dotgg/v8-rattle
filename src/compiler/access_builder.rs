@@ -65,14 +65,14 @@ use crate::src::objects::string::{
 };
 use crate::src::sandbox::trusted_pointer_tag::{kRegExpDataTrustedPointerTag, kTrustedPointerNullTag};
 use crate::src::wasm::wasm_objects::{WasmArray, WasmDispatchTable};
-use std::mem::offset_of;
+use rt::offset_of;
 
 impl AccessBuilder {
     // static
     pub unsafe fn ForExternalIntPtr() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kUntaggedBase,
             0,
             MaybeHandle_Name::new(),
@@ -89,14 +89,14 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForMap(write_barrier: WriteBarrierKind, shared_base: SharedFlag) -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(HeapObject, map_) as i32,
             MaybeHandle_Name::new(),
@@ -113,15 +113,15 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access.shared_base = shared_base;
-        access
+        (*access).shared_base = shared_base;
+        *access
     }
 
     // static
     pub unsafe fn ForHeapNumberValue() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(HeapNumber, value_) as i32,
             MaybeHandle_Name::new(),
@@ -138,14 +138,14 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForContextCellState() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(ContextCell, state_) as i32,
             MaybeHandle_Name::new(),
@@ -162,14 +162,14 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForContextCellTaggedValue() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(ContextCell, tagged_value_) as i32,
             MaybeHandle_Name::new(),
@@ -186,14 +186,14 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForContextCellInt32Value() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(ContextCell, double_value_) as i32,
             MaybeHandle_Name::new(),
@@ -210,14 +210,14 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForContextCellFloat64Value() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(ContextCell, double_value_) as i32,
             MaybeHandle_Name::new(),
@@ -234,7 +234,7 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
@@ -242,9 +242,9 @@ impl AccessBuilder {
 
     // static
     pub unsafe fn ForBigIntBitfield() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(BigInt, base.bitfield_) as i32,
             MaybeHandle_Name::new(),
@@ -261,14 +261,14 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForBigIntLeastSignificantDigit64() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             BigIntBase::OffsetOfDataStart_BigInt(),
             MaybeHandle_Name::new(),
@@ -285,14 +285,14 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForJSObjectPropertiesOrHash() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(JSObject, base.properties_or_hash_) as i32,
             MaybeHandle_Name::new(),
@@ -309,14 +309,14 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForJSObjectPropertiesOrHashKnownPointer() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(JSObject, base.properties_or_hash_) as i32,
             MaybeHandle_Name::new(),
@@ -333,14 +333,14 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForJSObjectElements() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(JSObject, elements_) as i32,
             MaybeHandle_Name::new(),
@@ -357,15 +357,15 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForJSObjectInObjectProperty(map: MapRef, index: i32, machine_type: MachineType) -> FieldAccess {
         let offset = MapRef::GetInObjectPropertyOffset(&raw const map, index);
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset,
             MaybeHandle_Name::new(),
@@ -382,14 +382,14 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForJSObjectOffset(offset: i32, write_barrier_kind: WriteBarrierKind) -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset,
             MaybeHandle_Name::new(),
@@ -406,14 +406,14 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForJSCollectionTable() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(JSCollection, table_) as i32,
             MaybeHandle_Name::new(),
@@ -430,14 +430,14 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForJSWeakCollectionTable() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(JSWeakCollection, table_) as i32,
             MaybeHandle_Name::new(),
@@ -454,14 +454,14 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForJSCollectionIteratorTable() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(JSCollectionIterator, table_) as i32,
             MaybeHandle_Name::new(),
@@ -478,14 +478,14 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForJSCollectionIteratorIndex() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(JSCollectionIterator, index_) as i32,
             MaybeHandle_Name::new(),
@@ -502,14 +502,14 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForJSExternalObjectValue() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(JSExternalObject, value_) as i32,
             MaybeHandle_Name::new(),
@@ -526,14 +526,14 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForJSExternalObjectPointerHandle() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(JSExternalObject, value_) as i32,
             MaybeHandle_Name::new(),
@@ -550,14 +550,14 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForJSFunctionPrototypeOrInitialMap() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(JSFunctionWithPrototype, prototype_or_initial_map_) as i32,
             MaybeHandle_Name::new(),
@@ -574,14 +574,14 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForJSFunctionContext() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(JSFunction, context_) as i32,
             MaybeHandle_Name::new(),
@@ -598,15 +598,15 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access.is_immutable = true;
-        access
+        (*access).is_immutable = true;
+        *access
     }
 
     // static
     pub unsafe fn ForJSFunctionSharedFunctionInfo() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(JSFunction, shared_function_info_) as i32,
             MaybeHandle_Name::new_Name(Handle_Name::new()),
@@ -623,15 +623,15 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access.is_immutable = true;
-        access
+        (*access).is_immutable = true;
+        *access
     }
 
     // static
     pub unsafe fn ForJSFunctionFeedbackCell() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(JSFunction, feedback_cell_) as i32,
             MaybeHandle_Name::new_Name(Handle_Name::new()),
@@ -650,8 +650,8 @@ impl AccessBuilder {
         );
         // The feedback cell is only set when the JSFunction is allocated, so treat
         // it as const.
-        access.is_immutable = true;
-        access
+        (*access).is_immutable = true;
+        *access
     }
 
     // static
@@ -660,9 +660,9 @@ impl AccessBuilder {
         // JSFunctions because they are loaded from the function's FeedbackCell and
         // so must already be reachable. If this ever changes, we'll need to
         // implement write barrier support for dispatch handles in generated code.
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(JSFunction, dispatch_handle_) as i32,
             MaybeHandle_Name::new_Name(Handle_Name::new()),
@@ -679,14 +679,14 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForJSBoundFunctionBoundTargetFunction() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(JSBoundFunction, bound_target_function_) as i32,
             MaybeHandle_Name::new_Name(Handle_Name::new()),
@@ -703,14 +703,14 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForJSBoundFunctionBoundThis() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(JSBoundFunction, bound_this_) as i32,
             MaybeHandle_Name::new_Name(Handle_Name::new()),
@@ -727,14 +727,14 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForJSBoundFunctionBoundArguments() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(JSBoundFunction, bound_arguments_) as i32,
             MaybeHandle_Name::new_Name(Handle_Name::new()),
@@ -751,14 +751,14 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForJSGeneratorObjectContext() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(JSGeneratorObject, context_) as i32,
             MaybeHandle_Name::new_Name(Handle_Name::new()),
@@ -775,14 +775,14 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForJSGeneratorObjectFunction() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(JSGeneratorObject, function_) as i32,
             MaybeHandle_Name::new_Name(Handle_Name::new()),
@@ -799,14 +799,14 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForJSGeneratorObjectReceiver() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(JSGeneratorObject, receiver_) as i32,
             MaybeHandle_Name::new_Name(Handle_Name::new()),
@@ -823,14 +823,14 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForJSGeneratorObjectContinuation() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(JSGeneratorObject, continuation_) as i32,
             MaybeHandle_Name::new_Name(Handle_Name::new()),
@@ -847,14 +847,14 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForJSGeneratorObjectInputOrDebugPos() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(JSGeneratorObject, input_or_debug_pos_) as i32,
             MaybeHandle_Name::new_Name(Handle_Name::new()),
@@ -871,14 +871,14 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForJSGeneratorObjectParametersAndRegisters() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(JSGeneratorObject, parameters_and_registers_) as i32,
             MaybeHandle_Name::new_Name(Handle_Name::new()),
@@ -895,14 +895,14 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForJSGeneratorObjectResumeMode() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(JSGeneratorObject, resume_mode_) as i32,
             MaybeHandle_Name::new_Name(Handle_Name::new()),
@@ -919,14 +919,14 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForJSAsyncFunctionObjectPromise() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(JSAsyncFunctionObject, promise_) as i32,
             MaybeHandle_Name::new_Name(Handle_Name::new()),
@@ -943,14 +943,14 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForJSAsyncFunctionObjectAwaitResolveClosure() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(JSAsyncFunctionObject, await_resolve_closure_) as i32,
             MaybeHandle_Name::new_Name(Handle_Name::new()),
@@ -967,14 +967,14 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForJSAsyncFunctionObjectAwaitRejectClosure() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(JSAsyncFunctionObject, await_reject_closure_) as i32,
             MaybeHandle_Name::new_Name(Handle_Name::new()),
@@ -991,14 +991,14 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForJSAsyncGeneratorObjectQueue() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(JSAsyncGeneratorObject, queue_) as i32,
             MaybeHandle_Name::new_Name(Handle_Name::new()),
@@ -1015,14 +1015,14 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForJSAsyncGeneratorObjectIsAwaiting() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(JSAsyncGeneratorObject, is_awaiting_) as i32,
             MaybeHandle_Name::new_Name(Handle_Name::new()),
@@ -1039,7 +1039,7 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
@@ -1062,9 +1062,9 @@ impl AccessBuilder {
     pub unsafe fn ForJSArrayLength() -> FieldAccess {
         let type_cache = TypeCache::Get();
         {
-            let mut v_1 = rt::room!(FieldAccess);
+            rt::local!(v_1, FieldAccess);
             FieldAccess::ctor(
-                &raw mut v_1,
+                v_1,
                 kTaggedBase,
                 offset_of!(JSArray, length_) as i32,
                 MaybeHandle_Name::new_Name(Handle_Name::new()),
@@ -1081,15 +1081,15 @@ impl AccessBuilder {
                 false,
                 SharedFlag::base_new_bool_ref_758fd(false),
             );
-            v_1
+            *v_1
         }
     }
 
     // static
     pub unsafe fn ForJSArrayBufferBitField() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(JSArrayBuffer, bit_field_) as i32,
             MaybeHandle_Name::new(),
@@ -1106,14 +1106,14 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForJSArrayBufferByteLength() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(JSArrayBuffer, raw_byte_length_) as i32,
             MaybeHandle_Name::new(),
@@ -1130,15 +1130,15 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access.is_bounded_size_access = true;
-        access
+        (*access).is_bounded_size_access = true;
+        *access
     }
 
     // static
     pub unsafe fn ForJSArrayBufferViewBuffer() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(JSArrayBufferView, buffer_) as i32,
             MaybeHandle_Name::new(),
@@ -1155,15 +1155,15 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access.is_immutable = true;
-        access
+        (*access).is_immutable = true;
+        *access
     }
 
     // static
     pub unsafe fn ForJSArrayBufferViewByteLength() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(JSArrayBufferView, raw_byte_length_) as i32,
             MaybeHandle_Name::new(),
@@ -1180,15 +1180,15 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access.is_bounded_size_access = true;
-        access
+        (*access).is_bounded_size_access = true;
+        *access
     }
 
     // static
     pub unsafe fn ForJSArrayBufferViewByteOffset() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(JSArrayBufferView, raw_byte_offset_) as i32,
             MaybeHandle_Name::new(),
@@ -1205,15 +1205,15 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access.is_bounded_size_access = true;
-        access
+        (*access).is_bounded_size_access = true;
+        *access
     }
 
     // static
     pub unsafe fn ForJSArrayBufferViewBitField() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(JSArrayBufferView, bit_field_) as i32,
             MaybeHandle_Name::new(),
@@ -1230,14 +1230,14 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForJSTypedArrayBasePointer() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(JSTypedArray, base_pointer_) as i32,
             MaybeHandle_Name::new(),
@@ -1254,14 +1254,14 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForJSTypedArrayExternalPointer() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(JSTypedArray, external_pointer_) as i32,
             MaybeHandle_Name::new(),
@@ -1278,14 +1278,14 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForJSDataViewDataPointer() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(JSDataViewOrRabGsabDataView, data_pointer_) as i32,
             MaybeHandle_Name::new(),
@@ -1302,14 +1302,14 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForJSDateValue() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(JSDate, value_) as i32,
             MaybeHandle_Name::new(),
@@ -1326,14 +1326,14 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForJSDateField(index: JSDate_FieldIndex) -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             (offset_of!(JSDate, year_) as i32).wrapping_add((index as i32).wrapping_mul(kTaggedSize)),
             MaybeHandle_Name::new(),
@@ -1350,14 +1350,14 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForJSIteratorResultDone() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             JSIteratorResult::kDoneOffset as i32,
             MaybeHandle_Name::new(),
@@ -1374,14 +1374,14 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForJSIteratorResultValue() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             JSIteratorResult::kValueOffset as i32,
             MaybeHandle_Name::new(),
@@ -1398,14 +1398,14 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForJSPrimitiveWrapperValue() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(JSPrimitiveWrapper, value_) as i32,
             MaybeHandle_Name::new(),
@@ -1422,14 +1422,14 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForJSRegExpData() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(JSRegExp, data_) as i32,
             MaybeHandle_Name::new(),
@@ -1446,14 +1446,14 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForJSRegExpFlags() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(JSRegExp, flags_) as i32,
             MaybeHandle_Name::new(),
@@ -1470,14 +1470,14 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForJSRegExpLastIndex() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             JSRegExp::kLastIndexOffset,
             MaybeHandle_Name::new(),
@@ -1494,14 +1494,14 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForFixedArrayLengthLegacy() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(FixedArray, base.base.length_) as i32,
             MaybeHandle_Name::new(),
@@ -1518,15 +1518,15 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access.is_immutable = true;
-        access
+        (*access).is_immutable = true;
+        *access
     }
 
     // static
     pub unsafe fn ForFixedArrayLength() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(FixedArray, base.base.length_) as i32,
             MaybeHandle_Name::new(),
@@ -1543,15 +1543,15 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access.is_immutable = true;
-        access
+        (*access).is_immutable = true;
+        *access
     }
 
     // static
     pub unsafe fn ForContextLength() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(Context, length_) as i32,
             MaybeHandle_Name::new(),
@@ -1568,15 +1568,15 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access.is_immutable = true;
-        access
+        (*access).is_immutable = true;
+        *access
     }
 
     // static
     pub unsafe fn ForWeakFixedArrayLength() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(WeakFixedArray, base.base.length_) as i32,
             MaybeHandle_Name::new(),
@@ -1593,15 +1593,15 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access.is_immutable = true;
-        access
+        (*access).is_immutable = true;
+        *access
     }
 
     // static
     pub unsafe fn ForSloppyArgumentsElementsContext() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(SloppyArgumentsElements, context_) as i32,
             MaybeHandle_Name::new(),
@@ -1618,14 +1618,14 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForSloppyArgumentsElementsArguments() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(SloppyArgumentsElements, arguments_) as i32,
             MaybeHandle_Name::new(),
@@ -1642,14 +1642,14 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForPropertyArrayLengthAndHash() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(PropertyArray, length_and_hash_) as i32,
             MaybeHandle_Name::new(),
@@ -1666,14 +1666,14 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForDescriptorArrayEnumCache() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(DescriptorArray, enum_cache_) as i32,
             MaybeHandle_Name::new_Name(Handle_Name::new()),
@@ -1690,14 +1690,14 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForMapBitField() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(Map, bit_field_) as i32,
             MaybeHandle_Name::new_Name(Handle_Name::new()),
@@ -1714,14 +1714,14 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForMapBitField2() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(Map, bit_field2_) as i32,
             MaybeHandle_Name::new_Name(Handle_Name::new()),
@@ -1738,14 +1738,14 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForMapBitField3() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(Map, bit_field3_) as i32,
             MaybeHandle_Name::new_Name(Handle_Name::new()),
@@ -1762,14 +1762,14 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForMapDescriptors() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(Map, instance_descriptors_) as i32,
             MaybeHandle_Name::new_Name(Handle_Name::new()),
@@ -1786,14 +1786,14 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForMapInstanceType() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(Map, instance_type_) as i32,
             MaybeHandle_Name::new_Name(Handle_Name::new()),
@@ -1810,15 +1810,15 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access.is_immutable = true;
-        access
+        (*access).is_immutable = true;
+        *access
     }
 
     // static
     pub unsafe fn ForMapPrototype() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(Map, prototype_) as i32,
             MaybeHandle_Name::new_Name(Handle_Name::new()),
@@ -1835,14 +1835,14 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForMapNativeContext() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(Map, constructor_or_back_pointer_or_native_context_) as i32,
             MaybeHandle_Name::new_Name(Handle_Name::new()),
@@ -1859,14 +1859,14 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForModuleRegularExports() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(SourceTextModule, regular_exports_) as i32,
             MaybeHandle_Name::new_Name(Handle_Name::new()),
@@ -1883,14 +1883,14 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForModuleRegularImports() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(SourceTextModule, regular_imports_) as i32,
             MaybeHandle_Name::new_Name(Handle_Name::new()),
@@ -1907,14 +1907,14 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForNameRawHashField() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(Name, raw_hash_field_) as i32,
             MaybeHandle_Name::new_Name(Handle_Name::new()),
@@ -1931,14 +1931,14 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForStringLength() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(String_, length_) as i32,
             MaybeHandle_Name::new_Name(Handle_Name::new()),
@@ -1955,15 +1955,15 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access.is_immutable = true;
-        access
+        (*access).is_immutable = true;
+        *access
     }
 
     // static
     pub unsafe fn ForConsStringFirst() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(ConsString, first_) as i32,
             MaybeHandle_Name::new_Name(Handle_Name::new()),
@@ -1981,15 +1981,15 @@ impl AccessBuilder {
             SharedFlag::base_new_bool_ref_758fd(false),
         );
         // Not immutable since flattening can mutate.
-        access.is_immutable = false;
-        access
+        (*access).is_immutable = false;
+        *access
     }
 
     // static
     pub unsafe fn ForConsStringSecond() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(ConsString, second_) as i32,
             MaybeHandle_Name::new_Name(Handle_Name::new()),
@@ -2007,15 +2007,15 @@ impl AccessBuilder {
             SharedFlag::base_new_bool_ref_758fd(false),
         );
         // Not immutable since flattening can mutate.
-        access.is_immutable = false;
-        access
+        (*access).is_immutable = false;
+        *access
     }
 
     // static
     pub unsafe fn ForThinStringActual() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(ThinString, actual_) as i32,
             MaybeHandle_Name::new_Name(Handle_Name::new()),
@@ -2032,15 +2032,15 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access.is_immutable = true;
-        access
+        (*access).is_immutable = true;
+        *access
     }
 
     // static
     pub unsafe fn ForSlicedStringOffset() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(SlicedString, offset_) as i32,
             MaybeHandle_Name::new_Name(Handle_Name::new()),
@@ -2057,15 +2057,15 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access.is_immutable = true;
-        access
+        (*access).is_immutable = true;
+        *access
     }
 
     // static
     pub unsafe fn ForSlicedStringParent() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(SlicedString, parent_) as i32,
             MaybeHandle_Name::new_Name(Handle_Name::new()),
@@ -2082,15 +2082,15 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access.is_immutable = true;
-        access
+        (*access).is_immutable = true;
+        *access
     }
 
     // static
     pub unsafe fn ForExternalStringResourceData() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(ExternalString, resource_data_) as i32,
             MaybeHandle_Name::new_Name(Handle_Name::new()),
@@ -2107,7 +2107,7 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
@@ -2136,9 +2136,9 @@ impl AccessBuilder {
 
     // static
     pub unsafe fn ForJSArrayIteratorIteratedObject() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(JSArrayIterator, iterated_object_) as i32,
             MaybeHandle_Name::new_Name(Handle_Name::new()),
@@ -2155,16 +2155,16 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForJSArrayIteratorNextIndex() -> FieldAccess {
         // In generic case, cap to 2^53-1 (per ToLength() in spec) via
         // kPositiveSafeInteger
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(JSArrayIterator, next_index_) as i32,
             MaybeHandle_Name::new_Name(Handle_Name::new()),
@@ -2181,14 +2181,14 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForJSArrayIteratorKind() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(JSArrayIterator, kind_) as i32,
             MaybeHandle_Name::new_Name(Handle_Name::new()),
@@ -2205,14 +2205,14 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForJSStringIteratorString() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(JSStringIterator, string_) as i32,
             MaybeHandle_Name::new_Name(Handle_Name::new()),
@@ -2229,14 +2229,14 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForJSStringIteratorIndex() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(JSStringIterator, index_) as i32,
             MaybeHandle_Name::new_Name(Handle_Name::new()),
@@ -2253,15 +2253,15 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForArgumentsLength() -> FieldAccess {
         let offset: i32 = JSStrictArgumentsObject::kLengthOffset;
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset,
             MaybeHandle_Name::new_Name(Handle_Name::new()),
@@ -2278,14 +2278,14 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForArgumentsCallee() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             JSSloppyArgumentsObject::kCalleeOffset,
             MaybeHandle_Name::new_Name(Handle_Name::new()),
@@ -2302,15 +2302,15 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForFixedArraySlot(index: usize, write_barrier_kind: WriteBarrierKind) -> FieldAccess {
         let offset = TaggedArrayBase_FixedArray_Object::OffsetOfElementAt(index as i32);
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset,
             MaybeHandle_Name::new_Name(Handle_Name::new()),
@@ -2327,15 +2327,15 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForFeedbackVectorSlot(index: i32) -> FieldAccess {
         let offset = FeedbackVector::OffsetOfElementAt(index);
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset,
             MaybeHandle_Name::new_Name(Handle_Name::new()),
@@ -2352,7 +2352,7 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
@@ -2387,9 +2387,9 @@ impl AccessBuilder {
             }
             _ => {}
         }
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset,
             MaybeHandle_Name::new_Name(Handle_Name::new()),
@@ -2406,15 +2406,15 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForWeakFixedArraySlot(index: i32) -> FieldAccess {
         let offset = TaggedArrayBase_WeakFixedArray_MaybeObject::OffsetOfElementAt(index);
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset,
             MaybeHandle_Name::new_Name(Handle_Name::new()),
@@ -2431,14 +2431,14 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForCellValue() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(Cell, maybe_value_) as i32,
             MaybeHandle_Name::new_Name(Handle_Name::new()),
@@ -2455,14 +2455,14 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForScopeInfoFlags() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(ScopeInfo, flags_) as i32,
             MaybeHandle_Name::new(),
@@ -2479,15 +2479,15 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForContextSlot(index: usize) -> FieldAccess {
         let offset = Context::OffsetOfElementAt(index as i32);
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset,
             MaybeHandle_Name::new_Name(Handle_Name::new()),
@@ -2504,15 +2504,15 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForContextSlotKnownPointer(index: usize) -> FieldAccess {
         let offset = Context::OffsetOfElementAt(index as i32);
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset,
             MaybeHandle_Name::new_Name(Handle_Name::new()),
@@ -2529,15 +2529,15 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForContextSlotSmi(index: usize) -> FieldAccess {
         let offset = Context::OffsetOfElementAt(index as i32);
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset,
             MaybeHandle_Name::new_Name(Handle_Name::new()),
@@ -2554,7 +2554,7 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
@@ -2646,9 +2646,9 @@ impl AccessBuilder {
 
     // static
     pub unsafe fn ForEnumCacheKeys() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(EnumCache, keys_) as i32,
             MaybeHandle_Name::new(),
@@ -2665,14 +2665,14 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForEnumCacheIndices() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(EnumCache, indices_) as i32,
             MaybeHandle_Name::new(),
@@ -2689,7 +2689,7 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
@@ -2830,9 +2830,9 @@ impl AccessBuilder {
 
     // static
     pub unsafe fn ForHashTableBaseNumberOfElements() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             TaggedArrayBase_FixedArray_Object::OffsetOfElementAt(HashTableBase::kNumberOfElementsIndex),
             MaybeHandle_Name::new(),
@@ -2849,14 +2849,14 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForHashTableBaseNumberOfDeletedElement() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             TaggedArrayBase_FixedArray_Object::OffsetOfElementAt(HashTableBase::kNumberOfDeletedElementsIndex),
             MaybeHandle_Name::new(),
@@ -2873,14 +2873,14 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForHashTableBaseCapacity() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             TaggedArrayBase_FixedArray_Object::OffsetOfElementAt(HashTableBase::kCapacityIndex),
             MaybeHandle_Name::new(),
@@ -2897,16 +2897,16 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForOrderedHashMapOrSetNextTable() -> FieldAccess {
         // TODO(turbofan): This will be redundant with the HashTableBase
         // methods above once the hash table unification is done.
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             OrderedHashTable_OrderedHashMap_2::NextTableOffset(),
             MaybeHandle_Name::new(),
@@ -2923,16 +2923,16 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForOrderedHashMapOrSetNumberOfBuckets() -> FieldAccess {
         // TODO(turbofan): This will be redundant with the HashTableBase
         // methods above once the hash table unification is done.
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             OrderedHashTable_OrderedHashMap_2::NumberOfBucketsOffset(),
             MaybeHandle_Name::new(),
@@ -2949,16 +2949,16 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForOrderedHashMapOrSetNumberOfDeletedElements() -> FieldAccess {
         // TODO(turbofan): This will be redundant with the HashTableBase
         // methods above once the hash table unification is done.
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             OrderedHashTable_OrderedHashMap_2::NumberOfDeletedElementsOffset(),
             MaybeHandle_Name::new(),
@@ -2975,16 +2975,16 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForOrderedHashMapOrSetNumberOfElements() -> FieldAccess {
         // TODO(turbofan): This will be redundant with the HashTableBase
         // methods above once the hash table unification is done.
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             OrderedHashTable_OrderedHashMap_2::NumberOfElementsOffset(),
             MaybeHandle_Name::new(),
@@ -3001,7 +3001,7 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
@@ -3019,9 +3019,9 @@ impl AccessBuilder {
 
     // static
     pub unsafe fn ForDictionaryNextEnumerationIndex() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             TaggedArrayBase_FixedArray_Object::OffsetOfElementAt(
                 BaseNameDictionary_NameDictionary_b017::kNextEnumerationIndexIndex,
@@ -3040,14 +3040,14 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForDictionaryObjectHashIndex() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             TaggedArrayBase_FixedArray_Object::OffsetOfElementAt(
                 BaseNameDictionary_NameDictionary_b017::kObjectHashIndex,
@@ -3066,14 +3066,14 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForNameDictionaryFlagsIndex() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             TaggedArrayBase_FixedArray_Object::OffsetOfElementAt(NameDictionary::kFlagsIndex),
             MaybeHandle_Name::new(),
@@ -3090,14 +3090,14 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForFeedbackCellInterruptBudget() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(FeedbackCell, interrupt_budget_) as i32,
             MaybeHandle_Name::new_Name(Handle_Name::new()),
@@ -3114,7 +3114,7 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
@@ -3122,9 +3122,9 @@ impl AccessBuilder {
         // Dispatch handles in FeedbackCells are effectively const-after-init and so
         // they are marked as kNoWriteBarrier here (because the fields will not be
         // written to).
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(FeedbackCell, dispatch_handle_) as i32,
             MaybeHandle_Name::new_Name(Handle_Name::new()),
@@ -3141,14 +3141,14 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForFeedbackVectorInvocationCount() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(FeedbackVector, invocation_count_) as i32,
             MaybeHandle_Name::new_Name(Handle_Name::new()),
@@ -3165,14 +3165,14 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForFeedbackVectorFlags() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(FeedbackVector, flags_) as i32,
             MaybeHandle_Name::new_Name(Handle_Name::new()),
@@ -3189,14 +3189,14 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForFeedbackVectorClosureFeedbackCellArray() -> FieldAccess {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset_of!(FeedbackVector, closure_feedback_cell_array_) as i32,
             MaybeHandle_Name::new_Name(Handle_Name::new()),
@@ -3213,14 +3213,14 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        access
+        *access
     }
 
     // static
     pub unsafe fn ForWasmArrayLength() -> FieldAccess {
-        let mut v_1 = rt::room!(FieldAccess);
+        rt::local!(v_1, FieldAccess);
         FieldAccess::ctor(
-            &raw mut v_1,
+            v_1,
             kTaggedBase,
             offset_of!(WasmArray, length_) as i32,
             MaybeHandle_Name::new(),
@@ -3237,14 +3237,14 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        v_1
+        *v_1
     }
 
     // static
     pub unsafe fn ForWasmDispatchTableLength() -> FieldAccess {
-        let mut v_1 = rt::room!(FieldAccess);
+        rt::local!(v_1, FieldAccess);
         FieldAccess::ctor(
-            &raw mut v_1,
+            v_1,
             kTaggedBase,
             WasmDispatchTable::kLengthOffset as i32,
             MaybeHandle_Name::new(),
@@ -3261,7 +3261,7 @@ impl AccessBuilder {
             false,
             SharedFlag::base_new_bool_ref_758fd(false),
         );
-        v_1
+        *v_1
     }
 }
 

@@ -46,7 +46,9 @@ use crate::src::heap::memory_chunk_layout::MemoryChunkLayout;
 use crate::src::heap::mutable_page::MutablePage;
 use crate::src::heap::normal_page::NormalPage;
 use crate::src::heap::paged_spaces::PagedSpaceBase;
-use crate::src::heap::spaces::{ConstPageIterator, ObjectIterator, PageIterator, PageRange, Space, SpaceWithLinearArea};
+use crate::src::heap::spaces::{
+    ConstPageIterator, ObjectIterator, ObjectIterator_TYPE_INFO, PageIterator, PageRange, Space, SpaceWithLinearArea,
+};
 use crate::src::heap::zapping::{ShouldZapGarbage, ZapBlock, ZapValue};
 use crate::src::objects::casting::SbxCast_NormalPage_MutablePage;
 use crate::src::objects::heap_object::{HeapObject, IsFreeSpaceOrFiller};
@@ -1136,6 +1138,12 @@ impl SemiSpace {
     }
 }
 
+pub static SemiSpaceObjectIterator_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
+    rt::Const::new(rt::TypeInfo::with_base(
+        c"N2v88internal23SemiSpaceObjectIteratorE",
+        ObjectIterator_TYPE_INFO.p() as *const rt::TypeInfo,
+    ));
+
 // A SemiSpaceObjectIterator is an ObjectIterator that iterates over the active
 // semispace of the heap's new space.
 #[repr(C)]
@@ -1157,7 +1165,7 @@ pub struct SemiSpaceObjectIterator_vtable {
 pub static SemiSpaceObjectIterator_VTABLE: rt::Const<(rt::VTable<SemiSpaceObjectIterator_vtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: SemiSpaceObjectIterator_TYPE_INFO.p() as *const rt::TypeInfo,
         slots: SemiSpaceObjectIterator_vtable {
             destroy: SemiSpaceObjectIterator::dtor,
             delete: |p0| unsafe {

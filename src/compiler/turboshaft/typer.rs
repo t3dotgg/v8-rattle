@@ -98,10 +98,10 @@ impl Typer_BranchRefinements {
                 }
                 _ => {}
             }
-            let mut l_refined = rt::room!(Type);
-            Type::ctor(&raw mut l_refined);
-            let mut r_refined = rt::room!(Type);
-            Type::ctor(&raw mut r_refined);
+            rt::local!(l_refined, Type);
+            Type::ctor(l_refined);
+            rt::local!(r_refined, Type);
+            Type::ctor(r_refined);
             if Type::IsNone(&raw const lhs) || Type::IsNone(&raw const rhs) {
                 __Cr_function_fn_99a6c::call(
                     &raw const (*this).type_refiner_,
@@ -126,10 +126,10 @@ impl Typer_BranchRefinements {
                     }
                     let l = *Type::AsWord32(&Typer::TruncateWord32Input(&raw const lhs, true, zone).base);
                     let r = *Type::AsWord32(&Typer::TruncateWord32Input(&raw const rhs, true, zone).base);
-                    let mut l_restrict = rt::room!(Type);
-                    Type::ctor(&raw mut l_restrict);
-                    let mut r_restrict = rt::room!(Type);
-                    Type::ctor(&raw mut r_restrict);
+                    rt::local!(l_restrict, Type);
+                    Type::ctor(l_restrict);
+                    rt::local!(r_restrict, Type);
+                    Type::ctor(r_restrict);
                     if is_less_than {
                         let mut t_2: pair_Type_Type = if then_branch {
                             WordOperationTyper_32::RestrictionForUnsignedLessThan_True(&raw const l, &raw const r, zone)
@@ -141,7 +141,7 @@ impl Typer_BranchRefinements {
                             )
                         };
                         tuple_Type_ref_Type_ref::op_assign_Type_Type_0(
-                            &mut tie_Type_Type(&raw mut l_restrict, &raw mut r_restrict),
+                            &mut tie_Type_Type(l_restrict, r_restrict),
                             &raw mut t_2,
                         );
                     } else {
@@ -159,22 +159,22 @@ impl Typer_BranchRefinements {
                             )
                         };
                         tuple_Type_ref_Type_ref::op_assign_Type_Type_0(
-                            &mut tie_Type_Type(&raw mut l_restrict, &raw mut r_restrict),
+                            &mut tie_Type_Type(l_restrict, r_restrict),
                             &raw mut t_4,
                         );
                     }
                     // Special handling for word32 restriction, because the inputs might
                     // have been truncated from word64 implicitly.
-                    l_refined = Self::RefineWord32Type_1(this, &raw const lhs, &raw const l_restrict, zone);
-                    r_refined = Self::RefineWord32Type_1(this, &raw const rhs, &raw const r_restrict, zone);
+                    *l_refined = Self::RefineWord32Type_1(this, &raw const lhs, l_restrict, zone);
+                    *r_refined = Self::RefineWord32Type_1(this, &raw const rhs, r_restrict, zone);
                 }
                 3 => {
                     let l = *Type::AsFloat64(&raw const lhs);
                     let r = *Type::AsFloat64(&raw const rhs);
-                    let mut l_restrict = rt::room!(Type);
-                    Type::ctor(&raw mut l_restrict);
-                    let mut r_restrict = rt::room!(Type);
-                    Type::ctor(&raw mut r_restrict);
+                    rt::local!(l_restrict, Type);
+                    Type::ctor(l_restrict);
+                    rt::local!(r_restrict, Type);
+                    Type::ctor(r_restrict);
                     if is_less_than {
                         let mut t_6: pair_Type_Type = if then_branch {
                             FloatOperationTyper_64::RestrictionForLessThan_True(&raw const l, &raw const r, zone)
@@ -182,7 +182,7 @@ impl Typer_BranchRefinements {
                             FloatOperationTyper_64::RestrictionForLessThan_False(&raw const l, &raw const r, zone)
                         };
                         tuple_Type_ref_Type_ref::op_assign_Type_Type_0(
-                            &mut tie_Type_Type(&raw mut l_restrict, &raw mut r_restrict),
+                            &mut tie_Type_Type(l_restrict, r_restrict),
                             &raw mut t_6,
                         );
                     } else {
@@ -196,19 +196,19 @@ impl Typer_BranchRefinements {
                             )
                         };
                         tuple_Type_ref_Type_ref::op_assign_Type_Type_0(
-                            &mut tie_Type_Type(&raw mut l_restrict, &raw mut r_restrict),
+                            &mut tie_Type_Type(l_restrict, r_restrict),
                             &raw mut t_8,
                         );
                     }
-                    l_refined = if Type::IsNone(&raw const l_restrict) {
+                    *l_refined = if Type::IsNone(l_restrict) {
                         Type::None_()
                     } else {
-                        Float64Type::Intersect(&raw const l, Type::AsFloat64(&raw const l_restrict), zone)
+                        Float64Type::Intersect(&raw const l, Type::AsFloat64(l_restrict), zone)
                     };
-                    r_refined = if Type::IsNone(&raw const r_restrict) {
+                    *r_refined = if Type::IsNone(r_restrict) {
                         Type::None_()
                     } else {
-                        Float64Type::Intersect(&raw const r, Type::AsFloat64(&raw const r_restrict), zone)
+                        Float64Type::Intersect(&raw const r, Type::AsFloat64(r_restrict), zone)
                     };
                 }
                 _ => return,
@@ -216,18 +216,18 @@ impl Typer_BranchRefinements {
             // In some cases, the refined type is not a subtype of the old type,
             // because it cannot be represented precisely. In this case we keep the
             // old type to be stable.
-            if Type::IsSubtypeOf(&raw const l_refined, &raw const lhs) {
+            if Type::IsSubtypeOf(l_refined, &raw const lhs) {
                 __Cr_function_fn_99a6c::call(
                     &raw const (*this).type_refiner_,
                     ComparisonOp::left_Any(comparison).base,
-                    &raw const l_refined,
+                    l_refined,
                 );
             }
-            if Type::IsSubtypeOf(&raw const r_refined, &raw const rhs) {
+            if Type::IsSubtypeOf(r_refined, &raw const rhs) {
                 __Cr_function_fn_99a6c::call(
                     &raw const (*this).type_refiner_,
                     ComparisonOp::right_Any(comparison).base,
-                    &raw const r_refined,
+                    r_refined,
                 );
             }
         }
@@ -473,7 +473,7 @@ impl WordOperationTyper_32 {
         // If both sides are decently small sets, we produce the product set (which
         // we convert to a range if it exceeds the set limit).
         if Word32Type::is_set(lhs) && Word32Type::is_set(rhs) {
-            rt::large!(result_elements, SmallVector_u32_16);
+            rt::local!(result_elements, SmallVector_u32_16);
             SmallVector_u32_16::ctor(result_elements);
             let _result_elements = rt::guard(result_elements);
             let mut i: i32 = 0;
@@ -489,7 +489,7 @@ impl WordOperationTyper_32 {
                 i = i.wrapping_add(1);
             }
             return {
-                rt::large_temp!(t_1, SmallVector_u32_16);
+                rt::temp!(t_1, SmallVector_u32_16);
                 SmallVector_u32_16::ctor_SmallVector_u32_16_ref(t_1.p(), result_elements);
                 Self::FromElements(t_1.live(), zone)
             };
@@ -517,7 +517,7 @@ impl WordOperationTyper_64 {
         // If both sides are decently small sets, we produce the product set (which
         // we convert to a range if it exceeds the set limit).
         if Word64Type::is_set(lhs) && Word64Type::is_set(rhs) {
-            rt::large!(result_elements, SmallVector_usize_16);
+            rt::local!(result_elements, SmallVector_usize_16);
             SmallVector_usize_16::ctor(result_elements);
             let _result_elements = rt::guard(result_elements);
             let mut i: i32 = 0;
@@ -533,7 +533,7 @@ impl WordOperationTyper_64 {
                 i = i.wrapping_add(1);
             }
             return {
-                rt::large_temp!(t_1, SmallVector_usize_16);
+                rt::temp!(t_1, SmallVector_usize_16);
                 SmallVector_usize_16::ctor_SmallVector_usize_16_ref(t_1.p(), result_elements);
                 Self::FromElements(t_1.live(), zone)
             };
@@ -561,7 +561,7 @@ impl WordOperationTyper_32 {
         // If both sides are decently small sets, we produce the product set (which
         // we convert to a range if it exceeds the set limit).
         if Word32Type::is_set(lhs) && Word32Type::is_set(rhs) {
-            rt::large!(result_elements, SmallVector_u32_16);
+            rt::local!(result_elements, SmallVector_u32_16);
             SmallVector_u32_16::ctor(result_elements);
             let _result_elements = rt::guard(result_elements);
             let mut i: i32 = 0;
@@ -577,7 +577,7 @@ impl WordOperationTyper_32 {
                 i = i.wrapping_add(1);
             }
             return {
-                rt::large_temp!(t_1, SmallVector_u32_16);
+                rt::temp!(t_1, SmallVector_u32_16);
                 SmallVector_u32_16::ctor_SmallVector_u32_16_ref(t_1.p(), result_elements);
                 Self::FromElements(t_1.live(), zone)
             };
@@ -608,7 +608,7 @@ impl WordOperationTyper_64 {
         // If both sides are decently small sets, we produce the product set (which
         // we convert to a range if it exceeds the set limit).
         if Word64Type::is_set(lhs) && Word64Type::is_set(rhs) {
-            rt::large!(result_elements, SmallVector_usize_16);
+            rt::local!(result_elements, SmallVector_usize_16);
             SmallVector_usize_16::ctor(result_elements);
             let _result_elements = rt::guard(result_elements);
             let mut i: i32 = 0;
@@ -624,7 +624,7 @@ impl WordOperationTyper_64 {
                 i = i.wrapping_add(1);
             }
             return {
-                rt::large_temp!(t_1, SmallVector_usize_16);
+                rt::temp!(t_1, SmallVector_usize_16);
                 SmallVector_usize_16::ctor_SmallVector_usize_16_ref(t_1.p(), result_elements);
                 Self::FromElements(t_1.live(), zone)
             };
@@ -736,23 +736,23 @@ impl WordOperationTyper_32 {
         rhs: *const Word32Type,
         zone: *mut Zone,
     ) -> pair_Type_Type {
-        let mut restrict_lhs = rt::room!(Type);
-        Type::ctor(&raw mut restrict_lhs);
+        rt::local!(restrict_lhs, Type);
+        Type::ctor(restrict_lhs);
         if Word32Type::unsigned_max(rhs) == 0 {
             // There is no value for lhs that could make (lhs < 0) true.
-            restrict_lhs = Type::None_();
+            *restrict_lhs = Type::None_();
         } else {
-            restrict_lhs = Word32Type::Range(0, next_smaller_u32(Word32Type::unsigned_max(rhs)), zone).base;
+            *restrict_lhs = Word32Type::Range(0, next_smaller_u32(Word32Type::unsigned_max(rhs)), zone).base;
         }
-        let mut restrict_rhs = rt::room!(Type);
-        Type::ctor(&raw mut restrict_rhs);
+        rt::local!(restrict_rhs, Type);
+        Type::ctor(restrict_rhs);
         if Word32Type::unsigned_min(lhs) == Self::max {
             // There is no value for rhs that could make (max < rhs) true.
-            restrict_rhs = Type::None_();
+            *restrict_rhs = Type::None_();
         } else {
-            restrict_rhs = Word32Type::Range(next_larger_u32(Word32Type::unsigned_min(lhs)), Self::max, zone).base;
+            *restrict_rhs = Word32Type::Range(next_larger_u32(Word32Type::unsigned_min(lhs)), Self::max, zone).base;
         }
-        pair_Type_Type::new_Type_ref_Type_ref_0(&raw mut restrict_lhs, &raw mut restrict_rhs)
+        pair_Type_Type::new_Type_ref_Type_ref_0(restrict_lhs, restrict_rhs)
     }
 
     // Computes the ranges to which the sides of the unsigned comparison (lhs <
@@ -794,23 +794,23 @@ impl WordOperationTyper_32 {
         rhs: *const Word32Type,
         zone: *mut Zone,
     ) -> pair_Type_Type {
-        let mut restrict_lhs = rt::room!(Type);
-        Type::ctor(&raw mut restrict_lhs);
+        rt::local!(restrict_lhs, Type);
+        Type::ctor(restrict_lhs);
         if Word32Type::unsigned_min(rhs) == Self::max {
             // There is no value for lhs that could make (lhs <= max) false.
-            restrict_lhs = Type::None_();
+            *restrict_lhs = Type::None_();
         } else {
-            restrict_lhs = Word32Type::Range(next_larger_u32(Word32Type::unsigned_min(rhs)), Self::max, zone).base;
+            *restrict_lhs = Word32Type::Range(next_larger_u32(Word32Type::unsigned_min(rhs)), Self::max, zone).base;
         }
-        let mut restrict_rhs = rt::room!(Type);
-        Type::ctor(&raw mut restrict_rhs);
+        rt::local!(restrict_rhs, Type);
+        Type::ctor(restrict_rhs);
         if Word32Type::unsigned_max(lhs) == 0 {
             // There is no value for rhs that could make (0 <= rhs) false.
-            restrict_rhs = Type::None_();
+            *restrict_rhs = Type::None_();
         } else {
-            restrict_rhs = Word32Type::Range(0, next_smaller_u32(Word32Type::unsigned_max(lhs)), zone).base;
+            *restrict_rhs = Word32Type::Range(0, next_smaller_u32(Word32Type::unsigned_max(lhs)), zone).base;
         }
-        pair_Type_Type::new_Type_ref_Type_ref_0(&raw mut restrict_lhs, &raw mut restrict_rhs)
+        pair_Type_Type::new_Type_ref_Type_ref_0(restrict_lhs, restrict_rhs)
     }
 
     // WidenMaximal widens one of the boundary to the extreme immediately.
@@ -1389,7 +1389,7 @@ impl FloatOperationTyper_32 {
         let combine = FloatOperationTyper_32_Add_Lambda { _empty: 0 };
         if Float32Type::is_set(&raw const l) && Float32Type::is_set(&raw const r) {
             let result: Type = {
-                rt::large_temp!(t_1, __Cr_function_fn_8287d);
+                rt::temp!(t_1, __Cr_function_fn_8287d);
                 Self::ProductSet(&raw const l, &raw const r, special_values, zone, {
                     __Cr_function_fn_8287d::__Cr_ctor_Lambda_void_Lambda_647_9522d(t_1.p(), combine);
                     t_1.live()
@@ -1457,7 +1457,7 @@ impl FloatOperationTyper_64 {
         let combine = FloatOperationTyper_64_Add_Lambda { _empty: 0 };
         if Float64Type::is_set(&raw const l) && Float64Type::is_set(&raw const r) {
             let result: Type = {
-                rt::large_temp!(t_1, __Cr_function_fn_1fac5);
+                rt::temp!(t_1, __Cr_function_fn_1fac5);
                 Self::ProductSet(&raw const l, &raw const r, special_values, zone, {
                     __Cr_function_fn_1fac5::__Cr_ctor_Lambda_void_Lambda_647_df0ed(t_1.p(), combine);
                     t_1.live()
@@ -1545,7 +1545,7 @@ impl FloatOperationTyper_32 {
         let combine = FloatOperationTyper_32_Subtract_Lambda { _empty: 0 };
         if Float32Type::is_set(&raw const l) && Float32Type::is_set(&raw const r) {
             let result: Type = {
-                rt::large_temp!(t_1, __Cr_function_fn_8287d);
+                rt::temp!(t_1, __Cr_function_fn_8287d);
                 Self::ProductSet(&raw const l, &raw const r, special_values, zone, {
                     __Cr_function_fn_8287d::__Cr_ctor_Lambda_void_Lambda_647_25ddc(t_1.p(), combine);
                     t_1.live()
@@ -1611,7 +1611,7 @@ impl FloatOperationTyper_64 {
         let combine = FloatOperationTyper_64_Subtract_Lambda { _empty: 0 };
         if Float64Type::is_set(&raw const l) && Float64Type::is_set(&raw const r) {
             let result: Type = {
-                rt::large_temp!(t_1, __Cr_function_fn_1fac5);
+                rt::temp!(t_1, __Cr_function_fn_1fac5);
                 Self::ProductSet(&raw const l, &raw const r, special_values, zone, {
                     __Cr_function_fn_1fac5::__Cr_ctor_Lambda_void_Lambda_647_a4ad9(t_1.p(), combine);
                     t_1.live()
@@ -1706,7 +1706,7 @@ impl FloatOperationTyper_32 {
         let combine = FloatOperationTyper_32_Multiply_Lambda { _empty: 0 };
         if Float32Type::is_set(&raw const l) && Float32Type::is_set(&raw const r) {
             let result: Type = {
-                rt::large_temp!(t_1, __Cr_function_fn_8287d);
+                rt::temp!(t_1, __Cr_function_fn_8287d);
                 Self::ProductSet(&raw const l, &raw const r, special_values, zone, {
                     __Cr_function_fn_8287d::__Cr_ctor_Lambda_void_Lambda_647_3bbb5(t_1.p(), combine);
                     t_1.live()
@@ -1784,7 +1784,7 @@ impl FloatOperationTyper_64 {
         let combine = FloatOperationTyper_64_Multiply_Lambda { _empty: 0 };
         if Float64Type::is_set(&raw const l) && Float64Type::is_set(&raw const r) {
             let result: Type = {
-                rt::large_temp!(t_1, __Cr_function_fn_1fac5);
+                rt::temp!(t_1, __Cr_function_fn_1fac5);
                 Self::ProductSet(&raw const l, &raw const r, special_values, zone, {
                     __Cr_function_fn_1fac5::__Cr_ctor_Lambda_void_Lambda_647_60c95(t_1.p(), combine);
                     t_1.live()
@@ -1863,7 +1863,7 @@ impl FloatOperationTyper_32 {
         let combine = FloatOperationTyper_32_Divide_Lambda { _empty: 0 };
         if Float32Type::is_set(l) && Float32Type::is_set(r) {
             let result: Type = {
-                rt::large_temp!(t_1, __Cr_function_fn_8287d);
+                rt::temp!(t_1, __Cr_function_fn_8287d);
                 __Cr_function_fn_8287d::__Cr_ctor_Lambda_void_Lambda_647_146b1(t_1.p(), combine);
                 Self::ProductSet(l, r, 0, zone, t_1.live())
             };
@@ -1953,7 +1953,7 @@ impl FloatOperationTyper_64 {
         let combine = FloatOperationTyper_64_Divide_Lambda { _empty: 0 };
         if Float64Type::is_set(l) && Float64Type::is_set(r) {
             let result: Type = {
-                rt::large_temp!(t_1, __Cr_function_fn_1fac5);
+                rt::temp!(t_1, __Cr_function_fn_1fac5);
                 __Cr_function_fn_1fac5::__Cr_ctor_Lambda_void_Lambda_647_325dc(t_1.p(), combine);
                 Self::ProductSet(l, r, 0, zone, t_1.live())
             };
@@ -2275,7 +2275,7 @@ impl FloatOperationTyper_32 {
         if Float32Type::is_set(&raw const l) && Float32Type::is_set(&raw const r) {
             // TODO(nicohartmann@): There is a faster way to compute this set.
             let result: Type = {
-                rt::large_temp!(t_1, __Cr_function_fn_8287d);
+                rt::temp!(t_1, __Cr_function_fn_8287d);
                 __Cr_function_fn_8287d::__Cr_ctor_Lambda_void_Lambda_647_1545c(t_1.p(), combine);
                 Self::ProductSet(&raw const l, &raw const r, special_values, zone, t_1.live())
             };
@@ -2321,7 +2321,7 @@ impl FloatOperationTyper_64 {
         if Float64Type::is_set(&raw const l) && Float64Type::is_set(&raw const r) {
             // TODO(nicohartmann@): There is a faster way to compute this set.
             let result: Type = {
-                rt::large_temp!(t_1, __Cr_function_fn_1fac5);
+                rt::temp!(t_1, __Cr_function_fn_1fac5);
                 __Cr_function_fn_1fac5::__Cr_ctor_Lambda_void_Lambda_647_3a25c(t_1.p(), combine);
                 Self::ProductSet(&raw const l, &raw const r, special_values, zone, t_1.live())
             };
@@ -2389,7 +2389,7 @@ impl FloatOperationTyper_32 {
         if Float32Type::is_set(&raw const l) && Float32Type::is_set(&raw const r) {
             // TODO(nicohartmann@): There is a faster way to compute this set.
             let result: Type = {
-                rt::large_temp!(t_1, __Cr_function_fn_8287d);
+                rt::temp!(t_1, __Cr_function_fn_8287d);
                 __Cr_function_fn_8287d::__Cr_ctor_Lambda_void_Lambda_647_7f9b6(t_1.p(), combine);
                 Self::ProductSet(&raw const l, &raw const r, special_values, zone, t_1.live())
             };
@@ -2435,7 +2435,7 @@ impl FloatOperationTyper_64 {
         if Float64Type::is_set(&raw const l) && Float64Type::is_set(&raw const r) {
             // TODO(nicohartmann@): There is a faster way to compute this set.
             let result: Type = {
-                rt::large_temp!(t_1, __Cr_function_fn_1fac5);
+                rt::temp!(t_1, __Cr_function_fn_1fac5);
                 __Cr_function_fn_1fac5::__Cr_ctor_Lambda_void_Lambda_647_b6ab4(t_1.p(), combine);
                 Self::ProductSet(&raw const l, &raw const r, special_values, zone, t_1.live())
             };
@@ -2525,7 +2525,7 @@ impl FloatOperationTyper_32 {
         let combine = FloatOperationTyper_32_Power_Lambda { _empty: 0 };
         if Float32Type::is_set(l) && Float32Type::is_set(r) {
             let result: Type = {
-                rt::large_temp!(t_1, __Cr_function_fn_8287d);
+                rt::temp!(t_1, __Cr_function_fn_8287d);
                 __Cr_function_fn_8287d::__Cr_ctor_Lambda_void_Lambda_647_f65c4(t_1.p(), combine);
                 Self::ProductSet(l, r, special_values, zone, t_1.live())
             };
@@ -2585,7 +2585,7 @@ impl FloatOperationTyper_64 {
         let combine = FloatOperationTyper_64_Power_Lambda { _empty: 0 };
         if Float64Type::is_set(l) && Float64Type::is_set(r) {
             let result: Type = {
-                rt::large_temp!(t_1, __Cr_function_fn_1fac5);
+                rt::temp!(t_1, __Cr_function_fn_1fac5);
                 __Cr_function_fn_1fac5::__Cr_ctor_Lambda_void_Lambda_647_224b1(t_1.p(), combine);
                 Self::ProductSet(l, r, special_values, zone, t_1.live())
             };
@@ -2805,27 +2805,27 @@ impl FloatOperationTyper_64 {
         if Float64Type::is_only_nan(lhs) || Float64Type::is_only_nan(rhs) {
             return pair_Type_Type::new_Type_Type_0(&mut Type::None_(), &mut Type::None_());
         }
-        let mut restrict_lhs = rt::room!(Type);
-        Type::ctor(&raw mut restrict_lhs);
+        rt::local!(restrict_lhs, Type);
+        Type::ctor(restrict_lhs);
         if Float64Type::max(rhs) == -Self::inf {
             // There is no value for lhs that could make (lhs < -inf) true.
-            restrict_lhs = Type::None_();
+            *restrict_lhs = Type::None_();
         } else {
             let max = next_smaller_f64(Float64Type::max(rhs));
             let sv: u32 = if max >= 0.0 { Float64Type::kMinusZero } else { Float64Type::kNoSpecialValues };
-            restrict_lhs = Float64Type::Range_u32(-Self::inf, max, sv, zone).base;
+            *restrict_lhs = Float64Type::Range_u32(-Self::inf, max, sv, zone).base;
         }
-        let mut restrict_rhs = rt::room!(Type);
-        Type::ctor(&raw mut restrict_rhs);
+        rt::local!(restrict_rhs, Type);
+        Type::ctor(restrict_rhs);
         if Float64Type::min(lhs) == Self::inf {
             // There is no value for rhs that could make (inf < rhs) true.
-            restrict_rhs = Type::None_();
+            *restrict_rhs = Type::None_();
         } else {
             let min = next_larger_f64(Float64Type::min(lhs));
             let sv: u32 = if min <= 0.0 { Float64Type::kMinusZero } else { Float64Type::kNoSpecialValues };
-            restrict_rhs = Float64Type::Range_u32(min, Self::inf, sv, zone).base;
+            *restrict_rhs = Float64Type::Range_u32(min, Self::inf, sv, zone).base;
         }
-        pair_Type_Type::new_Type_ref_Type_ref_0(&raw mut restrict_lhs, &raw mut restrict_rhs)
+        pair_Type_Type::new_Type_ref_Type_ref_0(restrict_lhs, restrict_rhs)
     }
 
     // Computes the ranges to which the sides of the comparison (lhs < rhs) can be
@@ -2837,25 +2837,25 @@ impl FloatOperationTyper_64 {
         rhs: *const Float64Type,
         zone: *mut Zone,
     ) -> pair_Type_Type {
-        let mut restrict_lhs = rt::room!(Type);
-        Type::ctor(&raw mut restrict_lhs);
+        rt::local!(restrict_lhs, Type);
+        Type::ctor(restrict_lhs);
         if Float64Type::has_nan(rhs) {
-            restrict_lhs = Float64Type::Any(Float64Type::kNaN | Float64Type::kMinusZero).base;
+            *restrict_lhs = Float64Type::Any(Float64Type::kNaN | Float64Type::kMinusZero).base;
         } else {
             let lhs_sv: u32 = Float64Type::kNaN
                 | if Float64Type::min(rhs) <= 0.0 { Float64Type::kMinusZero } else { Float64Type::kNoSpecialValues };
-            restrict_lhs = Float64Type::Range_u32(Float64Type::min(rhs), Self::inf, lhs_sv, zone).base;
+            *restrict_lhs = Float64Type::Range_u32(Float64Type::min(rhs), Self::inf, lhs_sv, zone).base;
         }
-        let mut restrict_rhs = rt::room!(Type);
-        Type::ctor(&raw mut restrict_rhs);
+        rt::local!(restrict_rhs, Type);
+        Type::ctor(restrict_rhs);
         if Float64Type::has_nan(lhs) {
-            restrict_rhs = Float64Type::Any(Float64Type::kNaN | Float64Type::kMinusZero).base;
+            *restrict_rhs = Float64Type::Any(Float64Type::kNaN | Float64Type::kMinusZero).base;
         } else {
             let rhs_sv: u32 = Float64Type::kNaN
                 | if Float64Type::max(lhs) >= 0.0 { Float64Type::kMinusZero } else { Float64Type::kNoSpecialValues };
-            restrict_rhs = Float64Type::Range_u32(-Self::inf, Float64Type::max(lhs), rhs_sv, zone).base;
+            *restrict_rhs = Float64Type::Range_u32(-Self::inf, Float64Type::max(lhs), rhs_sv, zone).base;
         }
-        pair_Type_Type::new_Type_ref_Type_ref_0(&raw mut restrict_lhs, &raw mut restrict_rhs)
+        pair_Type_Type::new_Type_ref_Type_ref_0(restrict_lhs, restrict_rhs)
     }
 
     // Computes the ranges to which the sides of the comparison (lhs <= rhs) can
@@ -2891,33 +2891,33 @@ impl FloatOperationTyper_64 {
         rhs: *const Float64Type,
         zone: *mut Zone,
     ) -> pair_Type_Type {
-        let mut restrict_lhs = rt::room!(Type);
-        Type::ctor(&raw mut restrict_lhs);
+        rt::local!(restrict_lhs, Type);
+        Type::ctor(restrict_lhs);
         if Float64Type::has_nan(rhs) {
-            restrict_lhs = Float64Type::Any(Float64Type::kNaN | Float64Type::kMinusZero).base;
+            *restrict_lhs = Float64Type::Any(Float64Type::kNaN | Float64Type::kMinusZero).base;
         } else if Float64Type::min(rhs) == Self::inf {
             // The only value for lhs that could make (lhs <= inf) false is NaN.
-            restrict_lhs = Float64Type::NaN().base;
+            *restrict_lhs = Float64Type::NaN().base;
         } else {
             let min = next_larger_f64(Float64Type::min(rhs));
             let sv: u32 =
                 Float64Type::kNaN | if min <= 0.0 { Float64Type::kMinusZero } else { Float64Type::kNoSpecialValues };
-            restrict_lhs = Float64Type::Range_u32(min, Self::inf, sv, zone).base;
+            *restrict_lhs = Float64Type::Range_u32(min, Self::inf, sv, zone).base;
         }
-        let mut restrict_rhs = rt::room!(Type);
-        Type::ctor(&raw mut restrict_rhs);
+        rt::local!(restrict_rhs, Type);
+        Type::ctor(restrict_rhs);
         if Float64Type::has_nan(lhs) {
-            restrict_rhs = Float64Type::Any(Float64Type::kNaN | Float64Type::kMinusZero).base;
+            *restrict_rhs = Float64Type::Any(Float64Type::kNaN | Float64Type::kMinusZero).base;
         } else if Float64Type::max(lhs) == -Self::inf {
             // The only value for rhs that could make (-inf <= rhs) false is NaN.
-            restrict_rhs = Float64Type::NaN().base;
+            *restrict_rhs = Float64Type::NaN().base;
         } else {
             let max = next_smaller_f64(Float64Type::max(lhs));
             let sv: u32 =
                 Float64Type::kNaN | if max >= 0.0 { Float64Type::kMinusZero } else { Float64Type::kNoSpecialValues };
-            restrict_rhs = Float64Type::Range_u32(-Self::inf, max, sv, zone).base;
+            *restrict_rhs = Float64Type::Range_u32(-Self::inf, max, sv, zone).base;
         }
-        pair_Type_Type::new_Type_ref_Type_ref_0(&raw mut restrict_lhs, &raw mut restrict_rhs)
+        pair_Type_Type::new_Type_ref_Type_ref_0(restrict_lhs, restrict_rhs)
     }
 }
 
@@ -2952,7 +2952,7 @@ impl Typer {
         if reps.size() == 1 {
             return Self::TypeForRepresentation(*reps.op_index(0));
         }
-        rt::large!(tuple_types, SmallVector_Type_4);
+        rt::local!(tuple_types, SmallVector_Type_4);
         SmallVector_Type_4::ctor(tuple_types);
         let _tuple_types = rt::guard(tuple_types);
         for rep in rt::values(reps.begin(), reps.end()) {
@@ -3672,7 +3672,7 @@ impl Typer {
             // The input is implicitly converted to word32.
             let w64: *const Word64Type = Type::AsWord64(input);
             if Word64Type::is_set(w64) {
-                rt::large!(elements, SmallVector_u32_16);
+                rt::local!(elements, SmallVector_u32_16);
                 SmallVector_u32_16::ctor(elements);
                 let _elements = rt::guard(elements);
                 let range_1 = Word64Type::set_elements(w64);
@@ -3680,7 +3680,7 @@ impl Typer {
                     SmallVector_u32_16::push_back(elements, e as u32);
                 }
                 return {
-                    rt::large_temp!(t_1, SmallVector_u32_16);
+                    rt::temp!(t_1, SmallVector_u32_16);
                     SmallVector_u32_16::ctor_SmallVector_u32_16_ref(t_1.p(), elements);
                     WordOperationTyper_32::FromElements(t_1.live(), zone)
                 };
@@ -3786,7 +3786,7 @@ impl Typer {
                 return false;
             }
         }
-        rt::large!(s, stringstream);
+        rt::local!(s, stringstream);
         stringstream::ctor(s);
         let _s = rt::guard(s);
         op_shl((s as *mut u8).add(16) as *mut ostream, expected);

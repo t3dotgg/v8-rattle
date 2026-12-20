@@ -203,12 +203,12 @@ impl TypeArgumentInference {
     }
 
     pub unsafe fn MatchGeneric(this: *mut Self, parameter: *mut BasicTypeExpression, argument_type: *const Type) {
-        let mut qualified_name = rt::room!(QualifiedName);
+        rt::local!(qualified_name, QualifiedName);
         {
             rt::temp!(t_1, vector_string);
             rt::temp!(t_2, string);
             QualifiedName::ctor_vector_string(
-                &raw mut qualified_name,
+                qualified_name,
                 {
                     vector_string::__Cr_ctor_vector_string_ref_d842b(
                         t_1.p(),
@@ -222,8 +222,8 @@ impl TypeArgumentInference {
                 },
             );
         }
-        let _qualified_name = rt::guard(&raw mut qualified_name);
-        let generic_type = rt::ok!(Declarations::LookupUniqueGenericType(&raw const qualified_name));
+        let _qualified_name = rt::guard(qualified_name);
+        let generic_type = rt::ok!(Declarations::LookupUniqueGenericType(qualified_name));
         let specialized_from: *const MaybeSpecializationKey = Type::GetSpecializedFrom(argument_type);
         if !MaybeSpecializationKey::to_bool(specialized_from)
             || (*MaybeSpecializationKey::op_arrow_const(specialized_from)).generic != generic_type

@@ -2497,19 +2497,15 @@ pub unsafe fn GetShouldThrow(isolate: *mut Isolate, should_throw: Maybe_ShouldTh
         return kThrowOnError;
     }
     {
-        let mut it = rt::room!(StackFrameIterator);
-        StackFrameIterator::ctor_Isolate_ptr_ThreadLocalTop_ptr(
-            &raw mut it,
-            isolate,
-            Isolate::thread_local_top(isolate),
-        );
-        'outer: while !StackFrameIteratorBase::done(&raw const it.base) {
+        rt::local!(it, StackFrameIterator);
+        StackFrameIterator::ctor_Isolate_ptr_ThreadLocalTop_ptr(it, isolate, Isolate::thread_local_top(isolate));
+        'outer: while !StackFrameIteratorBase::done(it as *const StackFrameIteratorBase) {
             'next: {
-                if !StackFrame::is_javascript(StackFrameIterator::frame(&raw const it)) {
+                if !StackFrame::is_javascript(StackFrameIterator::frame(it)) {
                     break 'next;
                 }
                 // Get the language mode from closure.
-                let js_frame = StackFrameIterator::frame(&raw const it) as *mut JavaScriptFrame;
+                let js_frame = StackFrameIterator::frame(it) as *mut JavaScriptFrame;
                 let mut functions = vector_Tagged_SharedFunctionInfo::new();
                 let _functions = rt::guard(&raw mut functions);
                 ((**(js_frame as *const *const JavaScriptFrame_vtable)).GetFunctions)(js_frame, &raw mut functions);
@@ -2521,7 +2517,7 @@ pub unsafe fn GetShouldThrow(isolate: *mut Isolate, should_throw: Maybe_ShouldTh
                 }
                 break 'outer;
             }
-            StackFrameIterator::Advance(&raw mut it);
+            StackFrameIterator::Advance(it);
         }
     }
     if is_sloppy(mode) { kDontThrow } else { kThrowOnError }
@@ -2544,7 +2540,7 @@ pub unsafe fn ComparisonResultToBool(op: Operation, result: ComparisonResult) ->
 
 pub unsafe fn ToString(ret: *mut string, instance_type: InstanceType) {
     if IsJSApiObject_InstanceType(instance_type) {
-        rt::large!(ss, stringstream);
+        rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         ostream::op_shl_i32(
@@ -3813,7 +3809,7 @@ pub unsafe fn ToString(ret: *mut string, instance_type: InstanceType) {
         }
         _ => {}
     }
-    rt::large!(ss, stringstream);
+    rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss_2 = rt::guard(ss);
     op_shl_char_traits_i8_i8_ptr(
@@ -4685,8 +4681,8 @@ pub unsafe fn NoSideEffectsErrorToString(
     }
     let error_suffix_size = size_of::<[i8; 22]>() as u32;
     let suffix_size: u32 = error_suffix_size.min(String_::length(msg_str.op_arrow().op_arrow().op_arrow()));
-    let mut builder = rt::room!(IncrementalStringBuilder);
-    IncrementalStringBuilder::ctor(&raw mut builder, isolate);
+    rt::local!(builder, IncrementalStringBuilder);
+    IncrementalStringBuilder::ctor(builder, isolate);
     if String_::length(name_str.op_arrow().op_arrow().op_arrow()).wrapping_add(suffix_size).wrapping_add(2)
         > String_::kMaxLength
     {
@@ -4699,28 +4695,22 @@ pub unsafe fn NoSideEffectsErrorToString(
                 .wrapping_sub(error_suffix_size)
                 .wrapping_sub(connector_size as u32),
         ));
-        IncrementalStringBuilder::AppendString_DirectHandle_String_(&raw mut builder, truncated_name);
-        IncrementalStringBuilder::AppendCStringLiteral_7(&raw mut builder, NoSideEffectsErrorToString_connector.p());
-        IncrementalStringBuilder::AppendCStringLiteral_22(
-            &raw mut builder,
-            NoSideEffectsErrorToString_error_suffix.p(),
-        );
+        IncrementalStringBuilder::AppendString_DirectHandle_String_(builder, truncated_name);
+        IncrementalStringBuilder::AppendCStringLiteral_7(builder, NoSideEffectsErrorToString_connector.p());
+        IncrementalStringBuilder::AppendCStringLiteral_22(builder, NoSideEffectsErrorToString_error_suffix.p());
     } else {
-        IncrementalStringBuilder::AppendString_DirectHandle_String_(&raw mut builder, name_str);
-        IncrementalStringBuilder::AppendCStringLiteral_3(&raw mut builder, c": ".as_ptr() as *const [i8; 3]);
-        if (IncrementalStringBuilder::Length(&raw const builder) as u32)
+        IncrementalStringBuilder::AppendString_DirectHandle_String_(builder, name_str);
+        IncrementalStringBuilder::AppendCStringLiteral_3(builder, c": ".as_ptr() as *const [i8; 3]);
+        if (IncrementalStringBuilder::Length(builder) as u32)
             .wrapping_add(String_::length(msg_str.op_arrow().op_arrow().op_arrow()))
             <= String_::kMaxLength
         {
-            IncrementalStringBuilder::AppendString_DirectHandle_String_(&raw mut builder, msg_str);
+            IncrementalStringBuilder::AppendString_DirectHandle_String_(builder, msg_str);
         } else {
-            IncrementalStringBuilder::AppendCStringLiteral_22(
-                &raw mut builder,
-                NoSideEffectsErrorToString_error_suffix.p(),
-            );
+            IncrementalStringBuilder::AppendCStringLiteral_22(builder, NoSideEffectsErrorToString_error_suffix.p());
         }
     }
-    IncrementalStringBuilder::Finish(&raw mut builder, kThrowOnError).ToHandleChecked()
+    IncrementalStringBuilder::Finish(builder, kThrowOnError).ToHandleChecked()
 }
 
 pub static NoSideEffectsErrorToString_error_suffix: rt::Const<[i8; 22]> =
@@ -4734,9 +4724,9 @@ impl Object {
         isolate: *mut Isolate,
         input: DirectHandle_Object,
     ) -> MaybeDirectHandle_String_ {
-        let mut no_js = rt::room!(DisallowJavascriptExecution);
-        DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, isolate);
-        let _no_js = rt::guard(&raw mut no_js);
+        rt::local!(no_js, DisallowJavascriptExecution);
+        DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
+        let _no_js = rt::guard(no_js);
         if IsAnyHole(input.op_deref()) {
             let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
             if IsTheHole(input.op_deref()) {
@@ -4878,18 +4868,18 @@ impl Object {
                 return MaybeDirectHandle_String_::new();
             }
             if String_::length(fun_str.op_arrow().op_arrow().op_arrow()) > 128 {
-                let mut builder = rt::room!(IncrementalStringBuilder);
-                IncrementalStringBuilder::ctor(&raw mut builder, isolate);
+                rt::local!(builder, IncrementalStringBuilder);
+                IncrementalStringBuilder::ctor(builder, isolate);
                 IncrementalStringBuilder::AppendString_DirectHandle_String_(
-                    &raw mut builder,
+                    builder,
                     Factory::NewSubString_String__DirectHandle(Isolate::factory(isolate), fun_str, 0, 111),
                 );
                 IncrementalStringBuilder::AppendCStringLiteral_16(
-                    &raw mut builder,
+                    builder,
                     c"...<omitted>...".as_ptr() as *const [i8; 16],
                 );
                 IncrementalStringBuilder::AppendString_DirectHandle_String_(
-                    &raw mut builder,
+                    builder,
                     Factory::NewSubString_String__DirectHandle(
                         Isolate::factory(isolate),
                         fun_str,
@@ -4898,7 +4888,7 @@ impl Object {
                     ),
                 );
                 return MaybeDirectHandle_String_::new_String__DirectHandle_String_(
-                    IncrementalStringBuilder::Finish(&raw mut builder, kThrowOnError).ToHandleChecked(),
+                    IncrementalStringBuilder::Finish(builder, kThrowOnError).ToHandleChecked(),
                 );
             }
             return MaybeDirectHandle_String_::new_String__DirectHandle_String_(fun_str);
@@ -4916,9 +4906,9 @@ impl Object {
                     ),
                 );
             }
-            let mut builder = rt::room!(IncrementalStringBuilder);
-            IncrementalStringBuilder::ctor(&raw mut builder, isolate);
-            IncrementalStringBuilder::AppendCStringLiteral_8(&raw mut builder, c"Symbol(".as_ptr() as *const [i8; 8]);
+            rt::local!(builder, IncrementalStringBuilder);
+            IncrementalStringBuilder::ctor(builder, isolate);
+            IncrementalStringBuilder::AppendCStringLiteral_8(builder, c"Symbol(".as_ptr() as *const [i8; 8]);
             if IsString_Tagged_HeapObject(Symbol::description(symbol.op_arrow().op_arrow().op_arrow()).base) {
                 let description = DirectHandle_String_::new_Tagged_String__Isolate_ptr(
                     Cast_String__c240(
@@ -4929,15 +4919,15 @@ impl Object {
                 );
                 if String_::length(description.op_arrow().op_arrow().op_arrow()) > 128 {
                     IncrementalStringBuilder::AppendString_DirectHandle_String_(
-                        &raw mut builder,
+                        builder,
                         Factory::NewSubString_String__DirectHandle(Isolate::factory(isolate), description, 0, 56),
                     );
                     IncrementalStringBuilder::AppendCStringLiteral_16(
-                        &raw mut builder,
+                        builder,
                         c"...<omitted>...".as_ptr() as *const [i8; 16],
                     );
                     IncrementalStringBuilder::AppendString_DirectHandle_String_(
-                        &raw mut builder,
+                        builder,
                         Factory::NewSubString_String__DirectHandle(
                             Isolate::factory(isolate),
                             description,
@@ -4946,12 +4936,12 @@ impl Object {
                         ),
                     );
                 } else {
-                    IncrementalStringBuilder::AppendString_DirectHandle_String_(&raw mut builder, description);
+                    IncrementalStringBuilder::AppendString_DirectHandle_String_(builder, description);
                 }
             }
-            IncrementalStringBuilder::AppendCharacter(&raw mut builder, b')');
+            IncrementalStringBuilder::AppendCharacter(builder, b')');
             return MaybeDirectHandle_String_::new_String__DirectHandle_String_(
-                IncrementalStringBuilder::Finish(&raw mut builder, kThrowOnError).ToHandleChecked(),
+                IncrementalStringBuilder::Finish(builder, kThrowOnError).ToHandleChecked(),
             );
         } else if IsJSReceiver(input.op_deref()) {
             // -- J S R e c e i v e r
@@ -5012,18 +5002,13 @@ impl Object {
                         }
                     }
                     if String_::length(ctor_name.op_arrow().op_arrow().op_arrow()) != 0 {
-                        let mut builder = rt::room!(IncrementalStringBuilder);
-                        IncrementalStringBuilder::ctor(&raw mut builder, isolate);
-                        IncrementalStringBuilder::AppendCStringLiteral_3(
-                            &raw mut builder,
-                            c"#<".as_ptr() as *const [i8; 3],
-                        );
-                        IncrementalStringBuilder::AppendString_DirectHandle_String_(&raw mut builder, ctor_name);
-                        IncrementalStringBuilder::AppendCharacter(&raw mut builder, b'>');
+                        rt::local!(builder, IncrementalStringBuilder);
+                        IncrementalStringBuilder::ctor(builder, isolate);
+                        IncrementalStringBuilder::AppendCStringLiteral_3(builder, c"#<".as_ptr() as *const [i8; 3]);
+                        IncrementalStringBuilder::AppendString_DirectHandle_String_(builder, ctor_name);
+                        IncrementalStringBuilder::AppendCharacter(builder, b'>');
                         let mut result = DirectHandle_String_::new();
-                        if IncrementalStringBuilder::Finish(&raw mut builder, kThrowOnError)
-                            .ToHandle_String_(&raw mut result)
-                        {
+                        if IncrementalStringBuilder::Finish(builder, kThrowOnError).ToHandle_String_(&raw mut result) {
                             return MaybeDirectHandle_String_::new_String__DirectHandle_String_(result);
                         }
                         Object_NoSideEffectsToMaybeString_Lambda::call(&raw const ClearExceptionIfNeeded);
@@ -5056,9 +5041,9 @@ impl Object_NoSideEffectsToMaybeString_Lambda {
 impl Object {
     // static
     pub unsafe fn NoSideEffectsToString(isolate: *mut Isolate, input: DirectHandle_Object) -> DirectHandle_String_ {
-        let mut no_js = rt::room!(DisallowJavascriptExecution);
-        DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, isolate);
-        let _no_js = rt::guard(&raw mut no_js);
+        rt::local!(no_js, DisallowJavascriptExecution);
+        DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
+        let _no_js = rt::guard(no_js);
         // Try to convert input to a meaningful string.
         let maybe_string = Self::NoSideEffectsToMaybeString(isolate, input);
         let mut string_handle = DirectHandle_String_::new();
@@ -5104,15 +5089,15 @@ impl Object {
         } else {
             builtin_tag
         };
-        let mut builder = rt::room!(IncrementalStringBuilder);
-        IncrementalStringBuilder::ctor(&raw mut builder, isolate);
-        IncrementalStringBuilder::AppendCStringLiteral_9(&raw mut builder, c"[object ".as_ptr() as *const [i8; 9]);
+        rt::local!(builder, IncrementalStringBuilder);
+        IncrementalStringBuilder::ctor(builder, isolate);
+        IncrementalStringBuilder::AppendCStringLiteral_9(builder, c"[object ".as_ptr() as *const [i8; 9]);
         // This threshold must be sufficiently far below String::kMaxLength that
         // the {builder}'s result can never exceed that limit.
         let kMaxPrintedStringLength: i32 = 1000;
-        IncrementalStringBuilder::AppendStringCapped(&raw mut builder, tag, kMaxPrintedStringLength as u32);
-        IncrementalStringBuilder::AppendCharacter(&raw mut builder, b']');
-        IncrementalStringBuilder::Finish(&raw mut builder, kThrowOnError).ToHandleChecked()
+        IncrementalStringBuilder::AppendStringCapped(builder, tag, kMaxPrintedStringLength as u32);
+        IncrementalStringBuilder::AppendCharacter(builder, b']');
+        IncrementalStringBuilder::Finish(builder, kThrowOnError).ToHandleChecked()
     }
 
     // static
@@ -6164,9 +6149,9 @@ impl Object {
                     LookupIterator::isolate(it),
                 );
                 let val: Handle_JSFunction = {
-                    let mut t_1 = rt::room!(Factory_JSFunctionBuilder);
+                    rt::local!(t_1, Factory_JSFunctionBuilder);
                     Factory_JSFunctionBuilder::ctor(
-                        &raw mut t_1,
+                        t_1,
                         LookupIterator::isolate(it),
                         shared,
                         DirectHandle_Context::New(
@@ -6175,20 +6160,20 @@ impl Object {
                         ),
                     );
                     Factory_JSFunctionBuilder::Build(Factory_JSFunctionBuilder::set_allocation_type(
-                        Factory_JSFunctionBuilder::set_feedback_cell(&raw mut t_1, feedback_cell),
+                        Factory_JSFunctionBuilder::set_feedback_cell(t_1, feedback_cell),
                         allocation_type::kYoung,
                     ))
                 };
-                let mut it2 = rt::room!(LookupIterator);
+                rt::local!(it2, LookupIterator);
                 LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
-                    &raw mut it2,
+                    it2,
                     LookupIterator::isolate(it),
                     DirectHandle_JSAny::new_JSObject_DirectHandle_JSObject(holder),
                     LookupIterator::GetName(it),
                     LookupIterator::OWN_SKIP_INTERCEPTOR,
                 );
                 let result = Maybe_bool::ToChecked(&Self::SetProperty(
-                    &raw mut it2,
+                    it2,
                     DirectHandle_Object::new_JSFunction(val),
                     store_origin::kNamed,
                     Nothing_ShouldThrow(),
@@ -6464,22 +6449,20 @@ impl JSProxy {
         // 7. If trap is undefined, then
         if IsUndefined(trap.op_deref()) {
             // 7.a Return target.[[Get]](P, Receiver).
-            let mut key = rt::room!(PropertyKey);
-            PropertyKey::ctor_DirectHandle(&raw mut key, isolate, name);
-            let mut it = rt::room!(LookupIterator);
+            rt::local!(key, PropertyKey);
+            PropertyKey::ctor_DirectHandle(key, isolate, name);
+            rt::local!(it, LookupIterator);
             LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_PropertyKey_ref__c02d8(
-                &raw mut it,
+                it,
                 isolate,
                 receiver,
-                key,
+                *key,
                 DirectHandle_JSAny::new_JSReceiver_DirectHandle_JSReceiver(target),
                 LookupIterator::DEFAULT,
             );
-            let result = Cast_JSAny_Object_MaybeHandle(
-                Object::GetProperty(&raw mut it, false),
-                SourceLocation::CurrentIfDebug(),
-            );
-            *was_found = LookupIterator::IsFound(&raw const it);
+            let result =
+                Cast_JSAny_Object_MaybeHandle(Object::GetProperty(it, false), SourceLocation::CurrentIfDebug());
+            *was_found = LookupIterator::IsFound(it);
             return result;
         }
         // 8. Let trapResult be ? Call(trap, handler, «target, P, Receiver»).
@@ -6812,7 +6795,7 @@ impl Object {
                 Isolate::factory(isolate) as *mut FactoryBase_Factory
             ));
         }
-        rt::large!(args, PropertyCallbackArguments);
+        rt::local!(args, PropertyCallbackArguments);
         PropertyCallbackArguments::ctor(args, isolate, LookupIterator::GetHolderForApi(it));
         let _args = rt::guard(args);
         let result = PropertyCallbackArguments::CallAccessorGetter(args, isolate, info, name);
@@ -6869,15 +6852,15 @@ impl Object {
         }
         if IsFunctionTemplateInfo(getter.op_deref()) {
             let holder = LookupIterator::GetHolder_JSObject(it);
-            let mut save = rt::room!(SaveAndSwitchContext);
+            rt::local!(save, SaveAndSwitchContext);
             SaveAndSwitchContext::ctor(
-                &raw mut save,
+                save,
                 isolate,
                 Tagged_Context::new_NativeContext(*optional_Tagged_NativeContext::__Cr_value_51438(
                     &mut JSReceiver::GetCreationContext(holder.op_arrow().op_arrow().op_arrow() as *const JSReceiver),
                 )),
             );
-            let _save = rt::guard(&raw mut save);
+            let _save = rt::guard(save);
             return Cast_JSAny_Object_MaybeHandle(
                 Builtins::InvokeApiFunction(
                     isolate,
@@ -6920,7 +6903,7 @@ impl Object {
             // not have a setter.
             return Just_bool_148(true);
         }
-        rt::large!(args, PropertyCallbackArguments);
+        rt::local!(args, PropertyCallbackArguments);
         PropertyCallbackArguments::ctor_Maybe_ShouldThrow(
             args,
             isolate,
@@ -6995,15 +6978,15 @@ impl Object {
         }
         if IsFunctionTemplateInfo(setter.op_deref()) {
             let holder = LookupIterator::GetHolder_JSObject(it);
-            let mut save = rt::room!(SaveAndSwitchContext);
+            rt::local!(save, SaveAndSwitchContext);
             SaveAndSwitchContext::ctor(
-                &raw mut save,
+                save,
                 isolate,
                 Tagged_Context::new_NativeContext(*optional_Tagged_NativeContext::__Cr_value_51438(
                     &mut JSReceiver::GetCreationContext(holder.op_arrow().op_arrow().op_arrow() as *const JSReceiver),
                 )),
             );
-            let _save = rt::guard(&raw mut save);
+            let _save = rt::guard(save);
             let mut args: [DirectHandle_Object; 1] = [value];
             if Builtins::InvokeApiFunction(
                 isolate,
@@ -7411,14 +7394,14 @@ impl Object {
 }
 
 pub unsafe fn ShortPrint__IO_FILE_ptr(obj: Tagged_Object, out: *mut _IO_FILE) {
-    rt::large!(os, OFStream);
+    rt::local!(os, OFStream);
     OFStream::ctor(os, out);
     let _os = rt::guard(os);
     op_shl(os as *mut ostream, &Brief::new_1(obj.base));
 }
 
 pub unsafe fn ShortPrint_StringStream_ptr(obj: Tagged_Object, accumulator: *mut StringStream) {
-    rt::large!(os, ostringstream);
+    rt::local!(os, ostringstream);
     ostringstream::ctor(os);
     let _os = rt::guard(os);
     op_shl(os as *mut ostream, &Brief::new_1(obj.base));
@@ -8021,15 +8004,15 @@ impl Object {
         store_origin: StoreOrigin,
         should_throw: Maybe_ShouldThrow,
     ) -> MaybeHandle_Object {
-        let mut it = rt::room!(LookupIterator);
+        rt::local!(it, LookupIterator);
         LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
-            &raw mut it,
+            it,
             isolate,
             object,
             name,
             LookupIterator::DEFAULT,
         );
-        if Self::SetProperty(&raw mut it, value, store_origin, should_throw).IsEmpty() {
+        if Self::SetProperty(it, value, store_origin, should_throw).IsEmpty() {
             return MaybeHandle_Object::new_NullMaybeType(kNullMaybe);
         }
         MaybeHandle_Object::new_Object(indirect_handle_Object_Isolate_ptr(value, isolate))
@@ -8367,9 +8350,9 @@ impl Object {
             Cast_JSReceiver_JSAny_DirectHandle(LookupIterator::GetReceiver(it), SourceLocation::CurrentIfDebug());
         // Note, the callers rely on the fact that this code is redoing the full own
         // lookup from scratch.
-        let mut own_lookup = rt::room!(LookupIterator);
+        rt::local!(own_lookup, LookupIterator);
         LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_PropertyKey_ref__a2a8a(
-            &raw mut own_lookup,
+            own_lookup,
             isolate,
             DirectHandle_JSAny::new_JSReceiver_DirectHandle_JSReceiver(receiver),
             LookupIterator::GetKey(it),
@@ -8377,27 +8360,23 @@ impl Object {
         );
         loop {
             'next: {
-                let on_1 = LookupIterator::state(&raw const own_lookup);
+                let on_1 = LookupIterator::state(own_lookup);
                 match on_1 {
                     LookupIterator::ACCESS_CHECK => {
-                        if !LookupIterator::HasAccess(&raw const own_lookup) {
-                            return JSObject::SetPropertyWithFailedAccessCheck(
-                                &raw mut own_lookup,
-                                value,
-                                should_throw,
-                            );
+                        if !LookupIterator::HasAccess(own_lookup) {
+                            return JSObject::SetPropertyWithFailedAccessCheck(own_lookup, value, should_throw);
                         }
                         break 'next;
                     }
                     LookupIterator::ACCESSOR | LookupIterator::TYPED_ARRAY_INDEX_NOT_FOUND => {
                         if on_1 == LookupIterator::ACCESSOR {
-                            let accessors = LookupIterator::GetAccessors(&raw const own_lookup);
+                            let accessors = LookupIterator::GetAccessors(own_lookup);
                             if IsAccessorInfo(accessors.op_deref()) {
-                                if LookupIterator::IsReadOnly(&raw const own_lookup) {
-                                    return Self::WriteToReadOnlyProperty(&raw mut own_lookup, value, should_throw);
+                                if LookupIterator::IsReadOnly(own_lookup) {
+                                    return Self::WriteToReadOnlyProperty(own_lookup, value, should_throw);
                                 }
                                 return Self::SetPropertyWithAccessor_DirectHandle_AccessorInfo(
-                                    &raw mut own_lookup,
+                                    own_lookup,
                                     Cast_AccessorInfo_Object_DirectHandle(accessors, SourceLocation::CurrentIfDebug()),
                                     value,
                                     should_throw,
@@ -8415,14 +8394,14 @@ impl Object {
                         rt::fatal!(V8_Fatal, c"unreachable code");
                     }
                     LookupIterator::DATA => {
-                        if LookupIterator::IsReadOnly(&raw const own_lookup) {
-                            return Self::WriteToReadOnlyProperty(&raw mut own_lookup, value, should_throw);
+                        if LookupIterator::IsReadOnly(own_lookup) {
+                            return Self::WriteToReadOnlyProperty(own_lookup, value, should_throw);
                         }
-                        return Self::SetDataProperty(&raw mut own_lookup, value);
+                        return Self::SetDataProperty(own_lookup, value);
                     }
                     LookupIterator::INTERCEPTOR | LookupIterator::JSPROXY => {
                         let mut desc = PropertyDescriptor::new();
-                        let owned = JSReceiver::GetOwnPropertyDescriptor(&raw mut own_lookup, &raw mut desc);
+                        let owned = JSReceiver::GetOwnPropertyDescriptor(own_lookup, &raw mut desc);
                         if owned.IsEmpty() {
                             return Nothing_bool();
                         }
@@ -8430,8 +8409,8 @@ impl Object {
                             // |own_lookup| might become outdated at this point anyway.
                             // TODO(leszeks): Remove this restart since we don't really use the
                             // lookup iterator after this.
-                            LookupIterator::Restart(&raw mut own_lookup);
-                            if !Self::CheckContextualStoreToJSGlobalObject(&raw mut own_lookup, should_throw) {
+                            LookupIterator::Restart(own_lookup);
+                            if !Self::CheckContextualStoreToJSGlobalObject(own_lookup, should_throw) {
                                 return Nothing_bool();
                             }
                             return JSReceiver::CreateDataProperty_Isolate_ptr_DirectHandle_JSReceiver_PropertyKey(
@@ -8466,11 +8445,11 @@ impl Object {
                         );
                     }
                     LookupIterator::NOT_FOUND => {
-                        if !Self::CheckContextualStoreToJSGlobalObject(&raw mut own_lookup, should_throw) {
+                        if !Self::CheckContextualStoreToJSGlobalObject(own_lookup, should_throw) {
                             return Nothing_bool();
                         }
                         return Self::AddDataProperty(
-                            &raw mut own_lookup,
+                            own_lookup,
                             value,
                             NONE,
                             should_throw,
@@ -8501,7 +8480,7 @@ impl Object {
                     }
                     LookupIterator::MODULE_NAMESPACE => {
                         let mut desc = PropertyDescriptor::new();
-                        let owned = JSReceiver::GetOwnPropertyDescriptor(&raw mut own_lookup, &raw mut desc);
+                        let owned = JSReceiver::GetOwnPropertyDescriptor(own_lookup, &raw mut desc);
                         if owned.IsEmpty() {
                             return Nothing_bool();
                         }
@@ -8557,7 +8536,7 @@ impl Object {
                 }
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
-            LookupIterator::Next(&raw mut own_lookup);
+            LookupIterator::Next(own_lookup);
         }
     }
 
@@ -9358,18 +9337,18 @@ impl JSProxy {
             return Maybe_bool::new_NullMaybeType(kNullMaybe);
         }
         if IsUndefined(trap.op_deref()) {
-            let mut key = rt::room!(PropertyKey);
-            PropertyKey::ctor_DirectHandle(&raw mut key, isolate, name);
-            let mut it = rt::room!(LookupIterator);
+            rt::local!(key, PropertyKey);
+            PropertyKey::ctor_DirectHandle(key, isolate, name);
+            rt::local!(it, LookupIterator);
             LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_PropertyKey_ref__c02d8(
-                &raw mut it,
+                it,
                 isolate,
                 receiver,
-                key,
+                *key,
                 DirectHandle_JSAny::new_JSReceiver_DirectHandle_JSReceiver(target),
                 LookupIterator::DEFAULT,
             );
-            return Object::SetSuperProperty(&raw mut it, value, store_origin::kMaybeKeyed, should_throw);
+            return Object::SetSuperProperty(it, value, store_origin::kMaybeKeyed, should_throw);
         }
         let mut trap_result = DirectHandle_Object::new();
         let mut args: [DirectHandle_Object; 4] = [
@@ -10324,17 +10303,17 @@ impl JSProxy {
                 SourceLocation::CurrentIfDebug(),
             )
         });
-        let mut it = rt::room!(LookupIterator);
+        rt::local!(it, LookupIterator);
         LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_8d631(
-            &raw mut it,
+            it,
             isolate,
             DirectHandle_JSAny::new_JSProxy(proxy),
             DirectHandle_Name::new_Symbol_DirectHandle_Symbol(private_name),
             DirectHandle_JSAny::new_JSProxy(proxy),
             LookupIterator::DEFAULT,
         );
-        if LookupIterator::IsFound(&raw const it) {
-            LookupIterator::WriteDataValue(&raw mut it, value, false);
+        if LookupIterator::IsFound(it) {
+            LookupIterator::WriteDataValue(it, value, false);
             return Just_bool_148(true);
         }
         let details = PropertyDetails::new_PropertyKind_PropertyAttributes_PropertyConstne(
@@ -11341,15 +11320,15 @@ impl Name {
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
             ));
         }
-        let mut builder = rt::room!(IncrementalStringBuilder);
-        IncrementalStringBuilder::ctor(&raw mut builder, isolate);
-        IncrementalStringBuilder::AppendCharacter(&raw mut builder, b'[');
+        rt::local!(builder, IncrementalStringBuilder);
+        IncrementalStringBuilder::ctor(builder, isolate);
+        IncrementalStringBuilder::AppendCharacter(builder, b'[');
         IncrementalStringBuilder::AppendString_DirectHandle_String_(
-            &raw mut builder,
+            builder,
             Cast_String__Object_DirectHandle(description, SourceLocation::CurrentIfDebug()),
         );
-        IncrementalStringBuilder::AppendCharacter(&raw mut builder, b']');
-        IncrementalStringBuilder::Finish(&raw mut builder, kThrowOnError)
+        IncrementalStringBuilder::AppendCharacter(builder, b']');
+        IncrementalStringBuilder::Finish(builder, kThrowOnError)
     }
 
     // static
@@ -11362,12 +11341,12 @@ impl Name {
         if !Self::ToFunctionName(isolate, name).To_String_(&raw mut name_string) {
             return MaybeDirectHandle_String_::new_NullMaybeType(kNullMaybe);
         }
-        let mut builder = rt::room!(IncrementalStringBuilder);
-        IncrementalStringBuilder::ctor(&raw mut builder, isolate);
-        IncrementalStringBuilder::AppendString_DirectHandle_String_(&raw mut builder, prefix);
-        IncrementalStringBuilder::AppendCharacter(&raw mut builder, b' ');
-        IncrementalStringBuilder::AppendString_DirectHandle_String_(&raw mut builder, name_string);
-        IncrementalStringBuilder::Finish(&raw mut builder, kThrowOnError)
+        rt::local!(builder, IncrementalStringBuilder);
+        IncrementalStringBuilder::ctor(builder, isolate);
+        IncrementalStringBuilder::AppendString_DirectHandle_String_(builder, prefix);
+        IncrementalStringBuilder::AppendCharacter(builder, b' ');
+        IncrementalStringBuilder::AppendString_DirectHandle_String_(builder, name_string);
+        IncrementalStringBuilder::Finish(builder, kThrowOnError)
     }
 }
 
@@ -11729,9 +11708,9 @@ impl JSArray {
         raw_dest: usize,
     ) -> usize {
         let no_gc = DisallowGarbageCollection::new();
-        let mut no_js = rt::room!(DisallowJavascriptExecution);
-        DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, isolate);
-        let _no_js = rt::guard(&raw mut no_js);
+        rt::local!(no_js, DisallowJavascriptExecution);
+        DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
+        let _no_js = rt::guard(no_js);
         let chunk_list_head = Cast_FixedArray_Object_Tagged(
             Tagged_Object::new_usize(raw_chunk_list_head),
             SourceLocation::CurrentIfDebug(),
@@ -12589,28 +12568,28 @@ impl JSPromise {
             DirectHandle_JSPromise::new_JSPromise(capability_promise),
         );
         let capability_resolve: DirectHandle_JSFunction = {
-            let mut t_1 = rt::room!(Factory_JSFunctionBuilder);
+            rt::local!(t_1, Factory_JSFunctionBuilder);
             Factory_JSFunctionBuilder::ctor(
-                &raw mut t_1,
+                t_1,
                 isolate,
                 DirectHandle_SharedFunctionInfo::new_SharedFunctionInfo(
                     Factory::promise_capability_default_resolve_shared_fun(factory),
                 ),
                 promise_resolving_functions_context,
             );
-            DirectHandle_JSFunction::new_JSFunction(Factory_JSFunctionBuilder::Build(&raw mut t_1))
+            DirectHandle_JSFunction::new_JSFunction(Factory_JSFunctionBuilder::Build(t_1))
         };
         let capability_reject: DirectHandle_JSFunction = {
-            let mut t_2 = rt::room!(Factory_JSFunctionBuilder);
+            rt::local!(t_2, Factory_JSFunctionBuilder);
             Factory_JSFunctionBuilder::ctor(
-                &raw mut t_2,
+                t_2,
                 isolate,
                 DirectHandle_SharedFunctionInfo::new_SharedFunctionInfo(
                     Factory::promise_capability_default_reject_shared_fun(factory),
                 ),
                 promise_resolving_functions_context,
             );
-            DirectHandle_JSFunction::new_JSFunction(Factory_JSFunctionBuilder::Build(&raw mut t_2))
+            DirectHandle_JSFunction::new_JSFunction(Factory_JSFunctionBuilder::Build(t_2))
         };
         let capability = Factory::CreatePromiseCapabilityObject(
             factory,
@@ -25086,9 +25065,9 @@ impl AccessCheckInfo {
 
 impl Smi {
     pub unsafe fn LexicographicCompare(isolate: *mut Isolate, x: Tagged_Smi, y: Tagged_Smi) -> usize {
-        let mut no_js = rt::room!(DisallowJavascriptExecution);
-        DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, isolate);
-        let _no_js = rt::guard(&raw mut no_js);
+        rt::local!(no_js, DisallowJavascriptExecution);
+        DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
+        let _no_js = rt::guard(no_js);
         let x_value = Self::ToInt(Tagged_Object::new_TaggedImpl_1_usize(x.base));
         let y_value = Self::ToInt(Tagged_Object::new_TaggedImpl_1_usize(y.base));
         // If the integers are equal so are the string representations.
@@ -25337,6 +25316,9 @@ pub type AccessorComponent = u32;
 pub const ACCESSOR_GETTER: AccessorComponent = 0;
 pub const ACCESSOR_SETTER: AccessorComponent = 1;
 
+pub static Relocatable_TYPE_INFO: rt::Const<rt::TypeInfo> =
+    rt::Const::new(rt::TypeInfo::new(c"N2v88internal11RelocatableE"));
+
 // Utility superclass for stack-allocated objects that must be updated
 // on gc.  It provides two ways for the gc to update instances, either
 // iterating or updating after gc.
@@ -25359,7 +25341,7 @@ pub struct Relocatable {
 
 pub static Relocatable_VTABLE: rt::Const<(rt::VTable<Relocatable_vtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: Relocatable_TYPE_INFO.p(),
     slots: Relocatable_vtable {
         destroy: Relocatable::dtor,
         delete: |p0| unsafe {

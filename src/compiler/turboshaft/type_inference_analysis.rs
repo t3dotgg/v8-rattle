@@ -74,12 +74,12 @@ impl TypeInferenceAnalysis {
     pub unsafe fn ctor(this: *mut Self, graph: *const Graph, phase_zone: *mut Zone) {
         (*this).graph_ = graph;
         (*this).types_ = {
-            let mut t_1 = rt::room!(Type);
+            rt::local!(t_1, Type);
             GrowingOpIndexSidetable_Type::new_usize(
                 Graph::op_id_count(graph) as usize,
                 {
-                    Type::ctor(&raw mut t_1);
-                    &raw mut t_1
+                    Type::ctor(t_1);
+                    t_1
                 },
                 Graph::graph_zone(graph),
                 graph,
@@ -578,17 +578,17 @@ impl TypeInferenceAnalysis {
     #[inline]
     pub unsafe fn ProcessProjection(this: *mut Self, index: OpIndex, projection: *const ProjectionOp) {
         let input_type = Self::GetType(this, ProjectionOp::input(projection).base);
-        let mut result_type = rt::room!(Type);
-        Type::ctor(&raw mut result_type);
+        rt::local!(result_type, Type);
+        Type::ctor(result_type);
         if Type::IsNone(&raw const input_type) {
-            result_type = Type::None_();
+            *result_type = Type::None_();
         } else if Type::IsTuple(&raw const input_type) {
             let tuple: *const TupleType = Type::AsTuple(&raw const input_type);
-            result_type = *TupleType::element(tuple, (*projection).index as i32);
+            *result_type = *TupleType::element(tuple, (*projection).index as i32);
         } else {
-            result_type = Typer::TypeForRepresentation((*projection).rep);
+            *result_type = Typer::TypeForRepresentation((*projection).rep);
         }
-        Self::SetType(this, index, result_type, false, false);
+        Self::SetType(this, index, *result_type, false, false);
     }
 
     #[inline]
@@ -657,10 +657,10 @@ impl TypeInferenceAnalysis {
         mut new_block: *const Block,
         mut then_branch: bool,
     ) {
-        rt::large!(refinements, Typer_BranchRefinements);
+        rt::local!(refinements, Typer_BranchRefinements);
         {
-            rt::large_temp!(t_1, __Cr_function_fn_ab5d5);
-            rt::large_temp!(t_2, __Cr_function_fn_99a6c);
+            rt::temp!(t_1, __Cr_function_fn_ab5d5);
+            rt::temp!(t_2, __Cr_function_fn_99a6c);
             __Cr_function_fn_ab5d5::__Cr_ctor_Lambda_void_Lambda_647_57425(
                 t_1.p(),
                 TypeInferenceAnalysis_RefineTypesAfterBranch_Lambda_414 { this_: this },

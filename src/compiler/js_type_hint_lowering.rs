@@ -432,15 +432,15 @@ impl JSTypeHintLowering {
     pub unsafe fn isolate(this: *const Self) -> *mut Isolate { JSGraph::isolate(Self::jsgraph(this)) }
 
     pub unsafe fn GetBinaryOperationHint(this: *const Self, slot: FeedbackSlot) -> BinaryOperationHint {
-        let mut source = rt::room!(FeedbackSource);
-        FeedbackSource::ctor(&raw mut source, Self::feedback_vector(this), slot);
-        JSHeapBroker::GetFeedbackForBinaryOperation(Self::broker(this), &raw const source)
+        rt::local!(source, FeedbackSource);
+        FeedbackSource::ctor(source, Self::feedback_vector(this), slot);
+        JSHeapBroker::GetFeedbackForBinaryOperation(Self::broker(this), source)
     }
 
     pub unsafe fn GetCompareOperationHint(this: *const Self, slot: FeedbackSlot) -> CompareOperationHint {
-        let mut source = rt::room!(FeedbackSource);
-        FeedbackSource::ctor(&raw mut source, Self::feedback_vector(this), slot);
-        JSHeapBroker::GetFeedbackForCompareOperation(Self::broker(this), &raw const source)
+        rt::local!(source, FeedbackSource);
+        FeedbackSource::ctor(source, Self::feedback_vector(this), slot);
+        JSHeapBroker::GetFeedbackForCompareOperation(Self::broker(this), source)
     }
 
     pub unsafe fn ReduceTypeOfOperation(
@@ -461,9 +461,9 @@ impl JSTypeHintLowering {
         if !node.is_null() {
             return JSTypeHintLowering_LoweringResult::Exit(node);
         }
-        let mut feedback = rt::room!(FeedbackSource);
-        FeedbackSource::ctor(&raw mut feedback, Self::feedback_vector(this), slot);
-        let hint = JSHeapBroker::GetFeedbackForTypeOf(Self::broker(this), &raw const feedback);
+        rt::local!(feedback, FeedbackSource);
+        FeedbackSource::ctor(feedback, Self::feedback_vector(this), slot);
+        let hint = JSHeapBroker::GetFeedbackForTypeOf(Self::broker(this), feedback);
         match hint {
             TypeOfFeedback::kNumber | TypeOfFeedback::kSmi => {
                 let check = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
@@ -904,9 +904,9 @@ impl JSTypeHintLowering {
         if base_op_and_Flags_Flag_u32_ref_Flag_de0a5(Self::flags(this), Self::kBailoutOnUninitialized).op_lnot() {
             return std::ptr::null_mut::<Node>();
         }
-        let mut source = rt::room!(FeedbackSource);
-        FeedbackSource::ctor(&raw mut source, Self::feedback_vector(this), slot);
-        if !JSHeapBroker::FeedbackIsInsufficient(Self::broker(this), &raw const source) {
+        rt::local!(source, FeedbackSource);
+        FeedbackSource::ctor(source, Self::feedback_vector(this), slot);
+        if !JSHeapBroker::FeedbackIsInsufficient(Self::broker(this), source) {
             return std::ptr::null_mut::<Node>();
         }
         let deoptimize = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(

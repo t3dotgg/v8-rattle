@@ -97,7 +97,7 @@ use crate::src::utils::ostreams::StdoutStream;
 use crate::src::utils::utils::PrintF;
 use crate::src::zone::zone::{Zone, ZoneAllocationPolicy};
 use crate::src::zone::zone_containers::{ZoneUnorderedSet_12a3, ZoneVector_MapRef};
-use std::mem::offset_of;
+use rt::offset_of;
 
 impl CompilationDependencies {
     pub unsafe fn ctor(this: *mut Self, broker: *mut JSHeapBroker, zone: *mut Zone) {
@@ -854,7 +854,7 @@ impl OwnConstantDataPropertyDependency {
         {
             if JSHeapBroker::tracing_enabled((*this).broker_) {
                 {
-                    rt::large_temp!(t_1, StdoutStream);
+                    rt::temp!(t_1, StdoutStream);
                     rt::temp!(t_2, string);
                     StdoutStream::ctor(t_1.p());
                     ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_3ed70(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Handle_JSObject_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_b1801(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -874,7 +874,7 @@ impl OwnConstantDataPropertyDependency {
         if current_value.base.op_ne_1_usize(used_value.base) {
             if JSHeapBroker::tracing_enabled((*this).broker_) {
                 {
-                    rt::large_temp!(t_3, StdoutStream);
+                    rt::temp!(t_3, StdoutStream);
                     rt::temp!(t_4, string);
                     StdoutStream::ctor(t_3.p());
                     ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_3ed70(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(op_shl_StdoutStream_Handle_JSObject_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_3.live(), {
@@ -981,7 +981,7 @@ impl OwnConstantDoublePropertyDependency {
         {
             if JSHeapBroker::tracing_enabled((*this).broker_) {
                 {
-                    rt::large_temp!(t_1, StdoutStream);
+                    rt::temp!(t_1, StdoutStream);
                     rt::temp!(t_2, string);
                     StdoutStream::ctor(t_1.p());
                     ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_3ed70(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Handle_JSObject_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_b1801(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -1006,7 +1006,7 @@ impl OwnConstantDoublePropertyDependency {
         {
             if JSHeapBroker::tracing_enabled((*this).broker_) {
                 {
-                    rt::large_temp!(t_3, StdoutStream);
+                    rt::temp!(t_3, StdoutStream);
                     rt::temp!(t_4, string);
                     StdoutStream::ctor(t_3.p());
                     ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_3ed70(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(op_shl_StdoutStream_Handle_JSObject_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_2bdf0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_3.live(), {
@@ -1106,7 +1106,7 @@ impl OwnConstantDictionaryPropertyDependency {
         {
             if JSHeapBroker::tracing_enabled(broker) {
                 {
-                    rt::large_temp!(t_1, StdoutStream);
+                    rt::temp!(t_1, StdoutStream);
                     rt::temp!(t_2, string);
                     StdoutStream::ctor(t_1.p());
                     ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_3ed70(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Handle_JSObject_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_b1801(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -1125,7 +1125,7 @@ impl OwnConstantDictionaryPropertyDependency {
         if !maybe_value.to_bool() {
             if JSHeapBroker::tracing_enabled(broker) {
                 {
-                    rt::large_temp!(t_3, StdoutStream);
+                    rt::temp!(t_3, StdoutStream);
                     rt::temp!(t_4, string);
                     StdoutStream::ctor(t_3.p());
                     ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_3ed70(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_12b74(op_shl_StdoutStream_Handle_JSObject_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_3.live(), {
@@ -1141,7 +1141,7 @@ impl OwnConstantDictionaryPropertyDependency {
         if (*this_5).op_ne_1_usize(a_6) {
             if JSHeapBroker::tracing_enabled(broker) {
                 {
-                    rt::large_temp!(t_7, StdoutStream);
+                    rt::temp!(t_7, StdoutStream);
                     rt::temp!(t_8, string);
                     StdoutStream::ctor(t_7.p());
                     ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_3ed70(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_c80f4(op_shl_StdoutStream_Handle_JSObject_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_7.live(), {
@@ -1696,7 +1696,7 @@ impl GlobalPropertyDependency {
             {
                 if JSHeapBroker::tracing_enabled(broker) {
                     {
-                        rt::large_temp!(t_1, StdoutStream);
+                        rt::temp!(t_1, StdoutStream);
                         rt::temp!(t_2, string);
                         StdoutStream::ctor(t_1.p());
                         ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_3ed70(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_0d85(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_9addd(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
@@ -2804,8 +2804,8 @@ impl CompilationDependencies {
             return false;
         }
         {
-            let mut pending_deps = rt::room!(PendingDependencies);
-            PendingDependencies::ctor(&raw mut pending_deps, (*this).zone_);
+            rt::local!(pending_deps, PendingDependencies);
+            PendingDependencies::ctor(pending_deps, (*this).zone_);
             let mut begin_1 = unordered_set_d5ea::begin(&raw mut (*this).dependencies_.base);
             let end_1 = unordered_set_d5ea::end(&raw mut (*this).dependencies_.base);
             while op_ne___hash_const_iterator_fc21_ref(begin_1, end_1) {
@@ -2822,14 +2822,10 @@ impl CompilationDependencies {
                     unordered_set_d5ea::clear(&raw mut (*this).dependencies_.base);
                     return false;
                 }
-                ((**(dep as *const *const CompilationDependency_vtable)).Install)(
-                    dep,
-                    (*this).broker_,
-                    &raw mut pending_deps,
-                );
+                ((**(dep as *const *const CompilationDependency_vtable)).Install)(dep, (*this).broker_, pending_deps);
                 __hash_const_iterator_fc21::op_inc(&raw mut begin_1);
             }
-            PendingDependencies::InstallAll(&raw mut pending_deps, JSHeapBroker::isolate((*this).broker_), code);
+            PendingDependencies::InstallAll(pending_deps, JSHeapBroker::isolate((*this).broker_), code);
         }
         // It is even possible that a GC during the above installations invalidated
         // one of the dependencies. However, this should only affect function
@@ -2872,20 +2868,20 @@ impl CompilationDependencies {
 
     pub unsafe fn PrepareInstallPredictable(this: *mut Self) -> bool {
         rt::check!((*v8_flags.p()).predictable.to_bool(), V8_Fatal, c"v8_flags.predictable");
-        let mut deps = rt::room!(vector_const_CompilationDependency_ptr);
+        rt::local!(deps, vector_const_CompilationDependency_ptr);
         vector_const_CompilationDependency_ptr::ctor_9029(
-            &raw mut deps,
+            deps,
             unordered_set_d5ea::begin(&raw mut (*this).dependencies_.base),
             unordered_set_d5ea::end(&raw mut (*this).dependencies_.base),
         );
-        let _deps = rt::guard(&raw mut deps);
+        let _deps = rt::guard(deps);
         sort_ff75(
-            vector_const_CompilationDependency_ptr::begin(&raw mut deps),
-            vector_const_CompilationDependency_ptr::end(&raw mut deps),
+            vector_const_CompilationDependency_ptr::begin(deps),
+            vector_const_CompilationDependency_ptr::end(deps),
         );
         for dep in rt::values(
-            vector_const_CompilationDependency_ptr::begin(&raw mut deps).__i_,
-            vector_const_CompilationDependency_ptr::end(&raw mut deps).__i_,
+            vector_const_CompilationDependency_ptr::begin(deps).__i_,
+            vector_const_CompilationDependency_ptr::end(deps).__i_,
         ) {
             if !((**(dep as *const *const CompilationDependency_vtable)).IsValid)(dep, (*this).broker_) {
                 if (*v8_flags.p()).trace_compilation_dependencies.to_bool() {
@@ -3092,9 +3088,9 @@ impl CompilationDependencies {
         );
         rt::check!(_cmp, V8_Fatal, c"instance_size <= function.initial_map(broker_).instance_size()");
         {
-            let mut v_1 = rt::room!(SlackTrackingPrediction);
-            SlackTrackingPrediction::ctor(&raw mut v_1, initial_map, instance_size);
-            v_1
+            rt::local!(v_1, SlackTrackingPrediction);
+            SlackTrackingPrediction::ctor(v_1, initial_map, instance_size);
+            *v_1
         }
     }
 

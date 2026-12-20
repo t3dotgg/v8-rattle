@@ -234,13 +234,13 @@ impl InjectedScript_ProtocolPromiseHandler {
     ) {
         let _wrapOptions = rt::guard(&raw mut wrapOptions);
         let _callback = rt::guard(&raw mut callback);
-        rt::large!(scope, InjectedScript_ContextScope);
+        rt::local!(scope, InjectedScript_ContextScope);
         InjectedScript_ContextScope::ctor(scope, session, executionContextId);
         let _scope = rt::guard(scope);
-        let mut response = rt::room!(DispatchResponse);
-        InjectedScript_Scope::initialize(&raw mut response, scope as *mut InjectedScript_Scope);
-        let _response = rt::guard(&raw mut response);
-        if !DispatchResponse::IsSuccess(&raw const response) {
+        rt::local!(response, DispatchResponse);
+        InjectedScript_Scope::initialize(response, scope as *mut InjectedScript_Scope);
+        let _response = rt::guard(response);
+        if !DispatchResponse::IsSuccess(response) {
             return;
         }
         let mut promise = Local_Promise::new();
@@ -319,10 +319,10 @@ impl InjectedScript_ProtocolPromiseHandler {
         .IsEmpty()
         {
             // Re-initialize after returning from JS.
-            let mut new_response = rt::room!(DispatchResponse);
-            InjectedScript_Scope::initialize(&raw mut new_response, scope as *mut InjectedScript_Scope);
-            let _new_response = rt::guard(&raw mut new_response);
-            if !DispatchResponse::IsSuccess(&raw const new_response) {
+            rt::local!(new_response, DispatchResponse);
+            InjectedScript_Scope::initialize(new_response, scope as *mut InjectedScript_Scope);
+            let _new_response = rt::guard(new_response);
+            if !DispatchResponse::IsSuccess(new_response) {
                 return;
             }
             {
@@ -464,13 +464,13 @@ impl InjectedScript_ProtocolPromiseHandler {
             return;
         }
         let _keepAlive = rt::scoped(V8InspectorSessionImpl_KeepSessionAliveScope::new(session));
-        rt::large!(scope, InjectedScript_ContextScope);
+        rt::local!(scope, InjectedScript_ContextScope);
         InjectedScript_ContextScope::ctor(scope, session, (*this).m_executionContextId);
         let _scope = rt::guard(scope);
-        let mut response = rt::room!(DispatchResponse);
-        InjectedScript_Scope::initialize(&raw mut response, scope as *mut InjectedScript_Scope);
-        let _response = rt::guard(&raw mut response);
-        if !DispatchResponse::IsSuccess(&raw const response) {
+        rt::local!(response, DispatchResponse);
+        InjectedScript_Scope::initialize(response, scope as *mut InjectedScript_Scope);
+        let _response = rt::guard(response);
+        if !DispatchResponse::IsSuccess(response) {
             return;
         }
         // In REPL mode the result is additionally wrapped in an object.
@@ -488,7 +488,7 @@ impl InjectedScript_ProtocolPromiseHandler {
                 EvaluateCallback::sendFailure(
                     weak_ptr_EvaluateCallback::__Cr_new_weak_ptr_EvaluateCallback_ref_6fba8((*this).m_callback),
                     InjectedScript_Scope::injectedScript(scope as *const InjectedScript_Scope),
-                    &raw const response,
+                    response,
                 );
                 return;
             }
@@ -504,7 +504,7 @@ impl InjectedScript_ProtocolPromiseHandler {
                 EvaluateCallback::sendFailure(
                     weak_ptr_EvaluateCallback::__Cr_new_weak_ptr_EvaluateCallback_ref_6fba8((*this).m_callback),
                     InjectedScript_Scope::injectedScript(scope as *const InjectedScript_Scope),
-                    &raw const response,
+                    response,
                 );
                 return;
             }
@@ -526,13 +526,13 @@ impl InjectedScript_ProtocolPromiseHandler {
                 &raw mut wrappedValue,
                 &raw mut exceptionDetails,
             );
-            DispatchResponse::op_assign(&raw mut response, t_1.live())
+            DispatchResponse::op_assign(response, t_1.live())
         };
-        if !DispatchResponse::IsSuccess(&raw const response) {
+        if !DispatchResponse::IsSuccess(response) {
             EvaluateCallback::sendFailure(
                 weak_ptr_EvaluateCallback::__Cr_new_weak_ptr_EvaluateCallback_ref_6fba8((*this).m_callback),
                 InjectedScript_Scope::injectedScript(scope as *const InjectedScript_Scope),
-                &raw const response,
+                response,
             );
             return;
         }
@@ -557,13 +557,13 @@ impl InjectedScript_ProtocolPromiseHandler {
             return;
         }
         let _keepAlive = rt::scoped(V8InspectorSessionImpl_KeepSessionAliveScope::new(session));
-        rt::large!(scope, InjectedScript_ContextScope);
+        rt::local!(scope, InjectedScript_ContextScope);
         InjectedScript_ContextScope::ctor(scope, session, (*this).m_executionContextId);
         let _scope = rt::guard(scope);
-        let mut response = rt::room!(DispatchResponse);
-        InjectedScript_Scope::initialize(&raw mut response, scope as *mut InjectedScript_Scope);
-        let _response = rt::guard(&raw mut response);
-        if !DispatchResponse::IsSuccess(&raw const response) {
+        rt::local!(response, DispatchResponse);
+        InjectedScript_Scope::initialize(response, scope as *mut InjectedScript_Scope);
+        let _response = rt::guard(response);
+        if !DispatchResponse::IsSuccess(response) {
             return;
         }
         let mut wrappedValue = __Cr_unique_ptr_RemoteObject_46b3c::new_default_delete_RemoteObject_0();
@@ -578,13 +578,13 @@ impl InjectedScript_ProtocolPromiseHandler {
                 (*this).m_wrapOptions.op_deref_WrapOptions_ptr_0(),
                 &raw mut wrappedValue,
             );
-            DispatchResponse::op_assign(&raw mut response, t_1.live())
+            DispatchResponse::op_assign(response, t_1.live())
         };
-        if !DispatchResponse::IsSuccess(&raw const response) {
+        if !DispatchResponse::IsSuccess(response) {
             EvaluateCallback::sendFailure(
                 weak_ptr_EvaluateCallback::__Cr_new_weak_ptr_EvaluateCallback_ref_6fba8((*this).m_callback),
                 InjectedScript_Scope::injectedScript(scope as *const InjectedScript_Scope),
-                &raw const response,
+                response,
             );
             return;
         }
@@ -619,13 +619,13 @@ impl InjectedScript_ProtocolPromiseHandler {
                     &raw const (*this).m_objectGroup,
                     &raw mut exceptionDetails,
                 );
-                DispatchResponse::op_assign(&raw mut response, t_3.live())
+                DispatchResponse::op_assign(response, t_3.live())
             };
-            if !DispatchResponse::IsSuccess(&raw const response) {
+            if !DispatchResponse::IsSuccess(response) {
                 EvaluateCallback::sendFailure(
                     weak_ptr_EvaluateCallback::__Cr_new_weak_ptr_EvaluateCallback_ref_6fba8((*this).m_callback),
                     InjectedScript_Scope::injectedScript(scope as *const InjectedScript_Scope),
-                    &raw const response,
+                    response,
                 );
                 return;
             }
@@ -637,9 +637,9 @@ impl InjectedScript_ProtocolPromiseHandler {
             );
             return;
         }
-        let mut messageString = rt::room!(String16);
-        String16::ctor(&raw mut messageString);
-        let _messageString = rt::guard(&raw mut messageString);
+        rt::local!(messageString, String16);
+        String16::ctor(messageString);
+        let _messageString = rt::guard(messageString);
         let mut stack = unique_ptr_V8StackTraceImpl::new_8f04();
         let _stack = rt::guard(&raw mut stack);
         if Value::IsNativeError(Local_Value::op_arrow(&raw const result)) {
@@ -655,7 +655,7 @@ impl InjectedScript_ProtocolPromiseHandler {
                         toProtocolString(t_5.p(), isolate, detail);
                         t_5.live()
                     });
-                    String16::v8_inspector_op_assign_String16_ref_3cee2(&raw mut messageString, t_4.live())
+                    String16::v8_inspector_op_assign_String16_ref_3cee2(messageString, t_4.live())
                 };
             }
             let stackTrace = Exception::GetStackTrace(result);
@@ -685,7 +685,7 @@ impl InjectedScript_ProtocolPromiseHandler {
         if (*this).m_replMode {
             String16::ctor_i8_ptr(&raw mut exceptionDetailsText, c"Uncaught".as_ptr());
         } else {
-            op_add(&raw mut exceptionDetailsText, c"Uncaught (in promise)".as_ptr(), &raw const messageString);
+            op_add(&raw mut exceptionDetailsText, c"Uncaught (in promise)".as_ptr(), messageString);
         }
         let _exceptionDetailsText = rt::guard(&raw mut exceptionDetailsText);
         let mut exceptionDetails = ExceptionDetails_ExceptionDetailsBuilder_30::build(
@@ -733,13 +733,13 @@ impl InjectedScript_ProtocolPromiseHandler {
                 exceptionDetails.get(),
                 &raw const (*this).m_objectGroup,
             );
-            DispatchResponse::op_assign(&raw mut response, t_10.live())
+            DispatchResponse::op_assign(response, t_10.live())
         };
-        if !DispatchResponse::IsSuccess(&raw const response) {
+        if !DispatchResponse::IsSuccess(response) {
             EvaluateCallback::sendFailure(
                 weak_ptr_EvaluateCallback::__Cr_new_weak_ptr_EvaluateCallback_ref_6fba8((*this).m_callback),
                 InjectedScript_Scope::injectedScript(scope as *const InjectedScript_Scope),
-                &raw const response,
+                response,
             );
             return;
         }
@@ -869,9 +869,9 @@ impl InjectedScript {
         let context = InspectedContext::context((*this).m_context);
         let isolate = InspectedContext::isolate((*this).m_context);
         let sessionId = (*this).m_sessionId;
-        let mut tryCatch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut tryCatch, isolate);
-        let _tryCatch = rt::guard(&raw mut tryCatch);
+        rt::local!(tryCatch, TryCatch);
+        TryCatch::ctor(tryCatch, isolate);
+        let _tryCatch = rt::guard(tryCatch);
         unique_ptr_37ce::op_assign(properties, &mut rt::scoped(make_unique_69f3()).0);
         let mut mirrors = vector_PropertyMirror::new();
         let _mirrors = rt::guard(&raw mut mirrors);
@@ -892,7 +892,7 @@ impl InjectedScript {
                 }
                 return;
             }
-            Self::createExceptionDetails(ret, this, &raw const tryCatch, groupName, exceptionDetails);
+            Self::createExceptionDetails(ret, this, tryCatch, groupName, exceptionDetails);
             return;
         }
         for mirror in rt::each(
@@ -918,9 +918,9 @@ impl InjectedScript {
             let mut remoteObject = __Cr_unique_ptr_RemoteObject_46b3c::new_default_delete_RemoteObject_0();
             let _remoteObject = rt::guard(&raw mut remoteObject);
             if (*mirror).value.to_bool() {
-                let mut response = rt::room!(DispatchResponse);
+                rt::local!(response, DispatchResponse);
                 Self::wrapObjectMirror(
-                    &raw mut response,
+                    response,
                     this,
                     (*mirror).value.op_deref_ValueMirror_ptr_0(),
                     groupName,
@@ -930,8 +930,8 @@ impl InjectedScript {
                     std::ptr::null_mut::<CustomPreviewBudget>(),
                     &raw mut remoteObject,
                 );
-                let _response = rt::guard(&raw mut response);
-                if !DispatchResponse::IsSuccess(&raw const response) {
+                let _response = rt::guard(response);
+                if !DispatchResponse::IsSuccess(response) {
                     if Isolate::IsExecutionTerminating(isolate) {
                         {
                             rt::temp!(t_2, string);
@@ -940,7 +940,7 @@ impl InjectedScript {
                         }
                         return;
                     }
-                    DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, &raw mut response);
+                    DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, response);
                     return;
                 }
                 PropertyDescriptor::setValue(
@@ -950,16 +950,16 @@ impl InjectedScript {
                 PropertyDescriptor::setWritable(descriptor.op_arrow(), (*mirror).writable);
             }
             if (*mirror).getter.to_bool() {
-                let mut response = rt::room!(DispatchResponse);
+                rt::local!(response, DispatchResponse);
                 let this_3 = (*mirror).getter.op_arrow() as *const ValueMirror;
                 ((**(this_3 as *const *const ValueMirror_vtable)).buildRemoteObject)(
-                    &raw mut response,
+                    response,
                     this_3,
                     rt::same_bytes(context),
                     wrapOptions,
                     &raw mut remoteObject,
                 );
-                let _response_2 = rt::guard(&raw mut response);
+                let _response_2 = rt::guard(response);
                 if Isolate::IsExecutionTerminating(isolate) {
                     {
                         rt::temp!(t_4, string);
@@ -968,8 +968,8 @@ impl InjectedScript {
                     }
                     return;
                 }
-                if !DispatchResponse::IsSuccess(&raw const response) {
-                    DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, &raw mut response);
+                if !DispatchResponse::IsSuccess(response) {
+                    DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, response);
                     return;
                 }
                 {
@@ -985,7 +985,7 @@ impl InjectedScript {
                         groupName,
                         remoteObject.get(),
                     );
-                    DispatchResponse::op_assign(&raw mut response, t_5.live())
+                    DispatchResponse::op_assign(response, t_5.live())
                 };
                 if Isolate::IsExecutionTerminating(isolate) {
                     {
@@ -995,8 +995,8 @@ impl InjectedScript {
                     }
                     return;
                 }
-                if !DispatchResponse::IsSuccess(&raw const response) {
-                    DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, &raw mut response);
+                if !DispatchResponse::IsSuccess(response) {
+                    DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, response);
                     return;
                 }
                 PropertyDescriptor::setGet(
@@ -1005,16 +1005,16 @@ impl InjectedScript {
                 );
             }
             if (*mirror).setter.to_bool() {
-                let mut response = rt::room!(DispatchResponse);
+                rt::local!(response, DispatchResponse);
                 let this_8 = (*mirror).setter.op_arrow() as *const ValueMirror;
                 ((**(this_8 as *const *const ValueMirror_vtable)).buildRemoteObject)(
-                    &raw mut response,
+                    response,
                     this_8,
                     rt::same_bytes(context),
                     wrapOptions,
                     &raw mut remoteObject,
                 );
-                let _response_3 = rt::guard(&raw mut response);
+                let _response_3 = rt::guard(response);
                 if Isolate::IsExecutionTerminating(isolate) {
                     {
                         rt::temp!(t_9, string);
@@ -1023,8 +1023,8 @@ impl InjectedScript {
                     }
                     return;
                 }
-                if !DispatchResponse::IsSuccess(&raw const response) {
-                    DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, &raw mut response);
+                if !DispatchResponse::IsSuccess(response) {
+                    DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, response);
                     return;
                 }
                 {
@@ -1040,7 +1040,7 @@ impl InjectedScript {
                         groupName,
                         remoteObject.get(),
                     );
-                    DispatchResponse::op_assign(&raw mut response, t_10.live())
+                    DispatchResponse::op_assign(response, t_10.live())
                 };
                 if Isolate::IsExecutionTerminating(isolate) {
                     {
@@ -1050,8 +1050,8 @@ impl InjectedScript {
                     }
                     return;
                 }
-                if !DispatchResponse::IsSuccess(&raw const response) {
-                    DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, &raw mut response);
+                if !DispatchResponse::IsSuccess(response) {
+                    DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, response);
                     return;
                 }
                 PropertyDescriptor::setSet(
@@ -1060,16 +1060,16 @@ impl InjectedScript {
                 );
             }
             if (*mirror).symbol.to_bool() {
-                let mut response = rt::room!(DispatchResponse);
+                rt::local!(response, DispatchResponse);
                 let this_13 = (*mirror).symbol.op_arrow() as *const ValueMirror;
                 ((**(this_13 as *const *const ValueMirror_vtable)).buildRemoteObject)(
-                    &raw mut response,
+                    response,
                     this_13,
                     rt::same_bytes(context),
                     wrapOptions,
                     &raw mut remoteObject,
                 );
-                let _response_4 = rt::guard(&raw mut response);
+                let _response_4 = rt::guard(response);
                 if Isolate::IsExecutionTerminating(isolate) {
                     {
                         rt::temp!(t_14, string);
@@ -1078,8 +1078,8 @@ impl InjectedScript {
                     }
                     return;
                 }
-                if !DispatchResponse::IsSuccess(&raw const response) {
-                    DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, &raw mut response);
+                if !DispatchResponse::IsSuccess(response) {
+                    DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, response);
                     return;
                 }
                 {
@@ -1095,7 +1095,7 @@ impl InjectedScript {
                         groupName,
                         remoteObject.get(),
                     );
-                    DispatchResponse::op_assign(&raw mut response, t_15.live())
+                    DispatchResponse::op_assign(response, t_15.live())
                 };
                 if Isolate::IsExecutionTerminating(isolate) {
                     {
@@ -1105,8 +1105,8 @@ impl InjectedScript {
                     }
                     return;
                 }
-                if !DispatchResponse::IsSuccess(&raw const response) {
-                    DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, &raw mut response);
+                if !DispatchResponse::IsSuccess(response) {
+                    DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, response);
                     return;
                 }
                 PropertyDescriptor::setSymbol(
@@ -1115,16 +1115,16 @@ impl InjectedScript {
                 );
             }
             if (*mirror).exception.to_bool() {
-                let mut response = rt::room!(DispatchResponse);
+                rt::local!(response, DispatchResponse);
                 let this_18 = (*mirror).exception.op_arrow() as *const ValueMirror;
                 ((**(this_18 as *const *const ValueMirror_vtable)).buildRemoteObject)(
-                    &raw mut response,
+                    response,
                     this_18,
                     rt::same_bytes(context),
                     wrapOptions,
                     &raw mut remoteObject,
                 );
-                let _response_5 = rt::guard(&raw mut response);
+                let _response_5 = rt::guard(response);
                 if Isolate::IsExecutionTerminating(isolate) {
                     {
                         rt::temp!(t_19, string);
@@ -1133,8 +1133,8 @@ impl InjectedScript {
                     }
                     return;
                 }
-                if !DispatchResponse::IsSuccess(&raw const response) {
-                    DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, &raw mut response);
+                if !DispatchResponse::IsSuccess(response) {
+                    DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, response);
                     return;
                 }
                 {
@@ -1150,7 +1150,7 @@ impl InjectedScript {
                         groupName,
                         remoteObject.get(),
                     );
-                    DispatchResponse::op_assign(&raw mut response, t_20.live())
+                    DispatchResponse::op_assign(response, t_20.live())
                 };
                 if Isolate::IsExecutionTerminating(isolate) {
                     {
@@ -1160,8 +1160,8 @@ impl InjectedScript {
                     }
                     return;
                 }
-                if !DispatchResponse::IsSuccess(&raw const response) {
-                    DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, &raw mut response);
+                if !DispatchResponse::IsSuccess(response) {
+                    DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, response);
                     return;
                 }
                 PropertyDescriptor::setValue(
@@ -1226,13 +1226,13 @@ impl InjectedScript {
             ) {
                 let mut remoteObject = __Cr_unique_ptr_RemoteObject_46b3c::new_default_delete_RemoteObject_0();
                 let _remoteObject = rt::guard(&raw mut remoteObject);
-                let mut response = rt::room!(DispatchResponse);
+                rt::local!(response, DispatchResponse);
                 {
                     rt::temp!(t_5, WrapOptions);
                     rt::temp!(t_4, WrapOptions);
                     let this_3 = (*internalProperty).value.op_arrow() as *const ValueMirror;
                     ((**(this_3 as *const *const ValueMirror_vtable)).buildRemoteObject)(
-                        &raw mut response,
+                        response,
                         this_3,
                         rt::same_bytes(InspectedContext::context((*this).m_context)),
                         {
@@ -1251,7 +1251,7 @@ impl InjectedScript {
                         &raw mut remoteObject,
                     );
                 }
-                let _response = rt::guard(&raw mut response);
+                let _response = rt::guard(response);
                 if Isolate::IsExecutionTerminating(InspectedContext::isolate((*this).m_context)) {
                     {
                         rt::temp!(t_6, string);
@@ -1260,8 +1260,8 @@ impl InjectedScript {
                     }
                     return;
                 }
-                if !DispatchResponse::IsSuccess(&raw const response) {
-                    DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, &raw mut response);
+                if !DispatchResponse::IsSuccess(response) {
+                    DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, response);
                     return;
                 }
                 {
@@ -1277,7 +1277,7 @@ impl InjectedScript {
                         groupName,
                         remoteObject.get(),
                     );
-                    DispatchResponse::op_assign(&raw mut response, t_7.live())
+                    DispatchResponse::op_assign(response, t_7.live())
                 };
                 if Isolate::IsExecutionTerminating(InspectedContext::isolate((*this).m_context)) {
                     {
@@ -1287,8 +1287,8 @@ impl InjectedScript {
                     }
                     return;
                 }
-                if !DispatchResponse::IsSuccess(&raw const response) {
-                    DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, &raw mut response);
+                if !DispatchResponse::IsSuccess(response) {
+                    DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, response);
                     return;
                 }
                 vector_db6f::emplace_back_bc83(
@@ -1314,9 +1314,9 @@ impl InjectedScript {
             }
             return;
         }
-        let mut privatePropertyWrappers = rt::room!(vector_PrivatePropertyMirror);
-        ValueMirror::getPrivateProperties(&raw mut privatePropertyWrappers, context, value_obj, accessorPropertiesOnly);
-        let _privatePropertyWrappers = rt::guard(&raw mut privatePropertyWrappers);
+        rt::local!(privatePropertyWrappers, vector_PrivatePropertyMirror);
+        ValueMirror::getPrivateProperties(privatePropertyWrappers, context, value_obj, accessorPropertiesOnly);
+        let _privatePropertyWrappers = rt::guard(privatePropertyWrappers);
         if Isolate::IsExecutionTerminating(InspectedContext::isolate((*this).m_context)) {
             {
                 rt::temp!(t_11, string);
@@ -1326,8 +1326,8 @@ impl InjectedScript {
             return;
         }
         for privateProperty in rt::each(
-            vector_PrivatePropertyMirror::begin(&raw mut privatePropertyWrappers).__i_,
-            vector_PrivatePropertyMirror::end(&raw mut privatePropertyWrappers).__i_,
+            vector_PrivatePropertyMirror::begin(privatePropertyWrappers).__i_,
+            vector_PrivatePropertyMirror::end(privatePropertyWrappers).__i_,
         ) {
             let mut descriptor = PrivatePropertyDescriptor_PrivatePropertyDescriptorBuilder_2::build(
                 PrivatePropertyDescriptor_PrivatePropertyDescriptorBuilder_0::setName(
@@ -1339,13 +1339,13 @@ impl InjectedScript {
             let mut remoteObject = __Cr_unique_ptr_RemoteObject_46b3c::new_default_delete_RemoteObject_0();
             let _remoteObject_2 = rt::guard(&raw mut remoteObject);
             if (*privateProperty).value.to_bool() {
-                let mut response = rt::room!(DispatchResponse);
+                rt::local!(response, DispatchResponse);
                 {
                     rt::temp!(t_14, WrapOptions);
                     rt::temp!(t_13, WrapOptions);
                     let this_12 = (*privateProperty).value.op_arrow() as *const ValueMirror;
                     ((**(this_12 as *const *const ValueMirror_vtable)).buildRemoteObject)(
-                        &raw mut response,
+                        response,
                         this_12,
                         rt::same_bytes(context),
                         {
@@ -1364,7 +1364,7 @@ impl InjectedScript {
                         &raw mut remoteObject,
                     );
                 }
-                let _response_2 = rt::guard(&raw mut response);
+                let _response_2 = rt::guard(response);
                 if Isolate::IsExecutionTerminating(InspectedContext::isolate((*this).m_context)) {
                     {
                         rt::temp!(t_15, string);
@@ -1373,8 +1373,8 @@ impl InjectedScript {
                     }
                     return;
                 }
-                if !DispatchResponse::IsSuccess(&raw const response) {
-                    DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, &raw mut response);
+                if !DispatchResponse::IsSuccess(response) {
+                    DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, response);
                     return;
                 }
                 {
@@ -1390,7 +1390,7 @@ impl InjectedScript {
                         groupName,
                         remoteObject.get(),
                     );
-                    DispatchResponse::op_assign(&raw mut response, t_16.live())
+                    DispatchResponse::op_assign(response, t_16.live())
                 };
                 if Isolate::IsExecutionTerminating(InspectedContext::isolate((*this).m_context)) {
                     {
@@ -1400,8 +1400,8 @@ impl InjectedScript {
                     }
                     return;
                 }
-                if !DispatchResponse::IsSuccess(&raw const response) {
-                    DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, &raw mut response);
+                if !DispatchResponse::IsSuccess(response) {
+                    DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, response);
                     return;
                 }
                 PrivatePropertyDescriptor::setValue(
@@ -1410,13 +1410,13 @@ impl InjectedScript {
                 );
             }
             if (*privateProperty).getter.to_bool() {
-                let mut response = rt::room!(DispatchResponse);
+                rt::local!(response, DispatchResponse);
                 {
                     rt::temp!(t_21, WrapOptions);
                     rt::temp!(t_20, WrapOptions);
                     let this_19 = (*privateProperty).getter.op_arrow() as *const ValueMirror;
                     ((**(this_19 as *const *const ValueMirror_vtable)).buildRemoteObject)(
-                        &raw mut response,
+                        response,
                         this_19,
                         rt::same_bytes(context),
                         {
@@ -1435,7 +1435,7 @@ impl InjectedScript {
                         &raw mut remoteObject,
                     );
                 }
-                let _response_3 = rt::guard(&raw mut response);
+                let _response_3 = rt::guard(response);
                 if Isolate::IsExecutionTerminating(InspectedContext::isolate((*this).m_context)) {
                     {
                         rt::temp!(t_22, string);
@@ -1444,8 +1444,8 @@ impl InjectedScript {
                     }
                     return;
                 }
-                if !DispatchResponse::IsSuccess(&raw const response) {
-                    DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, &raw mut response);
+                if !DispatchResponse::IsSuccess(response) {
+                    DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, response);
                     return;
                 }
                 {
@@ -1461,7 +1461,7 @@ impl InjectedScript {
                         groupName,
                         remoteObject.get(),
                     );
-                    DispatchResponse::op_assign(&raw mut response, t_23.live())
+                    DispatchResponse::op_assign(response, t_23.live())
                 };
                 if Isolate::IsExecutionTerminating(InspectedContext::isolate((*this).m_context)) {
                     {
@@ -1471,8 +1471,8 @@ impl InjectedScript {
                     }
                     return;
                 }
-                if !DispatchResponse::IsSuccess(&raw const response) {
-                    DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, &raw mut response);
+                if !DispatchResponse::IsSuccess(response) {
+                    DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, response);
                     return;
                 }
                 PrivatePropertyDescriptor::setGet(
@@ -1481,13 +1481,13 @@ impl InjectedScript {
                 );
             }
             if (*privateProperty).setter.to_bool() {
-                let mut response = rt::room!(DispatchResponse);
+                rt::local!(response, DispatchResponse);
                 {
                     rt::temp!(t_28, WrapOptions);
                     rt::temp!(t_27, WrapOptions);
                     let this_26 = (*privateProperty).setter.op_arrow() as *const ValueMirror;
                     ((**(this_26 as *const *const ValueMirror_vtable)).buildRemoteObject)(
-                        &raw mut response,
+                        response,
                         this_26,
                         rt::same_bytes(context),
                         {
@@ -1506,7 +1506,7 @@ impl InjectedScript {
                         &raw mut remoteObject,
                     );
                 }
-                let _response_4 = rt::guard(&raw mut response);
+                let _response_4 = rt::guard(response);
                 if Isolate::IsExecutionTerminating(InspectedContext::isolate((*this).m_context)) {
                     {
                         rt::temp!(t_29, string);
@@ -1515,8 +1515,8 @@ impl InjectedScript {
                     }
                     return;
                 }
-                if !DispatchResponse::IsSuccess(&raw const response) {
-                    DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, &raw mut response);
+                if !DispatchResponse::IsSuccess(response) {
+                    DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, response);
                     return;
                 }
                 {
@@ -1532,7 +1532,7 @@ impl InjectedScript {
                         groupName,
                         remoteObject.get(),
                     );
-                    DispatchResponse::op_assign(&raw mut response, t_30.live())
+                    DispatchResponse::op_assign(response, t_30.live())
                 };
                 if Isolate::IsExecutionTerminating(InspectedContext::isolate((*this).m_context)) {
                     {
@@ -1542,8 +1542,8 @@ impl InjectedScript {
                     }
                     return;
                 }
-                if !DispatchResponse::IsSuccess(&raw const response) {
-                    DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, &raw mut response);
+                if !DispatchResponse::IsSuccess(response) {
+                    DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, response);
                     return;
                 }
                 PrivatePropertyDescriptor::setSet(
@@ -1559,10 +1559,10 @@ impl InjectedScript {
     pub unsafe fn releaseObject(this: *mut Self, objectId: *const String16) {
         let mut remoteId = unique_ptr_RemoteObjectId::new_default_delete_RemoteObjectId_0();
         let _remoteId = rt::guard(&raw mut remoteId);
-        let mut response = rt::room!(DispatchResponse);
-        RemoteObjectId::parse(&raw mut response, objectId, &raw mut remoteId);
-        let _response = rt::guard(&raw mut response);
-        if DispatchResponse::IsSuccess(&raw const response) {
+        rt::local!(response, DispatchResponse);
+        RemoteObjectId::parse(response, objectId, &raw mut remoteId);
+        let _response = rt::guard(response);
+        if DispatchResponse::IsSuccess(response) {
             Self::unbindObject(this, (*remoteId.op_arrow()).id());
         }
     }
@@ -1600,17 +1600,17 @@ impl InjectedScript {
         result: *mut __Cr_unique_ptr_RemoteObject_46b3c,
     ) {
         let context = InspectedContext::context((*this).m_context);
-        let mut contextScope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut contextScope, context);
-        let _contextScope = rt::guard(&raw mut contextScope);
+        rt::local!(contextScope, Context_Scope);
+        Context_Scope::ctor(contextScope, context);
+        let _contextScope = rt::guard(contextScope);
         let isolate = InspectedContext::isolate((*this).m_context);
         let mut terminated: bool = false;
         DispatchResponse::InternalError(ret);
         let _response = rt::guard(ret);
         {
-            let mut tryCatch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut tryCatch, isolate);
-            let _tryCatch = rt::guard(&raw mut tryCatch);
+            rt::local!(tryCatch, TryCatch);
+            TryCatch::ctor(tryCatch, isolate);
+            let _tryCatch = rt::guard(tryCatch);
             let mut mirror = ValueMirror::create(context, value);
             let _mirror = rt::guard(&raw mut mirror);
             if mirror.to_bool() {
@@ -1630,7 +1630,7 @@ impl InjectedScript {
                     DispatchResponse::op_assign(ret, t_1.live())
                 };
             }
-            terminated = TryCatch::HasTerminated(&raw const tryCatch);
+            terminated = TryCatch::HasTerminated(tryCatch);
         }
         if terminated && !Isolate::IsExecutionTerminating(isolate) {
             V8Debugger::reportTermination(V8InspectorImpl::debugger(InspectedContext::inspector((*this).m_context)));
@@ -1652,20 +1652,20 @@ impl InjectedScript {
         let customPreviewEnabled = (*this).m_customPreviewEnabled as i32;
         let sessionId = (*this).m_sessionId;
         let context = InspectedContext::context((*this).m_context);
-        let mut contextScope = rt::room!(Context_Scope);
-        Context_Scope::ctor(&raw mut contextScope, context);
-        let _contextScope = rt::guard(&raw mut contextScope);
-        let mut response = rt::room!(DispatchResponse);
+        rt::local!(contextScope, Context_Scope);
+        Context_Scope::ctor(contextScope, context);
+        let _contextScope = rt::guard(contextScope);
+        rt::local!(response, DispatchResponse);
         ((**(mirror as *const *const ValueMirror_vtable)).buildRemoteObject)(
-            &raw mut response,
+            response,
             mirror,
             rt::same_bytes(context),
             wrapOptions,
             result,
         );
-        let _response = rt::guard(&raw mut response);
-        if !DispatchResponse::IsSuccess(&raw const response) {
-            DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, &raw mut response);
+        let _response = rt::guard(response);
+        if !DispatchResponse::IsSuccess(response) {
+            DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, response);
             return;
         }
         // Building the remote object (i.e. the preview) can run JavaScript, which
@@ -1679,10 +1679,10 @@ impl InjectedScript {
         {
             rt::temp!(t_1, DispatchResponse);
             Self::bindRemoteObjectIfNeeded(t_1.p(), sessionId, context, value, groupName, (*result).get());
-            DispatchResponse::op_assign(&raw mut response, t_1.live())
+            DispatchResponse::op_assign(response, t_1.live())
         };
-        if !DispatchResponse::IsSuccess(&raw const response) {
-            DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, &raw mut response);
+        if !DispatchResponse::IsSuccess(response) {
+            DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, response);
             return;
         }
         if !budget.is_null() {
@@ -1753,9 +1753,9 @@ impl InjectedScript {
             }
         }
         if (*wrapOptions).mode == wrap_mode::kDeep {
-            let mut duplicateTracker = rt::room!(V8SerializationDuplicateTracker);
-            V8SerializationDuplicateTracker::ctor(&raw mut duplicateTracker, context);
-            let _duplicateTracker = rt::guard(&raw mut duplicateTracker);
+            rt::local!(duplicateTracker, V8SerializationDuplicateTracker);
+            V8SerializationDuplicateTracker::ctor(duplicateTracker, context);
+            let _duplicateTracker = rt::guard(duplicateTracker);
             let mut deepSerializedValueDict = unique_ptr_DictionaryValue::new_default_delete_DictionaryValue_0();
             let _deepSerializedValueDict = rt::guard(&raw mut deepSerializedValueDict);
             {
@@ -1769,18 +1769,18 @@ impl InjectedScript {
                         &raw const (*wrapOptions).serializationOptions.additionalParameters.base,
                         InspectedContext::isolate((*this).m_context),
                     )),
-                    &raw mut duplicateTracker,
+                    duplicateTracker,
                     &raw mut deepSerializedValueDict,
                 );
-                DispatchResponse::op_assign(&raw mut response, t_8.live())
+                DispatchResponse::op_assign(response, t_8.live())
             };
-            if !DispatchResponse::IsSuccess(&raw const response) {
-                DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, &raw mut response);
+            if !DispatchResponse::IsSuccess(response) {
+                DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, response);
                 return;
             }
-            let mut type_ = rt::room!(String16);
-            String16::ctor(&raw mut type_);
-            let _type = rt::guard(&raw mut type_);
+            rt::local!(type_, String16);
+            String16::ctor(type_);
+            let _type = rt::guard(type_);
             {
                 rt::temp!(t_9, String16);
                 DictionaryValue::getString(
@@ -1789,13 +1789,13 @@ impl InjectedScript {
                         String16::ctor_i8_ptr(t_9.p(), c"type".as_ptr());
                         t_9.live()
                     },
-                    &raw mut type_,
+                    type_,
                 )
             };
             let mut deepSerializedValue = DeepSerializedValue_DeepSerializedValueBuilder_2::build(
                 DeepSerializedValue_DeepSerializedValueBuilder_0::setType(
                     &mut rt::scoped(DeepSerializedValue::create()).0,
-                    &raw const type_,
+                    type_,
                 ),
             );
             let _deepSerializedValue = rt::guard(&raw mut deepSerializedValue);
@@ -1829,8 +1829,8 @@ impl InjectedScript {
                     weakLocalObjectReference,
                 );
             }
-            if !DispatchResponse::IsSuccess(&raw const response) {
-                DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, &raw mut response);
+            if !DispatchResponse::IsSuccess(response) {
+                DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, response);
                 return;
             }
             RemoteObject::setDeepSerializedValue(
@@ -1851,13 +1851,13 @@ impl InjectedScript {
         let context = InspectedContext::context((*this).m_context);
         let mut remoteObject = __Cr_unique_ptr_RemoteObject_46b3c::new_default_delete_RemoteObject_0();
         let _remoteObject = rt::guard(&raw mut remoteObject);
-        let mut response = rt::room!(DispatchResponse);
+        rt::local!(response, DispatchResponse);
         {
             rt::temp!(t_1, String16);
             rt::temp!(t_3, WrapOptions);
             rt::temp!(t_2, WrapOptions);
             Self::wrapObject(
-                &raw mut response,
+                response,
                 this,
                 Local_Value::new_Object(table),
                 {
@@ -1880,8 +1880,8 @@ impl InjectedScript {
                 &raw mut remoteObject,
             );
         }
-        let _response = rt::guard(&raw mut response);
-        if !remoteObject.to_bool() || !DispatchResponse::IsSuccess(&raw const response) {
+        let _response = rt::guard(response);
+        if !remoteObject.to_bool() || !DispatchResponse::IsSuccess(response) {
             return __Cr_unique_ptr_RemoteObject_46b3c::new_default_delete_RemoteObject_0_mutrtcvoid(
                 std::ptr::null_mut::<rt::c_void>(),
             );
@@ -1916,9 +1916,9 @@ impl InjectedScript {
         let _columnSet = rt::guard(&raw mut columnSet);
         let mut v8Columns = Local_Array::new();
         if MaybeLocal_Array::ToLocal_Array(&raw const maybeColumns, &raw mut v8Columns) {
-            let mut tryCatch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut tryCatch, isolate);
-            let _tryCatch = rt::guard(&raw mut tryCatch);
+            rt::local!(tryCatch, TryCatch);
+            TryCatch::ctor(tryCatch, isolate);
+            let _tryCatch = rt::guard(tryCatch);
             let mut i: u32 = 0;
             while i < Array::Length(Local_Array::op_arrow(&raw const v8Columns)) {
                 let mut column = Local_Value::new();
@@ -1927,15 +1927,15 @@ impl InjectedScript {
                     &raw mut column,
                 ) && Value::IsString(Local_Value::op_arrow(&raw const column))
                 {
-                    let mut name = rt::room!(String16);
-                    toProtocolString(&raw mut name, isolate, column.As_String_());
-                    let _name = rt::guard(&raw mut name);
+                    rt::local!(name, String16);
+                    toProtocolString(name, isolate, column.As_String_());
+                    let _name = rt::guard(name);
                     if op_eq___hash_const_iterator_602c_ref(
-                        unordered_set_String16::find(&raw mut columnSet, &raw const name),
+                        unordered_set_String16::find(&raw mut columnSet, name),
                         unordered_set_String16::end(&raw mut columnSet),
                     ) {
-                        unordered_set_String16::insert(&raw mut columnSet, &raw const name);
-                        vector_String16::__Cr_push_back_String16_ref_5dfd9(&raw mut selectedColumns, &raw const name);
+                        unordered_set_String16::insert(&raw mut columnSet, name);
+                        vector_String16::__Cr_push_back_String16_ref_5dfd9(&raw mut selectedColumns, name);
                     }
                 }
                 if Isolate::IsExecutionTerminating(isolate) {
@@ -2051,13 +2051,13 @@ impl InjectedScript {
             }
             return;
         }
-        let mut microtasksScope = rt::room!(MicrotasksScope);
+        rt::local!(microtasksScope, MicrotasksScope);
         MicrotasksScope::ctor(
-            &raw mut microtasksScope,
+            microtasksScope,
             InspectedContext::context((*this).m_context),
             MicrotasksScope::kRunMicrotasks,
         );
-        let _microtasksScope = rt::guard(&raw mut microtasksScope);
+        let _microtasksScope = rt::guard(microtasksScope);
         InjectedScript_ProtocolPromiseHandler::add(
             session,
             InspectedContext::context((*this).m_context),
@@ -2201,7 +2201,7 @@ impl InjectedScript {
         if CallArgument::hasObjectId(callArgument) {
             let mut remoteObjectId = unique_ptr_RemoteObjectId::new_default_delete_RemoteObjectId_0();
             let _remoteObjectId = rt::guard(&raw mut remoteObjectId);
-            let mut response = rt::room!(DispatchResponse);
+            rt::local!(response, DispatchResponse);
             {
                 rt::temp!(t_2, String16);
                 rt::temp!(t_1, String16);
@@ -2209,11 +2209,11 @@ impl InjectedScript {
                     String16::ctor_i8_ptr(t_2.p(), rt::EMPTY.as_ptr());
                     t_2.live()
                 });
-                RemoteObjectId::parse(&raw mut response, t_1.live(), &raw mut remoteObjectId);
+                RemoteObjectId::parse(response, t_1.live(), &raw mut remoteObjectId);
             }
-            let _response = rt::guard(&raw mut response);
-            if !DispatchResponse::IsSuccess(&raw const response) {
-                DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, &raw mut response);
+            let _response = rt::guard(response);
+            if !DispatchResponse::IsSuccess(response) {
+                DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, response);
                 return;
             }
             if (*remoteObjectId.op_arrow()).base.contextId() != InspectedContext::contextId((*this).m_context)
@@ -2234,9 +2234,9 @@ impl InjectedScript {
             return;
         }
         if CallArgument::hasValue(callArgument) || CallArgument::hasUnserializableValue(callArgument) {
-            let mut value = rt::room!(String16);
-            String16::ctor(&raw mut value);
-            let _value = rt::guard(&raw mut value);
+            rt::local!(value, String16);
+            String16::ctor(value);
+            let _value = rt::guard(value);
             if CallArgument::hasValue(callArgument) {
                 let mut json = vector_u8::new();
                 let _json = rt::guard(&raw mut json);
@@ -2274,7 +2274,7 @@ impl InjectedScript {
                             t_8.live()
                         },
                     );
-                    String16::v8_inspector_op_assign_String16_ref_3cee2(&raw mut value, t_5.live())
+                    String16::v8_inspector_op_assign_String16_ref_3cee2(value, t_5.live())
                 };
             } else {
                 let mut unserializableValue = rt::room!(String16);
@@ -2305,17 +2305,17 @@ impl InjectedScript {
                                 t_13.live()
                             },
                         );
-                        String16::v8_inspector_op_assign_String16_ref_3cee2(&raw mut value, t_11.live())
+                        String16::v8_inspector_op_assign_String16_ref_3cee2(value, t_11.live())
                     };
                 } else {
-                    String16::v8_inspector_op_assign_String16_ref_1bcf5(&raw mut value, &raw const unserializableValue);
+                    String16::v8_inspector_op_assign_String16_ref_1bcf5(value, &raw const unserializableValue);
                 }
             }
             if !MaybeLocal_Value::ToLocal_Value(
                 &V8InspectorImpl::compileAndRunInternalScript(
                     InspectedContext::inspector((*this).m_context),
                     InspectedContext::context((*this).m_context),
-                    toV8String(InspectedContext::isolate((*this).m_context), &raw const value),
+                    toV8String(InspectedContext::isolate((*this).m_context), value),
                 ),
                 result,
             ) {
@@ -2350,7 +2350,7 @@ impl InjectedScript {
         }
         let mut wrapped = __Cr_unique_ptr_RemoteObject_46b3c::new_default_delete_RemoteObject_0();
         let _wrapped = rt::guard(&raw mut wrapped);
-        let mut response = rt::room!(DispatchResponse);
+        rt::local!(response, DispatchResponse);
         {
             rt::temp!(t_2, WrapOptions);
             rt::temp!(t_3, WrapOptions);
@@ -2378,11 +2378,11 @@ impl InjectedScript {
                     t_3.live()
                 });
             }
-            Self::wrapObject(&raw mut response, this, exception, objectGroup, t_1.live(), &raw mut wrapped);
+            Self::wrapObject(response, this, exception, objectGroup, t_1.live(), &raw mut wrapped);
         }
-        let _response = rt::guard(&raw mut response);
-        if !DispatchResponse::IsSuccess(&raw const response) {
-            DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, &raw mut response);
+        let _response = rt::guard(response);
+        if !DispatchResponse::IsSuccess(response) {
+            DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, response);
             return;
         }
         ExceptionDetails::setException(exceptionDetails, __Cr_unique_ptr_RemoteObject_46b3c::new(&raw mut wrapped));
@@ -2504,11 +2504,11 @@ impl InjectedScript {
                 }
             }
         }
-        let mut response = rt::room!(DispatchResponse);
-        Self::addExceptionToDetails(&raw mut response, this, exception, exceptionDetails.get(), objectGroup);
-        let _response = rt::guard(&raw mut response);
-        if !DispatchResponse::IsSuccess(&raw const response) {
-            DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, &raw mut response);
+        rt::local!(response, DispatchResponse);
+        Self::addExceptionToDetails(response, this, exception, exceptionDetails.get(), objectGroup);
+        let _response = rt::guard(response);
+        if !DispatchResponse::IsSuccess(response) {
+            DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, response);
             return;
         }
         unique_ptr_ExceptionDetails::op_assign(result, &raw mut exceptionDetails);
@@ -2540,9 +2540,9 @@ impl InjectedScript {
                 DispatchResponse::InternalError(ret);
                 return;
             }
-            let mut response = rt::room!(DispatchResponse);
-            DispatchResponse::Success(&raw mut response);
-            let _response = rt::guard(&raw mut response);
+            rt::local!(response, DispatchResponse);
+            DispatchResponse::Success(response);
+            let _response = rt::guard(response);
             {
                 let mut sideEffectCheckScope = optional_SideEffectCheckScope::new();
                 let _sideEffectCheckScope = rt::guard(&raw mut sideEffectCheckScope);
@@ -2555,10 +2555,10 @@ impl InjectedScript {
                 {
                     rt::temp!(t_2, DispatchResponse);
                     Self::wrapObject(t_2.p(), this, resultValue, objectGroup, wrapOptions, result);
-                    DispatchResponse::op_assign(&raw mut response, t_2.live())
+                    DispatchResponse::op_assign(response, t_2.live())
                 };
             }
-            if DispatchResponse::IsSuccess(&raw const response) {
+            if DispatchResponse::IsSuccess(response) {
                 if {
                     rt::temp!(t_3, String16);
                     String16::ctor_i8_ptr(t_3.p(), c"console".as_ptr());
@@ -2578,7 +2578,7 @@ impl InjectedScript {
                 return;
             }
             if !TryCatch::HasTerminated(tryCatch) && (!throwOnSideEffect || !TryCatch::HasCaught(tryCatch)) {
-                DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, &raw mut response);
+                DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, response);
                 return;
             }
         }
@@ -2600,17 +2600,17 @@ impl InjectedScript {
                 rt::same_bytes(exception),
             );
         }
-        let mut response = rt::room!(DispatchResponse);
-        DispatchResponse::Success(&raw mut response);
-        let _response_2 = rt::guard(&raw mut response);
+        rt::local!(response, DispatchResponse);
+        DispatchResponse::Success(response);
+        let _response_2 = rt::guard(response);
         if throwOnSideEffect {
-            let mut sideEffectTryCatch = rt::room!(TryCatch);
-            TryCatch::ctor(&raw mut sideEffectTryCatch, InspectedContext::isolate((*this).m_context));
-            let _sideEffectTryCatch = rt::guard(&raw mut sideEffectTryCatch);
+            rt::local!(sideEffectTryCatch, TryCatch);
+            TryCatch::ctor(sideEffectTryCatch, InspectedContext::isolate((*this).m_context));
+            let _sideEffectTryCatch = rt::guard(sideEffectTryCatch);
             {
-                let mut sideEffectCheckScope = rt::room!(SideEffectCheckScope);
-                SideEffectCheckScope::ctor(&raw mut sideEffectCheckScope, InspectedContext::isolate((*this).m_context));
-                let _sideEffectCheckScope_2 = rt::guard(&raw mut sideEffectCheckScope);
+                rt::local!(sideEffectCheckScope, SideEffectCheckScope);
+                SideEffectCheckScope::ctor(sideEffectCheckScope, InspectedContext::isolate((*this).m_context));
+                let _sideEffectCheckScope_2 = rt::guard(sideEffectCheckScope);
                 {
                     rt::temp!(t_8, WrapOptions);
                     rt::temp!(t_9, WrapOptions);
@@ -2649,17 +2649,14 @@ impl InjectedScript {
                         },
                         result,
                     );
-                    DispatchResponse::op_assign(&raw mut response, t_6.live())
+                    DispatchResponse::op_assign(response, t_6.live())
                 };
             }
-            if !DispatchResponse::IsSuccess(&raw const response) {
-                if TryCatch::HasCaught(&raw const sideEffectTryCatch) {
-                    let mut sideEffectCheckScope = rt::room!(SideEffectCheckScope);
-                    SideEffectCheckScope::ctor(
-                        &raw mut sideEffectCheckScope,
-                        InspectedContext::isolate((*this).m_context),
-                    );
-                    let _sideEffectCheckScope_3 = rt::guard(&raw mut sideEffectCheckScope);
+            if !DispatchResponse::IsSuccess(response) {
+                if TryCatch::HasCaught(sideEffectTryCatch) {
+                    rt::local!(sideEffectCheckScope, SideEffectCheckScope);
+                    SideEffectCheckScope::ctor(sideEffectCheckScope, InspectedContext::isolate((*this).m_context));
+                    let _sideEffectCheckScope_3 = rt::guard(sideEffectCheckScope);
                     {
                         rt::temp!(t_12, WrapOptions);
                         rt::temp!(t_11, WrapOptions);
@@ -2667,7 +2664,7 @@ impl InjectedScript {
                         Self::wrapObject(
                             t_10.p(),
                             this,
-                            TryCatch::Exception(&raw const sideEffectTryCatch),
+                            TryCatch::Exception(sideEffectTryCatch),
                             objectGroup,
                             {
                                 WrapOptions::ctor(t_11.p(), {
@@ -2684,24 +2681,16 @@ impl InjectedScript {
                             },
                             result,
                         );
-                        DispatchResponse::op_assign(&raw mut response, t_10.live())
+                        DispatchResponse::op_assign(response, t_10.live())
                     };
-                    if !DispatchResponse::IsSuccess(&raw const response) {
-                        DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, &raw mut response);
+                    if !DispatchResponse::IsSuccess(response) {
+                        DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, response);
                         return;
                     }
-                    Self::createExceptionDetails(
-                        ret,
-                        this,
-                        &raw const sideEffectTryCatch,
-                        objectGroup,
-                        exceptionDetails,
-                    );
+                    Self::createExceptionDetails(ret, this, sideEffectTryCatch, objectGroup, exceptionDetails);
                     return;
                 }
-                if TryCatch::HasTerminated(&raw const sideEffectTryCatch)
-                    || !TryCatch::CanContinue(&raw const sideEffectTryCatch)
-                {
+                if TryCatch::HasTerminated(sideEffectTryCatch) || !TryCatch::CanContinue(sideEffectTryCatch) {
                     {
                         rt::temp!(t_13, string);
                         string::ctor_0(t_13.p(), c"Execution was terminated".as_ptr(), rt::zeroed!(allocator_i8));
@@ -2709,7 +2698,7 @@ impl InjectedScript {
                     }
                     return;
                 }
-                DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, &raw mut response);
+                DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, response);
                 return;
             }
         } else {
@@ -2751,20 +2740,20 @@ impl InjectedScript {
                     },
                     result,
                 );
-                DispatchResponse::op_assign(&raw mut response, t_14.live())
+                DispatchResponse::op_assign(response, t_14.live())
             };
-            if !DispatchResponse::IsSuccess(&raw const response) {
-                DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, &raw mut response);
+            if !DispatchResponse::IsSuccess(response) {
+                DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, response);
                 return;
             }
         }
         {
             rt::temp!(t_18, DispatchResponse);
             Self::createExceptionDetails(t_18.p(), this, tryCatch, objectGroup, exceptionDetails);
-            DispatchResponse::op_assign(&raw mut response, t_18.live())
+            DispatchResponse::op_assign(response, t_18.live())
         };
-        if !DispatchResponse::IsSuccess(&raw const response) {
-            DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, &raw mut response);
+        if !DispatchResponse::IsSuccess(response) {
+            DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, response);
             return;
         }
         DispatchResponse::Success(ret);
@@ -2772,9 +2761,9 @@ impl InjectedScript {
 
     pub unsafe fn commandLineAPI(this: *mut Self) -> Local_Object {
         if (*this).m_commandLineAPI.base.base.IsEmpty() {
-            let mut disable_break = rt::room!(DisableBreakScope);
-            DisableBreakScope::ctor(&raw mut disable_break, InspectedContext::isolate((*this).m_context));
-            let _disable_break = rt::guard(&raw mut disable_break);
+            rt::local!(disable_break, DisableBreakScope);
+            DisableBreakScope::ctor(disable_break, InspectedContext::isolate((*this).m_context));
+            let _disable_break = rt::guard(disable_break);
             PersistentBase_Object::Reset_Object(
                 &raw mut (*this).m_commandLineAPI.base,
                 InspectedContext::isolate((*this).m_context),
@@ -2821,11 +2810,11 @@ impl InjectedScript_Scope {
             DispatchResponse::InternalError(ret);
             return;
         }
-        let mut response = rt::room!(DispatchResponse);
-        ((**(this as *const *const InjectedScript_Scope_vtable)).findInjectedScript)(&raw mut response, this, session);
-        let _response = rt::guard(&raw mut response);
-        if !DispatchResponse::IsSuccess(&raw const response) {
-            DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, &raw mut response);
+        rt::local!(response, DispatchResponse);
+        ((**(this as *const *const InjectedScript_Scope_vtable)).findInjectedScript)(response, this, session);
+        let _response = rt::guard(response);
+        if !DispatchResponse::IsSuccess(response) {
+            DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, response);
             return;
         }
         (*this).m_context = InspectedContext::context(InjectedScript::context((*this).m_injectedScript.op_arrow()));
@@ -2974,11 +2963,11 @@ impl InjectedScript_ObjectScope {
     ) {
         let mut remoteId = unique_ptr_RemoteObjectId::new_default_delete_RemoteObjectId_0();
         let _remoteId = rt::guard(&raw mut remoteId);
-        let mut response = rt::room!(DispatchResponse);
-        RemoteObjectId::parse(&raw mut response, &raw const (*this).m_remoteObjectId, &raw mut remoteId);
-        let _response = rt::guard(&raw mut response);
-        if !DispatchResponse::IsSuccess(&raw const response) {
-            DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, &raw mut response);
+        rt::local!(response, DispatchResponse);
+        RemoteObjectId::parse(response, &raw const (*this).m_remoteObjectId, &raw mut remoteId);
+        let _response = rt::guard(response);
+        if !DispatchResponse::IsSuccess(response) {
+            DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, response);
             return;
         }
         let mut injectedScript = shared_ptr_InjectedScript::new();
@@ -2992,10 +2981,10 @@ impl InjectedScript_ObjectScope {
                 &raw mut injectedScript,
                 &raw mut (*this).base.m_inspectedContext,
             );
-            DispatchResponse::op_assign(&raw mut response, t_1.live())
+            DispatchResponse::op_assign(response, t_1.live())
         };
-        if !DispatchResponse::IsSuccess(&raw const response) {
-            DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, &raw mut response);
+        if !DispatchResponse::IsSuccess(response) {
+            DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, response);
             return;
         }
         {
@@ -3015,10 +3004,10 @@ impl InjectedScript_ObjectScope {
                 remoteId.op_deref_RemoteObjectId_ptr_0(),
                 &raw mut (*this).m_object,
             );
-            DispatchResponse::op_assign(&raw mut response, t_3.live())
+            DispatchResponse::op_assign(response, t_3.live())
         };
-        if !DispatchResponse::IsSuccess(&raw const response) {
-            DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, &raw mut response);
+        if !DispatchResponse::IsSuccess(response) {
+            DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, response);
             return;
         }
         shared_ptr_InjectedScript::__Cr_op_assign_shared_ptr_InjectedScript_ref_3244e(
@@ -3049,11 +3038,11 @@ impl InjectedScript_CallFrameScope {
     ) {
         let mut remoteId = unique_ptr_RemoteCallFrameId::new_8e3f();
         let _remoteId = rt::guard(&raw mut remoteId);
-        let mut response = rt::room!(DispatchResponse);
-        RemoteCallFrameId::parse(&raw mut response, &raw const (*this).m_remoteCallFrameId, &raw mut remoteId);
-        let _response = rt::guard(&raw mut response);
-        if !DispatchResponse::IsSuccess(&raw const response) {
-            DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, &raw mut response);
+        rt::local!(response, DispatchResponse);
+        RemoteCallFrameId::parse(response, &raw const (*this).m_remoteCallFrameId, &raw mut remoteId);
+        let _response = rt::guard(response);
+        if !DispatchResponse::IsSuccess(response) {
+            DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, response);
             return;
         }
         (*this).m_frameOrdinal = (*remoteId.op_arrow()).frameOrdinal() as usize;
@@ -3318,13 +3307,13 @@ impl PromiseHandlerTracker {
         if session.is_null() {
             return;
         }
-        rt::large!(scope, InjectedScript_ContextScope);
+        rt::local!(scope, InjectedScript_ContextScope);
         InjectedScript_ContextScope::ctor(scope, session, (*handler).m_executionContextId);
         let _scope = rt::guard(scope);
-        let mut res = rt::room!(DispatchResponse);
-        InjectedScript_Scope::initialize(&raw mut res, scope as *mut InjectedScript_Scope);
-        let _res = rt::guard(&raw mut res);
-        if !DispatchResponse::IsSuccess(&raw const res) {
+        rt::local!(res, DispatchResponse);
+        InjectedScript_Scope::initialize(res, scope as *mut InjectedScript_Scope);
+        let _res = rt::guard(res);
+        if !DispatchResponse::IsSuccess(res) {
             return;
         }
         EvaluateCallback::sendFailure(

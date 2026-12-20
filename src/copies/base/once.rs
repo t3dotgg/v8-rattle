@@ -16,7 +16,7 @@ use crate::src::copies::lib::__memory::unique_ptr::unique_ptr_CodeRange;
 pub unsafe fn CallOnce(once: *mut atomic_u8, init_func: Option<unsafe fn()>) {
     if __atomic_base_u8_0::load(&raw const (*once).base.base, memory_order_acquire) != ONCE_STATE_DONE {
         {
-            rt::large_temp!(t_1, __Cr_function_fn_d0930);
+            rt::temp!(t_1, __Cr_function_fn_d0930);
             __Cr_function_fn_d0930::__Cr_ctor_Lambda_void_Lambda_647_2f7ab(t_1.p(), CallOnce_Lambda { init_func });
             CallOnceImpl(once, t_1.live());
         }
@@ -34,7 +34,7 @@ pub unsafe fn CallOnce_1bec(
 ) {
     if __atomic_base_u8_0::load(&raw const (*once).base.base, memory_order_acquire) != ONCE_STATE_DONE {
         {
-            rt::large_temp!(t_1, __Cr_function_fn_d0930);
+            rt::temp!(t_1, __Cr_function_fn_d0930);
             __Cr_function_fn_d0930::__Cr_ctor_Lambda_void_Lambda_647_6cd28(
                 t_1.p(),
                 CallOnce_1bec_Lambda { init_func, args_1: args, args_2: args_4, args_3: args_5, args_4: args_6 },
@@ -52,7 +52,7 @@ pub unsafe fn CallOnce_StartupData_ptr(
 ) {
     if __atomic_base_u8_0::load(&raw const (*once).base.base, memory_order_acquire) != ONCE_STATE_DONE {
         {
-            rt::large_temp!(t_1, __Cr_function_fn_d0930);
+            rt::temp!(t_1, __Cr_function_fn_d0930);
             __Cr_function_fn_d0930::__Cr_ctor_Lambda_void_Lambda_647_e8563(
                 t_1.p(),
                 CallOnce_StartupData_ptr_Lambda { init_func, args },

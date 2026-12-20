@@ -151,13 +151,9 @@ impl WasmTracingTest {
         code_a: Vector_const_u8,
         code_b: Vector_const_u8,
     ) {
-        let mut disable_native_module_cache = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(
-            &raw mut disable_native_module_cache,
-            &raw mut (*v8_flags.p()).wasm_native_module_cache,
-            false,
-        );
-        let _disable_native_module_cache = rt::guard(&raw mut disable_native_module_cache);
+        rt::local!(disable_native_module_cache, FlagScope_bool);
+        FlagScope_bool::ctor(disable_native_module_cache, &raw mut (*v8_flags.p()).wasm_native_module_cache, false);
+        let _disable_native_module_cache = rt::guard(disable_native_module_cache);
         string::ctor(&raw mut (*ret).memory_trace);
         string::ctor(&raw mut (*ret).global_trace);
         (*ret).rerun_with_tracing = false;
@@ -184,20 +180,12 @@ impl WasmTracingTest {
         (*ret).rerun_with_tracing = true;
         let should_trace_globals: bool = !globals_match;
         let should_trace_memory: bool = !memories_match;
-        let mut enable_tracing_globals = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(
-            &raw mut enable_tracing_globals,
-            &raw mut (*v8_flags.p()).trace_wasm_globals,
-            should_trace_globals,
-        );
-        let _enable_tracing_globals = rt::guard(&raw mut enable_tracing_globals);
-        let mut enable_tracing_memories = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(
-            &raw mut enable_tracing_memories,
-            &raw mut (*v8_flags.p()).trace_wasm_memory,
-            should_trace_memory,
-        );
-        let _enable_tracing_memories = rt::guard(&raw mut enable_tracing_memories);
+        rt::local!(enable_tracing_globals, FlagScope_bool);
+        FlagScope_bool::ctor(enable_tracing_globals, &raw mut (*v8_flags.p()).trace_wasm_globals, should_trace_globals);
+        let _enable_tracing_globals = rt::guard(enable_tracing_globals);
+        rt::local!(enable_tracing_memories, FlagScope_bool);
+        FlagScope_bool::ctor(enable_tracing_memories, &raw mut (*v8_flags.p()).trace_wasm_memory, should_trace_memory);
+        let _enable_tracing_memories = rt::guard(enable_tracing_memories);
         let traces: *mut WasmTracesForTesting = GetWasmTracesForTesting();
         (*traces).should_store_trace = true;
         let mut native_module = optional_Ptr::new();
@@ -217,7 +205,7 @@ impl WasmTracingTest {
         MemoryTrace::clear(&raw mut (*traces).memory_trace);
         GlobalTrace::clear(&raw mut (*traces).global_trace);
         if should_trace_memory {
-            rt::large!(memory_ss, ostringstream);
+            rt::local!(memory_ss, ostringstream);
             ostringstream::ctor(memory_ss);
             let _memory_ss = rt::guard(memory_ss);
             CompareAndPrintMemoryTraces(
@@ -233,7 +221,7 @@ impl WasmTracingTest {
             };
         }
         if should_trace_globals {
-            rt::large!(global_ss, ostringstream);
+            rt::local!(global_ss, ostringstream);
             ostringstream::ctor(global_ss);
             let _global_ss = rt::guard(global_ss);
             CompareAndPrintGlobalTraces(
@@ -259,7 +247,7 @@ impl WasmTracingTest {
         code: Vector_const_u8,
         native_module: *mut optional_Ptr,
     ) -> DirectHandle_WasmInstanceObject {
-        rt::large!(builder, WasmModuleBuilder);
+        rt::local!(builder, WasmModuleBuilder);
         WasmModuleBuilder::ctor(builder, TestWithContextAndZone::zone(this as *mut TestWithContextAndZone));
         let _builder = rt::guard(builder);
         WasmModuleBuilder::AddMemory(builder, 1);
@@ -297,15 +285,12 @@ impl WasmTracingTest {
         );
         WasmModuleBuilder::WriteTo(builder, &raw mut buffer);
         let v8_isolate = v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate) as *mut Isolate;
-        let mut thrower = rt::room!(ErrorThrower);
-        ErrorThrower::ctor(&raw mut thrower, v8_isolate, c"CompileAndRun".as_ptr());
-        let _thrower = rt::guard(&raw mut thrower);
-        let module: DirectHandle_WasmModuleObject = CompileForTesting(
-            v8_isolate,
-            &raw mut thrower,
-            VectorOf_ZoneBuffer_ref(&raw mut buffer).to_Vector_const_u8_u8(),
-        )
-        .ToHandleChecked();
+        rt::local!(thrower, ErrorThrower);
+        ErrorThrower::ctor(thrower, v8_isolate, c"CompileAndRun".as_ptr());
+        let _thrower = rt::guard(thrower);
+        let module: DirectHandle_WasmModuleObject =
+            CompileForTesting(v8_isolate, thrower, VectorOf_ZoneBuffer_ref(&raw mut buffer).to_Vector_const_u8_u8())
+                .ToHandleChecked();
         rt::check!(!module.is_null(), V8_Fatal, c"!module.is_null()");
         if !native_module.is_null() {
             optional_Ptr::emplace_Ptr_0(
@@ -316,7 +301,7 @@ impl WasmTracingTest {
         let instance: DirectHandle_WasmInstanceObject = WasmEngine::SyncInstantiate(
             GetWasmEngine(),
             v8_isolate,
-            &raw mut thrower,
+            thrower,
             module,
             MaybeDirectHandle_JSReceiver::new(),
             MaybeDirectHandle_Map::new(),

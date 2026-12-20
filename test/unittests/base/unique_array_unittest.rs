@@ -983,16 +983,16 @@ impl UniqueArrayTest_MoveConstructionAndAssignment_Test {
                 }
             }
         }
-        let mut move_constructed_arr = rt::room!(UniqueArray_i32);
-        UniqueArray_i32::ctor_i32(&raw mut move_constructed_arr, &raw mut int_arr);
-        let _move_constructed_arr = rt::guard(&raw mut move_constructed_arr);
+        rt::local!(move_constructed_arr, UniqueArray_i32);
+        UniqueArray_i32::ctor_i32(move_constructed_arr, &raw mut int_arr);
+        let _move_constructed_arr = rt::guard(move_constructed_arr);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_UniqueArray_i32_span_const_i32_3(
                 &raw mut gtest_ar,
                 c"move_constructed_arr".as_ptr(),
                 c"std::span(kValues)".as_ptr(),
-                &raw const move_constructed_arr,
+                move_constructed_arr,
                 &span_const_i32_3::new(UniqueArrayTest_MoveConstructionAndAssignment_Test_TestBody_kValues.p()),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -1015,7 +1015,7 @@ impl UniqueArrayTest_MoveConstructionAndAssignment_Test {
         }
         let mut move_assigned_to_empty = UniqueArray_i32::new();
         let _move_assigned_to_empty = rt::guard(&raw mut move_assigned_to_empty);
-        UniqueArray_i32::op_assign_i32(&raw mut move_assigned_to_empty, &raw mut move_constructed_arr);
+        UniqueArray_i32::op_assign_i32(&raw mut move_assigned_to_empty, move_constructed_arr);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_UniqueArray_i32_span_const_i32_3(
@@ -1148,7 +1148,7 @@ impl UniqueArrayTest_MoveConstructionAndAssignment_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(UniqueArray_i32::empty(&raw const move_constructed_arr)),
+                assertion_result: AssertionResult::new_bool_0(UniqueArray_i32::empty(move_constructed_arr)),
                 expected_result: true,
             };
             let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
@@ -1184,9 +1184,7 @@ impl UniqueArrayTest_MoveConstructionAndAssignment_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    UniqueArray_i32::begin(&raw const move_constructed_arr).is_null(),
-                ),
+                assertion_result: AssertionResult::new_bool_0(UniqueArray_i32::begin(move_constructed_arr).is_null()),
                 expected_result: true,
             };
             let _gtest_are__4 = rt::guard(&raw mut gtest_are_);

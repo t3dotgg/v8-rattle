@@ -131,7 +131,7 @@ pub unsafe fn RunU64BinOp(
     wasm_op: WasmOpcode,
     expected_op: Option<unsafe fn(usize, usize) -> usize>,
 ) {
-    rt::large!(r, WasmRunner_usize_usize);
+    rt::local!(r, WasmRunner_usize_usize);
     WasmRunner_usize_usize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let memory = TestingModuleBuilder::AddMemoryElems_usize(
@@ -1412,7 +1412,7 @@ pub unsafe fn RunU32BinOp(
     wasm_op: WasmOpcode,
     expected_op: Option<unsafe fn(u32, u32) -> u32>,
 ) {
-    rt::large!(r, WasmRunner_usize_usize);
+    rt::local!(r, WasmRunner_usize_usize);
     WasmRunner_usize_usize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let memory = TestingModuleBuilder::AddMemoryElems_u32(
@@ -2693,7 +2693,7 @@ pub unsafe fn RunU16BinOp(
     wasm_op: WasmOpcode,
     expected_op: Option<unsafe fn(u16, u16) -> u16>,
 ) {
-    rt::large!(r, WasmRunner_usize_usize);
+    rt::local!(r, WasmRunner_usize_usize);
     WasmRunner_usize_usize::ctor(r, tier);
     let _r = rt::guard(r);
     let memory = TestingModuleBuilder::AddMemoryElems_u16(
@@ -3974,7 +3974,7 @@ pub unsafe fn RunU8BinOp(
     wasm_op: WasmOpcode,
     expected_op: Option<unsafe fn(u8, u8) -> u8>,
 ) {
-    rt::large!(r, WasmRunner_usize_usize);
+    rt::local!(r, WasmRunner_usize_usize);
     WasmRunner_usize_usize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let memory = TestingModuleBuilder::AddMemoryElems_u8(
@@ -5453,7 +5453,7 @@ impl RunWasmAtomics64Test_RunWasmTurbofan_I64AtomicCompareExchange_Test {
 }
 
 pub unsafe fn RunWasm_I64AtomicCompareExchange(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_usize_usize_usize);
+    rt::local!(r, WasmRunner_usize_usize_usize);
     WasmRunner_usize_usize_usize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let memory = TestingModuleBuilder::AddMemoryElems_usize(
@@ -5711,7 +5711,7 @@ impl RunWasmAtomics64Test_RunWasmTurbofan_I64AtomicCompareExchange32U_Test {
 }
 
 pub unsafe fn RunWasm_I64AtomicCompareExchange32U(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_usize_usize_usize);
+    rt::local!(r, WasmRunner_usize_usize_usize);
     WasmRunner_usize_usize_usize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let memory = TestingModuleBuilder::AddMemoryElems_u32(
@@ -5970,7 +5970,7 @@ impl RunWasmAtomics64Test_RunWasmTurbofan_I64AtomicCompareExchange16U_Test {
 }
 
 pub unsafe fn RunWasm_I64AtomicCompareExchange16U(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_usize_usize_usize);
+    rt::local!(r, WasmRunner_usize_usize_usize);
     WasmRunner_usize_usize_usize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let memory = TestingModuleBuilder::AddMemoryElems_u16(
@@ -6229,7 +6229,7 @@ impl RunWasmAtomics64Test_RunWasmTurbofan_I64AtomicCompareExchange8U_Test {
 }
 
 pub unsafe fn RunWasm_I64AtomicCompareExchange8U(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_usize_usize_usize);
+    rt::local!(r, WasmRunner_usize_usize_usize);
     WasmRunner_usize_usize_usize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let memory = TestingModuleBuilder::AddMemoryElems_u8(
@@ -6498,7 +6498,7 @@ impl RunWasmAtomics64Test_RunWasmTurbofan_I64AtomicCompareExchange8UPreservesExp
 }
 
 pub unsafe fn RunWasm_I64AtomicCompareExchange8UPreservesExpected(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_usize_usize_usize);
+    rt::local!(r, WasmRunner_usize_usize_usize);
     WasmRunner_usize_usize_usize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let memory = TestingModuleBuilder::AddMemoryElems_u8(
@@ -6770,7 +6770,7 @@ impl RunWasmAtomics64Test_RunWasmTurbofan_I64AtomicCompareExchange16UPreservesEx
 }
 
 pub unsafe fn RunWasm_I64AtomicCompareExchange16UPreservesExpected(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_usize_usize_usize);
+    rt::local!(r, WasmRunner_usize_usize_usize);
     WasmRunner_usize_usize_usize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let memory = TestingModuleBuilder::AddMemoryElems_u16(
@@ -7042,7 +7042,7 @@ impl RunWasmAtomics64Test_RunWasmTurbofan_I64AtomicCompareExchange32UPreservesEx
 }
 
 pub unsafe fn RunWasm_I64AtomicCompareExchange32UPreservesExpected(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_usize_usize_usize);
+    rt::local!(r, WasmRunner_usize_usize_usize);
     WasmRunner_usize_usize_usize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let memory = TestingModuleBuilder::AddMemoryElems_u32(
@@ -7299,7 +7299,7 @@ impl RunWasmAtomics64Test_RunWasmTurbofan_I64AtomicLoad_Test {
 }
 
 pub unsafe fn RunWasm_I64AtomicLoad(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_usize);
+    rt::local!(r, WasmRunner_usize);
     WasmRunner_usize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let memory = TestingModuleBuilder::AddMemoryElems_usize(
@@ -7536,7 +7536,7 @@ impl RunWasmAtomics64Test_RunWasmTurbofan_I64AtomicLoad32U_Test {
 }
 
 pub unsafe fn RunWasm_I64AtomicLoad32U(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_usize);
+    rt::local!(r, WasmRunner_usize);
     WasmRunner_usize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let memory = TestingModuleBuilder::AddMemoryElems_u32(
@@ -7773,7 +7773,7 @@ impl RunWasmAtomics64Test_RunWasmTurbofan_I64AtomicLoad16U_Test {
 }
 
 pub unsafe fn RunWasm_I64AtomicLoad16U(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_usize);
+    rt::local!(r, WasmRunner_usize);
     WasmRunner_usize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let memory = TestingModuleBuilder::AddMemoryElems_u16(
@@ -8010,7 +8010,7 @@ impl RunWasmAtomics64Test_RunWasmTurbofan_I64AtomicLoad8U_Test {
 }
 
 pub unsafe fn RunWasm_I64AtomicLoad8U(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_usize);
+    rt::local!(r, WasmRunner_usize);
     WasmRunner_usize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let memory = TestingModuleBuilder::AddMemoryElems_u8(
@@ -8248,7 +8248,7 @@ impl RunWasmAtomics64Test_RunWasmTurbofan_I64AtomicStoreLoad_Test {
 }
 
 pub unsafe fn RunWasm_I64AtomicStoreLoad(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_usize_usize);
+    rt::local!(r, WasmRunner_usize_usize);
     WasmRunner_usize_usize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let memory = TestingModuleBuilder::AddMemoryElems_usize(
@@ -8498,7 +8498,7 @@ impl RunWasmAtomics64Test_RunWasmTurbofan_I64AtomicStoreLoad32U_Test {
 }
 
 pub unsafe fn RunWasm_I64AtomicStoreLoad32U(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_usize_usize);
+    rt::local!(r, WasmRunner_usize_usize);
     WasmRunner_usize_usize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let memory = TestingModuleBuilder::AddMemoryElems_u32(
@@ -8748,7 +8748,7 @@ impl RunWasmAtomics64Test_RunWasmTurbofan_I64AtomicStoreLoad16U_Test {
 }
 
 pub unsafe fn RunWasm_I64AtomicStoreLoad16U(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_usize_usize);
+    rt::local!(r, WasmRunner_usize_usize);
     WasmRunner_usize_usize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let memory = TestingModuleBuilder::AddMemoryElems_u16(
@@ -8998,7 +8998,7 @@ impl RunWasmAtomics64Test_RunWasmTurbofan_I64AtomicStoreLoad8U_Test {
 }
 
 pub unsafe fn RunWasm_I64AtomicStoreLoad8U(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_usize_usize);
+    rt::local!(r, WasmRunner_usize_usize);
     WasmRunner_usize_usize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let memory = TestingModuleBuilder::AddMemoryElems_u8(
@@ -9052,7 +9052,7 @@ pub unsafe fn RunDropTest(
     wasm_op: WasmOpcode,
     op: Option<unsafe fn(usize, usize) -> usize>,
 ) {
-    rt::large!(r, WasmRunner_usize_usize);
+    rt::local!(r, WasmRunner_usize_usize);
     WasmRunner_usize_usize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let memory = TestingModuleBuilder::AddMemoryElems_usize(
@@ -10523,7 +10523,7 @@ impl RunWasmAtomics64Test_RunWasmTurbofan_I64AtomicSub16UDrop_Test {
 }
 
 pub unsafe fn RunWasm_I64AtomicSub16UDrop(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_usize_usize);
+    rt::local!(r, WasmRunner_usize_usize);
     WasmRunner_usize_usize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let memory = TestingModuleBuilder::AddMemoryElems_u16(
@@ -10770,7 +10770,7 @@ impl RunWasmAtomics64Test_RunWasmTurbofan_I64AtomicCompareExchangeDrop_Test {
 }
 
 pub unsafe fn RunWasm_I64AtomicCompareExchangeDrop(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_usize_usize_usize);
+    rt::local!(r, WasmRunner_usize_usize_usize);
     WasmRunner_usize_usize_usize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let memory = TestingModuleBuilder::AddMemoryElems_usize(
@@ -11019,7 +11019,7 @@ impl RunWasmAtomics64Test_RunWasmTurbofan_I64AtomicStoreLoadDrop_Test {
 }
 
 pub unsafe fn RunWasm_I64AtomicStoreLoadDrop(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_usize_usize_usize);
+    rt::local!(r, WasmRunner_usize_usize_usize);
     WasmRunner_usize_usize_usize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let memory = TestingModuleBuilder::AddMemoryElems_usize(
@@ -11270,7 +11270,7 @@ impl RunWasmAtomics64Test_RunWasmTurbofan_I64AtomicAddConvertDrop_Test {
 }
 
 pub unsafe fn RunWasm_I64AtomicAddConvertDrop(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_usize_usize);
+    rt::local!(r, WasmRunner_usize_usize);
     WasmRunner_usize_usize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let memory = TestingModuleBuilder::AddMemoryElems_usize(
@@ -11516,7 +11516,7 @@ impl RunWasmAtomics64Test_RunWasmTurbofan_I64AtomicLoadConvertDrop_Test {
 }
 
 pub unsafe fn RunWasm_I64AtomicLoadConvertDrop(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_u32_usize);
+    rt::local!(r, WasmRunner_u32_usize);
     WasmRunner_u32_usize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let memory = TestingModuleBuilder::AddMemoryElems_usize(
@@ -11556,7 +11556,7 @@ pub unsafe fn RunConvertTest(
     wasm_op: WasmOpcode,
     op: Option<unsafe fn(usize, usize) -> usize>,
 ) {
-    rt::large!(r, WasmRunner_u32_usize);
+    rt::local!(r, WasmRunner_u32_usize);
     WasmRunner_u32_usize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let memory = TestingModuleBuilder::AddMemoryElems_usize(
@@ -13038,7 +13038,7 @@ impl RunWasmAtomics64Test_RunWasmTurbofan_I64AtomicConvertCompareExchange_Test {
 }
 
 pub unsafe fn RunWasm_I64AtomicConvertCompareExchange(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_u32_usize_usize);
+    rt::local!(r, WasmRunner_u32_usize_usize);
     WasmRunner_u32_usize_usize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let memory = TestingModuleBuilder::AddMemoryElems_usize(
@@ -13090,7 +13090,7 @@ pub unsafe fn RunNonConstIndexTest(
     op: Option<unsafe fn(usize, usize) -> usize>,
     rep: MachineRepresentation,
 ) {
-    rt::large!(r, WasmRunner_u32_usize);
+    rt::local!(r, WasmRunner_u32_usize);
     WasmRunner_u32_usize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let memory = TestingModuleBuilder::AddMemoryElems_usize(
@@ -15852,7 +15852,7 @@ impl RunWasmAtomics64Test_RunWasmTurbofan_I64AtomicNonConstIndexCompareExchangeN
 }
 
 pub unsafe fn RunWasm_I64AtomicNonConstIndexCompareExchangeNarrow(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_u32_usize_usize);
+    rt::local!(r, WasmRunner_u32_usize_usize);
     WasmRunner_u32_usize_usize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let memory = TestingModuleBuilder::AddMemoryElems_usize(
@@ -16125,7 +16125,7 @@ impl RunWasmAtomics64Test_RunWasmTurbofan_I64AtomicNonConstIndexCompareExchange_
 }
 
 pub unsafe fn RunWasm_I64AtomicNonConstIndexCompareExchange(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_u32_usize_usize);
+    rt::local!(r, WasmRunner_u32_usize_usize);
     WasmRunner_u32_usize_usize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let memory = TestingModuleBuilder::AddMemoryElems_usize(
@@ -16392,7 +16392,7 @@ impl RunWasmAtomics64Test_RunWasmTurbofan_I64AtomicNonConstIndexLoad8U_Test {
 }
 
 pub unsafe fn RunWasm_I64AtomicNonConstIndexLoad8U(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_u32);
+    rt::local!(r, WasmRunner_u32);
     WasmRunner_u32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let memory = TestingModuleBuilder::AddMemoryElems_usize(
@@ -16646,7 +16646,7 @@ impl RunWasmAtomics64Test_RunWasmTurbofan_I64AtomicCompareExchangeFail_Test {
 }
 
 pub unsafe fn RunWasm_I64AtomicCompareExchangeFail(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_usize_usize_usize);
+    rt::local!(r, WasmRunner_usize_usize_usize);
     WasmRunner_usize_usize_usize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let memory = TestingModuleBuilder::AddMemoryElems_usize(
@@ -16894,7 +16894,7 @@ impl RunWasmAtomics64Test_RunWasmTurbofan_I64AtomicCompareExchange32UFail_Test {
 }
 
 pub unsafe fn RunWasm_I64AtomicCompareExchange32UFail(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_usize_usize_usize);
+    rt::local!(r, WasmRunner_usize_usize_usize);
     WasmRunner_usize_usize_usize::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let memory = TestingModuleBuilder::AddMemoryElems_usize(
@@ -17144,14 +17144,10 @@ impl RunWasmAtomics64Test_RunWasmTurbofan_AtomicStoreNoConsideredEffectful_Test 
 }
 
 pub unsafe fn RunWasm_AtomicStoreNoConsideredEffectful(execution_tier: TestExecutionTier) {
-    let mut scope_wasm_enforce_bounds_checks0 = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(
-        &raw mut scope_wasm_enforce_bounds_checks0,
-        &raw mut (*v8_flags.p()).wasm_enforce_bounds_checks,
-        true,
-    );
-    let ___scope_wasm_enforce_bounds_checks0 = rt::guard(&raw mut scope_wasm_enforce_bounds_checks0);
-    rt::large!(r, WasmRunner_u32);
+    rt::local!(scope_wasm_enforce_bounds_checks0, FlagScope_bool);
+    FlagScope_bool::ctor(scope_wasm_enforce_bounds_checks0, &raw mut (*v8_flags.p()).wasm_enforce_bounds_checks, true);
+    let ___scope_wasm_enforce_bounds_checks0 = rt::guard(scope_wasm_enforce_bounds_checks0);
+    rt::local!(r, WasmRunner_u32);
     WasmRunner_u32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     TestingModuleBuilder::AddMemoryElems_isize(
@@ -17196,14 +17192,10 @@ pub unsafe fn RunWasm_AtomicStoreNoConsideredEffectful(execution_tier: TestExecu
 }
 
 pub unsafe fn RunNoEffectTest(execution_tier: TestExecutionTier, wasm_op: WasmOpcode) {
-    let mut scope_wasm_enforce_bounds_checks1 = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(
-        &raw mut scope_wasm_enforce_bounds_checks1,
-        &raw mut (*v8_flags.p()).wasm_enforce_bounds_checks,
-        true,
-    );
-    let ___scope_wasm_enforce_bounds_checks1 = rt::guard(&raw mut scope_wasm_enforce_bounds_checks1);
-    rt::large!(r, WasmRunner_u32);
+    rt::local!(scope_wasm_enforce_bounds_checks1, FlagScope_bool);
+    FlagScope_bool::ctor(scope_wasm_enforce_bounds_checks1, &raw mut (*v8_flags.p()).wasm_enforce_bounds_checks, true);
+    let ___scope_wasm_enforce_bounds_checks1 = rt::guard(scope_wasm_enforce_bounds_checks1);
+    rt::local!(r, WasmRunner_u32);
     WasmRunner_u32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     TestingModuleBuilder::AddMemoryElems_isize(
@@ -17880,14 +17872,10 @@ impl RunWasmAtomics64Test_RunWasmTurbofan_AtomicCompareExchangeNoConsideredEffec
 }
 
 pub unsafe fn RunWasm_AtomicCompareExchangeNoConsideredEffectful(execution_tier: TestExecutionTier) {
-    let mut scope_wasm_enforce_bounds_checks2 = rt::room!(FlagScope_bool);
-    FlagScope_bool::ctor(
-        &raw mut scope_wasm_enforce_bounds_checks2,
-        &raw mut (*v8_flags.p()).wasm_enforce_bounds_checks,
-        true,
-    );
-    let ___scope_wasm_enforce_bounds_checks2 = rt::guard(&raw mut scope_wasm_enforce_bounds_checks2);
-    rt::large!(r, WasmRunner_u32);
+    rt::local!(scope_wasm_enforce_bounds_checks2, FlagScope_bool);
+    FlagScope_bool::ctor(scope_wasm_enforce_bounds_checks2, &raw mut (*v8_flags.p()).wasm_enforce_bounds_checks, true);
+    let ___scope_wasm_enforce_bounds_checks2 = rt::guard(scope_wasm_enforce_bounds_checks2);
+    rt::local!(r, WasmRunner_u32);
     WasmRunner_u32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     TestingModuleBuilder::AddMemoryElems_usize(
@@ -18146,7 +18134,7 @@ impl RunWasmAtomics64Test_RunWasmTurbofan_I64AtomicLoadUseOnlyLowWord_Test {
 }
 
 pub unsafe fn RunWasm_I64AtomicLoadUseOnlyLowWord(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_u32);
+    rt::local!(r, WasmRunner_u32);
     WasmRunner_u32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let memory = TestingModuleBuilder::AddMemoryElems_usize(
@@ -18384,7 +18372,7 @@ impl RunWasmAtomics64Test_RunWasmTurbofan_I64AtomicLoadUseOnlyHighWord_Test {
 }
 
 pub unsafe fn RunWasm_I64AtomicLoadUseOnlyHighWord(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_u32);
+    rt::local!(r, WasmRunner_u32);
     WasmRunner_u32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let memory = TestingModuleBuilder::AddMemoryElems_usize(
@@ -18634,7 +18622,7 @@ impl RunWasmAtomics64Test_RunWasmTurbofan_I64AtomicAddUseOnlyLowWord_Test {
 }
 
 pub unsafe fn RunWasm_I64AtomicAddUseOnlyLowWord(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_u32);
+    rt::local!(r, WasmRunner_u32);
     WasmRunner_u32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let memory = TestingModuleBuilder::AddMemoryElems_usize(
@@ -18883,7 +18871,7 @@ impl RunWasmAtomics64Test_RunWasmTurbofan_I64AtomicAddUseOnlyHighWord_Test {
 }
 
 pub unsafe fn RunWasm_I64AtomicAddUseOnlyHighWord(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_u32);
+    rt::local!(r, WasmRunner_u32);
     WasmRunner_u32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let memory = TestingModuleBuilder::AddMemoryElems_usize(
@@ -19150,7 +19138,7 @@ impl RunWasmAtomics64Test_RunWasmTurbofan_I64AtomicCompareExchangeUseOnlyLowWord
 }
 
 pub unsafe fn RunWasm_I64AtomicCompareExchangeUseOnlyLowWord(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_u32);
+    rt::local!(r, WasmRunner_u32);
     WasmRunner_u32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let memory = TestingModuleBuilder::AddMemoryElems_usize(
@@ -19418,7 +19406,7 @@ impl RunWasmAtomics64Test_RunWasmTurbofan_I64AtomicCompareExchangeUseOnlyHighWor
 }
 
 pub unsafe fn RunWasm_I64AtomicCompareExchangeUseOnlyHighWord(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_u32);
+    rt::local!(r, WasmRunner_u32);
     WasmRunner_u32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let memory = TestingModuleBuilder::AddMemoryElems_usize(
@@ -19692,7 +19680,7 @@ impl RunWasmAtomics64Test_RunWasmTurbofan_I64AtomicExchangeUseOnlyLowWord_Test {
 }
 
 pub unsafe fn RunWasm_I64AtomicExchangeUseOnlyLowWord(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_u32);
+    rt::local!(r, WasmRunner_u32);
     WasmRunner_u32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let memory = TestingModuleBuilder::AddMemoryElems_usize(
@@ -19945,7 +19933,7 @@ impl RunWasmAtomics64Test_RunWasmTurbofan_I64AtomicExchangeUseOnlyHighWord_Test 
 }
 
 pub unsafe fn RunWasm_I64AtomicExchangeUseOnlyHighWord(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_u32);
+    rt::local!(r, WasmRunner_u32);
     WasmRunner_u32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let memory = TestingModuleBuilder::AddMemoryElems_usize(
@@ -20214,7 +20202,7 @@ impl RunWasmAtomics64Test_RunWasmTurbofan_I64AtomicCompareExchange32UZeroExtende
 }
 
 pub unsafe fn RunWasm_I64AtomicCompareExchange32UZeroExtended(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_u32);
+    rt::local!(r, WasmRunner_u32);
     WasmRunner_u32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let memory = TestingModuleBuilder::AddMemoryElems_usize(

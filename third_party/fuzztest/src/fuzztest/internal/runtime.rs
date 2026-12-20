@@ -196,15 +196,15 @@ pub unsafe fn GetReproductionCommand(
         StrFormat_string_view_string_view(ret, &FormatSpecTemplate_524292_524292::new(c"Replay by adding:\n\n--test_filter=%s --test_env=FUZZTEST_REPLAY=%s\n\nafter `bazel test` in your original invocation.\n".as_ptr()), &raw const test_name, &raw const reproducer);
         return;
     }
-    let mut command_template = rt::room!(string);
+    rt::local!(command_template, string);
     string::__Cr_ctor_string_ref_366d5(
-        &raw mut command_template,
+        command_template,
         optional_string::__Cr_op_deref_const_87e88(&raw const (*configuration).reproduction_command_template),
     );
-    let _command_template = rt::guard(&raw mut command_template);
+    let _command_template = rt::guard(command_template);
     {
         rt::temp!(t_2, LogMessageFatal);
-        if !StrContains_string_view(string::to_string_view(&raw const command_template), *kTestFilterPlaceholder.p()) {
+        if !StrContains_string_view(string::to_string_view(command_template), *kTestFilterPlaceholder.p()) {
             ctor_i8_ptr_i32_i8_ptr(
                 t_2.p(),
                 c"../../third_party/fuzztest/src/fuzztest/internal/runtime.cc".as_ptr(),
@@ -216,7 +216,7 @@ pub unsafe fn GetReproductionCommand(
     }
     {
         rt::temp!(t_3, LogMessageFatal);
-        if !StrContains_string_view(string::to_string_view(&raw const command_template), *kExtraArgsPlaceholder.p()) {
+        if !StrContains_string_view(string::to_string_view(command_template), *kExtraArgsPlaceholder.p()) {
             ctor_i8_ptr_i32_i8_ptr(
                 t_3.p(),
                 c"../../third_party/fuzztest/src/fuzztest/internal/runtime.cc".as_ptr(),
@@ -230,12 +230,12 @@ pub unsafe fn GetReproductionCommand(
         let mut corpus_db = string::to_string_view(&raw const (*configuration).corpus_database);
         let test_srcdir = NullSafeStringView(getenv(c"TEST_SRCDIR".as_ptr()));
         if !test_srcdir.__Cr_empty_const_13357() {
-            let mut prefix = rt::room!(string);
-            StrCat(&raw mut prefix, &AlphaNum::new_string_view(test_srcdir), &AlphaNum::new(c"/".as_ptr()));
-            let _prefix = rt::guard(&raw mut prefix);
-            ConsumePrefix(&raw mut corpus_db, string::to_string_view(&raw const prefix));
+            rt::local!(prefix, string);
+            StrCat(prefix, &AlphaNum::new_string_view(test_srcdir), &AlphaNum::new(c"/".as_ptr()));
+            let _prefix = rt::guard(prefix);
+            ConsumePrefix(&raw mut corpus_db, string::to_string_view(prefix));
         }
-        let mut extra_args = rt::room!(vector_string);
+        rt::local!(extra_args, vector_string);
         {
             rt::temp!(t_4, [string; 1]);
             let a_5 = t_4.p() as *mut string;
@@ -251,23 +251,23 @@ pub unsafe fn GetReproductionCommand(
                 &raw const t_9,
             );
             vector_string::__Cr_ctor_initializer_list_string_a6bf0(
-                &raw mut extra_args,
+                extra_args,
                 initializer_list_string { __begin_: t_4.live() as *const string, __size_: 1 },
             );
         }
-        let _extra_args = rt::guard(&raw mut extra_args);
-        let mut test_filter = rt::room!(StatusOr_string);
+        let _extra_args = rt::guard(extra_args);
+        rt::local!(test_filter, StatusOr_string);
         RegressionTestNameForCrashingInput(
-            &raw mut test_filter,
+            test_filter,
             test_name,
             string::to_string_view(optional_string::__Cr_op_deref_const_87e88(
                 &raw const (*configuration).crashing_input_to_reproduce,
             )),
         );
-        let _test_filter = rt::guard(&raw mut test_filter);
+        let _test_filter = rt::guard(test_filter);
         {
             rt::temp!(t_10, LogMessageFatal);
-            if !StatusOr_string::ok(&raw const test_filter) {
+            if !StatusOr_string::ok(test_filter) {
                 ctor_i8_ptr_i32_i8_ptr(
                     t_10.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/runtime.cc".as_ptr(),
@@ -281,17 +281,17 @@ pub unsafe fn GetReproductionCommand(
             rt::temp!(t_11, string);
             StrReplaceAll(
                 ret,
-                string::to_string_view(&raw const command_template),
+                string::to_string_view(command_template),
                 initializer_list_pair_string_view_string_view {
                     __begin_: &[
                         pair_string_view_string_view::new_string_view_ref_string_ref_0(
                             *kTestFilterPlaceholder.p(),
-                            OperatorBase_string::op_deref_const(&raw const test_filter as *const OperatorBase_string),
+                            OperatorBase_string::op_deref_const(test_filter as *const OperatorBase_string),
                         ),
                         pair_string_view_string_view::new_string_view_ref_string_0(*kExtraArgsPlaceholder.p(), {
                             StrJoin_vector_string(
                                 t_11.p(),
-                                &raw const extra_args,
+                                extra_args,
                                 string_view { __data_: c" ".as_ptr(), __size_: 1 },
                             );
                             t_11.live()
@@ -310,7 +310,7 @@ pub unsafe fn GetReproductionCommand(
             rt::temp!(t_12, string);
             StrReplaceAll(
                 ret,
-                string::to_string_view(&raw const command_template),
+                string::to_string_view(command_template),
                 initializer_list_pair_string_view_string_view {
                     __begin_: &[
                         pair_string_view_string_view::new_string_view_ref_f775(*kTestFilterPlaceholder.p(), test_name),
@@ -435,19 +435,19 @@ pub unsafe fn PrintReproducerIfRequested(
     } else {
         Format_string_view(out, &FormatSpecTemplate_524292::new(c"%s=== Reproducer\n\n".as_ptr()), &GetSeparator());
     }
-    let mut test_name = rt::room!(string);
+    rt::local!(test_name, string);
     StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref(
-        &raw mut test_name,
+        test_name,
         &AlphaNum::new_allocator_i8(FuzzTest::suite_name(test)),
         &AlphaNum::new(c".".as_ptr()),
         &AlphaNum::new_allocator_i8(FuzzTest::test_name(test)),
     );
-    let _test_name = rt::guard(&raw mut test_name);
+    let _test_name = rt::guard(test_name);
     if !is_reproducer_in_corpus_db {
-        let mut out_location = rt::room!(ReproducerOutputLocation);
-        GetReproducerOutputLocation(&raw mut out_location);
-        let _out_location = rt::guard(&raw mut out_location);
-        match out_location.type_ {
+        rt::local!(out_location, ReproducerOutputLocation);
+        GetReproducerOutputLocation(out_location);
+        let _out_location = rt::guard(out_location);
+        match (*out_location).type_ {
             reproducer_output_location_type::kUserSpecified => {
                 Format_string(
                     out,
@@ -458,7 +458,7 @@ pub unsafe fn PrintReproducerIfRequested(
             reproducer_output_location_type::kTestUndeclaredOutputs => {
                 PrintReproductionInstructionsForUndeclaredOutputs(
                     out,
-                    string::to_string_view(&raw const test_name),
+                    string::to_string_view(test_name),
                     string::to_string_view(reproducer_path),
                 );
                 {
@@ -507,7 +507,7 @@ pub unsafe fn PrintReproducerIfRequested(
                 t_7.p(),
                 configuration,
                 string::to_string_view(reproducer_path),
-                string::to_string_view(&raw const test_name),
+                string::to_string_view(test_name),
             );
             t_7.live()
         })
@@ -597,10 +597,10 @@ impl Runtime_ctor_Lambda_244 {
 impl Runtime {
     // TODO(lszekeres): Return absl::StatusOr when WriteDataToDir returns StatusOr.
     pub unsafe fn DumpReproducer(ret: *mut string, this: *const Self) {
-        let mut out_location = rt::room!(ReproducerOutputLocation);
-        GetReproducerOutputLocation(&raw mut out_location);
-        let _out_location = rt::guard(&raw mut out_location);
-        if out_location.type_ == reproducer_output_location_type::kUnspecified {
+        rt::local!(out_location, ReproducerOutputLocation);
+        GetReproducerOutputLocation(out_location);
+        let _out_location = rt::guard(out_location);
+        if (*out_location).type_ == reproducer_output_location_type::kUnspecified {
             FPrintF(
                 GetStderr(),
                 &FormatSpecTemplate::new(
@@ -610,7 +610,7 @@ impl Runtime {
             string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        if out_location.type_ == reproducer_output_location_type::kReportToController {
+        if (*out_location).type_ == reproducer_output_location_type::kReportToController {
             FPrintF(
                 GetStderr(),
                 &FormatSpecTemplate::new(
@@ -623,7 +623,7 @@ impl Runtime {
         }
         {
             rt::temp!(t_1, LogMessageFatal);
-            if string::empty(&raw const out_location.dir_path) {
+            if string::empty(&raw const (*out_location).dir_path) {
                 ctor_i8_ptr_i32_i8_ptr(
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/runtime.cc".as_ptr(),
@@ -637,7 +637,7 @@ impl Runtime {
                 ));
             }
         }
-        let mut content = rt::room!(string);
+        rt::local!(content, string);
         {
             rt::temp!(t_2, IRObject);
             UntypedDomain::SerializeCorpus(
@@ -645,13 +645,13 @@ impl Runtime {
                 (*(*this).current_args_).domain,
                 (*(*this).current_args_).corpus_value,
             );
-            SerializeIRObject(&raw mut content, t_2.live(), true);
+            SerializeIRObject(content, t_2.live(), true);
         }
-        let _content = rt::guard(&raw mut content);
+        let _content = rt::guard(content);
         WriteDataToDir(
             ret,
-            string::to_string_view(&raw const content),
-            string::to_string_view(&raw const out_location.dir_path),
+            string::to_string_view(content),
+            string::to_string_view(&raw const (*out_location).dir_path),
         );
         let _path = rt::guard(ret);
         if string::empty(ret) {
@@ -717,11 +717,11 @@ impl Runtime {
         while !op_eq___wrap_iter_const_AnyInvocable_fn_ptr_ref(begin_1, end_1) {
             {
                 let listener = absl_FunctionRef_fn_726aa::new_AnyInvocable_fn_void(begin_1.op_deref());
-                let mut final_crash_type = rt::room!(string);
+                rt::local!(final_crash_type, string);
                 {
                     rt::temp!(t_1, string);
                     StrCat(
-                        &raw mut final_crash_type,
+                        final_crash_type,
                         &AlphaNum::new(if (*this).current_args_.is_null() {
                             c"SETUP FAILURE: ".as_ptr()
                         } else {
@@ -737,8 +737,8 @@ impl Runtime {
                         }),
                     );
                 }
-                let _final_crash_type = rt::guard(&raw mut final_crash_type);
-                listener.base.call(string::to_string_view(&raw const final_crash_type), Span_const_string::new());
+                let _final_crash_type = rt::guard(final_crash_type);
+                listener.base.call(string::to_string_view(final_crash_type), Span_const_string::new());
             }
             __wrap_iter_const_AnyInvocable_fn_ptr::op_inc(&raw mut begin_1);
         }
@@ -798,13 +798,13 @@ impl Runtime {
                 Format(out, &FormatSpecTemplate::new(c"}\n".as_ptr()));
                 Format(out, &FormatSpecTemplate::new(c"\nPlease note that the code generated above is best effort and is intended\nto be used as a draft regression test.\nFor reproducing findings please rely on file based reproduction.\n".as_ptr()));
             }
-            let mut reproducer_path = rt::room!(string);
-            Self::DumpReproducer(&raw mut reproducer_path, this);
-            let _reproducer_path = rt::guard(&raw mut reproducer_path);
+            rt::local!(reproducer_path, string);
+            Self::DumpReproducer(reproducer_path, this);
+            let _reproducer_path = rt::guard(reproducer_path);
             {
                 rt::temp!(t_2, string);
                 PrintReproducerIfRequested(out, (*this).current_test_, (*this).current_configuration_, {
-                    string::__Cr_ctor_string_ref_366d5(t_2.p(), &raw const reproducer_path);
+                    string::__Cr_ctor_string_ref_366d5(t_2.p(), reproducer_path);
                     t_2.live()
                 });
             }
@@ -1051,19 +1051,19 @@ impl Runtime {
         }
         let test_time_limit = Configuration::GetTimeLimitPerTest(configuration);
         if op_lt_Duration(test_time_limit, InfiniteDuration()) {
-            let mut has_enough_time = rt::room!(Status);
+            rt::local!(has_enough_time, Status);
             VerifyBazelHasEnoughTimeToRunTest(
-                &raw mut has_enough_time,
+                has_enough_time,
                 (*this).creation_time_,
                 test_time_limit,
                 (*this).test_counter_ as i32,
                 vector_string::__Cr_size_const_b1cb9(&raw const (*configuration).fuzz_tests) as i32,
             );
-            let _has_enough_time = rt::guard(&raw mut has_enough_time);
+            let _has_enough_time = rt::guard(has_enough_time);
             {
                 rt::temp!(t_2, LogMessageFatal);
                 rt::temp!(t_3, string);
-                if !Status::ok(&raw const has_enough_time) {
+                if !Status::ok(has_enough_time) {
                     ctor_i8_ptr_i32_i8_ptr(
                         t_2.p(),
                         c"../../third_party/fuzztest/src/fuzztest/internal/runtime.cc".as_ptr(),
@@ -1093,7 +1093,7 @@ impl Runtime {
                             ),
                             c": ".as_ptr() as *const [i8; 3],
                         ),
-                        &raw const has_enough_time,
+                        has_enough_time,
                     ));
                 }
             }
@@ -1320,7 +1320,7 @@ pub unsafe fn HandleCrash(signum: i32, info: *mut siginfo_t, ucontext: *mut rt::
         // Note that we treat SIG_IGN as same as SIG_DFL at this point since we
         // already reported the crash - if we wanted to ignore the signal we should
         // return without reporting.
-        rt::large!(set, __sigset_t);
+        rt::local!(set, __sigset_t);
         sigemptyset(set);
         sigaddset(set, signum);
         rt::signal(signum, None);
@@ -1549,18 +1549,18 @@ impl FuzzTestFuzzerImpl {
         if !corpus_out_dir_chars.is_null() {
             (*this).corpus_out_dir_ = string_view::__Cr_new_i8_ptr_1bb49(corpus_out_dir_chars);
         }
-        let mut weights = rt::room!(vector_f64);
+        rt::local!(weights, vector_f64);
         vector_f64::ctor_initializer_list_f64(
-            &raw mut weights,
+            weights,
             initializer_list_f64 { __begin_: &[100.0f64] as *const [f64; 1] as *const f64, __size_: 1 },
         );
-        let _weights = rt::guard(&raw mut weights);
+        let _weights = rt::guard(weights);
         {
             rt::temp!(t_3, discrete_distribution);
             discrete_distribution::ctor___wrap_iter_f64_ptr(
                 t_3.p(),
-                vector_f64::begin(&raw mut weights),
-                vector_f64::end(&raw mut weights),
+                vector_f64::begin(weights),
+                vector_f64::end(weights),
             );
             discrete_distribution::op_assign(&raw mut (*this).corpus_distribution_, t_3.live())
         };
@@ -1580,10 +1580,10 @@ impl FuzzTestFuzzerImpl {
     }
 
     pub unsafe fn TryParse(ret: *mut StatusOr_CopyableAny, this: *mut Self, data: string_view) {
-        let mut ir_value = rt::room!(optional_IRObject);
-        ParseIRObject(&raw mut ir_value, data);
-        let _ir_value = rt::guard(&raw mut ir_value);
-        if !optional_IRObject::to_bool(&raw const ir_value) {
+        rt::local!(ir_value, optional_IRObject);
+        ParseIRObject(ir_value, data);
+        let _ir_value = rt::guard(ir_value);
+        if !optional_IRObject::to_bool(ir_value) {
             {
                 rt::temp!(t_1, Status);
                 InvalidArgumentError(
@@ -1603,7 +1603,7 @@ impl FuzzTestFuzzerImpl {
         UntypedDomain::ParseCorpus(
             &raw mut corpus_value,
             &raw const (*this).params_domain_,
-            optional_IRObject::op_deref(&raw mut ir_value),
+            optional_IRObject::op_deref(ir_value),
         );
         let _corpus_value = rt::guard(&raw mut corpus_value);
         if !optional_CopyableAny::to_bool(&raw const corpus_value) {
@@ -1681,13 +1681,13 @@ impl FuzzTestFuzzerImpl {
             this,
         );
         {
-            let mut file_paths = rt::room!(optional_vector_string);
-            Self::GetFilesToReplay(&raw mut file_paths, this);
-            let _file_paths = rt::guard(&raw mut file_paths);
-            if optional_vector_string::to_bool(&raw const file_paths) {
+            rt::local!(file_paths, optional_vector_string);
+            Self::GetFilesToReplay(file_paths, this);
+            let _file_paths = rt::guard(file_paths);
+            if optional_vector_string::to_bool(file_paths) {
                 Self::ForEachInput(
                     this,
-                    Span_const_string::new_vector_string_3063(optional_vector_string::op_deref(&raw const file_paths)),
+                    Span_const_string::new_vector_string_3063(optional_vector_string::op_deref(file_paths)),
                     absl_FunctionRef_fn_1218e::new_50a3(&raw mut replay_input),
                     InfiniteDuration(),
                 );
@@ -1718,24 +1718,24 @@ impl FuzzTestFuzzerImpl {
             return true;
         }
         {
-            let mut to_minimize = rt::room!(optional_CopyableAny);
-            Self::ReadReproducerToMinimize(&raw mut to_minimize, this);
-            let _to_minimize = rt::guard(&raw mut to_minimize);
-            if optional_CopyableAny::to_bool(&raw const to_minimize) {
+            rt::local!(to_minimize, optional_CopyableAny);
+            Self::ReadReproducerToMinimize(to_minimize, this);
+            let _to_minimize = rt::guard(to_minimize);
+            if optional_CopyableAny::to_bool(to_minimize) {
                 FPrintF(GetStderr(), &FormatSpecTemplate::new(c"[!] Looking for smaller mutations indefinitely: please terminate the process manually (Ctrl-C) after some time.\n".as_ptr()));
-                rt::large!(prng, mt19937);
+                rt::local!(prng, mt19937);
                 mt19937::ctor_seed_seq_0(prng, &raw mut (*this).seed_sequence_);
-                let mut original_serialized = rt::room!(string);
+                rt::local!(original_serialized, string);
                 {
                     rt::temp!(t_3, IRObject);
                     UntypedDomain::SerializeCorpus(
                         t_3.p(),
                         &raw const (*this).params_domain_,
-                        optional_CopyableAny::op_deref_const(&raw const to_minimize),
+                        optional_CopyableAny::op_deref_const(to_minimize),
                     );
-                    SerializeIRObject(&raw mut original_serialized, t_3.live(), true);
+                    SerializeIRObject(original_serialized, t_3.live(), true);
                 }
-                let _original_serialized = rt::guard(&raw mut original_serialized);
+                let _original_serialized = rt::guard(original_serialized);
                 // In minimize mode we keep mutating the given reproducer value with
                 // `only_shrink=true` until we crash. We drop mutations that don't
                 // actually change the value.
@@ -1747,7 +1747,7 @@ impl FuzzTestFuzzerImpl {
                 let mut counter: i32 = 0;
                 while !Self::ShouldStop(this) {
                     let mut copy = CopyableAny::internal_new_CopyableAny_ref_11b81(
-                        optional_CopyableAny::op_deref_const(&raw const to_minimize),
+                        optional_CopyableAny::op_deref_const(to_minimize),
                     );
                     let _copy = rt::guard(&raw mut copy);
                     for _ in 0..num_mutations {
@@ -1777,7 +1777,7 @@ impl FuzzTestFuzzerImpl {
                             },
                             true,
                         );
-                        op_eq_i8_char_traits_i8_allocator_i8_string_ref(t_4.live(), &raw const original_serialized)
+                        op_eq_i8_char_traits_i8_allocator_i8_string_ref(t_4.live(), original_serialized)
                     } {
                         continue;
                     }
@@ -1810,26 +1810,23 @@ impl FuzzTestFuzzerImpl {
             return;
         }
         // Try as a directory path first.
-        let mut files = rt::room!(vector_string);
+        rt::local!(files, vector_string);
         {
             rt::temp!(t_1, string);
             string::ctor_string_view_0(t_1.p(), file_or_dir, rt::zeroed!(allocator_i8));
-            ListDirectory(&raw mut files, string::to_string_view(t_1.live()));
+            ListDirectory(files, string::to_string_view(t_1.live()));
         }
-        let _files = rt::guard(&raw mut files);
+        let _files = rt::guard(files);
         // If not, consider it a file path.
-        if vector_string::__Cr_empty_const_18faa(&raw const files) {
+        if vector_string::__Cr_empty_const_18faa(files) {
             {
                 rt::temp!(t_2, string);
                 string::ctor_string_view_0(t_2.p(), file_or_dir, rt::zeroed!(allocator_i8));
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut files, t_2.live());
+                vector_string::__Cr_push_back_string_ref_206d1(files, t_2.live());
             }
         }
-        sort___wrap_iter_string_ptr(
-            vector_string::__Cr_begin_03773(&raw mut files),
-            vector_string::__Cr_end_a9b74(&raw mut files),
-        );
-        *ret = optional_vector_string::new_vector_string_0(&raw mut files);
+        sort___wrap_iter_string_ptr(vector_string::__Cr_begin_03773(files), vector_string::__Cr_end_a9b74(files));
+        *ret = optional_vector_string::new_vector_string_0(files);
     }
 
     pub unsafe fn ReadReproducerToMinimize(ret: *mut optional_CopyableAny, this: *mut Self) {
@@ -1947,9 +1944,9 @@ impl FuzzTestFuzzerImpl {
     }
 
     pub unsafe fn UpdateCorpusDistribution(this: *mut Self) {
-        let mut weights = rt::room!(vector_f64);
-        vector_f64::ctor(&raw mut weights, deque_Input::size(&raw const (*this).corpus_));
-        let _weights = rt::guard(&raw mut weights);
+        rt::local!(weights, vector_f64);
+        vector_f64::ctor(weights, deque_Input::size(&raw const (*this).corpus_));
+        let _weights = rt::guard(weights);
         let mut average_time = ZeroDuration();
         let mut begin_1 = deque_Input::begin(&raw mut (*this).corpus_);
         let end_1 = deque_Input::end(&raw mut (*this).corpus_);
@@ -1966,42 +1963,42 @@ impl FuzzTestFuzzerImpl {
         // will get higher weights.
         let mut i: usize = 0;
         while i < deque_Input::size(&raw const (*this).corpus_) {
-            *vector_f64::op_index(&raw mut weights, i) = 1e02;
+            *vector_f64::op_index(weights, i) = 1e02;
             if op_gt_Duration(
                 (*deque_Input::op_index(&raw mut (*this).corpus_, i)).run_time,
                 op_mul_i32(average_time, 10),
             ) {
-                *vector_f64::op_index(&raw mut weights, i) = 1e01;
+                *vector_f64::op_index(weights, i) = 1e01;
             } else if op_gt_Duration(
                 (*deque_Input::op_index(&raw mut (*this).corpus_, i)).run_time,
                 op_mul_i32(average_time, 4),
             ) {
-                *vector_f64::op_index(&raw mut weights, i) = 25.0;
+                *vector_f64::op_index(weights, i) = 25.0;
             } else if op_gt_Duration(
                 (*deque_Input::op_index(&raw mut (*this).corpus_, i)).run_time,
                 op_mul_i32(average_time, 2),
             ) {
-                *vector_f64::op_index(&raw mut weights, i) = 5e01;
+                *vector_f64::op_index(weights, i) = 5e01;
             } else if op_gt_Duration(
                 op_mul_i32((*deque_Input::op_index(&raw mut (*this).corpus_, i)).run_time, 3),
                 op_mul_i32(average_time, 4),
             ) {
-                *vector_f64::op_index(&raw mut weights, i) = 75.0;
+                *vector_f64::op_index(weights, i) = 75.0;
             } else if op_lt_Duration(
                 op_mul_i32((*deque_Input::op_index(&raw mut (*this).corpus_, i)).run_time, 4),
                 average_time,
             ) {
-                *vector_f64::op_index(&raw mut weights, i) = 3e02;
+                *vector_f64::op_index(weights, i) = 3e02;
             } else if op_lt_Duration(
                 op_mul_i32((*deque_Input::op_index(&raw mut (*this).corpus_, i)).run_time, 3),
                 average_time,
             ) {
-                *vector_f64::op_index(&raw mut weights, i) = 2e02;
+                *vector_f64::op_index(weights, i) = 2e02;
             } else if op_lt_Duration(
                 op_mul_i32((*deque_Input::op_index(&raw mut (*this).corpus_, i)).run_time, 2),
                 average_time,
             ) {
-                *vector_f64::op_index(&raw mut weights, i) = 1.5e02;
+                *vector_f64::op_index(weights, i) = 1.5e02;
             }
             i = i.wrapping_add(1);
         }
@@ -2009,8 +2006,8 @@ impl FuzzTestFuzzerImpl {
             rt::temp!(t_1, discrete_distribution);
             discrete_distribution::ctor___wrap_iter_f64_ptr(
                 t_1.p(),
-                vector_f64::begin(&raw mut weights),
-                vector_f64::end(&raw mut weights),
+                vector_f64::begin(weights),
+                vector_f64::end(weights),
             );
             discrete_distribution::op_assign(&raw mut (*this).corpus_distribution_, t_1.live())
         };
@@ -2107,18 +2104,18 @@ impl FuzzTestFuzzerImpl_ForEachInput_Lambda {
         blob_idx: optional_i32,
         data: *mut string,
     ) {
-        let mut corpus_value = rt::room!(StatusOr_CopyableAny);
-        FuzzTestFuzzerImpl::TryParse(&raw mut corpus_value, (*this).this_, string::to_string_view(data));
-        let _corpus_value = rt::guard(&raw mut corpus_value);
-        if !StatusOr_CopyableAny::ok(&raw const corpus_value) {
-            *ret = Status::absl_new_Status_ref_6cf16(StatusOr_CopyableAny::status_const(&raw const corpus_value));
+        rt::local!(corpus_value, StatusOr_CopyableAny);
+        FuzzTestFuzzerImpl::TryParse(corpus_value, (*this).this_, string::to_string_view(data));
+        let _corpus_value = rt::guard(corpus_value);
+        if !StatusOr_CopyableAny::ok(corpus_value) {
+            *ret = Status::absl_new_Status_ref_6cf16(StatusOr_CopyableAny::status_const(corpus_value));
             return;
         }
         {
             rt::temp!(t_4, FuzzTestFuzzerImpl_Input);
             *t_4.p() = FuzzTestFuzzerImpl_Input {
                 args: CopyableAny::internal_new_CopyableAny_ref_1c830(OperatorBase_CopyableAny::op_deref(
-                    &raw mut corpus_value as *mut OperatorBase_CopyableAny,
+                    corpus_value as *mut OperatorBase_CopyableAny,
                 )),
                 depth: 0,
                 run_time: ZeroDuration(),
@@ -2136,22 +2133,18 @@ impl FuzzTestFuzzerImpl {
         if inputdir.__Cr_empty_const_13357() {
             return false;
         }
-        let mut files = rt::room!(vector_string);
+        rt::local!(files, vector_string);
         {
             rt::temp!(t_1, string);
             string::ctor_string_view_0(t_1.p(), inputdir, rt::zeroed!(allocator_i8));
-            ListDirectory(&raw mut files, string::to_string_view(t_1.live()));
+            ListDirectory(files, string::to_string_view(t_1.live()));
         }
-        let _files = rt::guard(&raw mut files);
+        let _files = rt::guard(files);
         // Shuffle to potentially improve previously minimized corpus.
-        shuffle_105e(
-            vector_string::__Cr_begin_03773(&raw mut files),
-            vector_string::__Cr_end_a9b74(&raw mut files),
-            &raw mut prng,
-        );
+        shuffle_105e(vector_string::__Cr_begin_03773(files), vector_string::__Cr_end_a9b74(files), &raw mut prng);
         Self::ForEachInput(
             this,
-            Span_const_string::new_vector_string_3063(&raw const files),
+            Span_const_string::new_vector_string_3063(files),
             absl_FunctionRef_fn_1218e::absl_new_Lambda_void_Lambda_ref_111_973d1(
                 &mut FuzzTestFuzzerImpl_MinimizeCorpusIfInMinimizationMode_Lambda { this_: this },
             ),
@@ -2183,16 +2176,16 @@ impl FuzzTestFuzzerImpl {
             _inputs.forget();
             return;
         }
-        let mut files = rt::room!(vector_string);
+        rt::local!(files, vector_string);
         {
             rt::temp!(t_1, string);
             string::ctor_string_view_0(t_1.p(), inputdir, rt::zeroed!(allocator_i8));
-            ListDirectory(&raw mut files, string::to_string_view(t_1.live()));
+            ListDirectory(files, string::to_string_view(t_1.live()));
         }
-        let _files = rt::guard(&raw mut files);
+        let _files = rt::guard(files);
         Self::ForEachInput(
             this,
-            Span_const_string::new_vector_string_3063(&raw const files),
+            Span_const_string::new_vector_string_3063(files),
             absl_FunctionRef_fn_1218e::absl_new_Lambda_void_Lambda_ref_111_8be88(
                 &mut FuzzTestFuzzerImpl_TryReadCorpusFromFiles_Lambda { inputs: ret },
             ),
@@ -2250,13 +2243,13 @@ impl FuzzTestFuzzerImpl {
     }
 
     pub unsafe fn InitializeCorpus(this: *mut Self, mut prng: BitGenRef) {
-        let mut inputs = rt::room!(vector_Input);
-        Self::TryReadCorpusFromFiles(&raw mut inputs, this);
-        let _inputs = rt::guard(&raw mut inputs);
+        rt::local!(inputs, vector_Input);
+        Self::TryReadCorpusFromFiles(inputs, this);
+        let _inputs = rt::guard(inputs);
         // Since inputs processed earlier have the adventage of increasing coverage
         // and being kept in corpus, shuffle the input order to make it fair.
-        shuffle_07aa(vector_Input::begin(&raw mut inputs), vector_Input::end(&raw mut inputs), &raw mut prng);
-        for input in rt::each(vector_Input::begin(&raw mut inputs).__i_, vector_Input::end(&raw mut inputs).__i_) {
+        shuffle_07aa(vector_Input::begin(inputs), vector_Input::end(inputs), &raw mut prng);
+        for input in rt::each(vector_Input::begin(inputs).__i_, vector_Input::end(inputs).__i_) {
             Self::TrySampleAndUpdateInMemoryCorpus(
                 this,
                 &mut rt::scoped(FuzzTestFuzzerImpl_Input::internal_new_Input_ref_b036a(input)).0,
@@ -2291,14 +2284,11 @@ impl FuzzTestFuzzerImpl {
 
     pub unsafe fn PopulateFromSeeds(this: *mut Self, corpus_files: *const vector_string) {
         {
-            let mut range_1 = rt::room!(vector_CopyableAny);
+            rt::local!(range_1, vector_CopyableAny);
             let this_1 = (*this).fixture_driver_.op_arrow() as *const UntypedFixtureDriver;
-            ((**(this_1 as *const *const UntypedFixtureDriver_vtable)).GetSeeds)(&raw mut range_1, this_1);
-            let ___range2 = rt::guard(&raw mut range_1);
-            for seed in rt::each(
-                vector_CopyableAny::begin(&raw mut range_1).__i_,
-                vector_CopyableAny::end(&raw mut range_1).__i_,
-            ) {
+            ((**(this_1 as *const *const UntypedFixtureDriver_vtable)).GetSeeds)(range_1, this_1);
+            let ___range2 = rt::guard(range_1);
+            for seed in rt::each(vector_CopyableAny::begin(range_1).__i_, vector_CopyableAny::end(range_1).__i_) {
                 Self::TrySampleAndUpdateInMemoryCorpus(
                     this,
                     &mut rt::scoped(FuzzTestFuzzerImpl_Input {
@@ -2415,9 +2405,9 @@ impl FuzzTestFuzzerImpl_RunInUnitTestMode_Lambda_1076 {
             };
             return;
         }
-        let mut watchdog = rt::room!(Runtime_Watchdog);
-        Runtime::CreateWatchdog(&raw mut watchdog, (*(*this).this_).runtime_);
-        let _watchdog = rt::guard(&raw mut watchdog);
+        rt::local!(watchdog, Runtime_Watchdog);
+        Runtime::CreateWatchdog(watchdog, (*(*this).this_).runtime_);
+        let _watchdog = rt::guard(watchdog);
         PopulateLimits((*this).configuration, (*(*this).this_).execution_coverage_);
         // TODO(sbenzaquen): Currently, some infrastructure code assumes that replay
         // works in unit test mode, so we support it. However, we would like to
@@ -2429,9 +2419,9 @@ impl FuzzTestFuzzerImpl_RunInUnitTestMode_Lambda_1076 {
             // In replay mode, we only replay.
             return;
         }
-        let mut corpus_database = rt::room!(CorpusDatabase);
-        CorpusDatabase::ctor(&raw mut corpus_database, (*this).configuration);
-        let _corpus_database = rt::guard(&raw mut corpus_database);
+        rt::local!(corpus_database, CorpusDatabase);
+        CorpusDatabase::ctor(corpus_database, (*this).configuration);
+        let _corpus_database = rt::guard(corpus_database);
         let mut replay_input = bind_front_member_FuzzTestFuzzerImpl_ptr(
             &mut rt::MemberFn::new(
                 FuzzTestFuzzerImpl::ReplayInput_plain
@@ -2447,7 +2437,7 @@ impl FuzzTestFuzzerImpl_RunInUnitTestMode_Lambda_1076 {
                 Span_const_string::new_vector_string_3063({
                     CorpusDatabase::GetRegressionInputs(
                         t_2.p(),
-                        &raw const corpus_database,
+                        corpus_database,
                         string::to_string_view({
                             FuzzTest::full_name(t_3.p(), (*(*this).this_).test_);
                             t_3.live()
@@ -2459,34 +2449,34 @@ impl FuzzTestFuzzerImpl_RunInUnitTestMode_Lambda_1076 {
                 InfiniteDuration(),
             );
         }
-        let mut coverage_inputs = rt::room!(vector_string);
+        rt::local!(coverage_inputs, vector_string);
         {
             rt::temp!(t_4, string);
             FuzzTest::full_name(t_4.p(), (*(*this).this_).test_);
             CorpusDatabase::GetCoverageInputsIfAny(
-                &raw mut coverage_inputs,
-                &raw const corpus_database,
+                coverage_inputs,
+                corpus_database,
                 string::to_string_view(t_4.live()),
             );
         }
-        let _coverage_inputs = rt::guard(&raw mut coverage_inputs);
+        let _coverage_inputs = rt::guard(coverage_inputs);
         // Replay a random subset of the coverage input until reach the timeout.
-        rt::large!(prng, mt19937);
+        rt::local!(prng, mt19937);
         mt19937::ctor_seed_seq_0(prng, &raw mut (*(*this).this_).seed_sequence_);
         shuffle_efdf(
-            vector_string::__Cr_begin_03773(&raw mut coverage_inputs),
-            vector_string::__Cr_end_a9b74(&raw mut coverage_inputs),
+            vector_string::__Cr_begin_03773(coverage_inputs),
+            vector_string::__Cr_end_a9b74(coverage_inputs),
             prng,
         );
         FuzzTestFuzzerImpl::ForEachInput(
             (*this).this_,
-            Span_const_string::new_vector_string_3063(&raw const coverage_inputs),
+            Span_const_string::new_vector_string_3063(coverage_inputs),
             absl_FunctionRef_fn_1218e::new_50a3(&raw mut replay_input),
             Configuration::GetTimeLimitPerTest((*this).configuration),
         );
         Runtime::SetRunMode((*(*this).this_).runtime_, run_mode::kUnitTest);
         // If crashing inputs are reported, there's no need for a smoke test.
-        if CorpusDatabase::use_crashing_inputs(&raw const corpus_database) {
+        if CorpusDatabase::use_crashing_inputs(corpus_database) {
             return;
         }
         FuzzTestFuzzerImpl::PopulateFromSeeds((*this).this_, &rt::scoped(vector_string::__Cr_new_5aa64()).0);
@@ -2809,9 +2799,9 @@ impl FuzzTestFuzzerImpl_RunInFuzzingMode_Lambda_1245 {
             *(*this).success = true;
             return;
         }
-        let mut watchdog = rt::room!(Runtime_Watchdog);
-        Runtime::CreateWatchdog(&raw mut watchdog, (*(*this).this_).runtime_);
-        let _watchdog = rt::guard(&raw mut watchdog);
+        rt::local!(watchdog, Runtime_Watchdog);
+        Runtime::CreateWatchdog(watchdog, (*(*this).this_).runtime_);
+        let _watchdog = rt::guard(watchdog);
         PopulateLimits((*this).configuration, (*(*this).this_).execution_coverage_);
         Runtime::SetRunMode((*(*this).this_).runtime_, run_mode::kFuzz);
         if FuzzTestFuzzerImpl::ReplayInputsIfAvailable((*this).this_, (*this).configuration) {
@@ -2829,7 +2819,7 @@ impl FuzzTestFuzzerImpl_RunInFuzzingMode_Lambda_1245 {
         }
         (*(*this).this_).stats_.total_edges =
             ExecutionCoverage::GetCounterMap((*(*this).this_).execution_coverage_).size();
-        rt::large!(prng, mt19937);
+        rt::local!(prng, mt19937);
         mt19937::ctor_seed_seq_0(prng, &raw mut (*(*this).this_).seed_sequence_);
         if FuzzTestFuzzerImpl::MinimizeCorpusIfInMinimizationMode(
             (*this).this_,
@@ -2845,16 +2835,16 @@ impl FuzzTestFuzzerImpl_RunInFuzzingMode_Lambda_1245 {
             *(*this).success = true;
             return;
         }
-        let mut corpus_database = rt::room!(CorpusDatabase);
-        CorpusDatabase::ctor(&raw mut corpus_database, (*this).configuration);
-        let _corpus_database = rt::guard(&raw mut corpus_database);
+        rt::local!(corpus_database, CorpusDatabase);
+        CorpusDatabase::ctor(corpus_database, (*this).configuration);
+        let _corpus_database = rt::guard(corpus_database);
         {
             rt::temp!(t_3, string);
             rt::temp!(t_2, vector_string);
             FuzzTestFuzzerImpl::PopulateFromSeeds((*this).this_, {
                 CorpusDatabase::GetCoverageInputsIfAny(
                     t_2.p(),
-                    &raw const corpus_database,
+                    corpus_database,
                     string::to_string_view({
                         FuzzTest::full_name(t_3.p(), (*(*this).this_).test_);
                         t_3.live()
@@ -3072,19 +3062,19 @@ pub unsafe fn RegressionTestNameForCrashingInput(
     test_name: string_view,
     crashing_input_path: string_view,
 ) {
-    let mut components = rt::room!(StatusOr_InputFileComponents);
+    rt::local!(components, StatusOr_InputFileComponents);
     ParseCrashingInputFilename(
-        &raw mut components,
+        components,
         string_view::new_i8_ptr_usize(
             crashing_input_path.__Cr_data_const_6cc5d(),
             crashing_input_path.__Cr_size_const_ed89c(),
         ),
     );
-    let _components = rt::guard(&raw mut components);
-    if !StatusOr_InputFileComponents::ok(&raw const components) {
+    let _components = rt::guard(components);
+    if !StatusOr_InputFileComponents::ok(components) {
         {
             rt::temp!(t_1, Status);
-            StatusOr_InputFileComponents::status(t_1.p(), &raw mut components);
+            StatusOr_InputFileComponents::status(t_1.p(), components);
             StatusOr_string::ctor_Status_0(ret, t_1.live());
         }
         return;
@@ -3107,7 +3097,7 @@ pub unsafe fn RegressionTestNameForCrashingInput(
             {
                 t_5 = AlphaNum::new_allocator_i8(
                     &raw const (*OperatorBase_InputFileComponents::op_arrow(
-                        &raw mut components as *mut OperatorBase_InputFileComponents,
+                        components as *mut OperatorBase_InputFileComponents,
                     ))
                     .bug_id,
                 );

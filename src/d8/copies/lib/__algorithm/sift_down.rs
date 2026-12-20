@@ -37,12 +37,12 @@ pub unsafe fn __sift_down_bde2(
         // we are, __start is larger than its largest child
         return;
     }
-    let mut top = rt::room!(pair_string_Counter_ptr);
+    rt::local!(top, pair_string_Counter_ptr);
     pair_string_Counter_ptr::ctor(
-        &raw mut top,
+        top,
         _IterOps__ClassicAlgPolicy::__iter_move_pair_string_Counter_ptr_ptr_0(__first.offset(__start)),
     );
-    let ___top = rt::guard(&raw mut top);
+    let ___top = rt::guard(top);
     loop {
         // we are not in heap-order, swap the parent with its largest child
         pair_string_Counter_ptr::op_assign(
@@ -61,11 +61,11 @@ pub unsafe fn __sift_down_bde2(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
-        if (*__comp).call_e7a7(__first.offset(child), &raw const top) {
+        if (*__comp).call_e7a7(__first.offset(child), top) {
             break;
         }
     }
-    pair_string_Counter_ptr::op_assign(__first.offset(__start), &raw mut top);
+    pair_string_Counter_ptr::op_assign(__first.offset(__start), top);
 }
 
 #[inline]

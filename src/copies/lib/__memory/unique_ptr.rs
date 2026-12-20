@@ -87464,7 +87464,7 @@ pub unsafe fn make_unique_0fa0(
     __args: *mut unique_ptr_PluralRules,
     __args_2: *mut LocalizedNumberFormatter,
 ) -> unique_ptr_ICU4CPluralRulesBackend {
-    rt::large_temp!(t_2, LocalizedNumberFormatter);
+    rt::temp!(t_2, LocalizedNumberFormatter);
     let p_1 = rt::operator_new(size_of::<ICU4CPluralRulesBackend>()) as *mut ICU4CPluralRulesBackend;
     ICU4CPluralRulesBackend::ctor(p_1, unique_ptr_PluralRules::new(__args), {
         number_ctor_LocalizedNumberFormatter_ref_998b0(t_2.p(), __args_2);
@@ -87522,7 +87522,7 @@ pub unsafe fn make_unique_ParallelItem_18c2(
     __args_3: *mut SmallVector_ParallelItem_ptr_4,
 ) -> unique_ptr_ParallelItem {
     rt::temp!(t_3, __Cr_function_fn_06830);
-    rt::large_temp!(t_2, SmallVector_ParallelItem_ptr_4);
+    rt::temp!(t_2, SmallVector_ParallelItem_ptr_4);
     let p_1 = rt::operator_new(size_of::<ParallelItem>()) as *mut ParallelItem;
     ParallelItem::ctor(
         p_1,
@@ -88867,7 +88867,7 @@ pub unsafe fn make_unique_77d7(
 ) -> unique_ptr_f3d1 {
     rt::temp!(t_3, __Cr_function_fn_915f7);
     rt::temp!(t_4, __Cr_function_fn_101aa);
-    rt::large_temp!(t_2, __Cr_function_fn_c1780);
+    rt::temp!(t_2, __Cr_function_fn_c1780);
     let p_1 = rt::operator_new(size_of::<CodeAssemblerTurboshaftCompilationJob>())
         as *mut CodeAssemblerTurboshaftCompilationJob;
     CodeAssemblerTurboshaftCompilationJob::ctor(
@@ -88910,7 +88910,7 @@ pub unsafe fn make_unique_ba0c(
 ) -> unique_ptr_f3d1 {
     rt::temp!(t_3, __Cr_function_fn_915f7);
     rt::temp!(t_4, __Cr_function_fn_101aa);
-    rt::large_temp!(t_2, __Cr_function_fn_c1780);
+    rt::temp!(t_2, __Cr_function_fn_c1780);
     let p_1 = rt::operator_new(size_of::<CodeAssemblerTurboshaftCompilationJob>())
         as *mut CodeAssemblerTurboshaftCompilationJob;
     CodeAssemblerTurboshaftCompilationJob::ctor(
@@ -88953,7 +88953,7 @@ pub unsafe fn make_unique_9fc2(
 ) -> unique_ptr_f3d1 {
     rt::temp!(t_3, __Cr_function_fn_915f7);
     rt::temp!(t_4, __Cr_function_fn_101aa);
-    rt::large_temp!(t_2, __Cr_function_fn_c1780);
+    rt::temp!(t_2, __Cr_function_fn_c1780);
     let p_1 = rt::operator_new(size_of::<CodeAssemblerTurboshaftCompilationJob>())
         as *mut CodeAssemblerTurboshaftCompilationJob;
     CodeAssemblerTurboshaftCompilationJob::ctor(
@@ -89107,7 +89107,7 @@ pub unsafe fn make_unique_16fa(
 ) -> unique_ptr_c277 {
     rt::temp!(t_3, __Cr_function_fn_a4d7b);
     rt::temp!(t_4, __Cr_function_fn_101aa);
-    rt::large_temp!(t_2, __Cr_function_fn_c1780);
+    rt::temp!(t_2, __Cr_function_fn_c1780);
     let p_1 = rt::operator_new(size_of::<TurboshaftAssemblerBuiltinCompilationJob>())
         as *mut TurboshaftAssemblerBuiltinCompilationJob;
     TurboshaftAssemblerBuiltinCompilationJob::ctor(

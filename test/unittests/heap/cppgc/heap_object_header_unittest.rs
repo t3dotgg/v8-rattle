@@ -80,8 +80,8 @@ impl HeapObjectHeaderTest_Constructor_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kGCInfoIndex: u16 = 17;
         let kSize: usize = kAllocationGranularity;
-        let mut header = rt::room!(HeapObjectHeader);
-        HeapObjectHeader::ctor(&raw mut header, kSize, kGCInfoIndex);
+        rt::local!(header, HeapObjectHeader);
+        HeapObjectHeader::ctor(header, kSize, kGCInfoIndex);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
@@ -89,7 +89,7 @@ impl HeapObjectHeaderTest_Constructor_Test {
                 c"kSize".as_ptr(),
                 c"header.AllocatedSize()".as_ptr(),
                 &raw const kSize,
-                &HeapObjectHeader::AllocatedSize_0(&raw const header),
+                &HeapObjectHeader::AllocatedSize_0(header),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -116,7 +116,7 @@ impl HeapObjectHeaderTest_Constructor_Test {
                 c"kGCInfoIndex".as_ptr(),
                 c"header.GetGCInfoIndex()".as_ptr(),
                 &raw const kGCInfoIndex,
-                &HeapObjectHeader::GetGCInfoIndex_0(&raw const header),
+                &HeapObjectHeader::GetGCInfoIndex_0(header),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -138,7 +138,7 @@ impl HeapObjectHeaderTest_Constructor_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(HeapObjectHeader::IsInConstruction_0(&raw const header)),
+                assertion_result: AssertionResult::new_bool_0(HeapObjectHeader::IsInConstruction_0(header)),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -174,7 +174,7 @@ impl HeapObjectHeaderTest_Constructor_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(HeapObjectHeader::IsMarked_0(&raw const header)),
+                assertion_result: AssertionResult::new_bool_0(HeapObjectHeader::IsMarked_0(header)),
                 expected_result: false,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -307,16 +307,16 @@ impl HeapObjectHeaderTest_Payload_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kGCInfoIndex: u16 = 17;
         let kSize: usize = kAllocationGranularity;
-        let mut header = rt::room!(HeapObjectHeader);
-        HeapObjectHeader::ctor(&raw mut header, kSize, kGCInfoIndex);
+        rt::local!(header, HeapObjectHeader);
+        HeapObjectHeader::ctor(header, kSize, kGCInfoIndex);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_const_u8_ptr_u8_ptr(
                 &raw mut gtest_ar,
                 c"reinterpret_cast<ConstAddress>(&header) + sizeof(HeapObjectHeader)".as_ptr(),
                 c"header.ObjectStart()".as_ptr(),
-                &(&raw mut header as *const u8).add(size_of::<HeapObjectHeader>()),
-                &HeapObjectHeader::ObjectStart(&raw const header),
+                &(header as *const u8).add(size_of::<HeapObjectHeader>()),
+                &HeapObjectHeader::ObjectStart(header),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -435,16 +435,16 @@ impl HeapObjectHeaderTest_PayloadEnd_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kGCInfoIndex: u16 = 17;
         let kSize: usize = kAllocationGranularity;
-        let mut header = rt::room!(HeapObjectHeader);
-        HeapObjectHeader::ctor(&raw mut header, kSize, kGCInfoIndex);
+        rt::local!(header, HeapObjectHeader);
+        HeapObjectHeader::ctor(header, kSize, kGCInfoIndex);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_const_u8_ptr_u8_ptr(
                 &raw mut gtest_ar,
                 c"reinterpret_cast<ConstAddress>(&header) + kSize".as_ptr(),
                 c"header.ObjectEnd()".as_ptr(),
-                &(&raw mut header as *const u8).add(kSize),
-                &HeapObjectHeader::ObjectEnd_0(&raw const header),
+                &(header as *const u8).add(kSize),
+                &HeapObjectHeader::ObjectEnd_0(header),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -563,8 +563,8 @@ impl HeapObjectHeaderTest_GetGCInfoIndex_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kGCInfoIndex: u16 = 17;
         let kSize: usize = kAllocationGranularity;
-        let mut header = rt::room!(HeapObjectHeader);
-        HeapObjectHeader::ctor(&raw mut header, kSize, kGCInfoIndex);
+        rt::local!(header, HeapObjectHeader);
+        HeapObjectHeader::ctor(header, kSize, kGCInfoIndex);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u16_u16(
@@ -572,7 +572,7 @@ impl HeapObjectHeaderTest_GetGCInfoIndex_Test {
                 c"kGCInfoIndex".as_ptr(),
                 c"header.GetGCInfoIndex()".as_ptr(),
                 &raw const kGCInfoIndex,
-                &HeapObjectHeader::GetGCInfoIndex_0(&raw const header),
+                &HeapObjectHeader::GetGCInfoIndex_0(header),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -599,7 +599,7 @@ impl HeapObjectHeaderTest_GetGCInfoIndex_Test {
                 c"kGCInfoIndex".as_ptr(),
                 c"header.GetGCInfoIndex<AccessMode::kAtomic>()".as_ptr(),
                 &raw const kGCInfoIndex,
-                &HeapObjectHeader::GetGCInfoIndex_1(&raw const header),
+                &HeapObjectHeader::GetGCInfoIndex_1(header),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -718,8 +718,8 @@ impl HeapObjectHeaderTest_AllocatedSize_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kGCInfoIndex: u16 = 17;
         let kSize: usize = kAllocationGranularity * 23;
-        let mut header = rt::room!(HeapObjectHeader);
-        HeapObjectHeader::ctor(&raw mut header, kSize, kGCInfoIndex);
+        rt::local!(header, HeapObjectHeader);
+        HeapObjectHeader::ctor(header, kSize, kGCInfoIndex);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
@@ -727,7 +727,7 @@ impl HeapObjectHeaderTest_AllocatedSize_Test {
                 c"kSize".as_ptr(),
                 c"header.AllocatedSize()".as_ptr(),
                 &raw const kSize,
-                &HeapObjectHeader::AllocatedSize_0(&raw const header),
+                &HeapObjectHeader::AllocatedSize_0(header),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -754,7 +754,7 @@ impl HeapObjectHeaderTest_AllocatedSize_Test {
                 c"kSize".as_ptr(),
                 c"header.AllocatedSize<AccessMode::kAtomic>()".as_ptr(),
                 &raw const kSize,
-                &HeapObjectHeader::AllocatedSize_1(&raw const header),
+                &HeapObjectHeader::AllocatedSize_1(header),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -873,8 +873,8 @@ impl HeapObjectHeaderTest_IsLargeObject_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kGCInfoIndex: u16 = 17;
         let kSize: usize = kAllocationGranularity * 23;
-        let mut header = rt::room!(HeapObjectHeader);
-        HeapObjectHeader::ctor(&raw mut header, kSize, kGCInfoIndex);
+        rt::local!(header, HeapObjectHeader);
+        HeapObjectHeader::ctor(header, kSize, kGCInfoIndex);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_bool_bool(
@@ -882,7 +882,7 @@ impl HeapObjectHeaderTest_IsLargeObject_Test {
                 c"false".as_ptr(),
                 c"header.IsLargeObject()".as_ptr(),
                 &false,
-                &HeapObjectHeader::IsLargeObject_0(&raw const header),
+                &HeapObjectHeader::IsLargeObject_0(header),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -909,7 +909,7 @@ impl HeapObjectHeaderTest_IsLargeObject_Test {
                 c"false".as_ptr(),
                 c"header.IsLargeObject<AccessMode::kAtomic>()".as_ptr(),
                 &false,
-                &HeapObjectHeader::IsLargeObject_1(&raw const header),
+                &HeapObjectHeader::IsLargeObject_1(header),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -929,8 +929,8 @@ impl HeapObjectHeaderTest_IsLargeObject_Test {
                 }
             }
         }
-        let mut large_header = rt::room!(HeapObjectHeader);
-        HeapObjectHeader::ctor(&raw mut large_header, 0, kGCInfoIndex.wrapping_add(1));
+        rt::local!(large_header, HeapObjectHeader);
+        HeapObjectHeader::ctor(large_header, 0, kGCInfoIndex.wrapping_add(1));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_bool_bool(
@@ -938,7 +938,7 @@ impl HeapObjectHeaderTest_IsLargeObject_Test {
                 c"true".as_ptr(),
                 c"large_header.IsLargeObject()".as_ptr(),
                 &true,
-                &HeapObjectHeader::IsLargeObject_0(&raw const large_header),
+                &HeapObjectHeader::IsLargeObject_0(large_header),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -965,7 +965,7 @@ impl HeapObjectHeaderTest_IsLargeObject_Test {
                 c"true".as_ptr(),
                 c"large_header.IsLargeObject<AccessMode::kAtomic>()".as_ptr(),
                 &true,
-                &HeapObjectHeader::IsLargeObject_1(&raw const large_header),
+                &HeapObjectHeader::IsLargeObject_1(large_header),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1087,11 +1087,11 @@ impl HeapObjectHeaderTest_MarkObjectAsFullyConstructed_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kGCInfoIndex: u16 = 17;
         let kSize: usize = kAllocationGranularity;
-        let mut header = rt::room!(HeapObjectHeader);
-        HeapObjectHeader::ctor(&raw mut header, kSize, kGCInfoIndex);
+        rt::local!(header, HeapObjectHeader);
+        HeapObjectHeader::ctor(header, kSize, kGCInfoIndex);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(HeapObjectHeader::IsInConstruction_0(&raw const header)),
+                assertion_result: AssertionResult::new_bool_0(HeapObjectHeader::IsInConstruction_0(header)),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -1125,10 +1125,10 @@ impl HeapObjectHeaderTest_MarkObjectAsFullyConstructed_Test {
                 }
             }
         }
-        HeapObjectHeader::MarkAsFullyConstructed(&raw mut header);
+        HeapObjectHeader::MarkAsFullyConstructed(header);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(HeapObjectHeader::IsInConstruction_0(&raw const header)),
+                assertion_result: AssertionResult::new_bool_0(HeapObjectHeader::IsInConstruction_0(header)),
                 expected_result: false,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -1169,7 +1169,7 @@ impl HeapObjectHeaderTest_MarkObjectAsFullyConstructed_Test {
                 c"kSize".as_ptr(),
                 c"header.AllocatedSize()".as_ptr(),
                 &raw const kSize,
-                &HeapObjectHeader::AllocatedSize_0(&raw const header),
+                &HeapObjectHeader::AllocatedSize_0(header),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1289,11 +1289,11 @@ impl HeapObjectHeaderTest_TryMark_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kGCInfoIndex: u16 = 17;
         let kSize: usize = kAllocationGranularity * 7;
-        let mut header = rt::room!(HeapObjectHeader);
-        HeapObjectHeader::ctor(&raw mut header, kSize, kGCInfoIndex);
+        rt::local!(header, HeapObjectHeader);
+        HeapObjectHeader::ctor(header, kSize, kGCInfoIndex);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(HeapObjectHeader::IsMarked_0(&raw const header)),
+                assertion_result: AssertionResult::new_bool_0(HeapObjectHeader::IsMarked_0(header)),
                 expected_result: false,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -1329,7 +1329,7 @@ impl HeapObjectHeaderTest_TryMark_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(HeapObjectHeader::TryMarkAtomic(&raw mut header)),
+                assertion_result: AssertionResult::new_bool_0(HeapObjectHeader::TryMarkAtomic(header)),
                 expected_result: true,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -1370,7 +1370,7 @@ impl HeapObjectHeaderTest_TryMark_Test {
                 c"kGCInfoIndex".as_ptr(),
                 c"header.GetGCInfoIndex()".as_ptr(),
                 &raw const kGCInfoIndex,
-                &HeapObjectHeader::GetGCInfoIndex_0(&raw const header),
+                &HeapObjectHeader::GetGCInfoIndex_0(header),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1392,7 +1392,7 @@ impl HeapObjectHeaderTest_TryMark_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(HeapObjectHeader::TryMarkAtomic(&raw mut header)),
+                assertion_result: AssertionResult::new_bool_0(HeapObjectHeader::TryMarkAtomic(header)),
                 expected_result: false,
             };
             let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
@@ -1433,7 +1433,7 @@ impl HeapObjectHeaderTest_TryMark_Test {
                 c"kGCInfoIndex".as_ptr(),
                 c"header.GetGCInfoIndex()".as_ptr(),
                 &raw const kGCInfoIndex,
-                &HeapObjectHeader::GetGCInfoIndex_0(&raw const header),
+                &HeapObjectHeader::GetGCInfoIndex_0(header),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1455,7 +1455,7 @@ impl HeapObjectHeaderTest_TryMark_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(HeapObjectHeader::IsMarked_0(&raw const header)),
+                assertion_result: AssertionResult::new_bool_0(HeapObjectHeader::IsMarked_0(header)),
                 expected_result: true,
             };
             let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
@@ -1587,11 +1587,11 @@ impl HeapObjectHeaderTest_Unmark_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kGCInfoIndex: u16 = 17;
         let kSize: usize = kAllocationGranularity * 7;
-        let mut header = rt::room!(HeapObjectHeader);
-        HeapObjectHeader::ctor(&raw mut header, kSize, kGCInfoIndex);
+        rt::local!(header, HeapObjectHeader);
+        HeapObjectHeader::ctor(header, kSize, kGCInfoIndex);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(HeapObjectHeader::IsMarked_0(&raw const header)),
+                assertion_result: AssertionResult::new_bool_0(HeapObjectHeader::IsMarked_0(header)),
                 expected_result: false,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -1627,7 +1627,7 @@ impl HeapObjectHeaderTest_Unmark_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(HeapObjectHeader::TryMarkAtomic(&raw mut header)),
+                assertion_result: AssertionResult::new_bool_0(HeapObjectHeader::TryMarkAtomic(header)),
                 expected_result: true,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -1668,7 +1668,7 @@ impl HeapObjectHeaderTest_Unmark_Test {
                 c"kGCInfoIndex".as_ptr(),
                 c"header.GetGCInfoIndex()".as_ptr(),
                 &raw const kGCInfoIndex,
-                &HeapObjectHeader::GetGCInfoIndex_0(&raw const header),
+                &HeapObjectHeader::GetGCInfoIndex_0(header),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1690,7 +1690,7 @@ impl HeapObjectHeaderTest_Unmark_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(HeapObjectHeader::IsMarked_0(&raw const header)),
+                assertion_result: AssertionResult::new_bool_0(HeapObjectHeader::IsMarked_0(header)),
                 expected_result: true,
             };
             let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
@@ -1724,7 +1724,7 @@ impl HeapObjectHeaderTest_Unmark_Test {
                 }
             }
         }
-        HeapObjectHeader::Unmark_0(&raw mut header);
+        HeapObjectHeader::Unmark_0(header);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u16_u16(
@@ -1732,7 +1732,7 @@ impl HeapObjectHeaderTest_Unmark_Test {
                 c"kGCInfoIndex".as_ptr(),
                 c"header.GetGCInfoIndex()".as_ptr(),
                 &raw const kGCInfoIndex,
-                &HeapObjectHeader::GetGCInfoIndex_0(&raw const header),
+                &HeapObjectHeader::GetGCInfoIndex_0(header),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1754,7 +1754,7 @@ impl HeapObjectHeaderTest_Unmark_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(HeapObjectHeader::IsMarked_0(&raw const header)),
+                assertion_result: AssertionResult::new_bool_0(HeapObjectHeader::IsMarked_0(header)),
                 expected_result: false,
             };
             let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
@@ -1788,11 +1788,11 @@ impl HeapObjectHeaderTest_Unmark_Test {
                 }
             }
         }
-        let mut header2 = rt::room!(HeapObjectHeader);
-        HeapObjectHeader::ctor(&raw mut header2, kSize, kGCInfoIndex);
+        rt::local!(header2, HeapObjectHeader);
+        HeapObjectHeader::ctor(header2, kSize, kGCInfoIndex);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(HeapObjectHeader::IsMarked_0(&raw const header2)),
+                assertion_result: AssertionResult::new_bool_0(HeapObjectHeader::IsMarked_0(header2)),
                 expected_result: false,
             };
             let _gtest_are__5 = rt::guard(&raw mut gtest_are_);
@@ -1828,7 +1828,7 @@ impl HeapObjectHeaderTest_Unmark_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(HeapObjectHeader::TryMarkAtomic(&raw mut header2)),
+                assertion_result: AssertionResult::new_bool_0(HeapObjectHeader::TryMarkAtomic(header2)),
                 expected_result: true,
             };
             let _gtest_are__6 = rt::guard(&raw mut gtest_are_);
@@ -1864,7 +1864,7 @@ impl HeapObjectHeaderTest_Unmark_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(HeapObjectHeader::IsMarked_0(&raw const header2)),
+                assertion_result: AssertionResult::new_bool_0(HeapObjectHeader::IsMarked_0(header2)),
                 expected_result: true,
             };
             let _gtest_are__7 = rt::guard(&raw mut gtest_are_);
@@ -1898,7 +1898,7 @@ impl HeapObjectHeaderTest_Unmark_Test {
                 }
             }
         }
-        HeapObjectHeader::Unmark_1(&raw mut header2);
+        HeapObjectHeader::Unmark_1(header2);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u16_u16(
@@ -1906,7 +1906,7 @@ impl HeapObjectHeaderTest_Unmark_Test {
                 c"kGCInfoIndex".as_ptr(),
                 c"header2.GetGCInfoIndex()".as_ptr(),
                 &raw const kGCInfoIndex,
-                &HeapObjectHeader::GetGCInfoIndex_0(&raw const header2),
+                &HeapObjectHeader::GetGCInfoIndex_0(header2),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1928,7 +1928,7 @@ impl HeapObjectHeaderTest_Unmark_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(HeapObjectHeader::IsMarked_0(&raw const header2)),
+                assertion_result: AssertionResult::new_bool_0(HeapObjectHeader::IsMarked_0(header2)),
                 expected_result: false,
             };
             let _gtest_are__8 = rt::guard(&raw mut gtest_are_);
@@ -2137,10 +2137,10 @@ impl HeapObjectHeaderTest_ConstructionBitProtectsNonAtomicWrites_Test {
         // guarded using MarkObjectAsFullyConstructed/IsInConstruction. The test
         // relies on TSAN to find data races.
         let kSize: usize = (size_of::<HeapObjectHeader>() + size_of::<Payload>() + kAllocationMask) & !kAllocationMask;
-        rt::large!(data, rt::Align8<[i8; 16]>);
+        rt::local!(data, rt::Align8<[i8; 16]>);
         let header: *mut HeapObjectHeader = &raw mut (*data).0 as *mut HeapObjectHeader;
         HeapObjectHeader::ctor(header, kSize, 1);
-        rt::large!(gc_thread, ConcurrentGCThread);
+        rt::local!(gc_thread, ConcurrentGCThread);
         ConcurrentGCThread::ctor(gc_thread, header, HeapObjectHeader::ObjectStart(header) as *mut Payload);
         let _gc_thread = rt::guard(gc_thread);
         rt::check!(Thread::Start(gc_thread as *mut Thread), V8_Fatal, c"gc_thread.Start()");

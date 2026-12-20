@@ -81,7 +81,7 @@ pub unsafe fn JsonQuote(ret: *mut string, text: string_view) {
             }
             _ => {
                 if c < 0x20 || c == 0x7f {
-                    rt::large!(buffer, [i8; 8]);
+                    rt::local!(buffer, [i8; 8]);
                     rt::snprintf(buffer as *mut i8, size_of::<[i8; 8]>(), c"\\u%04x".as_ptr(), rt::va!(c as i32));
                     string::op_add_assign_i8_ptr(ret, buffer as *const i8);
                 } else if c < 0x80 {
@@ -343,9 +343,9 @@ impl JsonlWriter {
     }
 
     pub unsafe fn Open(this: *mut Self, path: *const string, truncate: bool) -> bool {
-        let mut guard = rt::room!(scoped_lock_mutex);
-        scoped_lock_mutex::ctor(&raw mut guard, &raw mut (*this).mutex_);
-        let _guard = rt::guard(&raw mut guard);
+        rt::local!(guard, scoped_lock_mutex);
+        scoped_lock_mutex::ctor(guard, &raw mut (*this).mutex_);
+        let _guard = rt::guard(guard);
         if !(*this).file_.is_null() {
             fclose((*this).file_);
         }
@@ -374,9 +374,9 @@ impl JsonlWriter {
     }
 
     pub unsafe fn WriteLine(this: *mut Self, json_line: string_view) {
-        let mut guard = rt::room!(scoped_lock_mutex);
-        scoped_lock_mutex::ctor(&raw mut guard, &raw mut (*this).mutex_);
-        let _guard = rt::guard(&raw mut guard);
+        rt::local!(guard, scoped_lock_mutex);
+        scoped_lock_mutex::ctor(guard, &raw mut (*this).mutex_);
+        let _guard = rt::guard(guard);
         if (*this).file_.is_null() {
             return;
         }
@@ -390,9 +390,9 @@ impl JsonlWriter {
     }
 
     pub unsafe fn Flush(this: *mut Self) {
-        let mut guard = rt::room!(scoped_lock_mutex);
-        scoped_lock_mutex::ctor(&raw mut guard, &raw mut (*this).mutex_);
-        let _guard = rt::guard(&raw mut guard);
+        rt::local!(guard, scoped_lock_mutex);
+        scoped_lock_mutex::ctor(guard, &raw mut (*this).mutex_);
+        let _guard = rt::guard(guard);
         if !(*this).file_.is_null() {
             fflush((*this).file_);
         }

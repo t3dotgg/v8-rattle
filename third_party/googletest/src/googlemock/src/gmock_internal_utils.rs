@@ -277,9 +277,9 @@ pub unsafe fn Log(severity: LogSeverity, message: *const string, stack_frames_to
         return;
     }
     // Ensures that logs from different threads don't interleave.
-    let mut l = rt::room!(GTestMutexLock);
-    GTestMutexLock::ctor(&raw mut l, g_log_mutex.p());
-    let _l = rt::guard(&raw mut l);
+    rt::local!(l, GTestMutexLock);
+    GTestMutexLock::ctor(l, g_log_mutex.p());
+    let _l = rt::guard(l);
     if severity == kWarning {
         // Prints a GMOCK WARNING marker to make the warnings easily searchable.
         op_shl_char_traits_i8_i8_ptr(cout.p(), c"\nGMOCK WARNING:".as_ptr());

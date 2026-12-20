@@ -90,7 +90,7 @@ impl RegionAllocatorTest_SimpleAllocateRegionAt_Test {
         let kSize: usize = kPageSize.wrapping_mul(kPageCount);
         let kBegin: usize = kPageSize.wrapping_mul(153);
         let kEnd: usize = kBegin.wrapping_add(kSize);
-        rt::large!(ra, RegionAllocator);
+        rt::local!(ra, RegionAllocator);
         RegionAllocator::ctor(ra, kBegin, kSize, kPageSize);
         let _ra = rt::guard(ra);
         // Allocate the whole region.
@@ -244,7 +244,7 @@ impl RegionAllocatorTest_SimpleAllocateRegion_Test {
         let kSize: usize = kPageSize.wrapping_mul(kPageCount);
         let kBegin: usize = kPageSize.wrapping_mul(153);
         let kEnd: usize = kBegin.wrapping_add(kSize);
-        rt::large!(ra, RegionAllocator);
+        rt::local!(ra, RegionAllocator);
         RegionAllocator::ctor(ra, kBegin, kSize, kPageSize);
         let _ra = rt::guard(ra);
         // Allocate the whole region.
@@ -386,7 +386,7 @@ impl RegionAllocatorTest_SimpleAllocateAlignedRegion_Test {
         let kPageCount: usize = 16;
         let kSize: usize = kPageSize.wrapping_mul(kPageCount);
         let kBegin: usize = kPageSize.wrapping_mul(153);
-        rt::large!(ra, RegionAllocator);
+        rt::local!(ra, RegionAllocator);
         RegionAllocator::ctor(ra, kBegin, kSize, kPageSize);
         let _ra = rt::guard(ra);
         // Allocate regions with different alignments and verify that they are
@@ -509,14 +509,14 @@ impl RegionAllocatorTest_AllocateRegionRandom_Test {
         let kSize: usize = kPageSize.wrapping_mul(kPageCount);
         let kBegin = (153 * MB) as usize;
         let kEnd: usize = kBegin.wrapping_add(kSize);
-        let mut rng = rt::room!(RandomNumberGenerator);
-        RandomNumberGenerator::ctor_isize(&raw mut rng, *FLAGS_gtest_random_seed.p() as isize);
-        rt::large!(ra, RegionAllocator);
+        rt::local!(rng, RandomNumberGenerator);
+        RandomNumberGenerator::ctor_isize(rng, *FLAGS_gtest_random_seed.p() as isize);
+        rt::local!(ra, RegionAllocator);
         RegionAllocator::ctor(ra, kBegin, kSize, kPageSize);
         let _ra = rt::guard(ra);
-        let mut allocated_pages = rt::room!(set_usize);
-        set_usize::ctor(&raw mut allocated_pages);
-        let _allocated_pages = rt::guard(&raw mut allocated_pages);
+        rt::local!(allocated_pages, set_usize);
+        set_usize::ctor(allocated_pages);
+        let _allocated_pages = rt::guard(allocated_pages);
         // The page addresses must be randomized this number of allocated pages.
         let kRandomizationLimit: usize = (*ra).max_load_for_randomization_ / kPageSize;
         let _cmp = CmpLTImpl_usize_usize(kRandomizationLimit, kPageCount);
@@ -524,7 +524,7 @@ impl RegionAllocatorTest_AllocateRegionRandom_Test {
         let mut last_address = kBegin;
         let mut saw_randomized_pages: bool = false;
         for i in 0..kPageCount {
-            let address = RegionAllocator::AllocateRegion_RandomNumberGenerator_ptr(ra, &raw mut rng, kPageSize);
+            let address = RegionAllocator::AllocateRegion_RandomNumberGenerator_ptr(ra, rng, kPageSize);
             let _cmp = CmpNEImpl_usize_usize(address, RegionAllocator::kAllocationFailure);
             rt::check!(_cmp, V8_Fatal, c"address != RegionAllocator::kAllocationFailure");
             rt::check!(IsAligned_usize_usize(address, kPageSize), V8_Fatal, c"IsAligned(address, kPageSize)");
@@ -532,12 +532,10 @@ impl RegionAllocatorTest_AllocateRegionRandom_Test {
             rt::check!(_cmp, V8_Fatal, c"kBegin <= address");
             let _cmp = CmpLTImpl_usize_usize(address, kEnd);
             rt::check!(_cmp, V8_Fatal, c"address < kEnd");
-            let _cmp = CmpEQImpl_3854(
-                set_usize::find(&raw mut allocated_pages, &raw const address),
-                set_usize::end(&raw mut allocated_pages),
-            );
+            let _cmp =
+                CmpEQImpl_3854(set_usize::find(allocated_pages, &raw const address), set_usize::end(allocated_pages));
             rt::check!(_cmp, V8_Fatal, c"allocated_pages.find(address) == allocated_pages.end()");
-            set_usize::__Cr_insert_usize_ref_aaf95(&raw mut allocated_pages, &raw const address);
+            set_usize::__Cr_insert_usize_ref_aaf95(allocated_pages, &raw const address);
             saw_randomized_pages |= address < last_address;
             last_address = address;
             if i == kRandomizationLimit {
@@ -653,7 +651,7 @@ impl RegionAllocatorTest_AllocateBigRegions_Test {
         let kPageCount: usize = 1usize.wrapping_shl(kPageCountLog as u32).wrapping_sub(1);
         let kSize: usize = kPageSize.wrapping_mul(kPageCount);
         let kBegin: usize = kPageSize.wrapping_mul(153);
-        rt::large!(ra, RegionAllocator);
+        rt::local!(ra, RegionAllocator);
         RegionAllocator::ctor(ra, kBegin, kSize, kPageSize);
         let _ra = rt::guard(ra);
         // Allocate the whole region.
@@ -801,7 +799,7 @@ impl RegionAllocatorTest_MergeLeftToRightCoalecsingRegions_Test {
         let kPageCount: usize = 1usize.wrapping_shl(kPageCountLog as u32);
         let kSize: usize = kPageSize.wrapping_mul(kPageCount);
         let kBegin: usize = kPageSize.wrapping_mul(153);
-        rt::large!(ra, RegionAllocator);
+        rt::local!(ra, RegionAllocator);
         RegionAllocator::ctor(ra, kBegin, kSize, kPageSize);
         let _ra = rt::guard(ra);
         let _cmp = CmpEQImpl_usize_usize(
@@ -958,14 +956,14 @@ impl RegionAllocatorTest_MergeRightToLeftCoalecsingRegions_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut rng = rt::room!(RandomNumberGenerator);
-        RandomNumberGenerator::ctor_isize(&raw mut rng, *FLAGS_gtest_random_seed.p() as isize);
+        rt::local!(rng, RandomNumberGenerator);
+        RandomNumberGenerator::ctor_isize(rng, *FLAGS_gtest_random_seed.p() as isize);
         let kPageSize = (4 * KB) as usize;
         let kPageCountLog: usize = 10;
         let kPageCount: usize = 1usize.wrapping_shl(kPageCountLog as u32);
         let kSize: usize = kPageSize.wrapping_mul(kPageCount);
         let kBegin: usize = kPageSize.wrapping_mul(153);
-        rt::large!(ra, RegionAllocator);
+        rt::local!(ra, RegionAllocator);
         RegionAllocator::ctor(ra, kBegin, kSize, kPageSize);
         let _ra = rt::guard(ra);
         // Allocate the whole region.
@@ -1144,7 +1142,7 @@ impl RegionAllocatorTest_Fragmentation_Test {
         let kPageCount: usize = 9;
         let kSize: usize = kPageSize.wrapping_mul(kPageCount);
         let kBegin: usize = kPageSize.wrapping_mul(153);
-        rt::large!(ra, RegionAllocator);
+        rt::local!(ra, RegionAllocator);
         RegionAllocator::ctor(ra, kBegin, kSize, kPageSize);
         let _ra = rt::guard(ra);
         // Allocate the whole region.
@@ -1316,7 +1314,7 @@ impl RegionAllocatorTest_FindRegion_Test {
         let kSize: usize = kPageSize.wrapping_mul(kPageCount);
         let kBegin: usize = kPageSize.wrapping_mul(153);
         let kEnd: usize = kBegin.wrapping_add(kSize);
-        rt::large!(ra, RegionAllocator);
+        rt::local!(ra, RegionAllocator);
         RegionAllocator::ctor(ra, kBegin, kSize, kPageSize);
         let _ra = rt::guard(ra);
         // Allocate the whole region.
@@ -1484,7 +1482,7 @@ impl RegionAllocatorTest_TrimRegion_Test {
         let kPageCount: usize = 64;
         let kSize: usize = kPageSize.wrapping_mul(kPageCount);
         let kBegin: usize = kPageSize.wrapping_mul(153);
-        rt::large!(ra, RegionAllocator);
+        rt::local!(ra, RegionAllocator);
         RegionAllocator::ctor(ra, kBegin, kSize, kPageSize);
         let _ra = rt::guard(ra);
         let address: usize = kBegin.wrapping_add(13usize.wrapping_mul(kPageSize));
@@ -1625,7 +1623,7 @@ impl RegionAllocatorTest_FreeRegionReportsMergedFreeRegion_Test {
         let kPageCount: usize = 8;
         let kSize: usize = kPageSize.wrapping_mul(kPageCount);
         let kBegin: usize = kPageSize.wrapping_mul(153);
-        rt::large!(ra, RegionAllocator);
+        rt::local!(ra, RegionAllocator);
         RegionAllocator::ctor(ra, kBegin, kSize, kPageSize);
         let _ra = rt::guard(ra);
         // Allocate the whole region page by page.
@@ -1812,7 +1810,7 @@ impl RegionAllocatorTest_TryGrowRegion_Test {
         let kPageCount: usize = 60;
         let kSize: usize = kPageSize.wrapping_mul(kPageCount);
         let kBegin: usize = kPageSize.wrapping_mul(153);
-        rt::large!(ra, RegionAllocator);
+        rt::local!(ra, RegionAllocator);
         RegionAllocator::ctor(ra, kBegin, kSize, kPageSize);
         let _ra = rt::guard(ra);
         // Allocate the main region in the middle of the reservation initially.
@@ -1978,7 +1976,7 @@ impl RegionAllocatorTest_TryGrowRegionLimitedByOtherRegion_Test {
         let kPageCount: usize = 60;
         let kSize: usize = kPageSize.wrapping_mul(kPageCount);
         let kBegin: usize = kPageSize.wrapping_mul(153);
-        rt::large!(ra, RegionAllocator);
+        rt::local!(ra, RegionAllocator);
         RegionAllocator::ctor(ra, kBegin, kSize, kPageSize);
         let _ra = rt::guard(ra);
         // Allocate the main region in the middle of the reservation initially.
@@ -2121,7 +2119,7 @@ impl RegionAllocatorTest_AllocatRegionWithGrowingHint_Test {
         let kPageCount: usize = 80;
         let kSize: usize = kPageSize.wrapping_mul(kPageCount);
         let kBegin: usize = kPageSize.wrapping_mul(153);
-        rt::large!(ra, RegionAllocator);
+        rt::local!(ra, RegionAllocator);
         RegionAllocator::ctor(ra, kBegin, kSize, kPageSize);
         let _ra = rt::guard(ra);
         rt::check!(
@@ -2287,7 +2285,7 @@ impl RegionAllocatorTest_AllocateExcluded_Test {
         let kPageCount: usize = 64;
         let kSize: usize = kPageSize.wrapping_mul(kPageCount);
         let kBegin: usize = kPageSize.wrapping_mul(153);
-        rt::large!(ra, RegionAllocator);
+        rt::local!(ra, RegionAllocator);
         RegionAllocator::ctor(ra, kBegin, kSize, kPageSize);
         let _ra = rt::guard(ra);
         let address: usize = kBegin.wrapping_add(13usize.wrapping_mul(kPageSize));
@@ -2422,7 +2420,7 @@ impl RegionAllocatorTest_GetLargestFreeRegionSize_Test {
         let kPageCount: usize = 10;
         let kSize: usize = kPageSize.wrapping_mul(kPageCount);
         let kBegin: usize = 0;
-        rt::large!(ra, RegionAllocator);
+        rt::local!(ra, RegionAllocator);
         RegionAllocator::ctor(ra, kBegin, kSize, kPageSize);
         let _ra = rt::guard(ra);
         let _cmp =
@@ -2558,11 +2556,11 @@ impl RegionAllocatorTest_InvalidAllocationSizes_Test {
         let kPageCount: usize = 16;
         let kSize: usize = kPageSize.wrapping_mul(kPageCount);
         let kBegin: usize = kPageSize.wrapping_mul(153);
-        rt::large!(ra, RegionAllocator);
+        rt::local!(ra, RegionAllocator);
         RegionAllocator::ctor(ra, kBegin, kSize, kPageSize);
         let _ra = rt::guard(ra);
-        let mut rng = rt::room!(RandomNumberGenerator);
-        RandomNumberGenerator::ctor_isize(&raw mut rng, 12345);
+        rt::local!(rng, RandomNumberGenerator);
+        RandomNumberGenerator::ctor_isize(rng, 12345);
         for invalid_size in rt::values_in(RegionAllocatorTest_InvalidAllocationSizes_Test_TestBody_invalid_sizes.p()) {
             let _cmp = CmpEQImpl_usize_usize(
                 RegionAllocator::AllocateRegion(ra, invalid_size, region_allocator_allocation_strategy::kFirstFit),
@@ -2570,7 +2568,7 @@ impl RegionAllocatorTest_InvalidAllocationSizes_Test {
             );
             rt::check!(_cmp, V8_Fatal, c"ra.AllocateRegion(invalid_size) == RegionAllocator::kAllocationFailure");
             let _cmp = CmpEQImpl_usize_usize(
-                RegionAllocator::AllocateRegion_RandomNumberGenerator_ptr(ra, &raw mut rng, invalid_size),
+                RegionAllocator::AllocateRegion_RandomNumberGenerator_ptr(ra, rng, invalid_size),
                 RegionAllocator::kAllocationFailure,
             );
             rt::check!(_cmp, V8_Fatal, c"ra.AllocateRegion(&rng, invalid_size) == RegionAllocator::kAllocationFailure");
@@ -2712,7 +2710,7 @@ impl RegionAllocatorTest_InvalidTrimAndGrow_Test {
         let kPageCount: usize = 16;
         let kSize: usize = kPageSize.wrapping_mul(kPageCount);
         let kBegin: usize = kPageSize.wrapping_mul(153);
-        rt::large!(ra, RegionAllocator);
+        rt::local!(ra, RegionAllocator);
         RegionAllocator::ctor(ra, kBegin, kSize, kPageSize);
         let _ra = rt::guard(ra);
         let addr = RegionAllocator::AllocateRegion(

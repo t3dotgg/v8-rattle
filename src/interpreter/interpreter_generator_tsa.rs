@@ -579,7 +579,7 @@ pub unsafe fn BitwiseNotAssemblerTS_Generate(
     graph: *mut Graph,
     zone: *mut Zone,
 ) {
-    rt::large!(assembler, BitwiseNotAssemblerTS);
+    rt::local!(assembler, BitwiseNotAssemblerTS);
     BitwiseNotAssemblerTS::ctor(assembler, data, isolate, graph, zone);
     let _assembler = rt::guard(assembler);
     NumberBuiltinsBytecodeHandlerAssembler::EmitBytecodeHandlerProlog(

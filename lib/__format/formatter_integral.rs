@@ -540,7 +540,7 @@ pub unsafe fn __format_integer_u128_i8_format_context(
 ) -> back_insert_iterator___output_buffer_i8 {
     match __specs.__std_.__type_ {
         __type_::__binary_lower_case => {
-            rt::large!(array, array_i8_131);
+            rt::local!(array, array_i8_131);
             __format_integer_u128_d597(
                 __value,
                 __ctx,
@@ -553,7 +553,7 @@ pub unsafe fn __format_integer_u128_i8_format_context(
             )
         }
         __type_::__binary_upper_case => {
-            rt::large!(array_2, array_i8_131);
+            rt::local!(array_2, array_i8_131);
             __format_integer_u128_d597(
                 __value,
                 __ctx,
@@ -567,7 +567,7 @@ pub unsafe fn __format_integer_u128_i8_format_context(
         }
         __type_::__octal => {
             // Octal is special; if __value == 0 there's no prefix.
-            rt::large!(array_3, array_i8_45);
+            rt::local!(array_3, array_i8_45);
             __format_integer_u128_d597(
                 __value,
                 __ctx,
@@ -580,7 +580,7 @@ pub unsafe fn __format_integer_u128_i8_format_context(
             )
         }
         __type_::__default | __type_::__decimal => {
-            rt::large!(array_4, array_i8_40);
+            rt::local!(array_4, array_i8_40);
             __format_integer_u128_d597(
                 __value,
                 __ctx,
@@ -593,7 +593,7 @@ pub unsafe fn __format_integer_u128_i8_format_context(
             )
         }
         __type_::__hexadecimal_lower_case => {
-            rt::large!(array_5, array_i8_35);
+            rt::local!(array_5, array_i8_35);
             __format_integer_u128_d597(
                 __value,
                 __ctx,
@@ -606,7 +606,7 @@ pub unsafe fn __format_integer_u128_i8_format_context(
             )
         }
         __type_::__hexadecimal_upper_case => {
-            rt::large!(array_6, array_i8_35);
+            rt::local!(array_6, array_i8_35);
             __format_integer_u128_d597(
                 __value,
                 __ctx,
@@ -630,7 +630,7 @@ pub unsafe fn __format_integer_u32_i8_format_context(
 ) -> back_insert_iterator___output_buffer_i8 {
     match __specs.__std_.__type_ {
         __type_::__binary_lower_case => {
-            rt::large!(array, array_i8_35);
+            rt::local!(array, array_i8_35);
             __format_integer_u32_cd05(
                 __value,
                 __ctx,
@@ -643,7 +643,7 @@ pub unsafe fn __format_integer_u32_i8_format_context(
             )
         }
         __type_::__binary_upper_case => {
-            rt::large!(array_2, array_i8_35);
+            rt::local!(array_2, array_i8_35);
             __format_integer_u32_cd05(
                 __value,
                 __ctx,
@@ -657,7 +657,7 @@ pub unsafe fn __format_integer_u32_i8_format_context(
         }
         __type_::__octal => {
             // Octal is special; if __value == 0 there's no prefix.
-            rt::large!(array_3, array_i8_13);
+            rt::local!(array_3, array_i8_13);
             __format_integer_u32_cd05(
                 __value,
                 __ctx,
@@ -670,7 +670,7 @@ pub unsafe fn __format_integer_u32_i8_format_context(
             )
         }
         __type_::__default | __type_::__decimal => {
-            rt::large!(array_4, array_i8_11);
+            rt::local!(array_4, array_i8_11);
             __format_integer_u32_cd05(
                 __value,
                 __ctx,
@@ -683,7 +683,7 @@ pub unsafe fn __format_integer_u32_i8_format_context(
             )
         }
         __type_::__hexadecimal_lower_case => {
-            rt::large!(array_5, array_i8_11);
+            rt::local!(array_5, array_i8_11);
             __format_integer_u32_cd05(
                 __value,
                 __ctx,
@@ -696,7 +696,7 @@ pub unsafe fn __format_integer_u32_i8_format_context(
             )
         }
         __type_::__hexadecimal_upper_case => {
-            rt::large!(array_6, array_i8_11);
+            rt::local!(array_6, array_i8_11);
             __format_integer_u32_cd05(
                 __value,
                 __ctx,
@@ -720,7 +720,7 @@ pub unsafe fn __format_integer_usize_i8_format_context(
 ) -> back_insert_iterator___output_buffer_i8 {
     match __specs.__std_.__type_ {
         __type_::__binary_lower_case => {
-            rt::large!(array, array_i8_67);
+            rt::local!(array, array_i8_67);
             __format_integer_usize_dedc(
                 __value,
                 __ctx,
@@ -733,7 +733,7 @@ pub unsafe fn __format_integer_usize_i8_format_context(
             )
         }
         __type_::__binary_upper_case => {
-            rt::large!(array_2, array_i8_67);
+            rt::local!(array_2, array_i8_67);
             __format_integer_usize_dedc(
                 __value,
                 __ctx,
@@ -747,7 +747,7 @@ pub unsafe fn __format_integer_usize_i8_format_context(
         }
         __type_::__octal => {
             // Octal is special; if __value == 0 there's no prefix.
-            rt::large!(array_3, array_i8_24);
+            rt::local!(array_3, array_i8_24);
             __format_integer_usize_dedc(
                 __value,
                 __ctx,
@@ -760,7 +760,7 @@ pub unsafe fn __format_integer_usize_i8_format_context(
             )
         }
         __type_::__default | __type_::__decimal => {
-            rt::large!(array_4, array_i8_21);
+            rt::local!(array_4, array_i8_21);
             __format_integer_usize_dedc(
                 __value,
                 __ctx,
@@ -773,7 +773,7 @@ pub unsafe fn __format_integer_usize_i8_format_context(
             )
         }
         __type_::__hexadecimal_lower_case => {
-            rt::large!(array_5, array_i8_19);
+            rt::local!(array_5, array_i8_19);
             __format_integer_usize_dedc(
                 __value,
                 __ctx,
@@ -786,7 +786,7 @@ pub unsafe fn __format_integer_usize_i8_format_context(
             )
         }
         __type_::__hexadecimal_upper_case => {
-            rt::large!(array_6, array_i8_19);
+            rt::local!(array_6, array_i8_19);
             __format_integer_usize_dedc(
                 __value,
                 __ctx,

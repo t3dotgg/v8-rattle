@@ -71,7 +71,7 @@ use crate::src::utils::ostreams::StdoutStream;
 use crate::src::utils::utils::PrintF;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::{internal_ZoneVector_BasicBlock_ptr_6b328, internal_ZoneVector_Node_ptr_45226};
-use std::mem::offset_of;
+use rt::offset_of;
 
 impl RawMachineAssembler {
     pub unsafe fn ctor(
@@ -185,7 +185,7 @@ impl RawMachineAssembler {
         if (*v8_flags.p()).trace_turbo_scheduler.to_bool() {
             PrintF(c"--- RAW SCHEDULE -------------------------------------------\n".as_ptr(), rt::va!());
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 StdoutStream::ctor(t_1.p());
                 op_shl_StdoutStream_Schedule_0(t_1.live(), (*this).schedule_)
             };
@@ -197,7 +197,7 @@ impl RawMachineAssembler {
         if (*v8_flags.p()).trace_turbo_scheduler.to_bool() {
             PrintF(c"--- EDGE SPLIT AND PROPAGATED DEFERRED SCHEDULE ------------\n".as_ptr(), rt::va!());
             {
-                rt::large_temp!(t_2, StdoutStream);
+                rt::temp!(t_2, StdoutStream);
                 StdoutStream::ctor(t_2.p());
                 op_shl_StdoutStream_Schedule_0(t_2.live(), (*this).schedule_)
             };
@@ -213,7 +213,7 @@ impl RawMachineAssembler {
         if (*v8_flags.p()).trace_turbo_scheduler.to_bool() {
             PrintF(c"--- RAW SCHEDULE -------------------------------------------\n".as_ptr(), rt::va!());
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 StdoutStream::ctor(t_1.p());
                 op_shl_StdoutStream_Schedule_0(t_1.live(), (*this).schedule_)
             };
@@ -224,7 +224,7 @@ impl RawMachineAssembler {
         if (*v8_flags.p()).trace_turbo_scheduler.to_bool() {
             PrintF(c"--- SCHEDULE BEFORE GRAPH CREATION -------------------------\n".as_ptr(), rt::va!());
             {
-                rt::large_temp!(t_2, StdoutStream);
+                rt::temp!(t_2, StdoutStream);
                 StdoutStream::ctor(t_2.p());
                 op_shl_StdoutStream_Schedule_0(t_2.live(), (*this).schedule_)
             };
@@ -344,18 +344,18 @@ impl RawMachineAssembler {
     }
 
     pub unsafe fn MakeReschedulable(this: *mut Self) {
-        let mut block_final_control = rt::room!(__Cr_vector_Node_ptr_6063a);
+        rt::local!(block_final_control, __Cr_vector_Node_ptr_6063a);
         __Cr_vector_Node_ptr_6063a::ctor(
-            &raw mut block_final_control,
+            block_final_control,
             internal_ZoneVector_BasicBlock_ptr_6b328::size(&raw const (*(*this).schedule_).all_blocks_),
         );
-        let _block_final_control = rt::guard(&raw mut block_final_control);
-        let mut block_final_effect = rt::room!(__Cr_vector_Node_ptr_6063a);
+        let _block_final_control = rt::guard(block_final_control);
+        rt::local!(block_final_effect, __Cr_vector_Node_ptr_6063a);
         __Cr_vector_Node_ptr_6063a::ctor(
-            &raw mut block_final_effect,
+            block_final_effect,
             internal_ZoneVector_BasicBlock_ptr_6b328::size(&raw const (*(*this).schedule_).all_blocks_),
         );
-        let _block_final_effect = rt::guard(&raw mut block_final_effect);
+        let _block_final_effect = rt::guard(block_final_effect);
         let mut loop_headers = vector_LoopHeader::new();
         let _loop_headers = rt::guard(&raw mut loop_headers);
         // These are hoisted outside of the loop to avoid re-allocation.
@@ -417,14 +417,10 @@ impl RawMachineAssembler {
                 );
             } else if BasicBlock::PredecessorCount(block) == 1 {
                 let predecessor = BasicBlock::PredecessorAt(block, 0);
-                current_effect = *__Cr_vector_Node_ptr_6063a::op_index(
-                    &raw mut block_final_effect,
-                    BasicBlock::id(predecessor).ToSize(),
-                );
-                current_control = *__Cr_vector_Node_ptr_6063a::op_index(
-                    &raw mut block_final_control,
-                    BasicBlock::id(predecessor).ToSize(),
-                );
+                current_effect =
+                    *__Cr_vector_Node_ptr_6063a::op_index(block_final_effect, BasicBlock::id(predecessor).ToSize());
+                current_control =
+                    *__Cr_vector_Node_ptr_6063a::op_index(block_final_control, BasicBlock::id(predecessor).ToSize());
             } else {
                 // Create control merge nodes and effect phis for all predecessor blocks.
                 __Cr_vector_Node_ptr_6063a::clear(&raw mut merge_inputs);
@@ -434,17 +430,11 @@ impl RawMachineAssembler {
                     let predecessor = BasicBlock::PredecessorAt(block, i as usize);
                     __Cr_vector_Node_ptr_6063a::__Cr_push_back_Node_ptr_ref_92d29(
                         &raw mut merge_inputs,
-                        __Cr_vector_Node_ptr_6063a::op_index(
-                            &raw mut block_final_control,
-                            BasicBlock::id(predecessor).ToSize(),
-                        ),
+                        __Cr_vector_Node_ptr_6063a::op_index(block_final_control, BasicBlock::id(predecessor).ToSize()),
                     );
                     __Cr_vector_Node_ptr_6063a::__Cr_push_back_Node_ptr_ref_92d29(
                         &raw mut effect_phi_inputs,
-                        __Cr_vector_Node_ptr_6063a::op_index(
-                            &raw mut block_final_effect,
-                            BasicBlock::id(predecessor).ToSize(),
-                        ),
+                        __Cr_vector_Node_ptr_6063a::op_index(block_final_effect, BasicBlock::id(predecessor).ToSize()),
                     );
                 }
                 current_control = TFGraph::NewNode_i32(
@@ -485,9 +475,8 @@ impl RawMachineAssembler {
                     block_terminator,
                 );
             }
-            *__Cr_vector_Node_ptr_6063a::op_index(&raw mut block_final_effect, BasicBlock::id(block).ToSize()) =
-                current_effect;
-            *__Cr_vector_Node_ptr_6063a::op_index(&raw mut block_final_control, BasicBlock::id(block).ToSize()) =
+            *__Cr_vector_Node_ptr_6063a::op_index(block_final_effect, BasicBlock::id(block).ToSize()) = current_effect;
+            *__Cr_vector_Node_ptr_6063a::op_index(block_final_control, BasicBlock::id(block).ToSize()) =
                 current_control;
         }
         // Fix-up loop backedges and re-structure control flow so that loop nodes have
@@ -516,14 +505,14 @@ impl RawMachineAssembler {
             let control_loop_entry = Self::CreateNodeFromPredecessors(
                 this,
                 &raw const loop_entries,
-                &raw const block_final_control,
+                block_final_control,
                 CommonOperatorBuilder::Merge(Self::common(this), entrance_count),
                 &rt::scoped(__Cr_vector_Node_ptr_6063a::new()).0,
             );
             let control_backedge = Self::CreateNodeFromPredecessors(
                 this,
                 &raw const loop_backedges,
-                &raw const block_final_control,
+                block_final_control,
                 CommonOperatorBuilder::Merge(Self::common(this), backedge_count),
                 &rt::scoped(__Cr_vector_Node_ptr_6063a::new()).0,
             );
@@ -533,7 +522,7 @@ impl RawMachineAssembler {
                 Self::CreateNodeFromPredecessors(
                     this,
                     &raw const loop_entries,
-                    &raw const block_final_effect,
+                    block_final_effect,
                     CommonOperatorBuilder::EffectPhi(Self::common(this), entrance_count),
                     {
                         __Cr_vector_Node_ptr_6063a::ctor_initializer_list_Node_ptr(
@@ -556,7 +545,7 @@ impl RawMachineAssembler {
                 Self::CreateNodeFromPredecessors(
                     this,
                     &raw const loop_backedges,
-                    &raw const block_final_effect,
+                    block_final_effect,
                     CommonOperatorBuilder::EffectPhi(Self::common(this), backedge_count),
                     {
                         __Cr_vector_Node_ptr_6063a::ctor_initializer_list_Node_ptr(
@@ -1189,7 +1178,7 @@ pub unsafe fn CallCFunctionImpl(
         flags,
         Flags_Property_u8::new_Property(Operator::kNoThrow),
     );
-    rt::large!(nodes, SmallVector_Node_ptr_10);
+    rt::local!(nodes, SmallVector_Node_ptr_10);
     SmallVector_Node_ptr_10::ctor(nodes, args.size().wrapping_add(1), rt::zeroed!(__Cr_allocator_Node_ptr_7b282));
     let _nodes = rt::guard(nodes);
     *SmallVector_Node_ptr_10::op_index(nodes, 0) = function;
@@ -1624,14 +1613,14 @@ impl RawMachineAssembler {
         write_barrier: WriteBarrierKind,
     ) {
         {
-            let mut t_1 = rt::room!(FieldAccess);
+            rt::local!(t_1, FieldAccess);
             Self::AddNode_Node_ptr_Operator_ptr_Node_ptr_Node_ptr_1166(
                 this,
                 SimplifiedOperatorBuilder::StoreField(
                     Self::simplified(this),
                     {
                         FieldAccess::ctor(
-                            &raw mut t_1,
+                            t_1,
                             kTaggedBase,
                             offset,
                             MaybeHandle_Name::new(),
@@ -1648,7 +1637,7 @@ impl RawMachineAssembler {
                             false,
                             SharedFlag::base_new_bool_ref_758fd(false),
                         );
-                        &raw mut t_1
+                        t_1
                     },
                     true,
                 ),
@@ -1667,9 +1656,9 @@ impl RawMachineAssembler {
         value: *mut Node,
         write_barrier: WriteBarrierKind,
     ) {
-        let mut access = rt::room!(FieldAccess);
+        rt::local!(access, FieldAccess);
         FieldAccess::ctor(
-            &raw mut access,
+            access,
             kTaggedBase,
             offset,
             MaybeHandle_Name::new(),
@@ -1688,7 +1677,7 @@ impl RawMachineAssembler {
         );
         Self::AddNode_Node_ptr_Operator_ptr_Node_ptr_Node_ptr_1166(
             this,
-            SimplifiedOperatorBuilder::StoreField(Self::simplified(this), &raw const access, true),
+            SimplifiedOperatorBuilder::StoreField(Self::simplified(this), access, true),
             object,
             value,
         );

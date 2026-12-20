@@ -232,39 +232,39 @@ pub static ConsoleMessage_deserializer_descriptor_s_desc_guard: rt::StaticGuard 
 
 impl ConsoleMessage {
     pub unsafe fn AppendSerialized(this: *const Self, bytes: *mut vector_u8) {
-        let mut serializer = rt::room!(ContainerSerializer);
-        ContainerSerializer::ctor(&raw mut serializer, bytes, EncodeIndefiniteLengthMapStart());
+        rt::local!(serializer, ContainerSerializer);
+        ContainerSerializer::ctor(serializer, bytes, EncodeIndefiniteLengthMapStart());
         ContainerSerializer::AddField_String16(
-            &raw mut serializer,
+            serializer,
             MakeSpan_7(c"source".as_ptr() as *const [i8; 7]),
             &raw const (*this).m_source,
         );
         ContainerSerializer::AddField_String16(
-            &raw mut serializer,
+            serializer,
             MakeSpan_6(c"level".as_ptr() as *const [i8; 6]),
             &raw const (*this).m_level,
         );
         ContainerSerializer::AddField_String16(
-            &raw mut serializer,
+            serializer,
             MakeSpan_5(c"text".as_ptr() as *const [i8; 5]),
             &raw const (*this).m_text,
         );
         ContainerSerializer::AddField_String16_optional_String16_ref(
-            &raw mut serializer,
+            serializer,
             MakeSpan_4(c"url".as_ptr() as *const [i8; 4]),
             &raw const (*this).m_url,
         );
         ContainerSerializer::AddField_i32_optional_i32_ref(
-            &raw mut serializer,
+            serializer,
             MakeSpan_5(c"line".as_ptr() as *const [i8; 5]),
             &raw const (*this).m_line,
         );
         ContainerSerializer::AddField_i32_optional_i32_ref(
-            &raw mut serializer,
+            serializer,
             MakeSpan_7(c"column".as_ptr() as *const [i8; 7]),
             &raw const (*this).m_column,
         );
-        ContainerSerializer::EncodeStop(&raw mut serializer);
+        ContainerSerializer::EncodeStop(serializer);
     }
 }
 
@@ -274,20 +274,17 @@ impl Frontend {
         if (*this).frontend_channel_.is_null() {
             return;
         }
-        let mut serializer = rt::room!(ObjectSerializer);
-        ObjectSerializer::ctor(&raw mut serializer);
-        let _serializer = rt::guard(&raw mut serializer);
+        rt::local!(serializer, ObjectSerializer);
+        ObjectSerializer::ctor(serializer);
+        let _serializer = rt::guard(serializer);
         ObjectSerializer::AddField_unique_ptr_ConsoleMessage(
-            &raw mut serializer,
+            serializer,
             MakeSpan_8(c"message".as_ptr() as *const [i8; 8]),
             message,
         );
         ((**((*this).frontend_channel_ as *const *const FrontendChannel_vtable)).SendProtocolNotification)(
             (*this).frontend_channel_,
-            rt::same_bytes(CreateNotification(
-                c"Console.messageAdded".as_ptr(),
-                ObjectSerializer::Finish(&raw mut serializer),
-            )),
+            rt::same_bytes(CreateNotification(c"Console.messageAdded".as_ptr(), ObjectSerializer::Finish(serializer))),
         );
     }
 
@@ -431,18 +428,18 @@ impl DomainDispatcherImpl {
     pub unsafe fn clearMessages(this: *mut Self, dispatchable: *mut Dispatchable) {
         let mut weak = DomainDispatcher::weakPtr(this as *mut DomainDispatcher);
         let _weak = rt::guard(&raw mut weak);
-        let mut response = rt::room!(DispatchResponse);
-        V8ConsoleAgentImpl::clearMessages(&raw mut response, (*this).m_backend as *mut V8ConsoleAgentImpl);
-        let _response = rt::guard(&raw mut response);
-        if DispatchResponse::IsFallThrough(&raw const response) {
-            Dispatchable::DispatchFallThrough(dispatchable, DispatchResponse::Message(&raw const response));
+        rt::local!(response, DispatchResponse);
+        V8ConsoleAgentImpl::clearMessages(response, (*this).m_backend as *mut V8ConsoleAgentImpl);
+        let _response = rt::guard(response);
+        if DispatchResponse::IsFallThrough(response) {
+            Dispatchable::DispatchFallThrough(dispatchable, DispatchResponse::Message(response));
             return;
         }
         if !DomainDispatcher_WeakPtr::get(weak.op_arrow()).is_null() {
             DomainDispatcher::sendResponse(
                 DomainDispatcher_WeakPtr::get(weak.op_arrow()),
                 Dispatchable::CallId(dispatchable),
-                &raw const response,
+                response,
                 unique_ptr_Serializable::new_default_delete_Serializable_0_mutrtcvoid(
                     std::ptr::null_mut::<rt::c_void>(),
                 ),
@@ -453,18 +450,18 @@ impl DomainDispatcherImpl {
     pub unsafe fn disable(this: *mut Self, dispatchable: *mut Dispatchable) {
         let mut weak = DomainDispatcher::weakPtr(this as *mut DomainDispatcher);
         let _weak = rt::guard(&raw mut weak);
-        let mut response = rt::room!(DispatchResponse);
-        V8ConsoleAgentImpl::disable(&raw mut response, (*this).m_backend as *mut V8ConsoleAgentImpl);
-        let _response = rt::guard(&raw mut response);
-        if DispatchResponse::IsFallThrough(&raw const response) {
-            Dispatchable::DispatchFallThrough(dispatchable, DispatchResponse::Message(&raw const response));
+        rt::local!(response, DispatchResponse);
+        V8ConsoleAgentImpl::disable(response, (*this).m_backend as *mut V8ConsoleAgentImpl);
+        let _response = rt::guard(response);
+        if DispatchResponse::IsFallThrough(response) {
+            Dispatchable::DispatchFallThrough(dispatchable, DispatchResponse::Message(response));
             return;
         }
         if !DomainDispatcher_WeakPtr::get(weak.op_arrow()).is_null() {
             DomainDispatcher::sendResponse(
                 DomainDispatcher_WeakPtr::get(weak.op_arrow()),
                 Dispatchable::CallId(dispatchable),
-                &raw const response,
+                response,
                 unique_ptr_Serializable::new_default_delete_Serializable_0_mutrtcvoid(
                     std::ptr::null_mut::<rt::c_void>(),
                 ),
@@ -475,18 +472,18 @@ impl DomainDispatcherImpl {
     pub unsafe fn enable(this: *mut Self, dispatchable: *mut Dispatchable) {
         let mut weak = DomainDispatcher::weakPtr(this as *mut DomainDispatcher);
         let _weak = rt::guard(&raw mut weak);
-        let mut response = rt::room!(DispatchResponse);
-        V8ConsoleAgentImpl::enable(&raw mut response, (*this).m_backend as *mut V8ConsoleAgentImpl);
-        let _response = rt::guard(&raw mut response);
-        if DispatchResponse::IsFallThrough(&raw const response) {
-            Dispatchable::DispatchFallThrough(dispatchable, DispatchResponse::Message(&raw const response));
+        rt::local!(response, DispatchResponse);
+        V8ConsoleAgentImpl::enable(response, (*this).m_backend as *mut V8ConsoleAgentImpl);
+        let _response = rt::guard(response);
+        if DispatchResponse::IsFallThrough(response) {
+            Dispatchable::DispatchFallThrough(dispatchable, DispatchResponse::Message(response));
             return;
         }
         if !DomainDispatcher_WeakPtr::get(weak.op_arrow()).is_null() {
             DomainDispatcher::sendResponse(
                 DomainDispatcher_WeakPtr::get(weak.op_arrow()),
                 Dispatchable::CallId(dispatchable),
-                &raw const response,
+                response,
                 unique_ptr_Serializable::new_default_delete_Serializable_0_mutrtcvoid(
                     std::ptr::null_mut::<rt::c_void>(),
                 ),

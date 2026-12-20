@@ -668,13 +668,13 @@ pub unsafe fn GetDurationUnitOptions(
 
 pub unsafe fn GetSeparator(l: *const Locale) -> JSDurationFormat_Separator {
     let mut status: UErrorCode = U_ZERO_ERROR;
-    rt::large!(sym, DateFormatSymbols);
+    rt::local!(sym, DateFormatSymbols);
     ctor_Locale_ref_UErrorCode_ref(sym, l, &raw mut status);
     let _sym = rt::guard(sym);
     if U_FAILURE(status) != 0 {
         return js_duration_format_separator::kColon;
     }
-    rt::large!(sep, UnicodeString);
+    rt::local!(sep, UnicodeString);
     UnicodeString::ctor(sep);
     let _sep = rt::guard(sep);
     getTimeSeparatorString(sym, sep);
@@ -733,12 +733,12 @@ impl JSDurationFormat {
         // nonterminal, throw a RangeError exception.
         // Note: The matching test and throw in Step 7-a is throw inside
         // Intl::GetNumberingSystem.
-        let mut numbering_system_str = rt::room!(string);
-        string::ctor(&raw mut numbering_system_str);
-        let _numbering_system_str = rt::guard(&raw mut numbering_system_str);
+        rt::local!(numbering_system_str, string);
+        string::ctor(numbering_system_str);
+        let _numbering_system_str = rt::guard(numbering_system_str);
         let mut get = false;
         if !Maybe_bool::To(
-            &Intl::GetNumberingSystem_Isolate_ptr(isolate, options, method_name, &raw mut numbering_system_str),
+            &Intl::GetNumberingSystem_Isolate_ptr(isolate, options, method_name, numbering_system_str),
             &raw mut get,
         ) {
             return MaybeDirectHandle_JSDurationFormat::new_NullMaybeType(kNullMaybe);
@@ -748,13 +748,13 @@ impl JSDurationFormat {
         // 9. Let r be ResolveLocale(%DurationFormat%.[[AvailableLocales]],
         // requestedLocales, opt, %DurationFormat%.[[RelevantExtensionKeys]],
         // %DurationFormat%.[[LocaleData]]).
-        rt::large!(r, Intl_ResolvedLocale);
+        rt::local!(r, Intl_ResolvedLocale);
         Intl_ResolvedLocale::ctor(r);
         let _r = rt::guard(r);
         if {
             rt::temp!(t_4, [string; 1]);
             rt::temp!(t_3, set_string);
-            rt::large_temp!(t_2, Maybe_ResolvedLocale);
+            rt::temp!(t_2, Maybe_ResolvedLocale);
             Intl::ResolveLocale(
                 t_2.p(),
                 isolate,
@@ -794,7 +794,7 @@ impl JSDurationFormat {
             return MaybeDirectHandle_JSDurationFormat::new_NullMaybeType(kNullMaybe);
         }
         // 10. Let locale be r.[[locale]].
-        rt::large!(r_locale, Locale);
+        rt::local!(r_locale, Locale);
         icu_78_ctor_Locale_ref_4c688(r_locale, &raw const (*r).icu_locale);
         let _r_locale = rt::guard(r_locale);
         let mut status: UErrorCode = U_ZERO_ERROR;
@@ -810,39 +810,39 @@ impl JSDurationFormat {
                 map_string_string::__Cr_end_b1892(&raw mut (*r).extensions),
             ) && !op_eq_i8_char_traits_i8_allocator_i8_string_ref(
                 &raw const (*__map_iterator_5ad6::__Cr_op_arrow_const_aad06(&raw const nu_extension_it)).second,
-                &raw const numbering_system_str,
-            ) && Intl::IsValidNumberingSystem(&raw const numbering_system_str)
+                numbering_system_str,
+            ) && Intl::IsValidNumberingSystem(numbering_system_str)
             {
                 setUnicodeKeywordValue(
                     r_locale,
                     {
-                        let mut v_6 = rt::room!(StringPiece);
-                        icu_78_ctor_i8_ptr_0e3bd(&raw mut v_6, c"nu".as_ptr());
-                        v_6
+                        rt::local!(v_6, StringPiece);
+                        icu_78_ctor_i8_ptr_0e3bd(v_6, c"nu".as_ptr());
+                        *v_6
                     },
                     StringPiece::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
                     &raw mut status,
                 );
             }
         }
-        rt::large!(icu_locale, Locale);
+        rt::local!(icu_locale, Locale);
         icu_78_ctor_Locale_ref_4c688(icu_locale, r_locale);
         let _icu_locale = rt::guard(icu_locale);
-        if get && Intl::IsValidNumberingSystem(&raw const numbering_system_str) {
+        if get && Intl::IsValidNumberingSystem(numbering_system_str) {
             setUnicodeKeywordValue(
                 r_locale,
                 {
-                    let mut v_7 = rt::room!(StringPiece);
-                    icu_78_ctor_i8_ptr_0e3bd(&raw mut v_7, c"nu".as_ptr());
-                    v_7
+                    rt::local!(v_7, StringPiece);
+                    icu_78_ctor_i8_ptr_0e3bd(v_7, c"nu".as_ptr());
+                    *v_7
                 },
-                StringPiece::new_string_ref(&raw const numbering_system_str),
+                StringPiece::new_string_ref(numbering_system_str),
                 &raw mut status,
             );
         }
-        let mut numbering_system = rt::room!(string);
-        Intl::GetNumberingSystem(&raw mut numbering_system, r_locale);
-        let _numbering_system = rt::guard(&raw mut numbering_system);
+        rt::local!(numbering_system, string);
+        Intl::GetNumberingSystem(numbering_system, r_locale);
+        let _numbering_system = rt::guard(numbering_system);
         let separator = GetSeparator(r_locale);
         // 13. Let style be ? GetOption(options, "style", "string", « "long", "short",
         // "narrow", "digital" », "long").
@@ -1137,10 +1137,10 @@ impl JSDurationFormat {
         ) {
             return MaybeDirectHandle_JSDurationFormat::new_NullMaybeType(kNullMaybe);
         }
-        rt::large!(fmt, LocalizedNumberFormatter);
+        rt::local!(fmt, LocalizedNumberFormatter);
         {
-            rt::large_temp!(t_9, UnlocalizedNumberFormatter);
-            rt::large_temp!(t_8, UnlocalizedNumberFormatter);
+            rt::temp!(t_9, UnlocalizedNumberFormatter);
+            rt::temp!(t_8, UnlocalizedNumberFormatter);
             number_roundingMode_UNumberFormatRoundingMode_daca7(
                 t_8.p(),
                 {
@@ -1153,15 +1153,14 @@ impl JSDurationFormat {
             number_locale_Locale_ref_e3f7c(fmt, t_8.live(), icu_locale);
         }
         let _fmt = rt::guard(fmt);
-        if !string::empty(&raw const numbering_system)
-            && !op_eq_i8_char_traits_i8_allocator_i8(&raw const numbering_system, c"latn".as_ptr())
+        if !string::empty(numbering_system) && !op_eq_i8_char_traits_i8_allocator_i8(numbering_system, c"latn".as_ptr())
         {
             {
-                rt::large_temp!(t_10, LocalizedNumberFormatter);
+                rt::temp!(t_10, LocalizedNumberFormatter);
                 number_adoptSymbols_NumberingSystem_ptr_const_25906(
                     t_10.p(),
                     fmt as *const NumberFormatterSettings_LocalizedNumberFormatter,
-                    createInstanceByName(string::c_str(&raw const numbering_system), &raw mut status),
+                    createInstanceByName(string::c_str(numbering_system), &raw mut status),
                 );
                 op_assign_LocalizedNumberFormatter_ref(fmt, t_10.live())
             };
@@ -1350,7 +1349,7 @@ impl JSDurationFormat {
             ))
         };
         let mut status: UErrorCode = U_ZERO_ERROR;
-        rt::large!(skeleton, UnicodeString);
+        rt::local!(skeleton, UnicodeString);
         toSkeleton(
             skeleton,
             Managed_LocalizedNumberFormatter_Ptr::op_arrow(
@@ -1364,7 +1363,7 @@ impl JSDurationFormat {
         let _skeleton = rt::guard(skeleton);
         let mut numbering_system = DirectHandle_String_::new();
         rt::check!(!{
-            rt::large_temp!(t_4, UnicodeString);
+            rt::temp!(t_4, UnicodeString);
             JSNumberFormat::NumberingSystemFromSkeleton(t_4.p(), skeleton);
             !Intl::ToString(isolate, t_4.live()).ToHandle_String__DirectHandle_String__ptr(&raw mut numbering_system)
         }, V8_Fatal, c"Intl::ToString(isolate, JSNumberFormat::NumberingSystemFromSkeleton(skeleton)) .ToHandle(&numbering_system)");
@@ -1867,7 +1866,7 @@ pub unsafe fn Output(
     parts: *mut vector_vector_Part,
     strings: *mut vector_UnicodeString,
 ) -> bool {
-    rt::large!(nfOpts, LocalizedNumberFormatter);
+    rt::local!(nfOpts, LocalizedNumberFormatter);
     number_ctor_LocalizedNumberFormatter_ref_e0363(nfOpts, fmt);
     let _nfOpts = rt::guard(nfOpts);
     // i. If displayNegativeSign is true, then
@@ -1882,7 +1881,7 @@ pub unsafe fn Output(
     } else {
         // 1. Perform ! CreateDataPropertyOrThrow(nfOpts, "signDisplay", "never").
         {
-            rt::large_temp!(t_1, LocalizedNumberFormatter);
+            rt::temp!(t_1, LocalizedNumberFormatter);
             number_sign_UNumberSignDisplay_const_3d2f1(
                 t_1.p(),
                 nfOpts as *const NumberFormatterSettings_LocalizedNumberFormatter,
@@ -1892,10 +1891,10 @@ pub unsafe fn Output(
         };
     }
     let mut status: UErrorCode = U_ZERO_ERROR;
-    let mut formatted = rt::room!(FormattedNumber);
-    formatDouble(&raw mut formatted, nfOpts, value, &raw mut status);
-    let _formatted = rt::guard(&raw mut formatted);
-    FormattedToParts(type_, &raw mut formatted, addToLast, display_negative_sign, separator, parts, strings)
+    rt::local!(formatted, FormattedNumber);
+    formatDouble(formatted, nfOpts, value, &raw mut status);
+    let _formatted = rt::guard(formatted);
+    FormattedToParts(type_, formatted, addToLast, display_negative_sign, separator, parts, strings)
 }
 
 pub unsafe fn FormattedToParts(
@@ -1908,7 +1907,7 @@ pub unsafe fn FormattedToParts(
     strings: *mut vector_UnicodeString,
 ) -> bool {
     let mut status: UErrorCode = U_ZERO_ERROR;
-    rt::large!(unit_string, UnicodeString);
+    rt::local!(unit_string, UnicodeString);
     ((**(formatted as *const *const FormattedNumber_vtable)).toString)(unit_string, formatted, &raw mut status);
     let _unit_string = rt::guard(unit_string);
     let mut p = rt::room!(Part);
@@ -1979,7 +1978,7 @@ pub unsafe fn OutputLongShortNarrowOrNumeric(
     }
     if style == js_duration_format_field_style::kNumeric {
         return {
-            rt::large_temp!(t_1, LocalizedNumberFormatter);
+            rt::temp!(t_1, LocalizedNumberFormatter);
             number_grouping_UNumberGroupingStrategy_const_a1359(
                 t_1.p(),
                 fmt as *const NumberFormatterSettings_LocalizedNumberFormatter,
@@ -1999,8 +1998,8 @@ pub unsafe fn OutputLongShortNarrowOrNumeric(
         };
     }
     {
-        rt::large_temp!(t_3, LocalizedNumberFormatter);
-        rt::large_temp!(t_2, LocalizedNumberFormatter);
+        rt::temp!(t_3, LocalizedNumberFormatter);
+        rt::temp!(t_2, LocalizedNumberFormatter);
         unitWidth(
             t_2.p(),
             {
@@ -2052,7 +2051,7 @@ pub unsafe fn OutputFractional(
     if integer == 0 && nanoseconds == 0 && display == js_duration_format_display::kAuto {
         return;
     }
-    rt::large!(nfOpts, LocalizedNumberFormatter);
+    rt::local!(nfOpts, LocalizedNumberFormatter);
     number_ctor_LocalizedNumberFormatter_ref_e0363(nfOpts, fmt);
     let _nfOpts = rt::guard(nfOpts);
     let mut addToLast = false;
@@ -2063,7 +2062,7 @@ pub unsafe fn OutputFractional(
     } else {
         // 1. Perform ! CreateDataPropertyOrThrow(nfOpts, "signDisplay", "never").
         {
-            rt::large_temp!(t_1, LocalizedNumberFormatter);
+            rt::temp!(t_1, LocalizedNumberFormatter);
             number_sign_UNumberSignDisplay_const_3d2f1(
                 t_1.p(),
                 nfOpts as *const NumberFormatterSettings_LocalizedNumberFormatter,
@@ -2076,8 +2075,8 @@ pub unsafe fn OutputFractional(
         js_duration_format_field_style::k2Digit => {
             {
                 let mut t_4 = rt::room!(IntegerWidth);
-                rt::large_temp!(t_3, LocalizedNumberFormatter);
-                rt::large_temp!(t_2, LocalizedNumberFormatter);
+                rt::temp!(t_3, LocalizedNumberFormatter);
+                rt::temp!(t_2, LocalizedNumberFormatter);
                 grouping(
                     t_2.p(),
                     {
@@ -2099,7 +2098,7 @@ pub unsafe fn OutputFractional(
         }
         js_duration_format_field_style::kNumeric => {
             {
-                rt::large_temp!(t_5, LocalizedNumberFormatter);
+                rt::temp!(t_5, LocalizedNumberFormatter);
                 number_grouping_UNumberGroupingStrategy_const_a1359(
                     t_5.p(),
                     nfOpts as *const NumberFormatterSettings_LocalizedNumberFormatter,
@@ -2111,8 +2110,8 @@ pub unsafe fn OutputFractional(
         }
         _ => {
             {
-                rt::large_temp!(t_7, LocalizedNumberFormatter);
-                rt::large_temp!(t_6, LocalizedNumberFormatter);
+                rt::temp!(t_7, LocalizedNumberFormatter);
+                rt::temp!(t_6, LocalizedNumberFormatter);
                 unitWidth(
                     t_6.p(),
                     {
@@ -2133,7 +2132,7 @@ pub unsafe fn OutputFractional(
     // Pass in the value as int64_t and ask ICU to scale down.
     {
         rt::temp!(t_9, Scale);
-        rt::large_temp!(t_8, LocalizedNumberFormatter);
+        rt::temp!(t_8, LocalizedNumberFormatter);
         scale_const(t_8.p(), nfOpts as *const NumberFormatterSettings_LocalizedNumberFormatter, {
             crate::imports::powerOfTen(t_9.p(), powerOfTen.wrapping_neg());
             t_9.live()
@@ -2147,41 +2146,37 @@ pub unsafe fn OutputFractional(
     // otherwise convert the value to string and use the slower
     // formatDecimal method.
     if (integer as i64).wrapping_abs() < bound as i64 {
-        let mut formatted = rt::room!(FormattedNumber);
-        formatInt(&raw mut formatted, nfOpts, nanoseconds.wrapping_add(integer.wrapping_mul(factor)), &raw mut status);
-        let _formatted = rt::guard(&raw mut formatted);
+        rt::local!(formatted, FormattedNumber);
+        formatInt(formatted, nfOpts, nanoseconds.wrapping_add(integer.wrapping_mul(factor)), &raw mut status);
+        let _formatted = rt::guard(formatted);
         rt::check!(U_SUCCESS(status) != 0, V8_Fatal, c"U_SUCCESS(status)");
-        FormattedToParts(type_, &raw mut formatted, addToLast, display_negative_sign, separator, parts, strings);
+        FormattedToParts(type_, formatted, addToLast, display_negative_sign, separator, parts, strings);
     } else {
-        let mut fraction = rt::room!(string);
-        to_string_isize(&raw mut fraction, if nanoseconds < 0 { nanoseconds.wrapping_neg() } else { nanoseconds });
-        let _fraction = rt::guard(&raw mut fraction);
-        let mut digits = rt::room!(string);
-        to_string_isize(&raw mut digits, integer);
-        let _digits = rt::guard(&raw mut digits);
+        rt::local!(fraction, string);
+        to_string_isize(fraction, if nanoseconds < 0 { nanoseconds.wrapping_neg() } else { nanoseconds });
+        let _fraction = rt::guard(fraction);
+        rt::local!(digits, string);
+        to_string_isize(digits, integer);
+        let _digits = rt::guard(digits);
         // add padding '0' to form total powerOfTen digits after '.'.
-        if (string::length(&raw const fraction) as i32) < powerOfTen {
-            string::append_usize_i8(
-                &raw mut digits,
-                (powerOfTen as usize).wrapping_sub(string::length(&raw const fraction)),
-                b'0' as i8,
-            );
+        if (string::length(fraction) as i32) < powerOfTen {
+            string::append_usize_i8(digits, (powerOfTen as usize).wrapping_sub(string::length(fraction)), b'0' as i8);
         }
-        string::append_string_ref(&raw mut digits, &raw const fraction);
-        let mut formatted = rt::room!(FormattedNumber);
+        string::append_string_ref(digits, fraction);
+        rt::local!(formatted, FormattedNumber);
         formatDecimal(
-            &raw mut formatted,
+            formatted,
             nfOpts,
             {
-                let mut v_10 = rt::room!(StringPiece);
-                icu_78_ctor_i8_ptr_0e3bd(&raw mut v_10, string::c_str(&raw const digits));
-                v_10
+                rt::local!(v_10, StringPiece);
+                icu_78_ctor_i8_ptr_0e3bd(v_10, string::c_str(digits));
+                *v_10
             },
             &raw mut status,
         );
-        let _formatted_2 = rt::guard(&raw mut formatted);
+        let _formatted_2 = rt::guard(formatted);
         rt::check!(U_SUCCESS(status) != 0, V8_Fatal, c"U_SUCCESS(status)");
-        FormattedToParts(type_, &raw mut formatted, addToLast, display_negative_sign, separator, parts, strings);
+        FormattedToParts(type_, formatted, addToLast, display_negative_sign, separator, parts, strings);
     }
 }
 
@@ -2206,8 +2201,8 @@ pub unsafe fn OutputLongShortNarrowNumericOr2Digit(
         if style == js_duration_format_field_style::k2Digit {
             return {
                 let mut t_3 = rt::room!(IntegerWidth);
-                rt::large_temp!(t_2, LocalizedNumberFormatter);
-                rt::large_temp!(t_1, LocalizedNumberFormatter);
+                rt::temp!(t_2, LocalizedNumberFormatter);
+                rt::temp!(t_1, LocalizedNumberFormatter);
                 grouping(
                     t_1.p(),
                     {
@@ -2304,8 +2299,8 @@ pub unsafe fn DurationRecordToListOfFormattedNumber(
     let negative_duration: bool = DurationRecord::Sign(record) == -1;
     {
         rt::temp!(t_3, MeasureUnit);
-        rt::large_temp!(t_2, LocalizedNumberFormatter);
-        rt::large_temp!(t_1, LocalizedNumberFormatter);
+        rt::temp!(t_2, LocalizedNumberFormatter);
+        rt::temp!(t_1, LocalizedNumberFormatter);
         display_negative_sign = OutputLongShortOrNarrow(
             c"year".as_ptr(),
             (*record).years,
@@ -2338,8 +2333,8 @@ pub unsafe fn DurationRecordToListOfFormattedNumber(
     }
     {
         rt::temp!(t_6, MeasureUnit);
-        rt::large_temp!(t_5, LocalizedNumberFormatter);
-        rt::large_temp!(t_4, LocalizedNumberFormatter);
+        rt::temp!(t_5, LocalizedNumberFormatter);
+        rt::temp!(t_4, LocalizedNumberFormatter);
         display_negative_sign = OutputLongShortOrNarrow(
             c"month".as_ptr(),
             (*record).months,
@@ -2372,8 +2367,8 @@ pub unsafe fn DurationRecordToListOfFormattedNumber(
     }
     {
         rt::temp!(t_9, MeasureUnit);
-        rt::large_temp!(t_8, LocalizedNumberFormatter);
-        rt::large_temp!(t_7, LocalizedNumberFormatter);
+        rt::temp!(t_8, LocalizedNumberFormatter);
+        rt::temp!(t_7, LocalizedNumberFormatter);
         display_negative_sign = OutputLongShortOrNarrow(
             c"week".as_ptr(),
             (*record).weeks,
@@ -2406,8 +2401,8 @@ pub unsafe fn DurationRecordToListOfFormattedNumber(
     }
     {
         rt::temp!(t_12, MeasureUnit);
-        rt::large_temp!(t_11, LocalizedNumberFormatter);
-        rt::large_temp!(t_10, LocalizedNumberFormatter);
+        rt::temp!(t_11, LocalizedNumberFormatter);
+        rt::temp!(t_10, LocalizedNumberFormatter);
         display_negative_sign = OutputLongShortOrNarrow(
             c"day".as_ptr(),
             (*record).time_duration.days,
@@ -2503,10 +2498,10 @@ pub unsafe fn DurationRecordToListOfFormattedNumber(
     // maximumFractionDigits ).
     // 5. Perform ! CreateDataPropertyOrThrow(nfOpts, "minimumFractionDigits",
     // minimumFractionDigits ).
-    rt::large!(nfOps, LocalizedNumberFormatter);
+    rt::local!(nfOps, LocalizedNumberFormatter);
     {
         let mut t_16 = rt::room!(FractionPrecision);
-        rt::large_temp!(t_15, LocalizedNumberFormatter);
+        rt::temp!(t_15, LocalizedNumberFormatter);
         number_precision_Precision_ref_const_bb2c0(
             t_15.p(),
             fmt as *const NumberFormatterSettings_LocalizedNumberFormatter,
@@ -2733,7 +2728,7 @@ pub unsafe fn PartitionDurationFormatPattern_JSArray_1_FormattedListToJSArray(
     // 9. Let lf be ! Construct(%ListFormat%, « durationFormat.[[Locale]], lfOpts
     // »).
     let mut status: UErrorCode = U_ZERO_ERROR;
-    rt::large!(icu_locale, Locale);
+    rt::local!(icu_locale, Locale);
     icu_78_ctor_Locale_ref_4c688(
         icu_locale,
         Managed_Locale_Ptr::op_deref(
@@ -2765,18 +2760,18 @@ pub unsafe fn PartitionDurationFormatPattern_JSArray_1_FormattedListToJSArray(
         parts,
         &raw mut string_list,
     );
-    let mut formatted = rt::room!(FormattedList);
+    rt::local!(formatted, FormattedList);
     formatStringsToValue(
-        &raw mut formatted,
+        formatted,
         formatter.op_arrow(),
         vector_UnicodeString::data(&raw mut string_list),
         vector_UnicodeString::size(&raw const string_list) as i32,
         &raw mut status,
     );
-    let _formatted = rt::guard(&raw mut formatted);
+    let _formatted = rt::guard(formatted);
     FormattedListToJSArray(
         isolate,
-        &raw const formatted.base,
+        formatted as *const FormattedValue,
         parts,
         JSDurationFormat::separator(df.op_arrow().op_arrow().op_arrow()),
     )
@@ -2799,7 +2794,7 @@ pub unsafe fn PartitionDurationFormatPattern_String__0_FormattedToString(
     // 9. Let lf be ! Construct(%ListFormat%, « durationFormat.[[Locale]], lfOpts
     // »).
     let mut status: UErrorCode = U_ZERO_ERROR;
-    rt::large!(icu_locale, Locale);
+    rt::local!(icu_locale, Locale);
     icu_78_ctor_Locale_ref_4c688(
         icu_locale,
         Managed_Locale_Ptr::op_deref(
@@ -2831,18 +2826,18 @@ pub unsafe fn PartitionDurationFormatPattern_String__0_FormattedToString(
         parts,
         &raw mut string_list,
     );
-    let mut formatted = rt::room!(FormattedList);
+    rt::local!(formatted, FormattedList);
     formatStringsToValue(
-        &raw mut formatted,
+        formatted,
         formatter.op_arrow(),
         vector_UnicodeString::data(&raw mut string_list),
         vector_UnicodeString::size(&raw const string_list) as i32,
         &raw mut status,
     );
-    let _formatted = rt::guard(&raw mut formatted);
+    let _formatted = rt::guard(formatted);
     FormattedToString(
         isolate,
-        &raw const formatted.base,
+        formatted as *const FormattedValue,
         parts,
         JSDurationFormat::separator(df.op_arrow().op_arrow().op_arrow()),
     )
@@ -2902,30 +2897,26 @@ pub unsafe fn FormattedListToJSArray(
         TERMINAL_FAST_ELEMENTS_KIND,
         allocation_type::kYoung,
     ));
-    let mut cfpos = rt::room!(ConstrainedFieldPosition);
-    icu_78_ctor_c9fb0(&raw mut cfpos);
-    let _cfpos = rt::guard(&raw mut cfpos);
-    constrainCategory(&raw mut cfpos, UFIELD_CATEGORY_LIST as i32);
+    rt::local!(cfpos, ConstrainedFieldPosition);
+    icu_78_ctor_c9fb0(cfpos);
+    let _cfpos = rt::guard(cfpos);
+    constrainCategory(cfpos, UFIELD_CATEGORY_LIST as i32);
     let mut index: i32 = 0;
     let mut part_index: i32 = 0;
     let mut status: UErrorCode = U_ZERO_ERROR;
-    rt::large!(string, UnicodeString);
+    rt::local!(string, UnicodeString);
     ((**(formatted as *const *const FormattedValue_vtable)).toString)(string, formatted, &raw mut status);
     let _string = rt::guard(string);
-    while ((**(formatted as *const *const FormattedValue_vtable)).nextPosition)(
-        formatted,
-        &raw mut cfpos,
-        &raw mut status,
-    ) != 0
+    while ((**(formatted as *const *const FormattedValue_vtable)).nextPosition)(formatted, cfpos, &raw mut status) != 0
         && U_SUCCESS(status) != 0
     {
-        if ConstrainedFieldPosition::getField(&raw const cfpos) == ULISTFMT_ELEMENT_FIELD as i32 {
+        if ConstrainedFieldPosition::getField(cfpos) == ULISTFMT_ELEMENT_FIELD as i32 {
             let range_1: *const vector_Part = vector_vector_Part::at(parts, part_index as usize);
             part_index = part_index.wrapping_add(1);
             for it in rt::each(vector_Part::begin(range_1).__i_, vector_Part::end_const(range_1).__i_) {
                 match (*it).part_type {
                     Part::kSeparator => {
-                        rt::large!(sep, UnicodeString);
+                        rt::local!(sep, UnicodeString);
                         ctor_u16(sep, SeparatorToChar(separator));
                         let _sep = rt::guard(sep);
                         let mut separator_string = DirectHandle_String_::new();
@@ -2971,8 +2962,8 @@ pub unsafe fn FormattedListToJSArray(
             if !Intl::ToString_i32(
                 isolate,
                 string,
-                ConstrainedFieldPosition::getStart(&raw const cfpos),
-                ConstrainedFieldPosition::getLimit(&raw const cfpos),
+                ConstrainedFieldPosition::getStart(cfpos),
+                ConstrainedFieldPosition::getLimit(cfpos),
             )
             .To_String_(&raw mut substring)
             {

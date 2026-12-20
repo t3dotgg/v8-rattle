@@ -75,9 +75,9 @@ impl directory_entry {
         match (*this).__data_.__cache_type_ {
             Self::_Empty | Self::_IterSymlink | Self::_IterCachedSymlink | Self::_RefreshSymlinkUnresolved => {
                 return {
-                    let mut t_1 = rt::room!(file_status);
-                    __status(&raw mut t_1, &raw const (*this).__p_, __ec);
-                    file_status::type_(&raw mut t_1)
+                    rt::local!(t_1, file_status);
+                    __status(t_1, &raw const (*this).__p_, __ec);
+                    file_status::type_(t_1)
                 };
             }
             Self::_IterCachedNonSymlink | Self::_IterNonSymlink | Self::_RefreshNonSymlink | Self::_RefreshSymlink => {

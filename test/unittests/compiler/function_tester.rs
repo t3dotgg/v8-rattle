@@ -107,41 +107,37 @@ impl FunctionTester {
     }
 
     pub unsafe fn CheckThrows(this: *mut Self, a: DirectHandle_Object) {
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, (*this).isolate as *mut crate::include::v8_isolate::Isolate);
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, (*this).isolate as *mut crate::include::v8_isolate::Isolate);
+        let _try_catch = rt::guard(try_catch);
         let no_result =
             MaybeDirectHandle_Object::new_Object_MaybeHandle_Object(Self::Call_DirectHandle_Object(this, a));
         rt::check!(Isolate::has_exception((*this).isolate), V8_Fatal, c"isolate->has_exception()");
-        rt::check!(TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"try_catch.HasCaught()");
+        rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
         rt::check!(no_result.is_null(), V8_Fatal, c"no_result.is_null()");
     }
 
     pub unsafe fn CheckThrows_DirectHandle_Object(this: *mut Self, a: DirectHandle_Object, b: DirectHandle_Object) {
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, (*this).isolate as *mut crate::include::v8_isolate::Isolate);
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, (*this).isolate as *mut crate::include::v8_isolate::Isolate);
+        let _try_catch = rt::guard(try_catch);
         let no_result = MaybeDirectHandle_Object::new_Object_MaybeHandle_Object(Self::Call_67ea(this, a, b));
         rt::check!(Isolate::has_exception((*this).isolate), V8_Fatal, c"isolate->has_exception()");
-        rt::check!(TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"try_catch.HasCaught()");
+        rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
         rt::check!(no_result.is_null(), V8_Fatal, c"no_result.is_null()");
     }
 
     pub unsafe fn CheckThrowsReturnMessage(this: *mut Self, a: DirectHandle_Object) -> Local_Message {
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, (*this).isolate as *mut crate::include::v8_isolate::Isolate);
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, (*this).isolate as *mut crate::include::v8_isolate::Isolate);
+        let _try_catch = rt::guard(try_catch);
         let no_result =
             MaybeDirectHandle_Object::new_Object_MaybeHandle_Object(Self::Call_DirectHandle_Object(this, a));
         rt::check!(Isolate::has_exception((*this).isolate), V8_Fatal, c"isolate->has_exception()");
-        rt::check!(TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"try_catch.HasCaught()");
+        rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
         rt::check!(no_result.is_null(), V8_Fatal, c"no_result.is_null()");
-        rt::check!(
-            !TryCatch::Message(&raw const try_catch).base.base.IsEmpty(),
-            V8_Fatal,
-            c"!try_catch.Message().IsEmpty()"
-        );
-        TryCatch::Message(&raw const try_catch)
+        rt::check!(!TryCatch::Message(try_catch).base.base.IsEmpty(), V8_Fatal, c"!try_catch.Message().IsEmpty()");
+        TryCatch::Message(try_catch)
     }
 
     pub unsafe fn CheckThrowsReturnMessage_DirectHandle_Object(
@@ -149,19 +145,15 @@ impl FunctionTester {
         a: DirectHandle_Object,
         b: DirectHandle_Object,
     ) -> Local_Message {
-        let mut try_catch = rt::room!(TryCatch);
-        TryCatch::ctor(&raw mut try_catch, (*this).isolate as *mut crate::include::v8_isolate::Isolate);
-        let _try_catch = rt::guard(&raw mut try_catch);
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, (*this).isolate as *mut crate::include::v8_isolate::Isolate);
+        let _try_catch = rt::guard(try_catch);
         let no_result = MaybeDirectHandle_Object::new_Object_MaybeHandle_Object(Self::Call_67ea(this, a, b));
         rt::check!(Isolate::has_exception((*this).isolate), V8_Fatal, c"isolate->has_exception()");
-        rt::check!(TryCatch::HasCaught(&raw const try_catch), V8_Fatal, c"try_catch.HasCaught()");
+        rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
         rt::check!(no_result.is_null(), V8_Fatal, c"no_result.is_null()");
-        rt::check!(
-            !TryCatch::Message(&raw const try_catch).base.base.IsEmpty(),
-            V8_Fatal,
-            c"!try_catch.Message().IsEmpty()"
-        );
-        TryCatch::Message(&raw const try_catch)
+        rt::check!(!TryCatch::Message(try_catch).base.base.IsEmpty(), V8_Fatal, c"!try_catch.Message().IsEmpty()");
+        TryCatch::Message(try_catch)
     }
 
     pub unsafe fn compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_579ce(
@@ -252,10 +244,10 @@ impl FunctionTester {
     }
 
     pub unsafe fn Compile(this: *mut Self, f: Handle_JSFunction) -> Handle_JSFunction {
-        let mut zone = rt::room!(Zone);
-        Zone::ctor(&raw mut zone, Isolate::allocator((*this).isolate), c"Compile".as_ptr());
-        let _zone = rt::guard(&raw mut zone);
-        Self::Optimize(this, f, &raw mut zone, (*this).flags_)
+        rt::local!(zone, Zone);
+        Zone::ctor(zone, Isolate::allocator((*this).isolate), c"Compile".as_ptr());
+        let _zone = rt::guard(zone);
+        Self::Optimize(this, f, zone, (*this).flags_)
     }
 
     // Compile the given machine graph instead of the source of the function
@@ -265,20 +257,20 @@ impl FunctionTester {
             JSFunction::shared((*this).function.op_arrow().op_arrow()),
             (*this).isolate,
         );
-        let mut zone = rt::room!(Zone);
-        Zone::ctor(&raw mut zone, Isolate::allocator((*this).isolate), c"CompileGraph".as_ptr());
-        let _zone = rt::guard(&raw mut zone);
-        rt::large!(info, OptimizedCompilationInfo);
+        rt::local!(zone, Zone);
+        Zone::ctor(zone, Isolate::allocator((*this).isolate), c"CompileGraph".as_ptr());
+        let _zone = rt::guard(zone);
+        rt::local!(info, OptimizedCompilationInfo);
         OptimizedCompilationInfo::internal_ctor_Zone_ptr_Isolate_ptr_Handle_SharedFunctionInfo__ac288(
             info,
-            &raw mut zone,
+            zone,
             (*this).isolate,
             shared,
             (*this).function,
             code_kind::TURBOFAN_JS,
         );
         let _info = rt::guard(info);
-        let call_descriptor = Linkage::ComputeIncoming(&raw mut zone, info);
+        let call_descriptor = Linkage::ComputeIncoming(zone, info);
         let code = DirectHandle_Code::new_Code(
             Pipeline::GenerateCodeForTesting_CallDescriptor_ptr(
                 info,
@@ -313,7 +305,7 @@ impl FunctionTester {
             SharedFunctionInfo::is_compiled_scope_Isolate(shared.op_arrow().op_arrow(), (*this).isolate);
         rt::check!(is_compiled_scope.is_compiled() || Compiler::Compile((*this).isolate, DirectHandle_JSFunction::new_JSFunction(target_function), Compiler::CLEAR_EXCEPTION, &raw mut is_compiled_scope), V8_Fatal, c"is_compiled_scope.is_compiled() || Compiler::Compile(isolate, target_function, Compiler::CLEAR_EXCEPTION, &is_compiled_scope)");
         rt::check!(!zone.is_null(), V8_Fatal, c"(zone) != nullptr");
-        rt::large!(info, OptimizedCompilationInfo);
+        rt::local!(info, OptimizedCompilationInfo);
         OptimizedCompilationInfo::internal_ctor_Zone_ptr_Isolate_ptr_Handle_SharedFunctionInfo__ac288(
             info,
             zone,

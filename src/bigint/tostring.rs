@@ -643,21 +643,21 @@ impl ProcessorImpl {
         sign: bool,
         fast: bool,
     ) {
-        let mut formatter = rt::room!(ToStringFormatter);
-        ToStringFormatter::ctor(&raw mut formatter, *X, radix, sign, out, *out_length, this);
+        rt::local!(formatter, ToStringFormatter);
+        ToStringFormatter::ctor(formatter, *X, radix, sign, out, *out_length, this);
         if IsPowerOfTwo(radix) {
-            ToStringFormatter::BasePowerOfTwo(&raw mut formatter);
+            ToStringFormatter::BasePowerOfTwo(formatter);
         } else if fast {
-            ToStringFormatter::Start(&raw mut formatter);
-            ToStringFormatter::Fast(&raw mut formatter);
+            ToStringFormatter::Start(formatter);
+            ToStringFormatter::Fast(formatter);
             if Self::should_terminate(this) {
                 return;
             }
         } else {
-            ToStringFormatter::Start(&raw mut formatter);
-            ToStringFormatter::Classic(&raw mut formatter);
+            ToStringFormatter::Start(formatter);
+            ToStringFormatter::Classic(formatter);
         }
-        let excess = ToStringFormatter::Finish(&raw mut formatter);
+        let excess = ToStringFormatter::Finish(formatter);
         *out_length = (*out_length).wrapping_sub(excess);
         rt::memset(out.offset(*out_length as isize) as *mut rt::c_void, 0i32, excess as usize);
     }

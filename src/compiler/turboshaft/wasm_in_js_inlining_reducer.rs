@@ -270,9 +270,9 @@ impl WasmInJSInliningReducer_25a5 {
             let sig_id = WasmModule::canonical_sig_id(module, (*func).sig_index);
             let sig = TypeCanonicalizer::LookupFunctionSignature(GetTypeCanonicalizer(), sig_id);
             let kInliningIntoJs: bool = true;
-            let mut builder = rt::room!(WasmWrapperTSGraphBuilder_7f7d);
+            rt::local!(builder, WasmWrapperTSGraphBuilder_7f7d);
             WasmWrapperTSGraphBuilder_7f7d::ctor(
-                &raw mut builder,
+                builder,
                 Assembler_GraphVisitor_242c::phase_zone(Self::Asm(this)),
                 Self::Asm(this),
                 sig,
@@ -288,7 +288,7 @@ impl WasmInJSInliningReducer_25a5 {
                 c"sig->parameter_count() > 0 implies caller_frame_state.has_value()"
             );
             let result = WasmWrapperTSGraphBuilder_7f7d::BuildJSToWasmWrapper(
-                &raw mut builder,
+                builder,
                 JSWasmCallParameters::internal_function((*descriptor).js_wasm_call_parameters),
                 js_context,
                 arguments,
@@ -3232,7 +3232,7 @@ impl WasmInJSInliningReducer_25a5 {
             vector_WasmFunction::op_index_const(&raw const (*module).functions, func_idx as usize);
         if (*v8_flags.p()).trace_turbo_inlining.to_bool() {
             {
-                rt::large_temp!(t_1, StdoutStream);
+                rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
@@ -3270,7 +3270,7 @@ impl WasmInJSInliningReducer_25a5 {
         if !Is64() {
             if (*v8_flags.p()).trace_turbo_inlining.to_bool() {
                 {
-                    rt::large_temp!(t_3, StdoutStream);
+                    rt::temp!(t_3, StdoutStream);
                     StdoutStream::ctor(t_3.p());
                     ostream::__Cr_op_shl_fn_54236(
                         __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_e0e96(
@@ -3286,7 +3286,7 @@ impl WasmInJSInliningReducer_25a5 {
         if func_idx < (*module).num_imported_functions {
             if (*v8_flags.p()).trace_turbo_inlining.to_bool() {
                 {
-                    rt::large_temp!(t_4, StdoutStream);
+                    rt::temp!(t_4, StdoutStream);
                     StdoutStream::ctor(t_4.p());
                     ostream::__Cr_op_shl_fn_54236(
                         __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_065ab(
@@ -3304,7 +3304,7 @@ impl WasmInJSInliningReducer_25a5 {
         if *LazyDeoptOnThrow::to_bool_ref(&raw const lazy_deopt_on_throw) {
             if (*v8_flags.p()).trace_turbo_inlining.to_bool() {
                 {
-                    rt::large_temp!(t_5, StdoutStream);
+                    rt::temp!(t_5, StdoutStream);
                     StdoutStream::ctor(t_5.p());
                     ostream::__Cr_op_shl_fn_54236(
                         __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_55c31(
@@ -3320,7 +3320,7 @@ impl WasmInJSInliningReducer_25a5 {
         if has_current_catch_block {
             if (*v8_flags.p()).trace_turbo_inlining.to_bool() {
                 {
-                    rt::large_temp!(t_6, StdoutStream);
+                    rt::temp!(t_6, StdoutStream);
                     StdoutStream::ctor(t_6.p());
                     ostream::__Cr_op_shl_fn_54236(
                         __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_065ab(
@@ -3354,7 +3354,7 @@ impl WasmInJSInliningReducer_25a5 {
         let unreachable = Assembler_GraphVisitor_242c::NewBlock(Self::Asm(this));
         Assembler_GraphVisitor_242c::Bind(Self::Asm(this), unreachable, SourceLocation::CurrentIfDebug());
         {
-            rt::large!(can_inline_decoder, WasmFullDecoder_NoValidationTag_6328);
+            rt::local!(can_inline_decoder, WasmFullDecoder_NoValidationTag_6328);
             WasmFullDecoder_NoValidationTag_6328::ctor_b52a(
                 can_inline_decoder,
                 Assembler_GraphVisitor_242c::phase_zone(Self::Asm(this)),
@@ -3375,7 +3375,7 @@ impl WasmInJSInliningReducer_25a5 {
             if !Decoder::ok(can_inline_decoder as *const Decoder) {
                 if (*v8_flags.p()).trace_turbo_inlining.to_bool() {
                     {
-                        rt::large_temp!(t_7, StdoutStream);
+                        rt::temp!(t_7, StdoutStream);
                         StdoutStream::ctor(t_7.p());
                         ostream::__Cr_op_shl_fn_54236(
                             op_shl_StdoutStream_string_0(
@@ -3406,7 +3406,7 @@ impl WasmInJSInliningReducer_25a5 {
             (*inlined_data).call_pos,
         );
         Assembler_GraphVisitor_242c::Bind(Self::Asm(this), inlinee_body_and_rest, SourceLocation::CurrentIfDebug());
-        rt::large!(emitting_decoder, WasmFullDecoder_NoValidationTag_6328);
+        rt::local!(emitting_decoder, WasmFullDecoder_NoValidationTag_6328);
         WasmFullDecoder_NoValidationTag_6328::ctor_277d(
             emitting_decoder,
             Assembler_GraphVisitor_242c::phase_zone(Self::Asm(this)),
@@ -3425,7 +3425,7 @@ impl WasmInJSInliningReducer_25a5 {
         PipelineData::set_wasm_in_js_inlined_any_body(Assembler_GraphVisitor_242c::data(Self::Asm(this)));
         if (*v8_flags.p()).trace_turbo_inlining.to_bool() {
             {
-                rt::large_temp!(t_8, StdoutStream);
+                rt::temp!(t_8, StdoutStream);
                 StdoutStream::ctor(t_8.p());
                 ostream::__Cr_op_shl_fn_54236(
                     __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_d5e32(
@@ -3475,7 +3475,7 @@ impl WasmInJSInliningReducer_25a5 {
         // invariants in, e.g. the `InstructionSelector`, even though we never
         // actually deopt to an inlined Wasm function.
         // This `FrameState` is just required for accurate stack traces.
-        rt::large!(builder, FrameStateData_Builder);
+        rt::local!(builder, FrameStateData_Builder);
         FrameStateData_Builder::ctor(builder);
         let _builder = rt::guard(builder);
         FrameStateData_Builder::AddParentFrameState(builder, V_AnyFrameState::new_LazyFrameState(outer_frame_state));
@@ -3527,7 +3527,7 @@ impl WasmInJSInliningReducer_25a5 {
             &mut OutputFrameStateCombine::Ignore(),
             &raw mut frame_state_function_info,
         ) as *const FrameStateInfo;
-        rt::large!(builder, FrameStateData_Builder);
+        rt::local!(builder, FrameStateData_Builder);
         FrameStateData_Builder::ctor(builder);
         let _builder = rt::guard(builder);
         FrameStateData_Builder::AddParentFrameState(builder, V_AnyFrameState::new_LazyFrameState(outer_frame_state));

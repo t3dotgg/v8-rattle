@@ -122,7 +122,7 @@ use crate::src::zone::zone_containers::{
     ZoneVector_MachineType, internal_ZoneStack_NodeState_846c1, internal_ZoneVector_NodeInfo_b570a,
     internal_ZoneVector_Node_ptr_45226,
 };
-use std::mem::offset_of;
+use rt::offset_of;
 
 pub static kSimplifiedLoweringReducerName: rt::Global<*const i8> = rt::Global::new(c"SimplifiedLowering".as_ptr());
 
@@ -1075,7 +1075,7 @@ impl RepresentationSelector {
 
     #[inline]
     pub unsafe fn PrintNodeFeedbackType(this: *mut Self, n: *mut Node) {
-        rt::large!(os, StdoutStream);
+        rt::local!(os, StdoutStream);
         StdoutStream::ctor(os);
         let _os = rt::guard(os);
         op_shl_char_traits_i8_i8_ptr(
@@ -1451,21 +1451,21 @@ impl RepresentationSelector {
         }
         // Print graph.
         if !compilation_info.is_null() && OptimizedCompilationInfo::trace_turbo_json(compilation_info) {
-            let mut scope = rt::room!(UnparkedScopeIfNeeded);
-            UnparkedScopeIfNeeded::ctor(&raw mut scope, (*this).broker_, true);
-            let _scope = rt::guard(&raw mut scope);
-            rt::large!(json_of, TurboJsonFile);
+            rt::local!(scope, UnparkedScopeIfNeeded);
+            UnparkedScopeIfNeeded::ctor(scope, (*this).broker_, true);
+            let _scope = rt::guard(scope);
+            rt::local!(json_of, TurboJsonFile);
             TurboJsonFile::ctor(json_of, compilation_info, ios_base::app);
             let _json_of = rt::guard(json_of);
-            let mut writer = rt::room!(JSONGraphWriter);
+            rt::local!(writer, JSONGraphWriter);
             JSONGraphWriter::ctor(
-                &raw mut writer,
+                writer,
                 json_of as *mut ostream,
                 Self::graph(this),
                 (*this).source_positions_,
                 (*this).node_origins_,
             );
-            JSONGraphWriter::PrintPhase(&raw mut writer, c"V8.TFSimplifiedLowering [after lower]".as_ptr());
+            JSONGraphWriter::PrintPhase(writer, c"V8.TFSimplifiedLowering [after lower]".as_ptr());
         }
         // Verify all nodes.
         for node in rt::values(
@@ -1476,22 +1476,25 @@ impl RepresentationSelector {
         }
         // Print graph.
         if !compilation_info.is_null() && OptimizedCompilationInfo::trace_turbo_json(compilation_info) {
-            let mut scope = rt::room!(UnparkedScopeIfNeeded);
-            UnparkedScopeIfNeeded::ctor(&raw mut scope, (*this).broker_, true);
-            let _scope_2 = rt::guard(&raw mut scope);
-            rt::large!(json_of, TurboJsonFile);
+            rt::local!(scope, UnparkedScopeIfNeeded);
+            UnparkedScopeIfNeeded::ctor(scope, (*this).broker_, true);
+            let _scope_2 = rt::guard(scope);
+            rt::local!(json_of, TurboJsonFile);
             TurboJsonFile::ctor(json_of, compilation_info, ios_base::app);
             let _json_of_2 = rt::guard(json_of);
-            let mut writer = rt::room!(JSONGraphWriterWithVerifierTypes);
+            rt::local!(writer, JSONGraphWriterWithVerifierTypes);
             JSONGraphWriterWithVerifierTypes::ctor(
-                &raw mut writer,
+                writer,
                 json_of as *mut ostream,
                 Self::graph(this),
                 (*this).source_positions_,
                 (*this).node_origins_,
                 (*this).verifier_,
             );
-            JSONGraphWriter::PrintPhase(&raw mut writer.base, c"V8.TFSimplifiedLowering [after verify]".as_ptr());
+            JSONGraphWriter::PrintPhase(
+                writer as *mut JSONGraphWriter,
+                c"V8.TFSimplifiedLowering [after verify]".as_ptr(),
+            );
         }
         // Eliminate all introduced hints.
         let range_5: *const internal_ZoneVector_Node_ptr_45226 =
@@ -1744,11 +1747,11 @@ impl RepresentationSelector {
         let mut it = map_Node_ptr_653b::find(&raw mut (*this).might_need_revisit_.base, &raw const input);
         if op_eq___map_iterator_e050_ref(it, map_Node_ptr_653b::end(&raw mut (*this).might_need_revisit_.base)) {
             {
-                let mut t_1 = rt::room!(pair_const_Node_ptr_e8ba);
+                rt::local!(t_1, pair_const_Node_ptr_e8ba);
                 let mut t_2: internal_ZoneVector_Node_ptr_45226 =
                     internal_ZoneVector_Node_ptr_45226::new(Self::zone(this));
-                pair_const_Node_ptr_e8ba::ctor_Node_ptr_ref_cbb7(&raw mut t_1, input, &raw mut t_2);
-                it = map_Node_ptr_653b::insert(&raw mut (*this).might_need_revisit_.base, &raw mut t_1).first;
+                pair_const_Node_ptr_e8ba::ctor_Node_ptr_ref_cbb7(t_1, input, &raw mut t_2);
+                it = map_Node_ptr_653b::insert(&raw mut (*this).might_need_revisit_.base, t_1).first;
             }
         }
         internal_ZoneVector_Node_ptr_45226::internal_push_back_Node_ptr_ref_deb3f(
@@ -6385,7 +6388,7 @@ impl RepresentationSelector {
                 && Node::opcode(node) != IrOpcode::kFrameState
                 && Node::opcode(node) != IrOpcode::kPhi
             {
-                rt::large!(dead_inputs, SmallVector_Node_ptr_2);
+                rt::local!(dead_inputs, SmallVector_Node_ptr_2);
                 SmallVector_Node_ptr_2::ctor(dead_inputs);
                 let _dead_inputs = rt::guard(dead_inputs);
                 let mut i: i32 = 0;
@@ -6417,7 +6420,7 @@ impl RepresentationSelector {
             } else {
                 // If any of the node's inputs is Type::None(), we turn it into an
                 // Unreachable, but keep all value inputs.
-                rt::large!(dead_inputs, SmallVector_Node_ptr_2);
+                rt::local!(dead_inputs, SmallVector_Node_ptr_2);
                 SmallVector_Node_ptr_2::ctor(dead_inputs);
                 let _dead_inputs_2 = rt::guard(dead_inputs);
                 if Operator::ValueOutputCount(Node::op(node)) > 0
@@ -10159,7 +10162,7 @@ impl RepresentationSelector {
                 && Node::opcode(node) != IrOpcode::kFrameState
                 && Node::opcode(node) != IrOpcode::kPhi
             {
-                rt::large!(dead_inputs, SmallVector_Node_ptr_2);
+                rt::local!(dead_inputs, SmallVector_Node_ptr_2);
                 SmallVector_Node_ptr_2::ctor(dead_inputs);
                 let _dead_inputs = rt::guard(dead_inputs);
                 let mut i: i32 = 0;
@@ -10191,7 +10194,7 @@ impl RepresentationSelector {
             } else {
                 // If any of the node's inputs is Type::None(), we turn it into an
                 // Unreachable, but keep all value inputs.
-                rt::large!(dead_inputs, SmallVector_Node_ptr_2);
+                rt::local!(dead_inputs, SmallVector_Node_ptr_2);
                 SmallVector_Node_ptr_2::ctor(dead_inputs);
                 let _dead_inputs_2 = rt::guard(dead_inputs);
                 if Operator::ValueOutputCount(Node::op(node)) > 0
@@ -13950,7 +13953,7 @@ impl RepresentationSelector {
                 && Node::opcode(node) != IrOpcode::kFrameState
                 && Node::opcode(node) != IrOpcode::kPhi
             {
-                rt::large!(dead_inputs, SmallVector_Node_ptr_2);
+                rt::local!(dead_inputs, SmallVector_Node_ptr_2);
                 SmallVector_Node_ptr_2::ctor(dead_inputs);
                 let _dead_inputs = rt::guard(dead_inputs);
                 let mut i: i32 = 0;
@@ -13982,7 +13985,7 @@ impl RepresentationSelector {
             } else {
                 // If any of the node's inputs is Type::None(), we turn it into an
                 // Unreachable, but keep all value inputs.
-                rt::large!(dead_inputs, SmallVector_Node_ptr_2);
+                rt::local!(dead_inputs, SmallVector_Node_ptr_2);
                 SmallVector_Node_ptr_2::ctor(dead_inputs);
                 let _dead_inputs_2 = rt::guard(dead_inputs);
                 if Operator::ValueOutputCount(Node::op(node)) > 0
@@ -18063,15 +18066,15 @@ impl SimplifiedLowering {
         if (*v8_flags.p()).verify_simplified_lowering.to_bool() {
             verifier = Zone::New_aee9((*this).zone_, &raw const (*this).zone_, &mut Self::graph(this));
         }
-        let mut changer = rt::room!(RepresentationChanger);
-        RepresentationChanger::ctor(&raw mut changer, Self::jsgraph(this), (*this).broker_, verifier);
-        rt::large!(selector, RepresentationSelector);
+        rt::local!(changer, RepresentationChanger);
+        RepresentationChanger::ctor(changer, Self::jsgraph(this), (*this).broker_, verifier);
+        rt::local!(selector, RepresentationSelector);
         RepresentationSelector::ctor(
             selector,
             Self::jsgraph(this),
             (*this).broker_,
             (*this).zone_,
-            &raw mut changer,
+            changer,
             (*this).source_positions_,
             (*this).node_origins_,
             (*this).tick_counter_,
@@ -18539,23 +18542,23 @@ impl SimplifiedLowering {
     }
 
     pub unsafe fn Int32Div(this: *mut Self, node: *mut Node) -> *mut Node {
-        let mut m = rt::room!(Int32BinopMatcher);
-        Int32BinopMatcher::ctor(&raw mut m, node);
+        rt::local!(m, Int32BinopMatcher);
+        Int32BinopMatcher::ctor(m, node);
         let zero = MachineGraph::Int32Constant(Self::jsgraph(this) as *mut MachineGraph, 0);
         let minus_one = MachineGraph::Int32Constant(Self::jsgraph(this) as *mut MachineGraph, -1);
-        let lhs: *mut Node = (*Int32BinopMatcher::left(&raw const m)).base.base.node();
-        let rhs: *mut Node = (*Int32BinopMatcher::right(&raw const m)).base.base.node();
-        if Int32Matcher::Is(Int32BinopMatcher::right(&raw const m), &-1) {
+        let lhs: *mut Node = (*Int32BinopMatcher::left(m)).base.base.node();
+        let rhs: *mut Node = (*Int32BinopMatcher::right(m)).base.base.node();
+        if Int32Matcher::Is(Int32BinopMatcher::right(m), &-1) {
             return TFGraph::NewNode_Node_ptr_Node_ptr(
                 Self::graph(this),
                 MachineOperatorBuilder::Int32Sub(Self::machine(this)),
                 zero,
                 lhs,
             );
-        } else if Int32Matcher::Is(Int32BinopMatcher::right(&raw const m), &0) {
+        } else if Int32Matcher::Is(Int32BinopMatcher::right(m), &0) {
             return zero;
         } else if MachineOperatorBuilder::Int32DivIsSafe(Self::machine(this))
-            || (*Int32BinopMatcher::right(&raw const m)).base.HasResolvedValue()
+            || (*Int32BinopMatcher::right(m)).base.HasResolvedValue()
         {
             return TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
                 Self::graph(this),
@@ -18661,17 +18664,15 @@ impl SimplifiedLowering {
     }
 
     pub unsafe fn Int32Mod(this: *mut Self, node: *mut Node) -> *mut Node {
-        let mut m = rt::room!(Int32BinopMatcher);
-        Int32BinopMatcher::ctor(&raw mut m, node);
+        rt::local!(m, Int32BinopMatcher);
+        Int32BinopMatcher::ctor(m, node);
         let zero = MachineGraph::Int32Constant(Self::jsgraph(this) as *mut MachineGraph, 0);
         let minus_one = MachineGraph::Int32Constant(Self::jsgraph(this) as *mut MachineGraph, -1);
-        let lhs: *mut Node = (*Int32BinopMatcher::left(&raw const m)).base.base.node();
-        let rhs: *mut Node = (*Int32BinopMatcher::right(&raw const m)).base.base.node();
-        if Int32Matcher::Is(Int32BinopMatcher::right(&raw const m), &-1)
-            || Int32Matcher::Is(Int32BinopMatcher::right(&raw const m), &0)
-        {
+        let lhs: *mut Node = (*Int32BinopMatcher::left(m)).base.base.node();
+        let rhs: *mut Node = (*Int32BinopMatcher::right(m)).base.base.node();
+        if Int32Matcher::Is(Int32BinopMatcher::right(m), &-1) || Int32Matcher::Is(Int32BinopMatcher::right(m), &0) {
             return zero;
-        } else if (*Int32BinopMatcher::right(&raw const m)).base.HasResolvedValue() {
+        } else if (*Int32BinopMatcher::right(m)).base.HasResolvedValue() {
             return TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
                 Self::graph(this),
                 MachineOperatorBuilder::Int32Mod(Self::machine(this)),
@@ -18863,15 +18864,15 @@ impl SimplifiedLowering {
     }
 
     pub unsafe fn Uint32Div(this: *mut Self, node: *mut Node) -> *mut Node {
-        let mut m = rt::room!(Uint32BinopMatcher);
-        Uint32BinopMatcher::ctor(&raw mut m, node);
+        rt::local!(m, Uint32BinopMatcher);
+        Uint32BinopMatcher::ctor(m, node);
         let zero = MachineGraph::Uint32Constant(Self::jsgraph(this) as *mut MachineGraph, 0);
-        let lhs: *mut Node = (*Uint32BinopMatcher::left(&raw const m)).base.base.node();
-        let rhs: *mut Node = (*Uint32BinopMatcher::right(&raw const m)).base.base.node();
-        if Uint32Matcher::Is(Uint32BinopMatcher::right(&raw const m), &0) {
+        let lhs: *mut Node = (*Uint32BinopMatcher::left(m)).base.base.node();
+        let rhs: *mut Node = (*Uint32BinopMatcher::right(m)).base.base.node();
+        if Uint32Matcher::Is(Uint32BinopMatcher::right(m), &0) {
             return zero;
         } else if MachineOperatorBuilder::Uint32DivIsSafe(Self::machine(this))
-            || (*Uint32BinopMatcher::right(&raw const m)).base.HasResolvedValue()
+            || (*Uint32BinopMatcher::right(m)).base.HasResolvedValue()
         {
             return TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
                 Self::graph(this),
@@ -18900,15 +18901,15 @@ impl SimplifiedLowering {
     }
 
     pub unsafe fn Uint32Mod(this: *mut Self, node: *mut Node) -> *mut Node {
-        let mut m = rt::room!(Uint32BinopMatcher);
-        Uint32BinopMatcher::ctor(&raw mut m, node);
+        rt::local!(m, Uint32BinopMatcher);
+        Uint32BinopMatcher::ctor(m, node);
         let minus_one = MachineGraph::Int32Constant(Self::jsgraph(this) as *mut MachineGraph, -1);
         let zero = MachineGraph::Uint32Constant(Self::jsgraph(this) as *mut MachineGraph, 0);
-        let lhs: *mut Node = (*Uint32BinopMatcher::left(&raw const m)).base.base.node();
-        let rhs: *mut Node = (*Uint32BinopMatcher::right(&raw const m)).base.base.node();
-        if Uint32Matcher::Is(Uint32BinopMatcher::right(&raw const m), &0) {
+        let lhs: *mut Node = (*Uint32BinopMatcher::left(m)).base.base.node();
+        let rhs: *mut Node = (*Uint32BinopMatcher::right(m)).base.base.node();
+        if Uint32Matcher::Is(Uint32BinopMatcher::right(m), &0) {
             return zero;
-        } else if (*Uint32BinopMatcher::right(&raw const m)).base.HasResolvedValue() {
+        } else if (*Uint32BinopMatcher::right(m)).base.HasResolvedValue() {
             return TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
                 Self::graph(this),
                 MachineOperatorBuilder::Uint32Mod(Self::machine(this)),

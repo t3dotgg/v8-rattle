@@ -180,7 +180,7 @@ impl BackgroundCompilationThread {
     #[inline]
     pub unsafe fn Run(this: *mut Self) {
         let mut stats = RuntimeCallStats::new(RuntimeCallStats::kWorkerThread);
-        rt::large!(local_isolate, LocalIsolate);
+        rt::local!(local_isolate, LocalIsolate);
         LocalIsolate::ctor(
             local_isolate,
             (*this).isolate_,
@@ -243,9 +243,9 @@ impl ConcurrentSharedFunctionInfoTest_TestConcurrentSharedFunctionInfo_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut allow_natives_syntax = rt::room!(FlagScope_bool);
-        FlagScope_bool::ctor(&raw mut allow_natives_syntax, &raw mut (*v8_flags.p()).allow_natives_syntax, true);
-        let _allow_natives_syntax = rt::guard(&raw mut allow_natives_syntax);
+        rt::local!(allow_natives_syntax, FlagScope_bool);
+        FlagScope_bool::ctor(allow_natives_syntax, &raw mut (*v8_flags.p()).allow_natives_syntax, true);
+        let _allow_natives_syntax = rt::guard(allow_natives_syntax);
         let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let source_code: *const i8 = c"function f(x, y) { return x + y; }\nfunction test(x) { return f(f(1, x), f(x, 1)); }\n%PrepareFunctionForOptimization(f);\n%PrepareFunctionForOptimization(test);\ntest(3);\ntest(-9);\n".as_ptr();
@@ -293,7 +293,7 @@ impl ConcurrentSharedFunctionInfoTest_TestConcurrentSharedFunctionInfo_Test {
             JSFunction::shared(f.op_arrow().op_arrow()),
             isolate,
         );
-        rt::large!(f_info, OptimizedCompilationInfo);
+        rt::local!(f_info, OptimizedCompilationInfo);
         OptimizedCompilationInfo::internal_ctor_Zone_ptr_Isolate_ptr_Handle_SharedFunctionInfo__ac288(
             f_info,
             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
@@ -316,13 +316,13 @@ impl ConcurrentSharedFunctionInfoTest_TestConcurrentSharedFunctionInfo_Test {
         let _job = rt::guard(&raw mut job);
         // Prepare job.
         {
-            let mut compilation = rt::room!(CompilationHandleScope);
+            rt::local!(compilation, CompilationHandleScope);
             CompilationHandleScope::ctor(
-                &raw mut compilation,
+                compilation,
                 isolate,
                 TurbofanCompilationJob::compilation_info(job.op_arrow()),
             );
-            let _compilation = rt::guard(&raw mut compilation);
+            let _compilation = rt::guard(compilation);
             OptimizedCompilationInfo::ReopenAndCanonicalizeHandlesInNewScope(
                 TurbofanCompilationJob::compilation_info(job.op_arrow()),
                 isolate,
@@ -332,13 +332,13 @@ impl ConcurrentSharedFunctionInfoTest_TestConcurrentSharedFunctionInfo_Test {
             rt::check!(_cmp, V8_Fatal, c"status == CompilationJob::SUCCEEDED");
         }
         // Start a background thread to execute the compilation job.
-        rt::large!(sema_execute_start, Semaphore);
+        rt::local!(sema_execute_start, Semaphore);
         Semaphore::ctor(sema_execute_start, 0);
         let _sema_execute_start = rt::guard(sema_execute_start);
-        rt::large!(sema_execute_complete, Semaphore);
+        rt::local!(sema_execute_complete, Semaphore);
         Semaphore::ctor(sema_execute_complete, 0);
         let _sema_execute_complete = rt::guard(sema_execute_complete);
-        rt::large!(thread, BackgroundCompilationThread);
+        rt::local!(thread, BackgroundCompilationThread);
         BackgroundCompilationThread::ctor(
             thread,
             isolate,

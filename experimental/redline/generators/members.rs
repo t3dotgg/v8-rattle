@@ -592,7 +592,7 @@ pub unsafe fn BuildMember(
     }
     match (*m).kind {
         class_member_plan_kind::kField => {
-            rt::large!(nested, GenContext);
+            rt::local!(nested, GenContext);
             FieldInitContext(nested, ctx, (*m).is_static, (*settings).has_super_class);
             let _nested = rt::guard(nested);
             let mut inner = CodeGen::new(nested);
@@ -606,7 +606,7 @@ pub unsafe fn BuildMember(
             return field as *mut Node;
         }
         class_member_plan_kind::kMethod => {
-            rt::large!(nested, GenContext);
+            rt::local!(nested, GenContext);
             MemberBodyContext(
                 nested,
                 ctx,
@@ -617,9 +617,9 @@ pub unsafe fn BuildMember(
             );
             let _nested_2 = rt::guard(nested);
             let np = Random::Range(r, 0, (*settings).method_max_params as isize) as i32;
-            let mut params = rt::room!(vector_Expression_ptr);
+            rt::local!(params, vector_Expression_ptr);
             CodeGen::Parameters(
-                &raw mut params,
+                params,
                 cg,
                 nested,
                 np,
@@ -627,16 +627,16 @@ pub unsafe fn BuildMember(
                 std::ptr::null_mut::<vector_string_view>(),
                 std::ptr::null_mut::<vector_JsType>(),
             );
-            let _params = rt::guard(&raw mut params);
+            let _params = rt::guard(params);
             let mut inner = CodeGen::new(nested);
-            let mut body = rt::room!(vector_Statement_ptr);
+            rt::local!(body, vector_Statement_ptr);
             CodeGen::Body(
-                &raw mut body,
+                body,
                 &raw mut inner,
                 nested,
                 1i32.wrapping_add(Random::SmallCount(r, (*settings).method_max_statements.wrapping_sub(1), 0.5)),
             );
-            let _body = rt::guard(&raw mut body);
+            let _body = rt::guard(body);
             if Random::Chance(r, (*settings).method_this_store_chance) {
                 let s = ThisStore(
                     ctx,
@@ -646,14 +646,14 @@ pub unsafe fn BuildMember(
                     CodeGen::Value(&raw mut inner, js_type::kUnknown, 1),
                 );
                 if !s.is_null() {
-                    vector_Statement_ptr::__Cr_push_back_Statement_ptr_ref_7ac48(&raw mut body, &raw const s);
+                    vector_Statement_ptr::__Cr_push_back_Statement_ptr_ref_7ac48(body, &raw const s);
                 }
             }
             if (*settings).has_super_class && Random::Chance(r, (*settings).super_call_chance) {
-                SuperMethodCall(nested, &raw mut inner, &raw mut body);
+                SuperMethodCall(nested, &raw mut inner, body);
             }
             vector_Statement_ptr::__Cr_push_back_Statement_ptr_ref_2c45e(
-                &raw mut body,
+                body,
                 &mut (Return(
                     t,
                     if Random::Coin(r) {
@@ -667,28 +667,28 @@ pub unsafe fn BuildMember(
                 t,
                 string_view { __data_: rt::EMPTY.as_ptr(), __size_: 0 },
                 &mut rt::scoped(vector_string_view::new()).0,
-                &mut rt::scoped(vector_Statement_ptr::new_vector_Statement_ptr_ref(&raw mut body)).0,
+                &mut rt::scoped(vector_Statement_ptr::new_vector_Statement_ptr_ref(body)).0,
                 (*nested).syntax.in_async,
                 (*nested).syntax.in_generator,
             );
-            vector_Expression_ptr::op_assign(&raw mut (*fn_).base_FunctionData.params, &raw mut params);
+            vector_Expression_ptr::op_assign(&raw mut (*fn_).base_FunctionData.params, params);
             let method = ClassMethod_Expression_ptr(t, key, fn_, method_kind::kMethod, (*m).is_static);
             (*method).computed = computed;
             return method as *mut Node;
         }
         class_member_plan_kind::kGetter => {
-            rt::large!(nested, GenContext);
+            rt::local!(nested, GenContext);
             MemberBodyContext(nested, ctx, (*m).is_static, (*settings).has_super_class, false, false);
             let _nested_3 = rt::guard(nested);
             let mut inner = CodeGen::new(nested);
-            let mut body = rt::room!(vector_Statement_ptr);
+            rt::local!(body, vector_Statement_ptr);
             CodeGen::Body(
-                &raw mut body,
+                body,
                 &raw mut inner,
                 nested,
                 Random::SmallCount(r, Tunable::AsInt(kClassMemberAccessorMaxStatements.p()), 0.5),
             );
-            let _body_2 = rt::guard(&raw mut body);
+            let _body_2 = rt::guard(body);
             let mut result: *mut Expression = std::ptr::null_mut::<Expression>();
             if Random::Chance(r, Tunable::call(kClassMemberPrivateUseChance.p())) {
                 let p = OwnPrivateField(r, plan, (*m).is_static);
@@ -700,7 +700,7 @@ pub unsafe fn BuildMember(
                 result = CodeGen::Value(&raw mut inner, js_type::kUnknown, 1);
             }
             vector_Statement_ptr::__Cr_push_back_Statement_ptr_ref_2c45e(
-                &raw mut body,
+                body,
                 &mut (Return(t, result) as *mut Statement),
             );
             let getter = ClassMethod_Expression_ptr(
@@ -710,7 +710,7 @@ pub unsafe fn BuildMember(
                     t,
                     string_view { __data_: rt::EMPTY.as_ptr(), __size_: 0 },
                     &mut rt::scoped(vector_string_view::new()).0,
-                    &mut rt::scoped(vector_Statement_ptr::new_vector_Statement_ptr_ref(&raw mut body)).0,
+                    &mut rt::scoped(vector_Statement_ptr::new_vector_Statement_ptr_ref(body)).0,
                     false,
                     false,
                 ),
@@ -722,23 +722,23 @@ pub unsafe fn BuildMember(
         }
         class_member_plan_kind::kSetter => {
             let param = Builder::FreshName((*ctx).builder, string_view { __data_: c"v".as_ptr(), __size_: 1 });
-            rt::large!(nested, GenContext);
+            rt::local!(nested, GenContext);
             MemberBodyContext(nested, ctx, (*m).is_static, (*settings).has_super_class, false, false);
             let _nested_4 = rt::guard(nested);
             GenContext::Declare(nested, param, js_type::kUnknown, false);
             let mut inner = CodeGen::new(nested);
-            let mut body = rt::room!(vector_Statement_ptr);
+            rt::local!(body, vector_Statement_ptr);
             CodeGen::Body(
-                &raw mut body,
+                body,
                 &raw mut inner,
                 nested,
                 Random::SmallCount(r, Tunable::AsInt(kClassMemberAccessorMaxStatements.p()), 0.5),
             );
-            let _body_3 = rt::guard(&raw mut body);
+            let _body_3 = rt::guard(body);
             if Random::Chance(r, Tunable::call(kClassMemberSetterStoreChance.p())) {
                 let s = ThisStore(ctx, &raw mut inner, plan, (*m).is_static, Id(t, param) as *mut Expression);
                 if !s.is_null() {
-                    vector_Statement_ptr::__Cr_push_back_Statement_ptr_ref_7ac48(&raw mut body, &raw const s);
+                    vector_Statement_ptr::__Cr_push_back_Statement_ptr_ref_7ac48(body, &raw const s);
                 }
             }
             let setter: *mut MethodDefinition = {
@@ -765,7 +765,7 @@ pub unsafe fn BuildMember(
                             t_1.live()
                         },
                         {
-                            *t_3.p() = vector_Statement_ptr::new_vector_Statement_ptr_ref(&raw mut body);
+                            *t_3.p() = vector_Statement_ptr::new_vector_Statement_ptr_ref(body);
                             t_3.live()
                         },
                         false,
@@ -792,9 +792,9 @@ pub unsafe fn PlanClassMembers(
     let r: *mut Random = GenContext::rng(ctx);
     *ret = ClassMemberPlan::new();
     let _plan = rt::guard(ret);
-    let mut weights = rt::room!(vector_f64);
+    rt::local!(weights, vector_f64);
     vector_f64::ctor_initializer_list_f64(
-        &raw mut weights,
+        weights,
         initializer_list_f64 {
             __begin_: &[
                 Tunable::call(kClassMemberFieldWeight.p()),
@@ -805,11 +805,11 @@ pub unsafe fn PlanClassMembers(
             __size_: 4,
         },
     );
-    let _weights = rt::guard(&raw mut weights);
+    let _weights = rt::guard(weights);
     let mut i: i32 = 0;
     while i < (*settings).count {
         let mut m = ClassMemberPlan_Member::new();
-        match Random::Weighted(r, &raw const weights) {
+        match Random::Weighted(r, weights) {
             0 => {
                 m.kind = class_member_plan_kind::kField;
             }
@@ -890,9 +890,9 @@ impl ScopedPrivateNames {
         (*this).ctx_ = ctx;
         vector_PrivateName::ctor(&raw mut (*this).saved_, &raw const (*ctx).syntax.private_names);
         (*this).restored_ = false;
-        let mut all = rt::room!(vector_PrivateName);
-        vector_PrivateName::ctor(&raw mut all, names);
-        let _all = rt::guard(&raw mut all);
+        rt::local!(all, vector_PrivateName);
+        vector_PrivateName::ctor(all, names);
+        let _all = rt::guard(all);
         for p in rt::each(
             vector_PrivateName::begin(&raw mut (*this).saved_).__i_,
             vector_PrivateName::end(&raw mut (*this).saved_).__i_,
@@ -904,12 +904,12 @@ impl ScopedPrivateNames {
             ) {
                 let mut outer = *p;
                 outer.outer = true;
-                vector_PrivateName::push_back(&raw mut all, &raw const outer);
+                vector_PrivateName::push_back(all, &raw const outer);
             }
         }
         vector_PrivateName::__Cr_op_assign_vector_PrivateName_ref_26383(
             &raw mut (*(*this).ctx_).syntax.private_names,
-            &raw mut all,
+            all,
         );
     }
 }
@@ -1153,7 +1153,7 @@ pub unsafe fn LiteralMethod(
             _ => {}
         }
     }
-    rt::large!(nested, GenContext);
+    rt::local!(nested, GenContext);
     GenContext::Nested(nested, ctx, true, false, is_async, is_generator);
     let _nested = rt::guard(nested);
     (*nested).syntax.in_method = true;
@@ -1179,9 +1179,9 @@ pub unsafe fn LiteralMethod(
         GenContext::Declare(nested, param, js_type::kUnknown, false);
     }
     let mut inner = CodeGen::new(nested);
-    let mut body = rt::room!(vector_Statement_ptr);
+    rt::local!(body, vector_Statement_ptr);
     CodeGen::Body(
-        &raw mut body,
+        body,
         &raw mut inner,
         nested,
         (if kind == kSetter { 0i32 } else { 1i32 }).wrapping_add(Random::SmallCount(
@@ -1190,7 +1190,7 @@ pub unsafe fn LiteralMethod(
             0.5,
         )),
     );
-    let _body = rt::guard(&raw mut body);
+    let _body = rt::guard(body);
     if kind == kSetter {
         // A backing property that no accessor of the pools has: the setter
         // cannot call itself.
@@ -1209,7 +1209,7 @@ pub unsafe fn LiteralMethod(
             }
             let _backing = rt::guard(&raw mut backing);
             vector_Statement_ptr::__Cr_push_back_Statement_ptr_ref_2c45e(
-                &raw mut body,
+                body,
                 &mut CodeGen::Stmt(
                     &raw mut inner,
                     Assign(
@@ -1227,7 +1227,7 @@ pub unsafe fn LiteralMethod(
         }
     } else {
         vector_Statement_ptr::__Cr_push_back_Statement_ptr_ref_2c45e(
-            &raw mut body,
+            body,
             &mut (Return(t, CodeGen::Value(&raw mut inner, js_type::kUnknown, (*settings).depth.wrapping_add(1)))
                 as *mut Statement),
         );
@@ -1257,7 +1257,7 @@ pub unsafe fn LiteralMethod(
                 t_5.live()
             },
             {
-                *t_7.p() = vector_Statement_ptr::new_vector_Statement_ptr_ref(&raw mut body);
+                *t_7.p() = vector_Statement_ptr::new_vector_Statement_ptr_ref(body);
                 t_7.live()
             },
             is_async,
@@ -1602,19 +1602,17 @@ pub unsafe fn GenPrivateAccess(ctx: *mut GenContext, cg: *mut CodeGen, mut out: 
             );
         } else {
             {
-                let mut range_1 = rt::room!(vector_Statement_ptr);
+                rt::local!(range_1, vector_Statement_ptr);
                 CodeGen::DeclareGuarded(
-                    &raw mut range_1,
+                    range_1,
                     cg,
                     check,
                     js_type::kBoolean,
                     string_view { __data_: c"b".as_ptr(), __size_: 1 },
                 );
-                let ___range3 = rt::guard(&raw mut range_1);
-                for st in rt::values(
-                    vector_Statement_ptr::begin(&raw mut range_1).__i_,
-                    vector_Statement_ptr::end(&raw mut range_1).__i_,
-                ) {
+                let ___range3 = rt::guard(range_1);
+                for st in rt::values(vector_Statement_ptr::begin(range_1).__i_, vector_Statement_ptr::end(range_1).__i_)
+                {
                     vector_Statement_ptr::__Cr_push_back_Statement_ptr_ref_7ac48(out, &raw const st);
                 }
             }
@@ -1649,19 +1647,18 @@ pub unsafe fn GenPrivateAccess(ctx: *mut GenContext, cg: *mut CodeGen, mut out: 
             }
             if guard {
                 {
-                    let mut range_2 = rt::room!(vector_Statement_ptr);
+                    rt::local!(range_2, vector_Statement_ptr);
                     CodeGen::DeclareGuarded(
-                        &raw mut range_2,
+                        range_2,
                         cg,
                         load,
                         js_type::kUnknown,
                         string_view { __data_: c"v".as_ptr(), __size_: 1 },
                     );
-                    let ___range4 = rt::guard(&raw mut range_2);
-                    for st in rt::values(
-                        vector_Statement_ptr::begin(&raw mut range_2).__i_,
-                        vector_Statement_ptr::end(&raw mut range_2).__i_,
-                    ) {
+                    let ___range4 = rt::guard(range_2);
+                    for st in
+                        rt::values(vector_Statement_ptr::begin(range_2).__i_, vector_Statement_ptr::end(range_2).__i_)
+                    {
                         vector_Statement_ptr::__Cr_push_back_Statement_ptr_ref_7ac48(out, &raw const st);
                     }
                 }
@@ -1710,19 +1707,18 @@ pub unsafe fn GenPrivateAccess(ctx: *mut GenContext, cg: *mut CodeGen, mut out: 
             };
             if guard {
                 {
-                    let mut range_3 = rt::room!(vector_Statement_ptr);
+                    rt::local!(range_3, vector_Statement_ptr);
                     CodeGen::DeclareGuarded(
-                        &raw mut range_3,
+                        range_3,
                         cg,
                         call,
                         js_type::kUnknown,
                         string_view { __data_: c"v".as_ptr(), __size_: 1 },
                     );
-                    let ___range4_2 = rt::guard(&raw mut range_3);
-                    for st in rt::values(
-                        vector_Statement_ptr::begin(&raw mut range_3).__i_,
-                        vector_Statement_ptr::end(&raw mut range_3).__i_,
-                    ) {
+                    let ___range4_2 = rt::guard(range_3);
+                    for st in
+                        rt::values(vector_Statement_ptr::begin(range_3).__i_, vector_Statement_ptr::end(range_3).__i_)
+                    {
                         vector_Statement_ptr::__Cr_push_back_Statement_ptr_ref_7ac48(out, &raw const st);
                     }
                 }
@@ -1997,19 +1993,16 @@ pub unsafe fn SuperMethodCall(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut 
     // Before super() in a derived constructor, the call throws too.
     if !common || ((*ctx).syntax.in_constructor && (*ctx).syntax.has_super_class) {
         {
-            let mut range_1 = rt::room!(vector_Statement_ptr);
+            rt::local!(range_1, vector_Statement_ptr);
             CodeGen::DeclareGuarded(
-                &raw mut range_1,
+                range_1,
                 cg,
                 call,
                 js_type::kUnknown,
                 string_view { __data_: c"v".as_ptr(), __size_: 1 },
             );
-            let ___range2 = rt::guard(&raw mut range_1);
-            for s in rt::values(
-                vector_Statement_ptr::begin(&raw mut range_1).__i_,
-                vector_Statement_ptr::end(&raw mut range_1).__i_,
-            ) {
+            let ___range2 = rt::guard(range_1);
+            for s in rt::values(vector_Statement_ptr::begin(range_1).__i_, vector_Statement_ptr::end(range_1).__i_) {
                 vector_Statement_ptr::__Cr_push_back_Statement_ptr_ref_7ac48(out, &raw const s);
             }
         }
@@ -2056,19 +2049,18 @@ pub unsafe fn GenSuperAccess(ctx: *mut GenContext, cg: *mut CodeGen, mut out: *m
         0 => {
             if guard {
                 {
-                    let mut range_1 = rt::room!(vector_Statement_ptr);
+                    rt::local!(range_1, vector_Statement_ptr);
                     CodeGen::DeclareGuarded(
-                        &raw mut range_1,
+                        range_1,
                         cg,
                         SuperMember(ctx, cg),
                         js_type::kUnknown,
                         string_view { __data_: c"v".as_ptr(), __size_: 1 },
                     );
-                    let ___range3 = rt::guard(&raw mut range_1);
-                    for s in rt::values(
-                        vector_Statement_ptr::begin(&raw mut range_1).__i_,
-                        vector_Statement_ptr::end(&raw mut range_1).__i_,
-                    ) {
+                    let ___range3 = rt::guard(range_1);
+                    for s in
+                        rt::values(vector_Statement_ptr::begin(range_1).__i_, vector_Statement_ptr::end(range_1).__i_)
+                    {
                         vector_Statement_ptr::__Cr_push_back_Statement_ptr_ref_7ac48(out, &raw const s);
                     }
                 }
@@ -2371,12 +2363,13 @@ pub unsafe fn GenClassMember(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut v
     settings.method_max_statements = Tunable::AsInt(kClassMemberMethodMaxStatements.p());
     settings.method_this_store_chance = Tunable::call(kClassMemberThisStoreChance.p());
     settings.super_call_chance = Tunable::call(kClassMemberSuperCallChance.p());
-    let mut plan = rt::room!(ClassMemberPlan);
-    PlanClassMembers(&raw mut plan, ctx, cg, &raw const settings);
-    let _plan = rt::guard(&raw mut plan);
+    rt::local!(plan, ClassMemberPlan);
+    PlanClassMembers(plan, ctx, cg, &raw const settings);
+    let _plan = rt::guard(plan);
     // A private name that the class declares already gets a public name: a
     // second declaration is an early error.
-    for m in rt::each(vector_Member::begin(&raw mut plan.members).__i_, vector_Member::end(&raw mut plan.members).__i_)
+    for m in
+        rt::each(vector_Member::begin(&raw mut (*plan).members).__i_, vector_Member::end(&raw mut (*plan).members).__i_)
     {
         if (*m).key_kind != class_member_plan_key_kind::kPrivate {
             continue;
@@ -2388,14 +2381,14 @@ pub unsafe fn GenClassMember(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut v
         );
         if taken {
             vector_PrivateName::erase(
-                &raw mut plan.private_names,
+                &raw mut (*plan).private_names,
                 __wrap_iter_const_PrivateName_ptr::new_PrivateName_ptr_0(remove_if_e55b(
-                    vector_PrivateName::begin(&raw mut plan.private_names),
-                    vector_PrivateName::end(&raw mut plan.private_names),
+                    vector_PrivateName::begin(&raw mut (*plan).private_names),
+                    vector_PrivateName::end(&raw mut (*plan).private_names),
                     GenClassMember_Lambda_1125 { m },
                 )),
                 __wrap_iter_const_PrivateName_ptr::new_PrivateName_ptr_0(vector_PrivateName::end(
-                    &raw mut plan.private_names,
+                    &raw mut (*plan).private_names,
                 )),
             );
             (*m).key_kind = class_member_plan_key_kind::kName;
@@ -2406,11 +2399,11 @@ pub unsafe fn GenClassMember(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut v
             };
         }
     }
-    let mut private_names = rt::room!(ScopedPrivateNames);
-    ScopedPrivateNames::ctor(&raw mut private_names, ctx, &raw const plan.private_names);
-    let _private_names = rt::guard(&raw mut private_names);
+    rt::local!(private_names, ScopedPrivateNames);
+    ScopedPrivateNames::ctor(private_names, ctx, &raw const (*plan).private_names);
+    let _private_names = rt::guard(private_names);
     let before = vector_Node_ptr::size((*ctx).member_out);
-    BuildClassMembers(ctx, cg, &raw const settings, &raw const plan, (*ctx).member_out);
+    BuildClassMembers(ctx, cg, &raw const settings, plan, (*ctx).member_out);
     vector_Node_ptr::size((*ctx).member_out) > before
 }
 

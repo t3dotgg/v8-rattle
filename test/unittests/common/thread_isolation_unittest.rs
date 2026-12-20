@@ -801,12 +801,12 @@ impl ThreadIsolation_FreeRange_Test {
             thread_isolation_jit_allocation_type::kInstructionStream,
         );
         {
-            let mut jit_page = rt::room!(WritableJitPage);
-            WritableJitPage::ctor(&raw mut jit_page, address2, size);
-            let _jit_page = rt::guard(&raw mut jit_page);
+            rt::local!(jit_page, WritableJitPage);
+            WritableJitPage::ctor(jit_page, address2, size);
+            let _jit_page = rt::guard(jit_page);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(WritableJitPage::Empty(&raw const jit_page)),
+                    assertion_result: AssertionResult::new_bool_0(WritableJitPage::Empty(jit_page)),
                     expected_result: false,
                 };
                 let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -842,12 +842,12 @@ impl ThreadIsolation_FreeRange_Test {
             }
             {
                 let mut t_5 = rt::room!(WritableFreeSpace);
-                WritableJitPage::FreeRange(&raw mut t_5, &raw mut jit_page, address2, 0);
+                WritableJitPage::FreeRange(&raw mut t_5, jit_page, address2, 0);
                 &raw mut t_5
             };
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(WritableJitPage::Empty(&raw const jit_page)),
+                    assertion_result: AssertionResult::new_bool_0(WritableJitPage::Empty(jit_page)),
                     expected_result: false,
                 };
                 let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -883,12 +883,12 @@ impl ThreadIsolation_FreeRange_Test {
             }
             {
                 let mut t_10 = rt::room!(WritableFreeSpace);
-                WritableJitPage::FreeRange(&raw mut t_10, &raw mut jit_page, address2, size);
+                WritableJitPage::FreeRange(&raw mut t_10, jit_page, address2, size);
                 &raw mut t_10
             };
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(WritableJitPage::Empty(&raw const jit_page)),
+                    assertion_result: AssertionResult::new_bool_0(WritableJitPage::Empty(jit_page)),
                     expected_result: true,
                 };
                 let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
@@ -925,17 +925,17 @@ impl ThreadIsolation_FreeRange_Test {
             // Freeing an already free range should not crash.
             {
                 let mut t_15 = rt::room!(WritableFreeSpace);
-                WritableJitPage::FreeRange(&raw mut t_15, &raw mut jit_page, address2, size);
+                WritableJitPage::FreeRange(&raw mut t_15, jit_page, address2, size);
                 &raw mut t_15
             };
         }
         {
-            let mut jit_page = rt::room!(WritableJitPage);
-            WritableJitPage::ctor(&raw mut jit_page, address1, size);
-            let _jit_page_2 = rt::guard(&raw mut jit_page);
+            rt::local!(jit_page, WritableJitPage);
+            WritableJitPage::ctor(jit_page, address1, size);
+            let _jit_page_2 = rt::guard(jit_page);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(WritableJitPage::Empty(&raw const jit_page)),
+                    assertion_result: AssertionResult::new_bool_0(WritableJitPage::Empty(jit_page)),
                     expected_result: false,
                 };
                 let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
@@ -971,12 +971,12 @@ impl ThreadIsolation_FreeRange_Test {
             }
             {
                 let mut t_20 = rt::room!(WritableFreeSpace);
-                WritableJitPage::FreeRange(&raw mut t_20, &raw mut jit_page, address1, size);
+                WritableJitPage::FreeRange(&raw mut t_20, jit_page, address1, size);
                 &raw mut t_20
             };
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(WritableJitPage::Empty(&raw const jit_page)),
+                    assertion_result: AssertionResult::new_bool_0(WritableJitPage::Empty(jit_page)),
                     expected_result: true,
                 };
                 let _gtest_are__5 = rt::guard(&raw mut gtest_are_);
@@ -1012,12 +1012,12 @@ impl ThreadIsolation_FreeRange_Test {
             }
         }
         {
-            let mut jit_page = rt::room!(WritableJitPage);
-            WritableJitPage::ctor(&raw mut jit_page, address3, size);
-            let _jit_page_3 = rt::guard(&raw mut jit_page);
+            rt::local!(jit_page, WritableJitPage);
+            WritableJitPage::ctor(jit_page, address3, size);
+            let _jit_page_3 = rt::guard(jit_page);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(WritableJitPage::Empty(&raw const jit_page)),
+                    assertion_result: AssertionResult::new_bool_0(WritableJitPage::Empty(jit_page)),
                     expected_result: false,
                 };
                 let _gtest_are__6 = rt::guard(&raw mut gtest_are_);
@@ -1053,12 +1053,12 @@ impl ThreadIsolation_FreeRange_Test {
             }
             {
                 let mut t_29 = rt::room!(WritableFreeSpace);
-                WritableJitPage::FreeRange(&raw mut t_29, &raw mut jit_page, address3, size);
+                WritableJitPage::FreeRange(&raw mut t_29, jit_page, address3, size);
                 &raw mut t_29
             };
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(WritableJitPage::Empty(&raw const jit_page)),
+                    assertion_result: AssertionResult::new_bool_0(WritableJitPage::Empty(jit_page)),
                     expected_result: true,
                 };
                 let _gtest_are__7 = rt::guard(&raw mut gtest_are_);
@@ -1204,12 +1204,12 @@ impl ThreadIsolation_InvalidFreeRange_Test {
             thread_isolation_jit_allocation_type::kInstructionStream,
         );
         {
-            let mut jit_page = rt::room!(WritableJitPage);
-            WritableJitPage::ctor(&raw mut jit_page, address1, size);
-            let _jit_page = rt::guard(&raw mut jit_page);
+            rt::local!(jit_page, WritableJitPage);
+            WritableJitPage::ctor(jit_page, address1, size);
+            let _jit_page = rt::guard(jit_page);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(WritableJitPage::Empty(&raw const jit_page)),
+                    assertion_result: AssertionResult::new_bool_0(WritableJitPage::Empty(jit_page)),
                     expected_result: false,
                 };
                 let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -1279,7 +1279,7 @@ impl ThreadIsolation_InvalidFreeRange_Test {
                                 if AlwaysTrue() {
                                     {
                                         let mut t_6 = rt::room!(WritableFreeSpace);
-                                        WritableJitPage::FreeRange(&raw mut t_6, &raw mut jit_page, address1, 1);
+                                        WritableJitPage::FreeRange(&raw mut t_6, jit_page, address1, 1);
                                         &raw mut t_6
                                     };
                                 }
@@ -1309,7 +1309,7 @@ impl ThreadIsolation_InvalidFreeRange_Test {
             }
             {
                 let mut t_10 = rt::room!(WritableFreeSpace);
-                WritableJitPage::FreeRange(&raw mut t_10, &raw mut jit_page, address1, 2);
+                WritableJitPage::FreeRange(&raw mut t_10, jit_page, address1, 2);
                 &raw mut t_10
             };
         }
@@ -1799,9 +1799,9 @@ impl ThreadIsolation_TryLookupStartOfJitAllocationAt_Test {
         // page 1 returns std::nullopt instead of deadlocking, while looking up on
         // page 2 still succeeds.
         {
-            let mut locked_page1 = rt::room!(WritableJitPage);
-            WritableJitPage::ctor(&raw mut locked_page1, address1, size);
-            let _locked_page1 = rt::guard(&raw mut locked_page1);
+            rt::local!(locked_page1, WritableJitPage);
+            WritableJitPage::ctor(locked_page1, address1, size);
+            let _locked_page1 = rt::guard(locked_page1);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_optional_usize_nullopt_t(

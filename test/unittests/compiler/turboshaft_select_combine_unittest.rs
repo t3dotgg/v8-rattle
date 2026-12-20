@@ -4454,7 +4454,7 @@ impl TurboshaftSelectCombineTest_Word32SelectCombineInt32CompareZero_Test {
         for config in rt::values_in(graph_configs.p()) {
             for cmp in rt::values_in(int32_cmp_opcodes.p()) {
                 for bin in rt::values_in(int32_bin_opcodes.p()) {
-                    rt::large!(m, BufferedRawMachineAssemblerTester_u32);
+                    rt::local!(m, BufferedRawMachineAssemblerTester_u32);
                     BufferedRawMachineAssemblerTester_u32::ctor_MachineType_e398(
                         m,
                         v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -4599,7 +4599,7 @@ impl TurboshaftSelectCombineTest_Word64SelectCombineInt32CompareZero_Test {
         for config in rt::values_in(graph_configs.p()) {
             for cmp in rt::values_in(int32_cmp_opcodes.p()) {
                 for bin in rt::values_in(int32_bin_opcodes.p()) {
-                    rt::large!(m, BufferedRawMachineAssemblerTester_usize);
+                    rt::local!(m, BufferedRawMachineAssemblerTester_usize);
                     BufferedRawMachineAssemblerTester_usize::ctor_MachineType_0efe(
                         m,
                         v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -4747,7 +4747,7 @@ impl TurboshaftSelectCombineTest_Float32SelectCombineInt32CompareZero_Test {
         for config in rt::values_in(graph_configs.p()) {
             for cmp in rt::values_in(int32_cmp_opcodes.p()) {
                 for bin in rt::values_in(int32_bin_opcodes.p()) {
-                    rt::large!(m, BufferedRawMachineAssemblerTester_f32);
+                    rt::local!(m, BufferedRawMachineAssemblerTester_f32);
                     BufferedRawMachineAssemblerTester_f32::ctor_MachineType_5998(
                         m,
                         v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -4895,7 +4895,7 @@ impl TurboshaftSelectCombineTest_Float64SelectCombineInt32CompareZero_Test {
         for config in rt::values_in(graph_configs.p()) {
             for cmp in rt::values_in(int32_cmp_opcodes.p()) {
                 for bin in rt::values_in(int32_bin_opcodes.p()) {
-                    rt::large!(m, BufferedRawMachineAssemblerTester_f64);
+                    rt::local!(m, BufferedRawMachineAssemblerTester_f64);
                     BufferedRawMachineAssemblerTester_f64::ctor_MachineType_424d(
                         m,
                         v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -5060,7 +5060,7 @@ impl TurboshaftSelectCombineTest_Word32SelectCombineInt64CompareZero_Test {
         for config in rt::values_in(graph_configs.p()) {
             for cmp in rt::values_in(int64_cmp_opcodes.p()) {
                 for bin in rt::values_in(int64_bin_opcodes.p()) {
-                    rt::large!(m, BufferedRawMachineAssemblerTester_u32);
+                    rt::local!(m, BufferedRawMachineAssemblerTester_u32);
                     BufferedRawMachineAssemblerTester_u32::ctor_MachineType_e398(
                         m,
                         v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -5205,7 +5205,7 @@ impl TurboshaftSelectCombineTest_Word64SelectCombineInt64CompareZero_Test {
         for config in rt::values_in(graph_configs.p()) {
             for cmp in rt::values_in(int64_cmp_opcodes.p()) {
                 for bin in rt::values_in(int64_bin_opcodes.p()) {
-                    rt::large!(m, BufferedRawMachineAssemblerTester_usize);
+                    rt::local!(m, BufferedRawMachineAssemblerTester_usize);
                     BufferedRawMachineAssemblerTester_usize::ctor_MachineType_0efe(
                         m,
                         v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -5353,7 +5353,7 @@ impl TurboshaftSelectCombineTest_Float32SelectCombineInt64CompareZero_Test {
         for config in rt::values_in(graph_configs.p()) {
             for cmp in rt::values_in(int64_cmp_opcodes.p()) {
                 for bin in rt::values_in(int64_bin_opcodes.p()) {
-                    rt::large!(m, BufferedRawMachineAssemblerTester_f32);
+                    rt::local!(m, BufferedRawMachineAssemblerTester_f32);
                     BufferedRawMachineAssemblerTester_f32::ctor_MachineType_5998(
                         m,
                         v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -5502,7 +5502,7 @@ impl TurboshaftSelectCombineTest_Float64SelectCombineInt64CompareZero_Test {
         for config in rt::values_in(graph_configs.p()) {
             for cmp in rt::values_in(int64_cmp_opcodes.p()) {
                 for bin in rt::values_in(int64_bin_opcodes.p()) {
-                    rt::large!(m, BufferedRawMachineAssemblerTester_f64);
+                    rt::local!(m, BufferedRawMachineAssemblerTester_f64);
                     BufferedRawMachineAssemblerTester_f64::ctor_MachineType_424d(
                         m,
                         v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),

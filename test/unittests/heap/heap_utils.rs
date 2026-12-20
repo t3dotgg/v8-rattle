@@ -108,13 +108,13 @@ impl HeapInternalsBase {
         rt::check!((*v8_flags.p()).incremental_marking.to_bool(), V8_Fatal, c"v8_flags.incremental_marking");
         let marking = Heap::incremental_marking(heap);
         if Heap::sweeping_in_progress(heap) {
-            let mut scope = rt::room!(SafepointScope);
+            rt::local!(scope, SafepointScope);
             SafepointScope::ctor_GlobalSafepointForSharedSpaceIsolateTag(
-                &raw mut scope,
+                scope,
                 Heap::isolate(heap),
                 kGlobalSafepointForSharedSpaceIsolate,
             );
-            let _scope = rt::guard(&raw mut scope);
+            let _scope = rt::guard(scope);
             Heap::EnsureSweepingCompleted(
                 heap,
                 heap_sweeping_forced_finalization_mode::kV8Only,
@@ -148,13 +148,13 @@ impl HeapInternalsBase {
         if !force_completion {
             return;
         }
-        let mut scope = rt::room!(SafepointScope);
+        rt::local!(scope, SafepointScope);
         SafepointScope::ctor_GlobalSafepointForSharedSpaceIsolateTag(
-            &raw mut scope,
+            scope,
             Heap::isolate(heap),
             kGlobalSafepointForSharedSpaceIsolate,
         );
-        let _scope_2 = rt::guard(&raw mut scope);
+        let _scope_2 = rt::guard(scope);
         MarkingBarrier::PublishAll(heap);
         IncrementalMarking::MarkRootsForTesting(marking);
         while !IncrementalMarking::IsMajorMarkingComplete(marking) {
@@ -175,14 +175,14 @@ pub unsafe fn FixedArrayLenFromSize(size: i32) -> i32 {
 
 pub unsafe fn FillPageInPagedSpace(page: *mut NormalPage, out_handles: *mut vector_Handle_FixedArray) {
     let heap = BasePage::heap(page as *const BasePage);
-    let mut manual_gc_scope = rt::room!(ManualGCScope);
-    ManualGCScope::ctor(&raw mut manual_gc_scope, Heap::isolate(heap));
-    let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
+    rt::local!(manual_gc_scope, ManualGCScope);
+    ManualGCScope::ctor(manual_gc_scope, Heap::isolate(heap));
+    let _manual_gc_scope = rt::guard(manual_gc_scope);
     let paged_space = MutablePage::owner(page as *const MutablePage) as *mut PagedSpaceBase;
     Heap::FreeLinearAllocationAreas(heap);
-    let mut no_observers_scope = rt::room!(PauseAllocationObserversScope);
-    PauseAllocationObserversScope::ctor(&raw mut no_observers_scope, heap);
-    let _no_observers_scope = rt::guard(&raw mut no_observers_scope);
+    rt::local!(no_observers_scope, PauseAllocationObserversScope);
+    PauseAllocationObserversScope::ctor(no_observers_scope, heap);
+    let _no_observers_scope = rt::guard(no_observers_scope);
     let epoch = GCTracer::CurrentEpoch(Heap::tracer(heap));
     let range_1: *mut PagedSpaceBase = paged_space;
     let mut begin_1 = PagedSpaceBase::begin(range_1);
@@ -347,13 +347,13 @@ impl HeapInternalsBase {
         out_handles: *mut vector_Handle_FixedArray,
     ) {
         let heap = BaseSpace::heap(new_space as *const BaseSpace);
-        let mut safepoint_scope = rt::room!(SafepointScope);
+        rt::local!(safepoint_scope, SafepointScope);
         SafepointScope::ctor_GlobalSafepointForSharedSpaceIsolateTag(
-            &raw mut safepoint_scope,
+            safepoint_scope,
             Heap::isolate(heap),
             kGlobalSafepointForSharedSpaceIsolate,
         );
-        let _safepoint_scope = rt::guard(&raw mut safepoint_scope);
+        let _safepoint_scope = rt::guard(safepoint_scope);
         Heap::FreeLinearAllocationAreas(heap);
         rt::check!(
             !(*v8_flags.p()).stress_concurrent_allocation.to_bool(),
@@ -389,13 +389,13 @@ impl HeapInternalsBase {
 
     pub unsafe fn SimulateFullSpace(space: *mut PagedSpace) {
         let heap = BaseSpace::heap(space as *const BaseSpace);
-        let mut safepoint_scope = rt::room!(SafepointScope);
+        rt::local!(safepoint_scope, SafepointScope);
         SafepointScope::ctor_GlobalSafepointForSharedSpaceIsolateTag(
-            &raw mut safepoint_scope,
+            safepoint_scope,
             Heap::isolate(heap),
             kGlobalSafepointForSharedSpaceIsolate,
         );
-        let _safepoint_scope = rt::guard(&raw mut safepoint_scope);
+        let _safepoint_scope = rt::guard(safepoint_scope);
         Heap::FreeLinearAllocationAreas(heap);
         rt::check!(
             !(*v8_flags.p()).stress_concurrent_allocation.to_bool(),
@@ -506,23 +506,23 @@ pub unsafe fn FillCurrentSemiSpacePageButNBytes(
     if new_linear_size == 0 {
         return;
     }
-    let mut handles = rt::room!(vector_Handle_FixedArray);
+    rt::local!(handles, vector_Handle_FixedArray);
     CreatePadding(
-        &raw mut handles,
+        handles,
         BaseSpace::heap(space as *const BaseSpace),
         new_linear_size,
         allocation_type::kYoung,
         kMaxRegularHeapObjectSize,
     );
-    let _handles = rt::guard(&raw mut handles);
+    let _handles = rt::guard(handles);
     if !out_handles.is_null() {
         vector_Handle_FixedArray::insert_db56(
             out_handles,
             __wrap_iter_const_Handle_FixedArray_ptr::new_Handle_FixedArray_ptr_0(vector_Handle_FixedArray::end(
                 out_handles,
             )),
-            vector_Handle_FixedArray::begin(&raw mut handles),
-            vector_Handle_FixedArray::end(&raw mut handles),
+            vector_Handle_FixedArray::begin(handles),
+            vector_Handle_FixedArray::end(handles),
         );
     }
 }
@@ -541,16 +541,16 @@ pub unsafe fn FillCurrentPagedSpacePage(space: *mut NewSpace, top: usize, out_ha
         heap_sweeping_forced_finalization_mode::kV8Only,
         complete_sweeping_reason::kTesting,
     );
-    let mut manual_gc_scope = rt::room!(ManualGCScope);
-    ManualGCScope::ctor(&raw mut manual_gc_scope, Heap::isolate(BaseSpace::heap(space as *const BaseSpace)));
-    let _manual_gc_scope = rt::guard(&raw mut manual_gc_scope);
-    let mut safepoint_scope = rt::room!(SafepointScope);
+    rt::local!(manual_gc_scope, ManualGCScope);
+    ManualGCScope::ctor(manual_gc_scope, Heap::isolate(BaseSpace::heap(space as *const BaseSpace)));
+    let _manual_gc_scope = rt::guard(manual_gc_scope);
+    rt::local!(safepoint_scope, SafepointScope);
     SafepointScope::ctor_GlobalSafepointForSharedSpaceIsolateTag(
-        &raw mut safepoint_scope,
+        safepoint_scope,
         Heap::isolate(BaseSpace::heap(space as *const BaseSpace)),
         kGlobalSafepointForSharedSpaceIsolate,
     );
-    let _safepoint_scope = rt::guard(&raw mut safepoint_scope);
+    let _safepoint_scope = rt::guard(safepoint_scope);
     FillPageInPagedSpace(page, out_handles);
 }
 
@@ -569,9 +569,9 @@ impl HeapInternalsBase {
     pub unsafe fn FillCurrentPage(this: *mut Self, space: *mut NewSpace, out_handles: *mut vector_Handle_FixedArray) {
         let top = Heap::NewSpaceTop(BaseSpace::heap(space as *const BaseSpace));
         Heap::FreeMainThreadLinearAllocationAreas(BaseSpace::heap(space as *const BaseSpace));
-        let mut pause_observers = rt::room!(PauseAllocationObserversScope);
-        PauseAllocationObserversScope::ctor(&raw mut pause_observers, BaseSpace::heap(space as *const BaseSpace));
-        let _pause_observers = rt::guard(&raw mut pause_observers);
+        rt::local!(pause_observers, PauseAllocationObserversScope);
+        PauseAllocationObserversScope::ctor(pause_observers, BaseSpace::heap(space as *const BaseSpace));
+        let _pause_observers = rt::guard(pause_observers);
         if (*v8_flags.p()).minor_ms.to_bool() {
             FillCurrentPagedSpacePage(space, top, out_handles);
         } else {
@@ -587,9 +587,9 @@ impl HeapInternalsBase {
         out_handles: *mut vector_Handle_FixedArray,
     ) {
         Heap::FreeMainThreadLinearAllocationAreas(BaseSpace::heap(space as *const BaseSpace));
-        let mut pause_observers = rt::room!(PauseAllocationObserversScope);
-        PauseAllocationObserversScope::ctor(&raw mut pause_observers, BaseSpace::heap(space as *const BaseSpace));
-        let _pause_observers = rt::guard(&raw mut pause_observers);
+        rt::local!(pause_observers, PauseAllocationObserversScope);
+        PauseAllocationObserversScope::ctor(pause_observers, BaseSpace::heap(space as *const BaseSpace));
+        let _pause_observers = rt::guard(pause_observers);
         FillCurrentSemiSpacePageButNBytes(space, extra_bytes, out_handles);
         Heap::FreeMainThreadLinearAllocationAreas(BaseSpace::heap(space as *const BaseSpace));
     }
@@ -675,13 +675,13 @@ impl ManualGCScope {
 
 pub unsafe fn AbandonCurrentlyFreeMemory(space: *mut PagedSpace) {
     let heap = BaseSpace::heap(space as *const BaseSpace);
-    let mut safepoint_scope = rt::room!(SafepointScope);
+    rt::local!(safepoint_scope, SafepointScope);
     SafepointScope::ctor_GlobalSafepointForSharedSpaceIsolateTag(
-        &raw mut safepoint_scope,
+        safepoint_scope,
         Heap::isolate(heap),
         kGlobalSafepointForSharedSpaceIsolate,
     );
-    let _safepoint_scope = rt::guard(&raw mut safepoint_scope);
+    let _safepoint_scope = rt::guard(safepoint_scope);
     Heap::FreeLinearAllocationAreas(heap);
     let range_1: *mut PagedSpace = space;
     let mut begin_1 = PagedSpaceBase::begin(range_1 as *mut PagedSpaceBase);
@@ -728,13 +728,13 @@ pub unsafe fn AlignOldSpace(heap: *mut Heap, alignment: AllocationAlignment, off
 
 pub unsafe fn ForceEvacuationCandidate(page: *mut NormalPage) {
     let isolate = Heap::isolate(BaseSpace::heap(MutablePage::owner(page as *const MutablePage) as *const BaseSpace));
-    let mut safepoint = rt::room!(SafepointScope);
+    rt::local!(safepoint, SafepointScope);
     SafepointScope::ctor_GlobalSafepointForSharedSpaceIsolateTag(
-        &raw mut safepoint,
+        safepoint,
         isolate,
         kGlobalSafepointForSharedSpaceIsolate,
     );
-    let _safepoint = rt::guard(&raw mut safepoint);
+    let _safepoint = rt::guard(safepoint);
     rt::check!(
         (*v8_flags.p()).manual_evacuation_candidates_selection.to_bool(),
         V8_Fatal,
@@ -1558,9 +1558,9 @@ impl TestWithHeapInternals {
 
     #[inline]
     pub unsafe fn GrowNewSpaceToMaximumCapacity(this: *mut Self) {
-        let mut scope = rt::room!(IsolateSafepointScope);
-        IsolateSafepointScope::ctor(&raw mut scope, Self::heap(this));
-        let _scope = rt::guard(&raw mut scope);
+        rt::local!(scope, IsolateSafepointScope);
+        IsolateSafepointScope::ctor(scope, Self::heap(this));
+        let _scope = rt::guard(scope);
         let new_space = Heap::new_space(Self::heap(this));
         ((**(new_space as *const *const NewSpace_vtable)).GrowToMaximumCapacityForTesting)(new_space);
     }
@@ -1606,15 +1606,15 @@ impl TestWithHeapInternals {
     #[inline]
     pub unsafe fn NumberOfGlobalObjects(this: *mut Self) -> i32 {
         let mut count: i32 = 0;
-        let mut iterator = rt::room!(HeapObjectIterator);
-        HeapObjectIterator::ctor(&raw mut iterator, Self::heap(this), HeapObjectIterator::kNoFiltering);
-        let _iterator = rt::guard(&raw mut iterator);
-        let mut obj = HeapObjectIterator::Next(&raw mut iterator);
+        rt::local!(iterator, HeapObjectIterator);
+        HeapObjectIterator::ctor(iterator, Self::heap(this), HeapObjectIterator::kNoFiltering);
+        let _iterator = rt::guard(iterator);
+        let mut obj = HeapObjectIterator::Next(iterator);
         while !obj.is_null() {
             if IsJSGlobalObject_Tagged_HeapObject(obj) {
                 count = count.wrapping_add(1);
             }
-            obj = HeapObjectIterator::Next(&raw mut iterator);
+            obj = HeapObjectIterator::Next(iterator);
         }
         count
     }

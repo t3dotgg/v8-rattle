@@ -315,7 +315,7 @@ impl RunWasmBulkMemoryTest_RunWasmTurbofan_MemoryInit_Test {
 }
 
 pub unsafe fn RunWasm_MemoryInit(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_u32_u32_u32_u32);
+    rt::local!(r, WasmRunner_u32_u32_u32_u32);
     WasmRunner_u32_u32_u32_u32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     TestingModuleBuilder::AddMemory(
@@ -639,7 +639,7 @@ impl RunWasmBulkMemoryTest_RunWasmTurbofan_MemoryInitOutOfBoundsData_Test {
 }
 
 pub unsafe fn RunWasm_MemoryInitOutOfBoundsData(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_u32_u32_u32_u32);
+    rt::local!(r, WasmRunner_u32_u32_u32_u32);
     WasmRunner_u32_u32_u32_u32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     TestingModuleBuilder::AddMemory(
@@ -931,7 +931,7 @@ impl RunWasmBulkMemoryTest_RunWasmTurbofan_MemoryInitOutOfBounds_Test {
 }
 
 pub unsafe fn RunWasm_MemoryInitOutOfBounds(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_u32_u32_u32_u32);
+    rt::local!(r, WasmRunner_u32_u32_u32_u32);
     WasmRunner_u32_u32_u32_u32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     TestingModuleBuilder::AddMemory(
@@ -1236,7 +1236,7 @@ impl RunWasmBulkMemoryTest_RunWasmTurbofan_MemoryCopy_Test {
 }
 
 pub unsafe fn RunWasm_MemoryCopy(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_u32_u32_u32_u32);
+    rt::local!(r, WasmRunner_u32_u32_u32_u32);
     WasmRunner_u32_u32_u32_u32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let mem = TestingModuleBuilder::AddMemory(
@@ -1532,7 +1532,7 @@ impl RunWasmBulkMemoryTest_RunWasmTurbofan_MemoryCopyOverlapping_Test {
 }
 
 pub unsafe fn RunWasm_MemoryCopyOverlapping(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_u32_u32_u32_u32);
+    rt::local!(r, WasmRunner_u32_u32_u32_u32);
     WasmRunner_u32_u32_u32_u32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let mem = TestingModuleBuilder::AddMemory(
@@ -1818,7 +1818,7 @@ impl RunWasmBulkMemoryTest_RunWasmTurbofan_MemoryCopyOutOfBoundsData_Test {
 }
 
 pub unsafe fn RunWasm_MemoryCopyOutOfBoundsData(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_u32_u32_u32_u32);
+    rt::local!(r, WasmRunner_u32_u32_u32_u32);
     WasmRunner_u32_u32_u32_u32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let mem = TestingModuleBuilder::AddMemory(
@@ -2167,7 +2167,7 @@ impl RunWasmBulkMemoryTest_RunWasmTurbofan_MemoryCopyOutOfBounds_Test {
 }
 
 pub unsafe fn RunWasm_MemoryCopyOutOfBounds(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_u32_u32_u32_u32);
+    rt::local!(r, WasmRunner_u32_u32_u32_u32);
     WasmRunner_u32_u32_u32_u32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     TestingModuleBuilder::AddMemory(
@@ -2469,7 +2469,7 @@ impl RunWasmBulkMemoryTest_RunWasmTurbofan_MemoryFill_Test {
 }
 
 pub unsafe fn RunWasm_MemoryFill(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_u32_u32_u32_u32);
+    rt::local!(r, WasmRunner_u32_u32_u32_u32);
     WasmRunner_u32_u32_u32_u32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     TestingModuleBuilder::AddMemory(
@@ -2774,7 +2774,7 @@ impl RunWasmBulkMemoryTest_RunWasmTurbofan_MemoryFillValueWrapsToByte_Test {
 }
 
 pub unsafe fn RunWasm_MemoryFillValueWrapsToByte(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_u32_u32_u32_u32);
+    rt::local!(r, WasmRunner_u32_u32_u32_u32);
     WasmRunner_u32_u32_u32_u32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     TestingModuleBuilder::AddMemory(
@@ -3031,7 +3031,7 @@ impl RunWasmBulkMemoryTest_RunWasmTurbofan_MemoryFillOutOfBoundsData_Test {
 }
 
 pub unsafe fn RunWasm_MemoryFillOutOfBoundsData(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_u32_u32_u32_u32);
+    rt::local!(r, WasmRunner_u32_u32_u32_u32);
     WasmRunner_u32_u32_u32_u32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     TestingModuleBuilder::AddMemory(
@@ -3293,7 +3293,7 @@ impl RunWasmBulkMemoryTest_RunWasmTurbofan_MemoryFillOutOfBounds_Test {
 }
 
 pub unsafe fn RunWasm_MemoryFillOutOfBounds(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_u32_u32_u32_u32);
+    rt::local!(r, WasmRunner_u32_u32_u32_u32);
     WasmRunner_u32_u32_u32_u32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     TestingModuleBuilder::AddMemory(
@@ -3571,7 +3571,7 @@ impl RunWasmBulkMemoryTest_RunWasmTurbofan_DataDropTwice_Test {
 }
 
 pub unsafe fn RunWasm_DataDropTwice(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_u32);
+    rt::local!(r, WasmRunner_u32);
     WasmRunner_u32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     TestingModuleBuilder::AddMemory(
@@ -3809,7 +3809,7 @@ impl RunWasmBulkMemoryTest_RunWasmTurbofan_DataDropThenMemoryInit_Test {
 }
 
 pub unsafe fn RunWasm_DataDropThenMemoryInit(execution_tier: TestExecutionTier) {
-    rt::large!(r, WasmRunner_u32);
+    rt::local!(r, WasmRunner_u32);
     WasmRunner_u32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     TestingModuleBuilder::AddMemory(
@@ -3853,7 +3853,7 @@ pub unsafe fn RunWasm_DataDropThenMemoryInit(execution_tier: TestExecutionTier) 
 pub static RunWasm_DataDropThenMemoryInit_data: rt::Const<[u8; 10]> = rt::Const::new([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
 
 pub unsafe fn TestTableCopyInbounds(execution_tier: TestExecutionTier, table_dst: i32, table_src: i32) {
-    rt::large!(r, WasmRunner_u32_u32_u32_u32);
+    rt::local!(r, WasmRunner_u32_u32_u32_u32);
     WasmRunner_u32_u32_u32_u32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let kTableSize: u32 = 5;
@@ -4789,11 +4789,11 @@ pub unsafe fn TestTableCopyElems(execution_tier: TestExecutionTier, table_dst: i
     let isolate = WasmExecutionTestBase::InitIsolateOnce();
     let _scope = rt::scoped(HandleScope::new(isolate));
     let sigs = rt::room!(TestSignatures);
-    rt::large!(r, WasmRunner_u32_u32_u32_u32);
+    rt::local!(r, WasmRunner_u32_u32_u32_u32);
     WasmRunner_u32_u32_u32_u32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let kTableSize: u32 = 5;
-    rt::large!(function_indexes, [u16; 5]);
+    rt::local!(function_indexes, [u16; 5]);
     let sig_index =
         TestingModuleBuilder::AddSignature(WasmRunnerBase::builder(r as *mut WasmRunnerBase), TestSignatures::i_v());
     for i in 0..kTableSize {
@@ -5711,11 +5711,11 @@ pub unsafe fn TestTableCopyCalls(execution_tier: TestExecutionTier, table_dst: i
     let isolate = WasmExecutionTestBase::InitIsolateOnce();
     let _scope = rt::scoped(HandleScope::new(isolate));
     let sigs = rt::room!(TestSignatures);
-    rt::large!(r, WasmRunner_u32_u32_u32_u32);
+    rt::local!(r, WasmRunner_u32_u32_u32_u32);
     WasmRunner_u32_u32_u32_u32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let kTableSize: u32 = 5;
-    rt::large!(function_indexes, [u16; 5]);
+    rt::local!(function_indexes, [u16; 5]);
     let sig_index =
         TestingModuleBuilder::AddSignature(WasmRunnerBase::builder(r as *mut WasmRunnerBase), TestSignatures::i_v());
     for i in 0..kTableSize {
@@ -6718,11 +6718,11 @@ pub unsafe fn TestTableCopyOobWrites(execution_tier: TestExecutionTier, table_ds
     let isolate = WasmExecutionTestBase::InitIsolateOnce();
     let _scope = rt::scoped(HandleScope::new(isolate));
     let sigs = rt::room!(TestSignatures);
-    rt::large!(r, WasmRunner_u32_u32_u32_u32);
+    rt::local!(r, WasmRunner_u32_u32_u32_u32);
     WasmRunner_u32_u32_u32_u32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let kTableSize: u32 = 5;
-    rt::large!(function_indexes, [u16; 5]);
+    rt::local!(function_indexes, [u16; 5]);
     let sig_index =
         TestingModuleBuilder::AddSignature(WasmRunnerBase::builder(r as *mut WasmRunnerBase), TestSignatures::i_v());
     for i in 0..kTableSize {
@@ -7639,7 +7639,7 @@ pub unsafe fn RunWasm_TableCopyOobWritesFrom6To6(execution_tier: TestExecutionTi
 }
 
 pub unsafe fn TestTableCopyOob1(execution_tier: TestExecutionTier, table_dst: i32, table_src: i32) {
-    rt::large!(r, WasmRunner_u32_u32_u32_u32);
+    rt::local!(r, WasmRunner_u32_u32_u32_u32);
     WasmRunner_u32_u32_u32_u32::ctor(r, execution_tier);
     let _r = rt::guard(r);
     let kTableSize: u32 = 5;

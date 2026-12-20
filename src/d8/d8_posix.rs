@@ -118,9 +118,9 @@ pub const LengthWithoutIncompleteUtf8_kMultiByteValue: i32 = 0x80;
 // Suspends the thread until there is data available from the child process.
 // Returns false on timeout, true on data ready.
 pub unsafe fn WaitOnFD(fd: i32, mut read_timeout: i32, total_timeout: i32, start_time: *const timeval) -> bool {
-    rt::large!(readfds, fd_set);
-    rt::large!(writefds, fd_set);
-    rt::large!(exceptfds, fd_set);
+    rt::local!(readfds, fd_set);
+    rt::local!(writefds, fd_set);
+    rt::local!(exceptfds, fd_set);
     let mut timeout = rt::room!(timeval);
     let mut gone: i32 = 0;
     if total_timeout != -1 {
@@ -256,15 +256,15 @@ impl ExecArgs {
 
     #[inline]
     pub unsafe fn Init(this: *mut Self, isolate: *mut Isolate, arg0: Local_Value, command_args: Local_Array) -> bool {
-        let mut prog = rt::room!(SafeUtf8Value);
-        SafeUtf8Value::ctor(&raw mut prog, isolate, arg0);
-        let _prog = rt::guard(&raw mut prog);
-        if !SafeUtf8Value::to_bool(&raw const prog) {
+        rt::local!(prog, SafeUtf8Value);
+        SafeUtf8Value::ctor(prog, isolate, arg0);
+        let _prog = rt::guard(prog);
+        if !SafeUtf8Value::to_bool(prog) {
             return false;
         }
-        let len: usize = SafeUtf8Value::length(&raw const prog).wrapping_add(3);
+        let len: usize = SafeUtf8Value::length(prog).wrapping_add(3);
         let c_arg = rt::operator_new(rt::array_size::<i8>(len, 0)) as *mut i8;
-        rt::snprintf(c_arg, len, c"%s".as_ptr(), rt::va!(SafeUtf8Value::op_deref(&raw mut prog)));
+        rt::snprintf(c_arg, len, c"%s".as_ptr(), rt::va!(SafeUtf8Value::op_deref(prog)));
         (*this).exec_args_[0] = c_arg;
         let mut i: i32 = 1;
         let mut j: u32 = 0;
@@ -282,16 +282,16 @@ impl ExecArgs {
                     *(&raw mut (*this).exec_args_ as *mut *mut i8).offset(i as isize) = std::ptr::null_mut::<i8>();
                     return false;
                 }
-                let mut utf8_arg = rt::room!(SafeUtf8Value);
-                SafeUtf8Value::ctor(&raw mut utf8_arg, isolate, arg);
-                let _utf8_arg = rt::guard(&raw mut utf8_arg);
-                if !SafeUtf8Value::to_bool(&raw const utf8_arg) {
+                rt::local!(utf8_arg, SafeUtf8Value);
+                SafeUtf8Value::ctor(utf8_arg, isolate, arg);
+                let _utf8_arg = rt::guard(utf8_arg);
+                if !SafeUtf8Value::to_bool(utf8_arg) {
                     *(&raw mut (*this).exec_args_ as *mut *mut i8).offset(i as isize) = std::ptr::null_mut::<i8>();
                     return false;
                 }
-                let len: usize = SafeUtf8Value::length(&raw const utf8_arg).wrapping_add(1);
+                let len: usize = SafeUtf8Value::length(utf8_arg).wrapping_add(1);
                 let c_arg = rt::operator_new(rt::array_size::<i8>(len, 0)) as *mut i8;
-                rt::snprintf(c_arg, len, c"%s".as_ptr(), rt::va!(SafeUtf8Value::op_deref(&raw mut utf8_arg)));
+                rt::snprintf(c_arg, len, c"%s".as_ptr(), rt::va!(SafeUtf8Value::op_deref(utf8_arg)));
                 *(&raw mut (*this).exec_args_ as *mut *mut i8).offset(i as isize) = c_arg;
             }
             i = i.wrapping_add(1);
@@ -417,7 +417,7 @@ pub unsafe fn GetStdout(
 ) -> Local_Value {
     let mut accumulator = String_::Empty(isolate);
     let mut fullness: i32 = 0;
-    rt::large!(buffer, [i8; 4096]);
+    rt::local!(buffer, [i8; 4096]);
     if fcntl_c695b(child_fd, 4, 0o4000) != 0 {
         return ThrowError_Local_String_(isolate, v8_strerror(isolate, *__errno_location()));
     }
@@ -485,7 +485,7 @@ pub unsafe fn WaitForChild(
     read_timeout: i32,
     total_timeout: i32,
 ) -> bool {
-    rt::large!(child_info, siginfo_t);
+    rt::local!(child_info, siginfo_t);
     (*(*child_info)._sifields._kill()).si_pid = 0;
     let mut useconds: i32 = 1;
     // Wait for child to exit.
@@ -502,7 +502,7 @@ pub unsafe fn WaitForChild(
         }
     }
     if (*child_info).si_code == CLD_KILLED as i32 {
-        rt::large!(message, [i8; 999]);
+        rt::local!(message, [i8; 999]);
         rt::snprintf(
             message as *mut i8,
             size_of::<[i8; 999]>(),
@@ -513,7 +513,7 @@ pub unsafe fn WaitForChild(
         return false;
     }
     if (*child_info).si_code == CLD_EXITED as i32 && (*(*child_info)._sifields._sigchld()).si_status != 0 {
-        rt::large!(message, [i8; 999]);
+        rt::local!(message, [i8; 999]);
         rt::snprintf(
             message as *mut i8,
             size_of::<[i8; 999]>(),
@@ -556,7 +556,7 @@ impl Shell {
         }
         let mut start_time = rt::room!(timeval);
         gettimeofday(&raw mut start_time, std::ptr::null_mut::<rt::c_void>());
-        rt::large!(exec_args, ExecArgs);
+        rt::local!(exec_args, ExecArgs);
         ExecArgs::ctor(exec_args);
         let _exec_args = rt::guard(exec_args);
         if !ExecArgs::Init(exec_args, isolate, FunctionCallbackInfo_Value::op_index(info, 0), command_args) {
@@ -618,7 +618,7 @@ impl Shell {
 }
 
 pub unsafe fn CheckItsADirectory(isolate: *mut Isolate, directory: *mut i8) -> bool {
-    rt::large!(stat_buf, stat);
+    rt::local!(stat_buf, stat);
     let stat_result = crate::lib::x86_64_linux_gnu::sys::stat::stat(directory, stat_buf);
     if stat_result != 0 {
         ThrowError_Local_String_(isolate, v8_strerror(isolate, *__errno_location()));
@@ -684,13 +684,13 @@ impl Shell {
             ThrowError_36(isolate, c"mkdirp() takes one or two arguments".as_ptr() as *const [i8; 36]);
             return;
         }
-        let mut directory = rt::room!(SafeUtf8Value);
-        SafeUtf8Value::ctor(&raw mut directory, isolate, FunctionCallbackInfo_Value::op_index(info, 0));
-        let _directory = rt::guard(&raw mut directory);
-        if !SafeUtf8Value::to_bool(&raw const directory) {
+        rt::local!(directory, SafeUtf8Value);
+        SafeUtf8Value::ctor(directory, isolate, FunctionCallbackInfo_Value::op_index(info, 0));
+        let _directory = rt::guard(directory);
+        if !SafeUtf8Value::to_bool(directory) {
             return;
         }
-        mkdirp(isolate, SafeUtf8Value::op_deref(&raw mut directory), mask);
+        mkdirp(isolate, SafeUtf8Value::op_deref(directory), mask);
     }
 
     pub unsafe fn RemoveDirectory(info: *const FunctionCallbackInfo_Value) {
@@ -699,13 +699,13 @@ impl Shell {
             ThrowError_28(isolate, c"rmdir() takes one arguments".as_ptr() as *const [i8; 28]);
             return;
         }
-        let mut directory = rt::room!(SafeUtf8Value);
-        SafeUtf8Value::ctor(&raw mut directory, isolate, FunctionCallbackInfo_Value::op_index(info, 0));
-        let _directory = rt::guard(&raw mut directory);
-        if !SafeUtf8Value::to_bool(&raw const directory) {
+        rt::local!(directory, SafeUtf8Value);
+        SafeUtf8Value::ctor(directory, isolate, FunctionCallbackInfo_Value::op_index(info, 0));
+        let _directory = rt::guard(directory);
+        if !SafeUtf8Value::to_bool(directory) {
             return;
         }
-        rmdir(SafeUtf8Value::op_deref(&raw mut directory));
+        rmdir(SafeUtf8Value::op_deref(directory));
     }
 
     pub unsafe fn SetEnvironment(info: *const FunctionCallbackInfo_Value) {
@@ -714,19 +714,19 @@ impl Shell {
             ThrowError_29(isolate, c"setenv() takes two arguments".as_ptr() as *const [i8; 29]);
             return;
         }
-        let mut var = rt::room!(SafeUtf8Value);
-        SafeUtf8Value::ctor(&raw mut var, isolate, FunctionCallbackInfo_Value::op_index(info, 0));
-        let _var = rt::guard(&raw mut var);
-        if !SafeUtf8Value::to_bool(&raw const var) {
+        rt::local!(var, SafeUtf8Value);
+        SafeUtf8Value::ctor(var, isolate, FunctionCallbackInfo_Value::op_index(info, 0));
+        let _var = rt::guard(var);
+        if !SafeUtf8Value::to_bool(var) {
             return;
         }
-        let mut value = rt::room!(SafeUtf8Value);
-        SafeUtf8Value::ctor(&raw mut value, isolate, FunctionCallbackInfo_Value::op_index(info, 1));
-        let _value = rt::guard(&raw mut value);
-        if !SafeUtf8Value::to_bool(&raw const value) {
+        rt::local!(value, SafeUtf8Value);
+        SafeUtf8Value::ctor(value, isolate, FunctionCallbackInfo_Value::op_index(info, 1));
+        let _value = rt::guard(value);
+        if !SafeUtf8Value::to_bool(value) {
             return;
         }
-        setenv(SafeUtf8Value::op_deref(&raw mut var), SafeUtf8Value::op_deref(&raw mut value), 1);
+        setenv(SafeUtf8Value::op_deref(var), SafeUtf8Value::op_deref(value), 1);
     }
 
     pub unsafe fn UnsetEnvironment(info: *const FunctionCallbackInfo_Value) {
@@ -735,13 +735,13 @@ impl Shell {
             ThrowError_30(isolate, c"unsetenv() takes one argument".as_ptr() as *const [i8; 30]);
             return;
         }
-        let mut var = rt::room!(SafeUtf8Value);
-        SafeUtf8Value::ctor(&raw mut var, isolate, FunctionCallbackInfo_Value::op_index(info, 0));
-        let _var = rt::guard(&raw mut var);
-        if !SafeUtf8Value::to_bool(&raw const var) {
+        rt::local!(var, SafeUtf8Value);
+        SafeUtf8Value::ctor(var, isolate, FunctionCallbackInfo_Value::op_index(info, 0));
+        let _var = rt::guard(var);
+        if !SafeUtf8Value::to_bool(var) {
             return;
         }
-        unsetenv(SafeUtf8Value::op_deref(&raw mut var));
+        unsetenv(SafeUtf8Value::op_deref(var));
     }
 
     pub unsafe fn ReadCharsFromTcpPort(ret: *mut optional_UniqueArray_i8, name: *const i8) {
@@ -753,7 +753,7 @@ impl Shell {
         }
         // Create an address for localhost:PORT where PORT is specified by the shell
         // option --read-from-tcp-port.
-        rt::large!(serv_addr, sockaddr_in);
+        rt::local!(serv_addr, sockaddr_in);
         rt::memset_inline(serv_addr as *mut rt::c_void, 0i32, size_of::<sockaddr_in>());
         (*serv_addr).sin_family = 2;
         (*serv_addr).sin_addr.s_addr = __bswap_32(0x7f000001);
@@ -989,15 +989,15 @@ impl Shell {
             ThrowError_28(isolate, c"exists() takes one argument".as_ptr() as *const [i8; 28]);
             return;
         }
-        let mut file_name = rt::room!(SafeUtf8Value);
-        SafeUtf8Value::ctor(&raw mut file_name, isolate, FunctionCallbackInfo_Value::op_index(info, 0));
-        let _file_name = rt::guard(&raw mut file_name);
-        if !SafeUtf8Value::to_bool(&raw const file_name) {
+        rt::local!(file_name, SafeUtf8Value);
+        SafeUtf8Value::ctor(file_name, isolate, FunctionCallbackInfo_Value::op_index(info, 0));
+        let _file_name = rt::guard(file_name);
+        if !SafeUtf8Value::to_bool(file_name) {
             return;
         }
-        rt::large!(stat_buf, stat);
+        rt::local!(stat_buf, stat);
         let exists: bool =
-            crate::lib::x86_64_linux_gnu::sys::stat::stat(SafeUtf8Value::op_deref(&raw mut file_name), stat_buf) == 0;
+            crate::lib::x86_64_linux_gnu::sys::stat::stat(SafeUtf8Value::op_deref(file_name), stat_buf) == 0;
         ReturnValue_Value::Set_Boolean(
             &mut FunctionCallbackInfo_Value::GetReturnValue(info),
             Boolean::New(isolate, exists),

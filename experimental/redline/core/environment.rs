@@ -87,7 +87,7 @@ impl Environment {
         (*this).discovered_signatures_ = vector_DiscoveredSignatureEntry::new();
         // --- values by type -------------------------------------------------------
         {
-            rt::large_temp!(t_1, [BuiltinType; 16]);
+            rt::temp!(t_1, [BuiltinType; 16]);
             let a_2 = t_1.p() as *mut BuiltinType;
             (*a_2).type_ = js_type::kArray;
             let t_18: [BuiltinFunction; 35] = [
@@ -1534,7 +1534,7 @@ impl Environment {
         }
         // --- globals --------------------------------------------------------------
         {
-            rt::large_temp!(t_46, [BuiltinGlobal; 50]);
+            rt::temp!(t_46, [BuiltinGlobal; 50]);
             let a_47 = t_46.p() as *mut BuiltinGlobal;
             (*a_47).name = string_view { __data_: c"Object".as_ptr(), __size_: 6 };
             (*a_47).type_ = js_type::kClass;
@@ -3434,9 +3434,9 @@ impl Environment {
         let mut env = unique_ptr_Environment::new_default_delete_Environment_0_Environment_ptr(p_1);
         let _env = rt::guard(&raw mut env);
         let read_members = Environment_WithDiscovered_Lambda { env: &raw mut env };
-        let mut root = rt::room!(JsonValue);
-        JsonValue::ctor(&raw mut root);
-        let _root = rt::guard(&raw mut root);
+        rt::local!(root, JsonValue);
+        JsonValue::ctor(root);
+        let _root = rt::guard(root);
         // The target may have printed other things first; take the last line
         // that looks like a JSON array.
         let start = string::rfind_i8_ptr_usize_const(json, c"\n[".as_ptr(), usize::MAX);
@@ -3447,18 +3447,18 @@ impl Environment {
             string::substr(&raw mut text, json, start.wrapping_add(1), usize::MAX);
         }
         let _text = rt::guard(&raw mut text);
-        if !JsonValue::Parse(string::to_string_view(&raw const text), &raw mut root, error) {
+        if !JsonValue::Parse(string::to_string_view(&raw const text), root, error) {
             return unique_ptr_Environment::new_default_delete_Environment_0_mutrtcvoid(
                 std::ptr::null_mut::<rt::c_void>(),
             );
         }
-        if !JsonValue::is_array(&raw const root) {
+        if !JsonValue::is_array(root) {
             string::op_assign_i8_ptr(error, c"introspection output is not a JSON array".as_ptr());
             return unique_ptr_Environment::new_default_delete_Environment_0_mutrtcvoid(
                 std::ptr::null_mut::<rt::c_void>(),
             );
         }
-        let range_1: *const vector_JsonValue = JsonValue::as_array(&raw const root);
+        let range_1: *const vector_JsonValue = JsonValue::as_array(root);
         for item in rt::each(vector_JsonValue::begin(range_1).__i_, vector_JsonValue::end_const(range_1).__i_) {
             if !JsonValue::is_object(item) {
                 continue;
@@ -3483,17 +3483,17 @@ impl Environment {
             if api.path.__Cr_empty_const_13357() {
                 continue;
             }
-            let mut kind = rt::room!(string);
+            rt::local!(kind, string);
             JsonValue::GetString(
-                &raw mut kind,
+                kind,
                 item,
                 string_view { __data_: c"k".as_ptr(), __size_: 1 },
                 string_view { __data_: c"N".as_ptr(), __size_: 1 },
             );
-            let _kind = rt::guard(&raw mut kind);
-            api.kind = if op_eq_i8_char_traits_i8_allocator_i8(&raw const kind, c"C".as_ptr()) {
+            let _kind = rt::guard(kind);
+            api.kind = if op_eq_i8_char_traits_i8_allocator_i8(kind, c"C".as_ptr()) {
                 discovered_api_kind::kConstructor
-            } else if op_eq_i8_char_traits_i8_allocator_i8(&raw const kind, c"F".as_ptr()) {
+            } else if op_eq_i8_char_traits_i8_allocator_i8(kind, c"F".as_ptr()) {
                 discovered_api_kind::kFunction
             } else {
                 discovered_api_kind::kNamespace

@@ -131,34 +131,34 @@ impl BenchmarkFamilies {
         GetNullLogInstance();
         let Err_: *mut ostream = ErrStream;
         // Make regular expression out of command-line flag
-        let mut error_msg = rt::room!(string);
-        string::ctor(&raw mut error_msg);
-        let _error_msg = rt::guard(&raw mut error_msg);
-        let mut re = rt::room!(Regex);
-        Regex::ctor(&raw mut re);
-        let _re = rt::guard(&raw mut re);
+        rt::local!(error_msg, string);
+        string::ctor(error_msg);
+        let _error_msg = rt::guard(error_msg);
+        rt::local!(re, Regex);
+        Regex::ctor(re);
+        let _re = rt::guard(re);
         let mut is_negative_filter: bool = false;
         if *string::op_index(spec_, 0) as u8 == b'-' {
             string::replace(spec_, 0, 1, rt::EMPTY.as_ptr());
             is_negative_filter = true;
         }
-        if !Regex::Init(&raw mut re, spec_, &raw mut error_msg) {
+        if !Regex::Init(re, spec_, error_msg) {
             op_shl_char_traits_i8(
                 op_shl_i8_char_traits_i8_allocator_i8(
                     op_shl_char_traits_i8_i8_ptr(Err_, c"Could not compile benchmark re: ".as_ptr()),
-                    &raw const error_msg,
+                    error_msg,
                 ),
                 b'\n' as i8,
             );
             return false;
         }
         // Special list of thread counts to use when none are specified
-        let mut one_thread = rt::room!(vector_i32);
+        rt::local!(one_thread, vector_i32);
         vector_i32::ctor_initializer_list_i32(
-            &raw mut one_thread,
+            one_thread,
             initializer_list_i32 { __begin_: &[1i32] as *const [i32; 1] as *const i32, __size_: 1 },
         );
-        let _one_thread = rt::guard(&raw mut one_thread);
+        let _one_thread = rt::guard(one_thread);
         let mut next_family_index: i32 = 0;
         let _l = rt::scoped(MutexLock::new(&raw mut (*this).mutex_));
         for family in rt::each(
@@ -176,7 +176,7 @@ impl BenchmarkFamilies {
             }
             let thread_counts: *const vector_i32 =
                 if vector_i32::empty(&raw const (*(*family).op_arrow()).thread_counts_) {
-                    &raw const one_thread
+                    one_thread
                 } else {
                     &raw const (*(*family).op_arrow()).thread_counts_
                 };
@@ -214,7 +214,7 @@ impl BenchmarkFamilies {
                 for num_threads in
                     rt::values(vector_i32::begin_const(range_3).__i_, vector_i32::end_const(range_3).__i_)
                 {
-                    rt::large!(instance, BenchmarkInstance);
+                    rt::local!(instance, BenchmarkInstance);
                     BenchmarkInstance::ctor_Benchmark_ptr(
                         instance,
                         (*family).get(),
@@ -224,12 +224,12 @@ impl BenchmarkFamilies {
                         num_threads,
                     );
                     let _instance = rt::guard(instance);
-                    let mut full_name = rt::room!(string);
-                    BenchmarkName::str_(&raw mut full_name, BenchmarkInstance::name(instance));
-                    let _full_name = rt::guard(&raw mut full_name);
-                    if string::rfind_i8_ptr_usize_const(&raw const full_name, kDisabledPrefix.p() as *const i8, 0) != 0
-                        && ((Regex::Match(&raw mut re, &raw const full_name) && !is_negative_filter)
-                            || (!Regex::Match(&raw mut re, &raw const full_name) && is_negative_filter))
+                    rt::local!(full_name, string);
+                    BenchmarkName::str_(full_name, BenchmarkInstance::name(instance));
+                    let _full_name = rt::guard(full_name);
+                    if string::rfind_i8_ptr_usize_const(full_name, kDisabledPrefix.p() as *const i8, 0) != 0
+                        && ((Regex::Match(re, full_name) && !is_negative_filter)
+                            || (!Regex::Match(re, full_name) && is_negative_filter))
                     {
                         vector_BenchmarkInstance::push_back(benchmarks, instance);
                         per_family_instance_index = per_family_instance_index.wrapping_add(1);
@@ -389,28 +389,28 @@ impl Benchmark {
 
     pub unsafe fn Ranges(this: *mut Self, ranges: *const vector_pair_isize_isize) -> *mut Self {
         GetNullLogInstance();
-        let mut arglists = rt::room!(vector_vector_isize);
-        vector_vector_isize::ctor(&raw mut arglists, vector_pair_isize_isize::size(ranges));
-        let _arglists = rt::guard(&raw mut arglists);
+        rt::local!(arglists, vector_vector_isize);
+        vector_vector_isize::ctor(arglists, vector_pair_isize_isize::size(ranges));
+        let _arglists = rt::guard(arglists);
         let mut i: usize = 0;
         while i < vector_pair_isize_isize::size(ranges) {
             AddRange_isize(
-                vector_vector_isize::op_index(&raw mut arglists, i),
+                vector_vector_isize::op_index(arglists, i),
                 (*vector_pair_isize_isize::op_index(ranges, i)).first,
                 (*vector_pair_isize_isize::op_index(ranges, i)).second,
                 (*this).range_multiplier_,
             );
             i = i.wrapping_add(1);
         }
-        Self::ArgsProduct(this, &raw const arglists);
+        Self::ArgsProduct(this, arglists);
         this
     }
 
     pub unsafe fn ArgsProduct(this: *mut Self, arglists: *const vector_vector_isize) -> *mut Self {
         GetNullLogInstance();
-        let mut indices = rt::room!(vector_usize);
-        vector_usize::ctor(&raw mut indices, vector_vector_isize::size(arglists));
-        let _indices = rt::guard(&raw mut indices);
+        rt::local!(indices, vector_usize);
+        vector_usize::ctor(indices, vector_vector_isize::size(arglists));
+        let _indices = rt::guard(indices);
         let total = accumulate_ba3d(
             begin_vector_vector_isize(arglists),
             end_vector_vector_isize(arglists),
@@ -427,7 +427,7 @@ impl Benchmark {
                     &raw mut args,
                     vector_isize::op_index_const(
                         vector_vector_isize::op_index_const(arglists, arg),
-                        *vector_usize::__Cr_op_index_usize_9ebea(&raw mut indices, arg),
+                        *vector_usize::__Cr_op_index_usize_9ebea(indices, arg),
                     ),
                 );
                 arg = arg.wrapping_add(1);
@@ -436,13 +436,13 @@ impl Benchmark {
             vector_isize::clear(&raw mut args);
             let mut arg: usize = 0;
             loop {
-                *vector_usize::__Cr_op_index_usize_9ebea(&raw mut indices, arg) = rt::rem(
-                    (*vector_usize::__Cr_op_index_usize_9ebea(&raw mut indices, arg)).wrapping_add(1),
+                *vector_usize::__Cr_op_index_usize_9ebea(indices, arg) = rt::rem(
+                    (*vector_usize::__Cr_op_index_usize_9ebea(indices, arg)).wrapping_add(1),
                     vector_isize::size(vector_vector_isize::op_index_const(arglists, arg)),
                 );
                 let v_1 = arg;
                 arg = v_1.wrapping_add(1);
-                if !(*vector_usize::__Cr_op_index_usize_9ebea(&raw mut indices, v_1) == 0
+                if !(*vector_usize::__Cr_op_index_usize_9ebea(indices, v_1) == 0
                     && arg < vector_vector_isize::size(arglists))
                 {
                     break;

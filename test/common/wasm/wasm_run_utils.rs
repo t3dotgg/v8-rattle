@@ -276,9 +276,9 @@ impl TestingModuleBuilder {
             UPDATE_WRITE_BARRIER,
         );
         if !maybe_import.is_null() {
-            let mut code_ref_scope = rt::room!(WasmCodeRefScope);
-            WasmCodeRefScope::ctor(&raw mut code_ref_scope);
-            let _code_ref_scope = rt::guard(&raw mut code_ref_scope);
+            rt::local!(code_ref_scope, WasmCodeRefScope);
+            WasmCodeRefScope::ctor(code_ref_scope);
+            let _code_ref_scope = rt::guard(code_ref_scope);
             // Manually compile an import wrapper and insert it into the instance.
             let sig_index = TypeCanonicalizer::AddRecursiveGroup(GetTypeCanonicalizer(), (*maybe_import).sig);
             let sig = TypeCanonicalizer::LookupFunctionSignature(GetTypeCanonicalizer(), sig_index);
@@ -287,9 +287,9 @@ impl TestingModuleBuilder {
                 SharedFlag::base_new_bool_ref_758fd(false),
                 ref_type_kind::kFunction,
             );
-            let mut resolved = rt::room!(ResolvedWasmImport);
+            rt::local!(resolved, ResolvedWasmImport);
             ResolvedWasmImport::ctor(
-                &raw mut resolved,
+                resolved,
                 DirectHandle_WasmTrustedInstanceData::new(),
                 -1,
                 DirectHandle_JSReceiver::new_JSFunction_DirectHandle_JSFunction((*maybe_import).js_function),
@@ -297,8 +297,8 @@ impl TestingModuleBuilder {
                 sig,
                 well_known_import::kUninstantiated,
             );
-            let kind = ResolvedWasmImport::kind(&raw const resolved);
-            let callable = ResolvedWasmImport::callable(&raw const resolved);
+            let kind = ResolvedWasmImport::kind(resolved);
+            let callable = ResolvedWasmImport::callable(resolved);
             let mut expected_arity =
                 Signature_CanonicalValueType::parameter_count(sig as *const Signature_CanonicalValueType) as i32;
             if kind == import_call_kind::kJSFunction {
@@ -323,7 +323,7 @@ impl TestingModuleBuilder {
                 (*this).isolate_,
                 callable,
                 shared_ptr_WasmWrapperHandle::__Cr_new_shared_ptr_WasmWrapperHandle_ref_d3a44(&raw mut wrapper_handle),
-                ResolvedWasmImport::suspend(&raw const resolved),
+                ResolvedWasmImport::suspend(resolved),
                 sig,
             );
         }
@@ -645,9 +645,9 @@ impl TestingModuleBuilder {
             UPDATE_WRITE_BARRIER,
         );
         if !function_indexes.is_null() {
-            let mut code_ref_scope = rt::room!(WasmCodeRefScope);
-            WasmCodeRefScope::ctor(&raw mut code_ref_scope);
-            let _code_ref_scope = rt::guard(&raw mut code_ref_scope);
+            rt::local!(code_ref_scope, WasmCodeRefScope);
+            WasmCodeRefScope::ctor(code_ref_scope);
+            let _code_ref_scope = rt::guard(code_ref_scope);
             for i in 0..table_size {
                 let function_index = *function_indexes.offset(i as isize) as u32;
                 let function: *mut WasmFunction = vector_WasmFunction::op_index(
@@ -999,32 +999,32 @@ impl WasmFunctionCompiler {
         let for_debugging: ForDebugging =
             if NativeModule::IsInDebugState(native_module) { kForDebugging } else { kNotForDebugging };
         let mut unused_detected_features = WasmDetectedFeatures::new();
-        let mut validation_result = rt::room!(VoidResult);
+        rt::local!(validation_result, VoidResult);
         ValidateFunctionBody(
-            &raw mut validation_result,
+            validation_result,
             (*this).zone_,
             env.enabled_features,
             env.module,
             &raw mut unused_detected_features,
             &raw const func_body,
         );
-        let _validation_result = rt::guard(&raw mut validation_result);
-        if VoidResult::failed(&raw const validation_result) {
+        let _validation_result = rt::guard(validation_result);
+        if VoidResult::failed(validation_result) {
             V8_Fatal(
                 c"Validation failed: %s".as_ptr(),
-                rt::va!(string::c_str(WasmError::message(VoidResult::error_const(&raw const validation_result)))),
+                rt::va!(string::c_str(WasmError::message(VoidResult::error_const(validation_result)))),
             );
         }
         if FlagValues::wasm_jitless.to_bool() {
             return;
         }
-        rt::large!(result, optional_WasmCompilationResult);
+        rt::local!(result, optional_WasmCompilationResult);
         optional_WasmCompilationResult::ctor(result);
         let _result = rt::guard(result);
         if TestingModuleBuilder::test_execution_tier((*this).builder_) == test_execution_tier::kLiftoffForFuzzing {
             {
                 let mut t_2 = rt::room!(LiftoffOptions);
-                rt::large_temp!(t_1, WasmCompilationResult);
+                rt::temp!(t_1, WasmCompilationResult);
                 ExecuteLiftoffCompilation(t_1.p(), &raw mut env, &raw const func_body, {
                     t_2 = LiftoffOptions {
                         func_index: (*(*this).function_).func_index as i32,
@@ -1051,7 +1051,7 @@ impl WasmFunctionCompiler {
             );
             {
                 rt::temp!(t_4, shared_ptr_WireBytesStorage);
-                rt::large_temp!(t_3, WasmCompilationResult);
+                rt::temp!(t_3, WasmCompilationResult);
                 WasmCompilationUnit::ExecuteCompilation(
                     t_3.p(),
                     &raw mut unit,
@@ -1262,10 +1262,10 @@ impl TestingModuleBuilder {
     pub unsafe fn RandomizeMemory(this: *mut Self, seed: u32) {
         let raw = Self::raw_mem_start_u8(this);
         let end = Self::raw_mem_end_u8(this);
-        let mut rng = rt::room!(RandomNumberGenerator);
-        RandomNumberGenerator::ctor(&raw mut rng);
-        RandomNumberGenerator::SetSeed(&raw mut rng, seed as isize);
-        RandomNumberGenerator::NextBytes(&raw mut rng, raw as *mut rt::c_void, rt::ptr_diff(end, raw) as usize);
+        rt::local!(rng, RandomNumberGenerator);
+        RandomNumberGenerator::ctor(rng);
+        RandomNumberGenerator::SetSeed(rng, seed as isize);
+        RandomNumberGenerator::NextBytes(rng, raw as *mut rt::c_void, rt::ptr_diff(end, raw) as usize);
     }
 
     #[inline]
@@ -1351,9 +1351,9 @@ impl TestingModuleBuilder {
     #[inline]
     pub unsafe fn SwitchToDebug(this: *mut Self) {
         Self::SetDebugState(this);
-        let mut ref_scope = rt::room!(WasmCodeRefScope);
-        WasmCodeRefScope::ctor(&raw mut ref_scope);
-        let _ref_scope = rt::guard(&raw mut ref_scope);
+        rt::local!(ref_scope, WasmCodeRefScope);
+        WasmCodeRefScope::ctor(ref_scope);
+        let _ref_scope = rt::guard(ref_scope);
         NativeModule::RemoveCompiledCode((*this).native_module_, native_module_remove_filter::kRemoveNonDebugCode);
     }
 
@@ -1622,9 +1622,9 @@ impl WasmRunnerBase {
     ) -> MaybeDirectHandle_Object {
         // Save the original context, because CEntry (for runtime calls) will
         // reset / invalidate it when returning.
-        let mut save_context = rt::room!(SaveContext);
-        SaveContext::ctor(&raw mut save_context, Self::isolate(this));
-        let _save_context = rt::guard(&raw mut save_context);
+        rt::local!(save_context, SaveContext);
+        SaveContext::ctor(save_context, Self::isolate(this));
+        let _save_context = rt::guard(save_context);
         if !__optional_storage_base_DirectHandleVector_JSFunction::has_value(
             &raw const (*this).jsfuncs_.base.base.base.base.base,
         ) {

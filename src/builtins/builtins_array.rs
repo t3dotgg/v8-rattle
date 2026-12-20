@@ -138,17 +138,17 @@ pub unsafe fn HasOnlySimpleReceiverElements(isolate: *mut Isolate, receiver: Tag
 
 #[inline]
 pub unsafe fn HasOnlySimpleElements(isolate: *mut Isolate, receiver: Tagged_JSReceiver) -> bool {
-    let mut iter = rt::room!(PrototypeIterator);
-    PrototypeIterator::ctor(&raw mut iter, isolate, receiver, kStartAtReceiver, PrototypeIterator::END_AT_NULL);
-    while !PrototypeIterator::IsAtEnd(&raw const iter) {
-        if !IsJSObject_Tagged_HeapObject(PrototypeIterator::GetCurrent_JSPrototype(&raw const iter).base) {
+    rt::local!(iter, PrototypeIterator);
+    PrototypeIterator::ctor(iter, isolate, receiver, kStartAtReceiver, PrototypeIterator::END_AT_NULL);
+    while !PrototypeIterator::IsAtEnd(iter) {
+        if !IsJSObject_Tagged_HeapObject(PrototypeIterator::GetCurrent_JSPrototype(iter).base) {
             return false;
         }
-        let current = PrototypeIterator::GetCurrent_JSObject(&raw const iter);
+        let current = PrototypeIterator::GetCurrent_JSObject(iter);
         if !HasSimpleElements(current) {
             return false;
         }
-        PrototypeIterator::Advance(&raw mut iter);
+        PrototypeIterator::Advance(iter);
     }
     true
 }
@@ -697,21 +697,16 @@ pub unsafe fn local_CommonArrayPush_Lambda_ref_Isolate_ptr_DirectHandle_JSReceiv
                 }
             } else {
                 let key = PropertyKey::new(isolate, length);
-                let mut it = rt::room!(LookupIterator);
+                rt::local!(it, LookupIterator);
                 LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_PropertyKey_ref__a2a8a(
-                    &raw mut it,
+                    it,
                     isolate,
                     DirectHandle_JSAny::new_JSReceiver_DirectHandle_JSReceiver(receiver),
                     key,
                     LookupIterator::DEFAULT,
                 );
-                if Object::SetProperty(
-                    &raw mut it,
-                    element,
-                    store_origin::kMaybeKeyed,
-                    Just_ShouldThrow_148(kThrowOnError),
-                )
-                .IsEmpty()
+                if Object::SetProperty(it, element, store_origin::kMaybeKeyed, Just_ShouldThrow_148(kThrowOnError))
+                    .IsEmpty()
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
                         ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
@@ -816,21 +811,16 @@ pub unsafe fn local_CommonArrayPush_Lambda_ref_Isolate_ptr_DirectHandle_JSReceiv
                 }
             } else {
                 let key = PropertyKey::new(isolate, length);
-                let mut it = rt::room!(LookupIterator);
+                rt::local!(it, LookupIterator);
                 LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_PropertyKey_ref__a2a8a(
-                    &raw mut it,
+                    it,
                     isolate,
                     DirectHandle_JSAny::new_JSReceiver_DirectHandle_JSReceiver(receiver),
                     key,
                     LookupIterator::DEFAULT,
                 );
-                if Object::SetProperty(
-                    &raw mut it,
-                    element,
-                    store_origin::kMaybeKeyed,
-                    Just_ShouldThrow_148(kThrowOnError),
-                )
-                .IsEmpty()
+                if Object::SetProperty(it, element, store_origin::kMaybeKeyed, Just_ShouldThrow_148(kThrowOnError))
+                    .IsEmpty()
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
                         ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
@@ -1053,15 +1043,15 @@ pub unsafe fn GenericArrayPop(isolate: *mut Isolate, args: *mut BuiltinArguments
         length - 1.0,
     ));
     // b. Let index be ! ToString(newLen).
-    let mut index = rt::room!(PropertyKey);
-    PropertyKey::ctor_Object_DirectHandle(&raw mut index, isolate, new_length);
+    rt::local!(index, PropertyKey);
+    PropertyKey::ctor_Object_DirectHandle(index, isolate, new_length);
     // c. Let element be ? Get(O, index).
     let mut element = DirectHandle_Object::new();
     let isolate___4 = isolate;
     if !Object::GetPropertyOrElement(
         isolate,
         DirectHandle_JSAny::new_JSReceiver_DirectHandle_JSReceiver(receiver),
-        index,
+        *index,
     )
     .To_Object_DirectHandle_Object_ptr(&raw mut element)
     {
@@ -1069,7 +1059,7 @@ pub unsafe fn GenericArrayPop(isolate: *mut Isolate, args: *mut BuiltinArguments
             ReadOnlyRoots::new_Isolate_ptr(isolate___4).exception().base.base.base,
         );
     }
-    if JSReceiver::DeletePropertyOrElement(isolate, receiver, index, language_mode::kStrict).IsEmpty() {
+    if JSReceiver::DeletePropertyOrElement(isolate, receiver, *index, language_mode::kStrict).IsEmpty() {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
@@ -1949,22 +1939,22 @@ pub unsafe fn CollectElementIndices(
         NO_ELEMENTS => {}
         _ => {}
     }
-    let mut iter = rt::room!(PrototypeIterator);
+    rt::local!(iter, PrototypeIterator);
     PrototypeIterator::ctor_DirectHandle_JSReceiver(
-        &raw mut iter,
+        iter,
         isolate,
         DirectHandle_JSReceiver::new_JSObject_DirectHandle_JSObject(object),
         kStartAtPrototype,
         PrototypeIterator::END_AT_NULL,
     );
-    if !PrototypeIterator::IsAtEnd(&raw const iter) {
+    if !PrototypeIterator::IsAtEnd(iter) {
         // The prototype will usually have no inherited element indices,
         // but we have to check.
         // Casting to JSObject is safe because we ran {HasOnlySimpleElements} on
         // the receiver before, which checks the prototype chain.
         CollectElementIndices(
             isolate,
-            PrototypeIterator::GetCurrent_JSObject_PrototypeIterator_ref(&raw const iter),
+            PrototypeIterator::GetCurrent_JSObject_PrototypeIterator_ref(iter),
             range,
             indices,
         );
@@ -2071,9 +2061,9 @@ pub unsafe fn IterateElements(
     match JSObject::GetElementsKind(array.op_arrow().op_arrow().op_arrow() as *const JSObject) as i32 {
         0 /* PACKED_SMI_ELEMENTS */ | 2 /* PACKED_ELEMENTS */ | 10 /* PACKED_FROZEN_ELEMENTS */ | 8 /* PACKED_SEALED_ELEMENTS */ | 6 /* PACKED_NONEXTENSIBLE_ELEMENTS */ | 1 /* HOLEY_SMI_ELEMENTS */ | 11 /* HOLEY_FROZEN_ELEMENTS */ | 9 /* HOLEY_SEALED_ELEMENTS */ | 7 /* HOLEY_NONEXTENSIBLE_ELEMENTS */ | 3 /* HOLEY_ELEMENTS */ => {
             // Disallow execution so the cached elements won't change mid execution.
-            let mut no_js = rt::room!(DisallowJavascriptExecution);
-            DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, isolate);
-            let _no_js = rt::guard(&raw mut no_js);
+            rt::local!(no_js, DisallowJavascriptExecution);
+            DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
+            let _no_js = rt::guard(no_js);
             // Run through the elements FixedArray and use HasElement and GetElement
             // to check the prototype for missing elements.
             let elements = DirectHandle_FixedArray::new_Tagged_FixedArray_Isolate_ptr(Cast_FixedArray_FixedArrayBase_Tagged(JSObject::elements(array.op_arrow().op_arrow().op_arrow() as *const JSObject), SourceLocation::CurrentIfDebug()), isolate);
@@ -2118,9 +2108,9 @@ pub unsafe fn IterateElements(
         }
         5 /* HOLEY_DOUBLE_ELEMENTS */ | 4 /* PACKED_DOUBLE_ELEMENTS */ => 'switch: {
             // Disallow execution so the cached elements won't change mid execution.
-            let mut no_js = rt::room!(DisallowJavascriptExecution);
-            DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, isolate);
-            let _no_js_2 = rt::guard(&raw mut no_js);
+            rt::local!(no_js, DisallowJavascriptExecution);
+            DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
+            let _no_js_2 = rt::guard(no_js);
             // Empty array is FixedArray but not FixedDoubleArray.
             if length == 0 {
                 break 'switch;
@@ -2181,9 +2171,9 @@ pub unsafe fn IterateElements(
         }
         12 /* DICTIONARY_ELEMENTS */ => {
             // Disallow execution so the cached dictionary won't change mid execution.
-            let mut no_js = rt::room!(DisallowJavascriptExecution);
-            DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut no_js, isolate);
-            let _no_js_3 = rt::guard(&raw mut no_js);
+            rt::local!(no_js, DisallowJavascriptExecution);
+            DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
+            let _no_js_3 = rt::guard(no_js);
             let dict = DirectHandle_NumberDictionary::new_Tagged_NumberDictionary(JSObject::element_dictionary(array.op_arrow().op_arrow().op_arrow() as *const JSObject), isolate);
             let mut indices = vector_u32::new();
             let _indices = rt::guard(&raw mut indices);

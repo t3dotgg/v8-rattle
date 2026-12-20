@@ -355,14 +355,14 @@ impl TestCode {
 }
 
 pub unsafe fn VerifyForwarding(code: *mut TestCode, count: i32, expected: *mut i32) {
-    let mut allocator = rt::room!(AccountingAllocator);
-    AccountingAllocator::ctor(&raw mut allocator);
-    let _allocator = rt::guard(&raw mut allocator);
-    let mut local_zone = rt::room!(Zone);
-    Zone::ctor(&raw mut local_zone, &raw mut allocator, c"VerifyForwarding".as_ptr());
-    let _local_zone = rt::guard(&raw mut local_zone);
-    let mut result = ZoneVector_RpoNumber::new(&raw mut local_zone);
-    JumpThreading::ComputeForwarding(&raw mut local_zone, &raw mut result, &raw mut (*code).sequence_);
+    rt::local!(allocator, AccountingAllocator);
+    AccountingAllocator::ctor(allocator);
+    let _allocator = rt::guard(allocator);
+    rt::local!(local_zone, Zone);
+    Zone::ctor(local_zone, allocator, c"VerifyForwarding".as_ptr());
+    let _local_zone = rt::guard(local_zone);
+    let mut result = ZoneVector_RpoNumber::new(local_zone);
+    JumpThreading::ComputeForwarding(local_zone, &raw mut result, &raw mut (*code).sequence_);
     rt::check!(
         count == ZoneVector_RpoNumber::size(&raw const result) as i32,
         V8_Fatal,
@@ -421,7 +421,7 @@ impl JumpThreadingTest_FwEmpty1_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kBlockCount: usize = 3;
-        rt::large!(code, TestCode);
+        rt::local!(code, TestCode);
         TestCode::ctor(
             code,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -537,7 +537,7 @@ impl JumpThreadingTest_FwEmptyN_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kBlockCount: usize = 3;
         for i in 0..9i32 {
-            rt::large!(code, TestCode);
+            rt::local!(code, TestCode);
             TestCode::ctor(
                 code,
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -660,7 +660,7 @@ impl JumpThreadingTest_FwNone1_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kBlockCount: usize = 1;
-        rt::large!(code, TestCode);
+        rt::local!(code, TestCode);
         TestCode::ctor(
             code,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -771,7 +771,7 @@ impl JumpThreadingTest_FwMoves1_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kBlockCount: usize = 1;
-        rt::large!(code, TestCode);
+        rt::local!(code, TestCode);
         TestCode::ctor(
             code,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -883,7 +883,7 @@ impl JumpThreadingTest_FwMoves2_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kBlockCount: usize = 2;
-        rt::large!(code, TestCode);
+        rt::local!(code, TestCode);
         TestCode::ctor(
             code,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -997,7 +997,7 @@ impl JumpThreadingTest_FwMoves2b_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kBlockCount: usize = 2;
-        rt::large!(code, TestCode);
+        rt::local!(code, TestCode);
         TestCode::ctor(
             code,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -1111,7 +1111,7 @@ impl JumpThreadingTest_FwMoves3a_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kBlockCount: usize = 4;
-        rt::large!(code, TestCode);
+        rt::local!(code, TestCode);
         TestCode::ctor(
             code,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -1228,7 +1228,7 @@ impl JumpThreadingTest_FwMoves3b_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kBlockCount: usize = 7;
-        rt::large!(code, TestCode);
+        rt::local!(code, TestCode);
         TestCode::ctor(
             code,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -1352,7 +1352,7 @@ impl JumpThreadingTest_FwOther2_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kBlockCount: usize = 2;
-        rt::large!(code, TestCode);
+        rt::local!(code, TestCode);
         TestCode::ctor(
             code,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -1466,7 +1466,7 @@ impl JumpThreadingTest_FwNone2a_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kBlockCount: usize = 2;
-        rt::large!(code, TestCode);
+        rt::local!(code, TestCode);
         TestCode::ctor(
             code,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -1579,7 +1579,7 @@ impl JumpThreadingTest_FwNone2b_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kBlockCount: usize = 2;
-        rt::large!(code, TestCode);
+        rt::local!(code, TestCode);
         TestCode::ctor(
             code,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -1692,7 +1692,7 @@ impl JumpThreadingTest_FwLoop1_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kBlockCount: usize = 1;
-        rt::large!(code, TestCode);
+        rt::local!(code, TestCode);
         TestCode::ctor(
             code,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -1803,7 +1803,7 @@ impl JumpThreadingTest_FwLoop2_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kBlockCount: usize = 2;
-        rt::large!(code, TestCode);
+        rt::local!(code, TestCode);
         TestCode::ctor(
             code,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -1916,7 +1916,7 @@ impl JumpThreadingTest_FwLoop3_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kBlockCount: usize = 3;
-        rt::large!(code, TestCode);
+        rt::local!(code, TestCode);
         TestCode::ctor(
             code,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -2031,7 +2031,7 @@ impl JumpThreadingTest_FwLoop1b_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kBlockCount: usize = 2;
-        rt::large!(code, TestCode);
+        rt::local!(code, TestCode);
         TestCode::ctor(
             code,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -2144,7 +2144,7 @@ impl JumpThreadingTest_FwLoop2b_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kBlockCount: usize = 3;
-        rt::large!(code, TestCode);
+        rt::local!(code, TestCode);
         TestCode::ctor(
             code,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -2259,7 +2259,7 @@ impl JumpThreadingTest_FwLoop3b_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kBlockCount: usize = 4;
-        rt::large!(code, TestCode);
+        rt::local!(code, TestCode);
         TestCode::ctor(
             code,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -2377,7 +2377,7 @@ impl JumpThreadingTest_FwLoop2_1a_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kBlockCount: usize = 5;
-        rt::large!(code, TestCode);
+        rt::local!(code, TestCode);
         TestCode::ctor(
             code,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -2497,7 +2497,7 @@ impl JumpThreadingTest_FwLoop2_1b_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kBlockCount: usize = 5;
-        rt::large!(code, TestCode);
+        rt::local!(code, TestCode);
         TestCode::ctor(
             code,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -2617,7 +2617,7 @@ impl JumpThreadingTest_FwLoop2_1c_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kBlockCount: usize = 5;
-        rt::large!(code, TestCode);
+        rt::local!(code, TestCode);
         TestCode::ctor(
             code,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -2737,7 +2737,7 @@ impl JumpThreadingTest_FwLoop2_1d_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kBlockCount: usize = 5;
-        rt::large!(code, TestCode);
+        rt::local!(code, TestCode);
         TestCode::ctor(
             code,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -2857,7 +2857,7 @@ impl JumpThreadingTest_FwLoop3_1a_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kBlockCount: usize = 6;
-        rt::large!(code, TestCode);
+        rt::local!(code, TestCode);
         TestCode::ctor(
             code,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -2979,7 +2979,7 @@ impl JumpThreadingTest_FwLoop4a_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kBlockCount: usize = 2;
-        rt::large!(code, TestCode);
+        rt::local!(code, TestCode);
         TestCode::ctor(
             code,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -3092,7 +3092,7 @@ impl JumpThreadingTest_FwLoop4b_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kBlockCount: usize = 4;
-        rt::large!(code, TestCode);
+        rt::local!(code, TestCode);
         TestCode::ctor(
             code,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -3212,7 +3212,7 @@ impl JumpThreadingTest_FwDiamonds_Test {
         let kBlockCount: usize = 4;
         for i in 0..2i32 {
             for j in 0..2i32 {
-                rt::large!(code, TestCode);
+                rt::local!(code, TestCode);
                 TestCode::ctor(
                     code,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -3340,7 +3340,7 @@ impl JumpThreadingTest_FwDiamonds2_Test {
         for i in 0..2i32 {
             for j in 0..2i32 {
                 for k in 0..2i32 {
-                    rt::large!(code, TestCode);
+                    rt::local!(code, TestCode);
                     TestCode::ctor(
                         code,
                         v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -3477,7 +3477,7 @@ impl JumpThreadingTest_FwDoubleDiamonds_Test {
             for j in 0..2i32 {
                 for x in 0..2i32 {
                     for y in 0..2i32 {
-                        rt::large!(code, TestCode);
+                        rt::local!(code, TestCode);
                         TestCode::ctor(
                             code,
                             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -3636,7 +3636,7 @@ pub unsafe fn RunPermutationsRecursive_5(
     start: i32,
     run: Option<unsafe fn(*mut Isolate, *mut Zone, *mut i32, i32)>,
 ) {
-    rt::large!(permutation, [i32; 5]);
+    rt::local!(permutation, [i32; 5]);
     for i in 0..5i32 {
         *(permutation as *mut i32).offset(i as isize) = *outer.offset(i as isize);
     }
@@ -3683,7 +3683,7 @@ pub unsafe fn RunAllPermutations_5(
     zone: *mut Zone,
     run: Option<unsafe fn(*mut Isolate, *mut Zone, *mut i32, i32)>,
 ) {
-    rt::large!(permutation, [i32; 5]);
+    rt::local!(permutation, [i32; 5]);
     for i in 0..5i32 {
         *(permutation as *mut i32).offset(i as isize) = i;
     }
@@ -3712,7 +3712,7 @@ pub unsafe fn find(x: i32, permutation: *mut i32, size: i32) -> i32 {
 
 pub unsafe fn RunPermutedChain(isolate: *mut Isolate, zone: *mut Zone, permutation: *mut i32, size: i32) {
     let kBlockCount: i32 = size.wrapping_add(2);
-    rt::large!(code, TestCode);
+    rt::local!(code, TestCode);
     TestCode::ctor(code, isolate, zone, kBlockCount as usize);
     let _code = rt::guard(code);
     let mut cur: i32 = -1;
@@ -3849,7 +3849,7 @@ impl JumpThreadingTest_FwPermuted_chain_Test {
 
 pub unsafe fn RunPermutedDiamond(isolate: *mut Isolate, zone: *mut Zone, permutation: *mut i32, size: i32) {
     let kBlockCount: usize = 6;
-    rt::large!(code, TestCode);
+    rt::local!(code, TestCode);
     TestCode::ctor(code, isolate, zone, kBlockCount);
     let _code = rt::guard(code);
     let br: i32 = 1i32.wrapping_add(find(0, permutation, size));
@@ -4115,7 +4115,7 @@ impl JumpThreadingTest_Rewire1_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kBlockCount: usize = 3;
-        rt::large!(code, TestCode);
+        rt::local!(code, TestCode);
         TestCode::ctor(
             code,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -4236,7 +4236,7 @@ impl JumpThreadingTest_Rewire1_deferred_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kBlockCount: usize = 4;
-        rt::large!(code, TestCode);
+        rt::local!(code, TestCode);
         TestCode::ctor(
             code,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -4371,7 +4371,7 @@ impl JumpThreadingTest_Rewire2_deferred_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kBlockCount: usize = 4;
-        rt::large!(code, TestCode);
+        rt::local!(code, TestCode);
         TestCode::ctor(
             code,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -4508,7 +4508,7 @@ impl JumpThreadingTest_Rewire_deferred_diamond_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kBlockCount: usize = 4;
-        rt::large!(code, TestCode);
+        rt::local!(code, TestCode);
         TestCode::ctor(
             code,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -4649,7 +4649,7 @@ impl JumpThreadingTest_Rewire_diamond_Test {
         let kBlockCount: usize = 5;
         for i in 0..2i32 {
             for j in 0..2i32 {
-                rt::large!(code, TestCode);
+                rt::local!(code, TestCode);
                 TestCode::ctor(
                     code,
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -4795,7 +4795,7 @@ impl JumpThreadingTest_RewireRet_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kBlockCount: usize = 4;
-        rt::large!(code, TestCode);
+        rt::local!(code, TestCode);
         TestCode::ctor(
             code,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -4915,7 +4915,7 @@ impl JumpThreadingTest_RewireRet1_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kBlockCount: usize = 4;
-        rt::large!(code, TestCode);
+        rt::local!(code, TestCode);
         TestCode::ctor(
             code,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -5035,7 +5035,7 @@ impl JumpThreadingTest_RewireRet2_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kBlockCount: usize = 4;
-        rt::large!(code, TestCode);
+        rt::local!(code, TestCode);
         TestCode::ctor(
             code,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -5155,7 +5155,7 @@ impl JumpThreadingTest_DifferentSizeRet_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kBlockCount: usize = 4;
-        rt::large!(code, TestCode);
+        rt::local!(code, TestCode);
         TestCode::ctor(
             code,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -5275,7 +5275,7 @@ impl JumpThreadingTest_RewireGapJump1_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kBlockCount: usize = 4;
-        rt::large!(code, TestCode);
+        rt::local!(code, TestCode);
         TestCode::ctor(
             code,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -5404,7 +5404,7 @@ impl JumpThreadingTest_RewireGapJump2_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kBlockCount: usize = 6;
-        rt::large!(code, TestCode);
+        rt::local!(code, TestCode);
         TestCode::ctor(
             code,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -5540,7 +5540,7 @@ impl JumpThreadingTest_PropagateSwitchTarget_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kBlockCount: usize = 6;
-        rt::large!(code, TestCode);
+        rt::local!(code, TestCode);
         TestCode::ctor(
             code,
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
